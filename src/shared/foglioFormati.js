@@ -138,7 +138,7 @@
     const schema = m[0].replace(/ /g, '');
     const dopo = nudo.slice(m.index + m[0].length);
     const mila = /^,+/.exec(dopo);
-    if (mila) x /= 1000 ** mila[0].length;
+    if (mila) x = quindici(x / 1000 ** mila[0].length);
     const [intera, dec = ''] = schema.split('.');
     const esp = /^E[+-]?0+/i.exec(dopo);
     let cifre;
