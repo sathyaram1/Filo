@@ -155,12 +155,20 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
     private fun nellaFrase(q: Nome): List<Risultato> {
         val cercate = q.parole.filter { it.length >= 4 && it !in VUOTE }
         if (q.parole.size < 2 || cercate.isEmpty()) return emptyList()
-        fun c(parola: String) = q.parole.any { it == parola } || cercate.any { it.length >= LETTERE_PER_FIDARSI && kotlin.math.abs(it.length - parola.length) <= 1 && parola.length >= LETTERE_PER_FIDARSI && erroriAllInizio(it, parola, 1) in 0..1 }
+        // Qui la parola è finita: «mario» in una frase non è l'inizio di Marioni.
+        fun somiglia(scritta: String, parola: String) =
+            minOf(scritta.length, parola.length) >= LETTERE_PER_FIDARSI && abs(scritta.length - parola.length) <= 1 && erroriAllInizio(scritta, parola, 1) >= 0
+        fun detta(parola: String) = parola in q.parole || cercate.any { somiglia(it, parola) }
         return pronte.mapNotNull { p ->
             if (p.voce.tipo == TipoDiVoce.FILO || p.voce.id in nascoste) return@mapNotNull null
             val lettere = (p.nomi + p.comuni).maxOfOrNull { nome ->
-                val prese = nome.parole.filter(::c)
-                val bastano = if (p.diPersona) prese.isNotEmpty() else prese.size * 2 >= nome.parole.size
+                val prese = nome.parole.filter(::detta)
+                // «Google» detto in una frase non nomina ogni app che comincia così, «cuffie» nomina le sue impostazioni.
+                val bastano = when {
+                    p.diPersona -> prese.isNotEmpty()
+                    p.voce.tipo == TipoDiVoce.IMPOSTAZIONE -> nome.parole[0] in prese
+                    else -> prese.size * 2 > nome.parole.size
+                }
                 if (bastano && prese.any { it.length >= 4 && it !in VUOTE }) prese.sumOf { it.length } else 0
             } ?: 0
             if (lettere == 0) null else Risultato(p.voce, Legame.NELLA_FRASE, lettere * USO_MASSIMO + p.punti)
