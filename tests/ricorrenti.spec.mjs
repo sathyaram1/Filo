@@ -365,7 +365,7 @@ test('chi usa un modello venduto solo da chi lo fa: i dati dei bonus vanno a un 
   expect(c.modelli.join()).not.toContain('anthropic/');
   await modelli('tutti');
   await manda('vivo a Torino');
-  await expect(page.locator('.ric-errore')).toContainText('Nessuno dei modelli impostati è venduto da chi si impegna a non conservare i dati');
+  await expect(page.locator('.ric-chat .ric-errore')).toContainText('Nessuno dei modelli impostati è venduto da chi si impegna a non conservare i dati');
   expect(await chiamate(app, 'avvio')).toHaveLength(1);
 });
 
