@@ -189,7 +189,6 @@ uguali ovunque: tocco, pressione lunga, tieni premuto e muovi. Colori, carattere
 misure stanno in `Tema`; i colori sono quelli di `src/renderer/shell.css`.
 
 - **Il testo scritto dal modello passa da `TestoDiFilo`**, che legge grassetto, elenchi,
-<<<<<<< 720767fc8765667255b39cc6dd177a69b976db4a
   tabelle, codice, link e `{{termine|spiegazione}}` come `src/shared/filoMarkdown.js` sul
   PC. Il messaggio del filo lo fa già per le risposte. Un testo di altri resta semplice.
   Per un titolo c'è `senzaSegni`; per darlo a un'altra app `testoDaCopiare`, che tiene gli
