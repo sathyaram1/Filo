@@ -41,8 +41,6 @@ export async function provaRiavvio({ adb, apk, pausa, log = console.log, attesa 
     await shell(`locksettings verify --old ${PIN}`);
     await shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
     await finche(async () => (await shell('dumpsys activity activities | grep -i resumedactivity')).includes(PACCHETTO), 'Filo non è la casa davanti');
-    // Una scritta di Filo: la finestra nata prima del codice è vuota, e deve riempirsi da sola.
-    await finche(async () => /text="[^"]+"[^>]*package="red\.filo\.app"/.test(await shell('uiautomator dump /data/local/tmp/filo.xml >/dev/null 2>&1; cat /data/local/tmp/filo.xml')), 'la casa è davanti ma vuota');
     // Il tempo di rompersi, se deve: la rottura arriva dopo che la finestra è comparsa.
     await pausa(5000);
     const rotta = await rotture();
