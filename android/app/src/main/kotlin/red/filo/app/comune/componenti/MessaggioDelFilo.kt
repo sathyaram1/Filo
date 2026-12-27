@@ -50,10 +50,20 @@ fun MessaggioDelFilo(
     giaAperto: Boolean = false,
     /** Se il comando che disfa non si chiama con la parola dell'azione: «Riprova», dopo un tentativo andato male. */
     annulla: String? = null,
+    /** Falso se adesso non si disfa, o non lo si offre ancora: il resto della riga resta com'è. */
+    siAnnulla: Boolean = true,
     alAnnulla: () -> Unit = {},
+    alSeguito: ((Seguito) -> Unit)? = null,
     /** Senza, toccare il messaggio non fa niente. */
     alTocco: (() -> Unit)? = null,
 ) {
+    val azione = cosa as? CosaNelFilo.Azione
+    val seguiti = azione?.seguiti?.takeIf { alSeguito != null && !azione.annullata }.orEmpty()
+    val accanto = seguiti.firstOrNull()?.takeIf { azione?.disfa == null && azione?.daScegliere != true }
+    val vaSotto = accanto != null && accanto.testo.length * LocalDensity.current.fontScale > LETTERE_ACCANTO
+    val nelMenu = if (azione?.daScegliere == true) emptyList() else seguiti.filter { it != accanto }.map { VoceDiMenu(it.testo) { alSeguito?.invoke(it) } }
+    val menuIntero = if (nelMenu.isEmpty()) menu else (menu ?: Menu(azione!!.testo)).let { it.copy(voci = it.voci + nelMenu) }
+    val tocco = azione?.tocco?.takeIf { alSeguito != null && !azione.annullata }
     val cercata = LocalCercata.current
     val servono = ((cercata?.posto ?: 0) + RIGHE_PER_VOLTA - 1) / RIGHE_PER_VOLTA * RIGHE_PER_VOLTA
     var aperto by rememberSaveable { mutableStateOf(giaAperto) }
