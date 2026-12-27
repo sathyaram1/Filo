@@ -35,6 +35,7 @@ import red.filo.app.comune.contratti.nomeBreve
  * Un messaggio del filo, di qualunque tipo: chi ha parlato si capisce dal lato, la domanda a destra e il resto a sinistra.
  * [stato]: una riga tenue sotto, come «parte appena c'è rete». Il tocco apre da sé un gruppo, o un allegato tagliato. Un
  * gruppo `soloQui` non si trascina e non ha «Chiedi a Filo», qualunque [menu] gli si dia.
+ * [alSeguito]: chi fa partire le parole di un'azione, con `Servizi.segui`; senza, non si vedono.
  */
 @Composable
 fun MessaggioDelFilo(
@@ -43,8 +44,16 @@ fun MessaggioDelFilo(
     stato: String? = null,
     menu: Menu? = null,
     alAnnulla: () -> Unit = {},
+    alSeguito: ((Seguito) -> Unit)? = null,
     alTocco: () -> Unit = {},
 ) {
+    val azione = cosa as? CosaNelFilo.Azione
+    val seguiti = azione?.seguiti?.takeIf { alSeguito != null && !azione.annullata }.orEmpty()
+    val accanto = seguiti.firstOrNull()?.takeIf { azione?.disfa == null && azione?.daScegliere != true }
+    val vaSotto = accanto != null && accanto.testo.length * LocalDensity.current.fontScale > LETTERE_ACCANTO
+    val nelMenu = if (azione?.daScegliere == true) emptyList() else seguiti.filter { it != accanto }.map { VoceDiMenu(it.testo) { alSeguito?.invoke(it) } }
+    val menuIntero = if (nelMenu.isEmpty()) menu else (menu ?: Menu(azione!!.testo)).let { it.copy(voci = it.voci + nelMenu) }
+    val tocco = azione?.tocco?.takeIf { alSeguito != null }
     var aperto by rememberSaveable { mutableStateOf(false) }
     var tagliato by remember { mutableStateOf(false) }
     val ambiente = LocalAmbiente.current
