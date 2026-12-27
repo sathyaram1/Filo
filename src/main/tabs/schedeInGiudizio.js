@@ -67,8 +67,9 @@ class SchedeInGiudizio {
     let pagina = '';
     try { pagina = wc.getURL() || ''; } catch (_) { return null; }
     if (!SITO.test(pagina) || popupConsentito(pagina)) return null;
+    const suCosa = Permessi.gestoSu(wc);
     if (!vuota) {
-      if (globalThis.SN_STESSO_SITO.stessoSito(pagina, url)) return null;
+      if (nonSiGiudica(pagina, url, suCosa)) return null;
       const noto = Giudizio.noto(pagina, url, { finestra: this.incognito ? this : null });
       if (noto === Giudizio.PUBBLICITA) return noto;
       if (noto) return null;
