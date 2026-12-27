@@ -102,8 +102,13 @@ test('«metti uno sfondo naturalistico»: lo sfondo cambia da solo, le alternati
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(SHOTS, 'sfondo-parole-scuro.png') });
 
-  await chiedi(page, 'annulla');
-  await expect.poll(() => sfondo(page), { timeout: 20_000 }).toBe(prima);
+  await page.getByText('immagine di sfondo della home').last().hover();
+  await page.getByRole('button', { name: 'annulla', exact: true }).last().click();
+  await expect.poll(() => sfondo(page), { timeout: 10_000 }).toBe(prima);
+  const richiesta = page.locator('.dash-bubble-user', { hasText: 'metti uno sfondo naturalistico' });
+  await richiesta.locator('.dash-cambi-segno').hover();
+  await richiesta.locator('.dash-cambi-annulla').first().click();
+  await expect.poll(() => sfondo(page), { timeout: 10_000 }).toBe('');
 });
 
 test('una cosa di fantasia si disegna: una sola immagine a 2K nella forma dello schermo, e subito quattro solo se l\'utente l\'ha chiesto', async ({ app }) => {
