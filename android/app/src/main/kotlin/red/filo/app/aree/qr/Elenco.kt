@@ -58,7 +58,7 @@ internal fun Elenco(servizi: Servizi, giorno: String?, righe: List<RigaCodice>, 
                     MessaggioDelFilo(CosaNelFilo.Azione("Tolto", Disfa("", "")), alAnnulla = { tolti.remove(riga.id)?.let { ambito.launch { codici.rimetti(it) } } })
                     return@items
                 }
-                val mossa = remember(riga.testo) { codici.mosse.di(riga.testo) }
+                val mossa = remember(riga.testo) { mosse.di(riga.testo) }
                 RigaDiTesto(
                     mossa.frase, sotto = riga.inBreve(conIlGiorno = giorno == null), evidenza = mossa.evidenza, righe = 3,
                     menu = Menu(mossa.frase, mossa.intero, codici.vociDi(mossa) + VoceDiMenu("Togli dal filo") { tolti[riga.id] = riga; ambito.launch { codici.togli(riga) } }, mossa.cosa),
