@@ -27,7 +27,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.finti.ServiziFinti
 
