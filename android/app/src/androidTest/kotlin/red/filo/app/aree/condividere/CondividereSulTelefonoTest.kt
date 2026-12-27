@@ -1,5 +1,6 @@
 package red.filo.app.aree.condividere
 
+import android.accessibilityservice.AccessibilityService
 import android.app.Application
 import android.content.ClipData
 import android.content.Intent
