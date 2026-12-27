@@ -18,6 +18,10 @@
       .replace(/<[^>]*>/g, ''))).join('\n');
   }
 
+  // Il colore finisce in uno stile della pagina: vale solo se è un colore e nient'altro, o un file potrebbe chiedere un
+  // indirizzo a internet.
+  const colore = (s) => (/^#[0-9a-f]{6}$/i.test(s) ? s : '');
+
   function leggiStili(xml) {
     const { attr } = Z();
     const celle = new Map();
