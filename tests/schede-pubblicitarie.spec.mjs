@@ -424,10 +424,7 @@ const CHE_CHIUDE = (u) => `<title>Documenti</title><button id="b" style="width:2
 // prima che i file fossero partiti.
 async function richiudi(app, page) {
   await page.evaluate(() => window.__w.close());
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
-    const [t] = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.inGiudizio;
-    return !t || !t.view.webContents || t.view.webContents.isDestroyed();
-  }), { timeout: 8000, message: 'la finestra si è richiusa' }).toBe(true);
+  await expect.poll(() => nascosta(app, 'return !wc || wc.isDestroyed()'), { timeout: 8000, message: 'la finestra si è richiusa' }).toBe(true);
 }
 
 const SCARICHI = {
