@@ -85,7 +85,7 @@ async function raccogli(liste, { quante, misura, gia, scarica, copia, prima }) {
     if (fatte.length >= quante) break;
     let candidate = await lista.cerca().catch(() => []);
     trovate += candidate.length;
-    if (!lista.daMisurare) candidate = S().scegli(candidate, misura, gia);
+    candidate = lista.daMisurare ? candidate.filter((c) => !(gia && gia.has(c.immagine))) : S().scegli(candidate, misura, gia);
     const coda = candidate.filter((c) => c.immagine && !usate.has(c.immagine)).slice(0, quante * 3);
     const prendi = (c) => {
       usate.add(c.immagine);
