@@ -168,7 +168,7 @@ private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
 
 @Composable
 private fun Rimetti(servizi: Servizi, daUnAvviso: Boolean) {
-    val lavori = servizi.lavoriSuiDati
+    val lavori = remember { servizi.lavoriSuiDati.apply { entra(SCHERMATA_RIMETTI, daUnAvviso) } }
     val ambito = rememberCoroutineScope()
     val stato by lavori.rimessa.collectAsState()
     var chiesto by rememberSaveable { mutableStateOf(false) }
