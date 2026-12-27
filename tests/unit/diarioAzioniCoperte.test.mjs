@@ -15,8 +15,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sorgenteDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // Le righe e le etichette dei guasti stanno nel modulo condiviso (le legge anche la chat riaperta), i verbi nella home.
