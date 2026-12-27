@@ -23,8 +23,8 @@ const impronta = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const cartella = (...p) => path.join(require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') || require('electron').app.getPath('userData'), 'documenti', ...p);
 
 // Una finestra in incognito non lascia niente sul disco: elenco, modifiche e firme nuove stanno qui finché ce n'è una.
-const nascosto = { files: [], stati: new Map(), firme: null };
-function dimenticaIncognito() { nascosto.files = []; nascosto.stati.clear(); nascosto.firme = null; }
+const nascosto = { files: [], stati: new Map(), firme: null, ricordi: null };
+function dimenticaIncognito() { nascosto.files = []; nascosto.stati.clear(); nascosto.firme = null; nascosto.ricordi = null; }
 
 let coda = Promise.resolve();
 function inFila(lavoro) {
