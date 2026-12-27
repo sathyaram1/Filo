@@ -1,5 +1,6 @@
 package red.filo.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -59,6 +60,9 @@ open class AttivitaPrincipale : ComponentActivity() {
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
         // Android può aver chiuso la finestra e tenuto l'app: senza, il tasto casa ritroverebbe la schermata di ieri.
         if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
+        // Rifatta, o ripresa dalle app recenti, porta ancora l'avviso toccato la prima volta.
+        val giaVisto = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!giaVisto) apriDaUnAvviso(intent)
         setContent { AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
     }
 
@@ -69,11 +73,12 @@ open class AttivitaPrincipale : ComponentActivity() {
         recreate()
     }
 
-    /** Il tasto casa, premuto con Filo già davanti. */
+    /** Il tasto casa, premuto con Filo già davanti, o un avviso di Filo toccato. Nella riserva l'avviso non apre niente. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
-        elencoDiRiserva?.let { return it.inCima() }
+        val casa = intent.hasCategory(Intent.CATEGORY_HOME)
+        elencoDiRiserva?.let { return if (casa) it.inCima() else Unit }
+        if (!casa) return apriDaUnAvviso(intent)
         servizi.mettiDaParte()
         servizi.navigazione.allaBase()
     }
@@ -88,13 +93,25 @@ open class AttivitaPrincipale : ComponentActivity() {
         if (servizi.aree.risultati == null) servizi.mettiDaParte()
     }
 
+    private fun apriDaUnAvviso(intent: Intent) {
+        val schermata = intent.getStringExtra(SCHERMATA) ?: return
+        if (servizi.navigazione.pila.value.last().schermata != schermata) servizi.navigazione.apri(schermata, DA_UN_AVVISO)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         if (elencoDiRiserva == null) outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
     }
 
-    private companion object {
-        const val PILA = "pila"
+    companion object {
+        private const val PILA = "pila"
+        private const val SCHERMATA = "schermata"
+
+        /** L'argomento di una schermata aperta da un avviso. Fisso: a questa porta può bussare ogni app del telefono. */
+        const val DA_UN_AVVISO = "da_un_avviso"
+
+        /** Per il tocco su un avviso: apre quella schermata anche se nel frattempo si è tornati in casa. */
+        fun su(contesto: Context, schermata: String): Intent = Intent(contesto, AttivitaPrincipale::class.java).putExtra(SCHERMATA, schermata)
     }
 }
 

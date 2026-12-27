@@ -99,6 +99,8 @@ class ImpostazioniFinte : Impostazioni {
         impostazione.ammesso(valore).also { rimasto -> scritte.update { it + (impostazione.chiave to impostazione.inTesto(rimasto)) } }
 
     override fun azzera(impostazione: Impostazione<*>) = scritte.update { it - impostazione.chiave }
+
+    override fun scritta(impostazione: Impostazione<*>) = impostazione.chiave in scritte.value
 }
 
 class ComponentiFinti : Componenti {

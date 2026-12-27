@@ -19,9 +19,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -43,20 +47,33 @@ fun RigaDiTesto(
     valore: String? = null,
     /** Evidenziata: è quella che fa Invio. */
     accesa: Boolean = false,
+    /** Fa qualcosa, fra righe che informano e basta. */
+    comando: Boolean = false,
+    /** Un lavoro in corso, fra 0 e 1: la riempie da sinistra. */
+    quanto: Float? = null,
+    /** Va a capo invece di tagliare, dove ciò che c'è scritto va letto prima di decidere. */
+    intera: Boolean = false,
     menu: Menu? = null,
     /** Su quante righe va a capo prima di tagliarsi: di più dove il testo dice cosa fare. */
     righe: Int = 2,
     /** Se si può mandare via spingendola di lato. */
     alVia: (() -> Unit)? = null,
-    alTocco: () -> Unit,
+    /** Nullo se non fa niente: allora non sembra toccabile. */
+    alTocco: (() -> Unit)?,
 ) {
     var nomeTagliato by remember(testo) { mutableStateOf(false) }
     var sottoTagliato by remember(sotto) { mutableStateOf(false) }
     val spinta = if (alVia == null) Modifier else Modifier.siMandaVia(testo, alVia = alVia)
+    val accento = Tema.accento
+    val velo = when { accesa -> Tema.VELO_ACCESO; comando || quanto != null -> VELO_COMANDO; else -> 0f }
     Row(
         modifier.then(spinta).fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
-            .background(if (accesa) Tema.accento.copy(alpha = Tema.VELO_ACCESO) else Color.Transparent)
-            .premibile(if (nomeTagliato || sottoTagliato) menu.colTestoIntero(testo, sotto) else menu, alTocco)
+            .background(if (velo > 0) accento.copy(alpha = velo) else Color.Transparent)
+            .then(if (quanto == null) Modifier else Modifier.riempita(quanto, accento.copy(alpha = Tema.VELO_ACCESO)))
+            .then(
+                if (alTocco == null) Modifier.semantics(mergeDescendants = true) {}
+                else Modifier.premibile(if (nomeTagliato || sottoTagliato) menu.colTestoIntero(testo, sotto) else menu, alTocco),
+            )
             .semantics { if (accesa) selected = true }
             .heightIn(min = Tema.riga)
             .padding(horizontal = Tema.margine, vertical = 8.dp),
@@ -65,12 +82,18 @@ fun RigaDiTesto(
     ) {
         if (icona != null) Image(icona, contentDescription = null, Modifier.size(32.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(testo, style = Tema.testo.sulloSfondo(), maxLines = righe, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
-            if (sotto != null) BasicText(sotto, style = Tema.testoTenue.sulloSfondo(),maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { sottoTagliato = it.hasVisualOverflow })
+            BasicText(testo, style = (if (comando) Tema.testoComando else Tema.testo).sulloSfondo(), maxLines = if (intera) Int.MAX_VALUE else righe, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
+            if (sotto != null) BasicText(sotto, style = Tema.testoTenue.sulloSfondo(), maxLines = if (intera) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, onTextLayout = { sottoTagliato = it.hasVisualOverflow })
         }
         if (valore != null) BasicText(valore, Modifier.alPiuMeta(), style = Tema.testoTenue.copy(textAlign = TextAlign.End))
     }
 }
+
+/** Più lieve di [Tema.VELO_ACCESO]: sotto un avanzamento si deve vedere quanto manca. */
+private const val VELO_COMANDO = 0.08f
+
+private fun Modifier.riempita(quanto: Float, colore: Color) = drawBehind { drawRect(colore, size = Size(size.width * quanto, size.height)) }
+    .semantics { progressBarRangeInfo = ProgressBarRangeInfo(quanto, 0f..1f) }
 
 /** Un valore lungo va a capo nella sua metà: preso tutto lo spazio, la riga direbbe quanto ma non di che cosa. */
 private fun Modifier.alPiuMeta() = layout { cosa, spazio ->

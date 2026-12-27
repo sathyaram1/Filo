@@ -39,6 +39,8 @@ abstract class ImpostazioniTest {
         assertEquals(listOf(false, 50, "  uno\ndue €  ", Autonomia.FA), listOf(ACCESA, TETTO, NOME, LIVELLO).map { impostazioni.leggi(it) })
         impostazioni.azzera(TETTO)
         assertEquals(20, impostazioni.leggi(TETTO))
+        impostazioni.scrivi(ACCESA, true)
+        assertEquals("una scelta uguale alla partenza resta una scelta", listOf(true, false), listOf(ACCESA, TETTO).map(impostazioni::scritta))
     }
 
     @Test
