@@ -46,6 +46,44 @@ internal class Luce(val punti: ByteArray, val larga: Int, val alta: Int) {
         return Luce(nuovi, l, a)
     }
 
+    /** Coi bordi ripassati: in una foto sfocata i quadratini sottili tornano larghi quanto gli altri. */
+    fun nitida(): Luce {
+        if (larga <= LATO || alta <= LATO) return this
+        val nuovi = punti.copyOf()
+        // La somma del quadrato intorno, tenuta in piedi riga per riga.
+        val colonne = IntArray(larga)
+        for (y in 0 until LATO) for (x in 0 until larga) colonne[x] += punti[y * larga + x].toInt() and 255
+        for (y in RAGGIO until alta - RAGGIO) {
+            if (y > RAGGIO) for (x in 0 until larga) colonne[x] += (punti[(y + RAGGIO) * larga + x].toInt() and 255) - (punti[(y - RAGGIO - 1) * larga + x].toInt() and 255)
+            var qui = 0
+            for (x in 0 until LATO) qui += colonne[x]
+            for (x in RAGGIO until larga - RAGGIO) {
+                if (x > RAGGIO) qui += colonne[x + RAGGIO] - colonne[x - RAGGIO - 1]
+                val c = punti[y * larga + x].toInt() and 255
+                nuovi[y * larga + x] = (c + FORZA * (c - qui / (LATO * LATO))).coerceIn(0, 255).toByte()
+            }
+        }
+        return Luce(nuovi, larga, alta)
+    }
+
+    /** Ingrandita con le sfumature fra un punto e l'altro: coi quadratini di pochi punti la lettura sbaglia dove finiscono. */
+    fun grande(volte: Int): Luce {
+        val l = larga * volte
+        val nuovi = ByteArray(l * alta * volte)
+        fun p(k: Int) = punti[k].toInt() and 255
+        for (y in 0 until alta * volte) for (x in 0 until l) {
+            val a = ((x + 0.5f) / volte - 0.5f).coerceIn(0f, larga - 1f)
+            val b = ((y + 0.5f) / volte - 0.5f).coerceIn(0f, alta - 1f)
+            val i = b.toInt() * larga + a.toInt()
+            val dx = if (a.toInt() < larga - 1) 1 else 0
+            val dy = if (b.toInt() < alta - 1) larga else 0
+            val fx = a - a.toInt()
+            val fy = b - b.toInt()
+            nuovi[y * l + x] = ((p(i) * (1 - fx) + p(i + dx) * fx) * (1 - fy) + (p(i + dy) * (1 - fx) + p(i + dy + dx) * fx) * fy).toInt().toByte()
+        }
+        return Luce(nuovi, l, alta * volte)
+    }
+
     fun pezzo(x: Int, y: Int, l: Int, a: Int): Luce {
         val nuovi = ByteArray(l * a)
         for (r in 0 until a) System.arraycopy(punti, (y + r) * larga + x, nuovi, r * l, l)
