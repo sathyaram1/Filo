@@ -378,9 +378,9 @@ async function scrivi({ detto, quale = null }) {
 async function avvioBonus(turni) {
   const fermo = chiusoInIncognito();
   if (fermo) return fermo;
-  const detti = (Array.isArray(turni) ? turni : []).filter((t) => t && (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string' && t.content.trim()).slice(-40)
-    .map((t) => ({ role: t.role, content: t.content.slice(0, C().MISURE.testo) }));
+  const detti = (Array.isArray(turni) ? turni : []).filter((t) => t && (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string' && t.content.trim()).map(({ role, content }) => ({ role, content }));
   if (!detti.length || detti[detti.length - 1].role !== 'user') return no('scrivi qualcosa');
+  if (detti[detti.length - 1].content.length > C().MISURE.testo) return no(`al più ${C().MISURE.testo} caratteri per messaggio`);
   const { profilo } = Bonus.leggi();
   const segnati = Object.entries(profilo).map(([k, v]) => `- ${k}: ${v}`).join('\n');
   const messages = [{ role: 'system', content: C().REGOLE_AVVIO }, { role: 'assistant', content: C().AVVIO.join('\n\n') }, ...detti.slice(0, -1),
