@@ -268,7 +268,8 @@ function soloNelCloud(st) {
 // cartella vuota: va detto, col modo di dare il permesso, o la ricerca risponde «non c'è» per sempre.
 const NEGATO = new Set(['EPERM', 'EACCES']);
 
-async function elenca(cartelle) {
+// `vale(percorso)`: quali file interessano. I documenti qui; le foto a src/main/services/fotoDelPc.js, con le stesse regole.
+async function elenca(cartelle, vale = tipoDi) {
   const trovati = new Map();
   const negate = [];
   let contati = 0;
