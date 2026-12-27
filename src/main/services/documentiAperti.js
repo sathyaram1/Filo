@@ -373,6 +373,11 @@ async function apriInSchede(percorsi, win, { avvisa = true, da = null } = {}) {
   return { aperti, errori };
 }
 
+/** Nel filo lo segna chi chiama, che sa da quale strada viene: `require('./accaduti').fileAperto(…)`. */
+async function colProgramma(percorso) {
+  try { if (!(await require('electron').shell.openPath(percorso))) return { ok: true }; } catch (_) {}
+  return { ok: false, frase: 'Il computer non ha un programma per aprire questo documento.' };
+}
 /**
  * L'apertura chiesta da un bottone o da un avviso: { ok, frase? } nella forma di chi apriva col programma. Chi ha spento i
  * documenti in Filo li apre lì: qui soltanto, perché «Apri con Filo» tornerebbe a chiedere a Filo.
