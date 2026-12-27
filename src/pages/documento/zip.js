@@ -46,6 +46,8 @@
   // arrivare a chi la riceve.
   function apri(bytes) {
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    // Un Word con password (o un vecchio .doc rinominato) non è uno zip: è il contenitore di Office di prima.
+    if (bytes.length > 8 && v.getUint32(0, true) === 0xe011cfd0) throw errore('password');
     let fine = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
       if (v.getUint32(i, true) === 0x06054b50) { fine = i; break; }
