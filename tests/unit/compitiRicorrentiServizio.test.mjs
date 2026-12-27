@@ -169,7 +169,7 @@ test('un giro che fallisce si riprova al più tre volte al giorno; coi crediti f
   assert.match((await Main.uno(c.id)).ultimo.error, /crediti/);
 });
 
-test('a parole: si crea, si corregge senza perdere il già detto, si annulla, si elimina e si rimette', async () => {
+test('un compito nasce e cambia a parole tenendo il già detto; si annulla, si elimina e si rimette',async () => {
   copione = [[t('compito', { titolo: 'Concerti', testo: 'Cerca i concerti a Bari', cadenza: 'settimana' })]];
   const { compito } = await Main.scrivi({ detto: 'tienimi aggiornato sui concerti a Bari' });
   assert.equal(compito.cadenza, 'settimana');
