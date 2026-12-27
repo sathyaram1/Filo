@@ -51,8 +51,11 @@ describe('i punti del giorno', () => {
   });
 
   test('una frase che manda a Filo dove serve allegare la foto lo dice, e dove la chat non può nulla non ci manda', () => {
+    // Finta: dopo lo sfondo chiesto a parole (#3498) nessuna voce vera vuole per forza un allegato.
+    const voce = { id: 'sfondo-home', title: 'Sfondo', desc: 'x', invoke: 'Chiedendolo a Filo in chat con l’immagine allegata.' };
+    const manifesto = { SOLO_A_MANO: globalThis.SN_CAPABILITIES.SOLO_A_MANO, STRUMENTO: { 'sfondo-home': 'impostazioni(aspetto)' }, get: () => voce };
     for (const falsa of ['Ora la home può avere una tua foto come sfondo: chiedilo a Filo.', 'Vuoi una foto dietro la home? Basta chiedere a Filo.', 'Scrivilo a Filo e la home cambia sfondo.']) {
-      assert.match(errori(consegna([punto(falsa)])), /non che serve allegare qualcosa in chat/, falsa);
+      assert.match(errori(controllaNovita({ versione: '0.3.38', punti: [punto(falsa)] }, { blocco, manifesto })), /non che serve allegare qualcosa in chat/, falsa);
     }
     assert.match(errori(consegna([punto('Per una finestra in incognito chiedi a Filo.', { capacita: 'incognito' })])), /dalla chat non si comanda/);
     assert.equal(consegna([punto('Trascini una scheda e la metti dove vuoi.', { capacita: 'drag-tab' })]).ok, true, 'un gesto si racconta senza la chat');
