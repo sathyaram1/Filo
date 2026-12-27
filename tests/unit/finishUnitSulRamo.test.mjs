@@ -13,6 +13,12 @@ const TEST_VALORE = "import { test } from 'node:test';\nimport assert from 'node
 test('finish: un unit rosso già corretto su main arriva a chiedere la fusione senza riallineare il ramo; uno rotto dal ramo resta fermo', () => {
   const r = repoFinto('filo-1009-', { 'valore.txt': 'zero\n', 'tests/unit/valore.test.mjs': TEST_VALORE });
   try {
+    // Un file verde che conta le sue corse: dopo un rosso, fusione e main rifanno solo il file rosso (#4168).
+    const conto = join(r.casa, 'corse-del-verde');
+    const corse = () => { const n = existsSync(conto) ? readFileSync(conto, 'utf8').length : 0; rmSync(conto, { force: true }); return n; };
+    r.scrivi('tests/unit/verde.test.mjs', `import { test } from 'node:test';\nimport { appendFileSync } from 'node:fs';\ntest('verde', () => appendFileSync(${JSON.stringify(conto)}, 'x'));\n`);
+    r.commit('un verde che si conta');
+    r.git('push', '-q', 'origin', 'main');
     r.git('checkout', '-q', '-b', 'claude/vecchio');
     r.scrivi('innocuo.txt', 'x\n');
     const vecchio = r.commit('il ramo nasce prima della correzione');
