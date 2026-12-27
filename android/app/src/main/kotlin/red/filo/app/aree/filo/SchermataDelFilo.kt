@@ -165,10 +165,14 @@ internal class Lettura(ancora: Long?, salto: Long?) {
     }
 }
 
+/** [argomento]: vedi [Navigazione.FILO]. */
 @Composable
-internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, evento: Long?) {
+internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, argomento: String?) {
+    val evento = argomento?.substringBefore(' ')?.toLongOrNull()
+    val cercate = remember(argomento) { paroleDi(argomento?.substringAfter(' ', "").orEmpty()) }
     val lettura = rememberSaveable(saver = Lettura.Ricordata) { Lettura(evento, evento) }
     var arrivo by remember { mutableStateOf(lettura.salto) }
+    var arrivi by remember { mutableIntStateOf(0) }
     var mancante by rememberSaveable { mutableStateOf(false) }
     var rotto by remember { mutableStateOf(false) }
     var prova by remember { mutableIntStateOf(0) }
