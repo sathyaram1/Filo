@@ -29,11 +29,20 @@ abstract class Archivio : RoomDatabase() {
     abstract fun spesa(): TabellaSpesa
 
     companion object {
-        const val VERSIONE = 1
+        const val VERSIONE = 2
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
-        val PASSI: Array<Migration> = arrayOf()
+        val PASSI: Array<Migration> = arrayOf(
+            passo(1) {
+                execSQL("ALTER TABLE uso_app ADD COLUMN fraLeOtto INTEGER")
+                execSQL("ALTER TABLE uso_app ADD COLUMN daFilo INTEGER NOT NULL DEFAULT 0")
+            },
+        )
+
+        private fun passo(da: Int, fai: SQLiteConnection.() -> Unit) = object : Migration(da, da + 1) {
+            override fun migrate(connection: SQLiteConnection) = connection.fai()
+        }
 
         fun apri(contesto: Context): Archivio =
             Room.databaseBuilder(contesto, Archivio::class.java, FILE).comeSempre(*PASSI).build()
