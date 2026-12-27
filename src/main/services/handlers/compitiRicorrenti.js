@@ -4,7 +4,7 @@
 const { soloFilo, origineDi } = require('./origine');
 
 const PAGINA = /^filo:\/\/ricorrenti\//;
-const DELLA_PAGINA = new Set(['elenco', 'avvio', 'campo', 'comincia', 'cancellaDati']);
+const DELLA_PAGINA = new Set(['elenco', 'avvio', 'campo', 'comincia', 'confronta', 'cancellaDati']);
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
