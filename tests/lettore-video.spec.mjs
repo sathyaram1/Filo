@@ -124,7 +124,7 @@ test('girato e salvato, il video esce col giro giusto, il lettore lo dice, e Ctr
   const girato = usciti().find((f) => f !== 'bandiera.mp4');
   await expect.poll(() => scritte(p), { timeout: 20_000 }).toContain(`Salvato nei Download: ${girato}`);
   await p.screenshot({ path: join(SHOTS, 'lettore-video-salvato.png') });
-  const [r0, , b0, r1, , b1] = execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-i', join(dir, girato), '-frames:v', '1', '-vf', 'scale=2:1:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+  const [r0, , b0, r1, , b1] = execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-i', join(dir, girato), '-frames:v', '1', '-vf', 'format=rgb24,scale=2:1:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
   expect([b0 > r0 + 80, r1 > b1 + 80], `a sinistra ${r0}/${b0}, a destra ${r1}/${b1}`).toEqual([true, true]);
 
   await p.keyboard.press('Control+z');
