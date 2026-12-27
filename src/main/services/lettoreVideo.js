@@ -363,11 +363,13 @@ const FOTO_MAX = 200 * 1024 * 1024;
 async function salvaFoto(a, dataUrl, t) {
   if (typeof dataUrl !== 'string' || dataUrl.length > FOTO_MAX || !FOTO.test(dataUrl)) return { ok: false };
   const D = downloads();
-  const nome = `${senzaEstensione(nomeDi(a.url, a.percorso)).slice(0, 90)} ${require('./clipVideo').tempo(t).replace(/:/g, '.')}.png`;
-  const v = D.beginManual({ url: a.url, filename: nome, scope: scopeDi(a), webContents: a.wc });
+  const nome = `${senzaEstensione(nomeDi(a.url, a.percorso)).slice(0, 90)} ${T(t).replace(/:/g, '.')}.png`;
+  const byte = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+  const v = D.beginManual({ url: a.url, filename: nome, totalBytes: byte.length, scope: scopeDi(a), webContents: a.wc });
   try {
     const finale = D.uniquePath(v.cartella(), D.safeName(nome));
-    await fsp.writeFile(finale, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'), { flag: 'wx' });
+    await fsp.writeFile(finale, byte, { flag: 'wx' });
+    v.progress(byte.length, byte.length);
     v.done(finale);
     segnaUscita(a, v.id);
     return { ok: true, id: v.id, file: path.basename(finale) };
