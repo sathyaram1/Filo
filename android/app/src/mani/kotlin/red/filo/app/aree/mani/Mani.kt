@@ -132,8 +132,8 @@ object Mani : Area {
 
     override fun schermate(servizi: Servizi) = listOf(
         Schermata(SCHERMATA_MANI) { SchermataMani(servizi) },
-        Schermata(SCHERMATA_PASSI) { SchermataPassi(it) },
-        Schermata(SCHERMATA_VISTO) { SchermataVisto() },
+        Schermata(SCHERMATA_PASSI) { SchermataPassi(servizi, it) },
+        Schermata(SCHERMATA_VISTO) { SchermataVisto(servizi) },
     )
 
     override fun avvia(servizi: Servizi) {
