@@ -194,10 +194,15 @@
   }
 
   /** Ogni mossa passa da qui: cambia lo stato del foglio, si annulla con Ctrl+Z e resta per la prossima volta. */
-  async function cambia(fa, opz = {}) {
+  function segna() {
     indietro.push({ i, stato: stato(), larghezze: tenuto().larghezze });
     if (indietro.length > 200) indietro.shift();
     avanti = [];
+    // Da qui Ctrl+Z è di questa pagina anche a mosse finite: annullando una volta di troppo non si deve uscire dal foglio.
+    document.documentElement.dataset.filoCtrlZ = 'pagina';
+  }
+  async function cambia(fa, opz = {}) {
+    segna();
     const s = fa({ ...stato() });
     if (s) tenuto().stato = s;
     await mostraFoglio(i, opz);
