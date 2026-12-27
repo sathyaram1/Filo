@@ -174,7 +174,7 @@ test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in f
   // Tolta nel posto dove la si lascia: chi c'era va nel primo posto libero.
   const nelPosto = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi', cella: 0 }).layout;
   assert.equal(nelPosto.griglia[0], 'mazzi');
-  assert.equal(nelPosto.griglia[12], 'cerca');
+  assert.equal(nelPosto.griglia[13], 'cerca');
   const nelPiu = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
   assert.deepEqual(nelPiu.riposti, ['mazzi']);
   assert.ok(!nelPiu.griglia.includes('mazzi'));
@@ -826,7 +826,7 @@ test('le colonne, i posti e il primo posto libero sono quelli di SN_CARTE_HOME, 
   assert.equal(rimessa.griglia[0], 'cerca');
   const tolta = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
   const fraLeApp = C.applica(tolta, { tipo: 'sposta', carta: 'mazzi' }).layout;
-  assert.equal(fraLeApp.griglia[12], 'mazzi');
+  assert.equal(fraLeApp.griglia[13], 'mazzi');
   assert.ok(!fraLeApp.destra.includes('mazzi'), 'resta un\'app, non torna carta');
   // La pagina chiede la stessa mossa e mostra il suo rifiuto, senza un primo posto libero suo.
   const pagina = SRC('pages', 'dashboard', 'dashboard-carte.js');
