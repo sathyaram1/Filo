@@ -12,8 +12,7 @@
   const MSG = () => global.SN_MSG.MSG;
   const chiedi = (m) => Promise.resolve().then(() => chrome.runtime.sendMessage(m)).catch(() => null);
   const inOzio = () => new Promise((ok) => (global.requestIdleCallback ? global.requestIdleCallback(ok, { timeout: 400 }) : setTimeout(ok, 30)));
-  // Il limite si scrive come lo scrive la pagina, a migliaia (src/shared/limiteFile.js).
-  const quanto = (n) => (n >= 1e6 ? `${global.SN_NUMERI.cifra(n / 1e6, { max: 2 })} MB` : `${global.SN_NUMERI.cifra(n / 1000)} KB`);
+  const quanto = (n) => global.SN_FOTO_USCITA.peso(n);
 
   // Le preferenze valgono per tutte le foto aperte, e cambiano sotto i piedi se si spengono altrove.
   let accese = null;
