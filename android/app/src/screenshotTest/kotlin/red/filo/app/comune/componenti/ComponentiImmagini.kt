@@ -89,8 +89,8 @@ fun PaginaDiProva() {
         // Durante la composizione e non in un effetto: chi disegna l'immagine non ne fa una seconda.
         remember { ambiente.apri(MenuDiProva, Rect(560f, 1800f, 800f, 2000f)) }
         Column(Modifier.fillMaxSize().padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Messaggi()
-            Spacer(Modifier.weight(1f))
+            // Il filo scorre: coi caratteri doppi è più alto dello schermo, e la barra resta intera.
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { Messaggi() }
             RigaDiTesto("3 per te · 87 da parte") {}
             QuattroApp()
             Barra(bozza, {})
