@@ -28,9 +28,13 @@ data class RigaNotifica(
     val quando: Long,
     val apertaIl: Long? = null,
     val toltaIl: Long? = null,
-    val esito: String? = null,
-    val giudizio: String? = null,
-)
+    val esito: Esito? = null,
+    val giudizio: Giudizio? = null,
+) {
+    // In tabella ci sono i nomi: non si cambiano più (InTestoTest).
+    enum class Esito { SUONA, SENZA_SUONO, DA_PARTE }
+    enum class Giudizio { DOVEVA_SUONARE, NON_DOVEVA_SUONARE }
+}
 
 @Dao
 interface TabellaNotifiche {
