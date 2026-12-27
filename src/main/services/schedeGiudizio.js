@@ -206,7 +206,7 @@ async function giudica({ pagina, titolo, gesto, url, scritte }, { finestra = nul
   const volo = finestra ? null : inVolo.get(k);
   if (volo) return volo;
   if (oltreIlTetto(wc)) return null;
-  const giro = chiama({ pagina, titolo, gesto, url }).then((esito) => {
+  const giro = chiama({ pagina, titolo, gesto, url, scritte }).then((esito) => {
     // «Apri» premuto mentre il modello rispondeva vince.
     const deciso = noto(pagina, url, { finestra });
     if (esito && !deciso) ricorda(k, esito, finestra);
