@@ -245,7 +245,7 @@
       const viste = naturale ? 0 : righe.filter((r) => !totali.has(r)).length;
       const posto = new Map();
       colonne.forEach((c, j) => posto.set(c, j));
-      x.vista = { righe, colonne, posto, primo, coda, naturale, stato, titoli };
+      x.vista = { righe, colonne, posto, primo, totali, naturale, stato, titoli };
       return {
         righe: righe.length, prima: Math.max(0, titoli), titoli, naturale,
         totale, viste: naturale ? totale : viste,
