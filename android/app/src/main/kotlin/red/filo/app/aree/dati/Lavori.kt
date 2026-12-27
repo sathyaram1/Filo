@@ -151,9 +151,11 @@ internal class Lavori(private val servizi: Servizi, private val adesso: () -> Lo
         val quando = adesso()
         val (contenuto, scritti) = (posti.apriPerScrivere(dove) ?: throw IOException("niente da aprire")).use { file ->
             val previsti = servizi.contenuto().byte
-            posti.libero(file)?.let { if (it < previsti) throw NonSiSalva("Servono circa ${misura(previsti)}, qui ne hai ${misura(it)}. Scegli un altro posto.") }
+            val libero = posti.libero(file)
+            if (libero != null && libero < previsti) throw NonSiSalva("Servono circa ${misura(previsti)}, qui ne hai ${misura(libero)}. Scegli un altro posto.")
+            val nota = if (libero == null) "Questo posto non dice quanto spazio ha. Servono circa ${misura(previsti)}" else null
             val fuori = Contati(ParcelFileDescriptor.AutoCloseOutputStream(file.dup()).buffered(BLOCCO))
-            val contenuto = fuori.use { servizi.scriviCopia(it, quando) { a -> _salvataggio.value = Salvataggio.InCorso(Avanzamento(a.frase, a.quanto * PER_SCRIVERE)) } }
+            val contenuto = fuori.use { servizi.scriviCopia(it, quando) { a -> _salvataggio.value = Salvataggio.InCorso(Avanzamento(a.frase, a.quanto * PER_SCRIVERE), nota) } }
             // Una chiavetta staccata subito dopo avrebbe solo metà file; un disco in rete non lo sa fare, e va bene così.
             runCatching { file.fileDescriptor.sync() }
             contenuto to fuori
