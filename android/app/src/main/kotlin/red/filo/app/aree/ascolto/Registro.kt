@@ -472,6 +472,7 @@ class Registro(
         return fatto
     }
 
+    @Suppress("DEPRECATION") // Il modo nuovo c'è dall'API 36.
     private fun manda(apri: PendingIntent): Boolean = runCatching {
         // Da Android 14 chi manda un'attività di un'altra app deve dire che la vuole aprire.
         val scelte = if (Build.VERSION.SDK_INT < 34) null
