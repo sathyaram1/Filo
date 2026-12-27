@@ -140,14 +140,18 @@ async function cerca(query, { tavilyKey = '' } = {}) {
   if (!q) return { ok: false, immagini: [], reason: 'ricerca vuota' };
   const pavimento = WS ? WS.riservata(query) : 'ricerca non disponibile';
   if (pavimento) return { ok: false, immagini: [], reason: pavimento, pavimento: true };
+  let errore = null;
   const [daTavily, daCommons] = await Promise.all([
     tavilyKey ? dip.tavily(q, tavilyKey).catch(() => []) : Promise.resolve([]),
-    dip.commons(q).catch(() => []),
+    dip.commons(q).catch((e) => { errore = e; return []; }),
   ]);
   const candidate = [...daTavily.slice(0, 6), ...daCommons].slice(0, QUANTE + 4);
   const provider = [daTavily.length ? 'tavily' : '', daCommons.length ? 'commons' : ''].filter(Boolean).join('+');
+  let arrivate = 0;
   const copiate = await inFila(candidate, IN_PARALLELO, async (v) => {
-    const src = await copiaDa(await scaricaByte(v.immagine, TETTO_WEB), TETTO_WEB);
+    const buf = await scaricaByte(v.immagine, TETTO_WEB).catch((e) => { errore = errore || e; return null; });
+    if (buf) arrivate++;
+    const src = await copiaDa(buf, TETTO_WEB);
     return src ? { ...v, src } : null;
   });
   const immagini = ricorda(copiate.filter(Boolean).slice(0, QUANTE).map((v) => ({
