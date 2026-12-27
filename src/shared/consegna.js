@@ -42,7 +42,7 @@
         r('^src/main/confermeSopraPagina\\.js$')],
       server: [] },
     { chiave: 'uscite', nome: 'cosa esce dalla macchina',
-      app: [...nomi('^src/shared/', ['urlExfil', 'livelliPrivacy', 'campiSegreti', 'feedbackSanitizer', 'feedbackCrypto', 'feedbackPublicKey'], '\\.js$'),
+      app: [...nomi('^src/shared/', ['urlExfil', 'livelliPrivacy', 'campiSegreti', 'feedbackCrypto', 'feedbackPublicKey'], '\\.js$'),
         ...nomi('^src/main/services/', ['segretiCustoditi', 'segretiLetti', 'testoInviato', 'safe-fetch'], '\\.js$'), r('^src/main/services/segreto/')],
       server: nomi('^functions/src/', ['feedbackCrypto', 'feedbackDecrypt'], '\\.js$') },
     // L'identità dell'installazione porta crediti e chiave personale: se non si rilegge, quelli di prima non tornano.
