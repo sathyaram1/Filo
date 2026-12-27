@@ -137,8 +137,8 @@ internal fun PaginaCancella(contenuto: Contenuto?, ultima: UltimaCopia?, salva: 
     Box(altrove.fillMaxSize()) {
         Pagina(
             cosa = {
-                val completa = contenuto != null && ultima?.impronta == contenuto.impronta
-                val quando = ultima?.let { "Ultima copia: ${quando(it.quando)}" } ?: "Ultima copia: mai"
+                val completa = contenuto != null && ultima?.trovata == true && ultima.impronta == contenuto.impronta
+                val quando = ultima?.let { "Ultima copia: ${quando(it.quando)}${it.seNonSiTrova()}" } ?: "Ultima copia: mai"
                 if (completa) {
                     Riga("I dati sono già salvati", "$quando, in «${ultima.nome}»")
                 } else if (contenuto == null || contenuto.righe > 0) {
