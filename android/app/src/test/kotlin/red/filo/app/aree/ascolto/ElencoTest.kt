@@ -42,6 +42,7 @@ class ElencoTest {
 
     @Before
     fun prepara() = runBlocking<Unit> {
+        WorkManagerTestInitHelper.initializeTestWorkManager(schermo.activity)
         servizi.permessi.stati[Permesso.NOTIFICHE] = StatoPermesso.DATO
         registro.aggancia(emptyList())
         arriva("Lia Inventata", "Vieni stasera?", "finta.chat", "Chat Finta", persona = true)
