@@ -253,6 +253,8 @@
 
   // Una al giorno: nessuno le ha ancora contate, e il conto al mese serve a confrontare due modelli.
   const IMMAGINI_AL_MESE = 30;
+  // Gli sfondi creati si chiedono più di rado delle immagini in chat (#3498).
+  const SFONDI_AL_MESE = 10;
 
   // ── La stima ─────────────────────────────────────────────────────────────
   // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta }
