@@ -68,7 +68,7 @@ private suspend fun Azione.prova(argomenti: JSONObject): EsitoAzione = try {
     EsitoAzione.NonRiuscita("Non ci sono riuscito", listOf(Seguito("Riprova", nome, argomenti.toString())))
 }
 
-fun EsitoAzione.nelFilo(azione: String) = when (this) {
-    is EsitoAzione.Fatta -> CosaNelFilo.Azione(frase, ricevuta?.let { Disfa(azione, it, annulla, dopo) }, tocco = tocco, seguiti = seguiti)
-    is EsitoAzione.NonRiuscita -> CosaNelFilo.Azione(frase, seguiti = seguiti, daScegliere = daScegliere)
+fun EsitoAzione.nelFilo(azione: String, domanda: Long?) = when (this) {
+    is EsitoAzione.Fatta -> CosaNelFilo.Azione(frase, ricevuta?.let { Disfa(azione, it, annulla, dopo) }, tocco = tocco, seguiti = seguiti, domanda = domanda)
+    is EsitoAzione.NonRiuscita -> CosaNelFilo.Azione(frase, seguiti = seguiti, daScegliere = daScegliere, domanda = domanda)
 }
