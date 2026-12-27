@@ -300,7 +300,8 @@ async function genera(descrizione, { settings, gate, proporzioni = '', sfondo = 
     }
     return r;
   };
-  const esiti = await Promise.allSettled(Array.from({ length: Math.min(4, Math.max(1, Math.round(Number(quante)) || 1)) }, disegna));
+  const chieste = Math.max(1, Math.round(Number(quante)) || 1);
+  const esiti = await Promise.allSettled(Array.from({ length: Math.min(DISEGNI_AL_MASSIMO, chieste) }, disegna));
   await avviata;
   const fallite = esiti.filter((e) => e.status === 'rejected').map((e) => e.reason);
   for (const e of fallite) console.warn('[Filo] immagine non creata:', (e && e.message) || e);
