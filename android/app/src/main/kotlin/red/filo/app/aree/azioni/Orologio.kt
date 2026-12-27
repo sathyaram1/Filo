@@ -141,7 +141,7 @@ internal class MettiSveglia(telefono: Telefono) : AzioneDelTelefono(telefono) {
         telefono.apri(intento) ?: return senzaOrologio("le sveglie", comeEvento(argomenti, prima))
         val nome = argomenti.testo("nome")?.let { ", $it" }.orEmpty()
         return if (cE(prima)) EsitoAzione.Fatta(detta.maiuscola() + nome, tocco = versoOrologio("sveglie"), seguiti = listOf(versoOrologio("sveglie")))
-        else EsitoAzione.Fatta("Chiesta all'orologio: s$detta$nome", tocco = versoOrologio("sveglie"), seguiti = listOf(versoOrologio("sveglie", "Controlla")))
+        else EsitoAzione.Fatta("Chiesta all'orologio: $detta$nome", tocco = versoOrologio("sveglie"), seguiti = listOf(versoOrologio("sveglie", "Controlla")))
     }
 
     /** Android dice solo qual è la prossima sveglia: se è questa c'è davvero, se ne viene un'altra prima non si sa. */
