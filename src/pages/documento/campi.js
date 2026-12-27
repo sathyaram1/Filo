@@ -137,9 +137,11 @@
     }
     function scriviControllo(P, c, valore) {
       const t = M.testo(P).slice(c.da, c.a);
+      const p = M.conPosto(P).find((x) => x.k === 'testo' && x.da >= c.da && x.lun);
+      if (c.intero) { doc.adattatore.scriviIntero(p, valore); doc.dimentica(P); return; }
+      if (p && p.controllo && doc.adattatore.valoreMesso) doc.adattatore.valoreMesso(p, valore);
       if (c.vuoto && t.length) {
         // L'esempio («Fare clic per immettere testo») se ne va intero con la prima lettera.
-        const p = M.conPosto(P).find((x) => x.k === 'testo' && x.da >= c.da && x.lun);
         if (p && p.vuoto && doc.adattatore.scriviControllo) { doc.adattatore.scriviControllo(p, valore); doc.dimentica(P); return; }
         if (valore) M.sostituisci(P, c.da, c.da, valore, true);
         M.sostituisci(P, c.da + valore.length, c.da + valore.length + t.length, '');
