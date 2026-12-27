@@ -184,6 +184,9 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         bozza.aggiorna(allegato)
     }
 
+    /** Lo stesso argomento con ciò che la copia ha insegnato. Di un file già guardato valgono le pagine scelte dall'utente. */
+    fun saputo(allegato: Allegato): Allegato = noti[allegato.chi]?.takeIf { (allegato as? Allegato.File)?.pagine == null } ?: allegato
+
     private fun Allegato.colNome(nuovo: String): Allegato = when (this) {
         is Allegato.Immagine -> copy(nome = nuovo)
         is Allegato.File -> copy(nome = nuovo)
