@@ -20,8 +20,10 @@ const PROVE_AUTONOMIA = ['autonomia', 'filo-action-levels'];
 const PROVE_COMANDI = ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'];
 const PROVE_ESFILTRAZIONE = ['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'];
 const unione = (...gruppi) => [...new Set(gruppi.flat())];
+// Il registro delle azioni e i suoi pezzi (#3521): un livello può cambiare in ognuno.
+const PEZZI_DEL_REGISTRO = ['', 'Comuni', 'Fonti', 'Siti', 'File', 'Tempo', 'Memoria', 'Impostazioni', 'Schede', 'Terminale', 'Home', 'Sistema', 'Turno'];
 export const PROVE_DI_CHI_DECIDE = new Map([
-  ['src/shared/actionLevels.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
+  ...PEZZI_DEL_REGISTRO.map((p) => [`src/shared/actionLevels${p}.js`, unione(PROVE_AUTONOMIA, PROVE_COMANDI)]),
   ['src/shared/autonomia.js', PROVE_AUTONOMIA],
   // #811 — il consiglio rifà la decisione a un altro livello: porta le prove dell'autonomia e le sue.
   ['src/shared/consiglioAutonomia.js', unione(PROVE_AUTONOMIA, ['autonomia-dalla-chat'])],
