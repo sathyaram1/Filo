@@ -220,15 +220,14 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
     private suspend fun togliDalFilo(allegato: Allegato) {
         val chi = allegato.chi
         nelFilo.withLock {
-            val eventi = servizi.filo.conArgomento(chi)
-            toltiDalFilo[chi] = eventi
-            eventi.forEach { evento ->
-                val domanda = evento.cosa as CosaNelFilo.Domanda
-                servizi.filo.aggiorna(evento.id, domanda.copy(allegati = domanda.allegati.filterNot { it.chi == chi }))
+            servizi.filo.conArgomento(chi).forEach { evento ->
+                val sua = sfrondate.getOrPut(evento.id) { Sfrondata(evento.cosa as CosaNelFilo.Domanda) }
+                sua.tolti += chi
+                servizi.filo.aggiorna(evento.id, sua.com())
             }
         }
         if (nostra(chi)) {
-            delay(RIPENSARCI)
+            delay(attese.ripensarci)
             cancellaSeNonServe(chi)
         }
     }
