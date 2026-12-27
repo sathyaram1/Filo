@@ -7,11 +7,14 @@ import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inviaAllarme, spedisciAllarme } from './build-alarm.mjs';
+import { fusioniUrgenti } from './rilascio-subito.mjs';
 
 /** Oltre questa età dell'ultima versione, con codice nuovo dopo di lei e niente uscito, si grida. */
 export const SOGLIA_ORE = 48;
-/** Un verde pubblicabile da più di queste ore (due giri) che non è uscito: la pubblicazione si ferma dopo la scelta. */
-export const SOGLIA_VERDE_ORE = 12;
+/** Un verde pubblicabile da più di queste ore (una notte intera) che non è uscito: la pubblicazione si ferma dopo la scelta. */
+export const SOGLIA_VERDE_ORE = 30;
+/** L'ora UTC da cui un'uscita vale come quella della notte: la stessa del primo cron di release.yml. */
+export const ORA_DELLA_NOTTE_UTC = 1;
 export const CHIAVE_FERMO = 'rilascio:fermo';
 export const CHIAVE_FERMO_DOPO_VERDE = 'rilascio:fermo-dopo-il-verde';
 
@@ -101,6 +104,18 @@ export function rilascioFermo({
   if (!(Number.isFinite(oreDallUltima) && oreDallUltima > soglia && commitDopoTag > 0)) return '';
   if (!verdeDopoTag) return 'senza-verde';
   return Number.isFinite(oreDalVerde) && oreDalVerde > sogliaVerde ? 'dopo-il-verde' : '';
+}
+
+/**
+ * Perché questa corsa non pubblica un verde che pure c'è: 'gia-uscita' per una corsa pianificata quando la versione di
+ * stanotte è già fuori (è la riserva), 'niente-di-urgente' per una lanciata da una priorità 3 che intanto è già uscita;
+ * '' se pubblica. L'avvio a mano pubblica sempre. PURA.
+ */
+export function perchePassaLaMano({ evento = '', soloUrgenti = false, urgenti = 0, pubblicataIl = '', adesso = Date.now() } = {}) {
+  if (soloUrgenti) return urgenti > 0 ? '' : 'niente-di-urgente';
+  if (evento !== 'schedule') return '';
+  const uscita = Date.parse(pubblicataIl || '');
+  return Number.isFinite(uscita) && uscita >= new Date(adesso).setUTCHours(ORA_DELLA_NOTTE_UTC, 0, 0, 0) ? 'gia-uscita' : '';
 }
 
 /** Una corsa in una riga: esito, commit, quando, link. PURA. */
@@ -242,7 +257,12 @@ async function main() {
   const oreDallUltima = pubblicataIl ? (Date.now() - Date.parse(pubblicataIl)) / 3.6e6 : NaN;
   const commitDopoTag = tag ? soloCodice(tag, 'HEAD') : 0;
   const verdeDopoTag = verdePiuNuovoDelTag(verde, tagSha, eAntenato);
-  const sha = verdeDopoTag ? verde : '';
+  const soloUrgenti = process.env.SOLO_URGENTI === 'true';
+  const salta = verdeDopoTag ? perchePassaLaMano({
+    evento: process.env.GITHUB_EVENT_NAME, soloUrgenti, pubblicataIl,
+    urgenti: soloUrgenti ? fusioniUrgenti({ da: tag, a: verde }).length : 0,
+  }) : '';
+  const sha = verdeDopoTag && !salta ? verde : '';
   const corsaVerde = verde ? corseVerdi(runs).get(verde) : null;
   const soloPlaywright = scegliUltimoVerde(runs, primoGenitore);
   const corsaSoloPlaywright = soloPlaywright ? corseVerdi(runs).get(soloPlaywright) : null;
@@ -261,6 +281,10 @@ async function main() {
     '',
     sha
       ? `- Si pubblica \`${sha}\`, il commit più nuovo di main con le prove importanti verdi${corsaVerde?.html_url ? ` ([corsa](${corsaVerde.html_url}))` : ''}.`
+      : salta === 'gia-uscita'
+        ? `- Niente da fare: la versione di stanotte è già uscita (${tag}). \`${verde}\` esce col prossimo giro.`
+      : salta === 'niente-di-urgente'
+        ? `- Niente da fare: la priorità 3 per cui era partita questa corsa è già uscita. \`${verde}\` esce col prossimo giro.`
       : verde
         ? `- Niente da pubblicare: il commit più nuovo con le prove importanti verdi è \`${verde}\`, non più nuovo di ${tag}.`
         : '- Niente da pubblicare: nessun commit di main ha le prove importanti verdi fra le ultime corse riuscite.',

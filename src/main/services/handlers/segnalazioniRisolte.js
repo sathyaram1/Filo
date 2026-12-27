@@ -58,9 +58,20 @@ module.exports = function register(on, ctx) {
     return raw.startsWith('FENC') ? '' : raw;
   }
 
+  function installata() {
+    try { return require('electron').app.getVersion(); } catch (_) { return ''; }
+  }
+
   on(MSG.GET_FEEDBACK_REWARDS, async () => {
     const empty = { ok: true, rewards: [] };
     try {
+      // Appena aggiornato non si aspettano le quattro ore: la correzione che mancava alla versione di prima è arrivata ora.
+      // Si legge per primo: il riquadro delle novità, intanto, può segnare la versione come vista.
+      let aggiornato = false;
+      try {
+        const vista = await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_VERSION, null);
+        aggiornato = !!vista && vista !== installata();
+      } catch (_) {}
       await dopoIlVecchioMotore();
       const id = await globalThis.SN_STORAGE?.getRaw?.('sn_feedback_client_id', null);
       if (!id || !FB) return empty;
@@ -77,7 +88,7 @@ module.exports = function register(on, ctx) {
       // L'eredità: un'installazione che segnalava già prima del registro si
       // cerca le schede leggendole tutte, una volta al giorno e per un mese.
       const scansione = MINE.toccaScansione(registro, adesso);
-      if (!scansione && !MINE.scaduto(registro, adesso)) return empty;
+      if (!scansione && !aggiornato && !MINE.scaduto(registro, adesso)) return empty;
       // #1338 — sono proprie anche le voci dell'elenco «Le tue segnalazioni», qualunque strada le abbia
       // mandate: dalla chat e da «Ancora rotto?» partono con un'impronta che non è quella dell'installazione.
       let dallElenco = { tutti: [], aperti: [] };
@@ -127,6 +138,7 @@ module.exports = function register(on, ctx) {
       } catch (_) {}
 
       const rewards = [];
+      const daSegnare = [];
       for (const f of all) {
         // Questa macchina non ha la chiave privata: dello stato vede solo l'enum in chiaro.
         // La regola sta in SN_FB_STATUS, accanto alla mappa che lo determina (#476).
@@ -156,18 +168,30 @@ module.exports = function register(on, ctx) {
         const num = FB.formatNum ? FB.formatNum(f.seq, f.subSeq) : '';
         const name = String(f.name || '').slice(0, 200);
         const explanation = resolutionExplanation(f);
-        // Risolta o chiusa senza modifiche: il riquadro non le racconta uguali.
-        const status = f.status === 'done' || !f.status ? 'done' : 'closed';
+        const risolta = f.status === 'done' || !f.status;
         // #986, #1338 — la copia locale passa a «risolta» o «chiusa» appena la scheda lo è, annuncio o no: dopo, non torna.
+        let voce = null;
         try {
-          await globalThis.SN_SEGNALAZIONI_MIE?.chiusa?.(fid, {
-            stato: status === 'closed' ? 'chiusa' : 'risolta',
+          voce = await globalThis.SN_SEGNALAZIONI_MIE?.chiusa?.(fid, {
+            stato: risolta ? 'risolta' : 'chiusa',
             creataIl: f.createdAt, num, titolo: name, risposta: explanation,
+            versione: risolta ? f.resolvedInVersion : '',
           });
         } catch (_) {}
-        if (!giaDetta) rewards.push({ id: fid, num, name, explanation, status });
+        if (giaDetta) continue;
+        // «Provalo» vale solo su una versione che ha la correzione: fino all'aggiornamento non si annuncia (#3487).
+        const MR = globalThis.SN_MANAGE_REVIEW;
+        if (risolta && MR?.isShipped && !MR.isShipped(f, installata())) continue;
+        daSegnare.push(fid);
+        // Chiusa senza modifiche: cambia stato in «Le tue segnalazioni», col motivo, e la home non ringrazia.
+        if (!risolta) continue;
+        rewards.push({
+          id: fid, num, name, explanation,
+          daFilo: !!(voce && voce.daFilo),
+          prova: globalThis.SN_PATCH_NOTES?.apriDi?.(num) || '',
+        });
       }
-      await segnaAnnunciate(rewards.map((r) => r.id));
+      await segnaAnnunciate(daSegnare);
       await MINE.segnaControllo(adesso, { visti: guardati, impara: imparati, scansione });
       return { ok: true, rewards };
     } catch (e) {

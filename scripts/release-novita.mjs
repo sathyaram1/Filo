@@ -1,12 +1,14 @@
-// Le novità riscritte dal redattore (SPEC-MANUTENTORE § 8) al posto delle righe dei worker, in locale nell'albero che
-// si costruisce: niente commit, e la pubblicazione non si ferma mai (senza risposta restano le righe dei worker, con
-// l'avviso). Gira con la parola della costruzione: patchNotes.js lo LEGGE come dato, mai eseguito. Prove: tests/unit/releaseNovita.test.mjs.
+// I punti del giorno scelti dal redattore (SPEC-MANUTENTORE § 8), in locale nell'albero che si costruisce: niente commit,
+// e la pubblicazione non si ferma mai (senza risposta restano le righe dei worker, e parte l'allarme). Gira con la parola
+// della costruzione: patchNotes.js lo LEGGE come dato, mai eseguito. Prove: tests/unit/releaseNovita.test.mjs.
 //
 // USO   node scripts/release-novita.mjs <X.Y.Z | vX.Y.Z>   (nella cartella del progetto, con FILO_BUILD_PASSPHRASE)
+// Fuori dalla copia di lavoro vuole accanto build-alarm.mjs (release.yml li copia insieme).
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parolaDellaCostruzione, spedisciAllarme } from './build-alarm.mjs';
 
 const BASE = process.env.FILO_ROUTINE_API || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 export const RELEASE_NOVITA_URL = `${BASE}/releaseNovita`;
@@ -135,6 +137,8 @@ export function leggiNote(sorgente) {
 // questo file da solo sull'albero di un tag che può non averla: tests/unit/releaseNovita.test.mjs la confronta con la
 // regola su ogni forma, tetto compreso. PURA.
 export const SEGNALAZIONI_MAX = 20;
+// Come SN_PATCH_NOTES.PUNTI_MAX: anche questo lo confronta la prova.
+export const PUNTI_MAX = 5;
 export const segnalazioneValida = (s) => (Number.isInteger(s) ? s > 0
   : Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0) && new Set(s).size === s.length);
 
@@ -161,11 +165,12 @@ function testoDelBlocco(blocco, rientro) {
   const r2 = `${rientro}    `;
   const chiave = (k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k));
   const numeri = (s) => (Array.isArray(s) ? `[${s.join(', ')}]` : String(s));
-  const riga = (r) => (typeof r === 'string' ? JSON.stringify(r) : `{ testo: ${JSON.stringify(r.testo)}, segnalazione: ${numeri(r.segnalazione)} }`);
-  const lista = (nome, l) => (l.length ? `${r1}${nome}: [\n${l.map((r) => `${r2}${riga(r)},\n`).join('')}${r1}],\n` : `${r1}${nome}: [],\n`);
-  const altre = Object.keys(blocco).filter((k) => !['version', 'features', 'fixes'].includes(k))
+  const riga = (r) => (typeof r === 'string' ? JSON.stringify(r)
+    : `{ testo: ${JSON.stringify(r.testo)}${r.segnalazione === undefined ? '' : `, segnalazione: ${numeri(r.segnalazione)}`}${r.apri === undefined ? '' : `, apri: ${JSON.stringify(r.apri)}`} }`);
+  const lista = (nome, l) => (!l ? '' : l.length ? `${r1}${nome}: [\n${l.map((r) => `${r2}${riga(r)},\n`).join('')}${r1}],\n` : `${r1}${nome}: [],\n`);
+  const altre = Object.keys(blocco).filter((k) => !['version', 'punti', 'features', 'fixes'].includes(k))
     .map((k) => `${chiave(k)}: ${JSON.stringify(blocco[k])}`);
-  return `{\n${r1}${[`version: ${JSON.stringify(blocco.version)}`, ...altre].join(', ')},\n${lista('features', blocco.features)}${lista('fixes', blocco.fixes)}${rientro}}`;
+  return `{\n${r1}${[`version: ${JSON.stringify(blocco.version)}`, ...altre].join(', ')},\n${lista('punti', blocco.punti)}${lista('features', blocco.features)}${lista('fixes', blocco.fixes)}${rientro}}`;
 }
 
 const canonico = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
@@ -187,7 +192,10 @@ export function applicaNovita(sorgente, tutte) {
     const righe = (k) => (t && t[k] === undefined ? [] : Array.isArray(t && t[k]) ? t[k].map(rigaValida) : [null]);
     const features = righe('features');
     const fixes = righe('fixes');
-    if (!VERSIONE_RE.test(versione) || features.includes(null) || fixes.includes(null) || !(features.length + fixes.length)) {
+    // I punti si aggiungono al blocco e le righe dei worker restano: la pagina Novità le mostra tutte.
+    const punti = t && t.punti !== undefined ? righe('punti') : null;
+    if (!VERSIONE_RE.test(versione) || features.includes(null) || fixes.includes(null)
+      || (punti && (punti.includes(null) || punti.length > PUNTI_MAX)) || !(punti || features.length + fixes.length)) {
       saltate.push({ versione, perche: 'riscrittura malformata' });
       continue;
     }
@@ -199,7 +207,11 @@ export function applicaNovita(sorgente, tutte) {
     const qui = new Set([...(attese[i].features || []), ...(attese[i].fixes || [])].map(impronta));
     const mancanti = (Array.isArray(t.originali) ? t.originali : []).filter((h) => !qui.has(h));
     if (mancanti.length) { saltate.push({ versione, perche: `copre ${mancanti.length} righe che questo albero non ha`, copreAltro: true }); continue; }
-    attese[i] = { ...attese[i], ...righeDopo(attese[i], { features, fixes, originali: t.originali }) };
+    attese[i] = {
+      ...attese[i],
+      ...(features.length + fixes.length ? righeDopo(attese[i], { features, fixes, originali: t.originali }) : {}),
+      ...(punti ? { punti } : {}),
+    };
     cambi.push({ i, versione });
   }
   if (!cambi.length) return { ok: true, testo: s, applicate: [], saltate };
@@ -229,7 +241,7 @@ export async function chiediNovita({ passphrase, versione, scarta = false, fetch
     let body = {};
     try { body = await res.json(); } catch (_) { body = {}; }
     if (res.status === 200 && body && body.ok === true) {
-      return { outcome: 'done', novita: body.novita || null, tutte: Array.isArray(body.tutte) ? body.tutte : (body.novita ? [body.novita] : []), troncato: body.troncato || 0 };
+      return { outcome: 'done', novita: body.novita || null, tutte: Array.isArray(body.tutte) ? body.tutte : (body.novita ? [body.novita] : []), troncato: body.troncato || 0, redattoreAcceso: body.redattoreAcceso === true };
     }
     const reason = String((body && body.reason) || '') || `http_${res.status}`;
     if (res.status === 404) return { outcome: 'not_deployed', reason };
@@ -242,29 +254,56 @@ export async function chiediNovita({ passphrase, versione, scarta = false, fetch
 
 const avviso = (t) => console.log(`::warning::novità: ${t}. Escono le righe dei worker.`);
 
-export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = process.env, fetchImpl = fetch, url = RELEASE_NOVITA_URL } = {}) {
+export const CHIAVE_ALLARME = 'novita:redattore';
+
+/**
+ * I punti dovevano esserci e il redattore non li ha mandati? Solo nella pubblicazione della notte (un rilascio urgente non
+ * lo aspetta), col suo compito ricorrente acceso e con qualcosa da scegliere: righe nel blocco, o il mese di una minor. PURA.
+ */
+export function puntiMancati({ risposta, blocco, versione, evento }) {
+  if (evento !== 'schedule' || !risposta.redattoreAcceso || risposta.novita || !blocco) return false;
+  return !Array.isArray(blocco.punti) && ((blocco.features || []).length + (blocco.fixes || []).length > 0 || /\.0$/.test(versione));
+}
+
+export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = process.env, fetchImpl = fetch, url = RELEASE_NOVITA_URL, allarme = spedisciAllarme } = {}) {
   const versione = String(argv[0] || '').trim().replace(/^v/, '');
-  if (!VERSIONE_RE.test(versione)) { avviso(`numero di versione malformato («${argv[0] || ''}»)`); return 0; }
+  // Un guasto muto è durato settimane (#3487): oltre all'avviso nella corsa apre un feedback, uno solo finché resta aperto.
+  const guasto = async (perche) => {
+    avviso(perche);
+    try {
+      await allarme('Le novità del giorno sono uscite senza i punti scelti',
+        `La pubblicazione della ${versione || '?'} doveva mettere nel riquadro della home i punti scelti dal redattore, e non ci è riuscita: ${perche}. Chi aggiorna vede le righe scritte da chi ha lavorato, le prime ${PUNTI_MAX}. Il passo è «Le novita' del redattore» di release.yml (scripts/release-novita.mjs).`,
+        [CHIAVE_ALLARME]);
+    } catch (e) { console.log(`::warning::novità: l'allarme non è partito (${(e && e.message) || e}).`); }
+    return 0;
+  };
+  if (!VERSIONE_RE.test(versione)) return guasto(`numero di versione malformato («${argv[0] || ''}»)`);
   const file = resolve(cwd, 'src', 'shared', 'patchNotes.js');
   let sorgente;
-  try { sorgente = readFileSync(file, 'utf8'); } catch (e) { avviso(`il registro delle novità non si legge (${e.message})`); return 0; }
-  const r = await chiediNovita({ passphrase: env.FILO_BUILD_PASSPHRASE, versione, fetchImpl, url });
+  try { sorgente = readFileSync(file, 'utf8'); } catch (e) { return guasto(`il registro delle novità non si legge (${e.message})`); }
+  const passphrase = parolaDellaCostruzione(env);
+  const r = await chiediNovita({ passphrase, versione, fetchImpl, url });
   if (r.outcome !== 'done') {
     const perche = { no_passphrase: 'manca FILO_BUILD_PASSPHRASE', denied: 'il server non riconosce la parola d’ordine della costruzione', not_deployed: 'il server non espone ancora le novità del redattore' }[r.outcome];
-    avviso(perche || `il server non ha risposto (${r.reason})`);
-    return 0;
+    return guasto(perche || `il server non ha risposto (${r.reason})`);
   }
   if (r.troncato) console.log(`::warning::novità: il server ne ha ${r.troncato}, ne ha mandate ${r.tutte.length}: le versioni più vecchie restano con le righe dei worker.`);
   const a = applicaNovita(sorgente, r.tutte);
-  if (!a.ok) { avviso(a.reason); return 0; }
+  if (!a.ok) return guasto(a.reason);
+  const blocco = ((leggiNote(sorgente) || {}).note || []).find((b) => b && b.version === versione);
+  if (puntiMancati({ risposta: r, blocco, versione, evento: env.GITHUB_EVENT_NAME })) {
+    await guasto('il redattore è acceso ma per questa versione non ha consegnato niente');
+  }
+  const sua = a.saltate.find((s) => s.versione === versione && !s.copreAltro);
+  if (sua) await guasto(`la sua consegna non si può usare: ${sua.perche}`);
   for (const s of a.saltate) console.log(`::warning::novità della ${s.versione || '?'} non messe: ${s.perche}.`);
   // Quella di questa versione, non messa, non deve uscire dopo: chi aggiorna adesso legge le righe dei worker.
   if (a.saltate.some((s) => s.copreAltro && s.versione === versione)) {
-    const sc = await chiediNovita({ passphrase: env.FILO_BUILD_PASSPHRASE, versione, scarta: true, fetchImpl, url });
+    const sc = await chiediNovita({ passphrase, versione, scarta: true, fetchImpl, url });
     if (sc.outcome !== 'done') console.log(`::warning::novità della ${versione}: il server non ha saputo che non sono uscite (${sc.reason || sc.outcome}); una costruzione dopo le metterebbe.`);
   }
   if (a.applicate.length) writeFileSync(file, a.testo);
-  console.log(`[release-novita] ${versione}: ${r.novita ? 'riscritte dal redattore' : 'le righe dei worker (nessuna riscrittura)'}; blocchi riscritti in questo albero: ${a.applicate.length ? a.applicate.join(', ') : 'nessuno'} (niente commit).`);
+  console.log(`[release-novita] ${versione}: ${r.novita ? (r.novita.punti ? `${r.novita.punti.length} punti scelti dal redattore` : 'riscritte dal redattore') : 'le righe dei worker (niente dal redattore)'}; blocchi riscritti in questo albero: ${a.applicate.length ? a.applicate.join(', ') : 'nessuno'} (niente commit).`);
   return 0;
 }
 

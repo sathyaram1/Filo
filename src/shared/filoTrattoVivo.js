@@ -46,6 +46,7 @@
   function sezioniUtente({
     sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '',
     statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '', terminale = null,
+    versione = null,
   } = {}) {
     const out = [];
     const metti = (chiave, testo, extra = {}) => {
@@ -53,6 +54,7 @@
       if (t) out.push({ chiave, testo: t, ...extra });
     };
     metti('COMPUTER', P().filoChatComputer(sistema, terminale));
+    metti('VERSIONE', versione ? P().filoChatVersione(versione) : '', { rifai: true });
     metti('CAPACITA', capacita ? P().filoChatCapacita(capacita) : '', { rifai: true });
     // Lo stile cambia di rado e vale per ogni risposta: cambiato, si rifà la fotografia invece di dirlo in un messaggio.
     // `dati`: quello che la sezione porta dell'utente, il corpus che la porta delle uscite riconosce (#533, datiDellUtente).

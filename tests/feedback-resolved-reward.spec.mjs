@@ -193,30 +193,19 @@ test('alla riapertura il grazie non ricompare', async ({ app }) => {
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
 });
 
-test('chiuse senza modifiche: il riquadro lo dice, e da sole il congedo non festeggia', async ({ app }) => {
+// L'archiviata da sola: riquadro-segnalazioni-risolte.spec.mjs.
+test('una chiusa senza modifiche insieme a una risolta: il grazie è solo per la risolta', async ({ app }) => {
   const page = await laHome(app);
   const adesso = new Date().toISOString();
-  await seed(app, [
-    { _id: 'fbDoppione', mia: true, status: 'archived', statusPublic: 'closed', name: 'Un doppione', seq: 804, subSeq: 0, userNote: '', createdAt: adesso, resolvedAt: adesso },
-  ]);
-  await page.reload();
-  await risposta(page);
-  await expect(page.locator('#thanksOverlay')).toBeVisible();
-  await expect(page.locator('.dash-thanks-item-body')).toHaveText('L’abbiamo chiuso senza modifiche.');
-  await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! Il tuo feedback è stato chiuso');
-  await expect(page.locator('.dash-recap-done')).toHaveText('Va bene');
-  await page.locator('.dash-recap-done').click();
-  await expect(page.locator('#thanksOverlay')).toHaveCount(0);
-
-  // Insieme a una risolta il titolo vale per tutte e due.
   await seed(app, [
     { _id: 'fbFatto', mia: true, status: 'done', statusPublic: 'closed', name: 'Il tasto indietro', seq: 801, subSeq: 0, userNote: 'Adesso torna alla pagina di prima.', createdAt: adesso, resolvedAt: adesso },
     { _id: 'fbAltro', mia: true, status: 'archived', statusPublic: 'closed', name: 'Un altro doppione', seq: 802, subSeq: 0, userNote: '', createdAt: adesso, resolvedAt: adesso },
   ]);
   await page.reload();
   await risposta(page);
-  await expect(page.locator('.dash-thanks-item')).toHaveCount(2);
-  await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! I tuoi feedback sono stati chiusi');
+  await expect(page.locator('.dash-thanks-item')).toHaveCount(1);
+  await expect(page.locator('.dash-thanks-item')).toContainText('Il tasto indietro');
+  await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! Il tuo feedback è stato risolto');
 });
 
 // #3239 — quali segnalazioni erano già state annunciate stava nello stato dei crediti: chi aggiorna non deve

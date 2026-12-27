@@ -144,7 +144,7 @@ async function azioneInviaFeedback(action, {
       : {};
     // In coda ad aspettare l'accesso dell'owner: nella sua lista è «in partenza», e la coda la aggiorna.
     if (r && r.queued) {
-      try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo }); } catch (_) {}
+      try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo, daFilo: true }); } catch (_) {}
       return { executed: true, kept: false, ...esitoAllegati };
     }
     // #986 — scritta da Filo ma confermata dall'utente: è sua, e la ritrova con le altre. Nel registro come quelle del
@@ -153,7 +153,7 @@ async function azioneInviaFeedback(action, {
       try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(r.id); } catch (_) {}
       try {
         await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
-          id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata',
+          id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata', daFilo: true,
           num: FB.formatNum ? FB.formatNum(r.seq, 0) : '',
         });
       } catch (_) {}
@@ -683,10 +683,25 @@ async function indirizzoPerLaBarra(action) {
   action.indirizzo = sito;
 }
 
+// #3487 — la cosa che il modello sta per segnalare può essere già in una versione uscita: si dice, non si segnala.
+async function segnalazioneGiaInArrivo(action, { confirmed, domanda, parole, richiesta }) {
+  if (confirmed || action._proposta === true) return null;
+  const { titolo, testo } = globalThis.SN_ALLEGATI_SEGNALAZIONE.campi(action);
+  const chiesto = [domanda, richiesta, parole].flat().find((x) => typeof x === 'string' && x.trim()) || '';
+  const c = await require('../novitaInArrivo').risponde([chiesto, titolo, testo], { richiesta: chiesto });
+  if (!c) return null;
+  const { FRASE } = globalThis.SN_NOVITA_IN_ARRIVO;
+  return {
+    executed: false, kept: false, no: true,
+    error: `non serve, è già nella ${c.versione}, uscita e non ancora installata: «${c.testo}». Comincia la risposta con «${FRASE}» e non proporre altre segnalazioni`,
+    output: { error: `è già nella ${c.versione}`, rifiuto: true, no: true, inArrivo: c },
+  };
+}
+
 const PRIMA_DELL_USCITA = {
   BARRA_SITI: indirizzoPerLaBarra,
   // #1669 — prima della porta e del riquadro: l'utente approva il testo già ripulito.
-  INVIA_FEEDBACK: async (action) => { await segnalazioneSenzaPersona(action); },
+  INVIA_FEEDBACK: async (action, opzioni) => { await segnalazioneSenzaPersona(action); return segnalazioneGiaInArrivo(action, opzioni); },
   IMPOSTA_ESTETICA: preparaImpostaEstetica,
   IMPOSTA_PREFERENZA: preparaImpostaPreferenza,
 };

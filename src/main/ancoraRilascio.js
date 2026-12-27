@@ -75,4 +75,4 @@ async function leggiRitirate(tettoMs = TETTO_MS, richiesta = richiestaRete) {
   return r ? R.ritirateDelDocumento(r.json) : null;
 }
 
-module.exports = { leggiAncora, leggiPubblicate, leggiRitirate };
+module.exports = { leggiAncora, leggiPubblicate, leggiRitirate, richiestaRete };
