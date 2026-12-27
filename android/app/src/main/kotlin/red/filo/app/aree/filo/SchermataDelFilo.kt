@@ -233,7 +233,7 @@ internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, argomento: 
 }
 
 @Composable
-private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci: List<Voce>, arrivo: Long?) {
+private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci: List<Voce>, arrivo: Long?, cercata: Cercata?, velo: () -> Float) {
     val lista = lettura.lista
     val oggi by oggi()
     val attese by remember(servizi) {
