@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.os.Looper
 import android.provider.CalendarContract.Events
 import android.provider.ContactsContract
 import com.google.zxing.qrcode.encoder.Encoder
