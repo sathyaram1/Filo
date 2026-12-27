@@ -48,9 +48,9 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.EsitoApertura
 import red.filo.app.comune.contratti.Permesso
-import red.filo.app.comune.contratti.RiceveDomande
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.AppFinte
 import red.filo.app.finti.ServiziFinti
