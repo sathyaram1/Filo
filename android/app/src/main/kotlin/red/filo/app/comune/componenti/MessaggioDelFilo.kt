@@ -47,6 +47,8 @@ fun MessaggioDelFilo(
 ) {
     var aperto by rememberSaveable { mutableStateOf(false) }
     var tagliato by remember { mutableStateOf(false) }
+    val ambiente = LocalAmbiente.current
+    val gruppo = cosa as? CosaNelFilo.Gruppo
     val domanda = cosa is CosaNelFilo.Domanda
     val lato = if (domanda) Alignment.End else Alignment.Start
     // «Annulla» è alto un polpastrello da sé: il respiro lo ha il testo accanto, così sparendo non accorcia la riga.
