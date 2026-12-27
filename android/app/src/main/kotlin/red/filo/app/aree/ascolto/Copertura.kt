@@ -143,7 +143,7 @@ class Copertura(regole: JSONObject) {
             if (!annunciato && !solo) {
                 // Nessuno ne parla, ma sei cifre in fila sono la forma dei codici: quelle innocue si riconoscono, il resto si copre.
                 if (nome) return
-                via(INNOCUI + unita + PREFISSO)
+                via(innocui + unita + PREFISSO)
                 SEI_CIFRE.findAll(resto.toString()).forEach { copri(it.range, CODICE_COPERTO) }
                 return
             }
