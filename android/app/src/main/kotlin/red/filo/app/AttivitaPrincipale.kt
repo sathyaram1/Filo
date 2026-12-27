@@ -29,6 +29,7 @@ import red.filo.app.aree.diventarecasa.mostraLaRiserva
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.mettiDaParte
