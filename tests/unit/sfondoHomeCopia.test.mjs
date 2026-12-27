@@ -23,8 +23,10 @@ Module._load = function (request, parent, isMain) {
   if (/impostazioniEffettive$/.test(request)) {
     return { applySettingsUpdate: async (p) => { settings = { ...settings, ...p }; return settings; } };
   }
+  if (/registroCambi$/.test(request)) return { lista: async () => cambi };
   return caricaOriginale.call(this, request, parent, isMain);
 };
+let cambi = [];
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'constants.js'));
