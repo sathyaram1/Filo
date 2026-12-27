@@ -49,8 +49,14 @@
       const nome = String(documento.titolo || '').slice(0, 300);
       const lingua = String(documento.lingua || '').slice(0, 40);
       const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
-      return `\n# Il file aperto nella vista codice dell'Editor\n`
-        + `Qui sei la chat di un file del computer${lingua ? ` scritto in ${lingua}` : ''}: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
+      return `\n# Il file aperto davanti all'utente\n`
+        + `Qui sei la chat di un file del computer${lingua ? ` (${lingua})` : ''}: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
+        + `Chi scrive spesso non è un programmatore: spiega con parole comuni e di' a che riga sta ciò di cui parli. `
+        + `Se la cosa che chiede in questo file non c'è, dillo chiaramente e non aggiungerla di tua iniziativa: di' dove potrebbe stare, o a chi chiederlo.\n`
+        + `Dove leggi «[dato riservato]» Filo ha tolto una password o una chiave, nel file e nel messaggio dell'utente. Non chiederla e non dire che manca. `
+        + `In "cerca" lascia «[dato riservato]» dove lo vedi; in "con" lascialo dove va il valore: se l'utente ne ha scritto uno nuovo nel messaggio, lo mette Filo al suo posto.\n`
+        + (documento.solaLettura
+          ? `Questo file adesso è in sola lettura: rispondi con "text" e non mettere "formatta". Se l'utente vuole cambiarlo, di' che può passare al testo con l'icona a destra o salvarne una copia.\n` : '')
         + `Ogni modifica si salva da sola sul file, e l'utente la può annullare. `
         + `Quando l'utente ti chiede di cambiare il file (correggere, aggiungere, togliere, rinominare, riscrivere) aggiungi al tuo JSON il campo "formatta", `
         + `una lista di azioni, e in "text" una frase breve che dice cosa hai cambiato:\n`
