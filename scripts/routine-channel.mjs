@@ -198,6 +198,7 @@ const ROOT = repoDelLavoro();
 const BASE = process.env.FILO_ROUTINE_API || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 // Il codice di una consegna fermata perché gira dentro una prova (regola in lib/server-vero-in-prova.mjs).
 const IN_PROVA = 'IN_PROVA';
+const PORTA_VIETATA = 'PORTA_VIETATA';
 
 // Il battito va più fitto della scadenza del semaforo (60 minuti lato server):
 // dieci minuti lasciano il margine per cinque battiti persi di fila.
@@ -284,11 +285,13 @@ const MINIMO_RICHIESTA_MS = 15000;
 
 /**
  * Il codice di un collegamento fallito: dice se la richiesta è partita (un collegamento rifiutato non è mai arrivato,
- * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. PURA.
+ * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. Le porte che fetch vieta (1 e 9, il «server
+ * giù» delle prove) si riconoscono solo dal messaggio: senza codice passavano per «forse arrivata» (#3100). PURA.
  */
 export function codiceDelCollegamento(e) {
   const c = (e && e.cause && e.cause.code) || (e && typeof e.code === 'string' && e.code) || '';
   if (c) return String(c);
+  if (e && e.cause && e.cause.message === 'bad port') return PORTA_VIETATA;
   return e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'TIMEOUT' : '';
 }
 
@@ -1396,7 +1399,7 @@ export function atteseDallAmbiente(v) {
 }
 
 // I collegamenti che non sono mai partiti: lì la consegna non è arrivata, e il canale è giù e basta.
-const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', IN_PROVA]);
+const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', PORTA_VIETATA, IN_PROVA]);
 
 /** L'impronta della consegna: biglietto, intento e dati, come li ha scritti chi consegna. PURA. */
 export function improntaConsegna(ticket, intent, data) {

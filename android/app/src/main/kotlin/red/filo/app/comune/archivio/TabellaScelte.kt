@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Cosa ha scelto l'utente, e da lì Filo impara: il risultato aperto, quello da cui è tornato indietro, la proposta mandata
  * via, l'app tenuta o esclusa. [cosa] è ciò che ha scelto, [frase] cosa aveva scritto. Di una proposta [cosa] è la
- * `chiave`, per non rifarla, e [tipo] il suo `tipo`, per contare i rifiuti.
+ * `chiave`, per non rifarla, e [tipo] il suo `tipo`, per contare i rifiuti. Di una persona aperta dalla ricerca [tipo] è il
+ * modo («vnd…» o «telefono»), per riaprirla in quello. CHIESTA e ABBANDONATA sono le ricerche andate a vuoto: [cosa] è
+ * vuota e [frase] è il testo, finito a Filo o lasciato lì.
  */
 @Entity(tableName = "scelte", indices = [Index("dove", "scelta", "cosa"), Index("quando")])
 data class RigaScelta(
@@ -25,7 +27,7 @@ data class RigaScelta(
 ) {
     // In tabella ci sono i nomi: non si cambiano più (InTestoTest).
     enum class Dove { RICERCA, QUATTRO_APP, RIGA }
-    enum class Gesto { APERTA, SBAGLIATA, RIFIUTATA, TIENILA, ESCLUSA }
+    enum class Gesto { APERTA, SBAGLIATA, RIFIUTATA, TIENILA, ESCLUSA, CHIESTA, ABBANDONATA }
 }
 
 @Dao

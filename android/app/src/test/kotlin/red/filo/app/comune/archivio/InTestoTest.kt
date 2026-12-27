@@ -42,7 +42,8 @@ class InTestoTest {
         assertEquals(Icona.Immagine("content://1"), iconaDaTesto("""{"tipo":"immagine","indirizzo":"content://1"}"""))
         assertEquals(Apertura.App("finta.bussola", "Principale"), aperturaDaTesto("""{"tipo":"app","pacchetto":"finta.bussola","attivita":"Principale"}"""))
         assertEquals(Apertura.Intento("intent:#Intent;end"), aperturaDaTesto("""{"tipo":"intento","uri":"intent:#Intent;end"}"""))
-        assertEquals(Apertura.Schermata("dati"), aperturaDaTesto("""{"tipo":"schermata","nome":"dati"}"""))
+        assertEquals(Apertura.Scorciatoia("finta.chat", "1"), aperturaDaTesto("""{"tipo":"scorciatoia","pacchetto":"finta.chat","id":"1"}"""))
+        assertEquals(Apertura.Schermata("dati"),aperturaDaTesto("""{"tipo":"schermata","nome":"dati"}"""))
         val tutti = listOf(Allegato.Testo("con \"virgolette\"\ne a capo €"), Allegato.File("content://2", "a.pdf", "application/pdf"))
         assertEquals(tutti, allegatiDaTesto(allegatiInTesto(tutti)))
     }
@@ -55,7 +56,7 @@ class InTestoTest {
         assertEquals("NOME UTENTE MODELLO", nomi(Origine.entries))
         assertEquals("RETE CHIAVE CREDITI TETTO ALTRO", nomi(ErroreModello.entries))
         assertEquals("RICERCA QUATTRO_APP RIGA", nomi(RigaScelta.Dove.entries))
-        assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA", nomi(RigaScelta.Gesto.entries))
+        assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA CHIESTA ABBANDONATA", nomi(RigaScelta.Gesto.entries))
         assertEquals("SUONA SENZA_SUONO DA_PARTE", nomi(RigaNotifica.Esito.entries))
         assertEquals("DOVEVA_SUONARE NON_DOVEVA_SUONARE", nomi(RigaNotifica.Giudizio.entries))
         assertEquals(

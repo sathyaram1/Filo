@@ -1,10 +1,12 @@
 package red.filo.app.comune
 
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.Risultati
 
 /** Ciò che portano tutte le aree insieme, ognuno chiesto una volta sola. L'elenco delle aree sta in `aree/Elenco.kt`. */
 class Aree(private val aree: List<Area>, private val servizi: Servizi) {
@@ -14,9 +16,14 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val vociDiPagina: List<VoceDiPagina> by lazy { aree.flatMap { it.vociDiPagina(servizi) }.sortedBy { it.posto } }
     val schermate: List<Schermata> by lazy { senzaDoppioni("schermata", aree.flatMap { it.schermate(servizi) }) { it.nome } }
     val impostazioni: List<Impostazione<*>> by lazy { senzaDoppioni("impostazione", aree.flatMap { it.impostazioni }) { it.chiave } }
-    val modello: Modello? by lazy { aree.mapNotNull { it.modello(servizi) }.also { check(it.size < 2) { "Due aree portano il modello" } }.firstOrNull() }
+    val modello: Modello? by lazy { unoSolo("il modello") { it.modello(servizi) } }
+    val risultati: Risultati? by lazy { unoSolo("i risultati") { it.risultati(servizi) } }
+    val domande: Domande? by lazy { unoSolo("le domande") { it.domande(servizi) } }
 
     fun avvia() = aree.forEach { it.avvia(servizi) }
+
+    private fun <T : Any> unoSolo(cosa: String, di: (Area) -> T?): T? =
+        aree.mapNotNull(di).also { check(it.size < 2) { "Due aree portano $cosa" } }.firstOrNull()
 
     /** Due cose con lo stesso nome si coprirebbero in silenzio: ci si ferma alla prima prova. */
     private fun <T> senzaDoppioni(cosa: String, tutte: List<T>, nome: (T) -> String): List<T> {
