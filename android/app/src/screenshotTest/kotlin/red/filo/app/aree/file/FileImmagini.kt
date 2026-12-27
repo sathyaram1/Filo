@@ -159,7 +159,7 @@ fun PermessoDelleFoto() = Casa("foto di sabato", Trovate(seNeParla = true, sopra
 @PreviewTest
 @AspettiInteri
 @Composable
-fun NessunFile() = Casa("pdf di ieri per posta", Trovate(seNeParla = true, sopra = listOf(RigaInPiu("Non trovo PDF di ieri fra i file del telefono"), RigaInPiu("Della posta vedo solo gli allegati scaricati"))))
+fun NessunFile() = Casa("pdf di ieri per posta", Trovate(seNeParla = true, sopra = listOf(RigaInPiu("Della posta vedo solo gli allegati scaricati"), RigaInPiu("Non trovo PDF di ieri fra i file del telefono"))))
 
 @PreviewTest
 @AspettiInteri
