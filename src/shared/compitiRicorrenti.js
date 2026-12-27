@@ -328,7 +328,7 @@
   // Le promesse della chat di avvio le scrive il codice, che le mantiene: non il modello.
   const AVVIO = [
     'Cerco i bonus che ti spettano: dello stato, della tua regione e del tuo comune. Per dirti quali, mi serve qualche dato.',
-    `Perché: ${CAMPI_PROFILO.map((c) => `${c.nome.toLowerCase()}, ${c.perche}`).join('; ')}.`,
+    `Perché li chiedo:\n${CAMPI_PROFILO.map((c) => `• ${c.nome}: ${c.perche}`).join('\n')}`,
     'Cosa ne faccio: restano su questo computer, cifrati, e non passano mai dai server di Filo. Li legge solo il modello, mentre parliamo qui e quando confronta i requisiti, da fornitori che non conservano niente. Comune e regione li uso anche per cercare sul web, il resto no. Li cancelli quando vuoi, con tutto quello che ne ho ricavato.',
     'Ogni dato è facoltativo: con meno dati ti mostro più bonus in dubbio. Da dove cominciamo, dove vivi?',
   ];
