@@ -99,6 +99,7 @@ module.exports = function register(on, ctx) {
     try { url = new URL(String((msg && msg.url) || '')); } catch (_) { return { ok: false }; }
     const tm = sender && sender.win && sender.win._filoTabs;
     if (!tm || !/^https?:$/.test(url.protocol) || !P.gestoPerFilo(sender.wc)) return { ok: false };
+    if (msg.prova === true) return { ok: true, si: await Lettore.siApreDaSolo(sender, url.href) };
     const t = Math.floor(Number(msg.t) || 0);
     url.hash = t > 0 ? `t=${t}` : '';
     return { ok: !!tm.openTab(url.href, { daGesto: true, mittente: sender.wc }) };
