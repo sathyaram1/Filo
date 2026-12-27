@@ -1578,11 +1578,14 @@
         kind: audio ? 'audio' : 'video',
         politiche: politicheReferrer(el),
       });
-      if (res?.annunciato) return;
-      if (res?.ok) Popup.showToast(I18n.t(audio ? 'toast_audio_saved' : 'toast_video_saved'));
-      else if (!res?.cancelled) Popup.toastErrore(failToast);
+      if (!res?.annunciato) {
+        if (res?.ok) Popup.showToast(I18n.t(audio ? 'toast_audio_saved' : 'toast_video_saved'));
+        else if (!res?.cancelled) Popup.toastErrore(failToast);
+      }
+      return { ok: !!res?.ok, annullato: !!res?.cancelled, percorso: res?.path || '' };
     } catch (_) {
       Popup.toastErrore(failToast);
+      return { ok: false };
     }
   }
 
