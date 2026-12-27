@@ -1,14 +1,169 @@
-// Gli spec che usano un modulo cambiato, seguendo import, require e i percorsi passati a join/resolve (#2551): un aiuto
-// dei test non porta il nome di nessuno spec, e la regola del nome non lo vedeva. Non decide da solo quanti spec
-// lanciare oltre la soglia: li elenca. Regole: tests/unit/specCheUsano.test.mjs.
+// Quali spec lancia finish:check per i file cambiati: quelli dell'area per nome, e quelli che usano il modulo seguendo
+// import, require e i percorsi passati a join/resolve (#2551). Un'area oltre la soglia non parte intera (#4168): la prova
+// main. Regole: tests/unit/specCheUsano.test.mjs e finishLocal.test.mjs.
 
 import { execFileSync } from './lanci-nascosti.cjs';
 import { readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { dirname, join, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cambiatiSoloNeiCommenti } from './solo-commenti.mjs';
 
-// Oggi l'aiuto condiviso più largo (il menu contestuale) arriva a 138 spec, i sei universali (fixture, percorsi…) a
-// più di 720: oltre la soglia la scelta sarebbe la suite intera, che gira su main a ogni fusione.
-export const SOGLIA_SPEC_DI_UN_MODULO = 200;
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// Per file cambiato, e per ognuna delle due strade (nome, uso). A 20-30 secondi l'uno, 25 spec sono una decina di minuti;
+// le aree più larghe (103 spec manage-*, 37 dashboard-*) arrivavano all'ora, pagata da chi scrive, corregge e verifica.
+export const SOGLIA_AREA = 25;
+
+// Le prove nell'app di una decisione presa in un file col nome di un altro: per nome restavano fuori, e una modifica a
+// cosa chiede un livello arrivava rossa su main (#600.1 il registro, #600.2 il punto del main, #600.3 comandi e link).
+// Un file che prende più decisioni porta l'unione dei loro gruppi (#600.4). Partono sempre, anche in un'area larga.
+const PROVE_AUTONOMIA = ['autonomia', 'filo-action-levels'];
+const PROVE_COMANDI = ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'];
+const PROVE_ESFILTRAZIONE = ['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'];
+const unione = (...gruppi) => [...new Set(gruppi.flat())];
+export const PROVE_DI_CHI_DECIDE = new Map([
+  ['src/shared/actionLevels.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
+  ['src/shared/autonomia.js', PROVE_AUTONOMIA],
+  // #811 — il consiglio rifà la decisione a un altro livello: porta le prove dell'autonomia e le sue.
+  ['src/shared/consiglioAutonomia.js', unione(PROVE_AUTONOMIA, ['autonomia-dalla-chat'])],
+  ['src/main/services/consiglioAutonomia.js', ['autonomia-dalla-chat']],
+  ['src/main/services/handlers.js', unione(PROVE_AUTONOMIA, PROVE_ESFILTRAZIONE)],
+  ['src/main/services/autonomiaFonti.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
+  ['src/shared/cmdClassify.js', PROVE_COMANDI],
+  ['src/shared/cmdBase.js', PROVE_COMANDI],
+  ['src/shared/cmdGruppi.js', PROVE_COMANDI],
+  ['src/shared/cmdGit.js', PROVE_COMANDI],
+  ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
+  ['src/shared/cmdDestinazioni.js', PROVE_COMANDI],
+  ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
+  ['src/shared/cmdPacchetti.js', PROVE_COMANDI],
+  ['src/shared/cmdCosto.js', PROVE_COMANDI],
+  ['src/shared/cmdPorte.js', PROVE_COMANDI],
+  ['src/main/services/terminaleFiducia.js', PROVE_COMANDI],
+  ['src/shared/cmdUscita.js', PROVE_COMANDI],
+  ['src/shared/cmdRigaDiRete.js', PROVE_COMANDI],
+  ['src/shared/cmdParoleIncerte.js', PROVE_COMANDI],
+  ['src/shared/cmdTestiRete.js', PROVE_COMANDI],
+  ['src/shared/cmdDatiFilo.js', PROVE_COMANDI],
+  ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
+  // #783 — da dove viene il testo scritto in un'altra applicazione, e il riquadro che lo dice.
+  ['src/shared/scritturaAltraApp.js', unione(PROVE_ESFILTRAZIONE, ['usa-computer'])],
+  ['src/shared/riquadroAltraApp.js', unione(PROVE_AUTONOMIA, ['usa-computer'])],
+  ['src/shared/indirizziDelComando.js', unione(PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/shared/cmdOpzioniRete.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/shared/cmdPezzi.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/main/services/datiFilo.js', unione(PROVE_COMANDI, ['cerca-documenti'])],
+  ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/homeDashboard.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/ai.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/filo.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/misc.js', PROVE_ESFILTRAZIONE],
+]);
+
+const senzaEstensione = (t) => String(t).replace(/\\/g, '/').replace(/\.spec\.mjs$/, '');
+
+/** Le parole al singolare possibile, italiano o inglese (`riquadri` → riquadro, riquadre; `cookies` → cookie). PURA. */
+function singolari(parola) {
+  const forme = new Set([parola]);
+  if (parola.length < 4) return [...forme];
+  if (/[cg]hi$/.test(parola)) forme.add(`${parola.slice(0, -2)}o`);
+  else if (/[cg]he$/.test(parola)) forme.add(`${parola.slice(0, -2)}a`);
+  else if (parola.endsWith('i')) { forme.add(`${parola.slice(0, -1)}o`); forme.add(`${parola.slice(0, -1)}e`); }
+  else if (parola.endsWith('e')) forme.add(`${parola.slice(0, -1)}a`);
+  else if (parola.endsWith('s')) forme.add(parola.slice(0, -1));
+  return [...forme];
+}
+
+/** Se le parole dello spec (già in forme singolari) contengono di seguito quelle del nome composto. PURA. */
+function contieneParole(parole, composta) {
+  for (let i = 0; i + composta.length <= parole.length; i++) {
+    if (composta.every((forme, j) => parole[i + j].some((f) => forme.has(f)))) return true;
+  }
+  return false;
+}
+
+/**
+ * Come si riconosce uno spec (`tests/<nome>`) che porta il nome `nome` di un file o di una cartella. Gli spec nominano
+ * una funzione, non un modulo: vale il nome intero e chi comincia con lui (e col singolare: `tabs` → `tab-*`). Un nome
+ * composto si cerca anche DENTRO, parola per parola e nei due numeri (#3012: `riquadriRotti.js` →
+ * `cookies-riquadro-rotto`), e con `prima` la sua prima parola è un'area (`editorNotes` → `editor-*`). PURA.
+ */
+function riconosce(nome, { prima = true } = {}) {
+  const kebab = nome.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const parole = kebab.split('-');
+  const aree = new Set([nome.toLowerCase(), kebab]);
+  if (prima && parole.length > 1 && parole[0].length >= 4) aree.add(parole[0]);
+  const prefissi = [...aree].flatMap((a) => {
+    const singolare = a.replace(/s$/, '');
+    return [`${a}-`, `${a}s-`, ...(singolare.length >= 3 && singolare !== a ? [`${singolare}-`] : [])];
+  });
+  // Con una parola corta (`di`, `to`) il nome non è più specifico, e sceglierebbe spec di altre funzioni.
+  const testa = parole.slice(0, 2);
+  const composta = testa.length === 2 && testa.every((p) => p.length >= 3) ? testa.map((p) => new Set(singolari(p))) : null;
+  return (spec) => {
+    const s = spec.replace(/^tests\//, '');
+    return aree.has(s) || prefissi.some((p) => s.startsWith(p)) || (!!composta && contieneParole(s.split('-').map(singolari), composta));
+  };
+}
+
+/** I nomi d'area di un file di src: la cartella (pagina, handler, servizio con la sua) e il file, ovunque stia. PURA. */
+function nomiDiArea(f) {
+  const dove = [
+    /^src\/pages\/([^/]+)\//,
+    /^src\/(?:shared|content|renderer|main)\/([^/.]+)/,
+    /^src\/main\/services\/(?:handlers|providers)\/([^/.]+)/,
+    /^src\/main\/services\/(?!handlers\/|providers\/)([^/.]+)\//,
+    /^src\/(?:[^/]+\/)*([^/.]+)\.[^/]+$/,
+  ];
+  return [...new Set(dove.map((r) => f.match(r)?.[1]).filter(Boolean))];
+}
+
+/**
+ * Di un'area larga, gli spec che nominano il file: `manageFila.js` → `manage-fila*`, `dashboard.chat.js` →
+ * `dashboard-chat*`, `decks/pausa.js` → anche `decks-pausa*`. Un file col nome dell'area la riprenderebbe intera: di lui
+ * resta il solo spec omonimo. PURA.
+ */
+function cheNominano(f, area, soglia) {
+  const nome = posix.basename(f).replace(/\.[^.]+$/, '').replace(/\./g, '-');
+  const nomi = [nome, `${posix.basename(posix.dirname(f))}-${nome}`];
+  const chi = nomi.map((n) => riconosce(n, { prima: false }));
+  const trovati = area.filter((s) => chi.some((r) => r(s)));
+  return trovati.length > soglia ? trovati.filter((s) => s === `tests/${nome.toLowerCase()}`) : trovati;
+}
+
+/** `area` intera se sta nella soglia, sennò i soli spec che nominano `f`, e l'area in `larghe`. PURA. */
+function entroLaSoglia(f, area, { soglia, larghe }) {
+  if (area.length <= soglia) return area;
+  larghe.push({ file: f, area });
+  return cheNominano(f, area, soglia);
+}
+
+/**
+ * Gli spec dei file cambiati per nome: quelli dell'area, gli spec che il ramo cambia e PROVE_DI_CHI_DECIDE, che partono
+ * sempre. Senza l'elenco dei tracciati si risponde coi soli nomi esatti, e filtra chi chiama. PURA.
+ * → { specs, larghe: [{ file, area }] }
+ */
+export function specPerNome(changed, tracked, { soglia = SOGLIA_AREA } = {}) {
+  const specs = new Set();
+  const larghe = [];
+  const tracciati = new Set((Array.isArray(tracked) ? tracked : []).map(senzaEstensione));
+  // Le prove dei giri (tests/verifica/…) si lanciano per numero: un ramo che ne sposta qualcuna ne trascinerebbe centinaia.
+  const elenco = [...tracciati].filter((s) => /^tests\/[^/]+$/.test(s));
+  for (const f of new Set(Array.isArray(changed) ? changed : [])) {
+    if (/^tests\/(?!verifica\/).*\.spec\.mjs$/.test(f)) specs.add(senzaEstensione(f));
+    const nomi = nomiDiArea(f);
+    // Per nome esatto: come area, `filo-action-levels` si porterebbe dietro tutti gli spec `filo-*`.
+    for (const p of PROVE_DI_CHI_DECIDE.get(f) || []) if (!elenco.length || tracciati.has(`tests/${p}`)) specs.add(`tests/${p}`);
+    if (!elenco.length) { for (const n of nomi) specs.add(`tests/${n.toLowerCase()}`); continue; }
+    const chi = nomi.map((n) => riconosce(n));
+    for (const s of entroLaSoglia(f, elenco.filter((e) => chi.some((r) => r(e))), { soglia, larghe })) specs.add(s);
+  }
+  return { specs: [...specs], larghe };
+}
+
+/** I soli nomi di specPerNome. PURA. */
+export const specsForChangedFiles = (changed, tracked) => specPerNome(changed, tracked).specs;
 
 const JS = /\.(?:m|c)?js$/;
 const SPEC = /^tests\/[^/]+\.spec\.mjs$/;
