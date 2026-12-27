@@ -386,8 +386,9 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
     fun haRinominato(frase: String, nome: String, evento: Long) = avvisa(
         frase,
         RigaInPiu("Rinominato in $nome · Annulla", icona = { segno(SegnoDiFile.FOGLIO) }) {
-            val esito = withContext(Dispatchers.Default) { servizi.filo.annulla(evento) }
+            // Prima lei, poi il nome: le righe si spostano una volta sola.
             _avviso.value = null
+            val esito = withContext(Dispatchers.Default) { servizi.filo.annulla(evento) }
             if (esito == EsitoAnnulla.NON_RIUSCITA) Toast.makeText(contesto, NON_TORNA, Toast.LENGTH_LONG).show()
             rileggi()
         },
