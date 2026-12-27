@@ -386,13 +386,9 @@ test('ritirata una versione chiesta con «Installa»: la richiesta se ne va inte
 }));
 
 test('«Installa» premuto mentre il controllo scopre il ritiro vale per la versione che trova', async () => {
-  const { u, mondo } = await avvia({ piattaforma: 'linux', automatici: false });
-  await U.installaAggiornamento();
-  await calma();
+  // La richiesta di un avvio prima c'è ancora: il controllo dell'avvio, senza rete, non ha potuto toglierla.
+  const { u, mondo } = await avvia({ piattaforma: 'linux', automatici: false, chiesta: '0.3.12', ritirate: null });
   mondo.ritirate = ['0.3.12'];
-  await U.aggiornaRitirate();
-  // La richiesta di prima si riscrive com'era rimasta su disco: la toglie il controllo che parte da «Installa».
-  assert.deepEqual(vive(), []);
   const r = await U.installaAggiornamento();
   await calma();
   assert.equal(r.versione, '0.3.11');
