@@ -204,8 +204,8 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
         val flusso = oggetto(numero) as? Flusso ?: return@getOrPut emptyList()
         val dentro = ByteBuffer.wrap(sciolto(flusso))
         val primo = lunghezza(flusso.voci["First"]) ?: return@getOrPut emptyList()
-        val indice = LettorePdf(dentro)
-        List(lunghezza(flusso.voci["N"]) ?: 0) { indice.intero(); indice.intero() }.map { LettorePdf(dentro, primo + it).oggetto() }
+        val indice = lettore(dentro)
+        List(lunghezza(flusso.voci["N"]) ?: 0) { indice.intero(); indice.intero() }.map { lettore(dentro, primo + it).oggetto() }
     }
 
     private fun leggiIndice() {
