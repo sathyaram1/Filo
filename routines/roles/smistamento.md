@@ -43,6 +43,8 @@ tua: rilascia. `node scripts/domanda.mjs smista mostra` la ristampa.
      originale con la sua fiducia. `"stesseScelte": true` solo se due opzioni hanno la stessa azione e l'ordine è quello.
    - Se ferma un lavoro (`blocca`), almeno un'opzione lo riprende. Se non lo ferma, `"provvisoria": <indice da 0>` dice
      quale opzione vale intanto.
+   - Un'opzione con una riga «Bozza» ha una schermata che l'owner guarda. A scelte uguali resta al suo posto da sé;
+     altrimenti scrivi `"bozza": <numero da 1>` dell'opzione di partenza. Il server rifiuta se le perdi tutte.
    - Un «da fare» resta tale: passi e perché, niente opzioni né consiglio inventati.
 
 Se il server rifiuta perché la domanda è cambiata, rileggila e rifai la tua parte; con
