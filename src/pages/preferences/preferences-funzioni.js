@@ -51,6 +51,8 @@
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
       case 'creaImmagini.enabled': return !(s.creaImmagini && s.creaImmagini.enabled === false);
+      case 'creaImmagini.quattroProposte': return !!(s.creaImmagini && s.creaImmagini.quattroProposte === true);
+      case 'caroselloSfondo.ogni': return window.SN_SFONDO_HOME.giro(s.caroselloSfondo).ogni;
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
       case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
       case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
