@@ -217,8 +217,8 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
         while (daVedere.isNotEmpty()) {
             val dove = daVedere.removeFirst()
             if (!visti.add(dove)) continue
-            val qui = LettorePdf(da, base + dove)
-            val voci = if (qui.eccola("xref")) tabella(qui) else flussoIndice(LettorePdf(da, base + dove))
+            val qui = lettore(da, base + dove)
+            val voci = if (qui.eccola("xref")) tabella(qui) else flussoIndice(lettore(da, base + dove))
             if (coda.isEmpty()) coda = voci
             // Prima l'aggiunta della stessa versione, poi le versioni di prima: vince chi arriva per primo.
             listOf("XRefStm", "Prev").forEach { nome -> (voci[nome] as? Grezzo)?.intero?.let { daVedere += it.toInt() } }
