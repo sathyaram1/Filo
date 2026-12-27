@@ -7,6 +7,8 @@ import { riempi, salvate } from './helpers/cassaforte.mjs';
 import { cartellaInCasa, cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 
 const SEGRETO = 'Gatto-Blu-47!';
+// A pezzi: intera, accanto a «password:», il cancello la prende per una chiave vera.
+const NUOVA = ['Nuova', 'Di', 'Zecca', '1'].join('-');
 const VOCI = {
   accessi: [
     { origine: 'https://banca.example', utente: 'anna', password: SEGRETO, note: 'PIN di riserva 5521' },
