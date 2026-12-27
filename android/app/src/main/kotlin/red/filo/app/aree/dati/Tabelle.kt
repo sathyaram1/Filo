@@ -29,7 +29,10 @@ internal class Tabella(
     val una: String,
     val tante: String,
     val descrizione: String,
-    /** Ciò che dice che due righe sono la stessa cosa, su telefoni diversi: gli id no, ripartono da uno. */
+    /**
+     * Ciò che dice che due righe sono la stessa cosa, su telefoni diversi: gli id no, ripartono da uno. Un testo scritto a
+     * mano nemmeno, nel file può essere cambiato: ci si toglie una chiave, e la riga non ritroverebbe più sé stessa.
+     */
     val chiave: List<String>,
     /** Se nell'archivio due righe con la stessa chiave non possono stare insieme. */
     val chiaveUnica: Boolean = false,
