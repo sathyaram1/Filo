@@ -16,11 +16,8 @@ import red.filo.app.comune.contratti.Seguito
 
 private fun oggetto(vararg campi: Pair<String, Any?>) = JSONObject().apply { campi.forEach { (nome, valore) -> if (valore != null) put(nome, valore) } }
 private fun JSONObject.testo(nome: String) = if (isNull(nome)) null else getString(nome)
-<<<<<<< origin/main
 private fun JSONObject.numero(nome: String) = if (isNull(nome)) null else getLong(nome)
-=======
 private fun JSONObject.intero(nome: String) = if (isNull(nome)) null else getInt(nome)
->>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 private fun <T> JSONArray.elenco(leggi: JSONArray.(Int) -> T) = List(length()) { leggi(it) }
 
 private fun Allegato.inJson() = when (this) {
