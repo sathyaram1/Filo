@@ -151,10 +151,13 @@ const PAGINE = [
 const AL_VOLO = [['editor', 'editor'], ['spellcheck', 'spellcheck']];
 
 test('le pagine che salvano da sole usano la regola condivisa', () => {
-  for (const [cartella, nome] of PAGINE) {
-    const testo = readFileSync(join(RADICE, 'src', 'pages', cartella, `${nome}.js`), 'utf8');
-    assert.match(testo, /SN_CASELLE\.crea\(/, `${cartella}/${nome}.js non usa SN_CASELLE`);
-    assert.doesNotMatch(testo, /addEventListener\(\s*(uscita|'pagehide'|'beforeunload')/, `${cartella}/${nome}.js si riscrive l'uscita in casa`);
+  const leggi = (cartella, file) => readFileSync(join(RADICE, 'src', 'pages', cartella, file), 'utf8');
+  for (const [cartella, nome, parte = nome] of PAGINE) {
+    assert.match(leggi(cartella, `${parte}.js`), /SN_CASELLE\.crea\(/, `${cartella}/${parte}.js non usa SN_CASELLE`);
+    const file = parte === nome ? [`${nome}.js`] : readdirSync(join(RADICE, 'src', 'pages', cartella)).filter((f) => f.endsWith('.js'));
+    for (const f of file) {
+      assert.doesNotMatch(leggi(cartella, f), /addEventListener\(\s*(uscita|'pagehide'|'beforeunload')/, `${cartella}/${f} si riscrive l'uscita in casa`);
+    }
   }
   for (const [cartella, nome] of AL_VOLO) {
     const testo = readFileSync(join(RADICE, 'src', 'pages', cartella, `${nome}.js`), 'utf8');
