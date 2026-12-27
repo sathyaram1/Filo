@@ -224,7 +224,7 @@
 .cd-stato-salva {
   position: fixed;
   right: 0;
-  bottom: 10px;
+  bottom: max(10px, var(--filo-avvisi-barra, 0px));
   width: 48px;
   color: var(--sn-muted);
   font: 10px/1.25 var(--sn-font);
