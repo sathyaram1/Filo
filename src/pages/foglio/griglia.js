@@ -472,6 +472,9 @@
     testa.addEventListener('dragend', () => { colInVolo = null; senzaMira(); for (const n of testa.querySelectorAll('.fg-in-volo')) n.classList.remove('fg-in-volo'); });
 
     // ── il tasto destro: la cella cliccata entra nella scelta, se non c'era ──
+    // Il tasto Menu e Maiusc+F10 non hanno un puntatore: valgono per la cella scelta.
+    let tastoMenuAlle = 0;
+    host.addEventListener('keydown', (e) => { if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) tastoMenuAlle = Date.now(); }, true);
     host.addEventListener('contextmenu', (e) => {
       if (!v) return;
       const t = e.target.closest('.fg-t');
