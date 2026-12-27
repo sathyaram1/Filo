@@ -137,6 +137,8 @@ async function stimaCosto(quante) {
     });
     if (!s || !s.ok) return '';
     const v = s.valore * Math.ceil(quante / S().FOTO_A_GRUPPO);
+    // Sotto il centesimo «circa 0,00096 $» in una domanda si legge peggio di quanto dica.
+    if (s.modo === 'dollari' && v < 0.01) return 'meno di 0,01 $';
     const c = s.modo === 'dollari' ? globalThis.SN_STIMA_COSTO.cifraDollari(v) : globalThis.SN_STIMA_COSTO.cifraCrediti(v);
     return `${c.circa ? 'circa ' : ''}${c.testo}`;
   } catch (_) { return ''; }
