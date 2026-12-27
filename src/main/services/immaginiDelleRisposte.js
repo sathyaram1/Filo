@@ -175,6 +175,49 @@ async function cerca(query, { tavilyKey = '' } = {}) {
   return { ok: immagini.length > 0, provider, immagini, ...(immagini.length ? {} : { reason: candidate.length ? 'immagini non scaricabili' : 'nessuna immagine trovata' }) };
 }
 
+// La copia di una foto da sfondo resta grande quanto lo schermo: qui non si rimpicciolisce per la chat.
+async function copiaGrande(buf) {
+  const tipo = tipoImmagine(buf);
+  if (!formatoDaMostrare(tipo)) return '';
+  if (buf.length <= TETTO_SFONDO) return Copie.conserva(buf, { tetto: TETTO_SFONDO });
+  const r = await require('./immagineRidotta').conRiduttore((riduci) => riduci({ buf, tipo }, { lato: globalThis.SN_SFONDO_HOME.LATO_MAX, qualita: 0.88 }));
+  return r ? Copie.conserva(r.dato, { tetto: TETTO_SFONDO }) : '';
+}
+
+// Le foto per lo sfondo (#3498): grandi almeno quanto lo schermo, con autore e licenza dove si sanno.
+// `prima(voce)` parte appena la prima è pronta. → come `cerca`, con `piccole` se c'erano solo immagini troppo piccole.
+async function cercaSfondi(query, { tavilyKey = '', quante = globalThis.SN_SFONDO_HOME.QUANTE, prima = null } = {}) {
+  const WS = globalThis.SN_WEB_SEARCH;
+  const q = String(query || '').trim().slice(0, MAX_QUERY);
+  if (!q) return { ok: false, immagini: [], reason: 'ricerca vuota' };
+  const pavimento = WS ? WS.riservata(query) : 'ricerca non disponibile';
+  if (pavimento) return { ok: false, immagini: [], reason: pavimento, pavimento: true };
+  const Web = require('./sfondiDalWeb');
+  const { dimensioni } = require('./iconaScheda');
+  const misura = dip.schermo();
+  const gia = new Set([...viste.values()].map((v) => v.originale).filter(Boolean));
+  const finita = (v) => ricorda([{
+    id: nuovoId('i'), src: v.src, titolo: v.titolo, sito: v.sito, originale: v.immagine, sfondo: true,
+    ...(v.pagina ? { pagina: v.pagina } : {}), ...(v.autore ? { autore: v.autore } : {}), ...(v.licenza ? { licenza: v.licenza } : {}),
+    larghezza: Number(v.larghezza), altezza: Number(v.altezza),
+  }])[0];
+  let provider = '';
+  const conNome = (nome, fn) => async () => { const l = await fn(); if (l.length) provider = [provider, nome].filter(Boolean).join('+'); return l; };
+  const { voci, trovate } = await Web.raccogli([
+    { cerca: conNome('commons', () => dip.commonsSfondi(q, misura)) },
+    ...(tavilyKey ? [{ cerca: conNome('tavily', () => dip.tavily(q, tavilyKey)), daMisurare: dimensioni }] : []),
+  ], {
+    quante, misura, gia, prima,
+    scarica: (url) => scaricaByte(url, Web.TETTO_SCARICA, Web.ATTESA_FOTO_MS),
+    copia: async (v, buf) => { const src = await copiaGrande(buf); return src ? finita({ ...v, src }) : null; },
+  });
+  WS.annota(q, provider || 'immagini', voci.length);
+  return {
+    ok: voci.length > 0, provider, immagini: voci,
+    ...(voci.length ? {} : { reason: trovate ? 'nessuna immagine abbastanza grande per lo schermo' : 'nessuna immagine trovata' }),
+  };
+}
+
 // Molto oltre qualsiasi descrizione vera: chi la supera ha incollato un documento, e lo si dice invece di tagliarlo.
 const DESCRIZIONE_MAX = 20000;
 const NON_RIUSCITA = 'non sono riuscito a disegnarla';
