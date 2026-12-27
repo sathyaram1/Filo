@@ -13,6 +13,8 @@ const Atomica = require('./scritturaAtomica');
 
 const L = () => globalThis.SN_LETTORE_VIDEO;
 const FD = () => require('./fileDelComputer');
+const Clip = () => require('./clipVideo');
+const Modifiche = () => require('./videoModifiche');
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 40);
 
 // ── Le impostazioni ──────────────────────────────────────────────────────────
