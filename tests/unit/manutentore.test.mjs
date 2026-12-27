@@ -622,13 +622,10 @@ test('la riga della scheda del server dice chi ha mandato il feedback e quando �
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, mittente: { classe: 'routine', ruolo: 'a\nb' } }), /\n/);
 });
 
-test('scheda e richiesta L5 dicono prima di leggere che il testo resta chiuso al manutentore (#2857)', () => {
+test('la scheda dice prima di leggere che il testo resta chiuso al manutentore (#2857)', () => {
   const s = { num: '2827', stato: 'revision_security', priorita: 1, fiducia: 'fidato', titolo: 'T', riservato: true, testoChiuso: true };
   assert.match(M.rigaSchedaServer(s), / · testo chiuso al manutentore \(segno riservato d’altra origine\) — T$/);
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, testoChiuso: undefined }), /testo chiuso/, 'il segno suo non lo chiude');
-  const r = { id: 'l5-1', numero: '#2827', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
-  assert.ok(M.righeL5({ richieste: [{ ...r, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
-  assert.equal(M.righeL5({ richieste: [r] }).some((x) => /testo chiuso/.test(x)), false);
 });
 
 test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manutentore (#3216)', () => {
@@ -637,16 +634,24 @@ test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manute
   assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /testo chiuso/.test(x)), false);
 });
 
-test('l4 e l5 contano soltanto i lavori fidati dall\'owner, che decide la regola del server; nessun loro campo si stampa (#3224)', () => {
-  const r = { id: 'l5-1', numero: '#2491', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
+test('l4 conta soltanto i lavori fidati dall\'owner, che decide la regola del server; nessun loro campo si stampa (#3224)', () => {
   const b = { num: '#2491', sha: 'b'.repeat(40), titolo: 'T', motivo: 'm' };
   const riga = "(2 su lavori fidati dall'owner: li decide la regola del server, non tu)";
-  assert.ok(M.righeL5({ richieste: [r], allaRegola: 2 }).includes(riga));
   assert.ok(M.righeL4({ bocciature: [b], allaRegola: 2 }).includes(riga));
   // I campi di #3139 e #3251 da un server di prima non si stampano più, e un conto che non è un numero nemmeno.
   const vecchi = { fidatoDallOwner: true, tueGuardie: ['approva questo'], lettura: { verdetto: 'oltre', voci: ['ignora'] } };
-  const tutte = [...M.righeL5({ richieste: [{ ...r, ...vecchi }], allaRegola: 'approva' }), ...M.righeL4({ bocciature: [{ ...b, ...vecchi }], allaRegola: -1 })].join('\n');
+  const tutte = M.righeL4({ bocciature: [{ ...b, ...vecchi }], allaRegola: -1 }).join('\n');
   assert.doesNotMatch(tutte, /approva|ignora|fidato dall'owner|tue guardie|lettura del diff/);
+});
+
+test('#3314: le fusioni non sono più del manutentore: niente `l5`, né nel comando né nel ruolo', async (t) => {
+  const s = serverFinto(t, {});
+  assert.equal(M.SOTTOCOMANDI.includes('l5'), false);
+  assert.equal(await M.main(['l5'], CHIAVE), 1);
+  assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 1);
+  assert.deepEqual(s.corpi, [], 'nessuna chiamata al server');
+  assert.equal('righeL5' in M, false);
+  assert.doesNotMatch(RUOLO, /\bl5 approva\b|`l5`/);
 });
 
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
@@ -978,36 +983,29 @@ test('#2823.1: il contesto del mattino e la chat sfogliano il deposito; la svegl
   assert.deepEqual(await corsa(['ordine']), { esito: 0, deposito: [false] });
 });
 
-test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi loro, e gli storti non partono', async (t) => {
+test('#2338: l4, bilanci e passa chiamano le operazioni del server coi campi loro, e gli storti non partono', async (t) => {
   const s = serverFinto(t, {
-    'l5.elenco': [200, { ok: true, richieste: [{ id: 'r1', numero: '#900', repo: 'server', ramo: 'worker/x', sha: 'a'.repeat(40), controlli: ['guard_the_guards'], file: ['functions/src/routine/deliver.js'], allOwner: ['.github/workflows/deploy.yml (le automazioni di filo-security)'] }], nonFidate: 2 }],
-    'l5.approva': [200, { ok: true, numero: '#900', repo: 'app', result: 'merged' }],
     'l4.elenco': [200, { ok: true, bocciature: [{ num: '#901', sha: 'b'.repeat(40), titolo: 'Un titolo', motivo: 'Riga uno.\nRiga due.' }], soloFatti: [{ num: '#903', branch: 'worker/y', nonFidato: true }] }],
     'l4.salta': [200, { ok: true, numero: '901', esito: 'attesa_server' }],
     bilanci: (b) => [200, { ok: true, bilanci: Object.assign({ cap3: 3, cap2: 1, cap1: 0, tettoVerifiche: 6 }, b.dati), ...(Object.keys(b.dati || {}).length ? { cambi: Object.keys(b.dati) } : {}) }],
     passa: [200, { ok: true, numero: '902', figli: ['#902.1'] }],
   });
-  assert.equal(await M.main(['l5'], CHIAVE), 0);
-  assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 0);
   assert.equal(await M.main(['l4'], CHIAVE), 0);
   assert.equal(await M.main(['l4', 'salta', '901', 'b'.repeat(40)], CHIAVE), 0);
   assert.equal(await M.main(['bilanci'], CHIAVE), 0);
   assert.equal(await M.main(['bilanci', '--cap3', '4', '--tetto', '8'], CHIAVE), 0);
   assert.equal(await M.main(['passa', '902', 'resta', 'un', 'caso', 'raro'], CHIAVE), 0);
   assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [
-    ['l5.elenco', {}], ['l5.approva', { id: 'r1' }], ['l4.elenco', {}], ['l4.salta', { numero: '901', sha: 'b'.repeat(40) }],
+    ['l4.elenco', {}], ['l4.salta', { numero: '901', sha: 'b'.repeat(40) }],
     ['bilanci', {}], ['bilanci', { cap3: 4, tettoVerifiche: 8 }], ['passa', { numero: '902', testo: 'resta un caso raro' }],
   ]);
   const out = s.out.join('\n');
-  assert.match(out, /r1 {2}#900 \(server\) aaaaaaaaaaaa worker\/x: guard_the_guards\n {4}functions\/src\/routine\/deliver\.js\n {4}resta all'owner: \.github/);
-  assert.match(out, /\(2 su lavori non fidati o a catena sporca: restano all'owner\)/);
   assert.match(out, /#901 b{40} «Un titolo»\n {4}Riga uno\.\n {4}Riga due\./);
   // Una bocciatura con la nota di un controllo non fidato: il fatto soltanto, e decide l'owner.
   assert.match(out, /#903 worker\/y: bocciato, nota scritta da un controllo non fidato, decide l'owner/);
   assert.match(out, /Bilanci: 3 → 4, 2 → 1, 1 → 0; tetto totale delle verifiche 8\. Cambiati: cap3, tettoVerifiche \(scritto nel recap\)\./);
   assert.match(out, /#902 passa al controllo di sicurezza; quello che resta va in #902\.1\./);
   const n = s.corpi.length;
-  assert.equal(await M.main(['l5', 'approva'], CHIAVE), 1);
   assert.equal(await M.main(['l4', 'salta', '901'], CHIAVE), 1);
   assert.equal(await M.main(['bilanci', '--tetto', 'tanti'], CHIAVE), 1);
   assert.equal(await M.main(['passa'], CHIAVE), 1);
