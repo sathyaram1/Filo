@@ -31,4 +31,5 @@ pubblico.
 - Chi verifica non passa il lavoro guardando solo l'app: se il server da qui non si legge, rilascia senza critica.
 
 Dopo il controllo di sicurezza il cancello, senza altre prove, fonde prima l'app e poi il server; GitHub rifà le copie
-generate, corre le prove del server e con un rosso non pubblica. Non chiederlo da qui.
+generate, corre le prove del server e con un rosso non pubblica (le sentinelle sul codice dell'app aprono solo un
+allarme). Non chiederlo da qui.
