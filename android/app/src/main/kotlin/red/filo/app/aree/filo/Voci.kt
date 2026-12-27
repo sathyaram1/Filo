@@ -31,19 +31,55 @@ internal fun voci(tratto: Tratto, tolte: Map<Long, Tolta>, mancante: Long? = nul
     if (mancante != null && tutte.none { it.id == mancante }) {
         val prima = tutte.indexOfLast { it.id < mancante }
         val vicina = tutte.getOrNull(maxOf(prima, 0))
-        if ((prima >= 0 || tratto.dallInizio) && (prima < tutte.lastIndex || tratto.finoAllaFine)) tutte.add(prima + 1, Voce(mancante, vicina?.quando ?: 0, null))
+        // Il suo giorno è quello di chi gli stava accanto: a filo vuoto non si sa, e non si scrive.
+        if (vicina == null) return listOf(Voce(mancante, 0, null))
+        if ((prima >= 0 || tratto.dallInizio) && (prima < tutte.lastIndex || tratto.finoAllaFine)) tutte.add(prima + 1, Voce(mancante, vicina.quando, null))
     }
 
-    var domanda: Evento? = null
+    val domande = domande(tutte.mapNotNull { it.evento })
     return tutte.mapIndexed { i, voce ->
         val prima = tutte.getOrNull(i - 1)
         // Di ciò che sta sopra il pezzo letto non si sa il giorno: la data arriva quando si sa.
         val nuovo = if (prima == null) tratto.dallInizio else giorno(prima.quando) != giorno(voce.quando)
-        val cosa = voce.evento?.cosa
-        if (cosa is CosaNelFilo.Domanda) domanda = voce.evento
-        val chiesto = domanda?.takeIf { cosa is CosaNelFilo.Azione && voce.quando - it.quando < APPENA }?.let { (it.cosa as CosaNelFilo.Domanda).testo.trim() }?.ifEmpty { null }
+        val azione = voce.evento?.cosa as? CosaNelFilo.Azione
+        val chiesto = azione?.let { domande[voce.id] }?.takeIf { azione.domanda != null || voce.quando - it.quando < APPENA }
+            ?.let { (it.cosa as CosaNelFilo.Domanda).testo.trim() }?.ifEmpty { null }
         if (nuovo || chiesto != null) voce.copy(nuovoGiorno = nuovo, chiesto = chiesto) else voce
     }
+}
+
+/**
+ * Di quale domanda sono risposte e azioni, per il loro id. Chi non lo dice da sé è della domanda di prima, ma solo se era
+ * l'unica in attesa: di due mandate insieme non si sa chi ha risposto a chi, e un'attribuzione sbagliata si porterebbe via
+ * la risposta di un'altra.
+ */
+internal fun domande(eventi: List<Evento>): Map<Long, Evento> {
+    val tutte = eventi.filter { it.cosa is CosaNelFilo.Domanda }.associateBy { it.id }
+    val di = HashMap<Long, Evento>()
+    var ultima: Evento? = null
+    var inAttesa = 0
+    var confuse = false
+    var prima: Evento? = null
+    for (evento in eventi) {
+        val cosa = evento.cosa
+        val sua = when (cosa) { is CosaNelFilo.Risposta -> cosa.domanda; is CosaNelFilo.Azione -> cosa.domanda; else -> null }
+        when {
+            cosa is CosaNelFilo.Domanda -> {
+                // Una che non ha mai avuto risposta non confonde le altre per sempre: dopo una pausa si ricomincia.
+                if (prima != null && prima.cosa !is CosaNelFilo.Domanda && evento.quando - prima.quando > APPENA) inAttesa = 0
+                confuse = inAttesa > 0
+                inAttesa++
+                ultima = evento
+            }
+            sua != null -> { tutte[sua]?.let { di[evento.id] = it }; if (inAttesa > 0) inAttesa-- }
+            cosa is CosaNelFilo.Risposta || cosa is CosaNelFilo.Azione -> {
+                if (!confuse) ultima?.let { di[evento.id] = it }
+                if (inAttesa > 0) inAttesa--
+            }
+        }
+        prima = evento
+    }
+    return di
 }
 
 private fun Evento.voce() = Voce(id, quando, this)
