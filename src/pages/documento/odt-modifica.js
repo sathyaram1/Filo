@@ -27,7 +27,9 @@
 
   function collega(doc) {
     const d = doc.xml;
-    const automatici = figlio(d.documentElement, 'automatic-styles');
+    // Chi esporta .odt senza stili (script, siti) non mette la sezione: la si crea al suo posto, prima del testo.
+    const automatici = figlio(d.documentElement, 'automatic-styles')
+      || d.documentElement.insertBefore(nodo(d, 'office:automatic-styles'), figlio(d.documentElement, 'body'));
     function dichiara(nome, famiglia, quale, proprieta) {
       if (doc.stiliNomi.has(`c:${famiglia}/${nome}`)) return;
       const s = nodo(d, 'style:style', { 'style:name': nome, 'style:family': famiglia });
