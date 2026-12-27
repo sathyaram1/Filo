@@ -4,12 +4,16 @@ import java.io.InputStream
 
 /** Cosa c'è davvero in un file. Il tipo che l'altra app dichiara a volte è sbagliato, e in un gruppo misto non dice niente. */
 internal enum class Tipo {
-    PDF, FOTO, TESTO, VIDEO, AUDIO, ARCHIVIO, DOCUMENTO, VUOTO, SCONOSCIUTO;
+    PDF, FOTO,
+
+    /** Com'è uscita dal sensore (DNG), o un TIFF qualunque: cominciano uguali, e solo la prima Android la apre. */
+    FOTO_GREZZA,
+    TESTO, RTF, VIDEO, AUDIO, ARCHIVIO, DOCUMENTO, VUOTO, SCONOSCIUTO;
 
     /** Perché non lo si prende. Nulla se Filo lo sa leggere. */
     val frase: String?
         get() = when (this) {
-            PDF, FOTO, TESTO -> null
+            PDF, FOTO, FOTO_GREZZA, TESTO, RTF -> null
             VIDEO -> "Il video non lo so leggere."
             AUDIO -> "L'audio non lo so leggere."
             ARCHIVIO -> "Un archivio non lo so leggere. Mandami i file che ci sono dentro."
