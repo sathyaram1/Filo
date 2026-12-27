@@ -539,12 +539,12 @@
     function avvisaApp() { try { opts.suCambio && opts.suCambio(api); } catch (_) {} }
 
     function impostazioni(v) {
-      const prima = opzioni.bloccato;
+      const prima = bloccato();
       opzioni = opzioniDi(v);
       // Bloccato altrove (Preferenze, la chat): resta aperto e spinge anche qui.
       if (tiene() && !prima && !aperto) apri('bloccato');
       disegnaStato();
-      if (prima !== opzioni.bloccato) avvisaApp();
+      if (prima !== bloccato()) avvisaApp();
     }
 
     chrome.runtime.onMessage.addListener((msg) => {
