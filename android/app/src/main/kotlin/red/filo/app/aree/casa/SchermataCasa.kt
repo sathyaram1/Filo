@@ -138,7 +138,8 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
         allegati = scritto.allegati.size
     }
 
-    BackHandler(enabled = lato == 0) {}
+    // Dalla casa del telefono non c'è dove tornare. Finché Filo è un'app come le altre, «indietro» ne esce.
+    BackHandler(enabled = lato == 0 && casaDelTelefono) {}
     PredictiveBackHandler(enabled = lato != 0) { passi ->
         try {
             passi.collect { slitta.indietro(it.progress) }
