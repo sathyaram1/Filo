@@ -24,6 +24,18 @@ enum class Componente(val classe: String) {
     LINK("aree.browser.AttivitaLink"),
 }
 
+/**
+ * Il pezzo che va acceso perché Android mostri Filo nel suo elenco. Lo accende e lo rispegne [Permessi.chiedi], mai l'area:
+ * dopo un no resterebbe un secondo tasto casa che nessuno ha scelto, e Android farebbe una domanda a ogni pressione.
+ */
+val Permesso.componente: Componente?
+    get() = when (this) {
+        Permesso.CASA -> Componente.CASA
+        Permesso.NOTIFICHE -> Componente.ASCOLTO
+        Permesso.ASSISTENTE -> Componente.ASSISTENTE
+        else -> null
+    }
+
 class ComponentiAndroid(private val contesto: Context) : Componenti {
     private fun Componente.nome() = ComponentName(contesto.packageName, "red.filo.app.$classe")
 
