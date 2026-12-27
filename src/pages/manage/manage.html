@@ -220,6 +220,10 @@
     /* Il comando che l'owner deve lanciare (#2824): intero, da selezionare o da copiare col tasto destro. */
     .mg-google-errori p { margin: 0; }
     .mg-google-errori code { display: block; margin: 4px 0 0; font-weight: 400; color: var(--sn-fg); overflow-wrap: anywhere; user-select: text; }
+    /* L'altezza minima è quella del tasto: tolta la pausa, l'esito sta al suo posto e le righe sotto non si muovono. */
+    .mg-pausa-riga { display: flex; align-items: center; gap: 12px; min-height: 28px; margin-top: 8px; }
+    .mg-pausa-riga p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .sn-page .mg-pausa-riga .sn-btn { flex: none; padding: 4px 12px; font-size: 12.5px; min-height: 28px; }
 
     /* Prima fila: le sezioni. Più grandi delle schede sotto, perché sono il primo livello della scelta. */
     .mg-sezioni {
@@ -3701,7 +3705,7 @@
     </section>
 
     <!-- Impostazioni predefinite → Modelli predefiniti (#1414): la pagina che stava in admin-defaults/, spostata intera.
-       Script: managePredefiniti.js e, per i fornitori esclusi, managePredefinitiEsclusi.js e managePredefinitiServito.js. -->
+       Script: managePredefiniti.js e, per i fornitori esclusi, managePredefinitiEsclusi.js. -->
     <section class="mg-panel mg-pagina" id="panel-predefiniti" data-panel="predefiniti">
       <!-- Mostrato se l'utente non è admin (DEFAULTS_GET ritorna !ok). -->
       <section id="sec-denied" hidden>
@@ -3766,10 +3770,6 @@
             <p id="excludedDriftText" style="margin: 0 0 8px;"></p>
             <button class="sn-btn sn-btn-secondary" id="excludedDriftFix" type="button"></button>
           </div>
-          <!-- Chi ha servito le ultime richieste dei crediti (#542): la riga è anche il titolo dell'elenco. -->
-          <p class="sn-muted" id="servitoStato" style="margin: 16px 0 4px;"></p>
-          <!-- Stretto come nella scheda di una persona: a tutta larghezza nome e quota si perdono di vista. -->
-          <div id="servitoList" style="max-width: 520px;"></div>
         </section>
 
         <section id="sec-delicate">
@@ -3906,7 +3906,6 @@
   <script src="filo://shared/prompts.js"></script>
   <script src="filo://shared/filoCompattazione.js"></script>
   <script src="managePredefinitiEsclusi.js"></script>
-  <script src="managePredefinitiServito.js"></script>
   <script src="managePredefinitiLeggero.js"></script>
   <script src="managePredefinitiCambi.js"></script>
   <script src="managePredefinitiCampi.js"></script>

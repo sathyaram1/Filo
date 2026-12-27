@@ -859,14 +859,14 @@
     const code = String(err.code || '');
     if (err.name === 'AbortError' || code === 'ABORT_ERR') return null;
     if (MAI_PARTITE.has(code)) return null;
-    // Un modello che i crediti di Filo non pagano (#830) non è partito: conta solo la chiave propria che è stata rifiutata.
+    // Un modello che la chiave di Filo non paga (#830) non è partito: conta solo la chiave propria che è stata rifiutata.
     if (code === 'NO_ALLOWED_HOST' && err.reason === 'crediti') return err.chiaveRifiutata ? 'chiave' : null;
     // Il produttore che non risponde (#829) porta il codice del «nessun host», ma è un guasto del servizio: si conta per status.
     if (SENZA_HOST.has(code) && err.reason !== 'produttore') return 'nessun_host';
     const W = global.SN_WALLET;
     const st = Number(err.status) || 0;
     // Il credito finito detto da chi fa girare il modello, con un 400 (#3444), è lo stesso guasto.
-    if (st === 402 || code === 'CREDITO_FORNITORE' || (W && typeof W.isOutOfCredits === 'function' && W.isOutOfCredits(err))) return 'crediti';
+    if (st === 402 || code === 'CREDITO_FORNITORE' || (W && typeof W.isTettoRaggiunto === 'function' && W.isTettoRaggiunto(err))) return 'crediti';
     if (st === 401 || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(err))) return 'chiave';
     if (err.name === 'TimeoutError' || st === 408 || st === 504 || st === 524) return 'tempo';
     if (!st) {

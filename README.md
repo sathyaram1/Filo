@@ -7,9 +7,8 @@
 **Un'app la impari. Filo impara come lo usi.**
 
 > **Filo è in alpha.** Funziona, ma è giovane: qualcosa si romperà e molto
-> cambierà in fretta. Si scarica da [filo.red](https://filo.red). Per avere
-> crediti per l'AI, o per qualsiasi altra domanda:
-> [hello@filo.red](mailto:hello@filo.red).
+> cambierà in fretta. Si scarica da [filo.red](https://filo.red). Per qualsiasi
+> domanda: [hello@filo.red](mailto:hello@filo.red).
 >
 > Quali protezioni sono già attive e quali in arrivo lo dice
 > [`SECURITY.md`](SECURITY.md).

@@ -9,9 +9,7 @@
 //     se chiuso NON compare e il suo testo/verdetti non sono nel DOM;
 //   - anonimo → invito ad accedere; loggato → il voto (DC2) passa dall'IPC
 //     BOARD_CAST_VOTE/BOARD_CLEAR_VOTE verso il main, che scrive su Firestore
-//     con l'idToken e accredita i crediti — vedi tests/board-vote.spec.mjs per
-//     il dettaglio del flusso IPC e tests/unit/creditStore.test.mjs per
-//     l'anti-doppio-premio.
+//     con l'idToken — vedi tests/board-vote.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
 
@@ -116,14 +114,12 @@ test('anonimo: invito ad accedere; loggato (lato renderer): il voto passa dal ma
   await expect(page.locator('#bdSignIn')).toBeHidden();
 
   // Il voto reale (DC2) passa SEMPRE dall'IPC BOARD_CAST_VOTE — il main, non il
-  // renderer, scrive su Firestore con l'idToken e accredita i crediti. In questo
+  // renderer, scrive su Firestore con l'idToken. In questo
   // ambiente di test non esiste una sessione reale lato main (il login Google
   // dal vivo non è simulabile da Playwright — vedi auth-pkce.spec.mjs), quindi
   // l'IPC torna ok:false ("Accedi per votare..."): l'aggiornamento ottimistico
   // locale viene mostrato e poi RIPRISTINATO con garbo, senza crash né stato
-  // sporco. Questo è il comportamento corretto e verificabile qui; il flusso
-  // end-to-end con un account reale è verificato dall'unit test della
-  // ricompensa (creditStore) + dalla code review della scrittura idToken.
+  // sporco.
   const works = page.locator('.bd-card .bd-vote-works');
   await expect(works).toHaveAttribute('aria-pressed', 'false');
   await expect(works.locator('.bd-vote-count')).toHaveText('1');

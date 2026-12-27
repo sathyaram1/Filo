@@ -1,6 +1,11 @@
+import com.android.compose.screenshot.tasks.PreviewScreenshotUpdateTask
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
+    alias(libs.plugins.immagini)
 }
 
 android {
@@ -26,6 +31,19 @@ android {
 
     buildFeatures.compose = true
     testOptions.unitTests.isIncludeAndroidResources = true
+    experimentalProperties["android.experimental.enableScreenshotTest"] = true
+}
+
+// Ogni versione dell'archivio lascia qui il suo schema, che va nel repo: la prova dell'aggiornamento parte da quei file.
+val schemiArchivio = layout.projectDirectory.dir("schemi")
+room { schemaDirectory(schemiArchivio.asFile.path) }
+
+// Le immagini non stanno nel repo: si rifanno a ogni prova e si guardano. Prima di afterEvaluate il plugin rimetterebbe la
+// sua cartella, che sta fra i sorgenti.
+afterEvaluate {
+    tasks.withType<PreviewScreenshotUpdateTask>().configureEach {
+        testEngineInput.referenceImageDir.set(layout.buildDirectory.dir("immagini"))
+    }
 }
 
 // Gli archivi android-all Robolectric li cercherebbe da sé su repo1.maven.org, che risponde 429 a ogni richiesta (#3121):
@@ -43,7 +61,16 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.path)
     systemProperty("robolectric.enabledSdks", libs.versions.sdk.get())
+    // Lo SQLite nativo di Robolectric qui non c'è (vedi sotto), e a preparlo si rompe se la cartella ha uno spazio nel nome.
+    systemProperty("robolectric.sqliteMode", "LEGACY")
+    systemProperty("filo.schemi", schemiArchivio.asFile.path)
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}
+
+// Nelle prove SQLite è lo stesso del telefono, compilato per il computer: le due forme hanno le stesse classi, e deve
+// restarne una. Quello di Robolectric sta nell'archivio nativo che non si scarica (vedi sotto).
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    exclude(group = "androidx.sqlite", module = "sqlite-bundled-android")
 }
 
 // Per android:prepara: vuole tutto ciò che serve agli altri comandi, senza eseguire le prove. Gli archivi di Robolectric
@@ -51,31 +78,57 @@ tasks.withType<Test>().configureEach {
 // ingressi, e un file che manca non lo direbbe.
 val scaldaCache = tasks.register("scaldaCache") {
     dependsOn("assembleDebug", "assembleDebugAndroidTest", preparaRobolectric)
-    inputs.files(provider { listOf("testDebugUnitTest", "connectedDebugAndroidTest").map { tasks.getByName(it).inputs.files } })
+    inputs.files(provider {
+        listOf("testDebugUnitTest", "connectedDebugAndroidTest", "updateDebugScreenshotTest").map { tasks.getByName(it).inputs.files }
+    })
     doLast { inputs.files.files }
 }
 
-// aapt2 è un binario per sistema: chi riscrive la verifica ci mette le impronte di tutti e tre, o su Windows e su Mac la
-// costruzione si fermerebbe.
-providers.gradleProperty("aapt2PerOgniSistema").orNull?.let { versione ->
-    val aapt2 = configurations.create("aapt2PerOgniSistema") { isCanBeConsumed = false }
-    scaldaCache.configure { inputs.files(aapt2) }
-    dependencies { listOf("linux", "windows", "osx").forEach { add("aapt2PerOgniSistema", "com.android.tools.build:aapt2:$versione:$it@jar") } }
+// Due programmi compilati, uno per sistema: chi riscrive la verifica ci mette le impronte di tutti, o su Windows e su Mac
+// la costruzione si fermerebbe. La proprietà è `<gruppo>:<nome>:<versione>`, separate da virgole.
+providers.gradleProperty("perOgniSistema").orNull?.split(",")?.let { librerie ->
+    val sistemi = mapOf("aapt2" to listOf("linux", "windows", "osx"), "layoutlib-runtime" to listOf("linux", "win", "mac", "mac-arm"))
+    val tutti = configurations.create("perOgniSistema") { isCanBeConsumed = false }
+    scaldaCache.configure { inputs.files(tutti) }
+    dependencies {
+        librerie.forEach { l -> sistemi.getValue(l.split(":")[1]).forEach { add("perOgniSistema", "$l:$it@jar") } }
+    }
 }
 
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
+    implementation(libs.coroutine.android)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+    implementation(libs.sqlite.bundled)
+    implementation(libs.work.runtime)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.sse)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.zxing)
+    implementation(libs.webkit)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.junit)
-    // Senza la grafica nativa: 165 MB che le prove di adesso non usano. Serve a chi prova un database o un'immagine
-    // disegnata, e allora torna (patterns/android-si-costruisce-senza-rete.md).
+    // Senza la grafica nativa: 165 MB che le prove non usano. Le immagini le disegna src/screenshotTest, e il
+    // database ha il suo SQLite (patterns/android-si-costruisce-senza-rete.md).
     testImplementation(libs.robolectric) { exclude(group = "org.robolectric", module = "nativeruntime-dist-compat") }
     testImplementation(libs.test.junit)
+    testImplementation(libs.coroutine.test)
+    testImplementation(libs.work.testing)
+    testImplementation(libs.okhttp.server)
+    testRuntimeOnly(libs.sqlite.bundled.jvm)
+    kspTest(libs.room.compiler)
     archiviRobolectric(libs.robolectric.android)
+
+    screenshotTestImplementation(platform(libs.compose.bom))
+    screenshotTestImplementation(libs.compose.tooling)
+    screenshotTestImplementation(libs.compose.tooling.preview)
+    screenshotTestImplementation(libs.immagini.api)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test)

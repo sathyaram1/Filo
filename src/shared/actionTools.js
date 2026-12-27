@@ -60,7 +60,7 @@
     },
     LEGGI_GESTIONE: {
       via: ['impostazioni', 'gestione_leggi'], risultato: true,
-      description: 'per chi gestisce Filo: la pagina Gestione (limite settimanale, posti, automazioni, modelli per tutti, giudici, crediti, pause).',
+      description: 'per chi gestisce Filo: la pagina Gestione (limite settimanale, posti, automazioni, modelli per tutti, giudici, crediti delle routine, pause).',
       properties: { cerca: S() }, required: [],
     },
     IMPOSTA_GESTIONE: {
@@ -96,12 +96,6 @@
       via: ['impostazioni', 'aggiorna'], risultato: true,
       description: 'aggiorna Filo stesso (non la pagina); operazione annulla: non installarlo.',
       properties: { operazione: S({ enum: ['annulla'] }) }, required: [],
-    },
-    RIMEDIO_CREDITI: {
-      via: ['impostazioni', 'crediti'], risultato: true,
-      description: 'i rimedi dell\'avviso crediti: modello (più economici) o automatiche (spente); elenca dice chi consuma.',
-      properties: { operazione: S({ enum: ['applica', 'annulla', 'elenca'] }), rimedio: S({ enum: ['modello', 'automatiche'] }) },
-      required: ['operazione'],
     },
     ACCOUNT: {
       via: ['impostazioni', 'account'],

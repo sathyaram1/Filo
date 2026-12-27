@@ -30,11 +30,15 @@
       casella.type = 'checkbox';
       casella.dataset.argomento = a.id;
       casella.checked = scelte[a.id] !== false;
-      casella.addEventListener('change', async () => {
-        scelte = { ...scelte, [a.id]: casella.checked };
-        await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { riflessione: { argomenti: { [a.id]: casella.checked } } } });
+      const salva = async (acceso) => {
+        casella.checked = acceso;
+        scelte = { ...scelte, [a.id]: acceso };
+        await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { riflessione: { argomenti: { [a.id]: acceso } } } });
         flashSaved('riflessioneHint');
-      });
+      };
+      casella.addEventListener('change', () => salva(casella.checked));
+      // Di partenza un argomento si guarda.
+      window.SN_MENU_IMPOSTAZIONI.segna(riga, `riflessione.argomenti.${a.id}`, () => salva(true), a.titolo);
       const nome = document.createElement('span');
       nome.textContent = a.titolo;
       label.append(casella, nome);

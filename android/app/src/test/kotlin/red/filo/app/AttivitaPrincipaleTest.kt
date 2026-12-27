@@ -2,19 +2,44 @@ package red.filo.app
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import red.filo.app.comune.Componente
+import red.filo.app.comune.Navigazione
+import red.filo.app.comune.componente
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoPermesso
 
+/** L'app com'è, con le aree vere: qui si prova solo ciò che resta vero qualunque area si riempia. */
 @RunWith(AndroidJUnit4::class)
 class AttivitaPrincipaleTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
+    private val servizi get() = (schermo.activity.application as FiloApp).servizi
+
     @Test
-    fun `l'app si apre e mostra il suo nome`() {
-        schermo.onNodeWithText("Filo").assertIsDisplayed()
+    fun `l'app si apre sulla casa, e qualcosa si vede`() {
+        assertEquals(listOf(Navigazione.CASA), servizi.navigazione.pila.value.map { it.schermata })
+        schermo.onRoot().onChildren().onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun `all'avvio non si chiede niente, e ciò che vuole un permesso resta spento`() {
+        schermo.waitForIdle()
+        val attivita = schermo.activity
+        assertNull(shadowOf(attivita).lastRequestedPermission)
+        assertNull(shadowOf(attivita).nextStartedActivityForResult)
+        assertNull(shadowOf(attivita.application).nextStartedActivity)
+        assertEquals(emptyList<Permesso>(), Permesso.entries.filter { servizi.permessi.stato(it) == StatoPermesso.NEGATO })
+        assertEquals(emptyList<Componente>(), Permesso.entries.mapNotNull { it.componente }.filter(servizi.componenti::acceso))
     }
 }

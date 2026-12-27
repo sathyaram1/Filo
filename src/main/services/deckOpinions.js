@@ -1,6 +1,6 @@
-// Pareri LLM e auto-tag del deck builder (docs/DECK-BUILDER-SPEC.md §6-§7), parte I/O.
+// Pareri LLM e auto-tag del deck builder, parte I/O.
 // La logica pura (staleness, parsing, piano di tagging) sta in SN_DECK_OPINIONS.
-// Economia §6.3: mai chiamate spontanee, e un batch è UNA sola chiamata LLM.
+// Economia: mai chiamate spontanee, e un batch è UNA sola chiamata LLM.
 
 (function (global) {
   'use strict';
@@ -95,7 +95,7 @@
       card.oracleText ? `— ${card.oracleText.replace(/\n/g, ' ')}` : '',
     ].filter(Boolean).join(' · ');
   }
-  // La carta come la vede il giudice della ricerca (§4.1): anche i dati che un criterio può citare, forza e prezzo.
+  // La carta come la vede il giudice della ricerca: anche i dati che un criterio può citare, forza e prezzo.
   function judgeCardBody(card) {
     const pt = card.power || card.toughness ? `forza/costituzione ${card.power || '?'}/${card.toughness || '?'}` : '';
     const price = Number.isFinite(card.priceEur) ? `prezzo ${globalThis.SN_NUMERI.euro(card.priceEur)}` : 'prezzo sconosciuto';
@@ -120,7 +120,7 @@
     }).join('\n');
   }
 
-  // mode: 'missing' solo i pareri assenti (uno stantio resta com'è, §6.2: il refresh non è mai
+  // mode: 'missing' solo i pareri assenti (uno stantio resta com'è: il refresh non è mai
   // automatico); 'stale' assenti e stantii; 'force' tutti, refresh esplicito di una carta.
   async function computeOpinions({ deck, cards, cardIds, mode = 'missing', wantSintesi = false, handleAIRequest }) {
     const ids = [...new Set((cardIds || []).map(String).filter((id) => cards[id]))].slice(0, MAX_BATCH);
@@ -176,7 +176,7 @@
     await chrome.storage.local.set({ [STORAGE_KEYS.DECK_OPINIONS]: all });
   }
 
-  // Auto-tag (§7): ritorna il mazzo coi tag applicati ma NON salvato, persiste il chiamante.
+  // Auto-tag: ritorna il mazzo coi tag applicati ma NON salvato, persiste il chiamante.
   async function autoTag({ deck, cards, tags, handleAIRequest }) {
     const norm = (tags || []).map(P.normTag).filter(Boolean);
     if (!norm.length || !deck.carte.length) {
@@ -224,7 +224,7 @@
     };
   }
 
-  // Filtro semantico dei risultati (§4.1): OGNI candidato passa dal giudice, a lotti in parallelo, mai un taglio
+  // Filtro semantico dei risultati: OGNI candidato passa dal giudice, a lotti in parallelo, mai un taglio
   // silenzioso; chi non ha potuto guardare torna in `unverifiedIds`, visibile, con `error` per dire perché.
   // `context` (commander, messaggi di prima) cambia il giudizio, quindi entra nella chiave come il criterio;
   // `judgeModel` è il modello che giudicherà, e un altro modello non eredita i giudizi di questo.

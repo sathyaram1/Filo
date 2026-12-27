@@ -142,6 +142,7 @@ const CONTROLLI = {
     mgChiusuraTesto: 'domandaFine.tutti', mgOrdineNumeri: 'ordineManutentore',
   },
   utenti: {},
+  partenze: {},
   predefiniti: {
     providerSort: 'providerSort', contestoGiorni: 'contesto.giorni', contestoToken: 'contesto.token', contestoSoglia: 'contesto.soglia', contestoEsito: 'contesto.esito',
     contestoBudget: 'contesto.budget', contestoMemoria: 'contesto.memoria', contestoIndice: 'contesto.indice', contestoCache: 'contesto.cache',
@@ -153,6 +154,7 @@ const OGGETTO = 'crea un oggetto (un codice, un compito, una chiave), non è un\
 const CONTROLLI_FUORI = {
   mgParola: SEGRETO, mgChiaveNome: OGGETTO, mgChiavePotere: OGGETTO, mgChiaveDescr: OGGETTO, mgSmKeyOpenrouter: SEGRETO, mgChiusuraSlotNuovo: 'il nome di un compito ricorrente: la sua domanda si scrive col compito',
   ownerInviteCount: OGGETTO, apiKey: SEGRETO, apiKeyTavily: SEGRETO, apiKeySafebrowse: SEGRETO,
+  pzCerca: 'cerca fra le partenze, che la chat cambia con impostazioni(per_tutti): tests/unit/partenzeChat.test.mjs',
 };
 // Le schede dove i campi filtrano, cercano, rispondono o creano, e non tengono un valore di Filo.
 const SCHEDE_FUORI = ['list', 'domande', 'fbstats', 'compiti', 'ricorrenti', 'log', 'contatori'];
@@ -210,12 +212,15 @@ const CANALI_FUORI = {
   PAROLA_OWNER_SALVA: SEGRETO, PAROLA_OWNER_TOGLI: SEGRETO, ROUTINE_CHIAVE_IMPOSTA: SEGRETO, ROUTINE_CHIAVE_CREA: OGGETTO, ROUTINE_CHIAVE_REVOCA: OGGETTO, WALLET_OWNER_INVITES: OGGETTO,
   WALLET_OWNER_LIMITE_PERSONALE: 'il limite di una persona sola, scelta nell\'elenco', WALLET_OWNER_APPLICA_MANOPOLE: 'riprova quello che il salvataggio non è riuscito ad applicare',
   ROUTINE_CREDITI_RESET: 'segna un azzeramento appena fatto su claude.ai, non un valore', MODELLI_CAMBI_ANNULLA: 'l\'annullo del registro della pagina: la chat ha il suo',
+  AUTOMATION_PAUSE_TOGLI: 'toglie una pausa in corso, che nasce e scade da sola: non un valore',
   UPDATE_SETTINGS: 'le misure del «Prova», una preferenza di questo computer',
+  PARTENZE_CAMBIA: 'la chat ha la sua azione, PARTENZA_PER_TUTTI, che passa dalla stessa scrittura',
+  PARTENZE_ANNULLA: 'l\'annullo del registro della pagina: in chat si dice il valore di prima',
   MANUTENTORE_INDICAZIONI_SCARTA: 'butta un\'indicazione del manutentore', MANUTENTORE_TACCUINO_RIMETTI: 'rimette una pagina del taccuino',
 };
 // Il lavoro sui feedback, sulle domande e sui compiti: cambia un oggetto dell'elenco, non un'impostazione.
 const DEL_LAVORO = /^(FEEDBACK|FIDUCIA|DOMAND[AE]|MERGE_APPROVALS?|AMBITO|DISCUTIAMONE|COMPITO|RICORRENTE)_/;
-const LEGGE = /_(GET|ELENCO|STATO|STATUS|LIST|OVERVIEW|DETAIL|SERVED_BY|ANONIMI|INSTALLAZIONI|SOMME|TEMPI|CAMBIATA|CHANGED|SIGNIN|CLASSIFY)$|^(AI_REQUEST|GET_UPDATE_RECAP|OPEN_URL|TAB_IN_VISTA|TEST_DEFAULT_MODEL|FILO_STIMA_SOGLIA|STIMA_COSTO_MODELLI|HOST_VELOCITA|WALLET_STATE|MSG)$/;
+const LEGGE = /_(GET|ELENCO|STATO|STATUS|LIST|OVERVIEW|DETAIL|SERVED_BY|ANONIMI|INSTALLAZIONI|SOMME|TEMPI|REGISTRO|CAMBIATA|CHANGED|SIGNIN|CLASSIFY)$|^(AI_REQUEST|GET_UPDATE_RECAP|OPEN_URL|TAB_IN_VISTA|TEST_DEFAULT_MODEL|FILO_STIMA_SOGLIA|STIMA_COSTO_MODELLI|HOST_VELOCITA|WALLET_STATE|MSG)$/;
 test('sentinella: ogni canale con cui Gestione scrive lo manda anche la chat, o dice perché no', () => {
   const src = readdirSync(join(ROOT, 'src/pages/manage')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(ROOT, 'src/pages/manage', f), 'utf8')).join('\n');
   const perValore = new Map(Object.entries(MSG).map(([k, v]) => [v, k]));

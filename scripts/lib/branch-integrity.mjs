@@ -1,6 +1,6 @@
 // branch-integrity.mjs — l'integrità del ramo su cui lavorano le routine.
 //
-// PERCHÉ ESISTE (spec: docs/ROUTINE-BRANCH-INTEGRITY.md)
+// PERCHÉ ESISTE
 //   Fino al 2026-08-07 il branch su cui un'istanza doveva lavorare era solo una
 //   FRASE nel file-ruolo ("fai `git checkout <branch>`"). Niente lo imponeva e
 //   niente lo verificava: il 24 luglio un verifier ha giudicato `main` invece
@@ -245,7 +245,7 @@ export function allineaAMain({ root, mainBranch = 'main' }) {
 
 // (Qui viveva preferredBase: col "Modello B" i pezzi #N.M di una feature
 // spezzata nascevano da `feature/N` invece che da main. I sotto-feedback sono
-// aboliti — docs/SPEC-RIDISEGNO-MAX.md §1 — e la base di un lavoro nuovo è SEMPRE
+// aboliti, e la base di un lavoro nuovo è SEMPRE
 // la linea principale.)
 
 /**
@@ -996,7 +996,7 @@ export function guardiaConsegna(root, { dichiarato = '', escalate } = {}) {
  * Il testo che l'owner legge in dashboard quando la lavorazione automatica
  * viene sospesa per disallineamento ripetuto. Vive qui, accanto alla soglia che
  * lo fa scattare, ed è scritto per l'OWNER: niente branch, niente
- * SHA, niente nomi di file (vedi CLAUDE.md § Tono dei report).
+ * SHA, niente nomi di file (vedi CLAUDE.md § Consegna).
  */
 export function escalationNote(count = IDENTITY_REJECT_LIMIT) {
   return `La lavorazione automatica si è disallineata ${count} volte di seguito: chi doveva registrare l'esito stava guardando una versione del codice diversa da quella in lavorazione, quindi il risultato non sarebbe attendibile. Ho sospeso i tentativi automatici invece di insistere; serve una tua decisione su come procedere.`;

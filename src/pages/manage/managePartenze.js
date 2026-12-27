@@ -88,6 +88,12 @@
         scrivi: (x) => { t.value = (x || []).join('\n'); },
       };
     }
+    if (v.tipo === 'ora') {
+      const o = nodo('input');
+      o.type = 'time';
+      o.setAttribute('aria-label', v.nome);
+      return { nodo: o, campo: o, leggi: () => o.value, scrivi: (x) => { o.value = x || ''; } };
+    }
     const i = nodo('input');
     i.type = 'number';
     i.min = v.min; i.max = v.max; i.step = 'any';
@@ -118,6 +124,7 @@
       return { riga: r, testo, mostra() {} };
     }
     const c = controllo(v);
+    const scritta = ['numero', 'ora', 'siti'].includes(v.tipo);
     const torna = tasto('', '', () => cambia(v, undefined));
     const lato = nodo('span', 'mg-pz-lato');
     lato.append(torna, c.nodo);
@@ -130,13 +137,14 @@
         torna.textContent = `nel codice: ${nuova.codiceDetto}`;
         torna.title = 'Torna alla partenza del codice, per tutti';
         // Una casella che l'owner sta scrivendo non gli cambia sotto le dita.
-        if (forza || !(document.activeElement === c.campo && /^(number|textarea)$/.test(c.campo.type))) c.scrivi(nuova.valore);
+        if (forza || !(document.activeElement === c.campo && scritta)) c.scrivi(nuova.valore);
       },
     };
-    c.campo.addEventListener('change', () => { if (!uguale(c.leggi(), una.voce.valore)) cambia(una.voce, c.leggi()); });
-    c.campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && c.campo.type === 'number') c.campo.blur(); });
+    // Un'ora manda «change» a ogni cifra: vale quando si lascia la casella, o ogni cifra arriverebbe a tutti.
+    c.campo.addEventListener(v.tipo === 'ora' ? 'blur' : 'change', () => { if (!uguale(c.leggi(), una.voce.valore)) cambia(una.voce, c.leggi()); });
+    c.campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (v.tipo === 'numero' || v.tipo === 'ora')) c.campo.blur(); });
     r.addEventListener('contextmenu', (e) => {
-      if (e.target === c.campo && /^(number|textarea)$/.test(c.campo.type)) return;
+      if (e.target === c.campo && scritta) return;
       e.preventDefault();
       window.SN_MANAGE_MENU.apri(e.clientX, e.clientY, una.voce.cambiata
         ? [{ testo: `Torna alla partenza del codice (${una.voce.codiceDetto})`, azione: () => cambia(una.voce, undefined) }] : [],

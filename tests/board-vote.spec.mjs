@@ -4,20 +4,14 @@
 // Assert di COMPORTAMENTO, non solo "non crasha":
 //   - senza sessione (nessun login Google reale nell'ambiente di test — vedi
 //     auth-pkce.spec.mjs, non simulabile da Playwright) l'IPC risponde con un
-//     errore esplicito "Accedi per votare…", SENZA scrivere su Firestore né
-//     accreditare crediti — è la riprova server-side dell'invariante "per
-//     votare serve il login" che la pagina applica anche lato renderer;
+//     errore esplicito "Accedi per votare…", SENZA scrivere su Firestore —
+//     è la riprova server-side dell'invariante "per votare serve il login"
+//     che la pagina applica anche lato renderer;
 //   - la forma della risposta è quella su cui il renderer (board.js) si
 //     appoggia per il toggle works/broken e per il revert ottimistico;
 //   - un id mancante o un voto non valido sono rifiutati con un messaggio
 //     chiaro (niente eccezioni non gestite che farebbero apparire la pagina
 //     bloccata).
-//
-// Il percorso "voto autenticato → scrittura reale su Firestore → +10 crediti
-// una sola volta" è coperto a livello di logica pura da
-// tests/unit/creditStore.test.mjs (isVoteRewardPending/awardVoteOnce), che gira
-// senza Electron né rete: qui verifichiamo il contratto IPC end-to-end nel
-// processo main reale, dove possiamo eseguirlo senza credenziali Google.
 
 import { test, expect } from './fixtures/electron.mjs';
 
@@ -27,7 +21,7 @@ async function callIpc(page, msg) {
   return page.evaluate((m) => window.filo.message(m), msg);
 }
 
-test('BOARD_CAST_VOTE senza sessione: errore esplicito, niente scrittura né crediti', async ({ openTab }) => {
+test('BOARD_CAST_VOTE senza sessione: errore esplicito, niente scrittura', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
 

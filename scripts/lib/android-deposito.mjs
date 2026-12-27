@@ -21,18 +21,23 @@ const via = (f) => posix.normalize(`${f.gruppo.replaceAll('.', '/')}/${f.nome}/$
 export const nomeDi = (f) => `${f.gruppo}:${f.nome}:${f.versione} (${f.file})`;
 export const nelDeposito = (cartella, f) => join(cartella, ...via(f).split('/'));
 
-/** aapt2 è un binario per sistema, e fra le impronte ci sono tutti: gli altri qui non servono. */
-const diUnAltroSistema = (file, sistema) => {
-  const s = file.match(/^aapt2-.*-(linux|windows|osx)\.jar$/)?.[1];
-  return !!s && s !== ({ win32: 'windows', darwin: 'osx' }[sistema] || 'linux');
+/** Le librerie che sono un binario per sistema (gli altri nomi stanno in app/build.gradle.kts, perOgniSistema). */
+export const PER_SISTEMA = [['com.android.tools.build', 'aapt2'], ['com.android.tools.layoutlib', 'layoutlib-runtime']];
+
+/** Fra le impronte ci sono i binari di tutti i sistemi: qui quelli degli altri non servono. */
+const diUnAltroSistema = (file, sistema, processore) => {
+  const [, libreria, s] = file.match(/^(aapt2|layoutlib-runtime)-.*?-(linux|windows|osx|win|mac|mac-arm)\.jar$/) || [];
+  if (!s) return false;
+  if (libreria === 'aapt2') return s !== ({ win32: 'windows', darwin: 'osx' }[sistema] || 'linux');
+  return s !== (sistema === 'darwin' ? `mac${processore === 'arm64' ? '-arm' : ''}` : { win32: 'win' }[sistema] || 'linux');
 };
 
 /** I file che il progetto prevede, dalle impronte: stanno lì, quindi esistono. PURA. */
-export function previsti(xml, sistema = process.platform) {
+export function previsti(xml, sistema = process.platform, processore = process.arch) {
   const file = [];
   for (const [, gruppo, nome, versione, dentro] of String(xml).matchAll(/<component group="([^"]*)" name="([^"]*)" version="([^"]*)">([\s\S]*?)<\/component>/g)) {
     for (const [, nomeFile, impronte] of dentro.matchAll(/<artifact name="([^"]*)">([\s\S]*?)<\/artifact>/g)) {
-      if (!diUnAltroSistema(nomeFile, sistema)) file.push({ gruppo, nome, versione, file: nomeFile, sha: [...impronte.matchAll(/value="([0-9a-f]{64})"/g)].map((m) => m[1]) });
+      if (!diUnAltroSistema(nomeFile, sistema, processore)) file.push({ gruppo, nome, versione, file: nomeFile, sha: [...impronte.matchAll(/value="([0-9a-f]{64})"/g)].map((m) => m[1]) });
     }
   }
   return file;

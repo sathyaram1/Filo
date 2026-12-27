@@ -61,6 +61,19 @@
         bluetoothNomi: { nome: 'nomi dei dispositivi Bluetooth', spiega: 'I nomi dati a mano ai dispositivi Bluetooth.' },
         wifiNomi: { nome: 'nomi delle reti Wi-Fi', spiega: 'I nomi dati a mano alle reti Wi-Fi.' },
         bluetoothAccesiPer: { nome: 'scelta per ogni dispositivo Bluetooth', spiega: 'Cosa fa Filo quando si accende un dispositivo preciso.' },
+        paroleBarra: { nome: 'parole imparate dalla barra della home', spiega: 'Le parole che la barra della home ha imparato da come si cerca.' },
+      }),
+    } },
+    { nome: 'Riflessione', voci: {
+      'riflessione.ora': { spiega: 'Dopo che ora può partire la riflessione, alla prima pausa.', tipo: 'ora' },
+      'riflessione.pausaMin': numero('Da quanti minuti il computer è fermo quando la riflessione comincia.', limiti(global.SN_RIFLESSIONE.LIMITI.pausaMin)),
+      'riflessione.batteriaMin': numero('Senza corrente, sotto quale percentuale di batteria la riflessione aspetta.', limiti(global.SN_RIFLESSIONE.LIMITI.batteriaMin), 5),
+      ...protette(SPESA, {
+        'riflessione.acceso': 'Una volta al giorno un modello rilegge la giornata, e ogni lettura si paga.',
+        'riflessione.spesaMax': 'Quanto può spendere al massimo una riflessione.',
+      }),
+      ...seguito('Ogni argomento ha il suo interruttore: serve un controllo suo.', {
+        'riflessione.argomenti': { nome: 'argomenti della riflessione', spiega: 'Cosa guarda la riflessione, argomento per argomento.' },
       }),
     } },
     { nome: 'Schede e barre', voci: {
@@ -91,7 +104,8 @@
     { nome: 'Tasto destro e tastiera', voci: {
       'menuIcone.icona': numero('Grandezza in pixel delle icone del tasto destro.', limiti(C.MENU_ICONE_LIMITI.icona)),
       'menuIcone.colonne': numero('Quante icone stanno in una riga del tasto destro.', limiti(C.MENU_ICONE_LIMITI.colonne)),
-      'menuIcone.nome': scelta('Quando si vede la riga col nome dell\'icona.', ['sempre', 'passaggio']),
+      'menuIcone.nome': scelta('Quando si vede la riga col nome dell\'icona.', C.MENU_ICONE_NOME),
+      'menuIcone.chiusura': scelta('Se dopo il clic il tasto destro si chiude subito o mostra prima la conferma.', C.MENU_ICONE_CHIUSURA),
       'menuNelloStrato.righeSelezione': numero('Quante righe separano il tasto destro dal testo selezionato.', limiti(C.RIGHE_SELEZIONE_LIMITI)),
       'menuDelSito.siti': siti('Siti dove il tasto destro apre il menu del sito e non quello di Filo.'),
       'tastieraSchermo.disposizione': scelta('In che ordine sono i tasti della tastiera su schermo.', TASTIERA.DISPOSIZIONI),
@@ -117,9 +131,6 @@
       timerRingtoneVolume: numero('Quanto è forte la suoneria di timer e sveglie, in percento.', { min: 0, max: 100 }, 5),
       'suoneriaDurata.minuti': numero('Per quanti minuti suonano un timer o una sveglia.', limiti(SUONERIA.minuti)),
       'suoneriaDurata.bipMinuti': numero('Per quanti minuti, dopo la suoneria, resta un bip ogni tanto.', limiti(SUONERIA.bipMinuti)),
-      'avvisoCrediti.attivo': siNo('Filo avvisa prima che i crediti finiscano.'),
-      'avvisoCrediti.giorni': numero('Quanti giorni prima della fine dei crediti arriva l\'avviso.', limiti(C.AVVISO_CREDITI_LIMITI.giorni), 0.5),
-      'avvisoCrediti.percento': numero('Sotto quale percentuale di crediti arriva l\'avviso.', limiti(C.AVVISO_CREDITI_LIMITI.percento)),
       'costoModelli.soglia': numero('Da quante volte il costo del modello predefinito Filo avvisa. Con 0 non avvisa.', { min: 0, max: 1000 }),
     } },
     { nome: 'Voce e dettatura', voci: {
@@ -150,6 +161,8 @@
     { nome: 'Nelle pagine', voci: {
       'featureFlags.help': siNo('L\'Aiuto risponde alle domande sulla pagina aperta.'),
       'aiutoCommenti.enabled': siNo('L\'Aiuto legge anche i commenti della pagina.'),
+      'commentiTutti.modo': scelta('Come Filo legge tutti i commenti di una pagina quando glieli chiedi.', Object.values(C.COMMENTI_TUTTI)),
+      'creaImmagini.enabled': siNo('Filo può creare immagini in chat.'),
       'spiegaAnticipata.enabled': siNo('Filo prepara la spiegazione appena si seleziona un testo.'),
       'precarico.visibili': siNo('Filo prepara i link in vista, così si aprono subito.'),
       'traduzionePagina.nascoste': scelta('Quando si traducono le parti chiuse di una pagina.', Object.values(C.NASCOSTE_TRADUZIONE)),
@@ -199,6 +212,8 @@
     { nome: 'Sicurezza', voci: protette(DIFESA, {
       'security.protectIpLeak': 'I siti non vedono l\'indirizzo del computer nella rete di casa.',
       'security.blockPopups': 'Le finestre che un sito apre da solo restano chiuse.',
+      'security.cronologiaAppunti': 'Filo tiene la cronologia di ciò che si copia.',
+      appuntiDa: 'Da dove si riempie la cronologia degli appunti: tutti i programmi o solo Filo.',
       'security.popupConsentiti': 'I siti che possono aprire finestre.',
       'security.riquadriNascosti': 'I riquadri che una persona ha nascosto nei siti.',
       'security.safeBrowse.enabled': 'Filo avvisa prima di aprire un sito pericoloso.',
@@ -332,6 +347,9 @@
       if (valore < v.min || valore > v.max) return no(`Va da ${scritto(v.min)} a ${scritto(v.max)}.`);
       if (Number.isInteger(v.passo) && !Number.isInteger(valore)) return no('Serve un numero intero.');
       return { ok: true, valore };
+    }
+    if (v.tipo === 'ora') {
+      return typeof valore === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(valore) ? { ok: true, valore } : no('Serve un\'ora, come 22:00.');
     }
     if (v.tipo === 'voce') {
       const T = global.SN_TTS_VOICES;

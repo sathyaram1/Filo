@@ -1,6 +1,6 @@
 // «Cancella tutti i dati di Filo» (#850): la richiesta lascia un segno nella cartella dei dati e riavvia; l'avvio dopo,
 // prima di aprire qualsiasi file, svuota la cartella. Resta solo ciò che non dice niente di chi usa Filo (RESTA) e,
-// se non si sceglie altro, l'identità dei crediti (IDENTITA). Regole: tests/unit/cancellaTutto.test.mjs.
+// se non si sceglie altro, l'identità con cui Filo risponde qui (IDENTITA). Regole: tests/unit/cancellaTutto.test.mjs.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +11,7 @@ const PAROLA = 'conferma';
 
 // Si tiene per nome esatto, col perché: tutto il resto della cartella se ne va, anche ciò che nascerà dopo.
 const RESTA = Object.freeze({
-  'Local State': 'su Windows la chiave con cui il sistema cifra i file di Filo: senza, l\'identità dei crediti tenuta non si rilegge più',
+  'Local State': 'su Windows la chiave con cui il sistema cifra i file di Filo: senza, l\'identità tenuta non si rilegge più',
   SingletonLock: 'il segno di Chromium che tiene aperta una copia sola di Filo, non un dato',
   SingletonCookie: 'il segno di Chromium che tiene aperta una copia sola di Filo, non un dato',
   SingletonSocket: 'il segno di Chromium che tiene aperta una copia sola di Filo, non un dato',
@@ -25,12 +25,9 @@ const RESTA = Object.freeze({
   [SEGNO]: 'la richiesta stessa: se ne va per ultima, quando il resto è cancellato',
 });
 
-// L'identità dei crediti e ciò che la regge: l'account anonimo, la chiave e l'ultimo stato letto, con le copie messe da
-// parte (identity.bin.<etichetta>…). Senza, i crediti sul server non si raggiungono più.
+// L'identità dell'installazione e ciò che la regge: l'account anonimo, la chiave e l'ultimo stato letto, con le copie
+// messe da parte (identity.bin.<etichetta>…). Senza, il posto sul server non si raggiunge più.
 const IDENTITA = Object.freeze(['identity.bin', 'wallet.bin', 'wallet-stato.bin']);
-// Le righe del registro d'uso non ancora scritte sul server, e il conto di quelle perse, appartengono ai crediti: se
-// l'identità resta, restano.
-const CHIAVI_IDENTITA = Object.freeze(['walletUsageQueue', 'walletUsageLog']);
 const TENTATIVI_MASSIMI = 3;
 
 const dellIdentita = (nome) => IDENTITA.some((f) => nome === f || nome.startsWith(`${f}.`));
@@ -53,24 +50,11 @@ function scriviSegno(dir, segno) {
   Disco.scriviSync(path.join(dir, SEGNO), JSON.stringify(segno));
 }
 
-// Ciò che dell'identità vive dentro storage.json, letto prima di cancellarlo.
-function chiaviDaPortare(dir) {
-  try {
-    const dati = JSON.parse(Disco.togliBom(fs.readFileSync(path.join(dir, 'storage.json'), 'utf8')));
-    const fuori = {};
-    for (const k of CHIAVI_IDENTITA) {
-      if (Array.isArray(dati && dati[k]) ? dati[k].length : dati && dati[k] != null) fuori[k] = dati[k];
-    }
-    return Object.keys(fuori).length ? fuori : null;
-  } catch (_) { return null; }
-}
-
 // Svuota la cartella dei dati secondo il segno. `soli` (un giro rimasto a metà) limita il giro a quei nomi, così quello
 // che l'utente ha fatto nel frattempo non se ne va. Torna i nomi che non si sono lasciati cancellare.
 function svuota(dir, segno) {
   const ancheIdentita = segno.ancheIdentita === true;
   const soli = Array.isArray(segno.soli) ? new Set(segno.soli.map(String)) : null;
-  const portate = !ancheIdentita && !soli ? chiaviDaPortare(dir) : null;
   let nomi = [];
   try { nomi = fs.readdirSync(dir); } catch (_) { return []; }
   const rimasti = [];
@@ -83,9 +67,6 @@ function svuota(dir, segno) {
       console.warn('[Filo] cancella tutto: non cancellato', nome, e?.code || e?.message || e);
       rimasti.push(nome);
     }
-  }
-  if (portate && !rimasti.includes('storage.json')) {
-    try { Disco.scriviSync(path.join(dir, 'storage.json'), JSON.stringify(portate)); } catch (_) {}
   }
   return rimasti;
 }
@@ -188,6 +169,6 @@ function stato() {
 }
 
 module.exports = {
-  SEGNO, PAROLA, RESTA, IDENTITA, CHIAVI_IDENTITA,
+  SEGNO, PAROLA, RESTA, IDENTITA,
   allAvvio, annuncia, chiedi, stato, svuota, fraseEsito, dip,
 };

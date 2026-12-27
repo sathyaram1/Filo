@@ -1,4 +1,4 @@
-// Colonna mazzo del deck builder (task 4, §8): righe con simboli di mana,
+// Colonna mazzo del deck builder (task 4): righe con simboli di mana,
 // gruppi collassabili per tipo, cambio vista, tasto destro (rimuovi / sposta
 // in gruppo / imposta come commander) e check di legalità (identity).
 // Scryfall è mockato nel main: niente rete.
@@ -161,7 +161,7 @@ test('imposta come commander dal tasto destro: header, identity check e rimozion
   await expect(page.locator('#commanderLine')).toHaveText(/Shivan Dragon/);
   await expect(page.locator('.dk-row', { hasText: 'Shivan Dragon' })).toHaveCount(0);
 
-  // Identity check (§8.4): le Island (identity U) sono fuori dai colori del
+  // Identity check: le Island (identity U) sono fuori dai colori del
   // commander mono-R → compare l'avviso.
   await expect(page.locator('#deckLegality')).toBeVisible();
   await expect(page.locator('#deckLegality')).toContainText('Island');

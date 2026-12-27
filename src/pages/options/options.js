@@ -35,7 +35,7 @@
     }));
   }
 
-  // L'interruttore della chiave propria (#962) segue la chiave SALVATA, da qui o da Crediti: senza non ha effetto.
+  // L'interruttore della chiave propria (#962) segue la chiave SALVATA, da qui o da Uso di Filo: senza non ha effetto.
   function mostraChiavePropria(settings) {
     $('sec-own-key-providers').hidden = !window.SN_CONST.hasOwnOpenrouterKey(settings);
   }
@@ -625,7 +625,7 @@
     }
   }
 
-  // Accanto al limite la spesa che il limite conta (#591.4); il totale coi crediti all'hover. Si rilegge anche dopo un
+  // Accanto al limite la spesa che il limite conta (#591.4); il totale con la parte pagata da Filo all'hover. Si rilegge anche dopo un
   // backup importato, che porta la spesa più alta fra adesso e il backup (#1256.1).
   async function caricaSpesa() {
     try {
@@ -912,7 +912,7 @@
   }
 
   // ── Il costo accanto a ogni modello e nella tendina (#819) ─────────────────
-  // Listino, saldo, tariffa e token medi li dà il main; la stima è quella di SN_STIMA_COSTO, la stessa della chat.
+  // Listino, chi paga e token medi li dà il main; la stima è quella di SN_STIMA_COSTO, la stessa della chat.
   // Registro e soglia si leggono dalla pagina, così una riga appena scritta ha già il suo costo.
   let stimaCtx = null;
   let stimaGiro = 0;
@@ -929,7 +929,7 @@
     } catch (_) { ctx = null; }
     if (mio !== stimaGiro) return;
     // Il main non ha risposto: niente stima inventata, le righe lo dicono.
-    stimaCtx = ctx || { modo: 'crediti', listino: null, registro: {}, predefiniti: {}, saldo: null };
+    stimaCtx = ctx || { pagaFilo: false, listino: null, registro: {}, predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
     ModelChain.aggiornaCosti(sceltaChains);
   }
@@ -1020,7 +1020,7 @@
       statusEl.textContent = I18n.t('options_model_no_id');
       return;
     }
-    // Senza una chiave scritta qui la prova usa quella con cui la funzione pagherebbe, i crediti di Filo (#830).
+    // Senza una chiave scritta qui la prova usa quella con cui la funzione pagherebbe, quella di Filo (#830).
     const apiKey = providerKey(providerId);
     statusEl.textContent = `${providerId} · ${modelId} — ${I18n.t('options_test_running')}`;
     btn.disabled = true;
@@ -1192,7 +1192,7 @@
   }
 
   // Quello che la pagina ha mostrato o spedito l'ultima volta: si spedisce solo ciò che l'utente ha cambiato da allora,
-  // così un valore cambiato altrove (la chat, la pagina Crediti) non torna indietro col primo tocco qui (#1275).
+  // così un valore cambiato altrove (la chat, la pagina Uso di Filo) non torna indietro col primo tocco qui (#1275).
   let mostrata = null;
   const cambiatiDa = (ora, prima) => Object.keys(ora).filter((k) => !prima || JSON.stringify(ora[k]) !== JSON.stringify(prima[k]));
   // Quello che l'utente ha cambiato qui e non è ancora partito resta da spedire anche dopo un riallineamento.
@@ -1207,7 +1207,7 @@
     mostrata = ora;
 
     if (Object.keys(partial).length) await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
-    // La chiave messa o tolta qui decide crediti o dollari accanto ai modelli.
+    // La chiave messa o tolta qui decide chi paga, e quindi quali avvisi stanno accanto ai modelli.
     if (apiKey !== chiaveDelleStime) { chiaveDelleStime = apiKey; caricaStime(); }
 
     populateNicknames(registry);
@@ -1264,7 +1264,7 @@
   caselle.registra('pagina', (avvisi) => save({ avvisi }));
   const CASELLA = /^(text|password|number|search|url|email)$/;
 
-  // La chiave OpenRouter si mette e si toglie anche dalla pagina Crediti
+  // La chiave OpenRouter si mette e si toglie anche dalla pagina Uso di Filo
   // (#629), e questa pagina risalva TUTTO il modulo a ogni modifica: con la
   // fotografia di quando è stata aperta, un cambio qualunque qui riportava la
   // chiave a com'era prima (o la cancellava, se all'apertura non c'era). Al
@@ -1278,8 +1278,8 @@
       if (msg && (msg.type === MSG.IN_PAUSA_CAMBIATO || msg.type === MSG.AUTH_CHANGED)) seguiAppAperte();
     });
     chrome.runtime.onMessage.addListener((msg) => {
-      // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
-      if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
+      // Il posto o la chiave sono cambiati: può cambiare chi paga.
+      if (msg && msg.type === MSG.USO_CAMBIATO) { caricaStime(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
       const pendenti = nonPartiti();
       const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
@@ -1293,7 +1293,7 @@
       if (toccati.includes('useDefaultModels')) applyDefaultModelsVisibility();
       mostraChiavePropria(msg.settings);
       if (toccati.length) renderOpenWeightsImpact();
-      // Una chiave messa o tolta cambia crediti e dollari; la soglia cambia gli avvisi.
+      // Una chiave messa o tolta cambia chi paga; la soglia cambia gli avvisi.
       if (toccati.includes('apiKey') || toccati.includes('useDefaultModels')) caricaStime();
       else if (toccati.includes('costWarnRatio')) ModelChain.aggiornaCosti(modelChains || {});
       if (toccati.includes('monthlyLimit')) spiegaLimite();

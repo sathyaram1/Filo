@@ -36,8 +36,10 @@ test('ogni voce delle Preferenze ha «Torna alla partenza» nel tasto destro, un
     menuDelSito: { siti: ['uno.it'] }, bluetoothPreferiti: ['00:11:22:33:44:55'], bluetoothNomi: { '00:11:22:33:44:55': 'Cuffie' },
     wifiNomi: { 'TIM-1234': 'Casa' }, bluetoothAccesiPer: { '00:11:22:33:44:55': 'niente' },
     doppioTocco: { lettere: [{ lettera: 'y', url: 'https://uno.it/' }] }, altreApp: { enabled: true, applicazioni: { Excel: 'usa' } },
+    paroleBarra: { 'bollette = enel energia': 2 },
   });
   const page = await preferenze(openTab);
+  await expect(page.locator('#riflessioneArgomenti input').first()).toBeAttached({ timeout: 10_000 });
   const esito = await page.evaluate((senza) => {
     const voci = (el) => (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).filter((v) => v.label === 'Torna alla partenza').length;
     const tutti = [...document.querySelectorAll('section input, section select, section textarea, .mem-riga, .sn-token-row, .sc-riga')]

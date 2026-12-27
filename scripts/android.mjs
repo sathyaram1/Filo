@@ -1,4 +1,4 @@
-// I quattro comandi del progetto Android (android/). I nomi degli script npm sono un contratto col cancello: non cambiano.
+// I comandi del progetto Android (android/). I nomi degli script npm sono un contratto col cancello: non cambiano.
 // Solo prepara va in rete: riempie un deposito di librerie, e Gradle gira sempre offline leggendo da lì.
 // Regole in scripts/lib/android.mjs e android-deposito.mjs; il perché in patterns/android-si-costruisce-senza-rete.md.
 
@@ -13,7 +13,7 @@ import {
   pacchettiSdk, pausaDopo, perche, senzaTelefono,
 } from './lib/android.mjs';
 import {
-  aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
+  PER_SISTEMA, aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
 } from './lib/android-deposito.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,7 +30,7 @@ const tempoFinito = () => Date.now() >= FINE;
 // Un lancio di Gradle scopre uno strato di dipendenze: oggi ne servono una quarantina.
 const GIRI_DI_SCOPERTA = 200;
 const USO = `Uso: npm run android:prepara [-- --aggiorna-verifica]
-     npm run android:test | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
+     npm run android:test | android:immagini | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
 
 // Non oltre la 22: dalla 23 sdkmanager è un programma nativo, che scarica da altri indirizzi e manda dati d'uso.
 const STRUMENTI = {
@@ -77,7 +77,10 @@ const lanciatore = (voluto = gradleVoluto()) => join(cartellaDiGradle(voluto), '
 
 /** Gradle dal suo jar: la stessa strada su ogni sistema, senza gradlew. Senza demone: non resta acceso niente. */
 function gradle({ java, sdk, casa = cartellaGradle() }, args, opzioni = {}) {
-  return lancia(java, ['-jar', lanciatore(), '--no-daemon', '--console=plain', ...args], { ...opzioni, env: { ...process.env, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa } });
+  // Nel contenitore delle routine la lingua non è impostata, e Java non sa scrivere un file che si chiama come una prova
+  // con un accento nel nome. Su Mac e Windows quei nomi non passano da qui.
+  const lingua = process.platform === 'linux' ? { LC_ALL: 'C.UTF-8' } : {};
+  return lancia(java, ['-jar', lanciatore(), '--no-daemon', '--console=plain', ...args], { ...opzioni, env: { ...process.env, ...lingua, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa } });
 }
 
 const VIETATO = 'un indirizzo è vietato da qui, e riprovare non serve: va aperto nelle impostazioni di rete dell\'ambiente.';
@@ -277,8 +280,11 @@ async function aggiornaVerifica(chi, versioni) {
     // Le vecchie restano al loro posto fino all'ultimo: dura minuti, e ucciso a metà il progetto resterebbe senza.
     const senzaControllo = ['--dependency-verification', 'off'];
     await riempiDaZero(qui, nuovo, senzaControllo);
-    const aapt2 = readdirSync(join(nuovo, 'com', 'android', 'tools', 'build', 'aapt2')).find((v) => v.startsWith(`${versioni.agp}-`));
-    const extra = [`-Paapt2PerOgniSistema=${aapt2}`];
+    const compilati = PER_SISTEMA.flatMap(([gruppo, nome]) => {
+      const dir = join(nuovo, ...gruppo.split('.'), nome);
+      return (existsSync(dir) ? readdirSync(dir) : []).filter((v) => nome !== 'aapt2' || v.startsWith(`${versioni.agp}-`)).map((v) => `${gruppo}:${nome}:${v}`);
+    });
+    const extra = [`-PperOgniSistema=${compilati.join(',')}`];
     await riempiDaZero(qui, nuovo, [...senzaControllo, ...extra]);
     rmSync(VERIFICA, { force: true });
     // Da capo, a deposito pieno: ciò che apre adesso è tutto ciò che serve. Prima, con dei pezzi mancanti, provava anche
@@ -335,11 +341,23 @@ async function offline(qui, versioni, args) {
   if (!r.ok) throw new Fermo(cachePronta() ? 'Gradle si è fermato: il perché è qui sopra.' : 'Gradle si è fermato, e le librerie per questo progetto non sono pronte. Prima lancia: npm run android:prepara');
 }
 
+/** Come `offline`, con un compito che disegna le immagini: quelle di prima si tolgono, o una vista tolta resterebbe lì. */
+async function conImmagini(qui, versioni, compiti) {
+  const dir = join(PROGETTO, 'app', 'build', 'immagini');
+  rmSync(dir, { recursive: true, force: true });
+  await offline(qui, versioni, compiti);
+  const png = fileSotto(dir).filter((f) => f.endsWith('.png'));
+  if (!png.length) throw new Fermo(`Nessuna immagine in ${dir}: le viste di app/src/screenshotTest vogliono @PreviewTest.`);
+  console.log(`✓ ${png.length} ${png.length === 1 ? 'immagine' : 'immagini'} da guardare in ${dir}`);
+}
+
 const COMANDI = {
   prepara,
   // --rerun: un verde preso dalla cache non è una prova eseguita adesso. La prova sul telefono si compila anche lei: dove
-  // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra.
-  test: (qui, versioni, args) => offline(qui, versioni, ['--continue', 'assembleDebugAndroidTest', 'testDebugUnitTest', '--rerun', ...args]),
+  // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra. Le prove per
+  // ultime: le opzioni in coda, come --tests, valgono per loro.
+  test: (qui, versioni, args) => conImmagini(qui, versioni, ['--continue', 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]),
+  immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
   async costruisci(qui, versioni, args) {
     await offline(qui, versioni, ['assembleDebug', ...args]);
     console.log(`✓ ${join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')}`);

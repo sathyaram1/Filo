@@ -185,7 +185,7 @@ function fraseErrore(e) {
   const W = globalThis.SN_WALLET;
   const CE = globalThis.SN_CHAT_ERRORS;
   if (e && e.code === 'LIMIT_REACHED') return unaRiga(e.message, 400);
-  if (W && W.isOutOfCredits(e)) return e.userMessage || W.outOfCreditsMessage({ usingOwnKey: e.keySource === 'own' });
+  if (W && W.isTettoRaggiunto(e)) return e.userMessage || W.tettoRaggiuntoMessage({ usingOwnKey: e.keySource === 'own' });
   if (W && W.isModerationBlock(String((e && e.message) || ''))) {
     return `${NON_RIUSCITA}: chi fa il modello ha rifiutato questa richiesta. Prova a descriverla in un altro modo.`;
   }

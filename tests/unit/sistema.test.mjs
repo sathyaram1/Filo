@@ -190,7 +190,7 @@ test('assemble chiede al lettore del main, e per la home no', async () => {
   let chieste = 0;
   globalThis.SN_SISTEMA_MAIN = { statoPerChat: async () => { chieste += 1; return PIENO; } };
   try {
-    const chat = await FS.assemble({ creditiFreschi: true });
+    const chat = await FS.assemble({ settimanaFresca: true });
     assert.match(chat.stateText, /Batteria: 42%/);
     assert.equal(chieste, 1);
     const home = await FS.assemble({ sistema: false });

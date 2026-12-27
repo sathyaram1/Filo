@@ -9,7 +9,7 @@
 //   riceve un JSON { role, payload, claim, instructions } e DIVENTA
 //   quel ruolo.
 //
-// CONTRATTO (era in ROUTINES.md, abolito col ridisegno docs/SPEC-RIDISEGNO-MAX.md;
+// CONTRATTO (era in ROUTINES.md, abolito col ridisegno;
 // è documentazione dello script, quindi vive qui):
 //   - Il lavoro arriva SOLO col biglietto: `routine-channel.mjs work` consegna
 //     la busta { role, id, num, branch, payload } e dispatch la VALIDA
@@ -35,9 +35,9 @@
 //   - INTERRUTTORE MASTER (`config/routines.enabled`): lo guarda il preflight
 //     (prima del setup) e lo applica il server (niente biglietti nuovi da
 //     spento). Un biglietto già emesso si porta a termine: il feedback in
-//     corso finisce e viene consegnato, mai troncato (SPEC §6).
+//     corso finisce e viene consegnato, mai troncato.
 //
-// INTEGRITÀ DEL RAMO (2026-08-07, docs/ROUTINE-BRANCH-INTEGRITY.md)
+// INTEGRITÀ DEL RAMO (2026-08-07)
 //   dispatch non si limita a DIRE su quale branch lavorare: ci mette lui
 //   l'istanza (prepareBranch), con nomi unici per tentativo, fail-closed, e
 //   ripristinando il branch all'ultimo punto fermo se l'istanza precedente è
@@ -62,7 +62,7 @@
 //   locale senza biglietto, mai davanti a un argomento storpiato.
 //
 //   Exit 0 → JSON su stdout (c'è lavoro). Exit 2 → niente da fare. Exit 1 → errore.
-//   Exit 3 → GUASTO: non si può lavorare in sicurezza (vedi docs/ROUTINE-BRANCH-INTEGRITY.md §E).
+//   Exit 3 → GUASTO: non si può lavorare in sicurezza.
 //   Exit 4 (--record-*) → RIFIUTATO dal server: leggere il motivo, non aggirare.
 //   `--preflight`: 0 = si lavora, e l'output CONTIENE le istruzioni
 //   dell'orchestratore (routines/roles/orchestrator.md: in cloud nessuno legge
@@ -101,6 +101,7 @@ export * from './lib/dispatch-stato.mjs';
 export * from './lib/dispatch-payload.mjs';
 export * from './lib/dispatch-git.mjs';
 export * from './lib/dispatch-record.mjs';
+export * from './lib/dispatch-disegno.mjs';
 export * from './lib/dispatch-run.mjs';
 
 // ─── CLI ──────────────────────────────────────────────────────────────────────
@@ -328,8 +329,8 @@ if (isMainModule) {
       // Electron ~102MB, scrot). Se il giro deve fermarsi, deve scoprirlo prima
       // di aver pagato il setup.
       //
-      // Su "si può lavorare" l'output CONSEGNA le istruzioni dell'orchestratore
-      // (docs/SPEC-RIDISEGNO-MAX.md §8): in cloud nessuno legge file di istruzioni
+      // Su "si può lavorare" l'output CONSEGNA le istruzioni dell'orchestratore:
+      // in cloud nessuno legge file di istruzioni
       // da sé — orchestratore ← preflight, worker ← dispatch. Il prompt salvato
       // della routine resta di due righe e non si tocca più quando si
       // ritoccano i ruoli.

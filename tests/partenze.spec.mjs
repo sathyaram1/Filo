@@ -128,6 +128,25 @@ test('l\'owner cambia una partenza: la prende chi non ha scelto, la pagina apert
   expect(stato.partenze['tabPreview.enabled']).toBeUndefined();
 });
 
+test('un\'ora scritta cifra per cifra arriva a tutti una volta sola, intera', async ({ app, openTab }) => {
+  await daOwner(app);
+  const g = await gestione(openTab);
+  const ora = riga(g, 'riflessione.ora').locator('input');
+  await expect(ora).toHaveValue('22:00');
+  await ora.scrollIntoViewIfNeeded();
+  await ora.focus();
+  // L'ordine delle caselle è quello della lingua del computer: 11 e 11, con la mattina dove c'è, non ne dipende.
+  await g.keyboard.type('1111');
+  await g.keyboard.press('a').catch(() => {});
+  await expect(ora).toHaveValue('11:11');
+  expect(stato.scritture, 'mentre si scrive non parte niente').toBe(0);
+  await g.keyboard.press('Enter');
+  await expect.poll(() => stato.partenze['riflessione.ora']).toEqual({ stringValue: '11:11' });
+  expect(stato.scritture).toBe(1);
+  await expect.poll(async () => (await impostazioni(app)).riflessione.ora).toBe('11:11');
+  await g.screenshot({ path: join(SHOTS, 'partenze-gestione-ora.png') });
+});
+
 test('«Torna alla partenza» porta al valore dell\'owner, e da lì la voce lo segue', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'light' }));
@@ -160,7 +179,7 @@ test('un valore remoto che non vale e una voce di sicurezza si scartano, e l\'ow
   const g = await gestione(openTab);
   await expect(g.locator('#pzScartate p')).toHaveCount(3);
   await expect(g.locator('#pzScartate')).toContainText('a pallini');
-  await expect(riga(g, 'autonomia.livello')).toContainText('Solo con una versione nuova');
+  await expect(riga(g, 'autonomia.livello')).toContainText('Normale · solo con una versione nuova');
   await expect(riga(g, 'autonomia.livello').locator('input, select, button')).toHaveCount(0);
   await g.evaluate(() => chrome.runtime.sendMessage({ type: SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
   await ricaricaSu(g, 'partenze');
@@ -168,8 +187,10 @@ test('un valore remoto che non vale e una voce di sicurezza si scartano, e l\'ow
   await g.screenshot({ path: join(SHOTS, 'partenze-gestione-scuro.png') });
 
   // Nemmeno il messaggio diretto passa: il no sta nel main, non nella pagina.
-  const no = await g.evaluate(() => chrome.runtime.sendMessage({ type: SN_MSG.MSG.PARTENZE_CAMBIA, voce: 'security.blockTrackers', valore: false }));
-  expect(no.ok).toBe(false);
+  for (const [voce, valore] of [['security.blockPopups', false], ['security.cronologiaAppunti', true], ['appuntiDa', 'tutti'], ['riflessione.spesaMax', 20]]) {
+    const no = await g.evaluate((m) => chrome.runtime.sendMessage({ type: SN_MSG.MSG.PARTENZE_CAMBIA, ...m }), { voce, valore });
+    expect([voce, no.ok, /versione nuova/.test(no.error)]).toEqual([voce, false, true]);
+  }
   expect(stato.scritture).toBe(0);
 
   await g.locator('#pzScartate p', { hasText: 'a pallini' }).locator('button').click();

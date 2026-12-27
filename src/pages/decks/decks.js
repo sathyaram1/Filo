@@ -1,4 +1,4 @@
-// App deck builder Commander (spec: docs/DECK-BUILDER-SPEC.md): libreria, builder a tre
+// App deck builder Commander: libreria, builder a tre
 // colonne, partita stub. Routing su hash: #/ libreria, #/deck/<id> builder, #/game partita.
 
 (function () {
@@ -16,14 +16,14 @@
   }
   function send(msg) { return chrome.runtime.sendMessage(msg); }
 
-  // La Partita è uno stub (spec §12): finché il tavolo non c'è nessuna strada ci porta, né il
+  // La Partita è uno stub: finché il tavolo non c'è nessuna strada ci porta, né il
   // pulsante né un #/game ripreso da cronologia, sessione o link, perché è un vicolo cieco (#391).
   const PARTITA_PRONTA = false;
 
   let decks = [];        // cache della lista per la libreria
   let current = null;    // mazzo aperto nel builder
 
-  // Layout del Builder (§2): tre colonne a larghezza FISSA, nessun resize automatico; l'unico resize è il
+  // Layout del Builder: tre colonne a larghezza FISSA, nessun resize automatico; l'unico resize è il
   // trascinamento dei divisori, e le larghezze si persistono. Colonne esterne fisse (chat a sinistra, dettaglio a
   // destra), il MAZZO al centro flessibile: il dettaglio resta di dimensione sana anche a piena larghezza.
   const colonne = window.SN_PANE_LAYOUT.colonne({
@@ -90,7 +90,7 @@
       const prevId = current && current.id;
       current = res.deck;
       // Cambio di mazzo o schermata: il pannello destro riparte dal riposo e la cache dei
-      // pareri si svuota, perché i pareri sono per-mazzo (§6.2).
+      // pareri si svuota, perché i pareri sono per-mazzo.
       if (prevId !== current.id) {
         // Il dettato per un mazzo non parte nella chat di un altro.
         voce?.ferma();
@@ -120,7 +120,7 @@
     loadLibraryPrices();
   }
 
-  // Prezzo totale sulla scheda (§10): stesso conto e formato del pannello statistiche (budgetInfo, fmtEur).
+  // Prezzo totale sulla scheda: stesso conto e formato del pannello statistiche (budgetInfo, fmtEur).
   // Prima la cache, poi i prezzi freschi dietro, senza far aspettare la griglia (#380).
   const PRICE_CHUNK = 25;
   let libPricesRead = false; // prima della cache la scheda tace: «n.d.» direbbe che il prezzo manca, non che arriva
@@ -368,7 +368,7 @@
     const commanderName = current.commander && current.commanderMeta && current.commanderMeta.name;
     line.textContent = commanderName ? 'Commander: ' : 'Nessun commander. Impostalo col tasto destro su una carta.';
     if (commanderName) {
-      // Il nome del commander è un nome di carta come gli altri (§5.1): anteprima al passaggio, carosello al clic.
+      // Il nome del commander è un nome di carta come gli altri: anteprima al passaggio, carosello al clic.
       const name = document.createElement('span');
       name.className = 'dk-prose-card';
       name.dataset.cardId = current.commander;
@@ -407,7 +407,7 @@
   }
 
   // Versione del mazzo avanzata: i pareri calcolati su versioni precedenti diventano
-  // stantii SUL POSTO (§6.2) — restano visibili, marcati.
+  // stantii SUL POSTO — restano visibili, marcati.
   function refreshOpinionStaleness() {
     for (const op of opinionsByCard.values()) {
       op.stale = (Number(op.versione) || 0) < (Number(current.versione) || 1);
@@ -427,7 +427,7 @@
   }
 
   // Default cache-first sui campi STATICI: l'elenco compare subito, senza rete.
-  // freshPrices rifetcha i prezzi stantii (TTL 6h, §9.2): lento, sempre in background.
+  // freshPrices rifetcha i prezzi stantii (TTL 6h): lento, sempre in background.
   async function loadDeckCards({ freshPrices = false } = {}) {
     let ids = current.carte.map((c) => c.scryfall_id);
     if (current.commander) ids.push(current.commander);
@@ -443,7 +443,7 @@
     Object.assign(cardsById, (r && r.ok && r.cards) || {});
   }
 
-  // Refresh prezzi in background (§9.2): aggiorna le sole parti che dipendono dal prezzo.
+  // Refresh prezzi in background: aggiorna le sole parti che dipendono dal prezzo.
   // Il token scarta un refresh in corso se intanto si è cambiato mazzo. Una volta all'apertura e poi al più ogni
   // PRICE_REFRESH_EVERY_MS: a ogni salvataggio richiedeva a Scryfall tutto il mazzo e ridisegnava di nuovo (#1604).
   const PRICE_REFRESH_EVERY_MS = 10 * 60 * 1000;
@@ -483,7 +483,7 @@
       </div>`;
   }
 
-  // Precarico immagini (§5.1): scaldare la cache HTTP appena le righe sono visibili rende
+  // Precarico immagini: scaldare la cache HTTP appena le righe sono visibili rende
   // istantaneo il primo hover. Priorità bassa, ordine di lettura, dedup per URL.
   function preloadImage(url) {
     if (!url || preloadedImgs.has(url)) return;
@@ -572,7 +572,7 @@
     preloadVisibleCards();
   }
 
-  // Riepilogo di legalità (§8.4): compare SOLO quando c'è un problema (doppioni,
+  // Riepilogo di legalità: compare SOLO quando c'è un problema (doppioni,
   // identity, banned).
   function renderLegality() {
     const el = $('deckLegality');
@@ -585,7 +585,7 @@
     el.textContent = parts.length ? `⚠ ${parts.join(' · ')}` : '';
   }
 
-  // Stato di riposo del pannello destro: statistiche calcolate in pagina (§9), non dal main.
+  // Stato di riposo del pannello destro: statistiche calcolate in pagina, non dal main.
 
   const Stats = window.SN_DECK_STATS;
   const COLOR_LABEL = { W: 'Bianco', U: 'Blu', B: 'Nero', R: 'Rosso', G: 'Verde', C: 'Incolore' };
@@ -658,7 +658,7 @@
     $('statBudget').innerHTML = rows.join('');
   }
 
-  // Il calcolatore di probabilità (§9.3) sta in probabilita.js: qui gli si passa il mazzo aperto.
+  // Il calcolatore di probabilità sta in probabilita.js: qui gli si passa il mazzo aperto.
   const Prob = window.SN_DECK_PROB.crea({
     $, esc, mazzo: () => current, carte: () => cardsById, visibile: () => detailState === 'stats',
   });
@@ -792,7 +792,7 @@
     })), { valori: true });
   }
 
-  // Imposta, cambia o toglie (id vuoto) il commander (§8.4): chi esce dall'elenco e chi ci rientra lo decide il main
+  // Imposta, cambia o toglie (id vuoto) il commander: chi esce dall'elenco e chi ci rientra lo decide il main
   // (Decks.replaceCommander); qui la riga che dice quale carta è tornata nel mazzo, per poterla togliere (#789).
   async function setCommanderTo(cardId) {
     const r = await inCoda(async (id) => {
@@ -813,7 +813,7 @@
   function removeCommander() { return current.commander ? setCommanderTo('') : Promise.resolve(); }
 
   // Le azioni su una carta fuori dall'elenco del mazzo (risultati, nomi citati, intestazione, carta grande), le stesse
-  // della riga del mazzo dove hanno senso (§8.3): il commander offre di toglierlo, le altre di entrare, uscire o diventarlo.
+  // della riga del mazzo dove hanno senso: il commander offre di toglierlo, le altre di entrare, uscire o diventarlo.
   function cardMenuItems(id, qty = 1) {
     const card = cardsById[id];
     const items = id === current.commander
@@ -830,12 +830,12 @@
     return items;
   }
 
-  // ── Colonna Chat / Risultati (§3): la ricerca È la chat ────────────────────
-  // Messaggi TIPIZZATI (§3.2): una bolla utente è testo; una bolla di Filo può
-  // avere testo (con [[Nome Carta]] resi span hoverable, §3.5) e/o una CardList
+  // ── Colonna Chat / Risultati: la ricerca È la chat ────────────────────
+  // Messaggi TIPIZZATI: una bolla utente è testo; una bolla di Filo può
+  // avere testo (con [[Nome Carta]] resi span hoverable) e/o una CardList
   // renderizzata dagli ID salvati come DATI (mai markdown). L'ultima bolla
   // mostra la lista con scroll interno; le precedenti collassano a una riga di
-  // sintesi riespandibile (§3.3). Stato per-mazzo e SALVATO (#787): cosa di una
+  // sintesi riespandibile. Stato per-mazzo e SALVATO (#787): cosa di una
   // bolla si conserva lo decide SN_DECK_CHAT, lo scrive il main una modifica alla volta (DECKS_CHAT_EDIT).
 
   const Chat = window.SN_DECK_CHAT;
@@ -980,12 +980,12 @@
     return current.carte.some((c) => c.scryfall_id === cardId);
   }
 
-  // Riga della CardList (§3.4): nome + costo mana destro-allineato + toggle
+  // Riga della CardList: nome + costo mana destro-allineato + toggle
   // aggiungi-al-mazzo. L'immagine non è nella riga: si mostra nella preview del
   // detail all'hover, ma è già precaricata (preloadVisibleCards) così è istantanea.
-  // `qty` arriva dall'import (§11.2, es. "37 Forest"): il toggle la userà
+  // `qty` arriva dall'import (es."37 Forest"): il toggle la userà
   // come quantità reale invece del default 1 delle ricerche normali.
-  // `unchecked`: il giudice non l'ha potuta guardare (§4.1), `scartata`: l'ha tolta. La riga lo dice.
+  // `unchecked`: il giudice non l'ha potuta guardare, `scartata`: l'ha tolta. La riga lo dice.
   function chatRowHtml(id, { qty, unchecked, scartata } = {}) {
     const card = cardsById[id];
     const name = card ? card.name : id;
@@ -1008,7 +1008,7 @@
       </div>`;
   }
 
-  // Prosa con [[Nome Carta]] → span hoverable (§3.5). I nomi già risolti rinascono col loro
+  // Prosa con [[Nome Carta]] → span hoverable. I nomi già risolti rinascono col loro
   // data-card-id dopo un rerender: senza, click ed evidenziazione smettevano di funzionare.
   function cartaHtml(name) {
     const known = proseIdByName.get(String(name).toLowerCase());
@@ -1047,7 +1047,7 @@
   // La lista di carte della bolla: righe, scartate, carte in arrivo (decks-lista.js).
   const lista = window.SN_DK_LISTA.crea({
     esc, riga: chatRowHtml, cards: () => cardsById,
-    // Import via chat (§11.2): con 100 carte incollate cliccare riga per riga è attrito, un tasto le aggiunge tutte.
+    // Import via chat: con 100 carte incollate cliccare riga per riga è attrito, un tasto le aggiunge tutte.
     // Resta una conferma esplicita, mai automatica.
     importa: (m) => {
       if (!m.importQty) return '';
@@ -1234,11 +1234,11 @@
     const deckId = current.id;
     const msgs = chatMsgs();
     if (chatTaken(msgs)) return;
-    // Le bolle precedenti tornano collassate quando arriva un nuovo scambio (§3.3).
+    // Le bolle precedenti tornano collassate quando arriva un nuovo scambio.
     for (const m of msgs) m.expanded = false;
     // La cronologia per l'agente si costruisce PRIMA di accodare il nuovo turno.
     const history = Chat.historyFor(msgs);
-    // "Valuta questi risultati" (§6.1): l'insieme indicato è l'ultima CardList
+    // "Valuta questi risultati": l'insieme indicato è l'ultima CardList
     // mostrata — sono DATI della bolla, si passano come id al main.
     const lastList = [...msgs].reverse().find((m) => m.who === 'bot' && m.cardIds && m.cardIds.length);
     const lastResults = lastList ? [...lastList.cardIds] : [];
@@ -1372,7 +1372,7 @@
       if (r.retryable) bot.retryable = true;
       // Una parte del turno non è partita per un ostacolo che si toglie altrove (il controllo delle carte, #1344.1).
       if (r.rimedio && window.SN_CHAT_ERRORS?.rimedioPagina?.(r.rimedio)) bot.rimedio = r.rimedio;
-      // Import via chat (§11.2): quantità reali per riga (basics tipo
+      // Import via chat: quantità reali per riga (basics tipo
       // "37 Forest") + eventuale commander candidato, per il bottone
       // "Aggiungi tutte" e per il toggle per riga.
       if (r.importPending) {
@@ -1380,12 +1380,12 @@
         bot.importCommanderId = r.importPending.commanderId || '';
       }
       Object.assign(cardsById, r.cards || {});
-      // La chat può aver calcolato pareri nuovi ("valuta il mazzo", §6.1):
+      // La chat può aver calcolato pareri nuovi ("valuta il mazzo"):
       // la cache di pagina si svuota così il prossimo hover legge dal main
       // i pareri freschi invece di mostrare quelli vecchi.
       opinionsByCard.clear();
       opinionErrors.clear();
-      // La chat può aver modificato il mazzo (es. budget, §9.2): il mazzo
+      // La chat può aver modificato il mazzo (es. budget): il mazzo
       // aggiornato torna nella risposta → header e statistiche si rinfrescano. Uno più vecchio di quello della pagina
       // (un + salvato mentre la chat pensava) non lo rimpiazza.
       if (r.deck && current && r.deck.id === current.id && r.deck.versione >= current.versione) { current = r.deck; deckChanged = true; }
@@ -1459,9 +1459,9 @@
     showToast(done);
   }
 
-  // Toggle della riga (§3.4); `qty` dall'import via chat (§11.2), default 1 per le ricerche.
+  // Toggle della riga; `qty` dall'import via chat, default 1 per le ricerche.
   async function toggleCard(cardId, qty = 1) {
-    // Il commander sta nell'intestazione, non anche fra le 99 (§8.4): nessuna strada lo duplica nell'elenco.
+    // Il commander sta nell'intestazione, non anche fra le 99: nessuna strada lo duplica nell'elenco.
     if (cardId === current.commander) return;
     // Il verso lo decide il mazzo che l'utente vede al clic; la modifica parte da quello salvato per ultimo.
     const adding = !inDeck(cardId);
@@ -1469,14 +1469,14 @@
       if (cardId === d.commander) return d;
       return adding ? Decks.addCard(d, cardId, { qty }).deck : Decks.removeCard(d, cardId).deck;
     });
-    // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
+    // Parere per la carta appena aggiunta: in background, pronto al prossimo hover.
     if (saved && adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
   }
 
-  // "Aggiungi tutte al mazzo" (§11.2): merge in un colpo solo di tutte le
+  // "Aggiungi tutte al mazzo": merge in un colpo solo di tutte le
   // carte riconosciute dall'import via chat (rispettando la qty per riga) +
   // il commander candidato, MA SOLO se il mazzo non ne ha già uno (mai
-  // sovrascrivere una scelta esistente senza un'azione dedicata, §8.4).
+  // sovrascrivere una scelta esistente senza un'azione dedicata).
   function importEntries(m) {
     return (m.cardIds || [])
       .filter((id) => id !== m.importCommanderId)
@@ -1558,7 +1558,7 @@
     dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400, { testo: text }), () => hideToast(el));
   }
 
-  // Import/Export rigido (§11): il parser è DETERMINISTICO, mai LLM. L'import mostra sempre
+  // Import/Export rigido: il parser è DETERMINISTICO, mai LLM. L'import mostra sempre
   // un'anteprima con conferma; le righe non riconosciute sono segnalate, mai indovinate.
   let ioOverlayEl = null;
   function closeIoOverlay() {
@@ -1684,7 +1684,7 @@
     });
   }
 
-  // Risoluzione fuzzy una-tantum dei nomi in prosa (§3.5). Ritorna una Promise dell'id: il
+  // Risoluzione fuzzy una-tantum dei nomi in prosa. Ritorna una Promise dell'id: il
   // carosello dal testo libero (#343) la attende. La cache sopravvive ai rerender della chat.
   const proseIdByName = new Map();    // nome (lowercase) → scryfall id
   const proseResolving = new WeakMap(); // span → Promise in corso
@@ -1730,8 +1730,8 @@
     return p;
   }
 
-  // Tre stati (§5): statistiche, preview all'hover, carosello pinnato. La geometria MAI.
-  // Timing (§5.1): apertura ~200ms, riga→riga con grace ~100ms, uscita con linger ~1s.
+  // Tre stati: statistiche, preview all'hover, carosello pinnato. La geometria MAI.
+  // Timing: apertura ~200ms, riga→riga con grace ~100ms, uscita con linger ~1s.
   const PREVIEW_OPEN_MS = 200;
   const PREVIEW_GRACE_MS = 100;
   const PREVIEW_LINGER_MS = 1000;
@@ -1756,10 +1756,10 @@
     }
   }
 
-  // Box modulare del detail (§5.2): SLOT dei moduli, tasto destro per sceglierlo (stesso
+  // Box modulare del detail: SLOT dei moduli, tasto destro per sceglierlo (stesso
   // slot in preview e nel carosello). La scelta è persistita col layout.
 
-  // Parere di Filo (§6): opinionsByCard è cache di PAGINA, solo per il mazzo corrente; il
+  // Parere di Filo: opinionsByCard è cache di PAGINA, solo per il mazzo corrente; il
   // calcolo e la cache persistente per (carta, versione mazzo) vivono nel main.
   const opinionsByCard = new Map();
   const opinionPending = new Set();
@@ -1782,9 +1782,9 @@
   }
 
   // Una richiesta sola: il main fa UN batch LLM per i soli mancanti o stantii. refresh=true
-  // ricalcola comunque (§6.2); al ritorno il modulo si aggiorna sul posto.
+  // ricalcola comunque; al ritorno il modulo si aggiorna sul posto.
   async function requestOpinions(ids, { refresh = false } = {}) {
-    // Uno stantio resta visibile marcato e si ricalcola SOLO col bottone (§6.2); uno mancato solo con «Riprova».
+    // Uno stantio resta visibile marcato e si ricalcola SOLO col bottone; uno mancato solo con «Riprova».
     const ask = ids.filter((id) => refresh
       || (!opinionsByCard.has(id) && !opinionPending.has(id) && !opinionErrors.has(id)));
     if (!ask.length || !current) return;
@@ -1843,7 +1843,7 @@
           <p>Costo di mana convertito: ${esc(String(card.cmc))} · Prezzo: ${esc(price)}</p>`;
       },
     },
-    // Mini curva (§5.2.1): dove cadrebbe la carta — «mi fixa la curva?» ha risposta visiva.
+    // Mini curva: dove cadrebbe la carta — «mi fixa la curva?» ha risposta visiva.
     curve: {
       label: 'Mini curva di mana',
       render(card, host) {
@@ -1892,8 +1892,8 @@
         if (prints == null && !fallite) fetchPrints(card);
       },
     },
-    // Parere di Filo (§6): giudizio contestuale carta-vs-mazzo; stantio = pallino discreto
-    // più «Aggiorna» (§6.2).
+    // Parere di Filo: giudizio contestuale carta-vs-mazzo; stantio = pallino discreto
+    // più «Aggiorna».
     opinion: {
       label: 'Parere di Filo',
       render(card, host) {
@@ -1924,8 +1924,8 @@
           body = `<p class="dk-mod-note dk-op-pending">${pending ? 'Filo sta pensando…' : 'Chiedo un parere a Filo…'}</p>`;
         }
         host.innerHTML = `<p class="dk-module-title">Parere di Filo</p>${body}`;
-        // L'hover con questo modulo attivo È il trigger (§6.1): cache-first, e uno stantio non si
-        // ricalcola mai da solo (§6.2), come uno mancato.
+        // L'hover con questo modulo attivo È il trigger: cache-first, e uno stantio non si
+        // ricalcola mai da solo, come uno mancato.
         if (!op && !pending && !errore) requestOpinions([card.id]).catch(() => {});
       },
     },
@@ -1951,7 +1951,7 @@
     mod.render(card, host);
   }
 
-  // Riga di contesto (§5.2): prezzo EUR, tag assegnati e «già nel mazzo» — che vale anche
+  // Riga di contesto: prezzo EUR, tag assegnati e «già nel mazzo» — che vale anche
   // per il commander.
   function renderDetailCtx(card) {
     const entry = current.carte.find((c) => c.scryfall_id === card.id);
@@ -2044,7 +2044,7 @@
     }
   }
 
-  // Carosello (§5.3), flusso di triage pinnato al click: naviga la lista DA CUI è partito
+  // Carosello, flusso di triage pinnato al click: naviga la lista DA CUI è partito
   // (i risultati di quella bolla, o l'elenco del mazzo).
   let carousel = null; // { ids: string[], i: number }
 
@@ -2069,7 +2069,7 @@
     paintCardImage($('carouselImg'), card || null);
     $('carouselPos').textContent = `${carousel.i + 1}/${carousel.ids.length}`;
     syncCarouselToggle();
-    // Prefetch di precedente e successiva (§5.1): la navigazione non aspetta.
+    // Prefetch di precedente e successiva: la navigazione non aspetta.
     preloadCardImages([carousel.ids[carousel.i - 1], carousel.ids[carousel.i + 1]].filter(Boolean));
     if (card) renderDetailModule(card, 'carouselModule');
     // Parere attivo → prefetch delle vicine in una richiesta sola: scorrendo è già lì.
@@ -2197,7 +2197,7 @@
   }
 
   function wireDetailPanel() {
-    // Hover unificato (§5.1) in delega sul documento: fuori da una riga carta parte il linger.
+    // Hover unificato in delega sul documento: fuori da una riga carta parte il linger.
     document.addEventListener('mouseover', (e) => {
       const id = hoverCardId(e.target);
       if (id) previewFromDeck = !!e.target.closest('#deckList');
@@ -2206,7 +2206,7 @@
       else hoverLeave();
     });
 
-    // Tastiera (§5.3): frecce navigano, Invio o Spazio aggiunge e toglie, Esc chiude. Fuori dal carosello su e giù
+    // Tastiera: frecce navigano, Invio o Spazio aggiunge e toglie, Esc chiude. Fuori dal carosello su e giù
     // scorrono la lista del mazzo dalla riga col fuoco o in anteprima (#1603).
     document.addEventListener('keydown', (e) => {
       if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
@@ -2238,7 +2238,7 @@
     $('carouselFlip').addEventListener('click', (e) => { e.stopPropagation(); flipCardImage($('carouselImg')); });
     $('previewImg').addEventListener('click', () => flipCardImage($('previewImg')));
     $('carouselImg').addEventListener('click', () => flipCardImage($('carouselImg')));
-    // Tasto destro sulla carta grande (§8.3): le stesse azioni della riga da cui è arrivata, commander compreso.
+    // Tasto destro sulla carta grande: le stesse azioni della riga da cui è arrivata, commander compreso.
     const openCardImageMenu = (e) => {
       const card = current && currentDetailCard();
       if (!card) return;
@@ -2248,7 +2248,7 @@
     $('previewImg').addEventListener('contextmenu', openCardImageMenu);
     $('carouselImg').addEventListener('contextmenu', openCardImageMenu);
 
-    // Tasto destro sul box modulare (§5.2): vale sia per la preview sia per il carosello.
+    // Tasto destro sul box modulare: vale sia per la preview sia per il carosello.
     const openModuleMenu = (e) => {
       e.preventDefault();
       openCtx(e.clientX, e.clientY, Object.entries(DETAIL_MODULES).map(([key, mod]) => ({
@@ -2264,7 +2264,7 @@
     $('previewModule').addEventListener('contextmenu', openModuleMenu);
     $('carouselModule').addEventListener('contextmenu', openModuleMenu);
 
-    // «Aggiorna» (§6.2): refresh della SOLA carta mostrata, in delega su entrambi gli slot.
+    // «Aggiorna»: refresh della SOLA carta mostrata, in delega su entrambi gli slot.
     const onModuleClick = (e) => {
       const via = e.target.closest('[data-op-rimedio]');
       if (via) {
@@ -2295,7 +2295,7 @@
     });
   }
 
-  // Switcher (§8.2): popup ancorato sotto l'header, stesse classi dei menu di Filo.
+  // Switcher: popup ancorato sotto l'header, stesse classi dei menu di Filo.
   let switcherEl = null;
   function closeSwitcher() {
     if (switcherEl) { switcherEl.remove(); switcherEl = null; }
@@ -2526,7 +2526,7 @@
         if (m) lista.apriScartate(m);
         return;
       }
-      // Click su una riga risultato → carosello sulla lista di QUELLA bolla (§5.3).
+      // Click su una riga risultato → carosello sulla lista di QUELLA bolla.
       const row = e.target.closest('.dk-row[data-card-id]');
       if (row) { openCarouselFromRow(row, '.dk-cardlist'); return; }
       // Click su un nome in prosa → carosello su TUTTE le carte della bolla (#343).
@@ -2559,7 +2559,7 @@
     }
     // #2388 — le spiegazioni al passaggio; «Spiegami di più» è una domanda nuova nella chat del mazzo.
     window.SN_SPIEGAZIONI?.attacca(log, { chiedi: (testo) => sendChat(testo) });
-    // Tasto destro su un risultato o su un nome citato (§8.3): le stesse azioni della carta, compreso il commander.
+    // Tasto destro su un risultato o su un nome citato: le stesse azioni della carta, compreso il commander.
     log.addEventListener('contextmenu', async (e) => {
       const sum = e.target.closest('[data-toggle-list], [data-toggle-discarded]');
       if (sum) {
@@ -2603,11 +2603,11 @@
         renderDeckList();
         return;
       }
-      // Click su una riga del mazzo → carosello sull'elenco del mazzo (§5.3).
+      // Click su una riga del mazzo → carosello sull'elenco del mazzo.
       const row = e.target.closest('.dk-row[data-card-id]');
       if (row) openCarouselFromRow(row, '#deckList');
     });
-    // Tasto destro sulla riga carta (§8.3).
+    // Tasto destro sulla riga carta.
     list.addEventListener('contextmenu', (e) => {
       const row = e.target.closest('.dk-row');
       if (!row) return;
@@ -2668,7 +2668,7 @@
       dropCardOnGroup(id, groupName, e.clientX, e.clientY);
     });
 
-    // Cambio di raggruppamento (vista, non dato: §8.1).
+    // Cambio di raggruppamento (vista, non dato).
     $('groupBy').addEventListener('click', (e) => {
       e.stopPropagation();
       const r = $('groupBy').getBoundingClientRect();

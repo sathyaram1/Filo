@@ -42,7 +42,7 @@ module.exports = function register(on, ctx) {
     return { ok: removed, ...(removed ? {} : { error: 'not_found' }) };
   });
 
-  // ── Chat per mazzo (§3.2) ─────────────────────────────────────────────────
+  // ── Chat per mazzo ─────────────────────────────────────────────────
   // Solo le pagine filo:// (la chat la scrive la pagina dei mazzi); un sito non ha niente da leggere né da scrivere qui.
   const isFilo = (origin) => String(origin || '').startsWith('filo://');
   const changed = (deckId, clientId) => broadcastToFiloPages({
