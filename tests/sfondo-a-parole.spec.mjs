@@ -22,6 +22,8 @@ const strumento = (name, argomenti) => ({ text: '', toolCalls: [{ id: `c${Math.r
 const sfondo = (page) => page.evaluate(() => (/filo:\/\/icone\/[^")]+/.exec(getComputedStyle(document.documentElement, '::before').backgroundImage) || [''])[0]);
 const miniature = (page) => page.locator('.filo-galleria-sfondi .filo-galleria-img');
 const imposta = (app, pezzo) => app.evaluate((_e, p) => globalThis.SN_STORAGE.updateSettings(p), pezzo);
+// Come dalle Preferenze: le pagine aperte ricevono il cambio.
+const dallaFinestra = (shell, settings, tokenModifica = false) => shell.evaluate((m) => window.filoShell.message({ type: 'update_settings', ...m }), { settings, tokenModifica });
 const segna = (cosa, da) => console.log(`[misura] ${cosa}: ${Date.now() - da} ms`);
 
 // Un catalogo di paesaggi 1600x1000 su uno schermo 1280x800, un pittore e un modello che guarda le foto: tutti locali.
