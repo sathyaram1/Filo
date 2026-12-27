@@ -26,8 +26,7 @@ class MotoreTest {
         // Chi si è tenuto il compito non ha più niente in mano.
         val letture = telefono.letture
         val dopo = mutableListOf<Risposta>()
-        val job = kotlinx.coroutines.CoroutineScope(ambito.coroutineContext)
-        with(job) { kotlinx.coroutines.launch { dopo += tenuto.leggi(); dopo += tenuto.apri(CHAT) } }
+        ambito.launch { dopo += tenuto.leggi(); dopo += tenuto.apri(CHAT) }
         passano(5_000)
         assertEquals(listOf(Esito.FERMATO, Esito.FERMATO), dopo.map { it.esito })
         assertEquals(letture, telefono.letture)
