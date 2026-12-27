@@ -40,6 +40,7 @@ internal class FonteDelFilo(private val filo: Filo, private val oggi: () -> Loca
                 // Intero: è ciò che si copia, si condivide e si lascia sulla barra.
                 parole = listOf(Parola(testo, Origine.NOME)),
                 apri = apri(evento),
+                soloQui = (evento.cosa as? CosaNelFilo.Gruppo)?.soloQui == true,
             )
         }
         // Senza dirlo, le cose vecchie sembrerebbero non esserci.
