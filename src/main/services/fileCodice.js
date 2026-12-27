@@ -21,9 +21,6 @@ function inFila(lavoro) {
   return giro;
 }
 
-const stessoPercorso = (a, b) => (process.platform === 'win32' || process.platform === 'darwin'
-  ? String(a).toLowerCase() === String(b).toLowerCase() : a === b);
-
 async function elencoGrezzo() {
   const out = await storage.get([CHIAVE]);
   const v = out && out[CHIAVE];
