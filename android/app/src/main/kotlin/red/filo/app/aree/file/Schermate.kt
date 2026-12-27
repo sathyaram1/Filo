@@ -62,13 +62,15 @@ internal fun FileTrovati(servizi: Servizi, trovafile: Trovafile, frase: String) 
         LazyColumn(Modifier.weight(1f)) {
             items(cercati.file, key = { it.file.chiave }) { trovato ->
                 val voce = remember(trovato) { trovafile.voce(trovato) }
-                RigaDiTesto(voce.nome, sotto = voce.sottotitolo, icona = trovafile.icona(voce), menu = remember(voce) { trovafile.menu(voce, frase) }, nomeDiFile = true) {
-                    if (trovafile.apri(voce, frase)) trovafile.haScelto(trovato.file, frase)
-                }
+                RigaDiUnFile(voce, trovafile.icona(voce), remember(voce) { trovafile.menu(voce, frase) }) { if (trovafile.apri(voce, frase)) trovafile.haScelto(trovato.file, frase) }
             }
         }
     }
 }
+
+@Composable
+internal fun RigaDiUnFile(voce: VoceDiRicerca, icona: Painter, menu: Menu? = null, alTocco: () -> Unit) =
+    RigaDiTesto(voce.nome, sotto = voce.sottotitolo, icona = icona, menu = menu, nomeDiFile = true, alTocco = alTocco)
 
 /** Il nome di adesso è già scritto, senza l'estensione: quella si legge nella riga e non si cambia. */
 @Composable
