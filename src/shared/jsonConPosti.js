@@ -71,6 +71,7 @@
         nodo.figli.push({ chiave, nodo: valore() });
         salta();
         if (t[i] === ',') {
+          primaDelleVirgole.push(fineUltimo);
           const virgola = i++;
           salta();
           if (t[i] === chiude && !largo) throw new Rotto(virgola, 'in più');
