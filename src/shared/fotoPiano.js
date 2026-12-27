@@ -213,9 +213,12 @@
       const t = e.target;
       const img = opts.bersaglio && opts.bersaglio();
       const qui = radice.contains(t);
-      if (scritta && !(t && t.closest && t.closest('.fr-scritta'))) finisciTesto();
-      if (!qui && t !== img) return;
       if (t && t.closest && t.closest('.fr-scritta')) return;
+      // Un clic fuori da una scritta la finisce e basta: non ne apre un'altra lì.
+      const finiva = scritta && scritta.segno.forma === 'testo';
+      if (scritta) finisciTesto();
+      if (!qui && t !== img) return;
+      if (finiva) { e.preventDefault(); e.stopPropagation(); return; }
       const strumento = sess.strumento();
       const presa = t.closest ? t.closest('[data-estremo], .fr-oggetto') : null;
       if (qui) { e.preventDefault(); e.stopPropagation(); if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body && !opts.finestra) document.activeElement.blur(); }
