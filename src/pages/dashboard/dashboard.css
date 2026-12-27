@@ -29,6 +29,8 @@
   /* L'immagine di sfondo (#2649), token home.sfondo e home.sfondo.opacita: senza immagine resta la carta. */
   --dash-sfondo: none;
   --dash-sfondo-opacita: 0.6;
+  /* Da un'immagine all'altra (#3498), token home.sfondo.dissolvenza. */
+  --dash-sfondo-dissolvenza: 1200ms;
 }
 
 [data-sn-theme="dark"] {
