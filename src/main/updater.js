@@ -1139,10 +1139,13 @@ function avvisaVersioneNuova(versione) {
   return inFila(async () => {
     const FiloMem = globalThis.SN_FILO_MEMORY;
     if (!FiloMem?.addNotification) return;
-    const gia = await FiloMem.listNotifications({ includeDismissed: true });
-    const coperta = (n) => n.action?.versione === versione
-      && (n.action.tipo === TIPO_DISPONIBILE || (n.action.tipo === PRONTO.tipo && !n.dismissed));
-    if (gia.some(coperta)) return;
+    const sue = (await FiloMem.listNotifications({ includeDismissed: true })).filter((n) => n.action?.versione === versione);
+    const proposta = sue.some((n) => n.action.tipo === TIPO_DISPONIBILE);
+    // Una «pronta» chiusa dall'utente vale come no solo se aveva preso il posto di «Installa»: scaricata da sola, non
+    // gli era mai stata proposta.
+    const copre = (n) => (n.action.tipo === PRONTO.tipo ? !n.dismissed || proposta
+      : n.action.tipo === TIPO_DISPONIBILE || n.action.tipo === AGGIORNAMENTO_BLOCCATO[dip.piattaforma()]?.tipo);
+    if (sue.some((n) => !toltaDaFilo(n) && copre(n))) return;
     await FiloMem.addNotification({
       kind: 'info',
       action: { tipo: TIPO_DISPONIBILE, versione },
