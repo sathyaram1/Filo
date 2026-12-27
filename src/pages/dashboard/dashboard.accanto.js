@@ -18,6 +18,8 @@ function avviaAccanto() {
   chiudi.addEventListener('click', () => { send({ type: MSG.CHAT_ACCANTO_CHIUDI }).catch(() => {}); });
   document.getElementById('center').appendChild(chiudi);
 
+  minutiCliccabili();
+
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === MSG.CHAT_ACCANTO_FUOCO) { inputEl.focus(); return; }
     if (msg?.type !== MSG.CHAT_ACCANTO_PREPARA) return;
