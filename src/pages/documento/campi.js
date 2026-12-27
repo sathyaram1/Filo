@@ -63,7 +63,7 @@
       if (n < 0) return [];
       const testo = M.testo(P);
       const out = [];
-      const metti = (id, c) => { if (!stato.nonCampi.has(id)) out.push({ id, n, saputo: stato.saputi.has(id), ...c }); };
+      const metti = (id, c) => { if (!stato.nonCampi.has(id)) out.push({ id, n, saputo: !c.vuoto && stato.saputi.has(id), ...c }); };
       pezziControllo(P).forEach((c, k) => {
         const vuoto = c.vuoto || EN.test(c.testo) || !c.testo;
         metti(`${n}:k${k}`, { tipo: 'controllo', da: c.da, a: c.a, D: '', valore: vuoto ? '' : c.testo, vuoto });
