@@ -514,7 +514,9 @@ function gestoDellaPagina(wc, frame, tasto, punto = null, su = null) {
       wc._filoGestoSu = {
         tipo: String(s.tipo || '').slice(0, 20), testo: String(s.testo || '').slice(0, 200), tasto: daTastiera,
         riquadro: frame && frame.parent ? String(frame.url || '') : '', alle: Date.now(),
+        indirizzo: String(s.indirizzo || '').slice(0, 4096),
       };
+      require('./scrittoDallUtente').annota(wc, s.scritto, urlDi(wc));
     }
     return true;
   } catch (_) { return false; }
