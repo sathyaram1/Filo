@@ -68,7 +68,7 @@ async function esegui({ testo, azione, confermata, sender }, executeFiloAction) 
   const o = (r && r.output) || {};
   const immagini = Array.isArray(o.immagini) ? o.immagini : [];
   // Non era fra le foto guardate e ne restano: la domanda «continuo?» la fa la stessa conferma, col numero e il costo.
-  if (!immagini.length && o.foto && o.foto.seguito) {
+  if (!immagini.length && o.foto && o.foto.resto) {
     const altra = { ...azione, da: o.foto.seguito };
     const s = await fai(altra, false);
     if (s && s.needsConfirm) return conferma(s, altra);
