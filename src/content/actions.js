@@ -1539,7 +1539,8 @@
     copyUrlToClipboard(src);
   }
 
-  // → { ok, annullato, percorso }: chi lo chiede a parole deve sapere com'è finita, l'utente l'ha già letto qui.
+  // → { ok, annullato, percorso, annunciato }: il lettore video deve sapere com'è finita (#3491). `annunciato`: lo ha detto
+  // la riga della home, e qui nessun avviso.
   async function downloadMedia(el, link = null) {
     const audio = isAudioEl(el);
     const failToast = audio ? 'toast_audio_save_failed' : 'toast_video_save_failed';
