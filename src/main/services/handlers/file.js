@@ -25,7 +25,10 @@ module.exports = function register(on, ctx) {
   NomiFile.collega({
     chiamaModello: (messages) => ctx.modelGate.text({ action: A.FILE_NAME, messages }),
     lingua,
-    dopoRinomina: (da, a) => { try { DL().rinominato(da, a); } catch (_) {} },
+    dopoRinomina: (da, a) => {
+      try { DL().rinominato(da, a); } catch (_) {}
+      require('../fogli').spostato(da, a).catch(() => {});
+    },
   });
 
   // La voce «Dai un nome sensato» compare solo se può funzionare: c'è un modello per farlo.
