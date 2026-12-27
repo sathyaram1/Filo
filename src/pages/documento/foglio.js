@@ -580,7 +580,7 @@
     }
 
     return {
-      disegna, ridisegna, sostituisci, rinumera, tabula, posaLibere, pagine, testoNota,
+      disegna, ridisegna, sostituisci, rinumera, tabula, posaLibere, pagine, testoNota, testoCommenti,
       pDi: (n) => { const e = n && (n.nodeType === 1 ? n : n.parentElement); const p = e && e.closest('.dc-p'); return p ? diP.get(p) || null : null; },
       elDi: (P) => elDiP.get(P) || null,
       stimate: () => stimate,
