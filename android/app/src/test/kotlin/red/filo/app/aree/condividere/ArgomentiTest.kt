@@ -62,12 +62,13 @@ private object OfficinaFinta : Officina {
     override fun foto(da: File, a: File, limiti: LimitiDelModello): FotoPronta {
         if ("non si apre" in da.readText()) throw IOException()
         da.copyTo(a)
-        return FotoPronta(true, aPezzi(a, limiti) { a }.size)
+        return FotoPronta(true, pezzi(a))
     }
 
-    /** Quanti pezzi, lo dice il numero in fondo. */
+    /** Lo dice il numero in fondo. */
+    private fun pezzi(foto: File) = foto.readText().substringAfterLast(' ').toIntOrNull() ?: 1
     override fun aPezzi(foto: File, limiti: LimitiDelModello, dove: (IntRange) -> File) =
-        List(foto.readText().substringAfterLast(' ').toIntOrNull() ?: 1) { i -> if (i == 0) foto else dove(i..i).apply { writeText("pezzo $i") } }
+        List(pezzi(foto)) { i -> if (i == 0) foto else dove(i..i).apply { writeText("pezzo $i") } }
 
     override fun pagine(pdf: File): Int {
         val scritto = pdf.readText().removePrefix("%PDF-").trim()
