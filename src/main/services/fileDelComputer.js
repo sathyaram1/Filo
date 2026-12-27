@@ -128,7 +128,7 @@ function scrittoDallUtente(percorso, parole) {
 // non legge le cartelle aperte da un'altra. `PARTIZIONE` da sola non concede niente.
 const concessioni = new Map();
 let progressivo = 0;
-const chiave = (p) => (process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p);
+const { comeSulDisco: chiave } = require('./stessoPercorso');
 const { dentro } = require('./dentroCartella');
 
 // La cartella di casa (o una che la contiene) e la radice di un disco non si concedono intere: lì ci sono chiavi,
