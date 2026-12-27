@@ -199,7 +199,6 @@ class Motore internal constructor(
             lavoro?.cancel()
             lavoro = null
             attesa = null
-            ultima = null
             telefono.scollega()
             chiudi(nome)
         }
