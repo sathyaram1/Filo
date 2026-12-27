@@ -302,6 +302,9 @@
     const d = await apri();
     const ids = d.tutti().filter((t) => coperta(t, r)).map((t) => t.id);
     const tolte = ids.length ? togli(d, ids) : 0;
+    // Anche i video visti in una scheda ancora aperta, che qui non è ancora entrata.
+    if (r.url) senzaVideo({ indirizzi: [r.url] });
+    else if (!r.sito) senzaVideo({ t0: r.t0, t1: r.t1 });
     if (r.sito || r.url) {
       const cambia = (t) => t.storia && JSON.stringify(storiaSenza(t.storia, [r])) !== JSON.stringify(perConservare(t.storia));
       if (d.tutti().some(cambia)) {
