@@ -35,6 +35,7 @@ internal fun riconosci(inizio: ByteArray): Tipo {
     return when {
         comincia("\u0089PNG", "\u00FF\u00D8\u00FF", "GIF8") -> Tipo.FOTO
         comincia("BM") && inizio.size > 26 && (6..9).all { inizio[it].toInt() == 0 } -> Tipo.FOTO
+        comincia("II*\u0000", "MM\u0000*") -> Tipo.FOTO_GREZZA
         comincia("RIFF") -> when (latino.drop(8).take(4)) { "WEBP" -> Tipo.FOTO; "WAVE" -> Tipo.AUDIO; else -> Tipo.VIDEO }
         latino.startsWith("ftyp", 4) -> when (latino.drop(8).take(4)) {
             "heic", "heix", "heim", "heis", "hevc", "hevx", "mif1", "msf1", "avif", "avis" -> Tipo.FOTO
