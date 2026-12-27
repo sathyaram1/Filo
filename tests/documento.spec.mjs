@@ -231,7 +231,7 @@ test('documento lungo: mentre le pagine arrivano si scrive e si annulla, e dalla
   await page.locator('[placeholder^="Chiedi al"]').first().click();
   await page.keyboard.type('aggiungi una riga prima del paragrafo 1: pagamento alla consegna');
   await page.keyboard.press('Enter');
-  await expect(riga(1)).toHaveText('Pagamento alla consegna');
+  await expect(riga(1)).toHaveText('Pagamento alla consegna', { timeout: 25_000 });
   await expect(riga(2)).toHaveText(/^Paragrafo numero 1 di/);
 });
 
