@@ -131,7 +131,7 @@
       avvisaOriginale('', fuori('nel file trascinato', { giro: !r.girato }));
     }
 
-    return { uscita, avvisa, salva, daScrivere, fuori, fuoriDallaCopia, pesoDi, avvisaOriginale, condividi, girato, trascina };
+    return { uscita, avvisa, salva, salvaDalWeb, daScrivere, fuori, fuoriDallaCopia, pesoDi, avvisaOriginale, manda: condividi, girato, trascina };
   }
 
   global.SN_LETTORE_USCITE = { crea };
