@@ -85,7 +85,8 @@ async function modello(app, risposte) {
 const GESTIONALE = `<!doctype html><title>Fattura</title><style>body{font:16px sans-serif;margin:30px}td{padding:8px 18px;border:1px solid #ccc}</style>
 <h1>Fattura 2026/1184</h1><p>Paziente: Lucia Ferrandi</p>
 <table><tr><td>Codice fiscale</td><td>FRRLCU85M41H501Z</td></tr><tr><td>Telefono</td><td>+39 347 555 0142</td></tr>
-<tr><td>IBAN</td><td><span id="iban">IT60 X054 2811 1010 0000 0123 456</span></td></tr><tr><td>Totale</td><td>1.240,00 €</td></tr></table>`;
+<tr><td>IBAN</td><td><span>IT60</span> <span>X054</span> <span>2811</span> <b>1010</b> <span>0000</span> <span>0123</span> <span id="iban">456</span></td></tr><tr><td>Totale</td><td>1.240,00 €</td></tr></table>
+<iframe width="600" height="80" srcdoc="<p style='font:16px sans-serif'>Scrivi a <span id='email'>lucia.ferrandi@example.it</span></p>"></iframe>`;
 
 test('cattura: dall\'avviso agli strumenti, i dati si coprono con un clic e negli appunti non si leggono più; a parole Filo usa gli stessi strumenti', async ({ app, openTab, testServer, avvisi }) => {
   test.setTimeout(150_000);
