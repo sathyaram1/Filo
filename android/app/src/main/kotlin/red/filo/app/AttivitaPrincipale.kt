@@ -120,23 +120,45 @@ private fun SchermataInCima(servizi: Servizi) {
     val pila by servizi.navigazione.pila.collectAsState()
     val mosse by servizi.navigazione.mosse.collectAsState()
     val ricordate = rememberSaveableStateHolder()
+    val cima = pila.last()
     val schermate = servizi.aree.schermate
-    // I lati della casa li disegna la casa, che resta la stessa mentre si aprono e si chiudono. Il filo, se nessuno lo porta, non c'è.
-    val posto = pila.last().let { if (it.schermata == Navigazione.TUTTE_LE_APP || it.schermata == Navigazione.FILO && schermate.any { s -> s.nome == Navigazione.FILO }) Navigazione.BASE else it }
-    val schermata = schermate.find { it.nome == posto.schermata && it.nome != Navigazione.FILO }
+    val davanti = schermate.find { it.nome == cima.schermata && it.sopraLaCasa }
+    val daTirare = schermate.find { it.sopraLaCasa }.takeIf { pila.size == 1 }
+    val discesa = ricordaDiscesa()
     val ambiente = LocalAmbiente.current
+    val fuoco = LocalFocusManager.current
     LaunchedEffect(mosse) { ambiente.chiudiMenu() }
+    LaunchedEffect(davanti, cima) { if (davanti != null) fuoco.clearFocus() }
     BackHandler(enabled = pila.size > 1) { servizi.navigazione.indietro() }
-    when {
-        schermata != null -> ricordate.SaveableStateProvider(if (posto == Navigazione.BASE) "$posto" else "${pila.size} $posto") {
-            Box(Modifier.fillMaxSize().background(if (schermata.sfondoDelTelefono) Color.Transparent else Tema.sfondo).then(if (schermata.finoAiBordi) Modifier else Modifier.safeDrawingPadding())) {
-                schermata.contenuto(posto.argomento)
+
+    val sotto = if (davanti == null) cima else pila.first()
+    val schermata = schermate.find { it.nome == sotto.schermata }
+    val livello = if (davanti == null) pila.size else 1
+    Box(Modifier.fillMaxSize().tiraGiu(discesa, attivo = daTirare != null) { daTirare?.let { servizi.navigazione.apri(it.nome) } }) {
+        when {
+            schermata != null -> ricordate.SaveableStateProvider("$livello $sotto") {
+                Box(if (schermata.finoAiBordi) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) { schermata.contenuto(sotto.argomento) }
             }
+            // La casa la porta la sua area: finché non c'è, il nome dell'app.
+            sotto.schermata == Navigazione.CASA -> SchermataIniziale()
+            // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
+            else -> LaunchedEffect(sotto) { servizi.navigazione.allaBase() }
         }
-        // La casa la porta la sua area: finché non c'è, il nome dell'app.
-        posto.schermata == Navigazione.CASA -> SchermataIniziale(servizi) { servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
-        // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
-        else -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
+    }
+    val strato = davanti ?: daTirare.takeIf { discesa.viva }
+    val posto = if (davanti != null) cima else Navigazione.Posto(strato?.nome.orEmpty())
+    val chiave = "${maxOf(2, pila.size)} $posto"
+    if (strato != null) Strato(stringResource(R.string.nome_app), aperto = davanti != null, discesa, servizi.navigazione::indietro) {
+        ricordate.SaveableStateProvider(chiave) { strato.contenuto(posto.argomento) }
+    }
+
+    // Riaperta, una schermata chiusa riparte da capo: il filo da adesso, non da dove si era arrivati a leggere ieri.
+    val aperti = pila.mapIndexedTo(mutableSetOf()) { i, p -> "${i + 1} $p" }.also { if (strato != null) it += chiave }
+    val diPrima = remember { mutableSetOf<String>() }
+    LaunchedEffect(aperti) {
+        (diPrima - aperti).forEach(ricordate::removeState)
+        diPrima.clear()
+        diPrima += aperti
     }
 }
 
