@@ -1,6 +1,5 @@
 package red.filo.app
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -60,42 +59,14 @@ open class AttivitaPrincipale : ComponentActivity() {
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
         // Android può aver chiuso la finestra e tenuto l'app: senza, il tasto casa ritroverebbe la schermata di ieri.
         if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
-        // Rifatta, o ripresa dalle app recenti, porta ancora l'avviso toccato la prima volta.
-        val giaVisto = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (!giaVisto) apriDaUnAvviso(intent)
         setContent { AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
     }
 
-    /** Se si rompe di nuovo il programma si chiude, e il prossimo avvio è di nuovo la riserva. */
-    private fun riprova() {
-        app.riserva.riprova()
-        app.parti()
-        recreate()
-    }
-
-    /** Il tasto casa, premuto con Filo già davanti, o un avviso di Filo toccato. Nella riserva l'avviso non apre niente. */
+    /** Con Filo già davanti: il tasto casa, o il tocco su una notifica. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val casa = intent.hasCategory(Intent.CATEGORY_HOME)
-        elencoDiRiserva?.let { return if (casa) it.inCima() else Unit }
-        if (!casa) return apriDaUnAvviso(intent)
-        servizi.mettiDaParte()
-        servizi.navigazione.allaBase()
-    }
-
-    /**
-     * Un'altra app, una chiamata, lo schermo spento. Il telefono che gira no: lì si sta ancora scrivendo. Chi porta i
-     * risultati lo fa da sé: sa quando davanti c'è solo un permesso chiesto da lui, e la frase deve restare.
-     */
-    override fun onStop() {
-        super.onStop()
-        if (elencoDiRiserva != null || isChangingConfigurations) return
-        if (servizi.aree.risultati == null) servizi.mettiDaParte()
-    }
-
-    private fun apriDaUnAvviso(intent: Intent) {
-        val schermata = intent.getStringExtra(SCHERMATA) ?: return
-        if (servizi.navigazione.pila.value.last().schermata != schermata) servizi.navigazione.apri(schermata, DA_UN_AVVISO)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
+        intent.eventoDelFilo()?.let(servizi.navigazione::apriIlFilo)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -103,15 +74,8 @@ open class AttivitaPrincipale : ComponentActivity() {
         if (elencoDiRiserva == null) outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
     }
 
-    companion object {
-        private const val PILA = "pila"
-        private const val SCHERMATA = "schermata"
-
-        /** L'argomento di una schermata aperta da un avviso. Fisso: a questa porta può bussare ogni app del telefono. */
-        const val DA_UN_AVVISO = "da_un_avviso"
-
-        /** Per il tocco su un avviso: apre quella schermata anche se nel frattempo si è tornati in casa. */
-        fun su(contesto: Context, schermata: String): Intent = Intent(contesto, AttivitaPrincipale::class.java).putExtra(SCHERMATA, schermata)
+    private companion object {
+        const val PILA = "pila"
     }
 }
 
