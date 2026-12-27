@@ -522,13 +522,16 @@
     }
     // I paragrafi che stanno al posto di `vecchi` sullo schermo: nuovi elementi dopo `ancora` (un paragrafo o una cella).
     function sostituisci(vecchi, nuovi, ancora) {
-      let dove = ancora || elDiP.get(vecchi[0]);
-      const primo = !ancora && dove;
+      const prima = vecchi.map((P) => elDiP.get(P)).filter(Boolean);
       const messi = nuovi.map((P) => paragrafo({ xml: P }));
-      if (primo) primo.before(...messi); else if (dove) { if (dove.nodeName === 'TD' || dove.classList.contains('dc-sez')) dove.prepend(...messi); else dove.after(...messi); }
-      for (const P of vecchi) { const e = elDiP.get(P); if (e && !nuovi.includes(P)) { dove = e.nextElementSibling; e.remove(); } else if (e && messi.length) { const c = messi[nuovi.indexOf(P)]; if (c !== e) e.remove(); } }
-      messi.forEach((e) => { spazia(e); tabula(e); if (e.nextElementSibling) spazia(e.nextElementSibling); });
-      if (dove) spazia(dove);
+      if (prima.length) prima[0].before(...messi);
+      else if (ancora) { if (ancora.nodeName === 'TD' || ancora.classList.contains('dc-sez')) ancora.prepend(...messi); else ancora.after(...messi); }
+      const dopo = prima.length ? prima[prima.length - 1].nextElementSibling : null;
+      for (const e of prima) e.remove();
+      for (const e of messi) { spazia(e); tabula(e); if (e.nextElementSibling) spazia(e.nextElementSibling); }
+      if (dopo) spazia(dopo);
+      const g = messi[0] && messi[0].closest('.dc-pagina');
+      if (g && g.querySelector('.dc-libera')) posaLibere(g);
       return messi;
     }
     function rinumera() {
