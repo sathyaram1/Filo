@@ -1,7 +1,7 @@
 // Gli unit rossi del ramo in finish:check: di chi sono, dalla prova sulla fusione con main (unit-sulla-fusione.mjs).
 // Prove: tests/unit/finishLocal.test.mjs, tests/unit/finishUnitSulRamo.test.mjs.
 
-import { testoProva, unitProseguono } from './unit-sulla-fusione.mjs';
+import { righeNonRipetuti, testoProva, unitProseguono } from './unit-sulla-fusione.mjs';
 
 /**
  * Unit rossi sul ramo da solo: li giudica la prova sulla fusione con main, perché su main arriva la fusione (#1009).
