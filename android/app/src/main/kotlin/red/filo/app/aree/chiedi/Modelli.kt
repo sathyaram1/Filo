@@ -62,10 +62,3 @@ internal fun dollari(micro: Long): String = when {
 internal fun dollari(tetto: Int): String = dollari(tetto * UN_DOLLARO)
 
 internal fun circa(micro: Long): String = dollari(micro).let { if (it.startsWith("meno")) it else "circa $it" }
-
-/**
- * I token di un testo, prima che li conti Anthropic: la sua documentazione ne dà uno ogni due caratteri e mezzo. Si contano i
- * byte, che in cirillico o in cinese sono due o tre a lettera: anche lì i token sono di più. [altri]: i byte di ciò che gli sta intorno.
- */
-internal fun tokenDi(testo: String, altri: Int = 0): Long = tokenDi(testo.utf8Size() + altri)
-internal fun tokenDi(byte: Long): Long = byte * 2 / 5 + 1
