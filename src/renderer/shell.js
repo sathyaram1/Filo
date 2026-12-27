@@ -201,6 +201,7 @@
       { label: 'Aperti per dopo', icon: 'saveForLater', url: 'filo://home/home.html' },
       { label: 'Download', icon: 'download', url: 'filo://downloads/downloads.html' },
       { label: 'Memorie', icon: 'memory', url: 'filo://quaderno/quaderno.html' },
+      { label: 'Ricorrenti', icon: 'repeat', url: 'filo://ricorrenti/ricorrenti.html' },
       { type: 'separator' },
       inPausaVisibili.bacheca
         ? { label: 'Bacheca', icon: 'board', url: 'filo://board/board.html' }
