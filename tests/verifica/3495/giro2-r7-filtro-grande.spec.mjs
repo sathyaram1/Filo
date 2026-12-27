@@ -18,7 +18,7 @@ test('r7 riaprendo un elenco lungo il filtro scritto a parole è ancora lì', as
   await home(app);
   await apriCon(app, file);
   let page = await lettore(app);
-  await expect(page.locator('#stato')).toContainText('50.000 righe', { timeout: 30000 });
+  await expect(page.locator('#stato')).toContainText('90.000 righe', { timeout: 30000 });
   await page.locator('.fg-t', { hasText: 'Descrizione' }).click({ button: 'right' });
   await menuDi(page).scegli('Filtra');
   await expect(page.locator('.fg-valore').first()).toBeVisible({ timeout: 30000 });
