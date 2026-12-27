@@ -41,9 +41,20 @@ function frasePer(azione, o) {
   if (o.error || o.reason) return maiuscola(o.error || o.reason);
   if (tipoDi(azione) === 'CERCA_FOTO') {
     const n = (o.foto && o.foto.guardate) || 0;
-    return n ? `Ho guardato ${n} foto e non l'ho trovata.` : 'Non ho trovato foto da guardare: indica la cartella dove stanno.';
+    const saltate = maiuscola(o.foto && o.foto.saltate);
+    return `${n ? `Ho guardato ${n} foto e non l'ho trovata.` : 'Non ho trovato foto da guardare: indica la cartella dove stanno.'} ${saltate}`.trim();
   }
   return 'Non ho trovato immagini grandi quanto il tuo schermo: prova con altre parole.';
+}
+
+// Cosa manca a un risultato riuscito, in una frase per l'utente.
+function avvisoPer(o) {
+  const c = o.carosello || {};
+  return [
+    o.chieste ? `ne ho disegnate ${o.massimo} delle ${o.chieste} chieste: il massimo è ${o.massimo} per volta` : '',
+    c.trovate ? `la cartella ha ${c.trovate} foto: nel carosello ne stanno ${c.massimo}` : '',
+    c.saltate, o.foto && o.foto.saltate,
+  ].map(maiuscola).filter(Boolean).join(' ');
 }
 
 // Secondo passo → { ok, immagini, frase? } | { ok, conferma: { livello, testo, parti }, azione } | { ok: false, frase }.
