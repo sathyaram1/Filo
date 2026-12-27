@@ -47,8 +47,11 @@ class ChiediSulTelefonoTest {
         val avviso = mio()!!.notification
         assertEquals("Sono le dieci", avviso.extras.getCharSequence("android.text").toString())
         assertEquals(NotificationManager.IMPORTANCE_LOW, gestore.getNotificationChannel(avviso.channelId).importance)
-        // Dalla casa, qualunque prova sia venuta prima: è da lì che si tocca un avviso.
-        strumenti.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+        // Dalla casa, qualunque prova sia venuta prima: è da lì che si tocca un avviso. E quando c'è già: arrivando dopo coprirebbe Filo.
+        val casa = app.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)!!.activityInfo.packageName
+        fun inCasa() = strumenti.uiAutomation.rootInActiveWindow?.packageName == casa
+        if (!inCasa()) strumenti.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+        assertTrue("la casa", entro { inCasa() })
         avviso.contentIntent.send()
         val aperto = entro { app.servizi.navigazione.pila.value.any { it.schermata == Navigazione.FILO && it.argomento == "4321" } }
         // Un rifiuto di Android a chi apre da dietro sta solo nel suo diario.
