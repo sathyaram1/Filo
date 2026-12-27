@@ -67,8 +67,10 @@ private fun SchermataInCima(servizi: Servizi) {
     val pila by servizi.navigazione.pila.collectAsState()
     val mosse by servizi.navigazione.mosse.collectAsState()
     val ricordate = rememberSaveableStateHolder()
-    val posto = pila.last()
-    val schermata = servizi.aree.schermate.find { it.nome == posto.schermata }
+    val schermate = servizi.aree.schermate
+    // I lati della casa li disegna la casa, che resta la stessa mentre si aprono e si chiudono. Il filo, se nessuno lo porta, non c'è.
+    val posto = pila.last().let { if (it.schermata == Navigazione.TUTTE_LE_APP || it.schermata == Navigazione.FILO && schermate.any { s -> s.nome == Navigazione.FILO }) Navigazione.BASE else it }
+    val schermata = schermate.find { it.nome == posto.schermata && it.nome != Navigazione.FILO }
     val ambiente = LocalAmbiente.current
     LaunchedEffect(mosse) { ambiente.chiudiMenu() }
     BackHandler(enabled = pila.size > 1) { servizi.navigazione.indietro() }
