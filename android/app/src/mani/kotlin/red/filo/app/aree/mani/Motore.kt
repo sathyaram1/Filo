@@ -270,6 +270,13 @@ class Motore internal constructor(
         _stato.value = Stato.Lavora(null)
     }
 
+    /** «Mai più quest'app», dalla striscia. */
+    fun maiPiu() {
+        val app = sua ?: return
+        portiere.scegli(app, Scelta.MAI)
+        ferma("Non uso più ${portiere.nome(app)}")
+    }
+
     /**
      * Il sì o il no a [domanda], che dev'essere quella che si vede adesso. Un sì troppo svelto a una conferma forte era un
      * tocco destinato all'app sotto. → se è stato preso.
