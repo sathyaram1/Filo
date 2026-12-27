@@ -37,9 +37,12 @@ abstract class Archivio : RoomDatabase() {
 
         /** Un passo per ogni versione nuova, dalla precedente. */
         val PASSI: Array<Migration> = arrayOf(
-            passo(1) {
-                execSQL("ALTER TABLE uso_app ADD COLUMN fraLeOtto INTEGER")
-                execSQL("ALTER TABLE uso_app ADD COLUMN daFilo INTEGER NOT NULL DEFAULT 0")
+            // L'indice delle parole del filo. Ciò che lo tiene pari con gli eventi (i trigger) lo rimette Room dopo ogni passo.
+            object : Migration(1, 2) {
+                override fun migrate(connection: SQLiteConnection) {
+                    connection.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `eventi_cercati` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61, content=`eventi`)")
+                    connection.execSQL("INSERT INTO `eventi_cercati`(`eventi_cercati`) VALUES('rebuild')")
+                }
             },
             passo(2) {
                 execSQL("ALTER TABLE notifiche ADD COLUMN app TEXT")
@@ -55,10 +58,6 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("CREATE TABLE IF NOT EXISTS giorni_notifiche (giorno TEXT NOT NULL, evento INTEGER NOT NULL, quando INTEGER NOT NULL, titolo TEXT NOT NULL, PRIMARY KEY(giorno))")
             },
         )
-
-        private fun passo(da: Int, fai: SQLiteConnection.() -> Unit) = object : Migration(da, da + 1) {
-            override fun migrate(connection: SQLiteConnection) = connection.fai()
-        }
 
         fun apri(contesto: Context): Archivio =
             Room.databaseBuilder(contesto, Archivio::class.java, FILE).comeSempre(*PASSI).build()
