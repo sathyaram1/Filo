@@ -83,10 +83,10 @@
       }
       if (v === undefined) {
         fine = t.indexOf(sep, i);
-        if (fine < 0 || fine > a) fine = a;
+        if (fine < 0) fine = a;
         v = t.slice(i, fine).replace(/\r$/, '');
       }
-      out.push({ da: i, a: fine, v });
+      out.push({ da: inizio + i, a: inizio + fine, v });
       if (fine >= a) return out;
       i = fine + sep.length;
     }
