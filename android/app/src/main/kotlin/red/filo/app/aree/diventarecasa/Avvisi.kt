@@ -88,9 +88,10 @@ internal class Avvisi(
     }
 
     private fun chiuso(buco: Buco, fase: Evita): Proposta {
+        val proposta = "Il telefono mi ha chiuso ${buco.ore()} · Evita"
         val testo = when (fase) {
-            Evita.PROPOSTA -> "Il telefono mi ha chiuso ${buco.ore()} · Evita"
-            Evita.GUIDA -> "${attivo.guida} · Apri"
+            Evita.PROPOSTA -> proposta
+            Evita.GUIDA -> attivo.guida?.let { "$it · Apri" } ?: proposta
             Evita.ANCORA -> "Il limite c'è ancora: il telefono può richiudermi · Evita"
             Evita.FATTO -> "Fatto: ora posso restare attivo"
             Evita.NON_SI_SA -> "Da qui non vedo se è bastato: se mi chiude ancora te lo dico"
