@@ -86,7 +86,7 @@ fun MessaggioDelFilo(
                         Modifier.offset(x = 8.dp).clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = alAnnulla)
                             .defaultMinSize(Tema.polpastrello, Tema.polpastrello).padding(horizontal = 8.dp),
                         contentAlignment = Alignment.Center,
-                    ) { BasicText("Annulla", style = Tema.testoComando) }
+                    ) { BasicText(cosa.disfa.parola, style = Tema.testoComando) }
                 }
             }
             is CosaNelFilo.Gruppo -> {
