@@ -154,7 +154,7 @@ internal class Lavori(private val servizi: Servizi, private val adesso: () -> Lo
             val previsti = servizi.contenuto(eventoDellaCopia()).byte
             posti.libero(file)?.let { if (it < previsti) throw NonSiSalva("Servono circa ${misura(previsti)}, qui ne hai ${misura(it)}. Scegli un altro posto.") }
             val fuori = Contati(ParcelFileDescriptor.AutoCloseOutputStream(file.dup()).buffered(BLOCCO))
-            val contenuto = fuori.use { servizi.scriviCopia(it, eventoDellaCopia(), quando) { a -> _salvataggio.value = Salvataggio.InCorso(Avanzamento(a.frase, a.quanto * PER_SCRIVERE)) } }
+            val contenuto = fuori.use { servizi.scriviCopia(it, quando) { a -> _salvataggio.value = Salvataggio.InCorso(Avanzamento(a.frase, a.quanto * PER_SCRIVERE)) } }
             // Una chiavetta staccata subito dopo avrebbe solo metà file; un disco in rete non lo sa fare, e va bene così.
             runCatching { file.fileDescriptor.sync() }
             contenuto to fuori
