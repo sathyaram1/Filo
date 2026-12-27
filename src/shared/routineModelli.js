@@ -126,9 +126,11 @@
     if (parte === 'catena') {
       return { testo: `${NOMI_PARTI.catena}: circa ${tondo(spesa * SETTIMANE_AL_MESE)} $ al mese, una verifica piena dopo ogni correzione.`, perche: base };
     }
+    const stretti = piuStretti(classe, parte);
     return {
-      testo: `${NOMI_PARTI.verifica}: circa ${tondo(lavori * prima * SETTIMANE_AL_MESE)} $ al mese più i controlli stretti, una verifica in circa 25 minuti.`,
-      perche: `${base} Il mandato corto costa al più una prima verifica; i controlli stretti dopo una correzione non sono ancora misurati.`,
+      testo: `${NOMI_PARTI.verifica}: circa ${tondo(lavori * prima * SETTIMANE_AL_MESE)} $ al mese${stretti}, una verifica in circa 25 minuti.`,
+      perche: `${base} Il mandato corto costa al più una prima verifica; ${stretti ? 'i controlli stretti dopo una correzione non sono ancora misurati'
+        : 'dopo la correzione il lavoro va dritto al controllo di sicurezza, e torna in verifica solo se tocca una zona irreparabile'}.`,
     };
   }
 
