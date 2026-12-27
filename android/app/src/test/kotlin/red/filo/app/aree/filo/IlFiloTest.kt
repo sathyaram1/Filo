@@ -376,4 +376,180 @@ class IlFiloTest {
         schermo.waitForIdle()
         assertEquals("dalla notifica si torna alla casa", 1, servizi.navigazione.pila.value.size)
     }
+
+    @Test
+    fun `tolta l'unica risposta del filo, la sua notifica lo dice senza inventare un giorno`() {
+        val id = aggiungi(CosaNelFilo.Risposta("una sola", finita = true))
+        runBlocking { filo.togli(id) }
+        apri(id)
+        aspetta("Questa risposta l'hai tolta")
+        assertTrue(!siVede("1970"))
+    }
+
+    @Test
+    fun `un risultato porta alla parola cercata, anche in fondo a un gruppo o in una tabella`() {
+        val messaggi = (1..90).map { if (it == 80) "Scuola: riunione per il campeggio" else "Scuola: messaggio numero $it" }
+        aggiungi(CosaNelFilo.Gruppo("90 notifiche, fra cui Scuola", 90, messaggi))
+        val parti = (1..12).map { p -> "## Parte $p\n" + "- una riga\n".repeat(12) + "\n| A | B |\n|---|---|\n| ${if (p == 8) "traghetto" else "altro"} | x |" }
+        aggiungi(CosaNelFilo.Risposta(parti.joinToString("\n\n"), finita = true))
+        aggiungi(CosaNelFilo.Nota("Il codice:\n" + "riga\n".repeat(80) + "e il {{molo|dove attracca la nave}}"))
+        repeat(30) { aggiungi(CosaNelFilo.Nota("dopo $it")) }
+        for ((frase, parola) in listOf("scuola campeggio" to "campeggio", "traghetto" to "traghetto", "attracca" to "molo")) {
+            toccaIlRisultato(frase)
+            schermo.waitUntil("si legge «$parola»", 5_000) { siLegge(parola) }
+            schermo.waitForIdle()
+            assertTrue("«$parola» resta sullo schermo", siLegge(parola))
+        }
+        trascina(400f); trascina(400f)
+        schermo.waitForIdle()
+        val prima = dove("Il codice")
+        aggiungi(CosaNelFilo.Nota("arrivata"))
+        schermo.waitForIdle()
+        assertEquals("arrivati, non ci si torna da soli", prima, dove("Il codice"))
+    }
+
+    @Test
+    fun `di due domande mandate insieme, togliere una non porta via la risposta dell'altra`() {
+        val pisa = aggiungi(CosaNelFilo.Domanda("Quanto dista Pisa?"))
+        aggiungi(CosaNelFilo.Domanda("Che pianta è questa?"))
+        aggiungi(CosaNelFilo.Risposta("Pisa dista 80 chilometri", finita = true))
+        aggiungi(CosaNelFilo.Azione("Sveglia messa"))
+        apri()
+        aspetta("Sveglia messa")
+        schermo.onNodeWithText("Sveglia messa", substring = true).performClick()
+        aspetta("Questa non si può annullare")
+        assertTrue("non si sa quale delle due l'ha chiesta", !siVede("Avevi chiesto"))
+        menuDi("Che pianta è questa?", "Togli dal filo")
+        aspetta("Tolta dal filo")
+        schermo.waitUntil(5_000) { cose().size == 3 }
+        assertTrue("${cose()}", CosaNelFilo.Risposta("Pisa dista 80 chilometri", finita = true) in cose())
+
+        // Chi scrive la risposta dice di chi è: allora la domanda si porta via la sua, e solo quella.
+        val monet = aggiungi(CosaNelFilo.Domanda("Chi era Monet?"))
+        aggiungi(CosaNelFilo.Risposta("Pisa ha una torre", finita = true, domanda = pisa))
+        aggiungi(CosaNelFilo.Risposta("Un pittore", finita = true, domanda = monet))
+        aspetta("Un pittore")
+        menuDi("Chi era Monet?", "Togli dal filo")
+        aspettaCheSparisca("Un pittore")
+        assertTrue("${cose()}", cose().any { (it as? CosaNelFilo.Risposta)?.testo == "Pisa ha una torre" })
+    }
+
+    @Test
+    fun `un gruppo che si riempie sopra ciò che si legge non lo sposta`() {
+        val righe = (1..40).map { "messaggio numero $it" }
+        riempi(30) { CosaNelFilo.Nota("voce $it, una nota") }
+        val gruppo = aggiungi(CosaNelFilo.Gruppo("40 notifiche, fra cui Scuola", 40, righe))
+        repeat(40) { aggiungi(CosaNelFilo.Nota("voce ${it + 100}, dopo")) }
+        apri(gruppo)
+        aspetta("40 notifiche")
+        repeat(20) { if (posti().size < 8) { trascina(-100f); schermo.waitForIdle() } }
+        val prima = posti()
+        assertTrue("il gruppo sta ancora in cima: $prima", siVede("40 notifiche") && prima.size >= 8)
+        runBlocking { filo.aggiorna(gruppo, CosaNelFilo.Gruppo("43 notifiche, fra cui Scuola", 43, righe + listOf("nuova 1", "nuova 2", "nuova 3"))) }
+        aspetta("43 notifiche")
+        schermo.waitForIdle()
+        assertEquals(prima, posti())
+    }
+
+    @Test
+    fun `chiedere mentre si scrive il punto del filo che si ha già davanti lo fa rivedere`() {
+        riempi(300) { CosaNelFilo.Nota("voce $it, una nota") }
+        for ((punto, testo) in listOf(120L to "voce 120,", null to "voce 300,")) {
+            apri(punto)
+            aspetta(testo)
+            scrivi("voce")
+            aspettaCheSparisca(testo)
+            apri(punto)
+            aspetta(testo)
+        }
+    }
+
+    @Test
+    fun `un'azione che si rompe mentre la si disfa lo dice, e passato il suo momento non si offre più`() {
+        Capricciosa.siPuo = true
+        Capricciosa.disfa = { error("si è rotta") }
+        aggiungi(CosaNelFilo.Azione("Timer partito", Disfa("capricciosa", "1")))
+        apri()
+        aspetta("Timer partito")
+        schermo.onNodeWithText("Timer partito", substring = true).performClick()
+        aspetta("Annulla")
+        schermo.onNodeWithText("Annulla").performClick()
+        aspetta("Non sono riuscito ad annullarla: è rimasta com'era")
+        schermo.onNodeWithText("Timer partito", substring = true).performClick()
+        aspettaCheSparisca("Non sono riuscito")
+        Capricciosa.siPuo = false
+        schermo.onNodeWithText("Timer partito", substring = true).performClick()
+        aspetta("Non si può più annullare")
+        for (comando in listOf("Annulla", "Riprova")) schermo.onNodeWithText(comando).assertDoesNotExist()
+    }
+
+    @Test
+    fun `tolta mentre la si annulla e poi rimessa, un'azione resta scritta come annullata`() {
+        val finita = CompletableDeferred<Boolean>()
+        Capricciosa.siPuo = true
+        Capricciosa.disfa = { finita.await() }
+        aggiungi(CosaNelFilo.Azione("Luce accesa", Disfa("capricciosa", "1")))
+        apri()
+        aspetta("Luce accesa")
+        schermo.onNodeWithText("Luce accesa", substring = true).performClick()
+        aspetta("Annulla")
+        schermo.onNodeWithText("Annulla").performClick()
+        aspetta("La sto annullando")
+        menuDi("Luce accesa", "Togli dal filo")
+        aspetta("Tolta dal filo, la sto annullando… · Rimetti")
+        finita.complete(true)
+        aspetta("Tolta dal filo · Rimetti")
+        schermo.onNodeWithText("Tolta dal filo · Rimetti").performClick()
+        aspetta("Annullata")
+        assertTrue("${cose()}", (cose().single() as CosaNelFilo.Azione).annullata)
+    }
+
+    @Test
+    fun `un link di una risposta si apre col tocco, e la pressione lunga vale per lui solo`() {
+        aggiungi(CosaNelFilo.Risposta("[orari del museo](https://esempio.it/orari)", finita = true))
+        apri()
+        aspetta("orari del museo")
+        val sulLink = Offset(4f, 8f)
+        val link = schermo.onNodeWithText("orari del museo", useUnmergedTree = true)
+        link.performTouchInput { click(sulLink) }
+        schermo.waitForIdle()
+        val aperto = shadowOf(schermo.activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW to "https://esempio.it/orari", aperto?.action to aperto?.dataString)
+
+        link.performTouchInput { longClick(sulLink) }
+        schermo.onNodeWithText("Copia").performClick()
+        assertEquals("https://esempio.it/orari", schermo.activity.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!.getItemAt(0).text)
+        link.performTouchInput { longClick(sulLink) }
+        schermo.onNodeWithText("Condividi").performClick()
+        val mandato = shadowOf(schermo.activity).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        assertEquals("https://esempio.it/orari", mandato?.getStringExtra(Intent.EXTRA_TEXT))
+        link.performTouchInput { longClick(sulLink) }
+        schermo.onNodeWithText(CHIEDI_A_FILO).performClick()
+        assertEquals(listOf(Allegato.Link("https://esempio.it/orari", "orari del museo")), servizi.bozza.contenuto.value.allegati)
+    }
+}
+
+/** Con Filo chiuso il tocco su una notifica passa da un'altra strada: la finestra nasce con quella richiesta. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = ConIlFilo::class, qualifiers = "w411dp-h891dp-mdpi")
+class IlFiloDaUnaNotificaTest {
+    @get:Rule
+    val schermo = createEmptyComposeRule()
+
+    @Test
+    fun `toccata con Filo chiuso porta al suo punto, e riaperto dalle app recenti Filo riparte dalla casa`() {
+        val app = ApplicationProvider.getApplicationContext<FiloApp>()
+        val servizi = app.servizi
+        runBlocking { for (i in 1..60) servizi.filo.rimetti(Evento(i.toLong(), System.currentTimeMillis() - (60 - i) * ORA, CosaNelFilo.Nota("voce $i, una nota"))) }
+        val tocco = shadowOf(versoIlFilo(app, 20)).savedIntent
+        ActivityScenario.launch<AttivitaPrincipale>(tocco).use {
+            schermo.waitUntil(5_000) { schermo.onAllNodes(hasText("voce 20,", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(2, servizi.navigazione.pila.value.size)
+        }
+        servizi.navigazione.allaBase()
+        ActivityScenario.launch<AttivitaPrincipale>(Intent(tocco).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)).use {
+            schermo.onNodeWithText("Casa di prova").assertIsDisplayed()
+            assertEquals(1, servizi.navigazione.pila.value.size)
+        }
+    }
 }
