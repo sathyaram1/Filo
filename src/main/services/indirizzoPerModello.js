@@ -94,4 +94,4 @@ function indirizzoPerModello(url, { detto = [], pagina = '' } = {}) {
   return intero.length > 300 ? `${intero.slice(0, 299)}…` : intero;
 }
 
-module.exports = { indirizzoPerModello };
+module.exports = { indirizzoPerModello, INSTRADAMENTO, RICERCA, CAMPAGNA, piatta };
