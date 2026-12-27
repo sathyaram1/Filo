@@ -45,8 +45,12 @@ export async function esplora({ shell, pausa, log }) {
   const passo = async (nome, fai) => { try { log(`[V] ── ${nome}`); await fai(); } catch (e) { log(`[V] !! ${nome}: ${e.message}`); } };
   const accendi = async () => { await shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard'); await pausa(2500); };
 
-  await shell('locksettings clear --old 1234; locksettings set-disabled true'); await accendi();
-  await shell('input swipe 540 1900 540 300 200'); await pausa(3000); await casa();
+  await accendi(); await pausa(3000); await dice('schermata del codice');
+  await shell('input text 1234; input keyevent KEYCODE_ENTER'); await pausa(4000); await dice('codice scritto');
+  await shell('locksettings clear --old 1234; locksettings set-disabled true'); await pausa(1000);
+  if ((await dump()).some((n) => n.testo === 'PIN area' || n.testo.startsWith('Unlock for'))) {
+    await shell('input keyevent KEYCODE_SLEEP'); await pausa(2000); await accendi(); await shell('input swipe 540 1900 540 300 200'); await pausa(3000);
+  }
   await dice('sbloccato');
 
   await passo('due chiusure in un minuto', async () => {
