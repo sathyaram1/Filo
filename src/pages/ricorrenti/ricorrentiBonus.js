@@ -84,27 +84,12 @@
     t.autocomplete = 'off';
     t.setAttribute('aria-label', 'Rispondi a Filo');
     t.placeholder = 'Vivo a Torino, siamo in quattro con due bambini piccoli…';
-    t.addEventListener('keydown', async (e) => {
+    t.value = scritto;
+    t.addEventListener('input', () => { scritto = t.value; });
+    t.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' || e.shiftKey || e.isComposing || aspetta) return;
       e.preventDefault();
-      const detto = t.value.trim();
-      if (!detto) return;
-      turni.push({ role: 'user', content: detto });
-      t.value = '';
-      aspetta = true;
-      sbaglio = '';
-      p.disegna();
-      const r = await p.chiedi('avvio', { turni });
-      aspetta = false;
-      if (r && r.ok) turni.push({ role: 'assistant', content: r.testo });
-      else {
-        // Il messaggio torna nella casella: per riprovare basta Invio.
-        turni.pop();
-        if (!t.value) t.value = detto;
-        sbaglio = `Non riuscito: ${(r && r.error) || 'Filo non ha risposto'}. Premi Invio per riprovare.`;
-      }
-      p.disegna();
-      box.scrollIntoView({ block: 'nearest' });
+      manda();
     });
     box.append(t);
     requestAnimationFrame(() => t.focus({ preventScroll: true }));
