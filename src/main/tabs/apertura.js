@@ -180,6 +180,12 @@ class AperturaSchede {
     if (typeof url === 'string' && url.startsWith('filo://')) url = canonicalizeFiloUrl(url);
     // Un indirizzo nudo («sito.com/pagina», «localhost:3000», come a volte lo manda il modello) caricato così resta bianco.
     else if (typeof url === 'string') url = indirizzoDaCaricare(url);
+    // Una foto del computer si apre nel lettore da qualunque strada (chat, «Apri con», scaricamenti, sessione ripresa);
+    // non da una pagina locale che la collega: lì decide la concessione di quella pagina.
+    if (fileDelComputer && !fileCome && !adotta && /^file:/i.test(String(url || ''))) {
+      const foto = FotoFile.registra(FileDelComputer.percorsoDi(url), { privata: !!this.incognito });
+      if (foto) url = FotoFile.indirizzo(foto);
+    }
 
     // Aprire una pagina di Filo è un'azione contata da qualunque strada ci si arrivi (#1461): menu, carte, barra dei
     // menu, link. Chi l'ha già aperta come gesto suo la misura lui; il ripristino apre dietro e non è un gesto.
