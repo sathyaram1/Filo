@@ -145,7 +145,8 @@ internal class Mosse(private val contesto: Context, private val davanti: Sguardo
     }
 
     /** Nullo se Android non accetta quella password: una fatta solo di segni strani, o più corta di otto. */
-    private fun suggerita(c: Contenuto.Wifi): WifiNetworkSuggestion? = if (Build.VERSION.SDK_INT < 30) null else runCatching {
+    @RequiresApi(30)
+    private fun suggerita(c: Contenuto.Wifi): WifiNetworkSuggestion? = runCatching {
         WifiNetworkSuggestion.Builder().setSsid(c.rete).setIsHiddenSsid(c.nascosta).apply {
             when (c.chiusa) {
                 Contenuto.Wifi.Chiusa.WPA -> setWpa2Passphrase(c.password!!)
