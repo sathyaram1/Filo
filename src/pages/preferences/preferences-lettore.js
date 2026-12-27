@@ -9,12 +9,15 @@
   // Senza Filo come programma i tipi accanto non fanno niente: non compaiono.
   const mostraTipi = () => { $('editorCodiceTipi').hidden = !$('editorCodicePredefinito').checked; };
 
-  window.SN_PAGINA_LETTORE = Object.freeze({
-    valore(k) {
+  let persist = null;
+
+  window.SN_PREF_LETTORE = {
+    init(deps) { ({ persist } = deps); },
+    valoreDelCampo(k) {
       const c = CAMPI.find((x) => x.k === k);
       return !c ? undefined : c.scelta ? $(c.id).value : $(c.id).checked;
     },
-    salvato: P.salvato,
+    valoreSalvato: P.salvato,
     riempi(settings, vuole) {
       for (const c of CAMPI) {
         if (!vuole(c.k)) continue;
@@ -23,9 +26,9 @@
       }
       mostraTipi();
     },
-    ascolta(persist) {
+    ascolta() {
       for (const c of CAMPI) $(c.id).addEventListener('change', persist);
       $('editorCodicePredefinito').addEventListener('change', mostraTipi);
     },
-  });
+  };
 })();

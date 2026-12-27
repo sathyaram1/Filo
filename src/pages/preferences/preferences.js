@@ -26,6 +26,7 @@
   const InProva = window.SN_PREF_IN_PROVA;
   const Intervista = window.SN_PREF_INTERVISTA;
   const Lettere = window.SN_PREF_LETTERE;
+  const Lettore = window.SN_PREF_LETTORE;
   const Riflessione = window.SN_PREF_RIFLESSIONE;
   const Schede = window.SN_PREF_SCHEDE;
   const Scorciatoie = window.SN_PREF_SCORCIATOIE;
@@ -37,7 +38,7 @@
   const Voce = window.SN_PREF_VOCE;
 
   // Le parti coi campi che persist() manda: ognuna sa leggere, confrontare e scrivere i suoi.
-  const CAMPI = [Aspetto, Schede, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Siti, Suoni, Voce, Contesto, Funzioni, Correttore];
+  const CAMPI = [Aspetto, Schede, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore];
 
   function $(id) { return document.getElementById(id); }
   // I numeri che la pagina scrive: 1.234 e 1,5 (regola in tests/unit/numeriItaliani.test.mjs).
