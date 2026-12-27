@@ -877,6 +877,7 @@
   }
 
   let attesaCambi = null;
+  let righeDaRifare = false;
   let attesaPagine = null;
   function init(deps) {
     d = deps;
