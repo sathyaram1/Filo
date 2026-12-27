@@ -101,8 +101,8 @@ async function cercaCommons(query) {
 }
 
 // I byte di un'immagine del web, se lo è davvero: niente reti di casa (safe-fetch), niente oltre il tetto.
-async function scaricaByte(url, tetto) {
-  return conTempo(ATTESA_IMMAGINE_MS, async (signal) => {
+async function scaricaByte(url, tetto, attesa = ATTESA_IMMAGINE_MS) {
+  return conTempo(attesa, async (signal) => {
     const res = await dip.scarica(url, { signal, headers: { 'User-Agent': UA, Accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8' } });
     if (!res || !res.ok || !res.body) return null;
     if (Number(res.headers.get('content-length')) > tetto) return null;
