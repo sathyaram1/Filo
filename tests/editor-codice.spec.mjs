@@ -177,8 +177,7 @@ test('testo semplice senza numeri né colori; un file che non è testo si rifiut
   const png = join(dir, 'foto.png');
   writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 1, 2, 3]));
   await conDialogo(app, [png]);
-  await page.click('#docSwitch');
-  await page.getByText('Apri un file dal computer…').click();
+  await page.keyboard.press('Control+o');
   await expect(page.locator('.ed-toast', { hasText: '«foto.png» non è un file di testo' })).toBeVisible();
   await expect(page).toHaveURL(/codice\.html/);
   await expect(page.locator('.cd-testo')).toHaveValue('pane\nlatte\n');
