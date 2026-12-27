@@ -17,14 +17,15 @@ internal const val PDF = "application/pdf"
 
 /** Un file di testo di suo non ha pagine: gliele si danno per dire quanto è lungo, e per leggerne una parte. */
 internal const val LETTERE_PER_PAGINA = 3_000
-private const val LETTERE_PER_TOKEN = 3
+
+/** Byte e non lettere: un ideogramma ne prende tre, e vale un token da solo. */
+private const val BYTE_PER_TOKEN = 3
 
 /**
- * Una pagina di PDF vale fra 1.500 e 3.000 token. Per il limite conta un po' meno del minimo: accanto a un PDF che prende
- * tutte le pagine ammesse deve starci ancora un testo o qualche foto.
+ * Di una pagina di PDF il modello legge il testo, da 1.500 a 3.000 token, e guarda l'immagine, fino a 1.568 (guida ai PDF di
+ * Claude, dicembre 2026). Contata così, duecento pagine fitte stanno in un milione di token e lasciano posto ad altro.
  */
-private const val TOKEN_PER_PAGINA = 1_450L
-private const val TOKEN_PER_PAGINA_DI_SOLITO = 2_250L
+private const val TOKEN_PER_PAGINA = 4_300L
 
 internal data class Peso(val pagine: Int = 0, val byte: Long = 0, val token: Long = 0) {
     operator fun plus(altro: Peso) = Peso(pagine + altro.pagine, byte + altro.byte, token + altro.token)
