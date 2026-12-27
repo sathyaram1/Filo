@@ -172,7 +172,7 @@ async function esegui(win, azione) {
   const n = contatore;
   attese.set(n, { wc: pagina, nodo: nodoDi(frame), win, azione, timer: setTimeout(() => { attese.delete(n); nonQui(win, azione); }, RISPOSTA_MS) });
   const tipo = globalThis.SN_MSG.MSG.COMBINAZIONE_ESEGUI;
-  try { frame.send('filo:broadcast', { type: tipo, azione, n, ...dove, ...appunti }); } catch (_) {}
+  try { frame.send('filo:broadcast', { type: tipo, azione, n, ...dove }); } catch (_) {}
 }
 
 // Le icone della barra laterale non hanno un elemento: agiscono sulla pagina o sulla finestra, come dalla barra.
