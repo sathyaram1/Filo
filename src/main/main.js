@@ -496,9 +496,7 @@ function filoSulDisco() {
   const fermo = Promise.resolve().then(() => F.quandoFermo()).catch(() => {});
   return Promise.race([fermo, tetto]).finally(() => clearTimeout(timer));
 }
-app.on('before-quit', (e) => {
-  if (congedoUscitaFatto) return;
-  congedoUscitaFatto = true;
+require('./congedoUscita').trattieniUscita(app, () => {
   // Tutte le finestre: una che rifiuta di chiudersi mentre aspetta annullerebbe l'uscita (su Mac Filo resterebbe aperto).
   const { congedaSchede } = require('./tabs/chiusuraConCaselle');
   const attese = BrowserWindow.getAllWindows()
