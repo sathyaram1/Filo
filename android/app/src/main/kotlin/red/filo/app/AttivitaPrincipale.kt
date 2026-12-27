@@ -30,21 +30,38 @@ import red.filo.app.comune.mettiDaParte
 
 /** L'unica finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. */
 class AttivitaPrincipale : ComponentActivity() {
-    private val servizi get() = (application as FiloApp).servizi
+    private val app get() = application as FiloApp
+    private val servizi get() = app.servizi
+    private var elencoDiRiserva: ElencoDiRiserva? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Senza, le icone della barra di stato non seguono il tema chiaro.
         enableEdgeToEdge()
+        if (app.riserva.accesa) {
+            super.onCreate(null)
+            elencoDiRiserva = mostraLaRiserva(::riprova)
+            return
+        }
         super.onCreate(savedInstanceState)
         servizi.permessi.collega(this)
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
+        // Android può aver chiuso la finestra e tenuto l'app: senza, il tasto casa ritroverebbe la schermata di ieri.
+        if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
         setContent { AmbienteFilo(servizi.bozza, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
+    }
+
+    /** Se si rompe di nuovo il programma si chiude, e il prossimo avvio è di nuovo la riserva. */
+    private fun riprova() {
+        app.riserva.riprova()
+        app.parti()
+        recreate()
     }
 
     /** Il tasto casa, premuto con Filo già davanti. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
+        elencoDiRiserva?.let { return it.inCima() }
         servizi.mettiDaParte()
         servizi.navigazione.allaBase()
     }
@@ -55,12 +72,13 @@ class AttivitaPrincipale : ComponentActivity() {
      */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations && servizi.aree.risultati == null) servizi.mettiDaParte()
+        if (elencoDiRiserva != null || isChangingConfigurations) return
+        if (servizi.aree.risultati == null) servizi.mettiDaParte()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
+        if (elencoDiRiserva == null) outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
     }
 
     private companion object {
