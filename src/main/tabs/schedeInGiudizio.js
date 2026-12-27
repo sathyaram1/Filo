@@ -193,7 +193,7 @@ class SchedeInGiudizio {
     seguite.delete(tab);
     if (!this.tabs.includes(tab) || !SITO.test(url) || suo() || !Giudizio.attivo() || nonSiGiudica(s.pagina, url, s.gesto)) return null;
     const finestra = this.incognito ? this : null;
-    return entro(Giudizio.giudica({ pagina: s.pagina, titolo: s.titolo, gesto: s.gesto, url, scritte: s.scritte },{ finestra, wc: s.apritrice }), Giudizio.LIMITI.ATTESA_MS)
+    return entro(Giudizio.giudica({ pagina: s.pagina, titolo: s.titolo, gesto: s.gesto, url, scritte: s.scritte }, { finestra, wc: s.apritrice }), Giudizio.attesaMs())
       .then((esito) => {
         if (esito !== Giudizio.PUBBLICITA || !this.tabs.includes(tab) || suo()) return false;
         // Dopo che la rete ha avuto il suo no: distrutta prima, la richiesta resterebbe appesa.
