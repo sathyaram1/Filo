@@ -106,7 +106,7 @@ export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false, and
 /** La stima di un lancio che salta i `verdi` (Set, o null senza memoria) fra i gruppi di spec scelti (#2777.1). PURA. */
 export function stimaDelLancio(gruppi, verdi, tettoMin = 0, { android = false, androidPronto = false } = {}) {
   const divisi = gruppi.map((g) => specDaRiprendere(g, verdi));
-  return stimaDurataControlli(divisi.map((d) => d.restano.length), tettoMin, { android, giaVerdi: divisi.reduce((s, d) => s + d.saltati.length, 0) });
+  return stimaDurataControlli(divisi.map((d) => d.restano.length), tettoMin, { android, androidPronto, giaVerdi: divisi.reduce((s, d) => s + d.saltati.length, 0) });
 }
 
 /**
