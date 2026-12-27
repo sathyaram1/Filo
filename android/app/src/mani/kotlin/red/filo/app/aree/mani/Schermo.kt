@@ -173,7 +173,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         val IMPORTO = Regex("(?:€|\\$|£|\\b(?:eur|euro|usd|gbp|chf)\\b)\\s?\\d[\\d.,' ]*|\\d[\\d.,']*\\s?(?:€|\\$|£|\\b(?:eur|euro|usd|gbp|chf)\\b)", RegexOption.IGNORE_CASE)
         private val FA_QUALCOSA = setOf(Segno.TOCCA, Segno.LUNGO, Segno.SCRIVE, Segno.SPUNTABILE, Segno.SCORRE, Segno.PASSWORD)
 
-        /** Quanti pezzi può avere una riga perché ciò che ha intorno un pulsante parli di lui. */
+        /** Quante scritte può avere una riga perché ciò che ha intorno un pulsante parli di lui. */
         private const val RIGA = 12
 
         private fun String?.pieno() = this?.trim()?.ifEmpty { null }
