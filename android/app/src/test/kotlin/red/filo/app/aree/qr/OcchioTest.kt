@@ -221,6 +221,16 @@ class OcchioTest {
     }
 
     @Test
+    fun `mandato via il primo, quello accanto si propone anche se si legge un attimo dopo`() = runBlocking {
+        codici.arrivano(listOf(MENU), Da.FOTOCAMERA)
+        riga()!!.alVia!!()
+        // I due passi della fotocamera: al volo si vede solo quello in mezzo, la stessa immagine guardata con calma li dà tutti e due.
+        codici.arrivano(listOf(MENU), Da.FOTOCAMERA)
+        codici.accanto(listOf(MENU, WIFI))
+        assertEquals("Collegati al Wi-Fi Bar Roma", riga()?.testo)
+    }
+
+    @Test
     fun `la riga resta quella finché c'è, e dopo due minuti il codice si ritrova nel filo`() = runBlocking {
         inquadra(MENU)
         aspettaRiga("Apri menu.ristorante.it")
