@@ -106,4 +106,4 @@ function indirizzoRifiutatoDaChromium(messaggio) {
   return '';
 }
 
-module.exports = { avvisoIndirizzoFermato, avvisoFileNonAperto, avvisoSenzaRete, avvisoDallaPagina, avvisoNonIndirizzo, indirizzoRifiutatoDaChromium };
+module.exports = { avvisoIndirizzoFermato, avvisoFileNonAperto, fraseFormatoVecchio, avvisoSenzaRete, avvisoDallaPagina, avvisoNonIndirizzo, indirizzoRifiutatoDaChromium };
