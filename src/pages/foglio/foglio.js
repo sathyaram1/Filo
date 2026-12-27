@@ -127,6 +127,7 @@
       const e = await mio.chiedi('apri', { dati, nome: r.nome }, typeof dati === 'string' ? [] : [dati.buffer]);
       if (mia !== apertura) return;
       fogli = e.fogli;
+      allineati = new Set();
       const j = fogli.findIndex((f) => f.nome === file.foglio);
       i = j >= 0 ? j : Math.max(0, fogli.findIndex((f) => !f.nascosto && f.righe));
       aspetta(false);
