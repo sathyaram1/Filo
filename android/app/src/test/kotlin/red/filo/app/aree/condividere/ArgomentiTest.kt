@@ -3,6 +3,7 @@ package red.filo.app.aree.condividere
 import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Context
 import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.OpenableColumns
