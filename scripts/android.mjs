@@ -171,7 +171,7 @@ async function preparaSdk(qui, versioni) {
 
 const DEPOSITO = join(cartellaGradle(), 'filo-android', 'deposito');
 const iPrevisti = () => (existsSync(VERIFICA) ? previsti(readFileSync(VERIFICA, 'utf8')) : []);
-const fileDelSegno = () => join(cartellaGradle(), 'filo-android', `${improntaDelProgetto(PROGETTO)}.json`);
+const fileDelSegno = () => segnoDiPronta(PROGETTO);
 
 /** Pronta: la prova senza rete è riuscita con questo progetto (il segno), e Gradle e ogni libreria prevista ci sono ancora. */
 function cachePronta() {
