@@ -215,7 +215,15 @@ internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, argomento: 
             BasicText("Qui resta quello che chiedi e quello che faccio", Modifier.padding(Tema.margine), style = Tema.testoTenue)
             return@Box
         }
-        Elenco(servizi, stato, lettura, voci, arrivo)
+        val velo = remember { Animatable(0f) }
+        LaunchedEffect(arrivo, arrivi) {
+            if (arrivo == null) return@LaunchedEffect
+            velo.snapTo(Tema.VELO_ACCESO)
+            delay(1_200)
+            velo.animateTo(0f, tween(600))
+        }
+        val cercata = remember(arrivi) { if (cercate.isEmpty()) null else Cercata(cercate) { velo.value } }
+        Elenco(servizi, stato, lettura, voci, arrivo, cercata) { velo.value }
         if (lettura.lontano) {
             RigaConComando(null, if (lettura.arrivata) "È arrivata una risposta" else "Torna ad adesso", Modifier.background(Tema.sfondo)) {
                 lettura.vaiAdAdesso(stato.pronto.value?.eventi.orEmpty())
