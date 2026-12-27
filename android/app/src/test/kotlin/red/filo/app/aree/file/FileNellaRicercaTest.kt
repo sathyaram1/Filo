@@ -343,7 +343,7 @@ class FileNellaRicercaTest {
         assertEquals("«foto» da sola apre l'app", "Foto", cercatore.righe.value.accesa?.nome)
         scrivi("bruni")
         assertEquals("Giulia Bruni", cercatore.righe.value.accesa?.nome)
-        riga("lettera Bruni.pdf").assertIsNotSelected()
+        riga("lettera Bruni.pdf").assert(!isSelected())
         scrivi("foto di oggi")
         riga("IMG_9.jpg").assertIsNotSelected()
         riga("Chiedi a Filo").assertIsSelected()
