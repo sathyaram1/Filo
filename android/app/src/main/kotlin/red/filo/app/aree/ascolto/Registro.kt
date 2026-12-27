@@ -381,9 +381,13 @@ class Registro(
         return nuove.map { it.giorno }
     }
 
-    /** Cambiate le regole, ciò che era già scritto si copre anche lui. */
+    /** Le app da cui sono arrivati SMS: quella scelta adesso, e quelle di prima. */
+    private fun conSms(): Set<String> = memoria.getStringSet(SMS, null).orEmpty()
+
+    /** Cambiate le regole, ciò che era già scritto si copre anche lui, con le stesse che valgono all'arrivo. */
     private suspend fun ricontrolla() {
         if (memoria.getInt(REGOLE, 0) == copertura.versione) return
+        val conSms = conSms() + setOfNotNull(appDegliSms(contesto))
         var dopo = 0L
         val giorni = mutableSetOf<String>()
         while (true) {
