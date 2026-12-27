@@ -766,8 +766,8 @@
   }
 
   // La nota per la chat del feedback: zero rilievi = superata; altrimenti l'elenco, e cosa
-  // ne è stato fatto.
-  function roundNote({ summary, findings, decision } = {}) {
+  // ne è stato fatto. `unaVerificaSola`: la correzione non torna in verifica (SN_CONSEGNA.unaVerificaSola, #4245).
+  function roundNote({ summary, findings, decision, unaVerificaSola } = {}) {
     const list = normalizeFindings(findings);
     const s = String(summary || '').trim();
     if (!list.length) return s ? `Verifica superata. ${s}` : 'Verifica superata.';
