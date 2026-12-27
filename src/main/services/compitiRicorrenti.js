@@ -548,10 +548,7 @@ async function cominciaBonus() {
 
 // ── Quello che vede la pagina ───────────────────────────────────────────────
 async function spesa() {
-  let m = {};
-  try { m = (await _dip.moneta()) || {}; } catch (_) {}
   const S = globalThis.SN_STIMA_COSTO;
-  const con = (usd) => (m.modo === 'dollari' ? { ok: true, modo: 'dollari', valore: usd } : { ok: true, modo: 'crediti', valore: usd * (Number(m.creditiPerDollaro) || 0) });
   const ricerche = await conTavily() ? RICERCHE_A_GIRO * globalThis.SN_WEB_SEARCH.USD_PER_CREDITO_TAVILY : 0;
   const passo = async (riservata) => { try { return (await _dip.stima(undefined, { riservata })) || 0; } catch (_) { return 0; } };
   const passi = { utente: await passo(false), [C().BONUS]: await passo(true) };
