@@ -261,9 +261,7 @@ export function leggiSorgenti(root) {
 }
 
 /**
- * Gli spec da lanciare per `changed`, fra quelli tracciati in `root`: per nome, più quelli che importano o lanciano un
- * modulo cambiato. Con loro i file che non scelgono perché cambiano solo nei commenti, i file con un'area oltre la soglia
- * (`spec` quanti ne ha, `lanciati` quanti ne partono) e quanti spec di quelle aree restano a main (`lasciati`).
+ * La scelta di scegliSpec sull'albero `root`, con in più i file che non scelgono perché cambiano solo nei commenti.
  */
 export function specDellaScelta({ changed, base, root = ROOT }) {
   // `ls-files` e filtro in memoria: `--error-unmatch` stampava un errore per ogni spec inesistente, e sembrava un guasto.
