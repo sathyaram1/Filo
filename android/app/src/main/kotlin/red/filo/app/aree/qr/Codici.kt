@@ -314,7 +314,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         private const val UN_AVVISO = 12_000L
         private const val ULTIMI = 200
         private const val RIACCENDI = "Si riaccende anche dalla pagina di Filo."
-        private const val NON_SI_APRE ="Non si apre: con la pressione lunga puoi copiarlo"
+        private const val NON_SI_APRE = "Non si apre: con la pressione lunga puoi copiarlo"
 
         // Nella riga ci stanno intere anche coi caratteri al doppio: più lunghe perderebbero la parola da toccare.
         const val CHIEDE_LA_FOTOCAMERA = "Leggo io i QR che inquadri. Vedrai un pallino verde: la fotocamera si accende due secondi al massimo · Attiva"
