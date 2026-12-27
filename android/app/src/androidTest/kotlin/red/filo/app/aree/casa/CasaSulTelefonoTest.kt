@@ -1,7 +1,6 @@
 package red.filo.app.aree.casa
 
 import android.os.SystemClock
-import android.util.Log
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
