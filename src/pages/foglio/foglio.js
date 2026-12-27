@@ -586,6 +586,18 @@
     if (k === 'z' && !e.shiftKey && indietro.length) { e.preventDefault(); torna(indietro, avanti); }
     if ((k === 'y' || (k === 'z' && e.shiftKey)) && avanti.length) { e.preventDefault(); torna(avanti, indietro); }
   });
+  // Un altro foglio lasciato qui si apre accanto; un'immagine resta alla chat, che la prende da sé.
+  const altroFile = (e) => !e.defaultPrevented && Array.from((e.dataTransfer && e.dataTransfer.items) || []).some((x) => x.kind === 'file' && !/^image\//.test(x.type));
+  document.addEventListener('dragover', (e) => { if (altroFile(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  document.addEventListener('drop', async (e) => {
+    if (!altroFile(e)) return;
+    e.preventDefault();
+    for (const f of Array.from(e.dataTransfer.files)) {
+      const percorso = window.filo && window.filo.percorsoDelFile ? window.filo.percorsoDelFile(f) : '';
+      const r = percorso ? await manda(MSG.FILE_APRI, { percorso }) : null;
+      if (r && r.frase && window.SN_POPUP) window.SN_POPUP.showToast(r.frase);
+    }
+  });
   document.addEventListener('visibilitychange', () => { if (document.hidden) scriviVista(); else guardaDisco(); });
   window.addEventListener('focus', guardaDisco);
   window.addEventListener('pagehide', scriviVista);
