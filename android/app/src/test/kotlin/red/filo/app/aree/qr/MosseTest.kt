@@ -2,6 +2,7 @@ package red.filo.app.aree.qr
 
 import android.app.Application
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Intent
 import android.net.wifi.WifiNetworkSuggestion
 import android.os.PersistableBundle
