@@ -31,7 +31,7 @@ private fun Allegato.inJson() = when (this) {
 private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("tipo")) {
     "testo" -> Allegato.Testo(o.getString("testo"))
     "link" -> Allegato.Link(o.getString("indirizzo"), o.testo("titolo"))
-    "immagine" -> Allegato.Immagine(o.getString("indirizzo"), o.getString("mime"), o.testo("nome"), o.optBoolean("senzaPosizione"))
+    "immagine" -> Allegato.Immagine(o.getString("indirizzo"), o.getString("mime"), o.testo("nome"), o.optBoolean("senzaPosizione"), o.intero("pezzi") ?: 1)
     "file" -> Allegato.File(
         o.getString("indirizzo"), o.getString("nome"), o.getString("mime"), if (o.isNull("dimensione")) null else o.getLong("dimensione"),
         o.intero("pagine"), o.intero("da"), o.intero("a"),
