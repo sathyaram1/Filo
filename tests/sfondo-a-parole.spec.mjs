@@ -121,7 +121,8 @@ test('una cosa di fantasia si disegna: una sola immagine a 2K nella forma dello 
   segna('creata (pittore immediato), richiesta → sfondo', t0);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco l’elefante.' })).toBeVisible({ timeout: 20_000 });
   const disegni = await app.evaluate(() => globalThis.__disegni);
-  expect(disegni).toEqual([{ testo: 'Un elefante rosa che palleggia con delle uova', proporzioni: '16:9', risoluzione: '2K' }]);
+  // 3:2 è la forma più vicina a 1280x800 fra quelle che il pittore sa fare; il modello aveva chiesto un quadrato.
+  expect(disegni).toEqual([{ testo: 'Un elefante rosa che palleggia con delle uova', proporzioni: '3:2', risoluzione: '2K' }]);
   await expect(miniature(page)).toHaveCount(1);
 
   await imposta(app, { creaImmagini: { quattroProposte: true } });
