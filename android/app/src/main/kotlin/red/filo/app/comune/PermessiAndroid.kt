@@ -66,7 +66,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     fun collega(attivita: ComponentActivity) {
         val nuova = Finestra(
             attivita,
-            attivita.registerForActivityResult(RequestPermission()) { risposta?.complete(Unit) },
+            attivita.registerForActivityResult(RequestMultiplePermissions()) { risposta?.complete(Unit) },
             attivita.registerForActivityResult(StartActivityForResult()) { risposta?.complete(Unit) },
         )
         finestra = nuova
