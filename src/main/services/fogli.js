@@ -141,6 +141,52 @@ async function apriInSchede(percorsi, win, { sfondo = false } = {}) {
   return aperti;
 }
 
+// ── un foglio scaricato dal web ──
+// Quanto vale ancora il clic che l'ha chiesto: dopo un minuto chi l'ha chiesto sta facendo altro, e trova l'avviso.
+const ENTRO_MS = 60000;
+// I link salvati col tasto destro («Salva file»): chi salva non ha chiesto di aprire.
+const daSalvare = new Map();
+function soloSalvare(url) { daSalvare.set(String(url), Date.now()); }
+
+const finestraDavanti = (ambito) => {
+  const w = require('electron').BrowserWindow.getFocusedWindow() || require('electron').BrowserWindow.getAllWindows().find((x) => x._filoTabs && x.isVisible() && ambitoDi(x) === ambito);
+  return w && !w.isDestroyed() && w._filoTabs && ambitoDi(w) === ambito ? w : null;
+};
+
+/** Dov'era l'utente quando ha cliccato il link di un foglio; null se il file non va aperto da sé. */
+function chiestoCol(nome, urls, { gesto, ambito = '' }) {
+  const salvato = urls.some((u) => { const t = daSalvare.get(u); daSalvare.delete(u); return t && Date.now() - t < ENTRO_MS; });
+  if (!gesto || salvato || !L() || !L().eFoglio(nome)) return null;
+  const win = finestraDavanti(ambito);
+  return win ? { win, scheda: win._filoTabs.activeId, alle: Date.now(), ambito } : null;
+}
+
+/** Arrivato in fondo: si apre se l'utente è ancora dove ha cliccato (o la scheda vuota del link si è chiusa da sé). */
+async function apriArrivato(da, percorso) {
+  if (!da || Date.now() - da.alle > ENTRO_MS || da.win.isDestroyed() || !(await daLettore(percorso))) return false;
+  const tabs = da.win._filoTabs;
+  if (tabs.activeId !== da.scheda && tabs.tabs.some((t) => t.id === da.scheda)) return false;
+  return (await apriInSchede([percorso], da.win)) > 0;
+}
+
+/** «Apri file» su un foglio dei download: vero se l'ha aperto il lettore. */
+async function apriDaiDownload(percorso, ambito = '') {
+  const win = finestraDavanti(ambito);
+  return !!win && await daLettore(percorso) && (await apriInSchede([percorso], win)) > 0;
+}
+
+// Un file rinominato da Filo resta lo stesso foglio, coi suoi filtri.
+function spostato(da, a) {
+  return inFila(async () => {
+    const files = await elenco();
+    const v = files.find((f) => stessoPercorso(f.percorso, da));
+    if (!v) return;
+    v.percorso = a;
+    v.nome = path.basename(a);
+    await salva(files);
+  });
+}
+
 function dimentica(ambito) {
   for (const [id, v] of inIncognito) if (v.ambito === ambito) inIncognito.delete(id);
 }
