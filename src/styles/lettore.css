@@ -218,7 +218,7 @@
   align-items: center;
   gap: 4px;
   padding: 6px 8px 6px 14px;
-  border-radius: 999px;
+  border-radius: 16px;
   background: var(--lv-rialzo);
   box-shadow: 0 4px 18px rgba(0, 0, 0, calc(0.4 * var(--sn-ombra, 1)));
   pointer-events: auto;
