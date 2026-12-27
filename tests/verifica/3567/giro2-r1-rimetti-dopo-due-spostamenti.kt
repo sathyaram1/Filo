@@ -41,7 +41,9 @@ class Giro2RimettiTest {
 
     private fun aspetta(testo: String) = schermo.waitUntil(testo, 5_000) { schermo.onNodeWithText(testo).isDisplayed() }
     private fun centro(testo: String) = schermo.onNodeWithText(testo).fetchSemanticsNode().boundsInRoot.center
-    private val inOrdine get() = comuni.map { it.nome }.sortedBy { schermo.onNodeWithText(it, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x }
+
+    /** Mentre si rimette, per un istante un posto può essere vuoto. */
+    private val inOrdine get() = comuni.mapNotNull { app -> schermo.onAllNodesWithText(app.nome, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.let { app.nome to it.positionInRoot.x } }.sortedBy { it.second }.map { it.first }
 
     private fun trascina(da: String, a: Offset) {
         val strada = a - centro(da)
