@@ -383,6 +383,8 @@ const COMANDI = {
     // Chi sceglie quali prove correre non aspetta le due costruzioni da confrontare.
     const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'mani'));
     if (confronta) await offline(qui, versioni, ['-PfiloSenzaMani', ':app:assembleDebug']);
+    // Letta subito: la costruzione che segue svuota questa cartella.
+    const senza = confronta ? await tracceNellApp(qui, 'senza-mani') : [];
     await conImmagini(qui, versioni, ['--continue', ...(confronta ? [':app:assembleDebug'] : []), 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]);
     if (confronta) await senzaMani(qui);
   },
