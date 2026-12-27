@@ -275,7 +275,7 @@ private fun SopraLaCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Sli
     LaunchedEffect(Unit) { delay(500); pronto = true }
     val elenco by produceState<Elenco?>(null, vista.tutte) { value = vista.tutte?.let { withContext(Dispatchers.Default) { inOrdine(it) } } }
     val lista = rememberLazyListState()
-    val chiuso = slitta.posizione <= 0f
+    val chiuso = slitta.chiusa || slitta.filoInVista
     // Riaperto, ricomincia dalla A; tornando da «Informazioni» invece non si era mai chiuso.
     LaunchedEffect(chiuso) { if (chiuso) lista.scrollToItem(0) }
     val tutte = elenco ?: return
