@@ -147,8 +147,8 @@
         ['Copia il percorso della voce', () => d.copia(v.via)],
         ...(semplice(v.nodo) ? [['Modifica il valore', () => modifica(i)]] : []),
         ...(s && s.rimetti ? [['Rimetti questa riga', s.rimetti]] : []),
-        ['Espandi tutte le voci', () => tutte(true)],
-        ['Comprimi tutte le voci', () => tutte(false)],
+        ['Espandi tutte le voci', () => tutte(true), 'show'],
+        ['Comprimi tutte le voci', () => tutte(false), 'hide'],
       ]);
     });
     scorre.addEventListener('keydown', (e) => {
