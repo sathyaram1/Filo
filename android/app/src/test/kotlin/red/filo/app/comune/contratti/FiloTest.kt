@@ -101,7 +101,7 @@ class FiloFintoTest : FiloTest() {
 @RunWith(AndroidJUnit4::class)
 class FiloNellArchivioTest : FiloTest() {
     private val archivio = ServiziFinti(ApplicationProvider.getApplicationContext()).archivio
-    override val filo = FiloNellArchivio(archivio.eventi(), { listOf(luce) }, ::adesso)
+    override val filo = FiloNellArchivio(archivio.eventi(), { azioni }, ::adesso)
 
     @After
     fun chiudi() = archivio.close()
