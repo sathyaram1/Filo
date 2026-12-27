@@ -38,45 +38,18 @@ class Giro2TestiTest {
     fun `r2 una tabella di numeri sta davvero nel modello`() = ciStaDavvero(2_600_000, 1.7, "tabella")
 
     @Test
-    fun `esplora più testi insieme arrivano tutti`() {
+    fun `r3 più testi condivisi insieme arrivano tutti`() {
         val intento = Intent(Intent.ACTION_SEND_MULTIPLE).setType("text/plain").putCharSequenceArrayListExtra(Intent.EXTRA_TEXT, arrayListOf<CharSequence>("latte", "uova"))
         val arrivo = leggiArrivo(intento, app.contentResolver)
         assertEquals("$arrivo", 2, arrivo.pronti.size)
     }
 
+    /** Il numero dopo `\bin` dice quanti byte saltare: in un file rovinato o fatto apposta supera quelli che ci sono. */
     @Test
-    fun `esplora testi di confine`() {
-        for ((testo, atteso) in listOf(
-            "https://a.it/x" to Allegato.Link("https://a.it/x"),
-            "  https://a.it/x \n" to Allegato.Link("https://a.it/x"),
-            "HTTPS://A.IT" to Allegato.Link("HTTPS://A.IT"),
-            "Guarda\n\nhttps://a.it/x" to Allegato.Link("https://a.it/x", "Guarda"),
-            "<b>ciao</b> 😀" to Allegato.Testo("<b>ciao</b> 😀"),
-            "javascript:alert(1)" to Allegato.Testo("javascript:alert(1)"),
-        )) assertEquals(atteso, testoOLink(testo))
-        for ((testo, titolo) in listOf("uova" to "Uova", "La spesa di sabato: latte" to "spesa", "x".repeat(300) + " https://a.it" to "T")) println("ESPLORA $titolo -> ${testoOLink(testo, titolo)}")
-    }
-
-    @Test
-    fun `esplora i PDF veri tagliati restano leggibili`() {
-        val cartella = File("/tmp/filo-pdf-3574")
-        cartella.listFiles().orEmpty().filter { it.name.endsWith(".pdf") && !it.name.startsWith("taglio-") }.sorted().forEach { pdf ->
-            for (r in listOf(1..1, 2..3)) {
-                val esito = runCatching { File(cartella, "taglio-${r.first}-${r.last}-${pdf.name}").outputStream().use { a -> conIByte(pdf) { tagliaPdf(it, r, a) } } }
-                println("ESPLORA ${pdf.name} $r ${esito.exceptionOrNull() ?: "ok"}")
-            }
-        }
-    }
-
-    @Test
-    fun `esplora RTF`() {
-        val da = File.createTempFile("a", ".rtf")
-        val a = File.createTempFile("a", ".txt")
-        fun leggi(s: String): String { da.writeText(s, Charsets.ISO_8859_1); rtfInTesto(da, a); return a.readText() }
-        println("ESPLORA rtf1 " + leggi("{\\rtf1\\ansi\\ansicpg1252{\\fonttbl{\\f0 Arial;}}{\\*\\generator x;}\\f0 Perch\\'e9 no? \\u8364?100\\par\\b grassetto\\b0  fine}"))
-        println("ESPLORA rtf2 " + leggi("{\\rtf1\\ansi e\\_mail\\~ora \\{a\\} {\\field{\\*\\fldinst HYPERLINK \"http://a.it\"}{\\fldrslt il sito}}\\par}"))
-        println("ESPLORA rtf3 " + leggi("{\\rtf1 tronco \\'"))
-        val prima = System.nanoTime()
-        println("ESPLORA rtf4 " + leggi("{\\rtf1 ciao {\\pict\\bin999999999 x} dopo}") + " in ms " + (System.nanoTime() - prima) / 1_000_000)
+    fun `r4 un RTF rovinato si legge in un attimo`() {
+        val da = File.createTempFile("rovinato", ".rtf").apply { writeText("{\\rtf1 ciao {\\pict\\bin2147483647 x} dopo}") }
+        val lettura = thread(isDaemon = true) { rtfInTesto(da, File.createTempFile("rovinato", ".txt")) }
+        lettura.join(10_000)
+        assertFalse("dopo 10 secondi sta ancora leggendo 40 byte", lettura.isAlive)
     }
 }
