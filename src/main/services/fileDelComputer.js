@@ -376,7 +376,12 @@ async function apriDalSistema(percorsi, win) {
   }
 }
 
-// Un file che la scheda non mostra ma è codice: il suo posto è la vista codice dell'Editor (#1435, fileCodice.js).
+// Un foglio di calcolo o un CSV, col lettore di Filo acceso (#3495, fogli.js).
+async function diFoglio(g) {
+  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso) && require('./fogli').daLettore(g.percorso);
+}
+
+// Un file che la scheda non mostra ma è codice:il suo posto è la vista codice dell'Editor (#1435, fileCodice.js).
 function diCodice(g) {
   const L = globalThis.SN_LINGUAGGI_CODICE;
   return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso && L && L.riconosci(g.percorso).codice);
