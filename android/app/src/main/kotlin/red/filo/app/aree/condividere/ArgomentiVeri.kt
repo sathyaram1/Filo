@@ -40,7 +40,7 @@ import red.filo.app.comune.contratti.nomeBreve
  * Le cose allegate, tenute in copia dentro Filo. L'indirizzo di una copia nasce subito, prima dei suoi byte: la barra non
  * aspetta, e barra, filo e frasi in attesa tengono sempre lo stesso.
  */
-internal class ArgomentiVeri(private val servizi: Servizi, private val officina: Officina = OfficinaVera) : Argomenti {
+internal class ArgomentiVeri(private val servizi: Servizi, private val officina: Officina = OfficinaVera, private val attese: Attese = Attese()) : Argomenti {
     private val contesto get() = servizi.contesto
     private val bozza get() = servizi.bozza
     private val cartella by lazy { File(contesto.filesDir, CARTELLA).apply { mkdirs() } }
