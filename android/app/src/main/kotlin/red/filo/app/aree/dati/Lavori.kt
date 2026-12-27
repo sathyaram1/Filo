@@ -170,8 +170,7 @@ internal class Lavori(private val servizi: Servizi, private val adesso: () -> Lo
             ricordi.edit(commit = true) {
                 putLong("quando", quando); putString("nome", nome); putString("dove", dove.toString())
                 putLong("notifiche", contenuto.notifiche.righe)
-                // L'evento della copia di prima adesso conta: l'impronta è di ciò che c'è, senza il solo evento nuovo.
-                putString("impronta", if (eventoDellaCopia() < 0) contenuto.impronta else contenuto.impronta)
+                putString("impronta", contenuto.impronta)
                 putLong(EVENTO, evento.id)
             }
             _ultima.value = leggiUltima()
