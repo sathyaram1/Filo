@@ -263,7 +263,7 @@ internal fun TextLayoutResult.righe(pezzo: IntRange): List<Rect> =
 
 /** Il pezzo più vicino al dito, se il dito ci sta sopra: una parola è bassa, il suo posto è alto un [polpastrello]. */
 private fun TextLayoutResult.toccato(tocchi: List<Tocco>, dito: Offset, polpastrello: Float, lato: Float): Tocco? =
-    tocchi.flatMap { tocco -> righe(tocco).map { tocco to it } }
+    tocchi.flatMap { tocco -> righe(tocco.da until tocco.a).map { tocco to it } }
         .filter { (_, qui) ->
             abs(dito.y - qui.center.y) <= maxOf(polpastrello, qui.height) / 2 && dito.x in qui.left - lato..qui.right + lato
         }
