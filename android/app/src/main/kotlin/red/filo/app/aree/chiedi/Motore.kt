@@ -51,7 +51,7 @@ internal class Motore(private val qui: DomandeAFilo) {
 
     /** Tolta solo la risposta, la domanda resta: ciò che stava sotto si legge sotto di lei, e riprendendo ricomincia da capo. */
     private suspend fun apri(riga: RigaFrase): Aperta? = riga.evento?.let { servizi.filo.leggi(it) }?.let { domanda ->
-        val dati = Dati.daTesto(riga.dati)
+        val dati = Dati.di(riga)
         Aperta(riga, if (dati.risposta?.let { servizi.filo.leggi(it) } == null) dati.copy(risposta = null) else dati, domanda)
     }
 
