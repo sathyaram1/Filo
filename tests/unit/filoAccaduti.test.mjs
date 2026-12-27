@@ -429,9 +429,9 @@ const SEGNO_DAI_TASTI = {
 };
 
 test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'utente coi tasti, e ogni tasto dichiarato esiste', () => {
-  const livelli = readFileSync(join(ROOT, 'src', 'shared', 'actionLevels.js'), 'utf8');
-  const registro = livelli.slice(livelli.indexOf('REGISTRY'), livelli.indexOf('LETTURE'));
-  const catalogo = [...registro.matchAll(/^ {4}([A-Z_]+): \{/gm)].map((m) => m[1]).sort();
+  // Ogni pezzo del registro ha il suo REGISTRY, dall'apertura alla sua chiusura.
+  const registro = fileDeiLivelli().map((f) => /\n {2}const REGISTRY = \{\n([\s\S]*?)\n {2}\};/.exec(readFileSync(join(ROOT, 'src', 'shared', f), 'utf8'))?.[1] || '');
+  const catalogo = [...registro.join('\n').matchAll(/^ {4}([A-Z_]+): \{/gm)].map((m) => m[1]).sort();
   assert.ok(catalogo.length > 40, 'il catalogo si legge');
   const dichiarate = Object.values(SEGNO_DAI_TASTI).flat();
   assert.deepEqual([...new Set(dichiarate)].sort(), [...dichiarate].sort(), 'un\'azione sta in un posto solo');
