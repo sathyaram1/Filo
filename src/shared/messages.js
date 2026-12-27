@@ -77,7 +77,7 @@
     ICONA_SITO: 'icona_sito',
     // Main → pagine di Filo dello stesso ambito: la prima icona che una scheda trova per il suo sito. { sito, dato }
     ICONA_SCHEDA: 'icona_scheda',
-    // Deck builder Commander (docs/DECK-BUILDER-SPEC.md): CRUD dei mazzi, storage
+    // Deck builder Commander: CRUD dei mazzi, storage
     // locale nel main (deckStore). Usati dalla pagina filo://decks.
     DECKS_LIST: 'decks_list',
     DECKS_GET: 'decks_get',             // { id }
@@ -87,20 +87,20 @@
     DECKS_UPDATE: 'decks_update',
     DECKS_DELETE: 'decks_delete',       // { id }
     DECKS_DUPLICATE: 'decks_duplicate', // { id }
-    // Imposta il commander di un mazzo (§8.4): il main risolve la carta via
+    // Imposta il commander di un mazzo: il main risolve la carta via
     // Scryfall e scrive commander + commanderMeta (nome, identity, art crop).
     DECKS_SET_COMMANDER: 'decks_set_commander', // { id, scryfallId }
-    // Chat unificata del Builder (§3-§4) sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
+    // Chat unificata del Builder sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
     // pagine filo://. { deckId, text, history?, lastResults?, reasoningReqId? } → { ok, reply, cardIds, cards, query,
     // deck?, clearChat?, attivita } | { ok:false, stopped:true, attivita }. `history` porta con ogni risposta la lista
-    // che ha mostrato (cardIds, sort, title); `lastResults` sono gli id dell'ultima CardList (§6.1); `clearChat`: l'utente
+    // che ha mostrato (cardIds, sort, title); `lastResults` sono gli id dell'ultima CardList; `clearChat`: l'utente
     // ha chiesto a parole di svuotare la chat, la pagina chiede conferma. Il lavoro arriva in diretta col reqId sui canali
     // della chat principale (filo:reasoning, filo:answer, filo:action), e `attivita` lo riassume giro per giro.
     DECKS_CHAT: 'decks_chat',
     // «Ferma» sulla chat dei mazzi (#792): { reqId } (il reasoningReqId del turno) → { ok, fermato }. Solo dalle
     // superfici di Filo e solo dalla scheda che ha avviato il turno.
     DECKS_CHAT_STOP: 'decks_chat_stop',
-    // La chat salvata di un mazzo (§3.2), solo dalle pagine filo://. EDIT applica UNA modifica alla chat salvata
+    // La chat salvata di un mazzo, solo dalle pagine filo://. EDIT applica UNA modifica alla chat salvata
     // (SN_DECK_CHAT.applyEdit: op 'append' | 'fill' | 'drop' | 'names') e rifiuta un mazzo che non esiste più, una
     // chat oltre il tetto (error 'too_many', max) o un turno che non c'è più (error 'gone').
     DECKS_CHAT_GET: 'decks_chat_get',     // { deckId } → { ok, messages }
@@ -130,7 +130,7 @@
     SCACCHISSIMI_PARTITA: 'scacchissimi_partita',                  // { partita: { avversario, turni } | null } → { ok }
     SCACCHISSIMI_PARTITA_GET: 'scacchissimi_partita_get',          // {} → { ok, partita: { avversario, turni, aggiornata } | null }
     SCACCHISSIMI_PARTITA_CAMBIATA: 'scacchissimi_partita_cambiata', // broadcast { partita }
-    // Parere LLM carta-vs-mazzo (§6). { deckId, cardIds, compute?, refresh? } →
+    // Parere LLM carta-vs-mazzo. { deckId, cardIds, compute?, refresh? } →
     // { ok, opinions: { cardId → { text, versione, stale } } }.
     // compute=false: solo cache (mai LLM). refresh=true: ricalcola anche i freschi.
     DECKS_OPINION: 'decks_opinion',
@@ -139,7 +139,7 @@
     DECKS_IMPORT_PREVIEW: 'decks_import_preview', // { id, text } → { ok, entries:[{name,qty,card}], commander:{name,card}|null, dirtyLines }
     DECKS_IMPORT_APPLY: 'decks_import_apply',     // { id, entries:[{scryfallId,qty}], commanderId? } → { ok, deck, addedCount, updatedCount }
     DECKS_EXPORT: 'decks_export',                 // { id } → { ok, text } (stesso formato testuale dell'import)
-    // Client Scryfall (§13.2), tutto nel main (rate limit + cache condivisi).
+    // Client Scryfall, tutto nel main (rate limit + cache condivisi).
     SCRYFALL_SEARCH: 'scryfall_search',   // { query, deckId? } → identity auto dal commander
     SCRYFALL_NAMED: 'scryfall_named',     // { name } (risoluzione fuzzy)
     SCRYFALL_CARDS: 'scryfall_cards',     // { ids, freshPrices?, cacheOnly?, query? } → mappa id → carta (`query`: la ricerca da cui vengono)
@@ -857,7 +857,7 @@
     // può leggere: si passa dalla callable owner-only del backend di sicurezza.
     ROUTINE_LOG_GET: 'routine_log_get',            // → { ok, rejections:[…], comparisons:[…] } | { ok:false, error }
     // Fusioni bloccate dai controlli di sicurezza del server, in attesa
-    // dell'owner (docs/SPEC-RIDISEGNO-MAX.md §10): il server apre una richiesta che
+    // dell'owner: il server apre una richiesta che
     // aspetta il suo sì in Gestione (un lavoro locale provato non la apre: #908).
     // Vivono in una collezione che nessun client può leggere: si passa dalla
     // callable owner-only del backend di sicurezza.

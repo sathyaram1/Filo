@@ -40,7 +40,7 @@ export function defaultState(id, branch) {
 
 // (Qui vivevano classifyReview, reconcileState e chooseBucket: il "vecchio
 // cervello" che leggeva la coda e sceglieva il lavoro da questa macchina. È
-// stato smontato col ridisegno (docs/SPEC-RIDISEGNO-MAX.md §1): il lavoro arriva
+// stato smontato col ridisegno: il lavoro arriva
 // SOLO dal server col biglietto, e la copia viva di quelle regole è
 // filo-security/functions/src/routine/select.js.)
 

@@ -143,7 +143,7 @@ require(path.join(SHARED, 'allegatiSegnalazione.js')); // #1668 — gli allegati
 require(path.join(SHARED, 'feedbackL0.js')); // #1403 — la rilettura del feedback prima dell'invio
 require(path.join(SHARED, 'feedbackMine.js')); // #678 — il registro dei feedback mandati da questa installazione
 require(path.join(SHARED, 'feedbackLive.js')); // confronto versioni + fusione per l'aggiornamento continuo della dashboard
-require(path.join(SHARED, 'feedbackTransitions.js')); // DATI della macchina a stati (fonte unica, docs/SPEC-RIDISEGNO-MAX.md §7)
+require(path.join(SHARED, 'feedbackTransitions.js')); // DATI della macchina a stati (fonte unica)
 require(path.join(SHARED, 'verifierRound.js')); // regole del giro di verifica (fonte unica, feedback #561)
 require(path.join(SHARED, 'ambiti.js')); // #1153 — operazioni e ambiti dei biglietti (fonte unica, incorporata dal server); prima di domande per le etichette
 require(path.join(SHARED, 'domande.js')); // #1149 — azioni delle domande all'owner come dati (fonte unica, incorporata dal server)
@@ -263,9 +263,9 @@ require(path.join(SHARED, 'spellLanguages.js'));
 require(path.join(SHARED, 'decks.js'));
 require(path.join(SHARED, 'deckStats.js'));    // dipende da SN_DECKS (tipoOf)
 require(path.join(SHARED, 'scryfallQuery.js'));
-require(path.join(SHARED, 'deckOpinions.js')); // pareri/auto-tag §6-§7 (logica pura)
-require(path.join(SHARED, 'deckImportExport.js')); // parser rigido testo↔carte §11 (logica pura)
-require(path.join(SHARED, 'deckChat.js'));     // chat per mazzo §3.2: cosa si conserva (logica pura)
+require(path.join(SHARED, 'deckOpinions.js')); // pareri/auto-tag (logica pura)
+require(path.join(SHARED, 'deckImportExport.js')); // parser rigido testo↔carte (logica pura)
+require(path.join(SHARED, 'deckChat.js'));     // chat per mazzo: cosa si conserva (logica pura)
 require(path.join(SHARED, 'riferimentiChat.js')); // #1381.1 — i riferimenti trascinati, per il titolo di una conversazione che ne ha
 require(path.join(SHARED, 'composizioneChat.js')); // #1700.1 — la forma di un messaggio della home, per i seguiti in attesa
 require(path.join(SHARED, 'chatPura.js'));     // #1381 — la Chat pura: conversazioni e cosa vede ogni modello (logica pura)

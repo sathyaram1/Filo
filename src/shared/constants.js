@@ -24,26 +24,26 @@
     // §3.1 — dove stavano le tab archiviate prima di avere file propri: serve
     // solo alla migrazione in services/archivedTabs.js.
     ARCHIVED_TABS: 'archivedTabs',
-    // Mazzi Commander (docs/DECK-BUILDER-SPEC.md §13.1), storage locale: services/deckStore.js.
+    // Mazzi Commander, storage locale: services/deckStore.js.
     DECKS: 'decks',
     // Persistite perché il layout scelto a mano deve sopravvivere alla riapertura.
     DECKS_UI: 'decksUi',
     // Persistite perché il layout deciso a mano deve sopravvivere alla riapertura.
     MANAGE_UI: 'manageUi',
-    // Cache Scryfall (§13.3): carte per id (prezzo con TTL) e simboli di mana (permanenti).
+    // Cache Scryfall: carte per id (prezzo con TTL) e simboli di mana (permanenti).
     SCRYFALL_CARDS: 'scryfallCards',
     SCRYFALL_SYMBOLS: 'scryfallSymbols',
-    // Conteggio ristampe per nome carta (§5.2), cache permanente.
+    // Conteggio ristampe per nome carta, cache permanente.
     SCRYFALL_PRINTS: 'scryfallPrints',
-    // Pareri LLM del deck builder (§6.2): uno stantio resta visibile e marcato,
+    // Pareri LLM del deck builder: uno stantio resta visibile e marcato,
     // mai cancellato in automatico.
     DECK_OPINIONS: 'deckOpinions',
-    // Cache auto-tag (§7): SOLO tag context-free, permanente e cross-mazzo.
+    // Cache auto-tag: SOLO tag context-free, permanente e cross-mazzo.
     DECK_TAG_CACHE: 'deckTagCache',
-    // Cache filtro ricerca (§4.1): il giudizio dipende solo da carta e criterio,
+    // Cache filtro ricerca: il giudizio dipende solo da carta e criterio,
     // quindi permanente e cross-ricerca.
     DECK_SEARCH_CACHE: 'deckSearchCache',
-    // Chat del banco di lavoro (§3.2): { deckId → { messages, updatedAt } }, bolle come DATI (SN_DECK_CHAT).
+    // Chat del banco di lavoro: { deckId → { messages, updatedAt } }, bolle come DATI (SN_DECK_CHAT).
     // Se ne va col mazzo. Vedi src/main/services/deckChats.js.
     DECK_CHATS: 'deckChats',
     // Chat pura (#1381): { id → conversazione } (SN_CHAT_PURA). Vedi src/main/services/chatPura.js.
@@ -278,7 +278,7 @@
     FILO_CHAT_CORSIA: 'filo_chat_corsia',
     // §3.2 — re-rank LLM dei top-K risultati della ricerca semantica.
     FILO_TAB_SEARCH: 'filo_tab_search',
-    // Deck builder (§3-§4): traduce query secche o frasi in query Scryfall o selezione da un
+    // Deck builder: traduce query secche o frasi in query Scryfall o selezione da un
     // altro mazzo. Output JSON tipizzato.
     DECKS_CHAT: 'decks_chat_ai',
     // Chat pura (#1381): una conversazione isolata col modello scelto per lei. Il modello di questa funzione è solo
@@ -289,11 +289,11 @@
     SCACCHISSIMI: 'scacchissimi_ai',
     // I commenti di una pagina raccolti tutti (#3063), letti a pezzi e riassunti: vuoto, il modello della chat.
     COMMENTI_RIASSUNTO: 'commenti_riassunto',
-    // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
+    // Parere carta-vs-mazzo: batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
-    // Auto-tag (§7): LLM economico in batch, cache permanente per i tag context-free.
+    // Auto-tag: LLM economico in batch, cache permanente per i tag context-free.
     DECKS_AUTOTAG: 'decks_autotag_ai',
-    // Filtro semantico (§4.1): la chat produce una query Scryfall volutamente larga per non
+    // Filtro semantico: la chat produce una query Scryfall volutamente larga per non
     // perdere carte, e questo LLM economico giudica carta per carta se rispetta l'intento.
     DECKS_SEARCH_FILTER: 'decks_search_filter_ai',
     // Le funzioni di supporto hanno uno slot come le altre, così si vedono nell'editor dei
@@ -1042,7 +1042,7 @@
     // lo toglie. Spenta di serie: chi non la accende non scarica niente. `applicazioni` (#1007): { nome: usa|guarda|mai|chiede },
     // vuoto di serie = ogni applicazione chiede la prima volta (src/shared/appPermesse.js).
     altreApp: { enabled: false, applicazioni: {} },
-    // Proxy per-tab — "Apri da un altro paese" (vedi docs/proxy-per-tab-spec.md).
+    // Proxy per-tab — "Apri da un altro paese".
     // Endpoint del provider come template URL con {country} sostituito dal
     // codice paese (es. 'socks5://user-{country}:pass@gate.provider.com:7000').
     // Vuoto = feature non configurata. Le env FILO_PROXY_DATACENTER /

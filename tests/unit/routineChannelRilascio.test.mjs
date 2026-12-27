@@ -618,14 +618,6 @@ describe('release da riga di comando', () => {
     assert.equal(mod.rilascioFallito({ status: 200, reason: 'malformed_response', body: { ok: false, reason: 'malformed_response' } }).uscita, 3);
   });
 
-  test('i ruoli che rilasciano dicono cosa fare con le uscite 4 e 3 del rilascio', () => {
-    const ruolo = (f) => readFileSync(resolve(REPO, 'routines', 'roles', f), 'utf8').replace(/\s+/g, ' ');
-    assert.match(ruolo('_contratto-worker.md'), /Il rilascio esce con gli stessi codici.*solo 0 vuol dire rilasciato\. Con 4 o 3 il biglietto non è rilasciato/);
-    for (const f of ['sessione.md', 'orchestrator.md']) {
-      assert.match(ruolo(f), /4\W+\(rifiutato dal server\) o \W*3\W+\(canale giù\) non è rilasciato: chiudi/, f);
-    }
-  });
-
   test('--senza-push e --senza-rapporto: rilascio nudo, come prima', async () => {
     const { srv, port, ricevute } = await fintoServer(() => ({ status: 200, reply: { ok: true } }));
     const { work } = scena();

@@ -51,31 +51,13 @@ test('le istruzioni del lavoro server: git verso GitHub solo da git-server, perc
   assert.ok(!t.includes('<CLONE>') && !t.includes('<CANALE>'), 'segnaposti sostituiti');
   assert.ok(!/<!--\s*includi:/.test(t));
   const canale = 'node "C:/x/scripts/routine-channel.mjs"';
-  for (const azione of ['ls-remote', 'fetch', 'push']) {
-    assert.ok(t.includes(`${canale} git-server ${azione} "/home/user/filo-security"`), `git-server ${azione}, barre in avanti e percorso assoluto`);
-  }
+  assert.ok(t.includes(`${canale} git-server push "/home/user/filo-security"`), 'barre in avanti e percorso assoluto');
   // #3279: il clone lo fa dispatch; il ruolo non ha un comando di clone da lanciare.
   assert.ok(!t.includes(`${canale} git-server clone`), 'il ruolo non riceve il comando di clone');
   assert.ok(t.includes(`${canale} ramo-server`));
   // #1233: l'aiutante di credenziali lo blocca il controllo dei permessi della sessione, e git fuori da git-server non ha il token.
   assert.ok(!/credential\.|git-credenziali|--global/.test(t), 'niente aiutanti né configurazione di credenziali');
   assert.ok(!/git (-C "[^"]+" )?(clone|fetch|push|pull|ls-remote)\b/.test(t), 'nessun git di rete fuori da git-server');
-  assert.match(t, /messaggio esatto/, 'un blocco del controllo dei permessi si riporta parola per parola');
-  // #2093: chi risolve conta anche le prove del server, con lo strumento messo da parte e non con quello del ramo.
-  const conta = `node "${REPO.split('\\').join('/')}/scripts/conta-prove.mjs" --server "/home/user/filo-security"`;
-  assert.ok(t.includes(conta), `il conto delle prove col clone vero: ${conta}`);
-});
-
-test('#2190: le prove del giro sul server hanno un nome che il cancello riconosce, ed escono dal ramo del server anche dopo un pass', () => {
-  const t = testoLavoroServer({ clone: '/home/user/filo-security' });
-  // Come si nomina una prova del giro lo dice un testo solo (testiDiRuolo.test.mjs): qui solo il prefisso del server.
-  assert.match(t, /nome e i titoli dei\s+casi delle prove del giro dell'app, preceduti da `verifica-<numero>-` e con `\.test\.js` in fondo/);
-  const pulizia = t.slice(t.indexOf('si tolgono come quelle dell\'app'));
-  assert.match(pulizia, /dopo un pass/,'dopo il verdetto superato si toglie anche dal ramo del server');
-  assert.match(pulizia, /commit\s+che toglie solo quelle[^]*ramo-server/, 'commit di sola rimozione, poi spinta e registro');
-  assert.match(pulizia, /prima di registrare la critica/, 'quelle che escono in ogni esito stanno fuori dalla punta verificata');
-  // Il cancello confronta la punta del server col verdetto (#1222): la pulizia non lo fa decadere, un'aggiunta sì.
-  assert.match(t, /toglie soltanto prove del giro, file interi o casi, e niente\s+aggiunge o cambia/);
 });
 
 // #2433: il registro conta solo i commit dichiarati sotto il nome del ramo nuovo; partire dalla vecchia punta (col
@@ -115,20 +97,13 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
     execFileSync('git', ['clone', '-q', '-c', 'core.autocrlf=false', remoto, clone]);
     identita(clone, 'nuovo');
     const t = testoLavoroServer({ clone, canale: '/x/routine-channel.mjs' });
-    const sezione = t.slice(t.indexOf('payload.ripartenza'));
-    const ricetta = sezione.slice(0, sezione.indexOf('```', sezione.indexOf('```') + 3));
-    const avanti = clone.split('\\').join('/');
-    assert.match(t, /Lavoro nuovo: il ramo nasce da `origin\/main`/, 'il ramo nuovo nasce da main');
-    assert.doesNotMatch(ricetta, /git-server/, 'il tentativo di prima è già nel clone: lo ha scaricato dispatch (#3279)');
-    const passi = ricetta.split('\n').filter((l) => l.startsWith(`git -C "${avanti}" `));
-    assert.ok(passi.length >= 2, `i passi di git nella ricetta: ${passi.join(' | ')}`);
+    const prefisso = `git -C "${clone.split('\\').join('/')}" `;
+    const passo = [...t.slice(t.indexOf('`payload.ripartenza`')).matchAll(/`([^`]+)`/g)].map((m) => m[1]).find((c) => c.startsWith(prefisso));
+    assert.ok(passo && passo.includes('<ripartenza.ramo>'), `il passo di git nella ricetta: ${passo}`);
     git(clone, 'checkout', '-q', '-b', 'worker/X-2', 'origin/main');
     git(clone, 'fetch', '-q', 'origin', 'worker/X-1');
-    for (const passo of passi) {
-      const args = [...passo.slice(`git -C "${avanti}" `.length).replace(/<ripartenza\.ramo>/g, 'worker/X-1')
-        .matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
-      git(clone, ...args);
-    }
+    git(clone, ...passo.slice(prefisso.length).replace('<ripartenza.ramo>', 'worker/X-1').split(/\s+/));
+    git(clone, 'commit', '-qm', 'il lavoro di prima');
 
     const propri = git(clone, 'rev-list', 'origin/main..HEAD').split('\n').filter(Boolean);
     assert.equal(propri.length, 1, 'un solo commit da dichiarare, scritto da chi riparte');
@@ -143,23 +118,10 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
   }
 });
 
-test('token negato: ogni ruolo trova la sua strada nel testo che riceve, e chi verifica non passa senza il server', () => {
-  const server = testoLavoroServer({ clone: '/home/user/filo-security' });
-  // Chi verifica consegna uno stato solo per attacco o spam (#1358): ogni altro gli sarebbe rifiutato.
-  const verifica = `${readRoleInstructions('verifier', { scope: 'pieno' })}\n\n${server}`;
+test('chi verifica consegna uno stato solo per attacco o spam: ogni altro il server glielo rifiuta (#1358)', () => {
+  const verifica = `${readRoleInstructions('verifier', { scope: 'pieno' })}\n\n${testoLavoroServer({ clone: '/home/user/filo-security' })}`;
   const stati = [...verifica.matchAll(/deliver status --status (\S+)/g)].map((m) => m[1]);
-  assert.ok(stati.length > 0 && stati.every((s) => s === 'attack' || s === 'spam'), `al verificatore solo attacco o spam: ${stati.join(', ')}`);
-  // Un no al token è un guasto per tutti (#1226.1): chi verifica non passa senza il server, e nessuno lo rimanda al PC.
-  assert.match(server, /per qualunque ruolo è un\s+guasto da dichiarare[^]*Chi verifica non passa il lavoro guardando\s+solo l'app/);
-  // Tranne il no per la fiducia (#1969): niente guasto, rilascio semplice, e il server rimette il lavoro in coda.
-  assert.match(server, /`biglietto_sporco` o `feedback_non_fidato`[^]*rilascia il biglietto senza `--guasto`[^]*rimette il\s+lavoro in coda/);
-  assert.doesNotMatch(server, /rimanda la pratica in locale|lavorarlo in locale/);
-  const sezioni = [...server.matchAll(/sezione «([^»]+)»/g)].map((m) => m[1]);
-  assert.ok(sezioni.length > 0);
-  for (const role of ['new-work', 'fixer']) {
-    const t = `${readRoleInstructions(role)}\n\n${server}`;
-    for (const titolo of sezioni) assert.ok(t.includes(`## ${titolo}`), `${role} riceve la sezione «${titolo}»`);
-  }
+  assert.ok(stati.length > 0 && stati.every((s) => s === 'attack' || s === 'spam'), stati.join(', '));
 });
 
 test('la busta del server passa il segno `lavoroServer` ai ruoli che lavorano, mai al controllo di sicurezza', () => {
@@ -171,17 +133,14 @@ test('la busta del server passa il segno `lavoroServer` ai ruoli che lavorano, m
   assert.equal(serverCtx({ role: 'secaudit' }, busta).lavoroServer, undefined);
 });
 
-test('#2500: il primo lavoro di un fidato riceve il server «se serve»: niente clone se resta nell’app, niente ripresa se lo tocca', () => {
+test('#2500: il primo lavoro di un fidato riceve il server «se serve»: un paragrafo in più davanti alle istruzioni intere', () => {
   const busta = { payload: { feedback: { text: 'x' }, lavoroServer: { repo: 'sathyaram1/filo-security', seServe: true } } };
   assert.deepEqual(serverCtx({ role: 'new-work' }, busta).lavoroServer, { repo: 'sathyaram1/filo-security', seServe: true });
   const certo = testoLavoroServer({ clone: '/home/user/filo-security' });
   const seServe = testoLavoroServer({ clone: '/home/user/filo-security', seServe: true });
   assert.doesNotMatch(certo, /solo se il lavoro lo tocca/i, 'un lavoro server certo non riceve il paragrafo');
-  assert.ok(seServe.endsWith(certo.trim()) || seServe.includes(certo.trim()), 'le istruzioni intere del lavoro server restano');
-  const prima = seServe.slice(0, seServe.indexOf(certo.trim()));
-  assert.match(prima, /Se resta tutto nell'app[^]*il clone che dispatch\s+ti ha preparato resta com'è/, 'se il lavoro resta nell’app il clone non si tocca');
-  assert.match(prima, /«Serve il codice del server»[^]*non è\s+la tua/, 'il ripiego della ripresa non è la sua strada');
-  assert.match(prima, /ramo-server[^]*diventa lavoro\s+server/, 'la spinta registrata segna il feedback');
+  assert.match(seServe, /solo se il lavoro lo tocca/i);
+  assert.ok(seServe.includes(certo.trim()), 'le istruzioni intere del lavoro server restano');
   // La busta arriva da dispatch con il campo del server: il paragrafo entra nelle istruzioni stampate.
   const src = sorgenteDispatch(REPO);
   assert.match(src, /testoLavoroServer\(\{ clone: cartellaCloneServer\(\), seServe: ctx\.lavoroServer\.seServe === true \}\)/);

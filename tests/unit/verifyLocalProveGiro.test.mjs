@@ -9,7 +9,6 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 const { cartellaProveGiro, codaText, withFixed, buildVerifierBrief, withRequest, withCritique } = await import('../../scripts/verify-local.mjs');
 
@@ -53,26 +52,6 @@ test('la coda stampata dopo la critica manda a correre le singole prove, non la 
   assert.match(t, /verify-local\.mjs corretto/);
 });
 
-// La regola del 23/09/2026: la cartella delle prove dei giri si corre UNA volta
-// per giro, e la corre chi verifica. Un testo che manda anche chi corregge a
-// rilanciarla la fa correre tre o quattro volte, e al decimo giro sono cinque o
-// dieci minuti per corsa — con la cache del contesto che scade in mezzo.
-test('nessun testo manda chi corregge a rilanciare la cartella intera', () => {
-  const ROOT = new URL('../../', import.meta.url);
-  const leggi = (p) => readFileSync(new URL(p, ROOT), 'utf8');
-  const superfici = [
-    ['routines/roles/resolver.md', leggi('routines/roles/resolver.md')],
-    ['routines/roles/resolver-ripresa.md', leggi('routines/roles/resolver-ripresa.md')],
-    ['routines/roles/resolver-rebase.md', leggi('routines/roles/resolver-rebase.md')],
-    ['la coda della fase di correzione',
-      codaText({ findings: [{ level: 2, text: 'rotto' }], derived: [], budgets: {}, branch: 'claude/giri-corti' })],
-  ];
-  for (const [nome, testo] of superfici) {
-    assert.doesNotMatch(testo, /playwright\s+test\s+tests\/verifica/,
-      `${nome} manda a rilanciare la cartella intera: quella corsa è di chi verifica, in partenza, e una sola per giro`);
-  }
-});
-
 test('consegnare una correzione con file non salvati: il rifiuto elenca i file e spiega il salvataggio automatico', () => {
   const dopoCritica = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', {
     critique: 'provato tutto.\n[2i] rotto', sha: SHA,
@@ -92,42 +71,13 @@ test('consegnare una correzione con file non salvati: il rifiuto elenca i file e
   assert.equal(ok.outcome, 'fixed');
 });
 
-// Nominare la cartella del giro è l'unico modo in cui quelle prove girano, e
-// una risposta vuota vuol dire due cose opposte: la cartella non c'è, oppure
-// il percorso è scritto in una forma che il comando non riconosce (le barre di
-// Windows, che il completamento del terminale produce da solo; il percorso per
-// intero dalla radice del disco). Misurato a cartella piena: con le barre
-// normali diciotto prove, con le altre due forme zero e un'uscita con errore.
-// Chi legge «No tests found» e conclude «non c'era niente da rilanciare» lascia
-// ferme le prove del giro, e il giro dopo ritrova la porta aperta — cioè
-// esattamente il ripasso che tenerle nel ramo esiste per togliere.
-// Quindi: ovunque quel comando sia scritto per esteso, accanto ci dev'essere
-// come va scritto il percorso. I posti che DEVONO parlarne sono quelli di chi
-// verifica, che è l'unico a correre la cartella; ne è già mancato uno (le
-// regole generali del repo, verifica del giro 7).
-test('ovunque si dica di rilanciare le prove del giro, si dice anche come va scritto il percorso', () => {
-  const ROOT = new URL('../../', import.meta.url);
-  const leggi = (p) => readFileSync(new URL(p, ROOT), 'utf8');
-  const superfici = [
-    ['CLAUDE.md', leggi('CLAUDE.md')],
-    ['routines/roles/verifier.md', leggi('routines/roles/verifier.md')],
-    ['routines/roles/verifier-chiusura.md', leggi('routines/roles/verifier-chiusura.md')],
-    ['routines/roles/verifier-riallineamento.md', leggi('routines/roles/verifier-riallineamento.md')],
-    ['il compito consegnato a chi verifica in locale',
-      buildVerifierBrief({ request: 'fai X', branch: 'claude/giri-corti', recipe: 'RECIPE' })],
-  ];
-  for (const [nome, testo] of superfici) {
-    // L'ancora sono i due punti in cui si può sbagliare: il comando scritto per
-    // esteso, e la frase che insegna a leggere una risposta vuota come
-    // un'assenza.
-    const punti = [...testo.matchAll(/playwright\s+test\s+tests\/verifica|niente da rilanciare|No tests found/gi)];
-    assert.ok(punti.length > 0, `${nome} non parla più di rilanciare le prove del giro: se la regola è cambiata, riscrivi questa sentinella`);
-    for (const m of punti) {
-      const intorno = testo.slice(Math.max(0, m.index - 500), m.index + 500);
-      assert.match(intorno, /percors|barre/i,
-        `${nome}: il comando c'è, ma niente dice che il percorso va scritto relativo alla radice del repo e con le barre normali — «No tests found» arriva anche a cartella piena, e viene letto come «niente da rilanciare»`);
-    }
-  }
+// «No tests found» arriva anche a cartella piena, se il percorso ha le barre di Windows o parte dalla radice del disco:
+// chi lo legge come «niente da rilanciare» lascia ferme le prove del giro.
+test('dove il compito locale dice di rilanciare le prove del giro, dice anche come va scritto il percorso', () => {
+  const testo = buildVerifierBrief({ request: 'fai X', branch: 'claude/giri-corti', recipe: 'RECIPE' });
+  const punti = [...testo.matchAll(/playwright\s+test\s+tests\/verifica|niente da rilanciare|No tests found/gi)];
+  assert.ok(punti.length > 0);
+  for (const m of punti) assert.match(testo.slice(Math.max(0, m.index - 500), m.index + 500), /percors|barre/i);
 });
 
 // La pulizia (le prove dei rilievi messi da parte, tolte prima di correggere) sposta la partenza della

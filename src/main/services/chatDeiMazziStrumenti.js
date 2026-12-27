@@ -187,7 +187,7 @@ async function cercaCarte(st, a, callId) {
   if (!query) return { esito: 'fallita', riga: 'Ricerca senza query', perModello: 'Manca la query.' };
   const title = Q.listTitle(a.titolo);
   const sort = Q.listSort(a.ordine, query);
-  // Il giudice si salta solo per una ricerca uguale a quella scritta dall'utente (§4.1): lo decide judgePlan.
+  // Il giudice si salta solo per una ricerca uguale a quella scritta dall'utente: lo decide judgePlan.
   const { criterio: crit, conPrecedenti } = Q.judgePlan({ testo: st.testo, query, criterio: a.criterio, storico: st.storico });
   // Le tenute si vedono man mano (#1269); con un ordine diverso dal costo no: ogni gruppo sposterebbe le righe già viste.
   const manMano = !sort || sort === 'cmc';
@@ -394,7 +394,7 @@ async function impostaCommander(st, a) {
 }
 
 // L'LLM interpreta la lista incollata, ma è il SISTEMA a risolvere ogni nome su Scryfall: mai un id inventato dal
-// modello, e l'aggiunta resta un'azione esplicita dell'utente (§11.2).
+// modello, e l'aggiunta resta un'azione esplicita dell'utente.
 async function importaLista(st, a) {
   const voci = (Array.isArray(a.carte) ? a.carte : [])
     .map((it) => ({ name: String((it && it.nome) || '').trim(), qty: Math.max(1, Math.floor(Number(it && it.quantita)) || 1) }))
@@ -521,7 +521,7 @@ async function impostaBudget(st, a) {
   return { esito: 'ok', riga: budget === null ? 'Budget · tolto' : `Budget · ${Decks.budgetTesto(budget)} €`, perModello: giaDetta([frase]).trim() };
 }
 
-// Calcolatore di probabilità via chat (§9.3): la simulazione gira qui, locale e gratis, con le condizioni e i lotti del
+// Calcolatore di probabilità via chat: la simulazione gira qui, locale e gratis, con le condizioni e i lotti del
 // riquadro (stessi seed: a parità di condizioni il numero coincide entro l'errore); fra un lotto e l'altro il main respira.
 async function calcolaProbabilita(st, a) {
   const Stats = g().SN_DECK_STATS;
