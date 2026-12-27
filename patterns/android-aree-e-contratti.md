@@ -129,7 +129,9 @@ versione sta nel repo, in `android/app/schemi/`. Per cambiare una tabella:
    confronta ogni riga.
 
 Le parole del filo hanno un indice (`eventi_cercati`) che Room tiene pari da sé: non ci si
-scrive mai, e una cosa tolta ne esce nello stesso momento.
+scrive mai, e una cosa tolta ne esce nello stesso momento. A un indice si danno le parole con
+gli accenti che hanno (`parolePerLIndice`): toglierli prima, con un'altra regola, fa sparire
+gli altri alfabeti.
 
 Uno schema già uscito non si riscrive. Senza il suo passo l'app si ferma e i dati
 restano: `fallbackToDestructiveMigration` li cancellerebbe. Ciò che sta in una colonna
