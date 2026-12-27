@@ -63,7 +63,14 @@ test('la pulizia all\'avvio lascia l\'immagine finché la nominano il token, il 
   await new Promise((ok) => setTimeout(ok, Copie.GRAZIA_MS + 50));
   await Copie.pulisci();
   assert.ok(existsSync(fileDi(rif)), 'l\'immagine in uso resta');
-  settings = { ...settings, themeTokens: {} };
+  settings = { ...settings, themeTokens: {}, caroselloSfondo: { immagini: [{ src: rif }] } };
+  await Copie.pulisci();
+  assert.ok(existsSync(fileDi(rif)), 'un\'immagine del carosello resta');
+  settings = { ...settings, caroselloSfondo: { immagini: [] } };
+  cambi = [{ cambi: [{ chiave: 'themeTokens.home.sfondo', prima: rif, dopo: '' }] }];
+  await Copie.pulisci();
+  assert.ok(existsSync(fileDi(rif)), 'Annulla deve poterla rimettere');
+  cambi = [];
   await Copie.pulisci();
   assert.ok(!existsSync(fileDi(rif)), 'tolta dalla home, la copia se ne va');
 });
