@@ -31,6 +31,7 @@ internal class Gesto(private val soglie: Soglie = Soglie()) {
     private var posa: Finestra? = null
     private var mosso = false
     private var deciso = false
+    private var posato = false
 
     /** Un campione dell'accelerometro, [t] in millisecondi. → vero nel momento in cui sta inquadrando; poi serve un movimento nuovo. */
     fun arriva(t: Long, x: Float, y: Float, z: Float): Boolean {
