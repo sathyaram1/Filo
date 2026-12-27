@@ -161,7 +161,7 @@ internal object Lettore {
     private fun sorgente(l: Luce, contrario: Boolean): LuminanceSource = PlanarYUVLuminanceSource(l.punti, l.larga, l.alta, 0, 0, l.larga, l.alta, false).let { if (contrario) it.invert() else it }
 
     private fun con(luce: Luce, come: (LuminanceSource) -> Binarizer, contrario: Boolean = false, intero: Luce = luce, x: Int = 0, y: Int = 0): List<Letto> {
-        val sorgente = sorgente(luce).let { if (contrario) it.invert() else it }
+        val sorgente = sorgente(luce, contrario)
         // Su immagini strane la libreria non dice solo «non trovato»: esce dai bordi, divide per zero.
         val tutti = runCatching { QRCodeMultiReader().decodeMultiple(BinaryBitmap(come(sorgente)), indizi).toList() }.getOrDefault(emptyList())
         val trovati = tutti.ifEmpty { listOfNotNull(runCatching { QRCodeReader().decode(BinaryBitmap(come(sorgente)), indizi) }.getOrNull()) }
