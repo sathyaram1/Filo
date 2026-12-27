@@ -192,7 +192,7 @@
       id: 'immagini-trovate', nome: 'Il sito di un’immagine trovata dalla chat',
       base: [], indirizzo: 'il sito che ospita un’immagine trovata da una ricerca di immagini della chat (upload.wikimedia.org, o quello che dice il motore)',
       quando: 'funzione',
-      occasione: 'quando la chat cerca immagini: Filo scarica una volta quelle che mostra, ne tiene una copia e la pagina mostra la copia',
+      occasione: 'quando la chat cerca immagini: Filo scarica una volta quelle che mostra, ne tiene una copia e la pagina mostra la copia; se ne metti una come sfondo della home, o nel carosello, la riscarica grande',
       riceve: 'la richiesta dell’immagine, senza cookie',
       frase: 'Il sito di un\'immagine trovata dalla chat',
       dove: ['src/main/services/immaginiDelleRisposte.js'], prova: 'scaricaByte(v.immagine',
