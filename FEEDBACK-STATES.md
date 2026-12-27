@@ -98,7 +98,7 @@ Il giro automatico si è fermato. Il perché sta in `statusReason` (frasi in `RE
   - **non fidato o a catena sporca**: decide l'owner.
 
   Un dato a forma chiusa in più per il manutentore (`dati_chiusi_al_manutentore`) non è un sospetto: se è il solo motivo, ogni lavoro fidato a catena pulita prosegue (#4388). Decide sempre l'owner se il rilievo l'ha scritto un controllo non fidato, perché chi corregge non lo riceverebbe. Un lavoro fermo su una domanda aperta riparte solo dopo la risposta.
-- **Fermo al cancello** (`l5`, il controllo a regole fisse prima di una fusione: regole in `docs/ROUTINE-AUTH-SPEC.md` § 11): decide sempre l'owner. Ci arrivano solo un lavoro non fidato, uno a catena sporca (sul ramo dell'app o su quello del server) e uno che tocca `.github/` di filo-security. Ogni altro lavoro fidato, chiunque l'abbia aperto, si fonde, e i file protetti che tocca vanno nel recap del giorno (#3314).
+- **Fermo al cancello** (`l5`, il controllo a regole fisse prima di una fusione: regole in `docs/ROUTINE-AUTH-SPEC.md` § 11): decide sempre l'owner. Ci arrivano solo un lavoro non fidato, uno a catena sporca (sul ramo dell'app o su quello del server) e uno che tocca `.github/` di filo-security. Ogni altro lavoro fidato, chiunque l'abbia aperto, si fonde, e le frasi di ciò che ha fatto scattare vanno nel recap del giorno (#3314).
 - **Fiducia** (`fidato`, `chiede_fiducia`): l'owner lo segna fidato, e nello stesso gesto entra in coda. Chi altro ci entra lo dice `entraColSi` (`src/shared/domande.js`, la stessa del server): mai un segnalato come attacco, neanche da un giudice solo.
 - **Permesso** (`permesso`): un comando negato, col messaggio del rifiuto riportato da chi lavorava. Uno strumento rimasto senza risposta è un guasto.
 
