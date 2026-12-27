@@ -154,6 +154,7 @@ class IlFiloTest {
         runBlocking { fonte.cerca("prepara") }
         for ((frase, quante) in listOf("caldaia" to 1, "preventivo cald" to 1, "v" to 50)) {
             val tempo = measureTimeMillis { assertEquals(quante, runBlocking { fonte.cerca(frase) }.size) }
+            System.err.println("MISURA apertura $apertura «$frase» $tempo")
             assertTrue("«$frase» in $tempo ms", tempo < 100)
         }
         val trovata = runBlocking { fonte.cerca("caldaia") }.single().apri as red.filo.app.comune.contratti.Apertura.Schermata
