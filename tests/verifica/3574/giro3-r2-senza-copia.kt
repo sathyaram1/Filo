@@ -43,7 +43,7 @@ import red.filo.app.finti.ServiziFinti
 @Config(qualifiers = "w411dp-h891dp-mdpi")
 class Giro3RiprovareNelFiloTest {
     @get:Rule
-    val schermo = createComposeRule()
+    val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val ambito = CoroutineScope(SupervisorJob() + Dispatchers.Default)
