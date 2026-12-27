@@ -174,8 +174,11 @@ test('privacy: la foto di un documento va a un modello da sola solo con «Tutto 
   }
   await proposta(p, 'Cerca dati da coprire').click();
   await expect.poll(cercati).toBe(1);
-  await apri('anticipo');
+  p = await apri('anticipo');
   await expect.poll(cercati, { timeout: 15_000 }).toBe(2);
+  // Una risposta che non si legge non chiude la strada: il clic la richiede, e i dati si coprono.
+  await proposta(p, 'Cerca dati da coprire').click({ timeout: 10_000 });
+  await expect(proposta(p, 'Copri')).toBeVisible({ timeout: 10_000 });
 });
 
 test('foto del telefono storta e pesante: le proposte la portano nel limite del sito, senza posizione, e l\'originale resta identico; una dritta non ne ha', async ({ app, openTab, testServer }) => {
