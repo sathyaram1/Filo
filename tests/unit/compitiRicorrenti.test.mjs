@@ -50,11 +50,32 @@ test('una novità vuole una fonte letta adesso, e la stessa pagina non si ripete
   const { novita } = C.novitaDa(x, { lette, gia: [] });
   assert.equal(novita.data, '27 dicembre');
   assert.match(C.novitaDa(x, { lette, gia: [novita] }).errore, /già detta/);
-  assert.match(C.novitaDa({ ...x, titolo: 'Scende il gas' }, { lette, gia: [novita] }).errore, /cambiato/);
-  const dopo = C.novitaDa({ ...x, titolo: 'Scende il gas', cambiato: 'da +3% a -2%' }, { lette, gia: [novita] }).novita;
+  const scende = { ...x, titolo: 'Scende il gas', aggiorna: 1 };
+  assert.match(C.novitaDa(scende, { lette, gia: [novita] }).errore, /cambiato/, 'chi aggiorna dice cosa è cambiato');
+  const dopo = C.novitaDa({ ...scende, cambiato: 'da +3% a -2%' }, { lette, gia: [novita] }).novita;
   assert.equal(dopo.cambiato, 'da +3% a -2%');
-  assert.match(C.novitaDa({ ...x, titolo: 'scende il gas', cambiato: 'da +3% a -2%' }, { lette, gia: [novita, dopo] }).errore, /già detta/);
+  assert.match(C.novitaDa({ ...scende, cambiato: 'da +3% a -2%' }, { lette, gia: [novita, dopo] }).errore, /già detta/);
+  assert.match(C.novitaDa({ ...scende, aggiorna: 9, cambiato: 'x' }, { lette, gia: [novita] }).errore, /numero 9/);
   assert.match(C.novitaDa({ ...x, perche: '' }, { lette, gia: [] }).errore, /perche/);
+  const codici = { ...x, titolo: 'Citta', fonte: 'https://esempio.it/citt%C3%A0' };
+  assert.ok(C.novitaDa(codici, { lette: new Set([C.chiaveUrl('http://www.esempio.it/città/')]), gia: [] }).novita, 'la stessa pagina scritta in due modi è letta');
+});
+
+test('una pagina porta tutte le sue novità, e «cosa è cambiato» si legge solo su una già detta', () => {
+  const fonte = 'https://esempio.it/concerti';
+  const lette = new Set([C.chiaveUrl(fonte)]);
+  const x = (titolo, altro) => ({ titolo, perche: 'li segui', fonte, ...altro });
+  const gia = [];
+  const giro = { lette, gia, prima: 0, avvisate: new Set() };
+  for (const t of ['A il 3 marzo', 'B il 4 marzo', 'C il 5 marzo']) {
+    const { novita } = C.novitaDa(x(t, { cambiato: 'nuovo concerto' }), giro);
+    assert.equal(novita.cambiato, undefined);
+    gia.push(novita);
+  }
+  // Il giro dopo: di quella pagina ha già parlato. Glielo si fa notare una volta, e decide lui.
+  const dopo = { lette, gia, prima: 3, avvisate: new Set() };
+  assert.match(C.novitaDa(x('D il 6 marzo'), dopo).errore, /1\. «A il 3 marzo».*aggiorna/);
+  assert.equal(C.novitaDa(x('D il 6 marzo'), dopo).novita.titolo, 'D il 6 marzo');
 });
 
 test('il tetto si guarda prima della chiamata, e la stima di un giro non lo supera mai', () => {
