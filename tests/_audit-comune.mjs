@@ -40,13 +40,8 @@ export async function salva(app, page) {
   await expect.poll(() => (nuovo = readdirSync(dove).find((x) => !prima.has(x))) || null, { timeout: 10000 }).toBeTruthy();
   return join(dove, nuovo);
 }
-export function testo(f) {
-  const out = cartellaTemporanea('lo-');
-  const prof = cartellaTemporanea('lop-');
-  execFileSync('soffice', [`-env:UserInstallation=file://${prof}`, '--headless', '--convert-to', 'pdf', '--outdir', out, f], { stdio: 'ignore', timeout: 90000 });
-  const pdf = join(out, readdirSync(out)[0]);
-  return { pdf, testo: execFileSync('pdftotext', ['-layout', pdf, '-']).toString() };
-}
+export const OUT = '/tmp/claude-0/-home-user-Filo/ca944c0e-4c3e-5ff1-8bf9-53621b75ede0/scratchpad/out';
+export function tieni(f, nome) { mkdirSync(OUT, { recursive: true }); copyFileSync(f, join(OUT, nome)); }
 export function png(pdf, nome, pagina = 1) {
   execFileSync('pdftoppm', ['-r', '60', '-f', String(pagina), '-l', String(pagina), '-singlefile', '-png', pdf, join(SH, nome)]);
 }
