@@ -254,7 +254,7 @@ function seguiImpostazioni(s) {
     app.on('browser-window-blur', (_e, win) => { if (davanti === win) davanti = null; g.fuocoPerso(win); });
     app.on('browser-window-focus', (_e, win) => { davanti = win; g.fuocoPreso(); });
   }
-  g.segui(globalThis.SN_CONST.sceltaAppunti(s && s.cronologiaAppunti));
+  g.segui(globalThis.SN_CONST.sceltaAppunti(s));
 }
 
 module.exports = {
