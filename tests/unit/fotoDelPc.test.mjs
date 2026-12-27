@@ -154,7 +154,7 @@ test('guardare le foto chiede a Conservativo e Normale, non in Automatico; in un
     ['normale, il modello si dà il permesso da solo', { _daSola: true, _perimetro: 'tutto' }, 'default', false],
     ['automatico', {}, 'automatico', true],
     ['automatico, in una cartella fuori da quella personale', { cartella: altrove }, 'automatico', false],
-    ['automatico, il seguito oltre il tetto', { da: 2 }, 'automatico', false],
+    ['automatico, il seguito oltre il tetto', { da: S.FOTO_AL_MASSIMO }, 'automatico', false],
   ]) {
     const r = await parte(azione, livello);
     assert.equal(r.risposta === 'si', daSola, `${nome}: ${r.risposta}`);
