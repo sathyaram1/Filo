@@ -98,6 +98,11 @@ test('un valore cambiato nella sua forma cambia solo quello nel file, e «Torna 
   await page.keyboard.type('10;5');
   await page.keyboard.press('Enter');
   await expect.poll(() => leggi(csv)).toBe(CSV.replace('9,1', '"10;5"'));
+  // Col cursore fuori dal testo Ctrl+Z disfa il file, non torna alla pagina di prima.
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => leggi(csv)).toBe(CSV);
+  await page.keyboard.press('Control+y');
+  await expect.poll(() => leggi(csv)).toBe(CSV.replace('9,1', '"10;5"'));
   await page.locator('#colonna [data-elemento="cambi"]').click();
   await expect(page.locator('#fianco')).toContainText('Il resto è identico');
   await scatta(page, 'cambi');
