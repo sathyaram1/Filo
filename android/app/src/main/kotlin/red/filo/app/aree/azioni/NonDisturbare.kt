@@ -63,7 +63,7 @@ internal class NonDisturbare(telefono: Telefono) : AzioneDelTelefono(telefono), 
             // Spento a mano: se poi lo riaccende l'utente, quello non è più di Filo e non finisce alla nostra ora.
             .onEach { if (android.currentInterruptionFilter == INTERRUPTION_FILTER_ALL) dimentica() }
 
-    /** Nullo se dura finché non lo spegni; `false` se non si capisce. */
+    /** Nullo se dura finché non lo spegni; fallito se l'ora non si capisce. */
     private fun fine(a: JSONObject): Result<Long>? {
         val detta = a.testo("fino_alle")
         val minuti = a.numero("minuti")
