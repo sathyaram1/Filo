@@ -42,8 +42,8 @@
       const mio = giro;
       let mia = 0;
       let finito = false;
-      const scrivi = (t, ...altro) => { if (mio === giro) mia = coda ? avvisa(`${t} · ${coda}`, rimedio, rimedia, altro[2] ?? 0) : avvisa(t, ...altro); };
-      scrivi('Salvo…', '', null, 0);
+      const scrivi = (t, ms = 0) => { if (mio === giro) mia = coda ? avvisa(`${t} · ${coda}`, rimedio, rimedia, ms) : avvisa(t, '', null, ms); };
+      scrivi('Salvo…');
       (async () => {
         for (let prima = ''; !finito;) {
           await new Promise((ok) => setTimeout(ok, OGNI_MS));
