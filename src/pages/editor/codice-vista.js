@@ -535,9 +535,15 @@
 
     // Il menu Modifica (Mac) e il tasto destro chiedono l'annulla nativo: passa dal nostro.
     let incolla = null;
+    // Trascinare dentro il file sposta, trascinare fuori (la casella, il campo Cerca) copia: il file non perde una riga
+    // che si voleva solo mostrare.
+    let restaDentro = false;
+    ta.addEventListener('dragstart', () => { restaDentro = false; });
+    document.addEventListener('drop', (e) => { restaDentro = e.target === ta; }, true);
     ta.addEventListener('beforeinput', (e) => {
       if (e.inputType === 'historyUndo') { e.preventDefault(); annulla(); return; }
       if (e.inputType === 'historyRedo') { e.preventDefault(); ripeti(); return; }
+      if (e.inputType === 'deleteByDrag' && !restaDentro) { e.preventDefault(); return; }
       selPrima = [ta.selectionStart, ta.selectionEnd];
       incolla = e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop' ? selPrima[0] : null;
     });
