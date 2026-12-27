@@ -126,8 +126,9 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
                     aChePunto = { frase -> arrivi[chi] = StatoArgomento(frase, StatoArgomento.Tipo.ARRIVA); segna() },
                 )
                 if (!eUnDoppione(chi, copiato.impronta)) {
-                    impara(copiato.allegato.let { if (it is Allegato.File) conLePagine(it, servizi.modello.limiti) else it })
-                    scriviNelFilo(copiato.allegato)
+                    val pronto = copiato.allegato.let { if (it is Allegato.File) conLePagine(it, servizi.modello.limiti) else it }
+                    impara(pronto)
+                    scriviNelFilo(pronto)
                 }
             } catch (e: NonPreso) {
                 errori[chi] = e.stato
