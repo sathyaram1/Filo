@@ -53,7 +53,7 @@ class Navigazione {
     companion object {
         const val CASA = "casa"
 
-        /** L'argomento è l'id dell'evento a cui portare; senza, si apre su adesso. */
+        /** L'argomento è l'id dell'evento a cui portare e, dopo uno spazio, le parole cercate che ci si vogliono leggere. Senza, si apre su adesso. */
         const val FILO = "filo"
         private val BASE = Posto(CASA)
     }
