@@ -57,7 +57,7 @@ internal fun prepara(
     }
 }
 
-private fun imbusta(allegato: Allegato, codice: String, parte: (String, IntRange?) -> File): List<PezzoDiDomanda> {
+private fun imbusta(allegato: Allegato, codice: String, parte: (String, IntRange?) -> File, foto: (String) -> List<File>): List<PezzoDiDomanda> {
     val inizio = "⟦INIZIO $codice⟧\n"
     val fine = "\n⟦FINE $codice⟧"
     return when (allegato) {
