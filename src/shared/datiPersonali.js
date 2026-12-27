@@ -142,6 +142,8 @@
       });
       let nodi = [];
       let blocco = null;
+      let pezzo = null;
+      const affiancati = new Map();
       for (let n = giro.nextNode(); n; n = giro.nextNode()) {
         if (n.nodeType === 1) {
           if (n.shadowRoot) radici.push(n.shadowRoot);
