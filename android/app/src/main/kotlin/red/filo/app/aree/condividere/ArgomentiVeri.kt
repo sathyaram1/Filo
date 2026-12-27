@@ -344,12 +344,5 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
 
         /** Come nel manifesto, dopo il nome dell'app. */
         const val AUTORITA = ".argomenti"
-
-        /** Fra quando una domanda lascia la barra e quando è scritta nel filo. */
-        private const val POCO = 60_000L
-
-        /** Per quanto «Rimetti» ritrova anche il file. */
-        private const val RIPENSARCI = 600_000L
-        private const val UN_ORA = 3_600_000L
     }
 }
