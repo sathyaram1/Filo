@@ -51,4 +51,11 @@ interface TabellaFrasi {
     /** Quante ne ha tolte: chi manda la toglie prima, e se era già andata non la manda due volte. */
     @Query("DELETE FROM frasi_in_attesa WHERE id = :id")
     suspend fun togli(id: Long): Int
+
+    @Query("SELECT * FROM frasi_in_attesa WHERE evento = :evento LIMIT 1")
+    suspend fun delEvento(evento: Long): RigaFrase?
+
+    /** La toglie e la dà com'era in quel momento, per poterla rimettere: chi la manda la riscrive mentre va avanti. */
+    @Transaction
+    suspend fun prendi(evento: Long): RigaFrase? = delEvento(evento)?.also { togli(it.id) }
 }
