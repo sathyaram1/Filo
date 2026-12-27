@@ -76,7 +76,7 @@ internal fun Elenco(servizi: Servizi, data: LocalDate, righe: List<RigaNotifica>
     val forma = remember(data) { elencoDelGiorno(righe, buchi) }
     val viste = remember(forma) { forma.flatMapTo(mutableSetOf()) { p -> if (p is PezzoDelGiorno.Di) p.righe.map { it.id } else emptyList() } }
     val bucoVisto = remember(forma) { forma.mapNotNullTo(mutableSetOf()) { (it as? PezzoDelGiorno.Buco)?.buco?.id } }
-    val stato = remember(forma) { StatoElenco() }
+    val stato = remember(forma) { StatoElenco().also { it.aperti += aperti } }
     val vive = remember(righe) { righe.associateBy { it.id } }
     val nuove = remember(righe) { righe.filter { it.id !in viste } }
     // Una nuova tolta non è più fra le righe vive: resta la sua traccia, con «Annulla».
