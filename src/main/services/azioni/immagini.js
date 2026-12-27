@@ -152,7 +152,7 @@ async function preparaCercaFoto(action, opzioni) {
   let settings = {};
   try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
   // Oltre il tetto la domanda «continuo?» la fa il codice, col costo: anche in Automatico, e anche se il modello riparte da sé.
-  action._daSola = partedaSola(settings, { fuori, oltre: da > 0 || (prima > 0 && prima + n > S().FOTO_AL_MASSIMO) });
+  action._daSola = partedaSola(settings, { fuori, oltre });
   return null;
 }
 
