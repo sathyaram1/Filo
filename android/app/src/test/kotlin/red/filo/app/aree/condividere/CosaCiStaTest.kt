@@ -102,5 +102,14 @@ class CosaCiStaTest {
         assertEquals("un file vuoto ha una pagina", 1, PagineDiTesto(cartella.newFile()).quante)
     }
 
+    @Test
+    fun `di un RTF si leggono le parole e non i segni`() {
+        val scritto = """{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0 Arial;}}{\*\generator Prova;}{\info{\title segreto}}\uc1
+\pard\f0\fs24 Perch\'e9 \b no\b0 ? Costa 5 \u8364? al mese.\par {\pict\wmetafile8 0102ff}Una \{graffa\}\tab e fine.}"""
+        val a = cartella.newFile()
+        rtfInTesto(cartella.newFile().apply { writeText(scritto) }, a)
+        assertEquals("Perché no? Costa 5 € al mese.\nUna {graffa}\te fine.", a.readText())
+    }
+
     private fun copiato(byte: ByteArray): File = cartella.newFile().also { a -> inUtf8(cartella.newFile().apply { writeBytes(byte) }, a) }
 }
