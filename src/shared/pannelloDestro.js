@@ -142,8 +142,8 @@
     // risistema il testo) e il pannello bloccato. Sotto MIN_FOGLIO l'Aiuto torna sopra il foglio, come il lucchetto.
     // Con l'Aiuto ridotto il pannello bloccato prende la sua colonna: il foglio si stringe del solo pannello.
     function spingi() {
-      const bloccato = aperto && tiene();
-      const spinta = bloccato && ridotto ? LARGHEZZA : (bloccato ? LARGHEZZA : 0) + (aiutoSpinge ? riserva : 0);
+      const spinge = aperto && tiene();
+      const spinta = spinge && ridotto ? LARGHEZZA : (spinge ? LARGHEZZA : 0) + (aiutoSpinge ? riserva : 0);
       html.style.setProperty('--pd-spinta', `${spinta}px`);
     }
     window.addEventListener('resize', posa);
