@@ -133,3 +133,5 @@ module.exports = function register(on, ctx) {
   }));
 };
 const daTrascinare = new Map();
+// Chi ha aperto per ultimo un file: la stessa foto in due schede si scriverebbe addosso, e l'altra rilegge quando torna in vista.
+const padroni = new Map();
