@@ -973,7 +973,7 @@ const daSola = (action) => ({
   },
 });
 require('./riflessione').imposta(daSola(ACTIONS.RIFLESSIONE));
-require('./compitiRicorrenti').imposta({ ...daSola(ACTIONS.COMPITO_RICORRENTE), moneta: () => require('./costoModelli').contesto({ Defaults }) });
+require('./compitiRicorrenti').imposta(daSola(ACTIONS.COMPITO_RICORRENTE));
 
 module.exports = {
   noteProvenienzaImmagini,
