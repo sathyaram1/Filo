@@ -25,7 +25,9 @@ import red.filo.app.comune.Servizi
  */
 internal object Cancellazione {
     /** Com'è andata, per la schermata della fine. [copia]: il nome della copia rimasta sul telefono. */
-    class Esito(val intera: Boolean, val copia: String?)
+    class Esito(val errori: List<String>, val copia: String?) {
+        val intera get() = errori.isEmpty()
+    }
 
     /** Nullo se a questa partenza non c'era niente da cancellare. */
     @Volatile
