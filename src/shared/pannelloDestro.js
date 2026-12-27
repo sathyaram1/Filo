@@ -521,7 +521,7 @@
       if (e.target.closest('.pd-lucchetto')) return;
       e.preventDefault();
       apriMenu(e.clientX, e.clientY, [
-        { etichetta: opzioni.bloccato ? 'Sblocca il pannello' : 'Tieni aperto il pannello', fa: () => lucchetto.click() },
+        { etichetta: bloccato() ? 'Sblocca il pannello' : 'Tieni aperto il pannello', fa: () => lucchetto.click() },
         { etichetta: 'Chiudi il pannello', fa: () => chiudi() },
         { etichetta: 'Regola il pannello…', fa: () => manda({ type: MSG().OPEN_URL, url: 'filo://preferences/preferences.html#sec-pannello' }) },
       ]);
