@@ -158,10 +158,9 @@ class Copertura(regole: JSONObject) {
                 val poi = d.range.last + 1
                 if (poi < testo.length && buchi.none { poi in it.first } && nonCodice.none { piatto.startsWith(it, poi) }) intero = true
             }
-            for (r in rovesciate.findAll(piatto)) {
-                val da = piatto.lastIndexOfAny(charArrayOf('.', '!', '?', '\n'), r.range.first) + 1
-                val prima = piatto.substring(minOf(da, r.range.first), r.range.first).trim()
-                if (prima.isNotEmpty() && buchi.none { it.first.first in da..r.range.first } && nonCodice.none(prima::startsWith)) intero = true
+            if (buchi.none { it.second == CODICE_COPERTO }) for (r in rovesciate.findAll(piatto)) {
+                val prima = piatto.substring(0, r.range.first).trimEnd().takeLastWhile { !it.isWhitespace() }
+                if (prima.isNotEmpty() && nonCodice.none(prima::startsWith)) intero = true
             }
         }
 
