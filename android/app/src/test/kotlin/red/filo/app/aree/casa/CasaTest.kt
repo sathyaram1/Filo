@@ -323,10 +323,13 @@ class CasaTest {
         schermo.onNodeWithText(passo).performClick()
         aspetta("Così in casa trovi le app giuste per ogni ora. Senza, tutto funziona come adesso. Tocca per continuare")
         assertEquals("il tocco spiega, non chiede ancora", 0, servizi.permessi.chiesti.size)
-        schermo.onNode(hasText("Così in casa", substring = true)).performTouchInput { swipeRight() }
-        aspetta(passo)
-        schermo.onNodeWithText(passo).performTouchInput { swipeRight() }
+        assertEquals(app, dove("Telefono"))
+        val spiegazione = schermo.onNode(hasText("Così in casa", substring = true))
+        spiegazione.performTouchInput { swipeRight() }
+        schermo.waitUntil(5_000) { !spiegazione.isDisplayed() }
+        schermo.mainClock.advanceTimeBy(2_000)
         nonSiVede(passo)
+        assertEquals("mandarla via è un no, uno solo", 1, runBlocking { servizi.archivio.scelte().di(RigaScelta.Dove.RIGA).first() }.size)
         assertEquals(app, dove("Telefono"))
     }
 
