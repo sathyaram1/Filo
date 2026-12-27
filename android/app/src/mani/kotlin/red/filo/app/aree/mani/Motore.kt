@@ -194,7 +194,6 @@ class Motore internal constructor(
                 null
             }
         } finally {
-            giro.chiuso = true
             turno.incrementAndGet()
             lavoro?.cancel()
             lavoro = null
