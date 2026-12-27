@@ -112,6 +112,8 @@
     const walk = (node) => {
       if (!node || typeof node !== 'object') return;
       if (typeof node.text === 'string') { out += node.text; return; }
+      // Una riga di tabella è una riga di testo, con le celle divise.
+      if (node.type === 'tableRow') { out += `${(node.content || []).map((c) => plainText({ content: [c] })).join('\t')}\n`; return; }
       if (Array.isArray(node.content)) {
         node.content.forEach(walk);
       }
