@@ -136,8 +136,13 @@ test('i byte del file tornano uguali: BOM, a capo di Windows, latin1, UTF-16', (
   }
   assert.equal(F.decodifica(Buffer.from('caf\xe9', 'latin1')).testo, 'café');
   const lat = F.decodifica(Buffer.from('a\xe9', 'latin1'));
-  const conEuro = F.codifica('a€', lat.formato);
-  assert.equal(conEuro.formato.codifica, 'utf8', 'un carattere che latin1 non scrive porta il file in UTF-8, non si perde');
-  assert.equal(conEuro.buffer.toString('utf8'), 'a€');
+  assert.deepEqual([...F.codifica('é€', lat.formato).buffer], [0xe9, 0x80], 'l\'euro di Windows ci sta, e il file resta suo');
+  const conEmoji = F.codifica('a🙂', lat.formato);
+  assert.equal(conEmoji.formato.codifica, 'utf8', 'un carattere che non ci sta porta il file in UTF-8, non si perde');
+  assert.equal(conEmoji.buffer.toString('utf8'), 'a🙂');
+  // Un file con a capo di due specie cambia solo nella riga toccata.
+  const misto = Buffer.from('uno\r\ndue\ntre\r\nquattro\r\n');
+  const m = F.decodifica(misto);
+  assert.equal(F.codifica(m.testo.replace('tre', '3'), m.formato, misto).buffer.toString(), 'uno\r\ndue\n3\r\nquattro\r\n');
   assert.deepEqual(F.decodifica(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 1])), { ok: false, motivo: 'binario' });
 });
