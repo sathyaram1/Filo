@@ -2,36 +2,26 @@ package red.filo.app.comune
 
 import android.Manifest
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.provider.Settings
-import androidx.test.core.app.ActivityScenario
+import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import red.filo.app.AttivitaPrincipale
-import red.filo.app.comune.contratti.Permesso
-import red.filo.app.comune.contratti.StatoPermesso
 
-/** Cosa Filo dichiara ad Android, e che niente si accenda o si chieda da solo. */
+/** Cosa Filo dichiara ad Android, e che niente si accenda da solo. */
 @RunWith(AndroidJUnit4::class)
 class ManifestoTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val componenti = ComponentiAndroid(app)
-    private val permessi = PermessiAndroid(app, componenti)
     private val gestore = app.packageManager
 
     private val intenti = mapOf(
