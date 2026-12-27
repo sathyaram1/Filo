@@ -180,13 +180,16 @@ async function applicaRitirate(lista, { avvisa = true } = {}) {
   stato.ritirate = lista;
   const via = (v) => R.eRitirata(v, lista);
   if (via(stato.versioneTrovata)) { stato.versioneTrovata = null; stato.info = null; }
+  if (via(stato.bloccata)) stato.bloccata = null;
+  // L'«Installa» valeva per quella: chi installa a mano sceglie anche la sostituta. Prima di dimenticaPronto, che toglie
+  // solo la metà salvata della richiesta.
+  if (via(stato.chiesta)) { stato.chiesto = false; dimenticaRichiesta(); }
   const ricordo = leggiRicordo();
   for (const v of [stato.pronta, ricordo && ricordo.versione]) if (via(v)) dimenticaPronto(v);
-  if (via(stato.chiesta)) dimenticaRichiesta();
   regola();
   const inUso = versioneInUso();
   if (lista.length) await togliCarte((n) => via(n.action.versione), { tipi: TIPI_AVVISO });
-  await togliCarte((n) => n.action.versione !== inUso || !via(inUso), { acted: true, tipi: [TIPO_RITIRATA] });
+  await togliCarte((n) => n.action.versione !== inUso || !via(inUso), { tipi: [TIPO_RITIRATA] });
   if (avvisa && via(inUso)) await avvisaRitirata(inUso);
 }
 
