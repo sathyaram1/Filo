@@ -21,7 +21,8 @@ gira dopo gli altri, nei giorni della sua cadenza, con un tetto di spesa suo.
 - **Il profilo esce da un cancello solo**: `profiloBonus.js` cifrato, la pagina
   Ricorrenti, le chiamate `riservata` (ritenzione zero, senza ripiego). Un dato nuovo
   che ne deriva sta in quel file, e nella pagina sotto `data-riservato`, che le foto
-  coprono. Nel filo, nei contatori e in chat solo quanti sono. L'errore di una chiamata
+  coprono: tutto l'elenco dei bonus, perché anche l'ente dice dove vive. Chi scrive un
+  compito a parole manda al cerca bonus chi chiede bonus. Nel filo, nei contatori e in chat solo quanti sono. L'errore di una chiamata
   `riservata` porta solo il numero: il testo di un rifiuto può ripetere la richiesta.
 - **Niente promesse che non partono.** Prossima corsa e «riparte da solo» solo con la
   riflessione accesa; dalla chat si chiede un sì solo per ciò che riuscirebbe.
