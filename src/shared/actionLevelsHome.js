@@ -5,7 +5,7 @@
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  const { cit, RISCHIO_INVENTATO, costoIndirizzo, restaSulComputer, piatto } = global.SN_LIVELLI_COMUNI;
+  const { cit, RISCHIO_INVENTATO, costoIndirizzo, restaSulComputer, piatto, cartellaFotoFuori } = global.SN_LIVELLI_COMUNI;
 
   // Dove va un'icona chiesta a parole: la barra, il suo «Altro…», la fila del tasto destro di un contesto (#1434).
   function doveDellIcona(a) {
