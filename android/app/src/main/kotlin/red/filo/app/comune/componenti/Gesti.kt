@@ -78,6 +78,8 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: () -> Unit): Modifier {
         .pointerInput(ambiente) {
             awaitEachGesture {
                 val giu = awaitFirstDown()
+                // Una cosa col suo menu dentro un'altra: la pressione lunga è della più interna.
+                if (menuAdesso != null) giu.consume()
                 val menuDiPrima = ambiente.menu
                 premuto = true
                 val breve = try {
