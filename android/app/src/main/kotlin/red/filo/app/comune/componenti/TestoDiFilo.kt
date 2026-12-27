@@ -61,7 +61,7 @@ fun TestoDiFilo(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         blocchi.forEachIndexed { i, blocco ->
             when (blocco) {
-                is Blocco.Frasi -> FrasiDiFilo(blocco.testo, stile = style, cresce = cresce && i == blocchi.lastIndex, menuDi = menuDi)
+                is Blocco.Frasi -> FrasiDiFilo(blocco.testo, stile = style, cresce = cresce && i == blocchi.lastIndex, menuDi = menuDi, siApre = siApre)
                 is Blocco.Codice -> BloccoDiCodice(blocco.testo, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questo codice", Allegato.Testo(blocco.testo)), null))
                 is Blocco.Tabella -> BloccoTabella(blocco, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questa tabella", Allegato.Testo(blocco.daCopiare())), null), menuDi)
             }
