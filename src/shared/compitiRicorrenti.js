@@ -299,20 +299,32 @@
     return !!mio && p.length >= 3 && p[p.length - 3] === 'comune' && slug(p[p.length - 2]) === mio;
   }
 
-  // Un bonus trovato: la fonte ufficiale e letta adesso, coi requisiti com'erano scritti. → { bonus } o { errore }.
-  function bonusDa(x, { lette, gia, profilo }) {
+  // Un bonus trovato: la fonte ufficiale e letta adesso, coi requisiti com'erano scritti. → { bonus, su } o { errore }.
+  function bonusDa(x, { lette, gia, prima, avvisate, profilo, oggi = '' }) {
     const o = oggetto(x) ? x : {};
     if (!ufficiale(o.fonte, profilo)) return { errore: 'la fonte non è un sito ufficiale (ministeri, INPS, Agenzia delle entrate, regione, comune): cerca la pagina dell\'ente' };
     const requisiti = (Array.isArray(o.requisiti) ? o.requisiti : [o.requisiti]).map(riga).filter(Boolean);
-    const n = novitaDa({ ...o, perche: riga(o.cosa) || riga(o.titolo) }, { lette, gia });
+    const n = novitaDa({ ...o, perche: riga(o.cosa) || riga(o.titolo) }, { lette, gia, prima, avvisate });
     if (n.errore) return n;
+    const scade = scadeIl(o, oggi);
+    if (!n.su && scade && scade < oggi) return { errore: 'è già scaduto: non si riporta' };
     const max = euro(o.isee_massimo);
     const { perche, ...resto } = n.novita;
     return {
+      su: n.su,
       bonus: {
         ...resto, testo: perche, ente: riga(o.ente), requisiti, ...(max != null && max > 0 ? { iseeMax: max } : {}),
-        scadenza: riga(o.scadenza), importo: riga(o.importo), serve: riga(o.serve),
+        scadenza: riga(o.scadenza), ...(scade ? { scade } : {}), importo: riga(o.importo), serve: riga(o.serve), letto: oggi,
       },
+    };
+  }
+  // Un bonus aggiornato prende il posto di quello di prima, che non è più vero: stessa scheda, tolta se l'utente l'aveva tolta.
+  // I giudizi restano solo se i requisiti sono gli stessi. Torna fra quelli da dire.
+  function bonusAggiornato(vecchio, nuovo) {
+    const stessi = JSON.stringify(requisitiDi(vecchio)) === JSON.stringify(requisitiDi(nuovo));
+    return {
+      ...nuovo, id: vecchio.id, ...(vecchio.tolto ? { tolto: true } : {}),
+      ...(stessi && vecchio.verdetti ? { verdetti: vecchio.verdetti, versione: vecchio.versione } : {}),
     };
   }
 
