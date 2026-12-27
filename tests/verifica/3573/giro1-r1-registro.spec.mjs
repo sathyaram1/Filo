@@ -36,6 +36,7 @@ const CASI = {
   r6_la_media_non_cambia_togliendo_un_giorno_dal_filo: 'r6 togliere un giorno dal filo non abbassa la media',
   r7_messaggi_innocui_che_spariscono: 'r7 messaggi e link innocui restano leggibili',
   r8_un_testo_enorme_non_ferma_le_altre: 'r8 un testo enorme non ferma le notifiche dopo',
+  r9_il_ricontrollo_non_cancella_cio_che_era_gia_coperto: 'r9 il ricontrollo delle regole non cancella ciò che era già coperto',
 };
 for (const [nome, titolo] of Object.entries(CASI)) {
   test(titolo, () => {
