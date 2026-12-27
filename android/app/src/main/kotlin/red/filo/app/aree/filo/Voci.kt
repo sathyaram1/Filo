@@ -43,7 +43,7 @@ internal fun voci(tratto: Tratto, tolte: Map<Long, Tolta>, mancante: Long? = nul
         // Di ciò che sta sopra il pezzo letto non si sa il giorno: la data arriva quando si sa.
         val nuovo = if (prima == null) tratto.dallInizio else giorno(prima.quando) != giorno(voce.quando)
         val azione = voce.evento?.cosa as? CosaNelFilo.Azione
-        val chiesto = azione?.let { domande[voce.id] }?.takeIf { azione.domanda != null || voce.quando - it.quando < APPENA }
+        val chiesto = azione?.let { domande[voce.id] }?.takeIf { (azione.domanda != null || voce.quando - it.quando < APPENA) && tolte[it.id]?.rimessa != false }
             ?.let { (it.cosa as CosaNelFilo.Domanda).testo.trim() }?.ifEmpty { null }
         if (nuovo || chiesto != null) voce.copy(nuovoGiorno = nuovo, chiesto = chiesto) else voce
     }
