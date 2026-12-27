@@ -81,7 +81,12 @@
     if (resto) yield resto;
   }
 
-  const ENTITA = { lt: '<', gt: '>', amp: '&', quot: '"', apos: '\'', nbsp: '\u00a0' };
+  // I nomi dopo i primi cinque servono alle tabelle HTML col nome «.xls».
+  const ENTITA = {
+    lt: '<', gt: '>', amp: '&', quot: '"', apos: '\'', nbsp: '\u00a0', euro: '€', pound: '£', agrave: 'à', egrave: 'è', eacute: 'é',
+    igrave: 'ì', ograve: 'ò', ugrave: 'ù', Agrave: 'À', Egrave: 'È', deg: '°', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘',
+    ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', hellip: '…', middot: '·', minus: '−', times: '×',
+  };
   function scioglie(s) {
     if (s.indexOf('&') < 0) return s;
     return s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (tutto, n) => {
