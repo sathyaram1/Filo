@@ -2311,8 +2311,10 @@
     Object.assign(contesto, { mouse, minimoCorreggi });
     // Solo a chi ha un codice Red Team (#991), e in pausa (#896) solo se lo vede. Si richiede a ogni apertura: vale dalla successiva.
     refreshVoceAttacco();
-    const fila = filaContestuale(contesto, { selInfo, target, clipboardHistory, sito, scritte: [...scritte, ...vociDellaPagina(target)] });
-    if (fila) items.unshift(fila);
+    // Una voce della pagina che ripete il verbo di un'icona sulla stessa cosa (`dato`) resta scritta, sotto la griglia.
+    const proprie = vociDellaPagina(target);
+    const fila = filaContestuale(contesto, { selInfo, target, clipboardHistory, sito, scritte: [...scritte, ...proprie.filter((v) => !v.dato)] });
+    items.unshift(...(fila ? [fila] : []), ...proprie.filter((v) => v.dato).map((v) => ({ ...v, type: 'item' })));
     return items;
   }
 
