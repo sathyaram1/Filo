@@ -75,9 +75,8 @@ td .dc-toccato::after { left: -4pt; }
 .dc-firma:hover { outline: 1px dashed color-mix(in srgb, var(--sn-accent) 60%, transparent); }
 ::highlight(dc-trovati) { background: rgb(240 195 70 / .45); }
 ::highlight(dc-qui) { background: rgb(235 130 60 / .6); }
-/* Senza movimento il segno resta lo stesso il tempo di vederlo. */
-.dc-lampo { animation: dc-lampo calc(1.8s * max(var(--sn-motion, 1), 1 - 10000 * var(--sn-motion, 1))) ease-out; }
-@keyframes dc-lampo { 0%, 45% { background-color: rgb(240 195 70 / .5); } }
+/* Il segno di dove si è arrivati lo toglie la pagina dopo un paio di secondi: si vede anche senza movimento. */
+.dc-lampo { background-color: rgb(240 195 70 / .5); }
 
 /* ── ciò che sta intorno ── */
 .dc-segnapagina { position: fixed; right: calc(var(--dc-colonna) + 20px); padding: 4px 10px; border-radius: 99px; background: var(--sn-fg); color: var(--sn-bg); font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity calc(.25s * var(--sn-motion, 1)); pointer-events: none; z-index: 5; }
