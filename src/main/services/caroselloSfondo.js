@@ -132,7 +132,7 @@ async function guarda(ora = Date.now()) {
   const stato = await Sfondo.stato();
   const adesso = S().sfondoDi(s);
   // Un orologio spostato indietro lascerebbe la data dell'ultimo cambio nel futuro, e il giro fermo fino ad allora.
-  if (stato.src !== adesso || !(stato.ultimo <= ora)) { await store.set({ [CHIAVE()]: { src: adesso, ultimo: ora } }); return false; }
+  if (stato.src !== adesso || !(stato.ultimo <= ora)) { await Sfondo.aggiornaStato(() => ({ src: adesso, ultimo: ora })); return false; }
   const quando = accorciato() ? stato.ultimo + accorciato() : S().quandoCambia(giroDi(s).ogni, stato.ultimo);
   if (ora < quando) return false;
   const { applySettingsUpdate } = require('./impostazioniEffettive');
