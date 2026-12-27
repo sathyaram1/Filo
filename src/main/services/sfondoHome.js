@@ -19,9 +19,42 @@ function salvato(settings) {
   return typeof v === 'string' && Copie.eCopia(v) ? v : '';
 }
 
+// Gli ultimi cambi dello sfondo che si possono ancora annullare: la foto di prima deve esserci anche dopo un riavvio.
+const CAMBI_TENUTI = 30;
+async function rifDeiCambi() {
+  const lista = await require('./registroCambi').lista();
+  const suoi = lista.filter((e) => (e.cambi || []).some((c) => /^(themeTokens\.home\.sfondo|caroselloSfondo\.immagini)$/.test(String(c && c.chiave))));
+  return suoi.slice(-CAMBI_TENUTI).flatMap((e) => JSON.stringify(e.cambi).match(/filo:\/\/icone\/[0-9a-f]{40}\.[a-z]+/g) || []);
+}
+
+// Un magazzino che non risponde si lascia fallire: chi toglie le copie senza padrone riprova invece di togliere le foto.
 Copie.usaCopie('sfondo-home', async () => {
-  try { return [salvato(await globalThis.SN_STORAGE.getSettings())]; } catch (_) { return []; }
+  const s = await globalThis.SN_STORAGE.getSettings();
+  return [salvato(s), ...globalThis.SN_SFONDO_HOME.giro(s && s.caroselloSfondo).immagini.map((i) => i.src), ...await rifDeiCambi()];
 });
+
+// La copia su disco di un'immagine che Filo ha già in mano: in incognito quelle della chat stanno solo in memoria, ma lo
+// sfondo scelto è un'impostazione e resta. '' se non è un'immagine, o se la sua copia non c'è più.
+async function aCopia(src) {
+  if (Copie.eCopia(src)) return (await Copie.comeDato(src)) ? src : '';
+  if (typeof src !== 'string' || !/^data:image\//i.test(src)) return '';
+  return fuoriIncognito(() => Copie.conserva(src, { tetto: TETTO_BYTE }));
+}
+
+// Un'immagine già copiata (le alternative sotto una risposta, il carosello, la prima trovata) diventa lo sfondo.
+async function metti(src) {
+  if (!Copie.eCopia(src)) return imposta(src);
+  const rif = await aCopia(src);
+  if (!rif || !globalThis.SN_THEME_TOKENS.validate(TOKEN, rif)) return { ok: false, frase: 'Questa immagine non c\'è più sul computer: scegline un\'altra.' };
+  return salva(rif);
+}
+
+async function salva(rif) {
+  const { applySettingsUpdate } = require('./impostazioniEffettive');
+  const correnti = await globalThis.SN_STORAGE.getSettings();
+  await applySettingsUpdate({ themeTokens: globalThis.SN_THEME_TOKENS.conModifica(correnti.themeTokens, { [TOKEN]: rif }) }, { scelta: true });
+  return { ok: true, rif };
+}
 
 // `dataUrl`: l'immagine scelta. Torna { ok, rif } o { ok: false, frase } con una frase per l'utente.
 // La scelta vale anche dall'incognito, come le altre impostazioni: la copia va sul disco vero.
