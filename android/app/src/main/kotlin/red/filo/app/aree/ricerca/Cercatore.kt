@@ -175,7 +175,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         val testo = bozza.prendi().testo
         aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() }
         tornata = null
-        aVuoto = null
+        chiudiAVuoto(testo)
         _chiuse.update { it + 1 }
         val come = if (voce.tipo == TipoDiVoce.PERSONA) (modo ?: tabella.persone[voce.chiave]?.modi?.find { Apertura.Intento(it.intento.toUri(Intent.URI_INTENT_SCHEME)) == voce.apri })?.id else null
         val motore = tabella.pronto.value?.motore
