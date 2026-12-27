@@ -65,6 +65,8 @@ internal class Occhio(
     /** Appena dato il permesso il codice è ancora lì davanti: si guarda senza aspettare un altro gesto. */
     @Volatile private var subito = false
 
+    @Volatile private var toccato = false
+
     private val puoGuardare: Flow<Boolean> = combine(
         listOf(
             sguardo.davanti,
