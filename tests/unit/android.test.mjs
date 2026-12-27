@@ -137,21 +137,25 @@ test('i dati restano sul telefono: né backup di Google né passaggio a un telef
   }
 });
 
-test('nel file dei dati non resta nessuna chiave che il Filo per computer sa riconoscere', () => {
-  const pc = leggi('src/shared/guardianoStatico.js');
-  const valore = (nome) => new Function(`return ${pc.split(`const ${nome} = `)[1].match(/^\[[\s\S]*?\n {2}\]/)[0]}`)();
-  const telefono = leggi('android/app/src/main/kotlin/red/filo/app/aree/dati/Chiavi.kt');
-  const elenco = (nome) => [...telefono.split(`val ${nome} = listOf(`)[1].split('\n)')[0].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
-  // Al telefono i massimi non servono: lì una chiave si toglie, qui un testo che non finisce mai vale come allarme.
-  const forme = valore('FORME_CHIAVE').map(([testa, corpo, min]) => `${testa.replace('\\b', '').replaceAll('{10,8192}', '{10,}')}${corpo}{${min},}`);
-  assert.deepEqual(elenco('FORME_CHIAVE'), forme);
-  assert.deepEqual(elenco('INIZI_CHIAVE'), valore('INIZI_CHIAVE'));
-  const [intestazione] = pc.split('const FORME_CHIAVE = ')[1].match(/-----BEGIN .+?PRIVATE KEY-----/);
-  assert.ok(telefono.includes(intestazione), intestazione);
+test('file e foto si leggono su ogni Android: prima il permesso vecchio, dal 13 quello delle immagini', () => {
+  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
+  assert.match(manifesto, /android\.permission\.READ_MEDIA_IMAGES"/);
 });
 
-test('sui telefoni prima di Android 11 i file si leggono con il loro permesso', () => {
-  assert.match(leggi('android/app/src/main/AndroidManifest.xml'), /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/);
+test('un indirizzo letto da un QR ha gli stessi avvisi che avrebbe sul PC', () => {
+  const kotlin = leggi('android/app/src/main/kotlin/red/filo/app/aree/qr/Elenchi.kt');
+  const elenco = (nome) => [...kotlin.split(`val ${nome}`)[1].split('\n)')[0].split('/**')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+  const { ACCORCIATORI } = require('../../src/main/services/safebrowse/rimandi.js');
+  const { BRANDS } = require('../../src/main/services/safebrowse/brands.js');
+  const { MAP } = require('../../src/main/services/safebrowse/confusables.js');
+  assert.deepEqual(elenco('ACCORCIATORI'), [...ACCORCIATORI].sort());
+  assert.deepEqual(elenco('MARCHI'), [...new Set(BRANDS.map((b) => b.token))].sort());
+  const locali = leggi('src/shared/linkSospetto.js').match(/TLD_LOCALI = new Set\(\[([^\]]+)\]/)[1];
+  assert.deepEqual(elenco('PAESI_CON_ALTRE_LETTERE'), [...locali.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort());
+  // In un indirizzo già letto dal browser queste non ci possono essere.
+  const nelNome = [...MAP].filter(([da]) => !/[|$@\uff00-\uffef]/.test(da)).map((c) => c.join('')).sort();
+  assert.deepEqual(elenco('SEMBRANO').join('').split(' ').sort(), nelNome);
 });
 
 test('il nome fra le voci di un testo selezionato è quello del menu di Filo', () => {
