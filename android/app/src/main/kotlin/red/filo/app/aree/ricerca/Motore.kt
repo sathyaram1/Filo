@@ -40,6 +40,7 @@ data class Risultato(val voce: VoceDiRicerca, val legame: Legame, val punti: Dou
 class Esito(val testo: String, val risultati: List<Risultato>, val accesa: Risultato?, val nomeIgnoto: Boolean)
 
 val VoceDiRicerca.id get() = "$fonte/$chiave"
+val TipoDiVoce.diPersona get() = this == TipoDiVoce.PERSONA || this == TipoDiVoce.CHAT
 
 /**
  * Di quanti punti il primo deve staccare il secondo perché Invio lo apra. Vale quanto la distanza fra l'inizio di un nome e
