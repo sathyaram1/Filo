@@ -570,6 +570,8 @@
     if (!pannello.elementi().includes(quale)) await pannello.aggiungi(quale);
     pannello.apri('tasto');
     if (quale === 'filtra') strumenti.suFiltra();
+    // Subito, o le prime lettere di chi scrive in fretta si perdono; di nuovo dopo, se lo strumento è appena nato.
+    if (quale === 'cerca' && strumenti.fuocoCerca()) return;
     requestAnimationFrame(() => (quale === 'cerca' ? strumenti.fuocoCerca() : strumenti.fuocoFiltra()));
   }
 
