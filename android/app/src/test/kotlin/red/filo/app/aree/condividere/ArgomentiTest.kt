@@ -159,9 +159,9 @@ class ArgomentiTest {
         aspetta("sette errori") { (0..6).all { stato(it)?.siUsa == false } }
         attesi.forEachIndexed { i, (parola, tipo) -> assertTrue("${stato(i)}", stato(i)!!.let { parola in it.frase && it.tipo == tipo }) }
 
-        argomenti.riprova(nellaBarra[5])
+        argomenti.riprova(nellaBarra[6])
         finite()
-        aspetta("il secondo tentativo riesce") { stato(5) == null }
+        aspetta("il secondo tentativo riesce") { stato(6) == null }
         assertEquals("partono solo i buoni", listOf("lento.txt", "buono.txt"), servizi.bozza.prendi().allegati.map { (it as Allegato.File).nome })
         assertEquals("gli altri restano da leggere", 5, nellaBarra.size)
     }
