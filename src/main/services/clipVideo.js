@@ -307,7 +307,7 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
         v.progress(peso, peso);
         v.done(finale);
         fatte.push({
-          clip: i + 1, id: v.id, percorso: finale, ...(p.titolo ? { titolo: p.titolo } : {}), file: path.basename(finale), da: tempo(p.da), a: tempo(a),
+          clip: i + 1, ...(p.titolo ? { titolo: p.titolo } : {}), file: path.basename(finale), da: tempo(p.da), a: tempo(a),
           ...(a < p.a ? { nota: `il video finisce a ${tempo(a)}: la clip si ferma lì` } : {}),
         });
       } catch (err) {
