@@ -66,7 +66,7 @@ beforeEach(async () => {
   Bonus.cancella();
   Riflessione.imposta({ annuncia: () => {}, adesso: () => adesso, fermo: () => 3600, batteria: async () => null, incognito: () => false, chiama: async () => ({ text: 'fatto', toolCalls: [], usd: 0 }) });
   Main.imposta({
-    annuncia: () => {}, adesso: () => adesso, stima: async () => 0.01, moneta: async () => ({ modo: 'dollari' }),
+    annuncia: () => {}, adesso: () => adesso, stima: async () => 0.01,
     esegui: async (action, o) => {
       web.push({ action, o });
       if (action.type === 'CERCA_WEB') return { executed: true, output: { search: action.query, provider: 'tavily', results: [{ title: 'x', url: pagina, snippet: 's' }] } };
