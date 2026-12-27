@@ -161,7 +161,7 @@ internal abstract class AzioneVersoQualcuno(telefono: Telefono) : AzioneDelTelef
         if (altre.size > TROPPI) return Trovato.No(EsitoAzione.NonRiuscita("In rubrica ci sono ${altre.size} persone per «$detto»: scrivi anche il cognome", listOf(aMano(argomenti))))
         return Trovato.No(
             EsitoAzione.NonRiuscita(
-                if (scelta != null) "Quale numero di ${scelta.nome}?" else "Quale $detto?",
+                if (scelta != null) "Quale numero di ${scelta.nome}?" else "Quale ${detto.maiuscola()}?",
                 altre.map { Seguito("${it.nome}, ${rubrica.leggibile(it.numero)}", nome, argomenti.fissato(it).toString()) },
                 daScegliere = true,
             ),
