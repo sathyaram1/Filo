@@ -88,7 +88,7 @@
     st('pezzo', 'Salva un pezzo', 'cut', 'P', { taglia: true }),
     st('specchia', 'Specchia', 'specchia', '', { piu: true }),
     st('ruota', 'Ruota', 'ruota', '', { piu: true }),
-    st('intero', 'Schermo intero', 'maximize', 'F', { piu: true }),
+    st('intero', 'Schermo intero', 'zoom', 'F', { piu: true }),
     st('mobile', 'Finestra mobile', 'pip', '', { piu: true }),
     st('copia', 'Salva una copia', 'download', '', { piu: true }),
     st('condividi', 'Condividi', 'share', '', { piu: true }),
