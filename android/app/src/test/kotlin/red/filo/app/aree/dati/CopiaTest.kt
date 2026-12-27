@@ -289,7 +289,7 @@ class CopiaTest {
     @Test
     fun `una chiave privata esce dal testo intera, anche tagliata o senza intestazione`() {
         val righe = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg" + "Inventata0+/".repeat(8) + "\nInventata0+/InventataInventata0\nFine=="
-        val chiavi = listOf("-----BEGIN PRIVATE KEY-----\n$righe\n-----END PRIVATE KEY-----", "-----BEGIN RSA PRIVATE KEY-----\n${righe.dropLast(7)}", righe, righe.replace("\n", "\\n"))
+        val chiavi = listOf("-----BEGIN $PRIVATA\n$righe\n-----END $PRIVATA", "-----BEGIN RSA $PRIVATA\n${righe.dropLast(7)}", righe, righe.replace("\n", "\\n"))
         for (chiave in chiavi) assertEquals("prima: $CHIAVE_TOLTA, dopo", SenzaChiavi(emptyList()).pulito("prima: $chiave, dopo"))
         // Una notifica fatta apposta non deve chiudere l'app.
         assertEquals(CHIAVE_TOLTA, SenzaChiavi(emptyList()).pulito(righe.take(60) + "\nA".repeat(200_000)))
