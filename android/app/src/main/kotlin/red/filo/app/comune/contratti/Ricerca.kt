@@ -10,6 +10,12 @@ interface FonteDiRicerca {
 
     /** Riscrive le righe della fonte. La chiama l'area della ricerca per tenerle pronte, e la fonte da sé se qualcosa cambia. */
     suspend fun aggiorna(tabella: TabellaDiRicerca)
+
+    /**
+     * A ogni lettera, per chi ha troppe cose per la tabella e un indice suo: il filo, che cresce senza fine. Le voci sono già
+     * in ordine e già quelle giuste: non si filtrano di nuovo. Risponde anche senza rete, in pochi millisecondi.
+     */
+    suspend fun cerca(frase: String): List<VoceDiRicerca> = emptyList()
 }
 
 interface TabellaDiRicerca {
