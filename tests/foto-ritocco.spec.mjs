@@ -9,6 +9,7 @@ import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { fotoInRisposta } from './helpers/chatImmagini.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { livelloPrivacy } from './helpers/privacy.mjs';
 
 const require = createRequire(import.meta.url);
 require('../src/shared/fotoMetadati.js');
