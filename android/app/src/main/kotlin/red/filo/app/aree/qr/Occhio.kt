@@ -123,12 +123,13 @@ internal class Occhio(
             pausa.provato(fine, trovati.isNotEmpty())
             codici.conta(trovati.isNotEmpty(), fine - inizio)
         }
-        if (trovati.isEmpty()) return
-        sguardo.colpetto()
-        codici.arrivano(trovati.map { it.testo }, Da.FOTOCAMERA)
-        // A fotocamera spenta si riguarda la stessa immagine con calma: accanto al primo codice ce n'è spesso un altro.
-        val tutti = withContext(Dispatchers.Default) { Lettore.aFondo(ultima!!) }
-        codici.accanto((trovati + tutti).map { it.testo }.distinct())
+        val immagine = ultima ?: return
+        // Fuori da qui: appena la riga compare si smette di guardare, e questo giro finisce.
+        servizi.ambito.launch(Dispatchers.Default) {
+            if (codici.arrivano(trovati.map { it.testo }, Da.FOTOCAMERA)) sguardo.colpetto()
+            // A fotocamera spenta si riguarda la stessa immagine con calma: accanto al primo codice ce n'è spesso un altro.
+            codici.accanto((trovati + Lettore.aFondo(immagine)).map { it.testo }.distinct())
+        }
     }
 
     private companion object {
