@@ -28,7 +28,9 @@ class FiloFinto(
 
     override fun flusso(quanti: Int): Flow<List<Evento>> = tutti.map { it.takeLast(quanti) }
 
-    override suspend fun aggiungi(cosa: CosaNelFilo): Evento = Evento(ultimo.incrementAndGet(), adesso(), cosa).also(::metti)
+    override suspend fun aggiungi(cosa: CosaNelFilo, quando: Long?): Evento = Evento(ultimo.incrementAndGet(), quando ?: adesso(), cosa).also(::metti)
+
+    override suspend fun leggi(id: Long): Evento? = eventi.find { it.id == id }
 
     override suspend fun aggiorna(id: Long, cosa: CosaNelFilo): Boolean {
         if (eventi.none { it.id == id }) return false

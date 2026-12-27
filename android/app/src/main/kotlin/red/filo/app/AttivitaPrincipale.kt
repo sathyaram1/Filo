@@ -38,7 +38,7 @@ class AttivitaPrincipale : ComponentActivity() {
         super.onCreate(savedInstanceState)
         servizi.permessi.collega(this)
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
-        setContent { AmbienteFilo(servizi.bozza, sfondo = null) { SchermataInCima(servizi) } }
+        setContent { AmbienteFilo(servizi.bozza, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
     }
 
     /** Il tasto casa, premuto con Filo già davanti. */

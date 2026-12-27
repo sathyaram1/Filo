@@ -29,7 +29,9 @@ class InTestoTest {
             CosaScritta("risposta", "Sono", """{"finita":true,"errore":"RETE"}""") to CosaNelFilo.Risposta("Sono", true, ErroreModello.RETE),
             CosaScritta("azione", "Luce accesa", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false}""") to CosaNelFilo.Azione("Luce accesa", Disfa("accendi_luce", "cucina")),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":["Posta"],"riferimento":"2026-12-22"}""") to CosaNelFilo.Gruppo("64 notifiche", 64, listOf("Posta"), "2026-12-22"),
-            CosaScritta("nota", "Una nota", "{}") to CosaNelFilo.Nota("Una nota"),
+            CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":[],"riferimento":"2026-12-22","schermata":"notifiche","soloQui":true}""") to
+                CosaNelFilo.Gruppo("64 notifiche", 64, emptyList(), "2026-12-22", schermata = "notifiche", soloQui = true),
+            CosaScritta("nota","Una nota", "{}") to CosaNelFilo.Nota("Una nota"),
         )
         for ((scritta, cosa) in scritte) {
             assertEquals(cosa, scritta.letta())
@@ -68,6 +70,10 @@ class InTestoTest {
         assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA CHIESTA ABBANDONATA", nomi(RigaScelta.Gesto.entries))
         assertEquals("SUONA SENZA_SUONO DA_PARTE", nomi(RigaNotifica.Esito.entries))
         assertEquals("DOVEVA_SUONARE NON_DOVEVA_SUONARE", nomi(RigaNotifica.Giudizio.entries))
+        assertEquals("APERTA TOLTA TOLTA_DALL_APP NON_SI_SA", nomi(RigaNotifica.Fine.entries))
+        assertEquals("BANCA PAGAMENTI SALUTE", nomi(RigaNotifica.Riservata.entries))
+        assertEquals("SPENTO PERMESSO TELEFONO_SPENTO CHIUSO NON_SI_SA", nomi(RigaBuco.Causa.entries))
+        assertEquals("ARRIVO TOLTA", nomi(RigaTempo.Cosa.entries))
         assertEquals(
             "PERSONE CALENDARIO FOTOCAMERA MICROFONO FOTO_E_FILE AVVISI USO_DELLE_APP NOTIFICHE NON_DISTURBARE INSTALLARE CASA ASSISTENTE",
             nomi(Permesso.entries),

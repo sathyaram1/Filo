@@ -83,7 +83,7 @@ internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
     is CosaNelFilo.Domanda -> CosaScritta("domanda", testo, oggetto("allegati" to JSONArray(allegati.map { it.inJson() })).toString())
     is CosaNelFilo.Risposta -> CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name).toString())
     is CosaNelFilo.Azione -> CosaScritta("azione", testo, oggetto("azione" to disfa?.azione, "ricevuta" to disfa?.ricevuta, "parola" to disfa?.parola, "annullata" to annullata).toString())
-    is CosaNelFilo.Gruppo -> CosaScritta("gruppo", titolo, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento).toString())
+    is CosaNelFilo.Gruppo -> CosaScritta("gruppo", titolo, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento, "schermata" to schermata, "soloQui" to soloQui).toString())
     is CosaNelFilo.Nota -> CosaScritta("nota", testo, "{}")
 }
 
@@ -96,7 +96,9 @@ internal fun CosaScritta.letta(): CosaNelFilo {
             val disfa = o.testo("azione")?.let { azione -> Disfa(azione, o.getString("ricevuta")).let { d -> o.testo("parola")?.let { d.copy(parola = it) } ?: d } }
             CosaNelFilo.Azione(testo, disfa, o.getBoolean("annullata"))
         }
-        "gruppo" -> CosaNelFilo.Gruppo(testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"))
+        "gruppo" -> CosaNelFilo.Gruppo(
+            testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"), o.testo("schermata"), o.optBoolean("soloQui", false),
+        )
         "nota" -> CosaNelFilo.Nota(testo)
         else -> error("Evento di un tipo sconosciuto: $tipo")
     }

@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
     entities = [
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
+        RigaBuco::class, RigaTempo::class, RigaGiorno::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
@@ -29,9 +30,10 @@ abstract class Archivio : RoomDatabase() {
     abstract fun notifiche(): TabellaNotifiche
     abstract fun frasi(): TabellaFrasi
     abstract fun spesa(): TabellaSpesa
+    abstract fun ascolto(): TabellaAscolto
 
     companion object {
-        const val VERSIONE = 2
+        const val VERSIONE = 3
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -39,6 +41,19 @@ abstract class Archivio : RoomDatabase() {
             passo(1) {
                 execSQL("ALTER TABLE uso_app ADD COLUMN fraLeOtto INTEGER")
                 execSQL("ALTER TABLE uso_app ADD COLUMN daFilo INTEGER NOT NULL DEFAULT 0")
+            },
+            passo(2) {
+                execSQL("ALTER TABLE notifiche ADD COLUMN app TEXT")
+                execSQL("ALTER TABLE notifiche ADD COLUMN giorno TEXT NOT NULL DEFAULT ''")
+                execSQL("ALTER TABLE notifiche ADD COLUMN suonata INTEGER")
+                execSQL("ALTER TABLE notifiche ADD COLUMN fine TEXT")
+                execSQL("ALTER TABLE notifiche ADD COLUMN riservata TEXT")
+                execSQL("ALTER TABLE notifiche ADD COLUMN nascosta INTEGER NOT NULL DEFAULT 0")
+                execSQL("CREATE INDEX IF NOT EXISTS index_notifiche_giorno ON notifiche (giorno)")
+                execSQL("CREATE TABLE IF NOT EXISTS buchi_ascolto (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, da INTEGER NOT NULL, a INTEGER, causa TEXT NOT NULL)")
+                execSQL("CREATE INDEX IF NOT EXISTS index_buchi_ascolto_da ON buchi_ascolto (da)")
+                execSQL("CREATE TABLE IF NOT EXISTS tempi_ascolto (cosa TEXT NOT NULL, schermoAcceso INTEGER NOT NULL, quante INTEGER NOT NULL, somma INTEGER NOT NULL, massimo INTEGER NOT NULL, PRIMARY KEY(cosa, schermoAcceso))")
+                execSQL("CREATE TABLE IF NOT EXISTS giorni_notifiche (giorno TEXT NOT NULL, evento INTEGER NOT NULL, quando INTEGER NOT NULL, titolo TEXT NOT NULL, PRIMARY KEY(giorno))")
             },
         )
 
