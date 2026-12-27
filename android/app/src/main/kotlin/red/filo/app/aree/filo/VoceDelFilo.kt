@@ -90,7 +90,7 @@ private fun EventoDelFilo(evento: Evento, chiesto: String?, oggi: LocalDate, sta
 /** Chiusa dice cosa e quando; toccata, cosa si era chiesto e «Annulla», se in quel momento si può davvero. */
 @Composable
 private fun AzioneDelFilo(id: Long, cosa: CosaNelFilo.Azione, ora: String, chiesto: String?, menu: Menu, stato: StatoDelFilo, azioni: List<Azione>) {
-    var aperta by rememberSaveable { mutableStateOf(true) }
+    var aperta by rememberSaveable { mutableStateOf(false) }
     val annullo = stato.annulli[id]
     val disfa = cosa.disfa
     // Se si può ancora lo sa solo l'azione, e cambia mentre si guarda: un timer suona.
