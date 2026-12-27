@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import red.filo.app.AttivitaPrincipale.Companion.DA_UN_AVVISO
 import red.filo.app.comune.Area
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
