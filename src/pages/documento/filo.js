@@ -150,8 +150,20 @@
         const corto = a.cerca.length > 60 ? `${a.cerca.slice(0, 59)}…` : a.cerca;
         if (!l.length) { no.push(`Non trovo «${corto}».`); continue; }
         if (l.length > 1 && a.tutte !== true) { no.push(`«${corto}» c'è ${l.length} volte: dimmi quale, o se le vuoi tutte.`); continue; }
-        const con = String(a.con == null ? '' : a.con).replace(/\r?\n/g, ' ');
-        lavori.push({ Ps: l.map((x) => x.P), fa: () => { for (const x of [...l].reverse()) M.sostituisci(x.P, x.a, x.b, con); return l[0].P; } });
+        // Una riga in più è un paragrafo in più; dentro un campo no, lì il valore sta su una riga.
+        const righe = String(a.con == null ? '' : a.con).replace(/\r\n?/g, '\n').split('\n');
+        const inCampo = (x) => { const c = D.campi.a(x.P, x.a); return !!c && c.tipo !== 'cella' && x.b <= c.a; };
+        lavori.push({
+          Ps: l.map((x) => x.P),
+          fa: (nati) => {
+            for (const x of [...l].reverse()) {
+              const uno = righe.length === 1 || inCampo(x);
+              const fine = M.sostituisci(x.P, x.a, x.b, uno ? righe.join(' ') : righe[0]);
+              if (!uno) nati.push(...D.scrittura.righeIn({ P: x.P, a: fine }, ['', ...righe.slice(1)]).nati);
+            }
+            return l[0].P;
+          },
+        });
       } else if (a.op === 'riscrivi' && typeof a.testo === 'string') {
         if (!scelta || scelta.tagliata || !scelta.A.P.isConnected || !scelta.B.P.isConnected || testoFra(scelta) !== scelta.testo) { no.push('La parte selezionata non è più com\'era: selezionala di nuovo.'); continue; }
         lavori.push({ solo: true, riscrivi: a.testo });
