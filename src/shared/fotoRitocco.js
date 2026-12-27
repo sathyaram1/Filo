@@ -488,7 +488,7 @@
 
     api = {
       nome, opts,
-      stato: corrente, vista, metti, prova: provaStato, anteprima: mostraAnteprima, indietro, avanti, vai, ripristina, trasforma,
+      stato: posato, vista, finisci, daTasto, metti, prova: provaStato, anteprima: mostraAnteprima, indietro, avanti, vai, ripristina, trasforma,
       storia: () => storia,
       puoIndietro: () => M.puoIndietro(storia),
       puoAvanti: () => M.puoAvanti(storia),
