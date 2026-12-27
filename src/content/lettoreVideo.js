@@ -542,7 +542,7 @@
       if (icona) items = [...voci(icona.dataset.strumento), ...dove(icona.dataset.strumento)];
       else if (n.closest('.lv-mini')) items = voci('fotogramma');
       else if (n.closest('.lv-pannello')) items = voci('pezzo');
-      else if (n.closest('.lv-piu, .lv-colonna, .lv-altri')) items = [voce('Rimetti come all’inizio', () => disponiStrumenti('rimetti'))];
+      else if (n.closest('.lv-piu, .lv-colonna, .lv-altri')) items = [scelta('Rimetti come all’inizio', false, () => disponiStrumenti('rimetti'))];
       else if (n.closest('.lv-proposta')) { const id = n.closest('.lv-proposta').dataset.proposta; items = [voce('Non proporlo più', () => nonPiu(id))]; }
       else if (n.closest('.lv-barra')) {
         const q = n.closest('.lv-traccia') ? barra.tempoSotto(e) : v.currentTime;
