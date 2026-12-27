@@ -89,14 +89,8 @@ fun MessaggioDelFilo(
                 val barrata = if (cosa.annullata) Tema.testo.copy(color = Tema.coloreTenue, textDecoration = TextDecoration.LineThrough) else Tema.testo
                 BasicText(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
                 if (cosa.annullata) BasicText("Annullata", style = Tema.testoTenue)
-                if (cosa.disfa != null && !cosa.annullata) {
-                    Box(
-                        // Il respiro attorno alla parola esce nel margine: la parola finisce dove finisce «Annullata».
-                        Modifier.offset(x = 8.dp).clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = alAnnulla)
-                            .defaultMinSize(Tema.polpastrello, Tema.polpastrello).padding(horizontal = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { BasicText(cosa.disfa.parola, style = Tema.testoComando) }
-                }
+                if (cosa.disfa != null && !cosa.annullata) Parola(cosa.disfa.parola, alAnnulla)
+                if (accanto != null && !vaSotto) Parola(accanto.testo) { alSeguito?.invoke(accanto) }
             }
             is CosaNelFilo.Gruppo -> {
                 // Alto quanto basta al polpastrello: aprendosi, il titolo resta dov'era.
