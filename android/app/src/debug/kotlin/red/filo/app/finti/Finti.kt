@@ -21,14 +21,19 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Impostazioni
+import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Pezzo
+import red.filo.app.comune.contratti.PezzoDiDomanda
+import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.nomeBreve
 
 // Una versione finta per ogni contratto, per le prove di tutte le aree. Stanno in `debug`: le vedono le prove sul computer,
 // quelle sul telefono e le immagini, e l'app che si installa non le ha.
