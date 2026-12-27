@@ -26,7 +26,8 @@ data class RigaScelta(
     val frase: String? = null,
 ) {
     // In tabella ci sono i nomi: non si cambiano più (InTestoTest).
-    enum class Dove { RICERCA, QUATTRO_APP, RIGA }
+    // AZIONI: la persona o l'app a cui è andata un'azione, e da lì si sceglie fra due con lo stesso nome.
+    enum class Dove { RICERCA, QUATTRO_APP, RIGA, AZIONI }
     enum class Gesto { APERTA, SBAGLIATA, RIFIUTATA, TIENILA, ESCLUSA, CHIESTA, ABBANDONATA }
 }
 
