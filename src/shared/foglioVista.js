@@ -205,8 +205,8 @@
         // Le righe vuote in mezzo si vedono solo nell'ordine del file.
         const piena = !!f.righe[r] && quanti(f.righe[r].v) > 0;
         if (f.righeNascoste.has(r)) { if (piena) righeNascoste++; if (!mostra) continue; }
-        if (piena && r < coda) totale++;
-        if (filtri.length && (r >= coda || !piena || !filtri.every(([c, v]) => passa(v, testo(f, riga(x, r, c), c))))) continue;
+        if (piena && !totali.has(r)) totale++;
+        if (filtri.length && (totali.has(r) || !piena || !filtri.every(([c, v]) => passa(v, testo(f, riga(x, r, c), c))))) continue;
         righe.push(r);
       }
       const o = stato.ordine && stato.ordine.c < f.colonne ? stato.ordine : null;
