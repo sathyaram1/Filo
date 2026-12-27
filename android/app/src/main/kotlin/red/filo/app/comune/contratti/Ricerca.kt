@@ -67,5 +67,8 @@ sealed interface Apertura {
     /** Un Intent scritto con `Intent.toUri(URI_INTENT_SCHEME)`. */
     data class Intento(val uri: String) : Apertura
 
+    /** Una scorciatoia di un'altra app, come una sua chat: Android la apre solo se Filo è la casa. */
+    data class Scorciatoia(val pacchetto: String, val id: String) : Apertura
+
     data class Schermata(val nome: String, val argomento: String? = null) : Apertura
 }

@@ -4,10 +4,12 @@ import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.Risultati
 
 /**
  * Un pezzo dell'app, in una cartella sua sotto `aree/`. Dice cosa porta riempiendo questo oggetto: le altre aree e le
@@ -27,6 +29,12 @@ interface Area {
 
     /** Il modello che risponde: lo porta un'area sola. */
     fun modello(servizi: Servizi): Modello? = null
+
+    /** Le righe sopra la barra mentre si scrive: le porta un'area sola. */
+    fun risultati(servizi: Servizi): Risultati? = null
+
+    /** Dove va una frase mandata a Filo: lo porta un'area sola. */
+    fun domande(servizi: Servizi): Domande? = null
 
     /** Una volta, quando l'app parte e prima che si veda la casa: qui si lancia lavoro in [Servizi.ambito], non si aspetta. */
     fun avvia(servizi: Servizi) {}

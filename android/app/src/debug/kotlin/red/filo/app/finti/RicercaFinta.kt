@@ -21,9 +21,12 @@ class RicercaFinta(iniziali: List<VoceDiRicerca> = emptyList()) : TabellaDiRicer
 
     override suspend fun scrivi(fonte: String, voci: List<VoceDiRicerca>) {
         require(voci.all { it.fonte == fonte }) { "La fonte $fonte scrive voci di un'altra" }
-        this.voci.keys.removeAll { it.first == fonte }
-        parole.removeAll { it.fonte == fonte && it.parola.origine == Origine.NOME }
-        metti(voci)
+        // Le fonti scrivono insieme, come in quella vera.
+        synchronized(this) {
+            this.voci.keys.removeAll { it.first == fonte }
+            parole.removeAll { it.fonte == fonte && it.parola.origine == Origine.NOME }
+            metti(voci)
+        }
     }
 
     private fun metti(nuove: List<VoceDiRicerca>) = nuove.forEach { v ->
@@ -31,17 +34,19 @@ class RicercaFinta(iniziali: List<VoceDiRicerca> = emptyList()) : TabellaDiRicer
         v.parole.forEach { parole += Riga(v.fonte, v.chiave, it) }
     }
 
-    override suspend fun leggi(): List<VoceDiRicerca> =
-        voci.values.map { v -> v.copy(parole = parole.filter { it.fonte == v.fonte && it.chiave == v.chiave }.map { it.parola }) }
+    override suspend fun leggi(): List<VoceDiRicerca> = synchronized(this) {
+        val perVoce = parole.groupBy({ it.fonte to it.chiave }) { it.parola }
+        voci.values.map { it.copy(parole = perVoce[it.fonte to it.chiave].orEmpty()) }
+    }
 
     override suspend fun impara(fonte: String, chiave: String, parola: Parola) {
         require(parola.origine != Origine.NOME) { "Le parole del nome le scrive la fonte" }
-        parole += Riga(fonte, chiave, parola)
+        synchronized(this) { parole += Riga(fonte, chiave, parola) }
     }
 
     override suspend fun dimentica(fonte: String, chiave: String, testo: String, origine: Origine) {
         require(origine != Origine.NOME) { "Le parole del nome le toglie la fonte" }
-        parole -= Riga(fonte, chiave, Parola(testo, origine))
+        synchronized(this) { parole -= Riga(fonte, chiave, Parola(testo, origine)) }
     }
 }
 

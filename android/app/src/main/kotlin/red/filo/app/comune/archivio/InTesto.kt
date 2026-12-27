@@ -46,6 +46,7 @@ internal fun iconaDaTesto(testo: String): Icona = JSONObject(testo).let {
 internal fun Apertura.inTesto(): String = when (this) {
     is Apertura.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita)
     is Apertura.Intento -> oggetto("tipo" to "intento", "uri" to uri)
+    is Apertura.Scorciatoia -> oggetto("tipo" to "scorciatoia", "pacchetto" to pacchetto, "id" to id)
     is Apertura.Schermata -> oggetto("tipo" to "schermata", "nome" to nome, "argomento" to argomento)
 }.toString()
 
@@ -53,6 +54,7 @@ internal fun aperturaDaTesto(testo: String): Apertura = JSONObject(testo).let {
     when (val tipo = it.getString("tipo")) {
         "app" -> Apertura.App(it.getString("pacchetto"), it.getString("attivita"))
         "intento" -> Apertura.Intento(it.getString("uri"))
+        "scorciatoia" -> Apertura.Scorciatoia(it.getString("pacchetto"), it.getString("id"))
         "schermata" -> Apertura.Schermata(it.getString("nome"), it.testo("argomento"))
         else -> error("Apertura di un tipo sconosciuto: $tipo")
     }
