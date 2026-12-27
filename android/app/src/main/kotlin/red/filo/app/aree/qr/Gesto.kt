@@ -101,6 +101,30 @@ internal class Gesto(private val soglie: Soglie = Soglie()) {
     }
 }
 
+/**
+ * Quando accendere la fotocamera, una volta per gesto. Un gesto fatto mentre non si può ancora guardare non è perso: vale
+ * finché il telefono resta puntato lì, perché chi ha già mirato non ha motivo di muoversi di nuovo.
+ */
+internal class Attesa(private val pausa: Pausa) {
+    private val gesto = Gesto()
+    private var voluto: Long? = null
+
+    /** [libera]: se la fotocamera è pronta e non sta già guardando. */
+    fun arriva(s: Scossa, adesso: Long, libera: Boolean): Boolean {
+        if (gesto.arriva(s.t, s.x, s.y, s.z)) voluto = adesso
+        if (!gesto.puntato) voluto = null
+        val da = voluto ?: return false
+        if (!libera || !pausa.finita(adesso)) return false
+        voluto = null
+        return adesso - da <= VALE
+    }
+
+    private companion object {
+        /** Nessuno resta a puntare più di così: chi è ancora fermo sta facendo altro. */
+        const val VALE = 20_000L
+    }
+}
+
 /** Quanto si aspetta fra un tentativo e l'altro: il doppio dopo ognuno a vuoto, e da capo quando si legge un codice. */
 internal class Pausa {
     private var ultimo: Long? = null
