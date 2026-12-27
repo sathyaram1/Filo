@@ -45,12 +45,10 @@
     const cols = numeriche();
     const zeri = () => cols.map(() => 0);
     const pari = (a, b) => Math.abs(a - b) <= 0.011 + Math.abs(a) * 1e-9;
-    const scritti = (val) => val.map((n, i) => (n ? i : -1)).filter((i) => i >= 0);
-    // I numeri di una riga sono la somma di quelli sopra: tutti, o almeno uno (accanto può esserci una media).
-    const tornano = (val, atteso) => { const s = scritti(val); return s.length > 0 && s.every((i) => pari(val[i], atteso(i))); };
-    const torna = (val, atteso) => scritti(val).some((i) => pari(val[i], atteso(i)));
+    // I numeri di una riga sono la somma di quelli sopra.
+    const tornano = (val, somme) => val.some((n) => n) && val.every((n, i) => !n || pari(n, somme[i]));
 
-    let tutto = zeri();
+    const tutto = zeri();
     let blocco = zeri();
     let nTutto = 0;
     let nBlocco = 0;
