@@ -116,7 +116,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
     }
 
     private suspend fun usa(lettura: Lettura, codice: Codice) {
-        val fatto = codice.mossa.fai() ?: return mosse.avvisa("Non si apre: prova dalla pressione lunga con «Copia»")
+        val fatto = codice.mossa.fai() ?: return mosse.avvisa(NON_SI_APRE)
         codice.riga?.let { tabella.segna(it, fatto) }
         via(lettura, codice, UN_ATTIMO)
     }
