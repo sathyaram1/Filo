@@ -464,10 +464,22 @@
       dopoIlGesto();
       return true;
     }
-    const annulla = () => vai(storia.annulla());
-    const ripeti = () => vai(storia.ripeti());
+    // Un passo dell'altra volta può toccare righe non ancora disegnate: si fa appena arrivano, senza perdere il tasto.
+    const inCoda = [];
+    function passo(verso) {
+      if (!pronto() && (inCoda.length || !storia.sulFoglio(verso))) { inCoda.push(verso); return true; }
+      return vai(verso < 0 ? storia.annulla() : storia.ripeti());
+    }
+    const annulla = () => passo(-1);
+    const ripeti = () => passo(1);
+    /** Le pagine sono arrivate tutte: ciò che aspettava. */
+    function arrivate() {
+      const s = finTutto && selezione();
+      if (s && s.B.P === finTutto.P && s.B.a === finTutto.a) tutto();
+      inCoda.splice(0).forEach(passo);
+    }
 
-    function dopoIlGesto() { if (suSelezione) suSelezione(); }
+    function dopoIlGesto() { if (su.selezione) su.selezione(); }
 
     // ── ciò che esce: testo coi suoi a capo, e l'aspetto senza i segni di Filo ──
     function porta(dt) {
