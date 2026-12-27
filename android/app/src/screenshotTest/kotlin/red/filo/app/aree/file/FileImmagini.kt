@@ -169,7 +169,7 @@ fun RicercaSpenta() = Casa("bolletta", Trovate(seNeParla = true, sopra = listOf(
 @PreviewTest
 @AspettiInteri
 @Composable
-fun AppenaRinominato() = Casa("pdf di ieri", Trovate(DueDocumenti.take(1), true, DueDocumenti[0], sotto = listOf(RigaInPiu("Rinominato in documento(3).pdf · Annulla", icona = { segno(SegnoDiFile.FOGLIO) }) {})))
+fun AppenaRinominato() = Casa("pdf di ieri", Trovate(DueDocumenti.drop(1), true, DueDocumenti[1], sotto = listOf(RigaInPiu(Trovafile.RINOMINATO, DueDocumenti[1].nome, icona = { segno(SegnoDiFile.FOGLIO) }) {})))
 
 @PreviewTest
 @AspettiInteri
