@@ -168,6 +168,71 @@ class CondividereSulTelefonoTest {
         }
     }
 
+    @Test
+    fun unaSchermataLungaSiLeggeAPezziEDaRiaperta() {
+        val lunga = temporaneo("chat.png").also { file ->
+            val foto = Bitmap.createBitmap(1080, 10_000, Bitmap.Config.ARGB_8888)
+            val penna = Paint().apply { textSize = 42f; isAntiAlias = true }
+            // Metà senza fondo: il JPEG al posto della trasparenza metterebbe il nero, e la scritta sparirebbe.
+            Canvas(foto).apply { drawRect(0f, 0f, 1080f, 5_000f, Paint().apply { color = Color.WHITE }); (1..99).forEach { drawText("Riga $it: ci vediamo alle ${it % 24}", 40f, it * 100f, penna) } }
+            FileOutputStream(file).use { foto.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            foto.recycle()
+        }
+        ActivityScenario.launch<AttivitaCondividi>(condividi(Intent.ACTION_SEND, "image/png", inGalleria(lunga))).use {
+            aspettaLeCopie()
+            val chat = nellaBarra.single() as Allegato.Immagine
+            val pezzi = runBlocking { servizi.argomenti.perIlModello(listOf(Messaggio.DellUtente("?", listOf(chat)))) }.single().pezzi.filterIsInstance<PezzoDiDomanda.Immagine>().map { BitmapFactory.decodeFile(it.file.path) }
+            assertEquals(chat.pezzi to List(pezzi.size) { 1080 }, pezzi.size to pezzi.map { it.width })
+            assertTrue("coprono tutta la schermata", pezzi.size > 1 && pezzi.sumOf { it.height } > 10_000 && pezzi.all { it.height <= LimitiDelModello().latoFoto })
+            assertTrue("il fondo trasparente diventa bianco", Color.red(pezzi.last().getPixel(1_000, pezzi.last().height - 60)) > 240)
+            servizi.argomenti.apri(chat)
+            schermo.waitUntil(10_000) { schermo.onAllNodesWithContentDescription("Foto, pezzo 1 di ${pezzi.size}").fetchSemanticsNodes().isNotEmpty() }
+            takeScreenshot().writeToTestStorage("schermata-lunga")
+        }
+    }
+
+    @Test
+    fun unaFotoComEUscitaDalSensoreSiApreEUnTiffDiceCosaFarne() {
+        val grezza = temporaneo("grezza.dng").apply { writeBytes(tiff(dng = true)) }
+        val scansione = temporaneo("scansione.tif").apply { writeBytes(tiff(dng = false)) }
+        ActivityScenario.launch<AttivitaCondividi>(condividi(Intent.ACTION_SEND_MULTIPLE, "image/*", inGalleria(grezza), inGalleria(scansione))).use {
+            aspettaLeCopie()
+            schermo.waitForIdle()
+            val foto = BitmapFactory.decodeFile(copiaDi(nellaBarra.first()).path)
+            assertEquals(256 to 192, foto?.let { it.width to it.height })
+            assertTrue("chiara a destra", Color.green(foto.getPixel(230, 96)) > Color.green(foto.getPixel(20, 96)) + 40)
+            schermo.onNodeWithContentDescription("Mandamela in JPEG", substring = true).assertIsDisplayed()
+        }
+    }
+
+    /** 256×192, sempre più chiaro verso destra. Il DNG è un TIFF che dice anche come il sensore vede i colori. */
+    private fun tiff(dng: Boolean): ByteArray {
+        val (larga, alta) = 256 to 192
+        fun corti(vararg n: Int) = ByteBuffer.allocate(n.size * 2).order(ByteOrder.LITTLE_ENDIAN).apply { n.forEach { putShort(it.toShort()) } }.array()
+        fun lunghi(vararg n: Int) = ByteBuffer.allocate(n.size * 4).order(ByteOrder.LITTLE_ENDIAN).apply { n.forEach { putInt(it) } }.array()
+        fun frazioni(vararg n: Int) = lunghi(*n.flatMap { listOf(it, 100) }.toIntArray())
+        val punti = corti(*IntArray(larga * alta) { it % larga * 250 })
+        // Numero, tipo, quanti, valore.
+        val campi = mutableListOf(
+            Campo(254, 4, 1, lunghi(0)), Campo(256, 4, 1, lunghi(larga)), Campo(257, 4, 1, lunghi(alta)), Campo(258, 3, 1, corti(16)), Campo(259, 3, 1, corti(1)),
+            Campo(262, 3, 1, corti(if (dng) 32_803 else 1)), Campo(273, 4, 1, lunghi(8)), Campo(277, 3, 1, corti(1)), Campo(278, 4, 1, lunghi(alta)), Campo(279, 4, 1, lunghi(punti.size)),
+        )
+        if (dng) campi += listOf(
+            Campo(33_421, 3, 2, corti(2, 2)), Campo(33_422, 1, 4, byteArrayOf(0, 1, 1, 2)), Campo(50_706, 1, 4, byteArrayOf(1, 4, 0, 0)), Campo(50_708, 2, 6, "Finta\u0000".toByteArray()),
+            Campo(50_717, 4, 1, lunghi(65_535)), Campo(50_721, 10, 9, frazioni(100, 0, 0, 0, 100, 0, 0, 0, 100)), Campo(50_728, 5, 3, frazioni(100, 100, 100)), Campo(50_778, 3, 1, corti(21)),
+        )
+        val dopo = 8 + punti.size
+        val fuori = ByteArrayOutputStream()
+        val indice = ByteBuffer.allocate(2 + campi.size * 12 + 4).order(ByteOrder.LITTLE_ENDIAN).putShort(campi.size.toShort())
+        for (campo in campi) {
+            indice.putShort(campo.numero.toShort()).putShort(campo.tipo.toShort()).putInt(campo.quanti)
+            if (campo.valore.size <= 4) indice.put(campo.valore.copyOf(4)) else { indice.putInt(dopo + indice.capacity() + fuori.size()); fuori.write(campo.valore) }
+        }
+        return "II*\u0000".toByteArray() + lunghi(dopo) + punti + indice.array() + fuori.toByteArray()
+    }
+
+    private class Campo(val numero: Int, val tipo: Int, val quanti: Int, val valore: ByteArray)
+
     private fun altezzeDelNero(pdf: File) = PagineDisegnate(pdf).use { aperto ->
         (1..aperto.quante).map { p ->
             val foglio = aperto.disegna(p) { larga, alta -> larga to alta }.first
