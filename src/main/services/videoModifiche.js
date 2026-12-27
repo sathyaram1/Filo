@@ -94,6 +94,10 @@ function argomentiSenzaRifare({ ingresso, uscita, modifiche, rapporto = '', band
 function argomentiLavoro({ ingresso, uscita, rapporto = '' }) {
   const video = (/Stream #\S+.*?: Video: (.*)/.exec(rapporto) || ['', ''])[1];
   const audio = (/Stream #\S+.*?: Audio: (.*)/.exec(rapporto) || ['', ''])[1];
+  if (soloAudio(rapporto)) {
+    return ['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-progress', 'pipe:1', '-protocol_whitelist', 'file', '-i', ingresso,
+      '-map', '0:a:0', '-c:a', 'aac', '-b:a', '160k', '-ac', '2', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', uscita];
+  }
   const videoOk = /^(h264|vp9|av1)\b/i.test(video) && /yuvj?420p\b/i.test(video) && !/420p10|High 10/i.test(video);
   const audioOk = /^(aac|mp3|opus|flac)\b/i.test(audio);
   return [
