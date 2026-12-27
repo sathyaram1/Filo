@@ -12,6 +12,7 @@
       version: '0.3.55', date: '2026-12-28',
       features: [
         { testo: 'I file di testo e di codice si aprono nella forma in cui si leggono: Markdown impaginato, CSV in tabella, JSON a voci, log dall\'ultima riga. In fondo chiedi al file cosa dice o cosa cambiare, «Cosa è cambiato» elenca ogni modifica e «Torna com\'era» rimette l\'originale. Ci arrivi anche dai Download e trascinando il file sulle schede.', segnalazione: 3493 },
+        { testo: 'Le righe copiate da una tabella e incollate nell\'Editor restano una tabella, con le sue colonne.', segnalazione: 3493 },
       ],
       fixes: [
         { testo: 'Se in chat chiedi due comandi insieme, come «metti il tema scuro e chiudi la scheda», Filo li fa tutti e due o ti dice cosa non ha fatto. «Svegliami alle 7 e un quarto» finisce appena la sveglia è messa, senza secondi di attesa in più.', segnalazione: 2371 },
