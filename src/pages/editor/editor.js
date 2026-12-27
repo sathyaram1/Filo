@@ -1799,8 +1799,8 @@
   function renderDocBody() {
     docEl.innerHTML = pmToHtml(doc.content);
     // Documento vuoto → paragrafo con <br> così il caret ha dove posarsi. Un foglio con la sola
-    // immagine NON è vuoto: senza il controllo sull'<img> verrebbe azzerato e l'immagine persa.
-    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img'))) docEl.innerHTML = '<p><br></p>';
+    // immagine o una tabella da riempire NON è vuoto: azzerarlo le perderebbe.
+    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img, table'))) docEl.innerHTML = '<p><br></p>';
     refreshCollapseToggles();
     applyCommentHighlights();
   }
