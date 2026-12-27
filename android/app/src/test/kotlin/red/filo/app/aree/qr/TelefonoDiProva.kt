@@ -1,0 +1,100 @@
+package red.filo.app.aree.qr
+
+import android.app.Application
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.provider.CalendarContract.Events
+import android.provider.ContactsContract
+import com.google.zxing.qrcode.encoder.Encoder
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import org.robolectric.Shadows.shadowOf
+
+/** Un'app inventata che apre ciò che dicono i [filtri]. */
+internal fun Application.installa(nome: String, pacchetto: String, vararg filtri: IntentFilter) {
+    val android = shadowOf(packageManager)
+    val chi = ComponentName(pacchetto, "$pacchetto.Principale")
+    android.installPackage(PackageInfo().apply { packageName = pacchetto; applicationInfo = ApplicationInfo().apply { packageName = pacchetto; nonLocalizedLabel = nome; this.name = nome } })
+    android.addOrUpdateActivity(ActivityInfo().apply { packageName = pacchetto; name = chi.className; nonLocalizedLabel = nome; exported = true })
+    val icona = IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
+    for (f in filtri.toList() + icona) android.addIntentFilterForActivity(chi, f.apply { addCategory(Intent.CATEGORY_DEFAULT) })
+}
+
+internal fun apre(azione: String, vararg schemi: String, tipo: String? = null) = IntentFilter(azione).apply {
+    schemi.forEach(::addDataScheme)
+    tipo?.let(::addDataType)
+    if (azione == Intent.ACTION_VIEW) addCategory(Intent.CATEGORY_BROWSABLE)
+}
+
+/** Un telefono con le app che hanno tutti. */
+internal fun Application.leAppDiTutti() {
+    installa("Browser", "finta.browser", apre(Intent.ACTION_VIEW, "http", "https"))
+    installa("Telefono", "finta.telefono", apre(Intent.ACTION_DIAL, "tel"))
+    installa("Messaggi", "finta.messaggi", apre(Intent.ACTION_SENDTO, "smsto", "sms"))
+    installa("Posta", "finta.posta", apre(Intent.ACTION_SENDTO, "mailto"))
+    installa("Mappe", "finta.mappe", apre(Intent.ACTION_VIEW, "geo"))
+    installa("Negozio", "finta.negozio", apre(Intent.ACTION_VIEW, "market"))
+    installa("Accessi", "finta.accessi", apre(Intent.ACTION_VIEW, "otpauth"))
+    installa("Rubrica", "finta.rubrica", apre(ContactsContract.Intents.Insert.ACTION, tipo = ContactsContract.RawContacts.CONTENT_TYPE))
+    installa("Calendario", "finta.calendario", IntentFilter(Intent.ACTION_INSERT).apply { addDataScheme("content"); addDataAuthority(Events.CONTENT_URI.authority!!, null) })
+    installa("Satispay", "com.satispay.customer", apre(Intent.ACTION_VIEW, "satispay"))
+}
+
+/** I codici dritti e puliti, uno accanto all'altro: il primo è quello in mezzo. */
+internal fun codici(vararg testi: String): Luce {
+    val larga = 640
+    val alta = 480
+    val punti = ByteArray(larga * alta) { 210.toByte() }
+    testi.forEachIndexed { i, testo ->
+        val m = Encoder.encode(testo, ErrorCorrectionLevel.M).matrix
+        val passo = 180 / m.width
+        val da = listOf(320, 105, 535)[i] - m.width * passo / 2
+        for (y in 0 until m.width * passo) for (x in 0 until m.width * passo) {
+            if (m[x / passo, y / passo].toInt() == 1) punti[(y + 150) * larga + da + x] = 30
+        }
+    }
+    return Luce(punti, larga, alta)
+}
+
+internal class FotocameraFinta : Fotocamera {
+    @Volatile var vede: Luce = codici()
+    @Volatile var accesa = false
+    val accensioni = AtomicInteger()
+
+    override fun immagini(): Flow<Luce> = flow {
+        accesa = true
+        accensioni.incrementAndGet()
+        try {
+            while (true) { emit(vede); delay(50) }
+        } finally {
+            accesa = false
+        }
+    }
+}
+
+internal class CorpoFinto : Corpo {
+    private val tutte = MutableSharedFlow<Scossa>(extraBufferCapacity = 1000)
+    @Volatile var concesso = true
+    private var t = 0L
+
+    override fun scosse(): Flow<Scossa> = tutte
+    override fun concede() = concesso
+    val ascoltato get() = tutte.subscriptionCount.value > 0
+
+    /** Il telefono si muove e poi sta fermo, in mano, sopra il tavolo. */
+    suspend fun inquadra() {
+        tutte.subscriptionCount.first { it > 0 }
+        fun scossa(quanto: Float) { tutte.tryEmit(Scossa(t, quanto * if (t / 40 % 2 == 0L) 1 else -1, 2f + quanto * if (t / 40 % 3 == 0L) 1 else -1, 9.6f)); t += 40 }
+        repeat(20) { scossa(2f) }
+        repeat(20) { scossa(0.1f) }
+    }
+}
