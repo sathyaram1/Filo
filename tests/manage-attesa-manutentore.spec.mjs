@@ -44,7 +44,7 @@ async function apri(page) {
       const t = msg && msg.type;
       if (t === 'auth_status') return { ok: true, signedIn: true, isAdmin: true, profile: null };
       if (t === 'merge_approvals_get') return { ok: true, pending, failed: [], recent: [], preapproved: [], ttlMs: 1 };
-      if (t === 'fiducia_segna') { window.__chiamate.push(msg); return { ok: true, fiducia: 'fidato', gia: true }; }
+      if (t === 'fiducia_segna') { window.__chiamate.push(msg); return { ok: true, fiducia: msg.fidato === false ? 'non_fidato' : 'fidato' }; }
       if (t === 'feedback_update' || t === 'feedback_reevaluate') return { ok: true, outcome: 'noop' };
       return orig(msg);
     };
