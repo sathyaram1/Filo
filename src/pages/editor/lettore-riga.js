@@ -110,7 +110,7 @@
       let r = null;
       for (let k = 0; k < 3; k++) {
         const messages = global.SN_PROMPT_SPIEGA_FILE({ nome: d.nome(), lingua: d.lingua(), avviso: S.avvisoTaglio(letto), testo: letto.testo });
-        r = await d.chiedi({ messages });
+        r = await d.chiedi({ messages }, { daSola });
         if (r && r.ok) break;
         const corto = S.rilettoDopoRifiuto(oscuro, letto, r, JSON.stringify(messages).length);
         if (!corto) break;
