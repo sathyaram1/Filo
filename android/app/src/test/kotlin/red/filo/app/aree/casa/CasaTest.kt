@@ -226,6 +226,7 @@ class CasaTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `col filo o l'elenco aperti la casa sotto non si vede e non si tocca`() {
         val dovEra = schermo.onNodeWithText("Telefono").fetchSemanticsNode().boundsInRoot
         fun colori() = schermo.onRoot().captureToImage().toPixelMap().let { foto ->
