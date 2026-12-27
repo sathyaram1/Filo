@@ -34,8 +34,10 @@ class RicercaFinta(iniziali: List<VoceDiRicerca> = emptyList()) : TabellaDiRicer
         v.parole.forEach { parole += Riga(v.fonte, v.chiave, it) }
     }
 
-    override suspend fun leggi(): List<VoceDiRicerca> =
-        voci.values.map { v -> v.copy(parole = parole.filter { it.fonte == v.fonte && it.chiave == v.chiave }.map { it.parola }) }
+    override suspend fun leggi(): List<VoceDiRicerca> = synchronized(this) {
+        val perVoce = parole.groupBy({ it.fonte to it.chiave }) { it.parola }
+        voci.values.map { it.copy(parole = perVoce[it.fonte to it.chiave].orEmpty()) }
+    }
 
     override suspend fun impara(fonte: String, chiave: String, parola: Parola) {
         require(parola.origine != Origine.NOME) { "Le parole del nome le scrive la fonte" }
