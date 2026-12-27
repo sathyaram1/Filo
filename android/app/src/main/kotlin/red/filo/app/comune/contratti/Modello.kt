@@ -37,7 +37,10 @@ sealed interface Pezzo {
 /** Quanto è costata una risposta. In milionesimi di dollaro, interi: la somma del mese non perde centesimi. */
 data class Consumo(val modello: String, val ingresso: Long, val uscita: Long, val microdollari: Long)
 
-/** [frase]: come si dice a chi usa il telefono, sotto la risposta che manca. */
+/**
+ * [frase]: come si dice a chi usa il telefono, sotto la risposta che manca. Il nome si salva nel filo e con le frasi in
+ * attesa: non si cambia più (InTestoTest).
+ */
 enum class ErroreModello(val frase: String) {
     RETE("Senza rete non posso rispondere"),
 
