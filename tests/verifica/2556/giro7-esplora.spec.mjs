@@ -7,18 +7,17 @@ import { fileURLToPath } from 'node:url';
 
 const SHOTS = resolve(dirname(fileURLToPath(import.meta.url)), '../../.shots/v7');
 mkdirSync(SHOTS, { recursive: true });
+const PIXEL = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><rect width="200" height="120" fill="green"/></svg>');
 const SITO = `<!doctype html><html><head><title>Icona</title></head>
   <body style="margin:0;padding:40px;font:16px sans-serif;height:3400px;background:#fdf6e3">
-  <p id="testo">Un paragrafo di prova da selezionare col mouse, lungo abbastanza da stare su più righe quando la colonna è stretta e il testo deve andare a capo.</p>
+  <p id="testo">Un paragrafo di prova da selezionare col mouse.</p>
   <p><a id="vai" href="https://esempio.it/pagina">un collegamento</a></p>
-  <p><textarea id="campo" rows="3" cols="50">Una frase scritta nel campo, da tagliare.</textarea></p>
-  <div id="riquadro" style="width:300px;height:120px;background:#cde">riquadro</div>
-  <div id="ed" contenteditable style="margin-top:30px;width:260px;border:1px solid #aaa">Testo scrivibile su più righe da tagliare per vedere cosa succede al velo.</div>
+  <img id="foto" src="${PIXEL}">
+  <div id="ed" contenteditable style="margin-top:30px;width:260px;height:80px;border:1px solid #aaa">Testo da tagliare.</div>
+  <p><input id="pw" type="password" value="segreta"></p>
+  <iframe id="dentro" width="420" height="160" srcdoc="<body style='margin:20px;background:#ffe'><div id='e2' contenteditable style='width:200px'>Riquadro da tagliare</div><a id='la' href='https://esempio.it/dentro'>nel riquadro</a></body>"></iframe>
   <script>window.tasti = []; addEventListener('keydown', (e) => window.tasti.push(e.key), true);</script>
   </body></html>`;
-const ICONE = '.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id]';
-const inVista = (menu) => menu.locator(ICONE)
-  .evaluateAll((els) => els.filter((e) => e.getClientRects().length && !e.closest('.sn-menu-altro')).map((e) => e.dataset.snIconId));
 const premi = (app, ...tasti) => app.evaluate(({ BrowserWindow }, lista) => {
   const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
   const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
@@ -29,139 +28,93 @@ const premi = (app, ...tasti) => app.evaluate(({ BrowserWindow }, lista) => {
     wc.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
   }
 }, tasti);
-async function trascina(menu, da, a, dy = 0) {
-  const [p, q] = [await da.boundingBox(), await a.boundingBox()];
-  await menu.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
-  await menu.mouse.down();
-  await menu.mouse.move(p.x + p.width / 2 + 8, p.y + p.height / 2 + 2, { steps: 3 });
-  await menu.mouse.move(q.x + q.width / 2, q.y + q.height / 2 + dy, { steps: 6 });
-  await menu.mouse.up();
-}
-const chiedi = (app, azione) => app.evaluate((_e, a) => globalThis.__filoHandlers.executeFiloAction(a, { confirmed: true }), azione);
+const avvisi = (shell) => shell.locator('#shell-notifs > .shell-notif').allInnerTexts();
+const usa = (app, combinazioni) => app.evaluate(async (_e, c) => { await globalThis.__filoHandlers.applySettingsUpdate({ combinazioni: c }, { scelta: true }); }, combinazioni);
 
-test('A svuotare la griglia e riempirla di nuovo', async ({ app, openTab, testServer }) => {
+test('E combinazioni varie', async ({ app, shell, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
-  const menu = menuDi(page);
-  await page.locator('#vai').click({ button: 'right' });
-  await expect(menu.piu).toBeVisible();
-  const prima = await inVista(menu);
-  console.log('prima', prima);
-  for (let i = 0; i < prima.length; i++) {
-    const ora = await inVista(menu);
-    if (!ora.length) break;
-    await trascina(menu, menu.locator(`.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id="${ora[0]}"]`), menu.piu);
-    await expect.poll(async () => (await inVista(menu)).length).toBeLessThan(ora.length).catch((e) => console.log('fermo', String(e).slice(0, 200)));
-  }
-  console.log('dopo', await inVista(menu));
-  await menu.superficie.screenshot({ path: resolve(SHOTS, 'A-vuota.png') });
-  await page.keyboard.press('Escape');
-  await page.locator('#vai').click({ button: 'right' });
-  await page.waitForTimeout(600);
-  await menu.superficie.screenshot({ path: resolve(SHOTS, 'A-vuota-riaperta.png') });
-  console.log('riaperta', await inVista(menu), 'piu', await menu.piu.count());
-  await menu.piu.click();
-  await page.waitForTimeout(400);
-  await menu.superficie.screenshot({ path: resolve(SHOTS, 'A-vuota-piu.png') });
-  // Rimettere la prima accanto al «+».
-  const altra = menu.locator('.sn-menu-altro [data-sn-icon-id]').last();
-  const id = await altra.getAttribute('data-sn-icon-id');
-  await trascina(menu, altra, menu.locator('.sn-menu-row-overflow').first());
-  await page.waitForTimeout(300);
-  console.log('sul + ', id, await inVista(menu));
-  const zone = await menu.locator('.sn-menu-griglia *').evaluateAll((els) => els.filter((e) => e.children.length).map((e) => `${e.className} ${JSON.stringify(e.getBoundingClientRect())} ${e.hidden}`));
-  console.log(zone.join('\n'));
+  await usa(app, { copy: 'Alt+C', cut: 'Alt+X', paste: 'Alt+V', openTab: 'Alt+O', bold: 'Alt+B', ask: 'Alt+K', help: 'Alt+H', '@screenshot': 'Alt+S', search: 'Q W E', save: 'Alt+G' });
+  const appunti = () => app.evaluate(({ clipboard }) => clipboard.readText());
+  await page.locator('#ed').click();
+  await page.evaluate(() => getSelection().selectAllChildren(document.getElementById('ed')));
+  await page.locator('#ed').hover();
+  await premi(app, ['B', ['alt']]);
+  await page.waitForTimeout(500);
+  console.log('grassetto', await page.locator('#ed').innerHTML(), await avvisi(shell));
+  await premi(app, ['X', ['alt']]);
+  await page.waitForTimeout(500);
+  console.log('taglia', JSON.stringify(await page.locator('#ed').innerText()), await appunti(), await avvisi(shell));
+  await premi(app, ['V', ['alt']]);
+  await page.waitForTimeout(700);
+  console.log('incolla', JSON.stringify(await page.locator('#ed').innerText()), await avvisi(shell));
+  await page.locator('#pw').click({ clickCount: 3 });
+  await premi(app, ['C', ['alt']]);
+  await page.waitForTimeout(500);
+  console.log('copia da password', await appunti(), await avvisi(shell));
+  // Incolla su un paragrafo: non c'è.
+  await page.locator('#testo').hover();
+  await premi(app, ['V', ['alt']]);
+  await page.waitForTimeout(700);
+  console.log('incolla su testo', await avvisi(shell));
+  // Sequenza di tre lettere fuori dai campi, su una selezione.
+  await page.evaluate(() => { document.activeElement.blur(); getSelection().selectAllChildren(document.getElementById('testo')); });
+  await page.locator('#testo').hover();
+  await page.waitForTimeout(200);
+  const schede = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs.map((t) => t.view.webContents.getURL()));
+  await premi(app, ['q'], ['w'], ['e']);
+  await page.waitForTimeout(1500);
+  console.log('cerca', await schede());
 });
 
-test('B anteprima con zoom, scorrimento, più righe, tema scuro', async ({ app, openTab, testServer }) => {
+test('F su una pagina di Filo e su una d\'errore', async ({ app, shell, openTab }) => {
+  await usa(app, { copy: 'Alt+C', openTab: 'Alt+O', paste: 'Alt+V' });
+  const p = await openTab('filo://home/home.html');
+  await p.waitForTimeout(800);
+  await app.evaluate(({ clipboard }) => clipboard.writeText('dagli appunti'));
+  const campo = p.locator('#input');
+  await campo.click();
+  await campo.hover();
+  await premi(app, ['V', ['alt']]);
+  await p.waitForTimeout(900);
+  console.log('home incolla', await campo.inputValue().catch((e) => String(e)), await avvisi(shell));
+  const s = await openTab('filo://preferences/preferences.html#sec-scorciatoie');
+  await s.locator('#scorciatoieFilo').scrollIntoViewIfNeeded();
+  await s.waitForTimeout(500);
+  await s.screenshot({ path: resolve(SHOTS, 'F-pref.png') });
+  const riga = s.locator('[data-combinazione="copy"]');
+  await riga.click({ button: 'right', position: { x: 10, y: 10 } });
+  const menu = menuDi(s);
+  await expect(menu.principale).toBeVisible();
+  await menu.locator('.sn-menu-row-btn').first().hover();
+  await s.waitForTimeout(400);
+  await menu.superficie.screenshot({ path: resolve(SHOTS, 'F-pref-menu.png') });
+  await s.keyboard.press('Escape');
+  await s.locator('#sec-menu-icone, #menuIconeAnteprima').first().scrollIntoViewIfNeeded();
+  await s.waitForTimeout(300);
+  await s.screenshot({ path: resolve(SHOTS, 'F-pref-icone.png') });
+  await app.evaluate((_e, t) => globalThis.__filoHandlers.applySettingsUpdate({ theme: t }), 'dark');
+  await s.waitForTimeout(400);
+  await s.screenshot({ path: resolve(SHOTS, 'F-pref-icone-scuro.png') });
+});
+
+test('G anteprima in un riquadro incorporato e su un\'immagine', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
+  const f = page.frameLocator('#dentro');
+  await f.locator('#e2').click();
+  await f.locator('#e2').evaluate((e) => getSelection().selectAllChildren(e));
+  await f.locator('#e2').click({ button: 'right', position: { x: 30, y: 8 } });
   const menu = menuDi(page);
-  await page.evaluate(() => scrollTo(0, 120));
-  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs); w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents.setZoomFactor(1.5); });
-  await page.waitForTimeout(300);
-  await page.evaluate(() => { const s = getSelection(); s.selectAllChildren(document.getElementById('ed')); document.getElementById('ed').focus(); });
-  const b = await page.locator('#ed').boundingBox();
-  await page.locator('#ed').click({ button: 'right', position: { x: 60, y: 12 } });
   const taglia = menu.icona('cut');
   await expect(taglia).toBeAttached();
   if (!(await taglia.isVisible())) await menu.piu.click();
   await taglia.hover();
   await page.waitForTimeout(500);
-  await menu.superficie.screenshot({ path: resolve(SHOTS, 'B-zoom.png') });
-  const pezzi = await menu.locator('.sn-menu-velo-pezzo').evaluateAll((els) => els.map((e) => JSON.stringify(e.getBoundingClientRect())));
-  console.log('box', b, 'pezzi', pezzi, await page.evaluate(() => [...getSelection().getRangeAt(0).getClientRects()].map((r) => [r.x, r.y, r.width, r.height])));
-  await page.screenshot({ path: resolve(SHOTS, 'B-pagina.png') });
-});
-
-test('C menu dell\'icona, chiaro e scuro', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, SITO);
-  const menu = menuDi(page);
-  for (const theme of ['light', 'dark']) {
-    await app.evaluate((_e, t) => globalThis.__filoHandlers.applySettingsUpdate({ theme: t }), theme);
-    await page.locator('#vai').click({ button: 'right' });
-    const c = menu.icona('share');
-    await expect(c).toBeAttached();
-    if (!(await c.isVisible())) await menu.piu.click();
-    await c.click({ button: 'right' });
-    await expect(menu.sottomenu).toBeVisible();
-    await menu.superficie.screenshot({ path: resolve(SHOTS, `C-${theme}.png`) });
-    await menu.sottomenu.locator('.sn-menu-combinazione').click();
-    await menu.tastiera.press('Alt+J');
-    await menu.superficie.screenshot({ path: resolve(SHOTS, `C-ascolto-${theme}.png`) });
-    await page.waitForTimeout(1300);
-    await menu.superficie.screenshot({ path: resolve(SHOTS, `C-messa-${theme}.png`) });
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
-  }
-});
-
-test('D a parole: combinazioni, ordine, attesa', async ({ app }) => {
-  const set = async (chiave, valore) => {
-    const r = await chiedi(app, { type: 'IMPOSTA_PREFERENZA', chiave, valore });
-    console.log(chiave, '|', valore, '→', JSON.stringify(r).slice(0, 400));
-    return r;
-  };
-  await set('combinazione_tasto_destro', 'Traduci: Ctrl+J');
-  await set('combinazione_tasto_destro', 'Copia: G poi I');
-  await set('combinazione_tasto_destro', 'Taglia: Ctrl+T');
-  await set('combinazione_tasto_destro', 'Taglia: Ctrl+J');
-  await set('combinazione_tasto_destro', 'Taglia: G');
-  await set('combinazione_tasto_destro', 'Nascondi: alt+h');
-  await set('combinazione_tasto_destro', 'Copia: nessuna');
-  await set('combinazione_tasto_destro', 'Pippo: alt+h');
-  await set('combinazione_tasto_destro', '<b>x</b>: alt+h');
-  await set('menu_icone_attesa_anteprima', '-5');
-  await set('menu_icone_anteprima_ms', '500');
-  await set('menu_icone_ordine_uso', 'no');
-  console.log(JSON.stringify(await app.evaluate(async () => { const s = await globalThis.SN_STORAGE.getSettings(); return [s.combinazioni, s.menuIcone]; })));
-});
-
-test('E combinazione: contenteditable, selezione, tab tenuto', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, SITO);
-  await app.evaluate(async () => { await globalThis.__filoHandlers.applySettingsUpdate({ combinazioni: { copy: 'Alt+C', cut: 'Alt+X', share: 'G I', paste: 'Alt+V', hideBox: 'Alt+H' } }, { scelta: true }); });
-  // Copia della selezione, col puntatore altrove (sul collegamento): come un tasto destro lì.
-  await page.evaluate(() => getSelection().selectAllChildren(document.getElementById('testo')));
-  await page.locator('#testo').hover();
-  await premi(app, ['C', ['alt']]);
-  await page.waitForTimeout(700);
-  console.log('copia', (await app.evaluate(({ clipboard }) => clipboard.readText())).slice(0, 40));
-  // Taglia dentro il contenteditable.
-  await page.locator('#ed').click();
-  await page.evaluate(() => getSelection().selectAllChildren(document.getElementById('ed')));
-  await page.locator('#ed').hover();
-  await premi(app, ['X', ['alt']]);
-  await page.waitForTimeout(700);
-  console.log('taglia ed', JSON.stringify(await page.locator('#ed').innerText()));
-  await premi(app, ['V', ['alt']]);
-  await page.waitForTimeout(700);
-  console.log('incolla ed', JSON.stringify(await page.locator('#ed').innerText()));
-  // Lettere nel contenteditable.
-  await page.locator('#ed').click();
-  await premi(app, ['g'], ['i']);
-  await page.waitForTimeout(500);
-  console.log('lettere ed', JSON.stringify(await page.locator('#ed').innerText()));
-  await page.locator('#riquadro').hover();
-  await premi(app, ['H', ['alt']]);
-  await page.waitForTimeout(700);
-  console.log('nascosto', await page.locator('#riquadro').isVisible(), 'tasti', JSON.stringify(await page.evaluate(() => window.tasti)));
+  await menu.superficie.screenshot({ path: resolve(SHOTS, 'G-riquadro.png') });
+  console.log('velo', await menu.locator('.sn-menu-velo-pezzo').evaluateAll((els) => els.map((e) => JSON.stringify(e.getBoundingClientRect()))), 'e2', await f.locator('#e2').boundingBox());
+  await page.keyboard.press('Escape');
+  await page.locator('#foto').click({ button: 'right' });
+  await expect(menu.piu).toBeVisible();
+  await menu.locator('.sn-menu-row-btn').first().hover();
+  await page.waitForTimeout(400);
+  await menu.superficie.screenshot({ path: resolve(SHOTS, 'G-foto.png') });
 });
