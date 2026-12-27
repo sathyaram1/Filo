@@ -132,8 +132,8 @@ la spiegazione dei link e le traduzioni. L'errore l'abbiamo introdotto il 27/11,
 
 I testi di una consegna sono TRE:
 
-1. **Report per l'owner** (cifrato): conferma in una riga, scelte diverse dal chiesto col perché, scelte tecniche che
-   ricadono su di lui. Niente problema ridescritto, racconto della verifica, nomi di file.
+1. **Report per l'owner** (cifrato): conferma in una riga, scelte diverse dal chiesto col perché, aggiunte, scelte tecniche
+   che ricadono su di lui. Niente problema ridescritto, racconto della verifica, nomi di file.
 2. **Testo per chi ha segnalato** (in chiaro), da 2 a 4 righe e al massimo 500 caratteri: un ringraziamento, cosa può fare
    adesso e come provarlo, le scelte diverse da ciò che aveva chiesto. Mai i dettagli di un buco di sicurezza. Se non
    cambia niente di visibile, non si scrive.
