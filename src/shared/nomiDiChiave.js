@@ -49,7 +49,8 @@
       if (p.some((x) => re.test(x)) && p.every((x) => re.test(x) || ACCANTO_AL_CODICE.test(x))) return tipo;
     }
     if (p.some((x, i) => /^(?:secrets?|tokens?|credentials?)$/.test(x) || /(?:secret|token|apikey)$/.test(x)
-      || (/^keys?$/.test(x) && i > 0 && QUALIFICA_CHIAVE.test(p[i - 1])))) return 'segreto';
+      || (/^keys?$/.test(x) && i > 0 && QUALIFICA_CHIAVE.test(p[i - 1]))
+      || (/^chiav[ei]$/.test(x) && QUALIFICA_IT.test(p[i + 1] === 'di' ? p[i + 2] : p[i + 1])))) return 'segreto';
     return '';
   }
 
