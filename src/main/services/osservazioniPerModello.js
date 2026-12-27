@@ -921,8 +921,10 @@ function documentReadsForPrompt(actions) {
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
 async function leggiPaginaDa(url, da, sender) {
   let r = null;
+  // Un compito ricorrente (#3452) legge la pagina come la vede chiunque: né le schede dell'utente né i suoi login.
+  const anonima = !!require('./registroCambi').corrente()?.ricorrente;
   try {
-    r = await PageRead.leggiPagina(url, { da, schede: schedeLeggibili(sender), analizza: analizzaPer(sender) });
+    r = await PageRead.leggiPagina(url, { da, schede: anonima ? [] : schedeLeggibili(sender), analizza: analizzaPer(sender), senzaAccessi: anonima });
   } catch (e) {
     console.warn('[Filo] lettura pagina fallita', e?.message || e);
   }
