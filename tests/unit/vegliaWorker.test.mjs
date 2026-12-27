@@ -275,7 +275,7 @@ function cli(args, env) {
 }
 
 describe('veglia da riga di comando', () => {
-  test('il caso di #1776: worker fermo su un push a mano → biglietto rilasciato col guasto «permesso in attesa», exit 3', async () => {
+  test('il caso di #1776: worker fermo su un push a mano → biglietto rilasciato col guasto «strumento senza risposta», exit 3', async () => {
     const { srv, port, ricevute } = await fintoServer();
     const { work } = clone();
     try {
