@@ -1501,7 +1501,15 @@
     const aCapi = new Map();
     const aCapo = () => { pezzi.push('\n'); lungo++; ultimo = '\n'; bordi.push(pos); serveACapo = false; };
     const vista = el.ownerDocument.defaultView || window;
+    // I paragrafi che la pagina dichiara di altri (un contratto aperto in Filo) non si segnano e non vanno a un modello.
+    const diAltri = PAGINA_DI_FILO ? el.dataset.snDiAltri : '';
     const visita = (n) => {
+      if (diAltri && n.nodeType === 1 && n.matches(diAltri)) {
+        pos += n.textContent.length;
+        if (!lungo || ultimo === '\n') bordi[bordi.length - 1] = pos;
+        serveACapo = true;
+        return;
+      }
       if (n.nodeType === 3) {
         const v = n.nodeValue;
         if (!v) return;
