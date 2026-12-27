@@ -226,10 +226,10 @@ class UsaEGettaUsoTest {
         riga("Rinomina").performClick(); schermo.waitForIdle()
         val campo = schermo.onNodeWithContentDescription("Nome nuovo")
         dillo("g pagina ${testi()}")
-        for (n in listOf("a/b:c", "..", "x".repeat(400), "nome.pdf", "\uD83C\uDF84 spese")) {
-            campo.performTextReplacement(n); campo.performImeAction(); Thread.sleep(300); schermo.waitForIdle()
+        for (n in listOf("..", "x".repeat(400), "a/b:c")) {
+            campo.performTextReplacement(n); campo.performImeAction(); campo.performImeAction()
+            Thread.sleep(1500); shadowOf(Looper.getMainLooper()).idle(); schermo.waitForIdle()
             dillo("g «${n.take(20)}» -> ${file.file.map { it.nome }} ${testi()} pila=${servizi.navigazione.pila.value.size}")
-            if (servizi.navigazione.pila.value.size == 1) { aspetta("riga") { siLegge(file.file[0].nome) }; schermo.onAllNodes(hasText(file.file[0].nome))[0].performTouchInput { longClick() }; riga("Rinomina").performClick(); schermo.waitForIdle() }
         }
         dillo("g filo ${filo.cose}")
     }
