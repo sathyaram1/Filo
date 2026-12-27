@@ -71,7 +71,11 @@ class FonteApp(private val telefono: AppDelTelefono) : FonteDiRicerca {
 }
 
 class FonteScorciatoie(private val telefono: AppDelTelefono) : FonteDiRicerca {
-    override val nome = "scorciatoie"
+    override val nome = NOME
+
+    companion object {
+        const val NOME = "scorciatoie"
+    }
 
     override suspend fun aggiorna(tabella: TabellaDiRicerca) {
         val nomi = telefono.tutte().associate { it.applicationInfo.packageName to it.label.toString() }
