@@ -343,8 +343,12 @@
     if (n !== giro) return;
     if (!r || !r.ok) { errore((r && r.error) || 'Filo non ha risposto. Ricarica la pagina.'); return; }
     stato = r;
+    // Eliminato, qui o dalla chat: la conversazione aveva dentro i dati appena cancellati.
+    if (!r.compiti.some((c) => c.tipo === C.BONUS)) window.SN_RICORRENTI_BONUS.dimentica();
     disegna();
   }
+  // Riflessione, giorno e crediti cambiano altrove: tornando sulla pagina si rilegge.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) rileggi(); });
   chrome.runtime.onMessage.addListener((m) => { if (m && (m.type === MSG.COMPITI_RICORRENTI_CAMBIATI || m.type === MSG.DATI_IMPORTATI)) rileggi(); });
   window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && h !== scelto) { scelto = h; inModifica = null; disegna(); } });
 
