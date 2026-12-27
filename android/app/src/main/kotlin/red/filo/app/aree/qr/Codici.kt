@@ -30,6 +30,7 @@ import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Proposta.Ordine
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.esegui
 
 /**
