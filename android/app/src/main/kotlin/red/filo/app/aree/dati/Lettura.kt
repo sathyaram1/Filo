@@ -127,9 +127,12 @@ private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection
                 if (tabella.nome == EVENTI) controllaEvento(o)
                 // Partono solo con un tocco: da sole, partirebbero anche dal telefono da cui viene la copia.
                 if (tabella.nome == "frasi_in_attesa" && o.getString("perche") == ErroreModello.RETE.name) o.put("perche", ErroreModello.ALTRO.name)
-                s.reset()
-                lettori.forEachIndexed { indice, lettore -> lettore.metti(o, s, indice + 1) }
-                s.step()
+                // Una parola imparata che era una chiave: senza, non porta a niente, e due così sarebbero la stessa.
+                if (!tabella.chiaveUnica || tabella.chiave.none { CHIAVE_TOLTA in o.optString(it) }) {
+                    s.reset()
+                    lettori.forEachIndexed { indice, lettore -> lettore.metti(o, s, indice + 1) }
+                    s.step()
+                }
                 if (++lette % OGNI == 0L) {
                     lavoro.ensureActive()
                     avanza(Avanzamento("Leggo ${lette.scritto()} di ${tabella.quante(quante)}", (prima + lette).toFloat() / tutte))
