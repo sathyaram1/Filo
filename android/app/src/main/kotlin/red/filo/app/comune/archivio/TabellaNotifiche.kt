@@ -20,6 +20,7 @@ data class RigaNotifica(
     val chiave: String,
     val pacchetto: String,
     val canale: String?,
+    /** Il nome della chat come lo mostra la sua app: con [mittente] la ricerca ne fa le chat recenti. Nullo se non è una chat. */
     val conversazione: String?,
     val mittente: String?,
     val titolo: String?,
