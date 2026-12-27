@@ -32,7 +32,8 @@ const DELLA_MACCHINA = ['terminalShell', 'ttsVoice', 'ttsModelVoice', 'ttsModelV
 // I campi che mostrano il valore in un'altra forma.
 const IN_ALTRA_FORMA = { agentStylePreset: '__custom__', corsiaSoglia: '100', dictationAutoSend: 'no' };
 
-test('le scelte salvate da una versione di prima si ritrovano tutte nelle Preferenze', async ({ openTab }) => {
+test('le scelte salvate da una versione di prima si ritrovano tutte nelle Preferenze', async ({ shell, openTab }) => {
+  await shell.waitForFunction(() => window.filoShell);
   const page = await openTab('filo://preferences/preferences.html');
   const campi = await page.evaluate(() => window.SN_VOCI_IMPOSTAZIONI.campi('preferences'));
   const attesi = {};
