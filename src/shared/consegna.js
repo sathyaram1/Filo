@@ -194,8 +194,8 @@
     return (Number.isInteger(dichiarato) && dichiarato > 0 ? dichiarato : 0) < da ? 'strumenti_vecchi' : 'incompleta';
   }
 
-  // Cosa parte dopo la consegna, per classe (#2506): una verifica col mandato corto chiusa da controlli stretti, o la
-  // catena di verifiche piene di sempre. Lo sguardo è spento finché il suo esito non arriva da un biglietto che chi lavora
+  // Cosa parte dopo la consegna, per classe (#2506): una verifica sola col mandato corto (unaVerificaSola), o la catena
+  // di verifiche piene di sempre. Lo sguardo è spento finché il suo esito non arriva da un biglietto che chi lavora
   // non ha: un «sì» registrabile da chi lavora è un'autoapprovazione. Lo sforzo per classe sta in routineModelli.js.
   const PARTI = Object.freeze(['verifica', 'catena']);
   const CAMPO_CLASSI = 'classiVerifica';
