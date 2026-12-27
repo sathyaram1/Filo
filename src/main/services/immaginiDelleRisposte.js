@@ -165,10 +165,10 @@ async function cerca(query, { tavilyKey = '' } = {}) {
 
 // Perché non c'è nessuna immagine. `guasto`: non si è potuto cercare o scaricare, e cambiare parole non serve; dirlo
 // come «non trovata» farebbe credere che l'immagine non esista.
-function percheNiente({ trovate, arrivate, errore }, scartate) {
-  if (arrivate) return { reason: scartate };
-  if (trovate) return { guasto: true, reason: fraseErrore(errore, 'ho trovato delle immagini, ma non sono riuscito a scaricarle') };
-  return errore ? { guasto: true, reason: fraseErrore(errore, 'non sono riuscito a cercare le immagini') } : { reason: 'nessuna immagine trovata' };
+function percheNiente({ trovate, provate = trovate, arrivate, ricerca, scarico }, scartate) {
+  if (ricerca) return { guasto: true, reason: fraseErrore(ricerca, 'non sono riuscito a cercare le immagini') };
+  if (provate && !arrivate) return { guasto: true, reason: fraseErrore(scarico, 'ho trovato delle immagini, ma non sono riuscito a scaricarle') };
+  return { reason: trovate ? scartate : 'nessuna immagine trovata' };
 }
 
 // La copia di una foto da sfondo resta grande quanto lo schermo: qui non si rimpicciolisce per la chat.
