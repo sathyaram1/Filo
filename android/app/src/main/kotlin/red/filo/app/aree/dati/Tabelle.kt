@@ -159,6 +159,30 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("microdollari", "costo in milionesimi di dollaro"),
         ),
     ),
+    Tabella(
+        "giorni_notifiche", "giorno di notifiche", "giorni di notifiche", "La riga del filo che tiene insieme le notifiche di un giorno.",
+        listOf("giorno"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("giorno", "il giorno"),
+            Colonna("evento", "l'id della sua riga in eventi", puntaA = EVENTI),
+            Colonna("quando", "l'ora di quella riga", Forma.DATA),
+            Colonna("titolo", "ciò che c'è scritto"),
+        ),
+        // Senza la sua riga del filo non rientrerebbe, e con lei si fermerebbe tutta la copia.
+        soloDove = "evento IN (SELECT id FROM eventi)",
+    ),
+    Tabella(
+        "buchi_ascolto", "periodo senza notifiche", "periodi senza notifiche", "Quando Filo non ha visto le notifiche.", listOf("da", "causa"),
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("da", "l'inizio", Forma.DATA),
+            Colonna("a", "la fine", Forma.DATA),
+            Colonna("causa", "perché: SPENTO, PERMESSO, TELEFONO_SPENTO, CHIUSO, NON_SI_SA", ammessi = RigaBuco.Causa.entries.map { it.name }),
+        ),
+        momento = "da",
+        // Uno ancora aperto è di questo telefono: su un altro sembrerebbe che anche lì Filo non veda le notifiche.
+        soloDove = "a IS NOT NULL",
+    ),
 )
 
 /** Le tabelle che non entrano nel file, ognuna col motivo. «Cancella tutto» le toglie comunque, col resto dell'archivio. */
