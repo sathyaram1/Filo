@@ -133,7 +133,7 @@
       const esito = D.storia.riprendi(s, stesso);
       if (esito.rimesse) doc.rileggi();
       D.stato.perse.push(...esito.perse);
-      D.scrittura = window.SN_DOC_SCRITTURA.crea({ doc, foglio: D.foglio, storia: D.storia, campi: D.campi, host, tavolo, suSelezione: () => {} });
+      D.scrittura = window.SN_DOC_SCRITTURA.crea({ doc, foglio: D.foglio, storia: D.storia, campi: D.campi, host, tavolo, pronto: () => D.pronto, su: { campo: (P, c) => D.scelte.apri(P, c), rifiuto: (P, c, muto) => D.scelte.rifiuta(P, c, muto), soloLetto } });
       D.scrittura.suTocco = (c) => { D.stato.scritti = true; if (D.stato.saputi.delete(c)) aggiorna(); };
       puntoVoluto = s.punto || null;
       host.contentEditable = 'true';
