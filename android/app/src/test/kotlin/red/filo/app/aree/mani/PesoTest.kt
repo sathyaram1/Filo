@@ -90,7 +90,7 @@ class PesoTest {
     @Test
     fun `codici, carte e IBAN sono coperti ovunque stiano, e il resto resta scritto com'è`() {
         val segreti = listOf("482913", "4111 1111 1111 1111", "IT60 X054 2811 1010 0000 0123 456")
-        val s = letta(testo("Il codice di accesso è ${segreti[0]}"), testo("Paga con ${segreti[1]}"), testo("Bonifico su ${segreti[2]}"), testo("Ci vediamo alle 9, è «bellissimo» 🙂")).schermo
+        val s = letta(testo("Il codice di accesso è ${segreti[0]}"), testo("eccola: ${segreti[1]}"), testo("eccolo: ${segreti[2]}"), testo("Ci vediamo alle 9, è «bellissimo» 🙂")).schermo
         for (segreto in segreti) assertFalse(segreto, segreto in "$s")
         assertEquals(listOf(true, true, true, false), s.elementi.map { it.coperto })
         assertEquals("Ci vediamo alle 9, è «bellissimo» 🙂", s.elementi.last().nome)
