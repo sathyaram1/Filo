@@ -154,7 +154,7 @@
       else voci.push(['Aggiungi alla colonna', () => mossa({ op: 'posa', id })]);
       const I = global.SN_MENU_ICONS;
       if (I && I.apriVoci) {
-        I.apriVoci({ x: e.clientX, y: e.clientY, voci: voci.map(([label, fa]) => ({ label, onClick: () => { try { fa(); } catch (_) {} } })) });
+        I.apriVoci({ x: e.clientX, y: e.clientY, voci: voci.map(([label, fa, verbo]) => ({ label, verbo, onClick: () => { try { fa(); } catch (_) {} } })) });
       }
     }
     colonna.addEventListener('contextmenu', (e) => {
