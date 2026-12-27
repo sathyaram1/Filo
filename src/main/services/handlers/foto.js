@@ -54,7 +54,7 @@ module.exports = function register(on, ctx) {
   on(MSG.FOTO_LEGGI, soloFilo(async (msg, _s, origin) => {
     if (msg?.id) return dallaPagina(origin) ? FotoFile.leggi(msg.id) : { ok: false, code: 'forbidden' };
     const v = tenute.get(String(msg?.gettone || ''));
-    return v ? { ok: true, dataUrl: v.dataUrl, nome: v.nome, storia: v.storia || null } : { ok: false };
+    return v ? { ok: true, dataUrl: v.dataUrl, nome: v.nome, storia: v.storia || null, dati: v.dati || null, datiCercati: !!v.dati } : { ok: false };
   }));
 
   on(MSG.FOTO_FILE, soloFilo(async (msg, sender, origin) => {
