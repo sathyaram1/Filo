@@ -87,7 +87,9 @@ export function lanciPrevisti(gruppi, minuti, { android = false, androidPronto =
 export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false, androidPronto = false, giaVerdi = 0 } = {}) {
   const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
   const n = gruppi.reduce((s, g) => s + g, 0);
-  const [androidDa, androidA] = android ? MINUTI_ANDROID : [0, 0];
+  const androidDa = android ? MINUTI_ANDROID[0] : 0;
+  const androidA = android ? MINUTI_ANDROID[androidPronto ? 0 : 1] : 0;
+  const quantoAndroid = androidPronto ? `circa ${androidDa} minuto: SDK e librerie ci sono già` : `da ${androidDa} a ${androidA} minuti, i più lunghi se l'SDK e le librerie sono da scaricare`;
   const da = MINUTI_UNIT[0] + androidDa + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
   const a = MINUTI_UNIT[1] + androidA + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
   const saltati = giaVerdi > 0 ? `; ${giaVerdi} già verdi, non li rifaccio` : '';
