@@ -450,7 +450,8 @@ async function perPagina() {
     const d = bonus ? Bonus.leggi() : null;
     return {
       ...x, annullabile: !!prima, prossima: C().prossima(c, oggi()), inCorso: g ? g.passo : null, cadenze: s.cadenze(c),
-      ultimo: c.ultimo ? { ...c.ultimo, costo: s.una(c.ultimo.usd) } : null,
+      // La giornata di Filo comincia dopo mezzanotte: col giorno del calendario un giro delle due sarebbe «domani».
+      ultimo: c.ultimo ? { ...c.ultimo, giorno: R().giornoDi(Date.parse(c.ultimo.ts)), costo: s.una(c.ultimo.usd) } : null,
       risultati: bonus
         ? d.risultati.filter((r) => !r.tolto).map(({ verdetti: _v, versione: _w, detto: _d, ...r }) => { const z = Bonus.certezzaDi({ ...r, verdetti: _v, versione: _w }, d); return { ...r, certezza: z.esito, frase: C().fraseCertezza(z) }; })
         : C().visibili(c),
