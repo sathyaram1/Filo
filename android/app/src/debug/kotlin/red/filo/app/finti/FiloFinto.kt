@@ -29,9 +29,20 @@ class FiloFinto(
 
     override fun flusso(quanti: Int): Flow<List<Evento>> = tutti.map { it.takeLast(quanti) }
 
-    override suspend fun aggiungi(cosa: CosaNelFilo, quando: Long?): Evento = Evento(ultimo.incrementAndGet(), quando ?: adesso(), cosa).also(::metti)
+    override fun intorno(id: Long?, prima: Int, dopo: Int): Flow<Tratto> = tutti.map { lista ->
+        val fino = if (id == null) lista.size else lista.indexOfLast { it.id <= id } + 1
+        val da = maxOf(0, fino - prima)
+        val a = if (id == null) fino else minOf(lista.size, fino + dopo)
+        Tratto(lista.subList(da, a), dallInizio = fino < prima, finoAllaFine = id == null || lista.size - fino < dopo)
+    }
 
-    override suspend fun leggi(id: Long): Evento? = eventi.find { it.id == id }
+    override suspend fun cerca(frase: String, quanti: Int): List<Evento> {
+        val parole = paroleDi(frase).ifEmpty { return emptyList() }
+        return eventi.filter { e -> parole.all { trovate(e.cosa.testoIntero, listOf(it)).isNotEmpty() } }
+            .asReversed().sortedBy { it.cosa is CosaNelFilo.Gruppo }.take(quanti)
+    }
+
+    override suspend fun aggiungi(cosa: CosaNelFilo): Evento = Evento(ultimo.incrementAndGet(), adesso(), cosa).also(::metti)
 
     override suspend fun aggiorna(id: Long, cosa: CosaNelFilo): Boolean {
         if (eventi.none { it.id == id }) return false
