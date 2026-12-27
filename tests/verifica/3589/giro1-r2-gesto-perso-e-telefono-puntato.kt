@@ -64,7 +64,7 @@ class Giro1R2 {
     @Test
     fun `r2 la casa compare mentre porto il telefono sul codice, e poi resto puntato`() = runBlocking {
         fotocamera.vede = codici("https://menu.ristorante.it/12")
-        servizi.ambito.launch { Occhio(servizi, sguardo, codici, fotocamera, telefono).veglia() }
+        servizi.ambito.launch { Occhio(servizi, sguardo, codici, fotocamera, telefono, System::currentTimeMillis).veglia() }
         telefono.muovi(650)
         sguardo.davanti.value = true
         assertEquals("sette secondi fermo sul codice", "Apri menu.ristorante.it", entro(7))
@@ -72,7 +72,7 @@ class Giro1R2 {
 
     @Test
     fun `r2 la prima volta miro male, correggo subito, e poi resto puntato`() = runBlocking {
-        servizi.ambito.launch { Occhio(servizi, sguardo, codici, fotocamera, telefono).veglia() }
+        servizi.ambito.launch { Occhio(servizi, sguardo, codici, fotocamera, telefono, System::currentTimeMillis).veglia() }
         sguardo.davanti.value = true
         delay(1_500)
         telefono.muovi(700)
