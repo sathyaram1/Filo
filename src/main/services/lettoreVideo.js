@@ -126,6 +126,7 @@ function chiudi(wc) {
   if (!a) return;
   aperti.delete(wc);
   if (a.copia) a.copia.via();
+  if (a.girata) a.girata.via(UN_ORA_MS);
 }
 
 // Il video della scheda che chiede: l'indirizzo lo dice il main, mai il messaggio.
