@@ -55,7 +55,10 @@ import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.chi
+import red.filo.app.finti.ArgomentiFinti
 
 // Robolectric non manda a capo una riga lunga: per tagliarne una servono i suoi a capo.
 private val DieciRighe = List(10) { "riga $it" }.joinToString("\n")
