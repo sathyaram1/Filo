@@ -274,6 +274,7 @@ class Registro(
             }
         }
         if (apri != null) aperture[a.chiave] = apri
+        if (a.sms && a.pacchetto !in conSms()) memoria.edit { putStringSet(SMS, conSms() + a.pacchetto) }
         vediSeTolto(a.quando.giorno().toString())
         val chat = a.messaggi.any { it.quando > 0 }
         val giorni = if (chat) scriviChat(a) else scriviUna(a)
