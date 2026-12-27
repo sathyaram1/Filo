@@ -66,6 +66,7 @@ sealed interface CosaNelFilo {
         val errore: ErroreModello? = null,
         val domanda: Long? = null,
         val haLetto: Boolean = false,
+        val fonti: List<String> = emptyList(),
     ) : CosaNelFilo
 
     /**
