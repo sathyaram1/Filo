@@ -54,7 +54,7 @@ function corri(dove) {
   } finally { togliCartella(casa); }
 }
 
-/** → { esiti: {'Classe: caso': '' se verde}, immagini: {file: {largo, alto}}, uscita }. Lo stesso codice non si rilancia. */
+/** → { esiti: {'Classe: caso': '' se verde}, immagini: {file: {largo, alto, impronta}}, uscita }. Lo stesso codice non si rilancia. */
 export function esito() {
   const h = createHash('sha256');
   for (const f of [...sottoSrc(), ...sorgenti().map((n) => join(QUI, n))]) h.update(f).update(readFileSync(f));
