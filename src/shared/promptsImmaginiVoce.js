@@ -5,6 +5,13 @@
   'use strict';
   const P = global.SN_PROMPTS_PARTI || (global.SN_PROMPTS_PARTI = {});
 
+  // I nomi dei dati sono quelli che poi accoglie chi legge la risposta: scritti anche qui, divergerebbero.
+  const tipiDeiDati = () => {
+    if (!global.SN_DATI_PERSONALI && typeof require === 'function') require('./datiPersonali.js');
+    const D = global.SN_DATI_PERSONALI;
+    return D.TIPI.filter((t) => t !== D.ALTRI).join(', ');
+  };
+
   P.immaginiVoce = () => {
   return {
     describeImage: () =>
