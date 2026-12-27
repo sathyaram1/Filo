@@ -165,19 +165,5 @@ private const val APP_IO = "it.pagopa.io.app"
 private const val PAYPAL = "com.paypal.android.p2pmobile"
 private val MONETE = setOf("bitcoin", "lightning", "ethereum", "upi", "payto")
 
-/** Come si mostra un testo di altri: senza i segni che non si vedono, e senza quelli che girano la scrittura al contrario. */
-internal fun String.pulito(): String = buildString {
-    var i = 0
-    while (i < this@pulito.length) {
-        val c = this@pulito.codePointAt(i)
-        i += Character.charCount(c)
-        when (Character.getType(c).toByte()) {
-            Character.FORMAT, Character.PRIVATE_USE, Character.SURROGATE, Character.UNASSIGNED -> Unit
-            Character.CONTROL, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR, Character.SPACE_SEPARATOR -> if (!endsWith(' ')) append(' ')
-            else -> appendCodePoint(c)
-        }
-    }
-}.trim()
-
 /** Un taglio si vede sempre. */
 internal fun String.taglia(quanto: Int): String = if (length <= quanto) this else take(quanto - 1).trimEnd().trimEnd { it.isHighSurrogate() } + "…"
