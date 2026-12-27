@@ -83,6 +83,23 @@
   const ricercaImmaginiDi = (action) => primoTesto(action, CAMPI_RICERCA_IMMAGINI);
   const descrizioneImmagineDi = (action) => primoTesto(action, CAMPI_DESCRIZIONE_IMMAGINE);
 
+  // Perché la cartella di CERCA_FOTO e CAROSELLO, risolta dal main, sta fuori da quella personale; '' se ci sta.
+  function cartellaFotoFuori(a) {
+    const c = a && typeof a._cartella === 'string' ? a._cartella : '';
+    if (!c) return '';
+    const C = global.SN_CMD_CLASSIFY;
+    return C && C.fuoriPerimetro ? C.fuoriPerimetro(c, a._perimetro) : 'non si sa dove legge';
+  }
+
+  // 'metti', 'alternative', 'carosello' o '': un'azione sulle immagini chiesta per lo sfondo della home (#3498).
+  function modoSfondo(a) {
+    if (!global.SN_SFONDO_HOME && typeof require === 'function') { try { require('./sfondoHome.js'); } catch (_) {} }
+    return global.SN_SFONDO_HOME ? global.SN_SFONDO_HOME.modo(a) : (a && a.sfondo ? 'metti' : '');
+  }
+
+  // L'id di un'immagine che Filo ha mostrato (i: dal web, g: creata, f: dal computer); un allegato dell'utente è un numero.
+  const eIdImmagine = (v) => /^[igf]\d+$/i.test(String(v ?? '').trim());
+
   // TRADUCI_PAGINA: le regole stanno in src/shared/traduzioneDellaPagina.js, lette anche dall'Aiuto della pagina.
   const traduzione = () => {
     if (!global.SN_TRADUZIONE_PAGINA && typeof require === 'function') require('./traduzioneDellaPagina.js');
