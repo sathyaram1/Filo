@@ -738,7 +738,7 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
     const { readTicket } = await import('./routine-ticket.mjs');
     const sped = canale.spedisciPrimaDellaFermata(ROOT, readTicket(ROOT));
     for (const riga of sped.righe || []) process.stderr.write(`${riga}\n`);
-    if (!sped.ok) return { rejected: true, nonSpedito: true, message: `consegna non registrata: si ferma, e il ramo${sped.branch ? ` '${sped.branch}'` : ''} non è su origin (${sped.reason}). Chi riprende cercherebbe il lavoro su un ramo che non lo ha: sistema la causa e rilancia lo stesso comando, o dichiaralo come guasto nel rilascio.` };
+    if (!sped.ok) return { rejected: true, nonSpedito: true, message: `consegna non registrata: ${siFerma ? 'si ferma, e ' : ''}il ramo${sped.branch ? ` '${sped.branch}'` : ''} non è su origin (${sped.reason}). ${siFerma ? 'Chi riprende' : 'Chi lavora dopo'} cercherebbe il lavoro su un ramo che non lo ha: sistema la causa e rilancia lo stesso comando, o dichiaralo come guasto nel rilascio.` };
   }
   // Per ultima, come sul canale: le schermate salgono nel deposito solo per una consegna che parte.
   const pa = cartellaProva ? await import('./prova-allegata.mjs') : null;
