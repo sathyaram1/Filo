@@ -76,15 +76,75 @@ test('le candidate: prima quelle col nome giusto, e una data chiesta esclude le 
   assert.equal(estate.voci[0].file, micio);
 });
 
+test('trovata la foto giusta, le altre dell\'utente non partono per riempire le alternative', async () => {
+  const cerca = async (nominate, dove) => {
+    const gate = { text: async ({ messages }) => { gruppi.push(JSON.stringify(messages).match(/data:image\/jpeg/g).length); return JSON.stringify({ trovate: gruppi.length === dove ? [1] : [] }); } };
+    const gruppi = [];
+    const voci = Array.from({ length: 300 }, (_, k) => ({ file: `/foto/${k}.jpg`, nominata: k < nominate }));
+    return Foto.guarda(voci, { cosa: 'il gatto', gate, trovata: async () => true });
+  };
+  assert.equal((await cerca(1, 1)).guardate, S.FOTO_A_GRUPPO, 'la foto col nome giusto basta');
+  assert.equal((await cerca(0, 1)).guardate, S.FOTO_A_GRUPPO * 4, 'fra le altre, un giro ancora per le alternative');
+  assert.equal((await cerca(0, 0)).guardate, 300, 'finché non la trova va avanti');
+});
+
 // La risposta che l'app dà all'azione così come la scrive il modello: 'si' parte da sola, il resto è il riquadro.
-async function parte(azione, livello) {
-  const impostazioni = { autonomia: { livello } };
+async function parte(azione, livello, { privacy = null, richiesta = String(Math.random()) } = {}) {
+  const impostazioni = { autonomia: { livello }, ...(privacy ? { security: { privacy } } : {}) };
   globalThis.SN_STORAGE.getSettings = async () => impostazioni;
   const a = { type: 'CERCA_FOTO', cosa: 'il mio gatto', ...azione };
-  assert.equal(await prepara.CERCA_FOTO(a, { sender: null, richiesta: String(Math.random()) }), null);
+  assert.equal(await prepara.CERCA_FOTO(a, { sender: null, richiesta }), null);
   const ing = AL.ingressi(a, { richiesta: 'la foto del mio gatto', impostazioni });
-  return { risposta: decisioneAutonomia(ing, { impostazioni, dentroPerimetro: ing.dentroPerimetro }).risposta, testo: AL.describe(a) };
+  return { a, risposta: decisioneAutonomia(ing, { impostazioni, dentroPerimetro: ing.dentroPerimetro }).risposta, testo: AL.describe(a) };
 }
+
+test('in Automatico chi ha scelto «chiedi sempre», o è in incognito, riceve comunque la domanda', async () => {
+  const { runIncognito } = require(join(ROOT, 'src', 'main', 'shim', 'storage.js'));
+  assert.equal((await parte({}, 'automatico', { privacy: { livello: 'delicate' } })).risposta, 'si');
+  assert.notEqual((await parte({}, 'automatico', { privacy: { livello: 'sempre' } })).risposta, 'si');
+  assert.notEqual((await runIncognito(() => parte({}, 'automatico'))).risposta, 'si', 'in incognito vale «sempre» di serie');
+  assert.equal((await runIncognito(() => parte({}, 'automatico', { privacy: { incognito: 'anticipo' } }))).risposta, 'si');
+});
+
+test('il tetto vale per la richiesta intera: rifare la ricerca con altre parole non guarda altre 300 foto senza chiedere', async () => {
+  mkdirSync(join(foto, 'Archivio'), { recursive: true });
+  for (const [anno, quante] of [[2020, 200], [2021, 240]]) {
+    for (let k = 0; k < quante; k++) { const f = join(foto, 'Archivio', `${anno}-${k}.jpg`); writeFileSync(f, 'x'); utimesSync(f, new Date(anno, 5, 1), new Date(anno, 5, 1)); }
+  }
+  let viste = 0;
+  Gate.text = async ({ messages }) => { viste += JSON.stringify(messages).match(/data:image\/jpeg/g).length; return '{"trovate":[]}'; };
+  const richiesta = 'la foto del tramonto';
+  const cerca = async (anno, chi = richiesta) => {
+    const p = await parte({ dal: `${anno}-01-01`, al: `${anno}-12-31` }, 'automatico', { richiesta: chi });
+    return { ...p, vai: () => azioni.CERCA_FOTO(p.a) };
+  };
+  const prima = await cerca(2020);
+  assert.equal(prima.risposta, 'si');
+  await prima.vai();
+  const seconda = await cerca(2021);
+  assert.equal(seconda.risposta, 'si');
+  const esito = await seconda.vai();
+  assert.equal(viste, S.FOTO_AL_MASSIMO, 'da solo guarda quante ne restano al tetto, non altre 300');
+  assert.deepEqual([esito.output.foto.guardate, esito.output.foto.resto], [100, 140]);
+  assert.notEqual((await cerca(2021)).risposta, 'si', 'raggiunto il tetto chiede');
+  assert.equal((await cerca(2021, 'un\'altra richiesta')).risposta, 'si');
+});
+
+test('le foto saltate si dicono anche quando altre si sono guardate, nella ricerca e nel carosello da una cartella', async () => {
+  const elenca = Indice.elenca;
+  Indice.elenca = async () => ({ trovati: new Map([[join(foto, 'a.jpg'), { m: 1 }], [join(foto, 'b.jpg'), { m: 1, nuvola: true }], [join(foto, 'c.jpg'), { m: 1, nuvola: true }]]), negate: [join(foto, 'Privata')], pieno: false });
+  try {
+    Gate.text = async () => '{"trovate":[]}';
+    const { a } = await parte({}, 'automatico');
+    const cercata = (await azioni.CERCA_FOTO(a)).output.foto;
+    const giro = await require(join(ROOT, 'src', 'main', 'services', 'caroselloSfondo.js')).dallaCartella(foto);
+    assert.equal(cercata.guardate, 1);
+    for (const frase of [cercata.saltate, giro.saltate]) {
+      assert.match(frase, /2 stanno solo nel cloud/);
+      assert.match(frase, /non mi lascia leggere «Privata»/);
+    }
+  } finally { Indice.elenca = elenca; }
+});
 
 test('guardare le foto chiede a Conservativo e Normale, non in Automatico; in una cartella non sua e oltre il tetto chiede sempre', async () => {
   writeFileSync(join(altrove, 'x.jpg'), 'x');
