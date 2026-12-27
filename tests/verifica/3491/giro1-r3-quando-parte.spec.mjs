@@ -1,4 +1,4 @@
-// Giro 1, rilievo 3: un video aperto dietro resta fermo finché non lo si guarda; riaperto con Ctrl+Shift+T parte.
+// Giro 1, rilievo 3: un video aperto dietro resta fermo finché non lo si guarda.
 import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
