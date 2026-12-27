@@ -38,7 +38,9 @@ class FiloFinto(
         if (eventi.none { it.id == evento.id }) metti(evento)
     }
 
-    override suspend fun annulla(id: Long): EsitoAnnulla = annulla(eventi.find { it.id == id }?.cosa, azioni()) { aggiorna(id, it) }
+    override suspend fun annulla(id: Long): EsitoAnnulla = unoAllaVolta.withLock {
+        annulla(eventi.find { it.id == id }?.cosa, azioni()) { aggiorna(id, it) }
+    }
 
     private fun metti(evento: Evento) = tutti.update { lista -> (lista + evento).sortedWith(compareBy({ it.quando }, { it.id })) }
 }
