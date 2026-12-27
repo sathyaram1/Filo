@@ -814,7 +814,9 @@
     nomiSensati: { scaricamenti: false },
     // #947 — le cartelle in cui Filo cerca i documenti per contenuto (l'indice resta sul computer). Le tre parole sono
     // le cartelle di sistema, risolte su ogni piattaforma; il resto sono percorsi aggiunti dall'utente.
-    documenti: { cartelle: ['documenti', 'download', 'scrivania'] },
+    // #3494 — i documenti Word e LibreOffice: `apriQui` si aprono in Filo, `apriScaricati` da soli a fine download,
+    // `ricordaDati` propone nei moduli ciò che si è già scritto (sul computer), `proposteNo` le proposte rifiutate.
+    documenti: { cartelle: ['documenti', 'download', 'scrivania'], apriQui: true, apriScaricati: true, ricordaDati: true, proposteNo: [] },
     // #786 — `automatici` spento, Filo controlla ma non scarica né installa: avvisa in home e aspetta «Installa».
     // #1039 — `installa`: su Windows una versione scaricata si installa all'apertura, con la barra visibile ('avvio'), o
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
