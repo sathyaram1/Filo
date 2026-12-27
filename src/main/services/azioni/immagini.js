@@ -179,12 +179,12 @@ async function azioneCercaFoto(action, { avanzamento = null, segnale = null } = 
       return true;
     },
   });
-  // Le foto che non si sono aperte sono passate lo stesso: il seguito parte dopo di loro.
-  const passate = r.guardate + r.mancate;
-  guardatePer.set(chiave, { n: giaGuardate(chiave) + r.guardate, ora: Date.now() });
+  guardatePer.set(chiave, { n: Math.max(giaGuardate(chiave), da) + r.guardate, ora: Date.now() });
   const totale = elenco.voci.length;
-  const resto = Math.max(0, totale - da - passate);
-  const altre = Math.min(resto, S().FOTO_AL_MASSIMO);
+  // Il seguito parte dopo quelle passate, comprese le foto che non si sono aperte.
+  const seguito = da + r.passate;
+  const resto = Math.max(0, totale - seguito);
+  const saltate = Foto().fraseSaltate({ ...elenco, delicate: r.delicate, mancate: r.mancate });
   return {
     executed: immagini.length > 0, kept: true,
     output: {
