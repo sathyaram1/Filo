@@ -135,8 +135,8 @@ class FileSulTelefonoTest {
         aspetta("il campo", 10_000) { schermo.onAllNodes(hasText("documento(3)-prova")).fetchSemanticsNodes().isNotEmpty() }
         schermo.onNodeWithContentDescription("Nome nuovo").performTextReplacement("Spese-prova")
         schermo.onNodeWithContentDescription("Nome nuovo").performImeAction()
-        schermo.waitUntil("il nome nuovo su disco", 10_000) { rinominato.exists() && !documento.exists() }
-        schermo.waitUntil("l'annulla", 10_000) { siLegge(Trovafile.RINOMINATO) }
+        aspetta("il nome nuovo su disco", 10_000) { rinominato.exists() && !documento.exists() }
+        aspetta("l'annulla", 10_000) { siLegge(Trovafile.RINOMINATO) }
         takeScreenshot().writeToTestStorage("file-rinominato")
         schermo.onNodeWithText(Trovafile.RINOMINATO).performClick()
         schermo.waitUntil("il nome di prima su disco", 10_000) { documento.exists() && !rinominato.exists() }
