@@ -193,7 +193,7 @@ test('l\'interruttore: spenta non entra niente e le voci di prima restano; solo 
   await impostazione({ appuntiDa: 'tutti', security: { cronologiaAppunti: false } });
   for (const via of ['', 'guardia', 'paste']) assert.equal((await copiato('dopo', { via })).tenuta, false);
   assert.deepEqual(await testi(), ['di prima']);
-  await impostazione('filo');
+  await impostazione({ appuntiDa: 'filo', security: { cronologiaAppunti: true } });
   assert.equal((await copiato('da fuori', { via: 'paste' })).tenuta, false);
   await copiato('copiata in Filo', { da: 'filo' });
   assert.deepEqual(await testi(), ['copiata in Filo', 'di prima']);
