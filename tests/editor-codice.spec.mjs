@@ -188,8 +188,8 @@ test('Esegui lancia il file dalla sua cartella e mostra quello che scrive', asyn
   const file = join(dir, 'ciao.js');
   writeFileSync(file, 'console.log("ciao da " + require("node:path").basename(process.cwd()));\n');
   const { page } = await apriDalMenu(app, openTab, file);
-  await page.evaluate(() => window.__filoCodice.pannello().apri('clic'));
-  const pannello = page.locator('.pd-pannello');
+  await page.locator('#colonna [data-elemento="esegui"]').click();
+  const pannello = page.locator('#fianco');
   await expect(pannello.locator('.cd-comando')).toHaveValue(/^node ["']ciao\.js["']$/);
   const t0 = Date.now();
   await pannello.locator('[data-c="via"]').click();
