@@ -61,8 +61,14 @@ class PermessiTest {
         shadowOf(this).receiveResult(aperta.intent, 0, null)
     }
 
-    private fun accettaLeNotifiche() {
-        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", ComponentName(app.packageName, "red.filo.app.${Componente.ASCOLTO.classe}").flattenToString())
+    private fun chiAscolta(nomi: String) = Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", nomi)
+    private fun accettaLeNotifiche() { chiAscolta(ComponentName(app.packageName, "red.filo.app.${Componente.ASCOLTO.classe}").flattenToString()) }
+
+    /** AndroidX ricorda l'elenco in una variabile che passa alla prova dopo: glielo si fa rileggere vuoto. */
+    @After
+    fun nessunoAscolta() {
+        chiAscolta("")
+        permessi.stato(Permesso.NOTIFICHE)
     }
 
     @Test
