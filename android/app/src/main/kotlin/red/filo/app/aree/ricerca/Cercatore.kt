@@ -75,7 +75,6 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     @Volatile
     private var dalleFonti: Pair<String, List<VoceDiRicerca>> = "" to emptyList()
 
-    /** Cresce quando la barra deve lasciare la tastiera. */
     private val _chiuse = MutableStateFlow(0)
     override val chiuse: StateFlow<Int> = _chiuse.asStateFlow()
 
