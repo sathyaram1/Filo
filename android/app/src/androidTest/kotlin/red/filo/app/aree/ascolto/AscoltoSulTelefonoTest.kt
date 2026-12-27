@@ -77,7 +77,7 @@ class AscoltoSulTelefonoTest {
         manda("dopo", "Scaricato:20")
         manda("codice", "codice:482913")
         finche("le due nuove") { registrate().size == 3 }
-        finche("aggiornata") { registrate().any { it.testo == "Scaricato20" } }
+        finche("aggiornata") { registrate().any { it.testo == "Scaricato:20" } }
         assertTrue(registrate().none { "482913" in "${it.titolo} ${it.testo}" })
         assertEquals("nessuna è stata tolta", 3, registrate().count { it.fine == null })
         val tendina = shell("dumpsys notification --noredact")
