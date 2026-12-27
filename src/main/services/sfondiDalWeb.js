@@ -4,8 +4,8 @@
 
 'use strict';
 
-const COMMONS_URL = 'https://commons.wikimedia.org/w/api.php';
-const ATTESA_RICERCA_MS = 8000;
+const Commons = require('./commons');
+
 // Una foto grande pesa qualche MB: su una linea lenta i dieci secondi di una foto in chat non bastano.
 const ATTESA_FOTO_MS = 30000;
 const TETTO_SCARICA = 30 * 1024 * 1024;
