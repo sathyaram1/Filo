@@ -1059,7 +1059,7 @@
       doesNot: 'Non cambia lo sfondo delle altre pagine di Filo né dei siti. Non mette icone e disegni SVG. Il carosello gira solo mentre Filo è aperto e si ferma se metti un’altra immagine.',
     },
     {
-      id: 'cerca-foto', title: 'Trova una foto fra le tue', category: 'files',
+      id: 'cerca-foto', title: 'Trova una foto fra le tue', category: 'assistant',
       desc: 'Chiedi a Filo una foto che hai sul computer («trovami la foto del mio gatto») e la mostra nella risposta. Prima restringe da solo coi nomi dei file, le cartelle e le date, poi fa guardare le candidate, rimpicciolite, al modello che descrive le immagini. Con l’autonomia su Automatico parte subito; a Normale e Conservativo, o se il tuo livello di privacy chiede sempre, prima ti dice quante foto manderebbe e quanto costa. Dopo 300 foto si ferma e chiede se continuare.',
       invoke: 'Chiedilo a Filo in chat: «trovami una foto delle vacanze a Lisbona», «cerca nella cartella D:\\Foto la foto del compleanno».',
       doesNot: 'Non tiene un indice delle foto e non le guarda in sottofondo: ogni ricerca è a richiesta. Guarda in Immagini, Desktop, Download e nelle cartelle che gli indichi, non in quelle di un altro computer della rete. Salta le foto che stanno solo nel cloud e gli screenshot di pagine delicate, e lo dice.',
