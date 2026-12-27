@@ -514,7 +514,7 @@
     const S = window.SN_SIDEBAR;
     return [
       ...(sel.testo.trim() && S && S.chiediDaPagina ? [{ label: 'Chiedi a Filo di questo', onClick: () => S.chiediDaPagina(`A proposito di quello che ho selezionato (riga ${vista.rigaDi(sel.da)}):`) }] : []),
-      ...(sel.testo.includes('\n') ? [{ label: 'Copia coi numeri di riga', onClick: () => copia(window.SN_CODICE_PANNELLO.conNumeri(sel.testo, vista.rigaDi(sel.da))) }] : []),
+      ...(sel.testo.includes('\n') ? [{ label: 'Copia coi numeri di riga', dato: true, onClick: () => copia(window.SN_CODICE_PANNELLO.conNumeri(sel.testo, vista.rigaDi(sel.da))) }] : []),
       ...(!sel.testo && s && s.rimetti ? [{ label: 'Rimetti questa riga', onClick: s.rimetti }] : []),
       ...(opzioni().password === false ? (SEG.trova(vista.valore()).length ? [{ label: 'Nascondi le password', onClick: () => imposta({ password: true }) }] : [])
         : vista.segreti().length ? [{ label: 'Mostra le password nei file', onClick: () => { imposta({ password: false }); avviso('Le password ora si vedono in tutti i file.', { annulla: () => imposta({ password: true }) }); } }] : []),
