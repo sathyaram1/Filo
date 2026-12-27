@@ -135,7 +135,8 @@
       if (!el.firstChild) return;
       e.preventDefault();
       e.stopPropagation();
-      const spento = d.impostazioni().spiega === 'mai';
+      const era = d.impostazioni().spiega;
+      const spento = era === 'mai';
       d.menu(e, [
         ...(mia.length ? [['Copia', () => d.copia(frase())]] : []),
         ...(stato === 'leggo' ? [] : [[daModello() && mia.length ? 'Spiega di nuovo' : 'Spiega il file', () => spiegaComunque()]]),
