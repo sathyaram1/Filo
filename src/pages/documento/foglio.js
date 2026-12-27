@@ -179,6 +179,7 @@
       const commentati = new Set();
       const campi = ctx && ctx.fermo ? [] : campiDi(P);
       e.classList.toggle('dc-toccato', toccato(P));
+      e.classList.toggle('dc-cella', campi.length > 0 && campi[0].tipo === 'cella');
       for (const p of tagliaAiCampi(pezzi, campi)) {
         if (p.k === 'commentoDa') { commentati.add(p.id); continue; }
         if (p.k === 'commentoA') { commentati.delete(p.id); continue; }
