@@ -190,9 +190,9 @@ class SchedeInGiudizio {
     const suo = () => Math.max(tab._userInputAt || 0, tab._gestoFiloAt || 0, toccata()) > s.alle;
     tab._vuotaSeguita = null;
     seguite.delete(tab);
-    if (!this.tabs.includes(tab) || !SITO.test(url) || suo() || !Giudizio.attivo() || nonSiGiudica(s.pagina, url)) return null;
+    if (!this.tabs.includes(tab) || !SITO.test(url) || suo() || !Giudizio.attivo() || nonSiGiudica(s.pagina, url, s.gesto)) return null;
     const finestra = this.incognito ? this : null;
-    return entro(Giudizio.giudica({ pagina: s.pagina, titolo: s.titolo, gesto: s.gesto, url }, { finestra, wc: s.apritrice }), Giudizio.LIMITI.ATTESA_MS)
+    return entro(Giudizio.giudica({ pagina: s.pagina, titolo: s.titolo, gesto: s.gesto, url, scritte: s.scritte },{ finestra, wc: s.apritrice }), Giudizio.LIMITI.ATTESA_MS)
       .then((esito) => {
         if (esito !== Giudizio.PUBBLICITA || !this.tabs.includes(tab) || suo()) return false;
         // Dopo che la rete ha avuto il suo no: distrutta prima, la richiesta resterebbe appesa.
