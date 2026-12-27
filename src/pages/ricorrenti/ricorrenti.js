@@ -360,6 +360,8 @@
     // Una risposta vecchia non copre quella nuova.
     if (n !== giro) return;
     if (!r || !r.ok) { errore((r && r.error) || 'Filo non ha risposto. Ricarica la pagina.'); return; }
+    // Arrivati da un collegamento della home: anche lì si vede subito il compito chiesto.
+    const chiesto = !stato && !!scelto;
     stato = r;
     // Eliminato, qui o dalla chat: la conversazione aveva dentro i dati appena cancellati.
     if (!r.compiti.some((c) => c.tipo === C.BONUS)) window.SN_RICORRENTI_BONUS.dimentica();
