@@ -39,13 +39,14 @@
   // Date, orari, «02-2026-1184» e importi a migliaia hanno cifre quante un telefono.
   const NON_E = new RegExp(`^${GIORNO}[.\\-/ ](?:0[1-9]|1[0-2])[.\\-/ ](?:19|20)\\d\\d(?!\\d)|^${GIORNO}([.\\-/])(?:0[1-9]|1[0-2])\\1\\d\\d(?!\\d|\\1\\d)|^[01]\\d[.:][0-5]\\d ?- ?[0-2]\\d[.:][0-5]\\d(?![.\\d])|^0\\d{0,2}[-/](?:19|20)\\d\\d[-/.]|^\\d{3}(?:\\.\\d{3}){2}$`);
   function telefonoOk(t, prima) {
-    const n = t.replace(/\D/g, '').length;
-    if (n < 8 || n > (/^(?:\+|00)/.test(t) ? 15 : 11)) return false;
-    if (/^\+/.test(t)) return true;
-    const detto = TELEFONO.test(prima);
+    const estero = /^(?:\+|00)(?!39)/.test(t);
+    const cifre = t.replace(/\D/g, '');
+    const qui = /^(?:\+|00)/.test(t) ? cifre.replace(/^(?:00)?39/, '') : cifre;
+    if (cifre.length < 8 || cifre.length > 15 || (!estero && qui.length > (qui[0] === '3' ? 10 : 11))) return false;
+    if (t[0] === '+') return true;
+    if (NON_TELEFONO.test(prima)) return false;
     // Undici cifre attaccate sono anche una partita IVA: telefono solo se la parola prima lo dice.
-    if (/^0\d{10}$/.test(t) && !detto) return false;
-    return detto || !(NON_E.test(t) || NON_TELEFONO.test(prima));
+    return TELEFONO.test(prima) || !(NON_E.test(t) || /^0[1-9]\d{9}$/.test(t));
   }
 
   const FORME = [
