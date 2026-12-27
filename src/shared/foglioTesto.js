@@ -93,7 +93,11 @@
     for (const tab of pulito.match(/<table\b[\s\S]*?<\/table>/gi) || []) {
       const f = global.SN_FOGLIO_LETTURA.foglioVuoto(fogli.length ? `${nome} ${fogli.length + 1}` : nome);
       const righe = tab.match(/<tr\b[\s\S]*?(?=<tr\b|<\/tr>|<\/table>)/gi) || [];
-      const quante = (attributi, nome, max) => Math.max(1, Math.min(max, Math.floor(Number(attr(attributi, nome))) || 1));
+      // Quante caselle prende una cella, anche scritto senza virgolette. Zero vuol dire «fino in fondo».
+      const quante = (attributi, nome, max) => {
+        const m = new RegExp(`(?:^|\\s)${nome}\\s*=\\s*["']?\\s*(\\d+)`, 'i').exec(attributi);
+        return !m ? 1 : Math.max(1, Math.min(max, Number(m[1]) || (nome === 'rowspan' ? max : 1)));
+      };
       // Fino a che riga ogni colonna è occupata da una cella unita che comincia più su: le celle dopo saltano quel posto.
       const occupata = [];
       righe.forEach((tr, r) => {
