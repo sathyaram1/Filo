@@ -52,8 +52,15 @@
   const QUALITA_DI_SERIE = Object.freeze({ [FLUX]: 'low' });
   const qualitaPer = (model, quality) => quality || QUALITA_DI_SERIE[idDi(model)] || '';
 
-  function attesa(model) {
-    const a = ATTESE[idDi(model)];
+  // La proporzione che riempie meglio uno schermo largo `w` e alto `h`, fra quelle che i modelli sanno fare.
+  function proporzioneDi(w, h) {
+    const schermo = Math.log((Number(w) || 16) / (Number(h) || 9));
+    const lontana = (p) => { const [a, b] = p.split(':').map(Number); return Math.abs(Math.log(a / b) - schermo); };
+    return [...PROPORZIONI].sort((a, b) => lontana(a) - lontana(b))[0];
+  }
+
+  function attesa(model, risoluzione = RISOLUZIONE) {
+    const a = (ATTESE[risoluzione] || {})[idDi(model)];
     return a ? `${a[0]}-${a[1]} s` : '';
   }
 
