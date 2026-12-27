@@ -7,6 +7,8 @@
   let MSG = null;
   let righeConCrocetta = null;
   let flashSaved = null;
+  let persist = null;
+  let salvaERiscrivi = null;
 
   // Un argomento al giorno, due chiamate: la lettura e l'esito di ciò che ha scritto.
   const PASSI_AL_MESE = 60;
