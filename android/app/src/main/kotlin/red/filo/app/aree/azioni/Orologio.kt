@@ -97,7 +97,7 @@ internal class MettiSveglia(telefono: Telefono) : AzioneDelTelefono(telefono) {
         val oggi = adesso.toLocalDate()
         if (giorni.isNotEmpty()) {
             val prima = generateSequence(oggi.atTime(ora).atZone(adesso.zone)) { it.plusDays(1) }.first { it > adesso && it.dayOfWeek in giorni }
-            return metti(argomenti, ora, giorni, "veglia ${giorni.dette()} ${alle(ora)}", prima)
+            return metti(argomenti, ora, giorni, "sveglia ${giorni.dette()} ${alle(ora)}", prima)
         }
         val momento = when (val q = quando(ora, argomenti.testo("giorno"), argomenti.scritta(telefono).ora())) {
             is Quando.Alle -> q.momento
