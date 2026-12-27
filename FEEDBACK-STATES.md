@@ -54,6 +54,7 @@ Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al post
 
 - Una 3 la toglie solo l'owner (`src/shared/prioritaTre.js`).
 - Una 3 parte appena entra in coda, anche insieme a un'altra sugli stessi file: un conflitto lo risolve il riallineamento.
+- Una 2 senza file probabili va una alla volta per mittente: la seconda aspetta che la prima abbia file nel ramo o nella scheda. Non trattiene chi è fermo, chi ha il ramo che non si legge o un mittente che non si sa (`senzaFile.js`, filo-security).
 - Chi è aspettato (`waitsFor`) sale alla priorità di chi lo aspetta (`src/shared/feedbackAttese.js`). Resta sospesa finché l'aspettato è a 1 `fermo` o chi aspetta non è fidato, e la nota lo dice (#3587); un fermo messo dalla fila per un'attesa non la trattiene.
 - `filaDal` non si cancella: chi rientra ritrova il suo posto.
 - Un «rosso su main» lo decidono le corse della suite: rosso nell'ultima che ha raggiunto la prova entra in fila (`payload.rossoDaCorsa`), verde nelle ultime va a catalogo. Se le corse non bastano, o la segnalazione chiede altro, decide il giro di lettura.
