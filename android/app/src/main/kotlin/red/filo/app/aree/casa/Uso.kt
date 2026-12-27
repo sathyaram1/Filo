@@ -80,7 +80,7 @@ class Uso(
     /** Porta in tabella ciò che Android ha conservato dall'ultima volta. */
     suspend fun aggiorna(app: List<AppInstallata>) = unoAllaVolta.withLock {
         val viste = viste()
-        if (!siVede) return@withLock scriviViste(viste.takeLast(1))
+        if (!siVede) return@withLock tieniViste(viste, viste.takeLast(1))
         val fine = adesso()
         val letto = ricordo.getLong(LETTO_FINO, fine - 30 * GIORNO)
         val passaggi = memoria.leggi(letto - PRIMA_DEL_SEGNO, fine)
