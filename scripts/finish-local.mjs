@@ -763,9 +763,11 @@ async function main() {
     // 1. Logica pura — veloce, nessuna finestra che si apre.
     corsa.fase('controlli di logica');
     console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
-    if (!run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs')], 'Controlli di logica', undefined, albero.dir)) {
+    // Il registro dice quali file rifare se è rossa: gli unit interi girano una volta sola (#4168).
+    const registro = join(albero.base, 'unit-del-ramo.jsonl');
+    if (!run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs'), ...flagDelRegistro(registro, process.stdout.isTTY ? 'spec' : 'tap')], 'Controlli di logica', undefined, albero.dir)) {
       if (!lontane) console.log('\n▸ Controlli di logica rossi sul ramo da solo: prima di giudicarli li provo come arriverebbero su main');
-      const prova = lontane ? { delRamo: true } : provaUnitSullaFusione({ root: ROOT, punta: shaProvato });
+      const prova = lontane ? { delRamo: true } : provaUnitSullaFusione({ root: ROOT, punta: shaProvato, corsa: leggiRossiDellaCorsa(registro, albero.dir) });
       const esito = esitoUnitDelRamo({ checkOnly, prova });
       (esito.rosso ? console.error : console.log)(`\n${esito.messaggio}`);
       if (esito.ferma) process.exit(1);
