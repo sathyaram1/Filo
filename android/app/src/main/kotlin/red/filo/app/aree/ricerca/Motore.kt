@@ -1,0 +1,189 @@
+package red.filo.app.aree.ricerca
+
+import red.filo.app.comune.contratti.Origine
+import red.filo.app.comune.contratti.TipoDiVoce
+import red.filo.app.comune.contratti.VoceDiRicerca
+
+/** Perché una voce risponde a ciò che si è scritto, dal legame più forte al più debole: è l'ordine dei risultati. */
+enum class Legame {
+    /** Già scelta con queste lettere. */
+    SCELTA,
+    NOME_INTERO,
+
+    /** Già scelta con l'inizio di queste lettere: «gov» vale anche per «govi». */
+    SCELTA_PRIMA,
+    INIZIO,
+
+    /** Una parola interna del nome, o le iniziali. */
+    INTERNA,
+
+    /** Una parola che la gente usa: «cuffie» per il Bluetooth. */
+    COMUNE,
+
+    /** In mezzo a una parola. */
+    DENTRO,
+    CORRETTA,
+
+    /** Una parola aggiunta dal modello. */
+    MODELLO,
+
+    /** Il testo di un evento del filo contiene la parola, ma non si chiama così. */
+    FILO,
+
+    /** Il nome sta dentro una frase: si mostra, e Invio va a Filo. */
+    NELLA_FRASE,
+}
+
+data class Risultato(val voce: VoceDiRicerca, val legame: Legame, val punti: Double, val nascosta: Boolean = false)
+
+/** [accesa]: ciò che fa Invio; nulla vuol dire «Chiedi a Filo». [nomeIgnoto]: sembra un nome, e nessuno si chiama così. */
+class Esito(val testo: String, val risultati: List<Risultato>, val accesa: Risultato?, val nomeIgnoto: Boolean)
+
+val VoceDiRicerca.id get() = "$fonte/$chiave"
+
+/**
+ * Di quanti punti il primo deve staccare il secondo perché Invio lo apra. Vale quanto la distanza fra l'inizio di un nome e
+ * una sua parola interna: «insta» apre Instagram e non «Layout for Instagram». Due app che cominciano uguali («whats», con
+ * WhatsApp e la sua versione per il lavoro) si staccano solo con l'uso di ogni giorno contro quello di ogni tanto. A 15
+ * partirebbe «cal» su due app usate quasi uguale; a 25 «insta» resterebbe a Filo. I casi stanno in `CasiDiRicerca`.
+ */
+const val STACCO = 20.0
+
+/** Quanto pesa al massimo l'uso: meno di quanto separa il nome intero («posta») da uno che comincia uguale. */
+private const val USO_MASSIMO = 29.0
+
+/** Più corta, una parola corretta somiglia a troppe: si mostra e non si accende. */
+private const val LETTERE_PER_FIDARSI = 5
+
+/** Cominciano una domanda: «chi è» non è Chiara Esposito. È una scelta di codice perché la ricerca lavora senza rete. */
+private val DOMANDE = setOf("che", "chi", "come", "cosa", "cos", "quando", "quanto", "quanta", "quanti", "quante", "dove", "perche", "qual", "quale", "quali")
+
+/** In una frase non sono il nome di niente. */
+private val VUOTE = DOMANDE + setOf("sono", "siamo", "della", "delle", "dello", "degli", "dalla", "dalle", "nella", "nelle", "sulla", "alla", "alle", "agli", "questo", "questa", "quello", "quella", "anche", "dopo", "prima", "oggi", "domani", "ieri", "devo", "fammi", "dimmi", "metti", "apri")
+
+/**
+ * La ricerca: solo codice, senza rete. Si costruisce dalla tabella e non cambia più, così ogni lettera costa solo il
+ * confronto. [uso]: quanto si apre ogni voce, da `Abitudini`; [nascoste]: tornano solo col nome intero.
+ */
+class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = emptyMap(), private val nascoste: Set<String> = emptySet()) {
+    private class Pronta(val voce: VoceDiRicerca, val punti: Double) {
+        private val perNome = voce.parole.filter { it.origine == Origine.NOME }.partition { it.testo == voce.nome || it.testo == voce.sottotitolo }
+        val nomi = (if (voce.tipo == TipoDiVoce.FILO) emptyList() else perNome.first.ifEmpty { null }?.map { Nome(it.testo) } ?: listOf(Nome(voce.nome)))
+        val comuni = if (voce.tipo == TipoDiVoce.FILO) emptyList() else perNome.second.map { Nome(it.testo) }
+        val delModello = voce.parole.filter { it.origine == Origine.MODELLO }.map { Nome(it.testo) }
+        val insegnate = voce.parole.filter { it.origine == Origine.UTENTE }.map { normalizza(it.testo) }
+        val testo = if (voce.tipo == TipoDiVoce.FILO) voce.parole.filter { it.origine == Origine.NOME }.flatMap { normalizza(it.testo).split(' ') }.distinct() else emptyList()
+
+        /** Di una persona ogni nome è l'inizio: chi la cerca per cognome non sa quale dei due viene prima in rubrica. */
+        val diPersona = voce.tipo == TipoDiVoce.PERSONA || voce.tipo == TipoDiVoce.CHAT
+        val chi = Nome(voce.nome).intero
+    }
+
+    private val pronte = voci.map { v -> Pronta(v, puntiDiUso((uso[v.id] ?: 0.0) + if (v.tipo == TipoDiVoce.FILO) 0.0 else v.peso * PESO_IN_APERTURE)) }
+
+    fun cerca(testo: String): Esito {
+        val cercato = Nome(testo)
+        if (cercato.parole.isEmpty()) return Esito(testo, emptyList(), null, nomeIgnoto = false)
+        val trovati = pronte.mapNotNull { p -> trova(p, cercato)?.takeIf { it.voce.id !in nascoste || it.legame == Legame.NOME_INTERO }?.copy(nascosta = p.voce.id in nascoste) }
+        val giusti = trovati.count { it.legame <= Legame.DENTRO }
+        val corretti = correggi(cercato, trovati, giusti)
+        val nomi = trovati + corretti
+        val frase = if (nomi.none { it.legame < Legame.FILO }) nellaFrase(cercato) else emptyList()
+        val tutti = (nomi + frase).sortedWith(compareBy({ it.legame }, { -it.punti }, { it.voce.nome.length }, { it.voce.nome }))
+        return Esito(testo, tutti, tutti.firstOrNull()?.takeIf { sicuro(cercato, testo, tutti) }, giusti == 0 && sembraUnNome(testo, cercato))
+    }
+
+    /** Se la voce si può imparare con queste lettere: un nome pescato in una frase no, o la frase aprirebbe la persona. */
+    fun siImpara(testo: String, voce: VoceDiRicerca): Boolean = cerca(testo).risultati.any { it.voce.id == voce.id && it.legame != Legame.NELLA_FRASE }
+
+    private fun trova(p: Pronta, q: Nome): Risultato? {
+        val (legame, forza) = p.nomi.mapNotNull { perNome(it, q, p.diPersona) }.minWithOrNull(compareBy({ it.first }, { -it.second }))
+            ?: p.comuni.mapNotNull { perParola(it, q) }.maxOrNull()?.let { Legame.COMUNE to it }
+            ?: p.nomi.firstOrNull { q.attaccato.length >= 3 && q.attaccato in it.attaccato }?.let { Legame.DENTRO to 20.0 }
+            ?: p.delModello.mapNotNull { perParola(it, q) }.maxOrNull()?.let { Legame.MODELLO to it - 30 }
+            ?: (Legame.FILO to p.voce.peso).takeIf { p.testo.isNotEmpty() && q.attaccato.length >= 3 && q.parole.all { parola -> p.testo.any { it.startsWith(parola) } } }
+            ?: (null to 0.0)
+        val punti = forza + if (legame == Legame.FILO) 0.0 else p.punti
+        if (q.intero in p.insegnate) return Risultato(p.voce, Legame.SCELTA, punti)
+        if (legame == null) return null
+        val prima = if (legame > Legame.NOME_INTERO) p.insegnate.filter { q.intero.startsWith(it) }.maxOfOrNull { it.length } else null
+        // Fra due imparate vince quella con più lettere in comune.
+        return if (prima != null) Risultato(p.voce, Legame.SCELTA_PRIMA, prima * 100.0 + punti) else Risultato(p.voce, legame, punti)
+    }
+
+    private fun perNome(nome: Nome, q: Nome, diPersona: Boolean): Pair<Legame, Double>? {
+        if (nome.intero == q.intero || nome.attaccato == q.attaccato) return Legame.NOME_INTERO to 100.0
+        val intere = q.parole.all { it in nome.parole }
+        val quale = nome.cominciano(q.parole)
+        return when {
+            quale == 0 || (quale > 0 && diPersona) -> Legame.INIZIO to if (intere) 70.0 else 60.0
+            q.attaccato.length > 1 && nome.attaccato.startsWith(q.attaccato) -> Legame.INIZIO to 60.0
+            quale > 0 -> Legame.INTERNA to if (intere) 50.0 else 40.0
+            q.parole.size > 1 || q.intero.length < 2 -> null
+            nome.pezzi.any { it.startsWith(q.intero) } -> Legame.INTERNA to 40.0
+            nome.iniziali.startsWith(q.intero) -> Legame.INTERNA to 35.0
+            else -> null
+        }
+    }
+
+    private fun perParola(parola: Nome, q: Nome): Double? = when {
+        parola.intero == q.intero || parola.attaccato == q.attaccato -> 45.0
+        parola.cominciano(q.parole) >= 0 -> 30.0
+        q.attaccato.length > 1 && parola.attaccato.startsWith(q.attaccato) -> 30.0
+        else -> null
+    }
+
+    /** Le voci che rispondono solo perdonando un errore: poche, e mai al posto di un nome giusto. */
+    private fun correggi(q: Nome, trovati: List<Risultato>, giusti: Int): List<Risultato> {
+        if (q.parole.all { erroriAmmessi(it.length) == 0 } || (giusti > 0 && q.attaccato.length < 4)) return emptyList()
+        val gia = trovati.filter { it.legame < Legame.FILO }.mapTo(HashSet()) { it.voce.id }
+        val simili = pronte.mapNotNull { p ->
+            if (p.voce.tipo == TipoDiVoce.FILO || p.voce.id in gia || p.voce.id in nascoste) return@mapNotNull null
+            val errori = (p.nomi + p.comuni).map { it.correggendo(q.parole) }.filter { it > 0 }.minOrNull() ?: return@mapNotNull null
+            errori to p
+        }
+        val meno = if (giusti > 0) 1 else simili.minOfOrNull { it.first } ?: return emptyList()
+        return simili.filter { it.first <= meno }.map { (errori, p) -> Risultato(p.voce, Legame.CORRETTA, 20.0 - errori * 5 + p.punti) }
+    }
+
+    private fun nellaFrase(q: Nome): List<Risultato> {
+        val cercate = q.parole.filter { it.length >= 4 && it !in VUOTE }
+        if (q.parole.size < 2 || cercate.isEmpty()) return emptyList()
+        fun c(parola: String) = q.parole.any { it == parola } || cercate.any { it.length >= LETTERE_PER_FIDARSI && kotlin.math.abs(it.length - parola.length) <= 1 && parola.length >= LETTERE_PER_FIDARSI && erroriAllInizio(it, parola, 1) in 0..1 }
+        return pronte.mapNotNull { p ->
+            if (p.voce.tipo == TipoDiVoce.FILO || p.voce.id in nascoste) return@mapNotNull null
+            val lettere = (p.nomi + p.comuni).maxOfOrNull { nome ->
+                val prese = nome.parole.filter(::c)
+                val bastano = if (p.diPersona) prese.isNotEmpty() else prese.size * 2 >= nome.parole.size
+                if (bastano && prese.any { it.length >= 4 && it !in VUOTE }) prese.sumOf { it.length } else 0
+            } ?: 0
+            if (lettere == 0) null else Risultato(p.voce, Legame.NELLA_FRASE, lettere * USO_MASSIMO + p.punti)
+        }
+    }
+
+    private fun sicuro(q: Nome, testo: String, tutti: List<Risultato>): Boolean {
+        val primo = tutti.first()
+        if (primo.legame == Legame.SCELTA) return true
+        if (primo.legame >= Legame.FILO || '?' in testo) return false
+        if (q.parole.size > 1 && q.parole[0] in DOMANDE && primo.legame != Legame.NOME_INTERO) return false
+        if (primo.legame == Legame.SCELTA_PRIMA) return true
+        val altri = tutti.drop(1).filter { it.legame < Legame.FILO }
+        if (primo.legame == Legame.CORRETTA) return altri.isEmpty() && q.parole.maxOf { it.length } >= LETTERE_PER_FIDARSI
+        val secondo = altri.firstOrNull() ?: return true
+        // Due persone con lo stesso nome: l'uso non basta, un messaggio alla Giulia sbagliata non si riprende.
+        val chi = Nome(primo.voce.nome).intero
+        if (primo.voce.tipo.diPersona && altri.any { it.voce.tipo.diPersona && Nome(it.voce.nome).intero == chi }) return false
+        return primo.punti - (if (secondo.legame == Legame.SCELTA_PRIMA) 80.0 else altri.filter { it.legame != Legame.CORRETTA }.maxOfOrNull { it.punti } ?: 0.0) >= STACCO
+    }
+
+    private val TipoDiVoce.diPersona get() = this == TipoDiVoce.PERSONA || this == TipoDiVoce.CHAT
+
+    private fun sembraUnNome(testo: String, q: Nome) = q.parole.size <= 3 && q.attaccato.length >= 2 && '?' !in testo && testo.any { it.isLetter() } && testo.none { it.isDigit() }
+
+    private companion object {
+        /** Una voce col peso pieno della sua fonte vale come una aperta quattro volte da poco. */
+        const val PESO_IN_APERTURE = 4.0
+
+        fun puntiDiUso(aperture: Double) = USO_MASSIMO * aperture / (aperture + 2)
+    }
+}
