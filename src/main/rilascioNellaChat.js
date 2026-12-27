@@ -92,8 +92,15 @@ function inArrivo(voci, { casa }) {
 
 let lotti = 0;
 
-// Torna se la scheda davanti ha ricevuto qualcosa.
+// Dalla fila delle schede o dalla barra laterale. File senza neanche un'immagine: l'utente li vuole aperti (#3494), con le
+// regole di «Apri con». Torna se qualcosa è arrivato.
 async function consegna(win, voci) {
+  const lista = Array.isArray(voci) ? voci : [];
+  const file = lista.map((v) => (v && typeof v.percorso === 'string' && path.isAbsolute(v.percorso) ? v.percorso : '')).filter(Boolean);
+  if (file.length && !inArrivo(lista, { casa: false })) {
+    await require('./services/fileDelComputer').apriDalSistema(file.slice(0, 50), win);
+    return true;
+  }
   const tabs = win && win._filoTabs;
   const tab = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
   const fogli = await soloFogli(voci);
