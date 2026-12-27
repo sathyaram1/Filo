@@ -93,8 +93,10 @@ module.exports = function registra(on, ctx) {
     };
   });
   on(MSG.DOCUMENTO_APRI, dallaPagina(async (m, s) => {
-    const lista = (Array.isArray(m.percorsi) ? m.percorsi : []).filter((p) => typeof p === 'string' && D.eDocumento(p));
-    const r = await D.apriInSchede(lista, s.win);
-    return { ok: r.aperti.length > 0, errori: r.errori };
+    const lista = (Array.isArray(m.percorsi) ? m.percorsi : []).filter((p) => typeof p === 'string');
+    const vecchi = s.win ? lista.filter((p) => require('../indirizzoFermato').fraseFormatoVecchio(p)) : [];
+    for (const p of vecchi) require('../fileDelComputer').avvisaNonAperto(s.win, { motivo: 'tipo', percorso: p });
+    const r = await D.apriInSchede(lista.filter(D.eDocumento), s.win);
+    return { ok: r.aperti.length + vecchi.length > 0, errori: r.errori };
   }));
 };
