@@ -3,6 +3,8 @@
 
 'use strict';
 
+require('../../shared/lettoreVideo.js');
+
 // Verticale: il centro dell'inquadratura a 9:16, in 1080×1920; un video già più stretto si taglia in altezza.
 const VERTICALE = "crop='if(gt(iw/ih,9/16),trunc(ih*9/32)*2,iw)':'if(gt(iw/ih,9/16),ih,trunc(iw*8/9)*2)',scale=1080:1920,setsar=1";
 // «Leggera per i messaggi»: il lato lungo a 1280 e la banda sotto un tetto (quello di SN_LETTORE_VIDEO.pesoStimato), così
