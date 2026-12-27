@@ -242,12 +242,15 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
     val sopra = with(LocalDensity.current) { 96.dp.roundToPx() }
 
     // Prima che la lista si misuri: un istante dopo si vedrebbe il salto.
-    val fatto = remember { arrayOfNulls<Any>(2) }
+    val fatto = remember { Fatto() }
     SideEffect {
         val chiesto = lettura.richieste to lettura.daTenere
-        if (fatto[0] === voci && fatto[1] == chiesto) return@SideEffect
-        fatto[0] = voci
-        fatto[1] = chiesto
+        val prima = fatto.voci
+        val primaAttese = fatto.attese
+        if (prima === voci && fatto.chiesto == chiesto && primaAttese == attese) return@SideEffect
+        fatto.voci = voci
+        fatto.chiesto = chiesto
+        fatto.attese = attese
         val salto = lettura.salto
         if (salto != null) {
             val dove = voci.indexOfFirst { it.id == salto }
