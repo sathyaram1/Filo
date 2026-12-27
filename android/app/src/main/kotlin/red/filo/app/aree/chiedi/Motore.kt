@@ -71,18 +71,29 @@ internal class Motore(private val qui: DomandeAFilo) {
         for (aperta in ferme) if (qui.chiaveBuona() && !qui.chiave.daProvare() && fermoDi(aperta.riga.id) == Fermo.CHIAVE) riparti(aperta.riga.id)
     }
 
-    /** Una in attesa, tolta e poi rimessa: la rete può essere tornata mentre non c'era. */
+    /** Quelle che stanno nel filo, per id. Si tocca solo dentro [inFila]: una appena mandata non deve sembrare tornata. */
+    private var note: Set<Long>? = null
+
+    /** Una in attesa o in corso, tolta e poi rimessa: la rete può essere tornata mentre non c'era, o non essere mai mancata. */
     private suspend fun quandoTornanoNelFilo() {
-        var fuori = emptySet<Long>()
-        combine(frasi.tutte(), servizi.filo.flusso(1)) { righe, _ -> righe }.collect { righe ->
-            val (dentro, tolte) = righe.partition { apri(it) != null }
-            val tornate = dentro.filter { it.id in fuori && it.perche == ErroreModello.RETE }
-            fuori = tolte.mapTo(HashSet()) { it.id }
-            tornate.forEach { riparti(it.id) }
+        pronto.await()
+        combine(frasi.tutte(), servizi.filo.flusso(1)) { _, _ -> }.collect {
+            val tornate = inFila.withLock {
+                val dentro = frasi.tutte().first().filter { apri(it) != null }
+                val prima = note
+                note = dentro.mapTo(HashSet()) { it.id }
+                dentro.filter { prima != null && it.id !in prima && it.perche == ErroreModello.RETE }
+            }
+            for (riga in tornate) servizi.ambito.launch {
+                corse[riga.id]?.join()
+                val id = Dati.di(riga).risposta
+                (id?.let { servizi.filo.leggi(it) }?.cosa as? CosaNelFilo.Risposta)?.let { servizi.filo.aggiorna(id, it.copy(testo = senzaMezzaParola(it.testo))) }
+                riparti(riga.id)
+            }
         }
     }
 
-    private suspend fun fermoDi(id: Long) = frasi.leggi(id)?.let { Dati.daTesto(it.dati).fermo }
+    private suspend fun fermoDi(id: Long) = frasi.leggi(id)?.let { Dati.di(it).fermo }
 
     // ---- Mandare
 
