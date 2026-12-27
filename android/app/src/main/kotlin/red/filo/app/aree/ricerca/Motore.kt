@@ -205,7 +205,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         if (primo.voce.tipo.diPersona && altri.any { it.legame == primo.legame && it.voce.tipo.diPersona && normalizza(it.voce.nome) == normalizza(primo.voce.nome) }) return false
         // Una imparata con meno lettere pesa come un nome che comincia così: i suoi punti contano le lettere, non la distanza.
         val secondo = altri.maxOf { if (it.legame == Legame.SCELTA_PRIMA) 80.0 else if (it.legame in Legame.CORRETTA..Legame.CORRETTA_DENTRO) 0.0 else it.punti }
-        return primo.punti - secondo >= STACCO
+        return primo.punti - secondo >= PROVA
     }
 
     private fun sembraUnNome(testo: String, q: Nome) = q.parole.size <= 3 && q.attaccato.length >= 2 && '?' !in testo && testo.any { it.isLetter() } && testo.none { it.isDigit() }
