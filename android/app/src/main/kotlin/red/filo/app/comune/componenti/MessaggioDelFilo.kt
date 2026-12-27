@@ -56,7 +56,7 @@ fun MessaggioDelFilo(
     val vaSotto = accanto != null && accanto.testo.length * LocalDensity.current.fontScale > LETTERE_ACCANTO
     val nelMenu = if (azione?.daScegliere == true) emptyList() else seguiti.filter { it != accanto }.map { VoceDiMenu(it.testo) { alSeguito?.invoke(it) } }
     val menuIntero = if (nelMenu.isEmpty()) menu else (menu ?: Menu(azione!!.testo)).let { it.copy(voci = it.voci + nelMenu) }
-    val tocco = azione?.tocco?.takeIf { alSeguito != null }
+    val tocco = azione?.tocco?.takeIf { alSeguito != null && !azione.annullata }
     var aperto by rememberSaveable { mutableStateOf(false) }
     var tagliato by remember { mutableStateOf(false) }
     val ambiente = LocalAmbiente.current
