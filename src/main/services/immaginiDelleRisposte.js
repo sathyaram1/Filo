@@ -227,7 +227,7 @@ async function cercaSfondi(query, { tavilyKey = '', quante = globalThis.SN_SFOND
   }])[0];
   let provider = '';
   const conNome = (nome, fn) => async () => { const l = await fn(); if (l.length) provider = [provider, nome].filter(Boolean).join('+'); return l; };
-  const { voci, trovate } = await Web.raccogli([
+  const { voci, ...conto } = await Web.raccogli([
     { cerca: conNome('commons', () => dip.commonsSfondi(q, misura)) },
     ...(tavilyKey ? [{ cerca: conNome('tavily', () => dip.tavily(q, tavilyKey)), daMisurare: dimensioni }] : []),
   ], {
