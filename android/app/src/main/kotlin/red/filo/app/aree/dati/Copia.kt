@@ -87,7 +87,7 @@ internal suspend fun Servizi.scriviCopia(dove: OutputStream, adesso: Long, avanz
     val lavoro = coroutineContext
     return archivio.useReaderConnection { c ->
         c.deferredTransaction {
-            val contenuto = Contenuto(TABELLE.map { conta(it, evento) }, impostazioniDaSalvare())
+            val contenuto = Contenuto(TABELLE.map { conta(it) }, impostazioniDaSalvare())
             val zip = ZipOutputStream(dove)
             fun riga(testo: String) = zip.run { write(testo.toByteArray()); write('\n'.code) }
             zip.putNextEntry(ZipEntry(DESCRIZIONE))
