@@ -25,7 +25,7 @@ import red.filo.app.comune.contratti.Menu
 
 /**
  * La riga di testo: un risultato, una voce dell'elenco, la proposta sopra le quattro app, una voce della pagina di Filo.
- * Un nome tagliato si legge intero in testa al [menu].
+ * Un testo tagliato si legge intero con la pressione lunga, anche senza un [menu].
  */
 @Composable
 fun RigaDiTesto(
