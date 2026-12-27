@@ -22,8 +22,6 @@
       ],
       fixes: [
         { testo: 'Se chiedi a Filo che versione è, risponde con quella che stai usando.', segnalazione: 3487 },
-      ],
-      fixes: [
         { testo: 'Se chiedi a Filo di trascrivere un audio da un indirizzo e il sito non lo manda, o lo manda pianissimo, Ferma chiude subito la richiesta. Se non premi niente, dopo mezzo minuto di silenzio Filo smette da solo e ti dice perché.', segnalazione: [1528, 3784] },
       ],
     },
