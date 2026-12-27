@@ -37,6 +37,18 @@ import red.filo.app.comune.contratti.intervallo
 import red.filo.app.comune.contratti.nomeBreve
 
 /**
+ * Quanto si tiene una copia che sembra non servire più. [poco]: fra quando una domanda lascia la barra e quando è scritta nel
+ * filo. [ripensarci]: per quanto «Rimetti» ritrova anche il file. [avanzi]: quanto è vecchia una lasciata da un'altra volta.
+ */
+internal data class Attese(val poco: Long = 60_000, val ripensarci: Long = 600_000, val avanzi: Long = 3_600_000)
+
+/** Una domanda del filo a cui si è tolto qualcosa: [intera] com'era, e i [tolti]. */
+private class Sfrondata(var intera: CosaNelFilo.Domanda) {
+    val tolti = mutableSetOf<String>()
+    fun com() = intera.copy(allegati = intera.allegati.filterNot { it.chi in tolti })
+}
+
+/**
  * Le cose allegate, tenute in copia dentro Filo. L'indirizzo di una copia nasce subito, prima dei suoi byte: la barra non
  * aspetta, e barra, filo e frasi in attesa tengono sempre lo stesso.
  */
