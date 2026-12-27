@@ -304,6 +304,7 @@ async function annulla() {
   if (await eraPerLaFoto(wc, 'indietro')) return;
   const win = finestra();
   const incognito = !!(win && win._filoIncognito);
+  if (await annullaLaPagina(wc, false)) return;
   if (await staScrivendo(wc)) {
     // Un campo vuoto non ha niente da disfare: è l'azione di Filo appena fatta (src/content/content.js, stessa regola).
     if (await campoVuoto(wc)) { try { globalThis.SN_CONTATORI_MAIN && globalThis.SN_CONTATORI_MAIN.tastoAnnulla({ incognito }); } catch (_) {} }
