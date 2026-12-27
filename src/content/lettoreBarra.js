@@ -28,7 +28,7 @@
     const tratto = div('lv-tratto');
     const proposto = div('lv-tratto lv-proposto');
     const pomo = div('lv-pomo');
-    const segni = { da: div('lv-segno'), a: div('lv-segno') };
+    const segni = { da: div('lv-segno lv-segno-da'), a: div('lv-segno lv-segno-a') };
     segni.da.dataset.tip = 'Inizio del pezzo';
     segni.a.dataset.tip = 'Fine del pezzo';
     const figurina = div('lv-figurina');
