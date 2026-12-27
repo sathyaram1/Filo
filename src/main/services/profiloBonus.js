@@ -1,6 +1,6 @@
 // Il profilo del cerca bonus (#3452) e i bonus che ne derivano: un file solo, cifrato col portachiavi di sistema. Fuori dal
 // main escono solo verso la pagina Ricorrenti e la chiamata al modello che li usa: mai in log, filo, export o feedback.
-// Regole: patterns/i-compiti-ricorrenti-tornano-solo-col-nuovo.md, prove in tests/unit/profiloBonus.test.mjs.
+// Regole: patterns/i-compiti-ricorrenti-tornano-solo-col-nuovo.md, prove in tests/unit/compitiRicorrentiServizio.test.mjs.
 
 'use strict';
 
