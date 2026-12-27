@@ -147,7 +147,12 @@ test('un bonus scaduto non è più «ti spetta», e la proroga prende il posto d
   assert.equal(scade({ scadenza: '28 febbraio' }), '2027-02-28', 'senza anno è la prossima');
   assert.equal(scade({ scadenza: '28/02/2027' }), '2027-02-28');
   assert.equal(scade({ scadenza: 'entro 120 giorni dalla nascita' }), undefined);
-  assert.equal(scade({ scadenza: 'domande dal 1 gennaio 2026', scade_il: '' }), undefined, 'il modello dice che si può sempre');
+  assert.equal(scade({ scadenza: 'domande dal 1 gennaio 2026', scade_il: '' }), undefined, 'una data d’inizio non è una scadenza');
+  for (const [campi, giorno] of [
+    [{ scade_il: '31/01/2027' }, '2027-01-31'], [{ scade_il: '2027-01-31T23:59' }, '2027-01-31'], [{ scade_il: 'sempre', scadenza: 'nessuna' }, undefined],
+    [{ scade_il: '', scadenza: '31 dicembre 2026' }, '2026-12-31'], [{ scade_il: '', scadenza: 'dal 1/10/26 al 28/2/27' }, '2027-02-28'],
+    [{ scadenza: 'entro febbraio 2027' }, '2027-02-28'], [{ scadenza: '31 gen. 2027' }, '2027-01-31'],
+  ]) assert.equal(scade(campi), giorno, JSON.stringify(campi));
   assert.match(C.bonusDa({ ...x, scade_il: '2026-11-30' }, giro).errore, /già scaduto/);
 
   const profilo = { famiglia: 'due figli', isee: 'fra 10.000 e 15.000 €' };
