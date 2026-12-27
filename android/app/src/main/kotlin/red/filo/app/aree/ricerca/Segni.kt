@@ -78,20 +78,6 @@ private object Vuoto : Painter() {
     override fun DrawScope.onDraw() {}
 }
 
-private class ATratto(private val forma: Path, private val colore: Color) : Painter() {
-    override val intrinsicSize = Size.Unspecified
-    override fun DrawScope.onDraw() = scale(size.width / 32f, Offset.Zero) {
-        translateDi4 { drawPath(forma, colore, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
-    }
-
-    /** Un segno di 24 in un posto di 32: un'icona piena accanto non deve sembrare più piccola. */
-    private fun DrawScope.translateDi4(disegna: DrawScope.() -> Unit) {
-        drawContext.transform.translate(4f, 4f)
-        disegna()
-        drawContext.transform.translate(-4f, -4f)
-    }
-}
-
 private class Tonda(private val foto: Painter) : Painter() {
     override val intrinsicSize = Size.Unspecified
     override fun DrawScope.onDraw() = clipPath(Path().apply { addOval(Rect(Offset.Zero, size)) }) { with(foto) { draw(size) } }
