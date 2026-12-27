@@ -747,7 +747,7 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   if (prova && !prova.ok) return { rejected: true, formatRejected: true, message: prova.errore };
   const sent = await deliverToChannel('fixed', fixedPayload({
     report, frase, branch: next.branch || '', ferma, sha: puntaDellaCartella(), domanda, motivo, riallineamento: esito.riallineamento,
-    prova: prova && prova.prova, consegna, riverifica: riverifica || contese.length > 0,
+    prova: prova && prova.prova, consegna, riverifica, contestate: contese,
   }));
   if (prova && sent.outcome === 'ok') process.stderr.write(`${pa.testoProvaConsegnata(prova.prova, sent.prova)}\n`);
   if (sent.outcome === 'refused') {
