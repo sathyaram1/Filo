@@ -39,8 +39,6 @@ internal object Segreti {
         return esce
     }
 
-    fun ceNe(testo: String) = carte(testo).any() || iban(testo).any()
-
     /** Attaccate al numero possono esserci la scadenza e le tre cifre dietro: se dentro c'è una carta, si copre tutto il tratto. */
     private fun carte(testo: String): List<IntRange> = CIFRE.findAll(testo).filter { m ->
         val cifre = m.value.filter(Char::isDigit).map(Char::digitToInt)
