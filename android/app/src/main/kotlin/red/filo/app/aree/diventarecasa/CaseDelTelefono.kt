@@ -39,11 +39,12 @@ class CaseDelTelefono(private val contesto: Context) {
     fun daScegliere(): String? {
         val altre = altre()
         if (altre.size == 1) return null
-        val prima = altre.find { it.pacchetto == ricordata.getString("pacchetto", null) }
+        val diPrima = ricordata.getString("pacchetto", null)
+        val prima = altre.find { it.pacchetto == diPrima }
         return when {
             prima != null -> "Android ti fa scegliere la casa: tocca ${prima.nome}"
             altre.isEmpty() -> "Su questo telefono non trovo un'altra casa: guarda in questa pagina di Android"
-            else -> "Android ti fa scegliere la casa: ${altre.joinToString(", ", limit = 4) { it.nome }}"
+            else -> (if (diPrima != null) "La casa di prima non c'è più. Scegline una: " else "Android ti fa scegliere la casa: ") + altre.joinToString(", ") { it.nome }
         }
     }
 
