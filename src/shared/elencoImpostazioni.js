@@ -374,6 +374,7 @@
     'autonomia.manopole': 'come dice il livello', 'autonomia.fonti': 'come dice il livello',
     'altreApp.applicazioni': 'chiede la prima volta', models: 'i modelli predefiniti',
     contestoFilo: 'come i predefiniti', lunghezzaRisposte: 'come i predefiniti',
+    'riflessione.argomenti': 'tutti',
   });
   const vuoto = (x) => x == null || x === '' || (typeof x === 'object' && Object.values(x).every(vuoto));
 
