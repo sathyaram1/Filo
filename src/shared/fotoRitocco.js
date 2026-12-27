@@ -225,7 +225,7 @@
       const delta = st.i - storia.i;
       storia = st;
       if (scelto && !corrente()[scelto.campo].some((x) => x.id === scelto.id)) scelto = null;
-      if (mosso) { conserva(); try { opts.passo && opts.passo(); } catch (_) {} }
+      if (mosso) { conserva(); try { opts.passo && opts.passo(delta); } catch (_) {} }
       cambiato();
       return mosso;
     }
