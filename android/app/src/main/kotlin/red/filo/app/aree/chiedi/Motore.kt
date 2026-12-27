@@ -241,11 +241,6 @@ internal class Motore(private val qui: DomandeAFilo) {
             if (resta.isBlank() && evento.id !in risposte) servizi.filo.togli(evento.id) else servizi.filo.aggiorna(evento.id, cosa.copy(testo = resta, finita = true))
         }
         for (riga in righe) if (apri(riga) == null && ora - riga.scritta > UN_GIORNO) frasi.togli(riga.id)
-        qui.allegati.pulisci(primaDi = ora - UN_GIORNO) {
-            val domande = servizi.filo.flusso(Int.MAX_VALUE).first().mapNotNull { it.cosa as? CosaNelFilo.Domanda }
-            val aMeta = servizi.bozza.lasciate.value.map { it.contenuto } + servizi.aree.risultati?.lasciate.orEmpty() + servizi.bozza.contenuto.value
-            (domande.flatMap { it.allegati } + aMeta.flatMap { it.allegati }).mapNotNull { it.dove }.toSet()
-        }
     }
 
     private companion object {
