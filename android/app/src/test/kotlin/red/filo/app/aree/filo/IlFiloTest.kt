@@ -125,6 +125,25 @@ class IlFiloTest {
         }
     }
 
+    private fun cerca(frase: String) = runBlocking { servizi.aree.fonti.single { it.nome == "filo" }.cerca(frase) }
+    private fun toccaIlRisultato(frase: String) = (cerca(frase).single().apri as Apertura.Schermata).let { dove ->
+        schermo.runOnUiThread { servizi.navigazione.apri(dove.nome, dove.argomento) }
+    }
+
+    private fun scrivi(testo: String) {
+        schermo.onNode(hasSetTextAction()).performClick()
+        schermo.onNode(hasSetTextAction()).performTextInput(testo)
+    }
+
+    private fun cose() = runBlocking { filo.flusso(50).first() }.map { it.cosa }
+
+    /** Il pezzo di testo con [parola] è sullo schermo, e non solo dentro un messaggio che comincia lì. */
+    private fun siLegge(parola: String): Boolean {
+        val fondo = fineDellaLista
+        return schermo.onAllNodes(hasText(parola, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+            .any { it.layoutInfo.isPlaced && it.positionInRoot.y >= 0 && it.positionInRoot.y + it.size.height <= fondo }
+    }
+
     /** Dove sta ogni voce visibile, per id del suo testo. */
     private fun posti(): Map<String, Float> = schermo.onAllNodes(hasText("voce ", substring = true)).fetchSemanticsNodes()
         .filter { it.layoutInfo.isPlaced && it.boundsInRoot.height > 0 }
