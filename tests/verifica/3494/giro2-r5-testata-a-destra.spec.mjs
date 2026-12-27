@@ -13,5 +13,4 @@ test('r5 testata con la tabulazione a destra oltre il margine: resta su una riga
     return Math.abs(top.Studio - top.Pisa);
   });
   expect(riga).toBeLessThan(4);
-  void y;
 });
