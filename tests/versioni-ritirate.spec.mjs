@@ -109,10 +109,15 @@ test('l\'owner ritira una versione, la rimette, e ogni no dice perché', async (
   }
   expect(stato.scritture).toEqual([]);
 
+  // Il tempo detto all'owner è l'intervallo di serie dei controlli, non un numero scritto qui.
+  await expect.poll(() => mg.evaluate(() => {
+    window.SN_CONST = { ...window.SN_CONST, oreControlloAggiornamenti: () => 6 };
+    return window.SN_CONST.oreControlloAggiornamenti();
+  })).toBe(6);
   await campo.fill('v0.3.11');
   await campo.press('Enter');
   await expect(riga('0.3.11')).toBeVisible();
-  await expect(msg).toHaveText(/La 0\.3\.11 è ritirata/);
+  await expect(msg).toHaveText(/La 0\.3\.11 è ritirata.*entro 6 ore/);
   await expect(msg).not.toContainText('filo.red');
   await expect(campo).toHaveValue('');
   expect(stato.scritture).toEqual([{
