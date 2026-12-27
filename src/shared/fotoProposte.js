@@ -356,7 +356,7 @@
       const nome = ferma ? 'ferma' : 'invia';
       if (icona !== nome) {
         icona = nome;
-        casella.invia.innerHTML = global.SN_FOTO_BOX.icona(nome, 18);
+        casella.invia.innerHTML = global.SN_FOTO_BOX.icona(nome, 16);
         casella.invia.title = ferma ? 'Ferma' : 'Invia';
         casella.invia.setAttribute('aria-label', casella.invia.title);
         casella.invia.classList.toggle('fp-stop', ferma);
