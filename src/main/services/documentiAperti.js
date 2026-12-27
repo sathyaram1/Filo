@@ -398,6 +398,13 @@ async function apriDaBottone(percorso, win, { da = null } = {}) {
   const r = await apriInSchede([percorso], win, { avvisa: false, da });
   return r.aperti.length ? { ok: true, inFilo: true } : { ok: false, frase: (r.errori[0] || {}).frase || 'Non riesco ad aprire il documento.' };
 }
+/** Lo stesso da un collegamento, dove a dire che non si apre c'è solo un avviso. { ok, motivo? }. */
+async function apriDaCollegamento(percorso, win) {
+  const r = await apriDaBottone(percorso, win);
+  if (r.ok) return { ok: true };
+  try { win.webContents.send('shell:toast', { text: r.frase, opts: { unica: `documento:${path.basename(percorso)}`, tipo: 'file_non_aperto' } }); } catch (_) {}
+  return { ok: false, motivo: r.motivo || 'altro' };
+}
 /** La finestra di chi chiede, o quella davanti: un avviso della barra non ha una scheda sua. */
 function finestraPer(win) {
   if (win && !win.isDestroyed() && win._filoTabs) return win;
