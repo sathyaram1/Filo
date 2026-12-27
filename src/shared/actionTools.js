@@ -635,7 +635,7 @@
     impostazioni: 'Impostazioni, aspetto e account di Filo.',
     scheda: 'Schede e finestra di Filo; una scheda è il suo numero in TAB APERTE.',
     home: 'Home, barra laterale, fila del tasto destro, pannello delle app.',
-    promemoria: 'Timer, sveglie, calendario.',
+    promemoria: 'Timer, sveglie, calendario, compiti ricorrenti.',
     file: 'File del computer (percorsi come in IL COMPUTER DELL\'UTENTE, o con ~) e dell\'Editor.',
     computer: 'Il computer dell\'utente.',
     web: 'Il web.',
