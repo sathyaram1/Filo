@@ -92,17 +92,28 @@
     const pulito = testo.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
     for (const tab of pulito.match(/<table\b[\s\S]*?<\/table>/gi) || []) {
       const f = global.SN_FOGLIO_LETTURA.foglioVuoto(fogli.length ? `${nome} ${fogli.length + 1}` : nome);
-      for (const tr of tab.match(/<tr\b[\s\S]*?(?=<tr\b|<\/tr>|<\/table>)/gi) || []) {
+      const righe = tab.match(/<tr\b[\s\S]*?(?=<tr\b|<\/tr>|<\/table>)/gi) || [];
+      const quante = (attributi, nome, max) => Math.max(1, Math.min(max, Math.floor(Number(attr(attributi, nome))) || 1));
+      // Fino a che riga ogni colonna è occupata da una cella unita che comincia più su: le celle dopo saltano quel posto.
+      const occupata = [];
+      righe.forEach((tr, r) => {
         const celle = [];
+        const salta = () => { while (occupata[celle.length] >= r) celle.push(''); };
         const re = /<t[dh]\b([^>]*)>([\s\S]*?)(?=<t[dh]\b|<\/t[dh]>|<\/tr>|$)/gi;
         for (let m = re.exec(tr); m; m = re.exec(tr)) {
-          const largo = Math.min(256, Number(attr(m[1].toLowerCase(), 'colspan')) || 1);
-          if (largo > 1) f.unioni.push([f.righe.length, celle.length, f.righe.length, celle.length + largo - 1]);
+          salta();
+          const attributi = m[1].toLowerCase();
+          const largo = quante(attributi, 'colspan', 256);
+          // Zero vuol dire «fino in fondo alla tabella».
+          const alto = Number(attr(attributi, 'rowspan')) === 0 && /\browspan\b/.test(attributi) ? righe.length - r : quante(attributi, 'rowspan', righe.length - r);
+          const c = celle.length;
+          if (largo > 1 || alto > 1) f.unioni.push([r, c, r + alto - 1, c + largo - 1]);
           celle.push(scioglie(m[2].replace(/<br\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')).replace(/\u00a0/g, ' ').replace(/[ \t\r]*\n\s*/g, '\n').trim());
           for (let k = 1; k < largo; k++) celle.push('');
+          if (alto > 1) for (let k = c; k < c + largo; k++) occupata[k] = r + alto - 1;
         }
         aggiungi(f, celle);
-      }
+      });
       if (f.colonne) fogli.push(f);
     }
     return fogli.length ? { fogli, stili: [{ nf: 'General' }], dal1904: false, decimale: '' } : null;
