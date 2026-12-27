@@ -74,5 +74,6 @@ enum class ErroreModello(val frase: String) {
     ALTRO("Non sono riuscito a rispondere"),
 }
 
-/** La frase di [ErroreModello.TETTO], per chi sa di quale mese e quanto. */
+/** Le frasi di [ErroreModello.TETTO], per chi sa di quale mese, quanto, e se è speso davvero o una più economica ci starebbe. */
 fun spesoIlTetto(mese: String, quanto: String) = "Speso il tetto di $mese, $quanto"
+fun puoSuperareIlTetto(mese: String, quanto: String) = "Può superare il tetto di $mese, $quanto"
