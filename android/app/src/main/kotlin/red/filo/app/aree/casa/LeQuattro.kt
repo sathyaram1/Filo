@@ -23,6 +23,8 @@ import red.filo.app.comune.archivio.RigaScelta.Dove.QUATTRO_APP
 import red.filo.app.comune.archivio.RigaScelta.Gesto.ESCLUSA
 import red.filo.app.comune.archivio.RigaScelta.Gesto.TIENILA
 import red.filo.app.comune.contratti.AppInstallata
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoPermesso
 
 /**
  * Le quattro app: chi c'è, e quando cambia. A schermo spento si prepara la scelta per ognuna delle ore dopo, e quando lo
