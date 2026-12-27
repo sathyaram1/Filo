@@ -2,7 +2,6 @@ package red.filo.app.aree.chiedi
 
 import java.util.Locale
 import kotlin.math.ceil
-import okio.utf8Size
 
 /** Dollari per milione di token, cioè milionesimi di dollaro per token. */
 internal data class Prezzi(val ingresso: Double, val scrittura: Double, val lettura: Double, val uscita: Double)
