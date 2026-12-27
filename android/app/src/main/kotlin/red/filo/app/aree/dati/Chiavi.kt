@@ -8,8 +8,8 @@ import red.filo.app.comune.contratti.Impostazione
 internal const val CHIAVE_TOLTA = "[chiave tolta]"
 
 /**
- * Le forme note di una chiave: quelle di `CHIAVI` in src/shared/guardianoStatico.js, che toglie le stesse cose sul PC. Una
- * chiave può essere finita in una frase o in una notifica, e lì nessuno sa più che lo era.
+ * Le forme note di una chiave: le stesse di `FORME_CHIAVE` in src/shared/guardianoStatico.js, da tenere uguali. Una chiave
+ * può essere finita in una frase o in una notifica, e lì nessuno sa più che lo era.
  */
 private val FORME = Regex(
     listOf(
