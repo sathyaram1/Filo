@@ -149,7 +149,7 @@ test('le foto saltate si dicono anche quando altre si sono guardate, nella ricer
     Gate.text = async () => '{"trovate":[]}';
     const { a } = await parte({}, 'automatico');
     const cercata = (await azioni.CERCA_FOTO(a)).output.foto;
-    const giro = await require(join(ROOT, 'src', 'main', 'services', 'caroselloSfondo.js')).dallaCartella(foto);
+    const giro = await Carosello.dallaCartella(foto);
     assert.equal(cercata.guardate, 1);
     for (const frase of [cercata.saltate, giro.saltate]) {
       assert.match(frase, /2 stanno solo nel cloud/);
