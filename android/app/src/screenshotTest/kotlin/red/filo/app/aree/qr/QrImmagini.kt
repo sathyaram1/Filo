@@ -26,8 +26,17 @@ import red.filo.app.finti.ServiziFinti
 @Composable
 private fun mosse(): Mosse {
     val contesto = LocalContext.current
-    return remember { Mosse(contesto, Sguardo(), siApre = { true }) }
+    return remember {
+        OkHttp.initialize(contesto) // L'elenco dei domini, che dice quale pezzo dell'indirizzo mettere in evidenza.
+        Mosse(contesto, Sguardo(), siApre = { true })
+    }
 }
+
+/** Le due richieste, come nella riga: si devono leggere fino alla parola da toccare. */
+@PreviewTest
+@Aspetti
+@Composable
+fun RichiesteDiPermesso() = Foglio { Column { listOf(Codici.CHIEDE_LA_FOTOCAMERA, Codici.CHIEDE_LE_FOTO).forEach { RigaDiTesto(it, righe = 8) {} } } }
 
 private val Codici = listOf(
     "https://menu.ristorante.it/12", "WIFI:T:WPA;S:Bar Roma;P:benvenuti2026;;", "BEGIN:VCARD\nVERSION:3.0\nFN:Mario Rossi\nTEL:061234567\nEND:VCARD", "BEGIN:VEVENT\nSUMMARY:Concerto\nDTSTART:20260314T210000\nEND:VEVENT",
