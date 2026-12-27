@@ -448,7 +448,7 @@
 
     return {
       selezione, metti, inserisci, formato, haFormato, casella, vaiAlCampo, riempi, annulla, ripeti, posDi, rettangolo, mostra, fra, porta, ricorda,
-      colonna: () => colonna, set suTocco(f) { suTocco = f; }, set suTab(f) { suTab = f; }, fuori,
+      set suTocco(f) { suTocco = f; }, set suTab(f) { suTab = f; }, fuori,
       incolla,
     };
   }
