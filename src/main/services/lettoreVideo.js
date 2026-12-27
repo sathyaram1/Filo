@@ -86,12 +86,13 @@ function ricorda(id, url, stato) {
   m.set(id, { dove: doveDi(url), quando: Date.now(), stato: L().daRicordare(stato) });
   scriviFraPoco();
 }
-// Cancellata la visita, o tutte (null): con lei va via ciò che Filo ricordava del video.
-function dimentica(url = null) {
+// Cancellata la visita, o le visite di un periodo: con loro va via ciò che Filo ricordava dei video.
+function dimentica({ indirizzi = [], t0 = null, t1 = null }) {
   const m = carica();
-  if (url === null) m.clear();
-  else { const d = doveDi(url); for (const [id, v] of [...m]) if (v.dove === d) m.delete(id); }
-  scrivi();
+  const dove = new Set(indirizzi.map(doveDi));
+  const prima = m.size;
+  for (const [id, v] of [...m]) if (dove.has(v.dove) || (t0 !== null && v.quando >= t0 && v.quando <= t1)) m.delete(id);
+  if (m.size !== prima) scrivi();
 }
 
 // ── I lettori aperti ─────────────────────────────────────────────────────────
