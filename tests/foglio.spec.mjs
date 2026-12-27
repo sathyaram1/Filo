@@ -110,7 +110,7 @@ test('un foglio con le macro lasciato nella casella della chat si apre al clic n
   const page = await home(app);
   const s = await page.context().newCDPSession(page);
   const data = { items: [], files: [file], dragOperationsMask: 1 };
-  const box = await page.locator('#dashInput').boundingBox();
+  const box = await page.locator('#input').boundingBox();
   for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x: box.x + 20, y: box.y + 10, data });
   await page.locator('.dash-file-chip', { hasText: 'Turni.xlsm' }).click();
   await expect((await lettore(app)).locator('.fg-corpo')).toContainText('Massetto');
