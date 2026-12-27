@@ -1325,6 +1325,8 @@ function attachSession(ses, { scope = '' } = {}) {
       return false;
     }
     if (riprovaRitirata(scope, item)) return false;
+    // Il PDF che una scheda stava per mostrare lo tiene il lettore: non è un file nei Download (#3490).
+    if (!sospeso && require('./lettorePdf').prendi(item, webContents, scope)) return true;
     let piu = { esito: 'via', origine: null };
     try {
       piu = require('./permessiPagine').scaricamentoSenzaGesto(webContents, sospeso ? sospeso.gesto : gestoDi(item, webContents), undefined, sospeso && sospeso.chi);
@@ -1351,6 +1353,10 @@ function attachSession(ses, { scope = '' } = {}) {
       if (require('../tabs/paginaPrecostruita').scartaDi(webContents, 'scaricamento')) { e.preventDefault(); return; }
       // Una scheda ancora nascosta (#3254) non scarica: il file si tiene fermo in quarantena finché non si sa se è voluta.
       if (webContents && webContents._filoInGiudizio) {
+        // Il posto del file si sceglie solo adesso: il PDF va subito al lettore, che aspetta lui la scheda.
+        let daAvviso = false;
+        try { daAvviso = globalThis.SN_SB_SCARICAMENTO.daAvviso(item, webContents) === true; } catch (_) {}
+        if (!daAvviso && require('./lettorePdf').prendi(item, webContents, scope)) return;
         const sospeso = sospendi(item, webContents);
         webContents._filoInGiudizio.aspetta(() => {
           if (decidi(item, webContents, sospeso)) sospeso.fermo.riprendi();
@@ -1368,6 +1374,7 @@ function attachSession(ses, { scope = '' } = {}) {
 // si svuota; uno scaricamento in corso arriva in fondo senza più una riga.
 function forgetScope(scope) {
   if (!scope) return;
+  require('./lettorePdf').dimenticaScope(scope);
   for (const [id, rec] of Array.from(records)) {
     if (scopeOf(rec) !== scope) continue;
     if (rec.state === 'pending') confirmDownload(id, false, scope);
@@ -1851,6 +1858,12 @@ function apriScaricato(rec, opts) {
   // Un video si apre nel lettore di Filo (#3491), nella sua finestra; se lì non si può, col programma del computer.
   if (!rec.exe && globalThis.SN_LETTORE_VIDEO?.eVideo(rec.savePath)) {
     return require('./lettoreVideo').apriScaricato(rec.savePath, scopeOf(rec)).catch(() => false).then((si) => (si ? { ok: true } : fuoriDaiFogli(rec, { win: opts && opts.win })));
+  }
+  if (!rec.exe && !(opts && opts.colProgramma) && require('./lettorePdf').attivo() && globalThis.SN_DOC_PDF.eNome(rec.savePath)) {
+    const incognito = scopeOf(rec);
+    const finestre = electron().BrowserWindow;
+    const win = finestre && finestre.getAllWindows().find((w) => w._filoTabs && !w.isDestroyed() && scopeOfWindow(w) === incognito);
+    if (win) return require('./fileDelComputer').apriDaUnClic(win, require('./fileDelComputer').indirizzoDi(rec.savePath));
   }
   return fuoriDaiFogli(rec, opts);
 }

@@ -20,7 +20,10 @@ async function apri(percorsi, sender, qui) {
   // Un audio dato all'Editor si apre nel lettore, come lasciato in qualunque altra pagina (#3492).
   const audio = finestra(sender) ? scelti.filter((p) => L.eAudio(p) || L.eAudioMuto(p)) : [];
   if (audio.length) await require('../../rilascioNellaChat').audio(finestra(sender), audio);
-  const lista = scelti.filter((p) => !audio.includes(p));
+  // Un PDF non è testo da modificare: il suo posto è il lettore (#3490).
+  const pdf = scelti.filter(globalThis.SN_DOC_PDF.eNome);
+  if (pdf.length && finestra(sender)) await require('../fileDelComputer').apriDalSistema(pdf, finestra(sender));
+  const lista = scelti.filter((p) => !audio.includes(p) && !pdf.includes(p));
   if (!lista.length) return { ok: true, primo: null, errori: [] };
   const errori = [];
   let primo = null;

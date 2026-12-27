@@ -24,6 +24,9 @@ const FILE_ESCLUSI = {
   'src/shared/patchNotes.js': 'testo del changelog',
   'src/vendor/public-suffix-list/privata.js': 'dati della Public Suffix List: l’indirizzo è la fonte che scripts/aggiorna-psl.mjs clona',
   'src/vendor/siti-piu-visitati/elenco.js': 'dati del Chrome UX Report: l’indirizzo è la fonte che scripts/aggiorna-piu-visitati.mjs scarica',
+  'src/vendor/pdfjs/pdf.min.mjs': 'il motore dei PDF: legge solo filo://pdf, e la CSP della pagina gli chiude la rete',
+  'src/vendor/pdfjs/pdf.worker.min.mjs': 'come pdf.min.mjs',
+  'src/vendor/pdfjs/pdf_viewer.mjs': 'come pdf.min.mjs',
   'src/shared/sitiNoti.js': 'i siti che lo spazio accanto al «+» propone: li contatta solo la scheda che l’utente apre',
   'src/shared/sitiComuni.js':'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
 };
@@ -151,6 +154,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/renderer/anteprima.js', testo: 'img.src = d.icona;', perche: 'l’icona della scheda portata sotto il puntatore, un data: controllato sopra' },
   { file: 'src/renderer/scrivi-nella-fila.js', funzione: 'mostraDove', testo: 'img.src = d.icona;', perche: 'l’icona del sito proposto accanto al «+», un data: controllato sopra' },
   { file: 'src/renderer/recenti.js', funzione: 'icona', testo: 'img.src = v.icona;', perche: 'l’icona della scheda nell’elenco di Ctrl+Tab, un data: controllato sopra (e già dal main)' },
+  { file: 'src/pages/pdf/pdf-stampa.js', funzione: 'stampa', testo: 'img.src = u;', perche: 'la pagina da stampare, un blob: disegnato lì sopra' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraScelta', testo: 'img.src = f.anteprima;', perche: 'l’anteprima dello schermo da registrare, un data: controllato sopra' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraFine', testo: 'grande.src = url(principale);', perche: 'la registrazione appena fatta, servita dal main da filo://registra/file/ (solo nella sua sessione)' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraFine', testo: "piccolo.src = url('telecamera');", perche: 'la telecamera della registrazione appena fatta, da filo://registra/file/' },

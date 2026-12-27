@@ -78,6 +78,8 @@
   // Copia del tasto destro sulla selezione: se la selezione è ancora quella del menu, lo stesso testo di Ctrl+C (il
   // menu la conosce su una riga) e la formattazione.
   function copySelection(text) {
+    // Nel lettore PDF il testo è già quello pulito della pagina, e la formattazione è quella dei pezzi invisibili (#3490).
+    if (global.SN_SELEZIONE_PAGINA) return global.SN_SELEZIONE_PAGINA.intera().then((t) => copyToClipboard(t || text));
     const grezzo = window.getSelection()?.toString() || '';
     // Il confronto senza spazi: il testo del menu perde gli a capo dei <br> (le parole ai due lati restano attaccate).
     const lettere = (s) => String(s || '').replace(/\s+/g, '');
@@ -95,9 +97,10 @@
   }
 
   // L'indirizzo della pagina per chi lo condivide o lo salva: sulla pagina «sito non raggiungibile» è il sito che si
-  // voleva aprire, non l'indirizzo interno dell'errore (#1343).
+  // voleva aprire, non l'indirizzo interno dell'errore (#1343). Nel lettore PDF è quello del documento (#3490).
   function indirizzoDellaPagina() {
     const qui = String(location.href || '');
+    if (global.SN_DOC_PDF && global.SN_DOC_PDF.eDelLettore(qui)) return (global.SN_PDF && global.SN_PDF.indirizzo) || qui;
     if (!qui.startsWith('filo://error/')) return qui;
     let voluto = '';
     try { voluto = new URL(qui).searchParams.get('url') || ''; } catch (_) { voluto = ''; }

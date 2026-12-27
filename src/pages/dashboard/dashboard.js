@@ -617,8 +617,12 @@ const videoAlLettore = (e) => !e.target?.closest?.('#inputForm') && !document.do
   && !document.querySelector('.dash-bubbles .dash-bubble');
 // Un audio diventa un allegato solo sulla casella; altrove la home non lo accetta, e il preload lo apre nel lettore (#3492).
 const perIlLettore = (e) => !inputForm.contains(e.target) && !!self.SN_TIPI_IMMAGINE?.soloAudio(e.dataTransfer);
+// Un PDF è per la chat solo sulla casella o sulla conversazione: altrove si apre nel lettore (#3490), e lo prende
+// src/preload/rilascio-file.js. Insieme ad altri file resta con loro.
+const pdfDaAprire = (e) => !!self.SN_TIPI_IMMAGINE?.pdfInArrivo(e.dataTransfer)
+  && !(e.target && e.target.closest && e.target.closest('#inputForm, .dash-bubbles'));
 document.addEventListener('dragover', (e) => {
-  if (perIlLettore(e)) { spegniBersaglio(); return; }
+  if (perIlLettore(e) || pdfDaAprire(e)) { spegniBersaglio(); return; }
   const file = portaFile(e.dataTransfer) || rifSullaChat(e);
   if (!file && !forseDaPagina(e.dataTransfer)) return;
   if (self.SN_LETTORE_VIDEO?.inArrivo(e.dataTransfer) && videoAlLettore(e)) spegniBersaglio();
@@ -631,7 +635,7 @@ document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) spegniBers
 document.addEventListener('dragend', spegniBersaglio);
 document.addEventListener('drop', (e) => {
   spegniBersaglio();
-  if (e.defaultPrevented) return;
+  if (e.defaultPrevented || pdfDaAprire(e)) return;
   if (rifSullaChat(e)) { e.preventDefault(); contaNellaChat(e.dataTransfer, riferimentoNelCampo(e.dataTransfer)); return; }
   if (!portaFile(e.dataTransfer)) {
     if (forseDaPagina(e.dataTransfer) && immagineDaPagina(e.dataTransfer)) { e.preventDefault(); contaNellaChat(e.dataTransfer, true); }

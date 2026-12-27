@@ -366,7 +366,7 @@ function schedeWebAperte() {
   try {
     for (const win of BrowserWindow.getAllWindows()) {
       const tabs = win && win._filoTabs && Array.isArray(win._filoTabs.tabs) ? win._filoTabs.tabs : [];
-      n += tabs.filter((t) => !t.isInternal && /^https?:\/\//i.test(t.url || '')).length;
+      n += tabs.filter(require('./lettorePdf').eSito).length;
     }
   } catch (_) {}
   return n;

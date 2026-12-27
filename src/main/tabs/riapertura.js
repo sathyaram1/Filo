@@ -7,6 +7,7 @@ const { ultimoSuono } = globalThis.SN_AUDIO_STATE;
 const Lettori = require('./lettoriDellaPagina');
 const { randomUUID } = require('node:crypto');
 const FileDelComputer = require('../services/fileDelComputer');
+const LettorePdf = require('../services/lettorePdf');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const TestoPagina = require('./testoPagina');
 const ContatoriFinestra = require('../services/contatoriFinestra');
@@ -38,10 +39,11 @@ class RiaperturaSchede {
       const Archive = globalThis.SN_ARCHIVED_TABS;
       if (!Archive) return;
       const url = this._indirizzoDaRicordare(tab);
-      if (!url || tab.isInternal || url.startsWith('filo://')) return;
+      const pdf = !!LettorePdf.idDellaScheda(tab);
+      if (!url || !LettorePdf.nonDiFilo(tab) || url.startsWith('filo://')) return;
       // Un file del computer si archivia per tornare (Ctrl+Shift+T dopo un riavvio, «riaprimi il report»), ma il suo
       // contenuto non va al modello che arricchisce l'archivio: lo legge solo chi lo chiede.
-      const file = FileDelComputer.inSessioneDiFile(tab.view && tab.view.webContents) && /^file:/i.test(url);
+      const file = (pdf || FileDelComputer.inSessioneDiFile(tab.view && tab.view.webContents)) && /^file:/i.test(url);
       if (!file && !/^https?:\/\//i.test(url)) return;
       const coOpenUrls = this.tabs
         .filter((t) => t.id !== tab.id && t.url && /^https?:\/\//i.test(t.url))
@@ -330,6 +332,7 @@ class RiaperturaSchede {
         resolve(esito);
       };
       const arrivata = (_e, url, codice) => {
+        if (LettorePdf.idDellIndirizzo(url)) { fine('ok'); return; }
         if (/^filo:/i.test(String(url || ''))) return;
         const c = Number(codice) || 0;
         fine(c === 404 || c === 410 || c >= 500 ? 'sparita' : 'ok');

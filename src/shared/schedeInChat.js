@@ -5,6 +5,7 @@
 (function (global) {
   'use strict';
 
+  if (!global.SN_DOC_PDF && typeof require === 'function') { try { require('./documentoPdf.js'); } catch (_) {} }
   const APRE = '⟦';
   const CHIUDE = '⟧';
   // Lo spazio em è largo quanto la riga è alta: lì il fondo posa l'icona del sito.
@@ -35,7 +36,8 @@
   }
   function normalizza(s) {
     const r = ripulita(s);
-    return r && /^https?:\/\//i.test(r.url) && r.titolo ? r : null;
+    // Un PDF aperto nel lettore (#3490) entra col numero del suo elenco: il percorso di un file resta nel main.
+    return r && (/^https?:\/\//i.test(r.url) || (global.SN_DOC_PDF && global.SN_DOC_PDF.eIntero(r.url))) && r.titolo ? r : null;
   }
 
   // Le schede di un messaggio come si salvano col filo (home e righe delle app): ripulite, al più MASSIMO, senza le

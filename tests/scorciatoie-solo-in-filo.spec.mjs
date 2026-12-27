@@ -274,8 +274,10 @@ const testPdf = test.extend({
   },
 });
 
-// Apre il PDF davanti a una pagina qualunque e aspetta che il visore abbia la tastiera.
+// Apre il PDF davanti a una pagina qualunque e aspetta che il visore abbia la tastiera. Il visore di Chromium è quello di
+// chi spegne il lettore di Filo.
 async function pdfColTastieraNelVisore(app, shell, openTab, testServer, pdfUrl) {
+  await app.evaluate(() => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.UPDATE_SETTINGS, settings: { lettorePdf: { attivo: false } } }, { url: 'filo://preferences/preferences.html' }));
   await testServer.openReady(openTab, TESTO);
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);

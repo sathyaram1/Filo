@@ -6,6 +6,9 @@
   'use strict';
 
   const LARGHEZZA = 272;
+  // La forma stretta (#3490): le sole icone, e quanto occupa con un elenco aperto accanto a loro.
+  const STRETTA = 52;
+  const CON_ELENCO = 332;
   // Sotto questo foglio libero il lucchetto non tiene aperto il pannello: spinto, il testo andrebbe a capo a ogni parola.
   const MIN_FOGLIO = 320;
   // Una griglia di app sta accanto a una foto, che piccola si vede ancora intera.
@@ -27,6 +30,7 @@
   //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id), tieniAperto?: bool, spento?: nasce spento }
   // Un'app che nel catalogo ha `griglia` riempie il pannello con la griglia di grigliaPannello.js, e i suoi `elementi` sono
   // le definizioni scritte lì. In più: menu, avviso, lasciata? (com'è là), subito?() → la barra rientra senza aspettare.
+  // In un catalogo `stretta` l'elemento non si disegna: { icona(size), fa(), acceso?() → bool, voci?() }.
   // Un pannello per pagina, ma l'app può cambiare (`cambiaApp`, #2347): una foto scelta nell'Editor porta i suoi strumenti,
   // e l'app '' lo spegne (striscia e bordo compresi) finché non serve, come nella home senza una foto ingrandita.
   function crea(opts) {
@@ -40,7 +44,6 @@
     let griglia = null;
     let premuto = false;
     const aGriglia = () => !!cat.griglia;
-    const larghezza = () => (aGriglia() ? global.SN_GRIGLIA_PANNELLO.LARGHEZZA : LARGHEZZA);
     const minimo = () => (aGriglia() ? MIN_ACCANTO_ALLA_GRIGLIA : MIN_FOGLIO);
     let stato = P.normalizza(app, null);
     let opzioni = opzioniDi(null);
@@ -60,6 +63,15 @@
     if (opts.tieniAperto) { try { fisso = localStorage.getItem(CHIAVE_SCIOLTO) !== '1'; } catch (_) { fisso = true; } }
     // Il lucchetto di una griglia è suo, e sta coi suoi posti: chi tiene ferma la barra della foto non blocca i documenti.
     const bloccato = () => (aGriglia() ? stato.bloccato : opzioni.bloccato || fisso);
+    // L'elenco aperto accanto alle icone, nella forma stretta: { id, nodo, alChiudere, daSolo }. Uno alla volta.
+    let elenco = null;
+    let appenaMosso = false;
+    const inStretta = () => !!cat.stretta;
+    const larghezza = () => {
+      if (aGriglia()) return global.SN_GRIGLIA_PANNELLO.LARGHEZZA;
+      if (!inStretta()) return LARGHEZZA;
+      return elenco || espanso ? CON_ELENCO : STRETTA;
+    };
     const nodi = new Map();
     const html = document.documentElement;
 
@@ -71,6 +83,7 @@
     const etichetta = () => cat.etichetta || `Strumenti dell'${cat.nome}`;
     pannello.setAttribute('aria-label', etichetta());
     pannello.innerHTML = `
+      <div class="pd-fianco" hidden></div>
       <div class="pd-testa">
         <button type="button" class="pd-lucchetto"></button>
       </div>
@@ -83,12 +96,20 @@
     const elencoEl = pannello.querySelector('.pd-elementi');
     const piu = pannello.querySelector('.pd-piu');
     const catalogoEl = pannello.querySelector('.pd-catalogo');
+    const fianco = pannello.querySelector('.pd-fianco');
+    const corpo = pannello.querySelector('.pd-corpo');
     document.body.appendChild(striscia);
     document.body.appendChild(pannello);
+    // Nella forma stretta il catalogo del «+» sta di fianco alle icone, dove si aprono gli elenchi.
     function forma() {
+      const s = inStretta();
       html.style.setProperty('--pd-larghezza', `${larghezza()}px`);
       html.classList.toggle('pd-griglia', aGriglia() && !spento);
+      html.classList.toggle('pd-stretta', s);
       html.classList.toggle('pd-spento', spento);
+      const casa = s ? fianco : corpo;
+      if (catalogoEl.parentElement !== casa) casa.appendChild(catalogoEl);
+      fianco.hidden = !s || !(elenco || espanso);
     }
     forma();
 
@@ -123,7 +144,9 @@
     let ridotto = false;
     let stretto = false;
     let aiutoSpinge = false;
-    const tiene = () => bloccato() && !stretto && !spento;
+    // Un elenco aperto si usa guardando il foglio: finché c'è, il pannello tiene come col lucchetto.
+    const tenuto = () => bloccato() || !!elenco;
+    const tiene = () => tenuto() && !stretto && !spento;
     // Quanto, dal bordo destro, il puntatore attraversa (l'Aiuto accanto) per arrivare al pannello: il main lo sa.
     let transito = 0;
     function posa() {
@@ -142,9 +165,9 @@
       const eraStretto = stretto;
       stretto = window.innerWidth - Math.max(barra, aiuto) - larghezza() < minimo();
       aiutoSpinge = riserva > 0 && window.innerWidth - Math.max(barra, a.largo) >= minimo();
-      if (stretto !== eraStretto && bloccato()) {
+      if (stretto !== eraStretto && tenuto()) {
         // Bloccato in una finestra stretta si comporta da sbloccato, e torna a tenere aperto appena c'è spazio.
-        if (stretto && aperto && !dentro) chiudi();
+        if (stretto && aperto && !dentro && !elenco) chiudi();
         else if (!stretto && !aperto) apri('bloccato');
         else disegnaStato();
       }
@@ -187,6 +210,7 @@
     function nodoDi(id) {
       let n = nodi.get(id);
       if (n) return n;
+      if (inStretta()) return iconaDi(id);
       n = document.createElement('section');
       n.className = 'pd-elemento';
       n.dataset.elemento = id;
@@ -204,6 +228,70 @@
       });
       nodi.set(id, n);
       return n;
+    }
+
+    // La forma stretta: l'icona fa il suo clic, e si trascina sempre, senza passare dal «+».
+    function iconaDi(id) {
+      const n = document.createElement('button');
+      n.type = 'button';
+      n.className = 'pd-strumento';
+      n.dataset.elemento = id;
+      n.title = P.nome(app, id);
+      n.setAttribute('aria-label', n.title);
+      try { n.innerHTML = definiti[id].icona(19); } catch (_) {}
+      n.addEventListener('mousedown', (e) => iniziaTrascina(e, id, 'elenco', n));
+      n.addEventListener('click', () => esegui(id));
+      n.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX, e.clientY, vociElemento(id), n); });
+      nodi.set(id, n);
+      return n;
+    }
+    function esegui(id) {
+      if (appenaMosso) return;
+      if (espanso) { espanso = false; disegnaElenco(); forma(); posa(); }
+      try { definiti[id].fa(); } catch (e) { console.warn('[Filo] strumento del pannello', id, e); }
+      disegnaAccesi();
+    }
+    function disegnaAccesi() {
+      if (!inStretta()) return;
+      for (const [id, n] of nodi) {
+        let su = !!(elenco && elenco.id === id);
+        try { su = su || !!(definiti[id].acceso && definiti[id].acceso()); } catch (_) {}
+        n.classList.toggle('pd-acceso', su);
+        n.setAttribute('aria-pressed', su ? 'true' : 'false');
+      }
+    }
+
+    // Indice, miniature, risultati: lo stesso posto accanto alle icone, uno alla volta. `daSolo`: il pannello si è aperto
+    // per lui, e con lui si richiude.
+    function mostraElenco({ id, nodo, alChiudere = null }) {
+      if (!inStretta() || spento) return;
+      const daSolo = elenco ? elenco.daSolo : !aperto;
+      if (elenco) togliElenco();
+      espanso = false;
+      elenco = { id, nodo, alChiudere, daSolo };
+      fianco.insertBefore(nodo, fianco.firstChild);
+      disegnaElenco();
+      forma();
+      if (!aperto) apri('elenco');
+      else { posa(); disegnaStato(); }
+      disegnaAccesi();
+    }
+    function togliElenco() {
+      const e = elenco;
+      elenco = null;
+      if (!e) return null;
+      e.nodo.remove();
+      try { e.alChiudere && e.alChiudere(); } catch (_) {}
+      return e;
+    }
+    function chiudiElenco() {
+      const e = togliElenco();
+      if (!e) return;
+      forma();
+      posa();
+      disegnaAccesi();
+      if (aperto && e.daSolo && !bloccato() && !dentro) chiudi();
+      else { if (motivo === 'elenco') motivo = 'clic'; disegnaStato(); riferisci(); }
     }
 
     function disegnaElenco() {
@@ -226,6 +314,7 @@
       pannello.classList.toggle('pd-espanso', espanso);
       catalogoEl.hidden = !espanso;
       elencoEl.classList.toggle('pd-vuoto', !voluti.length);
+      disegnaAccesi();
     }
 
     function disegnaCatalogo() {
@@ -239,13 +328,15 @@
         v.dataset.elemento = e.id;
         v.tabIndex = 0;
         v.setAttribute('role', 'listitem');
-        v.title = `Aggiungi «${e.nome}» al pannello`;
+        // Nella forma stretta il nome c'è già e il clic usa lo strumento: si aggiunge trascinandolo, o dal tasto destro.
+        if (inStretta()) v.addEventListener('click', () => esegui(e.id));
+        else v.title = `Aggiungi «${e.nome}» al pannello`;
         const ic = definiti[e.id].icona ? definiti[e.id].icona(16) : '';
         v.innerHTML = `<span class="pd-voce-icona"></span><span class="pd-voce-nome"></span>`;
         v.querySelector('.pd-voce-icona').innerHTML = ic;
         v.querySelector('.pd-voce-nome').textContent = e.nome;
         v.addEventListener('mousedown', (ev) => iniziaTrascina(ev, e.id, 'catalogo', v));
-        v.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); metti(e.id); } });
+        v.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (inStretta()) esegui(e.id); else metti(e.id); } });
         v.addEventListener('contextmenu', (ev) => {
           ev.preventDefault();
           apriMenu(ev.clientX, ev.clientY, [{ etichetta: 'Aggiungi al pannello', fa: () => metti(e.id) }], v);
@@ -320,6 +411,15 @@
       else if (verso > 0 && i < l.length - 1) metti(id, l[i + 2] || null);
     }
 
+    // Nella forma stretta un'icona trascinata su un'altra ne prende il posto, e l'altra il suo.
+    function scambia(a, b) {
+      const l = stato.elementi;
+      const i = Math.min(l.indexOf(a), l.indexOf(b));
+      const j = Math.max(l.indexOf(a), l.indexOf(b));
+      if (i < 0 || i === j) return;
+      metti(l[i], l[j + 1] || null).then(() => (l[i + 1] !== l[j] ? aggiungi(l[j], l[i + 1]) : null));
+    }
+
     function vociElemento(id) {
       const l = stato.elementi;
       const i = l.indexOf(id);
@@ -333,8 +433,9 @@
 
     // ── trascinare: dentro, fuori, e fra gli elementi (dal pannello espanso) ─
     function iniziaTrascina(e, id, da, nodo) {
-      if (e.button !== 0 || (da === 'elenco' && !espanso)) return;
+      if (e.button !== 0 || (da === 'elenco' && !espanso && !inStretta())) return;
       e.preventDefault();
+      appenaMosso = false;
       trascina = { id, da, nodo, x0: e.clientX, y0: e.clientY, partito: false, fantasma: null, primaDi: undefined };
       document.addEventListener('mousemove', muoviTrascina, true);
       document.addEventListener('mouseup', fineTrascina, true);
@@ -343,8 +444,16 @@
       const r = pannello.getBoundingClientRect();
       const sopraElenco = x >= r.left && x <= r.right && y >= r.top
         && y <= Math.max(elencoEl.getBoundingClientRect().bottom + 24, piu.getBoundingClientRect().bottom);
-      if (!sopraElenco) return { fuori: true };
+      if (!sopraElenco || (inStretta() && x < corpo.getBoundingClientRect().left)) return { fuori: true };
       const figli = [...elencoEl.children].filter((n) => n !== trascina.nodo);
+      if (inStretta() && trascina.da === 'elenco') {
+        const r0 = trascina.nodo.getBoundingClientRect();
+        if (y >= r0.top && y <= r0.bottom) return { fermo: true };
+        for (const n of figli) {
+          const b = n.getBoundingClientRect();
+          if (y >= b.top && y <= b.bottom) return { primaDi: n.dataset.elemento, scambia: true };
+        }
+      }
       for (const n of figli) {
         const b = n.getBoundingClientRect();
         if (y < b.top + b.height / 2) return { primaDi: n.dataset.elemento };
@@ -371,7 +480,7 @@
       const d = dovePosa(e.clientX, e.clientY);
       t.dove = d;
       for (const n of elencoEl.querySelectorAll('.pd-mira')) n.classList.remove('pd-mira');
-      elencoEl.classList.toggle('pd-mira-fondo', !d.fuori && d.primaDi === null);
+      elencoEl.classList.toggle('pd-mira-fondo', !d.fuori && !d.fermo && d.primaDi === null);
       if (!d.fuori && d.primaDi) nodi.get(d.primaDi)?.classList.add('pd-mira');
       t.fantasma.classList.toggle('pd-toglie', t.da === 'elenco' && d.fuori);
     }
@@ -387,9 +496,13 @@
       t.nodo.classList.remove('pd-in-volo');
       if (t.fantasma) t.fantasma.remove();
       // Un clic su una voce del catalogo la mette in fondo: chi non trascina arriva allo stesso posto.
-      if (!t.partito) { if (t.da === 'catalogo') metti(t.id); return; }
+      if (!t.partito) { if (t.da === 'catalogo' && !inStretta()) metti(t.id); return; }
+      appenaMosso = true;
+      setTimeout(() => { appenaMosso = false; }, 0);
       const d = t.dove || { fuori: true };
-      if (t.da === 'catalogo' && !d.fuori) metti(t.id, d.primaDi);
+      if (d.fermo) return;
+      if (d.scambia) scambia(t.id, d.primaDi);
+      else if (t.da === 'catalogo' && !d.fuori) metti(t.id, d.primaDi);
       else if (t.da === 'elenco' && d.fuori) leva(t.id);
       else if (t.da === 'elenco') metti(t.id, d.primaDi);
     }
@@ -488,7 +601,9 @@
       motivo = '';
       dentro = false;
       espanso = false;
+      togliElenco();
       if (aGriglia()) griglia.riposa(); else disegnaElenco();
+      forma();
       disegnaStato();
       riferisci();
       avvisaApp();
@@ -557,9 +672,10 @@
       chiudi();
     }, true);
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !aperto || tiene() || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || !aperto || (tiene() && !elenco) || e.defaultPrevented) return;
       if (menuEl) { chiudiMenu(); return; }
       if (opts.riquadroAperto && opts.riquadroAperto()) return;
+      if (elenco) { chiudiElenco(); return; }
       chiudi();
     });
 
@@ -595,7 +711,12 @@
         { etichetta: 'Regola il pannello…', fa: preferenze },
       ], pannello);
     });
-    piu.addEventListener('click', () => { espanso = !espanso; disegnaElenco(); });
+    piu.addEventListener('click', () => {
+      espanso = !espanso;
+      if (espanso && elenco) togliElenco();
+      disegnaElenco();
+      if (inStretta()) { forma(); posa(); disegnaStato(); }
+    });
 
     function rispostaInAttesa(v) {
       if (risposta === !!v) return;
@@ -643,6 +764,7 @@
       if (n && !c) return false;
       if (trascina) fineTrascina();
       chiudiMenu();
+      togliElenco();
       for (const nodo of nodi.values()) nodo.remove();
       nodi.clear();
       espanso = false;
@@ -677,7 +799,9 @@
     api = {
       get app() { return spento ? '' : app; },
       cambiaApp,
-      apri, chiudi, commuta, aggiungi, togli, configura, rispostaInAttesa, posa,
+      apri, chiudi, commuta, aggiungi, togli, configura, rispostaInAttesa, posa, mostraElenco, chiudiElenco,
+      elencoAperto: () => (elenco ? elenco.id : ''),
+      aggiorna: disegnaAccesi,
       aperto: () => aperto,
       bloccato,
       espanso: () => espanso,

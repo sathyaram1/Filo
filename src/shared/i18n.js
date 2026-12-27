@@ -67,6 +67,7 @@
 
     // Menu — link / immagine
     menu_open_in_new_tab: 'Apri in nuova tab',
+    menu_apri_nel_lettore: 'Apri nel lettore',
     menu_copy_link: 'Copia l\'indirizzo',
     // Accanto a «Copia l'indirizzo dell'immagine» la voce del collegamento dice di chi è l'indirizzo (#434.1).
     menu_copy_link_of_link: 'Copia l\'indirizzo del link',

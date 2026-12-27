@@ -608,7 +608,8 @@ describe('il pacchetto installato porta le librerie di src/', () => {
   function sorgenti(d, acc = []) {
     for (const e of readdirSync(d)) {
       const p = join(d, e);
-      if (statSync(p).isDirectory()) sorgenti(p, acc);
+      // vendor: copie di fonti esterne già intere, che non prendono niente da node_modules.
+      if (statSync(p).isDirectory()) { if (e !== 'vendor') sorgenti(p, acc); }
       else if (/\.(c|m)?js$/.test(e)) acc.push(p);
     }
     return acc;

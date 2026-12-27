@@ -17,7 +17,8 @@ const CONVENZIONE = /\.filo-spiega\b|\.sn-gloss\b/;
 function file(dir, est, acc = []) {
   for (const e of readdirSync(dir)) {
     const p = join(dir, e);
-    if (statSync(p).isDirectory()) file(p, est, acc);
+    // vendor: copie di fonti esterne, non fogli di Filo.
+    if (statSync(p).isDirectory()) { if (e !== 'vendor') file(p, est, acc); }
     else if (est.some((x) => e.endsWith(x))) acc.push(p);
   }
   return acc;

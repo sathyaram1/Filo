@@ -439,8 +439,21 @@ function daButtare(partition) {
   return !partition.startsWith('persist:') || fidatiDaButtare.has(partition);
 }
 
+// Una scheda che legge un PDF di un sito nel lettore non ha la sua sessione, ma lo tiene aperto (#3490).
+const spaziDeiPdf = new WeakMap(); // webContents → partizione
+const spazioDelPdf = (wc) => spaziDeiPdf.get(wc) || null;
+function tieneDaPdf(wc, partition) {
+  if (!spaziDeiPdf.has(wc)) {
+    if (!partition) return;
+    wc.once('destroyed', () => armaUscita(spazioDelPdf(wc)));
+  }
+  const prima = spazioDelPdf(wc);
+  spaziDeiPdf.set(wc, partition || null);
+  if (prima && prima !== partition) armaUscita(prima);
+}
+
 function armaUscita(partition) {
-  if (!daButtare(partition)) return;
+  if (!partition || !daButtare(partition)) return;
   clearTimeout(uscite.get(partition));
   const t = setTimeout(() => { uscite.delete(partition); controllaUscita(partition); }, margineUscita());
   uscite.set(partition, t);
@@ -449,7 +462,7 @@ function armaUscita(partition) {
 function inUso(partition, ses) {
   try {
     const { webContents } = require('electron');
-    if (webContents.getAllWebContents().some((wc) => !wc.isDestroyed() && wc.session === ses)) return true;
+    if (webContents.getAllWebContents().some((wc) => !wc.isDestroyed() && (wc.session === ses || spazioDelPdf(wc) === partition))) return true;
   } catch (_) { return true; }
   for (const item of scaricamenti.get(partition) || []) {
     try { if (item.getState() === 'progressing') return true; } catch (_) {}
@@ -957,6 +970,8 @@ module.exports = {
   chiudiIncognito,
   nasceNellIncognito,
   jarEffimero,
+  tieneDaPdf,
+  spazioDelPdf,
   dimenticaJar,
   ensureRequestHook,
   chiudiHost,

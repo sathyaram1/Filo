@@ -153,6 +153,22 @@
         { id: 'ordina', nome: 'Ordina', parole: ['ordine', 'ordinamento'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // Il lettore PDF (#3490). `stretta`: una colonna di sole icone, che si allarga per un elenco; ogni icona fa il suo clic.
+    pdf: Object.freeze({
+      nome: 'PDF',
+      etichetta: 'Strumenti del PDF',
+      stretta: true,
+      partenza: Object.freeze(['cerca']),
+      elementi: Object.freeze([
+        { id: 'cerca', nome: 'Cerca', parole: ['trova', 'ricerca', 'cerca nel documento'] },
+        { id: 'indice', nome: 'Indice', parole: ['capitoli', 'sommario', 'titoli'] },
+        { id: 'miniature', nome: 'Miniature', parole: ['anteprime', 'pagine piccole', 'anteprima delle pagine'] },
+        { id: 'stampa', nome: 'Stampa', parole: ['stampante', 'stampare'] },
+        { id: 'copia', nome: 'Salva una copia', parole: ['salva', 'scarica', 'copia'] },
+        { id: 'gira', nome: 'Gira la vista', parole: ['ruota', 'gira', 'rotazione'] },
+        { id: 'due', nome: 'Due pagine', parole: ['pagine affiancate', 'due pagine affiancate', 'doppia pagina'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
   });
 
   const lista = (v) => (Array.isArray(v) ? v : []);

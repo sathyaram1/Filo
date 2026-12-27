@@ -151,6 +151,13 @@
     maximize: v('Ingrandisci', 'maximize', 'g', 'ingrandire la finestra', ['ingrandisci', 'massimizza']),
     newWindow: v('Finestra', 'windowFrame', 'f', 'aprire una finestra', ['apri una finestra normale', 'nuova finestra']),
     quit: v('Esci', 'esci', 'q', 'uscire da Filo', ['esci da filo']),
+    // #3490: il lettore PDF, e il PDF dentro la pagina di un sito che ci si apre.
+    openReader: v('Lettore', 'readPage', '3', 'aprire nel lettore', ['apri nel lettore']),
+    print: v('Stampa', 'stampa', 'p', 'stampare', ['stampa']),
+    rotate: v('Gira', 'gira', 'g', 'girare la vista', ['gira']),
+    twoPages: v('Due pagine', 'duePagine', 'd', 'affiancare le pagine', ['due pagine', 'una pagina']),
+    thumbs: v('Miniature', 'miniature', 'm', 'vedere le miniature', ['miniature']),
+    outline: v('Indice', 'indice', 'i', 'vedere l\'indice', ['indice']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
@@ -166,17 +173,17 @@
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
     scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito', tastiera: 'la tastiera su schermo',
     suoneria: 'la suoneria', fila: 'la fila delle schede', finestra: 'la finestra', incognito: 'la finestra in incognito',
-    credenziale: 'la voce salvata', versione: 'la versione di Filo',
+    credenziale: 'la voce salvata', versione: 'la versione di Filo', pdf: 'il PDF',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
   // Dietro il «+» per scelta dell'owner: la dimensione della pagina, i controlli del filmato, il red-team.
   const COMUNI = Object.freeze({
-    fila: Object.freeze(['siteMenu', 'cookie', 'stopReading', 'showOriginal', 'help']),
+    fila: Object.freeze(['openReader', 'siteMenu', 'cookie', 'stopReading', 'showOriginal', 'help']),
     altro: Object.freeze(['hideBox', 'ads', 'feedback', 'zoom', 'inspect', 'filoOff', 'redteam']),
     oggetti: Object.freeze({ siteMenu: ['sito'], cookie: ['riquadro'], stopReading: ['lettura'], showOriginal: ['pagina'],
       help: ['elemento'], feedback: ['pagina'], zoom: ['pagina'], filoOff: ['sito'], redteam: ['pagina'], hideBox: ['riquadro'],
-      ads: ['sito'], inspect: ['elemento'] }),
+      ads: ['sito'], inspect: ['elemento'], openReader: ['pdf'] }),
   });
 
   // Un contesto per ogni tipo di elemento sotto il mouse (#1434): `fila` la griglia di partenza, `altro` il suo «+».

@@ -137,7 +137,7 @@
   function enhanceSelect(select) {
     if (!select || select.dataset.snEnhanced) return;
     if (select.multiple || select.size > 1) return;
-    if (select.hasAttribute('data-sn-no-enhance')) return;
+    if (select.closest('[data-sn-no-enhance]')) return;
     select.dataset.snEnhanced = '1';
 
     const wrap = document.createElement('div');

@@ -873,7 +873,8 @@ function documentReadsForPrompt(actions) {
     blocks.push(
       `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n${righe.avviso ? `${righe.avviso}\n` : ''}`
       + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: lettura.testo || '(vuoto)', conIntestazione: true })
-      + (!righe.avviso && !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : ''),
+      + (!righe.avviso && !totale && out.truncated ? `\n…(documento troncato: qui sopra ci sono i primi ${lettura.testo.length} caratteri)` : '')
+      + (out.rimando ? `\n${globalThis.SN_TESTO_PDF.regolaRimando(out.rimando)}` : ''),
     );
   }
   return blocks.join('\n\n').trim();
@@ -885,11 +886,15 @@ async function leggiPaginaDa(url, da, sender, { soloRete = false } = {}) {
   let r = null;
   // Un compito ricorrente (#3452) legge la pagina come la vede chiunque: né le schede dell'utente né i suoi login.
   const anonima = !!Registro.corrente()?.ricorrente;
+  // Il numero di un PDF del lettore lo risolve solo una pagina di Filo: da un sito direbbe cosa c'è sul computer.
+  const O = require('./handlers/origine');
+  if (O.daFilo(O.origineDi(sender), sender)) url = require('./lettorePdf').originale(url) || url;
   try {
     r = await PageRead.leggiPagina(url, { da, schede: anonima || soloRete ? [] : schedeLeggibili(sender), analizza: analizzaPer(sender), senzaAccessi: anonima });
   } catch (e) {
     console.warn('[Filo] lettura pagina fallita', e?.message || e);
   }
+  if (r && r.ok && r.tipo === 'application/pdf' && !r.rimando) r.rimando = require('./letturaPdf').rimando(r.url, r.titolo, sender);
   return r || { pageRead: String(url == null ? '' : url), ok: false, errore: 'rete', dettaglio: 'lettura non riuscita', testo: '' };
 }
 
@@ -983,6 +988,7 @@ function pageReadsForPrompt(actions) {
       continue;
     }
     if (out.commenti) { blocks.push(commentiPerModello(out)); continue; }
+    if (out.ricerca) { blocks.push(require('./letturaPdf').ricercaPerModello(out, conTenuti(out, out.testo)) + avvisoSospetto(out)); continue; }
     const totale = Number(out.totale) || 0;
     const da = Number(out.da) || 0;
     const fino = Number(out.fino) || 0;
@@ -1035,7 +1041,7 @@ function pageReadsForPrompt(actions) {
       blocco += `\n${ripartizione({ fino: finoQui })}`;
     } else if (out.troncata) {
       blocco += `\n[Letto fino al carattere ${fino} su ${totale}: la pagina continua. Se il dato che cerchi non è qui sopra, `
-        + `richiama web(leggi) con lo stesso url e da: ${fino}.]`;
+        + `richiama web(leggi) con lo stesso url e da: ${fino}.${out.rimando ? ' Per trovare un punto preciso in tutto il PDF basta lo stesso url con le parole in cerca_nel_sito.' : ''}]`;
     }
     if (conSeguito) {
       if (letti === testo.length) blocco += `\n${avvisoSeguito(out, { dove: 'poi' })}`;
@@ -1046,6 +1052,7 @@ function pageReadsForPrompt(actions) {
       blocco += '\n[La pagina è quasi vuota: forse si costruisce in JavaScript. Se il dato non c\'è, aprila con scheda(apri) con '
         + 'background: true e poi rileggila con web(leggi), che la legge dalla scheda.]';
     }
+    if (out.rimando) blocco += `\n${globalThis.SN_TESTO_PDF.regolaRimando(out.rimando)}`;
     blocks.push(blocco + avvisoSospetto(out));
   }
   return blocks.join('\n\n').trim();
@@ -1821,6 +1828,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return require('./esitoSveglie').esitoPerModello(action, res.output, nomiSalvati);
   }
   if (['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA'].includes(type) && res.output) return esitoSistemaPerModello(res.output);
+  if (type === 'STRUMENTO_PDF' && res.output) return require('./strumentiPdf').esitoPerModello(res.output);
   if (type === 'LEGGI_COMPUTER' && res.output) return require('./letturaComputer').perModello(res.output);
   if (type === 'ORDINA_DESKTOP' && res.output) return require('./iconeDesktop').esitoPerModello(res.output);
   if ((type === 'INSTALLA_AGGIORNAMENTO' || type === 'ACCOUNT' || type === 'PROGRAMMA_PREDEFINITO') && res.output && res.output.frase) {

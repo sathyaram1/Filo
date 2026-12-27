@@ -70,8 +70,9 @@ function schedaDelWc(wc) {
 
 // Una scheda che mostra un file del computer nella sua sessione (#1905.3): per «questa pagina» vale come un sito.
 function schedaDiFile(t) {
-  return Boolean(t && /^file:/i.test(String(t.url || '')) && FileDelComputer().inSessioneDiFile(t.view && t.view.webContents));
+  return Boolean(t && /^file:/i.test(String(t.url || '')) && (LettorePdf().idDellaScheda(t) || FileDelComputer().inSessioneDiFile(t.view && t.view.webContents)));
 }
+const LettorePdf = () => require('./lettorePdf');
 const FileDelComputer = () => require('./fileDelComputer');
 
 // La chat vive nella dashboard, che è interna e non instradabile: «questa tab» è la scheda
@@ -81,7 +82,7 @@ function targetWebTab(sender) {
   const win = winOf(sender);
   const tm = win && win._filoTabs;
   if (!tm) return { win: null, tm: null, tab: null };
-  const isWeb = (t) => t && !t.isInternal && (/^https?:\/\//i.test(t.url || '') || schedaDiFile(t));
+  const isWeb = (t) => LettorePdf().eSito(t) || (LettorePdf().nonDiFilo(t) && schedaDiFile(t));
   const active = tm.tabs.find((t) => t.id === tm.activeId);
   if (isWeb(active)) return { win, tm, tab: active };
   const recent = tm.tabs.filter(isWeb).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));

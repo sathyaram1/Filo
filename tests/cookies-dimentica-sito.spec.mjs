@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
+import { pdf } from './helpers/documentiFinti.mjs';
 import { tastoDestro, aspettaMenu, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 import { confermaSopraPagina, confirmText, clickConfirm } from './helpers/confirm.mjs';
 
@@ -15,6 +16,7 @@ test.beforeAll(async () => {
   server = createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     const head = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
+    if (u.pathname.endsWith('.pdf')) { res.writeHead(200, { 'Content-Type': 'application/pdf' }); res.end(pdf([['Totale da pagare']])); return; }
     if (u.searchParams.has('set')) head['Set-Cookie'] = 'sess=abc; Max-Age=86400; Path=/';
     res.writeHead(200, head);
     res.end(`<!doctype html><meta charset="utf-8"><title>C=${(req.headers.cookie || '-').replace(/[<&]/g, '')}</title><p>pagina`);
@@ -106,6 +108,39 @@ test('dal tasto destro sulla scheda: chiede, poi il sito si dimentica subito e l
     const tab = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.tabs.find((x) => x.id === i);
     tab.view.webContents.reload();
   }, id);
+  expect(await titolo(app, id)).toBe('C=-');
+});
+
+// #3490 — la scheda che mostra un PDF del sito nel lettore di Filo è ancora una scheda del sito.
+test('leggere un PDF del sito tiene l\'accesso oltre il margine, e dalla sua scheda il sito si dimentica', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await privacy(app, shell);
+  const laScheda = (id, fai, url) => app.evaluate(({ BrowserWindow }, [i, f, u]) => {
+    const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
+    if (f) tm[f](i, u);
+    return tm.tabs.find((x) => x.id === i).view.webContents.getURL();
+  }, [id, fai, url]);
+  const id = await apri(app, sito('/p?set'));
+  await titolo(app, id);
+  await laScheda(id, 'navigate', sito('/p'));
+  await expect.poll(() => titolo(app, id)).toBe('C=sess=abc');
+  // Il margine vero è di minuti.
+  await app.evaluate(() => globalThis.__filoCookies.impostaMargineUscita(2_000));
+  const alPdf = async () => {
+    await laScheda(id, 'navigate', sito('/bolletta.pdf'));
+    await expect.poll(() => laScheda(id), { timeout: 15_000 }).toContain('filo://pdf/');
+  };
+  await alPdf();
+  await new Promise((r) => setTimeout(r, 5_000));
+  await laScheda(id, 'goBack');
+  expect(await titolo(app, id), 'leggendo il PDF il sito è stato dimenticato').toBe('C=sess=abc');
+
+  await alPdf();
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
+  await scegli(app, 'Dimentica questo sito adesso');
+  await expect(shell.locator(`.tab[data-id="${id}"]`), 'il PDF resta aperto').toContainText('bolletta');
+  await laScheda(id, 'goBack');
   expect(await titolo(app, id)).toBe('C=-');
 });
 

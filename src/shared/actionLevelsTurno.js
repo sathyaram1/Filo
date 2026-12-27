@@ -22,6 +22,8 @@
     CANCELLA_SVEGLIA: fatta,
     MODIFICA_SVEGLIA: senza('rifiutate'),
     ZOOM_PAGINA: senza('limitato'),
+    // Quanti risultati ha una ricerca lo dice il modello.
+    STRUMENTO_PDF: (r) => fatta(r) && !!r.output && r.output.cosa !== 'cerca',
     // Già tradotta, già all'originale o già al lavoro: lo dice il modello, l'utente aveva chiesto altro. Così su una
     // scheda che non è davanti: l'utente non la vede cambiare.
     TRADUCI_PAGINA: (r) => fatta(r) && !!r.output && !r.output.dietro && traduzioneFatta(r.output.traduzione),

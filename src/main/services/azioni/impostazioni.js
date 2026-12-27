@@ -690,7 +690,7 @@ async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed
       // Dall'Aiuto di un sito «questo sito» è lui, e le altre schede non si nominano (#843).
       const daSito = daPaginaNonDiFilo(sender);
       const { tm, tab } = daSito ? { tm: null, tab: { url: sender?.tab?.url || sender?.url } } : targetWebTab(sender);
-      const schede = tm ? tm.tabs.filter((t) => !t.isInternal).map((t) => ({ url: t.url, title: t.title })) : [];
+      const schede = tm ? tm.tabs.filter(require('../lettorePdf').nonDiFilo).map((t) => ({ url: t.url, title: t.title })) : [];
       // #4303 — la barra si spegne anche su una pagina di Filo: dalla chat accanto «questa pagina» è quella davanti.
       const davanti = barra && tm ? tm.tabs.find((t) => t.id === tm.activeId) : null;
       const diFilo = davanti && davanti.isInternal && !/^filo:\/\/newtab\b/i.test(davanti.url || '') ? davanti : null;

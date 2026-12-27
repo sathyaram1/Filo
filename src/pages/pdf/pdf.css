@@ -1,0 +1,175 @@
+/* Il lettore PDF (#3490): il foglio prende tutta la pagina, posato sul piano come carta vera; in fondo, tenue, la riga per
+   chiedere. Niente barre: il resto sta nella colonna di destra, che da chiusa non si vede. */
+html, body { margin: 0; height: 100%; background: var(--pdf-piano); color: var(--sn-fg); font-family: var(--sn-font); overflow: hidden; }
+/* Il piano è un tono più scuro della carta, così il foglio bianco si stacca senza un bordo. */
+[data-sn-theme="light"] { --pdf-piano: color-mix(in srgb, var(--sn-bg) 92%, #000); }
+[data-sn-theme="dark"] { --pdf-piano: color-mix(in srgb, var(--sn-bg) 80%, #000); }
+
+/* `isolation`: pdf.js alza ogni collegamento e ogni campo sopra il precedente, e dopo una decina passerebbero la casella. */
+.pdf-foglio { position: absolute; inset: 0; overflow: auto; outline: none; scrollbar-gutter: stable; isolation: isolate; }
+/* La colonna aperta stringe il foglio dall'interno: la barra di scorrimento resta sul bordo e niente si sposta sotto il
+   puntatore. In fondo il margine finale: l'ultima riga del documento si legge sopra la casella. */
+.pdf-foglio .pdfViewer { box-sizing: border-box; width: max-content; min-width: 100%; padding: 8px var(--pd-spinta, 0px) 96px 0; }
+.pdfViewer.removePageBorders .page { margin-bottom: 14px; box-shadow: 0 1px 5px rgba(0, 0, 0, calc(0.16 * var(--sn-ombra, 1))); }
+.pdfViewer .page.loadingIcon::after { opacity: 0.5; }
+.pdf-foglio .textLayer { outline: none; }
+.pdf-foglio .textLayer ::selection { background: var(--sn-selection-bg); color: transparent; }
+.pdf-foglio .textLayer br::selection { background: transparent; }
+/* Chi trascina una selezione passa sopra la casella senza fermarcisi. */
+.pdf-seleziona .pdf-piede { pointer-events: none; }
+.pdf-foglio.pdf-su-rimando .textLayer :is(span, br) { cursor: pointer; }
+/* La tendina di un modulo resta quella del foglio, alla sua misura e chiara; solo l'elenco aperto ha i colori di Filo. */
+.annotationLayer select:not([multiple], [size]), .annotationLayer select::picker(select) { appearance: base-select; }
+.annotationLayer select:not([multiple], [size]) { align-items: center; gap: 0; min-block-size: 0; min-inline-size: 0; padding: 0 2px; }
+.annotationLayer select::picker-icon { font-size: 0.7em; }
+.annotationLayer select::picker(select) { padding: 4px 0; border: 1px solid #d8d4cc; border-radius: 8px; background: #fff; box-shadow: var(--sn-shadow); }
+.annotationLayer select option::checkmark { display: none; }
+.annotationLayer .choiceWidgetAnnotation select:not([multiple], [size]) option { padding: 5px 10px; font-size: max(1em, 13px); }
+.annotationLayer .choiceWidgetAnnotation select option { color: #1a1918; outline: none; }
+.annotationLayer .choiceWidgetAnnotation select option:is(:hover, :focus) { background: rgba(var(--sn-accent-rgb), 0.18); }
+.annotationLayer .choiceWidgetAnnotation select option:checked { background: rgba(var(--sn-accent-rgb), 0.3); }
+.annotationLayer .choiceWidgetAnnotation select option:checked:is(:hover, :focus) { background: rgba(var(--sn-accent-rgb), 0.48); }
+.annotationLayer .linkAnnotation > a:hover { background: rgba(var(--sn-accent-rgb), 0.16); box-shadow: none; opacity: 1; }
+
+/* I segni sul testo. Il testo dello strato è trasparente: si colora solo lo sfondo, la carta resta sotto. */
+::highlight(pdf-trovati) { background: rgba(255, 196, 0, 0.38); color: transparent; }
+::highlight(pdf-trovato) { background: rgba(var(--sn-accent-rgb), 0.55); color: transparent; }
+::highlight(pdf-arrivo) { background: rgba(var(--sn-accent-rgb), 0.28); color: transparent; }
+::highlight(pdf-rimando) { text-decoration: underline 1px rgba(var(--sn-accent-rgb), 0.75); color: transparent; }
+
+.pdf-piede {
+  position: fixed;
+  left: calc((100% - var(--pd-spinta, 0px)) / 2);
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(620px, calc(100% - var(--pd-spinta, 0px) - 48px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 4px 6px 4px 14px;
+  border: 1px solid var(--sn-border);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--sn-bg) 90%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, calc(0.1 * var(--sn-ombra, 1)));
+  z-index: 20;
+  transition: background calc(150ms * var(--sn-motion, 1)), border-color calc(150ms * var(--sn-motion, 1));
+}
+.pdf-piede[hidden] { display: none; }
+.pdf-piede:hover, .pdf-piede:focus-within { background: var(--sn-bg); border-color: rgba(var(--sn-accent-rgb), 0.45); }
+.pdf-piede textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  box-sizing: border-box;
+  padding: 5px 0;
+  background: transparent;
+  color: var(--sn-fg);
+  font: 14px/20px var(--sn-font);
+  max-height: 140px;
+}
+.pdf-piede textarea::placeholder { color: var(--sn-muted); }
+.pdf-pagina { flex: 0 0 auto; display: inline-flex; }
+/* Il numero ha la forma del testo della casella: è un'informazione, e si tocca solo per cambiarla. */
+#numero, #numeroScritto {
+  border: none;
+  outline: none;
+  border-radius: 14px;
+  padding: 5px 10px;
+  background: transparent;
+  color: var(--sn-muted);
+  font: 14px/20px var(--sn-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#numero { cursor: text; transition: background calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1)); }
+#numero:hover, #numero:focus-visible { background: var(--sn-hover); color: var(--sn-fg); }
+#numeroScritto { width: 72px; text-align: center; background: var(--sn-hover); color: var(--sn-fg); box-shadow: inset 0 0 0 1px var(--sn-accent); }
+#numero[hidden], #numeroScritto[hidden] { display: none; }
+
+.pdf-stato { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--pdf-piano); z-index: 10; }
+.pdf-stato[hidden] { display: none; }
+.pdf-stato-dentro { width: min(420px, 86%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; font-size: 15px; line-height: 1.5; }
+.pdf-stato p { margin: 0; overflow-wrap: anywhere; }
+.pdf-stato progress { width: 100%; }
+.pdf-ricevuti { color: var(--sn-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pdf-password { display: flex; gap: 8px; width: 100%; }
+.pdf-password input { flex: 1 1 auto; min-width: 0; padding: 8px 12px; border: 1px solid var(--sn-border); border-radius: 10px; background: var(--sn-bg); color: var(--sn-fg); font: 15px var(--sn-font); }
+.pdf-password input:focus { outline: none; border-color: var(--sn-accent); }
+.pdf-bottone { flex: 0 0 auto; padding: 8px 16px; border: none; border-radius: 10px; background: var(--sn-btn-bg); color: var(--sn-btn-fg); font: 14px var(--sn-font); cursor: pointer; transition: opacity calc(150ms * var(--sn-motion, 1)); }
+.pdf-bottone:hover { opacity: 0.86; }
+.pdf-bottone:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+.pdf-bottone:disabled { opacity: 0.5; cursor: default; }
+
+.pdf-lavoro {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 40px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--sn-border);
+  border-radius: 14px;
+  background: var(--sn-bg);
+  box-shadow: var(--sn-shadow);
+  font-size: 14px;
+  z-index: 30;
+}
+
+/* Gli elenchi della colonna: indice, miniature, risultati. */
+.pdf-elenco { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.pdf-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 8px 6px 12px; }
+.pdf-vuoto { margin: 12px; color: var(--sn-muted); font-size: 13px; line-height: 1.45; }
+.pdf-voce {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 10px;
+  padding-left: calc(10px + var(--livello, 0) * 14px);
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sn-fg);
+  font: 13px/1.4 var(--sn-font);
+  text-align: left;
+  cursor: pointer;
+  transition: background calc(120ms * var(--sn-motion, 1));
+}
+.pdf-voce:hover, .pdf-voce:focus-visible { background: var(--sn-hover); outline: none; }
+.pdf-voce.pdf-scelto { background: rgba(var(--sn-accent-rgb), 0.12); }
+.pdf-voce.pdf-primo { font-weight: 600; }
+.pdf-voce-testo { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pdf-voce-testo mark { background: rgba(255, 196, 0, 0.38); color: inherit; border-radius: 2px; }
+.pdf-voce-pagina { flex: 0 0 auto; color: var(--sn-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.pdf-cerca-testa { flex: 0 0 auto; padding: 10px 10px 4px; }
+.pdf-cerca-campo { width: 100%; box-sizing: border-box; padding: 7px 11px; border: 1px solid var(--sn-border); border-radius: 9px; background: var(--sn-hover); color: var(--sn-fg); font: 14px var(--sn-font); }
+.pdf-cerca-campo:focus { outline: none; border-color: var(--sn-accent); }
+.pdf-cerca-conto { min-height: 18px; padding: 6px 2px 0; color: var(--sn-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pdf-miniature { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
+.pdf-miniatura { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 8px 6px 4px; border: none; border-radius: 9px; background: transparent; color: var(--sn-muted); font: 12px var(--sn-font); cursor: pointer; transition: background calc(120ms * var(--sn-motion, 1)); }
+.pdf-miniatura:hover, .pdf-miniatura:focus-visible { background: var(--sn-hover); outline: none; }
+.pdf-miniatura.pdf-scelto { background: rgba(var(--sn-accent-rgb), 0.12); color: var(--sn-accent); }
+.pdf-miniatura-foglio { display: block; width: 100%; max-width: 118px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, calc(0.18 * var(--sn-ombra, 1))); }
+.pdf-miniatura-foglio canvas { display: block; width: 100%; height: 100%; }
+
+.pdf-anteprima { position: fixed; z-index: 40; padding: 6px; border: 1px solid var(--sn-border); border-radius: 12px; background: var(--sn-bg); box-shadow: var(--sn-shadow); pointer-events: none; }
+.pdf-anteprima[hidden] { display: none; }
+.pdf-anteprima canvas { display: block; border-radius: 7px; background: #fff; }
+.pdf-anteprima-pagina { padding: 5px 4px 0; color: var(--sn-muted); font-size: 12px; }
+
+.pdf-carta-stampa { display: none; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; }
+  body > :not(.pdf-carta-stampa), html > :not(head):not(body) { display: none !important; }
+  .pdf-carta-stampa { display: block; }
+  .pdf-carta-stampa > div { overflow: hidden; break-after: page; }
+  .pdf-carta-stampa > div:last-child { break-after: auto; }
+  .pdf-carta-stampa img { display: block; width: 100%; height: auto; }
+}

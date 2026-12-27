@@ -14,6 +14,7 @@ const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
 const { MONDO: MONDO_CONTENT_SCRIPT } = require('../../preload/mondo-esente.js');
 const FileDelComputer = require('../services/fileDelComputer');
+const LettorePdf = require('../services/lettorePdf');
 const GuardiaAppunti = require('../services/guardiaAppunti');
 const ErroreSenzaRete = require('./erroreSenzaRete');
 const MenuDiRiserva = require('../menuDiRiserva');
@@ -472,7 +473,17 @@ class EventiSchede {
       if (!/^chrome-error:/i.test(String(details.url || ''))) tab._nomeNonTrovato = null;
     });
     wc.on('did-start-navigation', (details) => {
-      if (details && details.isMainFrame !== false && !details.isSameDocument) GuardiaAppunti.lasciata(this.win, tab);
+      if (!details || details.isMainFrame === false || details.isSameDocument) return;
+      GuardiaAppunti.lasciata(this.win, tab);
+      // L'ancora («#page=12») serve al lettore PDF, e la richiesta di rete non la porta.
+      tab._verso = String(details.url || '');
+      LettorePdf.lasciaPunto(tab, tab._verso);
+    });
+    wc.on('will-navigate', (e, url) => { if (!e.defaultPrevented) LettorePdf.prendiCreato(wc, url); });
+    wc.on('did-navigate', (_e, url) => {
+      LettorePdf.lasciaPunto(tab, url, { arrivata: true });
+      LettorePdf.arrivata(tab, url);
+      if (tab.view && tab.view.webContents === wc) this._tieneIlSito(tab);
     });
     // L'esito di «Riprova» lo dà solo il viaggio verso il sito ritentato: Indietro, Avanti o un'altra pagina lo annullano.
     wc.on('did-start-navigation', (details) => {
@@ -645,6 +656,9 @@ class EventiSchede {
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
         tab.title = FileDelComputer.titoloDelFile(nuovo, url);
         tab._titoloInAttesa = false;
+      } else if (LettorePdf.documento(LettorePdf.idDellIndirizzo(url)) && tab.view && tab.view.webContents === wc) {
+        tab.title = LettorePdf.nomeDi(LettorePdf.idDellIndirizzo(url));
+        tab._titoloInAttesa = false;
       }
       // Prima della misura: la storia che conta è quella senza la voce gemella.
       this._sostituisciVoceGemella(wc, url);
@@ -658,7 +672,7 @@ class EventiSchede {
         return;
       }
       this._assestaEsito(tab);
-      this.visite.navigata(wc, tab.id, url, { gesto: gestoPerIlFilo(tab), chiave: tab });
+      this.visite.navigata(wc, tab.id, LettorePdf.originale(url) || url, { gesto: gestoPerIlFilo(tab), chiave: tab });
       // La pagina davanti è cambiata; una scheda riaperta col tasto ora la usa chi l'ha chiesta (#1468).
       if (tab.view && tab.view.webContents === wc) {
         Strade.misura('navigata', tab);
@@ -856,6 +870,7 @@ class EventiSchede {
       const { url, disposition, referrer } = details;
       // La voce del menu di Filo che apre questa scheda, da una pagina web o da una di Filo (#1461.1).
       const azioneMisurata = Permessi.azioneDellApertura(wc, url);
+      if (tab.isInternal && WEB.test(String(url || '')) && LettorePdf.idDellaScheda(tab)) return this._webDaPdf(tab, details, azioneMisurata);
       // Da una pagina di Filo l'indirizzo l'ha scelto quasi sempre un modello: passa dalla porta delle uscite (#810).
       if (tab.isInternal && typeof globalThis.SN_USCITA_DA_FILO === 'function') {
         const gesto = Permessi.gestoRecente(wc);
@@ -925,8 +940,9 @@ class EventiSchede {
         this._notifyPopupBlocked(tab.id, url, wc);
         return { action: 'deny' };
       }
-      // #170.3 — la lista dei siti bloccati la applica openTab; un «Apri comunque»
-      // dato qui vale anche per le schede che apre sullo stesso sito.
+      LettorePdf.prendiCreato(wc, url, 'aperta');
+      // #170.3 — la lista dei siti bloccati la applica openTab; un «Apri comunque» dato qui vale anche per le schede che
+      // apre sullo stesso sito.
       // #376 — parità con qualsiasi browser: Ctrl+click / click centrale su un
       // link ("aprilo dietro, io continuo a leggere qui") arriva con
       // disposition 'background-tab' e NON deve rubare il primo piano. Prima

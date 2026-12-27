@@ -235,8 +235,14 @@ module.exports = function register(on, ctx) {
   // che un modello scrive lì (assistente di pagina, Spiega, richiesta rapida) li apre il main, dopo la porta (#810).
   on(MSG.APRI_COLLEGAMENTO_FILO, async (msg, sender, origin) => {
     const url = caricato(msg);
-    if (!SCHEMI_USCITA.test(url) || (/^https?:/i.test(url) && !/^https?:\/\//i.test(url))) return { ok: false, error: 'indirizzo non ammesso' };
     const tm = winOf(sender)?._filoTabs;
+    // «p. 12» nella chat: il punto di un PDF che il lettore conosce, niente che esca dal computer (#3490).
+    const L = require('../lettorePdf');
+    if (tm && isFilo(origin) && L.documento(L.idDellIndirizzo(url))) {
+      tm.openTab(url, { activate: !msg.sfondo, openedByLink: true, origine: { tipo: 'filo', gesto: require('../permessiPagine').gestoDellUtente(sender?.wc) } });
+      return { ok: true };
+    }
+    if (!SCHEMI_USCITA.test(url) || (/^https?:/i.test(url) && !/^https?:\/\//i.test(url))) return { ok: false, error: 'indirizzo non ammesso' };
     const avvisato = isFilo(origin);
     let pagina = '';
     try { pagina = sender?.wc ? String(sender.wc.getURL() || '') : ''; } catch (_) {}
@@ -341,9 +347,7 @@ module.exports = function register(on, ctx) {
     try {
       const win = winOf(sender);
       if (win && win._filoTabs) {
-        openTabsCount = win._filoTabs.tabs.filter(
-          (t) => !t.isInternal && /^https?:\/\//i.test(t.url || ''),
-        ).length;
+        openTabsCount = win._filoTabs.tabs.filter(require('../lettorePdf').eSito).length;
       }
     } catch (_) {}
     const r = await handleFiloGenerateDashboard({ force: !!msg.force, openTabsCount });

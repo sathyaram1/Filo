@@ -133,6 +133,8 @@
     'schermo.fotoAllAssistente': { nome: 'foto delle pagine di Filo all\'assistente', valore: ATTIVA, livello: 1 },
     'fogli.inFilo': { nome: 'fogli di calcolo aperti in Filo', valore: ATTIVO, livello: 1 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
+    'lettorePdf.attivo': { nome: 'PDF aperti nel lettore di Filo', valore: ATTIVO, livello: 1 },
+    'lettorePdf.riprendi': { nome: 'PDF riaperti al punto lasciato', valore: ATTIVO, livello: 1 },
     'archivi.inFilo': { nome: 'archivi aperti in Filo', valore: ATTIVO, livello: 1 },
     'archivi.leggiDentro': { nome: 'lettura dei documenti dentro gli archivi', valore: ATTIVA, livello: 1 },
     'schedeAperte.leggere': { nome: 'lettura delle schede aperte', valore: ATTIVA, livello: 2 },

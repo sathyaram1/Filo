@@ -29,6 +29,9 @@ const FILO_PAGE_CSP = [
   "object-src 'none'",
   "base-uri 'none'",
 ].join('; ');
+const PDF_WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
+// La pagina del lettore mostra documenti scritti da altri: dal suo interno non esce niente verso il web.
+const PDF_PAGE_CSP = FILO_PAGE_CSP.replace(/ https:/g, '');
 
 function registerProtocolSchemes() {
   protocol.registerSchemesAsPrivileged([
@@ -94,7 +97,7 @@ function indirizzoSpostato(host, rel) {
 
 // Codice, fogli e pagine si leggono dal disco e basta: net.fetch rifà per ogni file il giro della rete, e la home ne chiede
 // più di cento (#3183). Gli altri tipi restano a net.fetch, che il tipo lo sa da sé.
-const TIPI_LETTI = Object.freeze({ '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' });
+const TIPI_LETTI = Object.freeze({ '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html' });
 
 // I messaggi stanno in più file (#2497), ma una pagina ne chiede uno: le parti le mette qui davanti, così un dominio nuovo
 // non passa dalle pagine.
@@ -135,6 +138,11 @@ async function filoHandler(request) {
     // I byte del video aperto nel lettore, dietro un gettone (#3491).
     if (host === 'video-aperto') return require('./services/lettoreVideo').risposta(request, rel);
 
+    // Il documento aperto nel lettore PDF (#3490): solo quelli del suo elenco, mai un percorso scritto nell'indirizzo.
+    if (host === 'pdf' && rel.startsWith('documento/')) {
+      return (await require('./services/lettorePdf').risposta(request, rel.slice('documento/'.length))) || new Response('', { status: 404 });
+    }
+
     // I giochi preinstallati (#1378) stanno fuori da src/, e non escono dalla loro cartella.
     const gioco = cartellaDelGioco(host);
     const fsPath = gioco ? path.join(gioco, rel || `${host}.html`) : path.join(ROOT, percorsoFilo(host, rel));
@@ -165,9 +173,15 @@ async function filoHandler(request) {
     //   - img/media/connect permissivi (https:, data:, blob:) per non rompere
     //     favicon, anteprime e risorse caricate dalle pagine.
     const ct = res.headers.get('content-type') || '';
+    // Il worker del lettore PDF legge un file scritto da altri: parla solo con Filo, niente rete.
+    if (servito.endsWith('pdf.worker.min.mjs')) {
+      const headers = new Headers(res.headers);
+      headers.set('Content-Security-Policy', PDF_WORKER_CSP);
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    }
     if (/text\/html/i.test(ct)) {
       const headers = new Headers(res.headers);
-      headers.set('Content-Security-Policy', FILO_PAGE_CSP);
+      headers.set('Content-Security-Policy', servito.endsWith(path.join('pages', 'pdf', 'pdf.html')) ? PDF_PAGE_CSP : FILO_PAGE_CSP);
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
     // Gli stili di Filo li carica anche una pagina web che non dichiara la codifica: senza charset il browser li legge

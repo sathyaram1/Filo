@@ -116,6 +116,14 @@ async function audio(win, percorsi) {
   }
 }
 
+// Un PDF lasciato fuori da una casella si apre in una scheda, come con «Apri con» (#3490). Vero se ce n'era uno.
+function apriPdf(win, percorsi) {
+  const lista = (Array.isArray(percorsi) ? percorsi : [])
+    .filter((p) => typeof p === 'string' && path.isAbsolute(p) && globalThis.SN_TIPI_IMMAGINE.ePdf({ percorso: p }));
+  if (lista.length) require('./services/fileDelComputer').apriDalSistema(lista, win).catch(() => {});
+  return lista.length > 0;
+}
+
 // Dalla fila delle schede o dalla barra laterale. Audio e video vanno nel loro lettore. File senza neanche un'immagine:
 // l'utente li vuole aperti (#3494), con le regole di «Apri con». Torna se qualcosa è arrivato.
 async function consegna(win, tutte) {
@@ -201,4 +209,4 @@ async function consegnaAllaScheda(tab, wc, casa, voci) {
   return manda({ ...cosa, lotto, fine: true });
 }
 
-module.exports = { consegna, dalRiquadro, prepara, audio, apriVideo };
+module.exports = { consegna, dalRiquadro, prepara, audio, apriVideo, apriPdf };

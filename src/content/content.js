@@ -1561,11 +1561,14 @@
 
   // #1276.1 — se su questo sito la pubblicità passa: la voce del tasto destro dice cosa farà il clic.
   let eccezioniDelSito = null;
+  // #3490 — questo riquadro è un PDF nel visore del browser, che il lettore di Filo può aprire.
+  let pdfNelRiquadro = false;
   function chiediEccezioniDelSito() {
     eccezioniDelSito = null;
+    pdfNelRiquadro = false;
     if (PAGINA_DI_FILO) return Promise.resolve();
     return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.ECCEZIONI_SITO_STATO }))
-      .then((r) => { eccezioniDelSito = r && r.web ? r : null; }, () => {});
+      .then((r) => { eccezioniDelSito = r && r.web ? r : null; pdfNelRiquadro = !!(r && r.pdf); }, () => {});
   }
 
   // Salva il target editabile e la sua selezione/range al momento dell'apertura
@@ -2401,6 +2404,12 @@
       a.hideBox = {
         label: 'Nascondi questo riquadro',
         onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, incorporato: true })).catch(() => {}); } catch (_) {} },
+      };
+    }
+    if (pdfNelRiquadro) {
+      a.openReader = {
+        label: I18n.t('menu_apri_nel_lettore'),
+        onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PDF_DAL_RIQUADRO })).catch(() => {}); } catch (_) {} },
       };
     }
     // #1276.1 — la pubblicità consentita o bloccata per questo sito soltanto.

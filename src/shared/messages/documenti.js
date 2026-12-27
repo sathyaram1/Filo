@@ -90,6 +90,19 @@
     FOTO_APRI: 'foto_apri',                         // { dataUrl, nome } → { ok, gettone } | { ok: false, frase }
     // Solo pagine di Filo: { gettone } → { ok, dataUrl, nome, storia }, o { id } di un file del computer → { ok, byte, tipo, nome, storia, copia, copiaStato }.
     FOTO_LEGGI: 'foto_leggi',
+    // Il lettore PDF (#3490), solo dalla sua pagina: `d` è il documento del suo indirizzo.
+    PDF_APRI: 'pdf_apri',                           // { d } → { ok, nome, url, locale, stato, byte, impronta, vista } | { ok: false, motivo }
+    PDF_RICORDA: 'pdf_ricorda',                     // { impronta, vista: { p, y, x, zoom, giro, due, file } } → { ok }
+    PDF_AVVISO: 'pdf_avviso',                       // spinta → { d, tipo: 'stato', stato, ricevuti, totale } | { d, tipo: 'vai', dove }
+    PDF_SALVA_COPIA: 'pdf_salva_copia',             // { d } → { ok, nome } | { ok: false, motivo }
+    PDF_CARTELLA: 'pdf_cartella',                   // { d } → { ok }: il file nella sua cartella
+    PDF_PROGRAMMA: 'pdf_programma',                 // { d } → { ok }: il file col programma del computer
+    PDF_RIPROVA: 'pdf_riprova',                     // { d } → { ok }: di nuovo dal web, dopo una rete caduta
+    PDF_CHIEDI: 'pdf_chiedi',                       // { d, testo, riferimento? } → { ok }: la domanda va nella chat accanto
+    PDF_VICINO: 'pdf_vicino',                       // { d, percorso, coda } → { ok }: un altro PDF nominato da un link relativo
+    PDF_TITOLO: 'pdf_titolo',                       // { d, titolo } → { nome }: il titolo scritto in un documento senza nome
+    PDF_DAL_RIQUADRO: 'pdf_dal_riquadro',           // (sito, dal visore del browser) {} → { ok }: il suo PDF nel lettore
+    PDF_A_PARTE: 'pdf_a_parte',                     // { d, dove, sfondo } → { ok }: lo stesso documento al punto «#p=12&t=…», in una scheda sua
     // Solo pagine di Filo (#3489): { op, id, … } → { ok, … }. `prepara` ({ byte, nome } → { gettone }) e `trascina`
     // ({ gettone }) portano fuori la foto;
     // `anticipo` ({ byte }) → { si }: la foto può andare a un modello senza chiederlo; `limite` → { maxByte, formati, host } | null;

@@ -540,6 +540,13 @@
       return { text: fatto ? `Cancellate ${fatto}` : 'Nessuna pagina visitata da cancellare' };
     },
     SVUOTA_CACHE: () => ({ text: 'Cache di navigazione svuotata' }),
+    STRUMENTO_PDF: (a) => {
+      const frasi = {
+        stampa: 'Stampa del PDF aperta', copia: 'Copia del PDF salvata nei Download', gira: 'Vista del PDF girata', due_pagine: 'Due pagine affiancate',
+        una_pagina: 'Una pagina alla volta', miniature: 'Miniature aperte', indice: 'Indice aperto', cerca: 'Ricerca aperta nel PDF',
+      };
+      return { text: frasi[a._output && a._output.cosa] || 'PDF aggiornato' };
+    },
     ZOOM_PAGINA: (a) => {
       const p = Number(a._output && a._output.percentuale);
       return { text: Number.isFinite(p) && p > 0 ? `Zoom ${globalThis.SN_SISTEMA.alPercento(p)}` : 'Zoom cambiato' };
@@ -794,7 +801,7 @@
     PULSANTE_PREFERENZE: 'Pulsante delle Preferenze non premuto',
     CARTA_HOME: 'Carta della home non cambiata',
     BARRA_SITI: 'App della home non cambiate',
-    CANCELLA_PAGINE: 'Pagine non cancellate', SVUOTA_CACHE: 'Cache non svuotata', ZOOM_PAGINA: 'Zoom non cambiato', TRADUCI_PAGINA: 'Traduzione non cambiata',
+    CANCELLA_PAGINE: 'Pagine non cancellate', SVUOTA_CACHE: 'Cache non svuotata', ZOOM_PAGINA: 'Zoom non cambiato', STRUMENTO_PDF: 'Strumento del PDF non usato', TRADUCI_PAGINA: 'Traduzione non cambiata',
     EVENTO_CALENDARIO: 'Evento non proposto', ONBOARDING: 'Accoglienza non aggiornata',
     VOLUME: 'Volume non cambiato', BLUETOOTH: 'Bluetooth non cambiato', WIFI: 'Wi-Fi non cambiato',
     BATTERIA: 'Batteria: niente di cambiato', ORDINA_DESKTOP: 'Icone del desktop non spostate', BLOCCA_PC: 'Computer non bloccato',
@@ -974,7 +981,7 @@
     try { sito = new URL(o.url || a.url || '').hostname.replace(/^www\./, ''); } catch (_) { sito = ''; }
     const seguito = Number(o.da || a.da || 0) > 0;
     const c = o.commenti && typeof o.commenti === 'object' ? o.commenti : null;
-    const verbo = c || a.commenti === true ? 'Leggo i commenti' : seguito ? 'Leggo il seguito della pagina' : 'Leggo la pagina';
+    const verbo = c || a.commenti === true ? 'Leggo i commenti' : o.ricerca ? 'Cerco nel PDF' : seguito ? 'Leggo il seguito della pagina' : 'Leggo la pagina';
     const dopo = [suo(titolo), sito !== titolo ? sito : '',
       c && c.raccolti ? (c.raccolti === 1 ? '1 commento' : `${cifra(c.raccolti)} commenti`) : !c && o.fonte === 'scheda' ? 'dalla tua scheda' : ''].filter(Boolean);
     return dopo.length ? [`${verbo}: `, ...unisci(dopo, ' · ')] : [verbo];

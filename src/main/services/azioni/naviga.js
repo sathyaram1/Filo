@@ -377,7 +377,7 @@ async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzam
   // #553 — il testo di una pagina web torna al modello (dalla scheda se è aperta, se no scaricato):
   // prima poteva solo cercare e aprire, e ogni dato DENTRO una pagina restava da indovinare dagli snippet.
   let url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
-  const da = Number(action.da ?? action.offset ?? action.from ?? 0) || 0;
+  const da = action._nelPdf ? 0 : Number(action.da ?? action.offset ?? action.from ?? 0) || 0;
   // «Cosa dice la pagina che ho aperto?»: nello STATO il modello vede le schede per titolo e numero, non per
   // indirizzo. Il numero si risolve qui, sullo stesso elenco nello stesso ordine.
   const numero = Number(action.scheda ?? action.tab ?? 0);
@@ -405,6 +405,7 @@ async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzam
     const fidato = r.ok ? await Fiducia.sitoFidato(r.url) : '';
     if (fidato) r.sitoFidato = fidato;
   }
+  if (action._nelPdf && r.ok && r.tipo === 'application/pdf' && r.testo) r = require('../letturaPdf').cerca(r, action._nelPdf);
   return { executed: !!r.ok, kept: true, output: r };
 }
 
@@ -770,6 +771,25 @@ async function preparaRicercaNelSito(action, { provenienza, confirmed, parole, s
   return ricercaNelSito(action, { provenienza, parole, sender });
 }
 
+// Con un PDF le parole si cercano nel documento che si legge (#3490): non escono, e la pagina resta quella chiesta.
+// `_nelPdf` lo scrive solo questo punto, mai l'LLM.
+async function preparaLeggiPagina(action, opzioni) {
+  const { sender, schedeViste } = opzioni;
+  delete action._nelPdf;
+  const parole = String(action.cerca_nel_sito ?? action.cercaNelSito ?? '').replace(/\s+/g, ' ').trim();
+  if (parole) {
+    let url = String(globalThis.SN_ACTION_LEVELS.indirizzoDi(action) || '').trim();
+    const numero = Number(action.scheda ?? action.tab ?? 0);
+    if (!url && Number.isInteger(numero) && numero > 0) {
+      url = (await schedaDelNumero(numero, sender, schedeViste))?.url || '';
+      if (!url) return null; // lo dice la lettura: quella scheda non c'è
+    }
+    if (daFilo(origineDi(sender), sender)) url = require('../lettorePdf').originale(url) || url;
+    if (url && require('../letturaPdf').eUnPdf(url, PageRead.trovaScheda(url, schedeLeggibili(sender)))) { action._nelPdf = parole; return null; }
+  }
+  return preparaRicercaNelSito(action, opzioni);
+}
+
 // L'assistente sopra una pagina vive nel DOM del sito, che può scrivergli le parole e premergli i bottoni: non tocca i
 // file del computer nemmeno per guardarli, né per aprirli né per tagliarne le clip. `extra`: i campi dell'azione.
 function fermoDellAssistente(indirizzo, extra = {}) {
@@ -919,7 +939,7 @@ const PRIMA_DELL_USCITA = {
   SBLOCCA_SCHEDA: preparaTitoloDelleSchede,
   OSSERVA_SCHEDA: preparaTitoloDelleSchede,
   NAVIGA: preparaNaviga,
-  LEGGI_PAGINA: preparaRicercaNelSito,
+  LEGGI_PAGINA: preparaLeggiPagina,
   RITAGLIA_VIDEO: preparaRitagliaVideo,
 };
 

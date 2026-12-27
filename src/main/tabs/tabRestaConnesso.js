@@ -4,6 +4,7 @@
 
 const { BrowserWindow } = require('electron');
 const Cookies = require('../services/cookies');
+const LettorePdf = require('../services/lettorePdf');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
@@ -245,10 +246,25 @@ const restaConnessoMethods = {
   // un jar suo, che nessun elenco tocca), cookie in Privacy massima o in Automatico. In Automatico la voce tiene i
   // cookie del sito anche nei suoi contenuti incorporati altrove (#758); in Manuale Filo non tocca niente.
   _connessoSito(tab) {
-    if (!tab || tab.isInternal || tab.proxy || this.incognito) return null;
+    if (!tab || tab.proxy || this.incognito) return null;
     if (this.cookieMode !== Cookies.MODES.PRIVACY && this.cookieMode !== Cookies.MODES.DEFAULT) return null;
-    if (!/^https?:/i.test(String(tab.url || ''))) return null;
-    return Cookies.registrableOf(tab.url) || null;
+    return this._sitoDellaScheda(tab);
+  },
+
+  // Un PDF di un sito nel lettore è una scheda di quel sito (#3490).
+  _sitoDellaScheda(tab) {
+    const url = LettorePdf.sitoDelPdf(tab) || (tab.isInternal ? '' : String(tab.url || ''));
+    return /^https?:/i.test(url) ? Cookies.registrableOf(url) || null : null;
+  },
+
+  // La pagina del lettore sta nella sessione di Filo: lo spazio dei cookie del suo sito lo tiene aperto così.
+  _tieneIlSito(tab) {
+    const sito = LettorePdf.sitoDelPdf(tab);
+    Cookies.tieneDaPdf(tab.view.webContents, sito ? this._partitionForTab(tab, sito) : null);
+  },
+
+  _spazioDellaScheda(tab) {
+    try { return Cookies.spazioDelPdf(tab.view.webContents) || tab.partition; } catch (_) { return tab.partition; }
   },
 
   // La proposta dopo un accesso serve solo in Privacy: in Automatico l'accesso resta da solo.
@@ -274,8 +290,7 @@ const restaConnessoMethods = {
   // «Dimentica questo sito adesso» (#756.1): ha senso dove il sito ha un jar suo che Filo butterebbe comunque dopo il
   // margine, cioè in Privacy massima, anche in incognito; null altrimenti (fidati compresi).
   _sitoDaDimenticare(tab) {
-    if (!tab || tab.isInternal || tab.proxy || !/^https?:/i.test(String(tab.url || ''))) return null;
-    return Cookies.jarEffimero(tab.partition) ? Cookies.registrableOf(tab.url) || null : null;
+    return tab && !tab.proxy && Cookies.jarEffimero(this._spazioDellaScheda(tab)) ? this._sitoDellaScheda(tab) : null;
   },
 
   // Il jar si butta subito e le schede del sito, in ogni finestra, ripartono in quello nuovo: nessuna pagina resta
@@ -294,17 +309,19 @@ const restaConnessoMethods = {
       if (!si) return { ok: false, annullato: true };
       if (this._sitoDaDimenticare(tab) !== sito) return { ok: false, error: 'non_effimero' };
     }
-    const partition = tab.partition;
+    const partition = this._spazioDellaScheda(tab);
     const schede = [];
     for (const w of BrowserWindow.getAllWindows()) {
       const tm = w._filoTabs;
-      if (tm && Array.isArray(tm.tabs)) for (const t of tm.tabs) if (t.partition === partition) schede.push([tm, t]);
+      if (tm && Array.isArray(tm.tabs)) for (const t of tm.tabs) if (tm._spazioDellaScheda(t) === partition) schede.push([tm, t]);
     }
     if (!(await Cookies.dimenticaJar(partition))) return { ok: false, error: 'non_effimero' };
     // Dal menu e dalla chat il segno nasce qui (#1561).
     try { require('../services/accaduti').azioneDalPunto('DIMENTICA_SITO', { sito }, { eseguita: true }, { incognito: this.incognito }); } catch (_) {}
     for (const [tm, t] of schede) {
-      if (tm.tabs.includes(t)) { try { tm._recreateView(t, t.url || 'filo://newtab/'); } catch (_) {} }
+      if (!tm.tabs.includes(t)) continue;
+      // Un PDF già sceso si continua a leggere: la sua pagina non ha cookie del sito.
+      try { if (LettorePdf.sitoDelPdf(t)) tm._tieneIlSito(t); else tm._recreateView(t, t.url || 'filo://newtab/'); } catch (_) {}
     }
     for (const tm of new Set(schede.map(([m]) => m))) { try { tm._broadcast(); } catch (_) {} }
     return { ok: true, sito };
@@ -524,6 +541,7 @@ const restaConnessoMethods = {
     let persi = 0;
     for (const tab of this.tabs.slice()) {
       if (this._jarDi(tab) !== sito) continue;
+      if (LettorePdf.sitoDelPdf(tab)) { this._tieneIlSito(tab); continue; }
       tab._passaggioRinviato = null;
       if (!this._needsRepartition(tab, tab.url)) continue;
       if (this._qualcosaDaPerdere(tab)) {

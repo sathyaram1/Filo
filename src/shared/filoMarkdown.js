@@ -5,6 +5,7 @@
 (function (global) {
   'use strict';
 
+  if (!global.SN_DOC_PDF && typeof require === 'function') { try { require('./documentoPdf.js'); } catch (_) {} }
   const LINK_CLASS = 'filo-md-link';
   // Il corsivo di Filo vuol dire «qui c'è una spiegazione al passaggio» (#2388): la classe la leggono
   // src/shared/spiegazioni.js e src/styles/spiegazioni.css.
@@ -41,13 +42,24 @@
     if (!m) return null; // nessuno schema -> relativo -> possibile pagina interna
     const scheme = m[1].toLowerCase();
     if (scheme === 'http' || scheme === 'https' || scheme === 'mailto') return u;
-    return null;
+    // L'unica pagina di Filo che un testo può aprire: un punto di un PDF già letto (#3490). L'indirizzo porta solo un
+    // numero dell'elenco che tiene il main, mai un percorso.
+    return puntoPdf(u) ? u : null;
   }
+  const puntoPdf = (u) => (global.SN_DOC_PDF ? global.SN_DOC_PDF.puntoDi(u) : null);
 
   function anchor(url, text) {
     // url e text arrivano GIA' escapati (operiamo su testo escapato a monte).
     return '<a class="' + LINK_CLASS + '" href="' + url + '" target="_blank" '
-      + 'rel="noopener noreferrer nofollow">' + text + '</a>';
+      + 'rel="noopener noreferrer nofollow"' + fraseDelPunto(url) + '>' + text + '</a>';
+  }
+  // Passandoci sopra si legge la frase del documento a cui il numero di pagina rimanda.
+  function fraseDelPunto(url) {
+    const m = puntoPdf(url);
+    if (!m || !m.frase) return '';
+    let t = m.frase.replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\+/g, ' ');
+    try { t = decodeURIComponent(t); } catch (_) {}
+    return ' title="' + escapeHtml('«' + t.trim() + '»') + '"';
   }
 
   const conta = (s, c) => s.split(c).length - 1;

@@ -96,6 +96,7 @@
     CARTA_HOME: 'home',
     BARRA_SITI: 'pin',
     ZOOM_PAGINA: 'zoomPagina',
+    STRUMENTO_PDF: 'readDocument',
     TRADUCI_PAGINA: 'translate',
     VOLUME: 'volume',
     BLUETOOTH: 'bluetooth',

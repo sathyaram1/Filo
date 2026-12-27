@@ -43,6 +43,8 @@
       case 'schermo.fotoAllAssistente': return $('schermoFotoAssistente').checked;
       case 'fogli.inFilo': return $('fogliInFilo').checked;
       case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
+      case 'lettorePdf.attivo': return $('lettorePdfAttivo').checked;
+      case 'lettorePdf.riprendi': return $('lettorePdfRiprendi').checked;
       case 'archivi.inFilo': return $('archiviInFilo').checked;
       case 'archivi.leggiDentro': return $('archiviLeggiDentro').checked;
       case 'altreApp.enabled': return $('altreAppEnabled').checked;
@@ -65,6 +67,8 @@
       case 'schermo.fotoAllAssistente': return !(s.schermo && s.schermo.fotoAllAssistente === false);
       case 'fogli.inFilo': return !(s.fogli && s.fogli.inFilo === false);
       case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
+      case 'lettorePdf.attivo': return !(s.lettorePdf && s.lettorePdf.attivo === false);
+      case 'lettorePdf.riprendi': return !(s.lettorePdf && s.lettorePdf.riprendi === false);
       case 'archivi.inFilo': return !(s.archivi && s.archivi.inFilo === false);
       case 'archivi.leggiDentro': return !(s.archivi && s.archivi.leggiDentro === false);
       case 'altreApp.enabled': return !!(s.altreApp && s.altreApp.enabled === true);
@@ -86,6 +90,8 @@
     if (vuole('schermo.fotoAllAssistente')) $('schermoFotoAssistente').checked = !(settings.schermo && settings.schermo.fotoAllAssistente === false);
     if (vuole('fogli.inFilo')) $('fogliInFilo').checked = !(settings.fogli && settings.fogli.inFilo === false);
     if (vuole('nomiSensati.scaricamenti')) $('nomiSensatiScaricamenti').checked = !!(settings.nomiSensati && settings.nomiSensati.scaricamenti === true);
+    if (vuole('lettorePdf.attivo')) $('lettorePdfAttivo').checked = !(settings.lettorePdf && settings.lettorePdf.attivo === false);
+    if (vuole('lettorePdf.riprendi')) $('lettorePdfRiprendi').checked = !(settings.lettorePdf && settings.lettorePdf.riprendi === false);
     if (vuole('archivi.inFilo')) $('archiviInFilo').checked = !(settings.archivi && settings.archivi.inFilo === false);
     if (vuole('archivi.leggiDentro')) $('archiviLeggiDentro').checked = !(settings.archivi && settings.archivi.leggiDentro === false);
     if (vuole('altreApp.enabled'))$('altreAppEnabled').checked = !!(settings.altreApp && settings.altreApp.enabled === true);
@@ -118,6 +124,8 @@
     $('schermoFotoAssistente').addEventListener('change', persist);
     $('fogliInFilo').addEventListener('change', persist);
     $('nomiSensatiScaricamenti').addEventListener('change', persist);
+    $('lettorePdfAttivo').addEventListener('change', persist);
+    $('lettorePdfRiprendi').addEventListener('change', persist);
     $('archiviInFilo').addEventListener('change', persist);
     $('archiviLeggiDentro').addEventListener('change', persist);
     $('altreAppEnabled').addEventListener('change', persist);

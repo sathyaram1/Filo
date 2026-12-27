@@ -17,6 +17,7 @@ const Downloads = require('../services/downloads');
 const ReteDiCasa = require('../services/homeNetwork');
 const FileDelComputer = require('../services/fileDelComputer');
 const FotoFile = require('../services/fotoFile');
+const LettorePdf = require('../services/lettorePdf');
 const LettoreAudio = require('../services/lettoreAudio');
 const { paginaNonDiFilo } = require('../services/handlers/origine');
 const AzioniContate = require('../services/azioniContate');
@@ -120,8 +121,9 @@ class AperturaSchede {
     // dialogo nativo, senza barra e senza il controllo sui programmi (#588.2).
     // L'incognito ha il suo ambito: le sue voci non vanno su disco.
     try {
-      Downloads.attachSession(view.webContents.session, { scope: this.incognito ? (this.partition || 'incognito') : '' });
+      Downloads.attachSession(view.webContents.session, { scope: Downloads.scopeOfWindow(this.win) });
     } catch (_) {}
+    try { LettorePdf.segui(view.webContents.session); } catch (_) {}
     Permessi.seguiGesti(view.webContents);
     this._seguiRifiutiDiChromium(view.webContents);
     ReteDiCasa.attach(view.webContents.session);
@@ -190,6 +192,24 @@ class AperturaSchede {
     // legacy `filo://src/pages/<page>/<file>` (dallo shim getURL) alla forma
     // canonica `filo://<page>/<file>` che usa il menu. Così tutti i punti di
     // ingresso convergono su un solo URL, qualunque chiamante li apra.
+    // Un documento già nell'elenco del lettore PDF, chiesto dalla chat o da un collegamento «p. 12»: chi l'ha aperto l'ha
+    // già concesso. Se una scheda lo mostra, ci si torna e si va al punto.
+    const chiesto = url;
+    const documento = LettorePdf.daAprire(url);
+    if (documento) {
+      const idPdf = LettorePdf.idDellIndirizzo(url);
+      // In più schede: quella davanti, o l'ultima usata.
+      const recente = (t) => (t.id === this.activeId ? Infinity : t.lastActiveAt || 0);
+      const gia = activate && !allowDuplicate && this.tabs.filter((t) => LettorePdf.mostra(t, idPdf)).sort((a, b) => recente(b) - recente(a))[0];
+      if (gia) {
+        LettorePdf.vai(gia, url);
+        this.activate(gia.id);
+        return gia.id;
+      }
+      url = documento.url;
+      fileDelComputer = true;
+    }
+    const pdf = documento ? documento.lettore : '';
     if (typeof url === 'string' && url.startsWith('filo://')) url = canonicalizeFiloUrl(url);
     // Un indirizzo nudo («sito.com/pagina», «localhost:3000», come a volte lo manda il modello) caricato così resta bianco.
     else if (typeof url === 'string') url = indirizzoDaCaricare(url);
@@ -210,7 +230,7 @@ class AperturaSchede {
     // Una voce del menu che apre una scheda (Cerca, Cerca l'immagine) finisce con la pagina caricata, non col clic.
     if (azioneMisurata && !AzioniContate.inCorso()) {
       const opzioni = { ...arguments[1], azioneMisurata: null };
-      return AzioniContate.azione(azioneMisurata.id, () => this.openTab(url, opzioni), { incognito: this.incognito, t0: azioneMisurata.t0 });
+      return AzioniContate.azione(azioneMisurata.id, () => this.openTab(chiesto, opzioni), { incognito: this.incognito, t0: azioneMisurata.t0 });
     }
     const C = globalThis.SN_CONTATORI;
     const azionePagina = activate && !adotta && C && !AzioniContate.inCorso() ? C.azioneDiPagina(url) : '';
@@ -240,7 +260,7 @@ class AperturaSchede {
     // SICUREZZA (#247) — un loadURL programmatico non emette will-navigate: qui convergono
     // TUTTI gli handler IPC che aprono una scheda, e il cammino IPC → file:// va tenuto chiuso.
     const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase, finestra: this.partition }) : null;
-    if (!fileConcesso && isWebUnsafeNav(url)) {
+    if (!fileConcesso && !documento && isWebUnsafeNav(url)) {
       // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato; l'invito chiesto da un sito senza gesto resta fermo.
       fermaNavigazione(url, { win: this.win, wc: mittente || null });
       return null;
@@ -251,15 +271,17 @@ class AperturaSchede {
       this._contaBloccato(bloccata);
       return null;
     }
-    const isInternal = url.startsWith('filo://');
+    // Un PDF si apre nel lettore (#3490): la vista è una pagina di Filo, l'indirizzo della scheda resta il suo.
+    const carica = adotta ? url : this._paginaDi(url, pdf);
+    const isInternal = carica.startsWith('filo://');
     const rinviata = !!rinvia && !activate && !adotta;
-    const partition = adotta ? adotta.partition : (fileConcesso || this._partitionFor(url));
+    const partition = adotta ? adotta.partition : (carica === url && fileConcesso ? fileConcesso : this._partitionFor(carica));
     // La home già pronta (#1128) vale per la scheda che si apre davanti e non ha niente da rifare al caricamento.
     const pronta = activate && !adotta && !bloccata && restoreScrollPct == null && restoreZoomLevel == null
       ? this._prendiPronta(url, this._sessionePer(partition))
       : null;
     const id = pronta ? pronta.id : (idRimessa && !idInUso(idRimessa) ? idRimessa : randomUUID());
-    const view = pronta ? pronta.vista : this._makeView(url, partition, { suppressAutoplay, webContents: adotta && adotta.webContents });
+    const view = pronta ? pronta.vista : this._makeView(carica, partition, { suppressAutoplay, webContents: adotta && adotta.webContents });
     if (isInternal && activate && !adotta && !bloccata) {
       TempiRisposta.misura('apertura', view.webContents, url, { riserva: !!pronta, schedaNuova: true, incognito: this.incognito });
     }
@@ -370,7 +392,8 @@ class AperturaSchede {
       this.layout();
     }
     if (daGesto) Permessi.ereditaGesto(view.webContents);
-    if (rinviata) tab._rinviata = true;
+    if (documento && documento.punto) tab._puntoPdf = documento.punto;
+    if (rinviata) { tab._rinviata = true; tab._pdfInAttesa = LettorePdf.idDellIndirizzo(carica); }
     else if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
     // #985 — una scheda che un sito apre da sé verso un sito sconosciuto nasce coperta, finché il modello decide.
     else if (!adotta && !pronta && !invio && origine && origine.daSito === true && this._catCopriPrima(tab, url)) {
@@ -379,7 +402,7 @@ class AperturaSchede {
     // `invio`: i dati di un modulo da mandare con l'apertura (un invio fermato dall'avviso e confermato, #965).
     else if (!adotta && !pronta) {
       AzioniContate.scheda(view.webContents);
-      view.webContents.loadURL(url, invio && Array.isArray(invio.data) ? {
+      view.webContents.loadURL(carica, invio && Array.isArray(invio.data) ? {
         postData: invio.data,
         extraHeaders: `Content-Type: ${invio.contentType || 'application/x-www-form-urlencoded'}${invio.boundary ? `; boundary=${invio.boundary}` : ''}`,
       } : undefined);
@@ -458,10 +481,15 @@ class AperturaSchede {
     // Riaperta dietro da un altro paese: la prima richiesta parte già da lì (la vista ricreata carica l'indirizzo).
     else if (paese) this.setTabProxy(tab.id, paese.country, { tier: paese.tier, conseguenza: true }).catch(() => {});
     else {
-      Promise.resolve(wc.loadURL(url)).catch(() => {});
+      Promise.resolve(wc.loadURL(tab.isInternal ? this._paginaDi(url) : url)).catch(() => {});
       this._maybeApplyDomainRule(tab, url);
     }
     return true;
+  }
+
+  // La pagina da caricare per un indirizzo: `pdf` è quella del lettore già scelta (una copia tenuta dal web).
+  _paginaDi(url, pdf = '') {
+    return pdf || LettorePdf.daCaricare(url, Downloads.scopeOfWindow(this.win));
   }
 
   // Caricata da un'altra strada (un indirizzo nuovo, la vista ricreata): alla coda non tocca più.
@@ -576,7 +604,7 @@ class AperturaSchede {
       permessoRichieste: this._siteAllowedIn(tab, tab.url) && !!tab._permessoRichieste,
       bloccoInPagina: true,
       // La copia di un file del computer, aperto dall'utente, ha la sua sessione e legge quello che leggeva lui.
-      fileDelComputer: FileDelComputer.inSessioneDiFile(tab.view && tab.view.webContents),
+      fileDelComputer: FileDelComputer.inSessioneDiFile(tab.view && tab.view.webContents) || !!LettorePdf.idDellaScheda(tab),
       fileCome: tab._fileConcesso || null,
     });
   }

@@ -174,6 +174,38 @@ html.pd-sopra-casella.pd-bloccato .pd-pannello {
 .pd-voce-nome { min-width: 0; overflow-wrap: break-word; line-height: 1.25; font-size: 12px; }
 .pd-catalogo-pieno { grid-column: 1 / -1; color: var(--sn-muted); font-size: 12px; text-align: center; padding: 4px 0; }
 
+/* La forma stretta (#3490): una colonna di icone come quella di sinistra; gli elenchi si aprono al suo fianco, verso il
+   foglio, così le icone non si spostano sotto il puntatore. */
+.pd-fianco[hidden] { display: none; }
+html.pd-stretta .pd-pannello {
+  display: grid;
+  grid-template: "fianco testa" auto "fianco corpo" minmax(0, 1fr) / minmax(0, 1fr) 51px;
+}
+html.pd-stretta .pd-testa { grid-area: testa; justify-content: center; padding: 6px 0 0; }
+html.pd-stretta .pd-corpo { grid-area: corpo; padding: 2px 0 12px; align-items: center; }
+html.pd-stretta .pd-elementi { gap: 4px; }
+.pd-fianco { grid-area: fianco; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--sn-border); }
+.pd-strumento {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sn-fg);
+  cursor: pointer;
+  transition: background calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1)), opacity calc(150ms * var(--sn-motion, 1));
+}
+.pd-strumento:hover { background: var(--sn-hover); }
+.pd-strumento:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: -2px; }
+.pd-strumento.pd-acceso { background: rgba(var(--sn-accent-rgb), 0.14); color: var(--sn-accent); }
+.pd-strumento.pd-mira { box-shadow: inset 0 0 0 2px var(--sn-accent); }
+.pd-strumento.pd-in-volo { opacity: 0.35; }
+html.pd-stretta .pd-catalogo { grid-template-columns: 1fr; gap: 2px; padding: 10px 8px; border-top: none; }
+html.pd-stretta .pd-voce { border-color: transparent; padding: 9px 10px; gap: 10px; cursor: pointer; }
+
 .pd-fantasma {
   position: fixed;
   z-index: 2147483000;

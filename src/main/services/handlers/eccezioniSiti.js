@@ -33,6 +33,13 @@ function testo(chi, dentro, sito) {
   return dentro ? `Riquadro nascosto su ${s}` : `Riquadro di nuovo visibile su ${s}`;
 }
 
+// Chi chiede è il riquadro su cui l'utente ha appena premuto il tasto destro.
+function sottoIlTastoDestro(sender) {
+  const fr = sender && sender.frame;
+  const c = sender && sender.wc && sender.wc._filoTastoDestro;
+  try { return !!(fr && fr.parent && c && c.nodo === fr.frameTreeNodeId && Date.now() - c.alle < TASTO_DESTRO_MS); } catch (_) { return false; }
+}
+
 module.exports = function register(on, ctx) {
   const { MSG, winOf } = ctx;
 
@@ -91,13 +98,14 @@ module.exports = function register(on, ctx) {
   on(MSG.ECCEZIONI_SITO_STATO, async (msg, sender, origin) => {
     const url = daFilo(origin, sender) && msg && msg.tabId != null
       ? indirizzoDellaScheda(msg.tabId) : String((sender && sender.tab && sender.tab.url) || '');
-    if (!web(url)) return { web: false };
+    const pdf = !!require('../lettorePdf').incorniciato(sender && sender.frame);
+    if (!web(url)) return { web: false, pdf };
     // `bloccato`: il sito qui si chiude davvero, in lista E col blocco acceso; in lista a blocco spento la voce resta e
     // porta all'avviso con «Riaccendi» (#1813.2). `bloccabile`: la lista lo saprebbe fermare.
     let bloccato = false;
     try { bloccato = require('../siteBlock').status().enabled && await Eccezioni.inElenco('bloccati', url); } catch (_) {}
     return {
-      web: true, sito: Eccezioni.sitoDi(url), pubblicita: Eccezioni.pubblicitaConsentita(url), bloccato,
+      web: true, pdf, sito: Eccezioni.sitoDi(url), pubblicita: Eccezioni.pubblicitaConsentita(url), bloccato,
       bloccabile: Eccezioni.puoEntrare('bloccati', url),
     };
   });
@@ -119,12 +127,9 @@ module.exports = function register(on, ctx) {
   // Il tasto destro dentro un riquadro incorporato (#1813.1): il riquadro non vede la pagina che lo contiene, la pagina
   // non sa quale dei suoi riquadri ha parlato. Il punto del tasto destro lo sa il main: la pagina toglie quello che sta lì.
   function riquadroIncorporato(sender) {
-    const wc = sender && sender.wc;
-    const fr = sender && sender.frame;
-    const c = wc && wc._filoTastoDestro;
-    let sottoIlClic = false;
-    try { sottoIlClic = !!(fr && fr.parent && c && c.nodo === fr.frameTreeNodeId && Date.now() - c.alle < TASTO_DESTRO_MS); } catch (_) {}
-    if (!sottoIlClic || !sender.tab || !web(sender.tab.url)) return { ok: false };
+    if (!sottoIlTastoDestro(sender) || !sender.tab || !web(sender.tab.url)) return { ok: false };
+    const wc = sender.wc;
+    const c = wc._filoTastoDestro;
     let zoom = 1;
     try { zoom = wc.getZoomFactor() || 1; } catch (_) {}
     try { wc.mainFrame.send('filo:broadcast', { type: MSG.RIQUADRO_NEL_PUNTO, x: c.x / zoom, y: c.y / zoom }); } catch (_) { return { ok: false }; }
@@ -137,3 +142,4 @@ module.exports = function register(on, ctx) {
     return { regole: Eccezioni.testiRiquadri(String(sender.url || '')) };
   });
 };
+module.exports.sottoIlTastoDestro = sottoIlTastoDestro;

@@ -12,6 +12,8 @@ function percorsoFilo(host, rel) {
   if (host === 'shared') return `src/shared/${r}`;
   // Il codice portato chiama chrome.runtime.getURL('src/...') e lo shim costruisce filo://src/..., che atterra qui.
   if (host === 'src') return `src/${r}`;
+  // Il motore del lettore PDF (#3490), sotto lo stesso host della pagina: un worker parte solo dalla sua origine.
+  if (host === 'pdf' && r.startsWith('motore/')) return `src/vendor/pdfjs/${r.slice('motore/'.length)}`;
   return `src/pages/${host}/${r || `${host}.html`}`;
 }
 

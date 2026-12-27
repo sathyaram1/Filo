@@ -65,5 +65,23 @@
     return { testo: righe.join('\n'), file, foto, riferimenti: conRif.riferimenti };
   }
 
-  global.SN_RIFERIMENTI_CHAT = Object.freeze({ MAX, forma, perIlModello, inCoda, separa, conFile, separaFile });
+  // Un passaggio di un PDF finisce col suo punto, «([p. 4](filo://pdf/…))»: chi guarda il gettone legge «p. 4», e il clic
+  // riporta lì. L'indirizzo intero serve al modello, che lo ripete nella risposta.
+  const INTERNO = /\[([^\]\n]{1,200})\]\((filo:\/\/[^\s()]+)\)/g;
+  const aVista = (testo) => String(testo || '').replace(INTERNO, '$1');
+  function punto(testo) {
+    const ultimo = [...String(testo || '').matchAll(INTERNO)].pop();
+    return ultimo && global.SN_DOC_PDF?.puntoDi(ultimo[2]) ? ultimo[2] : '';
+  }
+  // Clic o Invio sul gettone; non dalla × e non dal testo dell'anteprima, che si può selezionare.
+  function riporta(gettone, testo, apri) {
+    const url = punto(testo);
+    if (!url) return;
+    gettone.setAttribute('role', 'link');
+    gettone.style.cursor = 'pointer';
+    gettone.addEventListener('click', (e) => { if (!e.target.closest('button, [role="tooltip"]')) { e.stopPropagation(); apri(url); } });
+    gettone.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === gettone) { e.preventDefault(); apri(url); } });
+  }
+
+  global.SN_RIFERIMENTI_CHAT = Object.freeze({ MAX, forma, perIlModello, inCoda, separa, conFile, separaFile, aVista, riporta });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

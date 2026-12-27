@@ -657,6 +657,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
     for (const w of BrowserWindow.getAllWindows()) w._filoTabs?.riapplicaListaBloccati?.({ mentreScrive });
   } catch (_) {}
   try { require('./downloads').configureFromSettings(merged); } catch (_) {}
+  try { require('./lettorePdf').configureFromSettings(merged); } catch (_) {}
   try { require('./altreApp').seguiImpostazioni(merged); } catch (_) {}
   try { FiloParla.configura(merged); } catch (_) {}
   try { require('./guardiaAppunti').seguiImpostazioni(merged); } catch (_) {}

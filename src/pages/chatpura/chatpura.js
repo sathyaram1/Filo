@@ -321,9 +321,11 @@
     const g = el('span', 'cp-rif');
     g.tabIndex = 0;
     g.append(el('b', '', r.titolo));
-    const a = el('span', 'cp-rif-anteprima', r.testo);
+    const { aVista, riporta } = window.SN_RIFERIMENTI_CHAT;
+    const a = el('span', 'cp-rif-anteprima', aVista(r.testo));
     a.setAttribute('role', 'tooltip');
     g.append(a);
+    riporta(g, r.testo, (url) => send({ type: MSG.OPEN_URL, url }));
     if (togli) {
       const x = el('button', 'cp-icona', '×');
       x.type = 'button';

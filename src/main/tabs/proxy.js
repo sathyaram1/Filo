@@ -4,6 +4,7 @@
 const Cookies = require('../services/cookies');
 const Sito = require('../../shared/stessoSito');
 const ProxyTab = require('../services/proxyTab');
+const LettorePdf = require('../services/lettorePdf');
 const { registerFiloProtocolForSession } = require('../protocol');
 
 class ProxySchede {
@@ -138,7 +139,7 @@ class ProxySchede {
     // Subito anche alle schede già aperte: una regola che vale solo la prossima
     // volta sembra non aver funzionato.
     for (const t of this.tabs) {
-      if (t.isInternal || !/^https?:\/\//i.test(t.url || '')) continue;
+      if (!LettorePdf.eSito(t)) continue;
       if (Sito.voceSalvata(t.url, [dom]) !== dom) continue;
       if (t.proxy && t.proxy.country === code) continue;
       try { await this.setTabProxy(t.id, code, { conseguenza: true }); } catch (_) {}

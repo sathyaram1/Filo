@@ -32,6 +32,8 @@ test('pagina senza codifica dichiarata: la conferma dice «Apri la lista ›»',
 });
 
 test('PDF: la conferma dice «Apri la lista ›»', async ({ app, openTab, testServer }) => {
+  // Il visore di Chromium, che resta a chi spegne il lettore di Filo.
+  await app.evaluate(() => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.UPDATE_SETTINGS, settings: { lettorePdf: { attivo: false } } }, { url: 'filo://preferences/preferences.html' }));
   const url = testServer.asset(readFileSync('tests/fixtures/documenti/documento-con-testo.pdf'), 'application/pdf');
   const page = await openTab(url);
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 10_000 });

@@ -434,9 +434,10 @@ function capText(text, da = 0) {
 async function extractPdf(buf) {
   const { getDocumentProxy, extractText } = require('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(buf));
-  const r = await extractText(pdf, { mergePages: true });
-  const text = Array.isArray(r?.text) ? r.text.join('\n') : String(r?.text || '');
-  return { text, pages: Number(r?.totalPages) || 0 };
+  const r = await extractText(pdf, { mergePages: false });
+  require('../../shared/testoPdf.js');
+  // Una scansione resta senza testo: i segni delle pagine si mettono solo se c'è qualcosa da leggere.
+  return { text: globalThis.SN_TESTO_PDF.conSegni(r?.text || []), pages: Number(r?.totalPages) || 0 };
 }
 
 /**

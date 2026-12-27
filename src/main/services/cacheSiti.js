@@ -137,6 +137,8 @@ function terziDi(url) {
 
 // `altre`: gli indirizzi da cui le pagine avevano preso, ricordati altrove (la scheda chiusa li porta con sé).
 async function togliOrigini(urls, altre = []) {
+  // Un PDF se ne va con la visita, la copia di quello del web e il percorso di quello del computer; non quello aperto.
+  try { require('./lettorePdf').dimenticaIndirizzi(Array.isArray(urls) ? urls : []); } catch (e) { console.warn('[Filo] ricordo dei PDF non tolto:', e?.message || e); }
   const proprie = [...new Set((Array.isArray(urls) ? urls : []).map(origineDi).filter(Boolean))];
   const prese = proprie.flatMap((o) => terziDi(o));
   const origini = [...new Set([...proprie, ...prese, ...(Array.isArray(altre) ? altre : []).map(origineDi).filter(Boolean)])];
@@ -156,6 +158,8 @@ async function svuota() {
     return false;
   })));
   const ok = esiti.every(Boolean);
+  // Le copie dei PDF letti dal web sono cache anche loro: quelle aperte restano, le altre si riscaricano.
+  try { require('./lettorePdf').dimenticaWeb(); } catch (e) { console.warn('[Filo] copie dei PDF non tolte:', e?.message || e); }
   if (ok) {
     carica();
     effimeri.clear();

@@ -322,6 +322,17 @@
         return 'Cambiare lo zoom della pagina';
       },
     },
+    // #3490 — gli strumenti del lettore PDF spostano solo la vista, e la stampa la conferma la finestra del sistema →
+    // costo 0: chi li chiede ha il documento davanti, e il suo testo farebbe chiedere ogni volta. La copia è un file in più.
+    STRUMENTO_PDF: {
+      costo: (a) => (String((a && a.cosa) || '').trim().toLowerCase() === 'copia' ? 1 : 0),
+      campo: null,
+      describe: (a) => ({
+        stampa: 'Stampare il PDF aperto', copia: 'Salvare una copia del PDF aperto', gira: 'Girare la vista del PDF',
+        due_pagine: 'Mettere due pagine del PDF affiancate', una_pagina: 'Mostrare una pagina del PDF alla volta',
+        miniature: 'Aprire le miniature del PDF', indice: 'Aprire l\'indice del PDF', cerca: 'Cercare nel PDF aperto',
+      }[String((a && a.cosa) || '').trim().toLowerCase()] || 'Usare uno strumento del lettore PDF'),
+    },
     // #504 — la traduzione della pagina chiesta a parole: la stessa dell'icona, che si disfa con «Mostra originale». Costa
     // i token della traduzione come il clic.
     TRADUCI_PAGINA: {

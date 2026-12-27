@@ -80,6 +80,8 @@
         fogliInFilo: 'fogli.inFilo',
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
+        lettorePdfAttivo: 'lettorePdf.attivo',
+        lettorePdfRiprendi: 'lettorePdf.riprendi',
         archiviInFilo: 'archivi.inFilo',
         archiviLeggiDentro: 'archivi.leggiDentro',
         schedeLeggere: 'schedeAperte.leggere',

@@ -144,7 +144,8 @@ module.exports = function register(on, ctx) {
     if (msg.op === 'nascondi') { Carta.nascondi(win); return { ok: true }; }
     const s = globalThis.SN_SCHEDE_IN_CHAT && globalThis.SN_SCHEDE_IN_CHAT.normalizza(msg.scheda);
     if (!s) return { ok: false };
-    const stessa = (t) => !!t && String(t.url || '') === s.url;
+    const qui = require('../lettorePdf').originale(s.url) || s.url;
+    const stessa = (t) => !!t && String(t.url || '') === qui;
     const perId = s.id ? tm.tabs.find((t) => t.id === s.id) : null;
     const viva = (stessa(perId) ? perId : null) || tm.tabs.find(stessa) || null;
     if (msg.op === 'apri') {

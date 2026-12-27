@@ -42,7 +42,10 @@
   function getSelectionWithSentence(target) {
     const sel = selectionForTarget(target);
     if (!selectionHasText(sel)) return null;
-    const rendered = getRenderedSelectionText(sel).replace(/\s+/g, ' ').trim();
+    // Il lettore PDF sa il testo vero della selezione, senza i trattini di fine riga (#3490).
+    const suo = location.protocol === 'filo:' && typeof global.SN_SELEZIONE_PAGINA === 'function' ? global.SN_SELEZIONE_PAGINA() : '';
+    if (suo) return { selection: suo, sentence: suo };
+    const rendered =getRenderedSelectionText(sel).replace(/\s+/g, ' ').trim();
     const fallback = sel.toString().trim();
     const text = rendered || fallback;
     if (!text) return null;

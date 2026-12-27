@@ -6,6 +6,7 @@ const Cookies = require('../services/cookies');
 const Permessi = require('../services/permessiPagine');
 const FileDelComputer = require('../services/fileDelComputer');
 const { fileDellErrore } = FileDelComputer;
+const LettorePdf = require('../services/lettorePdf');
 const GuardiaAppunti = require('../services/guardiaAppunti');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const AzioniContate = require('../services/azioniContate');
@@ -89,7 +90,7 @@ class NavigazioneSchede {
   // Confine di FIDUCIA: una pagina filo:// nasce col preload privilegiato e il preload non
   // cambia con un loadURL — navigarci un sito esterno gli darebbe chiavi e dati.
   _crossesTrustBoundary(tab, url) {
-    const nextInternal = String(url || '').startsWith('filo://');
+    const nextInternal = String(this._paginaDi(url) || '').startsWith('filo://');
     return nextInternal !== !!tab.isInternal;
   }
 
@@ -112,7 +113,9 @@ class NavigazioneSchede {
     tab._passaggioRinviato = null;
     const wasActive = tab.id === this.activeId;
     if (opts.storia) this._fileDallaStoria(tab, url);
-    const partition = this._partitionForTab(tab, url);
+    // Un PDF torna nel lettore (#3490): da Indietro anche quello del web, dalla copia già scesa.
+    const carica = this._paginaDi(url, opts.lettore || (opts.storia ? this._copiaPdf(url) : ''));
+    const partition = this._partitionForTab(tab, carica);
     // La pagina che la vista vecchia mostrava: se il primo salto della nuova si ferma sulla lista, si torna lì.
     let prima = '';
     try { prima = opts.ritorno ? '' : (tab.view.webContents.getURL() || this._inArrivo(tab).url || ''); } catch (_) {}
@@ -123,7 +126,7 @@ class NavigazioneSchede {
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     const vecchia = tab.view.webContents;
     ChiusuraConCaselle.chiudi(vecchia);
-    const view = this._makeView(url, partition, { suppressAutoplay: tab.suppressAutoplay });
+    const view = this._makeView(carica, partition, { suppressAutoplay: tab.suppressAutoplay });
     Permessi.passaScheda(vecchia, view.webContents);
     tab.view = view;
     // Rinata su una voce della cronologia: la pagina riprende l'ora in cui era arrivata allora (#826.1).
@@ -132,7 +135,7 @@ class NavigazioneSchede {
     // La pagina lasciata non c'è più: fino alla risposta la scheda si chiama col sito verso cui va, come alla nascita.
     if (opts.nuova && !opts.loadUrl && /^https?:\/\//i.test(url)) { tab.title = titoloInAttesa(url); tab._titoloInAttesa = true; }
     tab.partition = partition;
-    tab.isInternal = url.startsWith('filo://');
+    tab.isInternal = carica.startsWith('filo://');
     tab.partitionSite = tab.isInternal ? null : Cookies.registrableOf(url);
     this._wireEvents(tab);
     this._applySecurity(tab);
@@ -149,7 +152,7 @@ class NavigazioneSchede {
     const bloccata = !opts.loadUrl && !opts.ferma && this._decisioneBlocco(tab, url);
     if (opts.ferma) { tab._rinviata = true; tab.loading = false; }
     else if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
-    else view.webContents.loadURL(opts.loadUrl || url);
+    else view.webContents.loadURL(opts.loadUrl || carica);
     // Visibilità coerente con lo stato attivo: solo la scheda attiva è visibile,
     // le altre (inclusa la view appena ricreata se non attiva) restano nascoste.
     for (const t of this.tabs) t.view.setVisible?.(this._visibile(t));
@@ -451,7 +454,12 @@ class NavigazioneSchede {
   // ── la cronologia oltre la vista (src/main/tabs/storia.js) ──
   _urlUtente(raw, wc = null) {
     const NE = globalThis.SN_NET_ERROR;
-    return (NE && NE.targetOf(raw)) || fileDellErrore(raw, wc) || raw;
+    return (NE && NE.targetOf(raw)) || fileDellErrore(raw, wc) || LettorePdf.originale(raw) || raw;
+  }
+
+  _copiaPdf(url) {
+    const copia = LettorePdf.copiaDi(url, require('../services/downloads').scopeOfWindow(this.win));
+    return copia === url ? '' : copia;
   }
 
   // La pagina che la vista appena nata sta ancora caricando: fino al primo commit la sua cronologia è vuota.
@@ -589,7 +597,10 @@ class NavigazioneSchede {
       try { tab.view.webContents.reload(); } catch (_) {}
       return;
     }
-    if (this._maybeBlockNavigation(tab, target || current)) return;
+    // Un PDF del web si riscarica: chi ricarica vuole la versione di adesso, non la copia già scesa.
+    const delWeb = LettorePdf.daRiscaricare(current);
+    if (this._maybeBlockNavigation(tab, target || delWeb || current)) return;
+    if (delWeb) { this._recreateView(tab, delWeb); return; }
     AzioniContate.scheda(tab.view.webContents);
     // Chi ricarica accetta di perdere il testo: il passaggio di «Resta connesso» rinviato si fa adesso.
     if (!target && tab._passaggioRinviato) {

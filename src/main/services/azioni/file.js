@@ -87,6 +87,7 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       requested: r.requested || '',
       name: r.name || '',
       kind: r.kind || '',
+      ...(r.ok && r.kind === 'pdf' ? { rimando: require('../letturaPdf').rimando(r.path, r.name, sender) } : {}),
       pages: r.pages || 0,
       empty: !!r.empty,
       truncated: !!r.truncated,

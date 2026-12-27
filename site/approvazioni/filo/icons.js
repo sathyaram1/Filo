@@ -1041,6 +1041,26 @@
     `<path d="M7.5 5.5L4 9l3.5 3.5"/>` +
     `<path d="M3.5 21l2-1.5 2 1.5 2-1.5 2 1.5"/>`;
 
+  // --- Il lettore PDF (#3490). Il foglio e l'arco che lo gira di un quarto.
+  const gira =
+    `<rect x="4" y="10" width="9.5" height="11" rx="1.5"/>` +
+    `<path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5v2"/>` +
+    `<path d="M16.5 11.5l3 3 3-3"/>`;
+  const duePagine =
+    `<path d="M12 5.5H5A1.5 1.5 0 0 0 3.5 7v10A1.5 1.5 0 0 0 5 18.5h7z"/>` +
+    `<path d="M12 5.5h7A1.5 1.5 0 0 1 20.5 7v10a1.5 1.5 0 0 1-1.5 1.5h-7z"/>` +
+    `<path d="M6.5 10h2.5M6.5 13.5h2.5M15 10h2.5M15 13.5h2.5"/>`;
+  const miniature =
+    `<rect x="4.5" y="3" width="8" height="8" rx="1.5"/>` +
+    `<rect x="4.5" y="13" width="8" height="8" rx="1.5"/>` +
+    `<path d="M16 5.5h4M16 15.5h4"/>`;
+  // L'indice di un libro: le voci dei capitoli, e quelle sotto rientrate.
+  const indice =
+    `<path d="M4 5h16"/>` +
+    `<path d="M8 9.7h12"/>` +
+    `<path d="M4 14.3h16"/>` +
+    `<path d="M8 19h12"/>`;
+
   // ── Il movimento, dichiarato accanto al disegno (regole: ICONS.md § Movimento; lo esegue iconeMoto.js) ──
   // `parti`: una parola per ogni elemento del disegno, nell'ordine, che dice quale parte del gesto fa («.» sta fermo,
   // «a+b» ne fa due, «*» = tutti la parte p). Un'icona senza movimento sta in `ferme`: nessuna nasce senza dichiararsi.
@@ -1079,6 +1099,7 @@
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
       readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
       blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa, sort,
+      gira, duePagine, miniature, indice,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
       // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
       editor: note,

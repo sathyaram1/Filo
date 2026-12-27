@@ -5,6 +5,7 @@
 'use strict';
 
 const { safeFetch, assertPublicHost } = require('./safe-fetch');
+require('../../shared/documentoPdf.js');
 const Trascrizione = require('./trascrizioneYoutube');
 const PT = require('./pageText');
 const { regoleVisibilita, serializzaVisibile } = require('./visibilePagina');
@@ -212,7 +213,7 @@ function trovaScheda(url, schede) {
   for (const s of schede) {
     if (!s || !s.wc) continue;
     let u = '';
-    try { u = s.wc.getURL(); } catch (_) {}
+    try { u = s.wc.getURL(); u = require('./lettorePdf').originale(u) || u; } catch (_) {}
     const qui = chiaveConfronto(u || s.url);
     if (qui === k) return s;
     // Solo se la scheda sta ancora dove l'ha portata il rimando: se poi l'utente è andato altrove, non è più lei.
@@ -364,7 +365,7 @@ async function scaricaPagina(url, scarica = dip.scarica) {
       return { ok: false, url: finale, errore: 'http', stato: res.status, dettaglio: dettaglioHttp(res.status) };
     }
     const tipo = String((res.headers && res.headers.get && res.headers.get('content-type')) || '').toLowerCase();
-    const perPdf = /application\/pdf/.test(tipo) || /\.pdf$/i.test(new URL(finale).pathname);
+    const perPdf = /application\/pdf/.test(tipo) || globalThis.SN_DOC_PDF.eNome(new URL(finale).pathname);
     let letto;
     try {
       letto = await leggiCorpo(res, (testa) => (perPdf || testa.subarray(0, 5).toString('latin1') === '%PDF-' ? MAX_PDF_BYTES : MAX_HTML_BYTES));
@@ -519,7 +520,7 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null, senzaA
       if (l && l.esito) { esito = l.esito; fonte = 'scheda'; } else if (l) schedaVuota = l.vuota;
     } catch (_) { esito = null; schedaNonRisponde = true; }
     // La scheda dell'utente non si tocca: se mostra solo un avviso, Filo lo dice invece di rispondere su quello.
-    const solo = esito && !(Number(da) > 0) ? soloAvviso(await coperture(scheda.wc), esito.testo) : null;
+    const solo = esito && !esito.rimando && !(Number(da) > 0) ?soloAvviso(await coperture(scheda.wc), esito.testo) : null;
     if (solo) return { ...vuoto, pageRead: richiesto, url: esito.url || url, fonte: 'scheda', ...solo };
     if (esito) esito = await conSeguito(esito, da, { wc: scheda.wc, pericolo });
   }
@@ -570,6 +571,8 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null, senzaA
 async function leggiLaScheda(wc, chiave, url, da, completa = async (x) => x) {
   const ricordata = Number(da) > 0 ? schedeLette.get(chiave) : null;
   if (ricordata && Date.now() - ricordata.t <= SCHEDA_TTL_MS) return { esito: ricordata.esito };
+  const pdf = await require('./letturaPdf').dallaScheda(wc);
+  if (pdf) return pdf.testo ? { esito: ricordaLaScheda(chiave, pdf) } : { vuota: pdf };
   const r = await leggiDallaScheda(wc);
   if (!r) return null;
   const e = await estraiInDisparte(r.html, r.url || url);
@@ -595,6 +598,7 @@ function letturaCompiuta(vuoto, esito, da, campi) {
     url: esito.url,
     titolo: String(esito.titolo || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim(),
     ...campi,
+    ...(esito.rimando ? { rimando: esito.rimando } : {}),
     ...porzione(String(esito.testo || ''), Number(da)),
   };
   Object.defineProperty(letta, 'testoIntero', { value: String(esito.testo || ''), enumerable: false });
@@ -613,28 +617,14 @@ async function leggiSchedaDelFile(richiesto, { da = 0, schede = [], vuoto }) {
     return { ...vuoto, url: richiesto, errore: 'tempo', dettaglio: 'la scheda non ha risposto in tempo', schedaNonRisponde: true };
   }
   if (!l) return { ...vuoto, url: richiesto, errore: 'scheda', dettaglio: 'la scheda si è chiusa' };
-  // Il visore di un PDF non dà testo alla pagina: come il PDF di un sito si scarica, quello della scheda si legge dal
-  // suo file, lo stesso che l'utente ha davanti.
-  const esito = l.esito || (await dalFileDellaScheda(scheda, chiave, l.vuota)) || l.vuota;
+  const dalFile = l.esito || l.vuota.rimando ? null : await require('./letturaPdf').dalFile(scheda, l.vuota);
+  const esito = l.esito || (dalFile && ricordaLaScheda(chiave, dalFile)) || l.vuota;
   return letturaCompiuta(vuoto, esito, da, {
     fonte: 'scheda',
     tipo: esito.tipo || '',
     pagine: esito.pagine || 0,
     scaricataInParte: !!esito.scaricataInParte,
     lettaInParte: !!esito.lettaInParte,
-  });
-}
-
-async function dalFileDellaScheda(scheda, chiave, vuota) {
-  let doc = null;
-  try {
-    const percorso = require('./fileDelComputer').percorsoDi(scheda.url);
-    doc = percorso ? await require('./documentRead').readDocument(percorso) : null;
-  } catch (_) { return null; }
-  if (!doc || !doc.ok || !String(doc.text || '').trim()) return null;
-  return ricordaLaScheda(chiave, {
-    ok: true, url: vuota.url, titolo: vuota.titolo || doc.name, testo: doc.text,
-    tipo: doc.kind, pagine: doc.pages || 0, scaricataInParte: !!doc.truncated,
   });
 }
 

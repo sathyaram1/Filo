@@ -36,6 +36,11 @@ function intervallo(testa, dimensione) {
 /** La risposta per `file` se è audio o video, o se chi chiama ne dice il tipo; null per gli altri (li serve com'era). */
 async function risposta(request, file, { tipo = tipoMedia(file) } = {}) {
   if (!tipo) return null;
+  return aPezzi(request, file, tipo);
+}
+
+/** Un file intero, o il pezzo chiesto con Range; null se non c'è. */
+async function aPezzi(request, file, tipo) {
   let size;
   try { ({ size } = await fs.promises.stat(file)); } catch (_) { return null; }
   const testa = request && request.headers && typeof request.headers.get === 'function' ? request.headers.get('range') : null;
@@ -51,4 +56,4 @@ async function risposta(request, file, { tipo = tipoMedia(file) } = {}) {
   return new Response(corpo, { status: 206, headers: { ...headers, 'Content-Range': `bytes ${inizio}-${fine}/${size}` } });
 }
 
-module.exports = { risposta, intervallo, tipoMedia, TIPI_MEDIA };
+module.exports = { risposta, aPezzi, intervallo, tipoMedia, TIPI_MEDIA };

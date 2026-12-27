@@ -9,6 +9,7 @@ const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, 
 const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
 const FileDelComputer = require('../services/fileDelComputer');
+const LettorePdf = require('../services/lettorePdf');
 const { avvisoIndirizzoFermato, avvisoSenzaRete, avvisoDallaPagina } = require('../services/indirizzoFermato');
 const AperturaRifiutata = require('../services/aperturaRifiutata');
 const { navigazioneVersoFilo, paginaDeiBloccati } = require('../services/navigazioneVersoFilo');
@@ -447,7 +448,7 @@ class FinestreDellaPagina {
     if (!tab || !tab._fileConcesso || !/^file:/i.test(String(url || ''))) return false;
     let da = '';
     try { da = String(tab.view.webContents.getURL() || ''); } catch (_) {}
-    return /^file:/i.test(da);
+    return /^file:/i.test(LettorePdf.originale(da) || da);
   }
 
   // Un indirizzo fermato sulla pagina di `tab`: un file della cartella che la pagina di un file legge, ma che lei non
@@ -472,7 +473,8 @@ class FinestreDellaPagina {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return null;
     if (this._fileDaFile(tab, url)) {
-      try { tab.view.webContents.loadURL(url); } catch (_) {}
+      if (this._needsRecreate(tab, url)) this._recreateView(tab, url, { nuova: true });
+      else try { tab.view.webContents.loadURL(url); } catch (_) {}
     } else {
       const nuova = FileDelComputer.concedi(url, { come: davanti._fileConcesso, finestra: this.partition });
       if (!nuova) return null;
@@ -491,6 +493,14 @@ class FinestreDellaPagina {
     let da = '';
     try { da = tab._urlNavigato || tab.view.webContents.getURL(); } catch (_) {}
     this.apriDaCollegamento(url, { sfondo, daScheda: this.tabs.includes(tab) ? tab : null, gesto: true, fromUrl: da });
+  }
+
+  // Un collegamento dentro un PDF l'ha messo chi ha scritto il documento, non un modello: vale come da una pagina web e
+  // non passa dalla porta delle uscite (#3490).
+  _webDaPdf(tab, { url, disposition }, azioneMisurata) {
+    const gesto = Permessi.gestoRecente(tab.view.webContents);
+    if (gesto) this.apriDaCollegamento(url, { sfondo: disposition === 'background-tab', daScheda: tab, gesto, fromUrl: tab.url, azioneMisurata });
+    return { action: 'deny' };
   }
 
   // Un file della cronologia della scheda che la sua concessione non copre (la scheda è passata al web dalla barra, ed è

@@ -594,6 +594,8 @@ module.exports = function register(on, ctx) {
     try { await require('../precaricoGiudizio').dimentica(); } catch (_) {}
     // Le coppie di siti giudicate dicono dove si è stati (#3254).
     try { await require('../schedeGiudizio').dimentica(); } catch (_) {}
+    // L'elenco dei PDF aperti è una cronologia anche lui: indirizzi del web e percorsi dei file (#3490).
+    try { require('../lettorePdf').dimenticaTutti(); } catch (e) { console.warn('[Filo] elenco dei PDF aperti non tolto:', e?.message || e); }
     return { ok: true };
   });
 

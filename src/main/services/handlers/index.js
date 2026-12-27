@@ -49,6 +49,7 @@ const DOMINI = [
   () => require('./documento'), // #3494 — i documenti Word e LibreOffice aperti in Filo
   () => require('./contenuto'), // #3496 — gli archivi e i file che Filo non mostra
   () => require('./foto'), // #2347 — la foto da ritoccare aperta dal tasto destro, dietro un gettone
+  () => require('./lettorePdf'), // #3490 — il lettore PDF
   () => require('./lettoreAudio'), // #3492 — il lettore di musica e parlato, e chi lo comanda da altrove
   () => require('./lettoreVideo'), // #3491 — il lettore dei file video: memoria, copia di lavoro, ciò che esce
   () => require('./riflessione'), // #3450 — la barra della home nel filo, e le risposte alla riga della riflessione

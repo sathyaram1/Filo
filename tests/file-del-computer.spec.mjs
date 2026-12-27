@@ -88,7 +88,9 @@ const urlDellaScheda = (app, id) => tm(app, (t, i) => t.tabs.find((x) => x.id ==
 const titoloDellaScheda = (app, id) => tm(app, (t, i) => t.tabs.find((x) => x.id === i)?.title, id);
 const schedeSul = (app, url) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '') === u).map((x) => ({ id: x.id, file: x.partition })), url);
 const schedaFile = (app, fine) => tm(app, (t, f) => {
-  const s = t.tabs.find((x) => { try { const u = x.view.webContents.getURL() || x.url; return /^file:/.test(u) && u.endsWith(f); } catch (_) { return false; } });
+  // Un PDF sta nel lettore di Filo: il suo indirizzo è quello della scheda.
+  const qui = (x) => { const u = x.view.webContents.getURL(); return !u || u.startsWith('filo://pdf/') ? x.url : u; };
+  const s = t.tabs.find((x) => { try { return /^file:/.test(qui(x)) && qui(x).endsWith(f); } catch (_) { return false; } });
   return s ? s.id : null;
 }, fine);
 const idFile = (app) => tm(app, (t) => t.tabs.filter((x) => /^file:/.test(x.url || '')).map((x) => x.id));
@@ -264,7 +266,7 @@ test('un PDF e un\'immagine si aprono senza diventare uno scaricamento, e il PDF
     primo = await execAction(app, { type: 'LEGGI_PAGINA', scheda }, { parole: 'quanto fa il totale attivo nel PDF che ho aperto?' });
     return primo.output.totale || 0;
   }, { timeout: 10_000, message: 'il modello riceve tutto il testo del PDF' }).toBeGreaterThan(40000);
-  expect(primo.output).toMatchObject({ ok: true, fonte: 'scheda', tipo: 'pdf', scaricataInParte: false });
+  expect(primo.output).toMatchObject({ ok: true, fonte: 'scheda', tipo: 'application/pdf', scaricataInParte: false });
   const fondo = await execAction(app, { type: 'LEGGI_PAGINA', scheda, da: primo.output.totale - 2000 }, { parole: 'leggi il seguito' });
   expect(fondo.output.testo).toContain('TOTALE ATTIVO: 98.765 euro');
   expect(await schedaFile(app, 'bilancio%20lungo.pdf'), 'il PDF resta nella sua scheda').toBe(id);

@@ -7,7 +7,7 @@ const { CHIAVE_PAGINA_JS, chiavePagina, sullaPaginaNata } = require('./comuni');
 const Cookies = require('../services/cookies');
 const Giudizio = require('../services/giudizioRiapertura');
 const Invii = require('../services/inviiDellaPagina');
-const LettorePdf = require('../services/lettorePdf');
+const VisoreChromium = require('../services/visorePdfChromium');
 
 // Il modello non ha risposto: glielo si richiede, ma non a ogni giro.
 const RICHIEDI_MS = 15 * 60 * 1000;
@@ -122,7 +122,7 @@ class PrimaDiAggiornare {
       await this._ricontrollaModuli({ testi: true });
       const testo = this.tabs.find((t) => this._perderebbeTesto(t));
       if (testo) return testo;
-      for (const t of this.tabs) if (!t._rinviata && vivo(t.view && t.view.webContents) && await LettorePdf.compilato(t.view.webContents)) return t;
+      for (const t of this.tabs) if (!t._rinviata && vivo(t.view && t.view.webContents) && await VisoreChromium.compilato(t.view.webContents)) return t;
       for (const t of this.tabs) if (await this._perderebbeUnGesto(t)) return t;
       return null;
     } finally {
@@ -182,10 +182,10 @@ class PrimaDiAggiornare {
   async puntiDiLettura() {
     const out = await this._dalleSchede(LEGGI_PUNTO, 'restorePunto', (p) => (Number.isFinite(p.y) && Number.isFinite(p.m) && Array.isArray(p.in)
       ? { y: p.y, m: p.m, in: p.in.filter((r) => r && typeof r.s === 'string' && Number.isFinite(r.y)).map((r) => ({ s: r.s, y: r.y })),
-        ...(Array.isArray(p.pdf) ? { pdf: p.pdf.map(LettorePdf.valido) } : {}) } : null));
+        ...(Array.isArray(p.pdf) ? { pdf: p.pdf.map(VisoreChromium.valido) } : {}) } : null));
     await Promise.all(this.tabs.map(async (t) => {
       if (!out[t.id] || t.restorePunto || !vivo(t.view && t.view.webContents)) return;
-      const pdf = await LettorePdf.punti(t.view.webContents);
+      const pdf = await VisoreChromium.punti(t.view.webContents);
       if (pdf.length) out[t.id].pdf = pdf;
     }));
     return out;
@@ -199,7 +199,7 @@ class PrimaDiAggiornare {
     tab.restoreScrollPct = null;
     if (!sullaPaginaNata(tab)) return true;
     wc.executeJavaScript(rimettiPunto(p, wc.getURL()), false).catch(() => {});
-    if (p.pdf) LettorePdf.rimetti(wc, p.pdf).catch(() => {});
+    if (p.pdf) VisoreChromium.rimetti(wc, p.pdf).catch(() => {});
     return true;
   }
 

@@ -70,3 +70,6 @@ PATTERNS-SICUREZZA.md merge=elenchi
 # `-text` tiene i byte com'erano senza renderli opachi: le sorgenti sono testo, e un diff deve mostrarle.
 assets/dizionari/** -text
 assets/dizionari/*.bdic binary
+
+# Il motore dei PDF e i suoi caratteri, coi byte del pacchetto di Mozilla.
+src/vendor/pdfjs/** -text

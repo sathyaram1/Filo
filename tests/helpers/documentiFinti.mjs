@@ -1,6 +1,7 @@
 // Documenti veri ma fatti al volo (PDF con testo, PDF senza testo, Word), per non tenere file binari nel repo.
 // Li usano le prove della ricerca nei documenti: unit e spec.
 
+import { createHash } from 'node:crypto';
 import * as zlib from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,8 +24,9 @@ function stringaPdf(testo) {
   return `${out})`;
 }
 
-/** Un PDF con una pagina per elemento di `pagine` (ognuna un elenco di righe). Senza righe: nessun testo. */
-export function pdf(pagine) {
+/** Un PDF con una pagina per elemento di `pagine` (ognuna un elenco di righe). Senza righe: nessun testo.
+ *  `misure`: { indice: [larga, alta] } per le pagine che non sono un A4 verticale. `extra`: { titolo } oppure { password }. */
+export function pdf(pagine, misure = {}, extra = {}) {
   const oggetti = [];
   const n = pagine.length;
   const idPagina = (i) => 4 + i * 2;
@@ -35,9 +37,53 @@ export function pdf(pagine) {
     const corpo = righe.length
       ? `BT /F1 11 Tf 50 800 Td 14 TL ${righe.map((r) => `${stringaPdf(r)} Tj T*`).join(' ')} ET`
       : '0 0 1 rg 50 50 200 200 re f';
-    oggetti[idPagina(i)] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${idPagina(i) + 1} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`;
+    oggetti[idPagina(i)] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(misure[i] || [595, 842]).join(' ')}] /Contents ${idPagina(i) + 1} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`;
     oggetti[idPagina(i) + 1] = `<< /Length ${Buffer.byteLength(corpo, 'latin1')} >>\nstream\n${corpo}\nendstream`;
   });
+  return assembla(oggetti, extra);
+}
+
+/** Un modulo di una pagina: `campi` righe di testo da riempire, una sotto l'altra per tutto il foglio. */
+export function modulo(campi) {
+  const passo = 780 / campi;
+  const nomi = Array.from({ length: campi }, (_, i) => `${5 + i} 0 R`).join(' ');
+  return assembla([null,
+    `<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [${nomi}] /DA (/F1 11 Tf 0 g) /DR << /Font << /F1 3 0 R >> >> >> >>`,
+    '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Annots [${nomi}] >>`,
+    ...Array.from({ length: campi }, (_, i) => `<< /Type /Annot /Subtype /Widget /FT /Tx /T (campo${i + 1}) /DA (/F1 11 Tf 0 g) /Rect [20 ${810 - (i + 1) * passo} 575 ${810 - i * passo}] /F 4 /P 4 0 R >>`)]);
+}
+
+const md5 = (...pezzi) => createHash('md5').update(Buffer.concat(pezzi)).digest();
+function rc4(chiave, dati) {
+  const s = Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 0, j = 0; i < 256; i++) { j = (j + s[i] + chiave[i % chiave.length]) & 255; [s[i], s[j]] = [s[j], s[i]]; }
+  let i = 0;
+  let j = 0;
+  return Buffer.from(dati.map((b) => { i = (i + 1) & 255; j = (j + s[i]) & 255; [s[i], s[j]] = [s[j], s[i]]; return b ^ s[(s[i] + s[j]) & 255]; }));
+}
+
+// La protezione con password più vecchia del formato: la sola che si scrive in poche righe, e la apre ogni lettore.
+function chiudiConPassword(oggetti, password) {
+  const riempi = Buffer.from('28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A', 'hex');
+  const parola = Buffer.concat([Buffer.from(password, 'latin1'), riempi]).subarray(0, 32);
+  const id = md5(Buffer.from('documento finto'));
+  const permessi = Buffer.from([0xfc, 0xff, 0xff, 0xff]);
+  const padrone = rc4(md5(parola).subarray(0, 5), parola);
+  const chiave = md5(parola, padrone, permessi, id).subarray(0, 5);
+  for (let k = 1; k < oggetti.length; k++) {
+    const sua = md5(chiave, Buffer.from([k & 255, k >> 8, 0, 0, 0])).subarray(0, 10);
+    oggetti[k] = oggetti[k].replace(/(?<=\nstream\n)[^]*(?=\nendstream$)/, (corpo) => rc4(sua, Buffer.from(corpo, 'latin1')).toString('latin1'));
+  }
+  const k = oggetti.push(`<< /Filter /Standard /V 1 /R 2 /O <${padrone.toString('hex')}> /U <${rc4(chiave, riempi).toString('hex')}> /P -4 >>`) - 1;
+  return ` /Encrypt ${k} 0 R /ID [<${id.toString('hex')}> <${id.toString('hex')}>]`;
+}
+
+function assembla(oggetti, { titolo, password } = {}) {
+  let inCoda = '';
+  if (titolo) inCoda += ` /Info ${oggetti.push(`<< /Title ${stringaPdf(titolo)} >>`) - 1} 0 R`;
+  if (password) inCoda += chiudiConPassword(oggetti, password);
   let out = '%PDF-1.4\n';
   const posizioni = [];
   for (let k = 1; k < oggetti.length; k++) {
@@ -47,7 +93,7 @@ export function pdf(pagine) {
   const xref = Buffer.byteLength(out, 'latin1');
   out += `xref\n0 ${oggetti.length}\n0000000000 65535 f \n`;
   for (let k = 1; k < oggetti.length; k++) out += `${String(posizioni[k]).padStart(10, '0')} 00000 n \n`;
-  out += `trailer\n<< /Size ${oggetti.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  out += `trailer\n<< /Size ${oggetti.length} /Root 1 0 R${inCoda} >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(out, 'latin1');
 }
 

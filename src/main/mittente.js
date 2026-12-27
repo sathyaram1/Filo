@@ -5,6 +5,7 @@
 'use strict';
 
 const { schedaIn, trova } = require('./schedaDellaPagina');
+require('../shared/documentoPdf.js');
 
 function dipendenze() {
   const { BrowserWindow } = require('electron');
@@ -84,10 +85,12 @@ function senderInfo(event, dip = dipendenze()) {
   if (origine) win = origine;
   const isShell = Boolean(finestraDellaBarra(wc, dip));
   const { vistaInterna } = require('./services/handlers/origine');
+  // La pagina del lettore PDF (#3490) è di Filo, e la sua scheda porta l'indirizzo del documento: chi parla è la pagina.
+  const lettore = tab && globalThis.SN_DOC_PDF.eDelLettore(wc.getURL());
   return {
     riserva,
     ...(accanto ? { accanto: true } : {}),
-    tab: tab ? { id: tab.id, url: tab.url, title: tab.title, openedAt: tab.openedAt || null, paginaDal: tab.paginaDal || null, paginaIgnota: tab.paginaIgnota === true } : null,
+    tab: tab ? { id: tab.id, url: lettore ? wc.getURL() : tab.url, title: tab.title, openedAt: tab.openedAt || null, paginaDal: tab.paginaDal || null, paginaIgnota: tab.paginaIgnota === true } : null,
     url: wc.getURL(),
     isShell,
     interna: vistaInterna({ isShell, riserva, tab, segnata: wc._filoVistaInterna === true }),

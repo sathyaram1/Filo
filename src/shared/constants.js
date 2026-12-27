@@ -855,6 +855,8 @@
     // #2378 — il testo scritto nei campi dei siti torna dopo una ricarica, una scheda riaperta o un riavvio; `giorni` fra
     // quelli di src/shared/testoDeiCampi.js.
     testoDeiCampi: { attivo: true, giorni: 7 },
+    // #3490 — `attivo` spento, un PDF si apre nel visore del browser; `riprendi`: un documento si riapre dove si era.
+    lettorePdf: { attivo: true, riprendi: true },
     // Colore identità delle tab (spec "Colore identità delle tab"): i sei
     // parametri che governano come si estrae il colore dal favicon e quanto
     // tinge la tab. La fonte di verità dei default/range/commenti è

@@ -12,10 +12,15 @@ const MARGINE_MS = 20;
 const ATTESA_MS = 1000;
 
 function segui(wc) {
-  wc.on('context-menu', (_e, params) => {
+  wc.on('context-menu', (_e, dati) => {
+    const L = require('./services/lettorePdf');
+    const params = { ...dati, pdf: L.incorniciato(dati.frame) };
     ULTIMI.set(wc, { params, alle: Date.now() });
     const chi = IN_ATTESA.get(wc);
-    if (chi) { IN_ATTESA.delete(wc); chi(params); }
+    if (chi) { IN_ATTESA.delete(wc); chi(params); return; }
+    // La barra del visore del browser non ha codice di Filo; il foglio sì, e il suo menu è quello di sempre (#3490).
+    params.visore = L.eVisore(dati.frame);
+    if (params.visore) mostra(wc, params, params.pdf).catch(() => {});
   });
 }
 
@@ -26,7 +31,8 @@ function t(chiave, riserva) {
 // `spento`: Filo è spento su questo sito (#843), e la prima voce lo riaccende.
 function voci(params, wc, conSchede, spento = false) {
   const f = params.editFlags || {};
-  const out = [];
+  const out = params.pdf && conSchede ? [{ label: t('menu_apri_nel_lettore', 'Apri nel lettore'), action: 'pdf-lettore' }] : [];
+  if (params.chiedi) out.push({ label: t('menu_help', 'Chiedi a Filo'), action: 'chiedi' });
   if (params.isEditable) {
     if (f.canCut) out.push({ label: t('menu_cut', 'Taglia'), action: 'cut' });
     if (f.canCopy) out.push({ label: t('menu_copy', 'Copia'), action: 'copy' });
@@ -93,6 +99,8 @@ function esegui(azione, params, wc, schede, tab, { win = null, frame = '', incog
       ? globalThis.SN_I18N.t('toast_copied_inline_image', src.length.toLocaleString('it-IT', { useGrouping: true })) : '');
     return;
   }
+  if (azione === 'pdf-lettore') { require('./services/lettorePdf').apriIncorniciato(schede, tab, params.pdf); return; }
+  if (azione === 'chiedi') { schede.chatAccanto.comanda(); return; }
   if (azione === 'link-apri') {
     let da = '';
     try { da = wc.getURL(); } catch (_) {}
@@ -121,12 +129,14 @@ async function mostra(wc, params, frame) {
   const spento = incognito
     ? await require('./shim/storage').runIncognito(() => spentoQui(wc, frame))
     : await spentoQui(wc, frame);
+  params.chiedi = !!(params.visore && schede && schede.chatAccanto && !spento && await require('./services/interruttoreAiuto').accesoPer(win));
   if (wc.isDestroyed() || win.isDestroyed()) return;
   const b = tab ? tab.view.getBounds() : { x: 0, y: 0 };
-  showPopupMenu(win, voci(params, wc, !!schede, spento), b.x + (params.x || 0), b.y + (params.y || 0), (scelta) => {
+  const apri = (x, y) => showPopupMenu(win, voci(params, wc, !!schede, spento), x, y, (scelta) => {
     const m = /^@action:([a-zA-Z-]{1,20})$/.exec(String(scelta || ''));
     if (m) { try { esegui(m[1], params, wc, schede, tab, { win, frame, incognito }); } catch (_) {} }
-  });
+  }, { destroSulBordo: params.visore ? apri : null });
+  apri(b.x + (params.x || 0), b.y + (params.y || 0));
 }
 
 function chiesto(event, richiesta) {

@@ -429,6 +429,15 @@ function registerIpcHandlers() {
   ipcMain.on('filo:trascino-immagine', (event, url) => {
     try { require('./immagineTrascinata').ricorda(senderInfo(event), url); } catch (_) {}
   });
+  // #3490 — i PDF lasciati su una pagina, fuori da una casella: si aprono nella finestra dove sono caduti. Un rilascio cade
+  // sulla scheda che si vede; il sito non legge il file, e un percorso di rete lo ferma `giudica` (fileDelComputer.js).
+  ipcMain.on('filo:pdf-lasciati', (event, percorsi) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      const tab = tm?.tabs?.find((t) => t.view.webContents === event.sender);
+      if (tab && tm.activeId === tab.id) RilascioNellaChat.apriPdf(w, percorsi);
+    }
+  });
   // #2890.2 — un trascinamento partito o finito in un frame vale per tutta la sua scheda (src/preload/rilascio-file.js).
   ipcMain.on('filo:gesto-trascinamento', (event, partito) => {
     let frames = [];

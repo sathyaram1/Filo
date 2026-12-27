@@ -142,8 +142,9 @@ function isInternalTab(tab) {
 }
 
 // Perché la scheda non si salva per dopo, '' se si salva: SN_URL_NAV.nonSiSalvaPerDopo, per Alt+S e per la chat.
+// Nel lettore PDF conta il documento (#3490).
 function nonSalvabile(tab) {
-  return isInternalTab(tab) ? 'interna' : globalThis.SN_URL_NAV.nonSiSalvaPerDopo(tab && tab.url);
+  return isInternalTab(tab) && !require('./services/lettorePdf').nonDiFilo(tab) ? 'interna' : globalThis.SN_URL_NAV.nonSiSalvaPerDopo(tab && tab.url);
 }
 
 // La finestrella di accesso (#1806): una finestra senza schede nata da una di Filo. Un menu a comparsa non lo è.
@@ -413,7 +414,9 @@ async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   // Chiesto a Filo (tasto, barra dei menu, chat) vale come la voce del menu: senza, il salvataggio che la pagina fa
   // per lui da un sito si rifiuta per mancanza di gesto (#2927).
   require('./services/permessiPagine').gestoSulloStrato(tab.view && tab.view.webContents);
-  const presa = await consegnaConRicevuta(tab, 'save-for-later', ATTESA_RICEVUTA_MS, raffica ? { raffica: true } : undefined);
+  // Il lettore PDF non ha il content script: nessuno risponderebbe, e l'attesa si vedrebbe tutta.
+  const presa = require('./services/lettorePdf').idDellaScheda(tab) ? false
+    : await consegnaConRicevuta(tab, 'save-for-later', ATTESA_RICEVUTA_MS, raffica ? { raffica: true } : undefined);
   if (presa === AVANTI) return AVANTI;
   if (presa) return null;
   // Pagina che non l'ha presa (ancora in caricamento, bloccata): si salva comunque, prima della miniatura.

@@ -336,6 +336,7 @@ app.whenReady().then(async () => {
     // #588 — conferma prima di scaricare/aprire un programma: la config va
     // letta PRIMA del primo will-download, che è sincrono e non può attenderla.
     try { require('./services/downloads').configureFromSettings(s); } catch (_) {}
+    try { require('./services/lettorePdf').configureFromSettings(s); } catch (_) {}
     try { require('./services/filoParla').configura(s); } catch (_) {}
     // #779 — il componente delle altre applicazioni segue l'impostazione: in sottofondo, l'avvio non lo aspetta.
     try { require('./services/altreApp').seguiImpostazioni(s); } catch (_) {}
@@ -496,6 +497,8 @@ app.on('before-quit', () => {
   try { require('./services/altreApp').allUscita(); } catch (_) {}
   // La scorciatoia dello stop è del sistema finché la striscia è a schermo: si restituisce uscendo.
   try { require('./strisciaLavoro').allUscita(); } catch (_) {}
+  // Il punto di un PDF si scrive con un ritardo: chi chiude Filo subito dopo aver letto lo perderebbe.
+  try { require('./services/lettorePdf').scrivi(); } catch (_) {}
   try {
     // Chi scrive e cosa (la finestra ancora da riaprire, quella già chiusa) lo decide tabs.js.
     const stato = mainWindow?._filoTabs?.statoPerLUscita?.() || null;

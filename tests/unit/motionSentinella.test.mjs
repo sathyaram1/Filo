@@ -62,7 +62,8 @@ export function durateSenzaMotion(css) {
 function* fileSotto(dir) {
   for (const nome of readdirSync(dir)) {
     const p = join(dir, nome);
-    if (statSync(p).isDirectory()) yield* fileSotto(p);
+    // vendor: copie di fonti esterne, non fogli di Filo.
+    if (statSync(p).isDirectory()) { if (nome !== 'vendor') yield* fileSotto(p); }
     else if (/\.(css|html|m?js)$/.test(nome)) yield p;
   }
 }

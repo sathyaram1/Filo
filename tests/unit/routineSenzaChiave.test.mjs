@@ -32,7 +32,7 @@ function righeSospette(testo) {
 
 function sorgenti(dir, acc = []) {
   for (const e of readdirSync(dir)) {
-    if (e === 'node_modules' || e.startsWith('.')) continue;
+    if (e === 'node_modules' || e === 'vendor' || e.startsWith('.')) continue;
     const p = join(dir, e);
     if (statSync(p).isDirectory()) sorgenti(p, acc);
     else if (ESTENSIONI.has(extname(e))) acc.push(p);

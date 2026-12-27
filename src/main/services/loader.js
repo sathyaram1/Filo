@@ -55,6 +55,8 @@ require(path.join(SHARED, 'pannelliApp.js')); // #1433 — il pannello di destra
 require(path.join(SHARED, 'fotoModifiche.js')); // #3489 — le modifiche a una foto come dati: i passi salvati e il nome della copia
 require(path.join(SHARED, 'datiPersonali.js')); // #3489 — dove stanno i dati personali in una foto: tipi noti e riquadri
 require(path.join(SHARED, 'limiteFile.js')); // #3489 — il peso massimo e i formati scritti accanto al campo di un sito
+require(path.join(SHARED, 'documentoPdf.js')); // #3490 — l'indirizzo interno di un PDF e il nome di un PDF: PRIMA di chi li riconosce
+require(path.join(SHARED, 'testoPdf.js')); // #3490 — il testo dei PDF: ricerca, rimandi, punti citati
 require(path.join(SHARED, 'linguaggiCodice.js')); // #1435 — i tipi dei file di codice: vista codice e associazioni
 require(path.join(SHARED, 'foglioLettura.js')); // #3495 — quali file apre il lettore dei fogli (li legge la sua pagina)
 // "Il cursore è in un campo di testo?": la regola che decide se Ctrl/Cmd+Z

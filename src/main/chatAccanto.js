@@ -179,8 +179,9 @@ class ChatAccanto {
 
   // { riferimento: { titolo, testo }, spiega, invia }: la selezione entra come riferimento, testo di altri; `spiega` la
   // manda, `invia` manda una domanda che l'utente ha scritto altrove (la casella del lettore video), intera come dalla
-  // chat: la decide il main.
-  apri({ riferimento = null, spiega = false, invia = '', fuoco = true } = {}) {
+  // chat: la decide il main. `domanda`, col gettone `scheda`: scritta dall'utente nella casella del lettore PDF (#3490),
+  // parte da sola.
+  apri({ riferimento = null, spiega = false, invia = '', domanda = '', scheda = null, fuoco = true } = {}) {
     const vista = this._vista();
     if (!vista) return { ok: false };
     const prima = this.aperta;
@@ -189,7 +190,8 @@ class ChatAccanto {
     this.tm.layout();
     const r = riferimento && typeof riferimento === 'object' && testo(riferimento.testo, 1).trim()
       ? { titolo: testo(riferimento.titolo, TITOLO_MAX) || 'Selezione', testo: testo(riferimento.testo, 90000), carta: testo(riferimento.carta, 200) } : null;
-    if (r || spiega) this._manda({ riferimento: r, invia: testo(invia) ||(r && spiega ? SPIEGA : '') });
+    if (domanda) this._manda({ riferimento: r, domanda, scheda });
+    else if (r || spiega) this._manda({ riferimento: r, invia: testo(invia) ||(r && spiega ? SPIEGA : '') });
     if (fuoco) this._fuoco();
     return { ok: true, aperta: true, gia: prima };
   }

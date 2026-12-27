@@ -22,7 +22,8 @@ const ESTENSIONI = ['.html', '.css'];
 function sorgenti(dir, acc = []) {
   for (const e of readdirSync(dir)) {
     const p = join(dir, e);
-    if (statSync(p).isDirectory()) sorgenti(p, acc);
+    // Le copie di fonti esterne tengono i commenti e la licenza di chi le ha scritte.
+    if (statSync(p).isDirectory()) { if (e !== 'vendor') sorgenti(p, acc); }
     else if (ESTENSIONI.some((x) => e.endsWith(x))) acc.push(p);
   }
   return acc;

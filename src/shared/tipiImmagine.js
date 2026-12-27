@@ -5,6 +5,7 @@
 (function (global) {
   'use strict';
 
+  if (!global.SN_DOC_PDF && typeof require === 'function') { try { require('./documentoPdf.js'); } catch (_) {} }
   // Anche quelle che il browser non apre (HEIC, TIFF): entrano come le altre, e chi le legge dice perché non vanno.
   const PER_EXT = new Map(Object.entries({
     png: 'image/png', apng: 'image/apng',
@@ -52,5 +53,14 @@
     } catch (_) { return false; }
   }
 
-  global.SN_TIPI_IMMAGINE = Object.freeze({ PER_EXT, estensione, mimeDi, eImmagine, inArrivo, audioInArrivo, soloAudio });
+  // I PDF lasciati da soli fuori da una casella si aprono (#3490): sta qui perché lo chiedono gli stessi punti di rilascio.
+  const ePdf = (file) => !!file && !!global.SN_DOC_PDF && global.SN_DOC_PDF.eNome(file.name || file.nome || file.percorso);
+  function pdfInArrivo(dt) {
+    try {
+      const file = Array.from((dt && dt.items) || []).filter((it) => it && it.kind === 'file');
+      return file.length > 0 && file.every((it) => /^application\/(?:x-)?pdf$/i.test(it.type));
+    } catch (_) { return false; }
+  }
+
+  global.SN_TIPI_IMMAGINE = Object.freeze({ PER_EXT, estensione, mimeDi, eImmagine, inArrivo, audioInArrivo, soloAudio, ePdf, pdfInArrivo });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

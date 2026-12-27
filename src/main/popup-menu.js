@@ -342,8 +342,12 @@ function dalMenu(s, canale, a, b, c) {
     if (!s.aperto || a !== s.giro) return;
     const win = s.win;
     const cb = win && !win.isDestroyed() ? win.getContentBounds() : null;
+    const { destroSulBordo } = s.richiesta || {};
     chiudi(s);
-    if (cb && b && typeof b === 'object') ripetiSullaBarra(s.parent, cb.x + Number(b.x), cb.y + Number(b.y), Number(b.tasto));
+    if (cb && b && typeof b === 'object' && destroSulBordo && Number(b.tasto) === 2 && !s.parent.isDestroyed()) {
+      const p = s.parent.getContentBounds();
+      destroSulBordo(cb.x + Number(b.x) - p.x, cb.y + Number(b.y) - p.y);
+    } else if (cb && b && typeof b === 'object') ripetiSullaBarra(s.parent, cb.x + Number(b.x), cb.y + Number(b.y), Number(b.tasto));
   }
 }
 
@@ -433,7 +437,8 @@ function postiDelleVoci(entries) {
 }
 
 // ── Mostra il menu ────────────────────────────────────────────────────────
-function showPopupMenu(parentWin, entries, x, y, onSelect) {
+// `destroSulBordo(x, y)`: il tasto destro ripetuto lì accanto, per chi non può riceverlo dalla pagina sotto.
+function showPopupMenu(parentWin, entries, x, y, onSelect, { destroSulBordo = null } = {}) {
   if (!parentWin || parentWin.isDestroyed()) return;
   const voci = (Array.isArray(entries) ? entries : []).filter((e) => e && typeof e === 'object');
   // Senza voci non c'è niente da mostrare: la pagina risponderebbe col vuoto e il menu resterebbe «aperto» senza comparire.
@@ -446,7 +451,7 @@ function showPopupMenu(parentWin, entries, x, y, onSelect) {
     if (gruppi[k]) showPopupMenu(parentWin, gruppi[k], x, y, onSelect);
     else scelta(a);
   } : scelta;
-  apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, ripresa: false });
+  apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, destroSulBordo, ripresa: false });
 }
 
 // Le icone e il loro motore entrano nella finestra del menu solo con «resta un attimo» acceso: è l'unico momento in cui

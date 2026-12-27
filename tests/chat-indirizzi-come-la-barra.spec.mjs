@@ -17,7 +17,8 @@ const esitoPerIlModello = async (app, id) => {
 };
 const schede = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-  return tm.tabs.map((t) => { try { return t.view.webContents.getURL() || t.url || ''; } catch (_) { return t.url || ''; } });
+  // Un PDF sta nel lettore di Filo: il suo indirizzo è quello della scheda.
+  return tm.tabs.map((t) => { let u = ''; try { u = t.view.webContents.getURL(); } catch (_) {} return !u || u.startsWith('filo://pdf/') ? t.url || '' : u; });
 });
 const avvisiBloccati = (shell) => shell.evaluate(() => [...document.querySelectorAll('#shell-notifs > .shell-notif')]
   .filter((c) => c.dataset.closing !== '1' && /bloccat/.test(c.textContent)).length);

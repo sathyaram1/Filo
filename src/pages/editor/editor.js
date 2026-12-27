@@ -1637,8 +1637,8 @@
   }
 
   // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: ogni indirizzo che
-  // Filo copia (#2557) meno le sue pagine interne, e un colore scritto come colore.
-  const LINK_OK = { test: (u) => window.SN_FORME.eIndirizzo(u) && !/^filo:/i.test(u) };
+  // Filo copia (#2557) meno le sue pagine interne, tranne il punto di un PDF citato (#3490), e un colore scritto come colore.
+  const LINK_OK = { test: (u) => window.SN_FORME.eIndirizzo(u) && (!/^filo:/i.test(u) || !!window.SN_DOC_PDF.puntoDi(u)) };
   const COLORE_OK = /^(#[0-9a-f]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\)|[a-z]{3,20})$/i;
   const SENZA_COLORE = /^(transparent|initial|inherit|unset|rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/i;
   function coloreDi(v) {
@@ -2354,11 +2354,14 @@
     if (!d.testo && !d.letto) return;
     e.preventDefault();
     if (TABELLA.incolla(docEl, cd.getData('text/html'), { buono: (u) => LINK_OK.test(u), avviso: showEditorToast })) return;
+    incollaScritto(d);
+  });
+  function incollaScritto(d) {
     if (!d.collegamenti.some((c) => LINK_OK.test(c.url))) { INCOLLA.incollaTesto(d.testo || d.letto); return; }
     const righe = window.SN_FORME.conCollegamenti(d.html, { rendi: window.SN_EDITOR_INCOLLA.spaziVisibili,buono: (u) => LINK_OK.test(u) });
     if (righe.length === 1) document.execCommand('insertHTML', false, righe[0]);
     else INCOLLA.incollaLungo(righe, { giaHtml: true });
-  });
+  }
   // Nel documento restano i pixel, non l'indirizzo del sito: l'immagine c'è anche quando il sito non c'è più.
   async function incollaImmagine(file, d) {
     const sel = window.getSelection();
@@ -2377,8 +2380,8 @@
     const link = d.collegamenti.length && LINK_OK.test(d.collegamenti[0].url) ? d.collegamenti[0].url : '';
     document.execCommand('insertHTML', false, link ? `<a href="${escapeHtml(link)}">${img}</a>` : img);
   }
-  // Un riferimento di Filo lasciato sul foglio (il gomitolo della chat, #1394) entra come il suo testo semplice, nel punto
-  // del rilascio e per la strada dell'incolla: si annulla in un passo e si salva da solo.
+  // Un riferimento di Filo lasciato sul foglio (il gomitolo della chat, #1394; la frase di un PDF, #3490) entra col suo
+  // testo e i suoi collegamenti, nel punto del rilascio e per la strada dell'incolla: si annulla in un passo e si salva.
   docEl.addEventListener('drop', (e) => {
     const dt = e.dataTransfer;
     if (!dt || !window.SN_TRASCINO_INTERNO || !window.SN_TRASCINO_INTERNO.porta(dt, 'riferimento')) return;
@@ -2388,7 +2391,7 @@
     docEl.focus();
     const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
     if (r && docEl.contains(r.startContainer)) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
-    INCOLLA.incollaTesto(text);
+    incollaScritto(window.SN_FORME.leggi({ testo: text, html: dt.getData('text/html') }));
   });
 
   // ── Zoom del foglio ─────────────────────────────────────────────────

@@ -203,6 +203,26 @@
       },
     },
     {
+      scrive: ['lettorePdf.attivo'],
+      aiuto: 'true | false (i PDF si aprono nel lettore di Filo; spento li mostra il visore del browser)',
+      costo: 1,
+      keys: ['lettore_pdf', 'lettore pdf', 'lettore dei pdf', 'apri i pdf con filo', 'visore pdf', 'lettorepdf.attivo'],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { lettorePdf: { attivo: b } }, label: `Lettore PDF di Filo → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
+    {
+      scrive: ['lettorePdf.riprendi'],
+      aiuto: 'true | false (un PDF si riapre dove si era arrivati)',
+      costo: 1,
+      keys: ['pdf_riprendi', 'riprendi i pdf dove ero', 'ricorda la pagina dei pdf', 'punto di lettura dei pdf', 'lettorepdf.riprendi'],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { lettorePdf: { riprendi: b } }, label: `PDF riaperti al punto lasciato → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
+    {
       scrive: ['archivi.inFilo'],
       aiuto: 'true | false (apre in Filo gli archivi .zip, .7z e .rar; spento li apre il loro programma)',
       keys: ['archivi_in_filo', 'archivi in filo', 'apri gli archivi in filo', 'apri gli zip in filo', 'zip in filo'],

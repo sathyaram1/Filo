@@ -233,11 +233,13 @@ function gettoneRiferimento(r, { togli = false } = {}) {
   const anteprima = document.createElement('div');
   anteprima.className = 'dash-rif-anteprima';
   anteprima.setAttribute('role', 'tooltip');
-  anteprima.textContent = r.testo;
-  const rinfresca = () => { if (togli) anteprima.textContent = aggiornato(r).testo; };
+  const { aVista, riporta } = self.SN_RIFERIMENTI_CHAT;
+  anteprima.textContent = aVista(r.testo);
+  const rinfresca = () => { if (togli) anteprima.textContent = aVista(aggiornato(r).testo); };
   chip.addEventListener('mouseenter', rinfresca);
   chip.addEventListener('focus', rinfresca);
   chip.append(b, anteprima);
+  riporta(chip, r.testo, (url) => send({ type: MSG.OPEN_URL, url, via: 'chat' }));
   if (togli) {
     const rm = document.createElement('button');
     rm.type = 'button';

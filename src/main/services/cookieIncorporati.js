@@ -565,18 +565,12 @@ function esitoIntestazioni(d) {
   return partizionatiDiSessione(d, sito, ospite);
 }
 
-// Unico ascolto onHeadersReceived della sessione (Electron ne tiene uno solo per evento): registra chi ospita chi e
-// la pagina principale in arrivo; delle intestazioni tocca solo la scadenza dei cookie partizionati dei riquadri.
+// Registra chi ospita chi e la pagina principale in arrivo; delle intestazioni tocca solo la scadenza dei cookie
+// partizionati dei riquadri.
 function aggancia(ses) {
   if (!ses || agganciata === ses) return;
   agganciata = ses;
-  try {
-    ses.webRequest.onHeadersReceived((d, callback) => {
-      let risposta = {};
-      try { risposta = esitoIntestazioni(d) || {}; } catch (_) {}
-      callback(risposta);
-    });
-  } catch (_) {}
+  try { require('./intestazioniRisposta').aggiungi(ses, 'cookieIncorporati', esitoIntestazioni); } catch (_) {}
   try {
     // Chromium avvisa prima della sovrascrittura del vecchio cookie e poi dell'arrivo del nuovo: il primo avviso
     // si segna qui, subito, e il secondo lo consuma.

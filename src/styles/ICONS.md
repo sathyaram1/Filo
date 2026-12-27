@@ -216,7 +216,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 | `undo` | Freccia che torna indietro: ripristina |
 | `mailOpen` | Busta aperta: posta letta (prevista) |
 | `mailSend` | Busta con freccia: posta inviata (prevista) |
-| `readPage` | Finestra con righe di testo: legge la pagina aperta (prevista) |
+| `readPage` | Finestra con righe di testo: apre nel lettore il PDF di un riquadro; legge la pagina aperta (prevista) |
 | `click` | Freccia del puntatore: clicca nella pagina (prevista) |
 | `typeText` | Casella con cursore: scrive in un campo (prevista) |
 | `testoGrezzo` | Due parentesi angolari: mostra il testo com'è scritto nel file (lettore) |
@@ -249,6 +249,11 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 | `warning` | Triangolo con "!": avviso (stato) |
 | `blocked` | Cerchio barrato: bloccato (stato) |
 | `osserva` | Occhio con tre raggi sopra: Filo di guardia su una scheda, che fa da solo quello che ci arriva |
+| `stampa` | Stampante col foglio che esce: stampa il documento |
+| `gira` | Foglio con la freccia ad arco: gira la vista di un quarto |
+| `duePagine` | Due fogli affiancati: due pagine alla volta |
+| `miniature` | Due fogli piccoli uno sotto l'altro, col numero accanto: le pagine in piccolo |
+| `indice` | Righe piene e rientrate: l'indice del documento |
 
 ### Icone delle azioni dell'agente
 

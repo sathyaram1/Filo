@@ -205,6 +205,11 @@
       description: 'zoom della pagina: percentuale 25-500 o verso; sui siti resta riaprendo Filo.',
       properties: { percentuale: I(), verso: S({ enum: ['in', 'out', 'reset'] }) }, required: [],
     },
+    STRUMENTO_PDF: {
+      via: ['scheda', 'pdf'],
+      description: 'sul PDF aperto davanti: stampa (pagina: solo quella), copia nei Download, gira (verso: sinistra), due_pagine affiancate, miniature, indice, cerca testo.',
+      properties: { cosa: S({ enum: modulo('SN_DOC_PDF', './documentoPdf.js')?.COMANDI.slice() }), pagina: S(), testo: S(), verso: S() }, required: ['cosa'],
+    },
     TRADUCI_PAGINA: {
       via: ['scheda', 'traduci'],
       description: 'in italiano la pagina web davanti, o quello che manca; originale: torna com\'era.',
@@ -501,7 +506,7 @@
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
-      description: 'il testo di una pagina (url, o numero di scheda), anche le parti chiuse; da: il seguito. commenti: tutti i suoi commenti, se te ne chiede.',
+      description: 'il testo di una pagina (url, o numero di scheda), anche le parti chiuse; da: il seguito. In un PDF cerca_nel_sito trova le parole, con la pagina. commenti: tutti i suoi commenti, se te ne chiede.',
       properties: { url: S(), scheda: I(), da: I(), cerca_nel_sito: S(), commenti: B() }, required: [],
     },
     TRASCRIVI_MEDIA: {

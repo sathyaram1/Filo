@@ -153,7 +153,7 @@
     FILO_SPENTO_IMPOSTA: 'filo_spento_imposta', // { spento, siti? (solo da Filo), avvisa? } → { ok, sito, siti, cambiati }
     // Le eccezioni per sito (#1813): da un sito valgono per la sua scheda, che ricava il main; da Filo `tabId` o `url`.
     ECCEZIONE_SITO: 'eccezione_sito', // { chi: pubblicita|popup|bloccati|riquadro|bloccoSiti, dentro, tabId?, url?, voce? (solo da Filo), avvisa? } → { ok, sito, cambiata }
-    ECCEZIONI_SITO_STATO: 'eccezioni_sito_stato', // { tabId? (solo da Filo) } → { web, sito, pubblicita, bloccato, bloccabile }
+    ECCEZIONI_SITO_STATO: 'eccezioni_sito_stato', // { tabId? (solo da Filo) } → { web, sito, pubblicita, bloccato, bloccabile, pdf: il riquadro che chiede è un PDF da aprire nel lettore }
     RIQUADRO_NASCONDI: 'riquadro_nascondi', // (sito) { selettore, nota } | { incorporato: true } (da un riquadro incorporato) → { ok } il riquadro sotto il tasto destro, ricordato per il sito
     RIQUADRO_NEL_PUNTO: 'riquadro_nel_punto', // (main → pagina) { x, y } nasconde il riquadro incorporato in quel punto della pagina
     STRUMENTI_ISPEZIONA: 'strumenti_ispeziona', // (sito) {} → { ok } apre gli strumenti per sviluppatori sull'elemento sotto il tasto destro (#981)

@@ -5,6 +5,7 @@
 
 // L'elenco dei tipi lo carica page-preload.js prima di questo file (src/shared/tipiImmagine.js).
 const conImmagini = (dt) => !!globalThis.SN_TIPI_IMMAGINE && globalThis.SN_TIPI_IMMAGINE.inArrivo(dt);
+const conPdf = (dt) => !!globalThis.SN_TIPI_IMMAGINE && globalThis.SN_TIPI_IMMAGINE.pdfInArrivo(dt);
 
 const bersaglio = (e) => {
   const t = typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target;
@@ -58,14 +59,24 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   const sopra = (e) => {
     nostro = '';
     const audio = conAudio(e.dataTransfer);
-    if (!e.isTrusted || partitoQui || !(audio || conImmagini(e.dataTransfer)) || campoFile(bersaglio(e))) return;
-    if (!audio) { try { if (!pronta()) return; } catch (_) { return; } }
+    const pdf = conPdf(e.dataTransfer);
+    if (!e.isTrusted || partitoQui || !(audio || pdf || conImmagini(e.dataTransfer)) || campoFile(bersaglio(e))) return;
+    if (!audio && !pdf) { try { if (!pronta()) return; } catch (_) { return; } }
     nostro = 'dopo';
     win.addEventListener(e.type, dopoLaPagina, { once: true });
   };
   win.addEventListener('dragenter', sopra, true);
   win.addEventListener('dragover', sopra, true);
-  // Un rilascio porta da dove veniva, per i contatori (#1471.2): letto adesso, a evento finito il DataTransfer è vuoto.
+  // PDF lasciati da soli fuori da una casella e dal pannello: si aprono nel lettore (#3490). Insieme ad altri file, o sul
+  // pannello, vanno alla chat con loro.
+  const apriPdf = (e, files) => {
+    if (!files.length || !ipc || !percorsoDi || delPannello(e)) return false;
+    let percorsi = [];
+    try { percorsi = files.map((f) => (globalThis.SN_TIPI_IMMAGINE.ePdf(f) ? percorsoDi(f) : '')); } catch (_) { return false; }
+    if (!percorsi.every(Boolean)) return false;
+    try { ipc.send('filo:pdf-lasciati', percorsi); } catch (_) {}
+    return true;
+  };
   const conAudio = (dt) => !!percorsoDi && !!ipc && globalThis.SN_TIPI_IMMAGINE?.audioInArrivo(dt) === true;
   // Gli audio al lettore; torna gli altri, che vanno alla chat.
   const apriAudio = (files) => {
@@ -82,9 +93,11 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
     if (audio.size) { try { ipc.send('filo:rilascio-audio', [...audio.values()]); } catch (_) {} }
     return files.filter((f) => !audio.has(f));
   };
+  // Un rilascio porta da dove veniva, per i contatori (#1471.2): letto adesso, a evento finito il DataTransfer è vuoto.
   const prendi = (e, nelRiquadroDiFilo = false) => {
     e.preventDefault();
     let files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+    if (apriPdf(e, files)) return;
     if (!nelRiquadroDiFilo) files = apriAudio(files);
     if (!files.length) return;
     let origine = '';

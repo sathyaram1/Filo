@@ -4,6 +4,23 @@
 
 'use strict';
 
+// Una domanda scritta sotto un PDF (#3490): parte col gettone del documento, che Filo legge prima di rispondere, e con
+// dove sta guardando chi chiede. Quello che c'è già nella casella della chat resta lì.
+function chiediDelDocumento({ domanda, scheda, riferimento }) {
+  const S = self.SN_SCHEDE_IN_CHAT;
+  const chiesta = scheda ? S.normalizza(scheda) : null;
+  // Letto poche domande fa, il documento è già davanti al modello: rimetterlo a ogni domanda lo pagherebbe ogni volta.
+  const gia = chiesta && threadHistory.slice(-10).some((m) => (m.schede || []).some((x) => x.url === chiesta.url));
+  const s = gia ? null : chiesta;
+  const rif = [self.SN_RIFERIMENTI_CHAT.forma(riferimento)].filter(Boolean);
+  const testo = s ? `${S.gettone(s)} ${domanda}` : domanda;
+  const c = composizione(rif.length ? self.SN_RIFERIMENTI_CHAT.inCoda(testo, rif) : testo, {
+    scritto: domanda, daFuori: rif.length > 0, schede: s ? [s] : [], riferimenti: rif.map((r) => ({ ...r, carta: '' })),
+  });
+  if (sending) accodaSeguito(c);
+  else inviaComposto(c).catch(() => {});
+}
+
 function avviaAccanto() {
   document.documentElement.classList.add('dash-accanto');
   const T = self.SN_TASTI;
@@ -26,6 +43,7 @@ function avviaAccanto() {
     if (msg?.type !== MSG.CHAT_ACCANTO_PREPARA) return;
     // Prima che la home abbia finito di aprirsi un messaggio troverebbe la conversazione ancora da scegliere.
     Promise.race([avvioFinito, new Promise((ok) => { setTimeout(ok, 5000); })]).then(() => {
+      if (msg.domanda) { chiediDelDocumento(msg); return; }
       if (msg.riferimento) aggiungiRiferimento(msg.riferimento);
       // La spiegazione parte da sola solo se il main l'ha chiesta (gesto vero sulla scelta); se no resta nella casella.
       if (typeof msg.invia === 'string' && msg.invia) submitMessage(msg.invia).catch(() => {});

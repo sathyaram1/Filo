@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>PDF</title>
+  <link rel="icon" href="filo://asset/icons/icon-32.png" />
+  <link rel="stylesheet" href="filo://style/theme.css" />
+  <link rel="stylesheet" href="filo://style/pannelloDestro.css" />
+  <link rel="stylesheet" href="filo://pdf/motore/pdf_viewer.css" />
+  <link rel="stylesheet" href="pdf.css" />
+  <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/avvisiTempo.js"></script>
+  <script src="filo://shared/pageBootstrap.js"></script>
+  <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/modelli.js"></script>
+  <script src="filo://shared/constants.js"></script>
+  <script src="filo://shared/messages.js"></script>
+  <script src="filo://shared/i18n.js"></script>
+  <script src="filo://shared/tasti.js"></script>
+  <script src="filo://shared/zoomPagina.js"></script>
+  <script src="filo://shared/pannelliApp.js"></script>
+  <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/iconeMoto.js"></script>
+  <script src="filo://shared/storage.js"></script>
+  <script src="filo://shared/pannelloDestro.js"></script>
+  <script src="filo://shared/documentoPdf.js"></script>
+  <script src="filo://shared/testoPdf.js"></script>
+</head>
+<body>
+  <div id="foglio" class="pdf-foglio" tabindex="-1"><div id="carte" class="pdfViewer" data-sn-no-enhance></div></div>
+  <div id="stato" class="pdf-stato" hidden></div>
+  <form id="piede" class="pdf-piede" hidden>
+    <textarea id="domanda" rows="1" placeholder="Chiedi a Filo di questo documento" aria-label="Chiedi a Filo di questo documento" spellcheck="true"></textarea>
+    <span class="pdf-pagina">
+      <button type="button" id="numero" draggable="true"></button>
+      <input id="numeroScritto" type="text" inputmode="numeric" autocomplete="off" aria-label="Vai alla pagina" hidden />
+    </span>
+  </form>
+  <script src="pdf-foglio.js"></script>
+  <script src="pdf-cerca.js"></script>
+  <script src="pdf-rimandi.js"></script>
+  <script src="pdf-colonna.js"></script>
+  <script src="pdf-stampa.js"></script>
+  <script src="pdf-casella.js"></script>
+  <script src="pdf.js"></script>
+</body>
+</html>

@@ -856,7 +856,7 @@
     const anteprima = document.createElement('span');
     anteprima.className = 'anteprima';
     anteprima.setAttribute('role', 'tooltip');
-    anteprima.textContent = r.testo;
+    anteprima.textContent = global.SN_RIFERIMENTI_CHAT.aVista(r.testo);
     v.append(b, anteprima);
     return v;
   }

@@ -113,6 +113,7 @@
     RIPRISTINA_STILE_PAGINA: ['Rimessa la pagina com\'era', (k) => `Rimesse ${n(k)} pagine com'erano`, 'aspetto della pagina'],
     DIMENTICA_SITO: ['Dimenticato un sito', (k) => `Dimenticati ${n(k)} siti`, 'cookie'],
     ZOOM_PAGINA: ['Cambiato lo zoom', (k) => `Cambiato lo zoom ${n(k)} volte`, 'zoom'],
+    STRUMENTO_PDF: ['Usato uno strumento del PDF', (k) => `Usati ${n(k)} strumenti del PDF`, 'PDF'],
     TRADUCI_PAGINA: ['Comandata la traduzione della pagina', (k) => `Comandata la traduzione della pagina ${n(k)} volte`, 'traduzione'],
     VOLUME: ['Cambiato il volume', (k) => `Cambiato il volume ${n(k)} volte`, 'volume'],
     BLUETOOTH: ['Comandato il Bluetooth', (k) => `Comandato il Bluetooth ${n(k)} volte`, 'Bluetooth'],
