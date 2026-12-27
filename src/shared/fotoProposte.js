@@ -216,7 +216,7 @@
       if (p.fa) { p.fa(); return; }
       s.lasciaStrumento();
       s.metti(p.stato, p.passo || p.nome);
-      st.fatta = { id: p.id, posto, stato: JSON.stringify(s.stato()) };
+      st.fatta = { id: p.id, nome: p.nome, posto, stato: JSON.stringify(s.stato()) };
       aggiorna();
     }
     async function nonProporre(p) {
