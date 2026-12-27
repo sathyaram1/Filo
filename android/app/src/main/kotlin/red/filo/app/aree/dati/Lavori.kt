@@ -170,7 +170,7 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
         // Il telefono che gira ridisegna, non fa rientrare.
         if (!aperte.add(schermata)) return
         if (!daUnAvviso) {
-            if (if (schermata == SCHERMATA_SALVA) _salvataggio.value is Salvataggio.Fatto else _rimessa.value is Rimessa.Fatta) lascia(schermata)
+            if (if (schermata == SCHERMATA_SALVA) _salvataggio.value is Salvataggio.Fatto else _rimessa.value is Rimessa.Fatta) mettiVia(schermata)
         } else if (schermata == SCHERMATA_SALVA) {
             salvataggioDaParte?.let { _salvataggio.compareAndSet(Salvataggio.Fermo, it) }
         } else {
