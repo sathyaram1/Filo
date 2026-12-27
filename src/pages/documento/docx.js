@@ -366,7 +366,8 @@
       };
     });
     const cursore = { n: 0 };
-    const tutti = blocchi(body, null, cursore, () => { cursore.n = Math.min(sezioni.length - 1, cursore.n + 1); });
+    const rileggi = () => { cursore.n = 0; return blocchi(body, null, cursore, () => { cursore.n = Math.min(sezioni.length - 1, cursore.n + 1); }); };
+    const tutti = rileggi();
 
     function testata(sez, quale, primaPagina, numero) {
       const o = quale === 'sopra' ? sez.sopraTutte : sez.sottoTutte;
