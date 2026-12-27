@@ -99,7 +99,7 @@ test('dal sistema: il file si apre in una scheda sua; Tab e Invio fanno i rientr
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe('def conta(x):\r\n    y = 1\r\n    return x\r\n');
 });
 
-test('Ctrl+F porta Cerca e sostituisci nel pannello; «Tutto» cambia il file e l\'Annulla lo rimette', async ({ app, openTab }) => {
+test('Ctrl+F apre Cerca a fianco, il tasto destro aggiunge Sostituisci; «Tutto» cambia il file e l\'Annulla lo rimette', async ({ app, openTab }) => {
   const dir = cartellaTemporanea('filo-codice-');
   const file = join(dir, 'nomi.js');
   writeFileSync(file, 'let nome = 1;\nnome = nome + 1;\n');
