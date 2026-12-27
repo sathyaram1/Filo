@@ -147,7 +147,6 @@
       host: radice,
       chiudi: opts.chiudi,
       voci: () => (opts.voci && corrente ? opts.voci(corrente) : []),
-      trascina: opts.trascina ? (e) => { if (corrente) opts.trascina(e, corrente); } : null,
       cercaDati: () => (lettore.proposte ? lettore.proposte.cercaDati() : null),
     });
 
