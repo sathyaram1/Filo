@@ -314,12 +314,31 @@ class Registro(
             return emptyList()
         }
         val nuova = pronte(a, emptyList()).single().riga
-        if (prima == null) {
-            notifiche.aggiungi(nuova)
-            return listOf(nuova.giorno)
+        val altra = prima != null && altraCosa(prima, a, nuova)
+        viste[a.chiave] = vista(a)
+        if (prima != null && !altra) {
+            riscrivi(prima, nuova)
+            return emptyList()
         }
-        riscrivi(prima, nuova)
-        return emptyList()
+        // Quella di prima non c'è più, e nessuno l'ha aperta o tolta: ne ha preso il posto questa.
+        if (prima != null && prima.fine == null) notifiche.aggiorna(prima.copy(fine = if (prima.apertaIl != null) Fine.APERTA else Fine.NON_SI_SA))
+        notifiche.aggiungi(nuova)
+        return listOf(nuova.giorno)
+    }
+
+    private fun vista(a: Arrivata) = Vista(a.quando, a.siAggiorna, a.titolo, a.testo)
+
+    /** Un'app riusa la stessa notifica per la notizia dopo: è un arrivo nuovo, con la sua ora e il suo giudizio. */
+    private fun altraCosa(prima: RigaNotifica, a: Arrivata, nuova: RigaNotifica): Boolean {
+        if (a.quando == prima.quando || a.siAggiorna) return false
+        val vista = viste[a.chiave]
+        return when {
+            // Un download finito è ancora quel download; e chi riscrive dopo un attimo si sta correggendo.
+            vista != null -> !vista.siAggiorna && a.quando - vista.quando >= UN_MOMENTO && !vista.stessaCosa(vista(a))
+            // Dopo un riavvio resta solo ciò che è scritto, già coperto.
+            prima.titolo == null && prima.testo == null -> true
+            else -> !Vista(0, false, prima.titolo, prima.testo).stessaCosa(Vista(0, false, nuova.titolo, nuova.testo))
+        }
     }
 
     private suspend fun riscrivi(prima: RigaNotifica, nuova: RigaNotifica) {
