@@ -1,5 +1,6 @@
 package red.filo.app.comune
 
+import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import org.json.JSONObject
