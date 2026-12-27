@@ -42,7 +42,10 @@ class Arrivata(
 }
 
 private val CONTO_IN_FONDO = Regex("\\s*\\(\\d+\\s+\\p{L}+\\)\\s*$")
-private val DA_PERSONE = setOf(Notification.CATEGORY_MESSAGE, Notification.CATEGORY_EMAIL, Notification.CATEGORY_CALL)
+
+/** `Notification.FLAG_AUTOGROUP_SUMMARY`, che Android usa dalla 7 ma non mostra alle app. */
+private const val RAGGRUPPATE_DA_ANDROID = 0x400
+private val DA_PERSONE =setOf(Notification.CATEGORY_MESSAGE, Notification.CATEGORY_EMAIL, Notification.CATEGORY_CALL)
 
 fun arrivata(contesto: Context, sbn: StatusBarNotification, posto: NotificationListenerService.RankingMap?, dalVivo: Boolean): Arrivata {
     val n = sbn.notification
