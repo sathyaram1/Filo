@@ -100,6 +100,13 @@ private const val VELO_COMANDO = 0.08f
 private fun Modifier.riempita(quanto: Float, colore: Color) = drawBehind { drawRect(colore, size = Size(size.width * quanto, size.height)) }
     .semantics { progressBarRangeInfo = ProgressBarRangeInfo(quanto, 0f..1f) }
 
+/** In grassetto l'ultima volta che c'è: ciò che si evidenzia sta dopo il verbo, e il verbo può contenerlo. */
+private fun String.con(evidenza: String?) = buildAnnotatedString {
+    append(this@con)
+    val dove = if (evidenza.isNullOrEmpty()) -1 else lastIndexOf(evidenza)
+    if (dove >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), dove, dove + evidenza!!.length)
+}
+
 /** Un valore lungo va a capo nella sua metà: preso tutto lo spazio, la riga direbbe quanto ma non di che cosa. */
 private fun Modifier.alPiuMeta() = layout { cosa, spazio ->
     val posto = cosa.measure(spazio.copy(minWidth = 0, maxWidth = if (spazio.hasBoundedWidth) spazio.maxWidth / 2 else spazio.maxWidth))
