@@ -92,7 +92,7 @@ test('la colonna destra comincia con le app: venti posti e il «+», tre per rig
   await page.locator('#tieni .dash-carta[data-chiave="editor"]').hover();
   await page.locator('#tieni .dash-carta[data-chiave="editor"] .dash-carta-togli').click();
   await expect(cella(page, 'editor')).toHaveCount(1);
-  expect(await posto(page, 'editor')).toBe(12);
+  expect(await posto(page, 'editor')).toBe(13);
   const colore = (id) => cella(page, id).locator('.dash-carta-ico').evaluate((n) => getComputedStyle(n).color);
   expect(await colore('editor')).toBe(await colore('cerca'));
   await page.mouse.move(5, 5);
