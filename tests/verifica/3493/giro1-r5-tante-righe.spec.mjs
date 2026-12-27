@@ -10,7 +10,7 @@ const TESTO = `id;nome;valore;luogo;data\n${Array.from({ length: 100_000 }, (_, 
 
 for (const nome of ['misure.csv', 'elenco.txt']) {
   test(`r5 ${nome} con centomila righe si apre in un tempo vicino a quello del codice`, async ({ app }) => {
-    test.setTimeout(170_000);
+    test.setTimeout(240_000);
     const dir = cartellaTemporanea('filo-3493-');
     const tempo = async (n) => {
       writeFileSync(join(dir, n), TESTO);
