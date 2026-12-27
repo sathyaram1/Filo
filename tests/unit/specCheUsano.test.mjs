@@ -75,9 +75,9 @@ test('sul repo vero: il caso di #2551 sceglie gli spec della prova da utente, la
   const fixture = specDellaScelta({ changed: ['tests/fixtures/electron.mjs'], base: vuoto, root: ROOT });
   assert.deepEqual(fixture.specs, []);
   assert.equal(fixture.troppoLarghi.length, 1);
-  assert.ok(fixture.troppoLarghi[0].spec > SOGLIA_SPEC_DI_UN_MODULO);
-  const riquadri = specDellaScelta({ changed: ['tests/helpers/riquadri.mjs'], base: vuoto, root: ROOT });
-  assert.ok(riquadri.specs.length > 50 && riquadri.specs.length <= SOGLIA_SPEC_DI_UN_MODULO, `i riquadri: ${riquadri.specs.length} spec`);
+  assert.ok(fixture.troppoLarghi[0].spec > SOGLIA_AREA);
+  const fila = specDellaScelta({ changed: ['src/pages/manage/manageFila.js'], base: vuoto, root: ROOT }).specs;
+  assert.ok(fila.length <= SOGLIA_AREA && fila.some((s) => s.startsWith('tests/manage-fila')), fila.join(' '));
 });
 
 test('un ramo che cambia solo un aiuto dei test lancia gli spec che lo usano, e non dice «non li prova nessuno spec»', () => {
