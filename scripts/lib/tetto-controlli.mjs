@@ -93,7 +93,7 @@ export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false, and
   const da = MINUTI_UNIT[0] + androidDa + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
   const a = MINUTI_UNIT[1] + androidA + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
   const saltati = giaVerdi > 0 ? `; ${giaVerdi} già verdi, non li rifaccio` : '';
-  const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (da ${androidDa} a ${androidA} minuti, i più lunghi se l'SDK e le librerie sono da scaricare)` : ''}`
+  const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (${quantoAndroid})` : ''}`
     + (n ? ` più ${n} spec, circa mezzo minuto l'uno con un worker${saltati}`
       : giaVerdi > 0 ? `: gli spec scelti (${giaVerdi}) sono già verdi` : ', nessuno spec scelto');
   const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android }) : 1;
