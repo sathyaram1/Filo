@@ -198,6 +198,13 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
         return manca
     }
 
+    /** Per la pagina di Filo, dove restano anche dopo i rifiuti. */
+    fun permessiDaDare(): List<Proposta> = indice.vista().let { vista ->
+        listOfNotNull(
+            Proposta.FOTO.takeIf { !vista.vedeFoto || vista.foto == StatoPermesso.NEGATO }, Proposta.ALTRE_FOTO.takeIf { vista.soloAlcune }, Proposta.DOCUMENTI.takeIf { !vista.documenti },
+        )
+    }
+
     fun testoDi(cosa: Proposta) = if (cosa == Proposta.ALTRE_FOTO) SOLO_QUELLE else "${cosa.permesso.motivo} · restano sul telefono"
 
     private fun propone(cosa: Proposta): RigaInPiu? {
