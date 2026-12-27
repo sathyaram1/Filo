@@ -252,7 +252,8 @@
     });
     corpo.addEventListener('mousedown', (e) => {
       const p = punto(e);
-      if (!p || e.target.closest('input')) return;
+      // Il segno di una riga cambiata prende lui il clic: ridisegnarlo sotto il dito glielo toglierebbe.
+      if (!p || e.target.closest('input') || p.cella.dataset.riga) return;
       if (e.button === 2 && p.c >= 0 && dentro(p.k, p.c)) return;
       e.preventDefault();
       // La pressione ridisegna le righe, quindi il browser non manda né clic né doppio clic: il secondo si legge qui.
