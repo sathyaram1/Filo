@@ -232,6 +232,7 @@ class Motore internal constructor(
         turno.incrementAndGet()
         _stato.value = Stato.Finito(frase!!)
         attesa?.complete(null)
+        lavoro?.cancel()
     }
 
     /** La striscia spinta via: da fermo chiude il compito, a compito finito la toglie. */
