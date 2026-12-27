@@ -358,7 +358,13 @@ const COMANDI = {
   // --rerun: un verde preso dalla cache non è una prova eseguita adesso. La prova sul telefono si compila anche lei: dove
   // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra. Le prove per
   // ultime: le opzioni in coda, come --tests, valgono per loro.
-  test: (qui, versioni, args) => conImmagini(qui, versioni, ['--continue', 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]),
+  async test(qui, versioni, args) {
+    // Chi sceglie quali prove correre non aspetta le due costruzioni da confrontare.
+    const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'mani'));
+    if (confronta) await offline(qui, versioni, ['-PfiloSenzaMani', ':app:assembleDebug']);
+    await conImmagini(qui, versioni, ['--continue', ...(confronta ? [':app:assembleDebug'] : []), 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]);
+    if (confronta) await senzaMani(qui);
+  },
   immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
   async costruisci(qui, versioni, args) {
     await offline(qui, versioni, ['assembleDebug', ...args]);
