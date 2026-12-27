@@ -122,7 +122,7 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
         if (!chiavi.arrivataFuori || servizi.permessi.stato(Permesso.AVVISI) != StatoPermesso.MAI_CHIESTO) return null
         return Proposta(
             chiave = "avvisi", tipo = "avvisi", testo = Permesso.AVVISI.motivo, ordine = Ordine.PRIMO_AVVIO,
-            perche = "Una risposta è arrivata mentre eri in un'altra app. L'avviso non fa rumore e dice come comincia la risposta.",
+            perche = "Filo ha finito mentre eri in un'altra app. L'avviso non fa rumore e dice come comincia la risposta.",
         ) {
             servizi.permessi.chiedi(Permesso.AVVISI)
             servizi.impostazioni.scrivi(ARRIVATA_FUORI, false)
