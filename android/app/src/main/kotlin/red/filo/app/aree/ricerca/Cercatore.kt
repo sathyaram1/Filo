@@ -48,7 +48,7 @@ class Righe(
     val esito: Esito? = null,
     val proponiPersone: Boolean = false,
     val ultime: List<VoceDiRicerca> = emptyList(),
-    val frase: Bozza.Contenuto? = null,
+    val frasi: List<Bozza.Contenuto> = emptyList(),
 )
 
 /**
