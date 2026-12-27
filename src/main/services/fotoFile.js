@@ -100,7 +100,7 @@ async function leggi(id) {
   const h = impronta(byte);
   if (v.impronta && v.impronta !== h) {
     try { fs.unlinkSync(fileStoria(id)); } catch (_) {}
-    Object.assign(v, { storia: null, copia: '', copiaStampa: null, dati: null });
+    Object.assign(v, { storia: null, copia: '', copiaStampa: null, dati: null, datiCercati: false });
   }
   v.impronta = h;
   // Di una cattura si sa già dove stanno i dati personali: solo tipo e riquadro, mai il dato.
