@@ -112,4 +112,4 @@ function argomentiLavoro({ ingresso, uscita, rapporto = '' }) {
   ];
 }
 
-module.exports = { pulisci, argomentiTaglio, argomentiGiro, argomentiLavoro, giroScritto, VERTICALE, QUALITA };
+module.exports = { pulisci, bandaDi, argomentiTaglio, argomentiSenzaRifare, argomentiLavoro, soloAudio, giroScritto, VERTICALE, QUALITA };
