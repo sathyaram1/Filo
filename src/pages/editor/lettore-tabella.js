@@ -89,7 +89,7 @@
         }
         if (s.ordine && s.ordine.c < nomi.length) {
           const { c, giu } = s.ordine;
-          const chiavi = new Map(vista.map((i) => { const v = valore(i, c); return [i, { v, n: F().numero(v, sep), vuota: !v.trim() }]; }));
+          const chiavi = new Map(vista.map((i) => { const v = valore(i, c); return [i, { v, n: F().numero(v, sep), vuota: F().manca(v) }]; }));
           const lingua = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
           vista.sort((a, b) => {
             const x = chiavi.get(a);
