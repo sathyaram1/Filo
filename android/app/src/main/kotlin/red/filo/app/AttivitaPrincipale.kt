@@ -78,7 +78,7 @@ open class AttivitaPrincipale : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Nella riserva il filo non si apre: ciò che si è rotto può essere lì.
-        if (elencoDiRiserva == null) intent.eventoDelFilo()?.let(servizi::apriIlFilo)
+        intent.eventoDelFilo()?.let(servizi::apriIlFilo)
         if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
         elencoDiRiserva?.let { return it.inCima() }
         servizi.mettiDaParte()
