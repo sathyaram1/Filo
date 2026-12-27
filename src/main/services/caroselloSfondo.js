@@ -1,0 +1,159 @@
+// Il carosello dello sfondo della home (#3498): le immagini del giro nelle impostazioni, e la prossima messa quando tocca.
+// Quando cambia e se cammina lo dicono le regole di src/shared/sfondoHome.js; qui si scrive e si guarda l'orologio.
+// Prove: tests/unit/caroselloSfondo.test.mjs, tests/sfondo-a-parole.spec.mjs.
+
+'use strict';
+
+const fsp = require('node:fs/promises');
+const path = require('node:path');
+const Sfondo = require('./sfondoHome');
+
+const S = () => globalThis.SN_SFONDO_HOME;
+const CHIAVE = () => globalThis.SN_CONST.STORAGE_KEYS.SFONDO_CAROSELLO;
+const PASSO_MS = 60000;
+const leggi = () => globalThis.SN_STORAGE.getSettings();
+const giroDi = (s) => S().giro(s && s.caroselloSfondo);
+
+// Un cambio alla volta: due immagini aggiunte in fretta partono tutte e due dal giro giusto.
+let coda = Promise.resolve();
+const inCoda = (fn) => { const p = coda.then(fn); coda = p.catch(() => {}); return p; };
+
+// Il giro e, se serve, lo sfondo in una scrittura sola: è un cambio solo anche da annullare.
+async function salva(correnti, giro, sfondo) {
+  const { applySettingsUpdate } = require('./impostazioniEffettive');
+  const pezzo = { caroselloSfondo: S().giro(giro) };
+  if (sfondo) pezzo.themeTokens = globalThis.SN_THEME_TOKENS.conModifica(correnti.themeTokens, { [S().TOKEN]: sfondo });
+  await applySettingsUpdate(pezzo, { scelta: true });
+}
+
+async function copiate(voci) {
+  const out = [];
+  for (const v of Array.isArray(voci) ? voci : []) {
+    const src = v ? await Sfondo.aCopia(v.src) : '';
+    if (src) out.push({ ...v, src });
+  }
+  return out;
+}
+
+const esito = async () => { const s = await leggi(); const g = giroDi(s); return { ok: true, immagini: g.immagini, ogni: g.ogni, inMoto: S().inMoto(s) }; };
+
+// Le immagini date diventano il giro intero; la prima si vede subito, se lo sfondo di adesso non è già una di loro.
+const metti = (voci, { ogni } = {}) => inCoda(async () => {
+  const nuove = await copiate(voci);
+  if (nuove.length < 2) return { ok: false, frase: 'per un carosello servono almeno due immagini' };
+  const s = await leggi();
+  const g = giroDi(s);
+  const attuale = S().sfondoDi(s);
+  await salva(s, { immagini: nuove, ogni: S().ogniValido(ogni) || g.ogni }, nuove.some((v) => v.src === attuale) ? '' : nuove[0].src);
+  return esito();
+});
+
+// Una in più nel giro. Lo sfondo di adesso ne fa parte: chi aggiunge un'immagine vuole alternarla a quella che vede.
+const aggiungi = (voci, { ogni } = {}) => inCoda(async () => {
+  const nuove = await copiate(voci);
+  if (!nuove.length) return { ok: false, frase: 'questa immagine non c\'è più sul computer' };
+  const s = await leggi();
+  const g = giroDi(s);
+  const attuale = S().sfondoDi(s);
+  const lista = [...g.immagini];
+  if (attuale && !lista.some((i) => i.src === attuale)) lista.unshift({ src: attuale });
+  const mancano = nuove.filter((n) => !lista.some((i) => i.src === n.src));
+  if (lista.length + mancano.length > S().MAX_CAROSELLO) return { ok: false, frase: `nel carosello stanno ${S().MAX_CAROSELLO} immagini: togline qualcuna da Preferenze, «Sfondo della home»` };
+  await salva(s, { immagini: [...lista, ...mancano], ogni: S().ogniValido(ogni) || g.ogni }, attuale ? '' : nuove[0].src);
+  return esito();
+});
+
+const togli = (src) => inCoda(async () => {
+  const s = await leggi();
+  const g = giroDi(s);
+  const resta = g.immagini.filter((i) => i.src !== src);
+  if (resta.length === g.immagini.length) return esito();
+  // Tolta quella che si vede, passa la prossima: se restasse sullo sfondo, il giro si fermerebbe da solo.
+  const via = S().sfondoDi(s) === src && resta.length ? S().prossima(s) || resta[0].src : '';
+  await salva(s, { ...g, immagini: resta }, via);
+  return esito();
+});
+
+const ogni = (quanto) => inCoda(async () => {
+  const id = S().ogniValido(quanto);
+  if (!id) return { ok: false, frase: `ogni quanto può essere: ${S().OGNI.map((o) => o.id).join(', ')}` };
+  const s = await leggi();
+  await salva(s, { ...giroDi(s), ogni: id });
+  return esito();
+});
+
+const spegni = () => inCoda(async () => {
+  const s = await leggi();
+  await salva(s, { ...giroDi(s), immagini: [] });
+  return esito();
+});
+
+// ── Una cartella come giro ──────────────────────────────────────────────────
+
+// → { voci, trovate }: le foto della cartella copiate grandi quanto lo schermo. Oltre il massimo si dice quante restano fuori.
+async function dallaCartella(cartella) {
+  const { conRiduttore, siLegge } = require('./immagineRidotta');
+  const { soloNelCloud } = require('./documentiIndice');
+  const file = [];
+  for (const d of await fsp.readdir(cartella, { withFileTypes: true })) {
+    if (!d.isFile() || d.name.startsWith('.') || !siLegge(d.name)) continue;
+    const p = path.join(cartella, d.name);
+    try { if (!soloNelCloud(await fsp.stat(p))) file.push(p); } catch (_) {}
+  }
+  file.sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
+  const m = require('./sfondiDalWeb').schermo();
+  const voci = await conRiduttore(async (riduci) => {
+    const out = [];
+    for (const p of file) {
+      if (out.length >= S().MAX_CAROSELLO) break;
+      const r = await riduci({ file: p }, { lato: Math.max(m.larghezza, m.altezza), qualita: 0.88 });
+      const src = r ? await Sfondo.aCopia(r.dato) : '';
+      if (src) out.push({ src, titolo: path.basename(p), file: p });
+    }
+    return out;
+  });
+  return { voci, trovate: file.length };
+}
+
+// ── L'orologio ──────────────────────────────────────────────────────────────
+
+const accorciato = () => Number(require('../variabiliDiProva').variabileDiProva('FILO_CAROSELLO_MS')) || 0;
+
+// Un giro d'orologio: lo sfondo cambia se è passato il suo tempo. Uno sfondo appena messo dall'utente fa ripartire il conto.
+async function guarda(ora = Date.now()) {
+  const s = await leggi();
+  const prossima = S().prossima(s);
+  if (!prossima) return false;
+  const store = globalThis.chrome.storage.local;
+  const stato = (await store.get(CHIAVE()))[CHIAVE()] || {};
+  const adesso = S().sfondoDi(s);
+  // Un orologio spostato indietro lascerebbe la data dell'ultimo cambio nel futuro, e il giro fermo fino ad allora.
+  if (stato.src !== adesso || !(stato.ultimo <= ora)) { await store.set({ [CHIAVE()]: { src: adesso, ultimo: ora } }); return false; }
+  const quando = accorciato() ? stato.ultimo + accorciato() : S().quandoCambia(giroDi(s).ogni, stato.ultimo);
+  if (ora < quando) return false;
+  const { applySettingsUpdate } = require('./impostazioniEffettive');
+  // Il cambio lo fa il tempo che passa, non una persona: nel filo non entra, come un timer che suona.
+  const giroFatto = await inCoda(async () => {
+    const ancora = await leggi();
+    const src = S().prossima(ancora);
+    if (!src || !(await Sfondo.aCopia(src))) return '';
+    await require('./registroCambi').con({ via: 'migrazione' }, () => applySettingsUpdate(
+      { themeTokens: globalThis.SN_THEME_TOKENS.conModifica(ancora.themeTokens, { [S().TOKEN]: src }) },
+    ));
+    return src;
+  });
+  await store.set({ [CHIAVE()]: { src: giroFatto || adesso, ultimo: ora } });
+  if (!giroFatto) await togli(prossima);
+  return !!giroFatto;
+}
+
+let timer = null;
+function avvia() {
+  if (timer) return;
+  const passo = () => guarda().catch((e) => console.warn('[Filo] carosello dello sfondo:', (e && e.message) || e));
+  timer = setInterval(passo, accorciato() ? Math.min(PASSO_MS, Math.max(100, accorciato() / 4)) : PASSO_MS);
+  if (timer.unref) timer.unref();
+  passo();
+}
+
+module.exports = { metti, aggiungi, togli, ogni, spegni, dallaCartella, guarda, avvia };
