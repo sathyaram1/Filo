@@ -172,9 +172,10 @@
     img.tabIndex = 0;
     img.setAttribute('role', 'button');
     img.dataset.tip = Foto.fumetto({ ...i, sfondo: true }) || 'Metti come sfondo';
-    img.addEventListener('click', () => usaRif(i.src));
+    const metti = () => usaVoce({ ...i, sfondo: true });
+    img.addEventListener('click', metti);
     img.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); usaRif(i.src); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); metti(); }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); togliDalGiro(i.src); }
     });
     const via = document.createElement('button');
