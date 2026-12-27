@@ -120,9 +120,11 @@
       if (voci.length && gallerie.length < MAX_GALLERIE) gallerie.push({ pos: out.length, voci });
     }
     out += attacca(src.slice(ultimo));
-    const restano = [...mappa.values()].filter((v) => !usate.has(v.id) && (v.generata || !usate.size));
-    for (let i = 0; i < restano.length && gallerie.length < MAX_GALLERIE; i += MAX_VOCI) {
-      gallerie.push({ pos: out.length, voci: restano.slice(i, i + MAX_VOCI).map(togliId) });
+    const restano = [...mappa.values()].filter((v) => !v.sfondo && !usate.has(v.id) && (v.generata || !usate.size));
+    for (const gruppo of [restano, sfondi]) {
+      for (let i = 0; i < gruppo.length && gallerie.length < MAX_GALLERIE; i += MAX_VOCI) {
+        gallerie.push({ pos: out.length, voci: gruppo.slice(i, i + MAX_VOCI).map(togliId) });
+      }
     }
     const testa = out.length - out.replace(/^\s+/, '').length;
     const finale = out.trim();
