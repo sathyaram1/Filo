@@ -391,6 +391,8 @@ let progressivo = 0;
 const ATTESA_COMANDO_MS = 15000;
 // Un comando alla pagina del lettore → il suo esito { ok, frase?, stato? }.
 function comanda(a, comando) {
+  a.usato = Date.now();
+  if (SCHERMO[comando.cosa]) return conGesto(a, SCHERMO[comando.cosa]);
   progressivo += 1;
   const id = progressivo;
   return new Promise((ok) => {
