@@ -126,6 +126,11 @@ aggiungere un altro file grande si guarda se una prova lo usa davvero.
 gli archivi `android-all`. Per questo sono una dipendenza di Gradle, e
 Robolectric gira in modalità offline.
 
+Robolectric prova comunque a preparare il suo SQLite nativo, e 4.18.1 non trova il
+proprio archivio se la cartella del progetto ha uno spazio nel nome: rossa la prima
+prova di ogni lancio, «Unable to load Robolectric native runtime library». Per questo
+le prove partono con `robolectric.sqliteMode` a `LEGACY`, e quella parte non si carica.
+
 ## Rete, vietato o errore vero
 
 Per le librerie decide la risposta del deposito. Per gli strumenti (l'SDK, Gradle
