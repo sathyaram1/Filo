@@ -1,6 +1,6 @@
 // Le regole dello sfondo della home chiesto a parole (#3498): quali immagini bastano per lo schermo, i tetti delle foto
 // guardate, il giro del carosello. Pura: chi scarica, disegna e salva sta in src/main/services/sfondoHome.js e accanto.
-// Prove: tests/unit/sfondoAParole.test.mjs.
+// Prove: tests/unit/sfondiDalWeb.test.mjs, tests/unit/caroselloSfondo.test.mjs.
 
 (function (global) {
   'use strict';
