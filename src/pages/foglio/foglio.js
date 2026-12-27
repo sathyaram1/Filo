@@ -255,11 +255,27 @@
 
   let giroRicorda = null;
   let daRicordare = false;
-  function scriviVista() {
+  // I filtri troppo grandi per essere ricordati: senza di loro il resto del file si ricorda lo stesso.
+  const smisurati = new Set();
+  function daTenere() {
+    const senza = (t) => {
+      const f = Object.entries((t.stato || {}).filtri || {});
+      return f.some(([, x]) => smisurati.has(x)) ? { ...t, stato: { ...t.stato, filtri: Object.fromEntries(f.filter(([, x]) => !smisurati.has(x))) } } : t;
+    };
+    return { foglio: fogli[i].nome, fogli: Object.fromEntries(Object.entries(tenuti).map(([k, t]) => [k, senza(t)])) };
+  }
+  async function scriviVista() {
     clearTimeout(giroRicorda);
     if (!daRicordare || !fogli.length) return;
     daRicordare = false;
-    manda(MSG.FOGLIO_TIENI_VISTA, { vista: { foglio: fogli[i].nome, fogli: tenuti } });
+    const r = await manda(MSG.FOGLIO_TIENI_VISTA, { vista: daTenere() });
+    if (!r || r.motivo !== 'grande') return;
+    const filtri = Object.values(daTenere().fogli).flatMap((t) => Object.values((t.stato || {}).filtri || {}));
+    if (!filtri.length) return;
+    smisurati.add(filtri.map((x) => [JSON.stringify(x).length, x]).sort((a, b) => b[0] - a[0])[0][1]);
+    avvisa('Questo filtro sceglie troppi valori uno per uno: vale adesso, ma riaprendo il file non lo ritrovi. Ordine e altri filtri sì.', { duration: 9000 });
+    daRicordare = true;
+    scriviVista();
   }
   function ricorda() { daRicordare = true; clearTimeout(giroRicorda); giroRicorda = setTimeout(scriviVista, 600); }
 
