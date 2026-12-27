@@ -22,6 +22,7 @@ interface Servizi {
     val filo: Filo
     val ricerca: TabellaDiRicerca
     val modello: Modello
+    val argomenti: Argomenti
     val permessi: Permessi
     val impostazioni: Impostazioni
     val componenti: Componenti
