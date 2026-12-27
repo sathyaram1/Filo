@@ -140,13 +140,12 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
         (prima.filter { it.contenuto != lasciata.contenuto } + lasciata).sortedByDescending { it.quando }.take(QUANTE)
     }
 
+    fun siUsa(allegato: Allegato) = _stati.value[allegato.chi]?.siUsa != false
+
     private companion object {
         /** Più di quante se ne lascino in mesi: serve solo a non far crescere il file per sempre. */
         const val QUANTE = 300
     }
-=======
-    fun siUsa(allegato: Allegato) = _stati.value[allegato.chi]?.siUsa != false
->>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 }
 
 /**
