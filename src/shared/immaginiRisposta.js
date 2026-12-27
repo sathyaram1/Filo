@@ -111,7 +111,7 @@
       for (const pezzo of m[1].split(/[\s,;|]+/)) {
         const id = pezzo.trim().toLowerCase();
         const v = id && (mappa.get(id) || vecchie.get(id));
-        if (!v || usate.has(id) || voci.length >= MAX_VOCI) continue;
+        if (!v || sfondi.includes(v) || usate.has(id) || voci.length >= MAX_VOCI) continue;
         usate.add(id);
         voci.push(togliId(v));
       }
