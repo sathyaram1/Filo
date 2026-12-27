@@ -353,25 +353,25 @@ async function conImmagini(qui, versioni, compiti) {
   console.log(`✓ ${png.length} ${png.length === 1 ? 'immagine' : 'immagini'} da guardare in ${dir}`);
 }
 
-/** L'app costruita senza il modulo che usa le altre app non ne ha traccia. Quella che ce l'ha dice se la ricerca sa trovarlo. */
-async function senzaMani({ jar }) {
+/** Le tracce, nell'app appena costruita, del modulo che usa le altre app. `dove`: la sua cartella sotto app/build. */
+async function tracceNellApp({ jar }, dove = '') {
   const temp = mkdtempSync(join(PROGETTO, 'app', 'build', 'mani-'));
   try {
-    const tracce = {};
-    for (const [nome, dove] of [['con', ''], ['senza', 'senza-mani']]) {
-      const dir = join(temp, nome);
-      mkdirSync(dir);
-      const r = await lancia(jar, ['xf', join(PROGETTO, 'app', 'build', dove, 'outputs', 'apk', 'debug', 'app-debug.apk')], { cwd: dir });
-      if (!r.ok) throw new Fermo(`Non riesco ad aprire l'app costruita ${nome} il modulo delle altre app: ${coda(r.uscita, 10)}`);
-      tracce[nome] = tracceDelleMani(dir);
-    }
-    const nonViste = TRACCE.filter((t) => !tracce.con.some((v) => v.startsWith(`${t} in `)));
-    if (nonViste.length) throw new Fermo(`Nell'app intera non trovo ${nonViste.join(', ')}: la ricerca delle tracce non vale più (scripts/lib/android-senza-mani.mjs).`);
-    if (tracce.senza.length) throw new Fermo(`L'app costruita con -PfiloSenzaMani tiene tracce del modulo che usa le altre app:\n${tracce.senza.join('\n')}`);
-    console.log('✓ Senza il modulo che usa le altre app non ne resta traccia');
+    const apk = join(PROGETTO, 'app', 'build', dove, 'outputs', 'apk', 'debug', 'app-debug.apk');
+    const r = await lancia(jar, ['xf', apk], { cwd: temp });
+    if (!r.ok) throw new Fermo(`Non riesco ad aprire ${apk}: ${coda(r.uscita, 30)}`);
+    return tracceDelleMani(temp);
   } finally {
     rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+}
+
+/** L'app costruita senza il modulo che usa le altre app non ne ha traccia. Quella che ce l'ha dice se la ricerca sa trovarlo. */
+function senzaMani({ con, senza }) {
+  const nonViste = TRACCE.filter((t) => !con.some((v) => v.startsWith(`${t} in `)));
+  if (nonViste.length) throw new Fermo(`Nell'app intera non trovo ${nonViste.join(', ')}: la ricerca delle tracce non vale più (scripts/lib/android-senza-mani.mjs).`);
+  if (senza.length) throw new Fermo(`L'app costruita con -PfiloSenzaMani tiene tracce del modulo che usa le altre app:\n${senza.join('\n')}`);
+  console.log('✓ Senza il modulo che usa le altre app non ne resta traccia');
 }
 
 const COMANDI = {
