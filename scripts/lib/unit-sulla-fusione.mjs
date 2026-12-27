@@ -422,7 +422,7 @@ export function provaUnitSullaFusione({
   const storia = assicuraStoria({ git: gitStoria, mainSha, punta });
   if (storia.errore) return { errore: storia.errore, mainSha };
   if (storia.storia.superficiale) scrivi(testoStoria(storia.storia));
-  return provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha });
+  return provaSullaStoria({ root, punta, corsa, git, lancia, scrivi, mainSha });
 }
 
 // Su un clone del solo ramo questo download porta tutta la storia di main (#958): il tetto è quello della storia.
