@@ -201,13 +201,13 @@ class VerificaGiro1Test {
 
     @Test
     fun `r7 un salvataggio finito mentre si era via non blocca quello dopo`() {
-        runBlocking { notifiche(5_000) }
+        runBlocking { notifiche(100_000) }
         apri(SCHERMATA_SALVA)
-        runBlocking {
-            launch(Dispatchers.Unconfined) { lavori.salvataggio.first { it is Salvataggio.InCorso && it.a.quanto > 0 }; schermo.runOnUiThread { servizi.navigazione.allaBase() } }
-            lavori.salva(Uri.fromFile(copia))
-        }
+        lavori.salva(Uri.fromFile(copia))
+        // Il tasto casa, con Filo che è la casa.
+        schermo.runOnUiThread { servizi.navigazione.allaBase() }
         schermo.waitForIdle()
+        assertTrue("il salvataggio va avanti da solo", lavori.alLavoro)
         runBlocking { lavori.aspetta() }
         // Giorni dopo, con altre notifiche.
         runBlocking { servizi.archivio.notifiche().aggiungi(notifica(9_999)) }
