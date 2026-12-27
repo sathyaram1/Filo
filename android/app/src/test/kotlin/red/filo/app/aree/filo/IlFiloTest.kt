@@ -50,6 +50,8 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Apertura
+import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CHIEDI_A_FILO
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
