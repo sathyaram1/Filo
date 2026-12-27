@@ -251,6 +251,7 @@
     valutazione = null;
     docConversazione = '';
     session = newSession();
+    session.apertaDaSola = !!(context && context.source === 'pagina');
     // Ogni apertura è una conversazione sua anche nel filo.
     convFilo = (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID()
       : `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
