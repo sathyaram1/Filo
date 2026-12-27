@@ -86,8 +86,7 @@ internal object Cancellazione {
     /** Android li toglie quando l'app si chiude, e solo da 13 in poi. Gli altri si tolgono dalle sue pagine. */
     private fun togliPermessi(contesto: Context) {
         if (Build.VERSION.SDK_INT < 33) return
-        val dati = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALENDAR, Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
-            .filter { contesto.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        val dati = Permesso.entries.mapNotNull { it.diAndroid() }.filter { contesto.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
         if (dati.isNotEmpty()) contesto.revokeSelfPermissionsOnKill(dati)
     }
 
