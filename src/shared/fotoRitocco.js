@@ -422,7 +422,19 @@
     }
 
     // ── i tasti finché la foto è aperta: Ctrl+Z non deve finire al foglio sotto ──
-    const inCampo = (t) => !!(t && t.closest && t.closest('input:not([type="range"]), textarea, select'));
+    function daTasto(verso) {
+      // Col ritaglio aperto Ctrl+Z lascia perdere quello che si stava facendo, non il passo prima.
+      if (verso === 'indietro' && bozza) { bozza = null; strumento = ''; cambiato(); return true; }
+      if (opts.tocca && opts.tocca(verso) === false) return false;
+      if (verso === 'indietro') indietro(); else avanti();
+      return true;
+    }
+    // Su Mac Cmd+C arriva dalla barra dei menu, senza tasto.
+    function copiato(e) {
+      if (attiva !== api || e.defaultPrevented || !foto || inCampo(e.target) || !global.getSelection().isCollapsed) return;
+      e.preventDefault();
+      copia();
+    }
     function tasti(e) {
       if (attiva !== api || e.defaultPrevented || !foto || inCampo(e.target)) return;
       const k = String(e.key || '');
