@@ -108,7 +108,7 @@ internal fun SchermataArgomento(servizi: Servizi, argomento: String?) {
         }
         is Allegato.Immagine -> {
             val file = argomenti.copia(allegato.chi)
-            val strisce = remember(allegato) { strisceDi(file, limiti).size }
+            val strisce = remember(allegato, finite) { strisceDi(file, limiti).size }
             if (strisce > 1) Elenco(testa) { items(strisce) { StrisciaDellaFoto(file, it, strisce) } }
             else Column(Modifier.fillMaxSize()) {
                 testa()
