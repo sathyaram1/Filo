@@ -132,19 +132,36 @@ fun Barra(
 
 private fun String.colCursoreInFondo() = TextFieldValue(this, TextRange(length))
 
-/** Una cosa allegata, sopra il testo. Si toglie toccandola. */
+/** Una cosa allegata, sopra il testo. La toglie solo la «×»: toccare un testo tagliato lo apre intero, come ovunque. */
 @Composable
 private fun InBarra(allegato: Allegato, togli: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().premibile(alTocco = togli).semantics { contentDescription = "Togli ${allegato.nomeBreve}" }
-            .heightIn(min = Tema.polpastrello).padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(allegato.nomeBreve, Modifier.weight(1f), style = Tema.testoTenue, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        BasicText("×", style = Tema.testo.copy(color = Tema.coloreTenue))
+    var aperto by remember { mutableStateOf(false) }
+    var tagliato by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.weight(1f).then(if (tagliato) Modifier.premibile { aperto = !aperto } else Modifier)
+                .heightIn(min = Tema.polpastrello, max = ALTEZZA_ALLEGATO)
+                .then(if (aperto) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            BasicText(
+                allegato.nomeBreve,
+                style = Tema.testoTenue,
+                maxLines = if (aperto) Int.MAX_VALUE else 1,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (it.hasVisualOverflow) tagliato = true },
+            )
+        }
+        Box(
+            Modifier.size(Tema.riga, Tema.polpastrello).premibile(alTocco = togli).semantics { contentDescription = "Togli ${allegato.nomeBreve}" },
+            contentAlignment = Alignment.Center,
+        ) { BasicText("×", Modifier.clearAndSetSemantics {}, style = Tema.testo.copy(color = Tema.coloreTenue)) }
     }
 }
+
+/** Un allegato lunghissimo, aperto, scorre qui dentro: la barra non copre la schermata. */
+private val ALTEZZA_ALLEGATO = 240.dp
 
 /** L'aeroplanino di carta. */
 private val Invio: ImageVector = ImageVector.Builder("Invio", 24.dp, 24.dp, 24f, 24f).apply {
