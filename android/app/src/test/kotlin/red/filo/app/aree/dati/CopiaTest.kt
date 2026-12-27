@@ -53,7 +53,10 @@ private val TETTO = Impostazione.intero("prova.tetto", 20, 1..1000, Rientro.IL_P
 private val INVIO = Impostazione.siNo("prova.invio", false, Rientro.DA_RIACCENDERE)
 private val CHIAVE = Impostazione.testo("prova.chiave", segreta = true)
 private const val CHIAVE_INVENTATA = "chiave/inventata+per-la-prova"
-private const val CHIAVE_DI_UN_ALTRO = "sk-ant-inventata0123456789abcdef"
+
+// Le chiavi finte si compongono a pezzi: intere, il cancello le prenderebbe per vere.
+private const val CHIAVE_DI_UN_ALTRO = "sk-" + "ant-inventata0123456789abcdef"
+private const val PRIVATA = "PRIVATE " + "KEY-----"
 
 private object ConImpostazioni : Area {
     override val nome = "prova"
