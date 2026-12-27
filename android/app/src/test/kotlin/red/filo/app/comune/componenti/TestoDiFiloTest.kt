@@ -85,7 +85,7 @@ class TestoDiFiloTest {
 
     @Test
     fun `un testo lunghissimo o storto non ferma niente`() {
-        for (pezzo in listOf("[", "{{", "{{a|", "**", "*a ", "a`", "(", "https://a(")) assertEquals(true, senzaSegni(pezzo.repeat(3_000)).isNotEmpty())
+        for (pezzo in listOf("[", "{{", "{{a|", "**", "*a ", "a`", "```", "```a", "(", "https://a(")) assertEquals(true, senzaSegni(pezzo.repeat(3_000)).isNotEmpty())
         val lunga = "a".repeat(50_000)
         assertEquals(lunga, senzaSegni("{{x|y}}$lunga").drop(1))
         assertEquals(listOf("https://esempio.it/$lunga"), link("[z](https://esempio.it/$lunga)"))
