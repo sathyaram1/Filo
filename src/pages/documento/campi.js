@@ -73,9 +73,9 @@
       const testo = M.testo(P);
       const out = [];
       const metti = (id, c) => { if (!stato.nonCampi.has(id)) out.push({ id, n, saputo: !c.vuoto && stato.saputi.has(id), ...c }); };
-      pezziControllo(P).forEach((c, k) => {
-        const vuoto = c.vuoto || EN.test(c.testo) || !c.testo;
-        metti(`${n}:k${k}`, { tipo: 'controllo', da: c.da, a: c.a, D: '', valore: vuoto ? '' : c.testo, vuoto });
+      pezziControllo(P).forEach(({ di, testo: t, ...c }, k) => {
+        const vuoto = c.vuoto || EN.test(t) || !t;
+        metti(`${n}:k${k}`, { tipo: 'controllo', ...c, D: '', valore: vuoto ? '' : t, vuoto });
       });
       const solo = storia.paragrafi(n).length === 1;
       const base = !storia.cambiato(n) ? testo : solo ? storia.originale(n).testo : null;
