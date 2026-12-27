@@ -196,11 +196,12 @@
           esci: () => { if (lettore.proposte && lettore.proposte.chiudiRisposta()) return true; if (colonna.aperto()) { colonna.chiudi(); return true; } if (zoom.k > 1) { ingrandisci(1, 0, 0); return true; } if (opts.chiudi) { opts.chiudi(); return true; } return false; },
         });
         sessioni.set(k, v);
-        while (sessioni.size > TETTO_SESSIONI) {
-          const [vecchia, s] = sessioni.entries().next().value;
-          if (s === v) break;
+        const vive = [...sessioni.values()].filter((x) => x.sess);
+        for (const s of vive.slice(0, Math.max(0, vive.length - TETTO_VIVE))) {
           s.sess.chiudi();
-          sessioni.delete(vecchia);
+          s.storia = s.sess.storia();
+          s.sess = null;
+          if (s.storia.passi.length < 2) sessioni.delete(s.k);
         }
       }
       return corrente.sess;
