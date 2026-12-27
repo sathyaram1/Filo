@@ -41,6 +41,20 @@ class AppDelTelefono(private val contesto: Context) {
         android.getShortcuts(ShortcutQuery().setPackage(pacchetto).setQueryFlags(quali), io).orEmpty().filter { it.isEnabled && it.scritta.isNotBlank() }
     }.getOrNull()
 
+    /** Se Filo è la casa: solo allora Android dà e apre le scorciatoie. */
+    fun casa() = runCatching { android.hasShortcutHostPermission() }.getOrDefault(false)
+
+    /** Falso per quelle arrivate col telefono: Android non le toglie. */
+    fun siDisinstalla(pacchetto: String) = runCatching { android.getApplicationInfo(pacchetto, 0, io).flags and ApplicationInfo.FLAG_SYSTEM == 0 }.getOrDefault(false)
+
+    fun informazioni(app: Apertura.App) = runCatching { android.startAppDetailsActivity(ComponentName(app.pacchetto, app.attivita), io, null, null) }.isSuccess
+
+    /** La sua schermata di partenza, nulla se non c'è più. */
+    fun principale(pacchetto: String): Apertura.App? =
+        runCatching { android.getActivityList(pacchetto, io).firstOrNull()?.componentName }.getOrNull()?.let { Apertura.App(it.packageName, it.className) }
+
+    fun apri(app: Apertura.App): Boolean = runCatching { android.startMainActivity(ComponentName(app.pacchetto, app.attivita), io, null, null) }.isSuccess
+
     /** Falso se la scorciatoia non c'è più, o se Filo non è la casa. */
     fun apri(scorciatoia: Apertura.Scorciatoia): Boolean =
         runCatching { android.startShortcut(scorciatoia.pacchetto, scorciatoia.id, null, null, io) }.isSuccess
