@@ -280,13 +280,6 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
         }
     }
 
-    val velo = remember { Animatable(0f) }
-    LaunchedEffect(arrivo) {
-        if (arrivo == null) return@LaunchedEffect
-        velo.snapTo(Tema.VELO_ACCESO)
-        delay(1_200)
-        velo.animateTo(0f, tween(600))
-    }
     val accento = Tema.accento
     val ambito = rememberCoroutineScope()
     val scoperta = with(LocalDensity.current) { 160.dp.roundToPx() }
