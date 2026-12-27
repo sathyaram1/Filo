@@ -94,7 +94,7 @@
       return { ok: true, radice };
     } catch (e) {
       if (!(e instanceof Rotto)) throw e;
-      return { ok: false, dove: Math.min(e.dove, t.length), manca: e.manca, fineUltimo };
+      return { ok: false, dove: Math.min(e.dove, t.length), manca: e.manca, fineUltimo, virgole: primaDelleVirgole.slice(-3).reverse() };
     }
   }
 
