@@ -145,7 +145,7 @@ class IlFiloTest {
 
     private fun cose() = runBlocking { filo.flusso(50).first() }.map { it.cosa }
 
-    /** Il pezzo di testo con [parola] è sullo schermo, e non solo dentro un messaggio che comincia lì. */
+    /** La riga con [parola] è sullo schermo, e non solo dentro un messaggio che comincia lì. */
     private fun siLegge(parola: String): Boolean {
         val fondo = schermo.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().singleOrNull()?.boundsInRoot?.bottom ?: return false
         return schermo.onAllNodes(hasText(parola, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
