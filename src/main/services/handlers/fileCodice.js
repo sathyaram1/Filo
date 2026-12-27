@@ -64,7 +64,7 @@ module.exports = function registra(on) {
     const F = require('../fileDelComputer');
     return F.apriDaUnClic(win, F.indirizzoDi(path.resolve(path.dirname(da), String((msg && msg.relativo) || ''))));
   });
-  on(MSG.CODICE_APRI_FUORI, async (msg, _s, origin) => {
+  on(MSG.CODICE_APRI_FUORI, async (msg, sender, origin) => {
     if (!dallEditor(origin)) return vietato;
     const p = await FileCodice.percorsoDi(msg && msg.id);
     if (!p || !fuori(p)) return { ok: false, motivo: 'tipo' };
