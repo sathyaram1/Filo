@@ -298,6 +298,7 @@ class LeQuattro(
     private companion object {
         const val STATO = "le_quattro"
         const val VISTA = "vista_il"
+        const val SONNO = "sonno_visto"
         const val ORA = 3_600_000L
 
         /** Oltre un giorno senza accendere lo schermo si riparte dalla stessa ora. */
