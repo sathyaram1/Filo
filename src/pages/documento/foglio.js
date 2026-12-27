@@ -111,7 +111,7 @@
         case 'tab': { const t = fermo(el('span', 'dc-tab')); if (p.css) t.style.cssText = p.css; return t; }
         case 'acapo': return el('br');
         case 'casella': {
-          const c = fermo(el('span', 'dc-casella', p.come === 'ff' ? (p.su ? '☒' : '☐') : p.come === 'sdt' || p.come === 'lo' ? (p.su ? '☒' : '☐') : p.testo));
+          const c = fermo(el('span', 'dc-casella', p.come === 'ff' ? (p.su ? '☒' : '☐') : p.come === 'sdt' || p.come === 'lo' || p.come === 'fm' ? (p.su ? '☒' : '☐') : p.testo));
           c.setAttribute('role', 'checkbox');
           c.setAttribute('aria-checked', p.su ? 'true' : 'false');
           if (p.css) c.style.cssText = p.css;
