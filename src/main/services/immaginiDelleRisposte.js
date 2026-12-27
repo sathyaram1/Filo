@@ -313,5 +313,5 @@ function registraCopie() {
 }
 registraCopie();
 
-module.exports = { cerca, cercaSfondi, genera, giaViste, ricorda, nuovoId, copiaGrande, _dip: dip, TETTO_WEB, TETTO_CREATA, QUANTE };
+module.exports = { cerca, cercaSfondi, genera, giaViste, ricorda, nuovoId, copiaGrande, fraseErrore, _dip: dip, TETTO_WEB, TETTO_CREATA, QUANTE };
 if (process.env.NODE_ENV === 'test') globalThis.__filoImmaginiDelleRisposte = module.exports;
