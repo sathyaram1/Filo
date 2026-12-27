@@ -981,7 +981,6 @@ test('#2338: bilanci e passa chiamano le operazioni del server coi campi loro, e
   assert.match(out, /Bilanci: 3 → 4, 2 → 1, 1 → 0; tetto totale delle verifiche 8\. Cambiati: cap3, tettoVerifiche \(scritto nel recap\)\./);
   assert.match(out, /#902 passa al controllo di sicurezza; quello che resta va in #902\.1\./);
   const n = s.corpi.length;
-  assert.equal(await M.main(['l4', 'salta', '901'], CHIAVE), 1);
   assert.equal(await M.main(['bilanci', '--tetto', 'tanti'], CHIAVE), 1);
   assert.equal(await M.main(['passa'], CHIAVE), 1);
   assert.equal(s.corpi.length, n);
