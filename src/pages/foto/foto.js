@@ -88,7 +88,9 @@
     try { url = URL.createObjectURL(r.byte ? new Blob([r.byte], { type: r.tipo }) : await (await fetch(r.dataUrl)).blob()); } catch (_) {}
     lettore.img.alt = nome;
     lettore.apri({
-      src: url, nome, storia: r.storia,
+      src: url, nome, storia: r.storia, dati: r.dati, datiCercati: r.datiCercati === true, gettone,
+      ricordaDati: (dati) => { disco('dati', { gettone, dati }); },
+      ...(id ? { sostituisci } : {}),
       ...(id ? conDisco(r) : { conserva: (storia) => { disco('conserva', { gettone, storia }); } }),
     });
   }
