@@ -155,10 +155,9 @@ internal class Frasi(private val installate: AppInstallate) {
     private fun torcia(detta: String) = if (TORCIA_SI.matches(detta)) torcia(true) else if (TORCIA_NO.matches(detta)) torcia(false) else null
 
     private fun volume(detta: String): Letta? {
-        val (verbo, solo, delCosa, su, detto, percento) = VOLUME.matchEntire(detta)?.destructured ?: return null
+        val (verbo, delCosa, solo, su, detto, percento) = VOLUME.matchEntire(detta)?.destructured ?: return null
         val cosa = when (solo.ifEmpty { delCosa }) { "suoneria" -> "suoneria"; "sveglia" -> "sveglia"; "notifiche" -> "notifiche"; else -> "contenuti" }
-        // «Metti la sveglia» non parla di volume.
-        if (solo.isNotEmpty() && verbo !in ALZA && verbo !in ABBASSA) return null
+        if (solo.isNotEmpty() && verbo.isEmpty()) return null
         val livello = when (detto) {
             "" -> null
             "massimo" -> 100
