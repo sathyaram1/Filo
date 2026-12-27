@@ -35,8 +35,11 @@ internal fun testoDelPdf(byte: ByteArray, lettere: Int, freno: Freno): String? {
 
 private fun primePagine(pdf: DocumentoPdf): List<Pair<Map<String, Any>, Map<String, Any>>> {
     val trovate = mutableListOf<Pair<Map<String, Any>, Map<String, Any>>>()
+    // Una volta sola ciascuno: un elenco che rimanda a sé stesso due volte raddoppierebbe a ogni piano.
+    val visti = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
     fun entra(nodo: Map<String, Any>, sopra: Map<String, Any>, profondo: Int) {
-        if (trovate.size >= PAGINE || profondo > 40) return
+        pdf.freno.passo()
+        if (trovate.size >= PAGINE || profondo > 40 || !visti.add(nodo)) return
         val risorse = pdf.voci(nodo["Resources"]) ?: sopra
         val figli = pdf.leggi(nodo["Kids"]) as? List<*>
         if (figli == null) { trovate += nodo to risorse; return }
