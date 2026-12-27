@@ -96,7 +96,17 @@ let lotti = 0;
 async function consegna(win, voci) {
   const tabs = win && win._filoTabs;
   const tab = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
+  const fogli = await soloFogli(voci);
+  if (fogli && await require('./services/fogli').apriInSchede(fogli, win)) return true;
   return allaScheda(tab, voci, { incognito: !!(win && win._filoIncognito) });
+}
+
+// Solo fogli di calcolo: sulla fila delle schede chiedono una scheda, non la chat (#3495). In mezzo ad altri file seguono loro.
+async function soloFogli(voci) {
+  const percorsi = (Array.isArray(voci) ? voci : []).map((v) => (v && typeof v.percorso === 'string' && path.isAbsolute(v.percorso) ? v.percorso : ''));
+  if (!percorsi.length) return null;
+  for (const p of percorsi) if (!p || !(await require('./services/fogli').daLettore(p))) return null;
+  return percorsi;
 }
 
 // Da un riquadro incorporato in un sito, al pannello della sua pagina: solo immagini già lette, mai un percorso,
