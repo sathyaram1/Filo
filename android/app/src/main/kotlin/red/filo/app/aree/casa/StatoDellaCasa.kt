@@ -143,7 +143,7 @@ class StatoDellaCasa(
         override val proposte = usoDaChiedere.map { serve -> if (serve && daChiedere()) listOf(PASSO) else emptyList() }
     }
 
-    private val PASSO = Proposta(
+    private val PASSO: Proposta = Proposta(
         chiave = "uso_delle_app", tipo = "uso_delle_app", testo = Permesso.USO_DELLE_APP.motivo, ordine = Proposta.Ordine.PRIMO_AVVIO, passo = Proposta.Passo.USO_DELLE_APP,
         perche = "Filo sceglie le quattro app guardando quali usi. Per ora conosce solo quelle che apri da qui",
     ) {
