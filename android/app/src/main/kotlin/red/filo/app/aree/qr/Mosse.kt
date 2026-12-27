@@ -164,7 +164,7 @@ internal class Mosse(private val contesto: Context, private val davanti: Sguardo
         putExtra(Insert.POSTAL, c.dove)
         putExtra(Insert.NOTES, c.nota)
         if (c.siti.isNotEmpty()) {
-            putParcelableArrayListExtra(Insert.DATA, c.siti.mapTo(ArrayList()) { android.content.ContentValues().apply { put(android.provider.ContactsContract.Data.MIMETYPE, Website.CONTENT_ITEM_TYPE); put(Website.URL, it) } })
+            putParcelableArrayListExtra(Insert.DATA, c.siti.mapTo(ArrayList()) { ContentValues().apply { put(Data.MIMETYPE,Website.CONTENT_ITEM_TYPE); put(Website.URL, it) } })
         }
     }
 
