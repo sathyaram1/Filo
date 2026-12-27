@@ -408,10 +408,10 @@ class IlFiloTest {
         }
         trascina(400f); trascina(400f)
         schermo.waitForIdle()
-        val prima = dove("Il codice")
+        val prima = dove("Il viaggio")
         aggiungi(CosaNelFilo.Nota("arrivata"))
         schermo.waitForIdle()
-        assertEquals("arrivati, non ci si torna da soli", prima, dove("Il codice"))
+        assertEquals("arrivati, non ci si torna da soli", prima, dove("Il viaggio"))
     }
 
     @Test
