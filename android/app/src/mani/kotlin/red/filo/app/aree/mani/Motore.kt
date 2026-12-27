@@ -169,6 +169,8 @@ class Motore internal constructor(
         frase = null
         _passi.value = emptyList()
         _inBasso.value = false
+        sua = null
+        tornaA = null
         _stato.value = Stato.Lavora(null)
         turno.incrementAndGet()
         val giro = InCorso()
