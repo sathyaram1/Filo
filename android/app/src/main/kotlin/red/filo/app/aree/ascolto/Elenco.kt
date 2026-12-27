@@ -60,7 +60,6 @@ fun elencoDelGiorno(righe: List<RigaNotifica>, buchi: List<RigaBuco>): List<Pezz
 
 @Composable
 fun ElencoDelGiorno(servizi: Servizi, giorno: String) {
-    val registro = remember(servizi) { Ascolto.registro(servizi) }
     val data = remember(giorno) { runCatching { LocalDate.parse(giorno) }.getOrNull() } ?: return
     val adesso by produceState<Pair<List<RigaNotifica>, List<RigaBuco>>?>(null, giorno) {
         combine(servizi.archivio.notifiche().delGiorno(giorno), servizi.archivio.ascolto().buchiFra(data.inizio(), data.plusDays(1).inizio()), ::Pair).collect { value = it }
