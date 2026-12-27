@@ -181,7 +181,6 @@
 .sn-wallet-table th { color: var(--sn-muted); font-weight: 600; }
 .sn-wallet-table tr:hover td { background: var(--sn-hover, rgba(0,0,0,.04)); }
 .sn-wallet-table .sn-wallet-pseudonym { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor: pointer; }
-.sn-wallet-table .is-flagged { color: var(--sn-danger, #c45a3b); font-weight: 600; }
 .sn-wallet-table tr.is-used td { opacity: .55; }
 #reissueBtn, #walletRetryBtn { margin-top: 8px; }
 
