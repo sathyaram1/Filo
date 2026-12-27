@@ -14,6 +14,9 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.Messaggio
+import red.filo.app.comune.contratti.Preparata
+import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
 import red.filo.app.comune.contratti.nomeBreve
 
 /** Cosa parte con una domanda. Le notifiche registrate non ci entrano mai, nemmeno i conteggi (10.2). */
