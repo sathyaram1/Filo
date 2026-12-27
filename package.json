@@ -129,6 +129,12 @@
       "extendInfo": {
         "CFBundleDocumentTypes": [
           {
+            "CFBundleTypeName": "Video",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.movie"]
+          },
+          {
             "CFBundleTypeName": "Codice",
             "CFBundleTypeRole": "Editor",
             "LSHandlerRank": "Alternate",
