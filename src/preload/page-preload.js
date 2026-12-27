@@ -1254,6 +1254,15 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo CS] menuIcons', e); }
   try { require(path.join(CONTENT_DIR, 'combinazioni.js')); } catch (e) { console.error('[Filo CS] combinazioni', e); }
   try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo CS] rigaARiposo', e); }
+  // #3491 — PRIMA di content.js: il Ctrl+Z del lettore annulla l'ultimo comando, poi tocca a «torna indietro».
+  if (DOCUMENTO_VIDEO) try {
+    require(path.join(SHARED_DIR, 'lettoreVideo.js'));
+    require(path.join(CONTENT_DIR, 'lettoreFotogrammi.js'));
+    require(path.join(CONTENT_DIR, 'lettorePannelli.js'));
+    require(path.join(CONTENT_DIR, 'lettoreBarra.js'));
+    require(path.join(CONTENT_DIR, 'colonnaStrumenti.js'));
+    require(path.join(CONTENT_DIR, 'lettoreVideo.js'));
+  } catch (e) { console.error('[Filo CS] lettore video', e); globalThis.__snVideoInAttesa?.lascia(true); }
   try { require(path.join(CONTENT_DIR, 'content.js')); } catch (e) { console.error('[Filo CS] content', e); }
 }
 
