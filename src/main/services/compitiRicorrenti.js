@@ -450,7 +450,7 @@ async function lancia(quale) {
 }
 
 // ── A parole ────────────────────────────────────────────────────────────────
-const inCredito = (e) => (globalThis.SN_WALLET.isOutOfCredits(e) ? 'i crediti sono finiti' : Riflessione().CONFIG.has(e && e.code) ? breve(e.message, 400) : 'non sono riuscito a scriverlo: riprova');
+const inCredito = (e) => tettoDetto(e) || (Riflessione().CONFIG.has(e && e.code) ? breve(e.message, 400) : 'non sono riuscito a scriverlo: riprova');
 // Il compito lo scrive il modello dalle parole dell'utente; con `quale` corregge quello che c'è.
 async function scrivi({ detto, quale = null }) {
   const fermo = chiusoInIncognito();
