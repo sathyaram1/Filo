@@ -37,19 +37,43 @@ import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.RigaInPiu
 import red.filo.app.comune.contratti.Risultati
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TipoDiVoce
+import red.filo.app.comune.contratti.Trovate
 import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.comune.normalizza
 
-/** Ciò che c'è sopra la barra per questo [contenuto]. Con la barra vuota ci sono [ultime] e [frasi], altrimenti [esito]. */
+/**
+ * Ciò che c'è sopra la barra per questo [contenuto]. Con la barra vuota ci sono [ultime] e [frasi], altrimenti [esito] e le
+ * [trovate], che salgono in alto solo se la frase cerca proprio loro.
+ */
 class Righe(
     val contenuto: Bozza.Contenuto = Bozza.Contenuto(),
     val esito: Esito? = null,
     val proponiPersone: Boolean = false,
     val ultime: List<VoceDiRicerca> = emptyList(),
     val frasi: List<Bozza.Contenuto> = emptyList(),
-)
+    val trovate: Trovate = Trovate(),
+) {
+    private val risultati = esito?.risultati.orEmpty()
+
+    /** Un'app già scelta con queste lettere, o che si chiama proprio così, resta davanti: «foto» apre ancora l'app Foto. */
+    private val davanti = trovate.seNeParla && trovate.voci.isNotEmpty()
+    val prima = if (davanti) risultati.filter { it.legame <= Legame.SCELTA_PRIMA } else risultati
+    val dopo = if (davanti) risultati - prima.toSet() else emptyList()
+
+    /** Ciò che fa Invio; nulla vuol dire «Chiedi a Filo». */
+    val accesa: VoceDiRicerca? = when {
+        davanti -> esito?.accesa?.takeIf { it in prima }?.voce ?: trovate.accesa
+        else -> esito?.accesa?.voce ?: trovate.accesa?.takeIf { risultati.isEmpty() }
+    }
+
+    private val soloQueste = trovate.voci.isEmpty() && risultati.isEmpty()
+    val sotto = trovate.sotto.filter { soloQueste || !it.seNonCEAltro }
+    val sopra = trovate.sopra.filter { soloQueste || !it.seNonCEAltro }
+}
 
 /**
  * La ricerca mentre si scrive: cosa mostrare, cosa fa Invio, e cosa si ricorda dopo. Tutto ciò che cambia qui dentro cambia
