@@ -17,6 +17,15 @@
   const nodo = (tag, classe, testo) => { const n = document.createElement(tag); if (classe) n.className = classe; if (testo) n.textContent = testo; return n; };
   const tasto = (combo) => (global.SN_TASTI && global.SN_TASTI.etichetta ? global.SN_TASTI.etichetta(combo) : '');
 
+  // «2026:12:20 10:00:00» come la scrive la macchina → «20 dicembre 2026, 10:00». Una data mai impostata non si mostra.
+  function dataLetta(t) {
+    const m = /^(\d{4})\D(\d\d)\D(\d\d)(?:\D(\d\d)\D(\d\d))?/.exec(t || '');
+    if (!m || !Number(m[1]) || !Number(m[2]) || !Number(m[3])) return /[1-9]/.test(t || '') ? t : '';
+    const giorno = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(m[1], m[2] - 1, m[3])));
+    return m[4] ? `${giorno}, ${m[4]}:${m[5]}` : giorno;
+  }
+  const puntoLetto = ({ lat, lon }) => [[lat, 'N', 'S'], [lon, 'E', 'O']].map(([v, piu, meno]) => `${global.SN_NUMERI.cifra(Math.abs(v), { max: 5 })}° ${v < 0 ? meno : piu}`).join(', ');
+
   // opts: { host, chiudi?() (la home: rimette via la foto), voci?() → [{ nome, icona, fa }] in più nel tasto destro di Copia,
   //         cercaDati?() → la funzione di «Cerca i dati da coprire» quando serve, suCambio?() }. Nasce spenta: accendi(true).
   function crea(opts) {
