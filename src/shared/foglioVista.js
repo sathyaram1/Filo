@@ -1,0 +1,457 @@
+// Il foglio come lo si guarda: dove sono i titoli, quali righe si vedono e in che ordine, i conti su una selezione, la
+// ricerca in tutti i fogli. Lavora su tutte le righe, mai su quelle a schermo. Il libro non cambia mai.
+//
+// stato di un foglio: { titoli?: riga | -1, ordine?: { c, verso: 1 | -1 }, filtri?: { [c]: { solo: [] } | { senza: [] } },
+//                       letture?: { [c]: tipo }, spente?: [c], colonne?: [c nell'ordine], nascoste?: bool }
+
+(function (global) {
+  'use strict';
+
+  const T = () => global.SN_FOGLIO_TIPI;
+  const F = () => global.SN_FOGLIO_FORMATI;
+
+  const RIGHE_DEI_TITOLI = 40;
+  const TOTALE = /^\s*(?:sub-?)?total[ei]?\b|^\s*(?:grand total|totale generale|somma)\b/i;
+  const chiave = (r, c) => r * 16384 + c;
+
+  // Minuscole e senza accenti: «Perché» si trova scrivendo «perche».
+  function piano(s) {
+    const t = String(s).toLowerCase();
+    // eslint-disable-next-line no-control-regex
+    return /^[\x00-\x7f]*$/.test(t) ? t : t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function crea(libro) {
+    const fogli = libro.fogli.map((f) => ({ f, titoliTrovati: undefined, letture: new Map(), vista: null, coperte: null }));
+    const stileDi = (x) => libro.stili[x] || libro.stili[0] || { nf: 'General' };
+
+    function grezzo(f, r, c) { const x = f.righe[r]; return x ? x.v[c] : undefined; }
+    function testo(f, r, c) {
+      const x = f.righe[r];
+      if (!x) return '';
+      const v = x.v[c];
+      if (v == null) return '';
+      if (typeof v === 'string') return v;
+      if (typeof v === 'number') return F().formatta(v, stileDi(x.s ? x.s[c] : 0).nf, libro.dal1904);
+      if (typeof v === 'boolean') return v ? 'VERO' : 'FALSO';
+      return v.t || (v.n != null ? F().formatta(v.n, 'dd/mm/yyyy', false) : '');
+    }
+    const eData = (f, r, c) => {
+      const v = grezzo(f, r, c);
+      if (v && typeof v === 'object') return v.k === 'd';
+      const x = f.righe[r];
+      return typeof v === 'number' && F().eData(stileDi(x.s ? x.s[c] : 0).nf);
+    };
+
+    // Le celle unite in verticale valgono per ogni loro riga: ordinando o filtrando, il nome non resta solo sulla prima.
+    function coperte(x) {
+      if (!x.coperte) {
+        x.coperte = new Map();
+        for (const [r1, c1, r2, c2] of x.f.unioni) {
+          if (c1 !== c2 && r1 === r2) continue;
+          for (let r = r1; r <= Math.min(r2, x.f.righe.length - 1); r++) if (r !== r1) x.coperte.set(chiave(r, c1), r1);
+        }
+      }
+      return x.coperte;
+    }
+    const riga = (x, r, c) => { const k = coperte(x); return k.size ? (k.get(chiave(r, c)) ?? r) : r; };
+
+    const quanti = (v) => { let n = 0; for (const k of v) if (k != null && k !== '') n++; return n; };
+
+    // La riga dei titoli: la prima larga quanto la tabella, tutta di parole, tutte diverse. -1 se il foglio non ne ha.
+    function trovaTitoli(f) {
+      const prime = [];
+      const n = Math.min(f.righe.length, RIGHE_DEI_TITOLI * 2);
+      const larghe = [];
+      for (let r = 0; r < n; r++) {
+        const q = f.righe[r] ? quanti(f.righe[r].v) : 0;
+        prime.push(q);
+        if (q) larghe.push(q);
+      }
+      if (!larghe.length) return -1;
+      const tipica = larghe.slice().sort((a, b) => a - b)[larghe.length >> 1];
+      const minima = Math.max(f.colonne > 1 ? 2 : 1, Math.ceil(tipica * 0.6));
+      for (let r = 0; r < Math.min(n, RIGHE_DEI_TITOLI); r++) {
+        if (prime[r] < minima) continue;
+        const v = f.righe[r].v.filter((x) => x != null && x !== '');
+        const parole = v.every((x) => typeof x === 'string' && !T().nudo(x) && Number.isNaN(T().data(x, 'gma')) && x.length < 120);
+        if (parole && new Set(v.map((x) => piano(x))).size === v.length && f.righe.length > r + 1) return r;
+        // Gli anni o i mesi in testa a un riepilogo («Voce, 2023, 2024») sono titoli anche se sono numeri.
+        const anni = v.slice(1).every((x) => /^(19|20)\d\d$/.test(String(x)));
+        if (v.length > 1 && anni && typeof v[0] === 'string') return r;
+        return -1;
+      }
+      return -1;
+    }
+
+    function titoliDi(x, stato) {
+      if (Number.isInteger(stato.titoli) && stato.titoli < x.f.righe.length) return stato.titoli;
+      if (x.titoliTrovati === undefined) x.titoliTrovati = trovaTitoli(x.f);
+      return x.titoliTrovati;
+    }
+
+    // Le righe di totale in fondo: restano in fondo quando si ordina e fuori dai conti della colonna.
+    function inizioCoda(f, primo) {
+      let fine = f.righe.length;
+      let viste = 0;
+      for (let r = f.righe.length - 1; r >= primo && viste < 4; r--) {
+        const x = f.righe[r];
+        if (!x || !quanti(x.v)) continue;
+        viste++;
+        if (x.v.some((v) => typeof v === 'string' && TOTALE.test(v))) fine = r;
+      }
+      return fine > primo ? fine : f.righe.length;
+    }
+
+    function letturaDi(x, c, primo, fine, stato) {
+      const forzata = (stato.letture && stato.letture[c]) || '';
+      const k = `${c}:${primo}:${fine}:${forzata}`;
+      let l = x.letture.get(k);
+      if (!l) {
+        const { f } = x;
+        let r = primo;
+        const valori = { [Symbol.iterator]: () => ({ next: () => (r < fine ? { done: false, value: grezzo(f, r++, c) } : { done: true }) }) };
+        l = T().analizza(valori, { decimale: libro.decimale, forzata, eData: () => eData(f, r - 1, c) });
+        x.letture.set(k, l);
+      }
+      return l;
+    }
+
+    const passa = (filtro, t) => (filtro.solo ? filtro.solo.has(t) : !filtro.senza.has(t));
+
+    function vista(i, stato = {}) {
+      const x = fogli[i];
+      const { f } = x;
+      const titoli = titoliDi(x, stato);
+      const primo = titoli + 1;
+      const coda = inizioCoda(f, primo);
+      const spente = new Set(stato.spente || []);
+      const mostra = !!stato.nascoste;
+      const nate = [];
+      for (let c = 0; c < f.colonne; c++) nate.push(c);
+      const scelte = (stato.colonne || []).filter((c) => c < f.colonne);
+      const ordineCol = [...new Set([...scelte, ...nate])];
+      const colonne = ordineCol.filter((c) => !spente.has(c) && (mostra || !f.colNascoste.has(c)));
+      const filtri = Object.entries(stato.filtri || {}).filter(([c]) => Number(c) < f.colonne)
+        .map(([c, v]) => [Number(c), v.solo ? { solo: new Set(v.solo) } : { senza: new Set(v.senza || []) }]);
+      let righe = [];
+      let totale = 0;
+      let righeNascoste = 0;
+      for (let r = primo; r < f.righe.length; r++) {
+        // Le righe vuote in mezzo si vedono solo nell'ordine del file.
+        const piena = !!f.righe[r] && quanti(f.righe[r].v) > 0;
+        if (piena && r < coda) totale++;
+        if (f.righeNascoste.has(r)) { if (piena) righeNascoste++; if (!mostra) continue; }
+        if (filtri.length && (r >= coda || !piena || !filtri.every(([c, v]) => passa(v, testo(f, riga(x, r, c), c))))) continue;
+        righe.push(r);
+      }
+      const o = stato.ordine && stato.ordine.c < f.colonne ? stato.ordine : null;
+      if (o) {
+        const l = letturaDi(x, o.c, primo, coda, stato);
+        const ordinabili = righe.filter((r) => r < coda && f.righe[r] && quanti(f.righe[r].v));
+        const n = new Map();
+        const t = new Map();
+        for (const r of ordinabili) {
+          const rr = riga(x, r, o.c);
+          const v = T().valore(grezzo(f, rr, o.c), l);
+          if (Number.isFinite(v)) n.set(r, v);
+          else t.set(r, testo(f, rr, o.c));
+        }
+        const coll = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
+        // I vuoti stanno in fondo in tutti e due i versi: chi ordina cerca i valori.
+        ordinabili.sort((a, b) => {
+          const na = n.get(a);
+          const nb = n.get(b);
+          if (na !== undefined && nb !== undefined) return (na - nb) * o.verso || a - b;
+          if (na !== undefined || nb !== undefined) {
+            const s = na === undefined ? t.get(a) : t.get(b);
+            if (!s) return na === undefined ? 1 : -1;
+            return (na !== undefined ? -1 : 1) * o.verso;
+          }
+          const ta = t.get(a);
+          const tb = t.get(b);
+          if (!ta || !tb) return !ta && !tb ? a - b : ta ? -1 : 1;
+          return coll.compare(ta, tb) * o.verso || a - b;
+        });
+        righe = ordinabili.concat(righe.filter((r) => r >= coda));
+      }
+      const naturale = !o && !filtri.length;
+      // Le righe vuote in fondo non sono righe da guardare.
+      if (naturale) while (righe.length && !(f.righe[righe[righe.length - 1]] && (quanti(f.righe[righe[righe.length - 1]].v) || (f.righe[righe[righe.length - 1]].s || []).length))) righe.pop();
+      const viste = naturale ? 0 : righe.filter((r) => r < coda).length;
+      const posto = new Map();
+      colonne.forEach((c, j) => posto.set(c, j));
+      x.vista = { righe, colonne, posto, primo, coda, naturale, stato, titoli };
+      return {
+        righe: righe.length, prima: Math.max(0, titoli), titoli, naturale,
+        totale, viste: naturale ? totale - (mostra ? 0 : righeNascoste) : viste,
+        righeNascoste, colNascoste: [...f.colNascoste].filter((c) => c < f.colonne).length, spente: spente.size, mostraNascoste: mostra,
+        motivo: f.motivo || '',
+        colonne: colonne.map((c) => {
+          const l = letturaDi(x, c, primo, coda, stato);
+          return {
+            c, titolo: titoli >= 0 ? testo(f, titoli, c) : '', lettera: global.SN_FOGLIO_XLSX.nomeColonna(c), tipo: l.tipo, dubbio: l.dubbio || '',
+            larghezza: larghezza(x, c, titoli), filtrata: !!(stato.filtri && stato.filtri[c]), ordine: o && o.c === c ? o.verso : 0,
+          };
+        }),
+      };
+    }
+
+    // La colonna larga quanto il suo contenuto, misurato sulle prime righe; quella scritta nel file vale se non taglia.
+    function larghezza(x, c, titoli) {
+      const { f } = x;
+      const lunghe = [];
+      for (let r = Math.max(0, titoli + 1), n = 0; r < f.righe.length && n < 200; r++) {
+        const t = testo(f, r, c);
+        if (t) { lunghe.push(Math.max(...t.split('\n').map((k) => k.length))); n++; }
+      }
+      lunghe.sort((a, b) => a - b);
+      const quasi = lunghe.length ? lunghe[Math.floor((lunghe.length - 1) * 0.95)] : 4;
+      const titolo = titoli >= 0 ? testo(f, titoli, c).length : 2;
+      const giusta = Math.min(360, Math.max(64, Math.round(Math.max(quasi, Math.min(titolo + 2, 24)) * 7.6 + 24)));
+      return Math.max(giusta, Math.min(600, f.larghezze[c] || 0));
+    }
+
+    function cella(x, r, c, stato) {
+      const { f } = x;
+      const rr = x.vista && !x.vista.naturale ? riga(x, r, c) : r;
+      const t = testo(f, rr, c);
+      const v = grezzo(f, rr, c);
+      const st = f.righe[rr] && f.righe[rr].s && f.righe[rr].s[c] != null ? stileDi(f.righe[rr].s[c]) : null;
+      const out = { t };
+      if (r > x.vista.titoli) {
+        const l = letturaDi(x, c, x.vista.primo, x.vista.coda, stato);
+        if (st && st.al) out.al = st.al;
+        else if (typeof v === 'number' || (v && typeof v === 'object' && v.k !== 'e') || (l.tipo !== 'testo' && Number.isFinite(T().valore(v, l)))) out.al = 'right';
+        else if (typeof v === 'boolean') out.al = 'center';
+      }
+      if (st) { if (st.fondo) out.fondo = st.fondo; if (st.ink) out.ink = st.ink; if (st.b) out.b = 1; if (st.i) out.i = 1; }
+      if (f.formule.has(chiave(rr, c))) out.f = f.formule.get(chiave(rr, c)) || ' ';
+      return out;
+    }
+
+    // Le righe da disegnare, da `da` ad `a` della vista. Le unioni che toccano la finestra arrivano a parte, intere.
+    function finestra(i, da, a, sopra = false) {
+      const x = fogli[i];
+      const V = x.vista;
+      const elenco = sopra ? Array.from({ length: Math.max(0, V.titoli) }, (_, k) => k) : V.righe;
+      const righe = [];
+      for (let k = Math.max(0, da); k < Math.min(a, elenco.length); k++) {
+        const r = elenco[k];
+        righe.push({ k, r, nascosta: x.f.righeNascoste.has(r), celle: V.colonne.map((c) => (x.f.righe[r] ? cella(x, r, c, V.stato) : { t: '' })) });
+      }
+      const unioni = [];
+      if (V.naturale || sopra) {
+        const posti = new Map();
+        const trova = (r) => { if (!posti.size) elenco.forEach((q, k) => posti.set(q, k)); return posti.get(r); };
+        for (const [r1, c1, r2, c2] of x.f.unioni) {
+          const dentro = sopra ? r1 < V.titoli : r1 > V.titoli;
+          if (!dentro) continue;
+          const k1 = trova(r1);
+          const k2 = trova(r2) ?? k1;
+          const j1 = V.posto.get(c1);
+          const j2 = V.posto.get(c2) ?? j1;
+          if (k1 == null || j1 == null || j2 < j1 || k2 < da || k1 >= a) continue;
+          // Colonne spostate dall'utente: un'unione a pezzi non si disegna.
+          if (j2 - j1 > c2 - c1) continue;
+          unioni.push({ k: k1, j: j1, alte: k2 - k1 + 1, larghe: j2 - j1 + 1, cella: cella(x, r1, c1, V.stato) });
+        }
+      }
+      return { righe, unioni };
+    }
+
+    // I numeri di un rettangolo della vista: le date e i codici non si sommano, e il conto dice quante celle ha usato.
+    function conti(i, k1, k2, j1, j2) {
+      const x = fogli[i];
+      const V = x.vista;
+      const { f } = x;
+      const o = { celle: 0, numeri: 0, somma: 0, min: Infinity, max: -Infinity };
+      let resto = 0;
+      let decimali = 0;
+      for (let j = j1; j <= Math.min(j2, V.colonne.length - 1); j++) {
+        const c = V.colonne[j];
+        const l = letturaDi(x, c, V.primo, V.coda, V.stato);
+        for (let k = k1; k <= Math.min(k2, V.righe.length - 1); k++) {
+          const r = V.righe[k];
+          const v = grezzo(f, r, c);
+          if (v == null || v === '') continue;
+          o.celle++;
+          if (l.tipo === 'data' || eData(f, r, c)) continue;
+          const n = T().valore(v, l);
+          if (!Number.isFinite(n)) continue;
+          o.numeri++;
+          // Somma compensata: mille importi coi centesimi non devono finire in …,9999.
+          const y = n - resto;
+          const t = o.somma + y;
+          resto = (t - o.somma) - y;
+          o.somma = t;
+          const d = /\.(\d+)$/.exec(String(Number(n.toPrecision(15))));
+          decimali = Math.max(decimali, d ? Math.min(d[1].length, 6) : 0);
+          if (n < o.min) o.min = n;
+          if (n > o.max) o.max = n;
+        }
+      }
+      o.somma = Number(o.somma.toPrecision(15));
+      o.media = o.numeri ? o.somma / o.numeri : NaN;
+      o.decimali = decimali;
+      return o;
+    }
+
+    // La colonna intera di ciò che si vede, senza le righe di totale.
+    function contiColonna(i, c) {
+      const V = fogli[i].vista;
+      const j = V.posto.get(c);
+      const inFondo = V.righe.findIndex((r) => r >= V.coda);
+      return { ...conti(i, 0, (inFondo < 0 ? V.righe.length : inFondo) - 1, j, j), totaliFuori: inFondo >= 0 };
+    }
+
+    // I valori di una colonna con quante volte compaiono, contati sulle righe che gli altri filtri lasciano passare.
+    function valori(i, c) {
+      const x = fogli[i];
+      const V = x.vista;
+      const { f } = x;
+      const altri = Object.entries(V.stato.filtri || {}).filter(([k]) => Number(k) !== c)
+        .map(([k, v]) => [Number(k), v.solo ? { solo: new Set(v.solo) } : { senza: new Set(v.senza || []) }]);
+      const conta = new Map();
+      for (let r = V.primo; r < V.coda; r++) {
+        if (!f.righe[r] || !quanti(f.righe[r].v) || (f.righeNascoste.has(r) && !V.stato.nascoste)) continue;
+        if (!altri.every(([k, v]) => passa(v, testo(f, riga(x, r, k), k)))) continue;
+        const t = testo(f, riga(x, r, c), c);
+        conta.set(t, (conta.get(t) || 0) + 1);
+      }
+      const mio = V.stato.filtri && V.stato.filtri[c];
+      const filtro = mio ? (mio.solo ? { solo: new Set(mio.solo) } : { senza: new Set(mio.senza || []) }) : null;
+      // Un valore escluso che gli altri filtri azzerano resta in elenco: senza, non si potrebbe più riaccendere.
+      if (filtro) for (const t of filtro.solo || filtro.senza) if (!conta.has(t)) conta.set(t, 0);
+      return [...conta].map(([t, n]) => ({ t, n, si: !filtro || passa(filtro, t) }))
+        .sort((a, b) => b.n - a.n || (a.t ? 0 : 1) - (b.t ? 0 : 1) || a.t.localeCompare(b.t, 'it', { numeric: true }));
+    }
+
+    // ── la ricerca ──────────────────────────────────────────────────────────
+    const pianoDi = (f, r) => {
+      const x = f.righe[r];
+      let s = '';
+      for (let c = 0; c < x.v.length; c++) if (x.v[c] != null) s += `${piano(testo(f, r, c))}\n`;
+      return s;
+    };
+    let vocabolario = null;
+
+    // Vero se le due parole distano al più `max` errori di battitura (una lettera in più, in meno, sbagliata o scambiata).
+    function vicine(a, b, max) {
+      if (Math.abs(a.length - b.length) > max) return false;
+      let prec2 = [];
+      let prec = Array.from({ length: b.length + 1 }, (_, i) => i);
+      for (let i = 1; i <= a.length; i++) {
+        const ora = [i];
+        let meglio = i;
+        for (let j = 1; j <= b.length; j++) {
+          const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+          let d = Math.min(prec[j] + 1, ora[j - 1] + 1, prec[j - 1] + costo);
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, prec2[j - 2] + 1);
+          ora[j] = d;
+          if (d < meglio) meglio = d;
+        }
+        if (meglio > max) return false;
+        prec2 = prec;
+        prec = ora;
+      }
+      return prec[b.length] <= max;
+    }
+
+    function cercaCon(prove, dove, max) {
+      const out = [];
+      let quante = 0;
+      for (const i of dove) {
+        const { f, vista: V } = fogli[i];
+        const inVista = V ? new Set(V.righe) : null;
+        for (let r = 0; r < f.righe.length; r++) {
+          if (!f.righe[r]) continue;
+          const s = pianoDi(f, r);
+          if (!prove.every((alt) => alt.some((p) => p(s)))) continue;
+          quante++;
+          if (out.length >= max) continue;
+          const pieni = [];
+          let c = -1;
+          for (let k = 0; k < f.righe[r].v.length; k++) {
+            const t = testo(f, r, k);
+            if (!t) continue;
+            pieni.push(k);
+            if (c < 0 && prove.some((alt) => alt.some((p) => p(`${piano(t)}\n`)))) c = k;
+          }
+          if (c < 0) c = pieni[0];
+          const accanto = pieni.filter((k) => k !== c).slice(0, 3).map((k) => testo(f, r, k));
+          const titoli = V ? V.titoli : titoliDi(fogli[i], {});
+          out.push({ foglio: i, r, c, testo: testo(f, r, c), accanto, fuori: r > titoli && !!inVista && !inVista.has(r) });
+        }
+      }
+      return { righe: out, quante };
+    }
+
+    function cerca(frase, { solo = -1, esatte = false, max = 500 } = {}) {
+      const parole = piano(frase).split(/\s+/).filter(Boolean);
+      if (!parole.length) return { righe: [], quante: 0, simili: false };
+      const dove = solo >= 0 ? [solo] : fogli.map((_, i) => i);
+      const sicura = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const prove = parole.map((p) => {
+        if (!esatte) return [(s) => s.includes(p)];
+        const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${sicura(p)}(?=$|[^\\p{L}\\p{N}])`, 'u');
+        return [(s) => re.test(s)];
+      });
+      const primo = cercaCon(prove, dove, max);
+      if (primo.quante || esatte) return { ...primo, simili: false };
+      // Niente di uguale: si riprova con le parole del file che distano un errore di battitura.
+      if (!vocabolario) {
+        vocabolario = new Set();
+        for (const { f } of fogli) for (let r = 0; r < f.righe.length; r++) if (f.righe[r]) for (const w of pianoDi(f, r).split(/[^\p{L}\p{N}]+/u)) if (w.length > 2 && !/^\d+$/.test(w)) vocabolario.add(w);
+      }
+      let trovate = true;
+      const larghe = parole.map((p, i) => {
+        if (p.length < 4 || /^\d+$/.test(p)) return prove[i];
+        const max2 = p.length >= 8 ? 2 : 1;
+        const alt = [];
+        for (const w of vocabolario) if (w.includes(p) || vicine(p, w, max2) || (w.length > p.length && vicine(p, w.slice(0, p.length), 1))) alt.push(w);
+        if (!alt.length) trovate = false;
+        return alt.map((w) => (s) => s.includes(w));
+      });
+      if (!trovate) return { righe: [], quante: 0, simili: false };
+      const r = cercaCon(larghe, dove, max);
+      return { ...r, simili: r.quante > 0 };
+    }
+
+    // Dove sta una riga del file nella vista di adesso; -1 se un filtro la tiene fuori.
+    function dove(i, r, c) {
+      const V = fogli[i].vista;
+      return { k: V.righe.indexOf(r), j: V.posto.get(c) ?? -1, sopra: r <= V.titoli, nascosta: fogli[i].f.righeNascoste.has(r) };
+    }
+
+    // ── ciò che esce: testo a colonne e tabella HTML, solo di quello che si vede ──
+    const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+    const perTsv = (s) => (/[\t\n"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+    function copia(i, k1, k2, j1, j2, conTitoli) {
+      const x = fogli[i];
+      const V = x.vista;
+      const cols = V.colonne.slice(j1, j2 + 1);
+      const righe = [];
+      const t = [];
+      if (conTitoli && V.titoli >= 0) {
+        const nomi = cols.map((c) => testo(x.f, V.titoli, c));
+        righe.push(nomi.map(perTsv).join('\t'));
+        t.push(`<tr>${nomi.map((s) => `<th>${html(s)}</th>`).join('')}</tr>`);
+      }
+      for (let k = k1; k <= Math.min(k2, V.righe.length - 1); k++) {
+        const celle = cols.map((c) => testo(x.f, V.naturale ? V.righe[k] : riga(x, V.righe[k], c), c));
+        righe.push(celle.map(perTsv).join('\t'));
+        t.push(`<tr>${celle.map((s) => `<td>${html(s)}</td>`).join('')}</tr>`);
+      }
+      // Una cella sola è il suo testo, non una tabella di una casella.
+      if (righe.length === 1 && cols.length === 1) return { testo: testo(x.f, V.naturale ? V.righe[k1] : riga(x, V.righe[k1], cols[0]), cols[0]), html: '' };
+      return { testo: righe.join('\n'), html: `<table>${t.join('')}</table>` };
+    }
+
+    const elenco = () => libro.fogli.map((f) => ({ nome: f.nome, nascosto: f.nascosto, righe: f.righe.reduce((n, x) => n + (x && quanti(x.v) ? 1 : 0), 0), motivo: f.motivo || '' }));
+
+    return { elenco, vista, finestra, conti, contiColonna, valori, cerca, dove, copia };
+  }
+
+  global.SN_FOGLIO_VISTA = Object.freeze({ crea, piano });
+})(typeof globalThis !== 'undefined' ? globalThis : self);
