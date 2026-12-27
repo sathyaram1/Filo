@@ -250,7 +250,8 @@
     function conserva() {
       if (!opts.conserva) return;
       clearTimeout(salva);
-      salva = setTimeout(subito, 250);
+      // Prima della copia: chi chiude aspetta lei (incompiuta), e i passi devono essere già scritti.
+      salva = setTimeout(subito, QUIETE_MS - 80);
     }
     function subito() {
       if (!salva) return;
