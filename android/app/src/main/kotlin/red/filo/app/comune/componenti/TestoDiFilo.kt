@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Menu
 
 /**
