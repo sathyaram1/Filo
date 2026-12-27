@@ -468,6 +468,35 @@ class IlFiloTest {
     }
 
     @Test
+    fun `le notifiche che restano sul telefono aprono il loro elenco, e dal filo non si copiano né si mandano`() {
+        aggiungi(CosaNelFilo.Gruppo("64 notifiche, fra cui Scuola", 64, emptyList(), "2026-12-22", schermata = "elenco_di_prova", soloQui = true))
+        toccaIlRisultato("scuola")
+        aspetta("64 notifiche")
+        assertTrue("chi ha un elenco suo non si srotola qui", !siVede("e altre"))
+        schermo.onNodeWithText("64 notifiche", substring = true).performTouchInput { longClick() }
+        schermo.onNodeWithText("Togli dal filo tutte e 64").assertIsDisplayed()
+        for (voce in listOf("Copia", "Condividi", CHIEDI_A_FILO)) schermo.onNodeWithText(voce).assertDoesNotExist()
+        indietro()
+        schermo.waitForIdle()
+        schermo.onNodeWithText("64 notifiche", substring = true).performClick()
+        aspetta("Elenco del 2026-12-22")
+        indietro()
+        aspetta("64 notifiche")
+    }
+
+    @Test
+    fun `le notifiche di ieri ritrovate adesso non spostano chi sta su adesso`() {
+        riempi(60) { CosaNelFilo.Nota("voce $it, una nota") }
+        apri()
+        aspetta("voce 60,")
+        schermo.waitForIdle()
+        val prima = posti()
+        runBlocking { filo.aggiungi(CosaNelFilo.Gruppo("3 notifiche", 3, emptyList()), System.currentTimeMillis() - 5 * ORA) }
+        schermo.waitForIdle()
+        assertEquals(prima, posti())
+    }
+
+    @Test
     fun `scritto e cancellato nella barra, si riprende a leggere dal punto di prima`() {
         riempi(300) { CosaNelFilo.Nota("voce $it, una nota") }
         apri(120)
