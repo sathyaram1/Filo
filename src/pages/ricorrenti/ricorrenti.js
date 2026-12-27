@@ -95,9 +95,9 @@
         const fresco = nuovo(x);
         fresco.dataset.k = k;
         fresco._firma = firma;
-        const fuoco = n && n.contains(document.activeElement);
+        const fuoco = n && n.contains(document.activeElement) && portaFuoco(n, fresco);
         if (n) n.replaceWith(fresco);
-        if (fuoco) fresco.focus({ preventScroll: true });
+        if (fuoco) fuoco();
         n = fresco;
       }
       if (box.children[i] !== n) box.insertBefore(n, box.children[i] || null);
