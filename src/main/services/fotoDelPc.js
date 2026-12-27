@@ -169,7 +169,10 @@ async function guarda(voci, { cosa, sfondo = false, gate, segnale, avanzamento, 
   const P = globalThis.SN_CONST.PROMPTS;
   const Delicate = require('./immaginiDelicate').perFilo();
   const elenco = voci.slice(0, S().FOTO_AL_MASSIMO);
-  const esito = { guardate: 0, trovate: 0, mancate: 0 };
+  const esito = { guardate: 0, trovate: 0, mancate: 0, delicate: 0, passate: 0 };
+  const nominate = elenco.filter((v) => v.nominata).length;
+  let perNome = false;
+  let giriDopo = 0;
   const giusta = [];
   await require('./immagineRidotta').conRiduttore(async (riduci) => {
     const miniature = async (gruppo) => {
