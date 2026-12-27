@@ -46,16 +46,17 @@ internal class StatoDelFilo(private val servizi: Servizi) {
     }
 
     /** Una domanda si porta via le sue risposte, che la rivelerebbero, e se aspettava la rete non parte più. */
-    fun togli(evento: Evento) = servizi.ambito.launch {
-        val risposte = if (evento.cosa !is CosaNelFilo.Domanda) emptyList() else
-            servizi.filo.intorno(evento.id, 1, PASSO).first().eventi.dropWhile { it.id != evento.id }.drop(1)
-                .takeWhile { it.cosa !is CosaNelFilo.Domanda }.filter { it.cosa is CosaNelFilo.Risposta }
+    fun togli(chi: Long) = servizi.ambito.launch {
+        // Si rilegge: una risposta che sta arrivando è già più lunga di quella che si vede.
+        val daQui = servizi.filo.intorno(chi, 1, PASSO).first().eventi.dropWhile { it.id != chi }.ifEmpty { return@launch }
+        val domanda = daQui.first().cosa is CosaNelFilo.Domanda
+        val risposte = if (domanda) daQui.drop(1).takeWhile { it.cosa !is CosaNelFilo.Domanda }.filter { it.cosa is CosaNelFilo.Risposta } else emptyList()
         val frasi = servizi.archivio.frasi()
-        val attesa = if (evento.cosa !is CosaNelFilo.Domanda) null else frasi.tutte().first().find { it.evento == evento.id }
-        val insieme = listOf(evento) + risposte
-        tolte[evento.id] = Tolta(insieme)
+        val attesa = if (domanda) frasi.tutte().first().find { it.evento == chi } else null
+        val insieme = daQui.take(1) + risposte
+        tolte[chi] = Tolta(insieme)
         insieme.forEach { servizi.filo.togli(it.id) }
-        if (attesa != null && frasi.togli(attesa.id) > 0) tolte[evento.id]?.let { tolte[evento.id] = it.copy(frase = attesa) }
+        if (attesa != null && frasi.togli(attesa.id) > 0) tolte[chi]?.let { tolte[chi] = it.copy(frase = attesa) }
     }
 
     fun rimetti(chi: Long) = servizi.ambito.launch {
