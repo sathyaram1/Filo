@@ -53,6 +53,16 @@ class TelefonoDiProva(private val contesto: Context) {
     }
 }
 
+/** Android scarta il nome di un'app che non si vedrebbe, misurando i caratteri: Robolectric non ne ha, e li scarterebbe tutti. */
+@Implements(LauncherActivityInfo::class)
+class NomiVisibili {
+    companion object {
+        @JvmStatic
+        @Implementation
+        fun isVisible(@Suppress("UNUSED_PARAMETER") testo: CharSequence): Boolean = true
+    }
+}
+
 /** I contatti, riga per riga come li dà Android. Rispetta la scelta delle colonne e dei tipi, e niente altro. */
 class Rubrica : ContentProvider() {
     private class Riga(val valori: Map<String, Any?>)
