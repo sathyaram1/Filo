@@ -28,6 +28,8 @@ class Riserva(private val contesto: Context, private val adesso: () -> Long = Sy
         }
     }
 
+    internal fun siRompe(errore: Throwable) = segna(adesso(), racconto(errore))
+
     fun allAvvio() {
         accesa = runCatching {
             segnaIBlocchi()
