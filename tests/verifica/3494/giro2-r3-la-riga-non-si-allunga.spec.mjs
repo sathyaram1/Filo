@@ -3,7 +3,7 @@ import { test, expect, docx, apri } from './comune.mjs';
 
 test('r3 riga di un modulo: compilata, occupa lo spazio che occupava vuota', async ({ app }) => {
   const page = await apri(app, 'modulo.docx', docx([
-    'Codice fiscale ____________________________ residente a ______________ in via ______________ n. ____']));
+    '<w:p><w:r><w:rPr><w:rFonts w:ascii="Cambria" w:hAnsi="Cambria"/></w:rPr><w:t>Codice fiscale ____________________________ residente a ______________ in via ______________ n. ____</w:t></w:r></w:p>']));
   const campo = page.locator('.dc-campo').first();
   const prima = (await campo.boundingBox()).width;
   await campo.click();
