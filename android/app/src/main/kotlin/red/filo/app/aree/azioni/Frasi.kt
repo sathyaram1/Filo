@@ -95,7 +95,7 @@ internal class Frasi(private val installate: AppInstallate) {
         var parte = ""
         var giorno: String? = null
         var ripeti: String? = null
-        var nome = ""
+        var nome = SENZA_NOME
         fun mangia(cosa: Regex): MatchResult? = cosa.matchAt(resto, 0)?.also { resto = resto.substring(it.range.last + 1).trim() }
         while (resto.isNotEmpty()) {
             val g = if (giorno == null && ripeti == null) mangia(GIORNO) else null
