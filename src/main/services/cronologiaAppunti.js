@@ -236,7 +236,6 @@ async function aggiungi(e, { via = '', da = '' } = {}) {
   }
   if (via === 'paste' && (await require('./guardiaAppunti').riservati().catch(() => false))) return { ok: true, tenuta: false };
   if (!(await require('./appuntiTolti').perFilo().daTenere(voce, via))) return { ok: true, tenuta: false };
-  const chiaveDi = regole().chiave;
   const nuova = chiaveDi(voce);
   let entrata = true;
   let descritta = false;
