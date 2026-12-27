@@ -194,7 +194,7 @@ test('chiedendolo in chat Filo smette di tenere le copie degli altri programmi, 
     await clickConfirm(home, 'ok', { timeout: 15_000 });
     await expect(home.locator('.dash-bubble-filo', { hasText: 'solo le copie fatte in Filo' })).toBeVisible({ timeout: 20_000 });
   } finally { await ripristina(app); }
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).cronologiaAppunti)).toBe('filo');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).appuntiDa)).toBe('filo');
 
   const page = await testServer.openReady(openTab, PAGINA);
   await daFuori(app, 'da un altro programma');
