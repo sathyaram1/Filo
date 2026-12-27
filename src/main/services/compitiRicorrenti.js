@@ -473,7 +473,7 @@ async function rispondiInAvvio(turni, segnale) {
       // Con la risposta già scritta accanto ai dati non serve un'altra chiamata.
       if (r.text && r.text.trim()) return { ok: true, testo: r.text.trim() };
     }
-  } catch (e) { return no(inCredito(e)); }
+  } catch (e) { return segnale.aborted ? cancellati : no(inCredito(e)); }
   return { ok: true, testo: 'Segnato. Quando vuoi, premi «Comincia a cercare».' };
 }
 function campoBonus(campo, valore) {
