@@ -214,6 +214,10 @@
   cursor: pointer;
 }
 .cd-cosa button:hover, .cd-cosa button:focus-visible { color: var(--sn-accent); text-decoration-color: currentColor; }
+/* Allineata al testo del file: dopo i numeri di riga, quando ci sono. */
+.cd-host .cd-cosa { padding-left: 4px; }
+.cd-avvolto .cd-cosa { padding-left: 60px; }
+.cd-avvolto.cd-senza-numeri .cd-cosa, .cd-prosa .cd-cosa { padding-left: 24px; }
 .cd-prosa .cd-cosa { max-width: 760px; margin: 0 auto; }
 
 .cd-stato-salva {
