@@ -91,10 +91,8 @@ class IlFiloTest {
 
     private fun aspetta(testo: String) = schermo.waitUntil("si vede «$testo»", 5_000) { siVede(testo) }
     private fun aspettaCheSparisca(testo: String) = schermo.waitUntil("non si vede più «$testo»", 5_000) { !siVede(testo) }
-    private fun siVede(testo: String): Boolean {
-        val nodo = schermo.onAllNodes(hasText(testo, substring = true)).fetchSemanticsNodes().firstOrNull() ?: return false
-        return nodo.boundsInRoot.height > 0 && nodo.boundsInRoot.width > 0
-    }
+    private fun siVede(testo: String) = schermo.onAllNodes(hasText(testo, substring = true)).fetchSemanticsNodes()
+        .any { it.layoutInfo.isPlaced && it.boundsInRoot.height > 0 }
 
     private fun dove(testo: String) = schermo.onNodeWithText(testo, substring = true).fetchSemanticsNode().positionInRoot.y
     private val lista get() = schermo.onNode(hasScrollToIndexAction())
