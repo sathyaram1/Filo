@@ -765,6 +765,11 @@ async function preparaNaviga(action, opzioni) {
     g.ok = true;
     action._fileCodice = true;
   }
+  // Un documento Word o LibreOffice si apre nella sua pagina (#3494), con lo stesso gate.
+  if (!g.ok && FileDelComputer.diDocumento(g)) {
+    g.ok = true;
+    action._fileDocumento = true;
+  }
   if (!g.ok) {
     const altri = g.ambigui ? { ambigui: g.ambigui, tipoAmbigui: g.tipoAmbigui } : {};
     return { executed: false, kept: true, output: { blocked: 'file', motivo: g.motivo, percorso: g.percorso, ...altri } };
