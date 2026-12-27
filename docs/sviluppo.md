@@ -32,9 +32,11 @@ nuovo di main con quella corsa verde.
 
 La suite completa non la lancia più nessuno a mano (decisione owner
 2026-09-15): gira in GitHub a ogni fusione su main, in
-`.github/workflows/suite.yml` (Linux senza schermo, divisa in quattro parti che
-girano insieme su macchine diverse; sugli esiti uniti `scripts/suite-verdict.mjs`
-toglie dal conto i rossi noti del contenitore, `tests/rossi-noti.json`). Un suo
+`.github/workflows/suite.yml` (Linux senza schermo, divisa in parti su
+macchine diverse, tante quante ne chiede la misura della suite,
+`scripts/parti-suite.mjs`; sugli esiti uniti `scripts/suite-verdict.mjs` toglie
+dal conto i rossi noti del contenitore, `tests/rossi-noti.json`, e di una corsa
+non arrivata in fondo elenca i file di prova non raggiunti). Un suo
 rosso non apre feedback: lo registra, e una volta a settimana un compito solo
 la riporta verde (`node scripts/rossi-della-suite.mjs` dà l'elenco, con la
 fusione che ha rotto ogni prova). A suite verde la versione costruita da quel
