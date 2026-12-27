@@ -490,7 +490,6 @@
         vocabolario = new Set();
         for (const { f } of fogli) for (let r = 0; r < f.righe.length; r++) if (f.righe[r]) for (const w of pianoDi(f, r).split(/[^\p{L}\p{N}]+/u)) if (w.length > 2 && !/^\d+$/.test(w)) vocabolario.add(w);
       }
-      let trovate = true;
       const larghe = parole.map((p, i) => {
         if (!/\p{L}/u.test(p)) return strette[i];
         // Una parola che nel file c'è può essere anche lei un refuso di un'altra: le vicine si aggiungono, non la sostituiscono.
