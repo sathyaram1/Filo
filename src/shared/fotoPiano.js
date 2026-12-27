@@ -529,7 +529,7 @@
         document.removeEventListener('contextmenu', menu, true);
         document.removeEventListener('dblclick', doppio, true);
         window.removeEventListener('resize', aggiorna);
-        window.removeEventListener('scroll', aggiorna, true);
+        window.removeEventListener('scroll', aggiorna, { capture: true });
       },
     };
   }
