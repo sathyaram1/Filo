@@ -75,6 +75,9 @@ Le cose che non si vedono dal codice:
 - **Le parole di una riga** («Cambia», «Apri», l'altra strada) sono dati, `Seguito`. Chi
   mostra il filo passa a `MessaggioDelFilo` un `alSeguito` che chiama
   `servizi.segui(evento, seguito)`: senza, le parole non si vedono.
+- **Un avviso apre la sua schermata per nome**, con `AttivitaPrincipale.su(contesto, nome)`:
+  col solo intento dell'attività, chi intanto ha premuto il tasto casa finisce in casa. La
+  schermata riceve `DA_UN_AVVISO` come argomento.
 - **Una voce di ricerca dice come si apre con un dato**, mai con una funzione: sta in
   tabella, e vale dopo un riavvio.
 - **Un testo scritto da altri fa nascere una proposta, mai un'azione**: `alTocco` è
