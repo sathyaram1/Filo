@@ -32,7 +32,10 @@ Module._load = function (request, parent, isMain) {
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'main', 'services', 'loader.js'));
 const Foto = require(join(ROOT, 'src', 'main', 'services', 'fotoDelPc.js'));
-const { prepara } = require(join(ROOT, 'src', 'main', 'services', 'azioni', 'immagini.js'));
+const Indice = require(join(ROOT, 'src', 'main', 'services', 'documentiIndice.js'));
+const azioni = require(join(ROOT, 'src', 'main', 'services', 'azioni', 'immagini.js'));
+const { prepara } = azioni;
+const { Gate } = require(join(ROOT, 'src', 'main', 'services', 'impostazioniEffettive.js'));
 const { decisioneAutonomia } = require(join(ROOT, 'src', 'main', 'services', 'autonomiaFonti.js'));
 const S = globalThis.SN_SFONDO_HOME;
 const AL = globalThis.SN_ACTION_LEVELS;
