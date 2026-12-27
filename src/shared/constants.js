@@ -333,6 +333,8 @@
     WIFI_RETE: 'wifi_network',
     // Una volta al giorno Filo rilegge la giornata (#3450): gli argomenti stanno in src/argomenti/.
     RIFLESSIONE: 'riflessione',
+    // Un compito che l'utente fa rifare a Filo ogni tanto (#3452): cerca sul web, legge, riporta solo il nuovo.
+    COMPITO_RICORRENTE: 'compito_ricorrente',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
