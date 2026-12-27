@@ -324,6 +324,14 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         )
     }
 
+    override suspend fun peso(allegato: Allegato): Long = withContext(Dispatchers.IO) {
+        comeSiSa(allegato).takeIf(::siLegge)?.let { peso(it, servizi.modello.limiti).token } ?: 0
+    }
+
+    /** Un testo o un link si leggono da sé; di un file solo la copia, che è passata dai controlli. */
+    private fun siLegge(allegato: Allegato) = allegato.chi !in errori &&
+        if (allegato is Allegato.File || allegato is Allegato.Immagine) nostra(allegato.chi) && copia(allegato.chi).exists() else true
+
     /** Di un file tenuto da un'altra volta si riguarda la copia: chi l'ha scritto poteva saperne meno. */
     private fun comeSiSa(allegato: Allegato): Allegato {
         if (!nostra(allegato.chi) || !copia(allegato.chi).exists()) return allegato
