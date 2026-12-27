@@ -76,7 +76,7 @@ class CopiaTest {
         Cancellazione.riparti = {}
         runBlocking { lavori.cancellaTutto() }
         Cancellazione.completa(contesto)
-        assertTrue("si è cancellato tutto", Cancellazione.esito!!.intera)
+        assertEquals("si è cancellato tutto", emptyList<String>(), Cancellazione.esito!!.errori)
         cartella.mkdirs()
         salvata?.let(copia::writeBytes)
         nuovo()
