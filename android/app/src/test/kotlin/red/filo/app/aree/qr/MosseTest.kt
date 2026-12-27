@@ -121,6 +121,48 @@ class MosseTest {
     }
 
     @Test
+    fun `gli stessi indirizzi hanno lo stesso giudizio che sul PC`() {
+        app.leAppDiTutti()
+        val casi = JSONObject(javaClass.classLoader!!.getResource("indirizzi.json")!!.readText())
+        fun lista(quale: String) = casi.getJSONArray(quale).let { l -> List(l.length(), l::getString) }
+        fun frase(url: String) = mosse.di(url).frase
+        val sbagliati = lista("imitano").filter { frase("https://$it/accedi") != "Attenzione: $it usa lettere che ne imitano altre" } +
+            lista("sinceri").filter { frase("https://$it/") != "Apri $it" } +
+            lista("nascosti").filter { "indirizzo accorciato, non si vede dove porta" !in frase(it) } +
+            // Il nome della banca scritto da chi ha fatto il codice non finisce mai nella riga.
+            lista("qualunque").filter { "ti porta a" in frase(it) || mosse.di(it).evidenza.orEmpty().contains("poste") }
+        assertEquals(emptyList<String>(), sbagliati)
+        val rimandi = casi.getJSONObject("rimandi")
+        for (url in rimandi.keys()) {
+            val meta = rimandi.getString(url)
+            assertTrue("$url: ${frase(url)}", frase(url).endsWith("ti porta a $meta"))
+            assertEquals(url, meta, mosse.di(url).evidenza)
+        }
+    }
+
+    @Test
+    fun `un indirizzo scritto a metà si apre se lo è davvero, e una sigla coi punti si copia`() {
+        app.leAppDiTutti()
+        for (nome in listOf("menu.ristorante.it", "menu.ristorante.fr", "menu.ristorante.info")) assertEquals("Apri $nome", mosse.di(nome).frase)
+        for (sigla in listOf("SN.1234.AB", "12.345.AB", "v1.0.beta", "Rossi.Mario")) assertEquals("Copia $sigla", mosse.di(sigla).frase)
+        val conSpazi = mosse.di("https://menu.ristorante.it/menu del giorno.pdf")
+        assertEquals("Apri menu.ristorante.it" to "ristorante.it", conSpazi.frase to conSpazi.evidenza)
+    }
+
+    @Test
+    fun `in testa al menu non si vedono segni che girano la scrittura, e la copia resta quella vera`() {
+        val sporchi = listOf("IBAN \u202E0987654321TI", "BEGIN:VCARD\nVERSION:3.0\nFN:Mario Rossi\nTEL:061234567\nNOTE:chiama il \u202E7654321 60\nEND:VCARD", "SMSTO:06123:ciao\u200B\u2066 bello")
+        for (testo in sporchi) assertTrue(testo, mosse.di(testo).intero.none { Character.getType(it) == Character.FORMAT.toInt() })
+        assertEquals(sporchi[0], mosse.di(sporchi[0]).copia)
+    }
+
+    @Test
+    fun `giorni e ore si scrivono come nel resto di Filo`() {
+        assertEquals("Metti in calendario: Colazione, 14 marzo 9:05", mosse.di("BEGIN:VEVENT\nSUMMARY:Colazione\nDTSTART:20260314T090500\nEND:VEVENT").frase.substringAfter("apre ").removePrefix("questo evento · "))
+        assertEquals("Mercoledì 11 marzo", giornoInParole("2026-03-11", LocalDate.of(2026, 3, 20)))
+    }
+
+    @Test
     @Config(sdk = [34])
     fun `il Wi-Fi lo chiede Android, e dove non può la password è già copiata`() {
         val finestra = Robolectric.buildActivity(AttivitaPrincipale::class.java).setup().get()
