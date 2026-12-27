@@ -317,7 +317,7 @@ class AzioniTest {
         shadowOf(camere).addCamera("0", ShadowCameraCharacteristics.newCameraCharacteristics().also { shadowOf(it).set(CameraCharacteristics.FLASH_INFO_AVAILABLE, true) })
         val luce = fa("torcia", "accesa" to true)
         assertTrue(shadowOf(camere).getTorchMode("0"))
-        assertEquals("Torcia accesa" to "Spegni", testo(luce) to riga(luce).disfa!!.testo)
+        assertEquals("Torcia accesa" to "Spegni", testo(luce) to riga(luce).disfa!!.parola)
         assertEquals(EsitoAnnulla.ANNULLATA, servizi.filo.annulla(luce))
         assertFalse(shadowOf(camere).getTorchMode("0"))
 
