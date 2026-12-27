@@ -208,8 +208,9 @@
         if (vale(/^tokens?$/i.test(n) ? 'segreto' : tipo, n, v, true)) { const k = c[i].da + grezzo.indexOf(v); metti(k, k + v.length); }
       }
     };
-    const testa = t.slice(0, 4000).split('\n', 1)[0];
-    if (NOCCIOLO_IN.test(testa) && /[;,\t|]/.test(testa) && !/[(){}=]/.test(testa)) {
+    const SOTTO_LA_TESTA = /^(?=[^\n]*\|)(?=[^\n]*--)[ \t|:-]+$/;
+    const [testa, seconda = ''] = t.slice(0, 4000).split(/\r?\n/, 2);
+    if (NOCCIOLO_IN.test(testa) && /[;,\t|]/.test(testa) && !/[(){}=]/.test(testa) && !SOTTO_LA_TESTA.test(seconda)) {
       const sep = F.separatore(t);
       const righe = sep ? F.righeTabella(t) : [];
       const prima = righe.length > 1 ? F.celle(t, righe[0], sep) : [];
