@@ -23,7 +23,6 @@ import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
 import red.filo.app.aree.chiedi.ServerFinto.Companion.ricerca
 import red.filo.app.aree.chiedi.ServerFinto.Companion.rifiuto
 import red.filo.app.aree.chiedi.ServerFinto.Companion.trovato
-import red.filo.app.comune.Regola
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
