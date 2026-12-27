@@ -86,7 +86,7 @@ Ricostruisci **l'intento** e completa ciò che implica.
 
 ## Verifica: niente "fatto" senza aver eseguito
 
-Un task è finito quando il codice toccato è stato **eseguito** e l'esito osservato:
+Il codice toccato si **esegue** e se ne osserva l'esito:
 
 - **niente da aprire** (logica, testi, strumenti): eseguilo senza aprire Filo, e `npm run test:unit`;
 - **UI o flusso**: usalo in Filo, con lo spec dell'area (`npx playwright test tests/<feature>.spec.mjs`) o uno usa e getta
