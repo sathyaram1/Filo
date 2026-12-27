@@ -1821,6 +1821,8 @@
     soglieCorrettore,
     AUTOMATION,
     ACTIONS,
+    // Le chiamate di un giro tipico di un compito ricorrente (#3452): le leggono la stima al mese e la scelta dei modelli.
+    COMPITO_CHIAMATE: 8,
     ...MODELLI,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
