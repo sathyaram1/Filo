@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Menu
 
 /**
