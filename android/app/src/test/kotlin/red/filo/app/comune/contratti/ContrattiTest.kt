@@ -84,7 +84,7 @@ class ContrattiTest {
             ),
         )
         val riga = fonte.proposte.first().perLaRiga(adesso = 100)
-        assertEquals(listOf("crediti", "prima", "dopo", "per te", "passo"), riga.map { it.testo })
+        assertEquals(listOf("codice inquadrato", "crediti", "prima","dopo", "per te", "passo"), riga.map { it.testo })
         assertFalse("niente parte prima del tocco", toccata)
         riga.first().alTocco()
         assertTrue(toccata)
