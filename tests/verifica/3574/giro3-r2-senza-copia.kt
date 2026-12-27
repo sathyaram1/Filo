@@ -37,7 +37,7 @@ import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.chi
-import red.filo.app.comune.finti.ServiziFinti
+import red.filo.app.finti.ServiziFinti
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-mdpi")
