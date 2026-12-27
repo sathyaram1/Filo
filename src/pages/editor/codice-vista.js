@@ -581,6 +581,14 @@
     }, { passive: true });
     try { new ResizeObserver(() => { dimensioni(); pianifica(); }).observe(vista); } catch (_) {}
     try { new ResizeObserver(() => { dimensioni(); pianifica(); }).observe(postoTesta); } catch (_) {}
+    // I puntini stanno sotto la textarea, che riceve il puntatore al posto loro: il nome dell'hover lo porta lei.
+    ta.addEventListener('mousemove', (e) => {
+      const sopra = segreti.length && [...colori.querySelectorAll('.cd-coperto')].some((x) => {
+        const r = x.getBoundingClientRect();
+        return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      });
+      ta.title = sopra ? 'Un clic la mostra' : '';
+    });
     // Un clic nello spazio sotto l'ultima riga porta il cursore in fondo, come in ogni editor.
     vista.addEventListener('mousedown', (e) => {
       if ((e.target === dentro || e.target === foglio || e.target === colori) && e.button === 0 && !ta.readOnly) {
