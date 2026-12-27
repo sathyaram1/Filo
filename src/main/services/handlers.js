@@ -389,7 +389,7 @@ function ammessaDaUnSito(msg, sender) {
   }, msg);
   if (!ammessa || !vuoleUnGesto(type, msg)) return ammessa;
   if (type === MSG.DOWNLOAD_MEDIA && require('./lettoreVideo').copiaChiestaInChat(sender, msg.url)) return true;
-  returnrequire('./permessiPagine').gestoPerFilo(sender && sender.wc, DOMANDE_WEB_UNA_PER_GESTO.has(type) ? type : null);
+  return require('./permessiPagine').gestoPerFilo(sender && sender.wc, DOMANDE_WEB_UNA_PER_GESTO.has(type) ? type : null);
 }
 
 async function handleMessage(msg, sender = {}) {
