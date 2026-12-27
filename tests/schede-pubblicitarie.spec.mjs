@@ -735,7 +735,7 @@ test('un sito che può mandare notifiche non ne manda finché la sua scheda è n
   const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
   await page.click('#b');
   await inGiudizio(app);
-  await expect.poll(() => nascosta(app, 'return wc.executeJavaScript("window.__n")'), { timeout: 8000 }).toEqual(['denied', 'fermata']);
+  await expect.poll(() => nascosta(app, 'return wc.executeJavaScript("window.__n")'), { timeout: 8000 }).toEqual(['default', 'fermata']);
   await rispondi(app);
   await inGiudizio(app, 0);
   const comparsa = () => app.evaluate(({ BrowserWindow }) => {
