@@ -32,7 +32,8 @@ internal fun leggiArrivo(intento: Intent, archivi: ContentResolver): Arrivo {
     // Di un gruppo misto l'intento dice «*/*»: il tipo di ognuno lo sa chi lo dà.
     val detto = intento.type?.takeIf { '*' !in it }
     return Arrivo(
-        listOfNotNull(scritto?.let { testoOLink(it, titolo) } ?: soloTitolo?.let { testoOLink(it) }),
+        // Il titolo di un elenco non è di nessuna delle sue note.
+        scritti.map { testoOLink(it, titolo.takeIf { scritti.size == 1 }) }.ifEmpty { listOfNotNull(soloTitolo?.let { testoOLink(it) }) },
         file.map { uri -> uri to (runCatching { archivi.getType(uri) }.getOrNull() ?: detto) },
     )
 }
