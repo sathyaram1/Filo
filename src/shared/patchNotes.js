@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.53', date: '2026-12-27',
+      features: [
+        { testo: 'I fogli di calcolo e i CSV si aprono in Filo come tabella: clic su un titolo per ordinare, filtro per valore, ricerca in tutti i fogli del file, e di quello che scegli vedi subito somma e media. Il file originale non cambia. Si spegne in Preferenze, Impostazioni avanzate, Funzioni.', segnalazione: 3495 },
+      ],
+    },
+    {
       version: '0.3.51', date: '2026-12-27',
       features: [
         { testo: 'Nella pagina nuova «Ricorrenti» Filo tiene d\'occhio per te quello che gli scrivi («ogni settimana guarda se escono concerti a Torino») e ti dice solo le novità, col link. C\'è già un cerca bonus: trova bonus e agevolazioni di stato, regione e comune e ti dice quali ti spettano o cosa manca da verificare. I tuoi dati sono cifrati sul computer e li cancelli con un tasto.', segnalazione: 3452 },
