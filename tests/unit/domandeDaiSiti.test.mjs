@@ -362,6 +362,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
 
   const ricevuto = schedaFinta(P);
   arriva(ricevuto);
+  await mostra(ricevuto);
   ora += 600;
   clic(ricevuto);
   ricevuto.emetti('input-event', {}, { type: 'mouseUp', button: 'left' });
