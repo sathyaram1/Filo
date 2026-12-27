@@ -55,6 +55,43 @@
       return s;
     }
 
+    // ── i controlli da modulo ───────────────────────────────────────────────
+    // Le voci di un elenco. Word mette in cima quella che invita a scegliere: non ha un nome suo, e non è una risposta.
+    const memoVoci = new WeakMap();
+    function controlloDi(sdt) {
+      let v = memoVoci.get(sdt);
+      if (v) return v;
+      const pr = figlio(sdt, 'sdtPr');
+      const chiuso = figlio(pr, 'dropDownList');
+      const l = chiuso || figlio(pr, 'comboBox');
+      const righe = figli(l, 'listItem').map((x) => ({ t: attr(x, 'w:displayText'), v: attr(x, 'w:value') || '' }));
+      const nominate = righe.some((r) => r.t) ? righe.filter((r) => r.t) : righe;
+      const scelte = [...new Set(nominate.map((r) => (r.t || r.v).trim()).filter(Boolean))];
+      const nome = attr(figlio(pr, 'alias'), 'w:val') || '';
+      v = { controllo: sdt, ...(l && scelte.length ? { scelte, libera: !chiuso } : {}), ...(nome ? { nome } : {}) };
+      memoVoci.set(sdt, v);
+      return v;
+    }
+    // Un controllo che sta attorno a un paragrafo, o alla cella col suo solo paragrafo: è un campo come quelli nella riga.
+    // Le sue proprietà stanno fuori dal paragrafo, che è ciò che si fotografa: si cambiano solo nella copia che esce, e che
+    // sia ancora vuoto lo dice il testo d'esempio che aveva all'apertura.
+    const attorno = new Map();
+    const testoDi = (e) => [...e.getElementsByTagNameNS('*', 't')].map((t) => t.textContent).join('');
+    function controlloAttorno(P) {
+      const su = P.parentNode;
+      if (!su || figli(su, 'p').length !== 1 || figli(su).some((e) => !['p', 'tcPr'].includes(e.localName))) return null;
+      const c = su.localName === 'sdtContent' ? su : su.localName === 'tc' && su.parentNode.localName === 'sdtContent' && su.parentNode.children.length === 1 ? su.parentNode : null;
+      return c && attorno.has(c.parentNode) ? c.parentNode : null;
+    }
+    function trovaAttorno(radice) {
+      for (const sdt of radice.getElementsByTagNameNS('*', 'sdt')) {
+        const pr = figlio(sdt, 'sdtPr');
+        if (figli(pr).some((e) => ['docPartObj', 'docPartList', 'picture', 'group', 'repeatingSection', 'checkbox', 'citation', 'bibliography', 'equation'].includes(e.localName))) continue;
+        const esempio = !!figlio(pr, 'showingPlcHdr');
+        if (esempio || figli(pr).some((e) => ['dropDownList', 'comboBox', 'text', 'date'].includes(e.localName))) attorno.set(sdt, { esempio, testo: testoDi(sdt) });
+      }
+    }
+
     // ── i pezzi di un paragrafo ─────────────────────────────────────────────
     function pezzi(P) {
       const { r: rBase } = stileDi(P);
