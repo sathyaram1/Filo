@@ -274,6 +274,6 @@ function svuotaUscite() { if (stanza) { try { fs.rmSync(stanza, { recursive: tru
 const percorsoDaMostrare = (id) => { const v = voce(id); return v ? (copiaNostra(v) ? v.copia : v.percorso) : ''; };
 
 module.exports = {
-  URL_LETTORE, adatta, registra, indirizzo, leggi, conserva, scrivi, sostituisci, rimettiOriginale, vicina, preparaUscita, svuotaUscite, percorsoDaMostrare,
+  URL_LETTORE, adatta, registra, indirizzo, leggi, conserva, ricordaDati, rinominata, byteDi, scrivi, sostituisci, rimettiOriginale, vicina, preparaUscita, svuotaUscite, percorsoDaMostrare,
   _perLeProve(d) { cartella = d; elenco = null; },
 };
