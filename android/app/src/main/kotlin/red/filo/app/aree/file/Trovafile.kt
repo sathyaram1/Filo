@@ -229,7 +229,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
         return riga(cosa, dettaglio, spiega)
     }
 
-    private fun aggiungiFoto(frase: Frase): RigaInPiu? {
+    private fun aggiungiFoto(frase: Frase, testo: String): RigaInPiu? {
         if (frase.cercato?.generi?.any { it == Genere.FOTO || it == Genere.VIDEO } != true || !indice.vista().soloAlcune || rifiutata(Proposta.ALTRE_FOTO)) return null
         return riga(Proposta.ALTRE_FOTO, null, "Android mostra a Filo solo le foto e i video che hai scelto. Tocca per sceglierne altri, o per darli tutti.")
     }
