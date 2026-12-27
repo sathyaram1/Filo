@@ -539,15 +539,20 @@
       const r = await manda({ type: MSG.CODICE_SEGRETI_DETTI, parole: [parole[k]] });
       detti = (r && r.ok && r.segreti) || [];
     }
+    const testo = (x) => x.replace(/\r\n/g, '\n');
+    let inPiu = await toltiInPiu(azioni, vista.valore(), testo);
     if (perId && perId !== file.id) return null;
     const prima = vista.valore();
+    const riservati = (v) => SEG.unisci([...SEG.trova(v), ...inPiu]);
     let toccati = 0;
     let incerti = 0;
-    const testo = (x) => x.replace(/\r\n/g, '\n');
     const metti = (nuovo, da, a, cerano) => {
       const vero = SEG.rimetti(testo(nuovo), { detti, cerano });
       if (vero === null) { incerti++; return false; }
-      return vista.inserisci(vero, da, a, { tieniFuoco: true });
+      if (!vista.inserisci(vero, da, a, { tieniFuoco: true })) return false;
+      const spostato = vero.length - (a - da);
+      inPiu = inPiu.filter((x) => x.a <= da || x.da >= a).map((x) => (x.da >= a ? { da: x.da + spostato, a: x.a + spostato } : x));
+      return true;
     };
     const una = (a) => {
       if (!a || typeof a !== 'object') return false;
