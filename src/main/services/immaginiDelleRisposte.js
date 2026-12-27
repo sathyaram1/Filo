@@ -241,8 +241,9 @@ function fraseErrore(e) {
   return `${NON_RIUSCITA}.`;
 }
 
+// `sfondo`: a 2K, intera, nella proporzione dello schermo. `quante`: disegni diversi della stessa descrizione, insieme.
 // → { ok, immagini: [{ id, src, titolo, generata: true }], testo?, reason?, riprova?, costEur? }
-async function genera(descrizione, { settings, gate, proporzioni = '' } = {}) {
+async function genera(descrizione, { settings, gate, proporzioni = '', sfondo = false, quante = 1, prima = null } = {}) {
   const prompt = String(descrizione || '').trim();
   if (!prompt) return { ok: false, immagini: [], reason: 'descrizione vuota' };
   const s = settings || {};
