@@ -259,7 +259,7 @@
   function chiediDiRifare(lista) {
     if (!lista.length) return '';
     const una = lista.length === 1;
-    const righe = lista.map((d) => `- descrizione: ${JSON.stringify(d.descrizione)}${d.proporzioni ? `; proporzioni: ${d.proporzioni}` : ''}`);
+    const righe = lista.map((d) => `- descrizione: ${JSON.stringify(d.descrizione)}${d.proporzioni ? `; proporzioni: ${d.proporzioni}` : ''}${d.sfondo ? `; sfondo: ${d.sfondo}` : ''}`);
     return `[L'utente ha premuto «Riprova» su ${una ? 'un\'immagine non riuscita. Crea di nuovo solo quella' : 'delle immagini non riuscite. Crea di nuovo solo quelle'}, con la descrizione parola per parola:\n${righe.join('\n')}]`;
   }
 
