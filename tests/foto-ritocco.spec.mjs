@@ -360,9 +360,17 @@ test('un sito: tasto destro su un\'immagine → «Modifica la foto» la apre in 
   const foto = await aspettaFinestra(app, (x) => x.url().startsWith('filo://foto/'), 'la pagina delle foto non si è aperta');
   await pronta(foto);
   await expect.poll(() => foto.title()).toBe('Gita al lago');
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  const scaricati = () => (existsSync(dir) ? readdirSync(dir) : []);
+  // Anche non toccata, salvata dal tasto destro non dice dove è stata scattata.
+  const prima = scaricati();
+  await foto.locator('#foto').click({ button: 'right', position: { x: 20, y: 20 } });
+  await menuDi(foto).scegli('Salva immagine come');
+  const nuovi = () => scaricati().filter((f) => !prima.includes(f)).map((f) => readFileSync(join(dir, f)));
+  await expect.poll(() => nuovi().map((b) => b.length > 1000 && b.subarray(-2).toString('hex') === 'ffd9'), { timeout: 15_000 }).toEqual([true]);
+  expect(nuovi()[0].includes('GPSLatitude')).toBe(false);
   await strumento(foto, 'ruota').click();
   await ferma(foto);
-  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
   await strumento(foto, 'copia').click({ button: 'right' });
   await voce(foto, 'Salva una copia').click();
   await expect.poll(() => (existsSync(dir) ? readdirSync(dir).filter((f) => /modificata/.test(f)) : []), { timeout: 15_000 }).toEqual(['Gita al lago - modificata.jpg']);
