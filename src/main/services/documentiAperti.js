@@ -310,7 +310,7 @@ async function salvaFirme(lista, pri) {
 // ── i dati scritti nei moduli ────────────────────────────────────────────────
 const MAX_RICORDI = 400;
 const fileRicordi = () => cartella('ricordi.json');
-/** «Mai password, codici e numeri di carta»: gli stessi nomi dei campi dei siti, tranne l'IBAN, che nei moduli si riscrive sempre. */
+/** «Mai password, codici e numeri di carta»: i nomi dei campi dei siti, tranne IBAN e carta d'identità, che i moduli chiedono sempre. */
 let segrete = null;
 function eSegreto(v) {
   const C = globalThis.SN_CAMPI_SEGRETI;
