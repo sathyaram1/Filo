@@ -227,10 +227,13 @@ async function apri(wc, chiave, opz = {}) {
   if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
   return r;
 }
+function finestraDi(wc) {
+  try { return require('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.view && t.view.webContents === wc)) || null; } catch (_) { return null; }
+}
 async function apriFile(p, wc) {
   if (!p || !esiste(p)) return nonCe;
   const Fogli = require('./fogli');
-  const win = require('electron').BrowserWindow.getAllWindows().find((w) => ((w._filoTabs && w._filoTabs.tabs) || []).some((t) => t.view && t.view.webContents === wc));
+  const win = finestraDi(wc);
   if (win && await Fogli.inFilo(p) && await Fogli.apriInSchede([p], win)) return { ok: true };
   const Doc = require('./documentiAperti');
   if (Doc.eDocumento(p) && wc) return Doc.apriDaBottone(p, Doc.finestraPer(finestraDi(wc)));
