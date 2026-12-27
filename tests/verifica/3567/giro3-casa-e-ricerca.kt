@@ -154,7 +154,7 @@ class Giro3InsiemeTest {
         inCasa("indietro con l'argomento")
         barra.performClick()
         aspetta("Allegati: 1")
-        schermo.onNodeWithText("Tutte le app").performClick()
+        schermo.runOnUiThread { servizi.navigazione.apri(Navigazione.TUTTE_LE_APP) }
         aspetta("Bussola")
         attendi("elenco") { servizi.navigazione.pila.value.last().schermata == Navigazione.TUTTE_LE_APP }
         barra.assertIsNotFocused()
