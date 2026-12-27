@@ -17,7 +17,7 @@ import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.nomeBreve
 
 /** Cosa parte con una domanda. Le notifiche registrate non ci entrano mai, nemmeno i conteggi (10.2). */
-internal class Contesto(private val servizi: Servizi, private val allegati: Allegati, private val adesso: () -> Long) {
+internal class Contesto(private val servizi: Servizi, private val adesso: () -> Long) {
     /**
      * [ingresso]: i token, stimati. [diAltri]: nel filo che parte c'è un testo di altri, o ciò che una domanda di prima ne ha scritto.
      * [sospetti]: ci sono allegati di una domanda in corso, che il servizio può ancora rifiutare.
