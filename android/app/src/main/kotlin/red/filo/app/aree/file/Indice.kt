@@ -217,7 +217,7 @@ internal class Indice(private val servizi: Servizi, private val adesso: () -> Lo
      */
     suspend fun leggi(soloNuovi: Boolean): Boolean = withContext(Dispatchers.IO) {
         unaLettura.withLock {
-            val daQui = LocalDate.now().minusDays(GIORNI_NUOVI)
+            val daQui = Instant.ofEpochMilli(adesso()).atZone(ZoneId.systemDefault()).toLocalDate().minusDays(GIORNI_NUOVI)
             var lasciati = false
             var fatti = 0
             for (file in mancano()) {
