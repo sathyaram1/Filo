@@ -119,6 +119,7 @@ class IlFiloTest {
 
     /** Dove sta ogni voce visibile, per id del suo testo. */
     private fun posti(): Map<String, Float> = schermo.onAllNodes(hasText("voce ", substring = true)).fetchSemanticsNodes()
+        .filter { it.layoutInfo.isPlaced && it.boundsInRoot.height > 0 }
         .associate { it.config[SemanticsProperties.Text].first().text to it.positionInRoot.y }
 
     @Test
