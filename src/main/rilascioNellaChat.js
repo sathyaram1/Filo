@@ -1,6 +1,6 @@
 // Le immagini lasciate sulla fila delle schede o sulla barra laterale (#1623) vanno alla chat della scheda davanti, come
 // se le avessero lasciate lì: la home nel suo campo, le altre pagine all'Aiuto. Legge dal disco solo per un rilascio
-// della nostra interfaccia, e solo immagini.
+// della nostra interfaccia, e solo immagini; gli altri file si aprono (`consegna`).
 
 'use strict';
 
