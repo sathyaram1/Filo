@@ -32,9 +32,7 @@ node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo "[motivo]" [--
 
 Il motivo è uno di questi, ed è obbligatorio:
 
-- `prove rosse: <prova>, <prova>` se un unit è rosso nella critica o dopo il rebase e su main da solo no, anche a rebase
-  pulito: fa ripartire la verifica intera;
-- `conflitto: <file>, <file>`, o `conflitto: nessuno` a rebase liscio e unit verdi;
+- `conflitto: <file>, <file>`, o `conflitto: nessuno` a rebase liscio;
 - `altro: <cosa è successo>`.
 
 Poi rilascia con `--role resolver`.
