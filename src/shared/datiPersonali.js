@@ -120,6 +120,15 @@
       if (testo.length < 8) return;
       for (const t of trova(testo, soloConti)) {
         let k = 0;
+        // I gruppi dello stesso dato su una riga sono un riquadro solo: contati uno per uno sembrerebbero sette dati.
+        const suoi = [];
+        const aggiungi = (r) => {
+          const p = suoi[suoi.length - 1];
+          const h = r.bottom - r.top;
+          if (p && Math.min(p.bottom, r.bottom) - Math.max(p.top, r.top) > h * 0.6 && r.left >= p.left && r.left - p.right < h * 1.5) {
+            Object.assign(p, { top: Math.min(p.top, r.top), right: Math.max(p.right, r.right), bottom: Math.max(p.bottom, r.bottom) });
+          } else suoi.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+        };
         for (const n of nodi) {
           const da = Math.max(0, t.da - k);
           const a = Math.min(lungo(n), t.a - k);
