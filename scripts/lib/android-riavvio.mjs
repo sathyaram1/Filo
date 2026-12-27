@@ -1,4 +1,4 @@
-// Il riavvio con Filo come casa e un PIN: prima del codice Filo non deve partire, dopo deve esserci lei e intera.
+// Il riavvio con Filo come casa e un PIN: prima del codice Filo aspetta senza rompersi, dopo deve esserci lei e intera.
 // Si fa da fuori, perché una prova di Android muore col telefono. Solo su un emulatore: mette un PIN e riavvia.
 
 const PACCHETTO = 'red.filo.app';
