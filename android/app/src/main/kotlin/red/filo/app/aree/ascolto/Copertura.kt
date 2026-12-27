@@ -127,7 +127,7 @@ class Copertura(regole: JSONObject) {
 
         val piatto = piatto(resto.toString())
         private val link = link(resto.toString())
-        val nomina = segreti.containsMatchIn(piatto) || refuso(piatto)
+        val nomina = segreti.containsMatchIn(piatto) || refuso(piatto, daRefuso)
         val parlaDiAccount = linkSe.containsMatchIn(piatto)
         val annuncia = annunci.containsMatchIn(piatto) || !nome && senzaInnocui().let { t -> vicini.any { it.containsMatchIn(t) } }
 
