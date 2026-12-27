@@ -145,8 +145,9 @@
     };
     // Il messaggio di una webmail sta in un riquadro suo. Quello di un altro sito non si legge da qui: lì cerca il modello.
     const dentro = (f) => {
-      let w = null;
-      try { w = f.contentDocument && f.contentDocument.body ? f.contentWindow : null; } catch (_) { /* di un altro sito */ }
+      const R = global.SN_RIQUADRI_IN_ARRIVO;
+      const d = R && R.documento(f);
+      const w = d && d.body ? R.finestra(f) : null;
       const q = f.getBoundingClientRect();
       if (!w || giu > 4 || !f.offsetWidth || q.right <= 0 || q.bottom <= 0 || q.left >= vw || q.top >= vh) return;
       const st = win.getComputedStyle(f);
