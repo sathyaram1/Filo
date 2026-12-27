@@ -44,7 +44,8 @@ vera si scrive un'app con le aree che servono e la si nomina in
 
 Stanno in `comune/contratti/`, e ogni file dice le sue regole. Ognuno ha la versione
 finta in `app/src/debug/.../finti/`: un'area si prova da sola con
-`ServiziFinti(contesto, listOf(LaMiaArea))`. Dove c'è anche una versione vera (il
+`ServiziFinti(contesto, listOf(LaMiaArea))`. `CasaFinta` è una casa con barra e
+risultati, per ciò che si apre da lì. Dove c'è anche una versione vera (il
 filo, la ricerca, le impostazioni) le stesse prove girano su tutte e due: un metodo
 nuovo si aggiunge a vera, finta e prova insieme.
 
