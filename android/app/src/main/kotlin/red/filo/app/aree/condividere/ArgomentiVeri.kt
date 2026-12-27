@@ -79,8 +79,10 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         val chi = nuovo()
         val foto = tipoDetto?.startsWith("image/") == true
         val allegato = if (foto) Allegato.Immagine(chi, "image/jpeg") else Allegato.File(chi, "File", tipoDetto ?: "application/octet-stream")
-        lavora(allegato, da)
+        // Prima nella barra e poi al lavoro: ciò che il lavoro scopre deve trovarla lì.
+        noti[chi] = allegato
         bozza.allega(allegato)
+        lavora(allegato, da)
     }
 
     /** Una cosa che non si può nemmeno cominciare a copiare: il suo posto nella barra dice perché. */
