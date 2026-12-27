@@ -47,7 +47,6 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.CasaFinta
 import red.filo.app.finti.FiloFinto
-import red.filo.app.finti.PermessiFinti
 import red.filo.app.finti.ServiziFinti
 
 /** La ricerca vera in una casa finta: app, contatti e notifiche del telefono inventati, il resto com'è nell'app. */
