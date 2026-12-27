@@ -59,7 +59,7 @@ function desktopLinux({ eseguibile, argomenti = [], mime }) {
     '[Desktop Entry]',
     'Type=Application',
     'Name=Filo',
-    'Comment=Apre il codice nell\'Editor di Filo',
+    'Comment=Apre in Filo i file di testo e di codice',
     `Exec=${[eseguibile, ...argomenti].map(desktopArg).join(' ')} %F`,
     'Terminal=false',
     'NoDisplay=true',
