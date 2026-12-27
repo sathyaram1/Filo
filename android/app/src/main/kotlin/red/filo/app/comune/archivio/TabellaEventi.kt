@@ -32,6 +32,10 @@ interface TabellaEventi {
     @Query("DELETE FROM eventi WHERE id = :id")
     suspend fun togli(id: Long)
 
+    /** Il [pezzo] si cerca com'è scritto in `dati`. */
+    @Query("SELECT * FROM eventi WHERE tipo = 'domanda' AND instr(dati, :pezzo) > 0 ORDER BY quando, id")
+    suspend fun domandeCon(pezzo: String): List<RigaEvento>
+
     @Query("SELECT * FROM (SELECT * FROM eventi ORDER BY quando DESC, id DESC LIMIT :quanti) ORDER BY quando, id")
     fun ultimi(quanti: Int): Flow<List<RigaEvento>>
 }
