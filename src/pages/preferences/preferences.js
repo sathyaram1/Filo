@@ -126,6 +126,16 @@
   // Quale campo scrive quale impostazione: lo dice la fonte unica delle voci, la stessa da cui la chat
   // legge e cambia ogni preferenza (#949).
   const CAMPO_DI = window.SN_VOCI_IMPOSTAZIONI.campi('preferences');
+  // Il lettore video: ogni scelta è accesa finché non la spegne qualcuno.
+  const CAMPI_VIDEO = {
+    'lettoreVideo.attivo': 'videoAttivo',
+    'lettoreVideo.riprendi': 'videoRiprendi',
+    'lettoreVideo.figurine': 'videoFigurine',
+    'lettoreVideo.proposte.ripeti': 'videoProponiRipeti',
+    'lettoreVideo.proposte.salvaPezzo': 'videoProponiPezzo',
+    'lettoreVideo.proposte.tieniCopia': 'videoProponiCopia',
+  };
+  const videoAcceso = (s, k) => k.split('.').reduce((o, p) => (o == null ? o : o[p]), s) !== false;
 
   // Ogni impostazione sta in una parte sola: chi non la conosce risponde undefined.
   function valoreDelCampo(k) {
