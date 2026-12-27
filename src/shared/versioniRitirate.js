@@ -54,7 +54,7 @@
     return entra.length + esce.length === 1 ? { versione: entra[0] || esce[0], ritirata: entra.length === 1 } : null;
   }
 
-  const DETTO = /^(?:(ritira|aggiungi|togli dal giro|blocca)|(rimetti|togli|riammetti|sblocca))?\s*:?\s*(?:la\s+|versione\s+)*(\S+)$/i;
+  const DETTO = /^(?:(ritira(?:ta|re)?|aggiungi)|(rimett(?:i|ere)|togli))?\s*:?\s*(?:la\s+|versione\s+)*(\S+)$/i;
   function daTesto(raw, { attuale, risposta } = {}) {
     const ora = Array.isArray(attuale) ? attuale : [];
     const m = DETTO.exec((Array.isArray(raw) ? raw.join(' ') : String(raw)).trim());
