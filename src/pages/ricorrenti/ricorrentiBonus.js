@@ -12,6 +12,53 @@
   let sbaglio = '';
   // L'ultimo dato tolto, per rimetterlo.
   let toltoDato = null;
+  // Ciò che sta nella casella e non è ancora partito: solo in memoria, e resta anche se la casella si chiude.
+  let scritto = '';
+  let inVolo = null;
+  // Cambia quando i dati si cancellano: una risposta partita prima non riporta indietro niente.
+  let conversazione = 0;
+
+  function dimentica() {
+    conversazione += 1;
+    turni.length = 0;
+    scrivi('');
+    aperta = toltoDato = inVolo = null;
+    aspetta = false;
+    sbaglio = '';
+  }
+  function scrivi(t) {
+    scritto = t;
+    const n = document.getElementById('bonusDetto');
+    if (n && n.value !== t) n.value = t;
+  }
+  // Manda ciò che sta nella casella. → true se Filo l'ha letto. Se non riesce il testo torna nella casella.
+  function manda() {
+    const detto = scritto.trim();
+    if (!detto) return true;
+    const mia = conversazione;
+    turni.push({ role: 'user', content: detto });
+    scrivi('');
+    aspetta = true;
+    sbaglio = '';
+    p.disegna();
+    inVolo = (async () => {
+      const r = await p.chiedi('avvio', { turni });
+      if (mia !== conversazione) return false;
+      inVolo = null;
+      aspetta = false;
+      const letto = !!(r && r.ok);
+      if (letto) turni.push({ role: 'assistant', content: r.testo });
+      else {
+        turni.pop();
+        scrivi([detto, scritto].filter((x) => x.trim()).join('\n'));
+        sbaglio = `Non riuscito: ${(r && r.error) || 'Filo non ha risposto'}. Premi Invio per riprovare.`;
+      }
+      p.disegna();
+      document.getElementById('bonusDetto')?.scrollIntoView({ block: 'nearest' });
+      return letto;
+    })();
+    return inVolo;
+  }
 
   const inChat = (c) => (aperta == null ? c.stato === 'spento' : aperta);
   function apriChat() { aperta = true; p.disegna(); }
