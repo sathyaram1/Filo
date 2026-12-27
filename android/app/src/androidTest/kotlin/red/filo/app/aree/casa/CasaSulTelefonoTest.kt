@@ -93,6 +93,48 @@ class CasaSulTelefonoTest {
         assertEquals(Navigazione.CASA, servizi.navigazione.pila.value.last().schermata)
     }
 
+    /** Aspetta che il comando sia finito, e dà ciò che ha stampato. */
+    private fun shell(comando: String) = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(comando)
+        .let { ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().use { r -> r.readText() } }
+
+    @Test
+    fun unAppToltaSparisceDallElencoERimessaRicompareDaSola() {
+        schermo.waitUntil(20_000) { servizi.app.tutte.value != null }
+        fun ciSono() = servizi.app.tutte.value!!.map { it.pacchetto }
+        // Una qualunque di quelle che un'immagine di Android porta con sé, e che alle altre prove non servono.
+        val sua = ciSono().firstOrNull { it in setOf("com.google.android.deskclock", "com.android.deskclock", "com.google.android.calendar", "com.android.camera2", "com.google.android.contacts") }
+        assertTrue("nessuna da togliere fra ${ciSono()}", sua != null)
+        try {
+            val tolta = shell("pm uninstall -k --user 0 $sua")
+            schermo.waitUntil("$sua se ne va: $tolta", 20_000) { sua !in ciSono() }
+        } finally {
+            shell("cmd package install-existing --user 0 $sua")
+        }
+        schermo.waitUntil("$sua ricompare", 20_000) { sua in ciSono() }
+    }
+
+    @Test
+    fun colPermessoLUsoConservatoDaAndroidArrivaAlleQuattroApp() = runBlocking {
+        val filo = schermo.activity.packageName
+        val impostazioni = "com.android.settings"
+        val uso = Casa.stato(servizi).uso
+        val tutte = servizi.app.tutte.filterNotNull().first()
+        suspend fun lette() = uso.righe(0).filter { it.pacchetto == impostazioni && !it.daFilo }
+        try {
+            shell("appops set $filo GET_USAGE_STATS allow")
+            assertEquals(StatoPermesso.DATO, servizi.permessi.stato(Permesso.USO_DELLE_APP))
+            uso.aggiorna(tutte)
+            val prima = lette().size
+            // Aperta da fuori: se passasse da Filo si conterebbe anche senza il permesso.
+            shell("am start -W -a android.settings.SETTINGS")
+            withTimeout(20.seconds) { while (lette().size == prima) { delay(500); uso.aggiorna(tutte) } }
+        } finally {
+            shell("am force-stop $impostazioni")
+            shell("appops set $filo GET_USAGE_STATS default")
+        }
+        assertEquals("tolto il permesso non si usa più", 0, lette().size)
+    }
+
     @Test
     fun laBarraStaSopraLaStrisciaDeiGestiDiAndroid() {
         val finestra = schermo.activity.window.decorView
