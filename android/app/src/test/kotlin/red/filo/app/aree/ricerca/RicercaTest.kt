@@ -67,7 +67,6 @@ class RicercaTest {
     fun chiudi() = servizi.ambito.cancel()
 
     private fun accendi(persone: Boolean = true) {
-        org.robolectric.shadows.ShadowLog.stream = System.out
         with(telefono) {
             installa("WhatsApp", "com.whatsapp")
             installa("WhatsApp Business", "com.whatsapp.w4b")
