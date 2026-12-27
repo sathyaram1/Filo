@@ -451,6 +451,8 @@
       apri: (da) => mostraAltro(true, da),
       chiudi: () => mostraAltro(false),
       accendi(si) {
+        // Ripeterlo a vuoto direbbe al main che l'Editor non ha più il suo pannello.
+        if (spento === !si) return;
         spento = !si;
         colonna.hidden = spento;
         if (spento && aperto) mostraAltro(false); else riferisci();
