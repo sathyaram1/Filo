@@ -6,7 +6,9 @@
   'use strict';
 
   // L'ordine è quello in cui si nominano nelle proposte.
-  const TIPI = Object.freeze(['nome', 'codice fiscale', 'data di nascita', 'indirizzo', 'telefono', 'email', 'IBAN', 'carta', 'documento', 'targa', 'firma', 'password']);
+  const TIPI = Object.freeze(['nome', 'codice fiscale', 'data di nascita', 'indirizzo', 'telefono', 'email', 'IBAN', 'carta', 'documento', 'targa', 'firma', 'password', 'altri dati']);
+  // Il tipo di un dato che il modello chiama con una parola fuori elenco: si copre lo stesso.
+  const ALTRI = 'altri dati';
   // Oltre, è una pagina di soli dati (una rubrica): la copre comunque tutta fin qui, e il modello di norma ne dà poche decine.
   const TETTO = 800;
 
@@ -14,35 +16,79 @@
     if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') require('./guardianoStatico.js');
     return global.SN_GUARDIANO_STATICO;
   }
+  // La forma del codice fiscale la tiene pathsSafety.js: è l'unico dei due che il server incorpora, e là gira da solo.
+  function codiceFiscale() {
+    if (!global.SN_PATHS_SAFETY && typeof require === 'function') require('./pathsSafety.js');
+    return global.SN_PATHS_SAFETY.CF_RE;
+  }
+
+  // Quanto è lungo l'IBAN di un paese: senza, una parola seguita da cifre passerebbe i conti una volta su cento.
+  const LUNGO = {};
+  for (const [n, paesi] of Object.entries({ 15: 'NO', 16: 'BE', 18: 'DK FI NL', 19: 'SI', 20: 'AT BA EE LT LU', 21: 'CH HR LI LV', 22: 'BG DE GB IE ME RS', 23: 'GI', 24: 'AD CZ ES MD PK RO SA SE SK', 25: 'PT', 26: 'IS TR', 27: 'FR GR IT MC SM', 28: 'AL CY HU LB PL', 29: 'UA', 31: 'MT' })) {
+    for (const p of paesi.split(' ')) LUNGO[p] = Number(n);
+  }
+  function ibanOk(t) {
+    const n = LUNGO[t.slice(0, 2).toUpperCase()];
+    return (n ? t.replace(/ /g, '').length === n : !/^\S\S /.test(t)) && guardiano().ibanValido(t);
+  }
+
+  // Le parole prima di un numero dicono che non è un telefono, o che lo è anche scritto tutto attaccato.
+  const NON_TELEFONO = /\b(?:fatt(?:ura)?|prot(?:ocollo)?|pratica|ordine|codice|cod|matricola|polizza|contratto|bolletta|ddt|rif(?:erimento)?|p\.? ?iva|partita iva|data|scadenza|orario|dalle|ore)\b\.?(?: \w+)?(?: (?:n|nr|num|numero)\b)?[.:°º#]*(?: n[.°º])? ?$/i;
+  const TELEFONO = /\b(?:tel|telefono|cell|cellulare|fax|mobile|phone|chiam\w+|whatsapp|recapito|centralino|numero)\b[^\d]{0,12}$/i;
+  const GIORNO = '(?:0[1-9]|[12]\\d|3[01])';
+  // Date, orari, «02-2026-1184» e importi a migliaia hanno cifre quante un telefono.
+  const NON_E = new RegExp(`^${GIORNO}[.\\-/ ](?:0[1-9]|1[0-2])[.\\-/ ](?:19|20)\\d\\d(?!\\d)|^${GIORNO}([.\\-/])(?:0[1-9]|1[0-2])\\1\\d\\d(?!\\d|\\1\\d)|^[01]\\d[.:][0-5]\\d ?- ?[0-2]\\d[.:][0-5]\\d(?![.\\d])|^0\\d{0,2}[-/](?:19|20)\\d\\d[-/.]|^\\d{3}(?:\\.\\d{3}){2}$`);
+  function telefonoOk(t, prima) {
+    const n = t.replace(/\D/g, '').length;
+    if (n < 8 || n > (/^(?:\+|00)/.test(t) ? 15 : 11)) return false;
+    if (/^\+/.test(t)) return true;
+    const detto = TELEFONO.test(prima);
+    // Undici cifre attaccate sono anche una partita IVA: telefono solo se la parola prima lo dice.
+    if (/^0\d{10}$/.test(t) && !detto) return false;
+    return detto || !(NON_E.test(t) || NON_TELEFONO.test(prima));
+  }
 
   const FORME = [
-    { tipo: 'email', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g },
-    { tipo: 'codice fiscale', re: /(?<![A-Za-z0-9])[A-Z]{6}[ ]?\d{2}[A-Z]\d{2}[ ]?[A-Z]\d{3}[A-Z](?![A-Za-z0-9])/gi },
-    { tipo: 'IBAN', re: /(?<![A-Za-z0-9])[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}(?![A-Za-z0-9])/gi, ok: (t) => guardiano().ibanValido(t), accorcia: true },
-    { tipo: 'carta', re: /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g, ok: (t) => guardiano().cartaValida(t) },
-    // Prefisso internazionale, cellulare italiano, fisso col prefisso staccato, forma americana: un numero di fattura o
-    // una partita IVA non ne ha nessuna.
-    { tipo: 'telefono', re: /(?<![\w+])(?:(?:\+|00)[1-9]\d{0,2}[ .\-/]?(?:\(?\d{1,4}\)?[ .\-/]?){2,5}\d{2,4}|3\d{2}[ .\-/]?\d{3}[ .\-]?\d{3,4}|3\d{2}(?:[ .\-]\d{2,3}){3}|0[1-9]\d{0,2}[ .\-/]\d{2,4}(?:[ .\-]?\d{2,4}){1,2}|\(0\d{1,3}\)[ ]?\d{5,8}|\(\d{3}\)[ ]?\d{3}-\d{4})(?!\w)/g,
-      ok: (t) => { const n = t.replace(/\D/g, '').length; return n >= 8 && n <= 15; } },
+    { tipo: 'email', re: () => /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g },
+    { tipo: 'codice fiscale', conti: true, re: codiceFiscale },
+    { tipo: 'IBAN', conti: true, re: () => /(?<![A-Za-z0-9])[A-Z]{2} ?\d{2}(?: ?[A-Z0-9]){11,30}(?![A-Za-z0-9])/gi, ok: ibanOk },
+    { tipo: 'carta', conti: true, re: () => /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g, ok: (t) => guardiano().cartaValida(t) },
+    // Prefisso internazionale, cellulare italiano, fisso, forma americana. Un pezzo di data («15.02.2026») non comincia qui.
+    { tipo: 'telefono', re: () => /(?<![\w+]|\d[.\-/])(?:(?:\+|00)[1-9]\d{0,2}[ .\-/]?(?:\(?\d{1,4}\)?[ .\-/]?){2,5}\d{2,4}|3\d{2}[ .\-/]?\d{3}[ .\-]?\d{3,4}|3\d{2}(?:[ .\-]\d{2,3}){3}|0[1-9]\d{0,2}[ .\-/]\d{2,4}(?:[ .\-]?\d{2,4}){1,3}|0[1-9]\d{7,9}|\(0\d{1,3}\) ?\d{5,8}|\(\d{3}\) ?\d{3}-\d{4})(?!\w)/g, ok: telefonoOk },
   ];
 
-  // [{ tipo, da, a }] nel testo, senza sovrapposizioni: vince la forma più in alto nell'elenco.
-  function trova(testo) {
-    const s = String(testo || '');
+  // [{ tipo, da, a }] nel testo, senza sovrapposizioni: vince la forma più in alto nell'elenco. `soloConti`: le sole forme
+  // che si verificano coi conti, per un testo messo insieme da riquadri affiancati.
+  function trova(testo, soloConti = false) {
+    const grezzo = String(testo || '');
+    // Gli spazi si leggono come li mostra la pagina: uno solo, anche se sono fissi o se il codice va a capo in mezzo.
+    const s = grezzo.replace(/\s+/g, ' ');
+    let posto = (i) => i;
+    if (s.length !== grezzo.length) {
+      const dove = [];
+      for (let i = 0; i < grezzo.length; i++) if (!/\s/.test(grezzo[i]) || i === 0 || !/\s/.test(grezzo[i - 1])) dove.push(i);
+      posto = (i) => dove[i];
+    }
     const out = [];
     const libero = (da, a) => !out.some((x) => da < x.a && a > x.da);
     for (const f of FORME) {
-      f.re.lastIndex = 0;
-      for (const m of s.matchAll(f.re)) {
+      if (soloConti && !f.conti) continue;
+      const re = f.re();
+      re.lastIndex = 0;
+      for (let m = re.exec(s); m; m = re.exec(s)) {
         let t = m[0];
-        // «IT60 X054… intestato a»: la parola dopo può restare attaccata al codice; si toglie finché i conti tornano.
-        while (f.ok && !f.ok(t) && f.accorcia && t.includes(' ')) t = t.slice(0, t.lastIndexOf(' '));
-        if (f.ok && !f.ok(t)) continue;
-        if (libero(m.index, m.index + t.length)) out.push({ tipo: f.tipo, da: m.index, a: m.index + t.length });
-        if (out.length >= TETTO) return out;
+        const prima = s.slice(Math.max(0, m.index - 40), m.index);
+        // «IT60 X054… intestato a», «06 4455 6677 12»: ciò che segue può restare attaccato; si toglie finché i conti tornano.
+        while (f.ok && t && !f.ok(t, prima)) { const k = Math.max(...[' ', '-', '.', '/'].map((c) => t.lastIndexOf(c))); t = k > 0 ? t.slice(0, k) : ''; }
+        // Da un numero scartato si riparte subito dopo: quello buono può cominciare lì dentro.
+        if (!t) { re.lastIndex = m.index + 1; continue; }
+        const a = m.index + t.length;
+        re.lastIndex = a;
+        if (libero(m.index, a)) out.push({ tipo: f.tipo, da: m.index, a });
+        if (out.length >= TETTO) break;
       }
     }
-    return out.sort((a, b) => a.da - b.da);
+    return out.sort((a, b) => a.da - b.da).map((x) => ({ tipo: x.tipo, da: posto(x.da), a: posto(x.a - 1) + 1 }));
   }
 
   // ── nella pagina catturata: dove stanno, in pixel della finestra ──
