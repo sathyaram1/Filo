@@ -14,6 +14,7 @@ internal fun leggiArrivo(intento: Intent, archivi: ContentResolver): Arrivo {
     fun testo(nome: String) = runCatching { intento.getCharSequenceExtra(nome)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() }
     val scelto = intento.action == Intent.ACTION_PROCESS_TEXT
     val scritto = testo(if (scelto) Intent.EXTRA_PROCESS_TEXT else Intent.EXTRA_TEXT)
+    val diTesto = intento.type.orEmpty().startsWith("text/")
     val file = runCatching {
         val uno = IntentCompat.getParcelableExtra(intento, Intent.EXTRA_STREAM, Uri::class.java)
         val molti = IntentCompat.getParcelableArrayListExtra(intento, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
