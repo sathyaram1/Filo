@@ -71,6 +71,8 @@ fun Barra(
     /** Si vede solo da vuota: quando si scrive la pressione lunga è quella del testo, per scegliere e incollare. */
     menu: Menu? = null,
     alFuoco: (Boolean) -> Unit = {},
+    /** Per aprire la tastiera da fuori: una cosa appena incollata, una frase ripresa. */
+    fuoco: FocusRequester = remember { FocusRequester() },
     aRiposo: @Composable () -> Unit = {},
 ) {
     val contenuto by bozza.contenuto.collectAsState()
