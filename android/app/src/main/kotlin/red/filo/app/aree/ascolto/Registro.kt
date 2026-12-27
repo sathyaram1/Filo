@@ -396,8 +396,8 @@ class Registro(
             dopo = pagina.last().id
             for (r in pagina) {
                 if (r.riservata != null || r.nascosta) continue
-                val quale = copertura.riservata(r.pacchetto, r.app, listOf(r.mittente, r.titolo, r.conversazione), listOf(r.titolo, r.testo))
-                val (testi, nomi) = copertura.copri(listOf(r.titolo, r.testo), listOf(r.canale, r.conversazione, r.mittente))
+                val quale = copertura.riservata(r.pacchetto, r.app, listOf(r.mittente, r.titolo, r.conversazione), listOf(r.titolo, r.testo), r.pacchetto in conSms)
+                val (testi, nomi) = copertura.copri(listOf(r.titolo, r.testo), listOf(r.canale, r.conversazione, r.mittente), ripasso = r.coperta)
                 val nuova = when {
                     quale != null -> r.copy(canale = null, conversazione = null, mittente = null, titolo = null, testo = null, coperta = true, riservata = quale)
                     (testi + nomi).none { it.coperto } -> continue
