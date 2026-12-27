@@ -66,6 +66,13 @@ class Giro3R1R2R4 {
     @Test
     fun `r4 un numero scritto coi segni di percento si chiama`() = assertEquals("Chiama +39 06 1234567", mosse.di("tel:+39%2006%201234567").frase)
 
+    /** Il controllo del PC li giudica tutti pericolosi o sospetti. */
+    @Test
+    fun `r5 una l al posto della i, o un marchio spezzato da un trattino, si dice prima del tocco`() {
+        val zitti = listOf("mlcrosoft.com", "llnkedin.com", "unicredlt.it", "twltter.com", "flneco.it", "pay-pal.com").filter { "Attenzione" !in mosse.di("https://$it/accedi").frase }
+        assertEquals(emptyList<String>(), zitti)
+    }
+
     @Test
     fun `r4 la password di una rete scritta in minuscolo non resta nel filo`() =
         assertFalse(daTenere("Wifi:T:WPA;S:Bar Roma;P:benvenuti2026;;").orEmpty(), "benvenuti2026" in daTenere("Wifi:T:WPA;S:Bar Roma;P:benvenuti2026;;").orEmpty())
