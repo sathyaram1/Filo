@@ -94,7 +94,6 @@ test('cattura: dall\'avviso agli strumenti, i dati si coprono con un clic e negl
     strumenti: [{ passi: [{ fai: 'segna', forma: 'freccia', da: [600, 700], a: [330, 480], testo: 'Totale sbagliato' }], risposta: 'Ho indicato il totale.', ancora: false }],
   });
   const page = await testServer.openReady(openTab, GESTIONALE);
-  // Il bordo del riquadro nero, non il centro: lì fra due lettere il bianco c'è già.
   const iban = await page.evaluate(() => { const r = document.getElementById('iban').getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight]; });
   await expect.poll(async () => {
     await page.mouse.click(5, 5);
