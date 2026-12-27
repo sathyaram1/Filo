@@ -49,6 +49,8 @@ open class AppCheCancella : DueAree() {
         prima(base)
         base.getSharedPreferences("ciao", 0).edit().putString("a", "b").commit()
         File(base.dataDir, "cancella-tutto").writeText("{}")
+        // Sul telefono è un processo nuovo: le preferenze lette prima non sono più in memoria.
+        Class.forName("android.app.ContextImpl").getDeclaredField("sSharedPrefsCache").apply { isAccessible = true }.set(null, null)
         super.attachBaseContext(base)
     }
 }
