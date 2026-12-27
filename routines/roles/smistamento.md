@@ -40,7 +40,8 @@ tua: rilascia. `node scripts/domanda.mjs smista mostra` la ristampa.
 
 4. **Spetta al manutentore**: `primaIlManutentore.perche` è pieno e `vietata` vuoto, o un principio la riguarda senza
    chiuderla. Nel dubbio sul registro si va qui, non dall'owner. Fa eccezione una scelta che cambia davvero dati degli
-   utenti, sicurezza, gusto, prodotto o denaro dell'owner: passo 5, dicendolo con `--tocca`.
+   utenti, sicurezza (anche una libreria di altri da aggiungere: D-468), gusto, prodotto o denaro dell'owner: passo 5,
+   dicendolo con `--tocca`.
    `node scripts/domanda.mjs smista manutentore --testo "<perché il principio non basta, o cosa chiede il rilievo>" [--principio D-<k>]`
 
 5. **Decide l'owner**: riscrivila corta per lui, in un file fuori dal repo.
