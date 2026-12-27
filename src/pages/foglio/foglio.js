@@ -362,7 +362,7 @@
   });
   // Un foglio non ancora aperto ha comunque una vista, quella di partenza: la copia è ciò che si vedrebbe.
   async function foglioIntero(n) {
-    const q = n === i ? v : await chiedi('vista', { i: n, stato: (tenuti[fogli[n].nome] || {}).stato || {} });
+    const q = n === i ? v : await chiedi('vista', { i: n, stato: (await allinea(n)).stato || {} });
     return chiedi('copia', { i: n, k1: 0, k2: q.righe - 1, j1: 0, j2: q.colonne.length - 1, conTitoli: true });
   }
 
