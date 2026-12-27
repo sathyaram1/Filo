@@ -94,5 +94,5 @@ test('la copia: JPEG e WebP restano tali, il resto PNG; il nome viene dalla foto
   assert.equal(F.tipoUscita('image/webp'), 'image/webp');
   assert.equal(F.tipoUscita('image/bmp'), 'image/png');
   assert.equal(F.nomeCopia('vacanze/mare.JPG', 'image/jpeg'), 'vacanze mare - modificata.jpg');
-  assert.equal(F.nomeCopia('', 'image/png'), 'foto – modificata.png');
+  assert.equal(F.nomeCopia('', 'image/png'), 'foto - modificata.png');
 });
