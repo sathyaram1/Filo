@@ -91,10 +91,11 @@ private fun dalPacco(da: InputStream, quale: Regex): String? = ZipInputStream(da
     null
 }
 
-private val NON_SI_LEGGE = Regex("<(script|style|head)\\b.*?</\\1>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
-private val DENTRO_LA_PAROLA = Regex("</?(?:w:(?!p\\b|p>|tab|br)[^>]*|a:(?!p\\b|p>|br)[^>]*|text:span[^>]*|b|i|u|em|strong|span[^>]*)>")
-private val SEGNO = Regex("<[^>]*>")
-private val CIFRATA = Regex("&(#x?[0-9a-fA-F]+|[a-zA-Z]+);")
+// Si provano solo su qualche lettera, dove comincia un segno: passate su tutto un testo rileggerebbero fino in fondo a ogni «<».
+private const val QUANTO_BASTA = 32
+private val NON_SI_LEGGE = Regex("(script|style|head)\\b.*", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+private val DENTRO_LA_PAROLA = Regex("/?(?:w:(?!p\\b|tab|br).*|a:(?!p\\b|br).*|text:span.*|b|i|u|em|strong|span.*)", RegexOption.DOT_MATCHES_ALL)
+private val CIFRATA = Regex("&(#x?[0-9a-fA-F]+|[a-zA-Z]+);.*", RegexOption.DOT_MATCHES_ALL)
 private val LETTERE_DETTE = mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'", "nbsp" to " ", "agrave" to "à", "egrave" to "è", "eacute" to "é", "igrave" to "ì", "ograve" to "ò", "ugrave" to "ù", "euro" to "€", "rsquo" to "’")
 
 /** Un documento di Word spezza le parole fra un segno e l'altro: quelli dentro una riga se ne vanno senza lasciare uno spazio. */
