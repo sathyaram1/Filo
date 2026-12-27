@@ -106,10 +106,8 @@
         const re = /<t[dh]\b([^>]*)>([\s\S]*?)(?=<t[dh]\b|<\/t[dh]>|<\/tr>|$)/gi;
         for (let m = re.exec(tr); m; m = re.exec(tr)) {
           salta();
-          const attributi = m[1].toLowerCase();
-          const largo = quante(attributi, 'colspan', 256);
-          // Zero vuol dire «fino in fondo alla tabella».
-          const alto = Number(attr(attributi, 'rowspan')) === 0 && /\browspan\b/.test(attributi) ? righe.length - r : quante(attributi, 'rowspan', righe.length - r);
+          const largo = quante(m[1], 'colspan', 256);
+          const alto = quante(m[1], 'rowspan', righe.length - r);
           const c = celle.length;
           if (largo > 1 || alto > 1) f.unioni.push([r, c, r + alto - 1, c + largo - 1]);
           celle.push(scioglie(m[2].replace(/<br\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')).replace(/\u00a0/g, ' ').replace(/[ \t\r]*\n\s*/g, '\n').trim());
