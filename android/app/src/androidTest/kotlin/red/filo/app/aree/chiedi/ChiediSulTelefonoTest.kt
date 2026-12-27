@@ -16,10 +16,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.comune.Navigazione
-import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.servizi
 
-/** Ciò che sul computer è finto: la cifra del telefono, gli avvisi, il lavoro che aspetta la rete, foto e PDF. Nessuna domanda parte. */
+/** Ciò che sul computer è finto: la cifra del telefono, gli avvisi, il lavoro che aspetta la rete. Nessuna domanda parte. */
 @RunWith(AndroidJUnit4::class)
 class ChiediSulTelefonoTest {
     private val strumenti = InstrumentationRegistry.getInstrumentation()
