@@ -51,6 +51,8 @@ fun TestoDiFilo(
     cresce: Boolean = false,
     /** La pressione lunga su una tabella, un codice o un link vale per quello solo. Senza, è quella di ciò che sta attorno. */
     menuDi: MenuDiUnPezzo? = null,
+    /** Se il link si apre al primo tocco; se no si legge prima dove porta, e si apre dopo un sì. */
+    siApre: (indirizzo: String) -> Boolean = { true },
 ) {
     val blocchi = remember(testo, cresce) {
         blocchi(testo, cresce).let { if (cresce && it.last() !is Blocco.Frasi) it + Blocco.Frasi("") else it }
