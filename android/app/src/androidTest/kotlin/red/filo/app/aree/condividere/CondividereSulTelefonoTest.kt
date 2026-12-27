@@ -117,8 +117,7 @@ class CondividereSulTelefonoTest {
 
     @Test
     fun treFotoGrandiDallaGalleriaSonoSubitoNellaBarraDritteESenzaPosizione() {
-        val foto = fotoGrande()
-        val tre = Array(3) { inGalleria(foto) }
+        val tre = Array(3) { inGalleria(fotoGrande(it)) }
         val prima = SystemClock.elapsedRealtime()
         ActivityScenario.launch<AttivitaCondividi>(condividi(Intent.ACTION_SEND_MULTIPLE, "image/*", *tre)).use {
             schermo.onNode(hasSetTextAction()).assertIsDisplayed()
