@@ -8,6 +8,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const storage = require('../shim/storage');
 const Formato = require('./fileCodiceFormato');
+const { stessoPercorso } = require('./stessoPercorso');
 
 const CHIAVE = 'sn_editor_file_disco';
 const URL_VISTA = 'filo://editor/codice.html';
