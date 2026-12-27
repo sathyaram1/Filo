@@ -43,6 +43,21 @@ class DalTelefonoTest {
     private val servizio by lazy { Robolectric.setupService(ServizioAscolto::class.java) }
     private val ora = System.currentTimeMillis()
 
+    @Before
+    fun prepara() {
+        // Il segno di vita vero non deve partire da solo: qui lo si fa battere a mano.
+        val fermo = object : WorkerFactory() {
+            override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
+                object : Worker(appContext, workerParameters) { override fun doWork() = Result.success() }
+        }
+        WorkManagerTestInitHelper.initializeTestWorkManager(app, Configuration.Builder().setExecutor(SynchronousExecutor()).setWorkerFactory(fermo).build())
+    }
+
+    /** Chi legge il permesso si ricorda l'ultima risposta: vuoto, non assente. */
+    @After
+    fun togliIlPermesso() { permesso("") }
+
+    private fun permesso(a: String) = Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", a)
     private fun righe() = runBlocking { registro.finito(); app.servizi.archivio.notifiche().pagina(0, 100) }
 
     private fun arriva(notifica: Notification, pacchetto: String = "finta.chat", id: Int = 1, importanza: Int = NotificationManager.IMPORTANCE_DEFAULT) {
