@@ -88,6 +88,82 @@ test('un .avi, che la scheda da sola non mostra, si vede', async ({ app }) => {
   await expect.poll(async () => { const v = await video(p); return v.largo === 320 && v.t > 0.3; }, { timeout: 40_000 }).toBe(true);
 });
 
+test('un memo vocale .mp4, senza immagini, suona', async ({ app }) => {
+  test.setTimeout(60_000);
+  const memo = join(base, 'memo.mp4');
+  execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '30', '-c:a', 'aac', memo], { stdio: 'ignore' });
+  await lasciaSullaHome(app, memo);
+  const p = await pagina(app, 'memo.mp4');
+  await expect.poll(async () => (await video(p)).t, { timeout: 15_000 }).toBeGreaterThan(1);
+  expect(await scritte(p)).not.toContain('non si legge');
+  await p.screenshot({ path: join(SHOTS, 'lettore-video-memo.png') });
+});
+
+// Sopra rosso, sotto blu: girato una volta verso destra il rosso sta a destra.
+test('girato e salvato, il video esce col giro giusto, il lettore lo dice, e Ctrl+Z toglie proprio quello', async ({ app }) => {
+  test.setTimeout(120_000);
+  const bandiera = join(base, 'bandiera.mp4');
+  execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=red:size=320x90:rate=25', '-f', 'lavfi', '-i', 'color=blue:size=320x90:rate=25',
+    '-filter_complex', 'vstack', '-t', '8', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', bandiera], { stdio: 'ignore' });
+  await lasciaSullaHome(app, bandiera);
+  const p = await pagina(app, 'bandiera.mp4');
+  await expect.poll(async () => (await video(p)).t, { timeout: 15_000 }).toBeGreaterThan(0.2);
+  await p.keyboard.press(' ');
+  await strumento(p, 'copia');
+  await expect.poll(() => scritte(p), { timeout: 20_000 }).toContain('Salvato nei Download');
+  await strumento(p, 'ruota');
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: join(SHOTS, 'lettore-video-girato.png') });
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  const usciti = () => readdirSync(dir).filter((f) => f.startsWith('bandiera')).sort();
+  await strumento(p, 'copia');
+  await expect.poll(() => usciti().length, { timeout: 30_000 }).toBe(2);
+  const girato = usciti().find((f) => f !== 'bandiera.mp4');
+  await expect.poll(() => scritte(p), { timeout: 20_000 }).toContain(`Salvato nei Download: ${girato}`);
+  await p.screenshot({ path: join(SHOTS, 'lettore-video-salvato.png') });
+  const [r0, , b0, r1, , b1] = execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-i', join(dir, girato), '-frames:v', '1', '-vf', 'scale=2:1:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+  expect([b0 > r0 + 80, r1 > b1 + 80], `a sinistra ${r0}/${b0}, a destra ${r1}/${b1}`).toEqual([true, true]);
+
+  await p.keyboard.press('Control+z');
+  await expect.poll(usciti, { timeout: 10_000 }).toEqual(['bandiera.mp4']);
+  expect(existsSync(bandiera), 'l’originale non si tocca').toBe(true);
+  if (process.platform !== 'linux') return;
+  const cestino = join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'Trash');
+  expect(existsSync(join(cestino, 'files', girato)), 'dal cestino si riprende').toBe(true);
+  rmSync(join(cestino, 'files', girato));
+  rmSync(join(cestino, 'info', `${girato}.trashinfo`), { force: true });
+});
+
+test('un link a un video: aperto dietro sta zitto, e quando il sito non lo dà più lo dice Filo', async ({ app }) => {
+  test.setTimeout(90_000);
+  let scaduto = false;
+  const s = createServer((q, r) => {
+    if (q.url === '/corso') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<a href="/lezione.mp4">Lezione</a>'); return; }
+    if (scaduto) { r.writeHead(404, { 'content-type': 'text/html' }); r.end('<h1>Not found</h1>'); return; }
+    const z = statSync(saggio).size;
+    const da = Number((/bytes=(\d+)-/.exec(q.headers.range || '') || [0, 0])[1]);
+    r.writeHead(q.headers.range ? 206 : 200, { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-length': z - da, ...(q.headers.range ? { 'content-range': `bytes ${da}-${z - 1}/${z}` } : {}) });
+    createReadStream(saggio, { start: da }).on('error', () => {}).pipe(r);
+  });
+  await new Promise((ok) => { s.listen(0, '127.0.0.1', ok); });
+  const sito = `http://127.0.0.1:${s.address().port}`;
+  const apri = (url) => app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, {}); }, url);
+  try {
+    await apri(`${sito}/corso`);
+    const corso = await pagina(app, '/corso');
+    await corso.locator('a').click({ button: 'middle' });
+    const dietro = await pagina(app, '/lezione.mp4');
+    await expect.poll(() => dietro.evaluate(() => document.querySelector('video').readyState)).toBeGreaterThanOrEqual(2);
+    await dietro.waitForTimeout(1500);
+    expect(await video(dietro)).toMatchObject({ t: 0, fermo: true });
+
+    scaduto = true;
+    await dietro.reload();
+    await expect.poll(() => scritte(dietro)).toContain('Il video non c’è più a questo indirizzo.');
+    await dietro.screenshot({ path: join(SHOTS, 'lettore-video-scaduto.png') });
+  } finally { s.closeAllConnections?.(); s.close(); }
+});
+
 test('dalla casella: la chat manda il video al punto, e un minuto nella risposta si clicca', async ({ app }) => {
   test.setTimeout(120_000);
   await app.evaluate(async () => {
