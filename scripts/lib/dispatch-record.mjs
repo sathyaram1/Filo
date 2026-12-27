@@ -763,6 +763,7 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   if (reply.outcome === 'stop') next.verifierVerdict = 'stop';
   sealTransition(next, `${readRole(ROOT) || 'fixer'}:${reply.outcome === 'stop' ? 'ferma' : 'consegna'}`);
   next.reply = reply;
+  if (reply.controlloUnico) next.proveDelGiro = togliProveDi(num);
   return next;
 }
 export async function recordPulizia(id) {
