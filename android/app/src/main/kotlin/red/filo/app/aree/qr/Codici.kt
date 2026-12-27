@@ -136,7 +136,8 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         }
     }
 
-    private fun tabellaVuota() = tabella.ultimi(1).map { it.isEmpty() }.distinctUntilChanged()
+    /** Vero se qualche codice letto c'è ancora. */
+    val cEQualcosa: Flow<Boolean> get() = tabella.ultimi(1).map { it.isNotEmpty() }.distinctUntilChanged()
 
     private fun proposta(lettura: Lettura, inBarra: Boolean): Proposta {
         val primo = lettura.codici.first()
