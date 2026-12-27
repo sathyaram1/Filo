@@ -115,27 +115,25 @@
       const testi = [];
       for (let n = giro.nextNode(); n; n = giro.nextNode()) if (/ {2,}|^ /.test(n.textContent)) testi.push(n);
       for (const n of testi) {
-        let P = n.parentNode;
-        while (P && P.localName !== 'p' && P.localName !== 'h') P = P.parentNode;
-        if (!P) continue;
-        const primo = !testoPrima(P, n);
-        const pezzi = n.textContent.split(/( {2,}|^ )/);
-        const nuovi = [];
-        pezzi.forEach((t, i) => {
-          if (!t) return;
-          if (!/^ +$/.test(t)) { nuovi.push(n.ownerDocument.createTextNode(t)); return; }
-          const inTesta = i <= 1 && !pezzi[0] && (primo || t.length === 1);
-          const q = inTesta && (primo || t.length === 1) ? t.length : t.length - 1;
-          if (q < t.length) nuovi.push(n.ownerDocument.createTextNode(' '));
-          if (q) { const s = n.ownerDocument.createElementNS(NS.text, 'text:s'); if (q > 1) s.setAttributeNS(NS.text, 'text:c', String(q)); nuovi.push(s); }
-        });
-        n.replaceWith(...nuovi);
+        const P = n.parentElement.closest('*|p, *|h');
+        if (P !== ultimo) { ultimo = P; dopoSpazio = true; }
+        const t = n.textContent;
+        if (P && (/ {2}/.test(t) || (dopoSpazio && t.startsWith(' ')))) {
+          const nuovi = [];
+          t.split(/( +)/).forEach((x, i) => {
+            if (!x) return;
+            if (x[0] !== ' ') { nuovi.push(x); return; }
+            const q = i === 1 && t.startsWith(' ') && dopoSpazio ? x.length : x.length - 1;
+            if (q < x.length) nuovi.push(' ');
+            if (!q) return;
+            const s = radice.ownerDocument.createElementNS(NS.text, 'text:s');
+            if (q > 1) s.setAttributeNS(NS.text, 'text:c', String(q));
+            nuovi.push(s);
+          });
+          n.replaceWith(...nuovi);
+        }
+        if (t) dopoSpazio = t.endsWith(' ');
       }
-    }
-    function testoPrima(P, n) {
-      const g = P.ownerDocument.createTreeWalker(P, NodeFilter.SHOW_TEXT);
-      for (let x = g.nextNode(); x && x !== n; x = g.nextNode()) if (x.textContent) return true;
-      return false;
     }
 
     async function esporta() {
