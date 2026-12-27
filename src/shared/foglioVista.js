@@ -398,9 +398,9 @@
         .map(([k, v]) => [Number(k), v.solo ? { solo: new Set(v.solo) } : { senza: new Set(v.senza || []) }]);
       const conta = new Map();
       const quanto = new Map();
-      const lettura = letturaDi(x, c, V.primo, V.coda, V.stato);
-      for (let r = V.primo; r < V.coda; r++) {
-        if (!f.righe[r] || !quanti(f.righe[r].v) || (f.righeNascoste.has(r) && !V.stato.nascoste)) continue;
+      const lettura = letturaDi(x, c, V.primo, V.totali, V.stato);
+      for (let r = V.primo; r < f.righe.length; r++) {
+        if (V.totali.has(r) || !f.righe[r] || !quanti(f.righe[r].v) || (f.righeNascoste.has(r) && !V.stato.nascoste)) continue;
         if (!altri.every(([k, v]) => passa(v, testo(f, riga(x, r, k), k)))) continue;
         const rr = riga(x, r, c);
         const t = testo(f, rr, c);
