@@ -89,6 +89,12 @@ internal class Luce(val punti: ByteArray, val larga: Int, val alta: Int) {
         for (r in 0 until a) System.arraycopy(punti, (y + r) * larga + x, nuovi, r * l, l)
         return Luce(nuovi, l, a)
     }
+
+    private companion object {
+        const val FORZA = 4
+        const val RAGGIO = 3
+        const val LATO = 2 * RAGGIO + 1
+    }
 }
 
 /** [dalCentro]: quanto è lontano dal mezzo dell'immagine, per sapere quale si stava guardando. */
