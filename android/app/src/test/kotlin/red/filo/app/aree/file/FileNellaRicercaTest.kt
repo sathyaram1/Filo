@@ -240,6 +240,8 @@ class FileNellaRicercaTest {
         riga("Rinominato in Consuntivo (1).pdf · Annulla").performClick()
         vediRiga("documento(3).pdf")
         assertEquals("documento(3).pdf", file.file[0].nome)
+        sparisce("Rinominato in Consuntivo (1).pdf · Annulla")
+        schermo.waitForIdle()
 
         premi("documento(3).pdf", "Rinomina")
         schermo.onNodeWithContentDescription("Nome nuovo").apply { performTextReplacement("Spese"); performImeAction() }
