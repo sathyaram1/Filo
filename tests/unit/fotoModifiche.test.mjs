@@ -89,9 +89,10 @@ test('storia: annulla e rifai, un passo uguale non conta, un passo nuovo taglia 
   assert.equal(F.corrente(F.indietro(F.indietro(st))).filtro, 'nessuno');
 });
 
-test('la copia: JPEG resta JPEG, il resto PNG; il nome viene dalla foto senza caratteri vietati', () => {
+test('la copia: JPEG e WebP restano tali, il resto PNG; il nome viene dalla foto senza caratteri vietati', () => {
   assert.equal(F.tipoUscita('image/jpeg'), 'image/jpeg');
-  assert.equal(F.tipoUscita('image/webp'), 'image/png');
-  assert.equal(F.nomeCopia('vacanze/mare.JPG', 'image/jpeg'), 'vacanze mare modificata.jpg');
-  assert.equal(F.nomeCopia('', 'image/png'), 'foto modificata.png');
+  assert.equal(F.tipoUscita('image/webp'), 'image/webp');
+  assert.equal(F.tipoUscita('image/bmp'), 'image/png');
+  assert.equal(F.nomeCopia('vacanze/mare.JPG', 'image/jpeg'), 'vacanze mare – modificata.jpg');
+  assert.equal(F.nomeCopia('', 'image/png'), 'foto – modificata.png');
 });
