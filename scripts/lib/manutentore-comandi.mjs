@@ -79,30 +79,6 @@ export function rigaBilanci(x) {
   return x.cambi.length ? `${riga} Cambiati: ${x.cambi.join(', ')} (scritto nel recap).` : `${riga} Niente da cambiare.`;
 }
 
-/** I lavori fidati dall'owner che l4 conta soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
-function rigaAllaRegola(x) {
-  const n = Number(x && x.allaRegola);
-  return Number.isInteger(n) && n > 0 ? [`(${n} su lavori fidati dall'owner: li decide la regola del server, non tu)`] : [];
-}
-
-/** I controlli di sicurezza bocciati sui lavori fidati, col perché. PURA. */
-export function righeL4(x) {
-  const righe = [];
-  for (const b of (x && x.bocciature) || []) {
-    righe.push(`#${String(b.num || '').replace(/^#/, '')} ${String(b.sha || '(senza commit)').slice(0, 40)} «${b.titolo || ''}»`);
-    if (b.motivo) righe.push(...String(b.motivo).split('\n').map((l) => `    ${l}`));
-    if (b.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
-  }
-  if (!righe.length) righe.push('Nessun controllo bocciato su lavori fidati a catena pulita.');
-  // La nota l'ha scritta un controllo non fidato: il server manda solo il fatto, e su quei lavori decide l'owner.
-  for (const b of (x && x.soloFatti) || []) {
-    righe.push(`#${String(b.num || '').replace(/^#/, '')}${b.branch ? ` ${b.branch}` : ''}: bocciato, nota scritta da un controllo non fidato, decide l'owner`);
-  }
-  if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
-  righe.push(...rigaAllaRegola(x));
-  return righe;
-}
-
 export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N> [--breve]   (stato --fila: la fila anche spenta, perché non parte ciascuno; leggi --breve: scheda, giro coi rilievi, intestazione e prima riga delle ultime 5 note, niente testo)
   quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
