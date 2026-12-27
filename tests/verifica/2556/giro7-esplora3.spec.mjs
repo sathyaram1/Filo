@@ -44,6 +44,7 @@ for (const [nome, pezzi, attesa] of [
     await page.waitForTimeout(900);
     const a = await app.evaluate(({ clipboard }) => clipboard.readText());
     console.log(`J ${nome}: «${a}» ${JSON.stringify(await avvisi(shell))} box ${JSON.stringify(await page.locator('#ed').boundingBox())} finestra ${await page.evaluate(() => innerHeight + ' ' + scrollY)}`);
+    console.log('J coperta', await app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.avvisoSito.coperta()));
     expect(true).toBe(true);
   });
 }
