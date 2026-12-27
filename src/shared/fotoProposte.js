@@ -232,7 +232,7 @@
       accese = { ...accese, [p.chiave]: false };
       aggiorna();
       await cambia(false);
-      FR().avviso(`Non propongo più «${{ proponiDati: 'Copri i dati', proponiLimite: 'Riduci al limite del sito', proponiRaddrizza: 'Raddrizza', proponiBordi: 'Taglia i bordi', proponiSchiarisci: 'Schiarisci' }[p.chiave]}». Si riaccende nelle preferenze`, { azione: { etichetta: 'Annulla', fa: () => cambia(true) } });
+      FR().avviso(`Non propongo più «${global.SN_CONST.PROPOSTE_FOTO[p.chiave].nome}». Si riaccende nelle preferenze`, { azione: { etichetta: 'Annulla', fa: () => cambia(true) } });
     }
 
     function pulsante(s, st, p, posto) {
