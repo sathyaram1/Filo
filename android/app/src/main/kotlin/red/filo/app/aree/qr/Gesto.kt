@@ -73,8 +73,11 @@ internal class Gesto(private val soglie: Soglie = Soglie()) {
         mosso = false
         deciso = false
         posato = scarto <= soglie.tavolo
+        if (posato) puntata = null
         val inclinato = Math.toDegrees(acos((f.z / lungo(f)).coerceIn(-1.0, 1.0)))
-        return muoveva && !posato && inclinato < A_TESTA_IN_GIU && f.y > CAPOVOLTO && (inclinato !in soglie.lettura || conDecisione)
+        val inquadra = muoveva && !posato && inclinato < A_TESTA_IN_GIU && f.y > CAPOVOLTO && (inclinato !in soglie.lettura || conDecisione)
+        if (inquadra) puntata = f
+        return inquadra
     }
 
     private fun finestra(c: List<DoubleArray>): Finestra {
