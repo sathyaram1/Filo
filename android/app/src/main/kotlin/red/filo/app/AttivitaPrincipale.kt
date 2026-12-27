@@ -90,7 +90,8 @@ open class AttivitaPrincipale : ComponentActivity() {
      */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations && servizi.aree.risultati == null) servizi.mettiDaParte()
+        if (elencoDiRiserva != null || isChangingConfigurations) return
+        if (servizi.aree.risultati == null) servizi.mettiDaParte()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
