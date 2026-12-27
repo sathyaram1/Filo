@@ -6,11 +6,11 @@
 const AVVISO = Object.freeze({ appunti: 'toast_copied', fallito: 'appunti_non_scritti' });
 
 // Il riquadro di condivisione Electron lo dà solo su Mac (ShareMenu); su Windows e Linux non c'è.
-function riquadroDelSistema(url, win, { piattaforma = process.platform, ShareMenu = null } = {}) {
+function riquadroDelSistema(cosa, win, { piattaforma = process.platform, ShareMenu = null } = {}) {
   if (piattaforma === 'darwin') {
     const Menu = ShareMenu || require('electron').ShareMenu;
     if (!Menu || !win || (typeof win.isDestroyed === 'function' && win.isDestroyed())) return false;
-    try { new Menu({ urls: [url] }).popup({ browserWindow: win }); return true; } catch (_) { return false; }
+    try { new Menu(cosa).popup({ browserWindow: win }); return true; } catch (_) { return false; }
   }
   return false;
 }
@@ -24,8 +24,16 @@ async function copia(url, { scrivi } = {}) {
 
 // Aperto il riquadro, `avviso` è vuoto: lì risponde il sistema.
 async function condividi(url, { win = null, scrivi, piattaforma, ShareMenu } = {}) {
-  if (riquadroDelSistema(url, win, { piattaforma, ShareMenu })) return { esito: 'riquadro', avviso: '' };
+  if (riquadroDelSistema({ urls: [url] }, win, { piattaforma, ShareMenu })) return { esito: 'riquadro', avviso: '' };
   return copia(url, { scrivi });
 }
 
-module.exports = { condividi, copia, riquadroDelSistema, AVVISO };
+// Un file del computer si manda lui: il suo indirizzo fuori da qui non apre niente. Senza riquadro lo si mostra già
+// scelto nella sua cartella, pronto da allegare o trascinare (`mostra`).
+function condividiFile(percorso, { win = null, mostra, piattaforma, ShareMenu } = {}) {
+  if (riquadroDelSistema({ filePaths: [percorso] }, win, { piattaforma, ShareMenu })) return { esito: 'riquadro' };
+  mostra(percorso);
+  return { esito: 'cartella' };
+}
+
+module.exports = { condividi, condividiFile, copia, riquadroDelSistema, AVVISO };
