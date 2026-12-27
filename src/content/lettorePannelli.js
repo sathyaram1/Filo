@@ -117,8 +117,7 @@
         // La fine è l'ultimo fotogramma che si vede, non il primo di dopo.
         Promise.resolve(istante(chi === 'a' ? p.a - 0.04 : p.da)).then((c) => { if (c && b.t === p[chi]) disegna(b.quadro, c); }).catch(() => {});
       }
-      const byte = peso(p);
-      quanto.textContent = byte ? `${L.tempo(p.a - p.da)} · circa ${megabyte(byte)}` : L.tempo(p.a - p.da);
+      quanto.textContent = quantoE(p.a - p.da, peso(p));
       const testo = avviso();
       nota.textContent = testo;
       nota.hidden = !testo;
