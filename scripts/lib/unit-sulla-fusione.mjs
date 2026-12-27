@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path, { basename, dirname, join, resolve, win32 } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { sommaRiepiloghi, perLaRiga, SOLO } from '../run-unit-tests.mjs';
+import { sommaRiepiloghi, perLaRiga, collectTestFiles, isTestFile, SOLO } from '../run-unit-tests.mjs';
 import { gitIn, refspecMain } from './git-main.mjs';
 
 // Lo stesso di SN_NOVITA_FUSIONE.FILE: lo controlla tests/unit/unitSullaFusione.test.mjs.
