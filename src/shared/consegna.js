@@ -50,7 +50,7 @@
       app: [...nomi('^src/', ['shared/wallet', 'main/services/costTracker', 'main/auth/anon-auth', 'main/auth/wallet-store'], '\\.js$')],
       server: [r('^functions/src/wallet/'), r('^functions/src/routine/crediti\\.js$')] },
     { chiave: 'aggiornamento', nome: 'aggiornamento e installatore',
-      app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'ancoraRilascio'], '\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),
+      app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'ancoraRilascio'], '\\.js$'), r('^src/shared/versioniRitirate\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),
         r('^scripts/release-[^/]*\\.mjs$'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
       server: [] },
     { chiave: 'fusione', nome: 'chi può fondere o è fidato',
