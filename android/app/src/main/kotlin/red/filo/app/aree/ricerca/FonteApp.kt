@@ -44,7 +44,7 @@ class AppDelTelefono(private val contesto: Context) {
     fun apri(scorciatoia: Apertura.Scorciatoia): Boolean =
         runCatching { android.startShortcut(scorciatoia.pacchetto, scorciatoia.id, null, null, io) }.isSuccess
 
-    fun ascolta(chiamata: LauncherApps.Callback) = android.registerCallback(chiamata, android.os.Handler(contesto.mainLooper))
+    fun ascolta(chiamata: LauncherApps.Callback) = android.registerCallback(chiamata, Handler(contesto.mainLooper))
 }
 
 val ShortcutInfo.scritta: String get() = (shortLabel?.takeIf { it.isNotBlank() } ?: longLabel ?: "").toString()
