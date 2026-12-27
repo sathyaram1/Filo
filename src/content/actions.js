@@ -1650,6 +1650,13 @@
     };
   }
 
+  // Il file di un video della pagina, se ne ha uno: un flusso a pezzi (blob:, una lista .m3u8 o .mpd) fuori dalla pagina non
+  // si apre, e una diretta non ha una durata.
+  function fileDelVideo(el) {
+    const u = el && el.tagName === 'VIDEO' && !el.__filoLettore && !el.srcObject ? mediaSrc(el) : '';
+    return /^https?:/i.test(u) && !/\.(?:m3u8|mpd)(?:[?#]|$)/i.test(u) && el.duration !== Infinity && !el.error ? u : '';
+  }
+
   // Le azioni di un filmato o di un audio, una volta sola: le voci del menu e le icone della fila (#1434) le prendono da
   // qui, coi nomi che dicono lo stato. `icona`: il disegno per la fila, quando lo stato lo cambia. Manca chi qui non c'è
   // (la finestra mobile dove il filmato non la permette).
