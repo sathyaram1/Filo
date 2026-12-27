@@ -217,7 +217,11 @@
     function spazia(e) {
       const prima = e && e.previousElementSibling;
       const a = prima && prima._blocco;
-      if (e && e.nodeName === 'TABLE') { e.style.marginTop = a && a.sotto ? `${a.sotto}pt` : '0'; return; }
+      if (e && e.nodeName === 'TABLE') {
+        if (e._sopra == null) e._sopra = parseFloat(e.style.marginTop) || 0;
+        e.style.marginTop = `${Math.max(e._sopra, (a && a.sotto) || 0)}pt`;
+        return;
+      }
       if (!e || !e._blocco) return;
       const b = e._blocco;
       const uguali = a && a.stretti && b.stretti && a.stile === b.stile;
