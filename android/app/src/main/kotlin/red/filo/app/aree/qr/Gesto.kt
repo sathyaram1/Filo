@@ -52,7 +52,7 @@ internal class Gesto(private val soglie: Soglie = Soglie()) {
     private fun finita(f: Finestra): Boolean {
         val girato = posa?.let { gradi(it, f) } ?: 0.0
         if (f.scarto > soglie.mosso || girato > soglie.girato) mosso = true
-        if (f.scarto > soglie.deciso || girato > soglie.giratoDeciso) deciso = true
+        if (f.scarto <= soglie.mosso && girato > soglie.giratoDeciso) deciso = true
         if (f.scarto > soglie.fermo) {
             finestre.clear()
             return false
