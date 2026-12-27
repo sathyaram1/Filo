@@ -11,7 +11,6 @@ import { testoProva, unitProseguono } from './unit-sulla-fusione.mjs';
 export function esitoUnitDelRamo({ checkOnly, prova }) {
   const p = prova || {};
   const m = String(p.mainSha || '').slice(0, 8);
-  const ins = Array.isArray(p.instabili) && p.instabili.length;
   if (unitProseguono(p)) {
     let perche;
     if (p.esito === 'rosso_anche_su_main') perche = 'sono rossi uguali anche su main da solo, senza test rotti in più';
