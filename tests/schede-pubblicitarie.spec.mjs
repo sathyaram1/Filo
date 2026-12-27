@@ -468,24 +468,17 @@ async function sitoCheScarica(nomi) {
   return { url: `http://${NEGOZIO}:${s.address().port}/`, chiudi: () => { s.closeAllConnections?.(); return new Promise((r) => s.close(r)); } };
 }
 const righe = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())).items || []).map((i) => i.state).sort();
-const RICHIUSA = (u) => `<title>Documenti</title><button id="b" style="width:200px;height:60px" onclick="var w=window.open('${u}');setTimeout(function(){w.close()},700)">Scarica</button>`;
-// Preme «Scarica» e torna quando la finestra si è già richiusa coi suoi file fermi; `senzaNessuno`: chiude anche chi l'aveva aperta.
+// Preme «Scarica», aspetta che i file siano fermi, richiude la finestra e solo allora fa finire il giudizio; `senzaNessuno`:
+// chiude anche la pagina che l'aveva aperta.
 async function scaricaERichiude({ app, openTab, testServer }, nomi, { senzaNessuno = false } = {}) {
-  await modello(app, 'voluta', { ritardo: 1300 });
-  await spia(app);
+  await modello(app, 'voluta', { fermo: true });
   const sito = await sitoCheScarica(nomi);
-  const page = await openTab(testServer.html(RICHIUSA(sito.url), { pubblico: true }));
+  const page = await openTab(testServer.html(CHE_CHIUDE(sito.url), { pubblico: true }));
   const url = page.url();
   await page.click('#b');
-  // Dentro il main, a passi corti: fra la finestra richiusa e la risposta del modello passa mezzo secondo.
-  await app.evaluate(async () => {
-    for (const fine = Date.now() + 5000; Date.now() < fine && !globalThis.__wcNascosto?.isDestroyed();) await new Promise((ok) => setTimeout(ok, 20));
-  });
+  await fermi(app, nomi.length);
+  await richiudi(app, page);
   expect(await stato(app), 'richiusa, ma il giudizio non è finito').toMatchObject({ nascoste: 1 });
-  // Un file partito prima della chiusura può posarsi un attimo dopo; e accanto al posto preso da Filo Chromium può tenere
-  // per un po' il suo «(1)».
-  await expect.poll(async () => [...new Set((await inQuarantena(app)).map((n) => n.replace(/ \(1\)/, '')))].sort(),
-    { timeout: 2000, intervals: [20], message: 'tutti fermi' }).toEqual(nomi);
   if (senzaNessuno) {
     await app.evaluate(({ BrowserWindow }, u) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
