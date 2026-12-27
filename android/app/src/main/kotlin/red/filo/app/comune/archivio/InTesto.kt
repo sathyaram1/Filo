@@ -50,7 +50,7 @@ fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elen
         Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono()))
     }.getOrNull()
 }.filterNotNull()
-=======
+
 /** Il pezzo che un argomento lascia scritto dentro `dati` e `allegati`: `JSONObject` ha la sua maniera di scrivere una «/». */
 internal fun comeSta(chi: String): String = oggetto("chi" to chi).toString().removeSurrounding("{\"chi\":", "}")
 >>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
