@@ -45,6 +45,21 @@ internal class AzioneContata(
     }
 }
 
+/** Sul computer le foto e i PDF non si aprono: le pagine sono quelle scritte dopo «%PDF-», e una foto è sempre rovinata. */
+private object OfficinaDelBanco : Officina {
+    override fun foto(da: File, a: File, limiti: LimitiDelModello): FotoPronta = throw IOException("rovinata")
+    override fun aPezzi(foto: File, limiti: LimitiDelModello, dove: (IntRange) -> File) = listOf(foto)
+    override fun pagine(pdf: File) = pdf.readText().removePrefix("%PDF-").substringBefore(' ').toIntOrNull() ?: throw IOException("rovinato")
+    override fun ridisegna(da: File, pagine: IntRange?, a: File, fatte: (Int) -> Unit) = a.writeText("%PDF- solo $pagine")
+}
+
+private object ArgomentiDelBanco : Area {
+    override val nome = "condividere"
+    override val impostazioni = IMPOSTAZIONI_DEGLI_ARGOMENTI
+    override fun argomenti(servizi: Servizi) = ArgomentiVeri(servizi, OfficinaDelBanco)
+    override fun avvia(servizi: Servizi) = (servizi.argomenti as ArgomentiVeri).avvia()
+}
+
 /** Un telefono di prova: i servizi e l'archivio sono quelli veri, e si spegne e si riaccende senza perdere i dati. */
 internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     val contesto: Context = ApplicationProvider.getApplicationContext()
