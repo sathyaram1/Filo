@@ -46,9 +46,11 @@ fun bozzaRicordata(contesto: Context, ambito: CoroutineScope): Bozza {
     val testo = file.getString("testo", null).orEmpty()
     // Allegati che non si leggono più non devono portarsi via la frase, né fermare l'app a ogni avvio.
     val allegati = runCatching { allegatiDaTesto(file.getString("allegati", null) ?: "[]") }.getOrDefault(emptyList())
-    val bozza = Bozza(Bozza.Contenuto(testo, allegati))
+    val riletto = Bozza.Contenuto(testo, allegati)
+    val bozza = Bozza(riletto)
     ambito.launch {
-        bozza.contenuto.collect {
+        // Ciò che si è appena riletto non si riscrive: in ritardo, cancellerebbe quello che nel frattempo è stato salvato.
+        bozza.contenuto.dropWhile { it == riletto }.collect {
             file.edit {
                 putString("testo", it.testo)
                 putString("allegati", allegatiInTesto(it.allegati))
