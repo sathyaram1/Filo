@@ -2630,14 +2630,29 @@
   // la stessa cosa. Un'immagine senza un indirizzo del web (creata da Filo, #2272) non ha indirizzo da copiare o cercare.
   function azioniDellImmagine(imgEl) {
     const fuori = Actions.indirizzoDellImmagine(imgEl);
+    const intera = (fa) => () => fotoFinita(imgEl, fa);
     return {
-      copy: () => Actions.copyImage(imgEl),
-      save: () => Actions.downloadImage(imgEl),
-      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true, imgEl }), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
-      transcribe: () => Actions.transcribeImage(imgEl),
-      ask: () => chiediDellImmagine(imgEl),
+      copy: intera(() => Actions.copyImage(imgEl)),
+      save: intera(() => Actions.downloadImage(imgEl)),
+      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true, imgEl }), search: intera(() => Actions.searchImageOnWeb(imgEl)) } : {}),
+      transcribe: intera(() => Actions.transcribeImage(imgEl)),
+      ask: intera(() => chiediDellImmagine(imgEl)),
       edit: () => modificaFoto(imgEl),
     };
+  }
+  // Subito dopo una copertura la foto a schermo può essere ancora quella di prima (shared/fotoRitocco.js, segnaAttesa):
+  // da qui escono i suoi byte, e si aspetta quella giusta. Se non arriva non esce niente.
+  function fotoFinita(imgEl, fa) {
+    const manca = () => location.protocol === 'filo:' && imgEl.hasAttribute('data-foto-attesa');
+    if (!manca()) return fa();
+    document.dispatchEvent(new CustomEvent('filo-foto-finisci'));
+    return new Promise((ok) => {
+      const fine = () => { clearTimeout(tempo); osserva.disconnect(); ok(manca() ? Popup.showToast(I18n.t('menu_image_unreadable')) : fa()); };
+      const osserva = new MutationObserver(() => { if (!manca()) fine(); });
+      const tempo = setTimeout(fine, 8000);
+      osserva.observe(imgEl, { attributes: true, attributeFilter: ['data-foto-attesa'] });
+      if (!manca()) fine();
+    });
   }
 
   // «Modifica» su una foto (#2347): una pagina di Filo che ha già gli strumenti per lei (la home ingrandita, l'Editor) la
