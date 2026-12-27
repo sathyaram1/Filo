@@ -316,8 +316,8 @@ test('il cerca bonus: la chat spiega perché, il profilo sta cifrato e non esce 
   expect(inChiaro).toEqual([]);
 
   // La foto che un modello o un feedback prendono di questa pagina copre i dati: uguale con dati diversi sotto.
-  const foto = () => app.evaluate(async ({ BrowserWindow }) => {
-    const F = process.mainModule.require(process.mainModule.require('node:path').join(process.mainModule.path, 'services', 'fotoDellaPagina.js'));
+  const foto = () => app.evaluate(async ({ BrowserWindow }, file) => {
+    const F = process.mainModule.require(file);
     const t = BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs : [])).find((x) => x.view.webContents.getURL().includes('ricorrenti'));
     const r = await F.fotoPerSegnalazione(t.view.webContents);
     return { ok: r.ok, coperta: r.ok && r.img.toDataURL(), piena: r.piena && r.piena.toDataURL() };
