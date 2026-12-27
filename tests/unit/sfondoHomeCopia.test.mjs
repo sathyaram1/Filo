@@ -32,6 +32,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'messages.js'));
 require(join(ROOT, 'src', 'shared', 'themeTokens.js'));
+require(join(ROOT, 'src', 'shared', 'sfondoHome.js'));
 globalThis.SN_STORAGE = { getSettings: async () => settings };
 const Copie = require(join(ROOT, 'src', 'main', 'services', 'copieIcone.js'));
 const { MSG } = globalThis.SN_MSG;
