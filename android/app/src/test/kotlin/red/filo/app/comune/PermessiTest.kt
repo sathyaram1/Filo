@@ -47,6 +47,7 @@ class PermessiTest {
     }
 
     /** La domanda che Android fa da sé, con due tasti. */
+    @Suppress("DEPRECATION") // È così che Android consegna la risposta.
     private fun AttivitaPrincipale.rispondi(si: Boolean, vararg attesi: String) {
         val domanda = shadowOf(this).lastRequestedPermission
         assertEquals(attesi.toList(), domanda.requestedPermissions.toList())
