@@ -77,7 +77,7 @@ function coppia(v) {
     case 'num': { const [a, b] = v.regole ? [3, 7] : [v.min, v.max]; return [a, b]; }
     case 'bool': return [false, true];
     case 'scelta': return [v.opzioni.at(-1)[0], v.opzioni.at(-2)[0]];
-    case 'elenco': return v.chiave === 'ordineManutentore' ? [['811'], ['812', '815']] : [['prima.it'], ['prima.it', 'dopo.it']];
+    case 'elenco': return { ordineManutentore: [['811'], ['812', '815']], versioniRitirate: [['0.3.11'], ['0.3.12', '0.3.11']] }[v.chiave] || [['prima.it'], ['prima.it', 'dopo.it']];
     case 'data': return [Date.UTC(2026, 11, 1, 18), Date.UTC(2026, 11, 2, 8)];
     case 'chiavi': return [[{ rinnovoGiorno: 1, importoUsd: 10 }], [{ rinnovoGiorno: 5, importoUsd: 100 }]];
     default: return ['primo/modello', 'secondo/modello'];
