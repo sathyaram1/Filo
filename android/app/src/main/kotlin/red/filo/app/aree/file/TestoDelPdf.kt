@@ -63,8 +63,31 @@ private class Scritto(private val massimo: Int) {
     fun testo() = sb.toString().take(massimo)
 }
 
+/** Passa in fila i comandi scritti qui, ognuno con ciò che gli sta davanti: al massimo [quanti] dati. */
+private inline fun LettorePdf.comandi(quanti: Int, fai: (String, List<Any>) -> Unit) {
+    val dati = ArrayList<Any>()
+    while (true) {
+        saltaSpazi()
+        if (finito) return
+        val prima = qui
+        val cosa = try {
+            oggetto()
+        } catch (_: PdfIncomprensibile) {
+            qui = maxOf(qui, prima + 1)
+            continue
+        }
+        val parola = (cosa as? Grezzo)?.takeIf { it.byte[0].toInt().toChar().let { c -> c.isLetter() || c == '\'' || c == '"' } }?.let { String(it.byte, Charsets.ISO_8859_1) }
+        if (parola == null) { if (dati.size < quanti) dati += cosa; continue }
+        fai(parola, dati)
+        dati.clear()
+    }
+}
+
 /** Legge i comandi di una pagina e scrive le lettere nell'ordine in cui le disegna. */
-private class Pagina(private val pdf: DocumentoPdf, private val fuori: Scritto, private val caratteri: HashMap<Any, Carattere>) {
+private class Pagina(private val pdf: DocumentoPdf, private val fuori: Scritto, private val caratteri: IdentityHashMap<Any, Carattere>) {
+    /** Riletto, un modulo ridirebbe le stesse parole. */
+    private val letti = HashSet<Flusso>()
+
     // Dov'è cominciata la riga e quanto si è già scritto da lì: dal vuoto fra due pezzi si capisce se c'è uno spazio.
     private var x = 0.0
     private var y = 0.0
