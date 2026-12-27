@@ -102,6 +102,9 @@
     // #533 — cosa ogni richiesta recente poteva fare: riassunti di src/shared/perimetroUscite.js, dal più recente;
     // li scrive solo src/main/services/perimetroCompiti.js.
     FILO_COMPITI: 'filo_compiti',
+    // I compiti ricorrenti (#3452): { compiti: [...] }; forma in src/shared/compitiRicorrenti.js. Il profilo dei bonus non
+    // sta qui: ha un file suo, cifrato, fuori dal backup.
+    FILO_RICORRENTI: 'filo_ricorrenti',
     // Archivio appunti a cui nessuno scrive più: la chiave resta solo perché la migrazione
     // una-tantum (services/editorFiles.js) deve poterla leggere e svuotare.
     FILO_NOTES: 'filo_notes',
