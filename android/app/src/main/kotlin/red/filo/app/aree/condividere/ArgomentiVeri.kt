@@ -272,6 +272,9 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
                 val sue = sfrondate.filterValues { it.tolti.remove(allegato.chi) }
                 sue.forEach { (id, sua) -> servizi.filo.aggiorna(id, sua.com()) }
                 sfrondate -= sue.filterValues { it.tolti.isEmpty() }.keys
+                val inAttesa = frasiSfrondate.filterValues { it.tolti.remove(allegato.chi) }
+                inAttesa.values.forEach { it.scrivi() }
+                frasiSfrondate -= inAttesa.filterValues { it.tolti.isEmpty() }.keys
             }
             segna()
         }
