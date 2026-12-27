@@ -66,7 +66,7 @@ internal class Chiave(private val impostazioni: Impostazioni, private val cifra:
     }
 
     suspend fun metti(testo: String): Esito {
-        val nuova = CHIAVE_NEL_TESTO.find(testo)?.value ?: return Esito.NON_E_UNA_CHIAVE
+        val nuova = CHIAVE_DI_ANTHROPIC.find(testo)?.value ?: return Esito.NON_E_UNA_CHIAVE
         impostazioni.scrivi(CHIAVE_DA_PROVARE, cifra.chiudi(nuova))
         return provaQuellaCheAspetta() ?: Esito.ASPETTA_LA_RETE
     }
