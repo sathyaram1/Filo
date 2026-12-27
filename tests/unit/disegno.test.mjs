@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { ruoloConsegnato } from '../helpers/ruoloConsegnato.mjs';
+import '../../src/shared/consegna.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ruolo = (nome) => readFileSync(resolve(REPO, 'routines', 'roles', nome), 'utf8');
