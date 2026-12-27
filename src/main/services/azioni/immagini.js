@@ -162,7 +162,7 @@ async function azioneCercaFoto(action, { avanzamento = null, segnale = null } = 
   const giro = perLoSfondo(modo);
   const elenco = elenchi.get(action);
   if (!elenco) return { executed: false, kept: true, output: { cosa, immagini: [], error: 'le foto non sono più in elenco' } };
-  const { da, chiave } = elenco;
+  const { da, n, chiave } = elenco;
   const immagini = [];
   const m = modo ? require('../sfondiDalWeb').schermo() : { larghezza: 1280, altezza: 1280 };
   const r = await Foto().guarda(elenco.voci.slice(da), {
