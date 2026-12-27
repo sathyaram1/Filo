@@ -100,31 +100,32 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: () -> Unit): Modifier {
                     return@awaitEachGesture
                 }
                 vibra.performHapticFeedback(HapticFeedbackType.LongPress)
-                var strada = Offset.Zero
-                var finito = false
-                try {
-                    while (true) {
-                        val cambio = awaitPointerEvent().changes.find { it.id == giu.id } ?: break
-                        strada += cambio.positionChange()
-                        val qui = dove.topLeft + cambio.position
-                        val cosa = menuAdesso?.cosa
-                        if (ambiente.cosa == null && cosa != null && strada.getDistance() > viewConfiguration.touchSlop) ambiente.prendi(cosa, qui)
-                        ambiente.muovi(qui)
-                        cambio.consume()
-                        if (cambio.changedToUp() || !cambio.pressed) { finito = true; break }
-                    }
-                } finally {
-                    ambiente.lascia(finito)
-                }
+                portaVia(giu, ambiente, { dove.topLeft }) { menuAdesso?.cosa }
             }
         }
         .background(if (premuto || fuoco) Tema.coloreTesto.copy(alpha = Tema.VELO_PREMUTO) else androidx.compose.ui.graphics.Color.Transparent)
 }
 
-/**
- * Spinta di lato col dito, una cosa va via; lasciata prima di un terzo della strada torna al suo posto. [gesto]: come lo
- * chiama la lettura dello schermo.
- */
+/** Dopo una pressione lunga: segue il dito finché si alza, e se si muove porta con sé la [cosa]. [origine]: di chi ascolta. */
+internal suspend fun AwaitPointerEventScope.portaVia(giu: PointerInputChange, ambiente: Ambiente, origine: () -> Offset, cosa: () -> CosaTrascinabile?) {
+    var strada = Offset.Zero
+    var finito = false
+    try {
+        while (true) {
+            val cambio = awaitPointerEvent().changes.find { it.id == giu.id } ?: break
+            strada += cambio.positionChange()
+            val qui = origine() + cambio.position
+            if (ambiente.cosa == null && strada.getDistance() > viewConfiguration.touchSlop) cosa()?.let { ambiente.prendi(it, qui) }
+            ambiente.muovi(qui)
+            cambio.consume()
+            if (cambio.changedToUp() || !cambio.pressed) { finito = true; break }
+        }
+    } finally {
+        ambiente.lascia(finito)
+    }
+}
+
+/** Spinta di lato col dito, una cosa va via; lasciata prima di un terzo della strada torna al suo posto. */
 @Composable
 fun Modifier.siMandaVia(chiave: Any?, gesto: String = "Manda via", alVia: () -> Unit): Modifier {
     val ambito = rememberCoroutineScope()
