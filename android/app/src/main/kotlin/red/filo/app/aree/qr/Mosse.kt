@@ -13,13 +13,15 @@ import android.os.PersistableBundle
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
 import android.provider.ContactsContract.CommonDataKinds.Website
-import android.provider.ContactsContract.Contacts
+import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.Intents.Insert
+import android.provider.ContactsContract.RawContacts
 import android.provider.Settings
 import android.widget.Toast
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
