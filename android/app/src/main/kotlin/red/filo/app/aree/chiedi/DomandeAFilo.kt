@@ -24,7 +24,7 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
     val contesto = Contesto(servizi, attrezzi.adesso)
     val chiamata = Chiamata(attrezzi.anthropic, chiave, cassa)
     val tempi = Tempi(servizi.impostazioni)
-    val modello = ModelloAnthropic(chiamata, allegati, servizi.impostazioni, contesto::codice)
+    val modello = ModelloAnthropic(chiamata, servizi)
     val motore = Motore(this)
     val proposte: FonteDiProposte = Proposte(this)
 
