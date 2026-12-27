@@ -210,7 +210,7 @@ test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'
   assert.deepEqual(lontano.griglia.slice(9, 13), p.griglia.slice(9, 13), 'nient\'altro si muove');
   const scambio = C.applica(p, { tipo: 'sposta', carta: 'impostazioni', cella: 0 }).layout;
   assert.equal(scambio.griglia[0], 'impostazioni');
-  assert.equal(scambio.griglia[5], 'cerca');
+  assert.equal(scambio.griglia[6], 'cerca');
   // Il buco sopravvive al salvataggio e alla rilettura.
   assert.deepEqual(C.normalizza(JSON.parse(JSON.stringify(lontano))).griglia, lontano.griglia);
   // Su e giù sono una riga, prima e dopo un posto; al bordo non si va oltre.
@@ -301,10 +301,10 @@ test('un tasto si mette nel «+», si rimette nel primo posto libero o dove lo s
   const via = C.applica(C.predefinita(), { tipo: 'togli', carta: 'impostazioni' });
   assert.equal(via.cambiato, true);
   assert.ok(!via.layout.griglia.includes('impostazioni'));
-  assert.equal(via.layout.griglia[5], null);
+  assert.equal(via.layout.griglia[6], null);
   assert.deepEqual(via.layout.riposti, ['impostazioni']);
   const torna = C.applica(via.layout, { tipo: 'aggiungi', carta: 'impostazioni' }).layout;
-  assert.equal(torna.griglia[5], 'impostazioni');
+  assert.equal(torna.griglia[6], 'impostazioni');
   assert.deepEqual(torna.riposti, []);
   const davanti = C.applica(via.layout, { tipo: 'aggiungi', carta: 'impostazioni', prima: 'cerca' }).layout;
   assert.equal(davanti.griglia[0], 'impostazioni');
