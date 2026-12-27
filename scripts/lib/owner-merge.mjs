@@ -268,12 +268,12 @@ export function messageForOwnerMerge(reply, branch = 'il ramo', ctx = {}) {
       return righe.join('\n');
     }
     case 'blocked':
-      // Il lavoro locale tocca le aree protette quasi sempre: il messaggio dice
+      // Il lavoro locale tocca file protetti quasi sempre: il messaggio dice
       // perché L5 non è stato saltato e dove si dà il sì. Aspettare il sì è una
       // regola del server, non un muro di questa macchina.
       return `✗ Fusione BLOCCATA dai controlli di sicurezza del server: ${r.reason || 'motivo non riportato'}\n`
-        + '  Sono controlli automatici sul contenuto delle modifiche (aree protette,\n'
-        + `  dipendenze nuove, segreti).${richiestaForseInAttesa(r) ? ' La fusione aspetta il tuo sì.' : ''}\n`
+        + '  Sono controlli automatici sul contenuto delle modifiche (file protetti,\n'
+        + `  dipendenze, servizi nuovi, chiavi).${richiestaForseInAttesa(r) ? ' La fusione aspetta il tuo sì.' : ''}\n`
         + (r.localDetail || r.localReason
           ? `  L5 non è stato saltato: ${r.localDetail || r.localReason}.\n`
           : (ctx.feedbackId ? '' : '  Nessuna pratica collegata: con npm run finish -- --feedback <N> il lavoro locale\n'
