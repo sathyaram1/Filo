@@ -57,6 +57,9 @@
       bluetoothSondaggio: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home aperta.', Object.values(C.SONDAGGIO_BT)),
       bluetoothSondaggioFuori: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home chiusa.', Object.values(C.SONDAGGIO_BT)),
       bluetoothAccesi: scelta('Cosa fa Filo quando un dispositivo conosciuto si accende.', Object.values(C.ACCESI_BT)),
+      ...protette(USCITA, {
+        batteriaSuggerimenti: 'Nell\'app Batteria un modello propone come farla durare, dai programmi e dai siti che consumano.',
+      }),
       ...fuori(PERSONALE, {
         bluetoothPreferiti: 'I dispositivi Bluetooth messi fra i preferiti.',
         bluetoothNomi: { nome: 'nomi dei dispositivi Bluetooth', spiega: 'I nomi dati a mano ai dispositivi Bluetooth.' },
