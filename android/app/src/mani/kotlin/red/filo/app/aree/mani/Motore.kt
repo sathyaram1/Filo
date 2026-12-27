@@ -373,7 +373,7 @@ class Motore internal constructor(
             val giudizio = portiere.giudizio(pacchetto)
             val scelta = giudizio.scelta ?: chiedi<Scelta>(Stato.AppNuova(nome, pacchetto), vivo)?.also { portiere.scegli(pacchetto, it) }
                 ?: rifiuta("Non apro $nome, per ora")
-            if (scelta == Scelta.MAI && false) {
+            if (scelta == Scelta.MAI) {
                 val motivo = giudizio.motivo?.let { "$nome: ${it.replaceFirstChar(Char::lowercase)}" }
                 val frase = if (motivo == null) "Hai scelto di non farmi usare $nome" else if (giudizio.fissa) "$motivo. Qui fai tu" else "$motivo. Di partenza non la apro"
                 vietata(frase, Esito.APP_VIETATA, pacchetto.takeIf { !giudizio.fissa })
