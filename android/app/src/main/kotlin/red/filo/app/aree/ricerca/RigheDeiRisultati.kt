@@ -74,8 +74,12 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
     Column(modifier) {
         LazyColumn(Modifier.weight(1f, fill = false), lista, reverseLayout = true) {
             if (scritto) {
+                items(righe.sotto) { RigaDelTrovatore(comandi, it) }
                 if (righe.proponiPersone) item("persone") { CercaFraLePersone(comandi) }
-                items(righe.esito?.risultati.orEmpty(), { it.voce.id }) { RigaDiUnaVoce(comandi, it.voce, accesa = it === accesa, nascosta = it.nascosta) }
+                items(righe.prima, { it.voce.id }) { RigaDiUnaVoce(comandi, it.voce, accesa = it.voce === accesa, nascosta = it.nascosta) }
+                items(righe.trovate.voci, { it.id }) { RigaDiUnaVoce(comandi, it, accesa = it === accesa) }
+                items(righe.sopra) { RigaDelTrovatore(comandi, it) }
+                items(righe.dopo, { it.voce.id }) { RigaDiUnaVoce(comandi, it.voce, nascosta = it.nascosta) }
             } else {
                 // Le frasi più vecchie dopo le ultime cose usate, o a forza di lasciarne le spingerebbero via.
                 items(righe.frasi.take(FRASI_VICINE)) { FraseLasciata(comandi, it) }
