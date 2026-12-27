@@ -184,6 +184,7 @@
     if (!c.custodito) out.push({ k: 'custodito', d: 0, fai: () => p.el('p', 'ric-nota', 'Questo computer non ha un posto sicuro per la chiave che cifra i dati: restano solo finché Filo è aperto.') });
     out.push({ k: 'cadenze', d: [c.cadenza, c.cadenze], fai: () => p.cadenze(c) });
     if (parla) out.push({ k: 'comincia', d: c.stato, fai: () => comincia(c) });
+    if (c.daConfrontare) out.push({ k: 'daConfrontare', d: c.daConfrontare, fai: () => daConfrontare(c) });
     if (c.stato !== 'spento') out.push({ k: 'risultati', d: [c.risultati, !!c.inCorso, p.tolto()], fai: () => trovati(c) });
     return out;
   }
