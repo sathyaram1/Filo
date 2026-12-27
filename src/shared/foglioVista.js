@@ -225,7 +225,7 @@
         else if (typeof v === 'number' || (v && typeof v === 'object' && v.k !== 'e') || (l.tipo !== 'testo' && Number.isFinite(T().valore(v, l)))) out.al = 'right';
         else if (typeof v === 'boolean') out.al = 'center';
       }
-      if (st) { if (st.fondo) out.fondo = st.fondo; if (st.ink) out.ink = st.ink; if (st.b) out.b = 1; if (st.i) out.i = 1; }
+      if (st) { if (st.fondo) out.fondo = st.fondo; if (st.ink) out.ink = st.ink; if (st.b) out.b = 1; }
       if (f.formule.has(chiave(rr, c))) out.f = f.formule.get(chiave(rr, c)) || ' ';
       return out;
     }
