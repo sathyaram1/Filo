@@ -246,7 +246,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             }
             scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.APERTA, cosa = voce.id, tipo = come, frase = testo.takeIf { it.isNotBlank() }))
             // Le lettere di prima valgono anche per la seconda scelta: è con quelle che si era sbagliato.
-            for (frase in setOfNotNull(testo, sbagliata?.testo)) if (motore?.siImpara(frase, voce) == true) tabella.impara(frase, voce)
+            for (frase in setOfNotNull(testo, conLeLettere)) if (motore?.siImpara(frase, voce) == true) tabella.impara(frase, voce)
             if (modo != null) tabella.aggiorna(voce.fonte) else tabella.ricarica()
         }
     }
