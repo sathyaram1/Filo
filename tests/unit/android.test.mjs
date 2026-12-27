@@ -156,7 +156,7 @@ test('un indirizzo letto da un QR ha gli stessi avvisi che avrebbe sul PC', () =
   const locali = leggi('src/shared/linkSospetto.js').match(/TLD_LOCALI = new Set\(\[([^\]]+)\]/)[1];
   assert.deepEqual(elenco('PAESI_CON_ALTRE_LETTERE'), [...locali.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort());
   // In un indirizzo già letto dal browser queste non ci possono essere.
-  const nelNome = [...MAP].filter(([da]) => !/[|$@\uff00-\uffef]/.test(da)).map((c) => c.join('')).sort();
+  const nelNome = [...MAP].filter(([da]) => !/[|$@\uff00-\uffef]/.test(da)).map((c) => c.join('').normalize('NFC')).sort();
   assert.deepEqual(elenco('SEMBRANO').join('').split(' ').sort(), nelNome);
 });
 
