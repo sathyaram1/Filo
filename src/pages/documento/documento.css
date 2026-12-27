@@ -80,7 +80,7 @@ td .dc-toccato::after { left: -4pt; }
 @keyframes dc-lampo { 0%, 45% { background-color: rgb(240 195 70 / .5); } }
 
 /* ── ciò che sta intorno ── */
-.dc-segnapagina { position: fixed; right: calc(var(--dc-colonna) + 20px); padding: 4px 10px; border-radius: 99px; background: var(--sn-fg); color: var(--sn-bg); font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 5; }
+.dc-segnapagina { position: fixed; right: calc(var(--dc-colonna) + 20px); padding: 4px 10px; border-radius: 99px; background: var(--sn-fg); color: var(--sn-bg); font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity calc(.25s * var(--sn-motion, 1)); pointer-events: none; z-index: 5; }
 .dc-segnapagina.vista { opacity: .82; }
 .dc-stato { position: absolute; inset: 0 var(--dc-colonna) 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
 .dc-stato p { max-width: 46ch; margin: 0; line-height: 1.5; }
