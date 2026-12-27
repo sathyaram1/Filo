@@ -240,7 +240,7 @@ async function giroUtente(giro) {
     if (!vivo || vivo.tolto) throw new Interrotto();
     giro.nuovi += 1;
     await giro.mostra([{ id: `v${r.id}`, k: 'trovato', argomento: `compito:${c.id}`, titolo: c.titolo, compito: c.id, risultato: r.id, testo: r.titolo, fonte: r.fonte, perche: r.perche, ...(r.data ? { data: r.data } : {}) }]);
-    return 'Segnata.';
+    return `Segnata: è la ${gia.length}.`;
   });
   return esito;
 }
