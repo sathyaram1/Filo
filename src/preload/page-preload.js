@@ -1261,8 +1261,14 @@ function loadScripts() {
     require(path.join(CONTENT_DIR, 'lettorePannelli.js'));
     require(path.join(CONTENT_DIR, 'lettoreBarra.js'));
     require(path.join(CONTENT_DIR, 'colonnaStrumenti.js'));
+    require(path.join(CONTENT_DIR, 'lettoreUscite.js'));
     require(path.join(CONTENT_DIR, 'lettoreVideo.js'));
   } catch (e) { console.error('[Filo CS] lettore video', e); globalThis.__snVideoInAttesa?.lascia(true); }
+  // Il sito ha risposto con un errore: se l'indirizzo era quello di un video, lo dice Filo.
+  if (PAGE_ONLY && !DOCUMENTO_VIDEO && performance.getEntriesByType('navigation')[0]?.responseStatus >= 400) try {
+    require(path.join(CONTENT_DIR, 'lettorePannelli.js'));
+    require(path.join(CONTENT_DIR, 'lettoreAssente.js'));
+  } catch (e) { console.error('[Filo CS] lettoreAssente', e); }
   try { require(path.join(CONTENT_DIR, 'content.js')); } catch (e) { console.error('[Filo CS] content', e); }
 }
 
