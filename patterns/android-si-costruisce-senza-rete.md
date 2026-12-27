@@ -85,6 +85,7 @@ un indirizzo è vietato, si aprono questi:
 |---|---|
 | `dl.google.com` | l'SDK e le librerie di Google |
 | `repo.maven.apache.org` | Kotlin, Robolectric e il resto |
+| `maven-central.storage-download.googleapis.com` | la copia di Maven Central tenuta da Google, per ciò che l'originale rifiuta; se è chiusa si va avanti senza |
 | `services.gradle.org`, che rimanda a `github.com` e a `release-assets.githubusercontent.com` | Gradle 9.9.4 |
 
 L'owner ha aperto anche `plugins.gradle.org`: oggi non lo usa nessuno, perché i
