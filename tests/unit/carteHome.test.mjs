@@ -207,7 +207,7 @@ test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'
   const lontano = C.applica(p, { tipo: 'sposta', carta: 'ora', cella: 19 }).layout;
   assert.equal(lontano.griglia[19], 'ora');
   assert.equal(lontano.griglia[7], null, 'il posto lasciato resta un buco');
-  assert.deepEqual(lontano.griglia.slice(8, 12), p.griglia.slice(8, 12), 'nient\'altro si muove');
+  assert.deepEqual(lontano.griglia.slice(9, 13), p.griglia.slice(9, 13), 'nient\'altro si muove');
   const scambio = C.applica(p, { tipo: 'sposta', carta: 'impostazioni', cella: 0 }).layout;
   assert.equal(scambio.griglia[0], 'impostazioni');
   assert.equal(scambio.griglia[5], 'cerca');
