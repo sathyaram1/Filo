@@ -24,7 +24,7 @@ class Giro3PdfRovinatoTest {
     }
 
     @Test
-    fun `r4 un PDF rovinato con molti flussi senza fine si legge presto`() = siLeggePresto("flussi senza fine", conInMezzo { "$it 0 obj<<>>stream\n" })
+    fun `r4 un PDF rovinato con molti flussi senza fine si legge presto`() = siLeggePresto("flussi senza fine", conInMezzo(40_000) { "$it 0 obj<<>>stream\n" })
 
     @Test
     fun `r4 un PDF rovinato con molte stringhe aperte si legge presto`() = siLeggePresto("stringhe aperte", conInMezzo { "$it 0 obj<\n" })
