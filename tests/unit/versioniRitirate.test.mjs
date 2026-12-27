@@ -274,6 +274,21 @@ test('all\'avvio: ritirata nella notte non parte; con l\'elenco illeggibile aspe
   assert.deepEqual(registro.lanciati, []);
 });
 
+test('un installatore cambiato mentre si aspetta l\'elenco non parte, né all\'avvio né da «Riavvia e aggiorna»', async () => {
+  for (const [strada, installa] of [
+    ['avvio', () => U.installaAllAvvioSeServe({}, { forza: true })],
+    ['pulsante', () => U.riavviaEAggiorna()],
+  ]) {
+    for (const cambiato of [false, true]) {
+      const { registro, mondo, ricordo } = await avvia();
+      const { file } = ricordo();
+      Object.defineProperty(mondo, 'ritirate', { get() { if (cambiato) writeFileSync(file, 'MZ un altro programma'); return []; } });
+      await installa();
+      assert.equal(registro.lanciati.length, cambiato ? 0 : 1, `${strada}, cambiato: ${cambiato}`);
+    }
+  }
+});
+
 test('alla chiusura l\'elenco si rilegge: ritirata o illeggibile, non si installa', async () => {
   for (const [ritirate, attese] of [[[], ['0.3.12']], [['0.3.12'], []], [null, []]]) {
     for (const s of SISTEMI.slice(1)) {
