@@ -320,7 +320,7 @@ test('i dati dei bonus: quello che è scritto conta anche senza Invio, cancellat
   await page.waitForTimeout(2000);
   await expect(page.locator('.ric-dato')).toHaveCount(0);
   await expect(page.locator('.ric-chat [data-di]')).toHaveCount(0);
-  await expect(page.locator('.ric-errore')).toHaveCount(0);
+  await expect(errore).toHaveCount(0);
   expect(existsSync(join(await dati(app), 'profilo-bonus.bin'))).toBe(false);
 
   // Eliminare con dei dati dentro li cancella: si chiede.
