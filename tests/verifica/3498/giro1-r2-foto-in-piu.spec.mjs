@@ -1,7 +1,7 @@
 // r2, r4, r6 — le foto del computer: quante ne partono dopo aver trovato quella giusta, la cartella con le sottocartelle,
 // la domanda doppia oltre il tetto.
 import { join } from 'node:path';
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { test as base, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
 import { confirmText, clickConfirm } from '../../helpers/confirm.mjs';
@@ -29,19 +29,6 @@ test('r2 trovata «il mio gatto.jpg», le altre foto non partono verso il modell
   expect(n, 'foto mandate al modello, con una sola che si chiama gatto ed è quella giusta').toBeLessThanOrEqual(36);
 });
 
-test('r4 «un carosello con le mie foto» quando le foto stanno nelle sottocartelle', async ({ app }) => {
-  test.setTimeout(120_000);
-  const h = await home(app);
-  await servizi(app, [strumento('impostazioni', { azione: 'carosello', cartella: 'Immagini' }), { text: 'Fatto.' }]);
-  await chiedi(h, 'metti un carosello con le mie foto');
-  await h.waitForTimeout(3000);
-  if (await confirmText(h)) await clickConfirm(h, 'ok');
-  await h.waitForTimeout(6000);
-  console.log('ESITO', JSON.stringify((await esiti(app)).slice(-1)));
-  const g = await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).caroselloSfondo);
-  expect(((g && g.immagini) || []).length).toBeGreaterThan(1);
-});
-
 test('r6 oltre il tetto la domanda «continuo?» arriva una volta sola', async ({ app }) => {
   test.setTimeout(120_000);
   const h = await home(app);
@@ -57,4 +44,18 @@ test('r6 oltre il tetto la domanda «continuo?» arriva una volta sola', async (
   const riquadro = await confirmText(h);
   console.log('ESITO', detto, 'RIQUADRO', riquadro);
   expect(/chiedi se continuare/.test(detto) && !!riquadro, 'la domanda la fanno sia il modello sia il riquadro').toBe(false);
+});
+
+// Per ultimo: toglie le copie, che per un carosello sono una sola immagine, e mette foto diverse nelle sottocartelle.
+test('r4 «un carosello con le mie foto» quando le foto stanno nelle sottocartelle', async ({ app }) => {
+  test.setTimeout(120_000);
+  const h = await home(app);
+  await servizi(app, [strumento('impostazioni', { azione: 'carosello', cartella: 'Immagini' }), { text: 'Fatto.' }]);
+  for (const s of ['2023', '2024']) { rmSync(join(FOTO, s), { recursive: true }); mkdirSync(join(FOTO, s)); }
+  await app.evaluate((_e, dir) => {
+    const { writeFileSync } = process.getBuiltinModule('fs');
+    for (let k = 0; k < 4; k++) writeFileSync(process.getBuiltinModule('path').join(dir, k % 2 ? '2023' : '2024', `IMG_${k}.jpg`), globalThis.__quadro(k).toJPEG(80));
+  }, FOTO);
+  await chiedi(h, 'metti un carosello con le mie foto');
+  await expect.poll(async () => { if (await confirmText(h)) await clickConfirm(h, 'ok'); return app.evaluate(async () => (((await globalThis.SN_STORAGE.getSettings()).caroselloSfondo || {}).immagini || []).length); }, { timeout: 30_000 }).toBe(4);
 });
