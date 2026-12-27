@@ -32,15 +32,10 @@ function leggiByte(buf) {
     codifica = 'utf16le'; bom = true; corpo = b.subarray(2);
   }
   if (codifica === 'utf8') {
-    if (corpo.subarray(0, 64 * 1024).includes(0)) return { ok: false, motivo: 'binario' };
+    if (corpo.subarray(0, 64 * 1024).includes(0)) return null;
     if (!utf8Valido(corpo)) codifica = 'latin1';
   }
-  const grezzo = codifica === 'latin1' ? daWindows(corpo.toString('latin1')) : corpo.toString(codifica);
-  const conta = { '\n': 0, '\r\n': 0, '\r': 0 };
-  for (const [x] of grezzo.matchAll(A_CAPO)) conta[x] += 1;
-  const eol = conta['\r\n'] > conta['\n'] ? '\r\n' : (conta['\r'] && !conta['\n'] && !conta['\r\n'] ? '\r' : '\n');
-  const misti = Object.values(conta).filter(Boolean).length > 1;
-  return { ok: true, testo: grezzo.replace(A_CAPO, '\n'), formato: { codifica, bom, eol, ...(misti ? { misti } : {}) } };
+  return { codifica, bom, grezzo: codifica === 'latin1' ? daWindows(corpo.toString('latin1')) : corpo.toString(codifica) };
 }
 const A_CAPO = /\r\n|\r|\n/g;
 
