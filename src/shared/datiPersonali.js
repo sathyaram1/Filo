@@ -22,7 +22,7 @@
     { tipo: 'carta', re: /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g, ok: (t) => guardiano().cartaValida(t) },
     // Prefisso internazionale, cellulare italiano, fisso col prefisso staccato, forma americana: un numero di fattura o
     // una partita IVA non ne ha nessuna.
-    { tipo: 'telefono', re: /(?<![\w+])(?:(?:\+|00)\d{1,3}[ .\-/]?(?:\(?\d{1,4}\)?[ .\-/]?){2,5}\d{2,4}|3\d{2}[ .\-/]?\d{3}[ .\-]?\d{3,4}|3\d{2}(?:[ .\-]\d{2,3}){3}|0\d{1,3}[ .\-/]\d{2,4}(?:[ .\-]?\d{2,4}){1,2}|\(0\d{1,3}\)[ ]?\d{5,8}|\(\d{3}\)[ ]?\d{3}-\d{4})(?!\w)/g,
+    { tipo: 'telefono', re: /(?<![\w+])(?:(?:\+|00)[1-9]\d{0,2}[ .\-/]?(?:\(?\d{1,4}\)?[ .\-/]?){2,5}\d{2,4}|3\d{2}[ .\-/]?\d{3}[ .\-]?\d{3,4}|3\d{2}(?:[ .\-]\d{2,3}){3}|0\d{1,3}[ .\-/]\d{2,4}(?:[ .\-]?\d{2,4}){1,2}|\(0\d{1,3}\)[ ]?\d{5,8}|\(\d{3}\)[ ]?\d{3}-\d{4})(?!\w)/g,
       ok: (t) => { const n = t.replace(/\D/g, '').length; return n >= 8 && n <= 15; } },
   ];
 
