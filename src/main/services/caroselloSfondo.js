@@ -50,7 +50,7 @@ async function mettiCopie(nuove, ogni) {
   const attuale = S().sfondoDi(s);
   await salva(s, { immagini: nuove, ogni: S().ogniValido(ogni) || g.ogni }, nuove.some((v) => v.src === attuale) ? '' : nuove[0].src);
   return esito();
-});
+}
 
 // Una in più nel giro. Lo sfondo di adesso ne fa parte: chi aggiunge un'immagine vuole alternarla a quella che vede.
 const aggiungi = (voci, { ogni } = {}) => inCoda(async () => {
