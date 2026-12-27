@@ -182,7 +182,7 @@ class Giro3InsiemeTest {
     }
 
     @Test
-    fun `rB tolta una frase a metà, si può rimettere`() {
+    fun `r3 tolta una frase a metà, si può rimettere`() {
         accendi()
         scrivi("scrivi alla signora Bruni che il furgone non parte e")
         esci(); rientra()
