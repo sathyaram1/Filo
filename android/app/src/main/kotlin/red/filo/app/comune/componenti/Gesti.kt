@@ -72,8 +72,10 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: (() -> Unit)?): Modifier {
         }
         .focusable()
         .semantics(mergeDescendants = true) {
-            role = Role.Button
-            onClick { tocco(); true }
+            if (alTocco != null) {
+                role = Role.Button
+                onClick { tocco?.invoke(); true }
+            }
             if (menu != null) onLongClick(label = "Apri il menu") { apriMenu() }
         }
         .pointerInput(ambiente) {
