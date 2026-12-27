@@ -31,6 +31,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'main', 'services', 'loader.js'));
 const Foto = require(join(ROOT, 'src', 'main', 'services', 'fotoDelPc.js'));
 const { prepara } = require(join(ROOT, 'src', 'main', 'services', 'azioni', 'immagini.js'));
+const { decisioneAutonomia } = require(join(ROOT, 'src', 'main', 'services', 'autonomiaFonti.js'));
 const S = globalThis.SN_SFONDO_HOME;
 const AL = globalThis.SN_ACTION_LEVELS;
 
