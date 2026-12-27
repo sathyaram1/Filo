@@ -1,7 +1,7 @@
 // I compiti ricorrenti (#3452) visti dalle pagine di Filo. Il profilo dei bonus esce solo in «elenco», e solo verso la
 // pagina Ricorrenti: nessun'altra pagina, nemmeno di Filo, lo può chiedere.
 
-const { soloFilo } = require('./origine');
+const { soloFilo, origineDi } = require('./origine');
 
 const PAGINA = /^filo:\/\/ricorrenti\//;
 const DELLA_PAGINA = new Set(['elenco', 'avvio', 'campo', 'comincia', 'cancellaDati']);
