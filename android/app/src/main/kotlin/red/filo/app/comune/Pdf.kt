@@ -302,16 +302,41 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         return LettorePdf(da, i + 1).parola().toIntOrNull()?.let { it to i + 1 }
     }
 
-    /** Solo i due modi con cui si scrivono gli indici, i pacchi di oggetti e quasi tutte le pagine. */
+    /** Solo i modi con cui si scrivono gli indici, i pacchi di oggetti e quasi tutte le pagine. */
     fun sciolto(flusso: Flusso): ByteArray {
-        val filtro = leggi(flusso.voci["Filter"]).let { if (it is List<*>) it.singleOrNull() else it } as? Nome
-        val scritti = byte(flusso).let { b -> ByteArray(b.remaining()).also(b::get) }
-        if (filtro == null && flusso.voci["Filter"] == null) return scritti
-        if (filtro?.nome != "FlateDecode" && filtro?.nome != "Fl") throw PdfIncomprensibile("filtro sconosciuto")
+        val filtri = leggi(flusso.voci["Filter"]).let { if (it is List<*>) it.map(::leggi) else listOfNotNull(it) }.map { (it as? Nome)?.nome }
+        var scritti = byte(flusso).let { b -> ByteArray(b.remaining()).also(b::get) }
+        // Così scrive le pagine chi fa molte fatture e ricevute (ReportLab): prima strette, poi in lettere.
+        val inLettere = filtri.firstOrNull() == "ASCII85Decode" || filtri.firstOrNull() == "A85"
+        if (inLettere) scritti = daLettere(scritti)
+        val restano = if (inLettere) filtri.drop(1) else filtri
+        if (restano.isEmpty()) return scritti
+        if (restano.size > 1 || (restano[0] != "FlateDecode" && restano[0] != "Fl")) throw PdfIncomprensibile("filtro sconosciuto")
         val sciolti = gonfia(scritti)
-        val come = leggi(flusso.voci["DecodeParms"]).let { if (it is List<*>) it.singleOrNull() else it }.let(::voci) ?: return sciolti
+        val come = leggi(flusso.voci["DecodeParms"]).let { if (it is List<*>) it.lastOrNull() else it }.let(::voci) ?: return sciolti
         if ((lunghezza(come["Predictor"]) ?: 1) < 10) return sciolti
         return senzaPredizione(sciolti, lunghezza(come["Columns"]) ?: 1)
+    }
+
+    /** Cinque lettere da «!» a «u» valgono quattro byte, «z» quattro zeri, «~» è la fine. */
+    private fun daLettere(scritti: ByteArray): ByteArray {
+        val fuori = ByteArrayOutputStream(scritti.size)
+        var valore = 0L
+        var quante = 0
+        fun scrivi(byte: Int) = repeat(byte) { fuori.write((valore shr (24 - 8 * it)).toInt() and 0xFF) }
+        for (b in scritti) {
+            val c = b.toInt().toChar()
+            if (c == '~') break
+            if (c == 'z' && quante == 0) { repeat(4) { fuori.write(0) }; continue }
+            if (c !in '!'..'u') continue
+            valore = valore * 85 + (c - '!')
+            if (++quante == 5) { scrivi(4); valore = 0; quante = 0 }
+        }
+        if (quante > 1) {
+            repeat(5 - quante) { valore = valore * 85 + 84 }
+            scrivi(quante - 1)
+        }
+        return fuori.toByteArray()
     }
 
     private fun gonfia(scritti: ByteArray): ByteArray {
