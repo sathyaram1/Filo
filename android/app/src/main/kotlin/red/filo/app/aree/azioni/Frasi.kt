@@ -200,7 +200,7 @@ internal class Frasi(private val installate: AppInstallate) {
         val quando = resto.split(DI_COSA, limit = 2).first()
         val nome = resto.removePrefix(quando).removePrefix(" di ")
         val fra = FRA.matchEntire(quando)?.groupValues?.get(1)
-        return if (fra != null) timer(durata(fra) ?: return null, nome) else momento(quando)?.let { it.copy(argomenti = it.argomenti + conNome(nome)) }
+        return if (fra != null) timer(durata(fra) ?: return null, Nome(nome, false)) else momento(quando)?.let { it.copy(argomenti = it.argomenti + conNome(nome)) }
     }
 
     /** Il numero in cifre, o il comando con l'errore di battitura tolto. */
