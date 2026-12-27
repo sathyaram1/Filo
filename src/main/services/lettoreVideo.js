@@ -519,6 +519,16 @@ function comanda(a, comando) {
   });
 }
 const comandoInCorso = (wc) => [...inAttesa.values()].some((x) => x.wc === wc);
+// «Salva una copia» chiesto in chat su un video del web: il gesto è di là, e vale una volta sola e per quel video.
+function copiaChiestaInChat(sender, indirizzo) {
+  const a = sender && sender.wc ? aperti.get(sender.wc) : null;
+  if (!a || (sender.frame && sender.wc.mainFrame && sender.frame !== sender.wc.mainFrame)) return false;
+  const senzaAncora = (u) => String(u || '').split('#')[0];
+  const x = [...inAttesa.values()].find((y) => y.wc === sender.wc && y.cosa === 'salva_copia' && !y.scaricata);
+  if (!x || senzaAncora(indirizzo) !== senzaAncora(a.url)) return false;
+  x.scaricata = true;
+  return true;
+}
 function esito(wc, msg) {
   const x = inAttesa.get(Number(msg.id));
   if (!x || x.wc !== wc) return { ok: false };
