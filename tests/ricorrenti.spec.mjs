@@ -339,7 +339,7 @@ test('i dati dei bonus: quello che è scritto conta anche senza Invio, cancellat
   await copione(app, 'avvio', ['rotto', [s('profilo', { famiglia: 'due bambini piccoli' })], 'Segnato.']);
   await casella.fill('due bambini piccoli');
   await page.getByRole('button', { name: 'Comincia a cercare' }).click();
-  await expect(page.locator('.ric-errore')).toContainText('Non riuscito');
+  await expect(errore).toContainText('Non riuscito');
   await expect(casella).toHaveValue('due bambini piccoli');
   await expect(compito(page, 'Bonus')).toContainText('Da avviare');
   await page.getByRole('button', { name: 'Comincia a cercare' }).click();
