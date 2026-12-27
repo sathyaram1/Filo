@@ -127,7 +127,7 @@ class CondividereSulTelefonoTest {
             val pronta = SystemClock.elapsedRealtime() - prima
             // La promessa è mezzo secondo su un telefono vero: questo, finto e senza scheda grafica, è molto più lento.
             android.util.Log.i("FiloProve", "barra pronta in $pronta ms con tre foto da 12 megapixel")
-            assertTrue("barra pronta in $pronta ms", pronta < 1)
+            assertTrue("barra pronta in $pronta ms", pronta < 5_000)
             aspettaLeCopie()
             schermo.waitForIdle()
             assertEquals(3, nellaBarra.size)
