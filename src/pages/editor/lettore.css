@@ -43,7 +43,8 @@
 .lf-md th, .lf-md td { padding: 5px 12px 5px 0; border-bottom: 1px solid var(--sn-border); text-align: left; vertical-align: top; }
 .lf-md .md-link { color: var(--sn-link); text-decoration: underline; text-underline-offset: 2px; }
 .lf-md .md-img { color: var(--sn-muted); }
-.lf-md em { font-style: italic; }
+/* Il corsivo in Filo è delle spiegazioni al passaggio (#2388): l'enfasi prende un colore. */
+.lf-md em { font-style: normal; color: var(--cd-d); }
 
 /* ── tabella ── */
 .lf-tabella { font: var(--cd-corpo, 13px)/1.4 var(--sn-font); font-variant-numeric: tabular-nums; }
