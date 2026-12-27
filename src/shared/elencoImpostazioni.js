@@ -199,6 +199,17 @@
       'fogli.inFilo': siNo('I fogli di calcolo e i CSV si aprono in Filo come tabella.'),
       blocklist: siti('Siti dove Filo non fa niente.'),
     } },
+    { nome: 'File di testo e di codice', voci: {
+      ...protette(USCITA, { 'lettore.spiega': 'Quando un modello legge l\'inizio di un file aperto e dice cos\'è.' }),
+      ...protette(SEGRETI, { 'lettore.password': 'Nei file aperti le password e le chiavi sono coperte da puntini.' }),
+      'lettore.aggiusta': siNo('Se una modifica rompe un file, Filo propone come aggiustarlo.'),
+      'lettore.spazio': siNo('Filo propone di togliere lo spazio in fondo a un valore incollato.'),
+      'lettore.segui': siNo('Un log aperto resta sull\'ultima riga mentre cresce.'),
+      'lettore.markdown': siNo('I Markdown si aprono come pagina.'),
+      'lettore.tabella': siNo('I CSV si aprono come tabella.'),
+      'lettore.voci': siNo('I JSON si aprono a voci.'),
+      'lettore.log': siNo('I log si aprono dal fondo, in sola lettura.'),
+    } },
     { nome: 'Aggiornamenti', voci: {
       'aggiornamenti.installa': scelta('Quando si installa una versione nuova.', ['avvio', 'chiusura']),
       'aggiornamenti.ogniOre': scelta('Ogni quante ore Filo cerca una versione nuova.', C.AGGIORNAMENTI_ORE),
