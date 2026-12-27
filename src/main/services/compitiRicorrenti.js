@@ -463,7 +463,12 @@ async function scrivi({ detto, quale = null }) {
   let proposto = null;
   for (let n = 0; n < 2 && !proposto; n++) {
     let r;
-    try { r = await _dip.chiama({ messages, tools: [C().STRUMENTO_COMPITO] }); } catch (e) { return no(inCredito(e)); }
+    try { r = await _dip.chiama({ messages, tools: C().STRUMENTI_SCRITTURA }); } catch (e) { return no(inCredito(e)); }
+    // Chiedeva i bonus che gli spettano: qui non si salva niente, e la pagina porta le sue parole nella chat del cerca bonus.
+    if ((r.toolCalls || []).some((x) => x.name === 'cerca_bonus')) {
+      if ((await uno(C().BONUS)).tolto) await stato(C().BONUS, 'rimetti');
+      return { ok: true, bonus: true };
+    }
     const t = (r.toolCalls || []).find((x) => x.name === 'compito');
     const { compito, errore } = t && argomenti(t) ? C().compitoDa(argomenti(t), base) : { errore: 'chiama lo strumento «compito»' };
     if (compito) { proposto = compito; break; }
