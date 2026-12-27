@@ -98,6 +98,21 @@ class Registro(
 
     fun attivo() = servizi.impostazioni.leggi(Ascolto.ACCESO) && servizi.permessi.stato(Permesso.NOTIFICHE) == StatoPermesso.DATO
 
+    private val cambi = MutableStateFlow(0)
+
+    /** Il permesso si dà e si toglie fuori da Filo, senza che nessuno avvisi: si rilegge a ogni cosa che succede qui. */
+    val attivoOra: Flow<Boolean> = combine(servizi.impostazioni.flusso(Ascolto.ACCESO), cambi) { _, _ -> attivo() }
+
+    fun guardaDiNuovo() = cambi.update { it + 1 }
+
+    /** L'inizio dell'ultima interruzione per cui l'utente ha già aperto la pagina della batteria. */
+    val evitato: Long get() = memoria.getLong(EVITATO, 0)
+
+    fun evita(buco: Long) {
+        memoria.edit { putLong(EVITATO, buco) }
+        guardaDiNuovo()
+    }
+
     val primo: Long get() = memoria.getLong(PRIMO, 0)
     private var vivo: Long
         get() = memoria.getLong(VIVO, 0)
