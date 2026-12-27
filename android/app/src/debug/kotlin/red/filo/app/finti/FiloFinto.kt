@@ -44,6 +44,8 @@ class FiloFinto(
         if (eventi.none { it.id == evento.id }) metti(evento)
     }
 
+    override suspend fun conArgomento(chi: String): List<Evento> = eventi.filter { it.haArgomento(chi) }
+
     override suspend fun annulla(id: Long): EsitoAnnulla = unoAllaVolta.withLock {
         annulla(eventi.find { it.id == id }?.cosa, azioni()) { aggiorna(id, it) }
     }
