@@ -181,5 +181,5 @@
     return out;
   }
 
-  window.SN_RICORRENTI_BONUS = { init: (deps) => { p = deps; }, pezzi, apriChat };
+  window.SN_RICORRENTI_BONUS = { init: (deps) => { p = deps; }, pezzi, apriChat, dimentica };
 })();
