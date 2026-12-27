@@ -216,12 +216,12 @@
   sezione.addEventListener('dragleave', (e) => { if (!sezione.contains(e.relatedTarget)) sezione.classList.remove('sfondo-home-sopra'); });
   sezione.addEventListener('drop', (e) => {
     const f = immagineDi(e.dataTransfer);
-    const rif = rifDi(e.dataTransfer);
+    const voce = voceDi(e.dataTransfer);
     sezione.classList.remove('sfondo-home-sopra');
-    if (!f && !rif) return;
+    if (!f && !voce) return;
     e.preventDefault();
     e.stopPropagation();
-    if (rif) usaRif(rif); else usa(f);
+    if (voce) usaVoce(voce); else usa(f);
   });
 
   // ── Tasto destro ────────────────────────────────────────────────────────
