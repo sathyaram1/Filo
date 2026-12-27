@@ -119,16 +119,6 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         }
     }
 
-    private fun Permesso.diAndroid(): String? = when (this) {
-        Permesso.PERSONE -> Manifest.permission.READ_CONTACTS
-        Permesso.CALENDARIO -> Manifest.permission.READ_CALENDAR
-        Permesso.FOTOCAMERA -> Manifest.permission.CAMERA
-        Permesso.MICROFONO -> Manifest.permission.RECORD_AUDIO
-        Permesso.FOTO_E_FILE -> Manifest.permission.READ_EXTERNAL_STORAGE.takeIf { Build.VERSION.SDK_INT < 30 }
-        Permesso.AVVISI -> Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= 33 }
-        else -> null
-    }
-
     private fun dato(permesso: Permesso): Boolean {
         permesso.diAndroid()?.let { return ContextCompat.checkSelfPermission(contesto, it) == PackageManager.PERMISSION_GRANTED }
         return when (permesso) {
