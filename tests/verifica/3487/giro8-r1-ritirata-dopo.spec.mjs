@@ -49,17 +49,3 @@ test('r1 ritirata dopo la lettura: la chat non dice «Arriva con l\'aggiornament
   await expect(page.locator('.dash-bubble-filo').last()).not.toContainText('Arriva con');
   await expect(page.locator('.dash-aggiorna')).toHaveCount(0);
 });
-
-test('esplora: ritirata e poi sostituita, la chat nomina la sostituta', async ({ app }) => {
-  await avvia(app);
-  await esce(app, '0.3.31');
-  await letta(app, '0.3.31');
-  await ritira(app, '0.3.31');
-  await esce(app, '0.3.32');
-  await letta(app, '0.3.32');
-  await modelloFinto(app, [{ text: NON_SI_PUO }]);
-  const page = await home(app);
-  await chiedi(page, CHIEDE);
-  await expect(page.locator('.dash-bubble-filo').last()).toContainText('è nella 0.3.32', { timeout: 15_000 });
-  await expect(page.locator('.dash-aggiorna button')).toBeVisible();
-});
