@@ -259,6 +259,20 @@ async function azionePausaAudio(action, { sender, schedeViste }) {
   return { executed: true, kept: true, output: { titolo: fermate.join(', '), fermate: fermate.length } };
 }
 
+// #3491 — il lettore video della finestra, a parole: gli stessi comandi delle sue icone.
+async function azioneComandaVideo(action, { sender }) {
+  const no = (error) => ({ executed: false, kept: true, output: { error } });
+  const Lettore = require('../lettoreVideo');
+  const win = winOf(sender);
+  const a = win && Lettore.delLaFinestra(win);
+  if (!a) return no('nessun video aperto nel lettore di Filo in questa finestra: un file del computer o un link a un file video si apre con scheda(apri)');
+  const c = globalThis.SN_LETTORE_VIDEO.comando(action);
+  if (!c.ok) return no(c.frase);
+  const r = await Lettore.comanda(a, c.comando);
+  if (!r.ok) return no(r.frase || 'il lettore non ci è riuscito');
+  return { executed: true, kept: true, output: Lettore.perLaChat(a, c.comando, r) };
+}
+
 async function azioneMostraScheda(action, { sender, schedeViste }) {
   const tm = winOf(sender)?._filoTabs;
   if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
