@@ -14,12 +14,12 @@ test('r4 un commento chiesto sopra la chiave dopo aver cambiato la password lasc
       useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, models, modelRegistry: globalThis.SN_TEST_MODELS.registry, lettore: { spiega: 'mai' },
     });
     const S = '[dato riservato]';
-    const giri = [
-      [{ op: 'sostituisci', cerca: `DB_PASSWORD=${S}`, con: `DB_PASSWORD=${S}` }],
-      [{ op: 'sostituisci', cerca: `STRIPE_API_KEY=${S}`, con: `# chiave dei pagamenti\nSTRIPE_API_KEY=${S}` }],
-    ];
-    let n = 0;
-    const finto = async ({ attempts }) => ({ model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: JSON.stringify({ text: 'Fatto.', status: 'done', formatta: giri[n++] || [] }) });
+    const finto = async ({ attempts, messages }) => {
+      const formatta = JSON.stringify(messages).includes('metti un commento')
+        ? [{ op: 'sostituisci', cerca: `STRIPE_API_KEY=${S}`, con: `# chiave dei pagamenti\nSTRIPE_API_KEY=${S}` }]
+        : [{ op: 'sostituisci', cerca: `DB_PASSWORD=${S}`, con: `DB_PASSWORD=${S}` }];
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: JSON.stringify({ text: 'Fatto.', status: 'done', formatta }) };
+    };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
   });
