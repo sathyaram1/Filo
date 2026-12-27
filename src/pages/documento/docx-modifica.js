@@ -85,7 +85,27 @@
       unibili: (P, P2) => !!P && !!P2 && P.nextElementSibling === P2 && P2.localName === 'p' && P.localName === 'p' && !figlio(figlio(P, 'pPr'), 'sectPr') && !figlio(figlio(P2, 'pPr'), 'sectPr'),
       togliParagrafo: (P) => P.remove(),
       corpoDi: (P) => [...P.childNodes].filter((n) => n.localName !== 'pPr'),
-      pulisci(n) { const su = n.parentNode; n.remove(); togliVuoti(su); },
+      pulisci(n) {
+        // Una casella o un elenco dei moduli vecchi è un campo su più pezzi: togliendone solo l'inizio Word non apre il file.
+        if (n.localName === 'fldChar') {
+          const P = n.closest('*|p');
+          const tutti = [...P.getElementsByTagName('*')];
+          let aperti = 0;
+          for (const e of tutti.slice(tutti.indexOf(n))) {
+            if (!e.isConnected || !['fldChar', 'instrText', 't'].includes(e.localName)) continue;
+            const tipo = e.localName === 'fldChar' ? attr(e, 'w:fldCharType') : '';
+            aperti += tipo === 'begin' ? 1 : tipo === 'end' ? -1 : 0;
+            const su = e.parentNode;
+            e.remove();
+            togliVuoti(su);
+            if (!aperti) return;
+          }
+          return;
+        }
+        const su = n.parentNode;
+        n.remove();
+        togliVuoti(su);
+      },
       // Un controllo di Word col testo d'esempio («Fare clic per immettere testo»): la prima lettera lo sostituisce tutto.
       scriviControllo(p, t) {
         const c = figlio(p.controllo, 'sdtContent');
