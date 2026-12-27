@@ -1,11 +1,11 @@
-// #2120, giro 3, rilievo 4: arrivata la correzione, la carta della ritirata dice ancora che deve arrivare.
-import { mkdirSync, writeFileSync } from 'node:fs';
+// #2120, giro 3, rilievo 1: arrivata la correzione, la carta della ritirata dice ancora che deve arrivare.
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 
-test('r4 con la correzione pronta nessuna carta dice che deve ancora arrivare', async ({ app }) => {
+test('r1 con la correzione pronta nessuna carta dice che deve ancora arrivare', async ({ app }) => {
   const page = await home(app);
   const cartella = cartellaTemporanea('filo-carta-superata-');
   const file = join(cartella, 'Filo-Setup.exe');
@@ -21,7 +21,5 @@ test('r4 con la correzione pronta nessuna carta dice che deve ancora arrivare', 
   }, { cartella, file });
   const carte = page.locator('#accade .dash-carta');
   await expect(carte.filter({ hasText: '0.3.13' })).toBeVisible({ timeout: 10_000 });
-  mkdirSync('tests/.shots', { recursive: true });
-  await page.screenshot({ path: 'tests/.shots/g3-home-due-carte.png' });
   await expect(carte.filter({ hasText: 'appena c\'è' })).toHaveCount(0);
 });
