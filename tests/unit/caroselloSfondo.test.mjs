@@ -65,7 +65,7 @@ test('uno sfondo messo a mano ferma il giro, e rimettendone uno del giro riparte
   const r = await Carosello.togli(RIF[2]);
   assert.equal(adesso(), RIF[0]);
   assert.deepEqual([r.inMoto, r.immagini.length], [true, 2]);
-  assert.equal((await Carosello.metti([{ src: RIF[0] }])).ok, false, 'una sola immagine non è un carosello');
+  for (const una of [[RIF[0]], [RIF[0], RIF[0]]]) assert.equal((await Carosello.metti(una.map((src) => ({ src })))).ok, false, 'una sola immagine, o due copie della stessa, non è un carosello');
 });
 
 test('lo sfondo di adesso entra nel giro con autore e licenza, come l\'immagine aggiunta', async () => {
