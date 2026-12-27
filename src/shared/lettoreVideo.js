@@ -200,18 +200,21 @@
     return { ok: true, comando: out };
   }
 
-  // Il peso previsto in byte, 0 se non si sa: «leggera» ha una banda fissa, gli altri seguono il peso di partenza.
+  // Il peso previsto in byte, 0 se non si sa: «leggera» ha un tetto di banda e non supera mai la partenza
+  // (videoModifiche.js), gli altri seguono il peso di partenza.
   const LEGGERA_KBPS = 1300;
-  function pesoStimato({ secondi: s = 0, durata = 0, peso = 0, qualita = 'normale', velocita = 1 }) {
-    const dura = (Number(s) || 0) / (Number(velocita) || 1);
+  function pesoStimato({ secondi: s = 0, durata = 0, peso = 0, qualita = 'normale', velocita: v = 1 }) {
+    const parte = Number(s) || 0;
+    const dura = parte / (Number(v) || 1);
     if (!(dura > 0)) return 0;
-    if (qualita === 'leggera') return Math.round(dura * LEGGERA_KBPS * 125);
-    if (!(durata > 0) || !(peso > 0)) return 0;
+    const noto = durata > 0 && peso > 0;
+    if (qualita === 'leggera') return Math.round(Math.min(dura * LEGGERA_KBPS * 125, noto ? peso * (parte / durata) : Infinity));
+    if (!noto) return 0;
     return Math.round(peso * (dura / durata) * (qualita === 'massima' ? 1.6 : 1));
   }
 
   global.SN_LETTORE_VIDEO = Object.freeze({
-    pesoStimato, ESTENSIONI, DEL_BROWSER, VELOCITA, PAUSE_RIPETI, PROPOSTE, STRUMENTI, COMANDI, SCRIVONO,DI_SERIE, PEZZI_MAX,
-    estensione, eVideo, daProvare, inArrivo, tempo, secondi, riprendiDa, trattoRipetuto, proposteVere, disposizione, sposta, pezzoValido, daRicordare, comando,
+    pesoStimato, LEGGERA_KBPS, ESTENSIONI, DEL_BROWSER, get VELOCITA() { return velocita(); }, PAUSE_RIPETI, PROPOSTE, STRUMENTI, COMANDI, SCRIVONO, DI_SERIE, PEZZI_MAX, PEZZO_MIN_S,
+    estensione, eVideo, daProvare, tagliabile, inArrivo, tempo, secondi, riprendiDa, trattoRipetuto, proposteVere, disposizione, sposta, pezzoValido, daRicordare, comando,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
