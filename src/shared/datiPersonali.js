@@ -102,7 +102,8 @@
     const metti = (tipo, r) => {
       const x = Math.max(0, r.left); const y = Math.max(0, r.top);
       const w = Math.min(vw, r.right) - x; const h = Math.min(vh, r.bottom) - y;
-      if (w >= 2 && h >= 2 && out.length < TETTO) out.push({ tipo, x, y, w, h });
+      const gia = out.some((d) => d.tipo === tipo && Math.abs(d.x - x) + Math.abs(d.y - y) + Math.abs(d.w - w) + Math.abs(d.h - h) < 1);
+      if (w >= 2 && h >= 2 && !gia && out.length < TETTO) out.push({ tipo, x, y, w, h });
     };
     // Coperto da un altro elemento (una finestra della pagina) nella foto non c'è: coprirlo nasconderebbe altro.
     const siVede = (el, r) => {
