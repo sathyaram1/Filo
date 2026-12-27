@@ -649,8 +649,6 @@ document.addEventListener('filo-ritocca', (e) => {
   if (!img || img.tagName !== 'IMG' || !img.closest('.dash-bubble, #lightbox')) return;
   e.preventDefault();
   if (!img.closest('#lightbox')) openLightbox(img.currentSrc || img.src);
-  const p = fotoLightbox && fotoLightbox.pannello();
-  if (p) p.apri('tasto');
 });
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
