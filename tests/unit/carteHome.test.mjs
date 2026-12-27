@@ -167,7 +167,7 @@ test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in f
   assert.deepEqual(tolta.tolte, ['mazzi']);
   const d = C.descrivi(tolta);
   assert.deepEqual(d.destra, ['Editor', 'Filo ti suggerisce', 'Impostazioni rapide', 'Chat pura', 'Scacchissimi']);
-  assert.deepEqual(d.griglia.filter(Boolean), ['Cerca nel filo', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca', 'Impostazioni',
+  assert.deepEqual(d.griglia.filter(Boolean), ['Cerca nel filo', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca', 'Ricorrenti', 'Impostazioni',
     'Profilo', 'Ora', 'Rete', 'Bluetooth', 'Volume', 'Batteria', 'Mazzi']);
   assert.equal(d.griglia.length, C.CELLE);
   assert.deepEqual(d.altro, []);
