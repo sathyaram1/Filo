@@ -61,7 +61,7 @@ internal fun FileTrovati(servizi: Servizi, trovafile: Trovafile, frase: String) 
     val titolo = trovafile.senza(letta, cercati.cadute) ?: letta.descritta().replaceFirstChar { it.uppercase() }
     Column(Modifier.fillMaxSize()) {
         MessaggioDelFilo(CosaNelFilo.Nota(if (cercati.file.isEmpty()) trovafile.nonTrovo(letta) else "$titolo · $quanti"))
-        avviso?.takeIf { it.frase == frase }?.riga?.let { riga -> RigaDiTesto(riga.testo, icona = riga.icona?.invoke()) { ambito.launch { riga.alTocco?.invoke() } } }
+        avviso?.takeIf { it.frase == frase }?.riga?.let { riga -> RigaDiTesto(riga.testo, sotto = riga.dettaglio, icona = riga.icona?.invoke()) { ambito.launch { riga.alTocco?.invoke() } } }
         LazyColumn(Modifier.weight(1f)) {
             items(cercati.file, key = { it.file.chiave }) { trovato ->
                 val voce = remember(trovato) { trovafile.voce(trovato) }
