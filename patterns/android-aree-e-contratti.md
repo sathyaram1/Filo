@@ -169,7 +169,8 @@ Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.
 Sono dichiarati tutti nel manifesto, che le aree non toccano. I componenti (tasto casa,
 ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nascono
 spenti. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
-che ne dice il motivo, mai all'avvio.
+che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
+apre tutti i file del telefono.
 
 Chi accende un componente dipende da una cosa sola:
 
