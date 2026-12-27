@@ -114,7 +114,7 @@ module.exports = function register(on, ctx) {
     if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r, dallaRisposta(msg)); } catch (_) {} }
     return r;
   }));
-  async function apriDalBottone(p) {
+  async function apriDalBottone(p, win) {
     if (!p) return senza(p);
     // Il tipo si guarda sul nome, prima di chiedere niente al disco.
     if (!apribile(p)) {
