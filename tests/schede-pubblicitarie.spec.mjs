@@ -39,7 +39,12 @@ const modello = (app, risposta, { fermo = false } = {}) => app.evaluate(({ Brows
 }, { risposta, fermo });
 const rispondi = (app) => app.evaluate(() => globalThis.__rispondi());
 const inGiudizio = (app, quante = 1) => expect.poll(async () => (await stato(app)).nascoste, { timeout: 8000, message: 'schede nascoste in giudizio' }).toBe(quante);
-const domande =(app) => app.evaluate(() => globalThis.__domande);
+// `fai`: il corpo di una funzione che riceve la scheda in giudizio (`t`) e il suo webContents (`wc`); null se non ce n'è.
+const nascosta = (app, fai) => app.evaluate(({ BrowserWindow }, corpo) => {
+  const [t] = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.inGiudizio;
+  return t ? new Function('t', 'wc', corpo)(t, t.view.webContents) : null;
+}, fai);
+const domande = (app) => app.evaluate(() => globalThis.__domande);
 const stato = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   const di = (t) => { try { return t.view.webContents.getURL(); } catch (_) { return ''; } };
