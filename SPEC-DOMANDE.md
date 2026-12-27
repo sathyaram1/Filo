@@ -36,7 +36,7 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 ## 3. Domande
 
-**3.1 Forma.** Campi, limiti e azioni sono in `src/shared/domande.js`. Una domanda **blocca** se andare avanti farebbe un danno che dopo non si rimedia, o se manca un fatto che sa solo l'owner. Nel dubbio blocca. Altrimenti si prosegue con l'opzione consigliata. Un **«da fare»** è un passo che può compiere solo l'owner. Il testo dei tasti lo genera il codice dall'azione, mai chi chiede: un'etichetta falsa farebbe approvare altro.
+**3.1 Forma.** Campi, limiti e azioni sono in `src/shared/domande.js`. Una domanda **blocca** se andare avanti farebbe un danno che dopo non si rimedia, o se manca un fatto che sa solo l'owner. Nel dubbio blocca. Altrimenti si prosegue con l'opzione consigliata. Un **«da fare»** è un passo che può compiere solo l'owner. Il testo dei tasti lo genera il codice dall'azione, mai chi chiede: un'etichetta falsa farebbe approvare altro. In una scelta visiva ogni opzione porta una `bozza`, la schermata di come verrebbe: lo strumento la carica cifrata e il server accetta solo il link di un caricamento di Filo. Una riscrittura dello smistamento che le perde tutte si rifiuta.
 
 **3.2 Note per agenti.** Stanno chiuse in fondo alla domanda. Se non sono fidate, sporcano chi le riceve.
 
