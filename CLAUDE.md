@@ -107,8 +107,7 @@ un giro escono prima della fusione: `patterns/le-prove-di-un-giro-stanno-nel-ram
 ## Consegna: i testi per un umano
 
 Li scrive chi ha scritto il codice. I principi valgono per ogni testo (report, frase per chi segnala, changelog, domande,
-note di Gestione). Il criterio: quanto tempo e sforzo serve a chi legge per capire e rispondere. Nel dubbio
-taglia.
+note di Gestione). Il criterio: quanto tempo e sforzo serve a chi legge per capire e rispondere. Nel dubbio taglia.
 
 - Si taglia di sicuro: ciò che il lettore sa già, il perché di uno stato se non gli cambia niente, le strade scartate, chi
   ha fatto cosa, come ci sei arrivato (comandi, file letti, verifiche).
