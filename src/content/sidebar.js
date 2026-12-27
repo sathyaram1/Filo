@@ -2195,6 +2195,22 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (conv) conv.scrollTop = conv.scrollHeight;
   }
 
+  // #3494 — un documento corretto o compilato in Filo torna alla pagina da cui veniva: qui compaiono la copia da
+  // trascinare e due righe da incollare. L'invio lo fa l'utente. Nome e testo li dà il main, e al sito non arrivano.
+  async function copiaDaRimandare() {
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.AIUTO_COPIA_PRONTA }); } catch (_) { r = null; }
+    if (!r || !r.ok || !root) return;
+    const msg = appendChatMessage('assistant', 'La copia è pronta: trascinala nella risposta.', { nelFilo: false });
+    if (msg) mostraFile(msg, [{ nome: r.nome, chiave: r.chiave }]);
+    if (r.testo) appendChatMessage('assistant', r.testo, { nelFilo: false });
+  }
+  try {
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === MSG.AIUTO_MOSTRA_COPIA && !nelloStrato && window === window.top && !chiuso()) open({ source: 'copia' });
+    });
+  } catch (_) {}
+
   // Un rifiuto spiegato dal main (uno stile oltre il tetto) arriva all'utente col
   // suo perché, come nel diario della chat: «non riuscita» e basta non dice cosa
   // cambiare (#592).
