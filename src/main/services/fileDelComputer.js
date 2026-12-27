@@ -378,9 +378,9 @@ async function apriDalSistema(percorsi, win) {
   }
 }
 
-// Un foglio di calcolo o un CSV, col lettore di Filo acceso (#3495, fogli.js).
+// Un foglio di calcolo o un CSV che Filo apre, nel lettore o come testo (#3495, fogli.js).
 async function diFoglio(g) {
-  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso) && require('./fogli').daLettore(g.percorso);
+  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso) && require('./fogli').inFilo(g.percorso);
 }
 
 // Un file che la scheda non mostra ma è codice: il suo posto è la vista codice dell'Editor (#1435, fileCodice.js).
