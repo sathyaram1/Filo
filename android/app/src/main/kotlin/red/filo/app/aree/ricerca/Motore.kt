@@ -204,7 +204,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         // Due persone con lo stesso nome: l'uso non basta, un messaggio alla Giulia sbagliata non si riprende.
         if (primo.voce.tipo.diPersona && altri.any { it.legame == primo.legame && it.voce.tipo.diPersona && normalizza(it.voce.nome) == normalizza(primo.voce.nome) }) return false
         // Una imparata con meno lettere pesa come un nome che comincia così: i suoi punti contano le lettere, non la distanza.
-        val secondo = altri.maxOfOrNull { if (it.legame == Legame.SCELTA_PRIMA) 80.0 else if (it.legame == Legame.CORRETTA) 0.0 else it.punti } ?: 0.0
+        val secondo = altri.maxOf { if (it.legame == Legame.SCELTA_PRIMA) 80.0 else if (it.legame in Legame.CORRETTA..Legame.CORRETTA_DENTRO) 0.0 else it.punti }
         return primo.punti - secondo >= STACCO
     }
 
