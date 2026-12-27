@@ -211,8 +211,8 @@
       }
       const o = stato.ordine && stato.ordine.c < f.colonne ? stato.ordine : null;
       if (o) {
-        const l = letturaDi(x, o.c, primo, coda, stato);
-        const ordinabili = righe.filter((r) => r < coda && f.righe[r] && quanti(f.righe[r].v));
+        const l = letturaDi(x, o.c, primo, totali, stato);
+        const ordinabili = righe.filter((r) => !totali.has(r) && f.righe[r] && quanti(f.righe[r].v));
         const n = new Map();
         const t = new Map();
         for (const r of ordinabili) {
