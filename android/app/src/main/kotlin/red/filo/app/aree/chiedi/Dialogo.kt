@@ -94,7 +94,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     /** Va su tutto ciò che questa domanda scrive nel filo: può riportare quel testo, e restare quando lui non c'è più. */
     private val segnata get() = diAltriQui || dati.diAltri
 
-    private fun risposta(testo: String, finita: Boolean) = CosaNelFilo.Risposta(testo, finita, domanda = domanda.id, haLetto = segnata)
+    private fun risposta(testo: String, finita: Boolean) = CosaNelFilo.Risposta(testo, finita, domanda = domanda.id, haLetto = segnata, fonti = dati.fonti.map(::nelLink))
 
     private suspend fun prepara(soloAccettati: Boolean = false): Contesto.Pronto = qui.contesto.prepara(domanda, dati, testo, soloAccettati).also {
         // Prima che parta: una ripresa può non averlo più davanti, ma ciò che ha già scritto sì.
