@@ -98,6 +98,10 @@ Le cose che non si vedono dal codice:
 - **Gli allegati arrivano al modello solo da `servizi.argomenti.perIlModello`**: aspetta le
   copie, chiude in una busta ciò che hanno scritto altri e dice cosa resta fuori. Con
   almeno un allegato le istruzioni contengono `REGOLA_DEGLI_ARGOMENTI`.
+- **La copia di un allegato resta finché qualcuno la nomina**: la barra, il filo, le frasi in
+  attesa o le preferenze di un'area qualunque. Chi mette da parte un allegato lo scrive in
+  uno di questi posti con `allegatiInTesto`; in un file o in una tabella sua la copia
+  sparirebbe dopo un minuto.
 - **`impostazioni.scrivi` dà il valore rimasto.** Un numero oltre i limiti si ferma al
   limite: se è diverso da quello chiesto, va detto all'utente.
 - **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
