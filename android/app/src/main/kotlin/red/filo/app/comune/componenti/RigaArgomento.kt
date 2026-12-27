@@ -139,8 +139,9 @@ internal fun RigaArgomento(allegato: Allegato, modifier: Modifier = Modifier, st
 
 @Composable
 private fun Anteprima(foto: Allegato.Immagine) {
-    // L'indirizzo c'è da subito, la foto quando è copiata: il nome vero arriva insieme a lei, e fa riprovare.
-    val immagine = key(foto) { Icone.immagine(Icona.Immagine(foto.indirizzo)) }
+    // L'indirizzo c'è da subito, la foto quando è copiata: a ogni copia finita si riprova. Una già letta è in memoria.
+    val finite by LocalAmbiente.current.argomenti.copieFinite.collectAsState()
+    val immagine = key(foto.indirizzo, finite) { Icone.immagine(Icona.Immagine(foto.indirizzo)) }
     Box(Modifier.size(ANTEPRIMA).clip(RoundedCornerShape(6.dp)).background(Tema.bordo)) {
         if (immagine != null) Image(immagine, contentDescription = null, Modifier.size(ANTEPRIMA), contentScale = ContentScale.Crop)
     }
