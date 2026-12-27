@@ -126,7 +126,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         } else {
             servizi.ambito.launch(Dispatchers.Main) {
                 val trovate = righe.first { it.contenuto == c || bozza.contenuto.value != c }
-                if (trovate.contenuto == c && trovate.esito?.nomeIgnoto == true && trovate.esito.risultati.isEmpty()) aVuoto = c.testo
+                if (trovate.contenuto == c && bozza.contenuto.value == c && trovate.esito?.nomeIgnoto == true && trovate.esito.risultati.isEmpty()) aVuoto = c.testo
             }
         }
     }
