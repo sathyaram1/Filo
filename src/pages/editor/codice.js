@@ -809,6 +809,8 @@
       segreti: opzioni().password !== false, corpo: corpo(),
       onCambio: cambiato, onCursore: aggiornaColonna, onIncolla: incollato, onSegno: suSegno, onScorri: ricordaPunto,
     });
+    // Ctrl+Z qui disfa il file, non torna alla pagina di prima (src/content/content.js).
+    document.documentElement.dataset.filoCtrlZ = 'pagina';
     vista.imposta(testo);
     mettiCorpo();
     baseGuasto = r.testo;
