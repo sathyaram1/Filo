@@ -291,9 +291,9 @@ class IlFiloTest {
         menuDi("sonno", "Copia")
         assertEquals("Farmaco: Uno, Effetto: sonno", copiato())
         menuDi("Ecco qui", "Copia")
-        assertEquals("Ecco qui\n\nFarmaco: Uno, Effetto: sonno", copiato())
+        assertEquals("Ecco qui\nFarmaco: Uno, Effetto: sonno", copiato())
         menuDi("Ecco qui", CHIEDI_A_FILO)
-        assertEquals(listOf(Allegato.Testo("Ecco qui\n\nFarmaco: Uno, Effetto: sonno")), servizi.bozza.contenuto.value.allegati)
+        assertEquals(listOf(Allegato.Testo("Ecco qui\nFarmaco: Uno, Effetto: sonno")), servizi.bozza.contenuto.value.allegati)
     }
 
     @Test
