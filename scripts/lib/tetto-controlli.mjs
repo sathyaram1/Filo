@@ -54,9 +54,10 @@ export function aLotti(lista, perLotto = SPEC_PER_LOTTO) {
 /**
  * Quanti lanci servono, al caso peggiore, per i gruppi di spec (un numero, o uno per gruppo: aree toccate, rossi
  * noti) con un tetto di `minuti`. Simula i lanci con la stessa fermata a lotti interi del lancio vero (#2777.1):
- * un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta vuota. PURA.
+ * un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta vuota.
+ * `androidPronto`: SDK e librerie sono già qui, come al rilancio, e nemmeno il primo di questi lanci li scarica. PURA.
  */
-export function lanciPrevisti(gruppi, minuti, { android = false } = {}) {
+export function lanciPrevisti(gruppi, minuti, { android = false, androidPronto = false } = {}) {
   const resti = (Array.isArray(gruppi) ? gruppi : [gruppi]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
   if (!(minuti > 0) || !resti.some(Boolean)) return 1;
   let lanci = 0;
