@@ -1917,6 +1917,7 @@
     AGENT_STYLE_MAX,
     agentStyleLength,
     BARRA_LATERALE_LIMITI,
+    VELOCITA_VIDEO,
     ALLEGATI_CHAT,
     opzioniBarraLaterale,
     opzioniPannelloDestro,
