@@ -1,5 +1,7 @@
 package red.filo.app.aree.qr
 
+import android.icu.util.TimeZone
+import android.net.Uri
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.Result
 import com.google.zxing.client.result.AddressBookParsedResult
