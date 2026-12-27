@@ -7,6 +7,7 @@ import android.text.util.Linkify
 import java.text.Normalizer
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import red.filo.app.comune.pulito
 
 /**
  * Un indirizzo web letto da un codice, e ciò che se ne può dire guardandolo soltanto. Ciò che si mostra è ciò che si apre:
