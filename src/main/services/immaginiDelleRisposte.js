@@ -161,7 +161,7 @@ async function cerca(query, { tavilyKey = '' } = {}) {
     ...(v.larghezza ? { larghezza: Number(v.larghezza) } : {}), ...(v.altezza ? { altezza: Number(v.altezza) } : {}),
   })));
   WS.annota(q, provider || 'immagini', immagini.length);
-  return { ok: immagini.length > 0, provider, immagini, ...(immagini.length ? {} : percheNiente({ trovate: candidate.length, arrivate, ricerca, scarico },'nessuna delle immagini trovate si apre')) };
+  return { ok: immagini.length > 0, provider, immagini, ...(immagini.length ? {} : percheNiente({ trovate: candidate.length, arrivate, ricerca, scarico }, 'nessuna delle immagini trovate si apre')) };
 }
 
 // Perché non c'è nessuna immagine. `guasto`: non si è potuto cercare o scaricare, e cambiare parole non serve; dirlo
