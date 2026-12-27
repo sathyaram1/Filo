@@ -92,6 +92,7 @@ module.exports = function register(on, ctx) {
       const v = tenute.get(String(msg.gettone || ''));
       return { ok: true, limite: await require('../limiteCaricamento').leggi(winOf(sender), v && v.da && !v.da.isDestroyed() ? v.da : null) };
     }
+    if (op === 'presa') return { ok: require('../fotoParole').risposta(msg.gettone, msg.esito, sender.wc) };
     if (!dallaPagina(origin)) return { ok: false, code: 'forbidden' };
     if (op === 'dati') {
       const v = msg.gettone && tenute.get(String(msg.gettone));
