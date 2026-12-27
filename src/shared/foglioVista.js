@@ -261,19 +261,30 @@
       };
     }
 
-    // La colonna larga quanto il suo contenuto, misurato sulle prime righe; quella scritta nel file vale se non taglia.
-    function larghezza(x, c, titoli) {
+    // I testi su cui la pagina misura la colonna: il più lungo, e quello che ne lascia fuori uno su venti. Si guardano le
+    // prime righe e un campione delle altre, dove i numeri d'ordine crescono di una cifra.
+    const MISURATO = 160;
+    const daMisura = (x, r, c) => {
+      const s = x.f.righe[r].s;
+      return { t: testo(x.f, r, c).slice(0, MISURATO), b: !!(s && s[c] != null && stileDi(s[c]).b) };
+    };
+    function daMisurare(x, c, primo) {
       const { f } = x;
-      const lunghe = [];
-      for (let r = Math.max(0, titoli + 1), n = 0; r < f.righe.length && n < 200; r++) {
-        const t = testo(f, r, c);
-        if (t) { lunghe.push(Math.max(...t.split('\n').map((k) => k.length))); n++; }
-      }
-      lunghe.sort((a, b) => a - b);
-      const quasi = lunghe.length ? lunghe[Math.floor((lunghe.length - 1) * 0.95)] : 4;
-      const titolo = titoli >= 0 ? testo(f, titoli, c).length : 2;
-      const giusta = Math.min(360, Math.max(64, Math.round(Math.max(quasi, Math.min(titolo + 2, 24)) * 8.4 + 22)));
-      return Math.max(giusta, Math.min(600, f.larghezze[c] || 0));
+      const trovati = [];
+      const guarda = (r) => { const t = testo(f, r, c); if (t) trovati.push([spanna(t.slice(0, MISURATO)), r]); };
+      let r = primo;
+      for (; r < f.righe.length && trovati.length < 200; r++) guarda(r);
+      for (const passo = Math.max(1, Math.floor((f.righe.length - r) / 200)); r < f.righe.length; r += passo) guarda(r);
+      if (!trovati.length) return { lungo: null, tipico: null };
+      trovati.sort((a, b) => a[0] - b[0]);
+      return { lungo: daMisura(x, trovati[trovati.length - 1][1], c), tipico: daMisura(x, trovati[Math.floor((trovati.length - 1) * 0.95)][1], c) };
+    }
+    /** Il testo più lungo fra tutti quelli che si vedono in una colonna. */
+    function piuLungo(i, c) {
+      const x = fogli[i];
+      let meglio = [0, -1];
+      for (const r of x.vista.righe) { const n = spanna(testo(x.f, r, c).slice(0, MISURATO)); if (n > meglio[0]) meglio = [n, r]; }
+      return meglio[1] < 0 ? null : daMisura(x, meglio[1], c);
     }
 
     function cella(x, r, c, stato) {
