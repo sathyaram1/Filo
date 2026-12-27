@@ -25,8 +25,9 @@ pubblico.
   tu, in un commit di sola rimozione.
 - Con `payload.ripartenza` il lavoro di prima si porta come un commit tuo:
   `git -C "<CLONE>" merge --squash origin/<ripartenza.ramo>`, poi commit.
-- Chi riallinea: il ramo di Filo col rebase; quello del server, se la critica lo nomina, con
-  `git -C "<CLONE>" merge origin/main`.
+- Chi riallinea porta ogni volta tutti e due i rami sopra il loro main e risolve i conflitti che trova, anche se la critica
+  ne nomina uno solo (si ferma al primo): quello di Filo col rebase, quello del server con
+  `git -C "<CLONE>" merge origin/main`. Se il ramo del server contiene già il suo main, lì non c'è niente da fare.
 - Chi verifica non passa il lavoro guardando solo l'app: se il server da qui non si legge, rilascia senza critica.
 
 Dopo il controllo di sicurezza il cancello, senza altre prove, fonde prima l'app e poi il server; GitHub rifà le copie
