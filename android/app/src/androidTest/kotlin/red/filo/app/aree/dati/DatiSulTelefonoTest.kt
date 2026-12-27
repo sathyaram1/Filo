@@ -43,7 +43,7 @@ class DatiSulTelefonoTest {
             val fatta = lavori.rimessa.value as Rimessa.Fatta
             assertEquals(prima, una()!!.copy(id = prima.id))
 
-            assertEquals(EsitoAnnulla.ANNULLATA, app.servizi.filo.annulla(fatta.evento))
+            assertEquals(EsitoAnnulla.ANNULLATA, app.servizi.filo.annulla(fatta.evento!!))
             assertEquals(null, una())
         } finally {
             una()?.let { notifiche.togli(it.id) }
