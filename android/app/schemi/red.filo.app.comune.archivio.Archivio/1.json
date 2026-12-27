@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "d9c336bc4bdfe330cb01afbdf204ed08",
+    "identityHash": "01250c0199429c3f92c69199d0079637",
     "entities": [
       {
         "tableName": "eventi",
@@ -157,7 +157,7 @@
       },
       {
         "tableName": "scelte",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `quando` INTEGER NOT NULL, `dove` TEXT NOT NULL, `scelta` TEXT NOT NULL, `cosa` TEXT NOT NULL, `frase` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `quando` INTEGER NOT NULL, `dove` TEXT NOT NULL, `scelta` TEXT NOT NULL, `cosa` TEXT NOT NULL, `tipo` TEXT, `frase` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -188,6 +188,11 @@
             "columnName": "cosa",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "frase",
@@ -517,7 +522,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd9c336bc4bdfe330cb01afbdf204ed08')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '01250c0199429c3f92c69199d0079637')"
     ]
   }
 }
