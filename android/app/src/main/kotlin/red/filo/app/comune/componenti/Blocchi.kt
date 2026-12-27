@@ -196,5 +196,5 @@ private const val RECINTO = "```"
 
 // Aperto e chiuso sulla stessa riga non comincia niente: preso per un'apertura, sparirebbe lui e il testo dopo diventerebbe codice.
 private val APERTO_E_CHIUSO = Regex("""^\s*```[^`]+```""")
-private val CODICE_SU_UNA_RIGA = Regex("""\s*```\s*([^`]*[^`\s])\s*```\s*""")
+private val CODICE_SU_UNA_RIGA = Regex("""\s*```([^`]+)```\s*""")
 private val TRATTINI = Regex(":?-+:?")
