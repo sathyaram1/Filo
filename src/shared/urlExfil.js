@@ -1033,7 +1033,7 @@
   const indirizziDelComando = (action) => global.SN_INDIRIZZI_COMANDO.indirizziDelComando(action);
   const comandoInRete = (action) => global.SN_INDIRIZZI_COMANDO.comandoInRete(action);
   // Il resto del verdetto è l'anti-esfiltrazione di #587: un OK in più, non un blocco.
-  function valutaAvvisi(tipo, action, { memoria, azioni, daPagina, parole = '', domanda = '' }, niente) {
+  function valutaAvvisi(tipo, action, { memoria, azioni, daPagina, parole = '', domanda = '', letto = null }, niente) {
     if (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO' || TIENE_L_INDIRIZZO.has(tipo)) {
       const url = indirizzoInUscita(action);
       const v = url ? valutaNaviga(url, { memoria, azioni, daPagina, parole, domanda }) : null;
