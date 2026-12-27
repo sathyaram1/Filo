@@ -174,8 +174,8 @@ internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, evento: Lon
     var prova by remember { mutableIntStateOf(0) }
 
     if (lettura.tratto == null && lettura.ancora == null) stato.pronto.value?.let {
-        lettura.arrivano(it.eventi)
-        lettura.daTenere = puntoDiAdesso(it.eventi)
+        lettura.arrivano(it)
+        lettura.daTenere =puntoDiAdesso(it.eventi)
         lettura.tratto = it
     }
     LaunchedEffect(lettura.ancora, prova) {
