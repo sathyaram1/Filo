@@ -5,7 +5,8 @@
 (function (global) {
   'use strict';
 
-  const TETTO_SESSIONI = 24;
+  // Le foto con la loro bitmap in memoria (una da 12 megapixel sono 48 MB): delle altre restano i passi, e si riaprono.
+  const TETTO_VIVE = 5;
   const BORDO = 28;
   const FONDO = 118;
   const INGRANDIMENTO_MAX = 12;
