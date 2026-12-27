@@ -63,8 +63,12 @@ module.exports = function register(on, ctx) {
     return { ok: true, gettone };
   });
 
-  on(MSG.FOTO_LEGGI, soloFilo(async (msg, _s, origin) => {
-    if (msg?.id) return dallaPagina(origin) ? FotoFile.leggi(msg.id) : { ok: false, code: 'forbidden' };
+  on(MSG.FOTO_LEGGI, soloFilo(async (msg, sender, origin) => {
+    if (msg?.id) {
+      if (!dallaPagina(origin)) return { ok: false, code: 'forbidden' };
+      if (sender.wc) padroni.set(String(msg.id), sender.wc.id);
+      return FotoFile.leggi(msg.id);
+    }
     const v = tenute.get(String(msg?.gettone || ''));
     return v ? { ok: true, dataUrl: v.dataUrl, nome: v.nome, storia: v.storia || null, dati: v.dati || null, datiCercati: !!v.dati } : { ok: false };
   }));
