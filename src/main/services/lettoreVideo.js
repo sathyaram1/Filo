@@ -313,7 +313,6 @@ function avanzaUscita(a) {
 
 async function esce(a, { pezzo = null, formato = 'originale', modifiche = {}, intero = false }) {
   if (!taglia()) return { ok: false, frase: 'Questa versione di Filo non taglia i video.' };
-  const T = require('./clipVideo').tempo;
   const base = senzaEstensione(nomeDi(a.url, a.percorso)).slice(0, 90);
   const titolo = intero ? `${base} (copia)` : `${base} ${T(pezzo.da).replace(/:/g, '.')}-${T(pezzo.a).replace(/:/g, '.')}`;
   let id = '';
