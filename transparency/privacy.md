@@ -38,6 +38,8 @@ Di serie Filo prepara tutto, anche sulla pagina della banca o della posta, passw
 
 Le richieste passano da OpenRouter, che le smista ai fornitori ammessi dalla [politica sui modelli](models). Con la chiave di Filo vanno solo a quelli che promettono di non tenere niente, e nessuno può usarle per addestrare i suoi modelli. Anthropic fa eccezione e le tiene fino a un mese, di più se sospetta un abuso. Fa eccezione anche chi crea le immagini che chiedi in chat, oggi Black Forest Labs: riceve la descrizione dell'immagine e non promette di non tenerla. Puoi spegnere le immagini create dalle preferenze. Se usi una tua chiave OpenRouter, valgono le regole del tuo account.
 
+I dati che dai al cerca bonus, come la fascia ISEE, la famiglia o una disabilità, vanno sempre e solo a chi promette di non tenere niente, anche con la tua chiave. Restano cifrati sul tuo computer, non passano dal server di Filo e li cancelli con un tasto.
+
 ## Gli altri servizi
 
 Per segnalarti i siti pericolosi, Google riceve un codice ricavato dall'indirizzo di ogni pagina, troppo corto per sapere quale pagina apri. Quando Filo cerca sul web per te, la ricerca va a Wikipedia, Tavily o DuckDuckGo (quella di immagini a Wikimedia Commons e, con la chiave, a Tavily), e quella che scrivi nella barra a Google. Col tasto destro su un link, Filo chiede al sito dove porta prima del tuo clic. Se ti fermi col puntatore su un link accorciato, come quelli di bit.ly, la visita la riceve chi l'ha accorciato.
