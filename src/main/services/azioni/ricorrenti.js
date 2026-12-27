@@ -37,8 +37,9 @@ async function azioneRicorrente(action) {
   const op = String(action.operazione || '');
   const b = action._bersaglio;
   const no = (error, altro) => ({ executed: false, kept: false, error, output: { operazione: op, error, ...(altro || {}) } });
+  if (action._errore) { const { error, ...altro } = action._errore; return no(error, altro); }
   if (op === 'elenca') {
-    const { compiti, eliminati } = await Compiti.perPagina();
+    const { compiti, eliminati, riflessione } = await Compiti.perPagina();
     // Dei bonus la chat sa solo se sono accesi e quando tocca: quanti e quali lo dice la pagina.
     const compatto = ({ titolo, testo, cadenza, stato, prossima, ultimo, tipo, risultati }) => ({
       titolo, cadenza: C.CADENZE[cadenza].nome, stato, prossima, ...(tipo === C.BONUS ? {} : { testo, ultimo: ultimo && ultimo.ts, novita: risultati.slice(-5).map((r) => `${r.titolo}: ${r.fonte}`) }),
