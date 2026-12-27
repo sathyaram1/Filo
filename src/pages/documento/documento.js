@@ -441,7 +441,7 @@
   const corto = (t, n = 60) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
   function voci(target) {
     const t = target && (target.nodeType === 1 ? target : target.parentElement);
-    if (!D.pronto || !t || !host.contains(t)) return [];
+    if (!D.uscita || !t || !host.contains(t)) return [];
     const out = [];
     const v = (icon, label, onClick, elemento) => out.push({ type: 'item', icon: icona(icon), icona: icon, label, onClick, elemento });
     const cella = t.closest('td');
