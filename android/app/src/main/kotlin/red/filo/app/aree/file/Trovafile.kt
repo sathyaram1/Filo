@@ -244,7 +244,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
         repeat(volte) { servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.RIFIUTATA, cosa = cosa.tipo, tipo = cosa.tipo)) }
         impara(servizi.archivio.scelte().di(Dove.RICERCA).first())
         indice.cambiato()
-        if (prima < RIFIUTI && prima + volte >= RIFIUTI) servizi.filo.aggiungi(CosaNelFilo.Azione(nonPropongo(cosa), Disfa(NON_PROPORRE, cosa.tipo)))
+        if (nelFilo && prima < RIFIUTI && prima + volte >= RIFIUTI) servizi.filo.aggiungi(CosaNelFilo.Azione(nonPropongo(cosa), Disfa(NON_PROPORRE, cosa.tipo)))
     }
 
     suspend fun riproponi(tipo: String) {
