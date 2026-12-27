@@ -38,34 +38,66 @@
     return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150;
   };
 
-  function misureTesto(ctx, testo, px) {
-    ctx.font = CARATTERE.replace('{px}', String(px));
-    const righe = String(testo).split('\n');
-    return { righe, w: Math.max(...righe.map((r) => ctx.measureText(r).width), 1), h: righe.length * px * RIGA_TESTO };
+  // Una riga più larga della foto va a capo fra le parole, o dentro una parola che da sola non ci sta.
+  function aCapo(ctx, riga, largo) {
+    if (ctx.measureText(riga).width <= largo) return [riga];
+    const out = [];
+    let r = '';
+    for (const pezzo of riga.split(/(?<= )/)) {
+      if (r && ctx.measureText((r + pezzo).trimEnd()).width > largo) { out.push(r.trimEnd()); r = ''; }
+      r += pezzo;
+      while (r.length > 1 && ctx.measureText(r.trimEnd()).width > largo) {
+        let n = r.length - 1;
+        while (n > 1 && ctx.measureText(r.slice(0, n)).width > largo) n--;
+        out.push(r.slice(0, n));
+        r = r.slice(n);
+      }
+    }
+    return [...out, r.trimEnd()];
   }
+  function misureTesto(ctx, testo, px, area) {
+    for (let k = px; ; k *= 0.85) {
+      ctx.font = CARATTERE.replace('{px}', String(k));
+      const righe = String(testo).split('\n').flatMap((r) => aCapo(ctx, r, Math.max(k, area.w - 2 * bordo(k))));
+      const h = righe.length * k * RIGA_TESTO;
+      if (h <= area.h || k <= 8) return { righe, px: k, w: Math.max(...righe.map((r) => ctx.measureText(r).width), 1), h };
+    }
+  }
+  // Il contorno delle lettere sporge dal loro rettangolo.
+  const bordo = (px) => px * 0.15;
 
   // Dove sta la scritta di un segno: dov'è stata messa a mano, o accanto alla coda della freccia, dalla parte opposta alla
-  // punta. Torna il rettangolo in pixel del canvas.
-  function postoTesto(ctx, segno, verso, unita) {
-    const px = Math.max(8, unita * 5);
-    const m = misureTesto(ctx, segno.testo || ' ', px);
-    if (segno.q) { const q = verso(segno.q); return { x: q[0], y: q[1], w: m.w, h: m.h, px, righe: m.righe }; }
-    const pts = segno.p.map(verso);
-    if (segno.forma === 'testo') return { x: pts[0][0], y: pts[0][1], w: m.w, h: m.h, px, righe: m.righe };
-    if (segno.forma === 'freccia') {
+  // punta. Torna il rettangolo in pixel del canvas, sempre dentro `area` ({ w, h }: ciò che si vede della foto).
+  function postoTesto(ctx, segno, verso, unita, area) {
+    const m = misureTesto(ctx, segno.testo || ' ', Math.max(8, unita * 5), area);
+    const pts = (segno.q ? [segno.q] : segno.p).map(verso);
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    let x = xs[0];
+    let y = ys[0];
+    if (!segno.q && segno.forma === 'freccia') {
       const [coda, punta] = pts;
       const d = Math.hypot(coda[0] - punta[0], coda[1] - punta[1]) || 1;
       const ux = (coda[0] - punta[0]) / d;
       const uy = (coda[1] - punta[1]) / d;
       const stacco = unita * 2;
-      return { x: coda[0] + ux * stacco + (ux < 0 ? -m.w : 0) * Math.abs(ux) - (1 - Math.abs(ux)) * m.w / 2, y: coda[1] + uy * stacco + (uy < 0 ? -m.h : 0) * Math.abs(uy) - (1 - Math.abs(uy)) * m.h / 2, w: m.w, h: m.h, px, righe: m.righe };
+      x += ux * stacco + (ux < 0 ? -m.w : 0) * Math.abs(ux) - (1 - Math.abs(ux)) * m.w / 2;
+      y += uy * stacco + (uy < 0 ? -m.h : 0) * Math.abs(uy) - (1 - Math.abs(uy)) * m.h / 2;
+    } else if (!segno.q && segno.forma !== 'testo') {
+      x = Math.min(...xs);
+      y = Math.max(...ys) + unita;
     }
-    const xs = pts.map((p) => p[0]);
-    const ys = pts.map((p) => p[1]);
-    return { x: Math.min(...xs), y: Math.max(...ys) + unita, w: m.w, h: m.h, px, righe: m.righe };
+    // Di un segno rimasto tutto fuori dal ritaglio la scritta non rientra: parlerebbe di una cosa che non c'è più.
+    const tocca = (x1, y1, x2, y2) => x2 > 0 && y2 > 0 && x1 < area.w && y1 < area.h;
+    if (tocca(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)) || tocca(x, y, x + m.w, y + m.h)) {
+      const b = bordo(m.px);
+      x = Math.max(b, Math.min(x, area.w - m.w - b));
+      y = Math.max(0, Math.min(y, area.h - m.h));
+    }
+    return { x, y, w: m.w, h: m.h, px: m.px, righe: m.righe };
   }
 
-  function segna(ctx, s, verso, lato) {
+  function segna(ctx, s, verso, lato, area) {
     const M = F();
     const unita = Math.max(1, (M.SPESSORI.find((x) => x.id === s.spessore) || M.SPESSORI[1]).v * lato);
     const pts = s.p.map(verso);
