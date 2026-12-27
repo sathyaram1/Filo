@@ -148,19 +148,9 @@
     const voci = vociDi(lista);
     const esatto = (t) => voci.some((x) => x.testo.includes(t) || x.intestazione.includes(t));
     const regole = ts.map((t) => {
-      const max = tolleranza(t);
-      if (!max || esatto(t)) return { t, simili: null };
-      // Le parole diverse del registro sono poche migliaia: la somiglianza si misura su quelle, non riga per riga, e
-      // si tengono solo le più vicine, così «agiornamento» non pesca anche «ragionamento».
-      let migliore = max + 1;
-      const per = new Map();
-      for (const p of vocabolarioDi(lista)) {
-        const d = scarto(t, p, max);
-        if (d > max) continue;
-        per.set(p, d);
-        if (d < migliore) migliore = d;
-      }
-      return { t, simili: new Set([...per].filter(([, d]) => d === migliore).map(([p]) => p)) };
+      if (!tolleranza(t) || esatto(t)) return { t, simili: null };
+      // Le parole diverse del registro sono poche migliaia: la somiglianza si misura su quelle, non riga per riga.
+      return { t, simili: new Set(simili(t, vocabolarioDi(lista))) };
     });
     const prende = (x, reg) => (reg.simili
       ? x.parole.some((p) => reg.simili.has(p))
