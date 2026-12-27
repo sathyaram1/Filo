@@ -10,6 +10,9 @@ const E = () => globalThis.SN_ESTERNO;
 const sistema = (t) => E().perCanaleSistema(String(t || '')).replace(/[.\s]+$/, '');
 const suaRiga = (t) => E().neutralizza(String(t || ''), { unaRiga: true });
 
+// Ciò che è rimasto fuori l'utente lo deve sapere, o crede che non esista.
+const daDire = (t) => (t ? `. Dillo anche all'utente: ${sistema(t)}` : '');
+
 function delCarosello(c) {
   if (!c || c.errore) return `il carosello NON è cambiato: ${sistema((c && c.errore) || 'errore sconosciuto')}${daDire(c && c.saltate)}`;
   if (c.spento) return 'il carosello è spento: resta l\'immagine di adesso';
