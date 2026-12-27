@@ -47,8 +47,8 @@ interface TabellaRicerca {
     @Query("DELETE FROM parole WHERE fonte = :fonte AND origine = :origine")
     suspend fun togliParole(fonte: String, origine: String)
 
-    @Query("DELETE FROM parole WHERE fonte = :fonte AND chiave = :chiave AND testo = :testo AND origine <> :tranne")
-    suspend fun dimentica(fonte: String, chiave: String, testo: String, tranne: String)
+    @Query("DELETE FROM parole WHERE fonte = :fonte AND chiave = :chiave AND testo = :testo AND origine = :origine")
+    suspend fun dimentica(fonte: String, chiave: String, testo: String, origine: String)
 
     @Transaction
     suspend fun riscrivi(fonte: String, voci: List<RigaRicerca>, parole: List<RigaParola>, origineDelNome: String) {
