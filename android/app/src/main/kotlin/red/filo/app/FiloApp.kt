@@ -25,8 +25,11 @@ import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.Richiesta
 
-class FiloApp : Application(), ConServizi {
-    override val servizi: ServiziVeri by lazy { ServiziVeri(this) }
+open class FiloApp : Application(), ConServizi {
+    /** Nelle prove se ne danno altre (`ConAree`), per provare la finestra con schermate che esistono solo lì. */
+    protected open val elenco: List<Area> get() = AREE
+
+    override val servizi: ServiziVeri by lazy { ServiziVeri(this, elenco) }
 
     override fun onCreate() {
         super.onCreate()
