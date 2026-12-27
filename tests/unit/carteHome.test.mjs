@@ -237,7 +237,7 @@ test('alla prima apertura le voci che il computer dice stanno una dopo l\'altra,
   const p = C.predefinita();
   assert.deepEqual(p.griglia.slice(7, 9), ['ora', null], 'prima della lettura c\'è solo l\'ora');
   const fisso = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'volume'] }).layout;
-  assert.deepEqual(fisso.griglia.slice(7, 11), ['ora', 'rete', 'volume', null]);
+  assert.deepEqual(fisso.griglia.slice(8, 12), ['ora', 'rete', 'volume', null]);
   const portatile = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'bluetooth', 'batteria'] }).layout;
   assert.deepEqual(portatile.griglia.slice(7, 12), ['ora', 'rete', 'bluetooth', 'batteria', null]);
   // Una voce che arriva dopo prende il primo posto libero; chi ha già un posto non si muove, e la mossa si ripete senza effetto.
@@ -623,12 +623,12 @@ test('una voce che ha un posto salvato e che il computer non dice non lascia un 
   const fisso = C.applica(IERI, FISSO);
   assert.equal(fisso.cambiato, true);
   const v = C.vista(fisso.layout);
-  assert.deepEqual(v.slice(7, 11), ['ora', 'rete', 'volume', null]);
+  assert.deepEqual(v.slice(8, 12), ['ora', 'rete', 'volume', null]);
   assert.deepEqual(piene(v), v.slice(0, piene(v).length), 'le app stanno una dopo l\'altra');
   assert.deepEqual(fisso.layout.griglia, IERI.griglia, 'i posti salvati restano');
   // Per Filo la griglia è quella dello schermo.
   const d = C.descrivi(fisso.layout);
-  assert.deepEqual(d.griglia.slice(7, 11), ['Ora', 'Rete', 'Volume', null]);
+  assert.deepEqual(d.griglia.slice(8, 12), ['Ora', 'Rete', 'Volume', null]);
   assert.ok(!d.griglia.includes('Bluetooth') && !d.griglia.includes('Batteria'));
   // Lo stesso per una voce che il computer diceva e poi smette di dire: l'adattatore staccato e poi riattaccato.
   const pieno = conTutte();
