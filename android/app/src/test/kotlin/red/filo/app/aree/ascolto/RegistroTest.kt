@@ -427,6 +427,9 @@ class RegistroTest {
         val vecchia = RigaNotifica(chiave = "v", pacchetto = "finta.negozio", app = "Negozio Finto", canale = null, conversazione = null, mittente = null, titolo = "Avviso", testo = "Il codice è 482913", coperta = false, quando = ora, giorno = giorno)
         servizi.archivio.notifiche().aggiungi(vecchia)
         servizi.archivio.notifiche().aggiungi(vecchia.copy(chiave = "w", app = "Banca Finta", testo = "Saldo basso"))
+        servizi.archivio.notifiche().aggiungi(vecchia.copy(chiave = "s", pacchetto = "finta.sms", app = "Messaggi", titolo = "InfoIntesa", testo = "Accesso da un nuovo dispositivo"))
+        val coperta = "Ritira il pacco alle 18:30 in via Roma, il codice è [codice coperto]"
+        servizi.archivio.notifiche().aggiungi(vecchia.copy(chiave = "c", testo = coperta, coperta = true))
         servizi.contesto.getSharedPreferences("ascolto", Context.MODE_PRIVATE).edit().putInt("regole", -1).commit()
         registro = nuovo()
         registro.avvio()
