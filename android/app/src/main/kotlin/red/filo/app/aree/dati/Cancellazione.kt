@@ -70,11 +70,9 @@ internal object Cancellazione {
             { contesto.createDeviceProtectedStorageContext().dataDir.svuota(segno) },
             { (contesto.getExternalFilesDirs(null) + contesto.externalCacheDirs).filterNotNull().forEach { it.svuota(segno) } },
         )
-        var intera = true
         // Ognuno per sé: uno che non va non deve lasciare al loro posto i dati degli altri, né fermare la casa.
-        for (passo in passi) runCatching(passo).onFailure { intera = false; Log.w("Filo", "Cancella tutto", it) }
-        if (intera) intera = segno.delete()
-        esito = Esito(intera, copia)
+        val errori = passi.mapNotNull { passo -> runCatching(passo).exceptionOrNull()?.let { Log.w("Filo", "Cancella tutto", it); it.toString() } }
+        esito = Esito(errori.ifEmpty { if (segno.delete()) errori else listOf("Resta il segno") }, copia)
     }
 
     private fun android.content.UriPermission.permessi() =
