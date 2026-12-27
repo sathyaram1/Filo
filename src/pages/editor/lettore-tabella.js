@@ -42,6 +42,7 @@
 
     const celleDi = (i) => F().celle(testo, righe[i], sep);
     const valore = (i, c) => { const x = celleDi(i)[c]; return x ? x.v : ''; };
+    let aDestra = [];
     const quante = () => (vista ? vista.length : righe.length);
     const vera = (k) => (vista ? vista[k] : k);
     const tieni = () => d.tieni({ tabella: s.ordine || s.filtri.length ? { ordine: s.ordine, filtri: s.filtri } : undefined });
