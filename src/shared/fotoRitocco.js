@@ -456,6 +456,7 @@
       else if (piano && piano.tasto(k, e)) fatto();
     }
     document.addEventListener('keydown', tasti, true);
+    document.addEventListener('copy', copiato, true);
     const uscendo = () => subito();
     window.addEventListener('pagehide', uscendo);
 
