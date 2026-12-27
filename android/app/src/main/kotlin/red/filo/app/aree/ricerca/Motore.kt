@@ -49,15 +49,13 @@ val VoceDiRicerca.id get() = "$fonte/$chiave"
 val TipoDiVoce.diPersona get() = this == TipoDiVoce.PERSONA || this == TipoDiVoce.CHAT
 
 /**
- * Di quanti punti il primo deve staccare il secondo perché Invio lo apra. Vale quanto la distanza fra l'inizio di un nome e
- * una sua parola interna: «insta» apre Instagram e non «Layout for Instagram». Due app che cominciano uguali («whats», con
- * WhatsApp e la sua versione per il lavoro) si staccano solo con l'uso di ogni giorno contro quello di ogni tanto. A 15
- * partirebbe «cal» su due app usate quasi uguale; a 25 «insta» resterebbe a Filo. I casi stanno in `CasiDiRicerca`.
+ * Di quanti punti il primo deve staccare il secondo perché Invio lo apra. Misurata sui casi di `CasiDiRicerca`: a 15 Invio
+ * aprirebbe «poste» e «mess», che cominciano due app; a 22 smette di aprire «bruni» su chi si sente ogni giorno, a 25 «tele»
+ * sul Telefono e «ross» sul gruppo usato, a 28 «whats» su WhatsApp, per colpa della sua versione per il lavoro.
  */
 const val STACCO = 20.0
-var PROVA = STACCO
 
-/** Quanto pesa al massimo l'uso: meno di quanto separa il nome intero («posta») da uno che comincia uguale. */
+/** Quanto pesa al massimo l'uso: fra due nomi che cominciano uguali, solo chi si apre quasi ogni giorno stacca l'altro. */
 private const val USO_MASSIMO = 29.0
 
 /** Più corta, una parola corretta somiglia a troppe: si mostra e non si accende. */
