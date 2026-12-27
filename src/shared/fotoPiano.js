@@ -141,7 +141,7 @@
             const etichetta = campo === 'coperture' ? (o.tipo || 'Coperto') : nomeSegno[o.forma];
             g.setAttribute('data-tip', etichetta);
             g.setAttribute('aria-label', etichetta);
-            const d = pts.length ? `M${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}${chiuso ? 'Z' : ''}` : '';
+            const d = pts.length ? `M${pts.map((p) => p.map((v) => Math.round(v * 10) / 10).join(' ')).join('L')}${chiuso ? 'Z' : ''}` : '';
             if (o.forma !== 'testo') g.append(el('path', { d, class: chiuso && campo === 'coperture' ? 'fr-presa fr-piena' : 'fr-presa' }), el('path', { d, class: 'fr-contorno' }));
             if (o.testo) {
               const t = postoScritta(s, o);
