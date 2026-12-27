@@ -182,15 +182,20 @@ internal class Mosse(
 
     private fun contatto(c: Contenuto.Persona) = Intent(Insert.ACTION).setType(RawContacts.CONTENT_TYPE).apply {
         putExtra(Insert.NAME, c.nome)
-        listOf(Insert.PHONE, Insert.SECONDARY_PHONE, Insert.TERTIARY_PHONE).zip(c.telefoni).forEach { (dove, numero) -> putExtra(dove, numero) }
-        listOf(Insert.EMAIL, Insert.SECONDARY_EMAIL, Insert.TERTIARY_EMAIL).zip(c.posta).forEach { (dove, posta) -> putExtra(dove, posta) }
         putExtra(Insert.COMPANY, c.azienda)
         putExtra(Insert.JOB_TITLE, c.ruolo)
-        putExtra(Insert.POSTAL, c.dove)
         putExtra(Insert.NOTES, c.nota)
-        if (c.siti.isNotEmpty()) {
-            putParcelableArrayListExtra(Insert.DATA, c.siti.mapTo(ArrayList()) { ContentValues().apply { put(Data.MIMETYPE,Website.CONTENT_ITEM_TYPE); put(Website.URL, it) } })
+        // I posti col nome sono contati: ciò che non ci sta va nelle righe libere, quante ne servono.
+        val righe = arrayListOf<ContentValues>()
+        fun metti(valori: List<String>, tipo: String, colonna: String, vararg posti: String) {
+            posti.zip(valori).forEach { (dove, valore) -> putExtra(dove, valore) }
+            valori.drop(posti.size).mapTo(righe) { ContentValues().apply { put(Data.MIMETYPE, tipo); put(colonna, it) } }
         }
+        metti(c.telefoni, Phone.CONTENT_ITEM_TYPE, Phone.NUMBER, Insert.PHONE, Insert.SECONDARY_PHONE, Insert.TERTIARY_PHONE)
+        metti(c.posta, Email.CONTENT_ITEM_TYPE, Email.ADDRESS, Insert.EMAIL, Insert.SECONDARY_EMAIL, Insert.TERTIARY_EMAIL)
+        metti(c.dove, StructuredPostal.CONTENT_ITEM_TYPE, StructuredPostal.FORMATTED_ADDRESS, Insert.POSTAL)
+        metti(c.siti, Website.CONTENT_ITEM_TYPE, Website.URL)
+        if (righe.isNotEmpty()) putParcelableArrayListExtra(Insert.DATA, righe)
     }
 
     private fun impegno(c: Contenuto.Impegno): Mossa {
