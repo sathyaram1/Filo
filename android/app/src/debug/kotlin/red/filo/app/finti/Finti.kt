@@ -73,7 +73,9 @@ class ImpostazioniFinte : Impostazioni {
     override fun <T : Any> flusso(impostazione: Impostazione<T>): Flow<T> =
         scritte.map { impostazione.daTesto(it[impostazione.chiave]) }.distinctUntilChanged()
 
-    override fun <T : Any> scrivi(impostazione: Impostazione<T>, valore: T) = scritte.update { it + (impostazione.chiave to impostazione.inTesto(valore)) }
+    override fun <T : Any> scrivi(impostazione: Impostazione<T>, valore: T): T =
+        impostazione.ammesso(valore).also { rimasto -> scritte.update { it + (impostazione.chiave to impostazione.inTesto(rimasto)) } }
+
     override fun azzera(impostazione: Impostazione<*>) = scritte.update { it - impostazione.chiave }
 }
 
