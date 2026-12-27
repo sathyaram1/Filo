@@ -139,7 +139,7 @@ class SchedeInGiudizio {
       const esito = await entro(Giudizio.giudica(
         { pagina: g.pagina, titolo: g.titolo, gesto: g.gesto, url: g.url, scritte: g.scritte },
         { finestra: this.incognito ? this : null, wc: g.apritrice },
-      ), Giudizio.LIMITI.ATTESA_MS);
+      ), Giudizio.attesaMs());
       if (tab._giudizio !== g) return;
       if (esito === Giudizio.PUBBLICITA) {
         await entro(pagineRiprese(g.apritrice), ATTESA_RIPRESA_MS);
