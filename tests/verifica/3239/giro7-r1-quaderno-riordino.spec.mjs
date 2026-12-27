@@ -17,7 +17,7 @@ test('r1 togliere una nota subito dopo il riordino la toglie davvero', async ({ 
     });
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
-    await globalThis.SN_STORAGE.set('filoMemory', { PREFERENZE: 'È vegetariano' });
+    await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '', PREFERENZE: 'È vegetariano' });
   });
   const page = await openTab('filo://quaderno/quaderno.html');
   await expect(page.locator('.qd-testo', { hasText: /^È vegetariano$/ })).toHaveCount(1, { timeout: 8_000 });
