@@ -43,7 +43,12 @@ class ElencoTest {
 
     @Before
     fun prepara() = runBlocking<Unit> {
-        WorkManagerTestInitHelper.initializeTestWorkManager(schermo.activity)
+        // Il segno di vita vero lavora in un altro filo e sopravvive alla prova, che gli chiude l'archivio sotto.
+        val fermo = object : WorkerFactory() {
+            override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
+                object : Worker(appContext, workerParameters) { override fun doWork() = Result.success() }
+        }
+        WorkManagerTestInitHelper.initializeTestWorkManager(schermo.activity, Configuration.Builder().setExecutor(SynchronousExecutor()).setWorkerFactory(fermo).build())
         servizi.permessi.stati[Permesso.NOTIFICHE] = StatoPermesso.DATO
         registro.aggancia(emptyList())
         arriva("Lia Inventata", "Vieni stasera?", "finta.chat", "Chat Finta", persona = true)
