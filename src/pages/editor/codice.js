@@ -559,7 +559,7 @@
       const v = vista.valore();
       if (a.op === 'sostituisci' && typeof a.cerca === 'string' && a.cerca && typeof a.con === 'string') {
         // Un pezzo che non c'è, o c'è due volte, non dice dove: non si tocca niente.
-        const p = SEG.posto(v, testo(a.cerca));
+        const p = SEG.posto(v, testo(a.cerca), riservati(v));
         return p ? metti(a.con, p.da, p.a, p.segreti) : false;
       }
       if (a.op === 'riscrivi' && typeof a.testo === 'string' && a.target === 'all') {
