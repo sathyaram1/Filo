@@ -15,6 +15,17 @@
   const SPUNTE_FOTO = Object.entries(window.SN_VOCI_IMPOSTAZIONI.PAGINE.preferences.campi).filter(([, k]) => /^foto\./.test(k));
   const fotoAccesa = (s, k) => !(s.foto && s.foto[k.slice(5)] === false);
 
+  // Il lettore video: ogni scelta è accesa finché non la spegne qualcuno.
+  const CAMPI_VIDEO = {
+    'lettoreVideo.attivo': 'videoAttivo',
+    'lettoreVideo.riprendi': 'videoRiprendi',
+    'lettoreVideo.figurine': 'videoFigurine',
+    'lettoreVideo.proposte.ripeti': 'videoProponiRipeti',
+    'lettoreVideo.proposte.salvaPezzo': 'videoProponiPezzo',
+    'lettoreVideo.proposte.tieniCopia': 'videoProponiCopia',
+  };
+  const videoAcceso = (s, k) => k.split('.').reduce((o, p) => (o == null ? o : o[p]), s) !== false;
+
   function valoreDelCampo(k) {
     switch (k) {
       case 'foto.proponiDati': return $('fotoDati').checked;
@@ -27,7 +38,12 @@
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo({ pausaMs: $('ricercaFiloPausa').value }).pausaMs;
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'precarico.visibili': return $('precaricoVisibili').checked;
-      case 'precarico.paginaPronta': return $('precaricoPagina').value;
+      case 'lettoreVideo.attivo': return $('videoAttivo').checked;
+      case 'lettoreVideo.riprendi': return $('videoRiprendi').checked;
+      case 'lettoreVideo.figurine': return $('videoFigurine').checked;
+      case 'lettoreVideo.proposte.ripeti': return $('videoProponiRipeti').checked;
+      case 'lettoreVideo.proposte.salvaPezzo': return $('videoProponiPezzo').checked;
+      case 'lettoreVideo.proposte.tieniCopia': return $('videoProponiCopia').checked;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'rifiutoModello.enabled': return $('rifiutoModello').checked;
       case 'creaImmagini.enabled': return $('creaImmagini').checked;
@@ -48,7 +64,12 @@
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo(s.ricercaFilo).pausaMs;
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'precarico.visibili': return window.SN_PRECARICO.visibiliAcceso(s);
-      case 'precarico.paginaPronta': return window.SN_PRECARICO.modoPagina(s);
+      case 'lettoreVideo.attivo':
+      case 'lettoreVideo.riprendi':
+      case 'lettoreVideo.figurine':
+      case 'lettoreVideo.proposte.ripeti':
+      case 'lettoreVideo.proposte.salvaPezzo':
+      case 'lettoreVideo.proposte.tieniCopia': return videoAcceso(s, k);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
       case 'creaImmagini.enabled': return !(s.creaImmagini && s.creaImmagini.enabled === false);
@@ -70,8 +91,7 @@
     if (vuole('ricercaFilo.pausaMs')) $('ricercaFiloPausa').value = String(window.SN_CONST.opzioniRicercaFilo(settings.ricercaFilo).pausaMs);
     if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
     if (vuole('precarico.visibili')) $('precaricoVisibili').checked = window.SN_PRECARICO.visibiliAcceso(settings);
-    if (vuole('precarico.paginaPronta')) $('precaricoPagina').value = window.SN_PRECARICO.modoPagina(settings);
-    mostraPaginaPronta();
+    for (const [k, id] of Object.entries(CAMPI_VIDEO)) if (vuole(k)) $(id).checked = videoAcceso(settings, k);
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
     if (vuole('rifiutoModello.enabled')) $('rifiutoModello').checked = !(settings.rifiutoModello && settings.rifiutoModello.enabled === false);
     for (const [id, k] of SPUNTE_FOTO) if (vuole(k)) $(id).checked = fotoAccesa(settings, k);
@@ -86,8 +106,7 @@
   function ascolta() {
     $('spiegaAnticipata').addEventListener('change', persist);
     $('precaricoVisibili').addEventListener('change', persist);
-    $('precaricoVisibili').addEventListener('change', mostraPaginaPronta);
-    $('precaricoPagina').addEventListener('change', persist);
+    for (const id of Object.values(CAMPI_VIDEO)) $(id).addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
     $('rifiutoModello').addEventListener('change', persist);
     for (const [id] of SPUNTE_FOTO) $(id).addEventListener('change', persist);
