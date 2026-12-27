@@ -210,6 +210,53 @@ class RicercaTest {
     }
 
     @Test
+    fun `una frase a metà resta finché non la si riprende, qualunque cosa si lasci dopo`() {
+        // Così le righe si rifanno nell'istante in cui la barra si svuota: è il caso in cui la frase potrebbe mancare.
+        servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
+        accendi()
+        val frasi = listOf("scrivi alla signora Bruni che il furgone non parte e", "compra il latte e")
+        barra.performClick()
+        for (frase in frasi) {
+            scrivi(frase)
+            esci()
+            rientra()
+            riga(frase).assertIsDisplayed()
+        }
+        for (lettere in listOf("wh", "map")) {
+            scrivi(lettere)
+            schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
+            barra.performClick()
+            riga(lettere).assertIsDisplayed()
+            for (frase in frasi) riga(frase).assertIsDisplayed()
+        }
+        riga("wh").assertDoesNotExist()
+        riga(frasi[0]).performClick()
+        assertEquals(frasi[0], servizi.bozza.contenuto.value.testo)
+        barra.performTextClearance()
+        riga(frasi[0]).assertDoesNotExist()
+        riga(frasi[1]).assertIsDisplayed()
+    }
+
+    @Test
+    fun `una ricerca a vuoto si registra com'era, anche cancellata lettera per lettera o seguita da un'altra`() {
+        accendi()
+        fun cambia(testo: String) {
+            barra.performTextReplacement(testo)
+            aspetta("i risultati di «$testo»") { cercatore.righe.value.contenuto == servizi.bozza.contenuto.value }
+            schermo.waitForIdle()
+        }
+        for (n in (1..8) + (7 downTo 0)) cambia("fratello".take(n))
+        for (n in (1..7) + (6 downTo 1)) cambia("bolletta".take(n))
+        cambia("mappe")
+        // Corretta e trovata: non era andata a vuoto.
+        cambia("mappe finxyz")
+        cambia("mappe finte")
+        riga("Mappe finte").performClick()
+        aspettaScelta(Gesto.APERTA)
+        assertEquals(listOf(Gesto.ABBANDONATA to "fratello", Gesto.ABBANDONATA to "bollett", Gesto.APERTA to "mappe finte"), scelte().map { it.scelta to it.frase })
+    }
+
+    @Test
     fun `nascosta sparisce, e si ritrova col nome intero o annullando dal filo`() {
         accendi()
         scrivi("mappe")
