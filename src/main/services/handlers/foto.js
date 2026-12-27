@@ -75,7 +75,17 @@ module.exports = function register(on, ctx) {
       if (!p) return { ok: false };
       try { sender.wc.startDrag(p); return { ok: true }; } catch (_) { return { ok: false }; }
     }
+    if (op === 'anticipo') return { ok: true, si: await inAnticipo(byteDi(msg.byte), sender) };
+    if (op === 'limite') {
+      const v = tenute.get(String(msg.gettone || ''));
+      return { ok: true, limite: await require('../limiteCaricamento').leggi(winOf(sender), v && v.da && !v.da.isDestroyed() ? v.da : null) };
+    }
     if (!dallaPagina(origin)) return { ok: false, code: 'forbidden' };
+    if (op === 'dati') {
+      const v = msg.gettone && tenute.get(String(msg.gettone));
+      if (v) { v.dati = globalThis.SN_DATI_PERSONALI.pulisci(msg.dati); return { ok: true }; }
+      return { ok: FotoFile.ricordaDati(id, msg.dati) };
+    }
     if (op === 'conserva') {
       const v = msg.gettone && tenute.get(String(msg.gettone));
       if (v) { v.storia = msg.storia || null; return { ok: true }; }
