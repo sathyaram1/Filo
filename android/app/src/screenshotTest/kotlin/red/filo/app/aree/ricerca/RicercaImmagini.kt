@@ -63,6 +63,7 @@ private class Fermi(private val righe: Righe) : Risultati {
     override fun Righe(modifier: Modifier) = Elenco(righe, Comandi, modifier)
     override fun invio() {}
     override fun fuoco(dentro: Boolean) {}
+    override fun mettiDaParte() {}
 }
 
 /** La casa con ciò che si è scritto. Alla tastiera si fa solo il posto: la disegna Android. */
