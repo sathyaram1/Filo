@@ -104,7 +104,7 @@
     a._executed = false;
     if (r && r.output) a._output = r.output;
     const row = activityRowFor(a);
-    if (activity && row) activity.addRow(row.tipo || a.type, row.icon, row.text, true, row.cambi, a, '', row.parti || null);
+    if (activity && row) activity.addRow(row.tipo || a.type, row.icona,row.text, true, row.cambi, a, '', row.parti || null);
     archiviaEsito(a, { chat, chiesta });
   }
 
@@ -124,7 +124,7 @@
       if (activity && activity.el && global.SN_DASH_CAMBI) global.SN_DASH_CAMBI.segna(activity.el, ids);
     }
     const row = activityRowFor(a);
-    if (activity && row) activity.addRow(a.type, row.icon, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
+    if (activity && row) activity.addRow(a.type, row.icona,row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
     // Il turno l'aveva archiviata come chiesta: adesso è successa.
     archiviaEsito(a, { chat, fatto, cambi: ids.map((c) => c.id) });
   }
@@ -135,7 +135,7 @@
     a._executed = false;
     delete a._confirm;
     const row = activityRowFor(a);
-    if (activity && row) activity.addRow(a.type, row.icon, row.text, true, null, a, row.title || '', row.parti || null);
+    if (activity && row) activity.addRow(a.type, row.icona,row.text, true, null, a, row.title || '', row.parti || null);
     archiviaEsito(a, { chat, chiesta });
     btn.textContent = `✗ ${row ? row.text : 'Non eseguita'}`;
     if (row && row.parti) conRiquadri(btn, ['✗ ', ...row.parti]);
