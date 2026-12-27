@@ -178,6 +178,9 @@
           return;
         }
         if (daCapo || della !== c) campo.value = '';
+        // Con le frecce si attraversano molte celle: si contano i valori quando ci si ferma, dopo le righe da disegnare.
+        if (della !== null) await new Promise((ok) => setTimeout(ok, 120));
+        if (mio !== giro) return;
         const r = await d.chiedi('valori', { i: d.foglio(), c }).catch(() => []);
         if (mio !== giro) return;
         della = c;
