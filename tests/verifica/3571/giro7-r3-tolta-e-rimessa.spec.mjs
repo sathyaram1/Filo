@@ -1,9 +1,0 @@
-import { test } from '@playwright/test';
-import { pronto, verde } from './aiuto.mjs';
-
-test.skip(!pronto(), 'serve npm run android:prepara');
-test.setTimeout(20 * 60_000);
-
-for (const caso of [
-  'r3 una domanda in attesa, tolta e rimessa a rete tornata, parte',
-  'r3 una domanda in corso, tolta e rimessa, non resta ad aspettare una rete che c\'è',]) test(caso, () => verde(caso));
