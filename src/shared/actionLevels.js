@@ -24,6 +24,7 @@
 
   const {
     cit, costoIndirizzo, piatto, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, alOriginale, traduzioneFatta,
+    cartellaFotoFuori, modoSfondo, eIdImmagine,
   } = global.SN_LIVELLI_COMUNI;
   const { fonteDiAccaduto, fonteDellaConversazione, chiaveDiFile } = global.SN_LIVELLI_FONTI;
   const { spiegazioneComando, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando } = global.SN_LIVELLI_TERMINALE;
