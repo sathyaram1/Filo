@@ -126,7 +126,7 @@
           return [`Cercare immagini sul web con un testo${why}:\n`, cit(q),
             '\n\nPotrebbe inviare tuoi dati a un motore di ricerca. Cerca solo se l\'hai chiesto tu.'];
         }
-        return ['Cercare immagini di ', cit(q)];
+        return [`Cercare immagini ${modoSfondo(a) ? 'per lo sfondo della home' : 'di'} `, cit(q)];
       },
     },
     // Disegnare costa qualche centesimo e non tocca niente dell'utente: si annulla ignorando l'immagine.
