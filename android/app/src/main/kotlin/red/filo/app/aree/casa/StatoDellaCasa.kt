@@ -44,7 +44,7 @@ class StatoDellaCasa(
 
     fun avvia() {
         val schermo = object : BroadcastReceiver() {
-            override fun onReceive(contesto: Context, intent: Intent) = if (intent.action == Intent.ACTION_SCREEN_OFF) schermoSpento() else quattro.siAccende()
+            override fun onReceive(contesto: Context, intent: Intent) = if (intent.action == Intent.ACTION_SCREEN_OFF) quattro.schermoSpento() else quattro.siAccende()
         }
         val quando = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
         ContextCompat.registerReceiver(servizi.contesto, schermo, quando, ContextCompat.RECEIVER_NOT_EXPORTED)
