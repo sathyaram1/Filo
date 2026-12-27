@@ -74,29 +74,43 @@ async function imposta(dataUrl) {
   const rif = await fuoriIncognito(() => Copie.conserva(dataUrl, { tetto: TETTO_BYTE }));
   const T = globalThis.SN_THEME_TOKENS;
   if (!rif || !T.validate(TOKEN, rif)) return { ok: false, frase: 'Non sono riuscito a salvare l\'immagine sul computer: riprova tra poco.' };
-  const { applySettingsUpdate } = require('./impostazioniEffettive');
-  const correnti = await globalThis.SN_STORAGE.getSettings();
-  await applySettingsUpdate({ themeTokens: T.conModifica(correnti.themeTokens, { [TOKEN]: rif }) }, { scelta: true });
-  return { ok: true, rif };
+  return salva(rif);
 }
 
-// Nel backup l'immagine viaggia intera: il rimando da solo, su un altro computer, non porta a niente.
+// Nel backup le immagini viaggiano intere: il rimando da solo, su un altro computer, non porta a niente.
 async function perEsportare(settings) {
+  const out = { ...settings };
   const rif = salvato(settings);
-  if (!rif) return settings;
-  const dato = await Copie.comeDato(rif);
-  return dato ? { ...settings, themeTokens: { ...settings.themeTokens, [TOKEN]: dato } } : settings;
+  const dato = rif ? await Copie.comeDato(rif) : '';
+  if (dato) out.themeTokens = { ...settings.themeTokens, [TOKEN]: dato };
+  const giro = globalThis.SN_SFONDO_HOME.giro(settings && settings.caroselloSfondo);
+  if (giro.immagini.length) {
+    const immagini = [];
+    for (const i of giro.immagini) { const d = await Copie.comeDato(i.src); if (d) immagini.push({ ...i, src: d }); }
+    out.caroselloSfondo = { ...giro, immagini };
+  }
+  return out;
 }
 
-// All'importazione l'immagine del backup torna una copia: senza, la whitelist dei token la scarterebbe.
+// All'importazione le immagini del backup tornano copie: senza, la whitelist dei token le scarterebbe.
 async function daImportare(settings) {
+  let out = settings;
+  const carosello = settings && settings.caroselloSfondo;
+  if (carosello && Array.isArray(carosello.immagini)) {
+    const immagini = [];
+    for (const i of carosello.immagini.slice(0, globalThis.SN_SFONDO_HOME.MAX_CAROSELLO)) {
+      const src = i ? await aCopia(i.src) : '';
+      if (src) immagini.push({ ...i, src });
+    }
+    out = { ...out, caroselloSfondo: globalThis.SN_SFONDO_HOME.giro({ ...carosello, immagini }) };
+  }
   const v = settings && settings.themeTokens && settings.themeTokens[TOKEN];
-  if (typeof v !== 'string' || !/^data:image\//i.test(v)) return settings;
-  const rif = await fuoriIncognito(() => Copie.conserva(v, { tetto: TETTO_BYTE }));
+  if (typeof v !== 'string' || !/^data:image\//i.test(v)) return out;
+  const rif = await aCopia(v);
   const tokens = { ...settings.themeTokens };
   if (rif && globalThis.SN_THEME_TOKENS.validate(TOKEN, rif)) tokens[TOKEN] = rif;
   else delete tokens[TOKEN];
-  return { ...settings, themeTokens: tokens };
+  return { ...out, themeTokens: tokens };
 }
 
-module.exports = { imposta, perEsportare, daImportare, TOKEN, TETTO_BYTE };
+module.exports = { imposta, metti, aCopia, perEsportare, daImportare, TOKEN, TETTO_BYTE };
