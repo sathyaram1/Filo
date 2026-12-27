@@ -79,6 +79,7 @@
     scaricamenti: 'la sua pagina',
     cronologia: 'la sua pagina',
     bacheca: 'la sua pagina',
+    ricorrenti: 'la sua pagina',
     impostazioni: 'il suo menu',
     profilo: 'il suo menu',
   };
