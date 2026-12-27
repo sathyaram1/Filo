@@ -123,17 +123,29 @@ internal object Lettore {
         return trovati.sortedBy { it.dalCentro }.distinctBy { it.testo }
     }
 
-    /** Vero se un QR si vede e non si legge: tre angoli giusti, della stessa grandezza. Solo dopo che [aFondo] non ha trovato niente. */
-    fun ceMaNonSiLegge(luce: Luce): Boolean = listOf(luce, luce.meta()).any { l ->
-        runCatching {
-            val nero = HybridBinarizer(sorgente(l)).blackMatrix
-            MultiDetector(nero).detectMulti(indizi).any { d ->
-                // Il righello fra due angoli: puntini neri e bianchi uno per uno, che in un'immagine qualunque non ci sono.
-                val b = d.bits
-                val n = b.width
-                n in 21..177 && b.height == n && (0 until n - 16).count { i -> b[8 + i, 6] == (i % 2 == 0) } + (0 until n - 16).count { i -> b[6, 8 + i] == (i % 2 == 0) } >= (n - 16) * 2 * 0.8
+    /** Vero se un QR si vede e non si legge. Solo dopo che [aFondo] non ha trovato niente. */
+    fun ceMaNonSiLegge(luce: Luce): Boolean = posti(luce).any()
+
+    /** Dove si vede un QR, anche se non si legge: nell'immagine intera quelli piccoli, rimpicciolita quelli sfocati. */
+    private fun posti(luce: Luce): Sequence<Pair<Luce, Posto>> = sequenceOf(false, true).flatMap { contrario ->
+        generateSequence(luce) { it.meta().takeIf { m -> minOf(m.larga, m.alta) >= 100 } }.take(4).flatMap { sequenceOf(it, it.nitida()) }.flatMap { l ->
+            runCatching { Angoli(l, HybridBinarizer(sorgente(l, contrario)).blackMatrix, contrario).posti() }.getOrDefault(emptyList()).map { l to it }
+        }
+    }
+
+    /** Un codice coi quadratini di due o tre punti: da solo e ingrandito si legge. */
+    private fun ingrandito(luce: Luce): List<Letto> {
+        for ((l, p) in posti(luce).filter { (_, p) -> p.modulo <= 9 }.take(TENTATIVI)) {
+            val x = (p.x - p.raggio).toInt().coerceIn(0, l.larga - 1)
+            val y = (p.y - p.raggio).toInt().coerceIn(0, l.alta - 1)
+            val pezzo = l.pezzo(x, y, minOf((p.raggio * 2).toInt(), l.larga - x), minOf((p.raggio * 2).toInt(), l.alta - y))
+            for (volte in 2..3) {
+                val grande = pezzo.grande(volte)
+                val letti = listOf(false, true).flatMap { con(grande, ::HybridBinarizer, it) + con(grande, ::GlobalHistogramBinarizer, it) }
+                if (letti.isNotEmpty()) return letti.map { Letto(it.testo, hypot(p.x / l.larga - 0.5, p.y / l.alta - 0.5)) }
             }
-        }.getOrDefault(false)
+        }
+        return emptyList()
     }
 
     /** Uno per volta: di una foto grande, tutti insieme occupano più della foto. */
