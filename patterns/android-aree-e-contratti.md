@@ -45,9 +45,6 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
   delle app.
 - Una schermata sta da sé fra le barre di Android e sopra la tastiera. Con
   `finoAiBordi` disegna anche sotto, e fa posto lei a ciò che si tocca.
-- Con `sopraLaCasa` una schermata scende davanti alla casa col dito in giù e si ferma
-  sopra la barra, che resta quella vera. È il filo, ed è una sola. Mentre si scrive si
-  fa da parte per i risultati: «indietro» allora è della casa, che chiude la ricerca.
 
 Le prove comuni (`app/src/test/.../comune/`) girano con un'app senza aree: riempirne una
 non le cambia mai, e se ne tocchi una stai rompendo un contratto. Le prove della tua area
