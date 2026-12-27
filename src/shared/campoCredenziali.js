@@ -153,8 +153,8 @@
   function eCodice(l) {
     if (!codici) {
       const S = modulo('SN_CAMPI_SEGRETI', () => require('./campiSegreti.js'));
-      const P = modulo('SN_PAVIMENTO', () => require('./pavimento.js')) || {};
-      codici = new RegExp([P.NOMI_CVV, P.CVV_ALTRE_LINGUE, S && S.crea({}, () => false).CODICI_ACCESSO,
+      const N = modulo('SN_ETICHETTE_SEGRETE', () => require('./etichetteSegrete.js')) || {};
+      codici = new RegExp([N.NOMI_CVV, N.CVV_ALTRE_LINGUE, S && S.crea({}, () => false).CODICI_ACCESSO,
         '(?:^|[^a-z])(?:cvv2?|cvc2?|csc|cid|otp)(?:[^a-z]|$)', 'codice (?:di )?(?:sicurezza|verifica)'].filter(Boolean).join('|'), 'i');
     }
     // Un PIN è la password di una banca anche quando dice di quante cifre è; un «codice di accesso» è chi entra.
