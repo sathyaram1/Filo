@@ -14,6 +14,23 @@ interface Impostazioni {
 
     /** Torna al valore di partenza. */
     fun azzera(impostazione: Impostazione<*>)
+
+    /** Se qualcuno l'ha toccata: una scelta uguale a quella di partenza è comunque una scelta. */
+    fun scritta(impostazione: Impostazione<*>): Boolean
+}
+
+/**
+ * Cosa fa un'impostazione quando rientra dal file dei dati. Una mai toccata su questo telefono prende il valore del file e
+ * una toccata tiene il suo, salvo quelle che allenterebbero una protezione.
+ */
+enum class Rientro {
+    COSI_COM_E,
+
+    /** Un tetto di spesa: fra il telefono e il file vince il numero più basso. */
+    IL_PIU_BASSO,
+
+    /** Manda qualcosa fuori dal telefono: un file non l'accende, e la schermata la elenca fra le cose da riaccendere. */
+    DA_RIACCENDERE,
 }
 
 /**
@@ -24,6 +41,7 @@ class Impostazione<T : Any> private constructor(
     val chiave: String,
     val partenza: T,
     val segreta: Boolean,
+    val rientro: Rientro,
     private val tieni: (T) -> T?,
     private val daTesto: (String) -> T?,
 ) {
