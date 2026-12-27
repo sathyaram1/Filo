@@ -65,4 +65,4 @@ fun RimettiFatta() = Rimetti(Rimessa.Fatta("Aggiunte 111.900 notifiche, dal 14 a
 fun CancellaPrima() = Schermo { PaginaCancella(Pieno, Copia, {}, {}) }
 
 @PreviewTest @AspettiInteri @Composable
-fun CancellaVuoto() = Schermo { PaginaVuoto(Cancellazione.Esito(true, "Filo 2025-12-12 21.14.zip"), true, {}, {}, {}, {}, {}) }
+fun CancellaVuoto() = Schermo { PaginaVuoto(Cancellazione.Esito(emptyList(),"Filo 2025-12-12 21.14.zip"), true, {}, {}, {}, {}, {}) }
