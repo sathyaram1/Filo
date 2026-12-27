@@ -41,8 +41,12 @@ module.exports = function registra(on) {
   });
   on(MSG.CODICE_APRI_PERCORSI, async (msg, sender, origin) => (
     dallEditor(origin) ? apri(msg && msg.percorsi, sender, !!(msg && msg.qui)) : vietato));
-  on(MSG.CODICE_LEGGI, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.leggi(msg && msg.id) : vietato));
   const conChi = (sender) => ({ incognito: !!(sender && sender.isIncognito) });
+  on(MSG.CODICE_LEGGI, async (msg, sender, origin) => {
+    if (!dallEditor(origin)) return vietato;
+    const r = await FileCodice.leggi(msg && msg.id);
+    return r.ok ? { ...r, ...conChi(sender), fuori: fuori(r.percorso) } : r;
+  });
   on(MSG.CODICE_SCRIVI, async (msg, sender, origin) => (dallEditor(origin)
     ? FileCodice.scrivi(msg && msg.id, msg && msg.testo, msg && msg.formato, { mtimeNoto: msg && msg.mtimeMs, ...conChi(sender) }) : vietato));
   on(MSG.CODICE_ORIGINALE, async (msg, sender, origin) => (dallEditor(origin) ? FileCodice.originale(msg && msg.id, conChi(sender)) : vietato));
