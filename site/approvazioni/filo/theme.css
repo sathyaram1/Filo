@@ -373,7 +373,7 @@
 /* Le proposte per lo sfondo (#3498): miniature uguali, tutte in vista; quella messa adesso ha il contorno. */
 .filo-galleria-sfondi { --sn-galleria-altezza: 88px; }
 .filo-galleria-sfondi .filo-galleria-scorre { padding-top: 1px; }
-.filo-galleria-sfondi .filo-galleria-voce { flex: 1 1 0; min-width: 104px; max-width: 190px; }
+.filo-galleria-sfondi .filo-galleria-voce { flex: 1 1 0; min-width: 92px; max-width: 190px; }
 .filo-galleria-sfondi .filo-galleria-img { width: 100%; height: auto; aspect-ratio: 16 / 10; cursor: pointer; outline: 2px solid transparent; outline-offset: -2px; }
 .filo-galleria-voce figcaption {
   max-width: 220px;
