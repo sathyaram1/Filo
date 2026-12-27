@@ -7,11 +7,16 @@ interface Filo {
     /** Dal più vecchio al più nuovo: gli [quanti] più recenti, e chi ne vuole altri ne chiede di più. */
     fun flusso(quanti: Int = 200): Flow<List<Evento>>
 
-    /** [quando]: se la cosa è successa prima di adesso, come le notifiche di ieri ritrovate nella tendina. */
-    suspend fun aggiungi(cosa: CosaNelFilo, quando: Long? = null): Evento
+    /**
+     * Un pezzo solo, comunque lungo sia il filo: gli ultimi [prima] fino all'evento [id] compreso, e i [dopo] che lo
+     * seguono. Se quell'evento non c'è più vale il posto che aveva. Senza [id] il pezzo finisce con l'evento più recente.
+     */
+    fun intorno(id: Long?, prima: Int, dopo: Int): Flow<Tratto>
 
-    /** Nullo se è stato tolto. */
-    suspend fun leggi(id: Long): Evento?
+    /** Gli eventi che hanno ogni parola di [frase], anche a metà e senza accenti: i gruppi in fondo, poi dal più recente. */
+    suspend fun cerca(frase: String, quanti: Int = 50): List<Evento>
+
+    suspend fun aggiungi(cosa: CosaNelFilo): Evento
 
     /** Riscrive un evento che c'è: la risposta che cresce, il gruppo che si riempie. Falso se intanto è stato tolto. */
     suspend fun aggiorna(id: Long, cosa: CosaNelFilo): Boolean
