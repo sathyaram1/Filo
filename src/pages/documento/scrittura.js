@@ -542,7 +542,7 @@
 
     return {
       selezione, metti, inserisci, formato, haFormato, casella, vaiAlCampo, riempi, annulla, ripeti, posDi, rettangolo, mostra, fra, porta, ricorda,
-      puntoDi,
+      puntoDi, tutto, arrivate, righeIn, tocca,
       set suTocco(f) { suTocco = f; }, set suTab(f) { suTab = f; }, fuori,
       incolla,
     };
