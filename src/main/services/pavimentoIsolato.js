@@ -80,9 +80,27 @@ function prepara() {
 
 const pavimento = () => globalThis.SN_PAVIMENTO || require(MODULO);
 
-// Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
 // Le parole accanto a un codice si chiedono prima al dizionario (nomiComuni.js): le impara anche il pavimento di qui,
-// che risponde se il thread manca. `thread` lo cambiano solo le prove.
+// che risponde se il thread manca.
+async function nomiComuniDi(elenco) {
+  const P = pavimento();
+  const parole = [...new Set(elenco.flatMap((s) => P.paroleDaRiconoscere(s)))];
+  let comuni = [];
+  if (parole.length) try { comuni = await require('./nomiComuni').comuni(parole); } catch (_) { comuni = []; }
+  P.imparaNomiComuni(comuni);
+  return comuni;
+}
+
+// Dove il pavimento toglierebbe qualcosa da un testo: [[inizio, fine]].
+async function tratti(testo, { thread = nelThread } = {}) {
+  const comuni = await nomiComuniDi([testo]);
+  let fuori = null;
+  try { fuori = await thread([testo], comuni, { tratti: true }); } catch (_) { fuori = null; }
+  return Array.isArray(fuori) && Array.isArray(fuori[0]) ? fuori[0] : pavimento().tratti(testo);
+}
+
+// Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
+// `thread` lo cambiano solo le prove.
 async function oscuraTutto(valore, { thread = nelThread } = {}) {
   const P = pavimento();
   const testi = new Set();
