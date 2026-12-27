@@ -249,7 +249,7 @@ class Registro(
 
     /** → quanti arrivi nuovi c'erano dentro. Un aggiornamento della stessa notifica non lo è. */
     private suspend fun scrivi(a: Arrivata, apri: PendingIntent?): Int {
-        if (a.pacchetto == contesto.packageName || a.pacchetto in escluse()) return 0
+        if (a.pacchetto == contesto.packageName || a.diAndroid || a.pacchetto in escluse()) return 0
         if (a.gruppo != null) {
             if (a.riepilogo) {
                 if (!figli[a.gruppo].isNullOrEmpty()) return 0
