@@ -281,7 +281,7 @@ class Motore internal constructor(
      * tocco destinato all'app sotto. → se è stato preso.
      */
     fun rispondi(domanda: Stato, risposta: Any): Boolean {
-        if (stato.value !== domanda) return false
+        if (stato.value::class != domanda::class) return false
         if (domanda is Stato.Domanda && domanda.richiesta.forte && risposta == true && adesso() - domanda.da < SVELTO) return false
         return attesa?.complete(risposta) ?: false
     }
