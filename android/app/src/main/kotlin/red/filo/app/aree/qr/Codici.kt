@@ -297,7 +297,11 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         private const val UN_AVVISO = 12_000L
         private const val ULTIMI = 200
         private const val NON_SI_APRE = "Non si apre: con la pressione lunga puoi copiarlo"
-        const val PALLINO = "Quando la fotocamera è accesa Android mostra un pallino verde in alto. Con Filo dura al massimo due secondi, e nessuna immagine si salva o esce dal telefono."
+
+        // Nella riga ci stanno intere anche coi caratteri al doppio: più lunghe perderebbero la parola da toccare.
+        const val CHIEDE_LA_FOTOCAMERA = "Leggo io i QR che inquadri. Vedrai un pallino verde: la fotocamera si accende due secondi al massimo · Attiva"
+        const val CHIEDE_LE_FOTO = "Leggo anche i QR nelle schermate nuove. Android mi dà accesso a tutte le foto, ma le altre non le guardo · Attiva"
+        const val PALLINO ="Quando la fotocamera è accesa Android mostra un pallino verde in alto. Con Filo dura al massimo due secondi, e nessuna immagine si salva o esce dal telefono."
         const val FOTO = "Android non ha un permesso per le sole schermate. Le altre foto non le guardo, e nessuna immagine esce dal telefono."
     }
 }
