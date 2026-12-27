@@ -56,12 +56,16 @@ open class AttivitaPrincipale : ComponentActivity() {
         super.onCreate(savedInstanceState)
         servizi.permessi.collega(this)
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
+        // Girando il telefono, o riaprendo Filo dalle app recenti, Android ridà la richiesta di allora: è già stata esaudita.
+        val nuova = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        if (nuova) intent.eventoDelFilo()?.let(servizi::apriIlFilo)
         setContent { AmbienteFilo(servizi.bozza, sfondo = null) { SchermataInCima(servizi) } }
     }
 
-    /** Il tasto casa, premuto con Filo già davanti. */
+    /** Con Filo già davanti: il tasto casa, o il tocco su una notifica. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        intent.eventoDelFilo()?.let(servizi::apriIlFilo)
         if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
         servizi.mettiDaParte()
         servizi.navigazione.allaBase()
