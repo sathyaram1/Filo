@@ -116,15 +116,28 @@
       if (!larghe.length) return -1;
       const tipica = larghe.slice().sort((a, b) => a - b)[larghe.length >> 1];
       const minima = Math.max(f.colonne > 1 ? 2 : 1, Math.ceil(tipica * 0.6));
-      for (let r = 0; r < Math.min(n, RIGHE_DEI_TITOLI); r++) {
+      const fine = Math.min(n, RIGHE_DEI_TITOLI);
+      const pieneDi = (r) => f.righe[r].v.filter((x) => x != null && x !== '');
+      const diTitoli = (r) => {
+        const v = pieneDi(r);
+        return f.righe.length > r + 1 && v.every((x) => typeof x === 'string' && !misurabile(x) && x.length < 120)
+          && (v.length < 2 || new Set(v.map((x) => piano(x))).size > 1);
+      };
+      const sopra = [];
+      for (let r = 0; r < fine; r++) {
         if (prime[r] < minima) continue;
-        const v = f.righe[r].v.filter((x) => x != null && x !== '');
-        const parole = v.every((x) => typeof x === 'string' && !T().nudo(x) && Number.isNaN(T().data(x, 'gma')) && x.length < 120);
-        if (parole && new Set(v.map((x) => piano(x))).size === v.length && f.righe.length > r + 1) return r;
+        if (diTitoli(r)) {
+          if (sopra.length) { if (spicca(f, r, sopra)) return r; sopra.push(r); continue; }
+          // Una testata di sole parole ha qualche cella in meno dei titoli che le stanno sotto.
+          for (let q = r + 1; q < fine; q++) {
+            if (prime[q] > prime[r] && diTitoli(q) && !pieneDi(q).some((x) => T().vuoto(x)) && spicca(f, q, [r])) return q;
+          }
+          return r;
+        }
         // Gli anni o i mesi in testa a un riepilogo («Voce, 2023, 2024») sono titoli anche se sono numeri.
-        const anni = v.slice(1).every((x) => /^(19|20)\d\d$/.test(String(x)));
-        if (v.length > 1 && anni && typeof v[0] === 'string') return r;
-        return -1;
+        const v = pieneDi(r);
+        if (!sopra.length && v.length > 1 && typeof v[0] === 'string' && v.slice(1).every((x) => /^(19|20)\d\d$/.test(String(x)))) return r;
+        sopra.push(r);
       }
       return -1;
     }
