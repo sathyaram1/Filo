@@ -61,10 +61,12 @@
   }
 
   // Le celle di una riga: { da, a, v }, dove da…a è il pezzo di file (virgolette comprese) e v il valore.
-  function celle(testo, [da, a], sep) {
-    const t = String(testo);
+  function celle(testo, [inizio, fondo], sep) {
+    // Solo la riga: un separatore che nel file non c'è si cercherebbe fino in fondo, a ogni riga.
+    const t = String(testo).slice(inizio, fondo);
+    const a = t.length;
     const out = [];
-    let i = da;
+    let i = 0;
     for (;;) {
       let fine;
       let v;
