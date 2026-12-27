@@ -133,6 +133,7 @@ class AttivazioneSchede {
     this.riquadri.posa();
     this.schermoPieno.posa();
     this.propostaEmail.posa();
+    this.barraIndirizzo.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();
   }
@@ -205,6 +206,7 @@ class AttivazioneSchede {
     if (this.filaSchermoIntero) this.filaSchermoIntero.posa();
     this.propostaEmail.posa();
     this.conferme.posa();
+    this.barraIndirizzo.posa();
     this.barra.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();
