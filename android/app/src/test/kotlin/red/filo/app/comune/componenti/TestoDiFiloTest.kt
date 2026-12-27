@@ -21,6 +21,8 @@ class TestoDiFiloTest {
             "scrivi `**così**` e basta" to "scrivi **così** e basta",
             "# Titolo\n- uno\n* **due**\n1. tre" to "Titolo\n• uno\n• due\n1. tre",
             "```js\n- a *b*\n```\ndopo" to "- a *b*\ndopo",
+            "Scrivi:\n```git status```\ne poi *leggi*" to "Scrivi:\ngit status\ne poi leggi",
+            "```git pull``` prende, ```git push``` manda" to "git pull prende, git push manda",
             "**[qui](https://esempio.it)**" to "qui",
             "[**qui**](https://esempio.it), e [là](a)" to "qui, e là",
             "Un asterisco * solo, una [quadra] e {una graffa}" to "Un asterisco * solo, una [quadra] e {una graffa}",
