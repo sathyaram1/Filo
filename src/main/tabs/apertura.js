@@ -16,6 +16,7 @@ const Permessi = require('../services/permessiPagine');
 const Downloads = require('../services/downloads');
 const ReteDiCasa = require('../services/homeNetwork');
 const FileDelComputer = require('../services/fileDelComputer');
+const FotoFile = require('../services/fotoFile');
 const { paginaNonDiFilo } = require('../services/handlers/origine');
 const AzioniContate = require('../services/azioniContate');
 const Strade = require('../services/contatoriStrade');
