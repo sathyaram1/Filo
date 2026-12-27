@@ -160,7 +160,9 @@
       e.replaceChildren();
       const pezzi = doc.modifica ? doc.modifica.conPosto(P) : doc.pezzi(P);
       const commentati = new Set();
-      for (const p of pezzi) {
+      const campi = ctx && ctx.fermo ? [] : campiDi(P);
+      e.classList.toggle('dc-toccato', toccato(P));
+      for (const p of tagliaAiCampi(pezzi, campi)) {
         if (p.k === 'commentoDa') { commentati.add(p.id); continue; }
         if (p.k === 'commentoA') { commentati.delete(p.id); continue; }
         const n = disegnaPezzo(p, ctx);
