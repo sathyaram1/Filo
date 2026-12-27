@@ -1672,6 +1672,10 @@
       ...(mediaPipAvailable(el)
         ? { pip: { label: I18n.t(isMediaInPip(el) ? 'menu_media_pip_exit' : 'menu_media_pip'), acceso: isMediaInPip(el), onClick: () => toggleMediaPip(el) } }
         : {}),
+      ...(fileDelVideo(el) ? { lettore: { label: I18n.t('menu_media_lettore'), onClick: () => {
+        try { el.pause(); } catch (_) {}
+        chrome.runtime.sendMessage({ type: MSG.LETTORE_VIDEO_APRI, url: fileDelVideo(el), t: el.currentTime });
+      } } } : {}),
       speed: velocitaDelMedia(el),
       // Nel lettore di Filo i controlli del browser non ci sono (#3491).
       ...(el.__filoLettore ? {} : { controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) } }),
