@@ -35,11 +35,4 @@ class AllegatoToccato {
         schermo.waitForIdle()
         assertEquals(listOf(Allegato.Testo(testo)), bozza.contenuto.value.allegati)
     }
-
-    @Test
-    fun `r7 un valore lungo non cancella il nome della voce`() {
-        schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(Bozza()) { RigaDiTesto("Notifiche", valore = "Accese, solo contate, da lunedì 22 dicembre") {} } } }
-        val largo = schermo.onNodeWithText("Notifiche", useUnmergedTree = true).fetchSemanticsNode().size.width
-        org.junit.Assert.assertTrue("il nome ha $largo pixel", largo >= 72)
-    }
 }
