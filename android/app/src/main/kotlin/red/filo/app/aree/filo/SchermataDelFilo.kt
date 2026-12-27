@@ -190,7 +190,7 @@ internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, evento: Lon
         }
     }
     // Chi legge giugno non vede arrivare niente nel suo pezzo: la domanda nuova e la risposta pronta si sanno da qui.
-    LaunchedEffect(Unit) { stato.pronto.filterNotNull().collect { lettura.arrivano(it.eventi) } }
+    LaunchedEffect(Unit) { stato.pronto.filterNotNull().collect { lettura.arrivano(it) } }
     // Richiesto di nuovo mentre è già davanti: un altro tocco sulla stessa notifica, una domanda mandata.
     LaunchedEffect(Unit) {
         servizi.navigazione.mosse.drop(1).collect {
