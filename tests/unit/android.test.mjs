@@ -146,7 +146,7 @@ test('nel file dei dati non resta nessuna chiave che il Filo per computer sa ric
   const forme = valore('FORME_CHIAVE').map(([testa, corpo, min]) => `${testa.replace('\\b', '').replaceAll('{10,8192}', '{10,}')}${corpo}{${min},}`);
   assert.deepEqual(elenco('FORME_CHIAVE'), forme);
   assert.deepEqual(elenco('INIZI_CHIAVE'), valore('INIZI_CHIAVE'));
-  const [intestazione] = pc.match(/-----BEGIN \S+ KEY-----/);
+  const [intestazione] = pc.split('const FORME_CHIAVE = ')[1].match(/-----BEGIN .+?PRIVATE KEY-----/);
   assert.ok(telefono.includes(intestazione), intestazione);
 });
 
