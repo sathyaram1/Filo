@@ -88,7 +88,21 @@
         <span id="sfondoHomeHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
       </div>
       <input type="file" id="sfondoHomeFile" accept="image/*" hidden />
+      <form id="sfondoHomeRichiesta" class="sfondo-home-riga sfondo-home-richiesta">
+        <input type="text" id="sfondoHomeParole" autocomplete="off" aria-label="Descrivi lo sfondo che vuoi" placeholder="Descrivi lo sfondo che vuoi: un lago all'alba, la foto del mio gatto…" />
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeMetti" type="submit">Metti</button>
+      </form>
+      <p id="sfondoHomeStato" class="sfondo-home-stato" role="status" hidden></p>
       <p id="sfondoHomeErrore" class="sfondo-home-errore" role="alert" hidden></p>
+      <div id="sfondoHomeProposte" class="sfondo-home-proposte"></div>
+      <div id="sfondoHomeGiro" class="sfondo-home-giro" hidden>
+        <div id="sfondoHomeImmagini" class="sfondo-home-immagini" role="group" aria-label="Immagini del carosello"></div>
+        <div class="sfondo-home-riga">
+          <label for="sfondoHomeOgni">Cambia ogni</label>
+          <select id="sfondoHomeOgni"></select>
+          <span id="sfondoHomeFermo" class="sn-muted"></span>
+        </div>
+      </div>
     </section>
 
     <section>
