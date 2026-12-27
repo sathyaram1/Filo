@@ -84,12 +84,24 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
     val rimessa: StateFlow<Rimessa> = _rimessa.asStateFlow()
     val ultima: StateFlow<UltimaCopia?> = _ultima.asStateFlow()
 
+    private val turno = Mutex()
+    private val conti = Mutex()
+    private val salvataggi = SupervisorJob(servizi.ambito.coroutineContext[Job])
+    private val rimesse = SupervisorJob(servizi.ambito.coroutineContext[Job])
+    private val inCorso get() = (salvataggi.children + rimesse.children).filter { !it.isCompleted }
+
     @Volatile
-    private var lavoro: Job? = null
     private var letta: CopiaLetta? = null
     private val appoggio get() = File(posti.appoggio, "copia.db")
 
-    val alLavoro get() = lavoro?.isActive == true
+    // Gli esiti finiti mentre nessuno guardava: li mostra l'avviso, e chi apre la schermata da un'altra parte trova il comando.
+    @Volatile
+    private var salvataggioDaParte: Salvataggio? = null
+
+    @Volatile
+    private var rimessaDaParte: Rimessa? = null
+
+    val alLavoro get() = inCorso.any()
 
     fun nomeProposto(): String = "Filo " + Instant.ofEpochMilli(adesso()).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm")) + ".zip"
 
