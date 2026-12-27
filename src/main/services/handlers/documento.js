@@ -60,9 +60,10 @@ module.exports = function registra(on, ctx) {
   on(MSG.DOCUMENTO_APRI_FUORI, dallaPagina(async (m, s) => {
     const v = await D.voceDi(m.id, s.pri);
     const p = v && (m.copia ? D.ultimaCopia(v.id) : v.percorso);
-    const no = { ok: false, frase: 'Il computer non ha un programma per aprire questo documento.' };
     if (!p) return { ok: false, frase: 'Il file non c\'è più: forse è stato spostato o cancellato.' };
-    try { return (await require('electron').shell.openPath(p)) ? no : { ok: true }; } catch (_) { return no; }
+    const r = await D.colProgramma(p);
+    try { require('../accaduti').fileAperto({ percorso: p }, r, { incognito: s.pri }); } catch (_) {}
+    return r;
   }));
   on(MSG.DOCUMENTO_MOSTRA, dallaPagina(async (m, s) => {
     const v = await D.voceDi(m.id, s.pri);
