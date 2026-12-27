@@ -11,7 +11,14 @@ interface Azione {
     val costo: Costo
     val senzaRete: Boolean get() = false
 
+    /**
+     * La chiama solo `Servizi.esegui` (comune/Esecuzione.kt): scrive la riga nel filo e ferma ciò che viene da un testo di
+     * altri. Fra gli argomenti c'è sempre [SCRITTA].
+     */
     suspend fun esegui(argomenti: JSONObject): EsitoAzione
+
+    /** Cosa farebbe, senza farlo: è la riga che aspetta il tocco. Nullo se da [argomenti] non si capisce. */
+    suspend fun anteprima(argomenti: JSONObject): Anteprima? = Anteprima(descrizione, "Fallo", argomenti)
 
     /** [ricevuta] è quella data da [esegui] quando l'azione è riuscita. Vero solo se adesso è davvero disfatta. */
     suspend fun annulla(ricevuta: String): Boolean = false
