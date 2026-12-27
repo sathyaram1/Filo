@@ -103,7 +103,6 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
     val stati by bozza.stati.collectAsState()
     val piena = contenuto.testo.isNotBlank() || contenuto.allegati.any { stati[it.chi]?.siUsa != false }
     val forma = RoundedCornerShape(28.dp)
-    val tolti by bozza.tolti.collectAsState()
 
     // Una finestra che si sta ancora aprendo non prende la tastiera: la richiesta aspetta che sia davanti.
     val vuoleLaTastiera by bozza.vuoleLaTastiera.collectAsState()
