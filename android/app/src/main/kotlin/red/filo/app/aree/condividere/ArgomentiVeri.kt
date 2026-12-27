@@ -32,6 +32,7 @@ import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.contratti.intervallo
 import red.filo.app.comune.contratti.nomeBreve
 
 /**
