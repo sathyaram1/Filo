@@ -53,6 +53,39 @@ export async function esplora({ shell, pausa, log }) {
   }
   await dice('sbloccato');
 
+  const t0 = Date.now();
+  const ora = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
+  const chi = async (nome) => log(`[V] ${ora()} ${nome}: casa → ${(await shell('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME')).split('\n').pop()}, ruolo → ${await shell('cmd role get-role-holders android.app.role.HOME')}`);
+  // Come farebbe l'utente: tasto casa, e se Android chiede quale casa, Filo «solo una volta».
+  const casaFilo = async () => {
+    await casa();
+    const n = await dump();
+    if (!n.some((x) => x.testo.startsWith('Select a Home') || x.testo.startsWith('Use '))) return;
+    log(`[V] ${ora()} Android chiede quale casa: ${JSON.stringify(n.map((x) => x.testo))}`);
+    if (n.some((x) => x.testo === 'Select a Home app')) await tocca('Filo');
+    await tocca('Just once');
+  };
+  await passo('due chiusure in fretta', async () => {
+    await chi('prima');
+    await rompi(); await chi('dopo la prima'); await casaFilo(); await dice('riaperta');
+    await rompi(); await chi('dopo la seconda'); await casaFilo(); await dice(`${ora()} riserva?`);
+    await tocca('Phone'); await dice("aperta un'app dalla riserva"); await casaFilo(); await dice('tasto casa dalla riserva');
+    await tocca('Riprova Filo'); await dice('riprova'); await pagina(); await dice('pagina: cosa dice della casa?');
+    await tocca('Filo si è chiuso'); await dice('ultima chiusura'); await casaFilo(); await dice('di nuovo casa');
+    await rompi(); await casaFilo(); await dice('dopo riprova basta una chiusura');
+    await tocca('Torna alla casa di prima'); await pausa(4000); await dice('casa di prima dalla riserva'); await chi('dopo Torna');
+    await casa(); await dice('tasto casa');
+  });
+  await passo('una chiusura sola, e quanto dura la domanda', async () => {
+    await icona(); await tocca('Riprova Filo'); await pagina(); await tocca('Filo è la casa'); await tocca('Filo'); await dice('scelta');
+    await tocca('Set as default'); await pausa(2000); await chi('di nuovo casa'); await casa(); await dice('tasto casa');
+    await rompi();
+    for (let i = 0; i < 20; i += 1) { await chi('attesa'); await pausa(3000); }
+    await casa(); await dice('tasto casa un minuto dopo');
+    await icona(); await dice("dall'icona"); await chi("aperta dall'icona"); await casa(); await pagina(); await dice('pagina'); await casa(); await dice('tasto casa ancora');
+  });
+  if (log) return;
+
   await passo('due chiusure in un minuto', async () => {
     await rompi(); await dice('dopo la prima chiusura');
     await casa(); await dice('casa dopo la prima');
