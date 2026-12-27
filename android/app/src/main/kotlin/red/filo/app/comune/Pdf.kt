@@ -290,7 +290,7 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
             when ((flusso.voci["Type"] as? Nome)?.nome) {
                 "XRef" -> if ("Root" in flusso.voci && coda.isEmpty()) coda = flusso.voci
                 "ObjStm" -> runCatching {
-                    val indice = LettorePdf(ByteBuffer.wrap(sciolto(flusso)))
+                    val indice = lettore(ByteBuffer.wrap(sciolto(flusso)))
                     repeat(lunghezza(flusso.voci["N"]) ?: 0) { quale ->
                         val dentro = indice.intero()
                         indice.intero()
