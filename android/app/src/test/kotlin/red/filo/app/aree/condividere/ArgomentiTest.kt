@@ -238,7 +238,7 @@ class ArgomentiTest {
         val (prima, dopo, ancora) = perIlModello(DellUtente("uno", vecchio), DellUtente("due", nuovo), DellUtente("ancora due", nuovo))
         assertEquals(vecchio.map { it.chi }, prima.mancano.map { it.chi })
         assertTrue(prima.testo(), "troppo grande" in prima.testo())
-        assertEquals("%PDF-500", dopo.pezzi.filterIsInstance<PezzoDiDomanda.Pdf>().single().file.readText())
+        assertEquals("%PDF-150", dopo.pezzi.filterIsInstance<PezzoDiDomanda.Pdf>().single().file.readText())
         assertEquals("la stessa cosa non si manda due volte", 0, ancora.pezzi.filterIsInstance<PezzoDiDomanda.Pdf>().size)
     }
 
