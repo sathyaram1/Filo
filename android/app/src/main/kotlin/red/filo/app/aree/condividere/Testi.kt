@@ -58,9 +58,9 @@ internal fun rtfInTesto(da: File, a: File) = da.inputStream().buffered().use { g
                     }
                     val parola = StringBuilder().append(segno.toChar())
                     var dopo = leggi.read()
-                    while (dopo >= 0 && dopo.toChar().isAsciiLetter()) { parola.append(dopo.toChar()); dopo = leggi.read() }
+                    while (dopo >= 0 && dopo.toChar().isAsciiLetter()) { if (parola.length < LUNGA) parola.append(dopo.toChar()); dopo = leggi.read() }
                     val numero = StringBuilder()
-                    while (dopo >= 0 && (dopo.toChar() in '0'..'9' || dopo == '-'.code && numero.isEmpty())) { numero.append(dopo.toChar()); dopo = leggi.read() }
+                    while (dopo >= 0 && (dopo.toChar() in '0'..'9' || dopo == '-'.code && numero.isEmpty())) { if (numero.length < LUNGA) numero.append(dopo.toChar()); dopo = leggi.read() }
                     if (dopo >= 0 && dopo != ' '.code) leggi.unread(dopo)
                     val n = numero.toString().toIntOrNull()
                     when (parola.toString()) {
