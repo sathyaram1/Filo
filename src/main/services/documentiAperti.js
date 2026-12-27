@@ -336,6 +336,7 @@ function ricorda(id, voci, pri) {
   });
 }
 const dimenticaRicordo = (chiave, pri) => inFila(async () => scriviRicordi((await ricordi(pri)).filter((x) => x.chiave !== chiave), pri));
+const rimettiRicordo = (voce, pri) => inFila(async () => scriviRicordi([voce, ...(await ricordi(pri)).filter((x) => x.chiave !== voce.chiave)], pri));
 
 // ── aprire ───────────────────────────────────────────────────────────────────
 const FRASI = {
