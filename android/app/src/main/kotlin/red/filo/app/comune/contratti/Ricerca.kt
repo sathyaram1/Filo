@@ -1,6 +1,6 @@
 package red.filo.app.comune.contratti
 
-/** Chi riempie la tabella della ricerca: app, persone, impostazioni, pagine. La ricerca legge solo la tabella. */
+/** Chi riempie la tabella della ricerca: app, persone, impostazioni, pagine. La ricerca legge la tabella, e chiede a [cerca]. */
 interface FonteDiRicerca {
     /** Il nome della fonte: in tabella le sue righe sono solo sue. */
     val nome: String
