@@ -141,7 +141,6 @@ async function cambia(fn) {
   return nuove.map(copia);
 }
 
-<<<<<<< ORIG_HEAD
 const regole = () => { if (!globalThis.SN_CLIPBOARD) require('../../shared/clipboardHistory.js'); return globalThis.SN_CLIPBOARD; };
 
 // Una voce porta solo i campi che la lista conosce, e la formattazione solo se dice più del testo: chi la manda può
