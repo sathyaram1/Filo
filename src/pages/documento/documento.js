@@ -356,8 +356,8 @@
     if (ctrl && !altrove && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) D.scrittura.ripeti(); else D.scrittura.annulla(); return; }
     if (ctrl && k === 'f' && !e.shiftKey) { e.preventDefault(); D.cerca.apri(); return; }
     if (ctrl && k === 'p' && !e.shiftKey) { e.preventDefault(); stampa(); return; }
-    // Non c'è niente da salvare a mano: il gesto di chi lo fa per abitudine salva subito, senza la finestra del browser.
-    if (ctrl && k === 's' && !e.shiftKey) { e.preventDefault(); salvaOra(); return; }
+    // Non c'è niente da salvare a mano, ma chi lo fa per abitudine lo deve sapere, e forse cerca il file da mandare.
+    if (ctrl && k === 's') { e.preventDefault(); if (e.shiftKey) D.uscita.apri(); else giaSalvato(); return; }
     if (e.key === 'Escape') {
       if (fumettoEl) { e.preventDefault(); viaFumetto(); return; }
       if (document.documentElement.classList.contains('dc-posa')) { e.preventDefault(); D.firma.smetti(); return; }
