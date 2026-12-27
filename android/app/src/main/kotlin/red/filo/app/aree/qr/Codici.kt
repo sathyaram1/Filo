@@ -92,7 +92,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         if (altri.isNotEmpty()) letture.update { tutte -> tutte.map { if (it.numero == prima.numero && it.da == prima.da) it.copy(codici = it.codici + altri) else it } }
     }
 
-    fun nonSiLegge(foto: Allegato) { illeggibile.value = foto }
+    fun nonSiLegge(foto: String) { illeggibile.value = foto }
 
     /** Scrive il codice, e lo dà pronto. Lo stesso letto due volte in un giorno resta una riga, con l'ora di adesso. */
     private suspend fun scritto(testo: String, da: Da): Codice {
