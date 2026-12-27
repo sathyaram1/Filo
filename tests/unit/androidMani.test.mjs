@@ -30,9 +30,8 @@ test('ogni parola che pesa sul computer pesa anche nelle app del telefono', () =
   }
 });
 
-test('una traccia del modulo delle altre app si trova ovunque sia nell\'APK', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'filo-mani-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+test('una traccia del modulo delle altre app si trova ovunque sia nell\'APK', () => {
+  const dir = cartellaTemporanea('filo-mani-');
   const metti = (nome, dati) => { mkdirSync(dirname(join(dir, nome)), { recursive: true }); writeFileSync(join(dir, nome), dati); };
   metti('classes.dex', 'red/filo/app/aree/casa/Casa');
   metti('assets/ascolto/regole.json', '{}');
