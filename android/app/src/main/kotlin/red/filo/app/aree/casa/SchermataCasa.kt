@@ -180,7 +180,10 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
                 alInvio = { if (servizi.aree.risultati?.invio() != true) { gestoreFuoco.clearFocus(); casa.manda() } },
                 modifier = Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 8.dp),
                 menu = menuDellaBarra(servizi, volte) { runCatching { fuoco.requestFocus() } },
-                alFuoco = { preso -> scrive = preso; if (preso && navigazione.pila.value.last().schermata == Navigazione.TUTTE_LE_APP) navigazione.indietro() },
+                alFuoco = { preso ->
+                    scrive = preso
+                    if (preso && navigazione.pila.value.last().schermata == Navigazione.TUTTE_LE_APP) { perScrivere[0] = true; navigazione.indietro() }
+                },
                 fuoco = fuoco,
             )
         }
