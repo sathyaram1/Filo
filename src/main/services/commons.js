@@ -13,10 +13,14 @@ const unaRiga = (s, max) => {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 };
 
-const titoloDi = (pg) => unaRiga(String((pg && pg.title) || '').replace(/^File:/i, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_/g, ' '), 200);
+// Una pagina del catalogo → { ii, titolo }: `ii` è la versione di adesso del file (indirizzi, misure, tipo).
+const leggi = (pg) => ({
+  ii: (Array.isArray(pg.imageinfo) && pg.imageinfo[0]) || {},
+  titolo: unaRiga(String(pg.title || '').replace(/^File:/i, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_/g, ' '), 200),
+});
 
-// → [{ pg, ii, titolo }] nell'ordine del motore: `ii` è la prima versione del file (indirizzi, misure, tipo). Se il
-// catalogo non risponde lancia: chi chiama distingue «non c'è» da «non ho potuto cercare».
+// → le pagine lette, nell'ordine del motore. Se il catalogo non risponde lancia: chi chiama distingue «non c'è» da «non ho
+// potuto cercare».
 async function cerca(testo, { quante, larghezza, campi = 'url|size|mime', extra = {} }) {
   const parametri = new URLSearchParams({
     action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrsearch: testo, gsrnamespace: '6', gsrlimit: String(quante),
