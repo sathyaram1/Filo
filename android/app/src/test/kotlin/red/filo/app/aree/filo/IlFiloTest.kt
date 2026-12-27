@@ -55,8 +55,7 @@ import red.filo.app.finti.AzioneFinta
 /** Una casa con la sua barra, davanti a cui il filo scende, e un'azione che si disfa. */
 private object CasaDiProva : Area {
     override val nome = "casa_di_prova"
-    var luce = AzioneFinta()
-    override fun azioni(servizi: Servizi) = listOf(AzioneFinta().also { luce = it })
+    override fun azioni(servizi: Servizi) = listOf(AzioneFinta())
     override fun schermate(servizi: Servizi) = listOf(
         Schermata(Navigazione.CASA) {
             Box(Modifier.fillMaxSize()) {
