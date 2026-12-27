@@ -71,6 +71,8 @@ module.exports = function register(on, ctx) {
   // Un minuto cliccato in una risposta della chat (dashboard.accanto.js): il lettore della finestra ci va.
   on(MSG.LETTORE_VIDEO_VAI, soloFilo(async (msg, sender) => {
     const a = Lettore.delLaFinestra(sender.win);
+    // Senza `t` è la domanda di prima: c'è un video davanti, e quanto dura (un'ora del giorno non diventa un minuto).
+    if (msg && msg.t === undefined) return { ok: !!a && sender.win._filoTabs.activeId === a.tab.id, durata: (a && a.durata) || 0 };
     const da = globalThis.SN_LETTORE_VIDEO.secondi(msg && msg.t);
     if (!a || da === null) return { ok: false };
     try { if (a.win._filoTabs.activeId !== a.tab.id) a.win._filoTabs.activate(a.tab.id); } catch (_) {}
