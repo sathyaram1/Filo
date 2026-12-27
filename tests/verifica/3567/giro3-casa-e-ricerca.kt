@@ -209,7 +209,7 @@ class Giro3InsiemeTest {
     }
 
     @Test
-    fun `rC aperto il filo dalla ricerca, il tasto casa porta alla casa`() {
+    fun `r4 aperto il filo dalla ricerca, il tasto casa porta alla casa`() {
         apriDalFilo()
         // Ciò che fa AttivitaPrincipale.onNewIntent.
         schermo.runOnUiThread { servizi.mettiDaParte(); servizi.navigazione.allaBase() }
@@ -218,7 +218,7 @@ class Giro3InsiemeTest {
     }
 
     @Test
-    fun `rC aperto il filo dalla ricerca, a schermo spento si torna alla casa`() {
+    fun `r4 aperto il filo dalla ricerca, a schermo spento si torna alla casa`() {
         apriDalFilo()
         esci()
         schermo.runOnUiThread { Casa.stato(servizi).schermoSpento() }
