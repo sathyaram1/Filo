@@ -129,7 +129,13 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
                 BasicTextField(
                     valore,
                     { valore = it; bozza.scrivi(it.text) },
-                    Modifier.fillMaxWidth().focusRequester(fuoco).onFocusChanged { scrive = it.isFocused; alFuoco(it.isFocused) }
+                    Modifier.fillMaxWidth().focusRequester(fuoco)
+                        .onFocusChanged {
+                            // Smesso di scrivere, «Rimetti» non serve più e non resta sulla casa.
+                            if (scrive && !it.isFocused) bozza.scordaITolti()
+                            scrive = it.isFocused
+                            alFuoco(it.isFocused)
+                        }
                         .onGloballyPositioned { dove = it.boundsInRoot() }
                         // Cancellando ancora, a testo finito, se ne va l'ultima cosa allegata.
                         .onPreviewKeyEvent { tasto ->
