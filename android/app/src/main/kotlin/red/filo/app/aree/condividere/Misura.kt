@@ -112,13 +112,6 @@ private fun costoInFrase(allegato: Allegato, limiti: LimitiDelModello): String? 
     }
 }
 
-internal fun pesoInFrase(byte: Long): String = when {
-    byte < 1_000 -> if (byte == 1L) "1 byte" else "$byte byte"
-    byte < 1_000_000 -> "${(byte / 1_000.0).roundToInt()} kB"
-    byte < 1_000_000_000 -> String.format(Locale.ITALY, "%.1f MB", byte / 1e6).replace(",0 ", " ")
-    else -> String.format(Locale.ITALY, "%.1f GB", byte / 1e9).replace(",0 ", " ")
-}
-
 /** La misura a cui il modello guarda davvero una foto: oltre la rimpicciolirebbe lui, e sarebbe solo attesa. */
 internal fun misuraFoto(larga: Int, alta: Int, limiti: LimitiDelModello): Pair<Int, Int> {
     fun token(l: Int, a: Int) = ceil(l / QUADRETTO).toLong() * ceil(a / QUADRETTO).toLong()
