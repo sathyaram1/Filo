@@ -75,7 +75,7 @@ private suspend fun PooledConnection.conta(tabella: Tabella, evento: Long = -1):
 /** Le impostazioni che escono: quelle toccate, mai le chiavi. */
 private fun Servizi.impostazioniDaSalvare() = aree.impostazioni.filter { !it.segreta && impostazioni.scritta(it) }.map { it.chiave to inTesto(it) }
 
-internal suspend fun Servizi.contenuto(evento: Long): Contenuto {
+internal suspend fun Servizi.contenuto(evento: Long = -1): Contenuto {
     val conti = archivio.useReaderConnection { c -> c.deferredTransaction { TABELLE.map { conta(it, evento) } } }
     return Contenuto(conti, impostazioniDaSalvare())
 }
