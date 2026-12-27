@@ -323,8 +323,10 @@
       const filtro = mio ? (mio.solo ? { solo: new Set(mio.solo) } : { senza: new Set(mio.senza || []) }) : null;
       // Un valore escluso che gli altri filtri azzerano resta in elenco: senza, non si potrebbe più riaccendere.
       if (filtro) for (const t of filtro.solo || filtro.senza) if (!conta.has(t)) conta.set(t, 0);
+      // Un Collator solo: localeCompare con le opzioni, su centinaia di migliaia di valori, tiene fermo il lavoratore per secondi.
+      const coll = new Intl.Collator('it', { numeric: true });
       return [...conta].map(([t, n]) => ({ t, n, si: !filtro || passa(filtro, t) }))
-        .sort((a, b) => b.n - a.n || (a.t ? 0 : 1) - (b.t ? 0 : 1) || a.t.localeCompare(b.t, 'it', { numeric: true }));
+        .sort((a, b) => b.n - a.n || (a.t ? 0 : 1) - (b.t ? 0 : 1) || coll.compare(a.t, b.t));
     }
 
     // ── la ricerca ──────────────────────────────────────────────────────────
