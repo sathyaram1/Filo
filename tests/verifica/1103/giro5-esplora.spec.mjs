@@ -54,7 +54,7 @@ test('appunti nascosti, rimessi e non trovati: riga, frase e disegno, in diretta
 test('la lettura dei commenti tiene frase, numero e disegno', async ({ app }) => {
   const page = await home(app);
   const r = await page.evaluate(() => {
-    const riga = window.SN_RIGHE_ATTIVITA.rigaAttivita({
+    const riga = window.SN_RIGHE_ATTIVITA.riga({
       type: 'LEGGI_PAGINA', commenti: true, _executed: true, url: 'https://www.youtube.com/watch?v=x',
       _output: { ok: true, titolo: 'Video', title: 'Video', url: 'https://www.youtube.com/watch?v=x', testo: 'x', commenti: { raccolti: 1234 } },
     });
