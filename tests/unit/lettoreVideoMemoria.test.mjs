@@ -29,3 +29,24 @@ test('cancellare un sito dimentica i suoi video, e solo quelli', () => {
   Lettore.dimentica({ t0: 0, t1: Date.now() + 1000 });
   assert.deepEqual(punti(), []);
 });
+
+// Uno scaricamento da un sito vuole un gesto: l'unica eccezione è la copia chiesta in chat, di quel video e una volta.
+test('senza un gesto sulla pagina esce solo la copia chiesta in chat', async () => {
+  globalThis.SN_MSG = { MSG: { LETTORE_VIDEO_COMANDO: 'x' } };
+  const url = 'https://video.corso.it/uno.mp4';
+  const wc = { isDestroyed: () => false, getURL: () => url, once() {}, on() {}, send() {}, mainFrame: {} };
+  const sender = { wc, frame: wc.mainFrame, tab: { id: 1 }, win: {} };
+  assert.equal((await Lettore.apri(sender)).ok, true);
+  const a = Lettore.aperto(wc);
+  assert.equal(Lettore.copiaChiestaInChat(sender, url), false, 'nessuno l’ha chiesta');
+  const chiesto = (cosa) => { const id = Lettore.comanda(a, { cosa }); return id; };
+  const vai = chiesto('vai');
+  assert.equal(Lettore.copiaChiestaInChat(sender, url), false, 'un altro comando non basta');
+  const copia = chiesto('salva_copia');
+  assert.equal(Lettore.copiaChiestaInChat(sender, 'https://altro.example/file.exe'), false);
+  assert.equal(Lettore.copiaChiestaInChat({ ...sender, frame: {} }, url), false, 'un riquadro della pagina no');
+  assert.equal(Lettore.copiaChiestaInChat(sender, url), true);
+  assert.equal(Lettore.copiaChiestaInChat(sender, url), false, 'una volta sola');
+  for (const id of [1, 2]) Lettore.esito(wc, { id, esito: { ok: true } });
+  await Promise.all([vai, copia]);
+});
