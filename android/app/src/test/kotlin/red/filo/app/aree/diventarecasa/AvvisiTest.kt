@@ -21,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.aree.casa.Casa
 import red.filo.app.comune.Area
+import red.filo.app.comune.SenzaAree
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.VoceDiPagina
 import red.filo.app.comune.archivio.RigaScelta
