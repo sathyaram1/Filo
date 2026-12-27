@@ -47,7 +47,7 @@
     if (!u) return '';
     if (u.error) {
       // Che riparte da solo si promette solo se una prossima corsa c'è.
-      const poi = !c.prossima ? '' : { crediti: ': riparte da solo quando tornano', errore: '. Filo ci riprova da solo' }[u.esito] || '';
+      const poi = !c.prossima ? '' : { crediti: ': riparte da solo appena si può', errore: '. Filo ci riprova da solo' }[u.esito] || '';
       return `${u.error}${poi}.`.replace(/\.\.$/, '.');
     }
     const fermo = { tetto: ', fermato al limite di spesa', giri: ', fermato dopo troppi passaggi' }[u.esito] || '';
