@@ -261,8 +261,11 @@ function fraseErrore(e, NON_RIUSCITA = NON_DISEGNATA) {
   return `${NON_RIUSCITA}.`;
 }
 
+// Ogni disegno si paga: oltre questi in una volta se ne chiedono altri, e chi ne voleva di più lo legge.
+const DISEGNI_AL_MASSIMO = 4;
+
 // `sfondo`: a 2K, intera, nella proporzione dello schermo. `quante`: disegni diversi della stessa descrizione, insieme.
-// → { ok, immagini: [{ id, src, titolo, generata: true }], testo?, reason?, riprova?, costEur? }
+// → { ok, immagini: [{ id, src, titolo, generata: true }], chieste? (oltre il massimo), testo?, reason?, riprova?, costEur? }
 async function genera(descrizione, { settings, gate, proporzioni = '', sfondo = false, quante = 1, prima = null } = {}) {
   const prompt = String(descrizione || '').trim();
   if (!prompt) return { ok: false, immagini: [], reason: 'descrizione vuota' };
