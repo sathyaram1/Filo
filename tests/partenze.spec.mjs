@@ -137,7 +137,7 @@ test('un\'ora scritta cifra per cifra arriva a tutti una volta sola, intera', as
   await ora.focus();
   // L'ordine delle caselle è quello della lingua del computer: 11 e 11, con la mattina dove c'è, non ne dipende.
   await g.keyboard.type('1111');
-  await g.keyboard.press('a').catch(() => {});
+  await g.keyboard.press('a');
   await expect(ora).toHaveValue('11:11');
   expect(stato.scritture, 'mentre si scrive non parte niente').toBe(0);
   await g.keyboard.press('Enter');
