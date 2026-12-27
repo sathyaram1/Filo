@@ -53,6 +53,7 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[Lo stato che deve durare non si appunta sul messaggio](patterns/lo-stato-che-dura-non-si-appunta-sul-messaggio.md)** — Sta sulla scheda o sulla sessione, e si ricontrolla prima di usarlo.
 - **[Un archivio che cresce sta in file suoi, a sole aggiunte](patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md)** — Con `creaDeposito`, senza tetti; cancellare toglie davvero dal disco.
 - **[Il computer si legge senza permessi e finché serve](patterns/il-computer-si-legge-senza-permessi-e-finche-serve.md)** — Solo mentre qualcuno guarda; un dato che chiede permesso si omette.
+- **[Si copia tutto, e la forma la sceglie chi incolla](patterns/si-copia-tutto-e-la-forma-la-sceglie-chi-incolla.md)** — Una voce sola, da `copiaUnica.js`; l'incolla guarda il campo e offre le altre.
 
 ## Prove, pacchetti e lavoro
 
