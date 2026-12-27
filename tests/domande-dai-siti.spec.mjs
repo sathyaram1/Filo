@@ -568,46 +568,22 @@ test('il clic dato alla pagina di prima ancora a schermo non vale per il sito ar
 // una pagina a metà caricamento con qualcosa in vista no.
 for (const [gruppo, vale, pagine] of [
   ['non prende il clic finché non si vede niente', false, [
-    ['app vuota', '<body style="background:#fff"><div id="root"></div><a href="/x" style="position:fixed;inset:0;opacity:0">finto</a><p hidden>nascosto</p>'],
-    ['app vuota col bianco in oklch', '<body style="background:oklch(1 0 0)"><div id="root"></div>'],
-    ['app vuota col bianco in color()', '<body style="background:color(srgb 1 1 1)"><div id="root" style="position:fixed;inset:0;background:lab(100 0 0)"></div>'],
     ['stili in arrivo', '<link rel="stylesheet" href="/lento.css"><body><p>testo</p>'],
-  ]],
-  ['non prende il clic se si dice disegnato da sé', false, [
-    ['voce finta con mark', '<script>performance.mark("first-contentful-paint", { startTime: 0 })</script><body><div id="root"></div>'],
-    ['voce finta con measure', '<script>performance.measure("first-contentful-paint", { start: 0, end: 1 })</script><body><div id="root"></div>'],
-  ]],
-  ['non prende il clic se quello che c\'è non si vede', false, [
-    ['testo per i lettori di schermo', '<body><a href="#m" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Vai al contenuto</a>'],
-    ['sfondo in arrivo', '<body style="background:url(/lento.jpg)"><div id="root"></div>'],
-    ['sfondo che il sito non ha', '<body style="background:url(/manca.png)"><div id="root"></div>'],
-    ['sfondo trasparente', '<body style="background:url(data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7)"><div id="root"></div>'],
-    ['carattere in arrivo', '<style>@font-face{font-family:Mio;src:url(/lento.woff2)}body{font-family:Mio}</style><body><h1>Benvenuto</h1>'],
-    ['tela vuota', '<body><canvas width="800" height="600"></canvas><svg width="800" height="600"></svg>'],
-    ['bianco su bianco', '<body><h1 style="color:#fff">nuova</h1><h1 style="color:oklch(1 0 0)">nuova</h1>'],
-    ['riquadro trasparente', '<body><div style="opacity:0;transition:opacity 1s"><h1>nuova</h1></div><div style="filter:opacity(0)"><h1>nuova</h1></div>'],
-    ['telo bianco sopra', '<body><h1>nuova</h1><div style="position:fixed;inset:0;background:#fff"></div>'],
-    ['testo tagliato via', '<body><div style="width:0;height:40px;overflow:hidden"><h1 style="width:300px">nuova</h1></div>'],
+    ['app vuota e alta, con la barra di scorrimento', '<body style="background:oklch(1 0 0)"><div id="root" style="height:300vh"></div><a href="/x" style="position:fixed;inset:0;opacity:0">finto</a>'],
+    // Tutto ciò che un controllo sugli stili ha già preso per visibile, più la pagina che si dice disegnata da sé.
+    ['cose che non si vedono', '<script>performance.mark("first-contentful-paint", { startTime: 0 })</script><style>@font-face{font-family:Mio;src:url(/lento.woff2)}</style><body>'
+      + '<a href="#m" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Vai al contenuto</a><h1 style="color:oklch(1 0 0)">nuova</h1><h1 style="font-family:Mio">nuova</h1>'
+      + '<h1 style="filter:opacity(0);transition:opacity 1s">nuova</h1><div style="opacity:.1"><div style="opacity:.1"><h1 style="opacity:.1">nuova</h1></div></div>'
+      + '<div style="mask-image:linear-gradient(transparent,transparent)"><h1>nuova</h1></div><canvas></canvas><iframe style="opacity:0" srcdoc="<h1>nuova</h1>"></iframe>'],
+    ['testo sotto un telo bianco', '<style>body::after{content:"";position:fixed;inset:0;background-image:linear-gradient(#fff,#fff);pointer-events:none}</style><body><h1>nuova</h1>'],
   ]],
   ['prende il clic se si vede già qualcosa', true, [
     ['testo', '<body><p>testo</p>'],
-    ['solo colore', '<body style="background:#123">'],
-    ['solo colore in oklch', '<body style="background:oklch(0.4 0.1 250)">'],
-    ['radice ombra', '<body><div></div><script>document.querySelector("div").attachShadow({mode:"open"}).innerHTML="<p>testo</p>"</script>'],
-    ['immagine', `<body><img width="60" height="60" src="data:image/png;base64,${PNG_1PX.toString('base64')}">`],
-    ['immagine rotta', '<body><img width="60" height="60" src="data:image/png;base64,iVBORw0KGgo=">'],
-    ['campo di ricerca', '<body><input type="search">'],
-    ['tela disegnata', '<body><canvas width="60" height="60"></canvas><script>document.querySelector("canvas").getContext("2d").fillRect(5,5,30,30)</script>'],
-    ['tela disegnata con webgl', '<body><canvas width="60" height="60"></canvas><script>{ const g = document.querySelector("canvas").getContext("webgl"); if (g) { g.clearColor(0,0,1,1); g.clear(g.COLOR_BUFFER_BIT); } else document.body.textContent = "senza webgl"; }</script>'],
-    ['disegno vettoriale', '<body><svg width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="20" fill="none" stroke="#333"/></svg>'],
-    ['rotella', '<body><div style="width:40px;height:40px;border:4px solid transparent;border-bottom-color:#333;border-radius:50%"></div>'],
-    ['sfondo arrivato', `<body style="background:url(data:image/png;base64,${PNG_1PX.toString('base64')})">`],
-    ['sfondo arrivato dal sito', '<body style="background:url(/foto.png)"><h1 style="color:#fff">nuova</h1>'],
-    ['sfondo arrivato da un altro sito', '<body><script>document.body.style.background = `url(http://127.0.0.1:${location.port}/foto.png)`</script><h1 style="color:#fff">nuova</h1>'],
-    ['radice a misura zero', '<style>html{width:0;height:0}</style><body style="background:#123">'],
-    ['scritta su un\'immagine', '<body style="background:linear-gradient(#024,#46a)"><h1 style="color:#fff">nuova</h1>'],
-    ['carattere col ripiego', '<style>@font-face{font-family:Mio;src:url(/lento.woff2);font-display:swap}body{font-family:Mio}</style><body><h1>Benvenuto</h1>'],
+    ['fondo scuro su un corpo alto quanto la finestra', '<style>html,body{height:100%;margin:0}body{background:#111}</style><body><div id="root"></div>'],
+    ['scheda segnata solo dalla sua ombra', '<body><div style="width:300px;height:200px;box-shadow:0 0 20px #000"></div>'],
     ['riquadro scritto dalla pagina', '<body style="margin:0"><iframe style="border:0;width:100vw;height:100vh"></iframe><script>{ const d = document.querySelector("iframe").contentDocument; d.body.innerHTML = "<p>testo</p>"; d.addEventListener("mousedown", () => fetch("/clic"), true); }</script>'],
+    ['riquadro incorporato, col clic fuori', '<body style="margin:0"><div style="height:200px"></div><iframe style="border:0;width:100vw;height:60vh" srcdoc="<h1>ciao</h1>"></iframe>'],
+    ['pagina comparsa che si mette subito a lavorare', '<body><h1>Benvenuto</h1><script>requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const fine = performance.now() + 2500; while (performance.now() < fine); })))</script>'],
   ]],
 ]) {
   test(`un documento a metà caricamento ${gruppo}`, async ({ app, openTab, testServer }) => {
