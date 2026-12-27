@@ -128,6 +128,6 @@ private fun RigaDiUnaVoce(comandi: Comandi, voce: VoceDiRicerca, accesa: Boolean
     RigaDiTesto(
         voce.nome, Modifier.onGloballyPositioned { dove[0] = it.boundsInRoot() },
         sotto = if (nascosta) listOfNotNull(voce.sottotitolo, "nascosto").joinToString(" · ") else voce.sottotitolo,
-        icona = comandi.icona(voce), accesa = accesa, menu = menu,
+        icona = trovatore?.icona(voce) ?: comandi.icona(voce), accesa = accesa, menu = menu, nomeDiFile = voce.tipo == TipoDiVoce.FILE,
     ) { comandi.apri(voce) }
 }
