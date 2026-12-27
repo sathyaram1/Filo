@@ -1885,7 +1885,16 @@
     }
     return fuori;
   }
-  function oscura(valore) {
+  // Dove oscura toglierebbe qualcosa: [inizio, fine] nel testo. Lo chiede chi deve rimettere al suo posto un pezzo che il
+  // modello ha visto già oscurato (il lettore dei file).
+  const TOLTO = '\uE000';
+  function tratti(valore) {
+    const s = testo(valore).split(TOLTO).join(' ');
+    // Ricomposto a un'altra lunghezza, le posizioni non sarebbero quelle del testo.
+    const letto = global.SN_GUARDIANO_STATICO.composto(s).length === s.length ? testo(oscura(s, (v) => TOLTO.repeat(v.length))) : s;
+    return [...letto.matchAll(new RegExp(`${TOLTO}+`, 'g'))].map((m) => [m.index, m.index + m[0].length]);
+  }
+  function oscura(valore, segno = () => SEGNAPOSTO) {
     const s = global.SN_GUARDIANO_STATICO.composto(testo(valore));
     const trovati = trova(s);
     if (!trovati.length) return valore;
