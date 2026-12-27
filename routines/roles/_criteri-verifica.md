@@ -20,9 +20,8 @@
 10. **Oggetti e tipi.** Prima e dopo a confronto sulle immagini (`node scripts/spec-su-main.mjs tests/<nome>.spec.mjs`
     lascia i due lati in `tests/.shots/confronto/`): di ogni oggetto aggiunto si dice cosa perde l'utente senza. Chi non
     ha risposta si toglie.
-11. **Prove.** Quelle nuove o cambiate rispettano `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`, da
-    leggere prima: una nuova che lo viola è un rilievo interno, e lo è un comportamento cambiato di proposito con la prova
-    vecchia lasciata rossa. `npm run test:importanti` è verde e sotto il tetto; l'elenco lo cambiano solo owner e
-    manutentore.
+11. **Prove.** Le nuove rispettano `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`, e nessuna vecchia
+    resta rossa per un cambio voluto. `npm run test:importanti` è verde e sotto il tetto; l'elenco lo cambiano solo owner
+    e manutentore.
 12. **Chi decide.** Una scelta che il modello può fare col contesto non la fa il codice (`filo_design.txt` § CHI DECIDE),
     salvo le eccezioni scritte lì.
