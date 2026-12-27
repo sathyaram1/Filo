@@ -255,6 +255,8 @@
       if (!p || e.target.closest('input')) return;
       if (e.button === 2 && p.c >= 0 && dentro(p.k, p.c)) return;
       e.preventDefault();
+      // La pressione ridisegna le righe, quindi il browser non manda né clic né doppio clic: il secondo si legge qui.
+      if (e.button === 0 && e.detail === 2 && p.c >= 0 && !e.shiftKey) { tira = false; modifica(p.k, p.c); return; }
       scorre.focus({ preventScroll: true });
       const c0 = p.c < 0 ? 0 : p.c;
       const c1 = p.c < 0 ? nomi.length - 1 : p.c;
