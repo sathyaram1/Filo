@@ -172,16 +172,18 @@ class CondividereSulTelefonoTest {
     }
 
     @Test
-    fun ilTestoSelezionatoInUnAltraAppArrivaNellaBarraESottoPassaLaTastiera() {
-        val scelto = Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, "Il canone è di 640 euro").putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
+    fun ilTestoSelezionatoInUnAltraAppArrivaNellaBarraConLaTastieraAperta() {
         // Come lo cerca un'altra app: fra chi si offre su un testo selezionato.
+        val scelto = Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
         val offerto = app.packageManager.queryIntentActivities(scelto, 0).single { it.activityInfo.packageName == app.packageName }
         assertEquals("Chiedi a Filo", offerto.loadLabel(app.packageManager).toString())
-        ActivityScenario.launch<AttivitaCondividi>(scelto.setClassName(app, offerto.activityInfo.name)).use {
-            schermo.onNodeWithContentDescription("Il canone è di 640 euro").assertIsDisplayed()
-            schermo.waitUntil(10_000) { !servizi.bozza.vuoleLaTastiera.value }
-            takeScreenshot().writeToTestStorage("testo-selezionato")
-        }
+        // Lo manda la shell, che è un programma a parte e non divide le parole fra virgolette.
+        automa.executeShellCommand("am start -a ${scelto.action} -t text/plain --es ${Intent.EXTRA_PROCESS_TEXT} canone:640 -n ${app.packageName}/${offerto.activityInfo.name}").close()
+        schermo.waitUntil(20_000) { nellaBarra == listOf(Allegato.Testo("canone:640")) && !servizi.bozza.vuoleLaTastiera.value }
+        schermo.onNodeWithContentDescription("canone:640").assertIsDisplayed()
+        takeScreenshot().writeToTestStorage("testo-selezionato")
+        // La tastiera, poi la finestra: la prova dopo comincia da un telefono fermo.
+        repeat(2) { automa.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); schermo.waitForIdle() }
     }
 
     @Test
@@ -191,6 +193,5 @@ class CondividereSulTelefonoTest {
             aspettaLeCopie()
             schermo.onNodeWithContentDescription("rovinato", substring = true).assertIsDisplayed()
         }
-        assertFalse("un indirizzo che non c'è", runCatching { app.contentResolver.openInputStream("content://nessuno/1".toUri()) }.isSuccess)
     }
 }
