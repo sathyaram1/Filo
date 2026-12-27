@@ -166,8 +166,10 @@ class CopiaTest {
     @Test
     fun `rimessa due volte non raddoppia, e un'etichetta che manca si completa`() = runBlocking {
         riempi()
+        // Nel file diventano la stessa parola, che non porta a niente: non entra, e il file resta buono.
+        listOf("uno", "due").forEach { servizi.ricerca.impara("app", "it.posta", Parola("$CHIAVE_DI_UN_ALTRO$it", Origine.UTENTE)) }
         salva()
-        val una = servizi.archivio.notifiche().fra(0, Long.MAX_VALUE).first().single { it.giudizio != null }
+        val una =servizi.archivio.notifiche().fra(0, Long.MAX_VALUE).first().single { it.giudizio != null }
         servizi.archivio.notifiche().aggiorna(una.copy(giudizio = null))
         assertEquals(0L to 1L, anteprima().novita.run { nuove to completate })
         aggiungi()
