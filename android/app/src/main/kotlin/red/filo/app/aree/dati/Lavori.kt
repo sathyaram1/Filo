@@ -153,6 +153,8 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
         }
         val esito = _rimessa.getAndUpdate { if (it is Rimessa.InCorso) it else Rimessa.Ferma }
         if (esito is Rimessa.InCorso) return
+        // Il file letto si butta qui sotto: resta il motivo, e si riparte scegliendolo.
+        if (esito is Rimessa.NonRiuscita) rimessaDaParte = Rimessa.Rifiutata(esito.frase)
         if (esito is Rimessa.Fatta || esito is Rimessa.Rifiutata) rimessaDaParte = esito
         letta = null
         servizi.ambito.launch(Dispatchers.IO) { turno.withLock { if (letta == null) appoggio.delete() } }
