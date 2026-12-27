@@ -342,8 +342,22 @@ const inSmistamento = (r) => (r && (r.stato === 'in_smistamento' || r.domanda?.s
 const rientro = (s, pre = '  ') => pre + visibile(s).replace(/\n/g, `\n${pre}`);
 const fiduciaDetta = (f) => (f === 'fidato' ? 'fidata' : 'non fidata');
 
+/** Le assorbite (§3.6), ognuna col titolo; quella che non arriva dice perché, e un server senza titoli dà i soli numeri. */
+function righeAssorbite(ids, voci) {
+  const mute = [['nonFidata', 'non fidata: chi legge pulito non ne riceve il titolo'], ['riservata', 'riservata: il titolo arriva solo a chi gira nei riservati'],
+    ['illeggibile', 'illeggibile: il server non l\'ha potuta aprire']];
+  const di = new Map((Array.isArray(voci) ? voci : []).filter((v) => v && v.id).map((v) => [String(v.id), v]));
+  if (!di.size) return [`assorbe: ${ids.map(visibile).join(', ')}`];
+  return ['assorbe:', ...ids.map((id) => {
+    const v = di.get(String(id)) || {};
+    const muta = mute.find(([k]) => v[k]);
+    if (muta) return `  ${visibile(id)} [${muta[1]}]`;
+    return v.titolo ? `  ${visibile(id)} ${visibile(v.titolo)} [${fiduciaDetta(v.fiducia)}]` : `  ${visibile(id)}`;
+  })];
+}
+
 /** La domanda intera per il terminale: ogni testo d'agente coi caratteri di controllo resi visibili. PURA. */
-export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) {
+export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbite = null } = {}) {
   const x = d || {};
   const righe = [`${visibile(x.id || '?')} · ${D.daFare(x) ? 'da fare · ' : ''}${visibile(x.priorita || '?')} · ${visibile(x.stato || '?')} · ${fiduciaDetta(x.fiducia)}`];
   righe.push(visibile(x.titolo || '(senza titolo)'));
@@ -356,10 +370,11 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) 
     righe.push(`collegamenti: ${x.collegamenti.map((c) => `${visibile(c.tipo)} ${visibile(c.id)}`).join(', ')}`);
   }
   // L'assorbimento della revisione (§3.6) lega le domande nei due sensi.
-  if (Array.isArray(x.assorbite) && x.assorbite.length) righe.push(`assorbe: ${x.assorbite.map(visibile).join(', ')}`);
+  if (Array.isArray(x.assorbite) && x.assorbite.length) righe.push(...righeAssorbite(x.assorbite, assorbite));
   const dentro = D.assorbitaIn(x);
   if (dentro) righe.push(`assorbita in ${visibile(dentro)}`);
   else if (x.stato === 'superata' && x.esito && x.esito.superataDa) righe.push(`superata da ${visibile(x.esito.superataDa)}`);
+  if (x.proposta) righe.push('', 'Proposta per tutti i casi', rientro(x.proposta));
   if (x.contesto) righe.push('', 'Contesto', rientro(x.contesto));
   if (x.problema) righe.push('', 'Problema', rientro(x.problema));
   const opzioni = Array.isArray(x.opzioni) ? x.opzioni : [];
@@ -430,7 +445,7 @@ export function formattaFascicolo(f) {
   if (x.affidata === false) {
     return `La risposta non è più affidata a te${x.motivo ? ` (${visibile(x.motivo)})` : ''}: non c'è niente da fare, rilascia il biglietto.`;
   }
-  return [formattaDomanda(x.domanda, x.riferimenti), '', formattaRegistro(x.registro)].join('\n');
+  return [formattaDomanda(x.domanda, x.riferimenti, { assorbite: x.assorbite }), '', formattaRegistro(x.registro)].join('\n');
 }
 
 /** Il feedback da cui viene la domanda, per il compito che la smista: testi d'agente e d'utente resi visibili. PURA. */
@@ -480,6 +495,7 @@ export function formattaVive(vive, { altre = 0, conFeedback = true } = {}) {
       continue;
     }
     righe.push(`  ${visibile(d.id || '?')} ${visibile(d.titolo || '(senza titolo)')}  [${segni.join(' · ')}]`);
+    if (d.proposta) righe.push(rientro(`Proposta per tutti i casi: ${d.proposta}`, '    '));
     if (d.contesto) righe.push(rientro(`Contesto: ${d.contesto}`, '    '));
     if (d.problema) righe.push(rientro(`Problema: ${d.problema}`, '    '));
     (Array.isArray(d.opzioni) ? d.opzioni : []).forEach((o, i) => {
@@ -857,9 +873,10 @@ export async function esegui(argv, io = {}) {
     // Il testo di una domanda non fidata è testo esterno: la sessione si sporca PRIMA di stamparlo (#1148).
     if (a.cmd === 'mostra') {
       const r = await lettura({ op: 'mostra', id: a.id });
-      const riga = await sporcaPerLeDomande(sporca, `letta ${visibile(a.id)}`, [r.domanda]);
+      const dentro = (Array.isArray(r.assorbite) ? r.assorbite : []).filter((x) => x && x.senzaTesto !== true);
+      const riga = await sporcaPerLeDomande(sporca, `letta ${visibile(a.id)}`, [r.domanda, ...dentro]);
       if (riga) errore(riga);
-      scrivi(formattaDomanda(r.domanda, r.riferimenti));
+      scrivi(formattaDomanda(r.domanda, r.riferimenti, { assorbite: r.assorbite }));
       return 0;
     }
     if (a.cmd === 'elenco' && a.testata) {
@@ -923,6 +940,10 @@ export async function esegui(argv, io = {}) {
       const stato = (r.domanda && r.domanda.stato) || '?';
       scrivi(`OK: ${a.id} è ${visibile(stato)}; ${detto.riga}.`);
       if (stato === 'aperta' && a.scelta === undefined) scrivi(`Le opzioni restano da scegliere: node scripts/domanda.mjs rispondi ${a.id} --scelta N (queste parole arrivano a chi riprende il lavoro).`);
+      const dentro = r.domanda && Array.isArray(r.domanda.assorbite) ? r.domanda.assorbite : [];
+      if (stato === 'chiusa' && a.scelta !== undefined && dentro.length) {
+        scrivi(`La scelta vale solo per questa domanda: ${dentro.map(visibile).join(', ')}, che assorbe, ${dentro.length === 1 ? 'resta chiusa' : 'restano chiuse'} senza una risposta (node scripts/domanda.mjs riapri D-n).`);
+      }
       if (detto.avviso) errore(detto.avviso);
       return 0;
     }
@@ -944,7 +965,7 @@ export async function esegui(argv, io = {}) {
       // Ogni esito si dice come quello della risposta singola (#1790.1): una ripresa accodata non è «fatto».
       for (const e of Array.isArray(r.esiti) ? r.esiti : []) {
         const detto = e.ok && e.esito && typeof e.esito === 'object' ? esitoRisposta(e.esito, riferimentiDi[e.id] || {}, { conScelta: true }).riga : '';
-        scrivi(`${visibile(e.id)}: ${e.ok ? (detto || `fatto${e.etichetta ? `, ${visibile(e.etichetta)}` : ''}`) : `non applicato (${visibile(e.errore || '?')})`}`);
+        scrivi(`${visibile(e.id)}: ${e.ok ? (detto || `fatto${e.etichetta ? `, ${visibile(e.etichetta)}` : ''}`) : `non applicato (${visibile(e.errore || '?')}${e.dettaglio ? `: ${visibile(e.dettaglio)}` : ''})`}`);
       }
       return rifiutate ? 1 : 0;
     }

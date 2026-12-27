@@ -297,6 +297,31 @@ test('il motivo dello sporco: pochi id e mai oltre il tetto del server', () => {
   assert.ok(`elenco delle domande: ${m}`.length <= 300);
 });
 
+test('#2542.1: mostra stampa i titoli delle assorbite, e la sessione si sporca per quelle non fidate che legge', async () => {
+  const f = finto({ mostra: { ok: true, domanda: { id: 'D-40', ...DOMANDA, fiducia: 'non_fidato', assorbite: ['D-41', 'D-42', 'D-43'] }, assorbite: [
+    { id: 'D-41', titolo: 'Il bordo delle schede', fiducia: 'fidato' }, { id: 'D-42', titolo: 'Il bordo dei riquadri', fiducia: 'non_fidato' },
+    { id: 'D-43', senzaTesto: true, illeggibile: true },
+  ] } });
+  assert.equal(await esegui(['mostra', 'D-40'], f.io), 0);
+  assert.match(f.out.join('\n'), /assorbe:\n {2}D-41 Il bordo delle schede \[fidata\]\n {2}D-42 Il bordo dei riquadri \[non fidata\]\n {2}D-43 \[illeggibile/);
+  assert.match(f.sporcate[0].motivi[0], /2 domande non fidate \(D-40, D-42\)/, 'la D-43 non ha dato testo');
+  assert.deepEqual(f.ordine, ['sporca', 'scrivi']);
+});
+
+test('#2542.1: una scelta su una domanda che ne assorbe altre dice che decide un caso solo; il consiglio lasciato fuori dice perché', async () => {
+  const opzioni = [{ testo: 'Archivia', azione: { tipo: 'archivia', feedbackId: 'f1' } }];
+  const q = { id: 'D-40', opzioni, consiglio: { opzione: 0, perche: 'x' }, assorbite: ['D-41', 'D-42'] };
+  const f = finto({
+    mostra: { ok: true, domanda: q },
+    rispondi: { ok: true, domanda: { ...q, stato: 'chiusa' }, esito: { ok: true, azione: opzioni[0].azione } },
+    consiglio: { ok: true, esiti: [{ id: 'D-40', ok: false, errore: 'con_proposta', dettaglio: 'porta una proposta per più casi: leggila e rispondi da sola' }] },
+  });
+  assert.equal(await esegui(['rispondi', 'D-40', '--scelta', '1'], f.io), 0);
+  assert.match(f.out.join('\n'), /solo per questa domanda: D-41, D-42, che assorbe, restano chiuse senza una risposta/);
+  assert.equal(await esegui(['consiglio', 'D-40', 'D-50'], f.io), 0);
+  assert.match(f.out.join('\n'), /D-40: non applicato \(con_proposta: porta una proposta per più casi/);
+});
+
 test('#2542: l’assorbimento si legge dal terminale nei due sensi', () => {
   const q = { quando: () => 'ora' };
   assert.match(formattaDomanda({ id: 'D-40', stato: 'aperta', titolo: 't', assorbite: ['D-41', 'D-42'] }, {}, q), /^assorbe: D-41, D-42$/m);
@@ -305,6 +330,28 @@ test('#2542: l’assorbimento si legge dal terminale nei due sensi', () => {
   // Le assorbite di prima del legame hanno solo il motivo: il terminale le legge come la pagina.
   assert.match(formattaDomanda({ id: 'D-45', stato: 'superata', titolo: 't', esito: { ok: true, superata: 'assorbita in D-40' } }, {}, q), /^assorbita in D-40$/m);
   assert.match(formattaDomanda({ id: 'D-46', stato: 'superata', titolo: 't', esito: { ok: true, superata: 'altro', superataDa: 'D-40', assorbita: true } }, {}, q), /^assorbita in D-40$/m);
+});
+
+test('#2542.1: la proposta della revisione sta sopra il contesto, che racconta un caso solo', () => {
+  const s = formattaDomanda({ id: 'D-40', stato: 'aperta', titolo: 't', proposta: 'Un bordo solo per tutti.', contesto: 'I menu.', assorbite: ['D-41'] }, {}, { quando: () => 'ora' });
+  assert.match(s, /Proposta per tutti i casi\n\s+Un bordo solo per tutti\.\n\nContesto/);
+  assert.doesNotMatch(formattaDomanda({ id: 'D-40', stato: 'aperta', titolo: 't', contesto: 'I menu.' }, {}, { quando: () => 'ora' }), /Proposta/);
+});
+
+test('#2542.1: la proposta segue le regole del testo per l’owner, e il rifiuto dice cosa fare', () => {
+  const D = globalThis.SN_DOMANDE;
+  assert.deepEqual(D.validaProposta('  Un bordo solo.\n'), { ok: true, proposta: 'Un bordo solo.' });
+  for (const vuota of [undefined, null, '', ' \n ', 3, {}]) assert.equal(D.validaProposta(vuota).errore, 'proposta_mancante');
+  assert.equal(D.validaProposta('x'.repeat(D.TETTI.proposta)).ok, true);
+  const lunga = D.validaProposta('x'.repeat(D.TETTI.proposta + 1));
+  assert.equal(lunga.ok, false);
+  assert.match(lunga.dettaglio, new RegExp(String(D.TETTI.proposta)));
+  const file = D.validaProposta('Si cambia src/styles/tokens.css per tutti.');
+  assert.equal(file.ok, false);
+  assert.match(file.dettaglio, /tokens\.css/);
+  assert.doesNotMatch(file.dettaglio, /notePerAgenti/, 'nell’assorbimento quel campo non c’è');
+  assert.equal(D.validaProposta('Un bordo solo — per tutti.').ok, false);
+  assert.match(D.controllaTestoOwner({ contesto: 'In tokens.css.' }).dettaglio, /notePerAgenti/, 'per gli altri campi il rimedio resta');
 });
 
 test('#2542: chi ha assorbito una domanda lo dice una regola sola, col segno del server o il motivo di prima', () => {

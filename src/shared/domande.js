@@ -35,6 +35,7 @@
     conversazioneByte: 300 * 1024,
     aperteBiglietto: 20,
     principio: 2000,
+    proposta: 6000,
     // La forma (§3.1): il titolo dice di cosa si parla, e un'opzione sola non è una domanda.
     paroleTitolo: 10,
     opzioniMinime: 2,
@@ -187,7 +188,7 @@
   const CAMPI_DOMANDA = Object.freeze(['tipo', 'titolo', 'contesto', 'problema', 'opzioni', 'consiglio', 'priorita', 'origine', 'collegamenti', 'notePerAgenti', 'gruppo', 'blocca']);
   // Li decide il server: nell'ingresso si ignorano, così un «fidato» scritto da chi chiede non vale niente.
   const CAMPI_DEL_SERVER = Object.freeze(['fiducia', 'stato', 'numero', 'id', 'creataIl', 'modificataIl', 'conversazione', 'esito', 'legata', 'provvisoria', 'principio',
-    'smistamento', 'principioContestato']);
+    'smistamento', 'principioContestato', 'proposta']);
   const CAMPI_OPZIONE = Object.freeze(['testo', 'pro', 'contro', 'azione']);
 
   // Pro e contro servono a scegliere: un «da fare» non chiede una scelta, e li ha facoltativi.
@@ -258,6 +259,7 @@
       campi.push([`opzioni[${i}].testo`, o.testo], [`opzioni[${i}].pro`, o.pro], [`opzioni[${i}].contro`, o.contro]);
     });
     if (domanda.consiglio) campi.push(['consiglio.perche', domanda.consiglio.perche]);
+    campi.push(['proposta', domanda.proposta]);
     const problemi = [];
     const tipi = new Set();
     for (const [campo, valore] of campi) {
@@ -267,7 +269,7 @@
       if (file.length) {
         const altri = file.length > MOSTRATI ? ` e altri ${file.length - MOSTRATI}` : '';
         cosa.push(`nomina ${file.slice(0, MOSTRATI).join(', ')}${altri}`);
-        tipi.add('file');
+        tipi.add(campo === 'proposta' ? 'fileProposta' : 'file');
       }
       const lineette = (valore.match(LINEETTE_RE) || []).length;
       if (lineette) {
@@ -284,11 +286,20 @@
     if (!problemi.length) return null;
     const rimedi = [];
     if (tipi.has('file')) rimedi.push('sposta i nomi di file in notePerAgenti, con gli altri dettagli tecnici (lì il testo è libero)');
+    if (tipi.has('fileProposta')) rimedi.push('al posto dei nomi di file scrivi a parole cosa cambia');
     if (tipi.has('lineette')) rimedi.push('al posto delle lineette metti un punto o una virgola');
     if (tipi.has('pro')) rimedi.push('un\'opzione senza un pro vero si toglie, o si scrive il pro vero');
     if (tipi.has('contro')) rimedi.push('scrivi il contro vero (cosa costa, cosa rischia, cosa lascia indietro)');
     return no('testo_non_per_owner', `nel testo per l'owner ${problemi.map((p) => p.testo).join('; ')}. Cosa fare: ${rimedi.join('; ')}`,
       { campo: problemi[0].campo, campi: problemi.map((p) => p.campo) });
+  }
+
+  /** Il ripensamento che la revisione propone assorbendo (§3.6), con le regole di ogni testo per l'owner. PURA. */
+  function validaProposta(proposta) {
+    const t = typeof proposta === 'string' ? proposta.trim() : '';
+    if (!t) return no('proposta_mancante', 'manca la proposta: la regola o il ripensamento che chiude insieme questa domanda e le assorbite', { campo: 'proposta' });
+    const errore = lunghezzaOk(t, 'proposta', TETTI.proposta) || controllaTestoOwner({ proposta: t });
+    return errore || { ok: true, proposta: t };
   }
 
   // Una parola ha almeno una lettera o una cifra: «:» o «·» da soli non contano, «l'owner» e «D-186» valgono una.
@@ -677,7 +688,7 @@
   }
 
   /**
-   * La domanda coi testi degli autori non fidati passati da `visibile` (#1502): titolo, contesto, opzioni e turni di una
+   * La domanda coi testi degli autori non fidati passati da `visibile` (#1502): titolo, contesto, proposta, opzioni e turni di una
    * domanda non fidata, e i turni non fidati di ogni domanda. Azioni, id e testi dell'owner restano com'erano. PURA.
    */
   function testiVisibili(domanda, visibile) {
@@ -686,7 +697,7 @@
     const nonFidata = domanda.fiducia !== FIDUCIA[0];
     const out = Object.assign({}, domanda);
     if (nonFidata) {
-      for (const k of ['titolo', 'contesto', 'problema', 'notePerAgenti', 'gruppo']) if (ha(out, k)) out[k] = v(out[k]);
+      for (const k of ['titolo', 'contesto', 'problema', 'proposta', 'notePerAgenti', 'gruppo']) if (ha(out, k)) out[k] = v(out[k]);
       if (Array.isArray(domanda.opzioni)) {
         out.opzioni = domanda.opzioni.map((o) => (isOggetto(o) ? Object.assign({}, o, { testo: v(o.testo), pro: v(o.pro), contro: v(o.contro) }) : o));
       }
@@ -764,7 +775,7 @@
     FORME_DESIGN, TESTI_DESIGN, testoDelDesign,
     PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, CHIAVI_MANOPOLA, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
     TOCCA_OWNER, NIENTE_MANUTENTORE, TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
-    validaAzione, validaDomanda, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
+    validaAzione, validaDomanda, validaProposta, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
     AZIONI_CHE_RIPRENDONO, riprendeIlLavoro, DEL_COMPITO, vietataAlCompito, mittenteRisposta, rigaDiscuti, testoDiscuti, ETICHETTA_PAROLA, ETICHETTA_PAROLA_RE,
     STATI_CHE_ASPETTANO, ATTESE_CON_DOMANDA, domandeBloccantiDi, domandaCheAspetta,
   };
