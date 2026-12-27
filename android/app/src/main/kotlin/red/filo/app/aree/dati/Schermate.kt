@@ -91,7 +91,7 @@ internal fun PaginaRimetti(stato: Rimessa, scegli: () -> Unit, aggiungi: () -> U
         },
         seconda = when (stato) {
             is Rimessa.InCorso -> ({ Riga("Ferma", comando = true, alTocco = ferma) })
-            is Rimessa.Fatta -> ({ Riga("Annulla", comando = true, alTocco = annulla) })
+            is Rimessa.Fatta -> if (stato.evento == null) null else ({ Riga("Annulla", comando = true, alTocco = annulla) })
             else -> null
         },
     )
