@@ -126,5 +126,39 @@ internal fun misuraFoto(larga: Int, alta: Int, limiti: LimitiDelModello): Pair<I
     }
 }
 
+/**
+ * La misura in cui si tiene una foto. Di solito è [misuraFoto]; una schermata lunga presa scorrendo lì diventerebbe un filo
+ * illeggibile, e si tiene larga abbastanza da leggerla a [strisce].
+ */
+internal fun misuraTenuta(larga: Int, alta: Int, limiti: LimitiDelModello): Pair<Int, Int> {
+    if (!vaAStrisce(larga, alta, limiti)) return misuraFoto(larga, alta, limiti)
+    val scala = minOf(1.0, larghezzaDiStriscia(limiti) / larga.toDouble(), ALTA_AL_MASSIMO / alta, sqrt(PUNTI_AL_MASSIMO / (larga.toDouble() * alta)))
+    return max(1, (larga * scala).roundToInt()) to max(1, (alta * scala).roundToInt())
+}
+
+/** Le righe di ogni foto che il modello guarda, dall'alto in basso: una sola se ci sta intera. */
+internal fun strisce(larga: Int, alta: Int, limiti: LimitiDelModello): List<IntRange> {
+    if (!vaAStrisce(larga, alta, limiti)) return listOf(0 until alta)
+    val quante = ceil((alta - RIPETUTE) / (limiti.latoFoto - RIPETUTE).toDouble()).toInt()
+    val ognuna = ceil((alta + (quante - 1) * RIPETUTE) / quante.toDouble()).toInt()
+    return List(quante) { i -> (i * (ognuna - RIPETUTE)).let { it until min(alta, it + ognuna) } }
+}
+
+private fun vaAStrisce(larga: Int, alta: Int, limiti: LimitiDelModello) =
+    alta > larga && misuraFoto(larga, alta, limiti).first < min(larga, larghezzaDiStriscia(limiti)) * SI_LEGGE_ANCORA
+
+/** Quanto può essere larga una foto alta quanto il modello ammette. */
+private fun larghezzaDiStriscia(limiti: LimitiDelModello) = (limiti.tokenFoto / ceil(limiti.latoFoto / QUADRETTO) * QUADRETTO).toInt()
+
+/** Rimpicciolita fin qui, una schermata si legge ancora. */
+private const val SI_LEGGE_ANCORA = 0.7
+
+/** Le righe in fondo a una striscia tornano in cima a quella dopo: una frase tagliata a metà si legge intera in una delle due. */
+private const val RIPETUTE = 112
+
+/** Un JPEG non può essere più alto, e la foto intera sta in memoria mentre si prepara. */
+private const val ALTA_AL_MASSIMO = 65_000.0
+private const val PUNTI_AL_MASSIMO = 40_000_000.0
+
 /** Il modello guarda una foto a quadretti di questo lato, e ognuno vale un token. */
 private const val QUADRETTO = 28.0
