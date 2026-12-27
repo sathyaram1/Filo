@@ -128,7 +128,6 @@ class AvvisiTest {
         passano(200, avvio = 8)
         assertNull("il telefono era spento", riparte(null))
         passano(200)
-        ora = ora.copy(avvio = 8)
         assertNull("Filo si era rotto, o l'ha chiuso l'utente", riparte(Uscita(ora.quando - 100 * minuto, perColpaSua = false)))
         passano(230)
         val buco = riparte(Uscita(ora.quando - 220 * minuto, perColpaSua = true))!!
