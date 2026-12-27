@@ -127,7 +127,7 @@ module.exports = function register(on, ctx) {
       return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti e immagini: questo file aprilo dalla sua cartella' };
     }
     if (!esiste(p)) return nonTrovato();
-    if (lettore && await Fogli.apriInSchede([p], win)) return { ok: true };
+    if (foglio && await Fogli.apriInSchede([p], win)) return { ok: true };
     if (!apribile(p)) return { ok: false, errore: 'sistema', frase: 'Filo non è riuscito ad aprire questo file: riprova' };
     try {
       const errore = await electron().shell.openPath(p);
