@@ -142,7 +142,6 @@
       let p = {};
       let r = { sz: 12, ff: 'Liberation Serif' };
       let maestra = '';
-      let suoRientro = false;
       cat.forEach((x) => {
         const pp = figlio(x, 'paragraph-properties');
         p = leggiP(pp, p);
