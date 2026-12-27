@@ -89,7 +89,10 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
     fun cerca(testo: String): Esito {
         val cercato = Nome(testo)
         if (cercato.parole.isEmpty()) return Esito(testo, emptyList(), null, nomeIgnoto = false)
-        val trovati = pronte.mapNotNull { p -> trova(p, cercato)?.takeIf { it.voce.id !in nascoste || it.legame == Legame.NOME_INTERO }?.copy(nascosta = p.voce.id in nascoste) }
+        val trovati = pronte.mapNotNull { p ->
+            val nascosta = p.voce.id in nascoste
+            if (nascosta && legame(p, cercato)?.first != Legame.NOME_INTERO) null else trova(p, cercato)?.copy(nascosta = nascosta)
+        }
         val giusti = trovati.count { it.legame <= Legame.DENTRO }
         val corretti = correggi(cercato, trovati, giusti)
         val nomi = trovati + corretti
