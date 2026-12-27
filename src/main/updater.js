@@ -183,7 +183,7 @@ async function applicaRitirate(lista, { avvisa = true } = {}) {
   if (via(stato.bloccata)) stato.bloccata = null;
   // L'«Installa» valeva per quella: chi installa a mano sceglie anche la sostituta. Prima di dimenticaPronto, che toglie
   // solo la metà salvata della richiesta.
-  if (via(stato.chiesta)) { stato.chiesto = false; dimenticaRichiesta(); }
+  if (via(stato.chiesta)) { stato.chiesto = false; stato.errore = null; dimenticaRichiesta(); }
   const ricordo = leggiRicordo();
   for (const v of [stato.pronta, ricordo && ricordo.versione]) if (via(v)) dimenticaPronto(v);
   regola();
