@@ -71,7 +71,9 @@ class ComponentiTest {
     private val bussola = CosaTrascinabile("Bussola", Allegato.Testo("Bussola"))
     private val menu = Menu("Bussola, tutta intera", "Sta fra le app", listOf(VoceDiMenu("Informazioni") { fatti += "informazioni" }), bussola)
 
-    private fun mostra(contenuto: @Composable () -> Unit) = schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(bozza) { contenuto() } } }
+    private val argomenti = ArgomentiFinti()
+
+    private fun mostra(contenuto: @Composable () -> Unit) = schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(bozza, argomenti) { contenuto() } } }
 
     /** Una riga in mezzo allo schermo e la barra in basso. */
     private fun rigaEBarra(alVia: (() -> Unit)? = null) = mostra {
