@@ -1,0 +1,52 @@
+package red.filo.app.comune
+
+import androidx.compose.runtime.Composable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.FonteDiProposte
+import red.filo.app.comune.contratti.FonteDiRicerca
+import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.Modello
+
+/**
+ * Un pezzo dell'app, in una cartella sua sotto `aree/`. Dice cosa porta riempiendo questo oggetto: le altre aree e le
+ * parti comuni non la nominano mai. Regole: patterns/android-aree-e-contratti.md.
+ */
+interface Area {
+    /** Quello della sua cartella. */
+    val nome: String
+
+    val impostazioni: List<Impostazione<*>> get() = emptyList()
+
+    fun fonti(servizi: Servizi): List<FonteDiRicerca> = emptyList()
+    fun azioni(servizi: Servizi): List<Azione> = emptyList()
+    fun proposte(servizi: Servizi): List<FonteDiProposte> = emptyList()
+    fun vociDiPagina(servizi: Servizi): List<VoceDiPagina> = emptyList()
+    fun schermate(servizi: Servizi): List<Schermata> = emptyList()
+
+    /** Il modello che risponde: lo porta un'area sola. */
+    fun modello(servizi: Servizi): Modello? = null
+
+    /** Una volta, quando l'app parte e prima che si veda la casa: qui si lancia lavoro in [Servizi.ambito], non si aspetta. */
+    fun avvia(servizi: Servizi) {}
+}
+
+/**
+ * Una pagina intera. [nome] unico in tutta l'app: è con quello che un'altra area la apre. Sta da sé fra le barre di Android
+ * e sopra la tastiera; [finoAiBordi]: ci disegna sotto, per una foto o una pagina web, e fa posto lei a ciò che si tocca.
+ */
+class Schermata(val nome: String, val finoAiBordi: Boolean = false, val contenuto: @Composable (argomento: String?) -> Unit)
+
+/** Una riga della pagina di Filo. [valore]: ciò che si legge a destra, «Acceso» o «4,20 $ su 20 $». */
+class VoceDiPagina(
+    val posto: Posto,
+    val testo: String,
+    /** Quella della pressione lunga. */
+    val spiegazione: String,
+    val valore: Flow<String?> = flowOf(null),
+    val alTocco: suspend () -> Unit,
+) {
+    /** L'ordine della pagina (punto 6.11 della pagina di disegno). */
+    enum class Posto { CASA, MODELLO, COSA_VEDE_FILO, COPIA_DEI_DATI, CANCELLA_TUTTO, ASPETTO }
+}

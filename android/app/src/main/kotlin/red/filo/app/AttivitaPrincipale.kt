@@ -1,35 +1,83 @@
 package red.filo.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
+import red.filo.app.comune.Navigazione
+import red.filo.app.comune.Servizi
+import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.componenti.LocalAmbiente
+import red.filo.app.comune.componenti.Tema
 
+/** L'unica finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. */
 class AttivitaPrincipale : ComponentActivity() {
+    private val servizi get() = (application as FiloApp).servizi
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Senza, le icone della barra di stato non seguono il tema chiaro.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { SchermataIniziale() }
+        servizi.permessi.collega(this)
+        savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
+        setContent { AmbienteFilo(servizi.bozza) { SchermataInCima(servizi) } }
+    }
+
+    /** Il tasto casa, premuto con Filo già davanti. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
+    }
+
+    private companion object {
+        const val PILA = "pila"
     }
 }
 
 @Composable
-fun SchermataIniziale() {
+private fun SchermataInCima(servizi: Servizi) {
+    val pila by servizi.navigazione.pila.collectAsState()
+    val mosse by servizi.navigazione.mosse.collectAsState()
+    val ricordate = rememberSaveableStateHolder()
+    val posto = pila.last()
+    val schermata = servizi.aree.schermate.find { it.nome == posto.schermata }
+    val ambiente = LocalAmbiente.current
+    LaunchedEffect(mosse) { ambiente.chiudiMenu() }
+    BackHandler(enabled = pila.size > 1) { servizi.navigazione.indietro() }
+    when {
+        schermata != null -> ricordate.SaveableStateProvider("${pila.size} $posto") {
+            Box(if (schermata.finoAiBordi) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) { schermata.contenuto(posto.argomento) }
+        }
+        // La casa la porta la sua area: finché non c'è, il nome dell'app.
+        posto.schermata == Navigazione.CASA -> SchermataIniziale()
+        // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
+        else -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
+    }
+}
+
+@Composable
+private fun SchermataIniziale() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        BasicText(
-            text = stringResource(R.string.nome_app),
-            style = TextStyle(color = colorResource(R.color.testo), fontSize = 40.sp),
-        )
+        BasicText(stringResource(R.string.nome_app), style = Tema.testo.copy(fontSize = 40.sp))
     }
 }

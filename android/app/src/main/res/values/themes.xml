@@ -4,4 +4,6 @@
     <style name="TemaFilo" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/sfondo</item>
     </style>
+    <!-- Per chi passa la mano a Filo o gli sta sopra: sotto si vede ancora l'app di prima. -->
+    <style name="TemaSenzaFinestra" parent="android:Theme.Translucent.NoTitleBar" />
 </resources>

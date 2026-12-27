@@ -13,13 +13,14 @@ import { aperti, cercati, colNomeVero, haIlModulo, leggiRisposta, mancanti, nelD
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-test('i file previsti vengono dalle impronte, con un aapt2 solo: quello di questo sistema', () => {
+test('i file previsti vengono dalle impronte, coi soli binari di questo sistema', () => {
   const xml = readFileSync(join(ROOT, 'android/gradle/verification-metadata.xml'), 'utf8');
   const tutti = previsti(xml, 'linux');
-  assert.equal(tutti.length, [...xml.matchAll(/<artifact /g)].length - 2);
+  assert.equal(tutti.length, [...xml.matchAll(/<artifact /g)].length - 2 - 3, 'gli altri due aapt2 e gli altri tre layoutlib');
   for (const f of tutti) assert.match(f.sha[0] || '', /^[0-9a-f]{64}$/, nomeDi(f));
-  for (const [sistema, nome] of [['linux', 'linux'], ['win32', 'windows'], ['darwin', 'osx']]) {
-    assert.deepEqual(previsti(xml, sistema).map((f) => f.file.match(/^aapt2-.*-(linux|windows|osx)\.jar$/)?.[1]).filter(Boolean), [nome]);
+  for (const [sistema, processore, ...nomi] of [['linux', 'x64', 'linux', 'linux'], ['win32', 'x64', 'windows', 'win'], ['darwin', 'x64', 'osx', 'mac'], ['darwin', 'arm64', 'osx', 'mac-arm']]) {
+    const suoi = previsti(xml, sistema, processore).map((f) => f.file.match(/^(?:aapt2|layoutlib-runtime)-.*?\d-([a-z-]+)\.jar$/)?.[1]).filter(Boolean);
+    assert.deepEqual(suoi, nomi, `${sistema} ${processore}`);
   }
   assert.deepEqual(previsti(''), []);
 });

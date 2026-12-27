@@ -55,7 +55,8 @@ function gradle() {
     writeFileSync(scena.fileImpronte, scena.impronte);
     if (scena.impronteRosse) esce(1, 'e: errore a metà\n');
   }
-  esce(0, 'BUILD SUCCESSFUL\n');
+  if (args.includes('updateDebugScreenshotTest')) for (const nome of scena.immagini || ['Righe_chiaro.png']) scrivi(join('app', 'build', 'immagini', nome), 'png');
+  esce(0, `BUILD SUCCESSFUL\nLC_ALL=${process.env.LC_ALL || ''}\n`);
 }
 
 function curl() {

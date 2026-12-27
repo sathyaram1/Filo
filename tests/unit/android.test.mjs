@@ -5,7 +5,7 @@ import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
@@ -29,9 +29,9 @@ test('le prove Android partono solo se il ramo tocca android/ o il suo strumento
   assert.equal(proveAndroid({ cambiati: ['a.txt'], lontane: true }).nota, '', 'un ramo che non tocca android/ non ne parla');
 });
 
-test('i quattro comandi hanno i nomi che usa il cancello', () => {
+test('i comandi hanno i nomi che usa il cancello', () => {
   const { scripts } = JSON.parse(leggi('package.json'));
-  for (const c of ['prepara', 'test', 'costruisci', 'prova-telefono']) assert.equal(scripts[`android:${c}`], `node scripts/android.mjs ${c}`);
+  for (const c of ['prepara', 'test', 'immagini', 'costruisci', 'prova-telefono']) assert.equal(scripts[`android:${c}`], `node scripts/android.mjs ${c}`);
 });
 
 test('SDK: i pacchetti vengono dal catalogo delle versioni', () => {
@@ -117,29 +117,70 @@ test('i colori dell\'app sono quelli della finestra di Filo, col tema chiaro e c
   const scuro = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
   const nelCss = (testo, nome) => testo.match(new RegExp(`--${nome}: (#[0-9a-f]{6});`, 'i'))[1].toUpperCase();
   const nellApp = (cartella, nome) => leggi(`android/app/src/main/res/${cartella}/colors.xml`).match(new RegExp(`name="${nome}">(#[0-9A-F]{6})<`, 'i'))[1].toUpperCase();
+  const nomi = { sfondo: 'bg', testo: 'fg', testo_tenue: 'fg-soft', pieno: 'tab-bg', bordo: 'border' };
   for (const [cartella, testo] of [['values', css], ['values-night', scuro]]) {
-    assert.equal(nellApp(cartella, 'sfondo'), nelCss(testo, 'bg'), `${cartella}: sfondo`);
-    assert.equal(nellApp(cartella, 'testo'), nelCss(testo, 'fg'), `${cartella}: testo`);
+    for (const [qui, li] of Object.entries(nomi)) assert.equal(nellApp(cartella, qui), nelCss(testo, li), `${cartella}: ${qui}`);
+  }
+  assert.equal(nellApp('values', 'accento'), nelCss(css, 'accent'));
+  assert.doesNotMatch(scuro.slice(0, scuro.indexOf('}')), /--accent:/, 'se il PC ne prende uno per lo scuro, serve anche nell\'app');
+});
+
+test('i dati restano sul telefono: né backup di Google né passaggio a un telefono nuovo', () => {
+  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  for (const a of ['android:allowBackup="false"', 'android:fullBackupContent="false"', 'android:dataExtractionRules="@xml/regole_dati"']) assert.ok(manifesto.includes(a), a);
+  const regole = leggi('android/app/src/main/res/xml/regole_dati.xml');
+  assert.doesNotMatch(regole, /<include/);
+  const posti = ['root', 'file', 'database', 'sharedpref', 'external'].flatMap((d) => (d === 'external' ? [d] : [d, `device_${d}`]));
+  for (const strada of ['cloud-backup', 'device-transfer']) {
+    const dentro = regole.split(`<${strada}>`)[1].split(`</${strada}>`)[0];
+    for (const d of posti) assert.ok(dentro.includes(`<exclude domain="${d}" path="." />`), `${strada}: ${d}`);
   }
 });
 
-test('il progetto: identificatore, versione propria e niente backup di Google', () => {
+test('sui telefoni prima di Android 11 i file si leggono con il loro permesso', () => {
+  assert.match(leggi('android/app/src/main/AndroidManifest.xml'), /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/);
+});
+
+test('il nome fra le voci di un testo selezionato è quello del menu di Filo', () => {
+  const [, nelManifesto] = leggi('android/app/src/main/res/values/strings.xml').match(/name="chiedi_a_filo"[^>]*>([^<]+)</);
+  const [, nelMenu] = leggi('android/app/src/main/kotlin/red/filo/app/comune/contratti/Menu.kt').match(/CHIEDI_A_FILO = "([^"]+)"/);
+  assert.equal(nelManifesto, nelMenu);
+});
+
+test('le aree: ogni cartella è nell\'elenco, e nessuna nomina un\'altra', () => {
+  const base = 'android/app/src/main/kotlin/red/filo/app/aree';
+  const cartelle = readdirSync(join(ROOT, base), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+  const elenco = [...leggi(`${base}/Elenco.kt`).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(elenco, cartelle);
+  for (const area of cartelle) {
+    for (const f of readdirSync(join(ROOT, base, area), { recursive: true }).filter((n) => n.endsWith('.kt'))) {
+      const altre = [...leggi(join(base, area, f)).matchAll(/red\.filo\.app\.aree\.(\w+)/g)].map((m) => m[1]).filter((n) => n !== area && cartelle.includes(n));
+      assert.deepEqual(altre, [], `${area}/${f}: ciò che serve a due aree sta in comune/`);
+    }
+  }
+});
+
+test('il progetto: identificatore e versione propria', () => {
   const app = leggi('android/app/build.gradle.kts');
   assert.match(app, /namespace = "red\.filo\.app"/);
   assert.match(app, /applicationId = "red\.filo\.app"/);
   assert.match(app, /versionCode = \d+\n\s+versionName = "\d+\.\d+\.\d+"/);
-  assert.match(leggi('android/app/src/main/AndroidManifest.xml'), /android:allowBackup="false"/);
+  // Senza, la prima prova di ogni lancio è rossa in una cartella con lo spazio nel nome, e in questo contenitore non si vede.
+  assert.match(app, /systemProperty\("robolectric\.sqliteMode", "LEGACY"\)/);
 });
 
-test('le librerie: ognuna con la sua impronta, e aapt2 per ogni sistema', () => {
+test('le librerie: ognuna con la sua impronta, e i binari per ogni sistema', () => {
   const v = leggi('android/gradle/verification-metadata.xml');
   assert.match(v, /<verify-metadata>true<\/verify-metadata>/);
   assert.doesNotMatch(v, /<trust /, 'nessuna libreria ammessa senza impronta');
   const { agp, robolectricAndroid } = leggiVersioni(leggi('android/gradle/libs.versions.toml'));
   // Se manca, android:prepara dice pronto e la prova senza rete si ferma.
   assert.ok(v.includes(`name="android-all-instrumented" version="${robolectricAndroid}"`), 'l\'archivio di Robolectric è fra le impronte');
-  const blocco = v.split('<component ').find((c) => c.includes(`name="aapt2" version="${agp}-`)) || '';
-  for (const s of ['linux', 'windows', 'osx']) assert.match(blocco, new RegExp(`-${s}\\.jar">\\s*<sha256 value="[0-9a-f]{64}"`), s);
+  const sistemi = { [`name="aapt2" version="${agp}-`]: ['linux', 'windows', 'osx'], 'name="layoutlib-runtime"': ['linux', 'win', 'mac', 'mac-arm'] };
+  for (const [libreria, nomi] of Object.entries(sistemi)) {
+    const blocco = v.split('<component ').find((c) => c.includes(libreria)) || '';
+    for (const s of nomi) assert.match(blocco, new RegExp(`\\d-${s}\\.jar">\\s*<sha256 value="[0-9a-f]{64}"`), `${libreria} ${s}`);
+  }
 });
 
 test('Gradle: versione, indirizzo e impronta vengono dal file che legge anche Android Studio', () => {
@@ -181,7 +222,8 @@ test('ciò che Gradle e Android Studio rifanno da sé resta fuori da git e si pu
   const rifatti = ['build/x', '.gradle/x', '.kotlin/x', '.idea/x', 'local.properties', 'filo.iml'].flatMap((f) => [`android/${f}`, `android/app/${f}`, `android/una/altra/${f}`]);
   const lanciatore = ['android/gradle/wrapper/gradle-wrapper.jar', 'android/gradlew', 'android/gradlew.bat'];
   for (const f of [...rifatti, ...lanciatore, 'android/app/build/outputs/a.apk']) assert.deepEqual([ignorato(f), siRifa(f)], [true, true], f);
-  for (const f of ['android/app/build.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle/verification-metadata.xml']) {
+  assert.ok(ignorato('android/app/src/screenshotTestDebug/reference/red/Vista.png'), 'le immagini delle viste');
+  for (const f of ['android/app/build.gradle.kts', 'android/app/src/screenshotTest/kotlin/red/filo/app/Aspetti.kt', 'android/app/schemi/red.filo.app.comune.archivio.Archivio/1.json', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle/verification-metadata.xml']) {
     assert.deepEqual([ignorato(f), siRifa(f)], [false, false], f);
     assert.ok(existsSync(join(ROOT, f)), f);
   }

@@ -115,8 +115,9 @@ dichiara.
 
 ## Android
 
-Sta in `android/`: `npm run android:prepara`, poi `:test`, `:costruisci`,
-`:prova-telefono` (in routine gira in GitHub, dal ramo). Il resto:
+`npm run android:prepara`, `:test`, `:immagini` (PNG da guardare),
+`:costruisci`, `:prova-telefono` (in routine gira in GitHub, dal ramo). Aree e
+contratti: `patterns/android-aree-e-contratti.md`. Librerie:
 `patterns/android-si-costruisce-senza-rete.md`.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
