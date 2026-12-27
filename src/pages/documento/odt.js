@@ -447,8 +447,15 @@
       return out;
     }
 
-    const tutti = blocchi(corpo, true);
-    if (!sezioni.length) vedi('Standard');
+    const rileggi = () => {
+      sezioni.length = 0;
+      sezionePer.clear();
+      stato.sez = null;
+      const l = blocchi(corpo, true);
+      if (!sezioni.length) vedi('Standard');
+      return l;
+    };
+    const tutti = rileggi();
 
     return {
       formato: 'odt', somma: /AddParaTableSpacing"[^>]*>true</.test((await zip.testo('settings.xml')) || ''), zip, xml, xmlStili, corpo, sezioni, blocchi: tutti, pezzi, paragrafi, marche, commenti, stiliNomi: stili,
