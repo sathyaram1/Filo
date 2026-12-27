@@ -21,11 +21,15 @@ internal class Grezzo(val byte: ByteArray) {
 }
 internal class Flusso(val voci: Map<String, Any>, val inizio: Int, val lungo: Int)
 
-/** Legge oggetti da [da], cominciando a [qui]. */
-internal class LettorePdf(private val da: ByteBuffer, var qui: Int = 0) {
+/** Legge oggetti da [da], cominciando a [qui]. Ogni lettera guardata è un passo di [freno]. */
+internal class LettorePdf(private val da: ByteBuffer, var qui: Int = 0, private val freno: Freno = Freno()) {
     private val fine = da.limit()
+    val finito get() = qui >= fine
 
-    private fun c(i: Int = qui) = if (i in 0 until fine) da.get(i).toInt() and 0xFF else -1
+    private fun c(i: Int = qui): Int {
+        freno.passo()
+        return if (i in 0 until fine) da.get(i).toInt() and 0xFF else -1
+    }
     private fun spazio(c: Int) = c == 0 || c == 9 || c == 10 || c == 12 || c == 13 || c == 32
     private fun confine(c: Int) = c < 0 || spazio(c) || c.toChar() in "()<>[]{}/%"
 
