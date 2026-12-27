@@ -42,7 +42,7 @@ async function paesaggio(page, { larghezza = 1600, altezza = 1000, tipo = 'image
 
 // L'immagine dello sfondo è arrivata alla pagina: la si carica dall'indirizzo che la home usa.
 const immagineCaricata = (page) => page.evaluate(async () => {
-  const m = /url\("?(filo:\/\/icone\/[^")]+)"?\)/.exec(getComputedStyle(document.documentElement).backgroundImage);
+  const m = /url\("?(filo:\/\/icone\/[^")]+)"?\)/.exec(getComputedStyle(document.documentElement, '::before').backgroundImage);
   if (!m) return 0;
   const im = new Image();
   im.src = m[1];
