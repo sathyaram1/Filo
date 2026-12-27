@@ -1132,8 +1132,7 @@
 
     // Clipboard history (per il menu "Incolla"). Chi legge e chi scrive da un sito: services/appuntiDaiSiti.js. L'elenco
     // lo dà solo GET; le scritture rispondono { ok } e basta.
-<<<<<<< HEAD
-    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',   // { campo? } → { ok, items, forme? }: `forme` di «Incolla come» per quel campo (#2557)
+    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',   // { campo? } → { ok, items, nascoste?, forme? }: le nascoste solo alla pagina Sicurezza; `forme` di «Incolla come» per quel campo (#2557)
     PUSH_CLIPBOARD_ENTRY: 'push_clipboard_entry',     // { entry, via?: 'paste' | 'cronologia' }
     COPY_TEXT_TO_CLIPBOARD: 'copy_text_to_clipboard', // { text, html? } → { ok }: appunti di sistema e cronologia, dal «Copia» delle risposte (#846); cancello di PUSH
     SHARE_ADDRESS: 'share_address', // { url, nome? } → { ok, esito, avviso }: Condividi (services/condividi.js); cancello di PUSH
