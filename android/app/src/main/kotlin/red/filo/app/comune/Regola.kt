@@ -25,6 +25,9 @@ fun regola(costo: Costo, diAltriQui: Boolean, diAltri: Boolean): Regola = when (
     Costo.TOGLIE_UN_FRENO -> if (diAltri || diAltriQui) Regola.MAI else Regola.CHIEDE
 }
 
+/** Millesimi di secondo: un sì che compare sotto il dito non è un sì. */
+const val PRIMA_DEL_TOCCO = 700L
+
 /** Un'azione che porta parole fuori dal telefono chiede anche per un testo di altri entrato con una domanda di prima. */
 fun regola(azione: Azione, diAltriQui: Boolean, diAltri: Boolean): Regola =
     regola(azione.costo, diAltriQui || diAltri && azione.portaFuori, diAltri)
