@@ -62,6 +62,7 @@
         <!-- Con adjustResize la tastiera arriva come una misura, e AttivitaPrincipale le fa posto. -->
         <activity
             android:name=".AttivitaPrincipale"
+            android:directBootAware="true"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
