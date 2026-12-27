@@ -555,8 +555,9 @@ function provaSullaStoria({ root, punta, corsa, git, lancia, scrivi, mainSha }) 
     if (prima) {
       const ri = lancia(a.dir, base, 'riprova', { file: prima.file });
       if (ri.errore) return { errore: ri.errore, mainSha };
-      fusione = ri;
-      nonRipetuti = prima.rossi.filter((k) => ri.ok || (ri.rossi.length && !ri.rossi.includes(k)));
+      // Rossa senza un rosso registrato: non assolve nessuno, restano quelli della corsa intera.
+      fusione = ri.ok || ri.rossi.length ? ri : { ...ri, rossi: prima.rossi };
+      nonRipetuti = prima.rossi.filter((k) => !fusione.rossi.includes(k));
     }
     let d = decidiEsito({ fusione });
     if (d.serveMain) {
