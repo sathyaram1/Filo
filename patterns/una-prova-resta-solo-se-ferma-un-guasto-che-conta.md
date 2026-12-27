@@ -9,8 +9,7 @@ noterebbe, o che tocca sicurezza, dati o soldi suoi.
 - Playwright solo per fuoco, tastiera, IPC vero, pagina web, geometria.
 - Macchinario interno (Gestione, routine, strumenti): solo autorizzazioni, scritture, soldi.
 - Si controlla l'effetto, mai frasi intere, stili o `innerHTML`, salvo il testo che è la promessa.
-- Il sorgente si legge come testo solo per una guardia di sicurezza non eseguibile: un nome, mai righe intere, `.md` o
-  frasi vecchie.
+- Il sorgente si legge come testo solo per una sicurezza non eseguibile: un nome, mai righe, `.md`, frasi vecchie.
 - Cambiato un comportamento, la prova vecchia si aggiorna o si toglie.
 
 **Perché.** Il 40% dei casi non fermava niente (#3419).
