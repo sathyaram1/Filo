@@ -434,30 +434,18 @@
     };
     let vocabolario = null;
 
-    // Vero se le due parole distano al più `max` errori di battitura (una lettera in più, in meno, sbagliata o scambiata).
-    function vicine(a, b, max) {
-      if (Math.abs(a.length - b.length) > max) return false;
-      let prec2 = [];
-      let prec = Array.from({ length: b.length + 1 }, (_, i) => i);
-      for (let i = 1; i <= a.length; i++) {
-        const ora = [i];
-        let meglio = i;
-        for (let j = 1; j <= b.length; j++) {
-          const costo = a[i - 1] === b[j - 1] ? 0 : 1;
-          let d = Math.min(prec[j] + 1, ora[j - 1] + 1, prec[j - 1] + costo);
-          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, prec2[j - 2] + 1);
-          ora[j] = d;
-          if (d < meglio) meglio = d;
-        }
-        if (meglio > max) return false;
-        prec2 = prec;
-        prec = ora;
-      }
-      return prec[b.length] <= max;
+    // Quanto una riga è ciò che si cercava, da 0: una cella dice la frase intera; la frase a pezzi di parola; una cella ha
+    // tutte le parole; le parole sono sparse per la riga. A pari merito resta l'ordine del file.
+    function grado(parole, prove) {
+      const frase = parole.join(' ');
+      const intera = new RegExp(`(?<![\\p{L}\\p{N}]|\\d[.,])${frase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}]|[.,]\\d)`, 'u');
+      const tutte = (s) => prove.every((alt) => alt.some((p) => p(s)));
+      return (s) => (intera.test(s) ? 0 : s.includes(frase) ? 1 : tutte(s) ? 2 : 3);
     }
 
-    function cercaCon(prove, dove, max) {
-      const out = [];
+    function cercaCon(parole, prove, dove, max) {
+      const gradoDi = grado(parole, prove);
+      const perGrado = [[], [], [], []];
       let quante = 0;
       for (const i of dove) {
         const { f, vista: V } = fogli[i];
