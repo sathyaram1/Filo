@@ -228,9 +228,11 @@ private class Carattere(pdf: DocumentoPdf, voci: Map<String, Any>) {
                 }
             }
         } else {
-            senza = (numero(pdf.voci(voci["FontDescriptor"])?.get("MissingWidth"))?.takeIf { it > 0 } ?: 500.0) / 1000
+            // Un carattere disegnato lettera per lettera, come quelli dei PDF che fa Android, ha un'unità di misura sua.
+            val unita = (pdf.leggi(voci["FontMatrix"]) as? List<*>)?.firstOrNull()?.let(::numero)?.let(::abs)?.takeIf { it > 0 } ?: 0.001
+            senza = numero(pdf.voci(voci["FontDescriptor"])?.get("MissingWidth"))?.takeIf { it > 0 }?.times(unita) ?: 0.5
             val primo = numero(voci["FirstChar"])?.toInt() ?: 0
-            (pdf.leggi(voci["Widths"]) as? List<*>)?.forEachIndexed { j, quanto -> numero(quanto)?.let { larghezze[primo + j] = it / 1000 } }
+            (pdf.leggi(voci["Widths"]) as? List<*>)?.forEachIndexed { j, quanto -> numero(quanto)?.let { larghezze[primo + j] = it * unita } }
         }
     }
 
