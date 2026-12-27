@@ -1322,7 +1322,8 @@ service cloud.firestore {
           && m.values().join('#').size() <= tetto && m.values().join('#').matches('^([0-9]{1,9}(#[0-9]{1,9})*)?$');
       }
       function contatoriAttivita(d) {
-        return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'aiuto', 'ricercaWeb', 'dettatura', 'lettura', 'lezioni', 'compattazioni', 'memoria', 'pulizia', 'riaperte', 'home', 'suggerimenti'])
+        // `compiti` manca nelle copie nate prima di #3452: ammesso, non richiesto.
+        return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'aiuto', 'ricercaWeb', 'dettatura', 'lettura', 'lezioni', 'compattazioni', 'memoria', 'pulizia', 'riaperte', 'home', 'suggerimenti', 'compiti'])
           && d.keys().hasAll(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'aiuto', 'ricercaWeb', 'dettatura', 'lettura', 'lezioni', 'compattazioni', 'memoria', 'pulizia', 'riaperte', 'home', 'suggerimenti'])
           && d.v == 1
           && d.pseudonimo is string && d.pseudonimo.matches('^[0-9a-f]{20}$')
