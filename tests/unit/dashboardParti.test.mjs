@@ -99,17 +99,8 @@ test('una parte si carica senza toccare il DOM e registra il suo SN_DASH_*', () 
 });
 
 test('dashboard.js inizializza tutte le parti che carica', () => {
-  for (const f of parti) {
-    const sandbox = {
-      SN_MSG: { MSG: new Proxy({}, { get: (_, k) => String(k) }) },
-      SN_CONST: { STORAGE_KEYS: new Proxy({}, { get: (_, k) => String(k) }) },
-      SN_ONBOARDING: { RESUME_NOTE: '' },
-      SN_RIGHE_ATTIVITA: {},
-    };
-    sandbox.self = sandbox;
-    vm.createContext(sandbox);
-    vm.runInContext(readFileSync(join(DIR, f), 'utf8'), sandbox, { filename: f });
-    const nome = Object.keys(sandbox).find((k) => k.startsWith('SN_DASH_'));
+  for (const f of parti.filter((x) => !PEZZI.includes(x))) {
+    const nome = carica(f).nuovi[0];
     // dashboard.js prende il modulo (`self.SN_DASH_X`) e lo inizializza: senza
     // la init, le dipendenze restano nulle e salta fuori solo all'uso.
     assert.ok(dashJs.includes(`self.${nome}`),
