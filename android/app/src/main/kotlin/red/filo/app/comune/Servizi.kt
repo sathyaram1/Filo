@@ -30,6 +30,9 @@ interface Servizi {
     val app: AppDelTelefono
 }
 
+/** Si va altrove con una frase a metà. La tiene chi porta i risultati, che è chi la fa ritrovare; senza, la bozza. */
+fun Servizi.mettiDaParte() = aree.risultati?.mettiDaParte() ?: bozza.mettiDaParte()
+
 /** I servizi da dovunque arrivi il sistema: un'attività, un servizio, un lavoro in sottofondo. */
 val Context.servizi: Servizi get() = (applicationContext as ConServizi).servizi
 
