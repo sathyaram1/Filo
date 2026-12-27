@@ -95,9 +95,14 @@
   pointer-events: none;
 }
 .lv-traccia:focus-visible .lv-pomo { box-shadow: 0 0 0 3px var(--sn-accent); }
-/* Il segno è sottile, la presa no: 14 pixel attorno alla riga. */
-.lv-segno { position: absolute; top: 0; bottom: 0; width: 14px; margin-left: -7px; cursor: ew-resize; z-index: 1; }
-.lv-segno::before { content: ''; position: absolute; left: 5px; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background: var(--sn-accent); }
+/* Il segno è sottile, la presa no. Ognuna sta dalla sua parte del pezzo: su un video lungo inizio e fine cadono sullo
+   stesso punto, e si prendono lo stesso tutti e due. */
+.lv-segno { position: absolute; top: 0; bottom: 0; width: 14px; cursor: ew-resize; z-index: 1; }
+.lv-segno-da { margin-left: -12px; }
+.lv-segno-a { margin-left: -2px; }
+.lv-segno::before { content: ''; position: absolute; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background: var(--sn-accent); }
+.lv-segno-da::before { right: 0; }
+.lv-segno-a::before { left: 0; }
 .lv-segno:hover::before { top: 1px; bottom: 1px; }
 
 .lv-figurina {
