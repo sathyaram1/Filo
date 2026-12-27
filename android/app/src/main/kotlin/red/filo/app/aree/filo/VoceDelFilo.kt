@@ -54,7 +54,7 @@ internal fun VoceDelFilo(voce: Voce, oggi: LocalDate, stato: StatoDelFilo, azion
     }
     when {
         voce.evento != null -> EventoDelFilo(voce.evento, voce.chiesto, oggi, stato, azioni, attesa, arrivo)
-        voce.tolta != null -> RigaConComando(voce.tolta.frase(), "Rimetti") { stato.rimetti(voce.id) }
+        voce.tolta != null -> RigaConComando(voce.tolta.frase(stato.annulli[voce.id]), "Rimetti") { stato.rimetti(voce.id) }
         else -> BasicText("Questa risposta l'hai tolta", Modifier.padding(horizontal = Tema.margine, vertical = 12.dp), style = Tema.testoTenue)
     }
 }
