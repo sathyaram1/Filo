@@ -166,4 +166,9 @@ class IndiceTest {
             z.write("<w:document><w:body><w:p>${pezzi.joinToString("") { "<w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">$it</w:t></w:r>" }}</w:p></w:body></w:document>".toByteArray())
         }
     }.toByteArray()
+
+    private companion object {
+        /** Ogni «trailer(» si rilegge fino in fondo: lo ferma solo il tempo. */
+        val INFINITO = ("%PDF-1.4\n" + "trailer(".repeat(500_000)).toByteArray()
+    }
 }
