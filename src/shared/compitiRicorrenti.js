@@ -236,7 +236,7 @@
   // perché deve reggere anche se una pagina ha ingannato il modello.
   const REGIONI = 'abruzzo basilicata calabria campania emilia-romagna fvg friuliveneziagiulia lazio liguria lombardia marche molise piemonte puglia sardegna sicilia taa toscana umbria vda valledaosta veneto';
   const NAZIONALI = ['gov.it', 'inps.it', 'inail.it', 'arera.it', 'gse.it', 'invitalia.it', 'consap.it', 'europa.eu', 'admin.ch', 'bund.de', 'gov.uk', 'gouv.fr', 'gob.es', 'gov.pt', 'gov.ie', 'gv.at',
-    'provincia.tn.it', 'provincia.bz.it', 'sardegna.it', ...REGIONI.split(' ').map((r) => `regione.${r}.it`)];
+    'provincia.tn.it', 'provincia.bz.it',...REGIONI.split(' ').map((r) => `regione.${r}.it`)];
   const SIGLE = new Set(('ag al an ao ar ap at av ba bt bl bn bg bi bo bz bs br ca cl cb ce ct cz ch co cs cr kr cn en fm fe fi fg fc fr ge go gr im is sp aq lt le lc li lo lu mc mn ms mt me mi mo mb na no nu or pd pa pr pv pg pu pe pc pi pt pn pz po rg ra rc re ri rn rm ro sa ss sv si sr so su ta te tr to tp tn tv ts ud va ve vb vc vr vv vi vt').split(' '));
   const slug = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   function ufficiale(url, profilo = null) {
