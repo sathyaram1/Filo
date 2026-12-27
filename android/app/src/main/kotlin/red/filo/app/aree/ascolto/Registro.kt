@@ -217,7 +217,8 @@ class Registro(
     /** [tendina]: ciò che c'è adesso, o nullo se Android non l'ha saputo dire. */
     fun aggancia(tendina: List<() -> Pair<Arrivata, PendingIntent?>>?) = metti {
         agganciato = true
-        if (primo == 0L) memoria.edit { putLong(PRIMO, adesso()) }
+        // Prima di adesso non c'è scritto niente: le regole di oggi valgono già per tutto.
+        if (primo == 0L) memoria.edit { putLong(PRIMO, adesso()).putInt(REGOLE, copertura.versione) }
         seguiIlFilo()
         chiudiBuco()
         vivo = adesso()
