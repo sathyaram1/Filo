@@ -153,13 +153,15 @@
     box.append(...p.rimetti(c));
     const per = (x) => c.risultati.filter((r) => r.certezza === x);
     for (const r of [...per('spetta'), ...per('forse')]) box.append(bonus(c, r));
-    const no = per('no');
-    if (no.length) {
+    const chiusi = (quali, uno, tanti, corpo) => {
+      if (!quali.length) return;
       const d = riservato(p.el('details', 'ric-esclusi'));
-      d.append(p.el('summary', '', no.length === 1 ? 'Uno escluso dai tuoi dati' : `${no.length} esclusi dai tuoi dati`));
-      for (const r of no) d.append(p.risultato(c, r, []));
+      d.append(p.el('summary', '', quali.length === 1 ? uno : `${quali.length} ${tanti}`));
+      for (const r of quali) d.append(p.risultato(c, r, corpo(r)));
       box.append(d);
-    }
+    };
+    chiusi(per('no'), 'Uno escluso dai tuoi dati', 'esclusi dai tuoi dati', () => []);
+    chiusi(per('scaduto'), 'Uno scaduto', 'scaduti', (r) => [p.el('p', '', `Scadenza: ${r.scadenza || p.giornoDetto(r.scade)}`)]);
     if (!c.risultati.length) box.append(p.el('p', 'ric-vuoto', c.inCorso ? 'Il primo giro dura qualche minuto. Puoi chiudere la pagina: quello che trovo lo leggi qui e nella home.' : 'Finora nessun bonus aperto.'));
     return box;
   }
