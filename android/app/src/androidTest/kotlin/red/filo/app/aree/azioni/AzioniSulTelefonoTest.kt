@@ -2,12 +2,18 @@ package red.filo.app.aree.azioni
 
 import android.app.AlarmManager
 import android.app.Application
+import android.content.Intent
+import android.os.ParcelFileDescriptor.AutoCloseInputStream
+import android.provider.AlarmClock
+import android.provider.CalendarContract
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.core.app.takeScreenshot
 import androidx.test.core.graphics.writeToTestStorage
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -32,8 +38,26 @@ class AzioniSulTelefonoTest {
     private fun conFiloDavanti(prova: suspend () -> Unit) {
         ActivityScenario.launch(AttivitaPrincipale::class.java).use {
             it.moveToState(Lifecycle.State.RESUMED)
-            runBlocking { prova() }
+            try {
+                runBlocking { prova() }
+            } finally {
+                fermaLeAltreApp()
+            }
         }
+    }
+
+    /** Un'app rimasta aperta, o una sveglia che suona, toglierebbe Filo da davanti alle prove dopo. Ferma l'app, ferma le sue sveglie. */
+    private fun fermaLeAltreApp() {
+        val aperte = listOf(
+            Intent(AlarmClock.ACTION_SET_ALARM),
+            Intent(Intent.ACTION_VIEW, "geo:0,0?q=x".toUri()),
+            Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/".toUri()),
+            Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI),
+            Intent(Intent.ACTION_SENDTO, "smsto:1".toUri()),
+        ).flatMap { app.packageManager.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName }.toSet() - app.packageName - "android"
+        val telefono = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // L'uscita si legge fino in fondo: è così che si aspetta la fine del comando.
+        for (altra in aperte) AutoCloseInputStream(telefono.executeShellCommand("am force-stop $altra")).use { it.readBytes() }
     }
 
     private suspend fun fa(azione: String, vararg argomenti: Pair<String, Any>): EsitoAzione =
@@ -48,7 +72,8 @@ class AzioniSulTelefonoTest {
 
     @Test
     fun laSvegliaÈDavveroNellOrologio() = conFiloDavanti {
-        val ora = LocalTime.now().plusMinutes(3).withSecond(0).withNano(0)
+        // Lontana: non deve suonare mentre girano le altre prove.
+        val ora = LocalTime.now().plusHours(1).withSecond(0).withNano(0)
         val esito = fa("metti_sveglia", "ora" to ora.toString(), "nome" to "prova")
         assertTrue(esito.frase, esito is EsitoAzione.Fatta)
         val giorno = if (ora < LocalTime.now()) LocalDate.now().plusDays(1) else LocalDate.now()
