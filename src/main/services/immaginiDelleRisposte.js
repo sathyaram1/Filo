@@ -224,7 +224,7 @@ async function cercaSfondi(query, { tavilyKey = '', quante = globalThis.SN_SFOND
 
 // Molto oltre qualsiasi descrizione vera: chi la supera ha incollato un documento, e lo si dice invece di tagliarlo.
 const DESCRIZIONE_MAX = 20000;
-const NON_RIUSCITA = 'non sono riuscito a disegnarla';
+const NON_DISEGNATA = 'non sono riuscito a disegnarla';
 
 // Il perché di un disegno mancato, come lo legge l'utente: i codici e il testo del servizio restano nei log. Dove l'utente
 // può rimediare la frase è quella della chat (SN_CHAT_ERRORS), che dice il motivo e la pagina.
