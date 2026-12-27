@@ -1,6 +1,6 @@
 {
   "settings": {
-    "_toccate": ["featureFlags.help", "featureFlags.spellcheck", "featureFlags.spellcheckContext"],
+    "_toccate": ["featureFlags.help", "featureFlags.spellcheck", "featureFlags.spellcheckContext", "timerRingtone"],
     "theme": "light", "textScale": 0.9, "showHomeMessage": false, "agentStyle": "Prova di stile",
     "themeTokens": { "accent": "#336699" },
     "filoParla": { "downloadOgniMin": 2 },
