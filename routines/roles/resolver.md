@@ -25,14 +25,13 @@ già sul ramo del lavoro: non cambiarlo, e non fondere su `main`.
 
 ## Prima del codice, la pagina di disegno
 
-Ogni primo lavoro, anche un errore da due righe, comincia da una pagina che dice cosa costruire, scritta da un agente che
-il codice non lo ha visto. Prima di aprire un file del progetto:
+Cambia qualcosa che l'utente vede o usa in modo nuovo? Se no, comincia dal codice. Se sì, o nel dubbio, una pagina dice
+cosa costruire, scritta da un agente che il codice non lo ha visto. Prima di aprire un file del progetto:
 
 1. Lancia un sotto-agente (`subagent_type: general-purpose`, `model: opus`, `run_in_background: false`) col prompt del
    blocco «Il passo di disegno, già pronto», in fondo, copiato intero. La tua idea della soluzione non la aggiungi: la
    seguirebbe.
-2. Leggi la pagina e consegnala com'è: `node scripts/routine-channel.mjs deliver pagina --pagina <pagina.md>`. Senza, la
-   messa in revisione viene rifiutata.
+2. Leggi la pagina e consegnala com'è: `node scripts/routine-channel.mjs deliver pagina --pagina <pagina.md>`.
 3. Poi il codice, che parte dalla pagina. Nessuno deve approvarla; le scelte del suo punto 10 sono domande per l'owner.
    Se il codice ti porta altrove, ogni differenza va in `scostamenti` nella consegna e il report comincia da lì, col
    perché.

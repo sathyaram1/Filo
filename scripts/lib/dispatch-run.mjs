@@ -21,7 +21,7 @@ import { cartellaCloneServer } from './git-server.mjs';
 import { reteDalCanale, serverPerIlRuolo, testoServerPronto } from './server-pronto.mjs';
 import { ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lettura-diff.mjs';
 import { preparaLettura, testoLetturaPronta } from '../lettura-diff.mjs';
-import { devePagina, preparaDisegno, testoDisegnoPronto } from './dispatch-disegno.mjs';
+import { passoDaPreparare, preparaDisegno, testoDisegnoPronto } from './dispatch-disegno.mjs';
 import { fetchRoutineConfig, MAIN_BRANCH, resolveRoutinesEnabled, ROOT } from './dispatch-config.mjs';
 import { clearState, defaultState, mainAllaPresa, puntaDellaCartella, readState, segnaRamoVuoto, writeState } from './dispatch-stato.mjs';
 import { buildPayload, conBusta, conCommitProvato, conFusoRiaperto, conRossoDaCorsa, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
@@ -896,7 +896,7 @@ export function emit(bucket, ctx) {
   const contese = bucket.role === 'verifier' ? testoContestatePerChiVerifica(contestazioniNelGiro(numGiro, ROOT, riferimentoPrincipale(ROOT))) : '';
   const conLettura = bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope);
   const lettura = conLettura ? testoLetturaPronta(ROOT, { tools: TOOLS_ROOT }) : '';
-  const conDisegno = devePagina(bucket.role, pieno);
+  const conDisegno = passoDaPreparare(bucket.role, pieno);
   const disegno = conDisegno ? testoDisegnoPronto(ROOT) : '';
   const corpo = server || serial || compito || riparate || altrui || contese || lettura || disegno
     ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura, disegno].filter(Boolean).join('\n\n') : base;
@@ -946,7 +946,7 @@ export function emit(bucket, ctx) {
   }
   if (conDisegno) {
     try { preparaDisegno(ROOT, payload, { tools: TOOLS_ROOT }); } catch (e) {
-      process.stderr.write(`[dispatch] il fascicolo del passo di disegno non si prepara (${e.message}): la pagina la scrivi tu, dalla richiesta\n`);
+      process.stderr.write(`[dispatch] il fascicolo del passo di disegno non si prepara (${e.message}): se la pagina serve la scrivi tu, dalla richiesta\n`);
     }
   }
   const out = stampaCon(payload, istr, fileIstr);

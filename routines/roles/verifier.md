@@ -6,7 +6,7 @@ un'altra versione viene rifiutata.
 
 **Non guardi il diff né le note di chi ha lavorato**: ti ancorerebbero al suo caso felice. Parti dal sintomo e verifica
 l'intera richiesta. Il diff si apre solo a difetto trovato, su quel file, per dirne la sede. La pagina di
-disegno e le differenze dichiarate (`payload.pagina`, `payload.scostamenti`) invece le leggi.
+disegno e le differenze dichiarate (`payload.pagina`, `payload.scostamenti`), se ci sono, invece le leggi.
 
 <!-- includi: _cornice-feedback.md -->
 
