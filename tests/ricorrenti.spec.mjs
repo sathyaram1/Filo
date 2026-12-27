@@ -330,8 +330,8 @@ test('il cerca bonus: la chat spiega perché, il profilo sta cifrato e non esce 
   expect(prima.ok).toBe(true);
   // Stessa larghezza, così cambia solo ciò che sta sotto la copertura.
   await page.locator('.ric-dato').first().evaluate((n) => { n.style.width = `${n.offsetWidth}px`; n.childNodes[1].textContent = 'Lucca'; });
-  const dopo = await foto();
-  expect(dopo.piena === prima.piena, 'sullo schermo il dato è cambiato').toBe(false);
+  let dopo = null;
+  await expect.poll(async () => { dopo = await foto(); return dopo.piena === prima.piena; }, { message: 'sullo schermo il dato è cambiato' }).toBe(false);
   expect(dopo.coperta === prima.coperta, 'nella foto no').toBe(true);
 
   // Un feedback mandato subito dopo, da questa pagina.
