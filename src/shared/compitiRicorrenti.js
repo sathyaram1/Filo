@@ -219,8 +219,38 @@
     if (f.a <= max) return 'si';
     return f.da >= max ? 'no' : 'non_so';
   }
-  // «Ti spetta» solo se ogni requisito risulta da un dato che c'è davvero. → { esito: 'spetta' | 'forse' | 'no', mancano }.
-  function certezza(bonus, verdetti, profilo) {
+  const soglia = (max) => `ISEE fino a ${global.SN_NUMERI.euro(max, Number.isInteger(max) ? 0 : 2)}`;
+  // Tutti i requisiti di un bonus come si leggono, soglia ISEE compresa.
+  const requisitiDi = (b) => [...(b.requisiti || []), ...(b.iseeMax ? [soglia(b.iseeMax)] : [])];
+
+  // L'ultimo giorno per chiedere un bonus, 'AAAA-MM-GG' o ''. Lo dice il modello; se tralascia il campo si legge dal testo,
+  // l'ultima data che c'è: «ti spetta» su una cosa scaduta è una promessa che deve tenere il codice.
+  const MESI = 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre'.split(' ');
+  const DATE = new RegExp(`\\b(\\d{1,2})[°º]?\\s+(${MESI.join('|')})(?:\\s+(\\d{4}))?|\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})\\b`, 'gi');
+  function giorno(a, m, g) {
+    const d = new Date(Date.UTC(a, m - 1, g));
+    return d.getUTCMonth() === m - 1 && d.getUTCDate() === g ? d.toISOString().slice(0, 10) : '';
+  }
+  function scadeIl(o, oggi) {
+    if (Object.hasOwn(o, 'scade_il')) {
+      const i = /^(\d{4})-(\d{2})-(\d{2})$/.exec(riga(o.scade_il));
+      return i ? giorno(+i[1], +i[2], +i[3]) : '';
+    }
+    const date = [...riga(o.scadenza).matchAll(DATE)].map((d) => {
+      if (d[4]) return giorno(+d[6], +d[5], +d[4]);
+      const mese = MESI.indexOf(d[2].toLowerCase()) + 1;
+      if (d[3]) return giorno(+d[3], mese, +d[1]);
+      const anno = Number(String(oggi).slice(0, 4));
+      const prossimo = giorno(anno, mese, +d[1]);
+      return prossimo && prossimo < oggi ? giorno(anno + 1, mese, +d[1]) : prossimo;
+    });
+    return date.filter(Boolean).sort().pop() || '';
+  }
+
+  // «Ti spetta» solo se ogni requisito risulta da un dato che c'è davvero, e finché si può ancora chiedere.
+  // → { esito: 'spetta' | 'forse' | 'no' | 'scaduto', mancano }.
+  function certezza(bonus, verdetti, profilo, oggi = '') {
+    if (bonus && bonus.scade && oggi && bonus.scade < oggi) return { esito: 'scaduto', mancano: [] };
     const requisiti = (bonus && Array.isArray(bonus.requisiti) ? bonus.requisiti : []).map(riga).filter(Boolean);
     const per = new Map((Array.isArray(verdetti) ? verdetti : []).filter(oggetto).map((v) => [Number(v.i), v]));
     const mancano = [];
