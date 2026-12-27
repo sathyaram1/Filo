@@ -24,6 +24,29 @@
   function annuncia() { if (!annuncio) { annuncio = 1; queueMicrotask(annunciaOra); } }
   function ascolta(f) { ascoltatori.add(f); return () => ascoltatori.delete(f); }
 
+  // Le foto con una versione ancora da finire: chiudendo la scheda il main le aspetta (tabs/chiusuraConCaselle.js), o sul
+  // disco resterebbe la copia senza l'ultima copertura.
+  const incompiute = new Set();
+  let detto = false;
+  function incompiuta(finisci, si) {
+    if (si) incompiute.add(finisci); else incompiute.delete(finisci);
+    if (detto === incompiute.size > 0) return;
+    detto = !detto;
+    const MSG = global.SN_MSG && global.SN_MSG.MSG;
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CASELLE_IN_SOSPESO, inSospeso: detto, motivo: 'foto' })).catch(() => {}); } catch (_) {}
+  }
+  try {
+    chrome.runtime.onMessage.addListener((m) => { if (m && m.type === global.SN_MSG.MSG.FOTO_FINISCI) for (const f of [...incompiute]) f(); });
+  } catch (_) {}
+
+  // Su Mac Cmd+Z lo vede prima la barra dei menu, che chiede qui (main/menu.js): vero se era per una foto.
+  let annullaPagina = null;
+  const inCampo = (t) => !!(t && t.closest && t.closest('input:not([type="range"]), textarea, select'));
+  function daMenu(verso) {
+    if (inCampo(document.activeElement)) return false;
+    return !!(annullaPagina && annullaPagina(verso)) || !!(attiva && attiva.daTasto(verso));
+  }
+
   let avvisoPagina = null;
   const avviso = (t, opzioni) => {
     try {
