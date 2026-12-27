@@ -71,11 +71,6 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
       return { executed: false, kept: true, output: { blocked: 'scheme', ...(avviso ? { avviso: avviso.testo } : {}) } };
     }
   }
-  // Apertura in SECONDO PIANO quando ciò che Filo apre non va guardato adesso: la scheda
-  // nasce senza rubare il primo piano. Il flag accetta anche «true» stringa, dai più piccoli.
-  const truthy = (v) => v === true || v === 1 || /^(true|1|si|sì|yes)$/i.test(String(v ?? ''));
-  const background = truthy(action.background ?? action.secondoPiano
-    ?? action.secondo_piano ?? action.sfondo ?? action.inBackground);
   let opened = false;
   let tabId = null;
   let numero = 0;
