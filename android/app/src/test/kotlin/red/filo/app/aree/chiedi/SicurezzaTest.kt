@@ -143,6 +143,18 @@ class SicurezzaTest {
         accendi()
     }
 
+    /** Filo non la può usare, e non lo propone. */
+    @Test
+    fun `la chiave di un altro servizio non parte, né scritta né allegata`() = conBanco {
+        // A pezzi: intera, il cancello la prenderebbe per vera.
+        val altra = "ghp" + "_Inventata0123456789Inventata01234567"
+        chiedi("cosa apre $altra ?", Allegato.Testo("token: $altra"))
+        aspetta("che lo dica") { detti.any { "non l'ho mandata" in it } }
+        assertEquals(emptyList<Any>(), server.richieste)
+        assertEquals("cosa apre [chiave tolta] ?" to listOf<Allegato>(Allegato.Testo("token: [chiave tolta]")), servizi.bozza.contenuto.value.let { it.testo to it.allegati })
+        assertFalse(proposte().any { "chiave" in it.testo })
+    }
+
     @Test
     fun `una chiave si prova prima di prendere il posto di quella buona`() = conBanco {
         suspend fun coda() = domande.vociDiPagina()[0].valore.first()
