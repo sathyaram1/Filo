@@ -82,7 +82,7 @@ export function zip(voci) {
 
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Un documento LibreOffice (.odt) con un paragrafo per riga. */
+/** Un documento LibreOffice (.odt) con un paragrafo per riga, o già in OpenDocument (`<text:…`). */
 export function odt(righe) {
   const ns = ['office', 'text', 'style'].map((n) => `xmlns:${n}="urn:oasis:names:tc:opendocument:xmlns:${n}:1.0"`).join(' ');
   return zip({
