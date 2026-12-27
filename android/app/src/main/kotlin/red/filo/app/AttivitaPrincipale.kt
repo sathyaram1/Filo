@@ -61,7 +61,7 @@ open class AttivitaPrincipale : ComponentActivity() {
         // Girando il telefono, o riaprendo Filo dalle app recenti, Android ridà la richiesta di allora: è già stata esaudita.
         val nuova = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
         if (nuova) intent.eventoDelFilo()?.let(servizi::apriIlFilo)
-        setContent { AmbienteFilo(servizi.bozza, sfondo = null) { SchermataInCima(servizi) } }
+        setContent { AmbienteFilo(servizi.bozza, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
     }
 
     /** Con Filo già davanti: il tasto casa, o il tocco su una notifica. */
