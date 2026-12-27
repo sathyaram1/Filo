@@ -144,6 +144,11 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
 
     fun fermaRimessa() = rimesse.cancelChildren()
 
+    fun ferma() {
+        fermaSalvataggio()
+        fermaRimessa()
+    }
+
     suspend fun aspetta() { while (true) (inCorso.firstOrNull() ?: return).join() }
 
     /** Uscendo da [schermata] un esito già letto non deve ripresentarsi la volta dopo. */
