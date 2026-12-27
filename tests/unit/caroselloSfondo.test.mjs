@@ -16,7 +16,8 @@ let mancanti;
 const caricaOriginale = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return { app: { isPackaged: false } };
-  if (/\/sfondoHome$/.test(request) && !/shared/.test(request)) return { aCopia: async (src) => (mancanti.has(src) ? '' : src) };
+  if (/\/sfondoHome$/.test(request) && !/shared/.test(request)) return { ...caricaOriginale.call(this, request, parent, isMain), aCopia: async (src) => (mancanti.has(src) ? '' : src) };
+  if (/copieIcone$/.test(request)) return { ...caricaOriginale.call(this, request, parent, isMain), comeDato: async () => 'x' };
   if (/impostazioniEffettive$/.test(request)) return { applySettingsUpdate: async (p) => { settings = { ...settings, ...p }; } };
   if (/registroCambi$/.test(request)) return { con: (_p, fn) => fn() };
   return caricaOriginale.call(this, request, parent, isMain);
