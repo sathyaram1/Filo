@@ -137,8 +137,8 @@ class CondividereSulTelefonoTest {
             schermo.waitForIdle()
             assertEquals(3, nellaBarra.size)
             takeScreenshot().writeToTestStorage("tre-foto")
+            nellaBarra.first() as Allegato.Immagine
         }
-        val tenuta = nellaBarra.first() as Allegato.Immagine
         assertTrue(tenuta.senzaPosizione)
         val dati = ExifInterface(copiaDi(tenuta).path)
         assertFalse("la posizione non c'è più", dati.getLatLong(FloatArray(2)))
