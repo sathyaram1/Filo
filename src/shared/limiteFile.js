@@ -7,7 +7,7 @@
   // 1 MB vale 1.000.000 di byte: chi conta a 1024 ne accetta di più, e la foto passa in tutti e due i casi.
   const UNITA = { b: 1, k: 1e3, m: 1e6, g: 1e9 };
   const PESO = /(\d{1,3}(?:[.,]\d{3})+|\d{1,6}(?:[.,]\d{1,2})?)\s*(k(?:i?b|o|byte)?|m(?:i?b|o|ega(?:byte|s)?)|g(?:i?b|o|iga(?:byte|s)?)|bytes?)(?![\p{L}\d])/giu;
-  const TETTO = /mass|max|máx|limit|fino a|al più|entro|sotto (?:i|gli)|non (?:super|oltre)|super(?:are|iori|a )|inferior|minori? di|meno di|up to|at most|no (?:more|larger|bigger) than|less than|smaller than|under|below|exceed|jusqu|moins de|hasta|menos de|até|höchst|bis zu|weniger als/i;
+  const TETTO = /mass|max|máx|limit|fino a|al più|entro|sotto (?:i|gli)|non (?:super|oltre)|super(?:a |ano|ar|at|ior)|ecced|oltrepass|consentit|ammess|accett|allowed|permitted|inferior|minori? di|meno di|up to|at most|no (?:more|larger|bigger) than|less than|smaller than|under|below|exceed|jusqu|moins de|hasta|menos de|até|höchst|bis zu|weniger als/i;
   // «Minimo 200 KB» è un altro limite; «in tutto 20 MB» riguarda l'insieme dei file, non questo.
   const ALTRO = /minim|\bmin\b|almeno|at least|mindest|total|compless|in tutto|insieme|combined|all files|gesamt/i;
   // `foto.jpg` è il nome di un file scelto, non un formato ammesso.
