@@ -154,9 +154,9 @@
       const k = q.width / f.offsetWidth;
       const x0 = q.left + (f.clientLeft + parseFloat(st.paddingLeft)) * k;
       const y0 = q.top + (f.clientTop + parseFloat(st.paddingTop)) * k;
-      for (const d of inPagina(w, giu + 1)) {
-        const r = { left: x0 + d.x * k, top: y0 + d.y * k, right: x0 + (d.x + d.w) * k, bottom: y0 + (d.y + d.h) * k };
-        if (siVede(f, r)) metti(d.tipo, r);
+      for (const t of inPagina(w, giu + 1)) {
+        const r = { left: x0 + t.x * k, top: y0 + t.y * k, right: x0 + (t.x + t.w) * k, bottom: y0 + (t.y + t.h) * k };
+        if (siVede(f, r)) metti(t.tipo, r);
       }
     };
     // Un IBAN può essere spezzato fra più pezzi colorati della stessa riga: si legge per blocchi, non per nodi.
