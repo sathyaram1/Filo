@@ -25,6 +25,12 @@ const test = base.extend({
     await chiudiApp(app);
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
   },
+  // Con la barra laterale personalizzata la prima finestra a nascere può essere la barra, non la shell.
+  shell: async ({ app }, use) => {
+    const win = await aspettaFinestra(app, (w) => w.url().startsWith('filo://shell/shell.html'), 'la shell non è nata');
+    await win.waitForLoadState('domcontentloaded');
+    await use(win);
+  },
 });
 
 // Le voci fuori dal confronto dipendono dalla macchina: la shell che c'è, le voci installate.
