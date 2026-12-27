@@ -54,7 +54,7 @@
 
     // ── la copia ──────────────────────────────────────────────────────────
     async function byte(f) {
-      if (f === 'pdf') { const r = await manda(MSG.DOCUMENTO_PDF); if (!r || !r.ok) throw new Error('pdf'); return new Uint8Array(r.bytes); }
+      if (f === 'pdf') { await D.finito; const r = await manda(MSG.DOCUMENTO_PDF); if (!r || !r.ok) throw new Error('pdf'); return new Uint8Array(r.bytes); }
       return global.SN_DOC_ZIP.scrivi(D.zip, await doc.esporta());
     }
     async function salva(nome, f) {
