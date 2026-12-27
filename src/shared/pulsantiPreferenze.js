@@ -74,7 +74,7 @@
   // proxy: il registro dei cambi non tiene i segreti, e l'annullo non li rimetterebbe (#1619.1).
   function impostazioniDiSerie(correnti) {
     const C = global.SN_CONST;
-    const out = JSON.parse(JSON.stringify(C.DEFAULT_SETTINGS));
+    const out = JSON.parse(JSON.stringify(global.SN_PARTENZE ? global.SN_PARTENZE.diPartenza() : C.DEFAULT_SETTINGS));
     if (correnti && correnti.apiKeys) out.apiKeys = correnti.apiKeys;
     const percorsi = C.percorsiSegreti(correnti).concat(C.CAMPI_PROXY.map((k) => ['proxy', k]));
     for (const p of percorsi) tieni(correnti, out, p);
@@ -95,7 +95,8 @@
   function aspettoDiSerie(correnti) {
     const s = correnti || {};
     const T = global.SN_TAB_COLOR;
-    const serie = T ? T.defaultParams() : {};
+    const P = global.SN_PARTENZE;
+    const serie = T ? { ...T.defaultParams(), ...(P ? P.diPartenza().tabColor : {}) } : {};
     const schede = s.tabColor && typeof s.tabColor === 'object' ? s.tabColor : {};
     const diversi = Object.keys(serie).filter((k) => schede[k] !== undefined && schede[k] !== serie[k]).length;
     const token = Object.keys(s.themeTokens || {}).length;

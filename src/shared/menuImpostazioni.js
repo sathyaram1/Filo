@@ -1,5 +1,5 @@
-// Il tasto destro su una voce delle pagine delle impostazioni (Preferenze, Modelli, Altro, Sicurezza, #2096): Rimetti di
-// serie, Spiega cosa fa, Chiedi a Filo. Quale impostazione è lo dice il controllo della riga, tramite l'elenco unico di
+// Il tasto destro su una voce delle pagine delle impostazioni (Preferenze, Modelli, Altro, Sicurezza, #2096): Torna alla
+// partenza, Spiega cosa fa, Chiedi a Filo. Quale impostazione è lo dice il controllo della riga, tramite l'elenco unico di
 // src/shared/vociImpostazioni.js; non sa niente delle singole pagine. Il menu lo apre src/content/content.js.
 (function (global) {
   'use strict';
@@ -22,6 +22,15 @@
     return out;
   }
 
+  // Le righe costruite da codice (un colore, una scorciatoia) non hanno un controllo nell'elenco: la voce la dice
+  // `data-impostazione`, e il ritorno è lo stesso del loro ↺. Vuoto: lì dentro nessuna impostazione.
+  const proprie = new WeakMap();
+  function segna(riga, percorso, torna, nome = '') {
+    riga.dataset.impostazione = percorso;
+    proprie.set(riga, { torna, nome });
+  }
+  const segnata = (n) => (n.dataset.impostazione ? { percorso: n.dataset.impostazione, riga: n, ...proprie.get(n) } : null);
+
   // La voce sotto il puntatore: il controllo stesso, quello della sua etichetta, o l'unico controllo dell'impostazione
   // nella riga più stretta che lo contiene. Due impostazioni nella stessa riga: nessuna, meglio che quella sbagliata.
   function voceDi(target, pagina = paginaDi()) {
@@ -34,9 +43,11 @@
     const diretta = conId(el.id) || (etichetta && conId(etichetta.getAttribute('for')));
     if (diretta) return { ...diretta, riga: el.closest('.sn-toggle-row, label, .sn-field') || el };
     for (let n = el; n && n !== global.document.body; n = n.parentElement) {
-      const dentro = [...n.querySelectorAll(CONTROLLI)].map((c) => conId(c.id)).filter(Boolean);
+      if (n.dataset && 'impostazione' in n.dataset) return segnata(n);
+      const dentro = [...n.querySelectorAll(`${CONTROLLI}, [data-impostazione]`)]
+        .map((c) => ('impostazione' in c.dataset ? segnata(c) : conId(c.id))).filter(Boolean);
       const unici = [...new Map(dentro.map((d) => [d.percorso, d])).values()];
-      if (unici.length === 1) return { ...unici[0], riga: n };
+      if (unici.length === 1) return { riga: n, ...unici[0] };
       if (unici.length > 1 || n.tagName === 'SECTION') return null;
     }
     return null;
@@ -76,6 +87,7 @@
   // Il nome come lo legge l'utente, nell'ordine in cui la pagina lo dà: chi lo nomina per id, l'etichetta del campo, il
   // titolo sopra. Una scelta di un gruppo (un pallino) prende il nome del gruppo, non il suo.
   function nomeDi(v) {
+    if (!v.id) return v.nome || v.riga.getAttribute('aria-label') || accorcia(global.SN_VOCI_IMPOSTAZIONI.nomeDi(v.percorso));
     const doc = global.document;
     const el = doc.getElementById(v.id);
     const perId = (ids) => String(ids || '').split(/\s+/).map((id) => testoSenzaControlli(doc.getElementById(id))).filter(Boolean).join(' ');
@@ -101,48 +113,61 @@
   // Un campo dove l'utente scrive: una tendina o un pallino sono scelte, e tornano con Annulla.
   const TIPI_NON_SCRITTI = new Set(['checkbox', 'radio', 'number', 'range', 'color', 'hidden']);
   function scritto(v) {
-    const el = global.document.getElementById(v.id);
+    const el = v.id && global.document.getElementById(v.id);
     if (!el) return false;
     return el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !TIPI_NON_SCRITTI.has(el.type));
   }
 
-  // Quello che l'utente ha scritto e che il valore di serie cancellerebbe: le voci di un elenco che spariscono, un
+  // Quello che l'utente ha scritto e che la partenza cancellerebbe: le voci di un elenco che spariscono, un
   // testo (una chiave) che diventa un altro. Scelte, numeri e interruttori si rimettono senza chiedere: tornano con Annulla.
-  function cosaSiPerde(attuale, diSerie, testoScritto) {
+  function cosaSiPerde(attuale, partenza, testoScritto) {
     if (Array.isArray(attuale)) {
-      const resta = Array.isArray(diSerie) ? diSerie.map((x) => JSON.stringify(x)) : [];
+      const resta = Array.isArray(partenza) ? partenza.map((x) => JSON.stringify(x)) : [];
       return attuale.filter((x) => !resta.includes(JSON.stringify(x)));
     }
-    if (testoScritto && typeof attuale === 'string' && attuale.trim() && attuale !== diSerie) return [attuale];
+    // I nomi dati ai dispositivi e simili: una voce per chiave.
+    if (attuale && typeof attuale === 'object') return Object.keys(attuale).filter((k) => !(partenza && k in partenza));
+    if (testoScritto && typeof attuale === 'string' && attuale.trim() && attuale !== partenza) return [attuale];
     return [];
   }
+  // Le voci di un elenco come le scrive la pagina, una riga per voce nello stesso ordine: un indirizzo Bluetooth ha un nome.
+  function comeSiLeggono(v, attuale, perse) {
+    const tutte = Array.isArray(attuale) ? attuale : Object.keys(attuale || {});
+    const scritte = v.id ? [] : [...v.riga.querySelectorAll('.mem-testo')].map((t) => t.firstChild.textContent.trim());
+    return perse.map((x) => scritte[tutte.indexOf(x)] || (x && typeof x === 'object' ? JSON.stringify(x) : String(x)));
+  }
 
-  async function rimettiDiSerie(v, nome) {
+  async function tornaAllaPartenza(v, nome) {
+    if (v.torna) return v.torna();
     const V = global.SN_VOCI_IMPOSTAZIONI;
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
-    const valore = V.leggi({}, v.percorso);
+    let valore = V.leggi({}, v.percorso);
     if (valore === undefined || !MSG) return false;
     const R = global.chrome.runtime;
     let attuale;
     try {
       const r = await R.sendMessage({ type: MSG.GET_SETTINGS });
       attuale = V.leggi((r && (r.settings || r)) || {}, v.percorso);
+      // La partenza che l'owner ha cambiato vince su quella del codice (#3072).
+      if (r && r.partenze && Object.prototype.hasOwnProperty.call(r.partenze, v.percorso)) valore = r.partenze[v.percorso];
     } catch (_) { attuale = undefined; }
     const chiave = segreto(v);
     const perse = cosaSiPerde(attuale, valore, chiave || scritto(v));
     if (perse.length) {
       const C = global.SN_CONFIRM_UI;
-      const elenco = Array.isArray(attuale);
+      const elenco = typeof attuale === 'object';
+      const siSvuota = elenco && !Object.keys(valore || {}).length;
+      const lette = elenco ? comeSiLeggono(v, attuale, perse) : [];
       const ok = C ? await C.confirm({
-        title: chiave ? 'Togliere la chiave?' : elenco ? 'Svuotare l’elenco?' : 'Rimettere di serie?',
+        title: chiave ? 'Togliere la chiave?' : siSvuota ? 'Svuotare l’elenco?' : 'Tornare alla partenza?',
         text: chiave ? `La chiave «${nome}» viene tolta. Per riaverla dovrai incollarla di nuovo: Filo non ne tiene una copia.`
-          : elenco ? `«${nome}» perde ${perse.length === 1 ? 'la voce che hai scritto' : `le ${perse.length} voci che hai scritto`}: ${perse.slice(0, 5).map(String).join(', ')}${perse.length > 5 ? '…' : ''}.`
+          : elenco ? `«${nome}» perde ${perse.length === 1 ? 'la voce che hai messo' : `le ${perse.length} voci che hai messo`}: ${lette.slice(0, 5).join(', ')}${lette.length > 5 ? '…' : ''}.`
             : `«${nome}» perde il testo che hai scritto.`,
-        okLabel: chiave ? 'Togli la chiave' : elenco ? 'Svuota' : 'Rimetti di serie',
+        okLabel: chiave ? 'Togli la chiave' : siSvuota ? 'Svuota' : 'Torna alla partenza',
       }) : false;
       if (ok !== true) return false;
     }
-    return R.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: nidifica(v.percorso, valore) }).then(() => true, () => false);
+    return R.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: nidifica(v.percorso, valore), partenza: [v.percorso] }).then(() => true, () => false);
   }
 
   function vociMenu(target) {
@@ -152,9 +177,9 @@
     const icona = (n) => (typeof I[n] === 'function' ? I[n](16) : '');
     const nome = nomeDi(v);
     const voci = [];
-    if (global.SN_VOCI_IMPOSTAZIONI.leggi({}, v.percorso) !== undefined) {
+    if (v.torna || global.SN_VOCI_IMPOSTAZIONI.leggi({}, v.percorso) !== undefined) {
       const chiave = segreto(v);
-      voci.push({ type: 'item', icon: icona(chiave ? 'trash' : 'undo'), label: chiave ? 'Togli la chiave' : 'Rimetti di serie', onClick: () => { rimettiDiSerie(v, nome).catch(() => {}); } });
+      voci.push({ type: 'item', icon: icona(chiave ? 'trash' : 'undo'), label: chiave ? 'Togli la chiave' : 'Torna alla partenza', onClick: () => { Promise.resolve(tornaAllaPartenza(v, nome)).catch(() => {}); } });
     }
     const S = global.SN_SIDEBAR;
     if (aiutoAcceso && S && typeof S.chiediDaPagina === 'function') {
@@ -174,7 +199,7 @@
     try { R.onMessage.addListener((m) => { if (m && m.type === MSG.SETTINGS_UPDATED && m.settings) leggi(m.settings); }); } catch (_) {}
   }
 
-  global.SN_MENU_IMPOSTAZIONI = { voceDi, vociMenu, nidifica, paginaDi, aiutoAcceso: () => aiutoAcceso };
+  global.SN_MENU_IMPOSTAZIONI = { segna, voceDi, vociMenu, nidifica, paginaDi, aiutoAcceso: () => aiutoAcceso };
   if (global.document && paginaDi()) {
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);

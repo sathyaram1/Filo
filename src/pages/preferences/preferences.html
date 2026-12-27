@@ -40,6 +40,7 @@
   <script src="filo://shared/stimaCosto.js"></script>
   <script src="filo://shared/tastieraSchermo.js"></script>
   <script src="filo://shared/vociImpostazioni.js"></script>
+  <script src="filo://shared/partenze.js"></script>
   <script src="filo://shared/prove.js"></script>
   <script src="filo://shared/pagineDelicate.js"></script>
   <script src="filo://shared/livelliPrivacy.js"></script>
@@ -142,13 +143,13 @@
         </label>
       </div>
       <p class="sn-muted">Dispositivi Bluetooth preferiti, in cima all'elenco della home</p>
-      <div id="bluetoothPreferiti" class="mem-box"></div>
+      <div id="bluetoothPreferiti" class="mem-box" data-impostazione="bluetoothPreferiti"></div>
       <span id="bluetoothPreferitiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
       <p class="sn-muted">Nomi che hai dato ai dispositivi Bluetooth nella home</p>
-      <div id="bluetoothNomi" class="mem-box"></div>
+      <div id="bluetoothNomi" class="mem-box" data-impostazione="bluetoothNomi" role="group" aria-label="Nomi dei dispositivi Bluetooth"></div>
       <span id="bluetoothNomiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
       <p class="sn-muted">Nomi che hai dato alle reti Wi-Fi nella home</p>
-      <div id="wifiNomi" class="mem-box"></div>
+      <div id="wifiNomi" class="mem-box" data-impostazione="wifiNomi" role="group" aria-label="Nomi delle reti Wi-Fi"></div>
       <span id="wifiNomiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
       <!-- #2398 — vale per cuffie, casse e impianti abbinati: il resto il sistema lo collega da sé. Solo Windows sa
            accorgersi che un dispositivo si è acceso: altrove queste voci non compaiono. -->
@@ -162,7 +163,7 @@
         </select>
       </label>
       <p class="sn-muted">Dispositivi Bluetooth con una scelta tutta loro all'accensione</p>
-      <div id="bluetoothAccesiPer" class="mem-box"></div>
+      <div id="bluetoothAccesiPer" class="mem-box" data-impostazione="bluetoothAccesiPer" role="group" aria-label="Scelte all'accensione di un dispositivo Bluetooth"></div>
       <span id="bluetoothAccesiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
       </div>
     </section>
@@ -452,8 +453,8 @@
     <section id="sec-documenti">
       <h2>Ricerca nei documenti</h2>
       <p class="sn-muted">Chiedi a Filo un tuo documento a parole, come «la bolletta della luce di marzo»: lo cerca in queste cartelle leggendone il testo, anche se il file si chiama «scan_00231.pdf». Il testo resta sul computer, e a un modello arrivano solo i pochi documenti candidati di una ricerca.</p>
-      <div id="documentiCartelle" class="mem-box"></div>
-      <div id="documentiCercate" class="mem-box doc-cercate" hidden></div>
+      <div id="documentiCartelle" class="mem-box" data-impostazione="documenti.cartelle"></div>
+      <div id="documentiCercate" class="mem-box doc-cercate" data-impostazione="" hidden></div>
       <div class="doc-piede">
         <button type="button" class="sn-btn sn-btn-secondary" id="documentiAggiungi">Aggiungi una cartella</button>
         <span id="documentiStato" class="sn-muted" aria-live="polite"></span>
@@ -464,7 +465,7 @@
     <section id="sec-menu-siti">
       <h2>Siti col loro menu del tasto destro</h2>
       <p class="sn-muted">Su questi siti il tasto destro apre il menu del sito; quello di Filo resta a <span id="menuDelSitoTasto"></span> + tasto destro.</p>
-      <div id="menuDelSitoSiti" class="mem-box"></div>
+      <div id="menuDelSitoSiti" class="mem-box" data-impostazione="menuDelSito.siti"></div>
       <span id="menuDelSitoHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
     </section>
 
@@ -472,7 +473,7 @@
     <section id="sec-doppio-tocco">
       <h2>Lettere della home</h2>
       <p class="sn-muted">Due volte la stessa lettera, come prime battute nel campo della home, aprono quello che le hai dato.</p>
-      <div id="doppioToccoLettere" class="mem-box"></div>
+      <div id="doppioToccoLettere" class="mem-box" data-impostazione="doppioTocco.lettere"></div>
       <div class="sn-row" style="margin-top:8px;">
         <input type="text" id="doppioToccoNuova" maxlength="1" placeholder="y" aria-label="Lettera" style="width:48px;text-align:center;" />
         <input type="text" id="doppioToccoDove" list="doppioToccoTasti" placeholder="youtube.com, Editor, Cerca nel filo…" aria-label="Cosa apre" style="flex:1;min-width:160px;" />
@@ -510,7 +511,7 @@
       <div id="riflessioneArgomenti"></div>
       <div id="paroleBarraBlocco" hidden>
         <p class="sn-muted" style="margin-top:12px;">Parole che la barra della home ha imparato</p>
-        <div id="paroleBarra" class="mem-box"></div>
+        <div id="paroleBarra" class="mem-box" data-impostazione="paroleBarra" role="group" aria-label="Parole che la barra della home ha imparato"></div>
       </div>
       <span id="riflessioneHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
     </section>
@@ -1091,6 +1092,7 @@
   <script src="preferences-riflessione.js"></script>
   <script src="preferences-altreApp.js"></script>
   <script src="preferences-in-prova.js"></script>
+  <script src="preferences-coloreSchede.js"></script>
   <script src="preferences-sfondo.js"></script>
   <script src="preferences-testoCampi.js"></script>
   <script src="preferences.js"></script>

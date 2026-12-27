@@ -269,12 +269,16 @@ app.whenReady().then(async () => {
   const passo = (nome, t0) => { try { contatori()?.passoAvvio(nome, Date.now() - t0); } catch (_) {} };
   try { contatori()?.passoAvvio('moduli_caricati', msModuli); } catch (_) {}
   let t = Date.now();
+  // #3072 — le partenze dell'owner, dalla copia già sul disco: valgono dalla prima lettura, senza aspettare la rete.
+  try { require('./services/partenze').collega(); } catch (e) { console.warn('[Filo] partenze:', e?.message || e); }
   // #1039 — un aggiornamento scaricato si installa qui, con la barra visibile, prima che si apra qualsiasi finestra.
   // Prima di ogni lettura delle impostazioni: le pagine leggono il file com'è, e un vecchio «Aiuto spento» di serie non si vede.
   try { await require('./services/interruttoreAiuto').migra(); } catch (e) { console.warn('[Filo] interruttore dell\'Aiuto:', e?.message || e); }
   try { await require('./services/correttoreMigrazione').migra(); } catch (e) { console.warn('[Filo] correttore a due segni:', e?.message || e); }
   try { await require('./services/privacyMigrazione').migra(); } catch (e) { console.warn('[Filo] livelli di privacy:', e?.message || e); }
   try { await require('./services/suoneriaMigrazione').migra(); } catch (e) { console.warn('[Filo] suoneria di serie:', e?.message || e); }
+  // Dopo le migrazioni, che cercano i valori vecchi nel file: da qui una voce non toccata non è più scritta.
+  try { await require('./services/registroCambi').con({ via: 'migrazione' }, () => globalThis.SN_STORAGE.segnaToccate()); } catch (e) { console.warn('[Filo] voci toccate:', e?.message || e); }
   try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo] lezioni nelle memorie:', e?.message || e); }
   let impostazioniAvvio = {};
   try { impostazioniAvvio = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}

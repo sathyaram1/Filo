@@ -12,6 +12,7 @@ const DOMINI = [
   () => require('./ai'),
   () => require('./filo'),
   () => require('./auth'),
+  () => require('./partenze'), // #3072 — le partenze delle impostazioni che l'owner cambia per tutti
   () => require('./segnalazioniRisolte'), // #583 — le proprie segnalazioni chiuse, dette una volta alla home
   () => require('./wallet'), // #598 — chiave personale, inviti, limite della settimana
   () => require('./contatori'), // #969 — i contatori giornalieri anonimi

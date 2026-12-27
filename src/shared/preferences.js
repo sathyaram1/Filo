@@ -91,11 +91,12 @@
   function tonoDa(v) {
     return TONI[String(v == null ? '' : v).trim().toLowerCase()] || null;
   }
-  // Chiedere un suono vuol dire volerlo sentire (#1267): col suo volume a zero torna a quello di serie, e la
-  // conferma lo dice. `attuale`: il volume salvato di quel suono.
-  function volumeUdibile(attuale, diSerie) {
+  // Chiedere un suono vuol dire volerlo sentire (#1267): col suo volume a zero torna alla partenza, e la conferma lo
+  // dice. `attuale`: il volume salvato di quel suono. Una partenza a zero dell'owner non si sente: lì vale il codice.
+  function volumeUdibile(attuale, percorso) {
     if (attuale === undefined || attuale === null || Number(attuale) !== 0) return null;
-    return { volume: diSerie, frase: `; il volume era a zero, ora è al ${diSerie}%` };
+    const volume = partenzaDi(percorso) || delCodice(percorso);
+    return { volume, partenza: partenzaDi(percorso) ? [percorso] : [], frase: `; il volume era a zero, ora è al ${volume}%` };
   }
   function suoneriaTempi() {
     if (!global.SN_SUONERIA_TEMPI && typeof require === 'function') require('./suoneriaTempi.js');
@@ -376,6 +377,21 @@
     if (v === null) return true;
     const s = String(v == null ? '' : v).trim().toLowerCase();
     return ['predefinito', 'predefiniti', 'di serie', 'default', 'come i predefiniti', 'automatico', 'azzera', 'reset'].includes(s);
+  }
+
+  // La partenza che vale adesso: quella dell'owner, o quella del codice (#3072).
+  const delCodice = (percorso) => percorso.split('.').reduce((o, k) => (o ? o[k] : undefined), global.SN_CONST.DEFAULT_SETTINGS);
+  const partenzaDi = (percorso) => (global.SN_PARTENZE ? global.SN_PARTENZE.valore(percorso) : delCodice(percorso));
+  // Il solo modo in cui un setter torna di serie: chi applica legge `partenza`, i percorsi che tornano a seguirla.
+  function ritorno(percorsi, label) {
+    const E = global.SN_ELENCO_IMPOSTAZIONI;
+    const detta = (p) => (E ? `${E.nome(p)} → ${E.leggibile(p, partenzaDi(p))}` : p);
+    const partial = {};
+    for (const p of percorsi) {
+      const seg = p.split('.');
+      seg.reduce((o, k, i) => (i === seg.length - 1 ? (o[k] = partenzaDi(p)) : (o[k] = o[k] || {})), partial);
+    }
+    return { partial, label: label || `${percorsi.map(detta).join(', ')}, la partenza`, partenza: [...percorsi] };
   }
 
   function nidifica(percorso, valore) {
@@ -834,13 +850,13 @@
       scrive: [`tabColor.${chiave}`],
       aiuto: () => {
         const m = metaColoreTab(chiave);
-        return m ? `numero ${m.min}-${m.max} (${m.label.toLowerCase()} del colore delle tab, predefinito ${m.def})` : 'numero';
+        return m ? `numero ${m.min}-${m.max} (${m.label.toLowerCase()} del colore delle tab, predefinito ${partenzaDi(`tabColor.${chiave}`)})` : 'numero';
       },
       build(v) {
         const m = metaColoreTab(chiave);
         if (!m) return null;
         const s = String(v == null ? '' : v).trim().toLowerCase();
-        let n = /^(predefinit|default|normale|standard|ripristin)/.test(s) ? m.def : parseItalianNumber(s);
+        let n = parseItalianNumber(s);
         if (!Number.isFinite(n)) return null;
         if (n < m.min || n > m.max) return { rifiuto: `${m.label.toLowerCase()} va da ${m.min} a ${m.max}, e ${s} è fuori` };
         if (m.step >= 1) n = Math.round(n);
@@ -875,7 +891,7 @@
         if (n && n.rifiuto) return n;
         // Una quantità decide sempre; le parole contano solo senza.
         if (n == null) {
-          if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
+          if (/(proporzion|automatic|come gli altri|null)/.test(s) || s === '') {
             return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
           }
           if (/\bnon\s+rest/.test(s) || !/(sempre|infinit|finch[eé]|resta|non spar)/.test(s)) return null;
@@ -900,7 +916,6 @@
         if (n && n.rifiuto) return n;
         if (n == null) {
           if (k === 'bipMinuti' && (/^(niente|nessuno|no|mai|zero|spento|spenti)$/.test(s) || parsePrefBool(s) === false)) n = 0;
-          else if (/(predefinit|di serie|default|normale)/.test(s)) n = suoneriaTempi().durate(null)[k];
           else return null;
         }
         if (!Number.isFinite(n)) return null;
@@ -1033,7 +1048,8 @@
     return { partial: { tabPreview: { ritardoMs: n } }, label: `Attesa dell'anteprima delle schede → ${cifre(n)} ms` };
   }
 
-  // Control+Tab (#2376): il modo, a parole o col suo nome; un sì/no accende quello di serie o lo spegne.
+  // Control+Tab (#2376): il modo, a parole o col suo nome; un sì/no accende quello di partenza o lo spegne. Un «sì» con la
+  // partenza spenta dall'owner lo accende lo stesso.
   const MODI_CTRL_TAB = {
     recenti: 'recenti', recente: 'recenti', 'uso recente': 'recenti', 'per uso recente': 'recenti', 'come alt tab': 'recenti',
     'usata prima': 'recenti', 'ultima usata': 'recenti', mru: 'recenti',
@@ -1047,7 +1063,7 @@
     if (!modo) {
       const b = parsePrefBool(v);
       if (b === null) return null;
-      modo = b ? global.SN_CONST.DEFAULT_SETTINGS.ctrlTab.modo : 'spento';
+      modo = b ? [partenzaDi('ctrlTab.modo'), delCodice('ctrlTab.modo')].find((x) => x !== 'spento') : 'spento';
     }
     return { partial: { ctrlTab: { modo } }, label: `Il tasto che cambia scheda → ${NOMI_CTRL_TAB[modo]}` };
   }
@@ -1887,7 +1903,7 @@
     // #3013 — controllare più o meno spesso non cede niente e non costa: senza conferma.
     {
       scrive: ['aggiornamenti.ogniOre'],
-      aiuto: () => `${global.SN_CONST.AGGIORNAMENTI_ORE.join(' | ')} (ogni quante ore Filo, finché resta aperto, controlla se c'è una versione nuova; di serie ${global.SN_CONST.DEFAULT_SETTINGS.aggiornamenti.ogniOre})`,
+      aiuto: () => `${global.SN_CONST.AGGIORNAMENTI_ORE.join(' | ')} (ogni quante ore Filo, finché resta aperto, controlla se c'è una versione nuova; di serie ${partenzaDi('aggiornamenti.ogniOre')})`,
       keys: ['aggiornamenti_ogni_ore', 'ogni quanto cercare aggiornamenti', 'controllo aggiornamenti', 'cerca aggiornamenti ogni',
         'cerca versioni nuove', 'frequenza aggiornamenti', 'intervallo aggiornamenti', 'controlla aggiornamenti ogni'],
       costo: 1,
@@ -2563,14 +2579,13 @@
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
         let n = ['mai', 'spento', 'spenta', 'off', 'no', 'nessuno', 'disattiva', 'disattivato'].includes(s) ? 0 : parseItalianNumber(s);
-        if (predefinito(v)) n = 5;
+        const torna = predefinito(v);
+        if (torna) n = partenzaDi('costoModelli.soglia');
         if (!Number.isFinite(n) || n < 0) return null;
         n = Math.min(1000, n);
         const volte = n.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1 });
-        return {
-          partial: { costoModelli: { soglia: n } },
-          label: n > 0 ? `Avviso sui modelli costosi → oltre ${volte} volte il predefinito` : 'Avviso sui modelli costosi → mai',
-        };
+        const label = n > 0 ? `Avviso sui modelli costosi → oltre ${volte} volte il predefinito` : 'Avviso sui modelli costosi → mai';
+        return torna ? ritorno(['costoModelli.soglia'], label) : { partial: { costoModelli: { soglia: n } }, label };
       },
     },
 
@@ -2583,6 +2598,8 @@
     // profondo su `tabColor`, quindi un preset parziale lascia intatti gli altri
     // parametri. La regolazione fine dei singoli numeri sta nelle Preferenze.
     {
+      scrive: PARAMETRI_COLORE_TAB.map((k) => `tabColor.${k}`),
+      tornaDetto: 'Colore delle tab → la partenza', // sei valori in fila non si leggono
       aiuto: '"più vivaci" | "più neutre" | "nessuno" | "più preciso" | "predefinito" (colore identità delle tab: "vivaci"=tinte accese, "neutre"=tinte spente, "nessuno"=tab senza colore, "più preciso"=estrai meglio quando la tab prende il colore sbagliato, "predefinito"=ripristina; i sei valori uno per uno hanno le loro chiavi qui sotto)',
       costo: 1,
       keys: ['colore_tab', 'colore delle tab', 'colore tab', 'colori tab', 'colori delle tab',
@@ -2590,7 +2607,6 @@
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
         if (!s) return null;
-        const TC = global.SN_TAB_COLOR;
         if (/(nessun|niente|senza colore|togli|spegn|spent|via il colore|incolore|0)/.test(s)) {
           return { partial: { tabColor: { opacita_tab: 0 } }, label: 'Colore delle tab → nessuno' };
         }
@@ -2603,9 +2619,7 @@
         if (/(precis|sensibil|sbagliat|corregg|verde non gial|tinta giust|esatt|migliora estr)/.test(s)) {
           return { partial: { tabColor: { soglia_saturazione: 0.4, peso_centralita: 7 } }, label: 'Colore delle tab → estrazione più precisa' };
         }
-        if (/(default|predefinit|normal|standard|ripristin|reset|originale)/.test(s) && TC) {
-          return { partial: { tabColor: TC.defaultParams() }, label: 'Colore delle tab → predefinito' };
-        }
+        if (/(default|predefinit|di serie|partenza|normal|standard|ripristin|reset|original)/.test(s)) return ritorno(this.scrive, this.tornaDetto);
         return null;
       },
     },
@@ -2619,10 +2633,11 @@
       build(v, attuali) {
         const tone = tonoDa(v);
         if (!tone) return null;
-        const alza = volumeUdibile(attuali && attuali.timerRingtoneVolume, global.SN_CONST.DEFAULT_SETTINGS.timerRingtoneVolume);
+        const alza = volumeUdibile(attuali && attuali.timerRingtoneVolume, 'timerRingtoneVolume');
         return {
           partial: { timerRingtone: tone, ...(alza ? { timerRingtoneVolume: alza.volume } : {}) },
           label: `Suoneria timer → ${TONI_ETICHETTE[tone]}${alza ? alza.frase : ''}`,
+          ...(alza ? { partenza: alza.partenza } : {}),
         };
       },
     },
@@ -2685,10 +2700,10 @@
         const b = tone ? true : parsePrefBool(v);
         if (b === null) return null;
         const n = attuali && attuali.notifications;
-        const alza = b ? volumeUdibile(n && n.soundVolume, global.SN_CONST.DEFAULT_SETTINGS.notifications.soundVolume) : null;
+        const alza = b ? volumeUdibile(n && n.soundVolume, 'notifications.soundVolume') : null;
         const notifications = { soundEnabled: b, ...(tone ? { sound: tone } : {}), ...(alza ? { soundVolume: alza.volume } : {}) };
         const cosa = tone ? TONI_ETICHETTE[tone] : (b ? 'acceso' : 'spento');
-        return { partial: { notifications }, label: `Suono degli avvisi → ${cosa}${alza ? alza.frase : ''}` };
+        return { partial: { notifications }, label: `Suono degli avvisi → ${cosa}${alza ? alza.frase : ''}`, ...(alza ? { partenza: alza.partenza } : {}) };
       },
     },
     // Il suono degli avvisi nasce spento: un volume sopra zero senza accenderlo prometterebbe un suono che non si sente.
@@ -3635,8 +3650,22 @@
     return scelte.length === 1 ? { setter: scelte[0] } : { ambigui: scelte };
   }
 
+  // «Torna alla partenza» chiesto a parole (#3072), come nel tasto destro: le stesse parole per ogni voce aperta. Senza
+  // l'elenco delle impostazioni (alcune pagine) decide il setter.
+  const PAROLE_PARTENZA = /^(?:(?:torna|riporta|rimetti|metti|segui|ripristina)(?:l[aoie])? )?(?:(?:a|al|alla|ai|alle|il|lo|la|i|le|come|di|quell[oaie]) )*(?:valor[ei] )?(?:di )?(?:partenza|predefinit[oaie]|serie|default|original[ei]|inizial[ei]|azzera|reset|ripristina(?:l[aoie])?)$/;
+  // Queste per qualche voce sono un valore suo (il testo «normale», il suono «standard»): vince il valore.
+  const PAROLE_AMBIGUE = /^(?:(?:torna|riporta|rimetti|metti)(?:l[aoie])? )?(?:(?:a|al|alla|il|la|come|quell[oa]) )*(?:normal[ei]|standard)$/;
+  const chiedeLaPartenza = (v) => PAROLE_PARTENZA.test(pianoChiave(v));
+  function applicaSetter(setter, rawVal, attuali) {
+    const E = global.SN_ELENCO_IMPOSTAZIONI;
+    const percorsi = Array.isArray(setter.scrive) ? setter.scrive : [];
+    const segue = !!E && percorsi.length > 0 && percorsi.every((p) => E.aperta(p));
+    if (segue && chiedeLaPartenza(rawVal)) return ritorno(percorsi, setter.tornaDetto);
+    return setter.build(rawVal, attuali) || (segue && PAROLE_AMBIGUE.test(pianoChiave(rawVal)) ? ritorno(percorsi, setter.tornaDetto) : null);
+  }
+
   // Trova il setter giusto per una chiave e costruisce il partial. Ritorna { partial, label, costo, allenta, dove,
-  // risk, testo?, avviso?, avvisoUtente? }; `attuali` = le impostazioni correnti, se note: senza, un cambio di rigore vale come abbassare.
+  // risk, testo?, avviso?, avvisoUtente?, partenza? }; `attuali` = le impostazioni correnti, se note: senza, un cambio di rigore vale come abbassare.
   // Oppure { rifiuto, perModello? } se va rifiutato spiegando perché (`rifiuto` lo legge l'utente, `perModello` dice al
   // modello come rimediare), o null se chiave/valore non validi (il perché lo dà spiegaNonValida).
   function buildPreferencePartial(rawKey, rawVal, { attuali = null } = {}) {
@@ -3649,7 +3678,7 @@
       };
     }
     const setter = r.setter;
-    const b = setter.build(rawVal, attuali);
+    const b = applicaSetter(setter, rawVal, attuali);
     if (b && b.rifiuto) return b.perModello ? { rifiuto: b.rifiuto, perModello: b.perModello } : { rifiuto: b.rifiuto };
     if (!b) return null;
     let allenta = false;
@@ -3737,7 +3766,9 @@
     const p = String(percorso || '');
     const sotto = (x) => x.endsWith('.*') && p.length > x.length - 1 && p.startsWith(x.slice(0, -1));
     // Chi scrive ogni voce di una mappa (`x.*`) è anche il setter della mappa intera, che una pagina mostra come elenco.
-    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.includes(`${p}.*`) || s.scrive.some(sotto))) || null;
+    const buoni = PREF_SETTERS.filter((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.includes(`${p}.*`) || s.scrive.some(sotto)));
+    // Chi scrive un gruppo intero (il colore delle tab) cede a chi scrive quella voce sola.
+    return buoni.find((s) => !s.tornaDetto) || buoni[0] || null;
   }
 
   // Il setter che una chiave detta in chat sceglie, o null (anche quando è ambigua).
@@ -3776,7 +3807,7 @@
 
   global.SN_PREF = {
     buildPreferencePartial, allentaParziale, doveSeAllenta, parsePrefBool, parseItalianNumber, PREF_SETTERS, lezioneDaAzione,
-    applicaElenco, setterDi, setterDellaChiave, spiegaNonValida, PARAMETRI_COLORE_TAB,
+    applicaElenco, setterDi, setterDellaChiave, spiegaNonValida, chiedeLaPartenza, PARAMETRI_COLORE_TAB,
     SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, nomiDetti, doveModelloScelto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

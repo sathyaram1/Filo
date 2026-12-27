@@ -10,7 +10,7 @@
   const opzioniTastiera = (v) => window.SN_TASTIERA_SCHERMO.opzioni(v);
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
   const Tokens = window.SN_THEME_TOKENS;
-  const TabColor = window.SN_TAB_COLOR;
+  const Partenze = window.SN_PARTENZE;
 
   const CUSTOM_KEY = '__custom__';
 
@@ -32,7 +32,7 @@
   });
   caselle.registra('pref', () => persist());
   caselle.registra('token', () => persistTokens());
-  caselle.registra('tabColor', () => persistTabColor());
+  caselle.registra('tabColor', () => ColoreSchede.salva());
 
   // L'indicatore «Salvato» lampeggia sull'ancora più vicina al controllo toccato.
   function flashSaved(id = 'savedHint') {
@@ -96,6 +96,7 @@
       const row = document.createElement('div');
       row.className = 'sn-token-row';
       row.dataset.token = name;
+      window.SN_MENU_IMPOSTAZIONI.segna(row, `themeTokens.${name}`, () => resetToken(name));
 
       const swatch = document.createElement('span');
       swatch.className = 'sn-token-swatch';
@@ -302,8 +303,7 @@
     tokenDaSalvare.clear();
     tokenInCorso.clear();
     tokenAzzeraTutti = false;
-    tabColDaSalvare.clear();
-    tabColInCorso.clear();
+    ColoreSchede.scarta();
   }
 
   // Un solo bottone riporta TUTTE le impostazioni ai predefiniti: una personalizzazione
@@ -424,159 +424,7 @@
     } catch (_) {}
   }
 
-  // Colore identità delle tab: una riga per ognuno dei sei parametri di shared/tabColor.js,
-  // clampata al range e applicata live; ↺ per uno, il bottone in fondo per tutti.
-  let currentTabColor = {};
-
-  function buildTabColorSection() {
-    const box = $('tabColorCode');
-    if (!box || !TabColor || !Array.isArray(TabColor.IDENTITY_PARAM_META)) return;
-    box.textContent = '';
-    for (const m of TabColor.IDENTITY_PARAM_META) {
-      const row = document.createElement('div');
-      row.className = 'sn-token-row';
-      row.dataset.param = m.key;
-
-      // Nessun campione colore qui: occupa lo spazio (allineamento con i token).
-      const spacer = document.createElement('span');
-      spacer.className = 'sn-token-swatch';
-      spacer.style.visibility = 'hidden';
-      row.appendChild(spacer);
-
-      const label = document.createElement('label');
-      label.className = 'sn-token-name';
-      label.setAttribute('for', `tabcol-${m.key}`);
-      label.title = m.comment || m.label;
-      label.textContent = `${m.key}:`;
-      row.appendChild(label);
-
-      const input = document.createElement('input');
-      input.type = 'number';
-      input.className = 'sn-token-input';
-      input.id = `tabcol-${m.key}`;
-      input.min = String(m.min);
-      input.max = String(m.max);
-      input.step = String(m.step);
-      input.spellcheck = false;
-      input.autocomplete = 'off';
-      input.setAttribute('aria-label', `${m.label} (${cifre(m.min)}–${cifre(m.max)})`);
-      input.addEventListener('input', (e) => onTabColorInput(m.key, e));
-      input.addEventListener('blur', () => {
-        if (!tabColDaSalvare.has(m.key)) tabColInCorso.delete(m.key);
-        renderTabColorRow(m.key);
-      });
-      row.appendChild(input);
-
-      const reset = document.createElement('button');
-      reset.type = 'button';
-      reset.className = 'sn-token-reset';
-      reset.textContent = '↺';
-      reset.title = `Ripristina il predefinito (${cifre(m.def)})`;
-      reset.setAttribute('aria-label', `Ripristina ${m.key}`);
-      reset.addEventListener('click', () => resetTabColorParam(m.key));
-      row.appendChild(reset);
-
-      const help = document.createElement('span');
-      help.className = 'sn-token-error';
-      help.hidden = false;
-      help.style.color = 'var(--sn-muted, #888)';
-      help.style.gridColumn = '2 / -1';
-      help.textContent = `intervallo ${cifre(m.min)}–${cifre(m.max)} · ${m.comment}`;
-      row.appendChild(help);
-
-      box.appendChild(row);
-      renderTabColorRow(m.key);
-    }
-  }
-
-  function tabColorMeta(key) {
-    return (TabColor && TabColor.IDENTITY_PARAM_META || []).find((m) => m.key === key) || null;
-  }
-
-  function renderTabColorRow(key) {
-    const input = $(`tabcol-${key}`);
-    const m = tabColorMeta(key);
-    if (!input || !m) return;
-    const v = Number(currentTabColor[key]);
-    const val = Number.isFinite(v) ? v : m.def;
-    input.value = String(val);
-    const row = input.closest('.sn-token-row');
-    if (row) row.classList.toggle('sn-token-modified', val !== m.def);
-  }
-
-  // Come per i token: si mandano solo i parametri toccati qui, e quelli che
-  // l'utente sta scrivendo non si riscrivono da sotto (#592).
-  const tabColDaSalvare = new Set();
-  const tabColInCorso = new Set();
-
-  function onTabColorInput(key, e) {
-    const input = $(`tabcol-${key}`);
-    const m = tabColorMeta(key);
-    if (!input || !m) return;
-    tabColInCorso.add(key);
-    let n = parseFloat(String(input.value).replace(',', '.'));
-    if (!Number.isFinite(n)) return; // campo intermedio (vuoto/"-"): non salvare ora
-    n = Math.max(m.min, Math.min(m.max, n));
-    if (m.step >= 1) n = Math.round(n);
-    currentTabColor[key] = n;
-    tabColDaSalvare.add(key);
-    const row = input.closest('.sn-token-row');
-    if (row) row.classList.toggle('sn-token-modified', n !== m.def);
-    caselle.cambiato('tabColor', e);
-  }
-
-  function resetTabColorParam(key) {
-    const m = tabColorMeta(key);
-    if (!m) return;
-    contaRipristino({ cosa: 'colore_schede', parametro: key });
-    currentTabColor[key] = m.def;
-    tabColInCorso.delete(key);
-    tabColDaSalvare.add(key);
-    renderTabColorRow(key);
-    persistTabColor();
-  }
-
-  function resetAllTabColor() {
-    contaRipristino({ cosa: 'tutto_colore_schede' });
-    currentTabColor = TabColor ? TabColor.defaultParams() : {};
-    tabColInCorso.clear();
-    if (TabColor && Array.isArray(TabColor.IDENTITY_PARAM_META)) {
-      for (const m of TabColor.IDENTITY_PARAM_META) {
-        tabColDaSalvare.add(m.key);
-        renderTabColorRow(m.key);
-      }
-    }
-    persistTabColor();
-  }
-
-  function persistTabColor() {
-    caselle.spedita('tabColor');
-    const clamped = TabColor ? TabColor.clampParams(currentTabColor) : currentTabColor;
-    currentTabColor = clamped;
-    const parte = {};
-    for (const key of tabColDaSalvare) {
-      if (Object.prototype.hasOwnProperty.call(clamped, key)) parte[key] = clamped[key];
-      const n = parseFloat(String(($(`tabcol-${key}`) || {}).value || '').replace(',', '.'));
-      if (Number.isFinite(n)) tabColInCorso.delete(key);
-    }
-    tabColDaSalvare.clear();
-    if (!Object.keys(parte).length) return;
-    chrome.runtime.sendMessage({
-      type: MSG.UPDATE_SETTINGS,
-      settings: { tabColor: parte },
-    });
-    flashSaved('tabColorSavedHint');
-  }
-
-  function riallineaTabColor(salvati) {
-    if (!TabColor || !Array.isArray(TabColor.IDENTITY_PARAM_META)) return;
-    const fresh = TabColor.clampParams(salvati || {});
-    for (const m of TabColor.IDENTITY_PARAM_META) {
-      if (tabColInCorso.has(m.key) || tabColDaSalvare.has(m.key)) continue;
-      currentTabColor[m.key] = fresh[m.key];
-      renderTabColorRow(m.key);
-    }
-  }
+  const ColoreSchede = window.SN_PREF_COLORE_SCHEDE({ $, cifre, caselle, contaRipristino, flashSaved });
 
   // Lo stile come si salva e come arriva al modello: quello che si legge nel
   // riquadro (#592).
@@ -1943,6 +1791,7 @@
     const riga = document.createElement('div');
     riga.className = 'sc-riga';
     riga.dataset.azione = s.id;
+    window.SN_MENU_IMPOSTAZIONI.segna(riga, `scorciatoie.${s.id}`, () => salvaScorciatoia(s.id, s.serie), `Scorciatoia di ${s.nome}`);
 
     const nome = document.createElement('span');
     nome.className = 'sc-nome';
@@ -2087,9 +1936,7 @@
     const T = window.SN_TASTI;
     const s = riga && T ? T.scorciatoieFilo().find((x) => x.id === riga.dataset.azione) : null;
     if (!s) return [];
-    const voci = [{ type: 'item', label: `Cambia la scorciatoia di «${s.nome}»`, onClick: () => avviaRegistrazione(s.id) }];
-    if (!s.diSerie) voci.push({ type: 'item', label: `Rimetti ${T.etichettaFilo(s.serie)}`, onClick: () => salvaScorciatoia(s.id, s.serie) });
-    return voci;
+    return [{ type: 'item', label: `Cambia la scorciatoia di «${s.nome}»`, onClick: () => avviaRegistrazione(s.id) }];
   }
   window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
   if (!window.SN_VOCI_PAGINA.includes(vociScorciatoia)) window.SN_VOCI_PAGINA.push(vociScorciatoia);
@@ -2107,6 +1954,7 @@
     const box = $('autonomiaLivelli');
     if (!box || !Autonomia) return;
     box.textContent = '';
+    window.SN_MENU_IMPOSTAZIONI.segna(box, 'autonomia.livello', () => scegliAutonomia(Autonomia.LIVELLO_PREDEFINITO), 'Autonomia di Filo');
     for (const l of Autonomia.livelliSelezionabili()) {
       const label = document.createElement('label');
       label.className = 'sn-cookie-mode';
@@ -2159,7 +2007,7 @@
   }
 
   async function load() {
-    const settings = await Storage.getSettings();
+    const [settings] = await Promise.all([Storage.getSettings(), Partenze.dalMain()]);
     disegnaAutonomia();
     mostraAutonomia(settings.autonomia && settings.autonomia.livello);
     buildPresetOptions();
@@ -2193,10 +2041,7 @@
     currentOverrides = { ...(settings.themeTokens || {}) };
     buildTokenSection();
 
-    currentTabColor = TabColor
-      ? TabColor.clampParams(settings.tabColor || {})
-      : { ...(settings.tabColor || {}) };
-    buildTabColorSection();
+    ColoreSchede.costruisci(settings.tabColor);
     caricato = true;
     guardaLeAvanzate();
     // La sezione chiesta dall'indirizzo (la carta dell'aggiornamento manda a #sec-aggiornamenti) si raggiunge solo
@@ -2233,7 +2078,7 @@
     if (!sceltaInCorso) mostraAutonomia(settings.autonomia && settings.autonomia.livello);
     riempi(settings, (k) => !toccati.has(k) && valoreDelCampo(k) !== valoreSalvato(settings, k));
     riallineaToken(settings.themeTokens);
-    riallineaTabColor(settings.tabColor);
+    ColoreSchede.riallinea(settings.tabColor);
     const cartelle = settings.documenti && settings.documenti.cartelle;
     if (JSON.stringify(cartelle || []) !== JSON.stringify(cartelleSalvate || [])) {
       disegnaCartelle(cartelle);
@@ -2269,6 +2114,8 @@
     try {
       chrome.runtime.onMessage.addListener((msg) => {
         if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) { if (msg.ripristino) scartaInSospeso(); riallinea(msg.settings); }
+        // Anche la partenza può essere cambiata (#3072): dove torna il ↺, qual è la forma di serie di una prova.
+        if (msg && msg.type === MSG.SETTINGS_UPDATED && caricato) Partenze.dalMain().then((si) => { if (si) { ColoreSchede.ridisegna(); InProva.aggiorna(); } });
         // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
         if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) renderOnboardingArchive(msg.onboarding);
         // Un backup importato non porta interviste, indice dei documenti né testo dei campi: quello che ne cambia
@@ -2565,7 +2412,7 @@
     $('resetAllTokens').addEventListener('click', resetAllTokens);
 
     const resetTabColorBtn = $('resetAllTabColor');
-    if (resetTabColorBtn) resetTabColorBtn.addEventListener('click', resetAllTabColor);
+    if (resetTabColorBtn) resetTabColorBtn.addEventListener('click', ColoreSchede.azzeraTutti);
 
     const resetAllBtn = $('resetAllSettings');
     if (resetAllBtn) resetAllBtn.addEventListener('click', resetAllSettings);

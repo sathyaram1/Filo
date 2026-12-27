@@ -204,7 +204,8 @@ async function azioneImpostaPreferenza(action, { sender }) {
   }
   const CM = built.modelloFunzione ? require('../costoModelli') : null;
   if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
-  await applySettingsUpdate(partial, { scelta: true });
+  // Chiesta per nome è una scelta anche se il valore è già quello della partenza; «torna alla partenza» no (#3072).
+  await applySettingsUpdate(partial, { scelta: true, detti: globalThis.SN_PARTENZE.nominate(partial), partenza: built.partenza || [] });
   // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
   const modello = CM ? CM.modelloDopoIlCambio(built.modelloFunzione, await modelliInUso()) : null;
   // Il nome leggibile serve alla riga della chat quando il valore era già quello (niente evento).
@@ -490,7 +491,7 @@ async function azionePulsantePreferenze(action, { sender }) {
   if (pulsante === 'ripristina_aspetto') {
     const { partial, cambiati } = P.aspettoDiSerie(await Storage.getSettings());
     if (!cambiati) return no('l\'aspetto, colore delle schede compreso, è già tutto ai valori di serie', { invariato: true });
-    await applySettingsUpdate(partial);
+    await applySettingsUpdate(partial, { partenza: globalThis.SN_PARTENZE.nominate(partial) });
     return { executed: true, kept: false, output: { ripristinati: cambiati } };
   }
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
