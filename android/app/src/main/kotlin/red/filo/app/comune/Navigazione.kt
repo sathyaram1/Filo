@@ -47,6 +47,8 @@ class Navigazione {
 
         /** I due lati della casa: li disegna lei insieme a sé, perché seguano il dito. Si aprono per nome come le altre. */
         const val TUTTE_LE_APP = "tutte_le_app"
+
+        /** Il suo argomento è l'id dell'evento da mostrare. */
         const val FILO = "filo"
 
         /** Le impostazioni di Filo. */
