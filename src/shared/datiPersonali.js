@@ -33,8 +33,8 @@
   }
 
   // Le parole prima di un numero dicono che non è un telefono, o che lo è anche scritto tutto attaccato.
-  const NON_TELEFONO = /\b(?:fatt(?:ura)?|prot(?:ocollo)?|pratica|ordine|codice|cod|matricola|polizza|contratto|bolletta|ddt|rif(?:erimento)?|p\.? ?iva|partita iva|data|scadenza|orario|dalle|ore)\b\.?(?: \w+)?(?: (?:n|nr|num|numero)\b)?[.:°º#]*(?: n[.°º])? ?$/i;
-  const TELEFONO = /\b(?:tel|telefono|cell|cellulare|fax|mobile|phone|chiam\w+|whatsapp|recapito|centralino|numero)\b[^\d]{0,12}$/i;
+  const NON_TELEFONO = /\b(?:fatt(?:ura)?|prot(?:ocollo)?|pratica|ordine|codice|cod|matricola|polizza|contratto|bolletta|ddt|rif(?:erimento)?|p\.? ?iva|partita iva|data|scadenza|orario|dalle|ore)\b\.?(?: (?!tel|cell|fax|mobile)\w+)?(?: (?:n|nr|num|numero)\b)?[.:°º#]* ?$/i;
+  const TELEFONO = /\b(?:tel|telefono|cell|cellulare|fax|mobile|phone|chiam\w+|whatsapp|recapito|centralino)\b[^\d]{0,12}$/i;
   const GIORNO = '(?:0[1-9]|[12]\\d|3[01])';
   // Date, orari, «02-2026-1184» e importi a migliaia hanno cifre quante un telefono.
   const NON_E = new RegExp(`^${GIORNO}[.\\-/ ](?:0[1-9]|1[0-2])[.\\-/ ](?:19|20)\\d\\d(?!\\d)|^${GIORNO}([.\\-/])(?:0[1-9]|1[0-2])\\1\\d\\d(?!\\d|\\1\\d)|^[01]\\d[.:][0-5]\\d ?- ?[0-2]\\d[.:][0-5]\\d(?![.\\d])|^0\\d{0,2}[-/](?:19|20)\\d\\d[-/.]|^\\d{3}(?:\\.\\d{3}){2}$`);
