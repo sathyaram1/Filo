@@ -23,7 +23,8 @@ class LeggeIDocumenti(contesto: Context, parametri: WorkerParameters) : Coroutin
 
     companion object {
         private const val NOVE_MINUTI = 9 * 60_000L
-        private const val IN_CARICA = "file_in_carica"
+        private const val MEZZO_MINUTO = 30_000L
+        private const val IN_CARICA= "file_in_carica"
         private const val FERMO = "file_fermo"
 
         /** «In carica o a telefono fermo» per Android sono due lavori: chi arriva secondo trova già fatto. */
