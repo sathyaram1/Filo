@@ -431,7 +431,6 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     fun scorciatoie(pacchetto: String) = tabella.dentro(pacchetto)
     val tutteLeApp get() = servizi.aree.schermate.any { it.nome == Navigazione.TUTTE_LE_APP }
     fun apriTutteLeApp() = servizi.navigazione.apri(Navigazione.TUTTE_LE_APP).also { _chiuse.update { it + 1 } }
-    override val lasciate get() = aMeta.tutte
 
     /** Le sue voci mandano da sé ciò che sta nella barra. */
     val menuDiChiedi: Flow<Menu?> get() = (servizi.aree.domande?.menu ?: flowOf(null)).map { menu ->
