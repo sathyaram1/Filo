@@ -140,7 +140,10 @@ private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
     val contenuto by lavori.contenuto.collectAsState()
     val stato by lavori.salvataggio.collectAsState()
     val scelta = rememberLauncherForActivityResult(CreateDocument("application/zip")) { dove -> dove?.let(lavori::salva) }
-    LaunchedEffect(Unit) { lavori.conta() }
+    LaunchedEffect(Unit) {
+        if (daUnAvviso) lavori.mostraEsito(SCHERMATA_SALVA)
+        lavori.conta()
+    }
     LasciaUscendo(servizi, SCHERMATA_SALVA)
     LaunchedEffect(stato) { if (poiCancella && stato is Salvataggio.Fatto) servizi.navigazione.indietro() }
     val fatto = stato as? Salvataggio.Fatto
