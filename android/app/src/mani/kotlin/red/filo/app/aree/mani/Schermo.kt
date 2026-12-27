@@ -115,6 +115,9 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
             letti += mio
         }
         val suo = if (Segno.SCORRE in g.segni) mio ?: elenco else elenco
+        val sua = rigaDi(g, riga)
+        // I codici si scrivono spesso una cifra per casella.
+        val codici = inCodici || caselle(g) >= 3 && pezzi(g) <= 2 * RIGA
         for (f in g.figli) {
             // Le parole dentro una riga toccabile sono già il suo nome; i pulsanti lì dentro restano pulsanti.
             if (dentro != null && testoFermo(f) != null && f.figli.isEmpty()) continue
