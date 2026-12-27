@@ -1,10 +1,8 @@
-/* La vista codice dell'Editor (#1435): numeri di riga a sinistra, il codice a tutta larghezza. Nome del file, elenco
-   e avvisi prendono la forma dell'Editor (editor.css); qui solo la vista e i colori. */
+/* Il lettore dei file di testo e di codice (#1435, #3493): il file a tutto spazio, la colonna di icone a destra
+   (colonnaStrumenti.css), la casella in fondo (sidebar.css). Qui la pagina e il testo; le forme stanno in lettore.css. */
 
 :root {
-  --cd-riga: 20px; /* uguale ad ALTEZZA in codice-vista.js */
   --cd-font: ui-monospace, "Cascadia Code", "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --cd-corpo: 13px;
 }
 /* Colori caldi, come il resto di Filo: le parole chiave prendono l'accento del tema. */
 [data-sn-theme="light"] {
@@ -16,26 +14,42 @@
   --cd-d: #d1b071; --cd-v: #e39b78; --cd-t: #e08a6a; --cd-a: #d1b071; --cd-p: #7fb6cf;
 }
 
-.cd-area {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin-top: 48px;
-  margin-right: var(--pd-spinta, 0px);
-  transition: margin-right calc(200ms * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1);
-}
-.cd-host { display: flex; height: 100%; min-height: 0; position: relative; }
+.cd-root { display: flex; height: 100vh; overflow: hidden; }
+.cd-principale { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.cd-area { flex: 1 1 auto; min-height: 0; position: relative; }
+.cd-posto { position: absolute; inset: 0; }
+.cd-posto[hidden] { display: none; }
+/* Lo spazio della casella: senza, coprirebbe l'ultima riga del file. */
+.cd-posto-casella { flex: 0 0 auto; height: var(--cd-casella-alta, 0px); }
+
+/* ── il testo ── */
+.cd-host { display: flex; min-height: 0; }
 .cd-numeri {
   flex: 0 0 auto;
   overflow: hidden;
   position: relative;
-  font: var(--cd-corpo)/var(--cd-riga) var(--cd-font);
+  font: var(--cd-corpo, 13px)/var(--cd-riga, 20px) var(--cd-font);
   color: var(--sn-muted);
   text-align: right;
   user-select: none;
 }
-.cd-numeri-dentro { position: absolute; top: 0; left: 0; right: 12px; will-change: transform; }
-.cd-n { height: var(--cd-riga); opacity: 0.6; }
+.cd-numeri-dentro { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
+.cd-n { position: relative; height: var(--cd-riga, 20px); padding-right: 12px; opacity: 0.6; }
 .cd-n-ora { opacity: 1; color: var(--sn-fg); }
+/* Una riga cambiata o guasta ha un segno sul bordo: niente rosso, dice solo dove. */
+.cd-n-cambio, .cd-n-guasto { opacity: 1; cursor: pointer; }
+.cd-n-cambio::after, .cd-n-guasto::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  right: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--sn-success);
+}
+.cd-n-guasto::after { background: var(--sn-warn); width: 5px; }
+.cd-n-cambio:hover, .cd-n-guasto:hover { background: var(--sn-hover); color: var(--sn-fg); }
 
 .cd-vista {
   flex: 1 1 auto;
@@ -44,10 +58,13 @@
   position: relative;
   scrollbar-gutter: stable;
   cursor: text;
+  container-type: inline-size;
 }
 .cd-dentro { position: relative; min-width: 100%; }
-.cd-colori, .cd-testo {
-  font: var(--cd-corpo)/var(--cd-riga) var(--cd-font);
+.cd-testa-posto { position: sticky; left: 0; width: 100cqw; }
+.cd-foglio { position: relative; }
+.cd-colori, .cd-testo, .cd-misura {
+  font: var(--cd-corpo, 13px)/var(--cd-riga, 20px) var(--cd-font);
   tab-size: 4;
   letter-spacing: 0;
   font-variant-ligatures: none;
@@ -62,12 +79,13 @@
   pointer-events: none;
   will-change: transform;
 }
-.cd-r { height: var(--cd-riga); }
+.cd-r { height: var(--cd-riga, 20px); }
 .cd-misura { position: absolute; visibility: hidden; white-space: pre; }
 .cd-testo {
   position: absolute;
   top: 0;
   left: 0;
+  box-sizing: border-box;
   margin: 0;
   padding: 10px 12px 10px 4px;
   border: 0;
@@ -76,13 +94,52 @@
   overflow: hidden;
   white-space: pre;
   background: transparent;
-  color: transparent;
+  color: var(--sn-fg);
   caret-color: var(--sn-fg);
 }
-.cd-testo::selection { background: rgba(var(--sn-accent-rgb), 0.28); color: transparent; }
+.cd-colori { display: none; }
+.cd-specchio .cd-colori { display: block; }
+.cd-specchio .cd-testo { color: transparent; }
+.cd-testo::selection { background: rgba(var(--sn-accent-rgb), 0.28); }
+.cd-specchio .cd-testo::selection { color: transparent; }
+.cd-ferma .cd-testo { caret-color: transparent; }
+
+/* A capo: il campo sta nel flusso e dice lui l'altezza; lo strato gli va sotto con le stesse misure. */
+.cd-avvolto .cd-numeri { display: none; }
+.cd-avvolto .cd-testo, .cd-avvolto .cd-colori {
+  width: 100%;
+  padding: 10px 24px 40px 60px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cd-avvolto .cd-testo { position: relative; display: block; }
+.cd-avvolto .cd-colori { box-sizing: border-box; }
+.cd-avvolto.cd-senza-numeri .cd-testo, .cd-avvolto.cd-senza-numeri .cd-colori { padding-left: 24px; }
+.cd-avvolto .cd-r { position: relative; height: auto; min-height: var(--cd-riga, 20px); }
+.cd-avvolto .cd-n {
+  position: absolute;
+  z-index: 1;
+  left: -60px;
+  width: 52px;
+  box-sizing: border-box;
+  top: 0;
+  bottom: 0;
+  height: auto;
+  text-align: right;
+  user-select: none;
+}
+.cd-avvolto .cd-n[data-riga] { pointer-events: auto; }
+.cd-avvolto.cd-senza-numeri .cd-n { left: -22px; width: 18px; }
+/* Il testo semplice (un .txt) si legge come il foglio: riga corta, carattere di lettura. */
+.cd-prosa .cd-foglio { max-width: 760px; margin: 0 auto; }
+.cd-prosa .cd-testo, .cd-prosa .cd-colori, .cd-prosa .cd-misura { font: var(--cd-corpo-prosa, 16px)/1.7 var(--sn-font); }
+.cd-prosa .cd-r { min-height: 1.7em; }
 
 .cd-segno { background: rgba(var(--sn-accent-rgb), 0.25); color: inherit; border-radius: 2px; }
 .cd-segno-ora { background: rgba(var(--sn-accent-rgb), 0.6); }
+.cd-coperto { color: var(--sn-muted); }
+.cd-l-errore { color: var(--sn-error); }
+.cd-l-avviso { color: var(--sn-warn); }
 
 .tk-k { color: var(--cd-k); }
 .tk-s { color: var(--cd-s); }
@@ -99,27 +156,87 @@
 .tk-b { font-weight: 600; }
 /* Il corsivo in Filo è delle spiegazioni al passaggio (#2388): l'enfasi del Markdown prende un colore. */
 .tk-i { color: var(--cd-d); }
+/* Un grassetto a larghezza diversa sfaserebbe lo strato dal campo nel testo semplice. */
+.cd-prosa .tk-h, .cd-prosa .tk-b { font-weight: inherit; }
 
-/* Il testo semplice (un .txt) si legge come il foglio: va a capo, senza numeri e senza colori. */
-.cd-prosa .cd-numeri, .cd-prosa .cd-colori { display: none; }
-.cd-prosa .cd-dentro { max-width: 760px; margin: 0 auto; height: auto !important; width: auto !important; }
-.cd-prosa .cd-testo {
-  position: static;
-  width: 100% !important;
-  padding: 0 24px 120px;
-  font: 16px/1.7 var(--sn-font);
-  white-space: pre-wrap;
+/* ── sopra la casella ── */
+.cd-in-fondo {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 5px 14px;
+  border: 1px solid var(--sn-border);
+  border-radius: 999px;
+  background: var(--sn-bg);
   color: var(--sn-fg);
+  font: 13px var(--sn-font);
+  box-shadow: var(--sn-shadow);
+  cursor: pointer;
 }
+.cd-in-fondo[hidden] { display: none; }
+.cd-in-fondo:hover { background: var(--sn-hover); }
 
-/* Gli strumenti della vista codice nel pannello di destra. */
+.cd-proposte { flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 6px 16px 0; }
+.cd-proposte:empty { display: none; }
+.cd-proposta {
+  padding: 6px 14px;
+  border: 1px solid rgba(var(--sn-accent-rgb), 0.5);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sn-fg);
+  font: 13px var(--sn-font);
+  cursor: pointer;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease;
+}
+.cd-proposta:hover, .cd-proposta:focus-visible { background: rgba(var(--sn-accent-rgb), 0.12); outline: none; }
+
+/* La riga che dice cos'è il file: testo piccolo in cima, scorre via col file. */
+.cd-cosa {
+  display: flex;
+  align-items: baseline;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 10px 24px 4px;
+  color: var(--sn-muted);
+  font: 13px/1.5 var(--sn-font);
+  cursor: default;
+}
+.cd-cosa:empty { display: none; }
+.cd-cosa > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-cosa button {
+  all: unset;
+  color: var(--sn-fg);
+  text-decoration: underline;
+  text-decoration-color: var(--sn-border);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cd-cosa button:hover, .cd-cosa button:focus-visible { color: var(--sn-accent); text-decoration-color: currentColor; }
+.cd-prosa .cd-cosa { max-width: 760px; margin: 0 auto; }
+
+.cd-stato-salva {
+  position: fixed;
+  right: 0;
+  bottom: 10px;
+  width: 48px;
+  color: var(--sn-muted);
+  font: 10px/1.25 var(--sn-font);
+  text-align: center;
+  pointer-events: none;
+}
+.cd-stato-salva.dirty { color: var(--sn-accent); }
+
+/* ── gli strumenti nel riquadro a fianco ── */
 .cd-el { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-.cd-el-riga { display: flex; align-items: center; gap: 8px; }
+.cd-el-riga { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cd-el-dato { color: var(--sn-fg); font-variant-numeric: tabular-nums; }
 .cd-el-nota { color: var(--sn-muted); font-size: 12px; }
-.cd-el input, .cd-el select {
+.cd-el input[type="text"], .cd-el select {
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
   font: inherit;
   color: var(--sn-fg);
   background: var(--sn-bg);
@@ -127,9 +244,9 @@
   border-radius: 6px;
   padding: 5px 8px;
 }
-.cd-el input:focus, .cd-el select:focus { outline: none; border-color: var(--sn-accent); }
+.cd-el input[type="text"]:focus, .cd-el select:focus { outline: none; border-color: var(--sn-accent); }
 .cd-el .cd-comando { font-family: var(--cd-font); font-size: 12px; }
-.cd-el button {
+.cd-tasto {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -143,11 +260,11 @@
   cursor: pointer;
   transition: background calc(0.15s * var(--sn-motion, 1)) ease, border-color calc(0.15s * var(--sn-motion, 1)) ease;
 }
-.cd-el button:hover { background: var(--sn-hover); border-color: var(--sn-accent); }
-.cd-el button:disabled { opacity: 0.5; cursor: default; }
+.cd-tasto:hover { background: var(--sn-hover); border-color: var(--sn-accent); }
+.cd-tasto:disabled { opacity: 0.5; cursor: default; }
 .cd-uscita {
   margin: 0;
-  max-height: 260px;
+  max-height: 60vh;
   overflow: auto;
   padding: 8px;
   border-radius: 6px;
@@ -161,26 +278,45 @@
 .cd-esito { color: var(--sn-muted); font-size: 12px; }
 .cd-esito.cd-male { color: var(--sn-error); }
 
+.cd-cerca-campo { position: relative; }
+.cd-el .cd-cerca-campo input[type="text"] { padding-right: 84px; }
+.cd-cerca-conto {
+  position: absolute; right: 8px; top: 0; height: 100%;
+  display: flex; align-items: center; pointer-events: none;
+  font-size: 11px; color: var(--sn-muted); white-space: nowrap;
+}
+.cd-elenco { display: flex; flex-direction: column; margin: 0 -8px; }
+.cd-voce {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font: 12px/1.45 var(--cd-font);
+  color: var(--sn-fg);
+  cursor: pointer;
+}
+.cd-voce:hover, .cd-voce:focus-visible, .cd-voce-ora { background: var(--sn-hover); }
+.cd-voce-n { color: var(--sn-muted); font-family: var(--sn-font); }
+.cd-voce-riga { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-prima, .cd-dopo { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cd-prima { color: var(--sn-muted); text-decoration: line-through; }
+
 /* L'avviso fisso di un salvataggio che non riesce: resta finché il file non è salvo. */
 .cd-avviso-salva {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 7;
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(560px, 80%);
+  margin: 8px 16px 0;
   padding: 8px 12px;
   border: 1px solid var(--sn-border);
   border-left: 3px solid var(--sn-error);
   border-radius: 10px;
-  background: var(--sn-bg);
-  box-shadow: var(--sn-shadow);
   font-size: 13px;
 }
 .cd-avviso-salva[hidden] { display: none; }
+.cd-avviso-salva span { flex: 1 1 auto; }
 .cd-avviso-salva button {
   flex: none;
   padding: 4px 10px;
@@ -194,6 +330,9 @@
 }
 .cd-avviso-salva button:hover { background: var(--sn-hover); }
 
+/* Gli avvisi stanno a sinistra della colonna e sopra la casella. */
+.ed-toasts { right: 62px; bottom: calc(var(--cd-casella-alta, 0px) + 12px); }
+
 /* Un file lasciato sopra la pagina: il bordo dice che verrà aperto. */
 html.cd-rilascio body { box-shadow: inset 0 0 0 3px rgba(var(--sn-accent-rgb), 0.6); }
 
@@ -204,4 +343,4 @@ html.cd-rilascio body { box-shadow: inset 0 0 0 3px rgba(var(--sn-accent-rgb), 0
   color: var(--sn-muted);
   font-size: 14px;
 }
-.cd-vuoto button { margin-top: 12px; }
+.cd-vuoto .cd-tasto { margin-top: 12px; }
