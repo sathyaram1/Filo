@@ -73,7 +73,7 @@
     let fotogrammi = null;
     const Foto = global.SN_LETTORE_FOTOGRAMMI;
     const foto = () => {
-      if (guasto || !sorgenteFoto || (copia && !copia.pronta)) return null;
+      if (guasto || soloAudio || !sorgenteFoto || (copia && !copia.pronta)) return null;
       if (!fotogrammi) fotogrammi = Foto.crea({ sorgente: () => sorgenteFoto, durata });
       return fotogrammi;
     };
