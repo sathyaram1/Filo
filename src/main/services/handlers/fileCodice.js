@@ -78,7 +78,8 @@ module.exports = function registra(on) {
     if (!dallEditor(origin)) return vietato;
     const parole = (Array.isArray(msg && msg.parole) ? msg.parole : []).filter((x) => typeof x === 'string').join('\n');
     const trovati = globalThis.SN_PAVIMENTO.trova(parole).map((x) => (x && typeof x === 'object' ? x.valore : x));
-    return { ok: true, segreti: [...new Set(trovati.filter((x) => typeof x === 'string' && x))] };
+    const interi = [...new Set(trovati.filter((x) => typeof x === 'string' && x))];
+    return { ok: true, segreti: interi.filter((x) => !interi.some((y) => y !== x && y.includes(x))) };
   });
   on(MSG.CODICE_STATO, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.stato(msg && msg.id) : vietato));
   on(MSG.CODICE_ELENCO, async (_m, _s, origin) => (dallEditor(origin) ? { ok: true, file: await FileCodice.elenco() } : vietato));
