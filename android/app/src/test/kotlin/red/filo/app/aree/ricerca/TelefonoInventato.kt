@@ -17,7 +17,7 @@ object TelefonoInventato {
         File|Torcia|Bussola|Meteo|3B Meteo|iLMeteo|Impostazioni|Play Store|Radio FM|Musica|Salute|Samsung Health|Strava|Fitbit|Duolingo|Babbel|Wikipedia|Il Post
         Corriere della Sera|La Repubblica|ANSA|Gazzetta dello Sport|OneFootball|SofaScore|Diretta|Intesa Sanpaolo|UniCredit|ING Italia|Revolut|PayPal|Satispay|N26|Hype
         Bancomat Pay|BuddyBank|App IO|CIE ID|PosteID|SPID Sielte|Fascicolo Sanitario|INPS Mobile|Agenzia Entrate|Enel Energia|Eni Plenitude|A2A Life|TIM|MyVodafone|WindTre|iliad
-        ho. Mobile|Fastweb|Subito|Vinted|eBay|Immobiliare.it|Idealista|AutoScout24|IKEA|Leroy Merlin|Decathlon|Zalando|Shein|Temu|Lidl Plus|Esselunga|Coop|Conad|Carrefour|Eurospin
+        ho. Mobile|Fastweb|Subito|Vinted|eBay|Immobiliare.it|Idealista|AutoScout24|IKEA|Leroy Merlin|Decathlon|Zalando|Lidl Plus|Esselunga|Coop|Conad|Carrefour|Eurospin
         Classroom|ClasseViva|Argo Famiglia|Didup|Moodle|Quizlet|Photomath|GeoGebra|WordReference|Notion|Evernote|Todoist|Trello|Slack|Dropbox|OneDrive|Word|Excel|PowerPoint|Adobe Acrobat
         CamScanner|Canva|CapCut|Snapseed|VSCO|PicsArt|Candy Crush Saga|Clash Royale|Brawl Stars|Subway Surfers|Burraco Più|Scopa|Sudoku|Scacchi|Wordle|Pokémon GO|Minecraft|Roblox|Among Us|Ruzzle
         EasyPark|Telepass|MyCicero|ENJOY|Free Now|Autovelox|Prezzi Benzina|VPN Sicura|Authenticator|Bitwarden|Arduino Cloud
