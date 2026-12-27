@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { ruoloConsegnato } from '../helpers/ruoloConsegnato.mjs';
+import '../../src/shared/consegna.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ruolo = (nome) => readFileSync(resolve(REPO, 'routines', 'roles', nome), 'utf8');
@@ -141,7 +142,7 @@ test('deliver pagina manda la pagina intera e quanti commit ha già il ramo; sto
   let r = await esegui(['pagina', '--pagina', file], port);
   assert.equal(r.code, 0, r.se);
   assert.equal(consegne()[0].intent, 'pagina');
-  assert.deepEqual(consegne()[0].data, { pagina: PAGINA, commitPrima: 0 });
+  assert.deepEqual(consegne()[0].data, { pagina: PAGINA, commitPrima: 0, contratto: globalThis.SN_CONSEGNA.CONTRATTO });
 
   salva('codice.js', 'const x = 1;\n');
   r = await esegui(['pagina', '--pagina', file], port);
