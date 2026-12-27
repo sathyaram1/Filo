@@ -41,10 +41,10 @@ import red.filo.app.comune.contratti.Menu
 
 /**
  * Ciò che le schermate hanno in comune: un menu della pressione lunga alla volta, e una cosa alla volta sotto il dito. Le
- * coordinate sono quelle di [AmbienteFilo].
+ * coordinate sono quelle di [AmbienteFilo]. [naviga]: apre una schermata per nome, col suo argomento.
  */
 @Stable
-class Ambiente(private val bozza: Bozza) {
+class Ambiente(private val bozza: Bozza, internal val naviga: (String, String?) -> Unit = { _, _ -> }) {
     internal data class Aperto(val menu: Menu, val accanto: Rect)
 
     internal var menu by mutableStateOf<Aperto?>(null)
