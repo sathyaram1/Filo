@@ -3,7 +3,6 @@ package red.filo.app.aree.dati
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
