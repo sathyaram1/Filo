@@ -190,7 +190,12 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
         ALTRE_FOTO("aggiungi_foto", Permesso.FOTO),
     }
 
-    private fun rifiutata(cosa: Proposta) = (imparate.rifiuti[cosa.tipo] ?: 0) >= RIFIUTI
+    /** La proposta appena mandata via, e sotto quale frase: scrivendone altre lettere non deve tornare. */
+    @Volatile
+    private var via: Pair<Proposta, String>? = null
+
+    private fun rifiutata(cosa: Proposta, testo: String) = (imparate.rifiuti[cosa.tipo] ?: 0) >= RIFIUTI ||
+        via?.let { (quale, frase) -> quale == cosa && (testo.startsWith(frase) || frase.startsWith(testo)) } == true
 
     private fun permessoCheManca(frase: Frase, vista: Vista): Proposta? {
         val vuoleFoto = frase.cercato in setOf(Cercato.FOTO, Cercato.VIDEO, Cercato.SCREENSHOT) || (frase.cercato == null && frase.parole.none(frase::carta) && !vista.vedeFoto)
