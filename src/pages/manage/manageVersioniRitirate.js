@@ -37,9 +37,11 @@
     for (const b of blocco.querySelectorAll('button')) b.disabled = si;
   }
 
-  const nuovaPrima = (a, b) => {
-    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
-    return y[0] - x[0] || y[1] - x[1] || y[2] - x[2];
+  const nuovaPrima = (a, b) => window.SN_MANAGE_REVIEW.cmpVersion(b, a);
+  // L'intervallo di serie: quello scelto da ogni utente qui non si sa.
+  const entroQuanto = () => {
+    const ore = window.SN_CONST.oreControlloAggiornamenti();
+    return ore === 1 ? 'entro un’ora' : `entro ${ore} ore`;
   };
 
   function riga(v) {
