@@ -210,7 +210,7 @@ class CopiaTest {
     }
 
     /** Riscrive la copia cambiando il contenuto di un file che ha dentro: per lo zip è tutta buona. */
-    private fun rifatta(quale: String, come: (String) -> String): File = File(cartella, "rifatta.zip").also { nuova ->
+    private fun rifatta(quale: String, come: (String) -> String): File = nuovoFile().also { nuova ->
         ZipFile(copia).use { zip ->
             ZipOutputStream(nuova.outputStream()).use { fuori ->
                 zip.entries().asSequence().forEach { voce ->
