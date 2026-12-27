@@ -1564,8 +1564,9 @@
       } catch (_) {
         if (/^blob:/i.test(src)) await salvaInStreaming(audio, indirizzoDelVideo(el, link));
         else Popup.toastErrore('toast_media_stream_only');
+        return { ok: false };
       }
-      return;
+      return { ok: true };
     }
 
     // Come per le immagini (#274) scarica il main, con Referer e cookie della scheda: così
