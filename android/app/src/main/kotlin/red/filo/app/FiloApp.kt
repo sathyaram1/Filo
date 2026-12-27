@@ -32,10 +32,22 @@ open class FiloApp : Application(), ConServizi {
 
     override val servizi: ServiziVeri by lazy { ServiziVeri(this, elenco) }
 
+    lateinit var riserva: Riserva
+        private set
+
+    /** Prima di `onCreate` e delle librerie che partono da sole: una rottura lì va contata come le altre. */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        riserva = Riserva(this).apply { ascolta(); allAvvio() }
+    }
+
     override fun onCreate() {
         super.onCreate()
-        servizi.aree.avvia()
+        if (!riserva.accesa) parti()
     }
+
+    /** Con la casa di riserva accesa non parte niente: ciò che si è rotto è qui dentro. */
+    fun parti() = servizi.aree.avvia()
 }
 
 /** I servizi dell'app che gira. Nessuno si prepara finché non serve: la casa deve comparire subito. */
