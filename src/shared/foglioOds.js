@@ -34,7 +34,7 @@
         const al = attr((/<style:paragraph-properties\b[^>]*>/.exec(dentro) || [''])[0], 'text-align');
         const ink = attr(t, 'color');
         celle.set(nome, {
-          nf: 'General', fondo: /^#/.test(fondo) ? fondo : '', ink: /^#/.test(ink) ? ink : '',
+          nf: 'General', fondo: colore(fondo), ink: colore(ink),
           b: attr(t, 'font-weight') === 'bold',
           al: al === 'center' ? 'center' : al === 'end' ? 'right' : al === 'start' ? 'left' : '',
         });
