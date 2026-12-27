@@ -1,5 +1,9 @@
 package red.filo.app.aree.qr
 
+import android.net.Uri
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
 // Gli stessi elenchi del controllo degli indirizzi sul PC (`src/main/services/safebrowse/`), che il telefono non può leggere:
 // se là ne cambia uno, `tests/unit/android.test.mjs` è rossa finché non cambia anche qui.
 
