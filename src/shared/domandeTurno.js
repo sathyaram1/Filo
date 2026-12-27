@@ -28,7 +28,7 @@
     scheda: 'aprire un sito o una pagina, chiudere, spostare, bloccare, salvare o riordinare delle schede, cambiare lo zoom o la lingua di una pagina, premere o scrivere qualcosa in una pagina',
     home: 'cambiare cosa si vede nella home di Filo o nella barra laterale: le schede informative, le icone, i pannelli',
     promemoria: 'mettere, spostare o togliere un timer, una sveglia, un promemoria o un appuntamento in calendario',
-    file: 'mostrare, rinominare o eliminare un file del computer, o salvare un appunto o un testo in un file',
+    file: 'mostrare, rinominare o eliminare un file del computer, salvare un appunto o un testo in un file, o cercare una foto fra quelle sue sul computer, anche da usare come sfondo',
     computer: 'regolare il volume, il wifi o il bluetooth del computer, spegnerlo o bloccarlo, registrare lo schermo, riordinare il desktop, o eseguire un comando di sistema (non un timer, una sveglia, un sito, un file o il tema)',
     web: 'disegnare o creare un\'immagine, o ritagliare un video',
     memoria: 'ricordarsi d\'ora in poi una cosa sulla persona o su come vuole le risposte, o correggere o dimenticare una cosa che sa di lei',
