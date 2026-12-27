@@ -1322,6 +1322,14 @@
   // 'filo'; 'spenta' è security.cronologiaAppunti a false.
   const APPUNTI_DA = Object.freeze({ TUTTI: 'tutti', FILO: 'filo', SPENTA: 'spenta' });
   const APPUNTI_DETTI = Object.freeze({ tutti: 'da Filo e dagli altri programmi', filo: 'solo da Filo', spenta: 'spenta' });
+  // #3489 — le proposte sotto una foto aperta (settings.foto): il nome che si legge e come le si chiama a parole.
+  const PROPOSTE_FOTO = Object.freeze({
+    proponiDati: { nome: 'Copri i dati personali', aiuto: 'cerca nomi, indirizzi e numeri nelle foto con delle scritte; per le foto che non sono catture fatte con Filo le legge un modello', nomi: ['copri i dati nelle foto', 'dati personali nelle foto', 'cerca i dati nelle foto'] },
+    proponiLimite: { nome: 'Riduci al limite del sito', aiuto: 'legge nella pagina il peso massimo e i formati ammessi', nomi: ['riduci le foto al limite', 'limite di peso delle foto'] },
+    proponiRaddrizza: { nome: 'Raddrizza', aiuto: 'quando la foto pende', nomi: ['raddrizza le foto'] },
+    proponiBordi: { nome: 'Taglia i bordi', aiuto: 'quando attorno c\'è una cornice di un colore solo', nomi: ['taglia i bordi delle foto'] },
+    proponiSchiarisci: { nome: 'Schiarisci', aiuto: 'quando la foto è scura', nomi: ['schiarisci le foto'] },
+  });
   function sceltaAppunti(s) {
     if (s && s.security && s.security.cronologiaAppunti === false) return APPUNTI_DA.SPENTA;
     return s && s.appuntiDa === APPUNTI_DA.FILO ? APPUNTI_DA.FILO : APPUNTI_DA.TUTTI;
