@@ -35,9 +35,10 @@ import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.VoceDiRicerca
 import red.filo.app.finti.CasaFinta
 
-private class Tonda(private val colore: Color) : Painter() {
+// Il colore entra come Long: il costruttore con un Color il disegnatore delle immagini non lo trova.
+private class Tonda(private val colore: Long) : Painter() {
     override val intrinsicSize = Size.Unspecified
-    override fun DrawScope.onDraw() = drawCircle(colore)
+    override fun DrawScope.onDraw() = drawCircle(Color(colore))
 }
 
 private fun voce(tipo: TipoDiVoce, nome: String, sotto: String? = null, peso: Double = 0.0) =
