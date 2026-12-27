@@ -150,7 +150,7 @@ async function cerca(query, { tavilyKey = '' } = {}) {
   const provider = [daTavily.length ? 'tavily' : '', daCommons.length ? 'commons' : ''].filter(Boolean).join('+');
   let arrivate = 0;
   const copiate = await inFila(candidate, IN_PARALLELO, async (v) => {
-    const buf = await scaricaByte(v.immagine, TETTO_WEB).catch((e) => { errore = errore || e; return null; });
+    const buf = await scaricaByte(v.immagine, TETTO_WEB).catch((e) => { scarico = scarico || e; return null; });
     if (buf) arrivate++;
     const src = await copiaDa(buf, TETTO_WEB);
     return src ? { ...v, src } : null;
