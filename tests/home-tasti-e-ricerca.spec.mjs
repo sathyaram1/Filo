@@ -49,7 +49,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     await page.screenshot({ path: join(SHOTS, '2372-tasti-chiara.png') });
 
     await tasto(page, 'impostazioni').dragTo(page.locator('#altroPiu'));
-    await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
+    await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
     await expect(page.locator('#altroPiu')).toHaveText(/1/);
     await apriPiu(page);
     await expect(fuori(page, 'impostazioni')).toBeVisible();
@@ -67,7 +67,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     await page.mouse.down();
     await page.mouse.move(...await centro(tasto(page, 'cerca')), { steps: 5 });
     await page.mouse.up();
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
     await expect(page.locator('.dash-altro-griglia.vista > .dash-altro-cella').last().locator('#altroPiu')).toHaveCount(1);
     await page.locator('#altroPiu').click({ button: 'right' });
     expect(await menuDi(page).haVoce('Metti nel «+»')).toBe(false);
@@ -77,7 +77,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     app = await lancia();
     page = await home(app);
     await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
     await apriPiu(page);
     // Dal «+» lo riporto sulla ricerca: prende il suo posto, e la ricerca va nel primo posto libero.
     await fuori(page, 'impostazioni').dragTo(tasto(page, 'cerca'));
