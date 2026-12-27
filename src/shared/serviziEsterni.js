@@ -186,7 +186,7 @@
       occasione: 'quando la chat cerca immagini da mettere nella risposta (#2272), o uno sfondo per la home chiesto a parole (#3498)',
       riceve: 'la ricerca che la chat ha formulato',
       frase: 'Wikimedia Commons',
-      dove: ['src/main/services/immaginiDelleRisposte.js', 'src/main/services/sfondiDalWeb.js'],
+      dove: ['src/main/services/commons.js'],
     },
     {
       id: 'immagini-trovate', nome: 'Il sito di un’immagine trovata dalla chat',
