@@ -1,6 +1,8 @@
 package red.filo.app.comune.contratti
 
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /** Le cose allegate a una domanda, dopo che sono nella barra o nel filo: chi le apre, le tiene e le prepara per il modello. */
 interface Argomenti {
