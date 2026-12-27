@@ -64,8 +64,8 @@ function schermo() {
 
 // `scarica(url)` → byte o null; `copia(voce, byte)` → la voce con la sua copia, o null. `prima(voce)` parte appena la
 // prima immagine è pronta, mentre le altre arrivano: lo sfondo non aspetta le alternative.
-// → { voci, trovate, arrivate, errore } (quante candidate c'erano, di quante sono arrivati i byte e il primo guasto del
-// catalogo o della rete: serve a dire perché non ce n'è nessuna)
+// → { voci, trovate, provate, arrivate, ricerca, scarico }: quante candidate c'erano, quante si è provato a scaricare e
+// quante sono arrivate, l'errore del catalogo e quello dei byte. Servono a dire perché non ce n'è nessuna.
 async function raccogli(liste, { quante, misura, gia, scarica, copia, prima }) {
   const fatte = [];
   let trovate = 0;
