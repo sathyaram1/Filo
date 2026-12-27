@@ -56,6 +56,7 @@ module.exports = function register(on, ctx) {
     return { ok: true, inVista: tabs.inVista(sender.tab.id), riserva: !!sender.riserva };
   });
 
+  const finisciFoto = (wc) => { wc.send('filo:broadcast', { type: MSG.FOTO_FINISCI }); };
   on(MSG.CASELLE_IN_SOSPESO, soloFilo(async (msg, sender) => {
     const foto = !!msg && msg.motivo === 'foto';
     if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso), ...(foto ? ['foto', finisciFoto] : []));
