@@ -227,8 +227,7 @@ internal class Frasi(private val installate: AppInstallate) {
             put("cento", "100")
         }
 
-        const val UN = """(?:un |1 )?"""
-        val TIMER = Regex("""(?:(?:imposta|metti|mettimi|fai|fammi|avvia|crea|attiva|fai partire|fammi partire|lancia) (?:il )?$UN)?(timer|tmr) (?:di |da |per )?(.+)""")
+        val TIMER = Regex("""(?:(?:imposta|metti|mettimi|fai|fammi|avvia|crea|attiva|fai partire|fammi partire|lancia) (?:il |un )?)?(timer|tmr) (?:di |da |per )?(.+)""")
         val TIMER_IN_FONDO = Regex("""(?:(?:imposta|metti|mettimi) )?(.+?) di timer(?: (.+))?""")
         val DURATA = Regex(
             """(\d{1,2}|un) (?:or[ae]|h)(?:(?: e)? (mezza|mezzo|un quarto|3 quarti|\d{1,2})(?: (?:minut[oi]|min))?)?""" +
