@@ -67,7 +67,7 @@ test('chiedendo a Filo: spegne e riaccende, apre la pagina; il modello non ha un
   console.log('livelli', nomi);
   const r = [];
   for (const [k, v] of [['compilazione_password', 'no'], ['autocompila password', 'spento'], ['compilazione_salva', 'no'], ['compilazione_carte', false]]) {
-    r.push([k, await app.evaluate(async (_e, a) => { try { return JSON.stringify(await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', key: a[0], value: a[1] }, {})).slice(0, 400); } catch (e) { return String(e); } }, [k, v])]);
+    r.push([k, await app.evaluate(async (_e, a) => { try { return JSON.stringify(await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: a[0], valore: a[1] }, {})).slice(0, 400); } catch (e) { return String(e); } }, [k, v])]);
   }
   console.log(JSON.stringify(r, null, 1));
   console.log(JSON.stringify(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).compilazione)));
