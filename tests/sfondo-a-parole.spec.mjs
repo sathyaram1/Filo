@@ -242,6 +242,34 @@ test('il carosello: tre immagini aggiunte dal tasto destro girano da sole, e nel
   expect([salvato.ogni, salvato.immagini.map((i) => i.src)]).toEqual(['1h', [src[0], src[2]]]);
 });
 
+test('Preferenze: la descrizione scritta resta dopo una ricarica, un carosello che non parte dice perché, e l\'intervallo chiesto vale', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await servizi(app, [{ text: '' }]);
+  const prefs = await openTab('filo://preferences/preferences.html');
+  const sezione = prefs.locator('#sec-sfondo-home');
+  const giro = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).caroselloSfondo || {});
+  await sezione.locator('#sfondoHomeParole').fill('paesaggi di montagna che cambiano ogni ora');
+  await prefs.reload();
+  await expect(sezione.locator('#sfondoHomeParole')).toHaveValue('paesaggi di montagna che cambiano ogni ora');
+
+  await app.evaluate(() => {
+    globalThis.__scelta = { name: 'web', args: { azione: 'immagini', query: 'mountains', sfondo: 'carosello', ogni: '1h' } };
+    const D = globalThis.__filoImmaginiDelleRisposte._dip;
+    globalThis.__tutte = D.commonsSfondi;
+    D.commonsSfondi = async (q) => (await globalThis.__tutte(q)).slice(1, 2);
+  });
+  await sezione.locator('#sfondoHomeMetti').click();
+  await expect(sezione.locator('#sfondoHomeErrore')).toContainText('almeno due immagini', { timeout: 20_000 });
+  await expect(sezione.locator('#sfondoHomeHint')).not.toHaveClass(/sn-show/);
+  await expect(sezione.locator('.filo-galleria-img')).toHaveCount(1);
+  await sezione.screenshot({ path: join(SHOTS, 'sfondo-parole-prefs-errore.png') });
+
+  await app.evaluate(() => { globalThis.__filoImmaginiDelleRisposte._dip.commonsSfondi = globalThis.__tutte; });
+  await sezione.locator('#sfondoHomeMetti').click();
+  await expect.poll(async () => ((await giro()).immagini || []).length, { timeout: 20_000 }).toBeGreaterThan(1);
+  expect((await giro()).ogni).toBe('1h');
+});
+
 test('Preferenze: descrivere lo sfondo fa la stessa cosa della chat, con le proposte da cliccare e la conferma per le foto', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   await servizi(app, [{ text: '' }]);
