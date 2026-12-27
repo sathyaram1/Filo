@@ -446,6 +446,11 @@ test('il cerca bonus: la chat spiega perché, il profilo sta cifrato e non esce 
   let dopo = null;
   await expect.poll(async () => { dopo = await foto(); return dopo.piena === prima.piena; }, { message: 'sullo schermo il dato è cambiato' }).toBe(false);
   expect(dopo.coperta === prima.coperta, 'nella foto no').toBe(true);
+  // Anche l'ente di un bonus dice dove vive.
+  prima = dopo;
+  await page.locator('.ric-risultato', { hasText: 'Bonus nido' }).locator('.ric-dove').evaluate((n) => { n.textContent = n.textContent.replace('Torino', 'Milano'); });
+  await expect.poll(async () => { dopo = await foto(); return dopo.piena === prima.piena; }, { message: 'sullo schermo l’ente è cambiato' }).toBe(false);
+  expect(dopo.coperta === prima.coperta, 'nella foto l’ente non si legge').toBe(true);
 
   // Un feedback mandato subito dopo, da questa pagina.
   await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.SUBMIT_FEEDBACK, payload: { text: 'La pagina dei bonus è lenta' } }));
