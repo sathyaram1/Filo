@@ -95,6 +95,9 @@ Le cose che non si vedono dal codice:
 - **Dopo una domanda il filo lo apre chi l'ha mandata**: chi porta `domande` non naviga.
 - **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
   del testo li sceglie la chiarezza della foto, non il tema.
+- **Gli allegati arrivano al modello solo da `servizi.argomenti.perIlModello`**: aspetta le
+  copie, chiude in una busta ciò che hanno scritto altri e dice cosa resta fuori. Con
+  almeno un allegato le istruzioni contengono `REGOLA_DEGLI_ARGOMENTI`.
 - **`impostazioni.scrivi` dà il valore rimasto.** Un numero oltre i limiti si ferma al
   limite: se è diverso da quello chiesto, va detto all'utente.
 - **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
