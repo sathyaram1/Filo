@@ -34,6 +34,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'main', 'services', 'loader.js'));
 const Foto = require(join(ROOT, 'src', 'main', 'services', 'fotoDelPc.js'));
 const Indice = require(join(ROOT, 'src', 'main', 'services', 'documentiIndice.js'));
+const Carosello = require(join(ROOT, 'src', 'main', 'services', 'caroselloSfondo.js'));
 const azioni = require(join(ROOT, 'src', 'main', 'services', 'azioni', 'immagini.js'));
 const { prepara } = azioni;
 const { Gate } = require(join(ROOT, 'src', 'main', 'services', 'impostazioniEffettive.js'));
