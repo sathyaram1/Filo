@@ -122,7 +122,7 @@
   // main ne tiene l'ultimo stato, e la conta lui se la scheda si chiude (chiudere non dà alla pagina nessun evento).
   function contaSessione() {
     const s = session;
-    if (!s || s.contata) return;
+    if (!s || s.contata || (inCasella() && !s.rawUserMessages.length)) return;
     s.contata = true;
     try { Popup?.conta?.({ misura: 'aiuto', ...datiSessione(s) }); } catch (_) {}
   }
