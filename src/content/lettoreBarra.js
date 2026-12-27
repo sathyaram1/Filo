@@ -135,7 +135,7 @@
       trascino.t = t;
       if (trascino.cosa === 'punto') { vai(t, { trascina: true }); aggiorna(); return; }
       const p = { ...pezzo };
-      if (trascino.cosa === 'da') p.da = Math.min(t, (p.a ?? durata()) - 0.2); else p.a = Math.max(t, p.da + 0.2);
+      if (trascino.cosa === 'da') p.da = Math.min(t, (p.a ?? durata()) - L.PEZZO_MIN_S); else p.a = Math.max(t, p.da + L.PEZZO_MIN_S);
       mostraPezzo(p);
       cambiaPezzo(p, { fine: false });
     });
