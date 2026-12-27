@@ -747,6 +747,7 @@ async function preparaNaviga(action, opzioni) {
   delete action._fileCodice;
   delete action._fileInScheda;
   delete action._fileFoglio;
+  delete action._fileDocumento;
   const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const FileDelComputer = require('../fileDelComputer');
