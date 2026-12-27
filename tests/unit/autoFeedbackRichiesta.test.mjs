@@ -332,6 +332,8 @@ test('un messaggio enorme non blocca le regole', () => {
     AF.domandaOltreAlComando(`svegliami alle 7${' e 7'.repeat(20000)}`);
     AF.domandaOltreAlComando(`sfondo blu e ${'piu '.repeat(20000)}x`);
     AF.domandaOltreAlComando(`metti il tema scuro, ${'che perche '.repeat(10000)}x`);
+    AF.domandaOltreAlComando(`${'metti, per favore, '.repeat(5000)}il tema scuro`);
+    AF.domandaOltreAlComando(`metti${', per favore'.repeat(10000)}, il tema scuro`);
     AF.chiedeInformazione('ok ok '.repeat(20000));
     AF.chiedeAzione('grazie mille grazie '.repeat(5000));
   }, { tetto: 100 });
