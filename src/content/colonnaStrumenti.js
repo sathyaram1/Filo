@@ -7,7 +7,7 @@
 
   const SCATTO_PX = 6;
 
-  // `strumenti`: [{ id, nome, icona, tasto }]; `aspetto(id)` → { acceso, testo, icona, nome } in questo momento;
+  // `strumenti`: [{ id, nome, icona, tasto }]; `aspetto(id)` → { acceso, testo, icona, nome, nascosto } in questo momento;
   // `clic(id, bottone)`; `sposta(id, su)`; `radice`: lo strato chiuso, per sapere cosa c'è sotto il puntatore.
   function crea({ radice, strumenti, disposizione, aspetto, clic, sposta, cambiaAperta = () => {} }) {
     const Icone = global.SN_ICONS;
