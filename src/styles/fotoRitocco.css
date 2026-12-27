@@ -90,7 +90,7 @@
 /* La scritta mentre la si scrive è quella che resterà: stesso carattere di fotoDisegno.js, nessun campo attorno. */
 .fr-scritta {
   position: absolute; box-sizing: content-box; padding: 0; margin: 0; border: none; background: transparent; resize: none; overflow: hidden;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 600; white-space: pre; pointer-events: auto;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 600; white-space: pre-wrap; pointer-events: auto;
   outline: 1.5px dashed var(--sn-accent); outline-offset: 3px; caret-color: var(--sn-accent);
   text-shadow: 0 0 2px rgba(255, 255, 255, 0.9), 0 0 2px rgba(255, 255, 255, 0.9); user-select: text;
 }
