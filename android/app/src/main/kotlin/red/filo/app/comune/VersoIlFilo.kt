@@ -19,7 +19,9 @@ fun versoIlFilo(contesto: Context, evento: Long): PendingIntent = PendingIntent.
 /** L'evento a cui portare. La finestra è aperta alle altre app: qui passa solo un numero, e apre il filo senza fare altro. */
 internal fun Intent.eventoDelFilo(): Long? = data?.takeIf { it.scheme == SCHEMA }?.schemeSpecificPart?.toLongOrNull()
 
-internal fun Navigazione.apriIlFilo(evento: Long) {
-    allaBase()
-    apri(Navigazione.FILO, evento.toString())
+/** Una parola rimasta nella barra coprirebbe il filo coi suoi risultati. */
+internal fun Servizi.apriIlFilo(evento: Long) {
+    mettiDaParte()
+    navigazione.allaBase()
+    navigazione.apri(Navigazione.FILO, evento.toString())
 }
