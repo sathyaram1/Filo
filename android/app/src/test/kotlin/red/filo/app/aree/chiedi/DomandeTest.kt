@@ -289,7 +289,7 @@ class DomandeTest {
             server.poi(pezzi(parole("Il latte ", "è in frigo."), aspetta = resto), pezzi(parole("è in frigo.")))
             chiedi("dov'è il latte")
             aspetta("le prime parole") { risposta() != null }
-            togliERimetti { resto.countDown(); fermo() }
+            togliERimetti("Il latte è in frigo.") { resto.countDown(); fermo() }
         }
     }
 
