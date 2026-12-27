@@ -257,7 +257,7 @@
   function risultato(c, r, corpo) {
     const n = el('article', 'ric-risultato');
     n.append(...capo(c, r), ...corpo);
-    const testo = () => [r.testo, r.requisiti && r.requisiti.length ? `Requisiti: ${r.requisiti.join('; ')}` : '', r.importo, r.scadenza && `Scadenza: ${r.scadenza}`, r.fonte].filter(Boolean).join('\n');
+    const testo = () => [r.testo, r.cambiato && `Cosa è cambiato: ${r.cambiato}`, C.requisitiDi(r).length ? `Requisiti: ${C.requisitiDi(r).join('; ')}` : '', r.importo && `Importo: ${r.importo}`, r.scadenza && `Scadenza: ${r.scadenza}`, r.fonte].filter(Boolean).join('\n');
     conMenu(n, () => [
       { label: 'Apri', onClick: () => apriFonte(c, r) },
       { label: 'Copia', onClick: () => { try { navigator.clipboard.writeText(`${r.titolo}\n${testo()}`); } catch (_) {} } },
