@@ -1,5 +1,5 @@
 // Giro 11 di #1762: la password copiata a mano o col pulsante e poi incollata non entra nella cronologia degli appunti,
-// letta dove sta davvero. Con la protezione tolta la prova deve accorgersene.
+// letta dove sta davvero (la prova dell'area legge un posto che resta sempre vuoto).
 import { test, expect } from '../../fixtures/electron.mjs';
 import { riempi } from '../../helpers/cassaforte.mjs';
 
