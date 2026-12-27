@@ -326,8 +326,9 @@ test('il cerca bonus: la chat spiega perché, il profilo sta cifrato e non esce 
   await davanti(app, page);
   await page.locator('.ric-dati').first().scrollIntoViewIfNeeded();
   await page.mouse.move(2, 2);
-  const prima = await foto();
-  expect(prima.ok).toBe(true);
+  // Ferma lo scorrimento e le dissolvenze: due foto di fila uguali.
+  let prima = null;
+  await expect.poll(async () => { const f = await foto(); const ferma = f.ok && !!prima && prima.piena === f.piena; prima = f; return ferma; }).toBe(true);
   // Stessa larghezza, così cambia solo ciò che sta sotto la copertura.
   await page.locator('.ric-dato').first().evaluate((n) => { n.style.width = `${n.offsetWidth}px`; n.childNodes[1].textContent = 'Lucca'; });
   let dopo = null;
