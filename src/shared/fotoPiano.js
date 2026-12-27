@@ -313,7 +313,7 @@
       const o = s[campo].find((x) => x.id === id);
       if (!o) return;
       const da = [e.clientX, e.clientY];
-      const p0 = o.p.map((p) => alloSchermo(s, p));
+      const p0 = puntiDi(s, o);
       // Presa dalla scritta si muove la scritta, e la punta resta dov'è.
       const soloScritta = suScritta && o.forma !== 'testo';
       const q0 = o.testo && (o.q || soloScritta) ? (() => { const t = postoScritta(s, o); return [t.x, t.y]; })() : null;
