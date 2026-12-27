@@ -218,7 +218,8 @@ class Motore internal constructor(
         val pesanti = passi.filter { it.pesante && it.esito == Esito.FATTO }
         val dove = if (passi.isEmpty()) "Fermo, non ho fatto niente" else "Fermo al passo ${passi.size}"
         val partito = if (passi.isEmpty()) null else if (pesanti.isEmpty()) "Non è partito niente" else "Già fatto: ${pesanti.joinToString(", ") { "${it.cosa} (${ora(it.quando)})" }}"
-        frase = listOfNotNull(perche, dove, partito).joinToString(". ")
+        val forse = inVolo?.let { "Proprio adesso: ${it.replaceFirstChar(Char::lowercase)}. Guarda se è partito" }
+        frase = listOfNotNull(perche, dove, partito.takeIf { forse == null || pesanti.isNotEmpty() }, forse).joinToString(". ")
         turno.incrementAndGet()
         _stato.value = Stato.Finito(frase!!)
         attesa?.complete(null)
