@@ -32,13 +32,15 @@ internal class Novita(val perTabella: Map<Tabella, Quante>, val completate: Long
 
 internal suspend fun Servizi.confronta(appoggio: File): Novita = conLaCopia(appoggio) { immediateTransaction { abbina() } }
 
-/** Tutto o niente: fermata a metà, o a telefono spento, nell'archivio non è entrata nemmeno una riga. */
-internal suspend fun Servizi.unisci(appoggio: File, avanza: (Avanzamento) -> Unit): Novita {
+/**
+ * Tutto o niente: fermata a metà, o a telefono spento, nell'archivio non è entrata nemmeno una riga. Da chiamare senza
+ * cancellazione: si guarda [lavoro] fra un passo e l'altro, o un «Ferma» arrivato a cose scritte le direbbe non entrate.
+ */
+internal suspend fun Servizi.unisci(appoggio: File, lavoro: CoroutineContext, avanza: (Avanzamento) -> Unit): Novita {
     val novita = conLaCopia(appoggio) {
         immediateTransaction {
             val novita = abbina()
             togliAnnullaCheNonVale()
-            val lavoro = coroutineContext
             var fatte = 0L
             for (tabella in TABELLE) {
                 completa(tabella)
