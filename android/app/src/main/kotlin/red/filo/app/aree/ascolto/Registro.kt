@@ -167,7 +167,10 @@ class Registro(
     }
 
     /** Il permesso c'è già: chi chiama ha chiesto quello. */
-    suspend fun accendi() = inFila { servizi.impostazioni.scrivi(Ascolto.ACCESO, true) }
+    suspend fun accendi() = inFila {
+        servizi.impostazioni.scrivi(Ascolto.ACCESO, true)
+        guardaDiNuovo()
+    }
 
     suspend fun spegni() = inFila {
         servizi.impostazioni.scrivi(Ascolto.ACCESO, false)
