@@ -91,6 +91,7 @@ async function crea(proposto) {
   return { ok: true, compito: nuovo };
 }
 
+const uguali = (a, b) => ['titolo', 'testo', 'cadenza'].every((k) => a[k] === b[k]);
 // Il testo di prima resta per «Annulla modifica»; il già detto resta: una modifica non lo fa ripetere.
 async function modifica(quale, campi) {
   const fermo = chiusoInIncognito();
