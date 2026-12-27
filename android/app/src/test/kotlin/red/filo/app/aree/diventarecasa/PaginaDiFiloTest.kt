@@ -76,7 +76,7 @@ class PaginaDiFiloTest {
         apriLaPagina()
         siLegge("ora è Nova")
         schermo.onNodeWithText(CASA).performClick()
-        schermo.waitForIdle()
+        schermo.waitUntil(5_000) { shadowOf(schermo.activity).peekNextStartedActivityForResult() != null }
         val domanda = shadowOf(schermo.activity).nextStartedActivityForResult
         ruoli.addHeldRole(RoleManager.ROLE_HOME)
         schermo.runOnUiThread { shadowOf(schermo.activity).receiveResult(domanda.intent, 0, null) }
