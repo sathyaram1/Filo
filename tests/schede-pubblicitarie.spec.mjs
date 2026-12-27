@@ -704,10 +704,10 @@ for (const [nome, { cosa, visto }] of Object.entries(DOMANDE_DELLA_PAGINA)) {
       const meta = testServer.html(CHIEDE(cosa));
       const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
       await page.click('#b');
-      await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(1);
-      await page.waitForTimeout(700);
-      expect((await stato(app)).nascoste, 'ancora in giudizio').toBe(1);
+      await inGiudizio(app);
+      await expect.poll(() => app.evaluate(() => globalThis.__wcNascosto._filoInGiudizio.quante()), { timeout: 8000, message: 'la pagina ha chiesto' }).toBeGreaterThan(0);
       expect(await visto({ app, shell })).toBe(false);
+      await rispondi(app);
       if (esito === 'voluta') await expect.poll(() => visto({ app, shell }), { timeout: 8000 }).toBe(true);
       else {
         await expect(await carta(avvisi, '127.0.0.1')).toBeVisible({ timeout: 8000 });
