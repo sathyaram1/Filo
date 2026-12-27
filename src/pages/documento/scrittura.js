@@ -76,6 +76,14 @@
       getSelection().setBaseAndExtent(a[0], a[1], b[0], b[1]);
       if (scorri) mostra(A);
     }
+    // Tutto il testo del documento, non ciò che gli sta intorno. Mentre le pagine arrivano, ciò che c'è: il resto dopo.
+    let finTutto = null;
+    function tutto() {
+      const l = doc.paragrafi().filter((P) => foglio.elDi(P));
+      if (!l.length) return;
+      finTutto = { P: l[l.length - 1], a: M.lunghezza(l[l.length - 1]) };
+      metti({ P: l[0], a: 0 }, finTutto, { scorri: false });
+    }
     function rettangolo(A) {
       const q = puntoDi(A);
       if (!q) return null;
