@@ -110,9 +110,11 @@ module.exports = function register(on, ctx) {
   const esiste = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
   // L'apertura entra nel filo da qui, com'è andata (#1561), con la chat della risposta che ha il bottone (#1561.7).
   const dallaRisposta = (msg) => (msg && typeof msg.chat === 'string' ? { chat: msg.chat, conversazione: true } : {});
+  // `colSuoProgramma`: chiesto dal lettore («Apri con un altro programma»), che ha già il file davanti.
   on(MSG.FILE_APRI, soloFilo(async (msg, sender) => {
     const p = await percorsoDi(msg);
-    const r = await apriDalBottone(p, sender && sender.win);
+    const nelLettore = p && esiste(p) && await require('../fileDelComputer').apriNelLettore(p, require('../../mittente').finestraPerMittente(sender), { prova: false });
+    const r = nelLettore ? { ok: true } : await apriDalBottone(p);
     const chiesto = p || (typeof msg?.percorso === 'string' ? msg.percorso.trim() : '');
     if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r, dallaRisposta(msg)); } catch (_) {} }
     return r;
