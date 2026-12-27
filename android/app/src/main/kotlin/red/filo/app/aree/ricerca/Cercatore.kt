@@ -175,7 +175,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             if (aVuoto?.startsWith(c.testo) == false) chiudiAVuoto(c.testo, tieni = true)
             servizi.ambito.launch(Dispatchers.Main) {
                 val trovate = righe.first { it.contenuto == c || bozza.contenuto.value != c }
-                val niente = trovate.contenuto == c && bozza.contenuto.value == c && trovate.esito?.nomeIgnoto == true && trovate.esito.risultati.isEmpty()
+                val niente = trovate.contenuto == c && bozza.contenuto.value == c && trovate.esito?.nomeIgnoto == true && trovate.esito.risultati.isEmpty() && trovate.trovate.voci.isEmpty()
                 if (niente && aVuoto?.startsWith(c.testo) != true) aVuoto = c.testo
             }
         }
