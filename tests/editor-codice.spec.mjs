@@ -38,7 +38,7 @@ test('apre un .js dal disco, colorato coi numeri di riga; una modifica arriva al
   console.log(`[misura] dal clic alla vista codice: ${ms} ms`);
   expect(ms).toBeLessThan(5000);
 
-  await expect(page.locator('#docTitle')).toHaveText('somma.js');
+  await expect(page).toHaveTitle('somma.js — Filo');
   await expect(page.locator('.cd-colori .tk-k').first()).toHaveText('const');
   await expect(page.locator('.cd-colori .tk-s').first()).toHaveText('"ciao"');
   await expect(page.locator('.cd-colori .tk-f').first()).toHaveText('somma');
