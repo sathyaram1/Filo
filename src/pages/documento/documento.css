@@ -148,7 +148,8 @@ html { --sn-casella-destra: var(--dc-colonna); }
 @keyframes dc-arriva { from { opacity: 0; translate: 0 6px; } }
 .dc-parla .dc-proposte { display: none; }
 html:has(.dc-velo) :is(.sn-sidebar-casella, .dc-proposte) { visibility: hidden; }
-html .sn-toasts { right: calc(var(--dc-colonna) + 14px); }
+/* La casella qui sta al centro: gli avvisi le salgono sopra, e sopra le proposte, invece di coprirla. */
+html:root > .sn-toasts.sn-toasts { right: calc(var(--dc-colonna) + 14px); bottom: min(calc(var(--dc-casella, 72px) + 56px), 50vh); max-width: min(420px, calc(100vw - var(--dc-colonna) - 28px)); }
 
 .dc-posa .dc-tavolo { cursor: crosshair; }
 .dc-posa .dc-p { cursor: crosshair; }
