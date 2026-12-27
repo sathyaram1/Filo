@@ -27,7 +27,7 @@ for (const [nome, intanto] of [
   ['una maschera trasparente', '<body><div style="mask-image:linear-gradient(transparent,transparent)"><h1>nuova</h1></div>'],
   ['trasparenze una dentro l\'altra', '<body><div style="opacity:.1"><div style="opacity:.1"><h1 style="opacity:.1">nuova</h1></div></div>'],
 ]) {
-  test(`r3 a schermo bianco ${nome} non fa valere il clic`, async ({ app, openTab, testServer }) => {
+  test(`r2 a schermo bianco ${nome} non fa valere il clic`, async ({ app, openTab, testServer }) => {
     test.setTimeout(120000);
     let ricevuti = 0;
     for (let giro = 0; giro < 6 && !ricevuti; giro++) {
