@@ -121,7 +121,7 @@ test('una cosa di fantasia si disegna: una sola immagine a 2K nella forma dello 
   segna('creata (pittore immediato), richiesta → sfondo', t0);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco l’elefante.' })).toBeVisible({ timeout: 20_000 });
   const disegni = await app.evaluate(() => globalThis.__disegni);
-  expect(disegni).toEqual([{ testo: 'Un elefante rosa che palleggia con delle uova', proporzioni: '16:10', risoluzione: '2K' }]);
+  expect(disegni).toEqual([{ testo: 'Un elefante rosa che palleggia con delle uova', proporzioni: '16:9', risoluzione: '2K' }]);
   await expect(miniature(page)).toHaveCount(1);
 
   await imposta(app, { creaImmagini: { quattroProposte: true } });
