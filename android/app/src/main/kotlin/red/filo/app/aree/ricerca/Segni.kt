@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
+import red.filo.app.comune.componenti.ATratto
 import red.filo.app.comune.componenti.Icone
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.contratti.TipoDiVoce
