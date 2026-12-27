@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "c302b0ab8d03c4d8bafeb320f401e323",
+    "identityHash": "00bfafe0f2c2aaf04b1d48687a5e2ff2",
     "entities": [
       {
         "tableName": "eventi",
@@ -314,7 +314,7 @@
       },
       {
         "tableName": "notifiche",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chiave` TEXT NOT NULL, `pacchetto` TEXT NOT NULL, `canale` TEXT, `conversazione` TEXT, `mittente` TEXT, `titolo` TEXT, `testo` TEXT, `coperta` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `apertaIl` INTEGER, `toltaIl` INTEGER, `esito` TEXT, `giudizio` TEXT, `app` TEXT, `giorno` TEXT NOT NULL DEFAULT '', `suonata` INTEGER, `fine` TEXT, `riservata` TEXT, `nascosta` INTEGER NOT NULL DEFAULT 0)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chiave` TEXT NOT NULL, `pacchetto` TEXT NOT NULL, `canale` TEXT, `conversazione` TEXT, `mittente` TEXT, `titolo` TEXT, `testo` TEXT, `coperta` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `apertaIl` INTEGER, `toltaIl` INTEGER, `esito` TEXT, `giudizio` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -390,40 +390,6 @@
             "fieldPath": "giudizio",
             "columnName": "giudizio",
             "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "app",
-            "columnName": "app",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "giorno",
-            "columnName": "giorno",
-            "affinity": "TEXT",
-            "notNull": true,
-            "defaultValue": "''"
-          },
-          {
-            "fieldPath": "suonata",
-            "columnName": "suonata",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "fine",
-            "columnName": "fine",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "riservata",
-            "columnName": "riservata",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "nascosta",
-            "columnName": "nascosta",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -450,15 +416,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_notifiche_chiave` ON `${TABLE_NAME}` (`chiave`)"
-          },
-          {
-            "name": "index_notifiche_giorno",
-            "unique": false,
-            "columnNames": [
-              "giorno"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_notifiche_giorno` ON `${TABLE_NAME}` (`giorno`)"
           }
         ]
       },
@@ -575,134 +532,44 @@
         ]
       },
       {
-        "tableName": "buchi_ascolto",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `da` INTEGER NOT NULL, `a` INTEGER, `causa` TEXT NOT NULL)",
+        "tableName": "eventi_cercati",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`eventi`)",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "da",
-            "columnName": "da",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "a",
-            "columnName": "a",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "causa",
-            "columnName": "causa",
+            "fieldPath": "testo",
+            "columnName": "testo",
             "affinity": "TEXT",
             "notNull": true
           }
         ],
         "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
+          "autoGenerate": false,
+          "columnNames": []
         },
-        "indices": [
-          {
-            "name": "index_buchi_ascolto_da",
-            "unique": false,
-            "columnNames": [
-              "da"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_buchi_ascolto_da` ON `${TABLE_NAME}` (`da`)"
-          }
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "unicode61",
+          "tokenizerArgs": [
+            "remove_diacritics=2"
+          ],
+          "contentTable": "eventi",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_BEFORE_UPDATE BEFORE UPDATE ON `eventi` BEGIN DELETE FROM `eventi_cercati` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_BEFORE_DELETE BEFORE DELETE ON `eventi` BEGIN DELETE FROM `eventi_cercati` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_AFTER_UPDATE AFTER UPDATE ON `eventi` BEGIN INSERT INTO `eventi_cercati`(`docid`, `testo`) VALUES (NEW.`rowid`, NEW.`testo`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_AFTER_INSERT AFTER INSERT ON `eventi` BEGIN INSERT INTO `eventi_cercati`(`docid`, `testo`) VALUES (NEW.`rowid`, NEW.`testo`); END"
         ]
-      },
-      {
-        "tableName": "tempi_ascolto",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`cosa` TEXT NOT NULL, `schermoAcceso` INTEGER NOT NULL, `quante` INTEGER NOT NULL, `somma` INTEGER NOT NULL, `massimo` INTEGER NOT NULL, PRIMARY KEY(`cosa`, `schermoAcceso`))",
-        "fields": [
-          {
-            "fieldPath": "cosa",
-            "columnName": "cosa",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "schermoAcceso",
-            "columnName": "schermoAcceso",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "quante",
-            "columnName": "quante",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "somma",
-            "columnName": "somma",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "massimo",
-            "columnName": "massimo",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "cosa",
-            "schermoAcceso"
-          ]
-        }
-      },
-      {
-        "tableName": "giorni_notifiche",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`giorno` TEXT NOT NULL, `evento` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `titolo` TEXT NOT NULL, PRIMARY KEY(`giorno`))",
-        "fields": [
-          {
-            "fieldPath": "giorno",
-            "columnName": "giorno",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "evento",
-            "columnName": "evento",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "quando",
-            "columnName": "quando",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "titolo",
-            "columnName": "titolo",
-            "affinity": "TEXT",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "giorno"
-          ]
-        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c302b0ab8d03c4d8bafeb320f401e323')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '00bfafe0f2c2aaf04b1d48687a5e2ff2')"
     ]
   }
 }

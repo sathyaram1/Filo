@@ -55,6 +55,16 @@ class Slitta(private val ambito: CoroutineScope, partenza: Int, private val alCa
     /** Il piano che questo gesto muove: tornato in casa non passa all'altro. */
     private var piano = 0
 
+    private var toccata = false
+    private var distacco: Job? = null
+
+    fun dito(giu: Boolean) {
+        distacco?.cancel()
+        if (giu) toccata = true
+        // Gli ultimi passi del dito arrivano a chi scorre un istante dopo che si è alzato.
+        else distacco = ambito.launch { withFrameNanos {}; toccata = false }
+    }
+
     suspend fun vaiA(nuovo: Int) {
         lato = nuovo
         val velocita = spinta
