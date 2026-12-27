@@ -18,7 +18,7 @@ class AvvioSulTelefonoTest {
 
     @Test
     fun lAppSiAvviaEMostraIlSuoNome() {
-        schermo.onNodeWithText("Filo").assertIsDisplayed()
+        schermo.onNodeWithText("Rosso apposta").assertIsDisplayed()
     }
 
     // Dopo la prova e non dentro: una prova rossa si ferma prima, ed è quella di cui serve vedere lo schermo.
