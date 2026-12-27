@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { sorgentePagina } from '../helpers/sorgentePreferenze.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RADICE = join(__dirname, '..', '..');
@@ -159,6 +160,7 @@ test('le pagine che salvano da sole usano la regola condivisa', () => {
       assert.doesNotMatch(leggi(cartella, f), /addEventListener\(\s*(uscita|'pagehide'|'beforeunload')/, `${cartella}/${f} si riscrive l'uscita in casa`);
     }
   }
+  assert.doesNotMatch(sorgentePagina(), /addEventListener\(\s*(uscita|'pagehide'|'beforeunload')/, 'nemmeno le parti delle Preferenze');
   for (const [cartella, nome] of AL_VOLO) {
     const testo = readFileSync(join(RADICE, 'src', 'pages', cartella, `${nome}.js`), 'utf8');
     assert.match(testo, /SN_CASELLE\.alVolo\(\)/, `${cartella}/${nome}.js non registra il campo sotto il cursore`);

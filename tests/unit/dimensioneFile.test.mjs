@@ -56,7 +56,9 @@ const SCESI = Object.freeze([
   'src/main/tabs.js',
   'src/pages/dashboard/dashboard.js',
   'src/pages/manage/manage.js',
+  'src/pages/preferences/preferences.js',
   'src/shared/constants.js',
+  'src/shared/preferences.js',
 ]);
 
 // Dati, non codice: un percorso, o una cartella se finisce con «/». Crescono di una voce alla volta, e dividerli non

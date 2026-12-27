@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { fileDellaPagina } from '../helpers/sorgentePreferenze.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -491,7 +492,7 @@ test('#1290 — le sezioni chiuse da tradurre, a parole: «solo quando apro» le
 
 test('#1290 — i due valori delle sezioni chiuse stanno in un posto solo: chi legge la scelta lo chiede a lui', () => {
   const leggi = (p) => readFileSync(join(__dirname, '..', '..', p), 'utf8');
-  for (const p of ['src/content/extractContext.js', 'src/content/translatePage.js', 'src/pages/preferences/preferences.js']) {
+  for (const p of ['src/content/extractContext.js', 'src/content/translatePage.js', ...fileDellaPagina()]) {
     assert.doesNotMatch(leggi(p), /['"](subito|apertura)['"]/, `${p} riscrive a mano un valore delle sezioni chiuse`);
   }
   // #1290.2 — anche la tendina delle Preferenze e la frase con cui Filo annuncia il cambio.

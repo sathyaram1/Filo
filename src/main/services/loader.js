@@ -159,6 +159,28 @@ require(path.join(SHARED, 'feedbackClientIdHash.js')); // prima di feedbackPubli
 require(path.join(SHARED, 'feedbackPublicView.js')); // dopo manageReview: lo usa
 require(path.join(SHARED, 'testoDeiCampi.js')); // #2378 — le durate del testo dei campi: PRIMA di preferences, che le offre alla chat
 require(path.join(SHARED, 'appPermesse.js')); // #1007 — quali applicazioni Filo può guardare e usare: PRIMA di preferences
+// #3523 — le voci di preferences.js, un file per area: PRIMA di lui, che le unisce. Comuni ed elenchi servono agli altri.
+require(path.join(SHARED, 'preferenzeComuni.js'));
+require(path.join(SHARED, 'preferenzeElenchi.js'));
+require(path.join(SHARED, 'preferenzeAspetto.js'));
+require(path.join(SHARED, 'preferenzeAutonomia.js'));
+require(path.join(SHARED, 'preferenzeBluetooth.js'));
+require(path.join(SHARED, 'preferenzeBordi.js'));
+require(path.join(SHARED, 'preferenzeCampi.js'));
+require(path.join(SHARED, 'preferenzeCartelle.js'));
+require(path.join(SHARED, 'preferenzeCategorie.js'));
+require(path.join(SHARED, 'preferenzeChat.js'));
+require(path.join(SHARED, 'preferenzeComputer.js'));
+require(path.join(SHARED, 'preferenzeCorrettore.js'));
+require(path.join(SHARED, 'preferenzeModelli.js'));
+require(path.join(SHARED, 'preferenzePagine.js'));
+require(path.join(SHARED, 'preferenzePrivacy.js'));
+require(path.join(SHARED, 'preferenzeSchede.js'));
+require(path.join(SHARED, 'preferenzeSicurezza.js'));
+require(path.join(SHARED, 'preferenzeSiti.js'));
+require(path.join(SHARED, 'preferenzeSuoni.js'));
+require(path.join(SHARED, 'preferenzeTasti.js'));
+require(path.join(SHARED, 'preferenzeVoce.js'));
 require(path.join(SHARED, 'preferences.js'));
 require(path.join(SHARED, 'calendarEvent.js')); // evento proposto in chat → .ics per il calendario del computer
 require(path.join(SHARED, 'cmdClassify.js')); // #2493 — carica da sé le sue parti (cmdBase, cmdGit…), nel loro ordine
