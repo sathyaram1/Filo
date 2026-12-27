@@ -83,7 +83,8 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         val diPersona = voce.tipo.diPersona
     }
 
-    private val pronte = voci.map { v -> Pronta(v, puntiDiUso((uso[v.id] ?: 0.0) + if (v.tipo == TipoDiVoce.FILO) 0.0 else v.peso * PESO_IN_APERTURE)) }
+    // Un evento del filo si ordina per quanto è recente, e quello lo dice già il suo peso.
+    private val pronte = voci.map { v -> Pronta(v, if (v.tipo == TipoDiVoce.FILO) v.peso else puntiDiUso((uso[v.id] ?: 0.0) + v.peso * PESO_IN_APERTURE)) }
 
     fun cerca(testo: String): Esito {
         val cercato = Nome(testo)
