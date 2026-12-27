@@ -415,22 +415,27 @@ function contaInput(wc, { type, menu = false, tasto = false }, alle = Date.now()
 
 // Finché il documento arrivato non disegna, il clic dell'utente è per quello di prima (il secondo di un doppio clic,
 // #1822.3). Chromium lo scarta solo per qualche decimo di secondo, poi lo dà al documento ancora vuoto (#3423.1): il main
-// lo conta quando il preload dice di averlo ricevuto e che è stato dato dopo il disegno. Una pagina che non lo dice smette
-// di aspettare quando Chromium la mostra comunque.
+// lo conta quando il preload dice di averlo ricevuto e se la scheda mostrava già qualcosa (primoDisegno.js). Una pagina che
+// non lo dice, o che resta vuota, smette di aspettare quando Chromium la mostra comunque.
 // La ricevuta la manda solo il preload dei siti: le pagine di Filo (filo://, vista ricreata al confine) non aspettano,
 // o perderebbero i loro clic (#1822.3 giro 1).
+const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
 const RICEVUTA_MS = 1000;
 function inAttesaDellaRicevuta(wc) {
   const documento = (wc._filoDocumento || 0) + 1;
   wc._filoDocumento = documento;
   wc._filoClicSulVuoto = 0;
-  wc._filoAttesaFinoA = 0;
+  wc._filoVuotaFinoA = 0;
   if (/^filo:/i.test(urlDi(wc))) { fineAttesa(wc); return; }
+  const fine = Date.now() + PAGINA_DI_PRIMA_TENUTA_MS;
   wc._filoSenzaRicevuta = true;
-  wc._filoAttesaFinoA = Date.now() + PAGINA_DI_PRIMA_TENUTA_MS;
+  wc._filoVuotaFinoA = fine;
   wc._filoInputSospesi = [];
-  const timer = setTimeout(() => { if (wc._filoDocumento === documento) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
+  const suo = () => wc._filoDocumento === documento;
+  const timer = setTimeout(() => { if (suo()) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
   timer.unref?.();
+  primoDisegno(wc, () => suo() && Date.now() < fine && !wc.isDestroyed())
+    .then((alle) => { if (alle && suo()) wc._filoVuotaFinoA = alle; }).catch(() => {});
 }
 
 function fineAttesa(wc) {
