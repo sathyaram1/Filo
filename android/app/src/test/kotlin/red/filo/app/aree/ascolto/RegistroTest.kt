@@ -240,6 +240,32 @@ class RegistroTest {
     }
 
     @Test
+    fun `una notizia nuova sotto la stessa notifica è un arrivo, un download che finisce no`() = runBlocking<Unit> {
+        aggancia()
+        fun notizia(testo: String) = app(testo, titolo = "Notizie", chiave = "news")
+        arriva(notizia("Sciopero dei treni"))
+        registro.giudica(tutte().single().id, Giudizio.NON_DOVEVA_SUONARE)
+        registro.togli(listOf(tutte().single().id))
+        registro.elencoChiuso()
+        ora += 2 * ORA
+        arriva(notizia("Scuole chiuse domani"))
+        assertEquals("con la sua ora e senza il giudizio dell'altra", listOf("11:00" to null), viste().map { ora(it.quando) to it.giudizio })
+        ora += ORA
+        registro = nuovo()
+        aggancia(notizia("Vince il Calcetto Finto"))
+        assertEquals("arrivata mentre Filo era chiuso", listOf("Scuole chiuse domani", "Vince il Calcetto Finto"), viste().map { it.testo })
+        sparisce("news", REASON_CLICK)
+        assertEquals("si apre quella che c'è, non le altre", listOf(Fine.NON_SI_SA, Fine.APERTA), viste().map { it.fine })
+
+        fun download(testo: String, avanza: Boolean) = Arrivata("down", "finta.negozio", titolo = "gioco.apk", testo = testo, quando = ora, siAggiorna = avanza)
+        arriva(download("In coda", true))
+        ora += ORA
+        arriva(download("Completato", false))
+        assertEquals(3, viste().size)
+        assertEquals("Completato", viste().last().testo)
+    }
+
+    @Test
     fun `un gruppo di notifiche col suo riepilogo conta solo le sue`() {
         aggancia()
         fun una(chiave: String, riepilogo: Boolean) = Arrivata(chiave, "finta.posta", "Posta Finta", titolo = chiave, testo = "2 nuove", quando = ora, gruppo = "g", riepilogo = riepilogo)
