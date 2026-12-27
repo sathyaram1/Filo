@@ -1183,6 +1183,7 @@
     checkAll: [checkAll, clic('traccia2', 'p1 p2')],
     checklist: [checklist, clic('traccia3', 'p1 . p2 . p3 .')],
     pip: [pip, clic('fuori', '. p')],
+    lettore: [lettore, clic('fuori', '. p')],
     apps: [apps, clic('griglia', 'd0 d1 d2 d1 d2 d3 d2 d3 d4')],
     puntini: [puntini, clic('punti', 'd0 d1 d2')],
     zoomPagina: [zoomPagina, clic('piu', '. . p p')],
