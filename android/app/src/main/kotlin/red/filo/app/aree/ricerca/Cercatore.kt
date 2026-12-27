@@ -106,7 +106,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     private fun righe(c: Bozza.Contenuto): Righe {
         val pronto = tabella.pronto.value ?: return Righe(c)
         if (c.allegati.isNotEmpty()) return Righe(c)
-        if (c.testo.isBlank()) return Righe(c, ultime = ultime(pronto), frase = aMeta.contenuto)
+        if (c.testo.isBlank()) return Righe(c, ultime = ultime(pronto), frasi = aMeta.tutte)
         val esito = pronto.motore.cerca(c.testo)
         val senzaPersone = servizi.permessi.stato(Permesso.PERSONE) != StatoPermesso.DATO && pronto.abitudini.rifiuti < RIFIUTI
         return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null)
