@@ -95,7 +95,7 @@ object Qr : Area {
         val p = di(servizi)
         if (quale == SCHERMATE && acceso) p.schermate.daAdesso()
         servizi.impostazioni.scrivi(quale, acceso)
-        if (!acceso) p.codici.spenta(if (quale == INQUADRATI) setOf(Da.FOTOCAMERA) else setOf(Da.SCHERMATA, Da.FOTO))
+        if (acceso) p.codici.riaccesa() else p.codici.spenta(if (quale == INQUADRATI) setOf(Da.FOTOCAMERA) else setOf(Da.SCHERMATA, Da.FOTO))
     }
 
     internal suspend fun chiediIlPermesso(servizi: Servizi, quale: Impostazione<Boolean>): Boolean {
