@@ -118,7 +118,8 @@ class FileDiProva(private val contesto: Context) : ContentProvider() {
             oggetto("<</Type/Catalog/Pages 2 0 R>>")
             oggetto("<</Type/Pages/Count 1/Kids[3 0 R]/MediaBox[0 0 595 842]>>")
             oggetto("<</Type/Page/Parent 2 0 R/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>")
-            flusso("BT /F1 12 Tf 14 TL 40 780 Td $scritto ET")
+            val pagina = "BT /F1 12 Tf 14 TL 40 780 Td $scritto ET"
+            if (inLettere) ascii85(pagina.toByteArray(Charsets.ISO_8859_1)).let { oggetto("<</Filter[/ASCII85Decode]/Length ${it.length}>>\nstream\n$it\nendstream") } else flusso(pagina)
             if (conMappa) {
                 oggetto("<</Type/Font/Subtype/Type0/BaseFont/ABCDEF+Prova/Encoding/Identity-H/DescendantFonts[7 0 R]/ToUnicode 6 0 R>>")
                 flusso("1 begincodespacerange\n<0000><FFFF>\nendcodespacerange\n${lettere.size} beginbfchar\n${lettere.joinToString("\n") { "<${codice(it)}><${"%04X".format(it.code)}>" }}\nendbfchar")
