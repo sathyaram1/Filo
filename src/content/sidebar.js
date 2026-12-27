@@ -490,7 +490,7 @@
       voce: visibile ? statoVoce : 'pronto',
       nonLetta: apertoQui() && nonLetta,
       // Nel suo angolo in basso a destra: gli avvisi della pagina sotto gli si mettono a sinistra (#845).
-      angolo: visibile && !root.dataset.spostata,
+      angolo: visibile && !root.dataset.spostata && !inCasella(),
     };
   }
 
