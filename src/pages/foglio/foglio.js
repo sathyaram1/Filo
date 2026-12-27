@@ -186,8 +186,12 @@
     for (const c of nuda.colonne) titoli[c.c] = c.titolo;
     if (!allineati.has(n)) {
       allineati.add(n);
-      const porta = riporto(t.titoli, titoli);
-      if (porta) for (const x of [t, ...[...indietro, ...avanti].filter((m) => m.nome === fogli[n].nome)]) Object.assign(x, porta(x));
+      const r = riporto(t.titoli, titoli);
+      if (r) {
+        for (const x of [t, ...[...indietro, ...avanti].filter((m) => m.nome === fogli[n].nome)]) Object.assign(x, r.porta(x));
+        if (n === i && colonna != null) colonna = r.nuovo(colonna);
+        if (n === i && ultimoFiltro != null) ultimoFiltro = r.nuovo(ultimoFiltro);
+      }
     }
     t.titoli = titoli;
     t.perTitoli = scelti;
