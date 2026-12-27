@@ -611,9 +611,13 @@
     }
     function nascondiAnteprima() { guardata = null; mostraProposta.hidden = true; barra.proponi(null); }
     function nonPiu(id) {
-      nonProporre = [...nonProporre, id];
-      op('non-proporre', { id });
-      rifaiProposte();
+      const metti = (via) => {
+        nonProporre = via ? [...nonProporre, id] : nonProporre.filter((x) => x !== id);
+        op('non-proporre', { id, ancora: !via });
+        rifaiProposte();
+      };
+      metti(true);
+      annulli.push(() => metti(false));
     }
 
     // ── Avvisi e guasti ────────────────────────────────────────────────────
