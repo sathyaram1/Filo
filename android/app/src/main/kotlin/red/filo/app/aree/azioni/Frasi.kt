@@ -240,11 +240,20 @@ internal class Frasi(private val installate: AppInstallate) {
                 """|(\d{1,4}|un) (?:minut[oi]|min|m)(?:(?: e)? (mezzo|mezza|\d{1,2})(?: (?:second[oi]|sec|s))?)?""" +
                 """|(\d{1,5}|un) (?:second[oi]|sec)""",
         )
-        val LEGAMI = setOf("per", "la", "il", "lo", "le", "i", "gli", "l", "di", "del", "della", "dei", "delle", "dell", "chiamato", "da")
+        val ARTICOLI = setOf("la", "il", "lo", "le", "i", "gli", "l")
+        val LEGAMI = ARTICOLI + setOf("per", "di", "del", "della", "dei", "delle", "dell", "chiamato", "chiamata", "da")
+        val SENZA_NOME = Nome("", true)
+
+        /** Ciò per cui si mette un timer o una sveglia: da sole bastano. Una che manca non perde niente, la legge il modello. */
+        val NOMI_NOTI = (
+            "pasta spaghetti riso uova uovo forno pizza pane torta biscotti arrosto pollo patate verdure sugo te tisana caffe cena pranzo lavatrice asciugatrice " +
+                "lavastoviglie bucato doccia yoga meditazione studio compiti pisolino treno aereo lavoro scuola palestra medico farmaco medicina pastiglia"
+            ).split(" ").toSet()
 
         /** Con una di queste la frase dice altro: una condizione, un racconto, una seconda richiesta. */
         val NON_NOMI = (
-            "non se quando mentre finche e poi ma o oppure anche che chi come dove ho hai ha abbiamo sono era fa rotto finito scaduto scade manca passato dopo prima fra tra " +
+            "no sempre giorni settimana settimane mese mesi anno momento " +
+                "non se quando mentre finche e poi ma o oppure anche che chi come dove ho hai ha abbiamo sono era fa rotto finito scaduto scade manca passato dopo prima fra tra " +
                 "alle dalle ogni oggi domani ieri presto tardi circa quasi piu meno mezzo mezza chiama chiamami avvisa avvisami ricorda ricordami manda scrivi metti apri accendi " +
                 "spegni alza abbassa togli ferma cancella annulla timer sveglia minuti minuto ore ora secondi"
             ).split(" ").toSet()
