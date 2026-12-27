@@ -1163,7 +1163,8 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     ...(perConto ? { _perConto: perConto } : {}),
     via: via === 'streaming' || via === 'clip' ? via : '',
     ...(via === 'clip' && clip ? {
-      clip: { da: Number(clip.da) || 0, a: Number(clip.a) || 0, formato: String(clip.formato || ''), titolo: String(clip.titolo || '').slice(0, 120) },
+      clip: { da: Number(clip.da) || 0, a: Number(clip.a) || 0, formato: String(clip.formato || ''), titolo: String(clip.titolo || '').slice(0, 120),
+        ...(clip.intero ? { intero: true } : {}), ...(clip.modifiche ? { modifiche: require('./videoModifiche').pulisci(clip.modifiche) } : {}) },
     } : {}),
     nota: '',
   };
