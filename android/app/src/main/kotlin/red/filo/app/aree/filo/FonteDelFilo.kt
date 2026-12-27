@@ -8,6 +8,8 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Filo
 import red.filo.app.comune.contratti.FonteDiRicerca
+import red.filo.app.comune.contratti.Origine
+import red.filo.app.comune.contratti.Parola
 import red.filo.app.comune.contratti.TabellaDiRicerca
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
