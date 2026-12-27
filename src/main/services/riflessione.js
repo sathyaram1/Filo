@@ -393,8 +393,24 @@ async function ultimoUso(oggi) {
   return usoDi.giorno;
 }
 
+// Dopo la giornata, i compiti ricorrenti che toccano oggi (#3452), nella stessa riga. Hanno un tetto loro.
+async function poiCompiti(d, segnale) {
+  if (segnale.aborted || d.esito === 'interrotta' || d.esito === 'crediti') return d;
+  const Compiti = require('./compitiRicorrenti');
+  if (!(await Compiti.daFareOggi())) return d;
+  const compiti = await Compiti.notte({ segnale, giorno: d.giorno });
+  if (ATTESE[compiti]) await salvaStato({ ...(await leggiStato()), riprovaDopo: _dip.adesso() + ATTESE[compiti] });
+  return { ...d, compiti: compiti || 'finiti' };
+}
+
 // Un'occhiata: se è il momento, riflette; mentre lavora guarda se l'utente torna.
+let alLavoro = false;
 async function controlla() {
+  if (alLavoro) return { parte: false, perche: 'occupata' };
+  alLavoro = true;
+  try { return await guarda(); } finally { alLavoro = false; }
+}
+async function guarda() {
   if (inCorso || typeof _dip.chiama !== 'function') return { parte: false, perche: 'occupata' };
   const fermoS = _dip.fermo();
   if (fermoS < R().LIMITI.pausaMin[0] * 60) return { parte: false, perche: 'in uso' };
