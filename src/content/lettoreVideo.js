@@ -495,7 +495,7 @@
       const { label, shortcut } = conPeso(nome, pesoDi(secondi, q));
       return scelta(label, uscita.qualita === q, () => { uscita.qualita = q; aggiornaPannello(); if (dopo) dopo(q); }, { shortcut });
     });
-    const conCiòCheSiGuarda = () => (s.velocita !== 1 || s.specchio
+    const conVista = () => (s.velocita !== 1 || s.specchio
       ? [RIGA, scelta('Con velocità e specchio', uscita.conModifiche, () => { uscita.conModifiche = !uscita.conModifiche; aggiornaPannello(); })] : []);
     function voci(id) {
       if (id === 'ripeti') {
@@ -512,9 +512,9 @@
       if (id === 'pezzo') {
         const secondi = completo() ? s.pezzo.a - s.pezzo.da : PEZZO_INTORNO_S * 2;
         return [scelta('Come l’originale', uscita.formato === 'originale', () => { uscita.formato = 'originale'; }), scelta('Verticale', uscita.formato === 'verticale', () => { uscita.formato = 'verticale'; }),
-          RIGA, ...qualitaPer(secondi), ...conCiòCheSiGuarda()];
+          RIGA, ...qualitaPer(secondi), ...conVista()];
       }
-      if (id === 'copia') return info.taglia ? [...qualitaPer(durata(), (q) => salvaCopia({ qualita: q })), ...conCiòCheSiGuarda()] : [voce('Salva una copia', () => salvaCopia())];
+      if (id === 'copia') return info.taglia ? [...qualitaPer(durata(), (q) => salvaCopia({ qualita: q })), ...conVista()] : [voce('Salva una copia', () => salvaCopia())];
       const nome = strumenti.find((x) => x.id === id)?.nome || '';
       return [voce(aspetto(id).nome || nome, () => usa(id))];
     }
