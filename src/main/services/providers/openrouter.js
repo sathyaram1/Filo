@@ -972,7 +972,7 @@
   // Lo dice il catalogo; senza, solo un rifiuto che la nomina. Il codice è quello di #828: la frase ha un punto solo.
   const RIFIUTI_SENZA_HOST = ['DATA_POLICY', 'NO_PROVIDER_ALLOWED', 'PARAMS'];
   async function nessunHostZdr(err, { apiKey, model, providerRouting, ownKey, errText }) {
-    if (!zdrApplies(model, ownKey)) return false;
+    if (!(providerRouting && providerRouting.zdr === true) && !zdrApplies(model, ownKey)) return false;
     const nomina = /zero data retention|\bzdr\b/i.test(String(errText || ''));
     if (!nomina && !RIFIUTI_SENZA_HOST.includes(routerRefusal(errText))) return false;
     let zdr = null;
