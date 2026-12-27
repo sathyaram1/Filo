@@ -205,7 +205,13 @@ function frase(esito) {
 
 // Apre i percorsi nella vista codice, una scheda ciascuno (quella già aperta sullo stesso file torna davanti). Chi
 // chiama ha già deciso che li ha scelti l'utente. { aperti: [id], errori: [{ motivo, nome, frase }] }.
-async function apriInSchede(percorsi, win, { avvisa = true } = {}) {
+function apriInSchede(percorsi, win, opz = {}) {
+  // L'elenco è quello della finestra che apre: da un'altra strada (la fila, i Download) un file di una finestra in
+  // incognito finirebbe scritto su disco, e la sua scheda non lo troverebbe.
+  const giro = () => apriQui(percorsi, win, opz);
+  return win && win._filoIncognito ? storage.runIncognito(giro) : giro();
+}
+async function apriQui(percorsi, win, { avvisa = true }) {
   const aperti = [];
   const errori = [];
   for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
