@@ -131,5 +131,10 @@ class FileDiProva(private val contesto: Context) : ContentProvider() {
             scrivi("xref\n0 ${dove.size + 1}\n0000000000 65535 f \n${dove.joinToString("") { "%010d 00000 n \n".format(it) }}trailer\n<</Size ${dove.size + 1}/Root 1 0 R$altroInFondo>>\nstartxref\n$indice\n%%EOF\n")
             return fuori.toByteArray()
         }
+
+        private fun ascii85(byte: ByteArray) = byte.toList().chunked(4).joinToString("", postfix = "~>") { quattro ->
+            var valore = (quattro + List(4 - quattro.size) { 0.toByte() }).fold(0L) { v, b -> (v shl 8) or (b.toLong() and 0xFF) }
+            CharArray(5).also { for (i in 4 downTo 0) { it[i] = '!' + (valore % 85).toInt(); valore /= 85 } }.concatToString().take(quattro.size + 1)
+        }
     }
 }
