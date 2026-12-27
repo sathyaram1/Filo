@@ -12,7 +12,8 @@ interface Permessi {
     suspend fun chiedi(permesso: Permesso): StatoPermesso
 }
 
-enum class StatoPermesso { DATO, MAI_CHIESTO, NEGATO }
+/** [IN_PARTE]: solo alcune foto. Chiedere ancora le fa cambiare. */
+enum class StatoPermesso { DATO, IN_PARTE, MAI_CHIESTO, NEGATO }
 
 /** [motivo]: la riga che lo propone. [guida]: cosa toccare nella pagina di Android, quando il permesso si dà lì. */
 enum class Permesso(val motivo: String, val guida: String? = null) {
