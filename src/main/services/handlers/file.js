@@ -121,6 +121,8 @@ module.exports = function register(on, ctx) {
       return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti e immagini: questo file aprilo dalla sua cartella' };
     }
     if (!esiste(p)) return nonTrovato();
+    const Fogli = require('../fogli');
+    if (await Fogli.daLettore(p) && await Fogli.apriInSchede([p], win)) return { ok: true };
     try {
       const errore = await electron().shell.openPath(p);
       return errore ? { ok: false, errore: 'sistema', frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };
