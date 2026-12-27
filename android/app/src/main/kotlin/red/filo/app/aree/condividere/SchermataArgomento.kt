@@ -174,6 +174,15 @@ private fun PaginaDelPdf(file: File, quale: Int, menu: Menu?) {
     Box(if (menu != null) modo.premibile(menu) {} else modo) { foglio?.let { Image(it, contentDescription = null, Modifier.fillMaxSize()) } }
 }
 
+/** Una schermata lunga si scorre larga quanto lo schermo, com'era: intera nella finestra non si leggerebbe. */
+@Composable
+private fun StrisciaDellaFoto(file: File, quale: Int, quante: Int) {
+    val striscia by produceState<ImageBitmap?>(null, file, quale) { value = withContext(Dispatchers.IO) { runCatching { parteDi(file, quale, quante).asImageBitmap() }.getOrNull() } }
+    Box(Modifier.fillMaxWidth().aspectRatio(striscia?.let { it.width.toFloat() / it.height } ?: A4)) {
+        striscia?.let { Image(it, "Foto, pezzo ${quale + 1} di $quante", Modifier.fillMaxSize()) }
+    }
+}
+
 @Composable
 private fun Foto(file: File, allegato: Allegato, modifier: Modifier) {
     // La copia è già alla misura che serve al modello: sta in memoria intera.
