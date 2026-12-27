@@ -103,6 +103,7 @@
     toast_video_save_failed: 'Non sono riuscito a salvare il video',
     toast_audio_save_failed: 'Non sono riuscito a salvare l\'audio',
     toast_media_stream_only: 'Questo contenuto arriva in streaming: non c\'è un file da salvare',
+    toast_media_solo_qui: 'Questo sito mostra il video solo dentro la sua pagina',
     toast_media_transcribe_failed: 'Non sono riuscito a leggere questo audio per trascriverlo',
     toast_media_avvio: 'Faccio partire il vocale senza audio…',
     toast_media_avvio_fallito: 'Il vocale non è partito: fallo partire tu una volta, poi riprova',
