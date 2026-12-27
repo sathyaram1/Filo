@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
 import { menuDi, davanti } from './helpers/menuContestuale.mjs';
-import { clickConfirm } from './helpers/confirm.mjs';
+import { confirmText, clickConfirm } from './helpers/confirm.mjs';
 
 const SHOTS = 'tests/.shots';
 mkdirSync(SHOTS, { recursive: true });
