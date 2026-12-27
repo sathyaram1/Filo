@@ -484,13 +484,8 @@
       const parole = piano(frase).split(/\s+/).filter(Boolean);
       if (!parole.length) return { righe: [], quante: 0, simili: false };
       const dove = solo >= 0 ? [solo] : fogli.map((_, i) => i);
-      const sicura = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const prove = parole.map((p) => {
-        if (!esatte) return [(s) => s.includes(p)];
-        const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${sicura(p)}(?=$|[^\\p{L}\\p{N}])`, 'u');
-        return [(s) => re.test(s)];
-      });
-      const primo = cercaCon(prove, dove, max);
+      const strette = parole.map((p) => prove(p, esatte));
+      const primo = cercaCon(strette, dove, max);
       if (primo.quante || esatte) return { ...primo, simili: false };
       // Niente di uguale: si riprova con le parole del file che distano un errore di battitura.
       if (!vocabolario) {
