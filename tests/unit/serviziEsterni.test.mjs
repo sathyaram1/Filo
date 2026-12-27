@@ -103,6 +103,12 @@ const CHIAMATE_LOCALI = {
 // Ognuna si riconosce dal file, dalla funzione che la contiene e da un pezzo della sua riga: o il servizio che contatta,
 // o il perché non contatta nessuno. Una nuova fa rosso finché non è qui.
 const IMMAGINI_DAI_DATI = [
+  { file: 'src/pages/documento/foglio.js', funzione: 'figura', testo: 'i.src = p.diretta;', servizio: 'immagini-nei-documenti' },
+  { file: 'src/pages/documento/foglio.js', funzione: 'caricaImmagine', testo: 'img.src = url.get(p.parte);', perche: 'un blob: fatto dai byte che stanno nel documento' },
+  { file: 'src/pages/documento/manda.js', funzione: 'apri', testo: 'x.src = di[i].src;', perche: 'l’anteprima della prima pagina: la stessa immagine già a schermo' },
+  { file: 'src/pages/documento/firma.js', funzione: 'scegli', testo: 'im.src = f.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
+  { file: 'src/pages/documento/firma.js', funzione: 'immagine', testo: 'im.src = f.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
+  { file: 'src/pages/preferences/preferences-documenti.js', funzione: 'riga', testo: 'im.src = v.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
   { file: 'src/pages/preferences/preferences-sfondo.js', funzione: 'mostra', testo: 'url("${rif}")', perche: 'lo sfondo della home, una copia di Filo (filo://icone/): la riga sopra lo passa da Tokens.validate' },
   { file: 'src/pages/preferences/preferences-sfondo.js', funzione: 'voceDelGiro', testo: 'src = i.src;', perche: 'un\'immagine del carosello: SN_SFONDO_HOME.giro lascia passare solo le copie di Filo (filo://icone/)' },
   { file: 'src/shared/sfondoProposte.js', funzione: 'segna', testo: '[src="${x}"]', perche: 'un selettore che contorna la miniatura messa come sfondo: non carica niente' },
