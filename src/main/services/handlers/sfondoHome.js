@@ -13,7 +13,6 @@ module.exports = function register(on, ctx) {
   const GIRO = {
     aggiungi: (m) => Carosello.aggiungi([m.voce]),
     togli: (m) => Carosello.togli(String(m.src || '')),
-    ogni: (m) => Carosello.ogni(m.ogni),
     spegni: () => Carosello.spegni(),
   };
   on(MSG.SFONDO_CAROSELLO, soloFilo(async (msg) => {
