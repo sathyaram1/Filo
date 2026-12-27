@@ -105,6 +105,9 @@
     proposte.hidden = true;
     sopra.append(proposte, mostraProposta);
 
+    const uscite = global.SN_LETTORE_USCITE.crea({ op, nota, s, v, info, durata, peso: () => info.peso || Math.max(0, pesoWeb), annulli });
+    const { uscita, avvisa, fuoriDallaCopia, pesoDi } = uscite;
+
     const barra = global.SN_LETTORE_BARRA.crea({
       v, durata, foto: figurine, vai, play: alterna,
       presa: (si) => { basso.classList.toggle('lv-presa-barra', si); muovi(); },
