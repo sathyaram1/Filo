@@ -350,7 +350,7 @@ async function apriOAvvisa(win, m, gesto) {
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
 async function apriDaUnClic(win, url) {
   const g = await giudica(url);
-  if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win)) > 0 };
+  if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
   if (diCodice(g)) {
     const r = await require('./fileCodice').apriInSchede([g.percorso], win);
     return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
