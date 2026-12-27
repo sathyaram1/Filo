@@ -28,20 +28,26 @@ const _dip = {
 const file = () => path.join(_dip.cartella(), NOME_FILE);
 
 let stato = null;
+// Un file che c'è e non si legge (il portachiavi che per un momento non risponde) non è un profilo vuoto: non si ricorda,
+// così la lettura dopo riprova, e finché dura niente ci scrive sopra. Lo toglie solo l'utente, con `cancella`.
+let chiuso = false;
+const ILLEGGIBILE = 'i dati del cerca bonus adesso non si leggono: il portachiavi del computer non risponde. Riprova fra poco, o cancellali per ricominciare';
 function leggi() {
   if (stato) return stato;
-  stato = vuoto();
-  const c = _dip.cifrario();
-  if (!c || !fs.existsSync(file())) return stato;
+  chiuso = false;
+  if (!fs.existsSync(file())) return (stato = vuoto());
   try {
-    const s = JSON.parse(c.decifra(fs.readFileSync(file())));
+    const s = JSON.parse(_dip.cifrario().decifra(fs.readFileSync(file())));
     stato = conVersione({ profilo: C().profiloCon({}, s.profilo).profilo, risultati: Array.isArray(s.risultati) ? s.risultati : [] });
+    return stato;
   } catch (_) {
     // Il motivo senza il messaggio: quello di un JSON rotto ripete un pezzo del testo.
     console.warn('[Filo] profilo dei bonus non leggibile');
+    chiuso = true;
+    return vuoto();
   }
-  return stato;
 }
+const illeggibile = () => { leggi(); return chiuso ? ILLEGGIBILE : ''; };
 // Senza portachiavi vive in memoria finché Filo è aperto: in chiaro sul disco mai.
 const custodito = () => !!_dip.cifrario();
 function salva(nuovo) {
