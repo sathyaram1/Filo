@@ -25,7 +25,8 @@ function pulisci(m) {
 const GIRI = { 90: 'transpose=1', 180: 'transpose=1,transpose=1', 270: 'transpose=2' };
 
 // atempo regge da 0,5 in su: sotto si mette due volte.
-const tempoAudio = (v) => (v < 0.5 ? `atempo=0.5,atempo=${(v / 0.5).toFixed(4)}` : `atempo=${v.toFixed(4)}`);
+const perFfmpeg = (x) => String(Math.round(x * 1000) / 1000);
+const tempoAudio = (v) => (v < 0.5 ? `atempo=0.5,atempo=${perFfmpeg(v / 0.5)}` : `atempo=${perFfmpeg(v)}`);
 
 function filtri(m, formato) {
   const f = [];
