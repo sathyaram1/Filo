@@ -188,6 +188,11 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         is Apertura.Schermata -> true.also { servizi.navigazione.apri(come.nome, come.argomento) }
     }
 
+    /** Come dall'icona: se era già aperta la si ritrova com'era. */
+    private fun apri(app: Apertura.App): Boolean = apri(
+        Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(app.pacchetto, app.attivita).addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
+    )
+
     fun apri(intento: Intent?): Boolean = intento != null && runCatching { servizi.contesto.startActivity(intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     fun chiedi() {
