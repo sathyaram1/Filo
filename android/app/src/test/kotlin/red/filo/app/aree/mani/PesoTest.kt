@@ -11,7 +11,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import red.filo.app.comune.Copertura
+import red.filo.app.comune.SenzaAree
 
 /** Quanto pesa un gesto e cosa non si legge, deciso guardando l'elemento e senza un modello. */
 @RunWith(AndroidJUnit4::class)
