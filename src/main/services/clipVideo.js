@@ -169,7 +169,8 @@ function daTagliareQui(file, base) {
 // L'azione della chat: { url, pezzi, formato } → l'esito per il modello. `url` è l'indirizzo web del video o un suo file
 // del computer. `riusa`: la riga dei Download su cui l'utente ha premuto «Riprova» (una clip sola); `sessione` e `paese`:
 // quelli della prima volta, perché il sito veda la stessa connessione. Le dipendenze si cambiano nelle prove.
-async function perLaChat({ url, pezzi, formato, webContents = null, sessione = null, paese = null, scope = '', riusa = '',
+// Dal lettore video (#3491) arrivano anche le `modifiche` (videoModifiche.js) e `intero`: il video tutto, col suo `titolo`.
+async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false, titolo = '', suVoce = null, webContents = null, sessione = null, paese = null, scope = '', riusa = '',
   downloads = require('./downloads'), strumenti = () => require('./strumentiVideo').strumenti(),
   uscita = (o) => require('./proxyTab').uscitaPerProgramma(o) }) {
   const SV = require('./salvaVideoStreaming');
