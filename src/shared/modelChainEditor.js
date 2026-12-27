@@ -62,6 +62,7 @@
       [A.BT_DISPOSITIVO, 'options_action_bluetooth_device'],
       [A.WIFI_RETE, 'options_action_wifi_network'],
       [A.RIFLESSIONE, 'options_action_riflessione'],
+      [A.COMPITO_RICORRENTE, 'options_action_compito_ricorrente'],
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
       [A.PRECARICO_LINK, 'options_action_prefetch_link_judge'],
@@ -426,7 +427,7 @@
   // Ritorna una mappa { action: chain } per leggere i valori dopo.
   // Le funzioni a cui il campo vuoto non dà un errore ma un altro comportamento: prendono il modello di un'altra, o si
   // spengono. Il campo vuoto lo dice.
-  const VUOTI = { filo_compattazione: 'options_chain_come_chat', riflessione: 'options_chain_come_chat', filo_chat_corsia: 'options_chain_spenta' };
+  const VUOTI = { filo_compattazione: 'options_chain_come_chat', riflessione: 'options_chain_come_chat', compito_ricorrente: 'options_chain_come_chat', filo_chat_corsia: 'options_chain_spenta' };
   function renderGrid(host, opts) {
     const o = opts || {};
     const models = o.models || {};

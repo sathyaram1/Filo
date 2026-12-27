@@ -269,7 +269,8 @@
       delete p.sort;
       p.allow_fallbacks = false;
     }
-    if (zdrApplies(model, ownKey)) p.zdr = true;
+    // `zdr` chiesta da chi chiama (i dati del cerca bonus, #3452): vale anche con la chiave propria.
+    if (r.zdr === true || zdrApplies(model, ownKey)) p.zdr = true;
     return Object.keys(p).length ? p : null;
   }
 
@@ -858,7 +859,10 @@
   // parametri, il tetto non c'entra. Sull'errore `tettoRetto` è il tetto con cui rifarla (vedi tettoDaRiprovare).
   async function httpError(res, { tools = false, maxTokens = null, apiKey = '', model = '', providerRouting = null, tettoProvato = null } = {}) {
     const errText = await res.text().catch(() => '');
-    const err = new Error(`OpenRouter ${res.status}: ${errText.slice(0, 300)}`);
+    // Un rifiuto può ripetere la richiesta (`flagged_input` della moderazione). L'errore finisce nei log e nella diagnosi di un
+    // feedback: di una richiesta a ritenzione zero chiesta da chi chiama (i dati del cerca bonus, #3452) resta il numero.
+    const riservata = !!providerRouting && providerRouting.zdr === true;
+    const err = new Error(`OpenRouter ${res.status}: ${riservata ? 'risposta non riportata, la richiesta era riservata' : errText.slice(0, 300)}`);
     err.status = res.status;
     err.provider = 'openrouter';
     const host = hostDelGuasto(errText);
@@ -971,7 +975,7 @@
   // Lo dice il catalogo; senza, solo un rifiuto che la nomina. Il codice è quello di #828: la frase ha un punto solo.
   const RIFIUTI_SENZA_HOST = ['DATA_POLICY', 'NO_PROVIDER_ALLOWED', 'PARAMS'];
   async function nessunHostZdr(err, { apiKey, model, providerRouting, ownKey, errText }) {
-    if (!zdrApplies(model, ownKey)) return false;
+    if (!(providerRouting && providerRouting.zdr === true) && !zdrApplies(model, ownKey)) return false;
     const nomina = /zero data retention|\bzdr\b/i.test(String(errText || ''));
     if (!nomina && !RIFIUTI_SENZA_HOST.includes(routerRefusal(errText))) return false;
     let zdr = null;

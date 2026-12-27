@@ -218,5 +218,5 @@
     }
   }
 
-  global.SN_WEB_SEARCH = { search, annota, riservata, richiestaTavily };
+  global.SN_WEB_SEARCH = { USD_PER_CREDITO_TAVILY, search, annota, riservata, richiestaTavily };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

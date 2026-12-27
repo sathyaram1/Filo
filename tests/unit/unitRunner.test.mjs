@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, isAbsolute, relative, posix, win32 } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 
 import {
   collectTestFiles, fileArgs, isTestFile, UNIT_DIR, REPO_ROOT, TETTO_WINDOWS, TETTO_RIGA,
@@ -37,6 +37,7 @@ import { lavoroInProgramma, figliVivi, attesaDelFile, ATTESE_DA_FUORI } from '..
 import { lottiPerRigaDiComando as lottiDiFinish } from '../../scripts/finish-local.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 import { concorrenzaUnit } from '../../scripts/lib/dati-worker.mjs';
 import { slugProgetto } from '../../scripts/session-report.mjs';
 
@@ -693,10 +694,10 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
   const dir = cartellaTemporanea('filo-prove-finite-');
   const margine = 3000;
   // Un sito lento, in un processo che il file di prova non conosce: risponde dopo il doppio del margine.
-  const sito = spawn(process.execPath, ['-e', "require('node:http').createServer((q, r) => setTimeout(() => r.end('ok'), "
+  const sito = figlioDiProva(['-e', "require('node:http').createServer((q, r) => setTimeout(() => r.end('ok'), "
     + `${2 * margine})).listen(0, '127.0.0.1', function () { console.log(this.address().port); });`], { stdio: ['ignore', 'pipe', 'inherit'] });
   // Un'eco UDP che risponde dopo il doppio del margine, e chi bussa al server del file quando lui dice la porta.
-  const eco = spawn(process.execPath, ['-e', "const s = require('node:dgram').createSocket('udp4');"
+  const eco = figlioDiProva(['-e', "const s = require('node:dgram').createSocket('udp4');"
     + `s.on('message', (m, r) => setTimeout(() => s.send(m, r.port, r.address), ${2 * margine}));`
     + "s.bind(0, '127.0.0.1', () => console.log('PORTA=' + s.address().port));"], { stdio: ['ignore', 'pipe', 'inherit'] });
   let bussa = null;
@@ -764,7 +765,7 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
       + "import { writeFileSync } from 'node:fs';\ntest('prima della richiesta', () => {});\n"
       + "const s = createServer((q, r) => { r.setHeader('connection', 'close'); r.end('ok'); s.close(); test('registrata alla richiesta', () => {}); });\n"
       + `s.listen(0, '127.0.0.1', () => writeFileSync(${JSON.stringify(portaServer)}, String(s.address().port)));\n`);
-    bussa = spawn(process.execPath, ['-e', `const fs = require('node:fs'); const t = setInterval(() => { let p = 0;`
+    bussa = figlioDiProva(['-e', `const fs = require('node:fs'); const t = setInterval(() => { let p = 0;`
       + ` try { p = Number(fs.readFileSync(${JSON.stringify(portaServer)}, 'utf8')); } catch (_) { return; } if (!p) return; clearInterval(t);`
       + ` setTimeout(() => require('node:http').get({ host: '127.0.0.1', port: p, agent: false }, (r) => r.resume()).on('error', () => {}), ${2 * margine}); }, 100);`], { stdio: 'ignore' });
     // Un server dimenticato acceso da una preparazione è un avanzo, come quello di una prova: margine breve.

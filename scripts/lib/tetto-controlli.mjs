@@ -3,6 +3,7 @@
 // Regole: tests/unit/tettoControlli.test.mjs.
 
 import { MARGINE_RILASCIO_MIN } from './limite-sessione.mjs';
+import { specDaRiprendere } from './spec-verdi.mjs';
 
 // Lo stesso conto della durata prevista: la stima e la fermata non devono dire cose diverse.
 export const SECONDI_PER_SPEC = [20, 30];
@@ -53,16 +54,17 @@ export function aLotti(lista, perLotto = SPEC_PER_LOTTO) {
 /**
  * Quanti lanci servono, al caso peggiore, per i gruppi di spec (un numero, o uno per gruppo: aree toccate, rossi
  * noti) con un tetto di `minuti`. Simula i lanci con la stessa fermata a lotti interi del lancio vero (#2777.1):
- * un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta vuota. PURA.
+ * un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta vuota.
+ * `androidPronto`: SDK e librerie sono già qui, come al rilancio, e nemmeno il primo di questi lanci li scarica. PURA.
  */
-export function lanciPrevisti(gruppi, minuti, { android = false } = {}) {
+export function lanciPrevisti(gruppi, minuti, { android = false, androidPronto = false } = {}) {
   const resti = (Array.isArray(gruppi) ? gruppi : [gruppi]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
   if (!(minuti > 0) || !resti.some(Boolean)) return 1;
   let lanci = 0;
   while (resti.some(Boolean)) {
     lanci += 1;
     // Unit e prove Android girano a ogni lancio, al loro tetto; dal secondo l'SDK e le librerie ci sono già.
-    let min = MINUTI_UNIT[1] + (android ? MINUTI_ANDROID[lanci === 1 ? 1 : 0] : 0);
+    let min = MINUTI_UNIT[1] + (android ? MINUTI_ANDROID[lanci === 1 && !androidPronto ? 1 : 0] : 0);
     const tetto = apriTetto(minuti, { inizio: 0, ora: () => min * 60000 });
     resti.forEach((n, g) => {
       for (const lotto of aLotti(new Array(n).fill(g), tetto.specPerLotto)) {
@@ -73,6 +75,38 @@ export function lanciPrevisti(gruppi, minuti, { android = false } = {}) {
     });
   }
   return lanci;
+}
+
+/**
+ * La durata prevista dei controlli, da quanti spec correranno (un numero, o uno per gruppo come li lancia
+ * runSpecsALotti): la si stampa prima di partire, perché una durata fissa promessa nei ruoli faceva uccidere i controlli
+ * a metà da chi li aspettava (#2178). Oltre `tettoMin` dice anche quanti lanci serviranno (#2777). `android`: girano le
+ * sue prove (`androidPronto`: senza niente da scaricare); `giaVerdi`: gli spec scelti che un lancio precedente ha già
+ * passato, e questo salta. PURA.
+ */
+export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false, androidPronto = false, giaVerdi = 0 } = {}) {
+  const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
+  const n = gruppi.reduce((s, g) => s + g, 0);
+  const androidDa = android ? MINUTI_ANDROID[0] : 0;
+  const androidA = android ? MINUTI_ANDROID[androidPronto ? 0 : 1] : 0;
+  const quantoAndroid = androidPronto ? `circa ${androidDa} minuto: SDK e librerie ci sono già` : `da ${androidDa} a ${androidA} minuti, i più lunghi se l'SDK e le librerie sono da scaricare`;
+  const da = MINUTI_UNIT[0] + androidDa + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
+  const a = MINUTI_UNIT[1] + androidA + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
+  const saltati = giaVerdi > 0 ? `; ${giaVerdi} già verdi, non li rifaccio` : '';
+  const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (${quantoAndroid})` : ''}`
+    + (n ? ` più ${n} spec, circa mezzo minuto l'uno con un worker${saltati}`
+      : giaVerdi > 0 ? `: gli spec scelti (${giaVerdi}) sono già verdi` : ', nessuno spec scelto');
+  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android, androidPronto }) : 1;
+  const oltre = lanci > 1
+    ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci, questo compreso.`
+    : '';
+  return { da, a, lanci, testo: `▸ Durata prevista: da ${da} a ${a} minuti (${cosa}).${oltre}` };
+}
+
+/** La stima di un lancio che salta i `verdi` (Set, o null senza memoria) fra i gruppi di spec scelti (#2777.1). PURA. */
+export function stimaDelLancio(gruppi, verdi, tettoMin = 0, { android = false, androidPronto = false } = {}) {
+  const divisi = gruppi.map((g) => specDaRiprendere(g, verdi));
+  return stimaDurataControlli(divisi.map((d) => d.restano.length), tettoMin, { android, androidPronto, giaVerdi: divisi.reduce((s, d) => s + d.saltati.length, 0) });
 }
 
 /**

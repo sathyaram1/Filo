@@ -31,6 +31,8 @@ const CASI = [
   { _richiestaSistema: { nome: 'Cuffie', dimentica: true } },
   { _finestra: { nome: 'Banca', filo: true, delicata: true } },
   { _gestione: { nome: 'n', dopo: '1', prima: '2', allenta: true } },
+  { operazione: 'crea' },
+  { operazione: 'elimina' },
 ];
 
 // «campo|costi visti sui casi»: le azioni.
@@ -39,6 +41,7 @@ const ATTESI = {
   'file|1': 'RIMETTI_FILE SALVA_APPUNTO',
   'file|2': 'RINOMINA_FILE',
   'file|2,4': 'ELIMINA_FILE',
+  'null|1,2,3': 'COMPITO_RICORRENTE',
   'null|0': 'CAPACITA_DETTAGLIO CERCA_CHAT CERCA_SALVATE DICHIARA_USCITE ESPANDI_FILO LEGGI_ESITO LEGGI_GESTIONE '
     + 'LEGGI_IMPOSTAZIONI LEGGI_MEMORIA LEGGI_TRASPARENZA SCHEDE_CHIUSE VAI_ALLA_CHAT VEDI_SCHERMO',
   'null|1': 'BLOCCA_PC BLOCCA_SCHEDA CARTA_HOME CORREGGI_MEMORIA EVENTO_CALENDARIO GENERA_IMMAGINE INSTALLA_AGGIORNAMENTO '

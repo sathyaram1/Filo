@@ -102,6 +102,9 @@
     // #533 — cosa ogni richiesta recente poteva fare: riassunti di src/shared/perimetroUscite.js, dal più recente;
     // li scrive solo src/main/services/perimetroCompiti.js.
     FILO_COMPITI: 'filo_compiti',
+    // I compiti ricorrenti (#3452): { compiti: [...] }; forma in src/shared/compitiRicorrenti.js. Il profilo dei bonus non
+    // sta qui: ha un file suo, cifrato, fuori dal backup.
+    FILO_RICORRENTI: 'filo_ricorrenti',
     // Archivio appunti a cui nessuno scrive più: la chiave resta solo perché la migrazione
     // una-tantum (services/editorFiles.js) deve poterla leggere e svuotare.
     FILO_NOTES: 'filo_notes',
@@ -333,6 +336,8 @@
     WIFI_RETE: 'wifi_network',
     // Una volta al giorno Filo rilegge la giornata (#3450): gli argomenti stanno in src/argomenti/.
     RIFLESSIONE: 'riflessione',
+    // Un compito che l'utente fa rifare a Filo ogni tanto (#3452): cerca sul web, legge, riporta solo il nuovo.
+    COMPITO_RICORRENTE: 'compito_ricorrente',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
@@ -1816,6 +1821,8 @@
     soglieCorrettore,
     AUTOMATION,
     ACTIONS,
+    // Le chiamate di un giro tipico di un compito ricorrente (#3452): le leggono la stima al mese e la scelta dei modelli.
+    COMPITO_CHIAMATE: 8,
     ...MODELLI,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,

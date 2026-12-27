@@ -82,13 +82,13 @@ import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
 import { esitoUnitDelRamo } from './lib/unit-del-ramo.mjs';
-import { SECONDI_PER_SPEC, MINUTI_ANDROID, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, lanciPrevisti, minutiDelTetto, minutiPreparaAndroid, uscitaAlTetto } from './lib/tetto-controlli.mjs';
+import { TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, minutiDelTetto, minutiPreparaAndroid, stimaDelLancio, uscitaAlTetto } from './lib/tetto-controlli.mjs';
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
 import { limiteQui } from './lib/limite-sessione.mjs';
 import { accanto, FILE_IN_CORSO } from './lib/campione-memoria.mjs';
 import { posizioneDelRamo, testoPosizione } from './lib/posizione-ramo.mjs';
 import { testoRifiutoVerifica } from './lib/rifiuto-verifica.mjs';
-import { proveAndroid } from './lib/android.mjs';
+import { proveAndroid, segnoDiPronta } from './lib/android.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -378,30 +378,6 @@ export function specDaRilanciare({ checkOnly, ok, sha, tollerato }) {
     rilancia: false,
     nota: `▸ Spec delle aree toccate: li ha già corsi la verifica indipendente su ${dove}${tollerato ? ' (da lì il ramo si è mosso solo dentro le prove del giro)' : ''}, non li rifaccio.\n  La logica pura gira lo stesso: le prove del giro committate dopo quel controllo passano solo di qui.`,
   };
-}
-
-// Un worker solo: le parti della suite su GitHub vanno a 20-28 s per spec, e un ramo largo ne sceglie quasi duecento
-// (#2178): una durata fissa promessa nei ruoli faceva uccidere i controlli a metà da chi li aspettava.
-export { SECONDI_PER_SPEC, MINUTI_UNIT };
-
-/**
- * La durata prevista dei controlli, da quanti spec lanceranno (un numero, o uno per gruppo come li lancia
- * runSpecsALotti), e se girano le prove Android: la si stampa prima di partire. Oltre `tettoMin` dice anche quanti
- * lanci serviranno (#2777). PURA.
- */
-export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false } = {}) {
-  const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
-  const n = gruppi.reduce((s, g) => s + g, 0);
-  const [androidDa, androidA] = android ? MINUTI_ANDROID : [0, 0];
-  const da = MINUTI_UNIT[0] + androidDa + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
-  const a = MINUTI_UNIT[1] + androidA + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
-  const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (da ${androidDa} a ${androidA} minuti, i più lunghi se l'SDK e le librerie sono da scaricare)` : ''}`
-    + (n ? ` più ${n} spec, circa mezzo minuto l'uno con un worker` : ', nessuno spec scelto');
-  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android }) : 1;
-  const oltre = lanci > 1
-    ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci.`
-    : '';
-  return { da, a, lanci, testo: `▸ Durata prevista: da ${da} a ${a} minuti (${cosa}).${oltre}` };
 }
 
 // Con tutto `src` toccato gli spec mirati sono stati 245: in una riga sola `npx` (cmd.exe) moriva prima di partire.
@@ -751,7 +727,9 @@ async function main() {
     if (divisi.lontani.length) {
       console.log(`\n▸ Spec delle aree toccate che il ramo non cambia (${divisi.lontani.length}): sul tuo PC non li giro, li prova GitHub dopo la fusione.`);
     }
-    console.log(`\n${stimaDurataControlli([blocking.length, informative.length], tetto ? tetto.minuti : 0, { android: provaAndroid }).testo}`);
+    const memoria = memoriaSpecVerdi(ROOT, shaProvato);
+    const androidPronto = provaAndroid && existsSync(segnoDiPronta(join(albero.dir, 'android')));
+    console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto }).testo}`);
     // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: la critica ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {
@@ -790,7 +768,6 @@ async function main() {
     }
     // 2. Spec mirati alle aree toccate. La suite completa gira SOLO in GitHub
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
-    const memoria = memoriaSpecVerdi(ROOT, shaProvato);
     if (blocking.length) {
       if (!runSpecsALotti(blocking, `Spec delle aree toccate (${blocking.length})`, albero, memoria, corsa.fase, tetto)) {
         console.error('\n✗ Spec rossi: non pubblico. Sistema e rilancia.');

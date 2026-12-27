@@ -130,6 +130,14 @@ function codiceMisura() {
   };
   visita(window, { dx: 0, dy: 0, sx: 1, sy: 1 }, { left: 0, top: 0, width: innerWidth, height: innerHeight }, 0);
   out.campi = qui.campiInVista();
+  // Ciò che una pagina di Filo dichiara riservato (i dati del cerca bonus, #3452). Solo lì: un sito che si copre da solo
+  // nasconderebbe qualcosa a chi guarda la foto.
+  if (location.protocol === 'filo:') {
+    for (const el of document.querySelectorAll('[data-riservato]')) {
+      const v = interseca(el.getBoundingClientRect(), { left: 0, top: 0, width: innerWidth, height: innerHeight });
+      if (v) out.campi.push({ ...v, sfondo: getComputedStyle(document.body).backgroundColor });
+    }
+  }
   const valori = [];
   for (const d of documenti) valori.push(...(d.win === window ? qui : crea(d.win, cartaValida, { etichette })).valoriSegreti());
   if (valori.length) {

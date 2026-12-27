@@ -334,6 +334,16 @@
       description: 'toglie sveglie o timer (etichetta: una parola o l\'orario).',
       properties: { etichetta: S(), tutte: B(), tipo: S({ enum: ['sveglia', 'timer'] }) }, required: [],
     },
+    // Il testo del compito lo scrive il modello della chat: niente seconda chiamata per averlo.
+    COMPITO_RICORRENTE: {
+      via: ['promemoria', 'ricorrente'],
+      description: 'un compito che Filo rifà da solo sul web («tienimi aggiornato su X»): crea o modifica con titolo, testo (cosa cercare, dove, cosa conta come novità) e cadenza; per gli altri etichetta. I dati per i bonus mai in chat: filo://ricorrenti/ricorrenti.html#bonus.',
+      properties: {
+        operazione: S({ enum: ['crea', 'modifica', 'sospendi', 'riprendi', 'elimina', 'rimetti', 'lancia', 'elenca'] }),
+        etichetta: S(), titolo: S(), testo: S(), cadenza: S({ enum: ['giorno', 'settimana', 'mese'] }),
+      },
+      required: ['operazione'],
+    },
     EVENTO_CALENDARIO: {
       via: ['promemoria', 'evento'],
       description: 'un evento col bottone per il calendario: date "AAAA-MM-GG", ore "HH:MM" (senza: tutto il giorno).',
@@ -625,7 +635,7 @@
     impostazioni: 'Impostazioni, aspetto e account di Filo.',
     scheda: 'Schede e finestra di Filo; una scheda è il suo numero in TAB APERTE.',
     home: 'Home, barra laterale, fila del tasto destro, pannello delle app.',
-    promemoria: 'Timer, sveglie, calendario.',
+    promemoria: 'Timer, sveglie, calendario, compiti ricorrenti.',
     file: 'File del computer (percorsi come in IL COMPUTER DELL\'UTENTE, o con ~) e dell\'Editor.',
     computer: 'Il computer dell\'utente.',
     web: 'Il web.',

@@ -28,6 +28,8 @@
     commenti: { prompt: 17000, completion: 1500 },
     // Una chiamata della riflessione: la giornata letta e un modello che ragiona a lungo prima di decidere.
     riflessione: { prompt: 14000, completion: 3000 },
+    // Una chiamata di un compito ricorrente: le pagine lette restano nella conversazione, e a metà giro sono due o tre.
+    compito: { prompt: 20000, completion: 800 },
   });
 
   const U = (s, p) => ({ s, p });
@@ -78,6 +80,7 @@
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
     [A.RIFLESSIONE]: ['riflessione', U('passo', 'passi')],
+    [A.COMPITO_RICORRENTE]: ['compito', U('passo', 'passi')],
     [A.SCHEDA_PAGINA]: ['breve', U('scheda', 'schede')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
@@ -221,8 +224,12 @@
   // Una stima per uso moltiplicata per gli usi di un mese: «circa 0,12 $ al mese». null senza stima.
   function alMese(s, usi) {
     if (!s || !s.ok || !(Number(usi) > 0)) return null;
-    const c = cifraDollari(Number(s.usd) * Number(usi));
-    return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
+    return `${quanto(Number(s.usd) * Number(usi))} al mese`;
+  }
+  // Una cifra in dollari a parole: «circa 0,12 $».
+  function quanto(usd) {
+    const c = cifraDollari(usd);
+    return `${c.circa ? 'circa ' : ''}${c.testo}`;
   }
 
   // Con la chiave di Filo un modello fuori politica non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
@@ -380,6 +387,6 @@
   global.SN_STIMA_COSTO = {
     TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
-    stima, soglia, avviso, voceDi, valuta, confronto, alMese, cifraDollari,
+    stima, soglia, avviso, voceDi, valuta, confronto, alMese, quanto, cifraDollari,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

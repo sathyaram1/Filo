@@ -263,9 +263,12 @@ describe('quale tentativo precedente si riprende', () => {
     try {
       const { casa, main } = scena(base);
       const oggetti = ['merge-gate: #77 via server', 'merge-gate: #77_bis via server', 'merge-gate: #77. via server',
-        'merge-gate: #770 via server', 'merge-gate: #77.1 via server', 'merge-gate: #75 via server (anche #77)', 'finish: #77 via server'];
-      const propri = segnaProprie(oggetti.map((oggetto) => ({ oggetto })), '77').map((f) => !!f.propria);
-      assert.deepEqual(propri, [true, true, true, false, false, false, false]);
+        'merge-gate: #770 via server', 'merge-gate: #77.1 via server', 'merge-gate: #75 via server (anche #77)', 'finish: #77 via server',
+        // #1680.10: il tentativo nominato vale solo nella forma che il server scrive.
+        `finish: ${ramo('20261101T000000Z', 'id77')} via server`, `finish: ${ramo('20261101T000000Z', 'id77')} via server (approvazione dell’owner)`,
+        `finish: ${ramo('20261101T000000Z', 'id77')}`, `finish: ${ramo('20261101T000000Z', 'id77')} a mano`, `merge-gate: ${ramo('20261101T000000Z', 'id77')}`];
+      const propri = segnaProprie(oggetti.map((oggetto) => ({ oggetto })), '77', 'id77').map((f) => !!f.propria);
+      assert.deepEqual(propri, [true, true, true, false, false, false, false, true, true, false, false, false]);
       for (const [i, oggetto] of oggetti.entries()) {
         git(casa, 'checkout', '-q', main);
         git(casa, 'checkout', '-q', '-B', `t${i}`);

@@ -4,11 +4,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -44,7 +44,7 @@ require(${JSON.stringify(join(SERVIZI, 'feedbackL0StaticoFiglio.js'))});
 `;
 
 test('il lettore della rilettura, appena pronto, legge subito un testo senza virgolette curve e uno con', async () => {
-  const f = spawn(process.execPath, ['-e', PORTA_FINTA], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+  const f = figlioDiProva(['-e', PORTA_FINTA], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
   const risposte = new Map();
   f.on('message', (m) => { const r = risposte.get(m.id); if (r) r(m); });
   const chiedi = (id, testo) => new Promise((resolve) => {

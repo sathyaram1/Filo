@@ -405,11 +405,11 @@ const SEGNO_DAI_TASTI = {
   porta: ['PULISCI_TAB'],
   // Dai tasti lascia lo stato che scrive: un cambio, una scheda, un documento, una cancellazione, una ricerca.
   // PULSANTE_PREFERENZE: il ripristino dalla pagina lascia il suo cambio; le prove di suoni e voci non lasciano niente.
-  // TOGLI_APPUNTI, RIMETTI_APPUNTI: lo stato è la cronologia stessa (appunti.json).
+  // TOGLI_APPUNTI, RIMETTI_APPUNTI: lo stato è la cronologia stessa (appunti.json). COMPITO_RICORRENTE: il compito.
   stato: ['NAVIGA', 'TIMER', 'SVEGLIA', 'CANCELLA_SVEGLIA', 'MODIFICA_SVEGLIA', 'SALVA_APPUNTO', 'CERCA_WEB', 'APRI_SALVATA', 'TOGLI_SALVATA',
     'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'TOGLI_APPUNTI', 'RIMETTI_APPUNTI', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
     'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
-    'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA',
+    'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA', 'COMPITO_RICORRENTE',
     // #3072 — dalla Gestione lascia la riga nel registro delle partenze.
     'PARTENZA_PER_TUTTI'],
   // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto

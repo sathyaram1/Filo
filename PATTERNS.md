@@ -72,3 +72,4 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[La riflessione ha argomenti di testo e promesse nel codice](patterns/la-riflessione-ha-argomenti-di-testo-e-promesse-nel-codice.md)** — Un argomento è un file in `src/argomenti/`; avvio, permessi e spesa li tiene il codice.
 - **[Android: aree e contratti](patterns/android-aree-e-contratti.md)** — Un pezzo del telefono riempie la sua cartella; ciò che serve a due sta in `comune/`.
 - **[Un campo nuovo alla consegna entra col contratto degli strumenti](patterns/un-campo-nuovo-alla-consegna-entra-col-contratto-degli-strumenti.md)** — Sta nella tabella del contratto; a strumenti di prima il server risponde «strumenti vecchi».
+- **[I compiti ricorrenti tornano solo col nuovo](patterns/i-compiti-ricorrenti-tornano-solo-col-nuovo.md)** — Il profilo dei bonus esce da un cancello solo; ciò che ne deriva è `data-riservato`.

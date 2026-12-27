@@ -938,27 +938,42 @@ Compattazione.imposta({
 
 // La riflessione (#3450): il modello scelto per lei, o quello della chat. Non entra in Cronologia: la richiesta è una copia
 // della giornata, e resterebbe lì dopo che l'utente ha cancellato le pagine. Il costo lo registra il cancello.
-const RIFLETTE = ACTIONS.RIFLESSIONE;
-async function modelloCheRiflette() {
-  const settings = await settingsForOwnerAction(await getEffectiveSettings(), RIFLETTE);
-  const di = SN_CONST.funzioneDelModello(settings, RIFLETTE);
+async function modelloDaSolo(action) {
+  const settings = await settingsForOwnerAction(await getEffectiveSettings(), action);
+  const di = SN_CONST.funzioneDelModello(settings, action);
   return { settings, attempts: buildAttemptChain(settings, modelForAction(settings, di), di) };
 }
-require('./riflessione').imposta({
-  chiama: async ({ messages, tools, signal }) => {
+// Il cerca bonus (#3452) porta dati sensibili: solo host a ritenzione zero, anche con la chiave dell'utente. Se il modello
+// scelto non si compra lì, si prende il primo adatto fra quelli delle altre funzioni di testo.
+const TESTI_DI_RISERVA = [ACTIONS.FILO_CHAT, ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EDIT_TEXT, ACTIONS.FILO_CHAT_TRIAGE];
+async function modelloRiservato(action) {
+  let primo = null;
+  for (const a of [action, ...TESTI_DI_RISERVA]) {
     let m;
-    try { m = await modelloCheRiflette(); } catch (e) { ContatoriServizio.misura('maiPartita', RIFLETTE, e); throw e; }
-    const r = await Gate.complete({ action: RIFLETTE, ...m, messages, tools, signal });
+    try { m = await modelloDaSolo(a); } catch (e) { primo = primo || e; continue; }
+    const attempts = m.attempts.filter((x) => x.provider === 'openrouter' && SN_CONST.ritenzioneZeroRichiesta(x.model))
+      .map((x) => ({ ...x, providerRouting: { ...x.providerRouting, zdr: true } }));
+    if (attempts.length) return { settings: m.settings, attempts };
+  }
+  if (primo) throw primo;
+  throw Object.assign(new Error('Nessuno dei modelli impostati è venduto da chi si impegna a non conservare i dati. Scegline un altro per «Compiti ricorrenti» nei modelli.'), { code: 'NO_ALLOWED_HOST' });
+}
+const daSola = (action) => ({
+  chiama: async ({ messages, tools, signal, riservata = false }) => {
+    let m;
+    try { m = await (riservata ? modelloRiservato : modelloDaSolo)(action); } catch (e) { ContatoriServizio.misura('maiPartita', action, e); throw e; }
+    const r = await Gate.complete({ action, ...m, messages, tools, signal });
     return { text: r.text || '', toolCalls: r.toolCalls || [], reasoningDetails: r.reasoningDetails || [], usd: Number(r.usage && r.usage.costUsd) || 0 };
   },
-  // Il costo di una richiesta grande `token`, coi prezzi di adesso; null senza listino.
-  stima: async (token) => {
-    const S = globalThis.SN_STIMA_COSTO;
-    const { attempts } = await modelloCheRiflette();
-    const s = S.stima(RIFLETTE, { provider: attempts[0].provider, model: attempts[0].model }, { ...(await require('./costoModelli').contesto({ Defaults })), prompt: token });
+  // Il costo in dollari di una richiesta grande `token` (senza, di quella tipica), coi prezzi di adesso; null senza listino.
+  stima: async (token, { riservata = false } = {}) => {
+    const { attempts } = await (riservata ? modelloRiservato : modelloDaSolo)(action);
+    const s = globalThis.SN_STIMA_COSTO.stima(action, { provider: attempts[0].provider, model: attempts[0].model }, { ...(await require('./costoModelli').contesto({ Defaults })), prompt: token });
     return s && s.ok && s.usd > 0 ? s.usd : null;
   },
 });
+require('./riflessione').imposta(daSola(ACTIONS.RIFLESSIONE));
+require('./compitiRicorrenti').imposta(daSola(ACTIONS.COMPITO_RICORRENTE));
 
 module.exports = {
   noteProvenienzaImmagini,
