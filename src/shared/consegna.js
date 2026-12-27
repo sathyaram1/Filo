@@ -260,7 +260,7 @@
   /**
    * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto, e una correzione che torna in
    * verifica lo stesso ha il controllo stretto sui rilievi (chiusura): un irreparabile a cui l'owner ha dato una verifica,
-   * una classe non calcolabile, il giro locale. La catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
+   * un lavoro non fidato, una classe non calcolabile, il giro locale. La catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
    * `fixed` ('correzione', 'riallineamento', …). Il riallineamento lo decide prima chi chiama. PURA.
    */
   function ambitoDellaVerifica(parte, ultima) {
