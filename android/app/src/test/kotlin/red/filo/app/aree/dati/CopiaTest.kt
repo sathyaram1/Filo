@@ -209,6 +209,8 @@ class CopiaTest {
         assertFalse("tornata mai toccata", servizi.impostazioni.scritta(SFONDO))
     }
 
+    private fun nuovoFile() = File.createTempFile("copia", ".zip", cartella)
+
     /** Riscrive la copia cambiando il contenuto di un file che ha dentro: per lo zip è tutta buona. */
     private fun rifatta(quale: String, come: (String) -> String): File = nuovoFile().also { nuova ->
         ZipFile(copia).use { zip ->
