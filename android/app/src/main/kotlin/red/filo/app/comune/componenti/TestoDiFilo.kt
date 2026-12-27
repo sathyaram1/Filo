@@ -83,9 +83,10 @@ internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: Te
     var posato by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dove by remember { mutableStateOf(Rect.Zero) }
     fun posto(tocco: Tocco) = (posato?.righe(tocco.da until tocco.a)?.firstOrNull() ?: Rect.Zero).translate(dove.topLeft)
+    // Senza un'app che apra quell'indirizzo Android risponde con un errore: il testo resta lì, da copiare.
+    fun vai(indirizzo: String) { runCatching { pagine.openUri(indirizzo) } }
     fun apri(tocco: Tocco) = when (tocco) {
-        // Senza un'app che apra quell'indirizzo Android risponde con un errore: il testo resta lì, da copiare.
-        is Tocco.Link -> { runCatching { pagine.openUri(tocco.indirizzo) }; Unit }
+        is Tocco.Link -> if (siApreAdesso(tocco.indirizzo)) vai(tocco.indirizzo) else ambiente.apri(primaDiAprire(tocco.indirizzo, ::vai), posto(tocco))
         is Tocco.Spiegazione -> ambiente.apri(Menu(tocco.termine, tocco.testo), posto(tocco))
     }
     fun menuDelLink(tocco: Tocco) = (tocco as? Tocco.Link)?.let { menuAdesso?.invoke("Questo link", Allegato.Link(it.indirizzo, letto.testo.substring(it.da, it.a))) }
