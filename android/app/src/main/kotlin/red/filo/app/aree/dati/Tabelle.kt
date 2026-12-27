@@ -70,7 +70,7 @@ internal val TABELLE: List<Tabella> = listOf(
         NOTIFICHE, "notifica", "notifiche", "Le notifiche arrivate. Codici di accesso e banche sono già coperti.", listOf("chiave", "quando", "pacchetto"),
         colonne = listOf(
             Colonna("id", ID),
-            Colonna("chiave", "quella che le dà Android; la stessa se la notifica viene aggiornata"),
+            Colonna("chiave", "impronta di quella che le dà Android; la stessa se la notifica viene aggiornata"),
             Colonna("pacchetto", PACCHETTO),
             Colonna("canale", "categoria scelta dall'app"),
             Colonna("conversazione", "chat o gruppo"),
