@@ -118,7 +118,30 @@
   }
 
   function aggiornaVuoto() {
-    $('sec-clip-empty').textContent = I18n.t($('sec-clip-tieni').checked ? 'security_clipboard_empty' : 'security_clipboard_empty_off');
+    const tenuta = $('sec-clip-tieni').checked;
+    $('sec-clip-empty').textContent = I18n.t(tenuta ? 'security_clipboard_empty' : 'security_clipboard_empty_off');
+    $('sec-clip-scelta-riga').style.display = tenuta ? '' : 'none';
+  }
+
+  // Cosa entra nella cronologia: i valori e i tetti stanno in constants.js.
+  const C = window.SN_CONST;
+  const mostraScelta = (s) => { $('sec-clip-scelta').value = s && s.appuntiDa === C.APPUNTI_DA.FILO ? C.APPUNTI_DA.FILO : C.APPUNTI_DA.TUTTI; };
+
+  function avvisoSalvato(testo, ms) {
+    const hint = $('savedHint');
+    hint.textContent = I18n.t(testo);
+    mostraAvviso(hint, ms);
+  }
+
+  async function salvaScelta() {
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { appuntiDa: $('sec-clip-scelta').value } });
+      if (r && r.ok === false) throw new Error('rifiutata');
+      avvisoSalvato('options_saved', 1500);
+    } catch (_) {
+      avvisoSalvato('toast_save_failed', 4000);
+      mostraScelta(await window.SN_STORAGE.getSettings());
+    }
   }
 
   function renderClipboard(items, opts) {
