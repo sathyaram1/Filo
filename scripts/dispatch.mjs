@@ -265,7 +265,7 @@ if (isMainModule) {
       }
       const s = await recordFixed(id, report, frase, ferma, domanda, motivo.motivo, typeof opz['--prova'] === 'string' ? opz['--prova'] : '', consegna, opz['--contesta'] || []);
       if (s.rejected) esciRespinto(s);
-      console.log(fixedReplyText(id, s.reply, ferma || !!domanda));
+      console.log(fixedReplyText(id, s.reply, ferma || !!domanda, s.proveDelGiro));
       process.exit(0);
     } else if (flag === '--record-lettura') {
       // #3251: la verifica d'ambito «lettura» registra solo il verdetto della lettura del diff.
