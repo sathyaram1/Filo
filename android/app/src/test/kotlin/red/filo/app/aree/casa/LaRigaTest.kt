@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import red.filo.app.comune.Area
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
