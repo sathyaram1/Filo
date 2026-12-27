@@ -363,6 +363,7 @@ async function apriDaUnClic(win, url) {
   return { ok: !!win._filoTabs.openTab(g.url, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
 }
 
+const siMostra = (percorso) => VISIBILI.has(path.extname(String(percorso || '')).slice(1).toLowerCase());
 function daSistemaInScheda(percorso) {
   const e = path.extname(String(percorso || '')).slice(1).toLowerCase();
   return VISIBILI.has(e) && !TESTI_IN_SCHEDA.has(e);
