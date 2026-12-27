@@ -15,8 +15,9 @@
   // Il tetto di un giro, in dollari: circa cinque volte un giro col modello di partenza.
   const TETTO_GIRO = 0.4;
   const GIRI = 16;
-  // Le chiamate di un giro tipico: due o tre ricerche, quattro pagine lette, i risultati.
-  const PASSI = 8;
+  // Le chiamate di un giro tipico: due o tre ricerche, quattro pagine lette, i risultati. Il numero è in constants.js, che
+  // hanno anche le pagine dove si sceglie il modello.
+  const PASSI = global.SN_CONST.COMPITO_CHIAMATE;
   // Un giro fallito si riprova lo stesso giorno al più tre volte: ogni tentativo può essersi già pagato.
   const TENTATIVI = 3;
   // Un compito eliminato si rimette entro questo tempo.
