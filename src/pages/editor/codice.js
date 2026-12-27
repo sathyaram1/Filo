@@ -707,7 +707,7 @@
     } else if (k === 'o' && !e.shiftKey) {
       e.preventDefault();
       apriFile();
-    } else if ((k === 'z' || k === 'y') && vista && !scrivibile(e.target)) {
+    } else if ((k === 'z' || k === 'y') && vista && !annullaSuo(e.target)) {
       e.preventDefault();
       if (k === 'y' || e.shiftKey) vista.ripeti(); else vista.annulla();
     }
