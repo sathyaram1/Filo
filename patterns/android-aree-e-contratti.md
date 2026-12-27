@@ -158,7 +158,15 @@ git). Le fa anche `android:test`. Una vista è una funzione con `@PreviewTest` e
 Si aprono una per una: il comando è rosso se una vista non si disegna, non se è brutta.
 
 Una cosa che dipende da Android vero (un permesso, il tasto casa, un gesto) ha anche la
-sua prova in `app/src/androidTest/`: in routine si compila soltanto, e si dichiara.
+sua prova in `app/src/androidTest/`: in routine qui si compila soltanto, e gira su un
+telefono finto in GitHub, dal ramo (`gh workflow run android.yml --ref <ramo>`).
+
+## Quando Filo si rompe
+
+Due chiusure improvvise in un minuto e al terzo avvio c'è un elenco di app
+(`aree/diventarecasa/Riserva.kt`). Lì `servizi` non si tocca, e `avvia` delle aree non
+parte. Un'area che lancia un errore da `avvia` o da una lista (`schermate`, `fonti`…)
+porta a quell'elenco: un errore che si può prevedere si gestisce dentro l'area.
 
 ## Le librerie, e perché queste
 
