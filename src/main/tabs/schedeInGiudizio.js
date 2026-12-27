@@ -6,6 +6,7 @@ const Cookies = require('../services/cookies');
 const { schede, trova } = require('../schedaDellaPagina');
 const Giudizio = require('../services/schedeGiudizio');
 const Permessi = require('../services/permessiPagine');
+const Scritto = require('../services/scrittoDallUtente');
 const ProxyTab = require('../services/proxyTab');
 const FileDelComputer = require('../services/fileDelComputer');
 const { popupConsentito } = require('../services/eccezioniSiti');
