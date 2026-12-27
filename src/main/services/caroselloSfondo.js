@@ -32,7 +32,8 @@ async function copiate(voci) {
     const src = await Sfondo.aCopia(piena.src);
     return src ? { ...await Sfondo.chi(src), ...piena, src } : null;
   }));
-  return pronte.filter(Boolean);
+  // La stessa foto in due copie, da sola, non è un giro: i minimi e i massimi contano quelle diverse.
+  return [...new Map(pronte.filter(Boolean).map((v) => [v.src, v])).values()];
 }
 
 const esito = async () => { const s = await leggi(); const g = giroDi(s); return { ok: true, immagini: g.immagini, ogni: g.ogni, inMoto: S().inMoto(s) }; };
