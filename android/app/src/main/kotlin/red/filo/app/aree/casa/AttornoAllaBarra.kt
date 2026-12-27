@@ -52,8 +52,9 @@ fun menuDellaBarra(servizi: Servizi, volte: Int, incollata: () -> Unit, illeggib
     if (!copiato) return null
     return Menu(SCRIVI_A_FILO, voci = listOf(VoceDiMenu("Incolla e chiedi") {
         servizi.ambito.launch {
-            val cosa = withContext(Dispatchers.IO) { copiato(servizi.contesto, appunti) }
-            withContext(Dispatchers.Main) { if (cosa != null) servizi.bozza.allega(cosa); scrivi() }
+            val cosa = withContext(Dispatchers.IO) { copiato(servizi.contesto, appunti) } ?: return@launch illeggibile()
+            servizi.bozza.allega(cosa)
+            withContext(Dispatchers.Main) { incollata() }
         }
     }))
 }
