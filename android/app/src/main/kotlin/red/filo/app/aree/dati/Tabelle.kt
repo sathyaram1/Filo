@@ -1,5 +1,6 @@
 package red.filo.app.aree.dati
 
+import red.filo.app.comune.archivio.RigaBuco
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.contratti.ErroreModello
