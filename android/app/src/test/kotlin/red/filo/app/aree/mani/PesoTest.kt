@@ -15,6 +15,7 @@ import red.filo.app.comune.Copertura
 
 /** Quanto pesa un gesto e cosa non si legge, deciso guardando l'elemento e senza un modello. */
 @RunWith(AndroidJUnit4::class)
+@Config(application = SenzaAree::class)
 class PesoTest {
     private val contesto = ApplicationProvider.getApplicationContext<Context>()
     private val copertura = Copertura.da(contesto)
