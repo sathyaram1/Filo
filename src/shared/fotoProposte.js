@@ -119,6 +119,7 @@
         if (s.opts.ricordaDati) s.opts.ricordaDati(st.dati);
         if (chiesta && st.dati.length === prima) FR().avviso(prima ? 'Non ho trovato altri dati personali: controlla lo stesso' : 'Non ho trovato dati personali: controlla lo stesso');
       } else if (chiesta) errore(r);
+      else st.mancata = true;
       aggiorna();
     }
     function errore(r) {
