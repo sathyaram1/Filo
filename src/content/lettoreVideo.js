@@ -429,21 +429,27 @@
     function chiudiPannello() { if (!pannello) return; pannello.nodo.remove(); pannello = null; colonna.aggiorna(); muovi(); }
 
     async function salvaPezzo({ pezzo = s.pezzo, formato = uscita.formato, daChat = false } = {}) {
+      // Troppo corto non esce: il pannello resta aperto, coi segni da allontanare.
+      if (!L.pezzoValido(pezzo)) { avvisa(L.PEZZO_CORTO); return { ok: false, frase: L.PEZZO_CORTO }; }
       chiudiPannello();
       pezzoSalvato = true;
       rifaiProposte();
-      const r = diNo(await op('esce', { pezzo, formato, modifiche: daScrivere(), daChat }));
-      if (r && r.ok) ricordaUscita(r.id); else { pezzoSalvato = false; rifaiProposte(); }
+      const r = await uscite.salva('esce', { pezzo, formato, modifiche: uscite.daScrivere(), daChat }, { rifai: () => salvaPezzo({ pezzo, formato }) });
+      if (!r || !r.ok) { pezzoSalvato = false; rifaiProposte(); }
       return r;
     }
+    // Dal web, senza niente da riscrivere, è il file del sito: dove va lo chiede la finestra «Salva con nome».
+    const copiaChiede = (m) => info.dalWeb && !Object.keys(m).length;
     async function salvaCopia({ qualita = uscita.qualita, daChat = false, perTenerla = false } = {}) {
-      const m = perTenerla ? {} : daScrivere({ qualita });
-      const vuoto = !Object.keys(m).length;
-      if (vuoto && info.dalWeb) { copiaTenuta = true; rifaiProposte(); await Azioni().downloadMedia(v); return { ok: true }; }
-      const avviso = fuoriDallaCopia();
-      if (avviso && !daChat && !perTenerla) avvisa(`${avviso}.`, 'Metticeli', () => { uscita.conModifiche = true; salvaCopia({ qualita }); });
-      const r = diNo(await op('copia', { modifiche: m, daChat }));
-      if (r && r.ok) ricordaUscita(r.id);
+      const intatta = perTenerla || soloAudio;
+      const m = intatta ? {} : uscite.daScrivere({ qualita });
+      const coda = intatta ? '' : fuoriDallaCopia();
+      const rimedia = () => { uscita.conModifiche = true; salvaCopia({ qualita }); };
+      if (!copiaChiede(m)) return uscite.salva('copia', { modifiche: m, daChat }, { coda, rimedio: 'Metticeli', rimedia });
+      copiaTenuta = true;
+      rifaiProposte();
+      const r = await uscite.salvaDalWeb(coda, rimedia, daChat);
+      if (!r.ok) { copiaTenuta = false; rifaiProposte(); }
       return r;
     }
 
