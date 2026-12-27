@@ -507,7 +507,8 @@
     const r = await manda(MSG.DOCUMENTO_STAMPA);
     if (!r || (!r.ok && !r.annullata)) avviso('La stampa non è partita. Controlla che la stampante sia accesa e riprova.');
   }
-  function originale() {
+  async function originale() {
+    await D.finito;
     const ns = D.storia.cambiati();
     if (!ns.length) { avviso('Il documento è già com\'era.'); return; }
     D.storia.imposta(Object.fromEntries(ns.map((n) => [n, D.storia.originale(n).xml])));
