@@ -10,6 +10,7 @@ import { LAVORI_XLS, ods, xlsx } from '../helpers/fogliFinti.mjs';
 const require = createRequire(import.meta.url);
 const SHARED = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared');
 for (const m of ['Zip', 'Formati', 'Xlsx', 'Ods', 'Xls', 'Testo', 'Tipi', 'Lettura', 'Totali', 'Vista']) require(join(SHARED, `foglio${m}.js`));
+require(join(SHARED, 'novita.js'));
 const apri = async (dati, nome) => globalThis.SN_FOGLIO_VISTA.crea(await globalThis.SN_FOGLIO_LETTURA.leggi(dati, nome));
 const celle = (v, n = 20) => v.finestra(0, 0, n).righe.map((r) => r.celle.map((c) => c.t));
 
