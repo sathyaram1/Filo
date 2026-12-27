@@ -208,6 +208,7 @@
       "artifactName": "Filo-Linux.${ext}",
       "icon": "assets/icons/icon-1024.png",
       "category": "Network",
+      "mimeTypes": ["video/mp4", "video/webm", "video/quicktime", "video/x-matroska", "video/x-msvideo", "video/mpeg", "video/ogg", "video/3gpp", "video/x-ms-wmv", "video/x-flv"],
       "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
       "desktop": {
         "entry": {
