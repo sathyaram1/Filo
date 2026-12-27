@@ -13,9 +13,6 @@ internal val CHIAVE = Impostazione.testo("chiedi.chiave", segreta = true)
 internal val CHIAVE_DA_PROVARE = Impostazione.testo("chiedi.chiave_da_provare", segreta = true)
 internal val CHIAVE_RIFIUTATA = Impostazione.siNo("chiedi.chiave_rifiutata", false)
 
-/** Con cosa si chiude ciò che hanno scritto altri: uno per telefono, e chi scrive una pagina non lo può indovinare. */
-internal val BUSTA = Impostazione.testo("chiedi.busta", segreta = true)
-
 /** Quanto ci mettono le prime parole di ogni modello, misurato qui, in millisecondi: `OPUS=1800;HAIKU=600`. */
 internal val TEMPI = Impostazione.testo("chiedi.tempi")
 
