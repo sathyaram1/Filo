@@ -56,6 +56,7 @@ import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.senzaAvvio
 import red.filo.app.comune.versoIlFilo
 import red.filo.app.finti.AzioneFinta
 
@@ -75,7 +76,7 @@ private object AzioniDiProva : Area {
 }
 
 class ConIlFilo : FiloApp() {
-    override val elenco = listOf(Casa, AzioniDiProva, IlFilo)
+    override val elenco = listOf(Casa.senzaAvvio(), AzioniDiProva, IlFilo)
 }
 
 private const val ORA = 3_600_000L

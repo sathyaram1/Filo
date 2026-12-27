@@ -18,9 +18,11 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,8 +80,13 @@ class AzioniSulTelefonoTest {
         assertTrue(esito.frase, esito is EsitoAzione.Fatta)
         val giorno = if (ora < LocalTime.now()) LocalDate.now().plusDays(1) else LocalDate.now()
         val attesa = giorno.atTime(ora).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val prossima = app.getSystemService(AlarmManager::class.java).nextAlarmClock
-        assertTrue("prossima sveglia: ${prossima?.triggerTime}, attesa $attesa", prossima != null && abs(prossima.triggerTime - attesa) < 60_000)
+        val sveglie = app.getSystemService(AlarmManager::class.java)
+        // Sul telefono finto l'orologio, aperto per la prima volta, può metterci più dell'attesa di Filo a scriverla.
+        val scritta = withTimeoutOrNull(20_000) {
+            while (sveglie.nextAlarmClock?.let { abs(it.triggerTime - attesa) < 60_000 } != true) delay(250)
+            true
+        }
+        assertTrue("prossima sveglia: ${sveglie.nextAlarmClock?.triggerTime}, attesa $attesa", scritta == true)
     }
 
     @Test

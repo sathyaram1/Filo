@@ -1,5 +1,5 @@
 // #3488: chi prende un primo lavoro riceve il passo di disegno già pronto (fascicolo e prompt per l'agente che scrive la
-// pagina), la consegna con `deliver pagina` prima del codice, e la pagina torna a chi riprende e a chi verifica, mai a
+// pagina), se serve la consegna con `deliver pagina` prima del codice, e la pagina torna a chi riprende e a chi verifica, mai a
 // chi riallinea. Il fascicolo lo prepara la consegna vera (emit); il canale parla con un server finto.
 
 import '../helpers/senzaSessione.mjs';
@@ -34,7 +34,7 @@ Object.assign(process.env, {
 delete process.env.FILO_TOOLS_ROOT;
 const { emit, buildPayload } = await import('../../scripts/dispatch.mjs');
 const { cartellaConsegna } = await import('../../scripts/lib/consegna-file.mjs');
-const { FILE_FASCICOLO_DISEGNO, FILE_PAGINA, devePagina } = await import('../../scripts/lib/dispatch-disegno.mjs');
+const { FILE_FASCICOLO_DISEGNO, FILE_PAGINA, passoDaPreparare } = await import('../../scripts/lib/dispatch-disegno.mjs');
 const { commitGiaFatti } = await import('../../scripts/lib/piano-e-pagina.mjs');
 const DIR = cartellaConsegna(CASA);
 after(() => { togliCartella(DIR); togliCartella(CASA); });
@@ -87,8 +87,8 @@ test('la pagina già consegnata arriva a chi riprende, e il passo non si rifà',
 });
 
 test('correzioni, riallineamenti, verifica e controllo di sicurezza non la rifanno', () => {
-  for (const r of ['fixer', 'verifier', 'secaudit', 'perizia', 'compito', 'risposta']) assert.equal(devePagina(r, {}), false, r);
-  assert.equal(devePagina('new-work', { pagina: '  ' }), true);
+  for (const r of ['fixer', 'verifier', 'secaudit', 'perizia', 'compito', 'risposta']) assert.equal(passoDaPreparare(r, {}), false, r);
+  assert.equal(passoDaPreparare('new-work', { pagina: '  ' }), true);
   const riall = consegna({ role: 'fixer', id: 'fid-3488', num: '#3488', branch: 'worker/3488' }, { feedback: FEEDBACK, critique: 'riallinea', pagina: PAGINA });
   assert.doesNotMatch(riall.istruzioni, /passo di disegno, già pronto/);
   assert.equal('pagina' in riall.payload, false, 'chi riallinea non la riceve');

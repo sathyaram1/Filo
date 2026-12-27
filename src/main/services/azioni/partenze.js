@@ -1,5 +1,5 @@
 // «Metti X come partenza per tutti» (#3072): la partenza di un'impostazione, chiesta a parole dall'owner. Chi non è owner
-// ha un no prima di qualunque domanda; la conferma arriva sempre (src/shared/actionLevels.js, PARTENZA_PER_TUTTI).
+// ha un no prima di qualunque domanda; la conferma arriva sempre (src/shared/actionLevelsImpostazioni.js, PARTENZA_PER_TUTTI).
 // La scrittura è la stessa della Gestione: services/partenze.js. Prove: tests/unit/partenzeChat.test.mjs.
 'use strict';
 

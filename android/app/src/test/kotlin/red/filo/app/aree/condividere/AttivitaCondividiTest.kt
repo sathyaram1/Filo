@@ -31,14 +31,21 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
+import red.filo.app.aree.AREE
 import red.filo.app.comune.Area
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.senzaAvvio
 
 class ConCondividere : FiloApp() {
     override val elenco = listOf<Area>(Condividere)
+}
+
+/** Parte solo quella che accende la voce nel menu «Condividi». */
+class ConLeAltreFerme : FiloApp() {
+    override val elenco = AREE.map { if (it === Condividere) it else it.senzaAvvio() }
 }
 
 @RunWith(AndroidJUnit4::class)
@@ -125,7 +132,7 @@ class AttivitaCondividiTest {
     }
 
     @Test
-    @Config(application = FiloApp::class)
+    @Config(application = ConLeAltreFerme::class)
     fun `indietro torna all'app di prima anche quando Filo è la casa del telefono`() {
         shadowOf(app.getSystemService(RoleManager::class.java)).addHeldRole("android.app.role.HOME")
         assertEquals(StatoPermesso.DATO, servizi.permessi.stato(Permesso.CASA))

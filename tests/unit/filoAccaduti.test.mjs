@@ -9,7 +9,9 @@ import { readFileSync, existsSync, readdirSync, statSync, appendFileSync } from 
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { sorgenteDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { fileDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
 import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 import { sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 import '../../src/shared/chatArchive.js';
@@ -429,9 +431,9 @@ const SEGNO_DAI_TASTI = {
 };
 
 test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'utente coi tasti, e ogni tasto dichiarato esiste', () => {
-  const livelli = readFileSync(join(ROOT, 'src', 'shared', 'actionLevels.js'), 'utf8');
-  const registro = livelli.slice(livelli.indexOf('REGISTRY'), livelli.indexOf('LETTURE'));
-  const catalogo = [...registro.matchAll(/^ {4}([A-Z_]+): \{/gm)].map((m) => m[1]).sort();
+  // Ogni pezzo del registro ha il suo REGISTRY, dall'apertura alla sua chiusura.
+  const registro = fileDeiLivelli().map((f) => /\n {2}const REGISTRY = \{\n([\s\S]*?)\n {2}\};/.exec(readFileSync(join(ROOT, 'src', 'shared', f), 'utf8'))?.[1] || '');
+  const catalogo = [...registro.join('\n').matchAll(/^ {4}([A-Z_]+): \{/gm)].map((m) => m[1]).sort();
   assert.ok(catalogo.length > 40, 'il catalogo si legge');
   const dichiarate = Object.values(SEGNO_DAI_TASTI).flat();
   assert.deepEqual([...new Set(dichiarate)].sort(), [...dichiarate].sort(), 'un\'azione sta in un posto solo');
@@ -598,7 +600,7 @@ test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazio
 test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azione che il suo turno manda', () => {
   const tutti = sorgenti();
   const testo = (p) => tutti.find((s) => s.p === p).testo;
-  const dash = `${testo('src/pages/dashboard/dashboard-attivita.js')}\n${testo('src/pages/dashboard/filo-tasti-file.js')}`;
+  const dash = `${sorgenteDelleAttivita()}\n${testo('src/pages/dashboard/filo-tasti-file.js')}`;
   for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'FILE_RIMETTI_DAL_CESTINO', 'CALENDAR_ADD']) {
     const invii = dash.split('\n').filter((r) => new RegExp(`type: MSG\\.${tipo}\\b`).test(r));
     assert.ok(invii.length > 0, `${tipo}: la pagina non lo manda più`);
