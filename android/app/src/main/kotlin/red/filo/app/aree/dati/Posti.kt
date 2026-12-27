@@ -15,7 +15,7 @@ internal open class Posti(private val contesto: Context) {
     private val documenti get() = contesto.contentResolver
 
     /** Vuoto e riscritto da capo: chi ha scelto un file che c'era già ha detto sì a sostituirlo. */
-    fun apriPerScrivere(dove: Uri): ParcelFileDescriptor? = documenti.openFileDescriptor(dove, "wt")
+    open fun apriPerScrivere(dove: Uri): ParcelFileDescriptor? = documenti.openFileDescriptor(dove, "wt")
 
     fun apri(dove: Uri): InputStream? = documenti.openInputStream(dove)
 
