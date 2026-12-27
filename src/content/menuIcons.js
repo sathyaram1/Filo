@@ -255,8 +255,7 @@
       if (!px) return s;
       return s.replace(/^<svg([^>]*)>/i, (m, attr) => `<svg${attr.replace(/\s(width|height)="[^"]*"/gi, '')} width="${px}" height="${px}">`);
     };
-    const scritta = (x) => Disp.voceScritta({ label: x.label, verbo: x.verbo, oggetto: x.oggetto });
-    const disegno = (x) => (x.icona && global.SN_ICONS[x.icona] ? x.icona : (scritta(x) || {}).icona || '');
+    const disegno = disegnoScritta;
     const valide = (Array.isArray(lista) ? lista : []).filter((x) => x && typeof x.onClick === 'function' && x.label);
     // Il clic all'oggetto più stretto: l'etichetta di una fonte prima del messaggio che la contiene.
     return Disp.unDisegnoUnIcona(valide, { disegno, area: (x) => area(x.bersaglio) }).map(({ prima: a, altre }) => {
