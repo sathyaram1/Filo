@@ -26,6 +26,7 @@ interface Servizi {
     val componenti: Componenti
     val navigazione: Navigazione
     val bozza: Bozza
+    val app: AppDelTelefono
 }
 
 /** I servizi da dovunque arrivi il sistema: un'attività, un servizio, un lavoro in sottofondo. */
