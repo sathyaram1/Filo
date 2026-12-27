@@ -36,6 +36,7 @@ import red.filo.app.finti.ServiziFinti
 
 /** La conferma che solo un dito può dare, l'interruttore che nasce spento, e cosa resta su disco. */
 @RunWith(AndroidJUnit4::class)
+@Config(application = SenzaAree::class)
 class StrisciaTest {
     /** La finestra vuota delle prove di Compose, che il manifesto dell'app non dichiara. */
     @get:Rule(order = 0)
