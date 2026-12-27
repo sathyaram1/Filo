@@ -47,6 +47,7 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[Un riquadro che si riempie dopo si ancora dal lato che non si muove](patterns/un-riquadro-che-si-riempie-dopo-si-ancora-dal-lato.md)** — E si rimisura quando il contenuto arriva.
 - **[Un'etichetta di origine è una dichiarazione, non una prova](patterns/unetichetta-di-origine-e-una-dichiarazione-non-una-prova.md)** — Senza etichetta non si scrive niente; una firma verificata si distingue.
 - **[Un testo scritto in una casella si salva da solo, o lo perdi](patterns/un-testo-scritto-in-una-casella-si-salva-da-solo-o-lo-perdi.md)** — Ogni casella si iscrive a `SN_CASELLE`.
+- **[Un testo scritto in un sito è partito solo se una richiesta riuscita lo portava](patterns/sapere-se-un-testo-scritto-in-un-sito-e-partito.md)** — Il gesto (Invio, clic vicino) è solo il ripiego.
 - **[Una lista che si rilegge da sola aggiorna le righe al loro posto](patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md)** — Per chiave, coi pulsanti fermi, anche dopo un clic.
 - **[Il filo dell'attesa: un nodo è un pensiero e le azioni che ne sono nate](patterns/il-filo-dell-attesa.md)** — Nessuna scritta di stato; il quadrato ferma subito.
 - **[Voce, dettatura e vettori passano dal router come le chat (niente API del produttore)](patterns/voce-dettatura-e-vettori-passano-dal-router-come-le-chat.md)** — Con la stessa lista di esclusione.
