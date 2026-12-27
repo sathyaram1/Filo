@@ -77,6 +77,13 @@ module.exports = function register(on, ctx) {
     return Lettore.comanda(a, { cosa: 'vai', da });
   }));
 
+  on(MSG.LETTORE_VIDEO_APRI_FILE, soloFilo(async (msg, sender) => {
+    const s = globalThis.SN_LETTORE_VIDEO;
+    const percorsi = (Array.isArray(msg.percorsi) ? msg.percorsi : []).filter((p) => typeof p === 'string' && require('node:path').isAbsolute(p) && s.eVideo(p));
+    if (!percorsi.length || !sender.win || !sender.win._filoTabs) return { ok: false };
+    return { ok: await require('../../rilascioNellaChat').apriVideo(sender.win, percorsi) };
+  }));
+
   // «Apri nel lettore di Filo» dal tasto destro su un video di una pagina: stesso file, dallo stesso minuto.
   on(MSG.LETTORE_VIDEO_APRI, async (msg, sender) => {
     let url = null;
