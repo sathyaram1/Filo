@@ -411,8 +411,7 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
 
     /** Si ferma ciò che è in corso, e Filo riparte vuoto. */
     suspend fun cancellaTutto() = withContext(NonCancellable + Dispatchers.IO) {
-        fermaSalvataggio()
-        fermaRimessa()
+        ferma()
         aspetta()
         Cancellazione.conferma(servizi, leggiUltima()?.takeIf { posti.suQuestoTelefono(it.dove) && cE(it) }?.nome)
     }
