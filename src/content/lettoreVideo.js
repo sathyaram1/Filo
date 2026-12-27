@@ -40,6 +40,9 @@
     v.controls = false;
     v.__filoLettore = true;
     v.preservesPitch = true;
+    // Il documento del browser parte da sé appena può, anche dietro: da qui parte solo se lo dice il main.
+    v.autoplay = false;
+    v.pause();
     avvio.lascia();
 
     // ── Lo stato ───────────────────────────────────────────────────────────
