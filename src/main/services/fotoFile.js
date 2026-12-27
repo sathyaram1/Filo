@@ -236,7 +236,10 @@ async function preparaUscita({ id = '', byte = null, nome = '' } = {}) {
     return v && copiaNostra(v) ? v.copia : '';
   }
   if (!byte) return '';
-  if (!stanza) stanza = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'filo-foto-'));
+  if (!stanza) {
+    stanza = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'filo-foto-'));
+    try { require('electron').app.once('will-quit', svuotaUscite); } catch (_) {}
+  }
   const h = impronta(byte).slice(0, 16);
   const pulito = path.basename(String(nome || 'foto.png')).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'foto.png';
   const file = path.join(stanza, h, pulito);
