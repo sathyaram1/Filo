@@ -215,7 +215,7 @@ class LeQuattro(
         val escluse = righe.escluse()
         cambia { com ->
             val libere = com.classifica.filter { it !in escluse }.mapNotNull { c -> tutte.find { it.chiave == c } }.map { Valutata(it, 0.0) }
-            val ferme = righe.bloccate().filter { (i, chiave) -> com.posti.getOrNull(i) == chiave }
+            val ferme = righe.bloccate(tutte).filter { (i, chiave) -> com.posti.getOrNull(i) == chiave }
             // Chi c'è resta anche se non è in classifica: qui si riempiono solo i vuoti.
             val presenti = com.posti.filterNotNull().filter { c -> libere.none { it.app.chiave == c } }.mapNotNull { com.note[it] }.map { Valutata(it, 0.0) }
             com.copy(posti = posti(com.posti, libere + presenti, ferme, soloVuoti = true))
