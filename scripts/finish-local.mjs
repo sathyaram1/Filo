@@ -76,7 +76,7 @@ import { readMarker } from './lib/routine-role.mjs';
 import { cambiatiPerLaScelta, mainUgualeAlRamo, testoRamoUgualeAMain } from './lib/confronto-con-main.mjs';
 import { PROVE_DI_CHI_DECIDE, specsForChangedFiles, motivoDellaScelta, specDellaScelta } from './lib/spec-che-usano.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
-import { apriProvaSulCommit, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
+import { apriProvaSulCommit, flagDelRegistro, leggiRossiDellaCorsa, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { unitLontane, VAR_LONTANE, specSulPc, cambiatiDelRamo } from './lib/unit-sul-pc.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
