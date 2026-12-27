@@ -104,9 +104,14 @@ internal fun SchermataArgomento(servizi: Servizi, argomento: String?) {
                 }
             }
         }
-        is Allegato.Immagine -> Column(Modifier.fillMaxSize()) {
-            testa()
-            Foto(argomenti.copia(allegato.chi), allegato, Modifier.weight(1f))
+        is Allegato.Immagine -> {
+            val file = argomenti.copia(allegato.chi)
+            val strisce = remember(allegato) { strisceDi(file, limiti).size }
+            if (strisce > 1) Elenco(testa) { items(strisce) { StrisciaDellaFoto(file, it, strisce) } }
+            else Column(Modifier.fillMaxSize()) {
+                testa()
+                Foto(file, allegato, Modifier.weight(1f))
+            }
         }
         is Allegato.File -> {
             val tutte = allegato.pagine ?: 0
