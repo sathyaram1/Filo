@@ -10,7 +10,26 @@ interface Modello {
      * già arrivato resta buono. Chi smette di ascoltare interrompe la richiesta.
      */
     fun chiedi(richiesta: Richiesta): Flow<Pezzo>
+
+    /** Quanto ci sta in una domanda sola, per il modello che risponde adesso. */
+    val limiti: LimitiDelModello get() = LimitiDelModello()
 }
+
+/** I valori di partenza sono quelli dei modelli Claude da un milione di token (platform.claude.com, dicembre 2026). */
+data class LimitiDelModello(
+    val pagine: Int = 600,
+
+    /** Ne ammette 128 milioni già in base64, che pesa un terzo in più, e il resto della richiesta ha bisogno di posto. */
+    val byte: Long = 90_000_000,
+    val token: Long = 900_000,
+
+    /** Il lato lungo di una foto e i token che vale: più grande la rimpicciolisce lui. */
+    val latoFoto: Int = 2576,
+    val tokenFoto: Long = 4_784,
+
+    /** Microdollari per milione di token letti. Nullo se non si sa: allora il costo non si dice. */
+    val prezzo: Long? = null,
+)
 
 data class Richiesta(
     val messaggi: List<Messaggio>,
