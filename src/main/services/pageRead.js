@@ -483,7 +483,7 @@ function porzione(testo, da) {
  * `schede`: le schede aperte in cui cercarla prima di scaricarla, come [{ wc, url }].
  * Esito sempre nella stessa forma: chi lo formatta per il modello non deve indovinare niente.
  */
-async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {}) {
+async function leggiPagina(input, { da = 0, schede = [], analizza = null, senzaAccessi = false } = {}) {
   const richiesto = String(input == null ? '' : input).trim();
   const vuoto = {
     pageRead: richiesto, ok: false, url: '', titolo: '', testo: '', fonte: '', da: 0, fino: 0, totale: 0,
