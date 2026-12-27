@@ -386,10 +386,7 @@ async function sembraTesto(percorso) {
     fh = await fs.promises.open(percorso, 'r');
     const buf = Buffer.alloc(TESTA_PROVA);
     const { bytesRead } = await fh.read(buf, 0, TESTA_PROVA, 0);
-    // Un carattere tagliato a metà dal tetto non fa sembrare binario un testo.
-    const testa = buf.subarray(0, bytesRead);
-    const { decodifica } = require('./fileCodiceFormato');
-    return bytesRead > 0 && [0, 1, 2, 3].some((n) => decodifica(testa.subarray(0, Math.max(1, bytesRead - n))).ok);
+    return bytesRead > 0 && require('./fileCodiceFormato').decodifica(buf.subarray(0, bytesRead)).ok;
   } catch (_) { return false; } finally { if (fh) await fh.close().catch(() => {}); }
 }
 
