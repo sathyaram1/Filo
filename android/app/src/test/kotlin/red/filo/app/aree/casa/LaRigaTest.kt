@@ -79,7 +79,7 @@ class LaRigaTest {
         assertEquals("un no solo non spegne niente", emptyList<CosaNelFilo>(), servizi.filo.flusso(5).first())
         riga.mandaVia(aspetta("Testo di ritiro 2")!!)
         aspetta(null)
-        val nota = servizi.filo.eventi.single()
+        val nota = servizi.filo.flusso(5).first().single()
         assertEquals(RIMETTI, (nota.cosa as CosaNelFilo.Azione).disfa?.parola)
         assertEquals(EsitoAnnulla.ANNULLATA, servizi.filo.annulla(nota.id))
         aspetta("Testo di ritiro 1")
