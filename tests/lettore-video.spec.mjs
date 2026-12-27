@@ -132,8 +132,11 @@ test('girato e salvato, il video esce col giro giusto, il lettore lo dice, e Ctr
   const [r0, , b0, r1, , b1] = execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-i', join(dir, girato), '-frames:v', '1', '-vf', 'format=rgb24,scale=2:1:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
   expect([b0 > r0 + 80, r1 > b1 + 80], `a sinistra ${r0}/${b0}, a destra ${r1}/${b1}`).toEqual([true, true]);
 
+  await app.evaluate(({ shell }) => { const v = shell.trashItem.bind(shell); globalThis.__z = []; shell.trashItem = (f) => { globalThis.__z.push('prende'); return v(f).then(() => globalThis.__z.push('fatto'), (e) => { globalThis.__z.push(String(e)); throw e; }); }; });
+  await p.evaluate(() => { window.__k = []; window.addEventListener('keydown', (e) => window.__k.push([e.key, e.ctrlKey, e.defaultPrevented, document.activeElement?.localName]), true); });
   await p.keyboard.press('Control+z');
-  for (let i = 0; i < 6; i += 1) { console.log('Z', i, await scritte(p), usciti()); await p.waitForTimeout(150); }
+  await p.waitForTimeout(1500);
+  console.log('Z', await scritte(p), usciti(), JSON.stringify([await app.evaluate(() => globalThis.__z), await p.evaluate(() => window.__k)]));
   await expect.poll(() => scritte(p), { timeout: 10_000 }).toContain('Tolto dai Download');
   await expect.poll(usciti, { timeout: 10_000 }).toEqual(['bandiera.mp4']);
   expect(existsSync(bandiera), 'l’originale non si tocca').toBe(true);
