@@ -92,6 +92,8 @@
     const src = testo(text).replace(PRIVATI, '').replace(A_META, '');
     const gallerie = [];
     const usate = new Set();
+    // Le immagini per lo sfondo (#3498) stanno insieme in fondo alla risposta, comunque le citi il modello.
+    const sfondi = [...mappa.values()].filter((v) => v.sfondo);
     let out = '';
     let ultimo = 0;
     // Un marcatore su una riga sua lascia due a capo di qua e due di là: ne restano due, un paragrafo.
