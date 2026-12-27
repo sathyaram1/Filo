@@ -123,6 +123,22 @@ internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: Te
     )
 }
 
+/**
+ * Dove porta un link di cui non ci si fida: il sito da solo sul comando, e sopra l'indirizzo intero. Si apre ciò che si è letto,
+ * già riscritto come lo capisce chi apre: una chiocciola, una barra rovescia o un carattere invisibile non nascondono il sito.
+ */
+private fun primaDiAprire(indirizzo: String, apri: (String) -> Unit): Menu {
+    val sito = indirizzo.toHttpUrlOrNull()
+    val vero = sito?.toString() ?: Uri.encode(indirizzo, "@:/?#&=%,;+!$'()*[]")
+    val comando = if (sito != null) "Apri ${sito.host}" else "Prepara la mail".takeIf { indirizzo.startsWith("mailto:", ignoreCase = true) }
+    val comparso = SystemClock.uptimeMillis()
+    return Menu(
+        "Questo link",
+        vero + if (comando != null) "\n\nFilo l'ha scritto dopo aver letto un testo di altri: controlla dove porta prima di aprirlo." else "\n\nÈ scritto male, e non si apre.",
+        listOfNotNull(comando?.let { VoceDiMenu(it) { if (SystemClock.uptimeMillis() - comparso >= PRIMA_DEL_TOCCO) apri(vero) } }),
+    )
+}
+
 /** Lo stesso testo senza segni, per una riga sola o un titolo. Per copiarlo o darlo a un'altra app c'è [testoDaCopiare]. */
 fun senzaSegni(testo: String): String = blocchi(testo).joinToString("\n") {
     when (it) {
