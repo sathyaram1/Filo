@@ -55,7 +55,7 @@ class Copertura(regole: JSONObject) {
     /** «PIN 12», «codice cassetta 37»: così corto è un codice solo vicino al suo nome. */
     private val corti = Regex("${segreti.pattern}(?:\\s+\\p{L}+){0,2}\\s*(?:n[°.]|[.:=\\-–])?\\s*(\\p{Nd}{1,3})$DOPO(?![.,:/]\\p{Nd}|\\s?%|\\s?${uno(codici.testi("unita")).pattern})")
 
-    /** Quelli scritti com'è lecito leggerli: «14 marzo 2026» è una data intera, anche se si parla di un accesso. */
+    /** «14 marzo 2026» è una data, anche se intorno si parla di un accesso. */
     private val innocui = INNOCUI + Regex("$PRIMA\\d{1,2}°?\\s+(?:${codici.testi("mesi").joinToString("|")})\\p{L}*\\.?\\s+(?:19|20)\\d\\d$DOPO", RegexOption.IGNORE_CASE)
 
     private val verbi = uno(codici.testi("primaDelCodice")).pattern
