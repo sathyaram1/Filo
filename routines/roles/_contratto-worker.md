@@ -72,8 +72,7 @@ manutentore lo sblocca. Un comando negato dal controllo dei permessi non si ripr
 - Niente `git push` a mano, nemmeno di prova: il ramo lo spingono il salvataggio automatico e la consegna.
 - `[nel file <percorso>, N caratteri: …]` nel payload è un campo uscito in un file: leggilo intero.
 - Dopo una compattazione rileggi interi ruolo e fascicolo: `node scripts/fascicolo.mjs --ticket <biglietto>` dice dove.
-- Le ricerche che deleghi vanno a `subagent_type: lettore`, col percorso della tua cartella e il brief di CLAUDE.md
-  (§ Il contesto si paga a ogni turno); il giudizio resta a te.
+- Nel brief delle ricerche che deleghi va il percorso della tua cartella.
 
 ## Comandi lunghi
 
