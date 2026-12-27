@@ -1,18 +1,17 @@
 package red.filo.app.aree.condividere
 
 import java.io.File
-import java.util.UUID
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
+import red.filo.app.comune.SEGRETO_DELLA_BUSTA
+import red.filo.app.comune.apreBusta
+import red.filo.app.comune.chiudeBusta
 import red.filo.app.comune.contratti.Allegato
-import red.filo.app.comune.contratti.Impostazione
-import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.PezzoDiDomanda
 import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.intervallo
+import red.filo.app.comune.inBusta
 
 // Le domande come le riceve il modello. Ciò che hanno scritto altri sta in una busta col suo codice, nome del file compreso;
 // ciò che dice Filo («hai solo le pagine da 1 a 600») sta fuori, con la domanda.
