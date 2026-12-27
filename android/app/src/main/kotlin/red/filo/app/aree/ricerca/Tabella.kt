@@ -61,7 +61,6 @@ class Tabella(private val servizi: Servizi, private val telefono: AppDelTelefono
         val tabelle = servizi.archivio.invalidationTracker
         servizi.ambito.launch { tabelle.createFlow("voci_di_ricerca", "parole", "uso_app").drop(1).collect { presto("tabella", CALMA) { ricarica() } } }
         servizi.ambito.launch { tabelle.createFlow("notifiche").drop(1).collect { aggiornaPresto(FonteChat.NOME) } }
-        servizi.ambito.launch { servizi.filo.flusso(1).drop(1).collect { aggiornaPresto(FonteFilo.NOME) } }
     }
 
     /** Da chiamare ogni volta che si torna su Filo: un permesso si dà e si toglie anche da fuori, e così il posto di casa. */
