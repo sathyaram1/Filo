@@ -31,7 +31,7 @@ module.exports = function registra(on, ctx) {
     return r;
   }));
   on(MSG.DOCUMENTO_COPIA, dallaPagina((m, s) => (byte(m.bytes) ? D.salvaCopia(m.id, { ...s, nome: m.nome, bytes: byte(m.bytes) }) : { ok: false, motivo: 'altro' })));
-  on(MSG.DOCUMENTO_PRONTA, dallaPagina((m) => (byte(m.bytes) ? D.preparaCopia(m.id, { nome: m.nome, bytes: byte(m.bytes) }) : { ok: false })));
+  on(MSG.DOCUMENTO_PRONTA, dallaPagina((m, s) => (byte(m.bytes) ? D.preparaCopia(m.id, { nome: m.nome, bytes: byte(m.bytes), pri: s.pri }) : { ok: false })));
   on(MSG.DOCUMENTO_TRASCINA, dallaPagina(async (m, s) => {
     const p = D.percorsoPronto(m.chiave);
     // Un trascinamento chiesto senza il tasto giù chiude Filo (#589.1).
