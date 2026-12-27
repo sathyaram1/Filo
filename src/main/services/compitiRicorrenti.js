@@ -315,26 +315,50 @@ async function confronta(giro) {
 // Cambiato un dato, i giudizi si rifanno subito: il confronto non cerca sul web, e aspettare il giro dopo lascerebbe per una
 // settimana «manca da verificare» su una cosa già detta. Se il giro è in corso, dopo.
 let confronto = null;
+let confrontoFallito = '';
 let dopoIlGiro = false;
-function riconfronta() {
+function riconfronta(attesa = _dip.attesaConfrontoMs) {
   if (inCorso.has(C().BONUS)) { dopoIlGiro = true; return; }
   if (confronto) confronto.stop.abort();
+  confrontoFallito = '';
   if (typeof _dip.chiama !== 'function' || !nonGiudicati(Bonus.leggi()).length) return;
   const mio = confronto = { stop: new AbortController(), passo: 'Confronta i requisiti' };
   const giro = { compito: { tipo: C().BONUS }, segnale: mio.stop.signal, speso: 0, pagato: true };
-  const lavora = async () => {
+  const lavora = async (tentativo) => {
     // Un dato tolto e rimesso subito non lascia niente da rifare.
     if (!mio.stop.signal.aborted && nonGiudicati(Bonus.leggi()).length) {
       mio.parte = true;
+      mio.passo = 'Confronta i requisiti';
       avvisa();
       try { await confronta(giro); segnaDetti(); } catch (e) {
-        if (!(e instanceof Interrotto)) console.warn('[Filo] confronto dei bonus:', e && (e.code || e.name));
+        const p = perche(e, giro.compito);
+        // La rete caduta un momento torna da sola; crediti e modello no, e lo si dice subito.
+        const riprova = p.esito === 'errore' ? _dip.riprovaConfrontoMs[tentativo] : null;
+        if (riprova != null && !mio.stop.signal.aborted) {
+          mio.passo = 'Confronto non riuscito: riprovo fra poco';
+          avvisa();
+          setTimeout(lavora, riprova, tentativo + 1).unref?.();
+          return;
+        }
+        if (p.esito !== 'interrotto' && p.esito !== 'errore') confrontoFallito = p.error;
       }
     }
     if (confronto === mio) confronto = null;
     if (mio.parte) avvisa();
   };
-  setTimeout(lavora, _dip.attesaConfrontoMs).unref?.();
+  setTimeout(lavora, attesa, 0).unref?.();
+}
+// Bonus che aspettano un confronto coi dati di adesso, senza niente al lavoro: la pagina lo dice invece di lasciar leggere
+// «manca da verificare» su una cosa già detta, e lo si può rifare. Viene dai dati, quindi si legge anche dopo un riavvio.
+function daConfrontare(d) {
+  if (inCorso.has(C().BONUS) || confronto || !nonGiudicati(d).length) return '';
+  return `Non ho ancora confrontato tutti i bonus coi dati di adesso${confrontoFallito ? `. ${confrontoFallito}` : ''}`.replace(/\.?$/, '.');
+}
+function confrontaAdesso() {
+  const fermo = chiusoInIncognito();
+  if (fermo) return fermo;
+  riconfronta(0);
+  return { ok: true };
 }
 
 // Un giro intero. `chiesto`: l'ha lanciato l'utente. `giorno`: la giornata della riga in cui scrivere. Non lancia: → { esito, nuovi,
