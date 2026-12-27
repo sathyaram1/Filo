@@ -47,7 +47,10 @@ const USO = [
   'Col biglietto del compito che gestisce una domanda appena nata (la domanda la dice il biglietto):',
   '  smista mostra                         rilegge la domanda, il feedback da cui viene e il registro',
   '  smista guasto --chiave "<strumento>: <prima riga del rifiuto>" --titolo "…" --testo "…" | - --resoconto "…"',
-  '                                        è un guasto: feedback del difetto aperto o riusato, il lavoro fermo lo aspetta',
+  '                                        è un guasto: feedback del difetto aperto o riusato, il lavoro fermo lo aspetta;',
+  '                                        se ce ne sono di aperti nelle ultime 24 ore prima li elenca, e si rilancia con',
+  '                                        --visti N,M (nessuno copre la causa) o come qui sotto',
+  '  smista guasto --di N --resoconto "…"  la causa la copre già il feedback N: il lavoro fermo aspetta quello',
   '  smista doppione --di D-k --testo "…" | -   chiede la stessa scelta di D-k, ancora viva: si chiude lì',
   '  smista ricevuti --richiesta fiducia|permesso --testo "…" | -   serve l\'owner: il lavoro va nei Ricevuti',
   '  smista automatica --scelta N --principio D-k --testo "…" | -   risponde il principio di D-k con l\'opzione N',
@@ -64,7 +67,7 @@ const TESTO_SERVE = Object.freeze(['chiarimento', 'chiudi']);
 // Quelli del compito «Gestisci la domanda» (#1790, §3.5): hanno un verbo loro, perché il biglietto non dice il ruolo.
 const DELLO_SMISTAMENTO = Object.freeze({
   mostra: { ammesse: [], servono: [] },
-  guasto: { ammesse: ['chiave', 'titolo', 'testo', 'resoconto'], servono: ['chiave', 'titolo', 'testo', 'resoconto'] },
+  guasto: { ammesse: ['chiave', 'titolo', 'testo', 'resoconto', 'di', 'visti'], servono: ['chiave', 'titolo', 'testo', 'resoconto'] },
   doppione: { ammesse: ['di', 'testo'], servono: ['di', 'testo'] },
   ricevuti: { ammesse: ['richiesta', 'testo'], servono: ['richiesta', 'testo'] },
   automatica: { ammesse: ['scelta', 'principio', 'testo'], servono: ['scelta', 'principio', 'testo'] },
@@ -199,7 +202,9 @@ function argomentiDelloSmistamento(resto) {
     if (v === undefined) return { errore: `--${m[1]} vuole un valore.` };
     out[m[1]] = v;
   }
-  const mancano = spec.servono.filter((k) => out[k] === undefined || (out[k] !== '-' && !String(out[k]).trim()));
+  // Col feedback già scelto (#3737) non se ne apre uno: chiave, titolo e testo non servono.
+  const sceltoGia = op === 'guasto' && out.di !== undefined;
+  const mancano = (sceltoGia ? ['resoconto'] : spec.servono).filter((k) => out[k] === undefined || (out[k] !== '-' && !String(out[k]).trim()));
   if (mancano.length) return { errore: `smista ${op} vuole ${mancano.map((k) => `--${k}`).join(', ')}.\n${USO}` };
   const daStdin = Object.keys(out).filter((k) => out[k] === '-');
   if (daStdin.some((k) => k !== 'testo')) return { errore: 'da stdin arriva solo --testo: gli altri campi si scrivono sulla riga.' };
@@ -216,6 +221,19 @@ function argomentiDelloSmistamento(resto) {
   if (out.principio !== undefined) {
     if (D.numeroDi(out.principio) === null) return { errore: `--principio vuole la domanda chiusa da cui viene il principio, nella forma D-12.` };
     out.principio = out.principio.trim();
+  }
+  if (op === 'guasto') {
+    const numero = (v) => globalThis.SN_FB_ATTESE.normalizzaNumero(v);
+    if (sceltoGia) {
+      if (!numero(out.di)) return { errore: '--di vuole il numero di uno dei feedback recenti, nella forma 3699 o 3699.2.' };
+      if (out.visti !== undefined) return { errore: '--di e --visti non vanno insieme: --di se quel feedback copre la causa, --visti se non la copre nessuno.' };
+      out.di = numero(out.di);
+    }
+    if (out.visti !== undefined) {
+      const visti = String(out.visti).split(/[\s,]+/).filter(Boolean).map(numero);
+      if (!visti.length || visti.some((n) => !n)) return { errore: '--visti vuole i numeri dei feedback recenti già guardati, separati da virgole: 3699,3700.' };
+      out.visti = visti;
+    }
   }
   if (op === 'doppione') {
     if (D.numeroDi(out.di) === null) return { errore: '--di vuole la domanda ancora viva che chiede la stessa scelta, nella forma D-12.' };
@@ -826,7 +844,7 @@ export async function esegui(argv, io = {}) {
           data.provvisoria = p;
         }
       }
-      for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di', 'tocca']) if (a[k] !== undefined) data[k] = a[k];
+      for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di', 'tocca', 'visti']) if (a[k] !== undefined) data[k] = a[k];
       if (a.testo !== undefined) data.testo = a.testo === '-' ? await stdin() : a.testo;
       if (data.testo !== undefined && !String(data.testo).trim()) { errore(`RIFIUTATO: smista ${a.op} vuole un testo che non sia vuoto. Non ho mandato niente.`); return 1; }
       if (typeof data.testo === 'string' && data.testo.length > tettoSmista(a.op, 'testo')) {

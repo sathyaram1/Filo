@@ -18,6 +18,13 @@ tua: rilascia. `node scripts/domanda.mjs smista mostra` la ristampa.
    FINE
    ```
 
+   Un altro smistamento può aver appena aperto lo stesso difetto con altre parole: se la chiave non trova niente, lo
+   strumento risponde «NON ANCORA SMISTATO» coi feedback aperti da Filo nelle ultime 24 ore. Leggili. Se uno copre la
+   stessa causa, anche vista da un altro sintomo, il lavoro fermo aspetta quello:
+   `node scripts/domanda.mjs smista guasto --di <numero> --resoconto "<tre righe per l'owner>"`.
+   Se non la copre nessuno rilanci lo stesso comando di prima, testo compreso, con `--visti` e i numeri che ti ha
+   stampato. Di uno riservato vedi solo il numero: vale come guardato. Se nel frattempo ne nasce un altro, l'elenco torna.
+
    Se serve la fiducia dell'owner, un permesso o una chiave:
    `node scripts/domanda.mjs smista ricevuti --richiesta <fiducia|permesso> --testo "<cosa serve e perché>"`.
 
