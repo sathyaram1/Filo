@@ -61,7 +61,7 @@ test('r2 un bonus scaduto da mesi non si legge più come «Ti spetta»', async (
   await expect(page.locator('.ric-spetta')).toHaveCount(0);
 });
 
-test('r3 tre novità lette nella stessa pagina arrivano tutte e tre', async ({ app, openTab, testServer }) => {
+test('r4 tre novità lette nella stessa pagina arrivano tutte e tre', async ({ app, openTab, testServer }) => {
   await prepara(app);
   const u = testServer.html(`<html><head><title>Concerti</title></head><body><article><h1>Concerti a Torino</h1><p>${'Il 3 marzo suona A. Il 4 marzo suona B. Il 5 marzo suona C. '.repeat(10)}</p></article></body></html>`, { pubblico: true });
   await app.evaluate(() => globalThis.SN_COMPITI_RICORRENTI_MAIN.crea({ titolo: 'Concerti a Torino', testo: 'Cerca i concerti annunciati a Torino.', cadenza: 'settimana' }));
