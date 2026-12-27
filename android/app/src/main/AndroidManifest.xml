@@ -81,13 +81,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Dal tocco su una notifica di Filo a una schermata. Non esportata: la schermata scritta nell'intento è fidata solo
-             se l'intento non può venire da un'altra app. -->
-        <activity-alias
-            android:name=".AperturaInterna"
-            android:exported="false"
-            android:targetActivity=".AttivitaPrincipale" />
-
         <activity-alias
             android:name=".aree.diventarecasa.CasaDelTelefono"
             android:enabled="false"
