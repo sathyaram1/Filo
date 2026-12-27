@@ -249,6 +249,5 @@ class Giro3InsiemeTest {
         inCasa("chiuso il filo")
     }
 
-    private val androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.radice get() = onRoot()
     private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.onRoot() = onNode(SemanticsMatcher("radice") { it.isRoot })
 }
