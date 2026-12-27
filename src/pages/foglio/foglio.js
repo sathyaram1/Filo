@@ -579,9 +579,6 @@
     if (k === 'z' && !e.shiftKey && indietro.length) { e.preventDefault(); torna(indietro, avanti); }
     if ((k === 'y' || (k === 'z' && e.shiftKey)) && avanti.length) { e.preventDefault(); torna(avanti, indietro); }
   });
-  // Il «Copia» del tasto destro di Filo e della barra sulla tabella è la copia delle celle scelte.
-  document.addEventListener('filo-copia', (e) => { if (v && griglia.scelta() && tabella.contains(e.target)) { e.preventDefault(); copiaScelta(); } });
-
   document.addEventListener('visibilitychange', () => { if (document.hidden) scriviVista(); else guardaDisco(); });
   window.addEventListener('focus', guardaDisco);
   window.addEventListener('pagehide', scriviVista);
