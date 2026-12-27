@@ -70,9 +70,12 @@ const chiusoInIncognito = () => (Disco.inIncognito() ? no('in incognito i compit
 // Come verrebbe un compito nuovo, o quello che c'è (`base`) coi campi cambiati. → { compito } o { errore, id? }. Lo chiede anche
 // la chat prima di domandare un sì all'utente: ciò che qui non passa non si propone.
 async function proposta(campi, base = null) {
-  // Del cerca bonus si sceglie ogni quanto; dove e cosa cerca lo dicono le sue regole.
-  const { compito, errore } = C().compitoDa(base && base.tipo === C().BONUS ? { cadenza: campi.cadenza } : campi, base);
+  const { compito, errore } = C().compitoDa(campi, base);
   if (errore) return { errore };
+  // Del cerca bonus si sceglie ogni quanto; dove e cosa cerca lo dicono le sue regole e i dati dell'utente.
+  if (base && base.tipo === C().BONUS && (compito.titolo !== base.titolo || compito.testo !== base.testo)) {
+    return { errore: 'del cerca bonus si cambia solo ogni quanto gira: cerca sempre tutti i bonus, e quali spettano lo dicono i dati che l\'utente dà nella pagina Ricorrenti' };
+  }
   const gemello = (await tutti()).find((c) => !c.tolto && !(base && c.id === base.id) && c.titolo.toLowerCase() === compito.titolo.toLowerCase());
   return gemello ? { errore: `c'è già un compito «${gemello.titolo}»: si può modificare`, id: gemello.id } : { compito };
 }
