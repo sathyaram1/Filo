@@ -219,6 +219,7 @@
       { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
       { label: 'Altro', icon: 'sliders', url: 'filo://options/altro.html' },
       { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
+      { label: 'Password', icon: 'key', url: 'filo://password/password.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
       { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
@@ -1618,6 +1619,11 @@
           if (a && a.btAcceso && !a.onClick) {
             const { id, fai } = a.btAcceso;
             return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
+          }
+          // #1762 — «Salva» una password appena usata: qui passa solo quale proposta, la conferma la manda il main.
+          if (a && a.credenziale && !a.onClick) {
+            const { id, fai } = a.credenziale;
+            return { label: a.label, onClick: () => api.message({ type: 'credenziali_proposta', id: String(id), fai: String(fai) }).catch(() => {}) };
           }
           // #975 — la proposta del menu del sito: «Sì» lo mette al primo posto su quel sito, «Annulla» lo toglie.
           if (a && a.menuDelSito && !a.onClick) {

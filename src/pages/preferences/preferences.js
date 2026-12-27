@@ -783,6 +783,10 @@
       case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
       case 'propostaEmail.attiva': return $('propostaEmailAttiva').checked;
       case 'propostaEmail.incognito': return $('propostaEmailIncognito').checked;
+      case 'compilazione.password': return $('compilaPassword').checked;
+      case 'compilazione.indirizzi': return $('compilaIndirizzi').checked;
+      case 'compilazione.carte': return $('compilaCarte').checked;
+      case 'compilazione.salva': return $('compilaSalva').checked;
       case 'testoDeiCampi.attivo': return $('testoCampiAttivo').checked;
       case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni({ testoDeiCampi: { giorni: Number($('testoCampiGiorni').value) } }).giorni;
       case 'terminal.shell': return $('terminalShell').value;
@@ -934,6 +938,10 @@
       case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
       case 'propostaEmail.attiva': return !(s.propostaEmail && s.propostaEmail.attiva === false);
       case 'propostaEmail.incognito': return !!(s.propostaEmail && s.propostaEmail.incognito === true);
+      case 'compilazione.password': return !(s.compilazione && s.compilazione.password === false);
+      case 'compilazione.indirizzi': return !(s.compilazione && s.compilazione.indirizzi === false);
+      case 'compilazione.carte': return !(s.compilazione && s.compilazione.carte === false);
+      case 'compilazione.salva': return !(s.compilazione && s.compilazione.salva === false);
       case 'testoDeiCampi.attivo': return window.SN_TESTO_CAMPI.opzioni(s).attivo;
       case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni(s).giorni;
       case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
@@ -1230,6 +1238,9 @@
     if (vuole('propostaEmail.attiva')) $('propostaEmailAttiva').checked = !(settings.propostaEmail && settings.propostaEmail.attiva === false);
     if (vuole('propostaEmail.incognito')) $('propostaEmailIncognito').checked = !!(settings.propostaEmail && settings.propostaEmail.incognito === true);
     $('propostaEmailIncognito').disabled = !$('propostaEmailAttiva').checked;
+    for (const [id, k] of [['compilaPassword', 'password'], ['compilaIndirizzi', 'indirizzi'], ['compilaCarte', 'carte'], ['compilaSalva', 'salva']]) {
+      if (vuole(`compilazione.${k}`)) $(id).checked = !(settings.compilazione && settings.compilazione[k] === false);
+    }
     const testoCampi = window.SN_TESTO_CAMPI.opzioni(settings);
     if (vuole('testoDeiCampi.attivo')) $('testoCampiAttivo').checked = testoCampi.attivo;
     if (vuole('testoDeiCampi.giorni')) $('testoCampiGiorni').value = String(testoCampi.giorni);
@@ -2195,6 +2206,7 @@
       persist();
     });
     $('propostaEmailIncognito').addEventListener('change', persist);
+    for (const id of ['compilaPassword', 'compilaIndirizzi', 'compilaCarte', 'compilaSalva']) $(id).addEventListener('change', persist);
     // Spento, quello già tenuto se ne va (lo cancella il main): il conto accanto al tasto lo deve dire.
     for (const id of ['testoCampiAttivo', 'testoCampiGiorni']) {
       $(id).addEventListener('change', async () => {

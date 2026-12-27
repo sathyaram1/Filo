@@ -8,7 +8,7 @@ const { fillMovedSlots } = require('./resolveSupportModel');
 const {
   azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, indirizziDelMittente, rispostaPerUnSito,
 } = require('./impostazioniPerOrigine');
-const { origineDi, daUnSito } = require('./handlers/origine');
+const { origineDi, daUnSito, vietatoAllaPassword } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
@@ -395,6 +395,7 @@ async function handleMessage(msg, sender = {}) {
   const origin = origineDi(sender);
   const sito = daUnSito(origin, sender);
   if (sito && !ammessaDaUnSito(msg, sender)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+  if (vietatoAllaPassword(origin, msg && msg.type)) return { ok: false, code: 'forbidden', error: 'forbidden' };
   const fn = registry.get(msg && msg.type);
   if (fn && sito) return rispostaPerUnSito(msg.type, await fn(msg, sender, origin), indirizziDelMittente(sender));
   if (fn) return fn(msg, sender, origin);

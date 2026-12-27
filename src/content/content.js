@@ -1435,7 +1435,7 @@
     const openedAt = Date.now();
     const punto = leggiIlPunto(e);
     const { selInfo, target } = punto;
-    const clipboardHistory = await primaDelMenu(sito);
+    const clipboardHistory = await primaDelMenu(sito, target);
     contaContesto(bandiereDelContesto(punto));
     const items = buildMenuItems({ ...punto, clipboardHistory, sito });
 
@@ -1522,10 +1522,10 @@
   // Quello che il menu chiede al main prima di aprirsi, insieme: la cronologia degli appunti (solo nello strato dei
   // riquadri, getClipboardHistory) e lo stato delle icone della finestra portate nella fila (Indietro spento senza dove
   // tornare).
-  async function primaDelMenu(sito = null) {
+  async function primaDelMenu(sito = null, target = null) {
     const [cronologia] = await Promise.all([
       Actions.getClipboardHistory(), Promise.resolve(MenuIcons?.prepara?.()).catch(() => {}), chiediIconaDelSito(sito),
-      chiediEccezioniDelSito(),
+      chiediEccezioniDelSito(), self.SN_CREDENZIALI?.primaDelMenu(target),
     ]);
     return cronologia;
   }
@@ -1967,7 +1967,7 @@
   async function buildBaseItemsAt(editableEl, mouseEvent, { sito = null, ...opzioni } = {}) {
     const cliccato = realTarget(mouseEvent);
     const punto = leggiIlPunto(mouseEvent, editableEl.contains(cliccato) ? cliccato : editableEl);
-    const clipboardHistory = await primaDelMenu(sito);
+    const clipboardHistory = await primaDelMenu(sito, punto.target);
     return buildMenuItems({ ...punto, clipboardHistory, sito, ...opzioni });
   }
 
@@ -2906,6 +2906,8 @@
     const daSel = (verbo, k, spec = {}) => { if (sel[k]) suOggetto(azioni, verbo, 'selezione', { onClick: sel[k], ...spec }); };
     const scrittura = nome === 'scrivibile' || nome === 'campo' || nome === 'cursore';
     if (scrittura) {
+      const { verbo, ...salvata } = self.SN_CREDENZIALI?.azioneDelCampo() || {};
+      if (verbo) azioni[verbo] = { ...salvata, azione: 'gestore-password' };
       if (nome !== 'cursore') {
         daSel('cut', 'cut', { label: I18n.t('menu_cut'), azione: 'copy-cut' });
         daSel('copy', 'copy', { label: I18n.t('menu_copy'), azione: 'copy-cut' });

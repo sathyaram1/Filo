@@ -117,6 +117,10 @@
     'aggiornamenti.automatici': { nome: 'installazione automatica degli aggiornamenti', valore: ATTIVA, livello: 2 },
     'propostaEmail.attiva': { nome: 'email del tuo account proposta nei siti', valore: ATTIVA, livello: 1 },
     'propostaEmail.incognito': { nome: 'email proposta anche in incognito', valore: ATTIVA, livello: 1 },
+    'compilazione.password': { nome: 'password salvate proposte nei siti', valore: sino('attive', 'spente'), livello: 1 },
+    'compilazione.indirizzi': { nome: 'indirizzi salvati proposti nei siti', valore: sino('attivi', 'spenti'), livello: 1 },
+    'compilazione.carte': { nome: 'carte salvate proposte nei siti', valore: sino('attive', 'spente'), livello: 1 },
+    'compilazione.salva': { nome: 'domanda se salvare password, indirizzi e carte', valore: ATTIVA, livello: 1 },
     'consiglioAutonomia.attivo': { nome: 'consiglio sul livello di autonomia a chi conferma tutto al volo', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.attivo': { nome: 'testo dei campi che non si perde', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.giorni': { nome: 'durata del testo dei campi', valore: (v) => (Number(v) === 1 ? '1 giorno' : `${numero(v)} giorni`), livello: 1 },
@@ -783,7 +787,7 @@
     editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
-    redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
+    password: 'la pagina Password', redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
     registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
   };
   const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];

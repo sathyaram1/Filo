@@ -20,6 +20,17 @@ function campo(attr = {}, valore = '') {
   };
 }
 
+test('l’evento che chiede se un campo l’ha riempito Filo è uno solo, anche dove `crea` lo ripete', () => {
+  assert.ok(String(S.crea).includes(`'${S.RIEMPITO}'`));
+  assert.equal(readFileSync(new URL('../../src/content/campiDelModulo.js', import.meta.url), 'utf8').includes(`'${S.RIEMPITO}'`), true);
+  class Evento { constructor(tipo) { this.type = tipo; } }
+  const via = { ...campo({ name: 'street' }, 'Via Roma'), dispatchEvent: (e) => e.type !== S.RIEMPITO };
+  const s = S.crea({ Event: Evento, document: {}, getComputedStyle: () => ({}) }, G.cartaValida);
+  assert.equal(s.campoSegreto(via), true);
+  assert.equal(s.segretoDiSuo(via), false, 'riempito da Filo non vuol dire che Filo non ci possa scrivere');
+  assert.equal(s.campoSegreto({ ...via, dispatchEvent: () => true }), false);
+});
+
 // Lo stesso testo che il main manda nei riquadri, valutato in un contesto vuoto: niente SN_*, niente globali di Filo.
 function creaIsolata() {
   const finestra = { document: { querySelectorAll: () => [], getElementById: () => null }, getComputedStyle: () => ({}) };

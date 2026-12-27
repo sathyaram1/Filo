@@ -44,12 +44,20 @@
       case 'tasto': {
         // Un incolla mostra quello che arriva al campo, come una scrittura (#783).
         if (typeof x.appunti === 'string' && x.appunti) return ['Incollare ', ...con('in', c), ' questo testo:\n', cit(x.appunti, true)];
+        if (x.appunti === true) return ['Incollare ', ...con('in', c), ' il testo che l\'utente ha negli appunti'];
         const mod = Array.isArray(a && a.modificatori) ? a.modificatori.map(String) : [];
         return ['Premere ', cit([...mod, String((a && a.tasto) ?? '')].join('+'), true), ' ', ...con(dentro ? 'in' : 'su', c)];
       }
       default: return ['Un gesto su ', ...c];
     }
   }
+  // Gli appunti li vede l'utente nel riquadro, mai un modello né l'archivio: possono essere una password appena copiata,
+  // e una corta nessun filtro la riconosce (#1762). Al loro posto resta il fatto che ci sono.
+  function senzaAppunti(a) {
+    const x = altraApp(a);
+    return x && typeof x.appunti === 'string' && x.appunti ? { ...a, _altraApp: { ...x, appunti: true } } : a;
+  }
+
   function descrivi(a) {
     const x = altraApp(a);
     if (!x || x.elenco) return 'Leggere quali finestre sono aperte sul computer';
@@ -103,5 +111,5 @@
     return 'Gesto non fatto';
   }
 
-  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, descrivi, descriviFatto };
+  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, descrivi, descriviFatto, senzaAppunti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
