@@ -46,4 +46,4 @@ val AREE: List<Area> = listOf(
     Riquadro,
     Qr,
     Aggiornamenti,
-)
+) + SEPARABILI
