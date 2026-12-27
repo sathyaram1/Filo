@@ -43,6 +43,7 @@
     f.className = 'dc-fumetto';
     f.append(contenuto);
     f._fermo = fermo;
+    f._nato = performance.now();
     document.body.append(f);
     const b = f.getBoundingClientRect();
     f.style.left = `${Math.max(8, Math.min(r.left, innerWidth - b.width - 60))}px`;
