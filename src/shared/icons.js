@@ -799,6 +799,18 @@
     `<path d="M7 21l-3-3 3-3"/>` +
     `<path d="M4 18h12a4 4 0 0 0 4-4v-1"/>`;
 
+  // Specchia: la stessa sagoma di qua e di là da un asse.
+  const specchia =
+    `<path d="M9 6.5v11H3z"/>` +
+    `<path d="M15 6.5v11h6z"/>` +
+    `<path d="M12 3.5v2.5M12 10.75v2.5M12 18v2.5"/>`;
+
+  // Ruota: il riquadro in piedi e la freccia che lo gira di un quarto.
+  const ruota =
+    `<rect x="3.5" y="9" width="9" height="11.5" rx="1.5"/>` +
+    `<path d="M11 4.5h2.5a6 6 0 0 1 6 6V14"/>` +
+    `<path d="M16.3 11.2l3.2 3.2 2.5-3.2"/>`;
+
   // --- Aiuto (punto di domanda in un fumetto): la conversazione con Filo sulla pagina. Copia in ICON_PATHS.help
   //     (src/main/popup-menu.js), lo stesso disegno della voce «Aiuto» sulla scheda.
   const help =
