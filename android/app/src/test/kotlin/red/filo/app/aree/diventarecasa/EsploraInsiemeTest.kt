@@ -27,8 +27,16 @@ import red.filo.app.comune.Navigazione
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.contratti.Permesso
 
+class SenzaUso : FiloApp() {
+    override fun onCreate() {
+        org.robolectric.Shadows.shadowOf(getSystemService(android.app.AppOpsManager::class.java))
+            .setMode(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName, android.app.AppOpsManager.MODE_IGNORED)
+        super.onCreate()
+    }
+}
+
 @RunWith(AndroidJUnit4::class)
-@Config(application = FiloApp::class, qualifiers = "w411dp-h891dp-mdpi")
+@Config(application = SenzaUso::class, qualifiers = "w411dp-h891dp-mdpi")
 class EsploraInsiemeTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
