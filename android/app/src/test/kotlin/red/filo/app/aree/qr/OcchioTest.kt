@@ -61,7 +61,7 @@ class OcchioTest {
     }
 
     @After
-    fun spegni() = servizi.ambito.cancel()
+    fun spegni() = servizi.spegni()
 
     private suspend fun riga(): Proposta? = codici.proposte.first().perLaRiga(adesso()).firstOrNull()
     private suspend fun aspetta(cosa: String, vero: suspend () -> Boolean) {
