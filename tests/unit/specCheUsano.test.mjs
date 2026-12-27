@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { riferimenti, specCheUsano, SOGLIA_SPEC_DI_UN_MODULO } from '../../scripts/lib/spec-che-usano.mjs';
+import { riferimenti, scegliSpec, SOGLIA_AREA } from '../../scripts/lib/spec-che-usano.mjs';
 import { cambiatiPerLaScelta } from '../../scripts/lib/confronto-con-main.mjs';
 import { specDellaScelta, motivoDellaScelta } from '../../scripts/finish-local.mjs';
 
@@ -42,22 +42,42 @@ test('gli spec che usano un modulo, anche di seconda mano; le prove dei giri no;
     ['tests/agent/provaPreparazione.mjs', 'export const p = 1;\n'],
     ['tests/helpers/altro.mjs', 'export const x = 1;\n'],
   ]);
-  assert.deepEqual(specCheUsano(['tests/agent/provaPreparazione.mjs'], sorgenti).specs.sort(), ['tests/due', 'tests/uno']);
-  assert.deepEqual(specCheUsano(['README.md'], sorgenti), { specs: [], troppoLarghi: [] });
-  assert.deepEqual(specCheUsano(['tests/agent/provaPreparazione.mjs'], sorgenti, { soglia: 1 }),
-    { specs: [], troppoLarghi: [{ file: 'tests/agent/provaPreparazione.mjs', spec: 2 }] });
+  const tracked = [...sorgenti.keys()].filter((f) => f.endsWith('.spec.mjs'));
+  const scegli = (changed, soglia) => scegliSpec({ changed, tracked, sorgenti, soglia });
+  assert.deepEqual(scegli(['tests/agent/provaPreparazione.mjs']).specs.sort(), ['tests/due', 'tests/uno']);
+  assert.deepEqual(scegli(['README.md']), { specs: [], troppoLarghi: [], lasciati: 0 });
+  assert.deepEqual(scegli(['tests/agent/provaPreparazione.mjs'], 1),
+    { specs: [], troppoLarghi: [{ file: 'tests/agent/provaPreparazione.mjs', spec: 2, lanciati: 0 }], lasciati: 2 });
 });
 
-test('sul repo vero: il caso di #2551 sceglie gli spec della prova da utente, la fixture va oltre la soglia', () => {
+// #4168: una riga in un file di Gestione lanciava tutti i 103 spec manage-*, da 40 a 60 minuti a ogni controllo.
+test('un\'area larga non parte intera: restano chi nomina il file, gli spec cambiati e le prove di chi decide', () => {
+  const nomi = ['manage-fila-quanto', 'manage-fila-schede', 'terminale-a-mano', 'filo-terminal-command', 'terminale-sovrascrive', 'decks-lista', 'decks-pausa-lunga',
+    ...Array.from({ length: 40 }, (_, i) => `manage-altro${i}`), ...Array.from({ length: 40 }, (_, i) => `cmd-altro${i}`)];
+  const tracked = nomi.map((n) => `tests/${n}.spec.mjs`);
+  const scegli = (...changed) => { const r = scegliSpec({ changed, tracked, sorgenti: new Map() }); return { ...r, specs: r.specs.map((s) => s.slice(6)).sort() }; };
+  const FILA = ['manage-fila-quanto', 'manage-fila-schede'];
+  const TERMINALE = ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'];
+
+  const fila = scegli('src/pages/manage/manageFila.js');
+  assert.deepEqual(fila.specs, FILA);
+  assert.deepEqual([fila.lasciati, fila.troppoLarghi], [40, [{ file: 'src/pages/manage/manageFila.js', spec: 42, lanciati: 2 }]]);
+  assert.deepEqual(scegli('src/pages/manage/manageFila.js', 'tests/manage-altro7.spec.mjs').specs, ['manage-altro7', ...FILA], 'uno spec cambiato parte sempre');
+  assert.deepEqual(scegli('src/shared/cmdBase.js').specs, TERMINALE, 'le prove di chi decide partono anche in un\'area larga');
+  assert.deepEqual(scegli('src/pages/manage/manage.js').specs, [], 'il file col nome dell\'area non la riprende intera');
+  assert.deepEqual(scegli('src/pages/manage/manage.js', 'src/pages/decks/decks.js').specs, ['decks-lista', 'decks-pausa-lunga'], 'un\'area larga non toglie niente a una piccola');
+});
+
+test('sul repo vero: il caso di #2551 sceglie gli spec della prova da utente, la fila di Gestione i suoi, la fixture va oltre la soglia', () => {
   const vuoto = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
   const prep = specDellaScelta({ changed: ['tests/agent/provaPreparazione.mjs'], base: vuoto, root: ROOT });
   assert.deepEqual(prep.specs.sort(), ['tests/prova-da-utente', 'tests/prova-da-utente-filo', 'tests/prova-da-utente-tastiera']);
   const fixture = specDellaScelta({ changed: ['tests/fixtures/electron.mjs'], base: vuoto, root: ROOT });
   assert.deepEqual(fixture.specs, []);
   assert.equal(fixture.troppoLarghi.length, 1);
-  assert.ok(fixture.troppoLarghi[0].spec > SOGLIA_SPEC_DI_UN_MODULO);
-  const riquadri = specDellaScelta({ changed: ['tests/helpers/riquadri.mjs'], base: vuoto, root: ROOT });
-  assert.ok(riquadri.specs.length > 50 && riquadri.specs.length <= SOGLIA_SPEC_DI_UN_MODULO, `i riquadri: ${riquadri.specs.length} spec`);
+  assert.ok(fixture.troppoLarghi[0].spec > SOGLIA_AREA);
+  const fila = specDellaScelta({ changed: ['src/pages/manage/manageFila.js'], base: vuoto, root: ROOT }).specs;
+  assert.ok(fila.length <= SOGLIA_AREA && fila.some((s) => s.startsWith('tests/manage-fila')), fila.join(' '));
 });
 
 test('un ramo che cambia solo un aiuto dei test lancia gli spec che lo usano, e non dice «non li prova nessuno spec»', () => {
@@ -86,10 +106,10 @@ test('un ramo che cambia solo un aiuto dei test lancia gli spec che lo usano, e 
 });
 
 test('un modulo usato da troppi spec si nomina col conto, non come «non provato»', () => {
-  const larghi = [{ file: 'tests/fixtures/electron.mjs', spec: 721 }];
-  const solo = motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs', 'README.md'], troppoLarghi: larghi, specs: 0 });
+  const larghi = (lanciati) => [{ file: 'tests/fixtures/electron.mjs', spec: 721, lanciati }];
+  const solo = motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs', 'README.md'], troppoLarghi: larghi(0), lasciati: 721, specs: 0 });
   assert.match(solo, /gli altri non li prova nessuno spec \(README\.md\)/);
-  assert.match(solo, /Non lancio gli spec che usano tests\/fixtures\/electron\.mjs \(721\)/);
+  assert.match(solo, /tests\/fixtures\/electron\.mjs \(nessuno di 721\).*721 li prova main/);
   assert.doesNotMatch(solo, /non li prova nessuno spec \([^)]*electron/);
-  assert.match(motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs'], troppoLarghi: larghi, specs: 4 }), /^▸ Non lancio gli spec che usano tests\/fixtures\/electron\.mjs \(721\)/);
+  assert.match(motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs'], troppoLarghi: larghi(4), lasciati: 717, specs: 4 }), /electron\.mjs \(4 di 721\).*717 li prova main/);
 });

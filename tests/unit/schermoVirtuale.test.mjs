@@ -67,7 +67,7 @@ test('finish-local lancia gli spec passando dal lancio preparato, e controlla pr
   // Nella cartella staccata dei controlli (#1480) Playwright si chiama dal node_modules collegato, sempre dal lancio preparato.
   assert.match(src, /preparaLancioElectron\(process\.execPath, \[join\(albero\.moduli, '@playwright', 'test', 'cli\.js'\), 'test'/);
   const controllo = src.indexOf("preparaLancioElectron('npx', [])");
-  const unit = src.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+  const unit = src.indexOf("'run-unit-tests.mjs')");
   assert.ok(controllo > 0 && controllo < unit, 'senza xvfb ci si ferma prima degli unit test, non dopo');
 });
 

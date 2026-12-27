@@ -236,10 +236,6 @@ describe('quali spec lanciare', () => {
     test('senza l’elenco il comportamento resta quello di prima', () => {
       assert.deepEqual(specsForChangedFiles(['src/pages/options/options.js']), ['tests/options']);
     });
-
-    test('la chiamata vera passa l’elenco degli spec tracciati', () => {
-      assert.match(SORGENTE, /specsForChangedFiles\(\w[^,]*, \[\.\.\.tracked\]\)/);
-    });
   });
 });
 
@@ -371,7 +367,7 @@ describe('la guardia sul ramo rimasto indietro (caso #500)', () => {
     // Meglio 5 secondi di errore chiaro che 15 minuti di controlli seguiti da
     // un conflitto. lastIndexOf: si guarda la CHIAMATA, non la definizione.
     const guardia = SORGENTE.lastIndexOf('behindMainStop(');
-    const controlli = SORGENTE.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+    const controlli = SORGENTE.indexOf("'run-unit-tests.mjs')");
     assert.ok(guardia > 0 && controlli > 0);
     assert.ok(guardia < controlli, 'il conflitto di fusione va scoperto prima di pagare i controlli');
   });
@@ -673,7 +669,7 @@ test('--check: un unit rosso del ramo non salta gli spec delle aree, e l\'esito 
   assert.match(finish.messaggio, /tests\/unit\/x\.test\.mjs › rotto/, 'si dice quale test ha rotto il ramo');
 
   const codice = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
-  const unit = codice.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+  const unit = codice.indexOf("'run-unit-tests.mjs')");
   const spec = codice.indexOf('runSpecsALotti(blocking');
   assert.ok(unit > 0 && spec > unit, 'gli spec delle aree vengono dopo gli unit');
   const fraIDue = codice.slice(unit, spec);
@@ -715,8 +711,10 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
       assert.doesNotMatch(esitoUnitDelRamo({ checkOnly: false, prova }).messaggio, /parte da main/, JSON.stringify(prova));
     }
     assert.match(esitoUnitDelRamo({ checkOnly: false, prova: { esito: 'rosso_anche_su_main', mainSha: M } }).messaggio, /anche su main da solo/);
-    const instabili = esitoUnitDelRamo({ checkOnly: false, prova: { esito: 'verde', mainSha: M, instabili: ['tests/unit/a.test.mjs › lento'] } });
-    assert.match(instabili.messaggio, /tests\/unit\/a\.test\.mjs › lento/, 'gli instabili si nominano');
+    for (const esito of ['verde', 'rosso_anche_su_main']) {
+      const e = esitoUnitDelRamo({ checkOnly: false, prova: { esito, mainSha: M, nonRipetuti: ['tests/unit/a.test.mjs › lento'] } });
+      assert.match(e.messaggio, /tests\/unit\/a\.test\.mjs › lento/, 'un rosso tornato verde da solo si nomina');
+    }
   });
 
   test('rossi anche sulla fusione e verdi su main, o una prova che non si è potuta fare: si ferma come prima, col motivo', () => {
@@ -742,10 +740,10 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
 
   test('il rosso del ramo da solo passa dalla prova sul ramo vero, anche quando contiene già main', () => {
     const codice = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
-    const unit = codice.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+    const unit = codice.indexOf("'run-unit-tests.mjs')");
     const esito = codice.indexOf('esitoUnitDelRamo({ checkOnly, prova })', unit);
     assert.ok(unit > 0 && esito > unit);
-    assert.match(codice.slice(unit, esito), /provaUnitSullaFusione\(\{ root: ROOT, punta: shaProvato \}\);/);
+    assert.match(codice.slice(unit, esito), /provaUnitSullaFusione\(\{ root: ROOT, punta: shaProvato, /);
     assert.match(codice.slice(esito, codice.indexOf('runSpecsALotti(blocking', esito)), /unitRossi = esito\.rosso;/);
   });
 });
