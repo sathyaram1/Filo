@@ -81,7 +81,7 @@ test('chi può avere una lettera lo dice solo carteHome: tasti e carte che apron
   for (const p of ['src/shared/doppioTocco.js', ...fileDellaPagina(),'src/pages/dashboard/dashboard-carte.js']) {
     assert.doesNotMatch(fonte(p), /CARTE\.filter\(\(c\) => c\.url\)|C\.carta\(id\)\.url/, p);
   }
-  assert.match(fonte('src/pages/preferences/preferences.js'), /H\.conLettera\(\)/);
+  assert.match(fonte('src/pages/preferences/preferences-lettere.js'), /H\.conLettera\(\)/);
   assert.match(fonte('src/pages/dashboard/dashboard-carte.js'), /function vociLettera[^}]*C\.prendeLettera\(id\)/);
   assert.match(fonte('src/pages/dashboard/dashboard-carte.js'), /usa\(id\) \{\s*const x = C\.prendeLettera\(id\)/);
 });
