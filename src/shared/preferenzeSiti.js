@@ -1,5 +1,5 @@
 // Le voci dei siti, a parole: blocchi, eccezioni, siti fidati, riquadri nascosti, siti dove Filo è spento o lascia il
-// menu del sito. L'ordine delle voci lo tiene preferences.js, che le unisce: VOCI, poi le cartelle, poi VOCI_FILO.
+// menu del sito. L'ordine delle voci lo tiene preferences.js: fra questi gruppi mette le categorie e le cartelle.
 
 (function (global) {
   'use strict';
