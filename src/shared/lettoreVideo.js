@@ -9,7 +9,14 @@
   const ESTENSIONI = Object.freeze(['mp4', 'm4v', 'webm', 'ogv', 'mov', 'mkv', 'avi', 'wmv', 'mpg', 'mpeg', 'm2ts', '3gp', 'flv']);
   // Chromium li mostra da sé nella grande maggioranza dei casi; gli altri si provano, e se no Filo ne prepara una copia.
   const DEL_BROWSER = Object.freeze(['mp4', 'm4v', 'webm', 'ogv']);
-  const VELOCITA = Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
+  // Ciò che ffmpeg taglia: gli stessi, più quelli che si aprono nell'Editor ma in una richiesta di clip sono video.
+  const TAGLIABILI = Object.freeze([...ESTENSIONI, 'ts', 'mts']);
+  // Le velocità stanno in constants.js, le stesse del tasto destro sui video delle pagine. Lette quando servono: la barra
+  // e la cornice della finestra caricano queste regole senza le costanti.
+  const velocita = () => {
+    if (!global.SN_CONST && typeof require === 'function') { try { require('./constants.js'); } catch (_) {} }
+    return global.SN_CONST.VELOCITA_VIDEO;
+  };
   const PAUSE_RIPETI = Object.freeze([0, 2, 5]);
 
   const estensione = (nome) => (/\.([a-z0-9]+)$/i.exec(String(nome || '')) || ['', ''])[1].toLowerCase();
