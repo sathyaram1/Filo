@@ -555,7 +555,7 @@
         items = [
           voce('Ripeti da qui', () => segna({ da: q, a: completo() && s.pezzo.a > q + 0.3 ? s.pezzo.a : null })),
           voce('Ripeti fino a qui', () => { const da = s.pezzo && s.pezzo.da < q - 0.3 ? s.pezzo.da : 0; segna({ da, a: q }); vai(da, { conta: false }); }, q < 0.3 ? { disabled: true } : {}),
-          voce('Copia il minuto', () => Azioni().copyText ? Azioni().copyText(L.tempo(q)) : navigator.clipboard.writeText(L.tempo(q)), { shortcut: L.tempo(q) }), RIGA, volume(),
+          voce('Copia il minuto', () => Azioni().copySelection(L.tempo(q)), { shortcut: L.tempo(q) }), RIGA, volume(),
         ];
       }
       if (!items) return false;
