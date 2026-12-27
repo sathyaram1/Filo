@@ -52,5 +52,8 @@ internal fun ritaglio(testo: String, parole: List<String>): String {
     return (if (da > 0) "…" else "") + riga.substring(da, a) + (if (a < riga.length) "…" else "")
 }
 
+/** Quanti se ne danno a ogni lettera: di più, su un filo di anni, la ricerca non starebbe dietro a chi scrive. */
+internal const val MOSTRATI = 200
+
 private const val PRIMA = 24
 private const val DOPO = 60
