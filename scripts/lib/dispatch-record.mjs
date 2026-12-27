@@ -730,8 +730,10 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
     if (sped.avviso) process.stderr.write(`${sped.avviso}\n`);
     process.stderr.write(`Ramo '${sped.branch}' su origin a ${sped.punta.slice(0, 9)}, sopra origin/main ${sped.main.slice(0, 9)}.\n`);
     report = reportDelRiallineamento(report, { dal: marcatore.dal, punta: sped.punta });
-  } else if (ferma || domanda) {
-    // Una consegna che si ferma lascia il ramo a chi riprende: prima su origin (#2516).
+  } else {
+    // Il ramo prima su origin: chi riprende una fermata lo prende da lì (#2516), e il server ci legge cosa tocca la
+    // correzione, da cui dipende se serve un'altra verifica (#4245).
+    const siFerma = ferma || !!domanda;
     const canale = ch || await import('../routine-channel.mjs');
     const { readTicket } = await import('./routine-ticket.mjs');
     const sped = canale.spedisciPrimaDellaFermata(ROOT, readTicket(ROOT));
