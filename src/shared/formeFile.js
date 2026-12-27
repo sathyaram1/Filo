@@ -132,6 +132,9 @@
     return v.some(Boolean) && v.every((x) => x === '' || numero(x) === null) && new Set(v.filter(Boolean)).size === v.filter(Boolean).length;
   }
 
+  // Un buco nei dati, comunque lo scriva chi ha fatto la tabella: la riga in cima e il menu della colonna contano lo stesso.
+  const manca = (v) => /^(?:|[-–—]+|n\.?\s?[ad]\.?|n\/[ad]|#n\/[ad]|nan|null|none)$/i.test(String(v).trim());
+
   function conti(valori, sep) {
     let n = 0; let somma = 0; let min = Infinity; let max = -Infinity; let mancanti = 0; let testi = 0;
     for (const v of valori) {
