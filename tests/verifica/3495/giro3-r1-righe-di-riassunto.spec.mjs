@@ -20,6 +20,6 @@ for (const [cosa, testo, righe, somma] of [
     await expect(page.locator('.fg-corpo .fg-riga').first()).toBeVisible();
     await page.locator('.fg-t', { hasText: 'Importo' }).click({ modifiers: ['ControlOrMeta'] });
     await expect.soft(page.locator('#stato')).toContainText(righe);
-    await expect(page.locator('#stato')).toContainText(`somma ${somma}`);
+    await expect(page.locator('#stato')).toContainText(new RegExp(`somma ${somma.replace(/\./g, '\\.').replace(/,00$/, '')}(,00)?media`));
   });
 }

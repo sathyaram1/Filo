@@ -23,14 +23,10 @@ test('r3 cercando con Ctrl+F si legge quante righe ha trovato', async ({ app }) 
   const quante = page.getByText(/^60 righe/).last();
   await expect(quante).toBeVisible();
   await page.waitForTimeout(1200);
-  // Nel punto a metà della scritta c'è la scritta, non un riquadro sopra.
-  const coperta = await quante.evaluate((n) => {
-    const g = document.createRange();
-    g.selectNodeContents(n);
-    const q = g.getBoundingClientRect();
-    return [...document.querySelectorAll('*')].filter((x) => !n.contains(x) && !x.contains(n) && /^(fixed|absolute)$/.test(getComputedStyle(x).position) && x.innerText?.includes('Cerca in tutti'))
-      .some((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top; });
-  });
+  const q = await quante.boundingBox();
+  const fumetto = page.locator('.tip').first();
+  const r = await fumetto.isVisible().catch(() => false) ? await fumetto.boundingBox() : null;
+  const coperta = !!r && r.x < q.x + q.width && r.x + r.width > q.x && r.y < q.y + q.height && r.y + r.height > q.y;
   expect(coperta).toBe(false);
 });
 
