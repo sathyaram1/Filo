@@ -161,7 +161,7 @@ class Giro3InsiemeTest {
         barra.performClick()
         schermo.waitForIdle()
         barra.assertIsFocused()
-        aspetta("Tutte le app")
+        aspetta("Allegati: 1")
         assertEquals(Navigazione.CASA, servizi.navigazione.pila.value.last().schermata)
     }
 
