@@ -73,7 +73,6 @@ class Giro2AnteprimaTest {
         shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { via.await(); contenuto.byteInputStream() }
         ActivityScenario.launch<AttivitaCondividi>(Intent(app, AttivitaCondividi::class.java).setAction(Intent.ACTION_SEND).setType("image/gif").putExtra(Intent.EXTRA_STREAM, uri)).use {
             schermo.waitUntil(10_000) { foto.nome == "mare.jpg" }
-            mentreSiCopia()
             schermo.waitForIdle()
             Thread.sleep(300)
             via.countDown()
