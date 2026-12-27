@@ -250,7 +250,7 @@ class VerificaGiro1Test {
         aggiungi(CosaNelFilo.Risposta("[cattivo](intent://x#Intent;end) e [js](javascript:alert(1))", finita = true))
         apri(); aspetta("cattivo")
         println("X:\n${tutto()}")
-        schermo.onNodeWithText("il foglio", substring = true, useUnmergedTree = true).performTouchInput { click(Offset(20f, 10f)) }
+        schermo.onNodeWithText("il foglio", substring = true, useUnmergedTree = true).performTouchInput { click(Offset(4f, 10f)) }
         schermo.waitForIdle()
         val partito: Intent? = shadowOf(schermo.activity).nextStartedActivity
         println("X link: $partito")
