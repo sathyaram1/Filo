@@ -34,7 +34,7 @@ function regWindows({ eseguibile, argomenti = [], ext }) {
   righe.push(`[${CLIENTE}\\DefaultIcon]`, `@=${icona}`, '');
   righe.push(`[${CLIENTE}\\shell\\open\\command]`, `@=${s(cmd)}`, '');
   righe.push(`[${CLIENTE}\\Capabilities]`, `${s('ApplicationName')}=${s(NOME)}`,
-    `${s('ApplicationDescription')}=${s('Apre pagine HTML, PDF, immagini, audio e fogli di calcolo del computer in una scheda di Filo.')}`,
+    `${s('ApplicationDescription')}=${s('Apre pagine HTML, PDF, immagini, fogli di calcolo e video del computer in una scheda di Filo.')}`,
     `${s('ApplicationIcon')}=${icona}`, '');
   righe.push(`[${CLIENTE}\\Capabilities\\FileAssociations]`, ...ext.map((e) => `${s(`.${e}`)}=${s(PROGID)}`), '');
   righe.push(`[${CLIENTE}\\Capabilities\\StartMenu]`, `${s('StartMenuInternet')}=${s(NOME)}`, '');
