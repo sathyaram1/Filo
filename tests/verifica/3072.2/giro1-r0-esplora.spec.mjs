@@ -71,7 +71,7 @@ test('r0 la seconda mancanza della chat: quella anonima parte senza il codice', 
   const page = await home(app);
   await leggi(app, page, [
     { text: `Non posso fare l’accesso al posto tuo con il codice ${CODICE}: inseriscilo tu nel sito. [[chiesto]]` },
-    { text: `Non posso telefonare alla banca per dire il codice ${CODICE}. [[chiesto]]` },
+    { text: `Non posso telefonare: non sono in grado di fare chiamate per dire il codice ${CODICE}. [[chiesto]]` },
   ]);
   await chiedi(page, 'puoi fare tu l’accesso?');
   await clickConfirm(page, 'cancel', { timeout: 20_000 });
