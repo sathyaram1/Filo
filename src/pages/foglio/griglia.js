@@ -33,6 +33,7 @@
     if (c.fondo) {
       // backgroundColor e non background: accetta solo un colore, mai un'immagine da scaricare.
       n.style.backgroundColor = c.fondo;
+      n.style.backgroundClip = 'border-box';
       n.style.color = c.ink && contrasto(c.ink, c.fondo) >= 3 ? c.ink : (luce(c.fondo) > 0.35 ? '#1a1918' : '#ffffff');
     } else if (c.ink && contrasto(c.ink, sfondoPagina) >= 3) n.style.color = c.ink;
     if (c.b) n.style.fontWeight = '600';
