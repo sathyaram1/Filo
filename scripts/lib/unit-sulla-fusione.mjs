@@ -564,9 +564,8 @@ function provaSullaStoria({ root, punta, corsa, git, lancia, scrivi, mainSha }) 
       const b = apriAlbero(git, base, 'main', mainSha);
       if (b.dir) alberi.push(b.dir);
       if (b.errore) return { errore: b.errore, mainSha };
-      const rossi = prima && fusione.rossi.length ? prima.file.filter((f) => fusione.rossi.some((k) => fileDellaChiave(k) === f)) : prima?.file;
       // Un file che su main non c'è è del ramo: lanciato lì sarebbe un rosso di main, e assolverebbe il ramo.
-      const suMain = rossi && rossi.length ? rossi.filter(cE(b.dir)) : null;
+      const suMain = prima && prima.file.filter((f) => fusione.rossi.some((k) => fileDellaChiave(k) === f) && cE(b.dir)(f));
       scrivi(`▸ Unit rossi ${sulla} (${fusione.rossi.length}): li riprovo su main da solo${suMain ? `, solo i loro file (${suMain.length})` : ''}`);
       const main = suMain && !suMain.length ? { ok: true, rossi: [] } : lancia(b.dir, base, 'main', suMain ? { file: suMain } : {});
       if (main.errore) return { errore: main.errore, mainSha };
