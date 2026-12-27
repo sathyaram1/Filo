@@ -1,5 +1,7 @@
 package red.filo.app.comune.componenti
 
+import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
