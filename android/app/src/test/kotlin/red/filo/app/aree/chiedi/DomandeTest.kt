@@ -43,7 +43,7 @@ class DomandeTest {
         assertFalse((cose().last() as CosaNelFilo.Risposta).finita)
         resto.countDown()
         fermo()
-        assertEquals(CosaNelFilo.Risposta("Sono le dieci.", finita = true), cose().last())
+        assertEquals(CosaNelFilo.Risposta("Sono le dieci.", finita = true, domanda = filo().first().id), cose().last())
         assertEquals("1.000 letti e 100 scritti da Opus", 1_000 * 4L + 100 * 20L, speso())
         assertEquals(emptyList<Any>(), aperte())
         assertEquals("claude-opus-5-6", server.richieste.single().getString("model"))
