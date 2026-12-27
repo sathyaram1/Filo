@@ -306,7 +306,7 @@ async function elenca(cartelle, vale = tipoDi) {
         if (!SALTA.has(v.name.toLowerCase())) await giro(p, prof + 1);
         continue;
       }
-      if (!tipo.isFile() || !tipoDi(p)) continue;
+      if (!tipo.isFile() || !vale(p)) continue;
       if (++contati > FILE_MAX) { pieno = true; return; }
       try {
         const st = await fsp.stat(p);
