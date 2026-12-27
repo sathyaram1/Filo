@@ -366,6 +366,12 @@
       description: 'cerca i documenti dell\'utente per contenuto: cosa con le parole che il documento contiene; cartella solo se detta.',
       properties: { cosa: S(), cartella: S() }, required: ['cosa'],
     },
+    // #3498 — quante guardarne, e se chiedere prima, lo decide il codice: al modello resta cosa cercare e dove.
+    CERCA_FOTO: {
+      via: ['file', 'foto'], risultato: true,
+      description: 'fra le foto dell\'utente (Immagini, Desktop, Download o cartella), se la cosa è sua: il suo gatto, le sue vacanze. cosa: com\'è fatta; parole: come può chiamarsi il file o la cartella, anche in inglese; dal, al: AAAA-MM-GG; da: il seguito; sfondo come in web(immagini). L\'OK lo chiede Filo.',
+      properties: { cosa: S(), parole: LISTA(), cartella: S(), dal: S(), al: S(), da: I(), sfondo: SFONDO() }, required: ['cosa'],
+    },
     LEGGI_DOCUMENTO: {
       via: ['file', 'leggi'], risultato: true,
       description: 'il testo di un documento dal disco: PDF (solo così, non col terminale), Word, LibreOffice, testo; da: il seguito.',
