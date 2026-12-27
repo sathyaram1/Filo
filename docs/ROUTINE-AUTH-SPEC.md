@@ -74,7 +74,8 @@ Su `main` scrive solo l'identità del server. Il muro è la regola di protezione
 - **Un lavoro non fidato fermato da L5 aspetta il sì dell'owner.** Il sì copre solo ciò che ha visto: un blocco nuovo si chiede di nuovo.
 - **Le automazioni di GitHub (`.github/`)** girano con permessi che nessun lavoro deve potersi dare. Un lavoro non fidato che le cambia aspetta il sì dell'owner; in filo-security restano sempre a lui.
 - **L5 cerca segreti nel diff.** Un lavoro fidato con una chiave dentro torna in correzione: la fiducia non lo fa passare.
-- Gli unit sulla fusione girano su GitHub (`.github/workflows/unit-fusione.yml`). Lì gira codice del ramo: niente segreti, token in sola lettura, niente cache.
+- **Un lavoro verificato si fonde subito**, senza altre prove: girano su main. Con main rosso Filo non si pubblica, e il manutentore fa correggere o annullare la fusione.
+- **Un lavoro server** porta su main prima la parte dell'app, poi la sua. Le copie generate dalle fonti di Filo le rifà la pubblicazione, che con una prova rossa non pubblica.
 
 ## 12. Il numero di versione
 
