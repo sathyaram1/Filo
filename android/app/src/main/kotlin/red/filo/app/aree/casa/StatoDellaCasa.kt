@@ -136,10 +136,11 @@ class StatoDellaCasa(
 
     fun haSchermata(nome: String) = servizi.aree.schermate.any { it.nome == nome }
 
-    private fun daChiedere() = servizi.permessi.stato(Permesso.USO_DELLE_APP) == StatoPermesso.MAI_CHIESTO
+    private val loChiedeUnAltra by lazy { servizi.aree.vociDiPagina.any { it.passo?.quale == PassoDiAvvio.Quale.USO_DELLE_APP } }
+    private fun daChiedere() = !loChiedeUnAltra && servizi.permessi.stato(Permesso.USO_DELLE_APP) == StatoPermesso.MAI_CHIESTO
     private val usoDaChiedere = MutableStateFlow(true)
 
-    /** Il passo del primo avvio che riguarda la casa. */
+    /** Il passo del primo avvio che riguarda la casa, se nessuna voce della pagina di Filo lo porta già: due volte la stessa richiesta è insistenza. */
     val passoUso = object : FonteDiProposte {
         override val proposte = usoDaChiedere.map { serve -> if (serve && daChiedere()) listOf(PASSO) else emptyList() }
     }
