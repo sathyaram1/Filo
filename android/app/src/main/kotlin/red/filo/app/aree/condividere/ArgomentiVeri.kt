@@ -82,7 +82,7 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
                 tutti.forEach(::prendiInCarico)
                 segna()
                 val adesso = tutti.map { it.chi }.toSet()
-                (prima - adesso).filter(::nostra).forEach { servizi.ambito.launch { delay(POCO); cancellaSeNonServe(it) } }
+                (prima - adesso).filter(::nostra).forEach { servizi.ambito.launch { delay(attese.poco); cancellaSeNonServe(it) } }
                 prima = adesso
             }
         }
