@@ -108,8 +108,9 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
             is Allegato.Immagine -> allegato.copy(indirizzo = nuovo)
             is Allegato.File -> allegato.copy(indirizzo = nuovo)
         }
-        lavora(copiato, chi.toUri())
+        noti[nuovo] = copiato
         bozza.aggiorna(copiato, chi)
+        lavora(copiato, chi.toUri())
     }
 
     private fun lavora(allegato: Allegato, da: Uri) {
