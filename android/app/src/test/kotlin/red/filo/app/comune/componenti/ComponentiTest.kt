@@ -112,7 +112,7 @@ class ComponentiTest {
 
     @Test
     fun `un allegato tagliato si tocca per leggerlo, e lo toglie solo la sua croce`() {
-        val lungo = Allegato.Testo("Domani alle dieci. ".repeat(60).trim())
+        val lungo = Allegato.Testo(DieciRighe)
         bozza.allega(lungo)
         mostra { Column(Modifier.padding(top = 100.dp)) { Barra(bozza, {}) } }
         val testo = schermo.onNodeWithText(lungo.testo, useUnmergedTree = true)
