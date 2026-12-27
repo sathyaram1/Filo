@@ -107,7 +107,7 @@ internal class Frasi(private val installate: AppInstallate) {
             val o = if (ora == null) mangia(ORA) else null
             if (o != null) {
                 ora = ora(o) ?: return null
-                parte = o.groupValues[6].ifEmpty { parte }
+                parte = o.groupValues[5].ifEmpty { parte }
                 continue
             }
             nome = nome(PER.matchEntire(resto)?.groupValues?.get(1) ?: return null)?.ifEmpty { return null } ?: return null
