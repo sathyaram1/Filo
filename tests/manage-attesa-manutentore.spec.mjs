@@ -3,7 +3,7 @@
 // COSA DEVE ESSERE VERO
 //   1. Un controllo bocciato (L4) o una fusione ferma (L5) sta in «Aspettano» col segno e i colori di sempre, anche se
 //      il feedback porta ancora i segni della regola di prima (`attesaManutentore`, `delManutentore`).
-//   2. Un fidato aperto dal manutentore offre «Segna fidato», e il clic manda al server il sì dell'owner.
+//   2. Un fidato aperto dal manutentore è fidato come gli altri: il tasto lo dice, e un clic toglie la fiducia (#3978).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
