@@ -13,7 +13,7 @@ rete va un comando solo, che insiste, e gli altri girano su ciò che ha portato:
 | `npm run android:costruisci` | l'APK di debug, offline |
 | `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato |
 
-I nomi sono un contratto col cancello: non cambiano. Serve Java 21, anche in
+I nomi li chiamano `finish:check` e `.github/workflows/android.yml`: non cambiano. Serve Java 21, anche in
 GitHub Actions, e curl 7.84. L'SDK va in `ANDROID_HOME`, o dove lo mette Android
 Studio; mai nel repo.
 
