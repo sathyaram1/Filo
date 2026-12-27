@@ -197,6 +197,29 @@ class OcchioTest {
     }
 
     @Test
+    fun `il permesso tolto si dice una volta sola, e si ridice se dato di nuovo lo si toglie ancora`() = runBlocking {
+        delay(1_500) // Il tempo di vedere che il permesso c'è.
+        suspend fun tolto() {
+            servizi.permessi.stati[Permesso.FOTOCAMERA] = StatoPermesso.NEGATO
+            inquadra()
+            aspettaRiga(TOLTO)
+        }
+        tolto()
+        avanti += 10 * 60_000
+        assertNull("scaduta", riga())
+        inquadra()
+        delay(CorpoFinto.UN_GESTO)
+        assertNull("già detto", riga())
+
+        servizi.permessi.stati[Permesso.FOTOCAMERA] = StatoPermesso.DATO
+        sguardo.davanti.value = false
+        delay(50)
+        sguardo.davanti.value = true
+        delay(1_500)
+        tolto()
+    }
+
+    @Test
     fun `due codici vicini, usato il primo resta l'altro, e uno mandato via non torna subito`() = runBlocking {
         inquadra(MENU, WIFI)
         val riga = aspettaRiga("Apri menu.ristorante.it · e un altro")
