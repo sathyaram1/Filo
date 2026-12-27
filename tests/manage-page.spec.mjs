@@ -2221,7 +2221,7 @@ const FAKE_SUPPORT_MODELS = {
   judge3:       'flash',
   judgeDynamic: 'flash',
   judgeRedTeam: 'flash',
-  judgePriority: '',
+  judgeDesign: 'opusAlto',
 };
 
 // Stub IPC: intercetta support_models_get e support_models_update senza rete.
@@ -2259,7 +2259,7 @@ test('DD1: i Modelli di supporto (in Automazioni) renderizzano tutti gli slot co
   // Attendi che l'editor sia visibile (caricamento IPC completato).
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
-  // 10 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + red-team + priorità + riassunto, #3226,
+  // 10 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + design, #3431, + red-team + riassunto, #3226,
   // la ricerca fra i feedback spostata qui dalle Opzioni, #465, e il suo classificatore, #1118).
   await expect(page.locator('.mg-sm-slot')).toHaveCount(10);
   await expect(page.locator('[data-slot="summary"] label')).toHaveText('Riassunto');
@@ -2271,7 +2271,9 @@ test('DD1: i Modelli di supporto (in Automazioni) renderizzano tutti gli slot co
   await expect(page.locator('[data-slot="judge3"]')).toBeVisible();
   await expect(page.locator('[data-slot="judgeDynamic"]')).toBeVisible();
   await expect(page.locator('[data-slot="judgeRedTeam"]')).toBeVisible();
-  await expect(page.locator('[data-slot="judgePriority"]')).toBeVisible();
+  await expect(page.locator('[data-slot="judgeDesign"]')).toBeVisible();
+  await expect(page.locator('[data-slot="judgeDesign"] label')).toHaveText('Giudice di design');
+  await expect(page.locator('#mgSmChain-judgeDesign .sn-chain-input')).toHaveValue('opusAlto');
   // Il vecchio slot unico non deve più esistere.
   await expect(page.locator('[data-slot="judgeL2"]')).toHaveCount(0);
 

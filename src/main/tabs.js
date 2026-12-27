@@ -26,6 +26,7 @@ const { ConfermeSopraPagina, registraFinestraDelSito } = require('./confermeSopr
 const { BarraLaterale } = require('./barraLaterale');
 const { ChatAccanto } = require('./chatAccanto');
 const { SchedeInAlto } = require('./schedeInAlto');
+const { FilaSchermoIntero } = require('./filaSchermoIntero');
 const { AnteprimeSchede } = require('./tabs/anteprime');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./tabs/riservaNuovaScheda');
 const VociMenuUsate = require('./services/vociMenuUsate');
@@ -196,9 +197,16 @@ class TabManager {
       area: () => { const t = schedaDavanti(); return t && t.view ? t.view.getBounds() : null; },
       dopoInCima: () => { if (this.barraIndirizzo) this.barraIndirizzo.inCima(); if (this.barra) this.barra._inCima(); },
     });
-    // La barra dell'indirizzo di Ctrl/Cmd+L (#1476.1): sopra la scheda e ciò che la copre, sotto barra laterale e menu.
+    // La barra dell'indirizzo di Ctrl/Cmd+L (#1476.1): sopra la scheda e ciò che la copre, sotto barra laterale e menu, e
+    // sotto le schede scese a schermo intero.
     this.barraIndirizzo = new BarraIndirizzo(window, this, {
-      area: () => { const t = schedaDavanti(); return t && t.view && !this._attivaNascosta ? t.view.getBounds() : null; },
+      area: () => {
+        const t = schedaDavanti();
+        if (!t || !t.view || this._attivaNascosta) return null;
+        const b = t.view.getBounds();
+        const fila = this.filaSchermoIntero ? this.filaSchermoIntero.altezza() : 0;
+        return { ...b, y: b.y + fila, height: b.height - fila };
+      },
       dopoInCima: () => { if (this.barra) this.barra._inCima(); if (this.strato) this.strato.inCima(); },
     });
     this.visite = new VisiteSchede({ incognito: this.incognito, diario: this.incognito ? null : VisiteInAttesa });
@@ -244,9 +252,27 @@ class TabManager {
       sottoIlVuoto: () => this.vistaSottoIlVuoto(),
       zoneSopra: () => (this.strato ? this.strato.zone() : []),
     });
-    this.barra = new BarraLaterale(window, this, { alto: () => this._altezzaCornice() });
+    // A schermo intero, con le schede scese sopra la pagina, la barra laterale si apre sotto di loro (#1343, #2097).
+    this.barra = new BarraLaterale(window, this, {
+      alto: () => this._altezzaCornice() + (this.filaSchermoIntero ? this.filaSchermoIntero.altezza() : 0),
+    });
     this.chatAccanto = new ChatAccanto(window, this);
     this.schedeInAlto = new SchedeInAlto(window, this);
+    // #2097 — scese dal bordo alto a schermo intero, le schede stanno sopra la pagina: sotto conferme, barra e menu.
+    this.filaSchermoIntero = new FilaSchermoIntero(window, this, {
+      dopoInCima: () => {
+        if (this.propostaEmail) this.propostaEmail.inCima();
+        this.conferme.inCima();
+        this.barraIndirizzo.inCima();
+        this.barra._inCima();
+        if (this.strato) this.strato.inCima();
+      },
+      restituisciTastiera: () => this._tastieraAllaSchedaAttiva(),
+      suInput: (input) => {
+        if (input && input.type === 'mouseDown') this.barraIndirizzo.clicFuori();
+        this.schedeInAlto._dallaShell(input);
+      },
+    });
     // L'email dell'account sotto il campo di accesso della scheda davanti (#1124): sopra gli avvisi, sotto la conferma.
     this.propostaEmail = new PropostaEmail(window, {
       area: (wc) => {
@@ -270,6 +296,7 @@ class TabManager {
       scheda: (wc) => { const t = this.tabs.find((x) => x.view && x.view.webContents === wc); return t ? { id: t.id, url: t.url } : null; },
       barra: () => this.barra || null,
       zoneCambiate: () => { if (this.avvisi) this.avvisi.posa(); },
+      copre: (wc) => this.chiediEscSopraLoSchermoPieno(wc),
     });
     // I riquadri di Filo sopra un sito (#1509.1): subito sopra la loro scheda, sotto avvisi, conferme, barra e menu.
     this.riquadri = new StratoDeiRiquadri(window, {

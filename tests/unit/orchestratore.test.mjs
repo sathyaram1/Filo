@@ -109,11 +109,7 @@ function banco({ pratiche = [nuovaPratica({ num: 7, slug: 'sette', richiesta: 'f
 const indice = (righe, re) => righe.findIndex((r) => re.test(r));
 
 test('giro intero: lavoratore, due verifiche, app su main, poi server, deploy, rilievi aperti come feedback, worktree tolti', async () => {
-  let filo = null;
-  const b = banco({
-    verdetti: ['fixed', 'pass'], derived: [{ level: null, sede: 'e', text: 'altro lavoro Z' }],
-    risposte: [[/server-fondi-pratica/, (riga, o) => { filo = o.env && o.env.FILO_PUBLIC_REPO; }]],
-  });
+  const b = banco({ verdetti: ['fixed', 'pass'], derived: [{ level: null, sede: 'e', text: 'altro lavoro Z' }] });
   const fine = await b.motore.avvia();
   const p = fine.pratiche[7];
   assert.equal(p.fase, 'fuso', JSON.stringify(p.fermo));
@@ -121,8 +117,6 @@ test('giro intero: lavoratore, due verifiche, app su main, poi server, deploy, r
   assert.deepEqual(p.fusa, { app: true, server: true, deploy: true });
   assert.deepEqual(p.derivatiAperti.map((d) => d.num), [1001]);
   assert.equal(p.costo, 1.5);
-  // Le prove di server:fondi leggono il ramo del lavoro, con la parte dell'app, come la suite di GitHub (#1222).
-  assert.equal(filo, '/r/.claude/worktrees/sette');
   const r = b.righe();
   // Prima l'app, poi il server, come dal cancello: la pubblicazione incorpora main di Filo con la parte dell'app (#1222).
   const ordine = [/claude lavoratore/, /verify-local\.mjs start fai X --richiesta-owner --feedback 7/, /claude verificatore/, /verify-local\.mjs start$/, /claude verificatore/, /claude-feedback\.mjs altro lavoro Z - --non-locale$/, /finish-local\.mjs --feedback 7/, /server-fondi-pratica\.mjs claude\/sette --feedback 7$/, /server:pubblica/, /scollega/, /worktree remove/];
@@ -454,11 +448,11 @@ test('app ferma al finish: il server non va su main', async () => {
   assert.equal(indice(b.righe(), /server-fondi/), -1);
 });
 
-test('ramo del server che non contiene main di filo-security: ci si ferma prima che l’app vada su main', async () => {
-  const b = banco({ risposte: [[/merge-base --is-ancestor refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]] });
+test('ramo del server in conflitto con main di filo-security: ci si ferma prima che l’app vada su main', async () => {
+  const b = banco({ risposte: [[/merge-tree --write-tree refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]] });
   const p = (await b.motore.avvia()).pratiche[7];
   assert.equal(p.fase, 'fermo');
-  assert.match(p.fermo.motivo, /non contiene main di filo-security.*l’app non è andata su main.*riprendi 7/);
+  assert.match(p.fermo.motivo, /va in conflitto con main di filo-security.*l’app non è andata su main.*riprendi 7/);
   assert.equal(indice(b.righe(), /finish-local/), -1);
   assert.equal(indice(b.righe(), /server-fondi/), -1);
 });
@@ -485,7 +479,7 @@ test('regole toccate: avviso per la pubblicazione a Filo chiuso, il lavoro si ch
 // Il confronto con l'elenco del bake sta nelle prove del server (fonti-bake-elenco-del-pc-1937), che girano a ogni sua spinta.
 test('il PC conosce tutte le fonti che il server incorpora: con una sola mancante pubblicherebbe GitHub col main di Filo di prima', () => {
   const attese = ['src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
-    'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
+    'filo_design.txt', 'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
     'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js', 'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js',
     'src/shared/fusionePropria.js', 'src/shared/regolePubblicate.js'];
   assert.deepEqual([...INCORPORATI_DAL_SERVER].sort(), [...attese].sort());

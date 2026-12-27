@@ -98,7 +98,14 @@
       num('costiTettoGiorno', 'Allarme oltre $/giorno', A().COSTI_TETTO_MIN, A().COSTI_TETTO_MAX,
         'Se in un giorno OpenRouter o Google Cloud spendono di più, il manutentore cerca il perché.',
         { unita: '$', vuoto: 'nessun tetto', vuotoSulFilo: false, alias: ['allarme di spesa', 'tetto di spesa al giorno'] }),
-      num('treAttesaMinuti', 'Attesa di una 3, minuti', T.min, T.max, 'Quanto una priorità 3 aspetta che il manutentore la metta nell\'ordine, poi parte da sola.',
+      num('googleSogliaGiorno', 'Soglia Google, €/giorno', A().GOOGLE_SOGLIA_MIN, A().GOOGLE_SOGLIA_MAX,
+        'Se la stima del conto Google di ieri la supera, il manutentore viene svegliato; tre giorni di fila sopra, un allarme in Gestione.',
+        {
+          unita: '€', intero: false, vuoto: 'nessuna soglia, nessun allarme', vuotoSulFilo: false, alias: ['soglia del conto Google', 'allarme del conto Google'],
+          // Il salvataggio arrotonda al centesimo: detto prima, non dopo il sì.
+          valida: (x) => (Math.abs(x * 100 - Math.round(x * 100)) < 1e-6 ? { ok: true } : { ok: false, testo: 'Soglia Google: al massimo due decimali' }),
+        }),
+      num('treAttesaMinuti','Attesa di una 3, minuti', T.min, T.max, 'Quanto una priorità 3 aspetta che il manutentore la metta nell\'ordine, poi parte da sola.',
         { unita: 'minuti', vuoto: `di partenza (${T.minuti} minuti)`, vuotoSulFilo: false }),
       {
         gruppo: 'bilanci', sezione: 'automation', campo: 'fixInstructions', chiave: 'fixInstructions', nome: 'Istruzioni per chi corregge', tipo: 'testo', max: A().FIX_INSTRUCTIONS_MAX,
@@ -130,7 +137,6 @@
       acceso('manutentoreAcceso', 'Manutentore', 'Acceso, sceglie cosa lavorare e quanto in parallelo, e scrive il recap.'),
       alContrario('riservatiOff', 'riservati', 'Routine riservati', 'Accesa, il manutentore e i compiti senza feedback partono da lì.', { alias: ['riservati'] }),
       num('riservatiTetto', 'Sessioni della routine riservati insieme', 1, max, 'Per i compiti; contano anche fra le sessioni in parallelo.', { alias: ['sessioni sue insieme'] }),
-      base('unitWindows', 'Unit su Windows prima di fondere', { tipo: 'scelta', opzioni: [['toccati', 'Toccati dal ramo'], ['tutti', 'Tutti'], ['spento', 'Spento']], aiuto: 'Un rosso solo di Windows ferma il ramo invece di arrivare su main.' }),
       acceso('filaAccesa', 'Fila', 'Accesa, l\'ordine dei lavori lo dà la fila. Spenta, quello del manutentore.', { alias: ['fila accesa'] }),
       num('filaTetto', 'Tetto della fila', 1, S.FILA_TETTO_MAX, 'Oltre questo numero di lavori in fila il manutentore non ne aggiunge altri.'),
       base('filaSogliaIncagliatoOre', 'Incagliato dopo (ore)', { tipo: 'num', intero: false, unita: 'ore', min: 0.01, max: S.FILA_SOGLIA_MAX_ORE, aiuto: 'Dopo quante ore un lavoro che blocca gli altri viene segnalato.' }),
@@ -315,7 +321,7 @@
   // Per un elenco che ha una sua lista di partenza: «togli» lo svuota, «predefinito» la rimette.
   const TOLTO = /^(vuoto|nessuno|nessuna|niente|togli|toglilo|toglila|null)$/i;
   const UNITA = Object.freeze({
-    $: '\\$|usd|dollari|dollaro', '%': '%|per ?cento', minuti: 'min(?:uti|uto)?', ore: 'h|or[ae]', secondi: 's|sec(?:ondi|ondo)?', giorni: 'giorn[io]', caratteri: 'caratteri', token: 'token', '×': 'x|×',
+    $: '\\$|usd|dollari|dollaro', '€': '€|eur|euro', '%': '%|per ?cento', minuti: 'min(?:uti|uto)?', ore: 'h|or[ae]', secondi: 's|sec(?:ondi|ondo)?', giorni: 'giorn[io]', caratteri: 'caratteri', token: 'token', '×': 'x|×',
   });
   const no = (testo) => ({ ok: false, testo: String(testo).replace(/\s*Non salvato\.\s*$/, '').replace(/\.\s*$/, '') });
 

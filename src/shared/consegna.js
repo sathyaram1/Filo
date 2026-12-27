@@ -10,6 +10,7 @@
   const CRITERI = Object.freeze([
     'La lamentela', 'Strade equivalenti', 'Stress', 'Sicurezza funzionale', 'Aspetto',
     'Completezza', 'Pattern', 'Miglioramenti', 'Una causa, tutte le porte', 'Oggetti e tipi', 'Prove importanti',
+    'Chi decide',
   ].map((nome, i) => Object.freeze({ n: i + 1, nome })));
   const ESITI = Object.freeze(['fatto', 'non si applica']);
   // In ordine di gravità: la classe finale è la più alta fra la dichiarata e il minimo.

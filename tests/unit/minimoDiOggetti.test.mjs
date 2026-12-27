@@ -1,6 +1,5 @@
 // Sentinella della regola «minimo di oggetti, e di tipi diversi» (#2384): la regola dell'owner sta nel file di design
 // con le sue parole, e il conto oggetto per oggetto arriva sia a chi scrive sia a chi verifica.
-// Il racconto: patterns/ogni-schermata-ha-il-minimo-di-oggetti-e-di-tipi-diversi.md.
 
 import '../helpers/senzaSessione.mjs';
 import test from 'node:test';
@@ -19,11 +18,6 @@ test('la regola dell\'owner sta in filo_design.txt sotto ESTETICA, con le sue pa
   const estetica = design.slice(design.indexOf('\nESTETICA\n'));
   assert.ok(estetica.length > 10, 'manca la sezione ESTETICA');
   assert.ok(estetica.split('\n').includes(REGOLA_OWNER), 'il testo approvato dall\'owner non è nella sezione ESTETICA, o è stato riscritto');
-});
-
-test('il pattern è nell\'indice', () => {
-  const indice = readFileSync(join(ROOT, 'PATTERNS.md'), 'utf8');
-  assert.match(indice, /\(patterns\/ogni-schermata-ha-il-minimo-di-oggetti-e-di-tipi-diversi\.md\)/);
 });
 
 test('il conto di oggetti e tipi arriva a chi scrive e a chi verifica', () => {

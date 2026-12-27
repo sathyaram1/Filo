@@ -81,7 +81,7 @@ async function fotografaNelMain() {
   const storage = JSON.stringify(await globalThis.chrome.storage.local.get(null));
   // Il filo ha un file suo (chat, cambi, schede…): torna anche lui com'era.
   await globalThis.SN_REGISTRO_CAMBI?.attesa?.();
-  const filo = (await globalThis.SN_IL_FILO.esporta()).toString('utf8');
+  const filo = Buffer.concat(await globalThis.SN_IL_FILO.esporta()).toString('utf8');
   globalThis.__filoAppCondivisa = { globali, oggetti, storage, filo };
 }
 

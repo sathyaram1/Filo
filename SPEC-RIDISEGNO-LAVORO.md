@@ -27,8 +27,8 @@ sulle tre settimane 8.000 $ per 505 fusioni su main.
 
 ## 2. Gli oggetti
 
-Il manutentore, la scala delle priorità, i tetti e il fermo dopo un guasto li rivede docs/SPEC-MANUTENTORE.md
-(31/10/2026): dove le due dicono cose diverse vale quella.
+Il manutentore, la scala delle priorità, i tetti e il fermo dopo un guasto sono cambiati il 31/10/2026: vale
+FEEDBACK-STATES.md.
 
 **Scheda.** Per ogni feedback aperto: titolo di 3–5 parole, riassunto sotto i
 200 token, tipo, area, file probabili, se è ancora valido con la prova, di chi è
@@ -80,14 +80,13 @@ verificatore.
    sceglie il lavoro da sola. Un lavoro grosso ricomincia dal piano consegnato.
 3. **Verifica dopo un riallineamento.** Riallineamento pulito, o con conflitti
    solo nei file di servizio (`src/shared/patchNotes.js`,
-   `src/shared/capabilities.js`, `tests/rossi-noti.json`, `PATTERNS.md`):
-   niente giro nuovo, bastano le prove del server. Conflitto risolto in un file
+   `src/shared/capabilities.js`, `tests/rossi-noti.json`, `PATTERNS.md`,
+   `PATTERNS-SICUREZZA.md`):
+   niente giro nuovo, va dritto alla fusione. Conflitto risolto in un file
    di codice: verifica intera, perché il correttore ha scritto logica che
-   nessuno ha guardato. Riallineamento per prove rosse: verifica anche se
-   pulito, perché i rossi li corregge il correttore del giro dopo (#2590).
+   nessuno ha guardato.
 4. **Il correttore scrive il motivo** nel biglietto: conflitto (con i file),
-   prove rosse alla fusione (quali), ripresa dopo una risposta dell'owner,
-   altro. Senza motivo il biglietto non si chiude. Serve a trovare la causa del
+   ripresa dopo una risposta dell'owner, altro. Senza motivo il biglietto non si chiude. Serve a trovare la causa del
    57% di riallineamenti senza file in comune.
 5. **Già risolto su main.** Prima di accendere una sessione il server controlla
    le fusioni su main che citano il numero del feedback; la sessione lo
@@ -215,6 +214,5 @@ biglietto con l'ambito `gestione_lavoro`, o al manutentore, nell'ambiente dei ri
 feedback (docs/ROUTINE-AUTH-SPEC.md § 15); `feedback:leggi` e `feedback:schede` lo usano in
 una routine, il token dell'owner in locale.
 
-Fase 2 (#1786): il manutentore in cloud è quello di docs/SPEC-MANUTENTORE.md (decisione del mattino e battito accesi dal
-pacemaker, #1959; il recap al posto delle note settimanali). Il censimento delle schede e la prova a secco stanno
-in docs/SPEC-MANUTENTORE.md § 4.
+Fase 2 (#1786): il manutentore in cloud ha la decisione del mattino e il battito accesi dal pacemaker (#1959), e il
+recap al posto delle note settimanali.

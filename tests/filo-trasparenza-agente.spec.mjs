@@ -57,6 +57,26 @@ test('il documento che esiste arriva all\'agente per intero, con le fonti', asyn
   expect(r.output.text).toContain('Fonti:');
 });
 
+test('#3273: alla chat il documento sulla privacy nomina il classificatore in uso, non quello scritto nel pacchetto', async ({ app, openTab }) => {
+  await openTab(NEWTAB);
+  const conModello = async (modello) => {
+    await app.evaluate(async (_e, modello) => {
+      const C = globalThis.SN_CONST;
+      await globalThis.SN_STORAGE.updateSettings({
+        useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, models: { [C.ACTIONS.FILO_CHAT_CORSIA]: 'decisore' },
+        modelRegistry: { decisore: { label: 'Decisore', provider: 'openrouter', model: modello } },
+      });
+    }, modello);
+    return (await execAction(app, { type: 'LEGGI_TRASPARENZA', doc: 'privacy-completa' })).output.text;
+  };
+  const inUso = await conModello('perplexity/pplx-decider-v1.2');
+  expect(inUso).toContain('il modello di decisione di Perplexity');
+  expect(inUso).not.toContain('Jev');
+  const cambiato = await conModello('typesafe/jev-1.14');
+  expect(cambiato).toContain('il modello jev-1.14 di TypeSafe');
+  expect(cambiato).not.toContain('Perplexity');
+});
+
 test('un documento non scritto: l\'agente riceve un no esplicito, non un vicolo cieco', async ({ app, openTab }) => {
   await openTab(NEWTAB);
   const previsti = await app.evaluate(() => ({

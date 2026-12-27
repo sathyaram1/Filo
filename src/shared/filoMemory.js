@@ -613,6 +613,8 @@
       startedAt: new Date().toISOString(),
       endsAt: new Date(Date.now() + sec * 1000).toISOString(),
       paused: false,
+      // La durata chiesta: una pausa sposta `endsAt` e lascia `startedAt`, e «Ripeti» la vuole vera (#2097).
+      durataMs: sec * 1000,
     };
     if (chatValida(chat)) entry.chat = chat;
     list.unshift(entry);
@@ -913,7 +915,7 @@
     const now = Number.isFinite(nowMs) ? nowMs : Date.now();
     const list = await listTimers();
     const targets = resolveTimerRefs(list, ref);
-    if (!targets.length) return { updated: [], list };
+    if (!targets.length) return { updated: [], trovati: [], list };
     const ids = new Set(targets.map((t) => t.id));
     const updated = [];
     const next = list.map((t) => {
@@ -936,17 +938,17 @@
       }
       const sec = Math.round(Number(seconds ?? time) || 0);
       if (sec <= 0) return t;
-      const e = { ...t, endsAt: new Date(now + sec * 1000).toISOString(), paused: false };
+      const e = { ...t, endsAt: new Date(now + sec * 1000).toISOString(), paused: false, durataMs: sec * 1000 };
       delete e.ringing;
       delete e.suonaDa;
       delete e.remainingMs;
       updated.push(e);
       return e;
     });
-    if (!updated.length) return { updated: [], list };
+    if (!updated.length) return { updated: [], trovati: targets, list };
     await setRaw(KEYS.FILO_TIMERS, next);
     await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
-    return { updated, list: next };
+    return { updated, trovati: targets, list: next };
   }
 
   // I timer scaduti si marcano `ringing` invece di sparire, così la UI suona e mostra «Ferma».
@@ -994,28 +996,90 @@
     return result;
   }
 
+  // Una sveglia che si ripete, zitta e pronta per la volta dopo: null se non si ripete o la volta dopo non si calcola.
+  // Mentre suona `endsAt` è già sulla volta dopo; `salta` è per chi consuma quella che deve ancora suonare.
+  function allaVoltaDopo(t, now, { salta = false } = {}) {
+    if (!isRecurring(t)) return null;
+    const fine = new Date(t.endsAt).getTime();
+    const next = !(fine > now) ? nextAlarmOccurrence(t, now) : salta && !t.ringing ? nextAlarmOccurrence(t, fine + 1000) : fine;
+    if (!next) return null;
+    const e = { ...t, ringing: false, endsAt: new Date(next).toISOString() };
+    delete e.suonaDa;
+    return e;
+  }
+
   // ECCEZIONE: una sveglia RICORRENTE non si cancella con «Ferma» — fermare quella di
   // stamattina non disdice quella di mercoledì. Per toglierla davvero c'è la ×.
   async function stopTimerAlarm(id) {
     const list = await listTimers();
     const idx = list.findIndex((t) => t.id === id);
-    if (idx >= 0 && isRecurring(list[idx])) {
-      const t = list[idx];
-      const now = Date.now();
-      const next = new Date(t.endsAt).getTime() > now ? new Date(t.endsAt).getTime() : nextAlarmOccurrence(t, now);
-      if (next) {
-        const kept = list.slice();
-        kept[idx] = { ...t, ringing: false, endsAt: new Date(next).toISOString() };
-        delete kept[idx].suonaDa;
-        await setRaw(KEYS.FILO_TIMERS, kept);
-        await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
-        return kept;
-      }
+    const resta = idx >= 0 ? allaVoltaDopo(list[idx], Date.now()) : null;
+    if (resta) {
+      const kept = list.slice();
+      kept[idx] = resta;
+      await setRaw(KEYS.FILO_TIMERS, kept);
+      await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
+      return kept;
     }
     const filtered = list.filter((t) => t.id !== id);
     await setRaw(KEYS.FILO_TIMERS, filtered);
     await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
     return filtered;
+  }
+
+  const POSPONI_MAX_MS = 7 * 24 * 3600 * 1000;
+
+  // La durata vera di un timer; uno nato prima di `durataMs` la ricava dalla partenza (giusta se non è mai stato in pausa).
+  function durataTimer(t) {
+    const d = Number(t && t.durataMs);
+    if (Number.isFinite(d) && d > 0) return d;
+    const s = new Date(t && t.startedAt).getTime();
+    const e = new Date(t && t.endsAt).getTime();
+    return Number.isFinite(s) && Number.isFinite(e) && e > s ? e - s : 0;
+  }
+
+  // #2097 — «Posponi» (di `ms`) e «Ripeti con la stessa durata» (`ripeti`): la scadenza riparte al suo posto e smette di
+  // suonare. Chi suona risuona fra `ms`; chi conta ancora si sposta più avanti di `ms`, mai più vicino. Una sveglia che si
+  // ripete resta per la volta dopo (`resta`), e la posposta nasce a parte, una volta. Senza `timer`, `motivo` dice perché.
+  async function ripartiTimer(id, { ms = 0, ripeti = false } = {}) {
+    const list = await listTimers();
+    const idx = list.findIndex((t) => t.id === id);
+    if (idx < 0) return { timer: null, motivo: 'assente', list };
+    const t = list[idx];
+    if (ripeti && t.kind === 'alarm') return { timer: null, motivo: 'orario', list };
+    const dur = ripeti ? durataTimer(t) : Math.round(Number(ms) || 0);
+    if (!(dur > 0)) return { timer: null, motivo: ripeti ? 'durata' : 'minuti', list };
+    // Oltre una settimana «posponi» non è più una pausa della suoneria: è una sveglia nuova, da chiedere come tale.
+    if (!ripeti && dur > POSPONI_MAX_MS) return { timer: null, motivo: 'settimana', list };
+    const now = Date.now();
+    const fine = new Date(t.endsAt).getTime();
+    const next = list.slice();
+    if (!ripeti && t.paused && !t.ringing && t.kind !== 'alarm') {
+      const resta = Number.isFinite(t.remainingMs) ? t.remainingMs : Math.max(0, fine - now);
+      const e = { ...t, remainingMs: resta + dur, durataMs: durataTimer(t) || dur };
+      next[idx] = e;
+      await setRaw(KEYS.FILO_TIMERS, next);
+      await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
+      return { timer: e, list: next };
+    }
+    const base = !ripeti && !t.ringing && Number.isFinite(fine) && fine > now ? fine : now;
+    const e = { ...t, endsAt: new Date(base + dur).toISOString(), paused: false };
+    delete e.ringing;
+    delete e.suonaDa;
+    delete e.remainingMs;
+    if (t.kind !== 'alarm') e.durataMs = ripeti ? dur : durataTimer(t) || dur;
+    if (ripeti) e.startedAt = new Date(now).toISOString();
+    // Posposta prima di suonare, la volta di oggi diventa la posposta: quella di sempre salta alla volta dopo.
+    const resta = allaVoltaDopo(t, now, { salta: true });
+    if (isRecurring(t)) {
+      delete e.repeat;
+      delete e.atTime;
+    }
+    if (resta) e.id = uuid();
+    next.splice(idx, 1, e, ...(resta ? [resta] : []));
+    await setRaw(KEYS.FILO_TIMERS, next);
+    await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
+    return { timer: e, resta, list: next };
   }
 
   async function listNotifications({ includeDismissed = false } = {}) {
@@ -1199,6 +1263,7 @@
     // onboarding (#524)
     getOnboarding, setOnboarding,
     listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,
+    ripartiTimer, durataTimer,
     normalizeRepeat, parseClock, nextRecurrence, nextAlarmOccurrence, formatRepeat, isRecurring,
     resolveTimerRefs, removeTimersByRef, updateTimersByRef,
     // notifications

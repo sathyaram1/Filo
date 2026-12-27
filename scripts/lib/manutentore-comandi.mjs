@@ -22,7 +22,6 @@ import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti
 import { canaleIndicazione, chiama, controlloPriorita, prioritaAttuali, rifiuto, SENZA_CREDENZIALE, tutteLeSchede } from './manutentore-canale.mjs';
 import { contoCache, contoRifiuti, contoSessioni, richiestaRapporti, righeCache, righeCosto, righeRifiuti, righeSessioni } from './manutentore-rapporti.mjs';
 import { bloccatiNellOrdine, conAtteseLocali, conNonFidati, conNumeri, domandeFerme, indiceDalServer, nomeCanale, numeriDellIndice, rifiutatiNellOrdine, rigaBloccato, rigaFuori, rigaLavoro, rigaOrdine, rigaRamo, rigaSchedaServer, righeProgramma, righeSpesa, righeStato, senzaChiusi, TESTO_CHIUSO, testoIncroci, testoIntero, testoPiccolo, testoTaccuino, titoloRami } from './manutentore-contesto.mjs';
-import { bloccoDaRiscrivere, contestoRedattore, controllaNovita, indiceCapacita } from './manutentore-novita.mjs';
 import '../../src/shared/feedbackAttese.js';
 import '../../src/shared/prioritaTre.js';
 
@@ -134,14 +133,14 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
   ${USO_COMPITO}
                                            (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
-  nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
+  nota <N> - | sblocca <N> [nota] | archivia <N> <originale>   (nota e sblocca fanno ripartire un lavoro fermo su un guasto o su una domanda per te; archivia: solo un doppione mai cominciato)
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
   account <A|B> spento|acceso | account primo <A|B|alterna> | routine spente|accese
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
-  novita | novita consegna <file.json> | chat [--stampa]
-  feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> | domanda-fine <ruolo> - | --togli
+  chat [--stampa]
+  feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> (campi: SPEC-DOMANDE § 3.1) | domanda-fine <ruolo> - | --togli
   registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
@@ -436,7 +435,8 @@ export const COMANDI = Object.freeze({
     valida: ([, a, b]) => num(a, 'priorita') || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : ''),
     async esegui({ argv, arg, cred }) {
       const num = numeroDi(arg);
-      const c = controlloPriorita((await prioritaAttuali(cred, num))[0], argv[2]);
+      const [ora] = await prioritaAttuali(cred, num);
+      const c = controlloPriorita(ora.priorita, argv[2], ora);
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const fermo = opzione(argv, '--fermo');
       const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore, ...(fermo !== undefined ? { fermo } : {}) });
@@ -503,8 +503,8 @@ export const COMANDI = Object.freeze({
       const num = numeroDi(arg);
       const originale = numeroDi(argv[2]);
       // Doppione di una 3: la 3 resta aperta nell'originale, e il server ricontrolla che quello vada avanti.
-      const [attuale, continuaA] = await prioritaAttuali(cred, num, originale);
-      const c = PRIORITA_TRE.archiviazione(attuale, { continuaA });
+      const [ora, dove] = await prioritaAttuali(cred, num, originale);
+      const c = PRIORITA_TRE.archiviazione(ora.priorita, { continuaA: dove.priorita, maiScritta: ora.maiScritta });
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const r = await chiama(cred, 'archivia', { numero: num, doppioneDi: originale });
       return esito(r, (x) => `#${x.numero} archiviato, doppione di #${x.doppioneDi}.`);
@@ -603,32 +603,9 @@ export const COMANDI = Object.freeze({
       return esito(r, () => fogli.map((f) => `## ${f.giorno}\n\n${f.testo}`).join('\n\n') || 'Nessun recap.');
     },
   },
-  novita: {
-    valida: ([, a, b]) => (a === 'consegna' && !b ? 'novita consegna vuole il file JSON della riscrittura' : ''),
-    async esegui({ argv, arg, cred, root }) {
-      let consegna = null;
-      if (arg === 'consegna') {
-        try { consegna = JSON.parse(readFileSync(resolve(String(argv[2] || '')), 'utf8')); } catch (e) { console.error(`RIFIUTATO: il file della consegna non si legge come JSON (${e.message}).`); return 1; }
-      }
-      // Le righe del commit che la pubblicazione costruirà: con quelle di un main più avanti la riscrittura verrebbe scartata.
-      const sha = consegna && typeof consegna.commit === 'string' && /^[0-9a-f]{7,40}$/.test(consegna.commit) ? consegna.commit : '';
-      const [bl, sc, st] = [await bloccoDaRiscrivere(root, sha), await tutteLeSchede(cred, { deposito: true }), await chiama(cred, 'stato')];
-      if (sc.ok === false) return esito(sc);
-      if (st.ok === false) return esito(st);
-      const ordine = st.ordine || [];
-      if (bl.errore) { console.error(`RIFIUTATO: ${bl.errore}.`); return 1; }
-      const blocco = bl.blocco;
-      if (!blocco) { console.error('RIFIUTATO: non trovo il blocco in cima alle novità.'); return 1; }
-      if (arg !== 'consegna') { console.log(contestoRedattore({ blocco, capacita: await indiceCapacita(root), schede: sc.schede, ordine, commit: bl.commit, motivo: bl.motivo })); return 0; }
-      const c = controllaNovita(consegna, { blocco, schede: sc.schede, ordine });
-      if (!c.ok) { console.error(`RIFIUTATO, non consegnato:\n- ${c.errori.join('\n- ')}`); return 1; }
-      const r = await chiama(cred, 'novita', c.novita);
-      return esito(r, (x) => `Novità della ${x.versione} accettate dal server (${x.righe} righe): escono con la prossima pubblicazione, al posto delle righe che hai letto.`);
-    },
-  },
   chat: { valida: validaFiltro, esegui: contesti },
   transizione: {
-    // La discesa delle 2 a 1 (SPEC-MANUTENTORE § 2) è dell'owner, una volta: a secco finché non dice --applica.
+    // La discesa delle 2 a 1 è dell'owner, una volta: a secco finché non dice --applica.
     async primaDellaChiave({ argv }) {
       const { chiamaOwner } = await import('../domanda.mjs');
       try {

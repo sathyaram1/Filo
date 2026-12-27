@@ -199,6 +199,9 @@
     // manutentore. Facoltativo: vuoto vuol dire nessun tetto (resta l'allarme sulla crescita).
     COSTI_TETTO_MIN: 1,
     COSTI_TETTO_MAX: 100000,
+    // La soglia del conto Google (`googleSogliaGiorno`, #2824), in euro al giorno: al centesimo, perché un giorno vale 1-2 €.
+    GOOGLE_SOGLIA_MIN: 0.01,
+    GOOGLE_SOGLIA_MAX: 10000,
     // Quante sessioni delle routine possono lavorare insieme (config/routines,
     // campo `maxSessions`). Intervallo SUO, non quello dei bilanci qui sopra:
     // uno zero sarebbe un interruttore master di nascosto, e quello esiste già.
@@ -286,6 +289,8 @@
     // Scacchissimi (#1378): la mossa del modello sfidato, scelto nel gioco per la partita, e la chat d'aiuto. Il modello
     // di questa funzione è il primo proposto nel gioco e quello dell'aiuto fuori da una sfida; vuoto, quello della chat.
     SCACCHISSIMI: 'scacchissimi_ai',
+    // I commenti di una pagina raccolti tutti (#3063), letti a pezzi e riassunti: vuoto, il modello della chat.
+    COMMENTI_RIASSUNTO: 'commenti_riassunto',
     // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag (§7): LLM economico in batch, cache permanente per i tag context-free.
@@ -866,6 +871,8 @@
       popupConsentiti: [],
       // #576.2 — i riquadri nascosti col tasto destro, «sito\tselettore\tnota» (src/shared/riquadriNascosti.js).
       riquadriNascosti: [],
+      // #1257 — false: né Copia né Incolla lasciano voci nella cronologia degli appunti.
+      cronologiaAppunti: true,
       // Rilevamento siti pericolosi (phishing/impersonazione/malware). Vedi
       // src/main/services/safebrowse/. Tutti i controlli locali (omoglifi,
       // typo, combosquat, trasporto) sono gratuiti e attivi di default. I
@@ -1078,8 +1085,10 @@
     menuNelloStrato: { righeSelezione: 2 },
     // #3018 — l'Aiuto legge i commenti già caricati nella pagina: spento, non partono verso il modello.
     aiutoCommenti: { enabled: true },
+    // #3063 — cosa legge Filo quando gli si chiedono tutti i commenti di una pagina: SN_CONST.COMMENTI_TUTTI.
+    commentiTutti: { modo: 'riassunto' },
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
-    // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le offre quando si aprono.
+    // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le traduce da sole quando l'utente le apre.
     traduzionePagina: { nascoste: 'subito' },
     // #1274 — la descrizione che un modello scrive da sé per ogni screenshot e immagine copiata: dà il nome del file e la
     // riga della cronologia appunti. Spenta, l'immagine resta qui e il file prende data e ora.
@@ -1251,7 +1260,13 @@
     return modoNascoste(settings && settings.traduzionePagina && settings.traduzionePagina.nascoste);
   }
 
-  // #757 — dove Filo apre le pagine che legge da sé: 'senza' i login dell'utente (una partizione usa-e-getta) o 'con'.
+  // I valori di `commentiTutti.modo` (#3063), scritti solo qui; ogni altro valore è il di serie.
+  const COMMENTI_TUTTI = Object.freeze({ RIASSUNTO: 'riassunto', VOTATI: 'votati', SPENTO: 'spento' });
+  function modoCommentiTutti(v) {
+    return Object.values(COMMENTI_TUTTI).includes(v) ? v : COMMENTI_TUTTI.RIASSUNTO;
+  }
+
+  // #757 — dove Filo apre le pagine che legge da sé:'senza' i login dell'utente (una partizione usa-e-getta) o 'con'.
   const ACCESSI_LETTURA = Object.freeze({ SENZA: 'senza', CON: 'con' });
   function accessiLettura(v) {
     return v === ACCESSI_LETTURA.CON ? v : ACCESSI_LETTURA.SENZA;
@@ -1782,6 +1797,8 @@
     ...MODELLI,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
+    COMMENTI_TUTTI,
+    modoCommentiTutti,
     ACCESSI_LETTURA,
     accessiLettura,
     SONDAGGIO_BT,

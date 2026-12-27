@@ -81,11 +81,11 @@
     });
   }
 
-  // La schermata esce dal computer: la copre il main come la foto per un modello. `{ segreti: true, motivo }` se
-  // coprirla non riesce, e allora la pagina non parte.
+  // La schermata esce dal computer: password e carta le copre il main. `{ segreti: true, motivo }` se coprirle non
+  // riesce, e allora la pagina non parte.
   async function captureScreenshot() {
     try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.CAPTURE_VISIBLE_TAB, coperta: true });
+      const r = await chrome.runtime.sendMessage({ type: MSG.CAPTURE_VISIBLE_TAB, perSegnalazione: true });
       if (r?.ok && r.dataUrl) return { dataUrl: r.dataUrl };
       if (r?.code === 'coperture') return { segreti: true, motivo: String(r.motivo || '') };
     } catch (_) {}

@@ -5,14 +5,18 @@
 const FINESTRA_MS = 60 * 1000;
 // Dimensionati sul caso peggiore di chi usa Filo davvero, col doppio di margine: una selezione al secondo per un
 // minuto intero; chi scrive a 100 parole al minuto, con un controllo per parola e quelli dopo ogni pausa; chi scorre
-// un elenco fermandosi ogni due secondi, con un giudizio dei link a ogni fermata (#1985).
+// un elenco fermandosi ogni due secondi, con un giudizio dei link a ogni fermata (#1985); chi apre venti sezioni di una
+// pagina tradotta, due richieste l'una, più una lunga da venti (#3463).
 const GRUPPI = Object.freeze({
   explain: 'spiegazioni',
   spellcheck_semantic: 'correttore',
   spellcheck_context: 'correttore',
   prefetch_link_judge: 'precarico',
+  translate_page: 'traduzione',
 });
-const TETTI = Object.freeze({ spiegazioni: 120, correttore: 300, precarico: 60 });
+const TETTI = Object.freeze({ spiegazioni: 120, correttore: 300, precarico: 60, traduzione: 120 });
+// La pagina intera la chiede l'utente: conta solo la sezione aperta, che si traduce da sola e lo dichiara (`daSola`).
+const SOLO_DICHIARATE = new Set(['traduzione']);
 
 // Il tetto toccato si dice nella scheda e si conta qui, per ogni gruppo: due copie avevano già smesso di coincidere (#1985).
 function avvisoDelTetto(wc, fermo, frase) {
@@ -30,6 +34,7 @@ function crea({ ora = () => Date.now(), avvisa = avvisoDelTetto } = {}) {
   function passa(msg, wc) {
     const gruppo = msg && GRUPPI[msg.action];
     if (!gruppo || msg.suRichiesta === true || !wc || typeof wc.id !== 'number') return null;
+    if (SOLO_DICHIARATE.has(gruppo) && msg.daSola !== true) return null;
     let conti = perScheda.get(wc.id);
     if (!conti) {
       conti = {};

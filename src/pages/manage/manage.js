@@ -326,7 +326,7 @@
     // Le statistiche dicono «riservata all'owner» finché non lo sei. Se
     // l'accesso arriva mentre quella scheda è aperta, deve accorgersene da
     // aperta: senza, restava il rifiuto finché non si cambiava scheda e si
-    // tornava indietro (patterns/vai-a-guardare-in-quellaltro-posto-quel-posto.md).
+    // tornava indietro.
     const panFs = document.getElementById('panel-fbstats');
     if (nuovo && panFs && panFs.classList.contains('mg-panel--active')) STATISTICHE.loadFsData();
   }
@@ -512,32 +512,6 @@
       + `${numDiRifiuto(r)}${r.slug ? ` · ${r.slug}` : ''}`,
   });
 
-  // Le richieste di fusione senza gli unit sul risultato (#958): una per una, e in cima un avviso quando il server
-  // le giudica frequenti. Una prova che manca sempre non protegge niente, e nessuno se ne accorgerebbe.
-  function righeSenzaProva(prove) {
-    const righe = Array.isArray(prove && prove.righe) ? prove.righe : [];
-    return righe.filter((p) => p && (p.esito === 'non_provata' || p.esito === 'assente')).map((p) => {
-      const s = p.storia || {};
-      const clone = s.superficiale ? (s.intera ? ' · clone poco profondo, storia scaricata tutta' : ' · clone poco profondo') : '';
-      return {
-        at: p.at,
-        kind: 'noprova',
-        label: 'Senza prova',
-        text: `${p.via === 'locale' ? 'fusione locale' : 'routine'}${p.slug ? ` ${p.slug}` : ''}${p.branch ? ` · ${p.branch}` : ''}`
-          + ` · ${p.esito === 'assente' ? 'strumenti senza la prova degli unit' : (p.motivo || 'prova non riuscita')}${clone}`,
-      };
-    });
-  }
-
-  function avvisoSenzaProva(prove) {
-    const r = prove && prove.riepilogo;
-    if (!r || !r.frequente) return '';
-    return `<li class="mg-log-row mg-log-row--avviso">`
-      + `<span class="mg-log-role mg-log-role--deny">Senza prova</span>`
-      + `<span class="mg-log-when">${esc(`${r.senzaProva} delle ultime ${r.ultime} richieste di fusione sono partite senza gli unit sul risultato`)}</span>`
-      + `</li>`;
-  }
-
   // Una sessione uscita per lasciare il posto all'altra voce (#1652): chi, quale lavoro ha lasciato, per quale.
   function righePostiLasciati(posti) {
     const lavoro = (w) => `${(w && w.num) || '—'} (${roleLabel(w && w.role)}, p${Number(w && w.priority) || 0})`;
@@ -572,9 +546,9 @@
     });
   }
 
-  function renderChannelLog(rejections, comparisons, prove = null, posti = null, letture = null) {
+  function renderChannelLog(rejections, comparisons, posti = null, letture = null) {
     if (!mgChannelSection || !mgChannelList) return;
-    const rows = righeSenzaProva(prove).concat(righePostiLasciati(posti), righeLetture(letture));
+    const rows = righePostiLasciati(posti).concat(righeLetture(letture));
     for (const r of (Array.isArray(rejections) ? rejections : [])) {
       if (bloccoCheSiFonde(r)) { rows.push(rigaBloccoRegistrato(r)); continue; }
       const t = MR.testoRifiuto(r);
@@ -609,7 +583,7 @@
       return;
     }
     rows.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-    mgChannelList.innerHTML = avvisoSenzaProva(prove) + rows.slice(0, 60).map((row) => {
+    mgChannelList.innerHTML = rows.slice(0, 60).map((row) => {
       const abs = formatDateTime(row.at);
       const cls = row.kind === 'deny' ? ' mg-log-role--deny' : '';
       return `<li class="mg-log-row" title="${esc(abs)}">`
@@ -677,7 +651,7 @@
     // Senza sezioni non c'è una sezione in cui saltare: la lista è una sola e
     // la segnalazione è già lì.
     // Un assorbito in un pacchetto (#2270) non sta in nessuna scheda: si apre dove si è.
-    if (sezioniAttendibili() && !MR.assorbito(fb)) selectTab(MR.manageTabFor(fb, opzSezioni()));
+    if (sezioniAttendibili() && !MR.assorbito(fb, allFeedbacks)) selectTab(MR.manageTabFor(fb, opzSezioni()));
     // Dal Log o da Automazioni il dettaglio sta in un pannello che non è a schermo.
     else if (!LIST_TABS.includes(schedaAttiva())) selectTab(currentTab);
     openDetail(fb._id);
@@ -689,7 +663,7 @@
     try {
       const r = await sendToMain({ type: ROUTINE_LOG_GET });
       if (!r || r.ok === false) { mgChannelSection.hidden = true; return; }
-      renderChannelLog(r.rejections, r.comparisons, r.proveFusione, r.postiLasciati, r.letture);
+      renderChannelLog(r.rejections, r.comparisons, r.postiLasciati, r.letture);
     } catch (err) {
       console.error('[manage] caricamento registri canale fallito:', err);
       mgChannelSection.hidden = true;
@@ -1127,7 +1101,7 @@
   });
 
   // Tasto destro sull'intestazione, col glifo ⇅ come scorciatoia GUI allo stesso menu:
-  // l'azione resta scopribile senza indovinare il tasto destro. Classi in PATTERNS.md.
+  // l'azione resta scopribile senza indovinare il tasto destro.
   const mgSortBtn = document.getElementById('mgSortBtn');
   const mgListHeadRow = document.getElementById('mgListHeadRow');
   let sortMenu = null;
@@ -1448,7 +1422,7 @@
     }
   }
 
-  // Domande e le sue schede: un numero solo con le domande lette davvero (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md).
+  // Domande e le sue schede: un numero solo con le domande lette davvero.
   const DOMANDE_LABELS = {
     domande: 'Da rispondere', 'domande-smistamento': 'In smistamento', 'domande-lavoro': 'In lavorazione',
     'domande-automatiche': 'Risposte automatiche', 'domande-archivio': 'Archivio',
@@ -1519,7 +1493,7 @@
       } else tabAuto.removeAttribute('title');
     }
 
-    // Dove porta il numero di ogni sezione (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md):
+    // Dove porta il numero di ogni sezione:
     // dove stanno le cose contate; la scheda ricordata se è già una di quelle, o se il numero è zero.
     const ricordata = (sez, tra) => (tra.includes(schedaPerSezione[sez]) ? schedaPerSezione[sez] : tra[0]);
     const contate = [ricevuti ? 'inbox' : '', aspettano ? 'waiting' : ''].filter(Boolean);
@@ -1812,11 +1786,10 @@
     return `<span class="mg-fiducia-segno mg-fiducia-segno--${s.classe}" title="${esc(s.testo)}" aria-label="${esc(s.parola)}" role="img">`
       + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${FORME_SVG.scudo}"/></svg></span>`;
   }
-  // Le attese che segue il server: gli unit sulla fusione (#1207); per un lavoro server la suite di filo-security, il PC (#1159).
+  // Le attese che segue il server: la fusione e, per un lavoro server, il PC (#1159).
   const ATTESE_SERVER = Object.freeze({
-    unit: ['Unit sulla fusione', 'Verifica e controllo di sicurezza sono passati: il server fa girare in GitHub gli unit test sul ramo fuso con main di adesso, e con l’esito verde lo porta al cancello e su main. Ricontrolla da solo ogni cinque minuti.'],
+    fusione: ['Fusione in arrivo', 'Verifica e controllo di sicurezza sono passati: il server lo porta su main al prossimo giro, entro cinque minuti.'],
     pc: ['Pronto: aspetta il PC', 'Il cancello non può portare il ramo su main di filo-security: il lavoro aspetta il tuo PC. Lo porta su main npm run orchestra -- fusioni-server, che parte anche con avvia, prima la parte dell’app e poi quella del server.'],
-    suite: ['Aspetta le prove del server', 'Il cancello porta su main la parte dell’app e poi il ramo di filo-security quando la suite di GitHub è verde su quel commit. Riprova da solo ogni dieci minuti.'],
   });
   function localSignText(fb) {
     const m = fb && fb.localOnly;
@@ -1882,11 +1855,8 @@
   }
 
   function workStateHtml(progress, fb) {
-    // Un lavoro server passato aspetta il cancello, GitHub o il PC (#1159); coi lavori server alle routine, un fidato
-    // segue il loro iter.
-    const quale = fb ? MR.attesaServer(fb) : '';
-    const attesa = ATTESE_SERVER[quale];
-    if (attesa && quale === 'unit' && FILA) return `<div class="mg-item-state">${FILA.fusioneHtml(fb, attesa)}</div>`;
+    // Un lavoro passato aspetta il cancello o il PC (#1159); coi lavori server alle routine, un fidato segue il loro iter.
+    const attesa = ATTESE_SERVER[fb ? MR.attesaServer(fb) : ''];
     if (attesa) {
       return `<div class="mg-item-state"><span class="mg-work-idle mg-attesa-server" title="${esc(attesa[1])}">${esc(attesa[0])}</span></div>`;
     }
@@ -2075,7 +2045,7 @@
     if (!lista.length || fidatiInCorso) return;
     if (!fidatiConferma) {
       if (mgFidatiMsg) mgFidatiMsg.textContent = fuoriDalBlocco();
-      // La conferma cade dove è caduto il primo clic: il tasto non cambia misura (PATTERNS: conferma sul posto). La
+      // La conferma cade dove è caduto il primo clic: il tasto non cambia misura. La
       // misura è quella frazionaria: offsetWidth arrotonda, e con lo schermo al 125% il tasto si stringerebbe.
       mgFidatiBtn.style.minWidth = `${mgFidatiBtn.getBoundingClientRect().width}px`;
       fidatiConferma = setTimeout(() => { fidatiConferma = null; updateFidatiBar(); }, 6000);
@@ -3173,9 +3143,11 @@
       if (selectedId === id) reflectAttese(fb);
       // Nel lavoro (Fila) l'attesa trattiene le routine; nei Ricevuti aspetta comunque l'owner.
       const nelLavoro = MR.schedaDiStato(fb, opzSezioni()) === 'queue' && ATT.aspettaAncora(fb, trovaAtteso);
-      setManageMsg(fb.waitsFor
+      // Fra due priorità 3 sugli stessi file l'attesa la scrive il server: tolta a mano, la coppia resta sciolta (#3719).
+      const nonTorna = togli.length ? ` Il server non ${togli.length === 1 ? 'rimetterà l’attesa tolta' : 'rimetterà le attese tolte'}.` : '';
+      setManageMsg((fb.waitsFor
         ? `Da ora ${chi} aspetta ${ATT.testoAttese(fb.waitsFor)}${nelLavoro ? ': nessuna routine lo prende finché non sono tutti fusi.' : '.'}`
-        : `${chi} non aspetta più niente.`, 'ok');
+        : `${chi} non aspetta più niente.`) + nonTorna, 'ok');
       return true;
     } catch (e) {
       setManageMsg(`Attese non scritte: ${e.message || 'Errore'}`, 'err');
@@ -3266,7 +3238,8 @@
     const lista = document.getElementById('mgAssorbiteLista');
     const titolo = document.getElementById('mgAssorbiteTitolo');
     const voci = MR.assorbitiDi(fb, allFeedbacks);
-    const pacchetto = MR.assorbito(fb) ? allFeedbacks.find((f) => f._id === fb.unitoIn) : null;
+    const dentro = MR.assorbito(fb, allFeedbacks);
+    const pacchetto = dentro ? allFeedbacks.find((f) => f._id === fb.unitoIn) : null;
     const chip = (id, num, nome, presente) => `<li class="mg-attesa" data-id="${esc(id)}">`
       + `<button type="button" class="mg-attesa-num" data-azione="apri" ${presente ? `title="Apri ${esc(num)}"` : 'disabled title="Non è fra quelli letti"'}>${esc(num)}</button>`
       + (nome ? `<span class="mg-attesa-titolo" title="${esc(nome)}">${esc(nome)}</span>` : '')
@@ -3274,13 +3247,11 @@
     if (voci.length) {
       titolo.textContent = voci.length === 1 ? 'Unisce' : `Unisce ${voci.length} segnalazioni`;
       lista.innerHTML = voci.map((v) => chip(v.id, v.num, v.titolo, v.presente)).join('');
-    } else if (MR.assorbito(fb)) {
+    } else if (pacchetto) {
       titolo.textContent = 'Assorbita nel pacchetto';
-      lista.innerHTML = pacchetto
-        ? chip(pacchetto._id, `#${FB.formatNum(pacchetto.seq, pacchetto.subSeq)}`, pacchetto.name || '', true)
-        : chip(fb.unitoIn, 'pacchetto', '', false);
+      lista.innerHTML = chip(pacchetto._id, `#${FB.formatNum(pacchetto.seq, pacchetto.subSeq)}`, pacchetto.name || '', true);
     }
-    mgAssorbite.hidden = !voci.length && !MR.assorbito(fb);
+    mgAssorbite.hidden = !voci.length && !pacchetto;
   }
   if (mgAssorbite) {
     mgAssorbite.addEventListener('click', (e) => {
@@ -4452,7 +4423,8 @@
   function filoOpinionFromVerdicts(fb) {
     const p = (fb && fb.pipeline) || {};
     const verdicts = Array.isArray(p.verdicts) ? p.verdicts : [];
-    const withReason = verdicts.filter((v) => v && String(v.reasoning || '').trim());
+    const detto = (v) => MR.dettoDelGiudice(v, '\n');
+    const withReason = verdicts.filter((v) => v && detto(v));
     if (!withReason.length) return '';
     const letters = ['A', 'B', 'C', 'D', 'E'];
     // All'owner il modello reale, ai non-owner l'etichetta posizionale anonima: la pagina è
@@ -4461,7 +4433,7 @@
       const model = v.model || v.judgeModel;
       const who = (isAdmin && model) ? String(model) : `Giudice ${letters[i] || i + 1}`;
       const cls = v.class ? ` — ${v.class}` : '';
-      return `<strong>${esc(who)}${esc(cls)}</strong>\n${esc(String(v.reasoning).trim())}`;
+      return `<strong>${esc(who)}${esc(cls)}</strong>\n${esc(detto(v))}`;
     }).join('\n\n');
   }
 
@@ -4876,7 +4848,7 @@
   }
 
   // ── Aggiornamento continuo ────────────────────────────────────────────────
-  // Solo mentre qualcuno guarda: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md. Il giro
+  // Solo mentre qualcuno guarda: patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md. Il giro
   // della pagina sta in SN_FEEDBACK_LIVE_PAGINA; qui solo gli agganci.
   const LIVE = window.SN_FEEDBACK_LIVE;
   // Sorgenti sostituibili dagli spec (che non hanno Firestore); `giro` lo mette il modulo (il main).
@@ -4941,7 +4913,7 @@
 
   // Un originale assorbito in un pacchetto non sta in nessuna scheda (#2270): si apre dove si è.
   function sezioneDi(fb) {
-    if (!sezioniAttendibili() || !statoLeggibile(fb) || MR.assorbito(fb)) return null;
+    if (!sezioniAttendibili() || !statoLeggibile(fb) || MR.assorbito(fb, allFeedbacks)) return null;
     return MR.manageTabFor(fb, opzSezioni());
   }
 

@@ -77,7 +77,7 @@
     $('h-models').textContent = I18n.t('options_models');
     $('h-costs').textContent = I18n.t('options_costs');
     // Le chiavi si vedono anche coi predefiniti, senza le righe che le spiegano: il nome del servizio porta la spiegazione al
-    // passaggio, in corsivo (patterns/il-corsivo-di-filo-e-solo-delle-spiegazioni-al-passaggio.md).
+    // passaggio, in corsivo.
     etichettaChiave('apiKey', 'OpenRouter', 'options_api_key_openrouter_spiega');
     etichettaChiave('apiKeyTavily', 'Tavily', 'options_api_key_tavily_spiega');
     for (const id of ['sec-provider', 'sec-default-models', 'sec-model-registry']) window.SN_SPIEGAZIONI?.attacca($(id));
@@ -566,6 +566,13 @@
     return row;
   }
 
+  // L'ordine degli host di «Più veloce» accanto a ogni modello (#1371).
+  const hostMisurati = window.SN_ORDINE_HOST.collega({
+    righe: () => document.querySelectorAll('.sn-model-row:not(.sn-model-row-head)'),
+    conf: configurazioneRiga,
+    chiedi: () => chrome.runtime.sendMessage({ type: MSG.HOST_VELOCITA }),
+  });
+
   // I modelli che hanno rifiutato il ragionamento spento (#3445): li dice il main insieme alle stime.
   let ragionaSempre = [];
   function notaVuota() {
@@ -783,6 +790,7 @@
     statusEl.textContent = vale
       ? formatTestResult(row._test) + giornoMisura(row._test.at)
       : I18n.t('options_model_untested');
+    hostMisurati.riga(row);
   }
 
   function makeModelRow(nick, entry) {
@@ -911,6 +919,7 @@
   let chiaveDelleStime = null;
   async function caricaStime(opts) {
     const mio = ++stimaGiro;
+    hostMisurati.rileggi();
     if (!stimaCtx && modelChains) ModelChain.aggiornaCosti(modelChains);
     let ctx = null;
     try {

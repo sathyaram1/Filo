@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { pezzoDelTurno, sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
@@ -231,7 +232,7 @@ test('al classificatore vanno solo le parole scritte dall\'utente, da sole', () 
   // Il turno della chat la chiede con i suoi dati veri, e non parte per altre strade.
   const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
   assert.match(turno, /Corsia\.parte\(\{ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione \}\)/);
-  assert.equal((turno.match(/Corsia\.avvia\(/g) || []).length, 1);
+  assert.equal((sorgenteDelTurno().match(/Corsia\.avvia\(/g) || []).length, 1);
 });
 
 test('in Opzioni il campo vuoto della corsia dice che è spenta', () => {
@@ -368,6 +369,38 @@ test('«solo pesi aperti»: il classificatore non viene chiamato e il turno è q
   assert.equal(gate.viste.length, 0);
 });
 
+// #3273: il classificatore in uso ha i pesi pubblici e la config lo dichiara, ma si compra da Perplexity.
+test('«solo pesi aperti»: pplx-decider dichiarato aperto non viene chiamato lo stesso; a interruttore spento sì', async () => {
+  const reg = { decisore: { provider: 'openrouter', model: 'perplexity/pplx-decider-v1.2', weights: 'open' } };
+  const prova = async (openWeightsOnly) => {
+    const gate = cancelloFinto(conSicuro('tema_scuro'));
+    const esito = await Corsia.crea({
+      gate, impostazioni: async () => ({ models: { [AZIONE]: 'decisore' }, openWeightsOnly }), modelloPer: (s, a) => s.models[a],
+      catena: (s, ref, a) => {
+        const refs = s.openWeightsOnly ? K.applyOpenWeightsPolicy([ref], reg, a).refs : [ref];
+        return K.buildModelAttempts(refs, reg, ['openrouter'], { openrouter: 'k' });
+      },
+    }).avvia('metti il tema scuro');
+    return { esito, chiamate: gate.viste.length };
+  };
+  assert.deepEqual(await prova(true), { esito: null, chiamate: 0 });
+  const spento = await prova(false);
+  assert.equal(spento.chiamate, 1);
+  assert.equal(spento.esito.intenzione, 'tema_scuro');
+});
+
+test('la pagina sulla privacy nomina il classificatore in uso, e col modello cambiato il nome cambia (#3273)', () => {
+  const doc = readFileSync(new URL('../../transparency/privacy-completa.md', import.meta.url), 'utf8');
+  assert.equal(doc.split(C.NEL_DOCUMENTO).length - 1, 1, 'pagina e chat sostituiscono questa frase: nel documento c’è una volta');
+  assert.doesNotMatch(doc, /\bJev\b|TypeSafe/, 'il classificatore di prima non riceve più i messaggi della chat');
+  // La frase del documento è del modello per cui la corsia ha una soglia provata: cambiato quello, si riscrive.
+  assert.ok(Object.keys(C.SOGLIE_PROVATE).some((m) => C.nomeNelDocumento(m) === C.NEL_DOCUMENTO), 'il documento nomina un modello provato sulla corsia');
+  assert.equal(C.nomeNelDocumento(['perplexity/pplx-decider-v1.3']), C.NEL_DOCUMENTO, 'una versione nuova della stessa famiglia non lo rende falso');
+  assert.equal(C.nomeNelDocumento('typesafe/jev-1.14'), 'il modello jev-1.14 di TypeSafe');
+  assert.equal(C.nomeNelDocumento(['perplexity/pplx-decider-v1.2', 'typesafe/jev-1.14']), `${C.NEL_DOCUMENTO} o il modello jev-1.14 di TypeSafe`);
+  assert.equal(C.nomeNelDocumento([]), C.NEL_DOCUMENTO, 'corsia spenta: resta il testo del documento');
+});
+
 test('la soglia cambiata in Modelli predefiniti vale dal turno dopo, e quella delle Preferenze vince', async () => {
   let owner = 0.95;
   const gate = cancelloFinto((r) => sicuro({ questions: r.questions }, 'tema_scuro', { p: 0.93 }));
@@ -406,7 +439,7 @@ test('il classificatore che cade non rompe il turno, e la Cronologia AI lo regis
 test('il turno della chat usa la corsia, con le dipendenze vere', () => {
   const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
   assert.match(turno, /Corsia\.avvia\(userMessage/);
-  assert.match(turno, /Corsia\.gareggia\(corsia, conRipiego/);
+  assert.match(pezzoDelTurno('turnoGiro.js'), /Corsia\.gareggia\(corsia, conRipiego/);
   const main = readFileSync(new URL('../../src/main/services/corsiaVeloce.js', import.meta.url), 'utf8');
   assert.match(main, /catena: Eff\.buildAttemptChain/, 'la catena vera: è lei che toglie il classificatore coi soli pesi aperti');
   assert.match(main, /gate: Eff\.Gate/, 'passa dal cancello: spesa, segreti oscurati, chi ha servito');

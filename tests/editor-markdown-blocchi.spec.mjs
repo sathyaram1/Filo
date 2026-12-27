@@ -204,3 +204,95 @@ test('in una riga vuota fra due paragrafi la scorciatoia cambia quella riga, non
     expect(await blocchi(page), seq).toEqual(['p:sopra', `${tag}:mezzo`, 'p:sotto']);
   }
 });
+
+const IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+// Il foglio diventa `html`, col cursore in cima (o in fondo) all'elemento segnato con id="qui".
+async function foglio(page, html, inFondo = false) {
+  await page.evaluate(([html, inFondo]) => {
+    const d = document.getElementById('doc');
+    d.innerHTML = html;
+    d.focus();
+    const q = document.getElementById('qui');
+    q.removeAttribute('id');
+    getSelection().collapse(q, inFondo ? q.childNodes.length : 0);
+  }, [html, inFondo]);
+}
+
+async function salvaERicarica(page) {
+  await page.keyboard.press('Control+s');
+  await expect(page.locator('.ed-save-state')).toHaveText('Salvato');
+  await page.reload();
+  await page.waitForSelector('#doc');
+}
+
+test('un segno di inizio riga accanto a un\'immagine la lascia al suo posto, col segno scritto', async ({ openTab }) => {
+  const page = await apriFoglioNuovo(openTab);
+  const img = `<img src="${IMG}">`;
+  for (const [tag, html] of [
+    ['p', `<p id="qui">${img}</p>`],
+    ['div', `<h1>sopra</h1><div id="qui">${img}</div>`],
+    ['h2', `<h2 id="qui">${img}</h2>`],
+    ['blockquote', `<blockquote id="qui">${img}</blockquote>`],
+    ['li', `<ul><li>sopra</li><li id="qui">${img}</li></ul>`],
+  ]) {
+    for (const [seq] of CASI) {
+      for (const inFondo of [false, true]) {
+        const caso = `${seq}in ${tag}${inFondo ? ', dopo l\'immagine' : ''}`;
+        await foglio(page, html, inFondo);
+        await page.keyboard.type(`${seq}x`);
+        await expect(page.locator(`#doc ${tag} img`), caso).toHaveCount(1);
+        await expect(page.locator(`#doc ${tag}`).last(), caso).toHaveText(`${seq}x`);
+      }
+    }
+  }
+  await foglio(page, `<p id="qui">${img}</p>`);
+  await page.keyboard.type('# ');
+  await salvaERicarica(page);
+  await expect(page.locator('#doc img')).toHaveAttribute('src', IMG);
+});
+
+// Gli elenchi del foglio con le loro voci, in ordine.
+const elenchi = (page) => page.evaluate(() => [...document.querySelectorAll('#doc > *')].map((el) => (
+  /^[UO]L$/.test(el.tagName) ? `${el.tagName.toLowerCase()}:${[...el.children].map((li) => li.textContent).join('|')}` : `${el.tagName.toLowerCase()}:${el.textContent}`)));
+
+test('cambiando idea sul tipo di elenco sotto un altro elenco, il testo nuovo sta in una voce sua, anche dopo il salvataggio', async ({ openTab }) => {
+  const page = await apriFoglioNuovo(openTab);
+  for (const [primo, ripensato, tag] of [['1. ', '- ', 'ol'], ['- ', '1. ', 'ul']]) {
+    await foglio(page, '<p id="qui"><br></p>');
+    await page.keyboard.type(`${primo}uno`);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(ripensato);
+    await page.keyboard.type(`${primo}due`);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('tre');
+    const atteso = [`${tag}:uno`, `${tag}:due|tre`];
+    expect(await elenchi(page), primo).toEqual(atteso);
+    expect(await premiFinché(page, 'Control+Z', [`${tag}:uno`, `${tag === 'ol' ? 'ul' : 'ol'}:`], 20), primo).toEqual([`${tag}:uno`, `${tag === 'ol' ? 'ul' : 'ol'}:`]);
+    await premiFinché(page, 'Control+Shift+Z', atteso, 20);
+    expect(await elenchi(page), primo).toEqual(atteso);
+    await salvaERicarica(page);
+    expect(await elenchi(page), primo).toEqual(atteso);
+  }
+});
+
+test('il segno di un elenco subito sopra un elenco dello stesso tipo aggiunge una voce, e il salvataggio la tiene', async ({ openTab }) => {
+  const page = await apriFoglioNuovo(openTab);
+  for (const [seq, tag, altro] of [['1. ', 'ol', 'ul'], ['- ', 'ul', 'ol']]) {
+    const sotto = `<${tag}><li>tre</li></${tag}>`;
+    const sopra = `<${tag}><li>uno</li></${tag}>`;
+    for (const [html, atteso] of [
+      [`<p id="qui"><br></p>${sotto}`, [`${tag}:due|tre`]],
+      [`${sopra}<p id="qui"><br></p>${sotto}`, [`${tag}:uno|due|tre`]],
+      [`<${altro}><li id="qui"><br></li></${altro}>${sotto}`, [`${tag}:due|tre`]],
+      [`${sopra}<${altro}><li id="qui"><br></li></${altro}>${sotto}`, [`${tag}:uno|due|tre`]],
+    ]) {
+      await foglio(page, html);
+      await page.keyboard.type(`${seq}due`);
+      expect(await elenchi(page), html).toEqual(atteso);
+      await salvaERicarica(page);
+      expect(await elenchi(page), html).toEqual(atteso);
+    }
+  }
+});

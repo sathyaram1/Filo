@@ -228,7 +228,7 @@ test('gesto: paga solo la cosa che ha toccato; il rilascio del mouse tocca anche
 
 test('tetto: le azioni contate sono quelle automatiche di SN_CONST', () => {
   const A = SN_CONST.ACTIONS;
-  assert.deepEqual(Object.keys(Tetto.GRUPPI).sort(), [A.EXPLAIN, A.SPELLCHECK_SEMANTIC, A.SPELLCHECK_CONTEXT, A.PRECARICO_LINK].sort());
+  assert.deepEqual(Object.keys(Tetto.GRUPPI).sort(), [A.EXPLAIN, A.SPELLCHECK_SEMANTIC, A.SPELLCHECK_CONTEXT, A.PRECARICO_LINK, A.TRANSLATE_PAGE].sort());
   for (const g of Object.values(Tetto.GRUPPI)) assert.ok(Tetto.TETTI[g] > 0, `il gruppo ${g} ha un tetto`);
 });
 
@@ -274,6 +274,19 @@ test('tetto: i due controlli del correttore, rapido e ragionato, stanno nello st
   // Una scheda chiusa non lascia il suo conto a un'altra che riusa l'id.
   wc.distruggi();
   assert.equal(t.passa({ action: SN_CONST.ACTIONS.SPELLCHECK_SEMANTIC }, wcFinto(9)), null);
+});
+
+// #3463 — la pagina chiesta dall'utente può essere lunga quanto vuole; quella partita da sola ha un tetto.
+test('tetto: la traduzione che dichiara di essere partita da sola si ferma, quella chiesta mai', () => {
+  const t = Tetto.crea({ ora: orologio().ora, avvisa: () => {} });
+  const wc = wcFinto(11);
+  const chiesta = { action: SN_CONST.ACTIONS.TRANSLATE_PAGE };
+  const daSola = { ...chiesta, daSola: true };
+  const tetto = Tetto.TETTI.traduzione;
+  for (let i = 0; i <= tetto; i += 1) assert.equal(t.ferma(chiesta, wc), null);
+  for (let i = 0; i < tetto; i += 1) assert.equal(t.ferma(daSola, wc), null, 'la chiesta non consuma il conto');
+  assert.equal(t.ferma(daSola, wc).code, 'TROPPE_AUTOMATICHE');
+  assert.equal(t.ferma(chiesta, wc), null, 'e si può sempre finire a mano');
 });
 
 test('tetto: senza scheda (main, shell) non si conta', () => {

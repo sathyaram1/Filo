@@ -14,7 +14,7 @@ const { getEffectiveSettings } = require('../impostazioniEffettive');
 const { contaZoomDallaChat, contaPaginaDallaChat, dallaChat } = require('../autonomiaFonti');
 const {
   schedeChiusePerChat, voceChiusa, schedeNumerate, schedaPerNumero, schedaDaMostrare, schedaDaBloccare, bersaglioPausa, bersaglioAudio, salvatePerChat,
-  apriPaginaSalvata, leggiPaginaDa, contoRestano,
+  apriPaginaSalvata, leggiPaginaDa, tuttiICommenti, contoRestano,
 } = require('../osservazioniPerModello');
 
 async function azioneNaviga(action, { sender, assistente, parole, schedeViste }) {
@@ -340,7 +340,7 @@ async function azioneApriSalvata(action, { sender }) {
   return { executed: true, kept: true, output: { aperta: true, tolta: r.tolta, id: r.id, titolo: r.titolo, url: r.url } };
 }
 
-async function azioneLeggiPagina(action, { sender, schedeViste }) {
+async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzamento, domanda }) {
   // #553 — il testo di una pagina web torna al modello (dalla scheda se è aperta, se no scaricato):
   // prima poteva solo cercare e aprire, e ogni dato DENTRO una pagina restava da indovinare dagli snippet.
   let url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
@@ -353,6 +353,13 @@ async function azioneLeggiPagina(action, { sender, schedeViste }) {
     const t = await schedaDelNumero(numero, sender, schedeViste);
     if (!t) r = { pageRead: `scheda ${numero}`, ok: false, errore: 'scheda', dettaglio: `nessuna scheda numero ${numero}`, testo: '' };
     else url = t.url || '';
+  }
+  if (!r && siVero(action.commenti)) {
+    r = await tuttiICommenti(url, {
+      sender, segnale, domanda, origin: 'chat',
+      avanzamento: avanzamento && ((n, totale, fase) => avanzamento(n, fase ? 0 : totale,
+        fase ? `ne riassumo ${globalThis.SN_NUMERI.cifra(n)}` : totale || !n ? '' : `${globalThis.SN_NUMERI.cifra(n)} finora`)),
+    });
   }
   if (!r) r = await leggiPaginaDa(url, da, sender);
   return { executed: !!r.ok, kept: true, output: r };

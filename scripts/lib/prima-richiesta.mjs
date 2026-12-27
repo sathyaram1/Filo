@@ -1,6 +1,5 @@
 // Le voci della prima richiesta di una sessione, lette dal suo transcript, e il loro conto in token.
 // Il conteggio lo passa chi chiama (`conta`, vedi scripts/prima-richiesta.mjs): qui non si lancia niente.
-// Metodo e misure: patterns/la-prima-richiesta-si-misura-strumento-per-strumento.md
 
 import { rigaSintetica } from '../session-report.mjs';
 import { CORNICI, PROMEMORIA, ambiente, firme } from './prima-richiesta-cornici.mjs';

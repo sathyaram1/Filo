@@ -12,9 +12,8 @@ const stati = new WeakMap();
 // Un menu solo in tutta l'app: aprirne uno in un'altra finestra chiude questo.
 let inVista = null;
 
-// Icone dei menu a elenco: il popup è una finestra a sé e non carica src/shared/icons.js, quindi
-// queste ne sono una COPIA — una voce che sta in tutte e due deve disegnare lo stesso. Il menu a icone (griglia)
-// prende le sue da src/shared/icons.js nel main, e le manda già disegnate.
+// Icone dei menu a elenco: una COPIA di src/shared/icons.js, e una voce che sta in tutte e due deve disegnare lo stesso.
+// Quelle che qui mancano, e tutte quelle del menu a icone (griglia), si prendono dalla libreria nel main.
 const ICON_PATHS = {
   // `note` in src/shared/icons.js: gli appunti vivono nell'editor, stessa icona.
   editor:
@@ -149,8 +148,19 @@ const ICON_PATHS = {
     '<path d="M14.5 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-1.5 5A3 3 0 0 1 14.5 20c-1.3 0-2.5-.8-2.5-2V6a2.5 2.5 0 0 1 2.5-2z"/>',
 };
 
+function dallaLibreria(nome, px) {
+  try {
+    if (!globalThis.SN_ICONS) require('../shared/icons.js');
+    const f = globalThis.SN_ICONS && Object.prototype.hasOwnProperty.call(globalThis.SN_ICONS, nome) ? globalThis.SN_ICONS[nome] : null;
+    const svg = typeof f === 'function' ? f(px) : '';
+    if (typeof svg === 'string' && svg.startsWith('<svg')) return svg;
+  } catch (_) {}
+  return '';
+}
+
+// Un'icona che la copia qui sopra non ha si prende dalla libreria: una voce rinominata restava senza («Uso di Filo», #3420).
 function iconSvg(name, size) {
-  const inner = ICON_PATHS[name];
+  const inner = ICON_PATHS[name] || dallaLibreria(name, size).replace(/^<svg[^>]*>|<\/svg>$/g, '');
   if (!inner) return '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
     `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ` +
@@ -171,7 +181,7 @@ function computeMenuWidth(entries) {
     // Stima generosa (~0.6 * font-size per carattere): meglio larghi che troncati.
     const fontPx = e.disabled ? 12 : 13;
     const charW = fontPx * 0.6;
-    const hasIcon = !!e.icon && ICON_PATHS[e.icon];
+    const hasIcon = !!e.icon && !!iconSvg(e.icon, 16);
     const SUB_COL = e.subAction ? 30 : 0;
     const HINT_COL = e.hint ? 10 + Math.ceil(String(e.hint).length * 12 * 0.6) : 0;
     const w = H_PADDING + (hasIcon ? ICON_COL : 0) + SUB_COL + HINT_COL + Math.ceil(label.length * charW);
@@ -332,30 +342,10 @@ function dalMenu(s, canale, a, b, c) {
   }
 }
 
-// Il clic caduto sul bordo del menu arriva a Filo dov'è stato dato, come in Chrome: la barra delle schede è sua. Sopra
-// una pagina no: un clic vero dato a un sito è un gesto regalato (patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md).
+// Il clic caduto sul bordo del menu arriva a Filo dov'è stato dato, come in Chrome: la barra delle schede è sua.
 function ripetiSullaBarra(parent, sx, sy, tasto) {
-  if (!parent || parent.isDestroyed() || !Number.isFinite(sx) || !Number.isFinite(sy)) return;
-  const cb = parent.getContentBounds();
-  const x = Math.round(sx - cb.x);
-  const y = Math.round(sy - cb.y);
-  if (x < 0 || y < 0 || x >= cb.width || y >= cb.height) return;
-  let coperta = false;
-  try {
-    for (const v of parent.contentView.children) {
-      if (typeof v.getVisible === 'function' && !v.getVisible()) continue;
-      const r = v.getBounds();
-      if (r.width > 0 && r.height > 0 && x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height) { coperta = true; break; }
-    }
-  } catch (_) { coperta = true; }
-  if (coperta) return;
   const button = tasto === 2 ? 'right' : tasto === 1 ? 'middle' : 'left';
-  const wc = parent.webContents;
-  try {
-    wc.sendInputEvent({ type: 'mouseMove', x, y });
-    wc.sendInputEvent({ type: 'mouseDown', x, y, button, clickCount: 1 });
-    wc.sendInputEvent({ type: 'mouseUp', x, y, button, clickCount: 1 });
-  } catch (_) {}
+  require('./puntoNellaBarra').ripetiClic(parent, { x: sx, y: sy }, { button });
 }
 
 function mostra(s) {
@@ -700,13 +690,7 @@ function misure() {
 }
 const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
 function iconaGriglia(nome, px) {
-  try {
-    if (!globalThis.SN_ICONS) require('../shared/icons.js');
-    const f = globalThis.SN_ICONS && Object.prototype.hasOwnProperty.call(globalThis.SN_ICONS, nome) ? globalThis.SN_ICONS[nome] : null;
-    const svg = typeof f === 'function' ? f(px) : '';
-    if (typeof svg === 'string' && svg.startsWith('<svg')) return svg;
-  } catch (_) {}
-  return iconSvg(nome, px);
+  return dallaLibreria(nome, px) || iconSvg(nome, px);
 }
 function disposizione() {
   if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');

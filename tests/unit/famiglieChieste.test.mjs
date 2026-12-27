@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { pezzoDelTurno } from '../helpers/sorgenteTurno.mjs';
 
 const require = createRequire(import.meta.url);
 for (const f of ['constants', 'actionLevels', 'actionTools', 'perimetroUscite']) require(`../../src/shared/${f}.js`);
@@ -92,7 +92,7 @@ test('dichiarare altro non toglie quello che ha chiesto l\'utente, e il turno de
   P.contamina(c, PAGINA);
   assert.equal(dentro(c), true);
   assert.equal(dentro(c, 'NAVIGA'), true);
-  const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
+  const turno = pezzoDelTurno('turnoGiro.js');
   assert.match(turno, /if \(r\.corsia\) SP\.daMessaggio\(compito/);
   assert.match(turno, /await famiglie\.primaDi\(compito, actions\)/);
 });

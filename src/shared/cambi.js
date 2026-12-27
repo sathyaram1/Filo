@@ -230,6 +230,15 @@
       livello: 1,
     },
     'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
+    'commentiTutti.modo': {
+      nome: 'raccolta di tutti i commenti di una pagina',
+      valore: (v) => {
+        const { VOTATI, SPENTO } = global.SN_CONST.COMMENTI_TUTTI;
+        const modo = global.SN_CONST.modoCommentiTutti(v);
+        return modo === SPENTO ? 'mai' : modo === VOTATI ? 'solo i più votati' : 'un riassunto di tutti';
+      },
+      livello: 1,
+    },
     'traduzionePagina.nascoste': {
       nome: 'traduzione delle sezioni chiuse di una pagina',
       // I due valori li dice constants.js: qui si chiede solo quale dei due è (#1290.2).
@@ -326,6 +335,7 @@
     'security.blockPopups': { nome: 'blocco dei popup non richiesti', valore: ATTIVO, livello: 2 },
     'security.popupConsentiti': { nome: 'siti che possono aprire finestre', elenco: true, livello: 2 },
     'security.riquadriNascosti': { nome: 'riquadri nascosti', elenco: true, leggibile: riquadroLeggibile, livello: 1 },
+    'security.cronologiaAppunti': { nome: 'cronologia degli appunti', valore: sino('tenuta', 'spenta'), livello: 2 },
     'security.safeBrowse.enabled': { nome: 'avviso sui siti pericolosi', valore: ATTIVO, livello: 2 },
     'security.safeBrowse.safeBrowsingKey': { nome: 'chiave del controllo dei siti pericolosi', segreto: true },
     'security.safeBrowse.networkSignals': { nome: 'controlli di rete sui siti', valore: sino('attivi', 'spenti'), livello: 2 },
@@ -602,8 +612,9 @@
     return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
   function durataDi(t) {
-    const sec = Math.round((new Date(t.endsAt).getTime() - new Date(t.startedAt).getTime()) / 1000);
-    if (!Number.isFinite(sec) || sec <= 0) return '';
+    const M = global.SN_FILO_MEMORY;
+    const sec = M && M.durataTimer ? Math.round(M.durataTimer(t) / 1000) : 0;
+    if (sec <= 0) return '';
     const T = global.SN_TIME;
     return T && T.fmtDurationLabel ? T.fmtDurationLabel(sec) : `${Math.round(sec / 60)} min`;
   }
@@ -921,8 +932,12 @@
         const dopo = M.nextAlarmOccurrence(voce, adesso);
         if (dopo) voce = { ...voce, endsAt: new Date(dopo).toISOString() };
       }
-      if (idx >= 0) out[idx] = { ...out[idx], ...pick(voce, CAMPI_TIMER) };
-      else out.unshift({ ...voce, ringing: false });
+      if (idx >= 0) {
+        out[idx] = { ...out[idx], ...pick(voce, CAMPI_TIMER) };
+        // La durata che «Ripeti» rilegge torna con la scadenza; un timer che non ce l'aveva la ricava di nuovo.
+        if (voce.durataMs) out[idx].durataMs = voce.durataMs;
+        else delete out[idx].durataMs;
+      } else out.unshift({ ...voce, ringing: false });
     }
     return { lista: out, saltati };
   }

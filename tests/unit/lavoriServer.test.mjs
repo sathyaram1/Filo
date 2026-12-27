@@ -75,7 +75,7 @@ test('#2190: le prove del giro sul server hanno un nome che il cancello riconosc
   assert.match(pulizia, /commit\s+che toglie solo quelle[^]*ramo-server/, 'commit di sola rimozione, poi spinta e registro');
   assert.match(pulizia, /prima di registrare la critica/, 'quelle che escono in ogni esito stanno fuori dalla punta verificata');
   // Il cancello confronta la punta del server col verdetto (#1222): la pulizia non lo fa decadere, un'aggiunta sì.
-  assert.match(t, /toglie soltanto prove del giro, file interi o casi, e niente aggiunge o cambia/);
+  assert.match(t, /toglie soltanto prove del giro, file interi o casi, e niente\s+aggiunge o cambia/);
 });
 
 // #2433: il registro conta solo i commit dichiarati sotto il nome del ramo nuovo; partire dalla vecchia punta (col

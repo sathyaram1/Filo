@@ -6,10 +6,9 @@
   'use strict';
 
   // `manutentoreAcceso`: il pacemaker accende il manutentore (SPEC-MANUTENTORE § 4) solo se l'owner l'ha acceso.
-  // `unitWindows`: la parte Windows degli unit al cancello di fusione (#2225); il server la manda alla corsa.
   // `fila*` e `giro*`: la fila e il giro di lettura (SPEC-FILA § 2-3, #3033, #3042), coi valori di partenza in
   // SN_FB_TRANSITIONS.FILA_CONFIG.
-  const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows',
+  const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto',
     'filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre', 'filaMinimo', 'giroQuanti', 'giroMaxFila', 'giroControlloDopoGiorni']);
   // I numeri interi del giro di lettura: [minimo, massimo] contro un valore scritto male, con la parola per il rifiuto.
   const GIRO_NUMERI = Object.freeze({
@@ -26,8 +25,6 @@
   const filaPartenza = () => ((global.SN_FB_TRANSITIONS && global.SN_FB_TRANSITIONS.FILA_CONFIG) || {});
   // Vuoto = si alternano, che è il comportamento senza il campo.
   const ACCOUNT = Object.freeze(['', 'A', 'B']);
-  // Il primo vale anche senza il campo, come per il server (unitFusione.modoWindowsDi) e il workflow.
-  const UNIT_WINDOWS = Object.freeze(['toccati', 'tutti', 'spento']);
 
   function limiti() {
     const A = (global.SN_CONST && global.SN_CONST.AUTOMATION) || {};
@@ -51,7 +48,6 @@
       manutentoreAcceso: d.manutentoreAcceso === true,
       riservatiOff: d.riservatiOff === true,
       riservatiTetto: tettoDi(d.riservatiTetto, max, predefinito),
-      unitWindows: UNIT_WINDOWS.includes(d.unitWindows) ? d.unitWindows : UNIT_WINDOWS[0],
       ...filaDi(d),
     };
   }
@@ -137,12 +133,6 @@
         return { ok: false, testo: 'Account prioritario: vale «A», «B», oppure niente (si alternano). Non salvato.' };
       }
       valori.priorityAccount = p.priorityAccount;
-    }
-    if (p.unitWindows != null) {
-      if (!UNIT_WINDOWS.includes(p.unitWindows)) {
-        return { ok: false, testo: `Unit su Windows: vale ${UNIT_WINDOWS.map((m) => `«${m}»`).join(', ')}. Non salvato.` };
-      }
-      valori.unitWindows = p.unitWindows;
     }
     if (p.filaTetto != null) {
       const scritto = String(p.filaTetto).trim();
@@ -301,7 +291,7 @@
   }
 
   global.SN_ROUTINE_SESSIONI = {
-    CHIAVI, ACCOUNT, UNIT_WINDOWS, GIRO_NUMERI, FILA_TETTO_MAX, FILA_SOGLIA_MAX_ORE, limiti, leggiDoc, valida, nessunAccount, prioritarioIgnorato, motivoPausa,
+    CHIAVI, ACCOUNT, GIRO_NUMERI, FILA_TETTO_MAX, FILA_SOGLIA_MAX_ORE, limiti, leggiDoc, valida, nessunAccount, prioritarioIgnorato, motivoPausa,
     pausaInParole, statoRiservati,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

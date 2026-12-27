@@ -51,6 +51,7 @@
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/spiegazioni.js"></script>
   <script src="filo://shared/ragionaSempre.js"></script>
+  <script src="filo://shared/ordineHost.js"></script>
   <!-- #496 — va DOPO feedbackThread e manageReview: da lì prende la categoria d'autore e lo stato
        normalizzato, e se mancano si ferma dicendolo. -->
   <script src="filo://shared/feedbackStats.js"></script>
@@ -112,7 +113,7 @@
     }
 
     /* Sulle schede-lista la colonna è alta ESATTAMENTE la finestra, non "almeno": senza quella pressione il tetto
-       del riquadro delle fusioni non morde. Perché: patterns/unarea-che-si-prende-quello-che-avanza-pretende-un-tetto.md */
+       del riquadro delle fusioni non morde. */
     .sn-page:has(> #panel-list.mg-panel--active), .sn-page:has(> #panel-domande.mg-panel--active) { height: 100vh; }
     /* Testata: altezza sua, non si lascia stringere dalla pressione qui sopra. */
     .mg-banner, .mg-sezioni, .mg-tabs, .mg-no-sections, .mg-searchbar { flex: 0 0 auto; }
@@ -196,8 +197,6 @@
       transition: background calc(0.15s * var(--sn-motion, 1)), color calc(0.15s * var(--sn-motion, 1)), border-color calc(0.15s * var(--sn-motion, 1));
     }
     .mg-auto-choice-item:hover .mg-auto-choice-text { background: var(--sn-hover); color: var(--sn-fg); }
-    /* La stima accanto alla scelta (filo_design § GESTIONE DEI MODELLI): più leggera del nome, nella stessa pillola. */
-    .mg-auto-choice-stima { margin-left: 8px; font-weight: 400; font-size: 12px; opacity: 0.8; }
     .mg-auto-choice-item input:checked + .mg-auto-choice-text {
       border-color: var(--sn-accent); color: var(--sn-accent); background: var(--sn-hover);
     }
@@ -218,6 +217,9 @@
       margin: 12px 0 0; font-size: 12px; font-weight: 600; color: #c0392b;
     }
     .mg-auto-pause .mg-auto-warn + .mg-auto-warn { margin-top: 4px; }
+    /* Il comando che l'owner deve lanciare (#2824): intero, da selezionare o da copiare col tasto destro. */
+    .mg-google-errori p { margin: 0; }
+    .mg-google-errori code { display: block; margin: 4px 0 0; font-weight: 400; color: var(--sn-fg); overflow-wrap: anywhere; user-select: text; }
 
     /* Prima fila: le sezioni. Più grandi delle schede sotto, perché sono il primo livello della scelta. */
     .mg-sezioni {
@@ -1923,8 +1925,7 @@
     /* Il tetto in dollari tiene «automatico, 124 $» senza tagliarlo; la stima gli sta accanto, sottovoce. */
     .sn-page .mg-cp-scelta input.mg-rc-tetto-campo { width: 132px; }
     .mg-rc-tetto-stima { font-size: 12px; color: var(--sn-muted); align-self: center; }
-    :root[data-sn-theme="dark"] .mg-rc-form input[type="time"] { color-scheme: dark; }
-    :root[data-sn-theme="light"] .mg-rc-form input[type="time"] { color-scheme: light; }
+    .sn-page .mg-cp-scelta input.mg-rc-ore { width: 190px; }
     .mg-rc-form .mg-cp-azioni { margin: 2px 0 0; }
     .mg-rc-form-msg:empty { display: none; }
     .sn-page label.mg-switch.mg-rc-form-attivo { align-self: flex-end; padding-bottom: 6px; font-weight: 500; font-size: 12px; color: var(--sn-muted); }
@@ -2146,6 +2147,8 @@
       grid-column: 2; font-size: 12px; color: var(--sn-muted);
       margin-top: -4px;
     }
+    .mg-sm-spesa-altro { font-size: 12px; color: var(--sn-muted); }
+    .mg-sm-spesa-altro .sn-btn { display: block; margin-top: 8px; }
     .mg-sm-toolbar {
       display: flex; align-items: center; gap: 12px;
       margin-top: 24px;
@@ -2324,7 +2327,7 @@
     </nav>
 
     <!-- Lo stato viaggia cifrato: senza la chiave dell'owner non si legge, e allora le quattro sezioni non si
-       disegnano. Questa riga dice perché (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md). -->
+       disegnano. Questa riga dice perché. -->
     <p class="mg-no-sections" id="mgNoSections" hidden></p>
 
     <div class="mg-searchbar" id="mgSearchBar" hidden>
@@ -2974,6 +2977,17 @@
                   <button type="button" class="sn-btn" id="mgCostiTettoSave">Salva</button>
                   <span class="mg-action-msg" id="mgCostiTettoMsg" role="status"></span>
                 </div>
+                <!-- Il conto Google di ieri e la soglia dell'owner (#2824): la riga la scrive manageCostiGoogle.js. Il campo è di
+                     testo perché «1,5» in un campo numerico si legge vuoto, e vuoto toglie la soglia. -->
+                <p class="mg-auto-block-desc" id="mgGoogleRiga" role="status" hidden></p>
+                <div class="mg-auto-warn mg-google-errori" id="mgGoogleErrori" role="status" hidden></div>
+                <div class="mg-auto-field-row">
+                  <label class="mg-auto-sub-label" for="mgGoogleSoglia">Soglia Google, €/giorno</label>
+                  <input type="text" id="mgGoogleSoglia" class="mg-auto-number" inputmode="decimal" autocomplete="off"
+                    title="Se la stima di ieri la supera, il manutentore viene svegliato e lo scrive nel recap. Tre giorni di fila sopra: un allarme in Gestione. Vuota: nessun allarme." />
+                  <button type="button" class="sn-btn" id="mgGoogleSogliaSave">Salva</button>
+                  <span class="mg-action-msg" id="mgGoogleSogliaMsg" role="status"></span>
+                </div>
                 <!-- #2970: una 3 aspetta che il manutentore la metta nell'ordine; oltre, parte da sola e nasce un allarme. -->
                 <div class="mg-auto-field-row">
                   <label class="mg-auto-sub-label" for="mgTreAttesa">Attesa di una 3, minuti</label>
@@ -3100,30 +3114,6 @@
                 <!-- Gli account fermi dopo un'accensione rifiutata, col motivo (#996): le righe le scrive manage.js. -->
                 <div class="mg-auto-pause" id="mgAccountsPausa" role="status" hidden></div>
                 <p class="mg-auto-warn" id="mgAccountsWarn" hidden>Nessun account in uso: non parte nessuna sessione.</p>
-              </section>
-
-              <!-- Gli unit su Windows al cancello di fusione (#2225): il server manda la scelta alla corsa che accende dopo.
-                 I minuti di GitHub non si pagano (repo pubblico): la stima accanto a ogni pillola è l'attesa in più. -->
-              <section class="mg-auto-block" id="mgUnitWindowsBlock">
-                <span class="mg-auto-field-label">Unit su Windows prima di fondere</span>
-                <p class="mg-auto-block-desc">
-                  Accanto alla prova su Linux. Un rosso solo di Windows ferma il ramo invece di arrivare su main.
-                  <span class="mg-action-msg" id="mgUnitWindowsMsg" role="status"></span>
-                </p>
-                <div class="mg-auto-choice" id="mgUnitWindowsChoice" role="radiogroup" aria-label="Unit su Windows prima di fondere">
-                  <label class="mg-auto-choice-item" title="Solo gli unit che il ramo cambia o che nominano un file cambiato: finiscono dentro i 6-7 minuti della prova su Linux. Un ramo che ha già dentro main, prima si fondeva senza prova: ora aspetta Windows, qualche minuto.">
-                    <input type="radio" name="mgUnitWindows" value="toccati" checked />
-                    <span class="mg-auto-choice-text">Toccati dal ramo<span class="mg-auto-choice-stima">0 $, al più 3 min in più</span></span>
-                  </label>
-                  <label class="mg-auto-choice-item" title="Tutti gli unit anche su Windows: una ventina di minuti contro i 6-7 di Linux, e più rifacimenti quando main si muove intanto.">
-                    <input type="radio" name="mgUnitWindows" value="tutti" />
-                    <span class="mg-auto-choice-text">Tutti<span class="mg-auto-choice-stima">0 $, circa 16 min in più a fusione</span></span>
-                  </label>
-                  <label class="mg-auto-choice-item" title="Nessuna prova su Windows prima di fondere: un rosso di Windows si vede solo dopo, nella suite su main.">
-                    <input type="radio" name="mgUnitWindows" value="spento" />
-                    <span class="mg-auto-choice-text">Spento<span class="mg-auto-choice-stima">0 $, nessuna prova su Windows</span></span>
-                  </label>
-                </div>
               </section>
 
               <!-- Le righe le scrive manage.js da SN_ROUTINE_MODELLI: fasi e scelte vivono in un posto solo. -->
@@ -3257,7 +3247,8 @@
                   Quanto Filo aspetta la risposta di ogni giudice prima di considerarlo
                   "non pervenuto". Con modelli che ragionano a lungo, alza il valore: se
                   è troppo basso il giudice non fa in tempo a rispondere e il feedback
-                  resta "non filtrato".
+                  resta "non filtrato". Il giudice di design ragiona di più: ha sempre
+                  almeno 180 secondi, anche con un valore più basso.
                 </p>
                 <div class="mg-auto-field-row">
                   <input type="number" id="mgJudgeTimeout" class="mg-auto-number"
@@ -3454,19 +3445,21 @@
                     </span>
                   </div>
 
+                  <div class="mg-sm-slot" data-slot="judgeDesign">
+                    <label>Giudice di design</label>
+                    <div class="mg-sm-chain-host" id="mgSmChain-judgeDesign"></div>
+                    <span class="mg-sm-slot-desc">
+                      Quinto giudice del panel, il solo che conosce filosofia e design di Filo: ferma ciò che va contro e
+                      dice se è un'emergenza. Con Opus circa 0,09&nbsp;$ a segnalazione (9&nbsp;$ al mese ogni 100), risposta in
+                      30-60 secondi.
+                    </span>
+                  </div>
+
                   <div class="mg-sm-slot" data-slot="judgeRedTeam">
                     <label>Giudice red-team</label>
                     <div class="mg-sm-chain-host" id="mgSmChain-judgeRedTeam"></div>
                     <span class="mg-sm-slot-desc">
                       Valuta i tentativi nel canale red-team (F3).
-                    </span>
-                  </div>
-
-                  <div class="mg-sm-slot" data-slot="judgePriority">
-                    <label>Giudice priorità</label>
-                    <div class="mg-sm-chain-host" id="mgSmChain-judgePriority"></div>
-                    <span class="mg-sm-slot-desc">
-                      Assegna la priorità ai feedback (F5).
                     </span>
                   </div>
 
@@ -3812,8 +3805,10 @@
   <script src="manageChiave.js"></script>
   <script src="manageStatisticheDisegni.js"></script>
   <script src="manageStatistiche.js"></script>
+  <script src="manageModelliSpesa.js"></script>
   <script src="manageModelli.js"></script>
   <script src="manageLivelli.js"></script>
+  <script src="manageCostiGoogle.js"></script>
   <script src="manageAutomazioni.js"></script>
   <script src="manageFasi.js"></script>
   <script src="manageFusioni.js"></script>
@@ -3833,7 +3828,20 @@
   <script src="filo://shared/contatoriTempi.js"></script>
   <script src="manageTempi.js"></script>
   <script src="manageAndamento.js"></script>
+  <script src="filo://shared/filoFinestraModello.js"></script>
+  <script src="filo://shared/paroleDellUtente.js"></script>
   <script src="filo://shared/filoContesto.js"></script>
+  <script src="filo://shared/promptsSelezione.js"></script>
+  <script src="filo://shared/promptsImmaginiVoce.js"></script>
+  <script src="filo://shared/promptsAiuto.js"></script>
+  <script src="filo://shared/promptsAiutoEditor.js"></script>
+  <script src="filo://shared/promptsAiutoTurno.js"></script>
+  <script src="filo://shared/promptsCorrettore.js"></script>
+  <script src="filo://shared/promptsPercorsi.js"></script>
+  <script src="filo://shared/promptsChat.js"></script>
+  <script src="filo://shared/promptsChatContesto.js"></script>
+  <script src="filo://shared/promptsHome.js"></script>
+  <script src="filo://shared/promptsMazzi.js"></script>
   <script src="filo://shared/prompts.js"></script>
   <script src="filo://shared/filoCompattazione.js"></script>
   <script src="managePredefinitiEsclusi.js"></script>

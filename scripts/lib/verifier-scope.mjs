@@ -48,6 +48,28 @@ function lineaServer(ramo, sha) {
     : `Il ramo del server ${ramo} è nato con la correzione: nel checkout di filo-security il diff è \`git diff origin/main...${ramo}\`.`];
 }
 
+/**
+ * La riga che la consegna di un riallineamento mette in testa al report quando la punta non si è mossa (`dal` = il
+ * commit verificato ricevuto alla presa). La scrive lo strumento, così chi verifica non deve interpretare il testo
+ * libero del report per sapere che non c'è niente da confrontare (#3723). '' se la punta è un'altra. PURA.
+ */
+export function rigaRiallineamentoInvariato({ dal, punta }) {
+  const [a, b] = [soloSha(dal).toLowerCase(), soloSha(punta).toLowerCase()];
+  return a.length === 40 && a === b ? `Riallineamento senza modifiche nell'app: la punta è ancora il commit verificato ${b}.` : '';
+}
+
+/** Il report, con quella riga in testa se il riallineamento non ha mosso l'app. PURA. */
+export function reportDelRiallineamento(report, { dal, punta }) {
+  const riga = rigaRiallineamentoInvariato({ dal, punta });
+  return riga ? [riga, String(report || '').trim()].filter(Boolean).join('\n\n') : report;
+}
+
+/** Il report dichiara che il riallineamento ha lasciato la punta su `sha`? Solo la prima riga: più sotto è testo libero. PURA. */
+export function riallineamentoInvariato(report, sha) {
+  const attesa = rigaRiallineamentoInvariato({ dal: sha, punta: sha });
+  return !!attesa && String(report || '').split('\n')[0].trim() === attesa;
+}
+
 // Il commit «verificato» di un riallineamento che non fa da confronto (#1968): lo decide chi ha git sotto mano.
 function rigaVerificato(sha, scartato) {
   if (!sha) return 'Commit che aveva passato la verifica: non comunicato.';
@@ -64,17 +86,32 @@ function rigaVerificato(sha, scartato) {
   return `Commit che aveva passato la verifica: \`${sha}\` — il diff da leggere è \`git diff ${sha}..HEAD\`.`;
 }
 
+// La punta ferma dell'app non dice niente del ramo del server, che si riallinea con una fusione di main sua: un conflitto
+// risolto lì passerebbe senza che nessuno l'abbia guardato. `remerge-diff` mostra solo le righe scritte a mano.
+function righeParteServer({ clone }) {
+  return ['**Resta la parte del server**, che questo confronto non vede: chi ha rifatto la base può averci fuso `main` e risolto dei conflitti.',
+    `\`git -C "${clone}" log --merges --remerge-diff origin/main..HEAD\` mostra di ogni fusione solo ciò che è stato scritto a mano:`,
+    'quelle zone le verifichi, e le prove del server si lanciano come dice la sezione «Lavoro server». Ciò che non regge è un rilievo.'];
+}
+
 // Il rebase dichiarato nel report che sul ramo non c'è (#2101). Sulla punta verificata il giro non ha niente da provare:
 // senza rilievi il lavoro torna alla fusione, che rifà il riallineamento se serve ancora.
 // Il report può non nominare lo sha di main: allora lo dice la base vecchia della punta (`baseVecchia`), non la punta
 // da sola, che è anche il commit riallineato mandato per errore come verificato (#1968).
-function righeRebaseMancante(mancante, scartato, baseVecchia) {
+function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
   const shas = (Array.isArray(mancante) ? mancante : []).map(soloSha).filter(Boolean);
   if (!shas.length && !(scartato === 'punta' && baseVecchia)) return [];
   const nominati = shas.map((s) => `\`${s}\``).join(', ');
   const testa = shas.length
     ? `**Il riallineamento non è su questo ramo.** Il report qui sotto dice di aver rifatto la base su \`main\` (${nominati}), ma la punta non contiene quel commit.`
     : '**Il riallineamento non è su questo ramo.** La punta poggia su una base di `main` più vecchia di commit che `main` aveva già quando è stata scritta: nessun rebase l\'ha toccata.';
+  if (scartato === 'punta' && server) {
+    return ['', testa,
+      'La punta è ancora il commit che aveva passato la verifica: nell\'app non c\'è niente da verificare, e i suoi controlli e le',
+      'sue prove dei giri non si rilanciano.',
+      ...righeParteServer(server),
+      'Nel riassunto scrivi anche che nell\'app il riallineamento non è arrivato sul ramo: il lavoro torna alla fusione, che lo rifà se serve.'];
+  }
   if (scartato === 'punta') {
     return ['', testa,
       'La punta è ancora il commit che aveva passato la verifica: in questo giro non c\'è niente da verificare, e i controlli',
@@ -92,9 +129,11 @@ function righeRebaseMancante(mancante, scartato, baseVecchia) {
  * Il perimetro di un giro stretto, scritto come testo in coda al compito: un
  * JSON nel payload si può non guardare, un'istruzione no. '' per il giro
  * pieno. `scartato`: perché il commit verificato non fa da confronto ('punta', 'assente'); `mancante`: i commit di
- * main che il report dichiara e la punta non contiene; `baseVecchia`: la punta è nata su un main già superato. PURA.
+ * main che il report dichiara e la punta non contiene; `baseVecchia`: la punta è nata su un main già superato;
+ * `invariato`: il riallineamento ha lasciato la punta sul commit verificato; `server`: `{ clone }` se il lavoro ha, o può
+ * avere, una parte in filo-security. PURA.
  */
-export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, { scartato = '', mancante = [], baseVecchia = false } = {}) {
+export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, { scartato = '', mancante = [], baseVecchia = false, invariato = false, server = null } = {}) {
   const p = perimetro && typeof perimetro === 'object' ? perimetro : {};
   if (scope === 'chiusura') {
     const rilievi = Array.isArray(p.rilievi) ? p.rilievi.filter((r) => r && unaRiga(r.text)) : [];
@@ -120,7 +159,25 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
     const sha = soloSha(p.shaVerificato);
     const report = String(p.reportRebase ?? '').trim();
     const conDiff = !!sha && scartato !== 'punta';
-    const rebaseMancante = righeRebaseMancante(mancante, scartato, baseVecchia);
+    const rebaseMancante = righeRebaseMancante(mancante, scartato, baseVecchia, server);
+    if (invariato) {
+      const elencati = righeFileDelServer(p);
+      return [
+        '## Perimetro di questo giro',
+        '',
+        `**Il riallineamento non ha cambiato niente nell'app.** La punta di questo ramo è ancora \`${sha}\`, il commit che aveva`,
+        'passato la verifica: i file risolti sono zero e non c\'è un diff da leggere. Le prove dei giri dell\'app sono già passate su',
+        'questo commit: non rilanciarle. Restano gli unit, che lanci con `npm run finish:check`: un rosso lì si giudica come dice',
+        'questo testo.',
+        ...(server ? ['', ...righeParteServer(server)] : []),
+        ...(elencati.length ? ['', 'Restano anche i file che il server elenca qui sotto: per ognuno prova che la cosa chiesta e quella arrivata da `main` funzionino.'] : []),
+        ...(server || elencati.length ? [] : ['Se è verde registra la critica senza rilievi, e nel riassunto scrivi che il lavoro è ancora quello verificato.']),
+        '',
+        'Cosa ha scritto chi ha rifatto la base:',
+        report.split('\n').map((l) => `> ${l}`).join('\n'),
+        ...elencati,
+      ].join('\n');
+    }
     return [
       '## Perimetro di questo giro',
       '',

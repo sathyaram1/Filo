@@ -12,6 +12,7 @@ import { absolutizeRecipe, TOOLS_ROOT } from './tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lockfile-del-commit.mjs';
 import { sottoLaCartella } from './dentro-il-repo.mjs';
 import { cartellaCloneServer } from './git-server.mjs';
+import { attesePerLaConsegna, filaPerLaConsegna } from './consegna-manutentore.mjs';
 import { MAIN_BRANCH, ROLES_DIR, ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { RUOLI_LAVORABILI, testoRipartenzaPersa } from './dispatch-run.mjs';
 
@@ -32,7 +33,7 @@ const ROLE_FILE = {
   halt: 'halt.md',
   // Il compito senza feedback (#1153): un ruolo solo, il testo del compito arriva dal server.
   compito: 'compito.md',
-  // Il manutentore acceso dal pacemaker (SPEC-MANUTENTORE § 4): niente feedback, il contesto piccolo dal server.
+  // Il manutentore acceso dal pacemaker: niente feedback, il contesto piccolo dal server.
   manutentore: 'manutentore.md',
   // La perizia di un feedback non fidato (#2337): classe, unioni e file, e nient'altro.
   perizia: 'perizia.md',
@@ -312,7 +313,8 @@ export function readRoleInstructions(role, { scope, caso } = {}) {
   if (!name) return '';
   const f = resolve(ROLES_DIR, name);
   const base = existsSync(f) ? espandiInclusioni(readFileSync(f, 'utf8'), ROLES_DIR) : '';
-  if (!base || !RUOLI_LAVORABILI.includes(role)) return absolutizeRecipe(base, TOOLS_ROOT, ROOT);
+  // Il manutentore non lavora un feedback: il suo ruolo è una pagina e basta a sé (#4059).
+  if (!base || role === 'manutentore' || !RUOLI_LAVORABILI.includes(role)) return absolutizeRecipe(base, TOOLS_ROOT, ROOT);
   const c = resolve(ROLES_DIR, WORKER_CONTRACT_FILE);
   // Il contratto ha pezzi in comune con halt (la domanda di fine sessione): si espande come i ruoli.
   const contract = existsSync(c) ? espandiInclusioni(readFileSync(c, 'utf8'), ROLES_DIR) : '';
@@ -329,8 +331,8 @@ export function readRoleInstructions(role, { scope, caso } = {}) {
  *   - secaudit: SOLO il diff, MAI il feedback (isolamento strutturale).
  *   - verifier: il feedback (sintomo), MAI il diff (isolamento comportamentale).
  *   - fixer    (caso `riallineamento`): il feedback, per capire le intenzioni
- *              in conflitto, e il perché scritto dal server (`critique`): un
- *              conflitto, o gli unit rossi sulla fusione con il loro elenco (#929).
+ *              in conflitto, e il perché scritto dal server (`critique`): i
+ *              file del conflitto.
  *   - new-work (resolver, caso `primo-passaggio`): il feedback decifrato.
  *
  * @param {object} bucket  bucket costruito dalla busta del server
@@ -474,9 +476,8 @@ export function buildPayload(bucket, ctx = {}) {
           historyDropped: Number(ctx.historyDropped) || 0,
         };
       }
-      // Riallineamento del ramo: il lavoro era già verificato, quindi niente serie. Il perché lo scrive il server
-      // (conflitto, o unit rossi sulla fusione con l'elenco dei test, #929): senza, chi riallinea non sa perché la fusione
-      // si è fermata. Quei test non li corregge lui (#1204).
+      // Riallineamento del ramo: il lavoro era già verificato, quindi niente serie. Il perché (il conflitto) lo scrive il
+      // server: senza, chi riallinea non sa perché la fusione si è fermata.
       return {
         case: 'riallineamento',
         branch: bucket.branch,
@@ -521,9 +522,14 @@ export function buildPayload(bucket, ctx = {}) {
       };
     }
     case 'manutentore': {
-      // Il contesto piccolo com'è: motivo dell'accensione, stato, taccuino, schede a priorità 3 e 2 o ferme.
+      // Il contesto piccolo del server; solo la fila e le attese si accorciano, perché ogni accensione le rilegge (#3506).
       const m = ctx && ctx.manutentore && typeof ctx.manutentore === 'object' ? ctx.manutentore : {};
-      return { case: m.motivo || 'accensione', ...m };
+      const st = m.stato && typeof m.stato === 'object' ? { ...m.stato } : null;
+      if (st && 'fila' in st) st.fila = filaPerLaConsegna(st.fila);
+      if (st && 'attese' in st) st.attese = attesePerLaConsegna(st.attese);
+      // Le fusioni in testa: è la prima cosa che guarda (#4059).
+      const { fusioni, ...resto } = st || {};
+      return { case: m.motivo || 'accensione', ...(fusioni ? { fusioni } : {}), ...m, ...(st ? { stato: resto } : {}) };
     }
     case 'halt':
       // Guasto: nessun lavoro, solo il motivo per cui non si può lavorare.

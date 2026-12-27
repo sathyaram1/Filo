@@ -193,6 +193,9 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
     const indirizzoScheda = (() => {
       try { return sender && sender.wc && !sender.wc.isDestroyed() ? sender.wc.getURL() : String(payload.url || ''); } catch (_) { return ''; }
     })();
+    const conCommenti = (c) => c && {
+      ...c, tutti: globalThis.SN_CONST.modoCommentiTutti(settings && settings.commentiTutti && settings.commentiTutti.modo) !== globalThis.SN_CONST.COMMENTI_TUTTI.SPENTO,
+    };
     const parts = [{ type: 'text', text: PROMPTS.helpPasso({
       url: payload.url, title: payload.title, outline: payload.outline, viewport: payload.viewport,
       apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, paginaIgnota: payload.paginaIgnota === true,
@@ -200,7 +203,7 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
       // #3018 — spento in Preferenze, i commenti letti nella pagina non partono. Se è un video di YouTube lo dice
       // l'indirizzo della scheda, con la regola della trascrizione (dirette comprese), non la pagina.
       commenti: settings && settings.aiutoCommenti && settings.aiutoCommenti.enabled === false
-        ? null : globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti, { youtube: !!Trascrizione.idVideo(indirizzoScheda) }),
+        ? null : conCommenti(globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti, { youtube: !!Trascrizione.idVideo(indirizzoScheda) })),
     }) }];
     // Il messaggio dell'utente, con le sue immagini e col testo del campo di «Valuta», sta già in cronologia (#1717.1).
     const userText = payload.userMessage || testoDelTurnoAutomatico(payload);
@@ -572,14 +575,14 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     && action !== ACTIONS.MANAGE_SEARCH
     // Il giudice delle carte è il passaggio interno di una ricerca nel deck builder, fino a venti chiamate a ricerca
     // col prompt intero: in cronologia buttava fuori tutto il resto in una dozzina di ricerche (#382).
-    && action !== ACTIONS.DECKS_SEARCH_FILTER;
+    && action !== ACTIONS.DECKS_SEARCH_FILTER
+    // Fino a dodici pezzi da 60.000 caratteri a raccolta (#3063): la domanda è già nella voce della chat o dell'Aiuto.
+    && action !== ACTIONS.COMMENTI_RIASSUNTO;
   const voce = voceDelTurno(inCronologia ? History : null);
 
   // Col ragionamento o la risposta in diretta si usa lo streaming: la risposta finale è
   // identica, accumulata dai delta. I tempi del turno si contano dalla partenza.
-  const t0 = Date.now();
-  const timing = { firstReasoningMs: null, firstTextMs: null, firstToolMs: null, totalMs: 0 };
-  const mark = (k) => { if (timing[k] == null) timing[k] = Date.now() - t0; };
+  const { timing, mark, fine } = cronometro();
   // La chat pura mostra la risposta com'è: una che comincia con «{» non è il formato vecchio di Filo.
   const textStreamer = !onText ? null
     : action === ACTIONS.CHAT_PURA ? { push: (d) => onText({ delta: d }), flush() {}, reset() {} }
@@ -610,13 +613,13 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
         })()
       : await Gate.complete({ action, settings, attempts, messages, tools, toolChoice, signal });
   } catch (e) {
-    timing.totalMs = Date.now() - t0;
+    fine();
     voce.fallito({ action, provider: settings.provider, model: modelName, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin, timing });
     if (e && typeof e === 'object' && (scelta || modelloSceltoDallUtente(settings, configurata))) e.modelloScelto = true;
     throw e;
   }
   AnticipiSospesi.riuscita();
-  timing.totalMs = Date.now() - t0;
+  fine(result);
   // Quanto il turno ha aspettato prima di chiamare il modello (stato del computer, saldo, contesto): `preparazioneMs`.
   if (tempiPrima && typeof tempiPrima === 'object') Object.assign(timing, tempiPrima);
   const toolCalls = Array.isArray(result.toolCalls) ? result.toolCalls : [];
@@ -643,6 +646,21 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     // La chiave propria è stata rifiutata e ha risposto la personale (#629):
     // chi mostra la risposta lo dice all'utente.
     keyFallback: ripiegoDaDire(result.keyFallback),
+  };
+}
+
+// I tempi di un turno, contati dalla partenza. `ritentativiMs`: i tentativi andati a vuoto prima di quello che ha
+// risposto, che chi misura gli host toglie (#1371).
+function cronometro() {
+  const t0 = Date.now();
+  const timing = { firstReasoningMs: null, firstTextMs: null, firstToolMs: null, totalMs: 0 };
+  return {
+    timing,
+    mark(k) { if (timing[k] == null) timing[k] = Date.now() - t0; },
+    fine(result) {
+      timing.totalMs = Date.now() - t0;
+      if (result && result.ritentativiMs) timing.ritentativiMs = result.ritentativiMs;
+    },
   };
 }
 
@@ -709,26 +727,29 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   }
 
   const voce = voceDelTurno(History);
+  const { timing, mark, fine } = cronometro();
   let result;
   try {
     result = await Gate.stream({
       action, settings, messages, signal, onCostoTardivo: voce.costo,
-      onDelta: (delta) => { if (onDelta) onDelta(delta); },
+      onDelta: (delta) => { mark('firstTextMs'); if (onDelta) onDelta(delta); },
       // Provider caduto dopo i primi delta: il renderer butta il parziale prima del ripiego.
       onReset: (info) => { if (onReset) onReset(info); },
     });
   } catch (e) {
-    voce.fallito({ action, provider: settings.provider, model, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin });
+    fine();
+    voce.fallito({ action, provider: settings.provider, model, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin, timing });
     if (e && typeof e === 'object' && modelloSceltoDallUtente(settings, action)) e.modelloScelto = true;
     throw e;
   }
   AnticipiSospesi.riuscita();
+  fine(result);
   const { provider: usedProvider, model: concreteModel, servedBy, violation, costEur } = result;
 
   await voce.scrivi({
     action, provider: usedProvider, model: concreteModel, servedBy,
     policyViolation: violation,
-    input: payload, output: result.text, origin, costEur, usage: result.usage,
+    input: payload, output: result.text, origin, costEur, usage: result.usage, timing,
   });
 
   if (!globalThis.SN_CHAT_ERRORS.troncata(result.finishReason)) AICache.set({ provider: settings.provider, model, messages, text: result.text, usage: result.usage, action }).catch(() => {});
@@ -833,10 +854,8 @@ const parteFissaChat = (tools, parteUtente) => globalThis.SN_FILO_COMPATTAZIONE.
 // La parte fissa prima che il turno la misuri: quella dell'ultimo turno; prima del primo, gli stessi pezzi con la parte
 // dell'utente fotografata (o quella tipica, se non c'è ancora). Soglia e tetto del tratto partono da qui.
 function baseDellaChat(incognito) {
-  const Tools = globalThis.SN_ACTION_TOOLS;
   const foto = ContestoFilo.ultimaFotografia(incognito);
-  return Compattazione.base(incognito)
-    || globalThis.SN_FILO_COMPATTAZIONE.parteFissa(Tools ? Tools.definitions() : [], foto ? foto.testo : null);
+  return Compattazione.base(incognito) || globalThis.SN_FILO_COMPATTAZIONE.parteFissaDiOggi(foto ? foto.testo : null);
 }
 
 // La frase accanto alla soglia: costo al mese e attesa, coi prezzi di OpenRouter di adesso per i modelli scelti.

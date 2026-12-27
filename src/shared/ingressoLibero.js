@@ -28,13 +28,14 @@
     return { azione: 'attesa', posizione: intero(r && r.posizione), motivo, riapreIl, ricontrollaTra: tra };
   }
 
-  // La risposta di walletRedeem (con o senza codice) → { azione: 'salva'|'attesa'|'ritira'|'ritenta', … }.
+  // La risposta di walletRedeem (con o senza codice) → { azione: 'salva'|'attesa'|'ritira'|'fermo'|'ritenta', … }.
   // 'ritira': il server ha la chiave di questa installazione ma qui non c'è (walletReissue).
   function dopoRiscatto(r, { tentativi = 0, ora = Date.now() } = {}) {
     const status = r && r.status;
     if (status === 'ok' && r.key) return { azione: 'salva' };
     if (status === 'attesa') return attesaDa(r, ora);
     if (status === 'already_in') return { azione: 'ritira' };
+    if (status === 'disabled') return { azione: 'fermo' };
     return { azione: 'ritenta', ricontrollaTra: ritentaTra(tentativi), errore: String(status || 'internal') };
   }
 
@@ -55,26 +56,39 @@
     return { azione: 'riscatta' };
   }
 
+  // La risposta di walletState quando OpenRouter ha rifiutato la chiave personale (#3460): 'riscatta' se il posto fermo è
+  // stato liberato e si richiede, 'fermo' se chi gestisce Filo l'ha spenta, 'niente' se il rifiuto ha un'altra causa.
+  function dopoRifiuto(s) {
+    if (!s || typeof s !== 'object' || s.configured === false) return { azione: 'niente' };
+    if (s.disabled === true) return { azione: 'fermo' };
+    if (s.posto === 'si' && !s.chiaveDaRitirare) return { azione: 'niente' };
+    return { azione: ['si', 'no', 'attesa'].includes(s.posto) ? 'riscatta' : 'niente' };
+  }
+
   function frasePosizione(posizione) {
     const p = intero(posizione);
     return p ? `sei in lista (posizione ${p})` : 'sei in lista';
   }
-  // § 4: una frase sola, in chiaro, con la posizione e la strada della chiave propria.
-  function fraseAttesa(posizione) {
-    return `Filo è al completo in questo periodo: ${frasePosizione(posizione)}, ti avviso appena c'è posto. Intanto puoi usare una tua chiave.`;
+  // § 4: una frase sola, in chiaro, con la posizione e la strada della chiave propria. `ritorno`: aveva un posto e l'ha
+  // perso stando fermo, e «Filo è al completo» da solo non spiegherebbe perché ieri rispondeva.
+  function fraseAttesa(posizione, { ritorno = false } = {}) {
+    const perche = ritorno ? 'Non usavi Filo da un po’ e il tuo posto si è liberato' : 'Filo è al completo in questo periodo';
+    return `${perche}: ${frasePosizione(posizione)}, ti avviso appena c'è posto. Intanto puoi usare una tua chiave.`;
   }
+  const FRASE_FERMO = 'L’accesso di questa installazione è stato sospeso da chi gestisce Filo. Intanto puoi usare una tua chiave OpenRouter.';
   const FRASE_PREPARA = 'Filo sta ancora preparando il tuo accesso: riprova fra qualche minuto. Intanto puoi usare una tua chiave OpenRouter.';
   const FRASE_POSTO = 'C’è posto: Filo è pronto.';
   const FRASE_BENVENUTO = 'L’invito ha funzionato: Filo è pronto.';
 
-  // Perché Filo non risponde senza chiave, detto a chi scrive: in lista, o l'accesso non è ancora pronto.
+  // Perché Filo non risponde senza chiave, detto a chi scrive: in lista, sospeso, o l'accesso non è ancora pronto.
   function fraseSenzaChiave(posto) {
-    if (posto && posto.stato === 'attesa') return fraseAttesa(posto.posizione);
+    if (posto && posto.stato === 'attesa') return fraseAttesa(posto.posizione, { ritorno: posto.ritorno === true });
+    if (posto && posto.stato === 'fermo') return FRASE_FERMO;
     return FRASE_PREPARA;
   }
 
   global.SN_INGRESSO_LIBERO = {
-    RICONTROLLO_MS, RITENTA_MS, RITIRA_OGNI_MS, ritentaTra, dopoRiscatto, dopoStato,
-    fraseAttesa, fraseSenzaChiave, FRASE_PREPARA, FRASE_POSTO, FRASE_BENVENUTO,
+    RICONTROLLO_MS, RITENTA_MS, RITIRA_OGNI_MS, ritentaTra, dopoRiscatto, dopoStato, dopoRifiuto,
+    fraseAttesa, fraseSenzaChiave, FRASE_FERMO, FRASE_PREPARA, FRASE_POSTO, FRASE_BENVENUTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

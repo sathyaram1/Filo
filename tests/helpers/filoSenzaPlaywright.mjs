@@ -1,7 +1,5 @@
 // Filo guidato dall'ispettore del main, senza Playwright sulle pagine: Playwright emula il fuoco su ogni pagina che
 // aggancia e Chromium la tiene visibile anche dietro un'altra scheda. Per ciò che cambia a pagina nascosta.
-// Regole: patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md (la pagina nascosta, #1494).
-
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join, resolve, dirname } from 'node:path';

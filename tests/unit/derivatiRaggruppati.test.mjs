@@ -72,13 +72,15 @@ test('verify-local: un esterno lasciato lì non ferma il lavoro, e un vicino nel
   const s = VL.withRequest({}, 'r', { request: 'x', sha: SHA });
   const r = VL.withCritique(s, 'r', { critique: 'Provato tutto il resto: regge.\n[1i] lieve\n[e] grave in un file che il ramo modifica', sha: SHA, caps });
   assert.equal(r.outcome, 'fix');
-  const c = VL.withFixed(r.state, 'r', { report: 'niente di nuovo', sha: SHA });
-  assert.equal(c.outcome, 'pass', 'nessun commit nuovo e solo un 1i in sospeso: non si ferma');
+  assert.match(VL.withFixed(r.state, 'r', { report: 'niente di nuovo', sha: SHA }).reason, /nessun commit nuovo/);
+  const NUOVO = 'b'.repeat(40);
+  const c = VL.withFixed(r.state, 'r', { report: 'lieve corretto', sha: NUOVO });
+  assert.equal(c.outcome, 'fixed', 'l\'esterno rimasto lì non ferma');
   // Lo stato scritto prima del #2339 con un vicino di livello 3 in sospeso: si legge esterno, e non ferma.
   const vecchio = JSON.parse(JSON.stringify(r.state));
   vecchio.r.pending.findings = [...vecchio.r.pending.findings, f(3, 'v', 'grave nel file vicino')];
-  const v = VL.withFixed(vecchio, 'r', { report: 'niente di nuovo', sha: SHA });
-  assert.equal(v.outcome, 'pass');
+  const v = VL.withFixed(vecchio, 'r', { report: 'lieve corretto', sha: NUOVO });
+  assert.equal(v.outcome, 'fixed');
 });
 
 test('i rifiuti di formato spiegano la scala a tre livelli, e il perimetro della chiusura scrive gli esterni senza livello', () => {

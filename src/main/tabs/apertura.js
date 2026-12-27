@@ -27,6 +27,7 @@ const VociMenuUsate = require('../services/vociMenuUsate');
 const Arrivo = require('./arrivoPagina');
 const FingerprintWorker = require('../services/fingerprintWorker');
 const SfondoDelTema = require('../sfondoDelTema');
+const CacheCodice = require('../cacheCodice');
 
 // Le pagine web girano nella sandbox di Chromium: il loro preload è page-preload.js impacchettato in un file (#834).
 const { percorsoDelPreload } = require('../preloadPacchetto');
@@ -144,7 +145,7 @@ class AperturaSchede {
       // sandbox nemmeno quel mondo ha Node.
       // Il costo si paga solo dove serve: nei sottoframe page-preload.js
       // carica i content script alla PRIMA interazione, non al caricamento.
-      ...(isInternal ? {} : { nodeIntegrationInSubFrames: true }),
+      ...(isInternal ? { additionalArguments: CacheCodice.perLePagine() } : { nodeIntegrationInSubFrames: true }),
       ...(partition ? { partition } : {}),
     };
     // #145 — le schede ripristinate non devono far ripartire i media da sole. Lo blocca il

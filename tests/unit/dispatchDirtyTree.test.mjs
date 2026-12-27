@@ -119,7 +119,7 @@ test('CLI routine-channel deliver: revisione, correzione, critica e verdetto di 
       ['verdict', '--critique', REPORT, '--sha', 'abc'],
       // Il verdetto del controllo di sicurezza era l'unico rimasto fuori: vale
       // per il commit letto come gli altri (feedback #485).
-      ['secaudit', '--verdict', 'pass'],
+      ['secaudit', '--verdict', 'pass', '--notes', REPORT],
     ];
 
     writeFileSync(resolve(sandbox, 'a.txt'), 'base\nfix\n', 'utf8');

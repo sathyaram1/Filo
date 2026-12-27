@@ -15,7 +15,7 @@ import {
 } from '../../scripts/lib/schermo-virtuale.mjs';
 import { datiWorker } from '../../scripts/lib/dati-worker.mjs';
 import { aspettaChe, TETTO_ATTESA_MS } from '../helpers/attese.mjs';
-import { shaDelRiallineamento, cambiatiPerLaScelta } from '../../scripts/finish-local.mjs';
+import { shaDelRiallineamento, cambiatiPerLaScelta } from '../../scripts/lib/confronto-con-main.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const mai = () => { throw new Error('xvfb cercato dove non serve'); };

@@ -152,10 +152,11 @@
         break;
       }
       if (!data) break;
-      for (const c of (data.data || []).map(Q.simplifyCard).filter(Boolean)) cards.push(c);
+      const nuove = (data.data || []).map(Q.simplifyCard).filter(Boolean);
+      for (const c of nuove) cards.push(c);
       hasMore = !!data.has_more;
       total = Math.max(Number(data.total_cards) || 0, cards.length);
-      if (onPage) { try { onPage({ found: cards.length, total }); } catch (_) {} }
+      if (onPage) { try { onPage({ found: cards.length, total, cards: nuove, query: q }); } catch (_) {} }
       if (!hasMore || cards.length >= maxCards) break;
     }
     if (remember) cacheCards(cards).catch(() => {});
@@ -227,6 +228,20 @@
     return out;
   }
 
+  // Le carte di una ricerca già fatta, per id: rifare la ricerca costa poche pagine, chiederle una a una (sono anche
+  // centinaia) minuti. Quelle che la ricerca non ridà si chiedono da sole. Non entrano in cache: si guardano di rado.
+  async function cardsOfSearch(ids, query, { maxCards = 0 } = {}) {
+    const wanted = [...new Set((ids || []).map(String).filter(Boolean))];
+    const out = await cards(wanted, { cacheOnly: true });
+    if (wanted.some((id) => !out[id])) {
+      const r = await search(query, { maxCards, remember: false });
+      const trovate = new Map(r.cards.map((c) => [c.id, c]));
+      for (const id of wanted) if (!out[id] && trovate.has(id)) out[id] = trovate.get(id);
+    }
+    const mancano = wanted.filter((id) => !out[id]);
+    return mancano.length ? { ...out, ...await cards(mancano) } : out;
+  }
+
   async function card(id) {
     const map = await cards([id]);
     return map[String(id)] || null;
@@ -265,7 +280,7 @@
   }
 
   global.SN_SCRYFALL = {
-    search, named, card, cards, symbols, prints, remember: cacheCards, isTimeout,
+    search, named, card, cards, cardsOfSearch, symbols, prints, remember: cacheCards, isTimeout,
     PRICE_TTL_MS, REQUEST_TIMEOUT_MS, _setFetch, _setTimeoutMs,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

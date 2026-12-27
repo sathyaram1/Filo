@@ -45,3 +45,17 @@ Sulla macchina di chi sviluppa Filo durerebbe quasi sette ore con un solo
 worker. Si lancia `npm run finish:check`, più lo spec mirato della feature
 toccata (`npx playwright test tests/<feature>.spec.mjs`). Vedi `CLAUDE.md`
 § Verifica.
+
+## Regole per prove e strumenti
+
+Una per riga. Le altre stanno già in `CLAUDE.md`: fine
+riga, prove di un giro, prove che chiedono al sistema, letture delegate a Haiku.
+
+- Una difesa si prova dove esce, sul prompt o sul corpo vero della richiesta.
+- Chi misura uno scorrimento clicca con `page.mouse` o con la tastiera: `locator.click` scorre da sé se il bersaglio si muove.
+- Un controllo guarda dentro il file, non il nome, e l'insieme che sorveglia se lo fa dare da chi lo costruisce.
+- [Una suite accorpata riparte pulita a ogni prova](../patterns/una-suite-accorpata-riparte-pulita-a-ogni-prova.md): `appCondivisa()`; chi dipende da ciò che non si azzera resta in un file suo.
+- [Il banco misura un passo senza compromessi](../patterns/il-banco-misura-un-passo-senza-compromessi.md): velocità e memoria si misurano con `npm run banco`; nessun numero peggiora oltre il rumore e almeno uno migliora.
+- [Il motore si tiene fra le ultime tre major di Electron](../patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md): controllo `tests/unit/electronSupportato.test.mjs`.
+- [Android esce in una release sua](../patterns/android-esce-in-una-release-sua.md): il numero non si alza a mano; cosa cambia si scrive in `android/novita.txt`.
+- Prima di potare i testi della prima richiesta si pesa ogni pezzo: `scripts/prima-richiesta.mjs`.

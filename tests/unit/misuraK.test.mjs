@@ -3,15 +3,19 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { testoFermo, REPO_ROOT } from '../../scripts/run-unit-tests.mjs';
 import {
   calcolaK, cpuDelCgroup, erroriInfrastruttura, estraiRossi, pressione, rossiNotiDa, tabella, valutaCorsa, baseDa,
-  ambienteWorker, passiWorker, SPEC_MISURA, testFatti,
+  ambienteWorker, apriRamoDellaMisura, passiWorker, SEGNO_MISURA, SPEC_MISURA, testFatti,
 } from '../../scripts/misura-k.mjs';
 import { specsForChangedFiles } from '../../scripts/finish-local.mjs';
+import { mainUgualeAlRamo } from '../../scripts/lib/confronto-con-main.mjs';
+import { gitIn } from '../../scripts/lib/git-main.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SPEC_FILE = SPEC_MISURA.map((s) => `tests/${s}.spec.mjs`);
@@ -35,6 +39,25 @@ test('coi valori predefiniti ogni worker, dopo il comando, corre spec Electron: 
   const senzaXvfb = passiWorker('npm run finish:check', SPEC_MISURA, { indice: 1, paralleli: 1, env: {}, platform: 'linux', haXvfb: () => false });
   assert.equal(senzaXvfb.ok, false, 'senza xvfb la misura si ferma prima, col motivo');
   assert.deepEqual(passiWorker('x', [], { indice: 1, paralleli: 1, env: {} }).passi.length, 1, '--spec vuoto: solo il comando');
+});
+
+test('#3928: il ramo della misura porta una differenza da main, o finish:check salterebbe unit e prove importanti', () => {
+  const dir = cartellaTemporanea('misura-k-ramo-');
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const uguale = () => mainUgualeAlRamo({ base: 'origin/main', sha: git('rev-parse', 'HEAD'), fetchOk: true, remoteRefOk: true, git: gitIn(dir) });
+  try {
+    git('init', '-q', '--initial-branch=main');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'inizio');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    assert.notEqual(uguale(), '', 'il clone fermo su main è il caso che si salta');
+    for (const giro of [1, 2]) {
+      assert.equal(apriRamoDellaMisura(dir, 'origin/main'), '', `giro ${giro}`);
+      assert.equal(uguale(), '', `giro ${giro}`);
+      assert.equal(git('status', '--porcelain'), '');
+    }
+    assert.notEqual(apriRamoDellaMisura(dir, 'origin/non-esiste'), '', 'un ramo che non si apre ferma la misura col motivo');
+  } finally { togliCartella(dir); }
+  assert.deepEqual(specsForChangedFiles([SEGNO_MISURA], SPEC_FILE), [], 'il segno non sceglie spec: li mette la misura');
 });
 
 test('gli spec della misura esistono e non stanno fra i rossi noti', () => {

@@ -11,7 +11,6 @@ import {
   valutaCondizione, scriptDelPasso, usciteDelLavoro, eseguiPasso, haBash, senzaCommenti, passi, ALLARME_FINTO,
 } from '../helpers/azioniGithub.mjs';
 import { nodeDeiWorkflow } from '../helpers/nodeDeiWorkflow.mjs';
-import { sorgenteManutentore } from '../helpers/sorgenteManutentore.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..', '..');
@@ -139,9 +138,17 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
     assert.ok(globale > 0 && passo > 0 && lavoro > 0, 'ognuno dei tre tetti va scritto');
     assert.ok(globale < passo * 60_000, 'scaduto il tetto di Playwright la parte chiude da sé e lascia l\'esito dei casi girati');
     assert.ok(passo < lavoro, 'il tetto del passo deve stare sotto quello del lavoro, o l\'esito della parte non si carica');
-    assert.ok(passo * parti.length >= 400, 'tetti abbondanti: la suite intera deve poter durare il doppio di quando passava i 200 minuti in fila');
     assert.match(suitePasso.corpo, /continue-on-error:\s*true/, 'l\'uscita di Playwright è rossa anche per i soli rossi noti');
     assert.ok(tetto(verdettoJob.split(/^ {4}steps:/m)[0]) > 0, 'anche il verdetto ha il suo tetto');
+  });
+
+  // #3428: misure del 23/12/2026. Chi accorcia la suite rimisura e cambia questi due numeri insieme alla matrice.
+  test('la suite ci sta per intero: ogni caso gira prima del tetto di Playwright, anche nella parte più lenta', () => {
+    const SOMMA_MIN = 820;
+    const PARTE_LENTA = 1.25; // le parti si dividono per numero di casi: la più lenta dura un quarto più della media
+    const globale = Number((suitePasso.corpo.match(/--global-timeout=(\d+)/) || [])[1]) / 60_000;
+    const lenta = (SOMMA_MIN / parti.length) * PARTE_LENTA;
+    assert.ok(globale >= lenta * 1.2, `la parte più lenta dura circa ${Math.round(lenta)} minuti e il tetto è ${globale}: senza un quinto di margine i suoi ultimi casi non girano mai`);
   });
 
   test('il verdetto gira dopo tutte le parti, anche con una rossa, ma non a corsa annullata', () => {
@@ -679,7 +686,7 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
     assert.doesNotMatch(senzaCommenti(SCEGLI_JS.split('\n').filter((r) => !/^\s*(\/\/|\*)/.test(r)).join('\n')), /workflows\/suite\.yml/);
     assert.match(SCEGLI_JS, /status=success/);
     assert.match(SCEGLI_JS, /--first-parent/);
-    assert.match(sorgenteManutentore(ROOT), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
+    assert.match(readFileSync(resolve(ROOT, 'scripts', 'redattore.mjs'), 'utf8'), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
       'il redattore delle novità legge lo stesso verde che la pubblicazione costruisce');
   });
 

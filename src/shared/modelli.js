@@ -71,6 +71,7 @@
     [ACTIONS.HELP]: 'Aiuto',
     [ACTIONS.HELP_INTENT_GUESS]: 'Aiuto',
     [ACTIONS.HELP_INTENT_JUDGE]: 'Aiuto',
+    [ACTIONS.COMMENTI_RIASSUNTO]: 'Riassunto dei commenti',
     [ACTIONS.FILO_CHAT]: 'Chat con Filo',
     [ACTIONS.FILO_DASHBOARD]: 'Chat con Filo',
     [ACTIONS.FILO_COMPATTAZIONE]: 'Chat con Filo',
@@ -126,6 +127,7 @@
     [ACTIONS.DECKS_CHAT]: 'Mazzi — ricerca carte',
     [ACTIONS.CHAT_PURA]: 'Chat pura',
     [ACTIONS.SCACCHISSIMI]: 'Scacchissimi — modello del gioco',
+    [ACTIONS.COMMENTI_RIASSUNTO]: 'Riassunto dei commenti',
     [ACTIONS.DECKS_OPINION]: 'Mazzi — parere carta',
     [ACTIONS.DECKS_AUTOTAG]: 'Mazzi — etichette',
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
@@ -183,6 +185,7 @@
     [ACTIONS.DECKS_CHAT]: '',
     [ACTIONS.CHAT_PURA]: '',
     [ACTIONS.SCACCHISSIMI]: '',
+    [ACTIONS.COMMENTI_RIASSUNTO]: '',
     [ACTIONS.DECKS_OPINION]: '',
     [ACTIONS.DECKS_AUTOTAG]: '',
     [ACTIONS.DECKS_SEARCH_FILTER]: '',
@@ -218,7 +221,7 @@
   // server incorpora: qui si riprende col suo nome, per il resto del file e per chi la legge da SN_CONST.
   const {
     DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, matchesProviderBase, PRODUCER_ONLY_MODELS,
-    producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
+    producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, narrowModelRule, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     idDiCatalogo, registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId,
     isOpenWeightsEntry, creditsAllowModel, creditsAllowModelLetto, hostPolicyViolation, zdrCatalogFrom, isZdrHost,
     ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, imageProducerRule, QUALITA_IMMAGINI,
@@ -264,8 +267,7 @@
   // ([{ name, slug }] dello smistatore) un produttore che non ospita niente non ha niente da escludere. PURA.
   function unexcludedProducer(modelId, excluded, catalog) {
     const p = modelProducer(modelId);
-    if (!p || producerOnlyRule(modelId)) return '';
-    if (NARROW_MODEL_PRODUCERS.some((r) => r.prefix === p.slug + '/')) return '';
+    if (!p || producerOnlyRule(modelId) || narrowModelRule(modelId)) return '';
     const list = Array.isArray(excluded) ? excluded : [];
     const compatti = [compactProviderName(p.slug), compactProviderName(p.nome)];
     const escluso = (nome) => !!normalizeProviderName(nome) && (isProviderExcluded(nome, list)
@@ -429,7 +431,7 @@
   // non sono nella lista base (la politica ammette i suoi modelli): qui ci finiscono
   // perché il punto dell'interruttore è poter rifiutare anche quella scelta.
   // I produttori dei «modelli stretti» ammessi dalla politica stanno qui per lo
-  // stesso motivo: pesi chiusi comprati dal produttore, l'interruttore li spegne.
+  // stesso motivo: si comprano dal produttore, l'interruttore li spegne.
   const OPEN_WEIGHTS_EXTRA_EXCLUDED = [...PRODUCER_ONLY_MODELS.flatMap((r) => r.hosts), ...NARROW_MODEL_PRODUCERS.map((r) => r.nome)];
 
 
@@ -925,7 +927,7 @@
 
   // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
   // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
-  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI];
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO];
   function funzioneDelModello(cfg, action) {
     if (!CON_RIPIEGO_CHAT.includes(action)) return action;
     return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;
@@ -969,7 +971,7 @@
     normalizeProviderSort, misuraValePer, ordinamentoEffettivo, ordinamentoPerUtente, registroSenzaOrdinamento,
     buildModelAttempts, DEFAULT_PROVIDER, PROVIDER_ORDER, modelProvidersWithKey, canServeAction, CON_RIPIEGO_CHAT,
     funzioneDelModello, whyCannotServe, DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, PRODUCER_ONLY_MODELS, producerOnlyRule,
-    servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
+    servedPolicyViolation, NARROW_MODEL_PRODUCERS, narrowModelRule, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId, isOpenWeightsEntry,
     creditsAllowModel, creditsAllowModelLetto, imageProducerRule, QUALITA_IMMAGINI, normalizeQuality,
   };

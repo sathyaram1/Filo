@@ -9,6 +9,14 @@
   let righeConCrocetta = null;
   let flashSaved = null;
 
+  // Ogni valore salvato si legge con la regola di tutti: quella che usa anche il main.
+  const LETTO = {
+    bluetoothPreferiti: (v) => window.SN_SISTEMA.preferitiBluetooth(v),
+    bluetoothNomi: (v) => window.SN_SISTEMA.nomiDati(v),
+    wifiNomi: (v) => window.SN_SISTEMA.nomiDati(v),
+    bluetoothAccesiPer: (v) => window.SN_CONST.accesiPerDispositivo(v),
+  };
+
   // Il nome vero di un indirizzo lo dice l'elenco degli abbinati, letto solo se serve; senza, resta l'indirizzo.
   const nomiBt = new Map();
   let nomiBtLetti = false;
@@ -18,7 +26,7 @@
   function disegnaPreferitiBt(elenco) {
     const box = $('bluetoothPreferiti');
     if (!box) return;
-    preferitiBt = Array.isArray(elenco) ? elenco.filter((x) => typeof x === 'string' && x) : [];
+    preferitiBt = LETTO.bluetoothPreferiti(elenco);
     righeConCrocetta(box, preferitiBt, {
       vuoto: 'Nessuno. Li metti col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
       chiave: 'indirizzo',
@@ -46,7 +54,7 @@
   function disegnaAccesiBt(per) {
     const box = $('bluetoothAccesiPer');
     if (!box) return;
-    accesiBt = window.SN_CONST.accesiPerDispositivo(per);
+    accesiBt = LETTO.bluetoothAccesiPer(per);
     const indirizzi = Object.keys(accesiBt);
     righeConCrocetta(box, indirizzi, {
       vuoto: 'Nessuno. La scegli col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
@@ -79,9 +87,9 @@
   function disegnaNomi(chi, nomi) {
     const box = $(chi);
     if (!box) return;
-    const dati = nomi && typeof nomi === 'object' && !Array.isArray(nomi) ? { ...nomi } : {};
+    const dati = LETTO[chi](nomi);
     nomiDati[chi] = dati;
-    const chiavi = Object.keys(dati).filter((k) => typeof dati[k] === 'string' && dati[k].trim());
+    const chiavi = Object.keys(dati);
     righeConCrocetta(box, chiavi, {
       vuoto: NOMI[chi].vuoto,
       chiave: NOMI[chi].chiave,
@@ -116,9 +124,7 @@
   // Le impostazioni cambiate altrove (la home, la chat): si ridisegna solo l'elenco che è cambiato.
   function aggiorna(settings, { tutto = false } = {}) {
     for (const chi of Object.keys(DISEGNA)) {
-      const v = chi === 'bluetoothAccesiPer' ? window.SN_CONST.accesiPerDispositivo(settings[chi])
-        : settings[chi] || (chi === 'bluetoothPreferiti' ? [] : {});
-      if (tutto || JSON.stringify(v) !== JSON.stringify(salvati[chi]())) DISEGNA[chi](settings[chi]);
+      if (tutto || JSON.stringify(LETTO[chi](settings[chi])) !== JSON.stringify(salvati[chi]())) DISEGNA[chi](settings[chi]);
     }
   }
 

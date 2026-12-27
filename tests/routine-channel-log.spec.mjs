@@ -148,45 +148,6 @@ test('senza rifiuti e senza confronti il blocco lo dice, invece di restare vuoto
   await expect(page.locator('#mgChannelList')).toBeHidden();
 });
 
-// #958: una prova degli unit sulla fusione che manca sempre non protegge niente. Le richieste senza prova si vedono
-// una per una, e quando il server le giudica frequenti un avviso sta in cima al blocco.
-const PROVE = {
-  righe: [
-    { at: '2026-10-04T10:00:00.000Z', via: 'routine', slug: 'notturna', branch: 'worker/42', esito: 'non_provata',
-      motivo: 'fusione di prova non riuscita (fatal: refusing to merge unrelated histories)', storia: { superficiale: true, approfondito: 0, intera: false } },
-    { at: '2026-10-04T09:00:00.000Z', via: 'routine', slug: 'notturna', branch: 'worker/41', esito: 'verde', mainSha: 'b'.repeat(40) },
-    { at: '2026-10-04T08:00:00.000Z', via: 'locale', branch: 'claude/x', esito: 'assente' },
-  ],
-  riepilogo: { ultime: 3, senzaProva: 2, frequente: true },
-};
-
-test('le fusioni senza prova degli unit compaiono all owner, e quando sono frequenti un avviso sta in cima', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__mgTest && window.__mgTest.renderChannelLog);
-  await apriScheda(page, 'log');
-
-  await page.evaluate((prove) => window.__mgTest.renderChannelLog([], [], prove), PROVE);
-  const rows = page.locator('#mgChannelList .mg-log-row');
-  // L'avviso più le due richieste senza prova: quella provata non è una notizia.
-  await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText('2 delle ultime 3 richieste di fusione');
-  await expect(rows.nth(0).locator('.mg-log-role--deny')).toHaveCount(1);
-  await expect(rows.nth(1)).toContainText('Senza prova');
-  await expect(rows.nth(1)).toContainText('worker/42');
-  await expect(rows.nth(1)).toContainText('unrelated histories');
-  await expect(rows.nth(1)).toContainText('clone poco profondo');
-  await expect(rows.nth(2)).toContainText('fusione locale');
-  await expect(rows.nth(2)).toContainText('strumenti senza la prova degli unit');
-  await expect(page.locator('#mgChannelList')).not.toContainText('non_provata');
-  await expect(page.locator('#mgChannelList')).not.toContainText('worker/41');
-
-  // Rare: le righe restano, l'avviso no.
-  await page.evaluate((prove) => window.__mgTest.renderChannelLog([], [], { ...prove, riepilogo: { ultime: 20, senzaProva: 2, frequente: false } }), PROVE);
-  await expect(rows).toHaveCount(2);
-  await expect(page.locator('#mgChannelList')).not.toContainText('delle ultime');
-});
-
 // #1652: una sessione che lascia il posto all'altra voce dice all'owner quale lavoro ha lasciato e per quale.
 test('i posti lasciati all altra routine compaiono all owner, col lavoro lasciato e quello che aspettava', async ({ openTab }) => {
   const page = await openTab(URL);
@@ -198,7 +159,7 @@ test('i posti lasciati all altra routine compaiono all owner, col lavoro lasciat
     at: '2026-10-25T16:45:00.000Z', slug: 'server-a', reason: 'slot_to_other_voice', voce: 'server', altraVoce: 'normale',
     lasciato: { num: '#1499', role: 'verifier', priority: 2 }, perIl: [{ num: '#1196', role: 'secaudit', priority: 3 }], altriInAttesa: 1,
   }];
-  await page.evaluate((p) => window.__mgTest.renderChannelLog([], [], null, p), posti);
+  await page.evaluate((p) => window.__mgTest.renderChannelLog([], [], p), posti);
   const rows = page.locator('#mgChannelList .mg-log-row');
   await expect(rows).toHaveCount(1);
   await expect(rows.nth(0)).toContainText('Posto lasciato');
@@ -221,7 +182,7 @@ test('le letture di schede e testi compaiono coi numeri e la routine, solo le pi
   letture[0] = { ...letture[0], op: 'scheda', testi: false, schede: true, numeri: ['812'] };
   letture[1] = { ...letture[1], testi: false, schede: true, aperti: true, numeri: Array.from({ length: 50 }, (_, k) => String(k + 1)), quanti: 640 };
   const rej = [{ id: 'r', at: '2026-10-29T11:00:00.000Z', slug: 'manutentore', role: 'manutentore', reason: 'fuori_riservati', action: 'feedback.leggi' }];
-  await page.evaluate(({ r, l }) => window.__mgTest.renderChannelLog(r, [], null, null, l), { r: rej, l: letture });
+  await page.evaluate(({ r, l }) => window.__mgTest.renderChannelLog(r, [], null, l), { r: rej, l: letture });
 
   const list = page.locator('#mgChannelList');
   await expect(list.locator('.mg-log-row')).toHaveCount(11);

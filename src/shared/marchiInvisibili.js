@@ -113,27 +113,11 @@
     return true;
   }
 
-  // Larghezza, altezza e componenti dal primo SOF, senza decodificare.
-  function intestazioneJpeg(b) {
-    let i = 2;
-    while (i + 9 < b.length) {
-      if (b[i] !== 0xff) { i++; continue; }
-      const m = b[i + 1];
-      if (m === 0xff) { i++; continue; }
-      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
-      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
-        return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8], componenti: b[i + 9] };
-      }
-      if (m === 0xd9 || m === 0xda) return null;
-      i += 2 + ((b[i + 2] << 8) | b[i + 3]);
-    }
-    return null;
-  }
-
   // `decodifica` è jpeg-js (JS puro): un modulo nativo per architettura romperebbe il pacchetto universale per Mac.
   function pixelJpeg(b, decodifica) {
-    if (typeof decodifica !== 'function' || b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
-    const sof = intestazioneJpeg(b);
+    if (typeof decodifica !== 'function') return null;
+    if (!global.SN_MISURE_IMMAGINE) nodeMod('./misureImmagine.js');
+    const sof = global.SN_MISURE_IMMAGINE.jpeg(b);
     if (!sof || sof.componenti !== 3 || !dimensioniBuone(sof.w, sof.h)) return null;
     let img;
     try {

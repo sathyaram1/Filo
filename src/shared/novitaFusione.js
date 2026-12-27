@@ -1,5 +1,5 @@
 // Il registro delle novità letto dal sorgente, senza eseguirlo, e le righe di un ramo unite a quello di main (#2543):
-// la regola che la prova degli unit sulla fusione e il server applicano uguale. Niente dipendenze né globali dell'app:
+// la regola che finish:check e il server applicano uguale. Niente dipendenze né globali dell'app:
 // il server la incorpora (bake). Sentinelle: tests/unit/novitaFusione.test.mjs, tests/unit/novitaInCima.test.mjs.
 
 (function (global) {
@@ -251,6 +251,19 @@
     return { ok: true, modifiche, featuresPrimaDiFixes };
   }
 
+  // ── Il numero di segnalazione di una riga ──
+
+  // La forma sola (#3367): un intero positivo, o un elenco da 1 a SEGNALAZIONI_MAX interi positivi diversi, uno per
+  // segnalazione assorbita da un pacchetto (#2270). La usa il server che accetta la riscrittura del redattore; registro e
+  // pubblicazione, che non importano niente, ne portano una copia confrontata caso per caso in tests/unit/releaseNovita.test.mjs.
+  // Il tetto è quello delle unite di un pacchetto (test del server).
+  const SEGNALAZIONI_MAX = 20;
+  function segnalazioneValida(s) {
+    if (Number.isInteger(s)) return s > 0;
+    return Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0)
+      && new Set(s).size === s.length;
+  }
+
   // ── Le righe del ramo unite al registro di main ──
 
   // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione } col numero o
@@ -329,8 +342,8 @@
   }
 
   /**
-   * Se la fusione di prova unisce il registro con uniscaNovita, e cosa resta se non la si fa o non riesce: la chiamano la
-   * prova degli unit dell'app e la fila del server, che così provano la base che main riceverà (#2959.1).
+   * Se la fusione di prova unisce il registro con uniscaNovita, e cosa resta se non la si fa o non riesce: la chiama la
+   * prova di finish:check, che così corre sulla base che main riceverà (#2959.1).
    * `conflitto`: i file in conflitto, `true` se chi fonde non sa quali (un conflitto anche altrove resta alla fusione
    * rifatta), falso o vuoto se la fusione è pulita; lì contano i registri `main` e `fuso` (null se mancano) e `uscita`,
    * la versione di main. → { unisci, altrimenti: 'git' | 'conflitto' }
@@ -448,5 +461,6 @@
     confrontaVersioni, prossimaVersione,
     chiaviDoppie, testoChiaviDoppie, mappaSorgente, tagliaElemento, applica, rientro, modificheInCima,
     rigaDiDati, aggiunteSottoUscite, sottoUscite, decidiUnione, uniscaNovita,
+    SEGNALAZIONI_MAX, segnalazioneValida,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

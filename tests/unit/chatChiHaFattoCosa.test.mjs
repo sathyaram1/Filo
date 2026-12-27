@@ -71,6 +71,11 @@ test('un\'azione secca non chiude il turno se il messaggio ha anche una domanda 
   const guarda = [{ action: { type: 'VEDI_SCHERMO' }, res: { needsConfirm: true }, rendered: { type: 'VEDI_SCHERMO' } }];
   assert.equal(chiudeIlTurno(guarda, { messaggio: 'guarda lo schermo e dimmi cosa vedi' }), true);
   assert.equal(chiudeIlTurno(tema, { messaggio: 'cos\'è il tema scuro?' }), true);
+  // Due parti e un'azione sola: l'altra non l'ha servita nessuno (#2371.2). Con due azioni sì; ferma sull'OK, il passo dopo
+  // lo fa il giro che riparte con la conferma (#1373).
+  assert.equal(chiudeIlTurno(tema, { messaggio: 'metti il tema scuro e apri il corriere' }), false);
+  assert.equal(chiudeIlTurno([...tema, ...tema], { messaggio: 'metti il tema scuro e apri il corriere' }), true);
+  assert.equal(chiudeIlTurno(guarda, { messaggio: 'accendi il terminale e poi lancia ls' }), true);
 });
 
 test('la scheda dopo e quella prima: la stessa regola di Ctrl+Tab, in tondo', () => {

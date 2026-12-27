@@ -47,10 +47,10 @@ test('fermi: il fermo di processo non fidato senza domanda si legge per nome, co
   assert.ok(righe.includes('- #2385 altro (fermo di processo con note non fidate), da 284 h [a]'), righe.join('\n'));
 });
 
-test('lo stato apre con la riga dei fermi, e dice quando il server non li sa', () => {
-  assert.equal(M.righeStato({ fermiOwner: { riga: FERMI.riga, conto: FERMI.conto } })[0], FERMI.riga);
-  assert.match(M.righeStato({ fermiOwner: { riga: 'Fermi sull’owner: – (non letti)', nonLetti: 'fermi_non_letti' } })[0], /– \(non letti\) \(fermi_non_letti\)/);
-  assert.match(M.righeStato({})[0], /^Fermi sull'owner: – /, 'un server vecchio senza il campo: trattino, non zero');
+test('nello stato la riga dei fermi viene subito dopo le fusioni, e dice quando il server non li sa', () => {
+  assert.equal(M.righeStato({ fermiOwner: { riga: FERMI.riga, conto: FERMI.conto } })[1], FERMI.riga);
+  assert.match(M.righeStato({ fermiOwner: { riga: 'Fermi sull’owner: – (non letti)', nonLetti: 'fermi_non_letti' } })[1], /– \(non letti\) \(fermi_non_letti\)/);
+  assert.match(M.righeStato({})[1], /^Fermi sull'owner: – /, 'un server vecchio senza il campo: trattino, non zero');
 });
 
 test('costi: ieri, le due settimane, i servizi, il tetto e il costo misurato di un risveglio; un numero che manca è un trattino col motivo', () => {
@@ -73,6 +73,25 @@ test('costi: ieri, le due settimane, i servizi, il tetto e il costo misurato di 
   const senza = L.righeCosti({ fonti: {}, tetto: null, risveglio: null }).join('\n');
   assert.match(senza, /nessuno \(vale solo l'allarme sulla crescita\)/);
   assert.match(senza, /Costo di un risveglio: – /);
+});
+
+test('costi (#3431): una riga per slot con ieri e le due settimane; un costo non detto è un trattino', () => {
+  const cella = (chiamate, spesa, senzaCosto = 0) => ({ chiamate, spesa, senzaCosto });
+  const modelli = {
+    ok: true,
+    righe: [
+      { slot: 'judge1', nome: 'giudice 1', ieri: cella(4, 0.02), settimana: cella(9, 0.05, 2), prima: cella(0, 0), modelli: ['acme/aperto-1'] },
+      { slot: 'judgeDesign', nome: 'giudice di design', ieri: cella(3, null, 3), settimana: cella(12, 1.08), prima: cella(20, 1.8), modelli: ['anthropic/claude-opus-5.5'] },
+    ],
+  };
+  const r = lancia(['costi'], { costi: { ok: true, fonti: {}, tetto: null, risveglio: [], modelli } });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /- giudice 1: ieri 0\.02 \$ \(4 chiamate\); settimana in corso 0\.05 \$ \(9 chiamate, 2 senza costo\); settimana prima 0\.00 \$ \(0 chiamate\); modelli acme\/aperto-1\n/);
+  assert.match(r.out, /- giudice di design: ieri – \(3 chiamate, 3 senza costo\); settimana in corso 1\.08 \$ \(12 chiamate\); settimana prima 1\.80 \$ \(20 chiamate\); modelli anthropic\/claude-opus-5\.5\n/);
+  const testo = (m) => L.righeCosti({ fonti: {}, modelli: m }).join('\n');
+  assert.match(testo(undefined), /per slot: – \(il server non le conta ancora\)/);
+  assert.match(testo({ ok: false, reason: 'costi_non_letti' }), /per slot: – \(la lettura è fallita\)/);
+  assert.match(testo({ ok: true, righe: [] }), /per slot: nessuna nelle ultime due settimane/);
 });
 
 test('costi (#3162): una riga per giorno con fonte, modelli e chiavi; il trattino col motivo dove manca, mai lo zero', () => {

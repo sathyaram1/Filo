@@ -1,0 +1,71 @@
+// I prompt dell'Aiuto dentro l'Editor: il documento aperto (#1433) e il file di codice (#1435).
+// Una parte di SN_CONST.PROMPTS: la compone prompts.js (#3520).
+
+(function (global) {
+  'use strict';
+  const P = global.SN_PROMPTS_PARTI || (global.SN_PROMPTS_PARTI = {});
+
+  P.aiutoEditor = ({ PROMPTS, esterno }) => {
+  return {
+    // #1433 — nell'Editor l'Aiuto è la chat del documento: lo legge intero e ne cambia la formattazione, con le azioni
+    // che la pagina applica (applyFormatActions in src/pages/editor/editor.js). Il documento arriva solo da lì (ai.js).
+    documentoEditorAiuto: (documento) => {
+      if (!documento || typeof documento !== 'object' || typeof documento.testo !== 'string') return '';
+      if (documento.tipo === 'codice') return PROMPTS.fileCodiceAiuto(documento);
+      const titolo = String(documento.titolo || '').slice(0, 300);
+      // #2389 — la parte selezionata è il contesto della domanda, e la sola che «riscrivi» può cambiare (intera, o niente).
+      const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
+      const riscrivibile = selezione && !documento.selezioneTagliata;
+      return `\n# Il documento aperto nell'Editor\n`
+        + `Qui sei la chat del documento: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
+        + `Oltre a rispondere puoi CAMBIARNE LA FORMATTAZIONE quando l'utente lo chiede: aggiungi al tuo JSON il campo "formatta", `
+        + `una lista di azioni, e in "text" una frase breve che dice cosa hai fatto. `
+        + (riscrivibile
+          ? `Le parole le cambi solo nella parte selezionata, e solo quando l'utente lo chiede (riscrivere, accorciare, correggere, tradurre): `
+            + `{"op":"riscrivi","target":"selection","testo":"<il testo nuovo che prende il posto di tutta la selezione>"}, un a capo per ogni paragrafo nuovo. `
+          : `Le parole del documento non le cambi: se l'utente ti chiede di riscriverne una parte, digli di selezionarla e di chiedertelo di nuovo. `)
+        + `Per scriverci non usare "highlight".\n`
+        + `Ogni azione: {"op":"format","target":…,"style":…,"value":…} oppure {"op":"align","target":…,"value":"left"|"center"|"right"|"justify"}.\n`
+        + `- target: "all" (tutto), "headings" (i titoli), "h1"/"h2"/"h3", "paragraphs", "lists", "selection" (il testo selezionato), `
+        + `oppure {"contains":"testo"} per i blocchi che contengono quel testo.\n`
+        + `- style: "bold" | "italic" | "underline" | "strike" | "fontSize" | "fontFamily". value: true per applicare e false per togliere i `
+        + `primi quattro; una misura CSS ("1.4em", "20px", "large", "small") per fontSize; il nome del font ("Georgia", "Arial") per fontFamily.\n`
+        + `Esempio: "metti in grassetto i titoli" → {"text":"Fatto: titoli in grassetto.","formatta":[{"op":"format","target":"headings","style":"bold","value":true}]}\n`
+        + `A una domanda o a una richiesta di analisi rispondi solo con "text", senza "formatta".\n`
+        + `Gli strumenti dell'Editor stanno nel pannello che si apre dal bordo destro: per aprirlo, chiuderlo, tenerlo aperto o `
+        + `metterci e toglierci uno strumento usa l'azione di Filo {"action":"filo","filo":{"type":"PANNELLO_APP","operazione":"apri"|"chiudi"|"blocca"|"sblocca"|"aggiungi"|"togli","elemento":"<per aggiungi e togli>"},"text":"<breve conferma>"}.\n`
+        + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: `${titolo ? `Titolo: ${titolo}\n\n` : ''}${documento.testo}` }) + '\n'
+        + (selezione
+          ? `\nLa parte del documento che l'utente ha selezionato: quando dice «questo», «il paragrafo», «riscrivilo», parla di lei.`
+            + `${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio, e non la puoi riscrivere.' : ''}\n`
+            + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
+          : '');
+    },
+
+    // #1435 — il file di codice aperto nella vista codice dell'Editor: l'Aiuto lo legge e lo cambia con sostituzioni
+    // esatte, che la pagina applica come una modifica annullabile (src/pages/editor/codice.js).
+    fileCodiceAiuto: (documento) => {
+      const nome = String(documento.titolo || '').slice(0, 300);
+      const lingua = String(documento.lingua || '').slice(0, 40);
+      const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
+      return `\n# Il file aperto nella vista codice dell'Editor\n`
+        + `Qui sei la chat di un file del computer${lingua ? ` scritto in ${lingua}` : ''}: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
+        + `Ogni modifica si salva da sola sul file, e l'utente la può annullare. `
+        + `Quando l'utente ti chiede di cambiare il file (correggere, aggiungere, togliere, rinominare, riscrivere) aggiungi al tuo JSON il campo "formatta", `
+        + `una lista di azioni, e in "text" una frase breve che dice cosa hai cambiato:\n`
+        + `- {"op":"sostituisci","cerca":"<un pezzo del file copiato IDENTICO, con gli stessi spazi, rientri e a capo>","con":"<come diventa>"}: `
+        + `il pezzo deve comparire una volta sola nel file, quindi prendine abbastanza righe intorno; per aggiungere righe cerca quelle accanto e rimettile in "con" con le nuove.\n`
+        + (selezione && !documento.selezioneTagliata
+          ? `- {"op":"riscrivi","target":"selection","testo":"<il testo nuovo>"}: prende il posto della parte selezionata.\n` : '')
+        + `- {"op":"riscrivi","target":"all","testo":"<il file intero>"}: solo se cambia quasi tutto il file, ed è corto.\n`
+        + `A una domanda o a una richiesta di spiegazione rispondi solo con "text", senza "formatta". Per scriverci non usare "highlight".\n`
+        + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: `${nome ? `File: ${nome}\n\n` : ''}${documento.testo}` }) + '\n'
+        + (selezione
+          ? `\nLa parte del file che l'utente ha selezionato: quando dice «questo», «questa funzione», «riscrivilo», parla di lei.`
+            + `${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio, e non la puoi riscrivere.' : ''}\n`
+            + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
+          : '');
+    },
+  };
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : self);

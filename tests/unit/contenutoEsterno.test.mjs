@@ -256,8 +256,10 @@ test('il canale «(Sistema: …)» lo compone un punto solo', () => {
   // Se domani qualcuno rimette insieme la stringa a mano, ci rimette dentro
   // anche il testo di fuori: è successo esattamente così.
   const colpevoli = [];
+  const QUI = join('shared', 'promptsAiutoTurno.js');
+  assert.match(readFileSync(join(ROOT, 'src', QUI), 'utf8'), /\(Sistema: \$\{/, 'il punto che lo compone sta altrove: l\'esenzione va spostata');
   for (const f of fileJs(join(ROOT, 'src'))) {
-    if (f.endsWith(join('shared', 'prompts.js'))) continue;
+    if (f.endsWith(QUI)) continue;
     const testo = readFileSync(f, 'utf8');
     // Solo le righe di codice: i commenti raccontano il caso e nominano il
     // canale apposta.
@@ -486,11 +488,14 @@ test('dove il testo torna all’utente o va ritrovato identico, una riga di ═ 
 });
 
 test('un tipo che lascia i ═ non entra nella chat di Filo', () => {
-  // Solo i prompt fuori dalla chat (prompts.js) e la dettatura: un tipo `comeScritto` in un esito o nello STATO
-  // riaprirebbe la porta.
+  // Solo i prompt fuori dalla chat, uno per uno, e la dettatura: un tipo `comeScritto` in un esito o nello STATO
+  // riaprirebbe la porta. Le parti dei prompt della chat restano vietate, quindi l'elenco non si prende da PARTI.
   const tipi = Object.keys(E.TIPI).filter((t) => E.TIPI[t].comeScritto);
   assert.deepEqual(tipi.sort(), ['DOCUMENTO_EDITOR', 'TESTO_IN_PAGINA']);
-  const ammessi = [join('shared', 'prompts.js'), join('shared', 'contenutoEsterno.js'), join('services', 'dettaturaPulita.js')];
+  const ammessi = [
+    ...['promptsAiuto.js', 'promptsAiutoEditor.js', 'promptsCorrettore.js', 'promptsSelezione.js', 'contenutoEsterno.js'].map((f) => join('shared', f)),
+    join('services', 'dettaturaPulita.js'),
+  ];
   const cammina = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((v) => (v.isDirectory()
     ? cammina(join(dir, v.name)) : v.name.endsWith('.js') ? [join(dir, v.name)] : []));
   for (const f of cammina(join(ROOT, 'src'))) {

@@ -58,8 +58,8 @@ async function accessi() {
 
 // Senza accessi: una sessione di servizio in memoria (nega i permessi, nessuno risponde a una sua domanda). Con: quella
 // in cui l'utente aprirebbe il sito in una scheda, coi suoi login.
-async function sessionePer(E, url) {
-  if ((await accessi()) === 'con') {
+async function sessionePer(E, url, senzaAccessi) {
+  if (!senzaAccessi && (await accessi()) === 'con') {
     try {
       const Cookies = require('./cookies');
       const s = await globalThis.SN_STORAGE.getSettings();
@@ -204,13 +204,13 @@ function caricamento(wc, url, iniziale) {
   });
 }
 
-async function apriELeggi(E, url) {
+async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) {
   const t0 = Date.now();
   let host = '';
   try { host = new URL(url).hostname; } catch (_) { return { nonResa: 'indirizzo' }; }
   const PR = require('./pageRead');
   try { await PR._dip.pubblico(host); } catch (_) { return { nonResa: 'rete-locale' }; }
-  const ses = await sessionePer(E, url);
+  const ses = await sessionePer(E, url, senzaAccessi);
   senzaScaricamenti(ses);
   const view = new E.WebContentsView({
     webPreferences: {
@@ -260,6 +260,12 @@ async function apriELeggi(E, url) {
     const Motore = require('./motorePagina');
     const sg = await Motore.sgombra(wc).catch(() => ({ cliccati: [], coperture: null }));
     if (sg.cliccati.length) await pronta(wc, 2500, rete);
+    if (lavoro) {
+      // Un clic del lavoro non porta la copia su un'altra pagina: dove voleva andare lo sa il lavoro, che decide lui.
+      const fermate = [];
+      wc.on('will-navigate', (ev, u) => { try { ev.preventDefault(); } catch (_) {} fermate.push(String(u || (ev && ev.url) || '')); });
+      return { ok: true, url: wc.getURL() || finale, esito: await lavoro({ wc, rete, nelMondo: (codice) => nelMondo(wc, codice), pausa, fermate }) };
+    }
     const cop = sg.cliccati.length ? await Motore.coperture(wc).catch(() => sg.coperture) : sg.coperture;
     const letto = await PR.leggiDallaScheda(wc);
     if (!letto) return { ok: false, url: finale, errore: 'rete', dettaglio: 'la pagina non si è lasciata leggere' };
@@ -274,18 +280,19 @@ async function apriELeggi(E, url) {
 /**
  * Apre `url` nascosta e ne prende il visibile serializzato. → { ok, url, html, tagliata, coperture, cliccati, ms },
  * { ok: false, errore, dettaglio|stato }, o { nonResa } quando la pagina va scaricata (fuori da Electron, PDF, rete locale).
+ * `lavoro({ wc, rete, nelMondo, pausa, fermate })` (#3063) prende il posto della lettura sulla pagina pronta: { ok, url, esito }.
  */
-async function rendi(url) {
+async function rendi(url, { lavoro = null, senzaAccessi = false, scadenza = SCADENZA_MS } = {}) {
   const E = electron();
   if (!E) return { nonResa: 'senza-electron' };
   installaCancello();
   return turno(() => {
     let t;
     return Promise.race([
-      apriELeggi(E, url),
-      new Promise((ok) => { t = setTimeout(() => ok({ ok: false, url, errore: 'tempo', dettaglio: 'il sito non ha risposto in tempo' }), SCADENZA_MS); }),
+      apriELeggi(E, url, { lavoro, senzaAccessi }),
+      new Promise((ok) => { t = setTimeout(() => ok({ ok: false, url, errore: 'tempo', dettaglio: 'il sito non ha risposto in tempo' }), scadenza); }),
     ]).finally(() => clearTimeout(t));
   });
 }
 
-module.exports = { rendi, PARTIZIONE, MAX_INSIEME };
+module.exports = { rendi, accessi, PARTIZIONE, MAX_INSIEME };

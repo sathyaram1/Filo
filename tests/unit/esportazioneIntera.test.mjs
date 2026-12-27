@@ -26,7 +26,7 @@ const electronFinto = {
 const caricaOriginale = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return electronFinto;
-  if (request === './ilFilo' && /esportazione\.js$/.test(parent?.filename || '')) return { esporta: async () => Buffer.alloc(0) };
+  if (request === './ilFilo' && /esportazione\.js$/.test(parent?.filename || '')) return { esporta: async () => [] };
   return caricaOriginale.call(this, request, parent, isMain);
 };
 
@@ -76,12 +76,20 @@ test('un disco che si riempie a metà archivio lascia il backup di prima intatto
     throw pieno();
   };
   FileHandle.writeFile = async function (dati, ...resto) {
+    if (dati?.[Symbol.asyncIterator]) {
+      const pezzi = [];
+      for await (const p of dati) pezzi.push(p);
+      dati = Buffer.concat(pezzi);
+    }
     if (!eArchivio(dati)) return scriviHandle.call(this, dati, ...resto);
+    interrotte += 1;
     await this.write(dati.subarray(0, dati.length >> 1));
     throw pieno();
   };
+  let interrotte = 0;
   try {
     await assert.rejects(esportaInUnFile({}), /ENOSPC/);
+    assert.equal(interrotte, 1, 'la prova non ha interrotto la scrittura dell\'archivio');
   } finally {
     fsp.writeFile = scriviFile;
     FileHandle.writeFile = scriviHandle;

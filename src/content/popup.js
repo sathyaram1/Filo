@@ -882,7 +882,7 @@
   }
 
   // Il corpo si aggiorna senza strappare la lettura: si segue il fondo solo se l'utente ci
-  // era rimasto — patterns/liste-chat-che-si-ricostruiscono-in-streaming-auto-follow.md.
+  // era rimasto.
   const POPUP_FOLLOW_PX = 48;
   function scrollaConservando(popup, muta, vaiInFondo) {
     const el = popup?.bodyEl;

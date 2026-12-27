@@ -503,29 +503,11 @@ describe('i lavori locali (#908)', () => {
     assert.doesNotMatch(src, /il terminale, da solo, non può/);
   });
 
-  test('il pattern del cancello dice regola, non muro, e che il lavoro fidato non aspetta (#908, #1148)', () => {
-    const fs = require('node:fs');
-    const pattern = fs.readFileSync(join(ROOT, 'patterns', 'un-cancello-automatico-che-blocca-deve-avere-una-via-duscita.md'), 'utf8');
-    const riga = fs.readFileSync(join(ROOT, 'PATTERNS.md'), 'utf8').split('\n').find((l) => l.includes('un-cancello-automatico-che-blocca'));
-    for (const testo of [pattern, riga]) {
-      assert.doesNotMatch(testo, /non lo può dare una sessione|persona su un'altra superficie|può chiedere quanto vuole/);
-      assert.match(testo, /regola del server, non un muro/i);
-    }
-    assert.match(pattern, /#1148/);
+  test('la regola del cancello in FEEDBACK-STATES dice regola, non muro, e che il lavoro fidato non aspetta (#908, #1148)', () => {
+    const riga = require('node:fs').readFileSync(join(ROOT, 'FEEDBACK-STATES.md'), 'utf8').split('\n').find((l) => l.includes('**Un cancello automatico che blocca'));
+    assert.match(riga, /regola del server, non un muro/i);
     assert.match(riga, /lavoro fidato/);
     assert.doesNotMatch(riga, /lavoro locale provato/);
-  });
-});
-
-describe('la prova degli unit sulla fusione nella richiesta (#929)', () => {
-  test('dice su quale main e quanto tempo fa; al clic non si rifà, e il suggerimento lo spiega', () => {
-    const p = UI.provaNote({ provaUnit: { esito: 'verde', mainSha: 'b'.repeat(40), atMs: ORA - 3 * ORE } }, ORA);
-    assert.equal(p.testo, 'Unit verdi sulla fusione con main di 3 ore fa');
-    assert.match(p.titolo, /bbbbbbbb/);
-    assert.match(p.titolo, /non si rifanno/);
-    assert.match(UI.provaNote({ provaUnit: { esito: 'rosso_anche_su_main', mainSha: 'b'.repeat(40), atMs: ORA } }, ORA).testo, /già rossi su main/);
-    assert.match(UI.provaNote({ provaUnit: { esito: 'conflitto', mainSha: 'b'.repeat(40), atMs: ORA } }, ORA).testo, /conflitto/);
-    assert.equal(UI.provaNote({}, ORA), null, 'una richiesta di prima non dice niente');
   });
 });
 

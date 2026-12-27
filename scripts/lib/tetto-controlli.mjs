@@ -7,6 +7,11 @@ import { MARGINE_RILASCIO_MIN } from './limite-sessione.mjs';
 // Lo stesso conto della durata prevista: la stima e la fermata non devono dire cose diverse.
 export const SECONDI_PER_SPEC = [20, 30];
 export const MINUTI_UNIT = [4, 8];
+// Quanto android:prepara può restare dentro i controlli: da solo insiste fin quando serve, qui la durata è annunciata.
+// Due corse da cartelle vuote hanno chiesto 8 e 13 minuti, quasi tutti per un file solo: oltre il doppio della peggiore.
+export const MINUTI_PREPARA_ANDROID = 30;
+// android:prepara e android:test insieme: con SDK e librerie già lì, e scaricandoli (patterns/android-si-costruisce-senza-rete.md).
+export const MINUTI_ANDROID = [1, MINUTI_PREPARA_ANDROID + 2];
 
 // run_in_background regge al più 7.200.000 ms; i 20 minuti di scarto coprono uno spec lento oltre la media.
 export const TETTO_COMANDO_MIN = 120;
@@ -50,14 +55,14 @@ export function aLotti(lista, perLotto = SPEC_PER_LOTTO) {
  * noti) con un tetto di `minuti`. Simula i lanci con la stessa fermata a lotti interi del lancio vero (#2777.1):
  * un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta vuota. PURA.
  */
-export function lanciPrevisti(gruppi, minuti) {
+export function lanciPrevisti(gruppi, minuti, { android = false } = {}) {
   const resti = (Array.isArray(gruppi) ? gruppi : [gruppi]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
   if (!(minuti > 0) || !resti.some(Boolean)) return 1;
   let lanci = 0;
   while (resti.some(Boolean)) {
     lanci += 1;
-    // Gli unit girano a ogni lancio, al loro tetto.
-    let min = MINUTI_UNIT[1];
+    // Unit e prove Android girano a ogni lancio, al loro tetto; dal secondo l'SDK e le librerie ci sono già.
+    let min = MINUTI_UNIT[1] + (android ? MINUTI_ANDROID[lanci === 1 ? 1 : 0] : 0);
     const tetto = apriTetto(minuti, { inizio: 0, ora: () => min * 60000 });
     resti.forEach((n, g) => {
       for (const lotto of aLotti(new Array(n).fill(g), tetto.specPerLotto)) {
@@ -96,6 +101,10 @@ export function apriTetto(minuti, { inizio = Date.now(), ora = () => Date.now() 
   };
 }
 
+/** I minuti che questo lancio dà ad android:prepara: mai oltre il momento in cui ha promesso di fermarsi. PURA. */
+export const minutiPreparaAndroid = (tetto) => Math.max(1, Math.min(MINUTI_PREPARA_ANDROID,
+  tetto ? Math.floor(tetto.minuti - tetto.trascorsiMin() - MINUTI_DOPO_GLI_SPEC) : Infinity));
+
 /** Il messaggio di un lancio fermato dal suo tetto, con i verdi già in memoria. PURA. */
 export function testoAMeta({ minuti, rimasti, verdi = 0, perSessione = false, rigaVerdi = '' }) {
   const n = (rimasti || []).length;
@@ -113,14 +122,15 @@ export function testoAMeta({ minuti, rimasti, verdi = 0, perSessione = false, ri
 }
 
 /**
- * Come esce un lancio fermato dal tetto. Con i controlli di logica già rossi l'esito finale è rosso comunque: rilanciare
- * uguale costerebbe un altro lancio intero per arrivarci (#2777.1), quindi esce rosso e chiede di sistemare. PURA.
+ * Come esce un lancio fermato dal tetto. Con i controlli di logica o le prove Android già rossi l'esito finale è rosso
+ * comunque: rilanciare uguale costerebbe un altro lancio intero per arrivarci (#2777.1), quindi esce rosso e chiede di
+ * sistemare. PURA.
  */
-export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false, perSessione = false, rigaVerdi = '' }) {
-  if (!unitRossi) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi, perSessione, rigaVerdi }) };
+export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false, androidRosso = false, perSessione = false, rigaVerdi = '' }) {
+  if (!unitRossi && !androidRosso) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi, perSessione, rigaVerdi }) };
   const n = (rimasti || []).length;
   return {
     codice: 1,
-    testo: `✗ Controlli di logica rossi, più sopra: non pubblico. Sistema e rilancia.\n  Al tetto del lancio (${minuti} minuti) restavano ancora ${n} spec da correre: non rilancio uguale, l'esito sarebbe rosso comunque.`,
+    testo: `✗ ${unitRossi ? 'Controlli di logica rossi' : 'Prove Android rosse'}, più sopra: non pubblico. Sistema e rilancia.\n  Al tetto del lancio (${minuti} minuti) restavano ancora ${n} spec da correre: non rilancio uguale, l'esito sarebbe rosso comunque.`,
   };
 }

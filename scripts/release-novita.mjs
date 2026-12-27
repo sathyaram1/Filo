@@ -131,11 +131,11 @@ export function leggiNote(sorgente) {
   } catch (_) { return null; }
 }
 
-// La stessa forma di SN_PATCH_NOTES.segnalazioneValida, copiata perché qui il registro non si esegue: un intero, o un
-// elenco di interi diversi, uno per segnalazione assorbita da un pacchetto (#2270). Il tetto uguale a quello del
-// registro lo tiene tests/unit/releaseNovita.test.mjs. PURA.
+// La forma è SN_NOVITA_FUSIONE.segnalazioneValida (#3367). Qui è una copia perché la corsa della pubblicazione porta
+// questo file da solo sull'albero di un tag che può non averla: tests/unit/releaseNovita.test.mjs la confronta con la
+// regola su ogni forma, tetto compreso. PURA.
 export const SEGNALAZIONI_MAX = 20;
-const segnalazioneValida = (s) => (Number.isInteger(s) ? s > 0
+export const segnalazioneValida = (s) => (Number.isInteger(s) ? s > 0
   : Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0) && new Set(s).size === s.length);
 
 /** Una riga del server com'è nel registro: testo, o { testo, segnalazione }; null se non è nessuna delle due. PURA. */

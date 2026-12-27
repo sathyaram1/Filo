@@ -81,6 +81,39 @@ test('Apri sempre: Zoom si apre e da quel sito non si chiede più', async ({ app
   await expect(barra).toBeHidden();
 });
 
+// #2097 — le stesse due risposte dal tasto destro sulla domanda.
+test('dal tasto destro sulla domanda: «Non aprire» non apre e lo ricorda, «Apri sempre» apre e non chiede più', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const domanda = async (page) => {
+    await page.mouse.click(40, 30);
+    await expect(barra.getByRole('button', { name: 'Apri sempre', exact: true })).toBeEnabled({ timeout: 8000 });
+    await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
+    await aspettaMenu(app, (v) => ['Apri solo questa volta', 'Apri sempre', 'Non aprire'].every((n) => v.some((x) => x.testo === n)));
+  };
+  const no = await openTab(testServer.html(PAGINA));
+  await domanda(no);
+  await scegli(app, 'Non aprire');
+  await expect(barra).toBeHidden({ timeout: 6000 });
+  await no.mouse.click(40, 30);
+  await expect.poll(() => nelModello(shell, 'Hai scelto di non aprire Zoom'), { timeout: 6000 }).toBe(1);
+  expect(await esterni(app)).toEqual([]);
+
+  // Tolto il no ricordato dal tasto destro sulla scheda, si risponde l'altra cosa.
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Apertura di Zoom: negata'));
+  await scegli(app, 'Apertura di Zoom: negata');
+  await expect.poll(() => nelModello(shell, 'Apertura di Zoom: scelta tolta'), { timeout: 6000 }).toBe(1);
+  await domanda(no);
+  await scegli(app, 'Apri sempre');
+  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
+  await no.reload();
+  await no.mouse.click(40, 30);
+  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM, ZOOM]);
+  await expect(barra).toBeHidden();
+});
+
 // Mac e Linux senza l'app rifiutano l'indirizzo in silenzio: chi ha detto sì lo viene a sapere, anche dalla scelta ricordata.
 test('Zoom non installato: dopo il sì Filo dice che non si è aperto, invece di restare muto', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);

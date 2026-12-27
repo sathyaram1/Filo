@@ -206,7 +206,10 @@ test('#866.1 #825.1 la pagina Sicurezza conta pagine e schede chiuse, e «Svuota
     await page.locator('#sec-visite').screenshot({ path: 'tests/.shots/1810-sicurezza.png' }).catch(() => {});
 
     await page.locator('#sec-visite-oggi').click();
-    await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('la pagina visitata e la scheda chiusa oggi');
+    await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('Cancellare la pagina visitata e la scheda chiusa di oggi');
+    // Pulsante e chat chiedono con le stesse parole (#872.3).
+    const inChat = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'oggi' }, { richiesta: 'cancella la cronologia di oggi' }));
+    expect(await confirmText(page)).toContain(inChat.describe);
     expect(await confirmText(page)).not.toContain('schede chiuse restano');
     await page.screenshot({ path: 'tests/.shots/1810-sicurezza-conferma.png' }).catch(() => {});
     await clickConfirm(page, 'ok');

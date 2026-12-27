@@ -94,7 +94,7 @@ test('un testo che da solo non sta nella memoria resta un rifiuto di contesto, n
 const laHomeAccorcia = (e) => !!globalThis.SN_FILO_CONTESTO.rifiutoDaStringere(e);
 
 test('il turno della chat decide se accorciare con la regola condivisa, non con una sua copia', () => {
-  const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
+  const turno = readFileSync(new URL('../../src/main/services/turnoFinestra.js', import.meta.url), 'utf8');
   const stringi = turno.slice(turno.indexOf('const stringiDopoRifiuto = async'), turno.indexOf('const senzaFotoDopoRifiuto'));
   assert.match(stringi, /const rifiuto = FC\.rifiutoDaStringere\(e\);/);
   assert.doesNotMatch(stringi, /TETTO_RISPOSTA|stringibile/);
@@ -477,10 +477,12 @@ test('il filtro della ricerca dei mazzi non riprova un lotto che il router rifiu
   globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } } };
   require('../../src/main/services/deckOpinions.js');
   let chiamate = 0;
-  const r = await globalThis.SN_DECK_OPINIONS_SVC.filterSearch({
-    criterion: 'artefatti', cardIds: ['a'], cards: { a: { id: 'a', name: 'Sol Ring', type_line: 'Artifact', oracle_text: '{T}: Add {C}{C}.' } },
+  const f = globalThis.SN_DECK_OPINIONS_SVC.filterStream({
+    criterion: 'artefatti',
     handleAIRequest: async () => { chiamate += 1; throw Object.assign(new Error('rifiutata'), { code: 'PARAMETRI_HOST', status: 404 }); },
   });
+  f.add([{ id: 'a', name: 'Sol Ring', type_line: 'Artifact', oracle_text: '{T}: Add {C}{C}.' }]);
+  const r = await f.end();
   assert.equal(chiamate, 1);
   assert.equal(r.error.code, 'PARAMETRI_HOST');
 });

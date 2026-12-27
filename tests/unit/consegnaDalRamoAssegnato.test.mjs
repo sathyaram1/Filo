@@ -29,7 +29,7 @@ const CONSEGNE = {
   revisione: ['status', '--status', 'revision_capability', '--notes', REPORT, '--frase', 'ora va', '--consegna', fileConsegna()],
   correzione: ['fixed', '--report', REPORT],
   critica: ['verdict', '--critique', REPORT],
-  sicurezza: ['secaudit', '--verdict', 'pass'],
+  sicurezza: ['secaudit', '--verdict', 'pass', '--notes', REPORT],
 };
 
 function fintoServer() {

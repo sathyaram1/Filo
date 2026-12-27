@@ -390,25 +390,6 @@
   }
 
   /**
-   * Gli unit sul risultato della fusione (#929): su quale main sono girati, e quando. Al clic non si rifanno, quindi
-   * chi approva giorni dopo deve sapere quanto è vecchia la prova. PURA: null per una richiesta senza prova.
-   */
-  function provaNote(req, nowMs) {
-    var p = req && req.provaUnit;
-    if (!p || typeof p !== 'object') return null;
-    var t = timeAgo(p.atMs, nowMs);
-    var quando = t ? (t === 'adesso' ? ' di adesso' : ' di ' + t) : '';
-    var titolo = 'Gli unit test sono girati sul risultato della fusione con main com’era allora (' + shortSha(p.mainSha)
-      + '). Approvando non si rifanno, quindi se main nel frattempo è andato avanti la combinazione che fondi non l’ha provata nessuno.';
-    if (p.esito === 'verde' || p.esito === 'main_contenuto') return { testo: 'Unit verdi sulla fusione con main' + quando, titolo: titolo };
-    if (p.esito === 'rosso_anche_su_main') {
-      return { testo: 'Unit già rossi su main da solo' + (t ? ' ' + t : '') + ', la fusione non ne rompeva altri', titolo: titolo };
-    }
-    if (p.esito === 'conflitto') return { testo: 'Unit non provati, la fusione con main' + quando + ' andava in conflitto', titolo: titolo };
-    return null;
-  }
-
-  /**
    * L'esito di una decisione passata, in due parole. PURA.
    *
    * `stale` con `used: true` è una richiesta CONSUMATA senza fusione: dirla
@@ -513,14 +494,12 @@
     // Un'app che cambia regole del server entra in main solo insieme al server (#2199.2).
     if (r.result === 'server' && r.esito === 'rimandato') return chiusa({ kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' });
     if (r.result === 'server' && r.esito === 'all_owner') return chiusa({ kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' });
-    if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server riprende e porta il lavoro su main appena i suoi controlli sono verdi.' });
+    if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server porta il lavoro su main al prossimo giro.' });
     return { kind: 'warn', text: 'Esito inatteso: nessuna fusione è avvenuta.' };
   }
 
   // «Salta il controllo»: ogni esito del server in italiano, uguale nella scheda di Filo e nella pagina da browser.
   var SALTA_ESITI = {
-    // Il salto segue la strada di un controllo passato: unit sulla fusione da GitHub, poi il cancello (#1502).
-    attesa_unit: { kind: 'ok', text: 'Saltato. GitHub prova gli unit sulla fusione con main, poi il cancello fonde il ramo o lo ferma per il tuo via libera.' },
     riverifica: { kind: 'err', text: 'Non c’era più un controllo da saltare, perché i verdetti erano stati azzerati. Il lavoro torna alle routine per la verifica e un controllo nuovo.' },
     ricontrollo: { kind: 'err', text: 'Questo controllo non dice su quale commit è stato fatto, quindi non si può saltare. Il lavoro torna al controllo di sicurezza sulla punta di adesso: se boccia ancora, potrai saltare quello.' },
     fuso: { kind: 'ok', text: 'Saltato: il lavoro è entrato in main.' },
@@ -530,8 +509,7 @@
     non_saltabile: { kind: 'err', text: 'Qui non c’è un controllo da saltare: l’audit non ha bocciato niente.' },
     non_owner: { kind: 'err', text: 'Questo lo può fare solo il proprietario.' },
     guasto: { kind: 'err', text: 'GitHub non risponde. Il salto è registrato: ripremi quando torna su.' },
-    // Un lavoro anche sul server passa dal cancello del server: prima l'app, poi il server.
-    attesa_server: { kind: 'ok', text: 'Saltato. Il lavoro tocca anche il server: entra in main quando la suite di filo-security è verde, prima l’app e poi il server.' },
+    attesa_server: { kind: 'ok', text: 'Saltato: il server lo porta su main al prossimo giro, entro cinque minuti, o lo ferma per il tuo via libera.' },
     attesa_domanda: { kind: 'ok', text: 'Saltato. Il lavoro aspetta anche l’altra domanda aperta su di lui: con quella risposta ripassa dalla verifica, e se la supera entra in main.' },
     server_al_pc: { kind: 'ok', text: 'Saltato. La parte del server la porta su main il tuo PC: npm run orchestra -- fusioni-server.' },
     rimandato: { kind: 'err', text: 'Saltato, ma il lavoro torna alle routine per un altro giro prima di entrare in main.' },
@@ -822,13 +800,6 @@
       ria.title = 'L’avevi già approvata, ma main era andato avanti: il server ha fuso main nel ramo e ha rifatto i controlli. '
         + 'Sotto ci sono solo i blocchi che quella approvazione non copriva.';
       card.appendChild(ria);
-    }
-
-    var prova = provaNote(req, now);
-    if (prova) {
-      var pr = el('p', 'sn-mac-prova', prova.testo);
-      pr.title = prova.titolo;
-      card.appendChild(pr);
     }
 
     var blocks = Array.isArray(req.blocks) ? req.blocks : [];
@@ -1662,7 +1633,6 @@
     realignReasonText: realignReasonText,
     realignFailureText: realignFailureText,
     realignedNote: realignedNote,
-    provaNote: provaNote,
     recentOutcome: recentOutcome,
     timeAgo: timeAgo,
     expiresIn: expiresIn,

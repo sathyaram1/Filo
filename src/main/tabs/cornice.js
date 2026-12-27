@@ -109,10 +109,11 @@ class CorniceSchede {
     return this.chromeCompact ? this.tabRowHeight : this.shellHeight;
   }
 
-  // A schermo intero la cornice sale, salvo con le schede scese dal bordo alto o con una domanda che aspetta sopra la
-  // pagina (topInset: a schermo intero lo chiede solo una domanda): coperta dalla pagina, nessuno la vedrebbe (#2595).
+  // A schermo intero la cornice sale, salvo con una domanda che aspetta sopra la pagina (topInset: a schermo intero lo
+  // chiede solo una domanda): coperta dalla pagina, nessuno la vedrebbe (#2595). Le schede scese dal bordo alto stanno
+  // in una vista sopra la pagina, che non si sposta (#2097, filaSchermoIntero.js).
   _corniceSalita() {
-    return !!this.contentFullscreen && !(this.schedeInAlto && this.schedeInAlto.visibili) && !(this.topInset > 0);
+    return !!this.contentFullscreen && !(this.topInset > 0);
   }
 
   setTopInset(px) {
@@ -131,6 +132,7 @@ class CorniceSchede {
     if (this.contentFullscreen === on) return on;
     this.contentFullscreen = on;
     this.schedeInAlto.azzera();
+    if (on && this.filaSchermoIntero) this.filaSchermoIntero.prepara();
     this.strato.nascondi();
     Finestrelle.chiudiTutte(this.win);
     this.layout();
@@ -256,6 +258,12 @@ class CorniceSchede {
       if (mf && !mf.detached) mf.send('filo:broadcast', { type });
       else wc.send('filo:broadcast', { type });
     } catch (_) {}
+  }
+
+  // Il menu nello strato non nasce nella pagina, che non lo sa aperto e non chiederebbe il tasto: il browser si
+  // prenderebbe l'Esc per uscire dallo schermo pieno del sito.
+  chiediEscSopraLoSchermoPieno(wc) {
+    if (this.schermoPienoDi(wc)) this.chiediEscAlFramePrincipale(this.pageFullscreenTabId);
   }
 
   // Lo chiama chi vede l'input VERO, mai la pagina: è ciò che rende il tetto

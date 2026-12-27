@@ -63,11 +63,13 @@ test('la forma di uno slug del router sta in un posto solo della politica', () =
 });
 
 test('i crediti accettano la chiamata come la fa l’app: pesi dichiarati, nome, o il catalogo che leggono', () => {
-  const decisore = 'perplexity/pplx-decider-v1.2';
+  const decisore = 'acme/decisore-1';
   assert.equal(P.creditiAmmettonoChiamata(decisore, undefined, [{ id: 'acme/altro', hugging_face_id: 'x' }]), false);
-  assert.equal(P.creditiAmmettonoChiamata(decisore, undefined, [{ id: decisore, hugging_face_id: 'perplexity/x' }]), true);
+  assert.equal(P.creditiAmmettonoChiamata(decisore, undefined, [{ id: decisore, hugging_face_id: 'acme/x' }]), true);
   assert.equal(P.creditiAmmettonoChiamata(decisore, 'open', null), true);
-  assert.equal(P.creditiAmmettonoChiamata(decisore, 'proprietary', [{ id: decisore, hugging_face_id: 'perplexity/x' }]), false);
+  assert.equal(P.creditiAmmettonoChiamata(decisore, 'proprietary', [{ id: decisore, hugging_face_id: 'acme/x' }]), false);
+  assert.equal(P.creditiAmmettonoChiamata('perplexity/pplx-decider-v1.2', undefined, null), true, 'un modello stretto passa per nome');
+  assert.equal(P.creditiAmmettonoChiamata('perplexity/sonar', undefined, null), false);
   assert.equal(P.creditiAmmettonoChiamata('anthropic/claude-haiku-4.5', undefined, null), true);
   assert.ok(P.CATALOGHI_DEI_CREDITI.includes(''), 'la lista dei modelli di testo è la prima');
   assert.equal(P.CATALOGHI_DEI_CREDITI[0], '');

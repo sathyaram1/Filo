@@ -115,8 +115,9 @@
     return false;
   }
 
-  // Null se non deve averne una. Chi chiama passa il feedback già decifrato.
-  function cardFor(fb) {
+  // Null se non deve averne una. Chi chiama passa il feedback già decifrato, e in `tutti` (elenco o indice per id) i
+  // documenti fra cui cercare il pacchetto di un originale assorbito.
+  function cardFor(fb, tutti) {
     if (isFlagged(fb)) return null;
     // #908: il lavoro locale dell'owner è una pratica interna, non un fix da mostrare (decisione owner); un utente approvato no (#913).
     if (MR().isPrivateLocalWork(fb)) return null;
@@ -124,7 +125,7 @@
     if (!PUBLISHABLE_STATUSES.includes(status)) return null;
     // Un originale assorbito in un pacchetto (#2270) non è chiuso per chi l'ha mandato: la scheda nasce quando la
     // fusione del pacchetto lo porta a risolto, con la frase, e l'avviso è «risolta» invece di un «chiusa» muto.
-    if (status === 'archived' && MR().assorbito(fb)) return null;
+    if (status === 'archived' && MR().assorbito(fb, tutti)) return null;
 
     const publicMap = FS().PUBLIC_MAP || {};
     const card = {
@@ -168,10 +169,11 @@
     }
     const upsert = [];
     const wanted = new Set();
+    const perId = new Map((Array.isArray(feedbacks) ? feedbacks : []).filter((f) => f && f._id).map((f) => [String(f._id), f]));
     for (const fb of Array.isArray(feedbacks) ? feedbacks : []) {
       const id = fb && fb._id ? String(fb._id) : '';
       if (!id) continue;
-      const card = cardFor(fb);
+      const card = cardFor(fb, perId);
       if (!card) continue;
       wanted.add(id);
       const before = now.get(id);

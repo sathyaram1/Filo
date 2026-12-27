@@ -10,6 +10,14 @@ const IS_FILO_ORIGIN = (() => {
   try { return location.protocol === 'filo:'; } catch (_) { return false; }
 })();
 
+let codiceCompilato = null;
+if (IS_FILO_ORIGIN) {
+  try {
+    const C = require('./codice-compilato.js');
+    codiceCompilato = C.aggancia(C.cartellaDa(process.argv));
+  } catch (e) { console.error('[Filo internal] codice compilato', e); }
+}
+
 // Modalità zoom con la rotella attivata dal click centrale (sostituisce
 // l'autoscroll nativo) + zoom con Ctrl/Cmd (rotella, pinch del trackpad,
 // Ctrl +/-/0): sulle pagine interne funziona come su quelle web. Le pagine che
@@ -169,6 +177,7 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'guardianoStatico.js'), 'SN_GUARDIANO_STATICO'); // #810.7 — la forma di un numero di carta: PRIMA di extractContext
   safe(path.join(SHARED, 'campiSegreti.js'), 'SN_CAMPI_SEGRETI'); // #810.7 — campi che non vanno al modello: PRIMA di extractContext
   safe(path.join(CONTENT, 'testoDellaSelezione.js'), 'SN_TESTO_SELEZIONE'); // #2633 — PRIMA di extractContext
+  safe(path.join(CONTENT, 'comandoDellaSezione.js')); // #1290.5 — PRIMA di extractContext
   safe(path.join(CONTENT, 'extractContext.js'));
   safe(path.join(CONTENT, 'gesto.js')); // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
   safe(path.join(CONTENT, 'editorDelSito.js')); // #2378.2 — PRIMA di spellcheck.js e actions.js
@@ -202,6 +211,9 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'redteamAttack.js'));
   safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
   safe(path.join(CONTENT, 'pageColor.js'));
+  safe(path.join(CONTENT, 'riquadriDaTradurre.js')); // #1290.5 — PRIMA di translatePage
+  safe(path.join(CONTENT, 'blocchiTradotti.js'));
+  safe(path.join(CONTENT, 'toccoSullaPagina.js'));
   safe(path.join(CONTENT, 'translatePage.js'));
   safe(path.join(SHARED, 'ttsChunk.js'), 'SN_TTS_CHUNK');
   safe(path.join(SHARED, 'modelCaps.js'), 'SN_MODEL_CAPS');
@@ -245,6 +257,7 @@ function bootContentScripts() {
   if (!shouldInjectContentScripts()) return;
   injectContentScriptStyles();
   loadContentScripts();
+  if (codiceCompilato?.finiti()) setTimeout(() => requestIdleCallback(() => codiceCompilato.salva()), 2000);
 }
 if (IS_FILO_ORIGIN) {
   if (document.readyState === 'loading') {

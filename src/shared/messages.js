@@ -142,12 +142,14 @@
     // Client Scryfall (§13.2), tutto nel main (rate limit + cache condivisi).
     SCRYFALL_SEARCH: 'scryfall_search',   // { query, deckId? } → identity auto dal commander
     SCRYFALL_NAMED: 'scryfall_named',     // { name } (risoluzione fuzzy)
-    SCRYFALL_CARDS: 'scryfall_cards',     // { ids, freshPrices?, cacheOnly? } → mappa id → carta
+    SCRYFALL_CARDS: 'scryfall_cards',     // { ids, freshPrices?, cacheOnly?, query? } → mappa id → carta (`query`: la ricerca da cui vengono)
     SCRYFALL_SYMBOLS: 'scryfall_symbols', // {} → mappa '{U}' → svg_uri
     SCRYFALL_PRINTS: 'scryfall_prints',   // { name } → { ok, prints } (n. stampe, cache permanente)
     GET_COSTS: 'get_costs',
     // Le stime di costo dei modelli (#819): {} → { ok, contesto } (listino, saldo, tariffa, token medi, predefiniti).
     STIMA_COSTO_MODELLI: 'stima_costo_modelli',
+    // Gli host misurati (#1371): {} → { ok, modelli: { [modello]: { tipici, ordine, contati } } }.
+    HOST_VELOCITA: 'host_velocita',
     // La stima di una funzione col modello che usa adesso: { action } → { ok, stima } (quella di SN_STIMA_COSTO.stima).
     STIMA_COSTO_FUNZIONE: 'stima_costo_funzione',
     // Crediti (gamification): saldo + consumo aggregato per tipo d'uso, per la
@@ -224,7 +226,8 @@
     //   una cache di mezzo minuto; `forza` la rilegge adesso. Solo pagine filo:// e shell.
     //   { forza? } → { ok, percentuale|null, testoPercentuale, azzeraIl, giorno, stato:'normale'|'leggera'|'limite'|
     //   'attesa'|'sconosciuto', sogliaLeggera, limite, chiavePropria, leggera:{ accesa, perche:'soglia'|'freno'|null,
-    //   fino }, lettoIl, errore, personale, posto:{ stato:'ok'|'attesa'|'prepara', posizione?, motivo?, riapreIl? } }
+    //   fino }, lettoIl, errore, personale, rifiutata, posto:{ stato:'ok'|'attesa'|'prepara'|'fermo', posizione?, motivo?,
+    //   riapreIl?, ritorno? } }
     LIMITE_SETTIMANALE_STATO: 'limite_settimanale_stato',
     // Broadcast main→pagine filo:// quando stato, percentuale o modalità leggera cambiano: { stato: <come sopra, senza posto> }.
     LIMITE_SETTIMANALE_CAMBIATO: 'limite_settimanale_cambiato',
@@ -350,8 +353,12 @@
     WALLET_OWNER_SERVED_BY: 'wallet_owner_served_by',
     // Le due foto (pagina e barra) vanno solo alla pagina in vista, che inquadra sé stessa: services/fotoDellaPagina.js.
     // { leggera? } → { ok, dataUrl? } (leggera: JPEG ai pixel che si vedono); { perModello } → JPEG leggero coperto, o
-    // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }.
+    // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }; { perSegnalazione }
+    // (feedback, #2116.3) → PNG coi soli password e carta coperti, anche dentro i riquadri di altri siti, o lo stesso `code`.
     CAPTURE_VISIBLE_TAB: 'capture_visible_tab',
+    // Main→un solo riquadro: cosa copriresti qui dentro? Risponde extractContext.js, che ricorda le password rese visibili.
+    RIQUADRO_SEGRETI: 'riquadro_segreti',           // { id }
+    RIQUADRO_SEGRETI_QUI: 'riquadro_segreti_qui',   // { id, campi, ripetuti } (rettangoli nel riquadro, mai un valore) → { ok }
     // Il contagocce su tutto lo schermo, o sulla pagina che chiede quando lo schermo non si fotografa (src/main/contagocce.js).
     // → { ok, hex ('' = rinuncia), nota? } | { ok: false, code }.
     CONTAGOCCE: 'contagocce',
@@ -506,6 +513,11 @@
     AIUTO_RAGIONAMENTO: 'aiuto_ragionamento',
     // { turno } → { ok }: interrompe la chiamata di quel turno; vale solo per chi l'ha chiesta, anche se arriva prima.
     AIUTO_FERMA: 'aiuto_ferma',
+    // #3063 — tutti i commenti della pagina che chiede (l'indirizzo lo sa il main); si ferma con AIUTO_FERMA.
+    // { turno, domanda } → { ok, raccolti, nota, commenti: { titolo, testo } } | { ok:false, dettaglio }
+    AIUTO_COMMENTI: 'aiuto_commenti',
+    // main → l'Aiuto che ha chiesto: { turno, raccolti, dichiarati, riassunto } mentre arrivano (solo numeri).
+    AIUTO_COMMENTI_AVANZAMENTO: 'aiuto_commenti_avanzamento',
     // { chiave } → { ok } | { ok:false, frase }: apre il documento, lo mostra nella cartella, o ne avvia il trascinamento
     // vero (un file che la pagina riceve al rilascio, come da una cartella).
     AIUTO_APRI_FILE: 'aiuto_apri_file',
@@ -779,6 +791,8 @@
     DEFAULT_MODELS_PUBLIC: 'default_models_public',
     // Broadcast alle pagine filo:// quando la config condivisa letta in sottofondo è cambiata (#1094): si richiede la PUBLIC.
     DEFAULT_MODELS_CHANGED: 'default_models_changed',
+    // Il classificatore della corsia veloce in uso, come lo nomina la pagina sulla privacy. → { ok, nome }
+    CORSIA_NOME_IN_USO: 'corsia_nome_in_uso',
     // Config «modelli di supporto» (admin-only): un campo per slot, valore = stringa catena, più
     // `judgeRegistry`. La chiave OpenRouter dei giudici è separata: GET dice solo se c'è.
     SUPPORT_MODELS_GET: 'support_models_get',      // → { ok, models } | { ok:false, error }
@@ -821,8 +835,8 @@
     //                    spenta, e quante sessioni sue insieme (1–40; assente = 20).
     // Le legge il SERVER quando accende le sessioni. Owner-only.
     //   manutentoreAcceso il pacemaker accende il manutentore (campo assente = spento).
-    AUTOMATION_SESSIONS_GET: 'automation_sessions_get', // → { ok, maxSessions, priorityAccount, accountAOff, accountBOff, manutentoreAcceso, riservatiOff, riservatiTetto, unitWindows } | { ok:false, error }
-    AUTOMATION_SESSIONS_SET: 'automation_sessions_set', // { maxSessions?, priorityAccount?, accountAOff?, accountBOff?, manutentoreAcceso?, riservatiOff?, riservatiTetto?, unitWindows? } → come sopra | { ok:false, error }
+    AUTOMATION_SESSIONS_GET: 'automation_sessions_get', // → { ok, maxSessions, priorityAccount, accountAOff, accountBOff, manutentoreAcceso, riservatiOff, riservatiTetto } | { ok:false, error }
+    AUTOMATION_SESSIONS_SET: 'automation_sessions_set', // { maxSessions?, priorityAccount?, accountAOff?, accountBOff?, manutentoreAcceso?, riservatiOff?, riservatiTetto? } → come sopra | { ok:false, error }
     // I numeri dell'owner sui crediti delle routine (ownerCrediti sul server, regole in src/shared/routineCrediti.js):
     // riserva di A, tetto di B, taratura, rinnovi; `null` toglie un numero. Lo stato dice per account percentuale,
     // limite, passo del giorno e rinnovo. Owner-only.
@@ -830,6 +844,8 @@
     // Il recap del manutentore, un foglio al giorno dal più nuovo, e la sua N sotto il freno (ownerManutentore,
     // SPEC-MANUTENTORE § 9). Sola lettura, owner-only. `stato: null` = N non letta (il recap resta).
     MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno, ordine } | null } | { ok:false, error }
+    // La stima del conto Google che il server scrive ogni mattina (#2824). Un numero che non si sa è null. Owner-only.
+    COSTI_GOOGLE_GET: 'costi_google_get', // → { ok, stima: { giorno, euro, piuCare:[{ nome, euro }], trenta:{ euro, giorni }, raccoltaMs, errori:[{ cosa, motivo, comando }] } } | { ok:false, error }
     // Gli strumenti dell'owner che vivevano solo da terminale (#1926), owner-only, regole in src/shared: l'ordine del
     // manutentore (ownerManutentore), le parole d'ordine (routineKeys), la domanda di fine sessione
     // (routineClosingAdmin), lo storico dei giri, «segna fidati» in blocco (ownerFiducia, uno per feedback).
@@ -848,6 +864,8 @@
     // prima» su una funzione. Owner-only. `campo`: models.<funzione> | profiloLeggero.<funzione>.
     MODELLI_CAMBI_GET: 'modelli_cambi_get', // → { ok, righe: [{ id, campo, tipo, chi, atMs, prima, dopo, motivo, misura }] } | { ok:false, error }
     MODELLI_CAMBI_ANNULLA: 'modelli_cambi_annulla', // { campo } → { ok, campo, prima, dopo } | { ok:false, error }
+    // Quanto ha speso il server coi modelli, per slot (#3431). Owner-only. Un periodo: { chiamate, spesa|null, senzaCosto }.
+    COSTI_MODELLI_GET: 'costi_modelli_get', // → { ok, righe: [{ slot, nome, ieri, settimana, prima, modelli }] } | { ok:false, error }
     // Il taccuino che il manutentore fidato non legge (#3016): il testo di adesso se non è fidato, quello messo da
     // parte, le indicazioni mandate con una chiave. L'owner lo rimette dal suo canale (fidato) o scarta le indicazioni.
     MANUTENTORE_TACCUINO_GET: 'manutentore_taccuino_get', // → { ok, attuale: { testo, at, vuotoArrivatoAt?, versione } | null, messoDaParte: { testo, il, fiducia, segno } | null, indicazioniNonFidate: [{ id, giorno, testo }] } | { ok:false, error }
@@ -884,7 +902,7 @@
     // che qualcuno ha manipolato un lavoratore) e i CONFRONTI fra la scelta del
     // cammino su git e quella del server. Vivono in collezioni che nessun client
     // può leggere: si passa dalla callable owner-only del backend di sicurezza.
-    ROUTINE_LOG_GET: 'routine_log_get',            // → { ok, rejections:[…], comparisons:[…], proveFusione:{ righe, riepilogo }|null } | { ok:false, error }
+    ROUTINE_LOG_GET: 'routine_log_get',            // → { ok, rejections:[…], comparisons:[…] } | { ok:false, error }
     // Fusioni bloccate dai controlli di sicurezza del server, in attesa
     // dell'owner (docs/SPEC-RIDISEGNO-MAX.md §10): il server apre una richiesta che
     // aspetta il suo sì in Gestione (un lavoro locale provato non la apre: #908).
@@ -906,7 +924,7 @@
     // Stessa origine e stesso cancello delle approvazioni di fusione: solo
     // pagine `filo://`, solo il proprietario. `mosso`/`senza_controllo`: la punta non è la versione letta da
     // verifica e audit, o non si sa quale fosse (#1040.1): niente fusione, niente richiesta.
-    LIVELLO4_SALTA: 'livello4_salta',  // { feedbackId, sha } → { ok, esito:'attesa_unit'|'riverifica'|'ricontrollo'|'fuso'|'bloccato'|'conflitto'|'ramo_assente'|'attesa_server'|'attesa_domanda'|'server_al_pc'|'rimandato'|'all_owner'|'mosso'|'senza_controllo', requestId? } | { ok:false, error }
+    LIVELLO4_SALTA: 'livello4_salta',  // { feedbackId, sha } → { ok, esito:'riverifica'|'ricontrollo'|'fuso'|'bloccato'|'conflitto'|'ramo_assente'|'attesa_server'|'attesa_domanda'|'server_al_pc'|'rimandato'|'all_owner'|'mosso'|'senza_controllo', requestId? } | { ok:false, error }
     // Il segno di mittente pericoloso di chi ha mandato quel feedback (#922), dalla callable ownerSenderFlag.
     // `clear` toglie il segno solo con la frase della conferma, che la pagina manda dopo il sì dell'owner.
     // Solo pagine `filo://`, solo il proprietario.
@@ -1114,14 +1132,15 @@
 
     // Clipboard history (per il menu "Incolla"). Chi legge e chi scrive da un sito: services/appuntiDaiSiti.js. L'elenco
     // lo dà solo GET; le scritture rispondono { ok } e basta.
-    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',
+    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',   // → { ok, items, nascoste? }: le nascoste solo alla pagina Sicurezza
     PUSH_CLIPBOARD_ENTRY: 'push_clipboard_entry',     // { entry }
     COPY_TEXT_TO_CLIPBOARD: 'copy_text_to_clipboard', // { text } → { ok }: appunti di sistema e cronologia, dal «Copia» delle risposte (#846); cancello di PUSH
     SHARE_ADDRESS: 'share_address', // { url } → { ok, esito, avviso }: Condividi (services/condividi.js); cancello di PUSH
     COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png } → { ok }: solo appunti di sistema, la pagina può non avere il fuoco (#1343); cancello di PUSH
     UPDATE_CLIPBOARD_DESCRIPTION: 'update_clipboard_description', // { dataUrl, description }
     REMOVE_CLIPBOARD_ENTRY: 'remove_clipboard_entry', // { entry }
-    CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history',
+    RESTORE_CLIPBOARD_ENTRY: 'restore_clipboard_entry', // { entry }: una nascosta torna in vista; solo dalle pagine di Filo
+    CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history', // { ancheNascoste? }
     // Broadcast alle sole pagine filo:// quando la cronologia appunti cambia
     // (copia nuova, voce tolta, svuotamento, descrizione di un'immagine
     // arrivata). Non porta le voci con sé: chi lo riceve rilegge la cronologia
@@ -1347,6 +1366,8 @@
     FILO_PAUSE_TIMER: 'filo_pause_timer',          // { id } — mette in pausa un timer (congela il conto alla rovescia)
     FILO_RESUME_TIMER: 'filo_resume_timer',        // { id } — riprende un timer in pausa
     FILO_STOP_TIMER_ALARM: 'filo_stop_timer_alarm', // { id } — silenzia/rimuove un timer che sta suonando
+    FILO_SNOOZE_TIMER: 'filo_snooze_timer',        // { id, minuti } — #2097: smette di suonare e risuona fra `minuti`
+    FILO_REPEAT_TIMER: 'filo_repeat_timer',        // { id } — #2097: il timer riparte con la sua durata
     FILO_GET_NOTIFICATIONS: 'filo_get_notifications',
     FILO_DISMISS_NOTIFICATION: 'filo_dismiss_notification', // { id }
     // #811 — «Non dirmelo più» sull'avviso che consiglia un livello di autonomia: lo spegne e chiude l'avviso. { id } → { ok }
@@ -1468,7 +1489,9 @@
     // conoscere l'albero dei frame — una postMessage la saprebbe scrivere anche il sito.
     TRANSLATE_FRAMES: 'translate_frames',
     // Il riquadro riferisce a chi lo ospita: `ack` che si è fatto vivo, `end` quanto è rimasto
-    // in lingua originale. Senza, l'avviso finale non saprebbe se una parte è rimasta fuori.
+    // in lingua originale. Senza, l'avviso finale non saprebbe se una parte è rimasta fuori. `aperta`: lì dentro l'utente
+    // ha aperto una sezione, e la pagina indice un altro giro (#1290.5). Fuori da un giro, `nuovo` e `fatto`: il sito ha
+    // scritto altro testo lì dentro, e non ce n'è più; lì `runId` è la chiave del riquadro.
     FRAME_TRANSLATE_DONE: 'frame_translate_done',
 
     // Da background -> content (broadcast)
@@ -1483,10 +1506,10 @@
     // mouse non attraversano il confine di un iframe, e i due resterebbero aperti insieme.
     CLOSE_OTHER_MENUS: 'close_other_menus',
     // Contropartita di TRANSLATE_FRAMES: arriva a ogni riquadro della scheda e
-    // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId }
+    // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId, daSola }
     FRAME_TRANSLATE: 'frame_translate',
     // Contropartita di FRAME_TRANSLATE_DONE: arriva al SOLO frame principale e
-    // gli porta il resoconto di un riquadro. { runId, phase, frames, applied, left }
+    // gli porta il resoconto di un riquadro. { runId, phase, frames, n, caricato, applied, left }
     FRAME_TRANSLATE_REPORT: 'frame_translate_report',
     // Broadcast da background -> dashboard: lo stato live è cambiato
     // (nuovo timer, notifica, ecc.) e va re-renderizzato.

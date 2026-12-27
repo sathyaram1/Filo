@@ -92,6 +92,14 @@ module.exports = function creaChatDeiMazzi(ctx) {
     return withId ? `  - ${name} [id: ${entry.scryfall_id}]${tags}` : `  - ${name}${tags}`;
   }
 
+  // La stessa strada del tasto destro sulla lista: la porta delle uscite, poi una scheda nuova.
+  async function apriScheda(url, sender) {
+    const win = ctx.winOf && ctx.winOf(sender);
+    if (!win || !win._filoTabs) return { aperto: false };
+    const origine = { tipo: 'filo', gesto: require('./permessiPagine').gestoDellUtente(sender.wc) };
+    return ctx.apriDaFilo(url, { wc: sender.wc, avvisa: false, apri: () => win._filoTabs.openTab(url, { origine }) });
+  }
+
   const idList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x).slice(0, 5000) : []);
 
   // Lo storico dalla pagina, con le liste che ogni risposta ha mostrato (#976): il modello le legge nell'ordine a
@@ -102,6 +110,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
       .slice(-12)
       .map((m) => ({
         role: m.role, content: m.content,
+        ...(m.role === 'assistant' && typeof m.query === 'string' && m.query ? { query: m.query } : {}),
         ...(m.role === 'assistant' && idList(m.cardIds).length
           ? { cardIds: idList(m.cardIds), sort: String(m.sort || ''), title: typeof m.title === 'string' ? m.title : '' } : {}),
       }));
@@ -109,13 +118,17 @@ module.exports = function creaChatDeiMazzi(ctx) {
     const ids = [...new Set(liste.slice(0, LISTE_PER_ESTESO).flatMap((l) => l.cardIds))];
     const cards = ids.length ? await Scry().cards(ids, { cacheOnly: true }).catch(() => ({})) : {};
     const messages = voci.map((m) => {
-      if (!m.cardIds) return { role: m.role, content: m.content };
+      // La ricerca esatta (col filtro dei colori) è quella del tasto destro sulla lista: senza, il modello ne inventa una (#1269).
+      const query = m.query ? S.queryPerModello(m.query) : '';
+      if (!m.cardIds) {
+        return { role: m.role, content: query ? `${m.content}\n\n[Ricerca esatta su Scryfall di questa risposta: ${query} — nessuna carta in lista]` : m.content };
+      }
       const k = liste.indexOf(m) + 1;
       const label = globalThis.SN_DECK_CHAT.listLabel(m.cardIds.length, m.title);
       const corpo = k <= LISTE_PER_ESTESO
         ? `, nell'ordine in cui la vede l'utente:\n${S.righeLista(m.cardIds, cards, m.sort, { max: RIGHE_DI_STORICO })}`
         : ': rileggila con carte_mostrate.';
-      return { role: 'assistant', content: `${m.content}\n\n[Lista ${k} mostrata con questa risposta, «${label}»${corpo}]` };
+      return { role: 'assistant', content: `${m.content}\n\n[Lista ${k} mostrata con questa risposta, «${label}»${query ? ` (ricerca esatta su Scryfall: ${query})` : ''}${corpo}]` };
     });
     return { messages, liste };
   }
@@ -186,6 +199,12 @@ module.exports = function creaChatDeiMazzi(ctx) {
           .map((m) => (m.content.length > 300 ? `${m.content.slice(0, 299)}…` : m.content)),
         lastResults: idList(msg?.lastResults),
         liste: storico.liste,
+        // Tutta la chat, non le ultime voci: la richiesta o la ricerca a cui l'utente si riferisce può stare più su.
+        storico: Array.isArray(msg?.history) ? msg.history : [],
+        ultimaRicerca: (Array.isArray(msg?.history) ? msg.history : []).findLast((m) => m && m.role === 'assistant' && typeof m.query === 'string' && m.query) || null,
+        apri: (url) => apriScheda(url, sender),
+        // Le carte di una ricerca in corso, per la bolla che aspetta.
+        mostra: (callId, dati) => push('filo:action', { kind: 'carte', type: 'CERCA_CARTE', callId, ...dati }),
         note: [], lista: null, ordine: '', retryable: false, rimedio: null, clearChat: false, ricercaFallita: null,
         // L'avanzamento della ricerca: la riga del nodo dice a che punto è (#382).
         avanza: (callId, fase, fatti, totali) => push('filo:action', { kind: 'progress', type: 'CERCA_CARTE', callId, fase, fatti, totali }),
@@ -248,7 +267,8 @@ module.exports = function creaChatDeiMazzi(ctx) {
         if (!testo) st.note.push(`Ho provato a cercare su Scryfall ma la ricerca non è andata a buon fine (la query «${st.ricercaFallita.query}» non è stata accettata). Prova a riformulare la richiesta con parole diverse, o riprova tra poco.`);
       }
       const hadList = st.lastResults.length > 0;
-      let reply = [testo, ...st.note].filter(Boolean).join('\n');
+      const scartate = st.lista && st.lista.scartate;
+      let reply = [testo, ...st.note, scartate && scartate.nota].filter(Boolean).join('\n');
       // Un ordine senza carte nuove è per la lista appena mostrata, che riordina la pagina (#788).
       if (st.ordine && !st.lista && !reply) {
         reply = hadList ? `Ho riordinato la lista per ${S.SORT_WORDS[st.ordine]}.` : 'Non ho una lista di carte da riordinare.';
@@ -274,6 +294,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
         ...(L && L.title && L.cardIds.length ? { title: L.title } : {}),
         ...(sort && ((L && L.cardIds.length) || hadList) ? { sort } : {}),
         ...(L && L.uncheckedIds.length ? { uncheckedIds: L.uncheckedIds } : {}),
+        ...(scartate && scartate.ids.length ? { discardedIds: scartate.ids, discardedCards: scartate.cards } : {}),
         ...(st.retryable ? { retryable: true } : {}),
         ...(st.rimedio ? { rimedio: st.rimedio } : {}),
         ...(deckOut ? { deck: deckOut } : {}),

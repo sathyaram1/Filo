@@ -57,6 +57,7 @@ async function callSecurityFunction(name, data = {}) {
 }
 
 const { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, erroreOwner, fraseAccesso } = require('../erroriChiamate');
+const { righeSpesa } = require('../costiModelli');
 
 // Dallo stato dei crediti la scheda usa questi campi per account; le sessioni restano sul server.
 const CREDITI_CAMPI_ACCOUNT = Object.freeze(['pct', 'lettura', 'stima', 'fonte', 'limite', 'taratura', 'taraturaDa',
@@ -615,7 +616,7 @@ module.exports = function register(on, ctx) {
   const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
   const capsReply = (caps) => {
     const out = { ok: true, fixInstructions: caps.fixInstructions, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null,
-      treAttesaMinuti: caps.treAttesaMinuti ?? null };
+      googleSogliaGiorno: caps.googleSogliaGiorno ?? null, treAttesaMinuti: caps.treAttesaMinuti ?? null };
     for (const k of CAP_KEYS) out[k] = caps[k];
     return out;
   };
@@ -635,7 +636,7 @@ module.exports = function register(on, ctx) {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
       const patch = { fixInstructions: msg.fixInstructions, tettoVerifiche: msg.tettoVerifiche, costiTettoGiorno: msg.costiTettoGiorno,
-        treAttesaMinuti: msg.treAttesaMinuti };
+        googleSogliaGiorno: msg.googleSogliaGiorno, treAttesaMinuti: msg.treAttesaMinuti };
       for (const k of CAP_KEYS) patch[k] = msg[k];
       return capsReply(await Defaults.setRoutineCaps(patch, idToken));
     } catch (e) {
@@ -731,6 +732,15 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: erroreOwner(e, { cosa, nonAncora }) };
     }
   }
+
+  // La stima del conto Google (#2824): il server la scrive ogni mattina, qui si legge.
+  on(MSG.COSTI_GOOGLE_GET, ownerOnly(async () => {
+    const x = await chiamaOwner('ownerManutentore', { op: 'stimaGoogle' }, {
+      cosa: 'stima del conto Google',
+      nonAncora: 'Il server non misura ancora il conto Google: arriva col prossimo aggiornamento del server.',
+    });
+    return x.ok ? { ok: true, stima: x.r } : x;
+  }));
 
   on(MSG.MANUTENTORE_ORDINE_SET, ownerOnly(async (msg) => {
     const grezzo = Array.isArray(msg?.ordine) ? msg.ordine.join(',') : '';
@@ -860,6 +870,16 @@ module.exports = function register(on, ctx) {
       return { ok: true, campo, prima: valoreModello(r.prima), dopo: valoreModello(r.dopo) };
     } catch (e) {
       return { ok: false, error: erroreDomande(e) };
+    }
+  }));
+
+  on(MSG.COSTI_MODELLI_GET, ownerOnly(async () => {
+    const nonRiuscito = 'Il server non ha dato la spesa dei modelli.';
+    try {
+      const r = await callSecurityFunction('ownerManutentore', { op: 'costi.modelli' });
+      return r && r.ok !== false ? { ok: true, righe: righeSpesa(r.righe) } : { ok: false, error: nonRiuscito };
+    } catch (e) {
+      return { ok: false, error: erroreOwner(e, { cosa: 'la spesa dei modelli', nonAncora: 'Il server non conta ancora la spesa dei modelli.', nonRiuscito }) };
     }
   }));
 
@@ -1067,7 +1087,7 @@ module.exports = function register(on, ctx) {
     try {
       const limit = Number(msg && msg.limit);
       const r = await callSecurityFunction('routineLog', Number.isFinite(limit) ? { limit } : {});
-      return { ok: true, rejections: (r && r.rejections) || [], comparisons: (r && r.comparisons) || [], proveFusione: (r && r.proveFusione) || null, postiLasciati: (r && r.postiLasciati) || [], letture: (r && r.letture) || [] };
+      return { ok: true, rejections: (r && r.rejections) || [], comparisons: (r && r.comparisons) || [], postiLasciati: (r && r.postiLasciati) || [], letture: (r && r.letture) || [] };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
@@ -1524,7 +1544,12 @@ module.exports = function register(on, ctx) {
       const row = rows && rows[0];
       if (!row) return; // cancellato nel frattempo: se ne occupa il giro generale
       const fb = await decryptFeedbackObject(row, priv);
-      const card = V.cardFor(fb);
+      // Un originale col rimando a un pacchetto è assorbito solo secondo il pacchetto (#3367): si legge anche lui.
+      const rimando = typeof fb.unitoIn === 'string' ? fb.unitoIn.trim() : '';
+      const pacchetti = rimando ? await FB.getMany([rimando], { idToken, fields: FB.CAMPI_LISTA }) : [];
+      const tutti = [fb];
+      for (const p of pacchetti || []) if (p) tutti.push(await decryptFeedbackObject(p, priv));
+      const card = V.cardFor(fb, tutti);
       // La scheda in mano si aggiorna qui: buttarle via tutte faceva rileggere la bacheca intera a ogni triage (#2470).
       if (!card) {
         await FB.unpublishPublicCard(key, { idToken });
@@ -1763,7 +1788,7 @@ module.exports = function register(on, ctx) {
   // Non è un via libera cieco: il server segna l'audit come saltato e poi fa
   // partire il cancello di fusione, che può fermare tutto lo stesso. Quello che
   // torna è l'esito VERO di quel cancello, non un "fatto" generico.
-  const ESITI_SALTA = ['attesa_unit', 'riverifica', 'ricontrollo', 'fuso', 'bloccato', 'conflitto', 'ramo_assente', 'attesa_server', 'attesa_domanda', 'server_al_pc', 'rimandato', 'all_owner', 'mosso', 'senza_controllo'];
+  const ESITI_SALTA = ['riverifica', 'ricontrollo', 'fuso', 'bloccato', 'conflitto', 'ramo_assente', 'attesa_server', 'attesa_domanda', 'server_al_pc', 'rimandato', 'all_owner', 'mosso', 'senza_controllo'];
   on(MSG.LIVELLO4_SALTA, ownerOnly(async (msg) => {
     const feedbackId = String(msg?.feedbackId || '').trim();
     if (!feedbackId) return { ok: false, error: 'Manca la segnalazione su cui saltare il controllo.' };

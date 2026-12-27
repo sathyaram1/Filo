@@ -10,6 +10,7 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
 import { mazziFinti } from './helpers/mazziFinti.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const SHOTS = 'tests/.shots';
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
@@ -55,6 +56,13 @@ async function newtabPage(app) {
     await new Promise((r) => setTimeout(r, 100));
   }
   throw new Error('newtab non trovata');
+}
+
+// L'avviso dei crediti finiti che il main dice nella barra della finestra (#1832): propone la chiave propria, e ha il tasto.
+async function creditiNellaBarra(barra) {
+  const nominano = async () => (await barra.tutti()).filter((a) => a.text.includes('tua chiave OpenRouter'));
+  await expect.poll(async () => (await nominano()).length, { timeout: 15_000 }).toBeGreaterThan(0);
+  for (const a of await nominano()) expect(a.tasti, a.text).toContain('Apri Uso di Filo');
 }
 
 // Il tasto arriva nello strato come aggiornamento della sezione: lo si lascia posare prima del clic.
@@ -178,6 +186,7 @@ test('«Traduci la pagina» coi crediti finiti: l’avviso porta ai Crediti, col
   await creditiFiniti(app);
   const page = await testServer.openReady(openTab, '<!doctype html><html lang="en"><meta charset="utf-8"><title>Article</title>'
     + '<p id="p1" style="margin:80px 40px">The quick brown fox jumps over the lazy dog, again and again, in the morning light.</p>');
+  const barra = await spiaAvvisiDellaBarra(app);
   await premiNellaBarra(app, 'translate');
 
   const avviso = page.locator('.sn-toast', { hasText: 'Non sono riuscito a tradurre la pagina' });
@@ -186,10 +195,7 @@ test('«Traduci la pagina» coi crediti finiti: l’avviso porta ai Crediti, col
   const tasto = avviso.locator('.sn-msg-rimedio');
   await expect(tasto).toHaveText('Apri Uso di Filo');
   await page.screenshot({ path: `${SHOTS}/663-avviso-traduzione.png` }).catch(() => {});
-  // Anche l'avviso del 402 che il main manda a ogni scheda: nessun avviso propone la chiave propria senza il tasto.
-  const nominano = page.locator('.sn-toast', { hasText: 'tua chiave OpenRouter' });
-  await expect.poll(() => nominano.count()).toBeGreaterThan(1);
-  for (const a of await nominano.all()) await expect(a.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
+  await creditiNellaBarra(barra);
 
   // Il tasto destro sull'avviso offre la stessa strada.
   await avviso.click({ button: 'right', position: { x: 10, y: 10 } });
@@ -685,8 +691,9 @@ test('immagine copiata coi crediti finiti: la cronologia non promette una descri
   });
   const page = await newtabPage(app);
   await page.waitForFunction(() => typeof window.SN_ACTIONS?.pushClipboardEntry === 'function', null, { timeout: 10_000 });
+  const barra = await spiaAvvisiDellaBarra(app);
   await page.evaluate((b64) => window.SN_ACTIONS.pushClipboardEntry({ type: 'image', dataUrl: `data:image/png;base64,${b64}`, description: 'Descrizione…' }), PNG_B64);
-  await expect(page.locator('.sn-toast .sn-msg-rimedio', { hasText: 'Apri Uso di Filo' })).toBeVisible({ timeout: 15_000 });
+  await creditiNellaBarra(barra);
   const descrizione = async () => {
     const storia = await page.evaluate(async () => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.GET_CLIPBOARD_HISTORY }));
     return ((storia && storia.items) || [])[0]?.description || '';

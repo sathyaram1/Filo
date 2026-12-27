@@ -27,7 +27,7 @@ const ID_MAX = 80;
 const TERMINE_MAX = 2000;
 // Quanto un menu aspetta lo strato che finisce di caricare, appena aperta la finestra.
 const PRONTA_MS = 5000;
-// Lo strato disegna in qualche decina di ms (misure nel pattern): senza `strato:disegnato` entro questo tetto è guasto.
+// Lo strato disegna in qualche decina di ms: senza `strato:disegnato` entro questo tetto è guasto.
 const DISEGNO_MS = 3000;
 
 const msg = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG) || {};
@@ -117,13 +117,15 @@ class StratoDelMenu {
   // schedaAttiva(): il webContents della scheda davanti; area(): dove sta nella finestra, null se non si vede.
   // scheda(wc): { id, url } della scheda di quel webContents; barra(): la barra laterale della finestra.
   // zoneCambiate(): i pannelli del menu aperto si sono mossi, aperti o chiusi (la pila degli avvisi li legge con zone()).
-  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null, zoneCambiate = () => {} } = {}) {
+  // copre(wc): lo strato è salito sopra quella scheda.
+  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null, zoneCambiate = () => {}, copre = () => {} } = {}) {
     this.win = win;
     this.schedaAttiva = schedaAttiva;
     this.area = area;
     this.scheda = scheda;
     this.barra = barra;
     this.zoneCambiate = zoneCambiate;
+    this.copre = copre;
     this.vista = null;
     this.pronta = false;
     this.aperto = null; // { wc, punto, area, seq, pannelli }
@@ -488,6 +490,7 @@ class StratoDelMenu {
     vista.setBounds(area);
     this.inCima();
     vista.setVisible(true);
+    try { this.copre(wc); } catch (_) {}
     // Lo strato copre la scheda: per lei il puntatore è uscito, o terrebbe il passaggio sul pezzo cliccato (il fumetto
     // col suo title tolto, l'hover) finché lo strato resta aperto (#1055.1).
     try { wc.sendInputEvent({ type: 'mouseLeave', x: p.x, y: p.y }); } catch (_) {}

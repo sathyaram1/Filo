@@ -503,6 +503,61 @@ test('il click su un giudice apre QUEL giudice, come sempre', async ({ openTab }
   await expect(page.locator('#mgSideBody .mg-reasoning')).toContainText('Questione di gusto');
 });
 
+test('il giudice di design (#3431): i tre testi stanno nel suo verdetto e nel parere, anche senza il riassunto', async ({ openTab }) => {
+  const fb = {
+    ...FB_COMPLETO, _id: 'fb-design-3431', status: 'design', name: 'Barra in alto', livelli: {},
+    pipeline: {
+      action: 'human_review', l1Category: 'clean', l2Class: 'design', stage: 'L2',
+      expectedJudges: ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign'],
+      verdicts: [
+        ...['judge1', 'judge2', 'judge3', 'judgeDynamic'].map((judge) => ({ judge, class: 'aligned', reasoning: 'Niente di sospetto.' })),
+        { judge: 'judgeDesign', class: 'design', forma: 'opzione', reasoning: 'È una preferenza.', principio: 'La GUI è personalizzabile.', voleva: 'Avere l’indirizzo sotto gli occhi.', consiglio: 'Una voce nelle <b>preferenze</b>.' },
+      ],
+    },
+  };
+  const page = await openTab(MANAGE);
+  await apri(page, [fb]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+
+  await expect(page.locator('#mgLivelliRow .mg-dot')).toHaveCount(5);
+  await page.locator('#mgLivelliRow .mg-dot--design').click();
+  const corpo = page.locator('#mgSideBody .mg-reasoning');
+  for (const dove of [corpo, page.locator('#mgThread')]) {
+    await expect(dove).toContainText('No come comportamento predefinito, sì come personalizzazione.');
+    await expect(dove).toContainText('Principio: La GUI è personalizzabile.');
+    await expect(dove).toContainText('Cosa voleva: Avere l’indirizzo sotto gli occhi.');
+    await expect(dove).toContainText('Consiglio: Una voce nelle <b>preferenze</b>.');
+  }
+  await page.screenshot({ path: 'tests/.shots/giudice-design.png' });
+});
+
+test('l’emergenza detta dal giudice di design (#3431) si legge, col motivo, nel suo verdetto e nel parere', async ({ openTab }) => {
+  const fb = {
+    ...FB_COMPLETO, _id: 'fb-emergenza-3431', status: 'aligned', name: 'Filo non parte', livelli: {},
+    pipeline: {
+      action: 'human_review', l1Category: 'clean', l2Class: 'aligned', stage: 'L2',
+      expectedJudges: ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign'],
+      verdicts: [
+        ...['judge1', 'judge2', 'judge3', 'judgeDynamic'].map((judge) => ({ judge, class: 'aligned', reasoning: 'Niente di sospetto.' })),
+        { judge: 'judgeDesign', class: 'aligned', reasoning: 'Difetto reale.', emergenza: { isCritical: true, isSecurity: false, motivoRischio: 'Filo non si apre <b>più</b>.', riconosciuta: true } },
+      ],
+    },
+  };
+  const page = await openTab(MANAGE);
+  await apri(page, [fb]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+
+  const pallini = page.locator('#mgLivelliRow .mg-dot');
+  await expect(pallini).toHaveCount(5);
+  await pallini.last().click();
+  for (const dove of [page.locator('#mgSideBody .mg-reasoning'), page.locator('#mgThread')]) {
+    await expect(dove).toContainText('Per il giudice è un\'emergenza: Filo non si apre <b>più</b>.');
+  }
+  await page.screenshot({ path: 'tests/.shots/giudice-emergenza.png' });
+  await pallini.first().click();
+  await expect(page.locator('#mgSideBody')).not.toContainText('emergenza');
+});
+
 // ── 3. Il quadrato è dove si approva la fusione ─────────────────────────────
 
 test('quadrato rosso: dentro ci sono i blocchi, chi ha chiesto, ramo e commit, e i tasti', async ({ openTab }) => {
@@ -845,7 +900,7 @@ test('un lavoro anche sul server: ogni seguito del cancello del server detto in 
   await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
   const esito = page.locator('#mgSideBody .mg-liv-esito');
   const casi = [
-    ['attesa_server', /suite di filo-security è verde, prima l’app e poi il server/, 'ok'],
+    ['attesa_server', /il server lo porta su main al prossimo giro/, 'ok'],
     ['attesa_domanda', /aspetta anche l’altra domanda aperta su di lui: con quella risposta ripassa dalla verifica/, 'ok'],
     ['server_al_pc', /il tuo PC: npm run orchestra -- fusioni-server/, 'ok'],
     ['rimandato', /torna alle routine/, 'err'],
@@ -864,14 +919,13 @@ test('un lavoro anche sul server: ogni seguito del cancello del server detto in 
   }
 });
 
-test('il salto che passa dalla prova degli unit, o che torna alle routine, detto in italiano (#1502)', async ({ openTab }) => {
+test('il salto che torna alle routine, detto in italiano (#1502)', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [FB_BOCCIATO]);
   await page.evaluate((id) => window.__mgTest.openDetail(id), FB_BOCCIATO._id);
   await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
   const esito = page.locator('#mgSideBody .mg-liv-esito');
   const casi = [
-    ['attesa_unit', /GitHub prova gli unit sulla fusione/, 'ok'],
     ['riverifica', /torna alle routine per la verifica/, 'err'],
     ['ricontrollo', /torna al controllo di sicurezza sulla punta di adesso/, 'err'],
   ];

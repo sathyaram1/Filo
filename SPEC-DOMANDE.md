@@ -634,7 +634,7 @@ Tipi ammessi:
 - `attendi` (il feedback fermo aspetta il feedback indicato, che ne corregge
   la causa: quando quello si fonde, il server anticipa l'istanza della
   gestione del lavoro, che controlla e riprende, § 4.3, tranne mentre è
-  ferma su un guasto suo: docs/SPEC-MANUTENTORE.md § 7);
+  ferma su un guasto suo: FEEDBACK-STATES.md § 3b);
 - `esperimento` (approva un esperimento della gestione del lavoro oltre il suo
   budget, § 4.8);
 - `cancella_rami` (cancella i rami elencati nell'azione, § 4.7);
@@ -780,7 +780,7 @@ rispondere.
      segno «chiede un permesso» per il resto), e la domanda si chiude lo
      stesso (`esito.smistata = 'ricevuti'`). All'owner non arriva mai una
      domanda di guasto. Quella del controllo sul manutentore non passa di
-     qui: va diretta all'owner (docs/SPEC-MANUTENTORE.md § 7). Lo stesso quella
+     qui: va diretta all'owner. Lo stesso quella
      del terzo no di fila del controllo automatico dei comandi (#3331).
   2. **Un doppione** (#1928). Se una delle `vive` chiede all'owner la stessa
      scelta, anche con altre parole, la domanda si chiude su quella: il
@@ -871,7 +871,8 @@ rispondere.
   rifiuterebbe (rilasciati, mai ritirati nella finestra, semaforo caduto o
   d'altri, legati senza la loro riga) e rimettono il compito in attesa, senza
   aspettare il controllo orario dei compiti. Ogni biglietto chiuso così è un
-  tentativo.
+  tentativo, salvo quello che nessuno ha mai aperto: la sessione non è
+  partita, e i primi sei di un compito non contano, dal settimo sì (#3894).
 - **Migrazione.** Un'operazione del server idempotente (`smista_aperte`),
   lanciata una volta dal pacemaker dopo il deploy, apre il compito per ogni
   domanda oggi `aperta`, destinata all'owner e senza turni dell'owner in
@@ -1046,7 +1047,7 @@ gruppo e poi per età. Un gruppo si apre come un blocco solo.
 |---|---|
 | `design` + `clarify`/`decisione` | la domanda che scrive chi si ferma, con almeno due opzioni (`riprendi` e un'altra): il server non ne compone più, e una fermata senza domanda si rifiuta alla consegna, per ogni motivo tranne `locale` (#1790). La segnalazione in markdown (`--segnala`) non c'è più |
 | `design` + `locale` | nessuna domanda per il codice del server: un lavoro fidato prende il segno dei lavori server e lo fa la loro routine (#1253); uno non fidato va in Ricevuti L3 come richiesta di renderlo fidato (motivo `fidato`), e «Segna fidato» lo rimette in coda. Diventa domanda solo ciò che chiede il suo PC o un suo passo (una prova sulla sua macchina, segreti, automazioni GitHub), scritta da chi si ferma (#1358) |
-| guasto (#1781) | nessuna domanda e nessuna fermata: chi ci cade lo dichiara nel rilascio (`--guasto "<gruppo>: <il messaggio esatto>"`, il gruppo fisso `guasto: <la cosa rotta>`), e il feedback torna in coda sul suo ramo con la nota del guasto, fermo finché il manutentore non lo sblocca (SPEC-MANUTENTORE § 7; a manutentore spento il fermo non c'è) (in verifica o al controllo di sicurezza resta dov'è, con la nota). Al terzo guasto uguale di seguito sullo stesso feedback nasce UNA domanda col conteggio, con un'opzione sola, che il compito della § 3.5 smista come guasto (feedback del difetto, attesa). Conta il guasto di chiunque ci lavori, e un esito consegnato in mezzo azzera la fila. Una consegna `design` + `guasto` si rifiuta. Una richiesta all'owner (fiducia, permesso, chiave) va in Ricevuti con la richiesta giusta, mai in una domanda |
+| guasto (#1781) | nessuna domanda e nessuna fermata: chi ci cade lo dichiara nel rilascio (`--guasto "<gruppo>: <il messaggio esatto>"`, il gruppo fisso `guasto: <la cosa rotta>`), e il feedback torna in coda sul suo ramo con la nota del guasto, fermo finché il manutentore non lo sblocca (a manutentore spento il fermo non c'è) (in verifica o al controllo di sicurezza resta dov'è, con la nota). Al terzo guasto uguale di seguito sullo stesso feedback nasce UNA domanda col conteggio, con un'opzione sola, che il compito della § 3.5 smista come guasto (feedback del difetto, attesa). Conta il guasto di chiunque ci lavori, e un esito consegnato in mezzo azzera la fila. Una consegna `design` + `guasto` si rifiuta. Una richiesta all'owner (fiducia, permesso, chiave) va in Ricevuti con la richiesta giusta, mai in una domanda |
 | `design` + `attesa_chiusa`, `loop`, `arenato`; `aligned` + `origine_chiusa`/`origine_mancante` | sono fermate del server, non di chi lavora: rimesse in coda girerebbero senza fine (altri giri di correzione, altri arenamenti). Il server apre la domanda di servizio coi fatti e le due strade (riprendi, archivia), che non arriva all'owner così: la riscrive il compito della § 3.5 (#1790). Una fermata di chi lavora rimasta senza domanda viva (da un'altra porta: pipeline, migrazione) torna invece in coda con una nota che dice perché |
 | `design` + `secaudit`, `l5`, `fidato`; attacchi, spam (anche segnati dal worker, L3), sospetti | Ricevuti, e nessun altro |
 
@@ -1117,9 +1118,12 @@ fra l'addetto comunicazioni e l'owner.
 | lunedì | potatura dei rami (§ 4.7) | `rami` | 5 | Opus; Haiku da provare | `high` |
 | domenica | audit di sicurezza | `audit` | 45 | Opus | `high` |
 | lunedì | suite completa: riporta verde (§ 4.2, #2501) | `audit` | 45 | Opus | `high` |
+| ogni giorno, prima di ogni pubblicazione (quattro ore) | redattore delle novità (#2184) | `novita` | 45 | Sonnet | `medium` |
 
 Lo sforzo parte da `high`, come nelle fasi di un feedback dopo il primo lavoro
-(§ 6.4), perché nessun ricorrente costruisce codice da zero. Modello e sforzo si
+(§ 6.4), perché nessun ricorrente costruisce codice da zero; il redattore riscrive
+poche righe e parte da `medium`. Una cadenza può avere più ore nello stesso
+giorno («00:15, 06:15»). Modello e sforzo si
 vedono e si cambiano su ciascuno, in Routine → Compiti ricorrenti. La gestione
 del lavoro (§ 4.3) può lanciare riordino e potatura anche fuori cadenza.
 
@@ -1131,7 +1135,8 @@ Com'è fatto dal #1153:
   → Compiti ricorrenti, e uno tolto non torna. Le ore della tabella: revisione
   delle domande 07:00, gestione del lavoro 06:00, addetto comunicazioni 09:00,
   riordino lunedì 01:00, potatura lunedì 02:00, suite completa lunedì 03:00,
-  audit domenica 00:30;
+  audit domenica 00:30, redattore delle novità ogni giorno alle 00:15, 06:15,
+  12:15 e 18:15 (la pubblicazione parte alle 0, 6, 12 e 18 UTC);
 - nascono spenti la gestione del lavoro e l'addetto comunicazioni, i cui
   strumenti arrivano coi punti 9 e 14 (§ 13): un'istanza senza i suoi strumenti
   spende e basta;
@@ -1202,7 +1207,7 @@ solo i numeri (§ 4.1): niente domande, sessioni, registri o taccuino suoi.
   feedback del suo ordine. Un guasto non anticipa mai l'istanza di chi ci è
   caduto, che cadrebbe di nuovo e ne aprirebbe un altro, in una fila di
   accensioni senza fine. Mentre lei è ferma su un guasto suo, quali
-  accensioni restano lo dice docs/SPEC-MANUTENTORE.md § 7.
+  accensioni restano lo dice FEEDBACK-STATES.md § 3b.
 - **All'owner** arrivano solo le domande di prodotto e le sue, quando dopo
   l'indagine la scelta spetta a lui: soldi, sicurezza, permessi, gusto.
 - **Le sue leve:** ritmo e parallelismo (§ 4.5), quando lanciare riordino e
@@ -1218,19 +1223,17 @@ solo i numeri (§ 4.1): niente domande, sessioni, registri o taccuino suoi.
   modifiche in studio, i rapporti di riordino e potatura, i guasti e le
   segnalazioni che segue. Lo legge a ogni accensione.
 - **Una sessione al giorno**, che riparte dal taccuino, non un contesto che vive
-  per sempre. Un segnale le anticipa l'istanza (docs/SPEC-MANUTENTORE.md § 4):
-  una sessione al giorno non basta a un feedback fermo. Ferma su un guasto
-  suo, invece, la regola è in docs/SPEC-MANUTENTORE.md § 7. Le indagini lunghe le fanno
+  per sempre. Un segnale le anticipa l'istanza:
+  una sessione al giorno non basta a un feedback fermo. Le indagini lunghe le fanno
   sotto-agenti, e il suo contesto resta piccolo.
 - **Segue un problema da vicino:**
   - resta accesa quanto serve; fra due accensioni la cache non resta calda
-    (in cloud dura cinque minuti), quindi il battito è ogni 2 ore
-    (docs/SPEC-MANUTENTORE.md § 4);
+    (in cloud dura cinque minuti), quindi il battito è ogni 2 ore;
   - per attese più lunghe chiede al server una **sveglia**, che il pacemaker
     rispetta con un tetto suo, separato da quello del lavoro.
 - **Chi controlla lei:** il server conta le sue sessioni chiuse bene, non le
   scritture nel taccuino, e quando da troppo non ne vede una apre una domanda
-  per l'owner (regola, soglia e stato in docs/SPEC-MANUTENTORE.md § 7).
+  per l'owner.
 
 ### 4.4 Cosa minimizzare
 
@@ -1465,6 +1468,7 @@ Gli agenti in cloud non hanno credenziali del database. Il biglietto porta un
 | `rami` | leggere rami, storia di git e feedback; aprire feedback e domande; scrivere nel taccuino della gestione del lavoro | cancellare rami: lo fa la regola del server (§ 4.7) |
 | `audit` | leggere il codice di Filo e del server, i metadati dei feedback aperti e i testi che servono; provare il codice nel contenitore; aprire feedback e domande | spingere rami, chiedere fusioni, cambiare feedback |
 | `giro_lettura` | il giro di lettura (SPEC-FILA § 3, #3042): leggere i testi dei feedback da giudicare, scrivere le loro schede, consegnare al server l'esito a scelte fisse e le domande dei fermi | cambiare priorità o archiviare (applica l'esito il manutentore, che legge solo numeri e valori da elenco), aprire feedback, spingere rami |
+| `novita` | consegnare le righe delle novità riscritte per la prossima pubblicazione (#2184); vale solo **fuori** dall'ambiente dei riservati, perché le leggono tutti gli utenti | girare nell'ambiente dei riservati, leggere i feedback, cambiare codice o rami, chiedere fusioni |
 | `esperimento` | lavorare dal commit indicato nell'ambiente dei riservati (§ 1.2); consegnare l'esito al server, come dati | fondere, aprire feedback o domande, spingere su GitHub, uscire in rete, leggere il `main` di oggi |
 | `giudizio` | ricevere dal server l'esito di un esperimento e quello dell'originale, senza sapere quale sia quale; consegnare il verdetto | tutto il resto, uscire in rete compreso |
 | `server` | come `lavoro`, più spingere un ramo su filo-security (§ 7) | — solo per biglietti puliti |
@@ -1484,7 +1488,10 @@ compiti, e soltanto loro il testo riservato. Finché nessuna chiave lo dichiara,
 i compiti che lo leggono aspettano, e la Gestione lo dice. Il pacemaker conta il
 lavoro di ogni account con rete e ambiente delle sue chiavi: un'istanza pronta
 accende la routine dei riservati anche a coda vuota, e un feedback non la
-accende mai.
+accende mai. Il contrario vale per un compito il cui ambito pubblica testo a
+tutti gli utenti (`novita`, #2184): lo prendono solo le altre routine, anche
+quando i riservati prendono tutti i compiti, e un'operazione che pubblica è
+rifiutata a un biglietto dei riservati.
 
 L'ambiente a rete aperta (§ 1.2, #2013) lo dichiara allo stesso modo la chiave
 (`routine-keys.mjs ambiente <nome> rete_aperta`), e il segno vince su `rete` e
@@ -1586,8 +1593,8 @@ nella conversazione e il lavoro che la riceve diventa riservato, ma lo
 riprende una routine normale, che riceve la nota intera: la routine dei
 riservati non lavora feedback, e un feedback cambiato da un biglietto
 riservato rientra nel limite accettato dall'owner (§ 5.1). Feedback,
-domande, compiti e il perché di una sveglia nascono riservati; le novità riscritte, che
-arrivano a tutti gli utenti, da lì si rifiutano. La sua domanda di fine turno
+domande, compiti e il perché di una sveglia nascono riservati; le novità, che
+arrivano a tutti gli utenti, le riscrive un compito fuori di lì (§ 5.2, `novita`). La sua domanda di fine turno
 la stampa il rilascio, a ramo spedito, e chi la riceve prende lì il segno
 riservato; lo sporco solo se lui non è più fidato (D-343, #2769: un dato
 privato nella domanda lo possono leggere i lavori dopo nello stesso
@@ -1687,7 +1694,7 @@ fidato e figlio. I nipoti contano come figli.
 |---|---|
 | Gestisci la domanda (smistamento) | 66 |
 | Gestisci la risposta | 65 |
-| Gestione del lavoro, audit di sicurezza, riordino della coda, suite completa: riporta verde | 45 |
+| Gestione del lavoro, audit di sicurezza, riordino della coda, suite completa: riporta verde, redattore delle novità | 45 |
 | Esperimento della gestione del lavoro, e il giudice cieco che ne confronta l'esito (§ 4.6) | 44 |
 | Revisione delle domande, addetto comunicazioni | 30 |
 | Unione di feedback | 20 |
@@ -1912,7 +1919,7 @@ I numeri restano dell'owner, in Routine → Crediti.
   Non sono una difesa in sé: la difesa restano i permessi.
 - **Restano nel repo pubblico:**
   - `CLAUDE.md`, `filo_filosofia.txt`, `filo_design.txt`;
-  - `PATTERNS.md` con `patterns/`;
+  - `PATTERNS.md` e `PATTERNS-SICUREZZA.md` con `patterns/`;
   - le spec.
 
   Descrivono il codice e cambiano insieme al codice, nello stesso commit, e le
@@ -2070,7 +2077,7 @@ lavorano in locale.
    (campo `destinatario`, che manda all'owner i guasti dell'ambiente dei
    riservati; istanza anticipata da un guasto, mai quella di chi l'ha aperto,
    e il fermo su un guasto suo con le accensioni che restano, chat compresa,
-   e il controllo sulle sessioni chiuse bene: docs/SPEC-MANUTENTORE.md § 7;
+   e il controllo sulle sessioni chiuse bene;
    feedback per numero, azione `attendi`), la sua domanda di fine turno consegnata dopo
    l'ultima scrittura (§ 5.4), lanci per numeri, curva del parallelismo applicata dal
    server, indicatori, ambiti `esperimento` e `giudizio` con l'esito

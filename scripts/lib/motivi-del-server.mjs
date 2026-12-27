@@ -36,6 +36,15 @@ export function rigaDelLimite(body, ms) {
   return `GitHub ha finito le richieste concesse al server.${oraDi(body && body.riparteAlle)} Niente è registrato: riprovo da solo fra ${Math.ceil(ms / 1000)} s, non interrompere (se la chiamata passa in sottofondo, aspettala con «aspetta»).`;
 }
 
+/**
+ * Cosa fare quando il controllo di sicurezza trova la verifica azzerata dopo il pass (#716): da un'altra macchina il
+ * solo codice non si distingue da un verdetto mai registrato. '' per ogni altro motivo. PURA.
+ */
+export function testoVerificaAzzerata(r) {
+  if (String((r && r.reason) || '') !== 'verifica_azzerata') return '';
+  return 'La verifica è stata azzerata perché il contenuto è cambiato dopo il pass, e il lavoro è già tornato in verifica: rilascia il biglietto senza --guasto, non è un guasto.';
+}
+
 /** L'istruzione di chi si è fermato sul limite; '' se il motivo è un altro. `r`: { reason, riparteAlle }. PURA. */
 export function testoDelLimite(r) {
   if (!limiteDiGithub(r && r.reason)) return '';

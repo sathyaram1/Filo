@@ -148,11 +148,19 @@
     } catch (_) { /* archivio non disponibile */ }
     return Promise.resolve(null);
   }
+  // Gli id dei fogli che l'editor ha aperto da sé, senza che nessuno li chiedesse: vivono solo qui (STORE.daSalvare).
+  const fogliDaSoli = new Set();
+  function foglioDaSolo() {
+    const f = blankFileSerialized();
+    fogliDaSoli.add(f.id);
+    return f;
+  }
   function writeCollection() {
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
+    const salvata = STORE.daSalvare(collection, fogliDaSoli);
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(salvata));
     try {
       if (window.chrome && chrome.storage && chrome.storage.local) {
-        Promise.resolve(chrome.storage.local.set({ [COLLECTION_KEY]: collection })).catch(() => {});
+        Promise.resolve(chrome.storage.local.set({ [COLLECTION_KEY]: salvata })).catch(() => {});
       }
     } catch (_) { /* mirror best-effort */ }
   }
@@ -188,18 +196,21 @@
   // Caricamento SINCRONO: il primo render è immediato e deterministico, i file scritti da Filo
   // si fondono dopo. NON rispecchia: scrivere il foglio bianco cancellerebbe i suoi appunti.
   function loadCollection() {
+    const raw = readCollectionRaw();
     collection = STORE.migrateToCollection({
-      collection: readCollectionRaw(),
-      legacyDoc: readLegacyDoc(),
+      collection: raw,
+      // Una collezione svuotata dall'utente è già migrata: il documento singolo di una volta non deve tornare.
+      legacyDoc: raw && Array.isArray(raw.files) ? null : readLegacyDoc(),
       idFactory: () => newId('file'),
-      blankFactory: blankFileSerialized,
+      blankFactory: foglioDaSolo,
     });
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(STORE.daSalvare(collection, fogliDaSoli)));
   }
 
   // Ricarica dall'archivio quando Filo ci ha scritto: fonde senza perdere le modifiche locali
   // in corso. Se l'utente stava modificando vince lui; l'appunto resta nello storico.
-  async function reloadFromArchive() {
+  // `apertura`: il foglio aperto da sé cede il posto ai documenti trovati. Dopo resta, o cambierebbe sotto gli occhi.
+  async function reloadFromArchive({ apertura = false } = {}) {
     const remoteRaw = await readArchivedCollection();
     const remoteFiles = (remoteRaw && Array.isArray(remoteRaw.files)) ? remoteRaw.files : null;
     if (!remoteFiles || !remoteFiles.length) {
@@ -210,10 +221,13 @@
     }
     if (doc) syncActiveIntoCollection();
     const remoteCol = STORE.migrateToCollection({ collection: remoteRaw });
+    const cede = apertura && !dirty && doc ? doc.id : null;
+    if (cede && fogliDaSoli.has(cede) && STORE.foglioIntatto(STORE.findFile(collection, cede))) STORE.removeFile(collection, cede);
     collection = mergeCollections(collection, remoteCol, dirty ? (doc && doc.id) : null);
-    const activeStored = STORE.findFile(collection, doc && doc.id) || STORE.activeFile(collection);
+    const stesso = STORE.findFile(collection, doc && doc.id);
+    const activeStored = stesso || STORE.activeFile(collection);
     if (activeStored && !dirty && doc
-      && JSON.stringify(activeStored.content) !== JSON.stringify(doc.content)) {
+      && (!stesso || JSON.stringify(activeStored.content) !== JSON.stringify(doc.content))) {
       activateFile(activeStored);
     } else {
       renderDocSwitcher();
@@ -578,6 +592,10 @@
   function activateFile(raw) {
     doc = parseStoredDoc(raw) || parseStoredDoc(blankFileSerialized());
     collection.activeId = doc.id;
+    // Lasciato intatto, il foglio aperto da sé non resta nell'elenco accanto ai documenti.
+    for (const id of [...fogliDaSoli]) {
+      if (id !== doc.id && STORE.foglioIntatto(STORE.findFile(collection, id))) { STORE.removeFile(collection, id); fogliDaSoli.delete(id); }
+    }
     // Stato di vista che non deve trascinarsi da un file all'altro.
     commenting = false;
     root.classList.remove('commenting');
@@ -820,7 +838,7 @@
     if (!res.removed) return;
     let createdBlankId = null;
     if (res.emptied) {
-      const file = STORE.addFile(collection, blankFileSerialized(), () => newId('file'));
+      const file = STORE.addFile(collection, foglioDaSolo(), () => newId('file'));
       createdBlankId = file.id; // il foglio vuoto va tolto se l'utente annulla
       activateFile(file);
     } else if (wasActive) {
@@ -2168,12 +2186,23 @@
   // l'Annulla conosce (#2279, #2604).
   function apriElenco(cmd) {
     const tag = cmd === 'insertOrderedList' ? 'ol' : 'ul';
+    const eTipo = (n) => !!n && n.nodeName === tag.toUpperCase();
     let block = bloccoAlCursore();
+    const elenco = block && block.tagName === 'LI' ? block.parentNode : null;
     // In una voce dello stesso elenco il comando la butterebbe fuori: è già quello che si è chiesto.
-    if (block && block.tagName === 'LI' && block.parentNode.tagName === tag.toUpperCase()) return;
+    if (eTipo(elenco)) return;
+    // L'unica voce di un elenco dell'altro tipo, sotto un elenco del tipo chiesto: Chromium li unisce e lascia il cursore
+    // nella voce sbagliata (#2604.2). Tornata riga, prende la strada di ogni riga.
+    if (elenco && elenco.parentNode === docEl && elenco.children.length === 1 && eTipo(elenco.previousElementSibling)) {
+      document.execCommand(tag === 'ol' ? 'insertUnorderedList' : 'insertOrderedList');
+      document.execCommand('formatBlock', false, 'P');
+      block = bloccoAlCursore();
+    }
     // Solo un <p> si lascia sostituire: negli altri blocchi l'elenco incollato resterebbe dentro.
     if (block && block.parentNode === docEl && block.tagName !== 'P') { document.execCommand('formatBlock', false, 'P'); block = bloccoAlCursore(); }
-    if (!block || block.parentNode !== docEl) { exec(cmd); return; }
+    // Con un elenco dello stesso tipo subito sotto, l'HTML incollato ci finirebbe annidato e il salvataggio lo perderebbe:
+    // lì il comando di Chromium unisce la riga all'elenco, senza paragrafo intorno.
+    if (!block || block.parentNode !== docEl || eTipo(block.nextSibling)) { exec(cmd); return; }
     // Al solo cursore: selezionato il blocco, Chromium fonde quello dopo (un elenco si mangiava il nuovo al salvataggio).
     exec('insertHTML', `<${tag}><li><br></li></${tag}>`);
   }
@@ -2191,6 +2220,8 @@
     if (!sel || !sel.isCollapsed || !sel.anchorNode) return false;
     const block = bloccoAlCursore();
     if (!block) return false;
+    // Un'immagine è contenuto quanto il testo: accanto a lei il segno resta scritto, o la riga si svuoterebbe (#2604.1).
+    if (block.querySelector('img')) return false;
     const text = block.textContent;
     const map = [
       [/^#\s$/, () => apriBlocco('H1')],
@@ -2388,7 +2419,6 @@
   // insertText paga ogni a capo e mille righe fermavano la pagina per minuti (#1475). L'incolla lungo è UN insertHTML,
   // così si annulla in un passo (#1475.2). Chrome lo paga al quadrato quando l'HTML finisce DENTRO un paragrafo (un
   // blocco vuoto, o una selezione a metà testo): ogni strada qui sotto lo fa entrare al bordo di un blocco con del testo.
-  // Racconto e misure: patterns/incolla-lungo-un-inserthtml-al-bordo-di-un-blocco.md
   const INCOLLA_A_RIGHE = 50;
   const BLOCCO = /^(P|DIV|H[1-6]|LI|BLOCKQUOTE|PRE|TD|TH)$/;
   function bloccoDi(nodo) {
@@ -4065,7 +4095,7 @@
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
 
   // Gli avvisi si IMPILANO, uno per evento col suo timer: con uno solo riusato il nuovo
-  // distruggeva l'«Annulla» del precedente. Due argini, numero e altezza (PATTERNS.md).
+  // distruggeva l'«Annulla» del precedente. Due argini, numero e altezza.
   const ED_TOAST_MAX = 4;
   let edToastHost = null;
   // Col puntatore su un avviso i tempi di tutta la pila aspettano (regola in avvisiTempo.js).
@@ -4331,7 +4361,7 @@
   // nell'archivio (un appunto scritto da Filo a editor chiuso): lo si cerca di nuovo dopo la fusione.
   const fileChiesto = (() => { try { return new URLSearchParams(location.search).get('file') || ''; } catch (_) { return ''; } })();
   activateFile((fileChiesto && STORE.findFile(collection, fileChiesto)) || STORE.activeFile(collection));
-  const archivioLetto = reloadFromArchive().then(() => {
+  const archivioLetto = reloadFromArchive({ apertura: true }).then(() => {
     if (fileChiesto && STORE.findFile(collection, fileChiesto) && (!doc || doc.id !== fileChiesto)) switchToFile(fileChiesto);
     else if (doc && STORE.findFile(collection, doc.id)) segnaAperto();
   });

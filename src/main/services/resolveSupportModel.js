@@ -14,8 +14,8 @@ const SLOT_DEFAULTS = {
   judge2:        'flash, flash-or',
   judge3:        'flash, flash-or',
   judgeDynamic:  'flash, flash-or',
+  judgeDesign:   'opusAlto',
   judgeRedTeam:  'flash',
-  judgePriority: 'flash',
 };
 
 // La scelta iniziale delle funzioni dell'owner nate dopo lo spostamento (#465): non hanno una scelta di prima da
@@ -27,7 +27,7 @@ const OWNER_SLOT_DEFAULTS = Object.freeze({
 /**
  * Risolve il modello per uno slot di supporto.
  *
- * @param {string} slot         - Uno di: sanitizer, judge1, judge2, judge3, judgeDynamic, judgeRedTeam, judgePriority
+ * @param {string} slot         - Uno di: sanitizer, judge1, judge2, judge3, judgeDynamic, judgeDesign, judgeRedTeam
  * @param {string} [hardcoded]  - Fallback hard-coded se la config è assente/vuota.
  *                                 Se omesso, usa SLOT_DEFAULTS[slot] oppure 'flash'.
  * @param {Function} [getConfig] - Getter asincrono che ritorna { [slot]: string }.
@@ -101,6 +101,8 @@ function fillMovedSlots(models, settings) {
     unset.push(slot);
   }
   models.movedUnset = unset;
+  // Vuoto, il giudice di design gira sulla sua voce di partenza (#3431): si mostra quella, non un campo che sembra spento.
+  if (!String(models.judgeDesign || '').trim()) models.judgeDesign = SLOT_DEFAULTS.judgeDesign;
   return models;
 }
 

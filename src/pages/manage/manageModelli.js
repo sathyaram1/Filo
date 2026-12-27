@@ -9,6 +9,7 @@
     const {
       sendToMain,
     } = pagina;
+    const SPESA = window.SN_MANAGE_MODELLI_SPESA.init({ sendToMain });
 
     // ── Sezione "Modelli di supporto" (DD1) ──────────────────────────────────
     // Slot → editor a segmenti (buildChain del modelChainEditor).
@@ -293,6 +294,7 @@
     async function loadSupportModels() {
       if (smLoading) return;
       smLoading = true;
+      SPESA.carica(); // insieme agli slot, non dopo: nessuno dei due aspetta l'altro
       mgSmLoading.hidden = false;
       mgSmDenied.hidden  = true;
       mgSmEditor.hidden  = true;
@@ -398,6 +400,7 @@
     document.addEventListener('mg-scheda', (e) => {
       if (e.detail.tab !== 'automation') return;
       if (!smLoaded && !smLoading) loadSupportModels();
+      else SPESA.carica(); // la spesa cambia da sola: si rilegge a ogni apertura
     });
 
     window.__mgTest.loadSupportModels = loadSupportModels;

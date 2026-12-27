@@ -9,13 +9,16 @@
     scarica: 'Scarica', nonScaricare: 'Non scaricare', riprendi: 'Riprendi', pausa: 'Pausa', annulla: 'Annulla',
     apriComunque: 'Apri comunque', lasciaStare: 'Annulla', apriFile: 'Apri file', apriCartella: 'Apri cartella',
     copiaPercorso: 'Copia percorso', riprova: 'Riprova', riscarica: 'Ri-scarica', rimuovi: 'Rimuovi',
+    copiaLink: 'Copia link', mostraNellaPagina: 'Mostra negli Scaricamenti',
   });
-  // «Annulla» nomina due azioni: il verbo accanto dice quale.
-  const VERBI = Object.freeze({ annulla: 'cancel', lasciaStare: 'close' });
+  // «Annulla» nomina due azioni: il verbo accanto dice quale. L'indirizzo è Condividi (patterns/il-tasto-destro-e-a-icone.md).
+  const VERBI = Object.freeze({ annulla: 'cancel', lasciaStare: 'close', copiaLink: 'share', mostraNellaPagina: 'show' });
   // Il sì che si arma dopo un attimo: un clic arrivato con la riga appena comparsa non risponde per l'utente.
   const SI = new Set(['scarica', 'apriComunque']);
 
   const attivo = (r) => r.state === 'progressing' || r.state === 'paused';
+  // Non ancora finito: anche la domanda «scaricarlo?» aspetta. Gli stati li sa solo questo elenco (#2097).
+  const nonFinito = (r) => attivo(r) || r.state === 'pending';
   // Si rifà da dove era venuto: un indirizzo web, o il video del computer da cui è stata tagliata una clip (#3076.1).
   const rifacibile = (r) => /^https?:/i.test(String(r.url || '')) || (r.via === 'clip' && /^file:/i.test(String(r.url || '')));
   // Gli scaricamenti «a mano» (Salva immagine/video come…) non si mettono in pausa: meglio nessuna voce che una muta.
@@ -23,21 +26,26 @@
   const dinuovo = (r) => (!rifacibile(r) ? [] : [r.state === 'interrupted' ? 'riprova' : 'riscarica']);
   // Il percorso c'è già mentre il file scende.
   const percorso = (r) => (r.savePath ? ['copiaPercorso'] : []);
+  // L'indirizzo da cui scende, solo se è del web (#2097). La riga nella pagina Scaricamenti la offre chi non ci sta già
+  // (il pannello): chi lega le azioni tiene solo quelle che sa fare.
+  const link = (r) => (/^https?:/i.test(String(r.url || '')) ? ['copiaLink'] : []);
 
   // `o.domandaApri`: la domanda «è un programma: aprirlo?» aperta sulla riga. `o.rinominabile`: Filo sa dare un nome a
   // quel file adesso.
   function tasto(r, o = {}) {
-    if (r.state === 'pending') return ['scarica', 'nonScaricare', 'rimuovi'];
-    if (attivo(r)) return [...pausa(r), 'annulla', ...percorso(r), 'rimuovi'];
-    if (o.domandaApri) return ['apriComunque', 'apriCartella', 'lasciaStare'];
+    if (r.state === 'pending') return ['scarica', 'nonScaricare', ...link(r), 'mostraNellaPagina', 'rimuovi'];
+    if (attivo(r)) return [...pausa(r), 'annulla', ...link(r), ...percorso(r), 'mostraNellaPagina', 'rimuovi'];
+    if (o.domandaApri) return ['apriComunque', 'apriCartella', ...link(r), 'mostraNellaPagina', 'lasciaStare'];
     const presente = r.state === 'completed' && !r.missing;
     return [
       ...(presente ? ['apriFile'] : []),
       'apriCartella',
       ...(presente && o.rinominabile && !r.exe ? ['daiNome'] : []),
       ...(presente && r.nomeOriginale ? ['rimettiNome'] : []),
+      ...link(r),
       ...percorso(r),
       ...dinuovo(r),
+      'mostraNellaPagina',
       'rimuovi',
     ];
   }
@@ -61,7 +69,7 @@
   const voci = (ids) => ids.map(voce).filter((v) => v.label);
 
   const api = {
-    NOMI, rifacibile: (r) => rifacibile(r || {}), tasto: (r, o) => voci(tasto(r || {}, o)), pulsanti: (r, o) => voci(pulsanti(r || {}, o)),
+    NOMI, nonFinito: (r) => nonFinito(r || {}), rifacibile: (r) => rifacibile(r || {}), tasto: (r, o) => voci(tasto(r || {}, o)), pulsanti: (r, o) => voci(pulsanti(r || {}, o)),
   };
   global.SN_AZIONI_SCARICAMENTO = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

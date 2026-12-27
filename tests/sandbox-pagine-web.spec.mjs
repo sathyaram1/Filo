@@ -1,10 +1,9 @@
 // #834 — Le pagine web girano nella sandbox di Chromium: un buco fra la pagina e il preload troverebbe un processo chiuso,
 // non Node. Qui la sandbox c'è (scheda, riquadro, finestrella di accesso, shell, fumetto) e Filo dentro lavora ancora:
 // il menu del tasto destro nella pagina, in un riquadro di un altro sito e nella finestrella.
-// Regole: patterns/il-preload-delle-pagine-web-gira-in-sandbox.md.
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, stratoConMenu } from './helpers/menuContestuale.mjs';
 
 // Il mondo isolato in cui girano page-preload.js e i content script (lo stesso numero di src/preload/mondo-esente.js).
 const MONDO_DEL_PRELOAD = 999;
@@ -64,7 +63,8 @@ test('la finestrella di accesso aperta da un sito gira in sandbox, con Filo dent
   expect(await preferenze(app, { url: accesso })).toEqual(SANDBOX);
   expect(await mondoDelPreload(app, accesso)).toEqual(SENZA_NODE);
   await popup.locator('#a').click({ button: 'right' });
-  await expect(menuDi(popup).locator('.sn-menu')).toBeVisible();
+  // La finestrella ha uno strato suo: `menuDi(popup)` guarderebbe quello della finestra principale.
+  await expect(menuDi(await stratoConMenu(popup)).principale).toBeVisible();
 });
 
 test('la shell, normale e in incognito, gira in sandbox e risponde', async ({ app, shell, testServer }) => {

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lo sfondo e il testo di src/renderer/shell.css (bg e fg); quelli del tema scuro stanno in values-night. -->
+<resources>
+    <color name="sfondo">#FDF6EC</color>
+    <color name="testo">#2A221A</color>
+</resources>

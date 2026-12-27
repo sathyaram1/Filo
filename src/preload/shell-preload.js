@@ -15,8 +15,8 @@ contextBridge.exposeInMainWorld('filoShell', {
   linkSuScheda: (dati) => ipcRenderer.send('shell:link-su-scheda', dati && typeof dati === 'object' ? dati : {}),
   // #2084 — una scheda trascinata fuori dalla fila: `fase` sopra, lascia o esci, coi punti della finestra.
   schedaFuori: (dati) => ipcRenderer.send('shell:scheda-fuori', dati && typeof dati === 'object' ? dati : {}),
-  // #3059 — le zone trascinabili della fila: dove stanno le schede, e la richiesta del main di rigenerarle.
-  rettangoliSchede: (r) => ipcRenderer.send('shell:rettangoli-schede', Array.isArray(r) ? r : []),
+  // #3059 — le zone trascinabili della fila: dove invece si clicca, e la richiesta del main di rigenerarle.
+  rettangoliSchede: (r) => ipcRenderer.send('shell:rettangoli-schede',Array.isArray(r) ? r : []),
   onRigeneraZone: (fn) => {
     const wrapped = () => { try { fn(); } catch (_) {} };
     ipcRenderer.on('shell:rigenera-zone', wrapped);
@@ -197,7 +197,7 @@ contextBridge.exposeInMainWorld('filoShell', {
   // #871 — la barra laterale: la shell le passa tema e profilo, e la apre dalla maniglia.
   barra: {
     stato: (dati) => ipcRenderer.send('barra:dalla-shell', dati),
-    commuta: () => ipcRenderer.send('barra:commuta'),
+    commuta: (via) => ipcRenderer.send('barra:commuta', { via }),
     chiudi: () => ipcRenderer.send('barra:chiudi'),
     menu: (x, y) => ipcRenderer.send('barra:menu-maniglia', { x, y }),
   },
@@ -214,10 +214,18 @@ contextBridge.exposeInMainWorld('filoShell', {
     ipcRenderer.on('shell:feedback-clear-draw', wrapped);
     return () => ipcRenderer.removeListener('shell:feedback-clear-draw', wrapped);
   },
+  // #2097 — un tasto destro arrivato da una vista sopra la pagina (la fila a schermo intero): il menu lo apre la shell.
+  onMenuDaFuori: (fn) => {
+    const wrapped = (_event, dati) => { try { fn(dati); } catch (_) {} };
+    ipcRenderer.on('shell:menu-da-fuori', wrapped);
+    return () => ipcRenderer.removeListener('shell:menu-da-fuori', wrapped);
+  },
   window: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),
     close: () => ipcRenderer.invoke('window:close'),
+    apriNormale: () => ipcRenderer.invoke('window:open-normal'),
+    esciDaFilo: () => ipcRenderer.invoke('window:quit'),
   },
   // Finestra incognito: sessione effimera, storage solo in RAM.
   openIncognito: () => ipcRenderer.invoke('window:open-incognito'),

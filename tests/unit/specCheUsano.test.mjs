@@ -9,7 +9,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { riferimenti, specCheUsano, SOGLIA_SPEC_DI_UN_MODULO } from '../../scripts/lib/spec-che-usano.mjs';
-import { cambiatiPerLaScelta, specDellaScelta, motivoDellaScelta } from '../../scripts/finish-local.mjs';
+import { cambiatiPerLaScelta } from '../../scripts/lib/confronto-con-main.mjs';
+import { specDellaScelta, motivoDellaScelta } from '../../scripts/finish-local.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 

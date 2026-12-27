@@ -16,9 +16,9 @@ const CORPO_THREAD = `
 const { parentPort, workerData } = require('node:worker_threads');
 const P = require(workerData.modulo);
 require(workerData.prove).scalda((s) => P.oscura(s));
-parentPort.on('message', ({ id, testi }) => {
+parentPort.on('message', ({ id, testi, comuni }) => {
   let fuori = null;
-  try { fuori = testi.map((s) => { const x = P.oscuraRicordata(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
+  try { P.imparaNomiComuni(comuni); fuori = testi.map((s) => { const x = P.oscuraRicordata(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
   parentPort.postMessage({ id, fuori });
 });
 `;
@@ -57,7 +57,7 @@ function avvia() {
 }
 
 // → per ogni testo il testo oscurato, o null se resta com'è; null intero se il thread non ha risposto.
-function nelThread(testi) {
+function nelThread(testi, comuni = []) {
   if (!thread) thread = avvia();
   const w = thread;
   if (!w) return Promise.resolve(null);
@@ -68,7 +68,7 @@ function nelThread(testi) {
       w.terminate().catch(() => {});
     }, TEMPO_MAX_MS);
     attese.set(id, { resolve, timer, w });
-    try { w.postMessage({ id, testi }); } catch (_) { attese.delete(id); clearTimeout(timer); resolve(null); }
+    try { w.postMessage({ id, testi, comuni }); } catch (_) { attese.delete(id); clearTimeout(timer); resolve(null); }
   });
 }
 
@@ -81,15 +81,20 @@ function prepara() {
 const pavimento = () => globalThis.SN_PAVIMENTO || require(MODULO);
 
 // Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
-// `thread` lo cambiano solo le prove.
+// Le parole accanto a un codice si chiedono prima al dizionario (nomiComuni.js): le impara anche il pavimento di qui,
+// che risponde se il thread manca. `thread` lo cambiano solo le prove.
 async function oscuraTutto(valore, { thread = nelThread } = {}) {
   const P = pavimento();
   const testi = new Set();
   P.oscuraTutto(valore, (s) => { if (s) testi.add(s); return s; });
   if (!testi.size) return valore;
   const elenco = [...testi];
+  const parole = [...new Set(elenco.flatMap((s) => P.paroleDaRiconoscere(s)))];
+  let comuni = [];
+  if (parole.length) try { comuni = await require('./nomiComuni').comuni(parole); } catch (_) { comuni = []; }
+  P.imparaNomiComuni(comuni);
   let fuori = null;
-  try { fuori = await thread(elenco); } catch (_) { fuori = null; }
+  try { fuori = await thread(elenco, comuni); } catch (_) { fuori = null; }
   const buona = Array.isArray(fuori) && fuori.length === elenco.length && fuori.every((x) => x === null || typeof x === 'string');
   if (!buona) return P.oscuraTutto(valore, P.oscuraRicordata);
   const mappa = new Map();

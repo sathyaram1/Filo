@@ -399,6 +399,14 @@
     `<path d="M6 6.5a8 8 0 0 1 12 0"/>` +
     `<path d="M18 3v3.5h-3.5"/>`;
 
+  // --- Posponi di 5 o di 10 minuti: il giro in avanti coi minuti dentro. Il numero sta nel disegno perché nel tasto
+  //     destro due voci disegnate uguali diventano un'icona sola, e la seconda non si vede (#2097).
+  const giroAvanti = `<path d="M20 13a8 8 0 1 1-8-8h1.5"/><path d="M11 2.2L13.8 5 11 7.8"/>`;
+  const posponi5 = giroAvanti +
+    `<path d="M14 10.2h-3.4l-.4 2.9c.5-.4 1.1-.6 1.7-.6a2.1 2.1 0 1 1-1.9 3"/>`;
+  const posponi10 = giroAvanti +
+    `<path d="M7.8 11.4l1.6-1.2v6.4"/><rect x="12" y="10.2" width="3.8" height="6.4" rx="1.9"/>`;
+
   // --- Lezione fissata nella memoria: puntina da disegno.
   const pin =
     `<path d="M9 4h6l-1 5 3 3v1.5H7V12l3-3z"/>` +
@@ -865,6 +873,11 @@
   const power =
     `<path d="M12 3.5v8"/>` +
     `<path d="M7 6.5a7.5 7.5 0 1 0 10 0"/>`;
+  // Esci da Filo (#2097): la porta socchiusa e la freccia che ne esce.
+  const esci =
+    `<path d="M13 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H13"/>` +
+    `<path d="M10 12h10"/>` +
+    `<path d="M16.5 8.5L20 12l-3.5 3.5"/>`;
   const remove =
     `<circle cx="12" cy="12" r="8.5"/>` +
     `<path d="M8 12h8"/>`;
@@ -1005,8 +1018,8 @@
   const TUTTE = {
     ...ferme({
       filoLogo, image, close, colorPicker, transparency, novita, incognito, user, dizionario, minimize, home, models,
-      openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, calendar, archive,
-      terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
+      openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
+      esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
       readPage, typeText, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
       blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.

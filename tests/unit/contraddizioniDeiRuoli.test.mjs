@@ -59,6 +59,8 @@ Object.assign(process.env, {
 });
 const { emit, serverCtx, mainAllaPresa, ramoSenzaModifiche, segnaRamoVuoto, TESTO_RAMO_VUOTO } = await import('../../scripts/dispatch.mjs');
 const { readMarker } = await import('../../scripts/lib/routine-role.mjs');
+const { puntoSenzaModifiche } = await import('../../scripts/lib/confronto-con-main.mjs');
+const { gitIn } = await import('../../scripts/lib/git-main.mjs');
 
 test.after(() => { for (const d of [BASE, TEMP]) { try { togliCartella(d); } catch (_) {} } });
 
@@ -96,12 +98,8 @@ test('punto 1: il prompt minimo del worker scritto dall\'orchestratore dice che,
   assert.match(prompt, /Dove il ruolo dice altro da questo prompt \(percorsi degli strumenti compresi\), vale il ruolo/);
 });
 
-test('punto 2: chi riallinea sa cosa fare quando la critica chiede di correggere, e di un file generato in conflitto', () => {
+test('punto 2: chi riallinea sa cosa fare di un file generato in conflitto', () => {
   const t = ruolo('resolver-rebase.md');
-  assert.match(t, /un «correggi» lì nomina il difetto, non ti dà il compito/);
-  assert.match(t, /Tu correggi solo in tre casi/);
-  assert.match(t, /Ogni altra correzione chiesta la consegni com'è: `--motivo "prove rosse: …"`/);
-  assert.match(t, /la fa il correttore del giro che segue/);
   assert.match(t, /`functions\/tools\/l5-rigioco\.json`\) non si fonde a righe: tieni la versione di `main` e rilancia lo strumento che lo genera/);
 });
 
@@ -115,14 +113,10 @@ test('punti 2 e 4: un ramo che non porta niente ha la sua regola per chi riallin
   assert.ok(TESTO_RAMO_VUOTO.includes('«Un ramo che non porta niente»'), 'il payload rimanda alla sezione che esiste');
 });
 
-test('punti 2 e 3: il riallineamento di un lavoro server dice quale ramo col rebase e quale col merge, e come si rilancia la suite', () => {
+test('punti 2 e 3: il riallineamento di un lavoro server dice quale ramo col rebase e quale col merge', () => {
   const t = ruolo('_lavoro-server.md');
   assert.match(t, /Il ramo di Filo si riallinea col rebase del tuo ruolo, anche quando la critica parla solo del server/);
   assert.match(t, /il divieto di `git merge` del ruolo vale per il ramo di Filo, non per questo/);
-  assert.match(t, /commit --allow-empty -m "rilancio della suite"`, poi spinta e riga `ramo-server`/);
-  // #2533: la suite la accende il cancello, e una rossa di prima del rebase la rifà lui.
-  assert.match(t, /Se provava il ramo di Filo com'era prima del rebase, non serve niente: la rifà il cancello/);
-  assert.match(t, /La spinta non accende la suite di GitHub del server: la accende il cancello sulla punta che fonde/);
 });
 
 test('punto 3: a chi verifica un riallineamento col commit verificato uguale alla punta si dice quale diff leggere', async () => {
@@ -158,6 +152,10 @@ test('punto 4: chi verifica o riallinea un ramo che non porta niente lo sa dal p
   git(work, ['checkout', '-qb', 'worker/vuoto', 'origin/main']);
   try {
     assert.equal(ramoSenzaModifiche(work), true);
+    // #3928: la stessa regola del salto delle prove in finish:check, o lo stesso ramo è vuoto per uno e non per l'altro.
+    assert.notEqual(puntoSenzaModifiche({ base: 'refs/remotes/origin/main', sha: 'HEAD', git: gitIn(work) }), '');
+    assert.match(readFileSync(new URL('../../scripts/lib/dispatch-stato.mjs', import.meta.url), 'utf8'), /return !!puntoSenzaModifiche\(/);
+    assert.equal(ramoSenzaModifiche(join(BASE, 'non-un-repo')), false, 'senza git non si sa, e il ramo non è vuoto');
     for (const role of ['verifier', 'fixer']) {
       const bucket = { role, id: 'x', num: '#9', branch: 'worker/vuoto' };
       const ctx = segnaRamoVuoto(bucket, serverCtx(bucket, { payload: { feedback: { text: 't' } } }));

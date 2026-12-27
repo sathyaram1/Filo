@@ -145,7 +145,20 @@ function app() {
   return istanza;
 }
 
+// Il classificatore che riceve i messaggi con le impostazioni di adesso, come lo nomina la pagina sulla privacy (#3273).
+async function nomeInUso() {
+  const K = globalThis.SN_CONST;
+  const C = globalThis.SN_CORSIA_VELOCE;
+  try {
+    const Eff = require('./impostazioniEffettive');
+    const s = await Eff.getEffectiveSettings();
+    const reg = s.modelRegistry || {};
+    const refs = K.usableModelRefs(K.parseModelRefs(Eff.modelForAction(s, ACTION())), reg);
+    return C.nomeNelDocumento(refs.map((r) => (reg[r] && (reg[r].model || reg[r].openrouter)) || r));
+  } catch (_) { return C.NEL_DOCUMENTO; }
+}
+
 module.exports = {
-  crea, gareggia, parte, giaPronta, NON_ANCORA,
+  crea, gareggia, parte, giaPronta, NON_ANCORA, nomeInUso,
   avvia: (messaggio, opts) => app().avvia(messaggio, opts),
 };

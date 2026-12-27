@@ -177,7 +177,7 @@
 
   // ── I modelli dei giudici e della gestione ──────────────────────────────────
   // Cambiarli cambia chi controlla i feedback che arrivano: serve la parola.
-  const DI_GUARDIA = new Set(['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam']);
+  const DI_GUARDIA = new Set(['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign', 'judgeRedTeam']);
   function giudici() {
     const U = global.SN_MODEL_USAGE;
     const azioni = Object.fromEntries(U.ownerActions().map((x) => [x.slot, x.action]));

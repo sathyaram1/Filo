@@ -6,13 +6,13 @@
 
   const NUMERICHE = Object.freeze([
     { chiave: 'limiteSettimanaleUsd', etichetta: 'Limite settimanale', unita: '$', min: 0, max: 10000, intero: false,
-      aiuto: 'Quanti dollari di modelli può spendere ogni posto in una settimana con la chiave di Filo. Si azzera il lunedì alle 00:00 UTC. Vale per tutti, tranne chi ha un limite personale; cambiato, arriva subito a tutte le chiavi.' },
+      aiuto: 'Quanti dollari di modelli può spendere ogni posto in una settimana con la chiave di Filo. Si azzera il lunedì alle 00:00 UTC. Vale per tutti, tranne chi ha un limite personale; cambiato, arriva subito a tutte le chiavi. Se tutti i limiti insieme superano budget della settimana × moltiplicatore, si abbassano tutti in proporzione.' },
     { chiave: 'sogliaLeggeraPct', etichetta: 'Modalità leggera dal', unita: '%', min: 1, max: 100, intero: false,
       aiuto: 'A questa percentuale del suo limite un posto passa alla modalità leggera (modelli più economici, meno ragionamento, niente precalcoli) fino al lunedì.' },
     { chiave: 'postiMassimi', etichetta: 'Posti massimi', unita: '', min: 0, max: 100000, intero: true,
       aiuto: 'Quanti posti attivi può avere Filo insieme. Pieni, chi arriva entra in lista d’attesa. Entra anche nella formula del limite.' },
     { chiave: 'giorniPostoAttivo', etichetta: 'Giorni per un posto attivo', unita: 'giorni', min: 1, max: 365, intero: true,
-      aiuto: 'Un posto conta come attivo se ha usato i modelli in questi ultimi giorni. Uno fermo da più tempo lascia il posto al primo della lista.' },
+      aiuto: 'Un posto conta come attivo se ha usato i modelli in questi ultimi giorni. Uno fermo da più tempo si libera: la sua chiave si spegne, e chi torna ne riceve un’altra se c’è posto, o entra in lista. Abbassato, vale subito.' },
     { chiave: 'postiNuoviPerRete', etichetta: 'Posti nuovi per rete a settimana', unita: '', min: 0, max: 10000, intero: true,
       aiuto: 'Quanti posti nuovi può prendere la stessa connessione in una settimana: una famiglia entra, una persona sola che apre installazioni a catena aspetta in lista. A zero nessun limite.' },
     { chiave: 'sogliaFrenoComunePct', etichetta: 'Freno comune sotto il', unita: '%', min: 0, max: 100, intero: false,

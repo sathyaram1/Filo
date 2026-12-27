@@ -18,7 +18,7 @@ test('la newtab apre filo://newtab/ con la dashboard montata', async ({ shell, a
   // La newtab viene aperta automaticamente dal main process al boot.
   // Aspettiamo che compaia nella tab bar (l'aggiornamento arriva via IPC).
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  // La newtab si chiama "Home" (vedi FILO_TAB_LABELS in shell.js): niente più
+  // La newtab si chiama "Home" (vedi FILO_TAB_LABELS in fila-schede.js): niente più
   // prefisso "Filo —".
   await expect(shell.locator('.tab .title')).toContainText('Home', { timeout: 8_000 });
 

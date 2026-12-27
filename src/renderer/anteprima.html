@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' filo://shared; style-src 'self'; img-src data:" />
   <title>Anteprima</title>
   <link rel="stylesheet" href="anteprima.css" />
 </head>
@@ -14,6 +14,12 @@
     </div>
     <div id="foto"></div>
   </div>
+  <div id="linguetta" hidden>
+    <span id="icona"></span>
+    <span id="nome"></span>
+  </div>
+  <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/iconeMoto.js"></script>
   <script src="anteprima.js"></script>
 </body>
 </html>

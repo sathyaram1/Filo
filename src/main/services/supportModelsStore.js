@@ -29,8 +29,8 @@
 //     judge2:        "flash",
 //     judge3:        "flash",
 //     judgeDynamic:  "flash",
+//     judgeDesign:   "opusAlto", // l'unico che vota design, e dice le emergenze (#3431)
 //     judgeRedTeam:  "flash",
-//     judgePriority: "flash",
 //     summary:       "flash",
 //     manageSearch: "flash",   // ricerca fra i feedback: gira nell'app dell'owner
 //     manageSearchClassifier: "jev", // il suo classificatore (decisioni, non chat): gira nell'app dell'owner
@@ -51,7 +51,7 @@ const JUDGE_SECRETS_DOC = 'config/judgeSecrets';
 // slot (judge1/judge2/judge3/judgeDynamic). Il vecchio slot unico `judgeL2`,
 // non letto da nessuno, è stato rimosso.
 // `summary`: il commento di Filo sui feedback fermati dai giudici, che il server legge da qui (#3226).
-const SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'summary', 'manageSearch', 'manageSearchClassifier'];
+const SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign', 'judgeRedTeam', 'summary', 'manageSearch', 'manageSearchClassifier'];
 
 // Slot spostati qui dalle Opzioni (#465): campo assente nel doc = null, e vale ancora la scelta di
 // prima; una stringa vuota invece è una scelta (nessun modello).

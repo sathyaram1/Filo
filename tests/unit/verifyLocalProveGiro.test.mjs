@@ -154,7 +154,7 @@ test('la pulizia si registra solo a correzione aperta e con rilievi messi da par
   assert.equal(p.ok, true);
   assert.equal(p.state.r.pending.shaPulizia, PULIZIA);
   // Nessun commit dopo la pulizia = niente corretto, come senza pulizia.
-  assert.equal(withFixed(p.state, 'r', { report: 'niente', sha: PULIZIA }).outcome, 'stop');
+  assert.equal(withFixed(p.state, 'r', { report: 'niente', sha: PULIZIA }).ok, false);
   const f = withFixed(p.state, 'r', { report: 'corretto', sha: ALTRO });
   assert.equal(f.outcome, 'fixed');
   assert.equal(f.state.r.chiusura.shaPrima, PULIZIA);

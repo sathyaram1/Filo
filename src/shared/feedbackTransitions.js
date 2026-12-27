@@ -179,7 +179,7 @@
     filaAccesa: false,
     filaTetto: 200,
     filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js',
-      'PATTERNS.md', 'tests/verifica/'],
+      'PATTERNS.md', 'PATTERNS-SICUREZZA.md', 'tests/verifica/'],
     filaSogliaIncagliatoOre: 12,
     // Il giro di lettura (§ 3.1-3.4): la fascia che il manutentore tiene, quanti feedback legge un giro, quanti ne
     // promuove al massimo, e da quanti giorni di vita un feedback passa prima dal controllo di Haiku.

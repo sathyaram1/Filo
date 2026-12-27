@@ -42,22 +42,9 @@
   const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
   const intero = (v) => (Number.isInteger(v) && v >= 0 ? v : undefined);
 
-  /** Il posto di chi aspetta gli unit sulla fusione (#3746), quando il server lo manda: { fusioni: { quanti, posti: { id: n } } }. PURA. */
-  function fusioniPulite(f) {
-    if (!f || typeof f !== 'object' || !intero(f.quanti) || !f.posti || typeof f.posti !== 'object') return {};
-    const posti = Object.entries(f.posti).slice(0, MAX_VOCI).filter(([id, n]) => ID_RE.test(id) && intero(n) && n <= f.quanti);
-    return { fusioni: { quanti: f.quanti, posti: Object.fromEntries(posti) } };
-  }
-
-  /** «4° su 37», '' se il posto non si sa. PURA. */
-  function testoFusione(f, id) {
-    const n = f && f.posti && Object.prototype.hasOwnProperty.call(f.posti, id) ? f.posti[id] : 0;
-    return n ? `${n}° su ${f.quanti}` : '';
-  }
-
-  /** La risposta di `quanto` (ownerManutentore) ridotta alla forma attesa: { accesa, voci: { id: voce } }, più `fusioni`. PURA. */
+  /** La risposta di `quanto` (ownerManutentore) ridotta alla forma attesa: { accesa, voci: { id: voce } }. PURA. */
   function rispostaPulita(r) {
-    if (!r || typeof r !== 'object' || r.accesa !== true) return { accesa: false, voci: {}, ...fusioniPulite(r && r.fusioni) };
+    if (!r || typeof r !== 'object' || r.accesa !== true) return { accesa: false, voci: {} };
     const voci = {};
     const grezze = r.voci && typeof r.voci === 'object' ? Object.entries(r.voci).slice(0, MAX_VOCI) : [];
     for (const [id, v] of grezze) {
@@ -70,7 +57,7 @@
       if (typeof v.su === 'string' && v.su.trim()) voce.su = una(v.su).slice(0, 200);
       voci[id] = voce;
     }
-    return { accesa: true, voci, ...fusioniPulite(r.fusioni) };
+    return { accesa: true, voci };
   }
 
   const NUM_RE = /^\d{1,7}(\.\d{1,4})?$/;
@@ -109,5 +96,5 @@
     };
   }
 
-  global.SN_FILA_QUANTO = Object.freeze({ numero, conta, circaGiorni, quantoManca, testoVoce, testoFusione, rispostaPulita, statoPulito });
+  global.SN_FILA_QUANTO = Object.freeze({ numero, conta, circaGiorni, quantoManca, testoVoce, rispostaPulita, statoPulito });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

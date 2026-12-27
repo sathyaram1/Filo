@@ -13,8 +13,7 @@
     const model = String(e.model || '');
     const rule = P && P.producerOnlyRule ? P.producerOnlyRule(model) : null;
     if (rule) return `${rule.nome}, il produttore`;
-    const stretto = P && Array.isArray(P.NARROW_MODEL_PRODUCERS)
-      ? P.NARROW_MODEL_PRODUCERS.find((r) => model.toLowerCase().startsWith(r.prefix)) : null;
+    const stretto = P && P.narrowModelRule ? P.narrowModelRule(model) : null;
     if (stretto) return `${stretto.nome}, il produttore`;
     if (!P || !P.isOpenWeightsEntry || P.isOpenWeightsEntry(e)) return 'host indipendenti ammessi da Filo';
     return settings && settings.ownKeyAllProviders === true

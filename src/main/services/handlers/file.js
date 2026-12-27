@@ -153,16 +153,9 @@ module.exports = function register(on, ctx) {
   }));
 
   // #947.3 — l'Aiuto di una scheda: aperti ai siti, perché l'Aiuto parla come la pagina. Il sì e le chiavi li tiene
-  // aiutoDocumenti; qui solo la porta: una scheda, e dal suo documento principale (un riquadro è un altro sito).
+  // aiutoDocumenti.
   const AiutoDoc = require('../aiutoDocumenti');
-  const daScheda = (fn) => async (msg, sender) => {
-    const wc = sender && sender.wc;
-    const frame = sender && sender.frame;
-    let principale = false;
-    try { principale = !!wc && !wc.isDestroyed() && (!frame || !frame.parent); } catch (_) { principale = false; }
-    if (!principale) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    return fn(msg || {}, sender, wc);
-  };
+  const { daScheda } = require('../portaScheda');
   on(MSG.AIUTO_CERCA_DOCUMENTI, daScheda(async (msg, sender, wc) => {
     const origine = String(sender.tab?.url || sender.url || '');
     const r = await AiutoDoc.cerca(wc, {

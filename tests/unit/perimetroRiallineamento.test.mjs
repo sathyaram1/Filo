@@ -62,17 +62,19 @@ Object.assign(process.env, {
 });
 const { emit, serverCtx, esaminaShaVerificato, perimetroNote } = await import('../../scripts/dispatch.mjs');
 const { readMarker } = await import('../../scripts/lib/routine-role.mjs');
+const { reportDelRiallineamento } = await import('../../scripts/lib/verifier-scope.mjs');
+const { cambiatiPerLaScelta } = await import('../../scripts/lib/confronto-con-main.mjs');
 
 test.after(() => { for (const d of [BASE, STRUMENTI, TEMP]) { try { togliCartella(d); } catch (_) {} } });
 
-function consegna(perimetro) {
-  const bucket = { role: 'verifier', id: 'x', num: '#9', branch: 'worker/x' };
+function consegna(perimetro, payload = {}, campi = {}) {
+  const bucket = { role: 'verifier', id: 'x', num: '#9', branch: 'worker/x', ...campi };
   let out = '';
   let err = '';
   const [o, e] = [process.stdout.write, process.stderr.write];
   process.stdout.write = (s) => { out += s; return true; };
   process.stderr.write = (s) => { err += s; return true; };
-  try { emit(bucket, serverCtx(bucket, { payload: { feedback: { text: 't' }, scope: 'riallineamento', perimetro } })); } finally {
+  try { emit(bucket, serverCtx(bucket, { payload: { feedback: { text: 't' }, scope: 'riallineamento', perimetro, ...payload } })); } finally {
     process.stdout.write = o; process.stderr.write = e;
   }
   return { ...JSON.parse(out), err };
@@ -87,6 +89,78 @@ test('il commit «verificato» che è la punta riallineata non promette un diff,
   assert.match(r.instructions, /> conflitto in b\.js/);
   assert.equal(readMarker(copia).dal, undefined, 'finish:check non deve scegliere gli spec da un confronto vuoto');
   assert.match(r.err, /è la punta del ramo/);
+});
+
+test('#3723: la punta che il riallineamento non ha mosso è un confronto vero: niente da leggere, e finish:check corre solo gli unit', () => {
+  const reportRebase = reportDelRiallineamento('Nessuna modifica: la base era già aggiornata.', { dal: RIALLINEATO, punta: RIALLINEATO });
+  const r = consegna({ shaVerificato: RIALLINEATO, reportRebase });
+  assert.match(r.instructions, /Il riallineamento non ha cambiato niente/);
+  assert.match(r.instructions, /Restano gli unit/);
+  assert.doesNotMatch(r.instructions, /Il confronto manca/);
+  assert.match(r.instructions, /> Nessuna modifica: la base era già aggiornata\./);
+  assert.match(r.err, /non ha cambiato niente, restano gli unit/);
+  assert.equal(readMarker(copia).dal, RIALLINEATO);
+  const scelta = cambiatiPerLaScelta({ base: 'origin/main', marker: readMarker(copia), root: copia });
+  assert.deepEqual(scelta.changed, [], 'gli spec del ramo li ha già corsi la verifica su questo commit');
+  assert.match(scelta.nota, /quindi corro solo gli unit/);
+});
+
+const INVARIATO = () => ({ shaVerificato: RIALLINEATO, reportRebase: reportDelRiallineamento('Fatto.', { dal: RIALLINEATO, punta: RIALLINEATO }) });
+const CHIUDI = /registra la critica senza rilievi/;
+
+test('#3928: a punta ferma il giro si chiude senza rilievi solo se anche il server è fermo', () => {
+  const pronto = (partenza) => ({ serverPronto: { ok: true, stato: { ramo: 'worker/x', partenza } } });
+  const perimetro = (r) => r.instructions.slice(r.instructions.indexOf('## Perimetro di questo giro')).split('\n').filter((l) => !l.startsWith('>')).join('\n');
+  assert.match(perimetro(consegna(INVARIATO())), CHIUDI);
+  assert.match(perimetro(consegna(INVARIATO(), { lavoroServer: { seServe: true } }, pronto('assente'))), CHIUDI, 'ramo del server mai nato');
+  for (const [nome, extra] of [['ramo del server presente', pronto('remoto')], ['stato del server non noto', {}]]) {
+    const p = perimetro(consegna(INVARIATO(), { lavoroServer: { seServe: false } }, extra));
+    assert.doesNotMatch(p, CHIUDI, nome);
+    assert.match(p, /Resta la parte del server/, nome);
+    assert.match(p, /log --merges --remerge-diff origin\/main\.\.HEAD/, nome);
+    assert.match(p, /Restano gli unit/, nome);
+  }
+  // La stessa porta quando il rebase dichiarato manca dall'app: il server può essere andato avanti lo stesso.
+  const base = { scartato: 'punta', baseVecchia: true };
+  assert.match(perimetroNote('riallineamento', INVARIATO(), base), CHIUDI);
+  const mancante = perimetroNote('riallineamento', INVARIATO(), { ...base, server: { clone: '/x/filo-security' } });
+  assert.doesNotMatch(mancante, CHIUDI);
+  assert.match(mancante, /git -C "\/x\/filo-security" log --merges/);
+});
+
+test('#3928: a punta ferma i file che il server elenca restano da provare, senza dire che non c\'è niente', () => {
+  for (const campi of [{ fileInConflitto: ['b.js'] }, { codice: ['b.js'] }]) {
+    const p = perimetroNote('riallineamento', { ...INVARIATO(), ...campi }, { scartato: 'punta', invariato: true });
+    assert.match(p, /Restano anche i file che il server elenca/);
+    assert.match(p, /`b\.js`/);
+    assert.doesNotMatch(p, CHIUDI);
+  }
+});
+
+test('#3928: a punta ferma un main che intanto va in conflitto col lavoro non fa correre spec', () => {
+  consegna(INVARIATO());
+  const prima = git(copia, ['rev-parse', 'refs/remotes/origin/main']);
+  git(altro, ['checkout', '-q', 'main']);
+  const inConflitto = commit(altro, 'b.js', 'main tocca lo stesso file\n', 'arrivato dopo');
+  try {
+    git(copia, ['fetch', '-q', altro, `${inConflitto}:refs/remotes/origin/main`]);
+    const scelta = cambiatiPerLaScelta({ base: 'origin/main', marker: readMarker(copia), root: copia });
+    assert.deepEqual(scelta.changed, [], scelta.nota);
+  } finally {
+    git(copia, ['update-ref', 'refs/remotes/origin/main', prima]);
+  }
+});
+
+test('#3723: vale solo la riga dello strumento, in testa e per quel commit; altrimenti il confronto manca come prima', () => {
+  const riga = reportDelRiallineamento('', { dal: RIALLINEATO, punta: RIALLINEATO });
+  const altra = reportDelRiallineamento('', { dal: VERIFICATO, punta: VERIFICATO });
+  for (const reportRebase of ['Nessuna modifica.', altra, `conflitto in b.js\n${riga}`]) {
+    const r = consegna({ shaVerificato: RIALLINEATO, reportRebase });
+    assert.match(r.instructions, /Il confronto manca: dichiaralo nella critica/, reportRebase);
+    assert.equal(readMarker(copia).dal, undefined, reportRebase);
+  }
+  assert.equal(reportDelRiallineamento('testo', { dal: VERIFICATO, punta: RIALLINEATO }), 'testo', 'un rebase vero non porta la riga');
+  assert.equal(reportDelRiallineamento('testo', { dal: '', punta: '' }), 'testo');
 });
 
 test('il commit verificato che un rebase ha tolto dai rami si scarica, e il confronto mostra cosa è cambiato', () => {

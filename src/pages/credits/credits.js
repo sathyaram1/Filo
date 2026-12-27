@@ -14,7 +14,7 @@
   function $(id) { return document.getElementById(id); }
 
   let limite = null; // perLePagine() del main; null = lettura non riuscita
-  let posto = null;  // { stato: 'ok'|'attesa'|'prepara', posizione? }
+  let posto = null;  // { stato: 'ok'|'attesa'|'prepara'|'fermo', posizione?, ritorno? }
   let wallet = null; // WALLET_STATE: chiave propria e codice anonimo
 
   async function load({ forza = false } = {}) {
@@ -79,7 +79,7 @@
   function fraseStato() {
     const propria = Boolean((wallet && wallet.usingOwnKey) || (limite && limite.chiavePropria));
     const p = posto && posto.stato;
-    if (p === 'attesa') return senzaPosto(I.fraseAttesa(posto.posizione), propria);
+    if (p === 'attesa' || p === 'fermo') return senzaPosto(I.fraseSenzaChiave(posto), propria);
     if (!limite) return 'Non riesco a leggere l’uso della settimana adesso.';
     if (!conChiavePersonale()) return senzaPosto(I.FRASE_PREPARA, propria);
     const giorno = L.quando(limite.azzeraIl, Date.now());
@@ -108,17 +108,21 @@
   function renderStato() {
     const el = $('stato');
     el.textContent = fraseStato();
-    el.dataset.stato = (posto && posto.stato === 'attesa') ? 'attesa' : (limite ? limite.stato : 'sconosciuto');
+    el.dataset.stato = (posto && ['attesa', 'fermo'].includes(posto.stato)) ? posto.stato : (limite ? limite.stato : 'sconosciuto');
     // Ogni lettura che non ha detto il numero ha il suo Riprova accanto.
-    $('riprova').hidden = !(!limite || (conChiavePersonale() && percentuale() == null));
+    $('riprova').hidden = settimanaFerma() || !(!limite || (conChiavePersonale() && percentuale() == null));
   }
 
-  // Il codice salta-fila serve solo senza posto: con un posto non può fare niente.
+  // Chi usa la chiave propria e ha perso il posto stando fermo (#3460): lo richiede il ripiego, qui non c'è un numero da
+  // rileggere.
+  const settimanaFerma = () => Boolean(limite && limite.rifiutata && limite.chiavePropria);
+
+  // Il codice salta-fila serve solo senza posto: con un posto non può fare niente, e nemmeno con l'accesso sospeso.
   function renderCodice() {
     const nessunPosto = posto ? posto.stato !== 'ok' : Boolean(wallet && !wallet.hasPersonalKey);
-    $('redeemForm').hidden = !nessunPosto;
+    $('redeemForm').hidden = !nessunPosto || Boolean(posto && posto.stato === 'fermo');
     // Senza posto non c'è una settimana da misurare: la barra vuota col trattino direbbe un numero che non esiste.
-    $('misura').hidden = nessunPosto;
+    $('misura').hidden = nessunPosto || settimanaFerma();
   }
 
   // Una conferma (il codice riscattato, il posto arrivato) resta leggibile finché non si fa altro, anche se la pagina

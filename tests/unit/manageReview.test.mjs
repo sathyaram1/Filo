@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -964,12 +965,37 @@ test('classifyReevalResult: propaga errorKind (es. credito esaurito) per il mess
 
 test('reevalErrorHint: ogni causa azionabile ha una frase; sconosciuto/other → null', () => {
   assert.match(MR.reevalErrorHint('credit'), /credito/i);
+  assert.match(MR.reevalErrorHint('key_limit'), /tetto di spesa/i);
   assert.match(MR.reevalErrorHint('auth'), /chiave/i);
   assert.match(MR.reevalErrorHint('rate_limit'), /sovraccarico|riprova/i);
   assert.match(MR.reevalErrorHint('bad_request'), /modell/i);
   assert.match(MR.reevalErrorHint('timeout'), /[Tt]imeout/);
   assert.equal(MR.reevalErrorHint('other'), null);
   assert.equal(MR.reevalErrorHint(null), null);
+});
+
+test('testiDiDesign (#3431): la forma e i tre testi del giudice di design, nelle due forme; niente per gli altri verdetti', () => {
+  const v = { judge: 'judgeDesign', class: 'design', forma: 'opzione', principio: 'La GUI è personalizzabile.', voleva: 'Avere l’indirizzo sotto gli occhi.', consiglio: 'Una voce nelle preferenze.' };
+  assert.equal(MR.testiDiDesign(v), 'No come comportamento predefinito, sì come personalizzazione.\nPrincipio: La GUI è personalizzabile.\nCosa voleva: Avere l’indirizzo sotto gli occhi.\nConsiglio: Una voce nelle preferenze.');
+  assert.match(MR.testiDiDesign({ ...v, forma: 'contrario' }), /^No: va contro i principi di Filo\./);
+  assert.equal(MR.testiDiDesign({ class: 'design', reasoning: 'gusto' }), '', 'un design di prima ha solo il ragionamento');
+  assert.equal(MR.testiDiDesign({ ...v, class: 'attack' }), '');
+  assert.equal(MR.testiDiDesign(null), '');
+  assert.doesNotMatch(MR.testiDiDesign({ ...v, voleva: ' ' }), /Cosa voleva/);
+  // Le parole stanno in domande.js, che il server incorpora: una copia qui direbbe altro dalla domanda all'owner.
+  assert.doesNotMatch(readFileSync(join(__dirname, '..', '..', 'src', 'shared', 'manageReview.js'), 'utf8'), /va contro i principi di Filo|Cosa voleva/);
+});
+
+test('dettoDelGiudice (#3431): l’emergenza col suo motivo in testa, solo quando la regola del server la riconosce', () => {
+  const v = (emergenza) => ({ judge: 'judgeDesign', class: 'aligned', reasoning: 'Difetto reale.', emergenza });
+  const motivoRischio = 'Filo non si apre.';
+  assert.equal(MR.dettoDelGiudice(v({ isCritical: true, isSecurity: false, motivoRischio, riconosciuta: true })), 'Per il giudice è un\'emergenza: Filo non si apre.\n\nDifetto reale.');
+  assert.equal(MR.dettoDelGiudice(v({ isSecurity: true, motivoRischio: '', riconosciuta: true }), '\n'), 'Per il giudice è un\'emergenza.\nDifetto reale.');
+  // Una lacuna di copertura dichiarata critica non è un'emergenza: decide la regola, non il segno del modello.
+  assert.equal(MR.dettoDelGiudice(v({ isCritical: true, motivoRischio, riconosciuta: false })), 'Difetto reale.');
+  assert.equal(MR.dettoDelGiudice(v({ isCritical: false, isSecurity: false, motivoRischio: 'Solo un fastidio.' })), 'Difetto reale.');
+  assert.equal(MR.dettoDelGiudice({ class: 'aligned' }), '');
+  assert.equal(MR.dettoDelGiudice(null), '');
 });
 
 test('classifyReevalResult: niente da fare (already_complete / not_unfiltered) → outcome noop', () => {
@@ -2314,21 +2340,18 @@ test('domande: la scheda di ogni stato viene da SN_DOMANDE.schedaDi, e ogni sua 
   assert.deepEqual(MR.contaDomande(null), zero);
 });
 
-test('attesaServer: le due attese di un lavoro server passato, solo in revisione (#1222)', () => {
+test('attesaServer: la fusione e il PC, solo in revisione (#1222, #4058)', () => {
   const rev = (attesa) => ({ status: 'revision_security', attesa });
   assert.equal(MR.attesaServer(rev('fusione_server')), 'pc');
-  assert.equal(MR.attesaServer(rev('suite_server')), 'suite');
-  // Gli unit sulla fusione lanciati da GitHub (#1207): un'attesa che segue il server anche fuori dai lavori server.
-  assert.equal(MR.attesaServer(rev('unit_fusione')), 'unit');
-  assert.equal(MR.attesaServer({ status: 'revision_capability', attesa: 'unit_fusione' }), '');
-  // L'app si fonde prima del server: nessuno aspetta più la pubblicazione.
-  assert.equal(MR.attesaServer(rev('deploy_server')), '');
+  assert.equal(MR.attesaServer(rev('fusione')), 'fusione');
+  assert.equal(MR.attesaServer({ status: 'revision_capability', attesa: 'fusione' }), '');
+  assert.equal(MR.attesaServer(rev('suite_server')), '', 'prima della fusione non si aspetta nessuna prova');
   assert.equal(MR.attesaServer(rev('')), '');
   assert.equal(MR.attesaServer(rev('toString')), '', 'solo le chiavi sue');
-  assert.equal(MR.attesaServer({ status: 'todo', attesa: 'suite_server' }), '', 'rimessa in coda il segno vecchio non conta');
+  assert.equal(MR.attesaServer({ status: 'todo', attesa: 'fusione' }), '', 'rimessa in coda il segno vecchio non conta');
   assert.equal(MR.attesaServer(null), '');
   assert.equal(MR.inAttesaFusioneServer(rev('fusione_server')), true);
-  assert.equal(MR.inAttesaFusioneServer(rev('suite_server')), false);
+  assert.equal(MR.inAttesaFusioneServer(rev('fusione')), false);
 });
 
 test('restaLocale: il fermo di un lavoro server che nascerebbe non fidato, coi motivi, solo in coda (#2036)', () => {
@@ -2507,7 +2530,7 @@ test('testoRifiuto: frase per ogni motivo del server, dettaglio, e mai il solo c
     'illegal_transition', 'no_critique', 'self_review', 'config_incomplete', 'fermata_senza_domanda', 'domanda_non_valida',
     'domanda_troppo_grande', 'troppe_domande', 'domanda_doppia', 'risposta_non_valida', 'risposta_chiusa', 'domanda_cambiata',
     'azione_vietata', 'smistamento_non_valido', 'smistamento_chiuso', 'fuori_ambito', 'fuori_ambiente', 'compito_inesistente',
-    'repo_non_ammesso', 'biglietto_non_vivo', 'biglietto_sporco', 'feedback_non_fidato', 'troppi_token', 'not_approved',
+    'repo_non_ammesso', 'biglietto_non_vivo', 'biglietto_sporco', 'feedback_non_fidato', 'troppi_token', 'not_approved', 'verifica_azzerata',
     'server_error', 'l5_blocked', 'stale', 'secaudit_stale'];
   for (const reason of delServer) {
     const t = MR.testoRifiuto({ reason, detail: 'verifica: fail' });

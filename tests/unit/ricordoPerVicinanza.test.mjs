@@ -1,6 +1,5 @@
 // Il ricordo per vettori (#2369): vale solo lo scambio che si stacca dalla mediana della domanda, un saluto non
-// ripesca niente, con pochi confronti decide la prova per parole. I coseni sono quelli misurati col modello di serie:
-// patterns/il-ricordo-si-stacca-dal-rumore.md.
+// ripesca niente, con pochi confronti decide la prova per parole. I coseni sono quelli misurati col modello di serie.
 
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';

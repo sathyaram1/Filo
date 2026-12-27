@@ -152,6 +152,31 @@ test('una richiesta legittima a un asset esistente passa', async () => {
   assert.equal(res.status, 200);
 });
 
+// #3183: una pagina interna chiede fino a cento file, e il giro della rete per ognuno era metà della sua apertura.
+test('codice, fogli e pagine si leggono dal disco senza passare dalla rete, col loro tipo e intatti', async () => {
+  const vera = electronMock.net.fetch;
+  let dallaRete = 0;
+  electronMock.net.fetch = (href) => { dallaRete += 1; return vera(href); };
+  try {
+    for (const [url, file, tipo] of [
+      ['filo://shared/constants.js', 'src/shared/constants.js', 'text/javascript; charset=utf-8'],
+      ['filo://style/theme.css', 'src/styles/theme.css', 'text/css; charset=utf-8'],
+      ['filo://downloads/', 'src/pages/downloads/downloads.html', 'text/html; charset=utf-8'],
+    ]) {
+      const res = await filoHandler({ url });
+      assert.equal(res.status, 200, url);
+      assert.equal(res.headers.get('content-type'), tipo);
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()), await readFile(join(__dirname, '..', '..', file)), url);
+    }
+    assert.equal(dallaRete, 0);
+    assert.notEqual((await filoHandler({ url: 'filo://shared/non-esiste.js' })).status, 200);
+    // Il tipo di un'immagine o di un carattere lo sa la rete di Electron: quei file passano ancora di là.
+    const icona = await filoHandler({ url: 'filo://asset/icons/icon-16.png' });
+    assert.equal(dallaRete, 1);
+    assert.equal(icona.status, 200);
+  } finally { electronMock.net.fetch = vera; }
+});
+
 // Per Electron codeCache vale solo su uno schema standard (#1091): il perché del privilegio sta accanto alla sua dichiarazione.
 test('lo schema filo chiede la cache del codice V8, insieme a standard', () => {
   schemiRegistrati.length = 0;

@@ -111,7 +111,6 @@
     const out = {};
     for (const [k, v] of Object.entries(doc.fields || {})) out[k] = fromFsValue(v);
     out._id = doc.name?.split('/').pop() || '';
-    out._createTime = doc.createTime || null;
     return out;
   }
 

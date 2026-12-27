@@ -67,31 +67,25 @@ git -C "<CLONE>" commit -m "<ripartenza.ramo> portato sul ramo nuovo"
   Il ramo del server, quando la critica lo nomina, si allinea con un merge, e il divieto di `git merge` del ruolo vale
   per il ramo di Filo, non per questo: `git -C "<CLONE>" merge origin/main` (l'`origin/main` aggiornato da dispatch),
   conflitti risolti tenendo main per ciò che altri ci hanno già portato, poi prove e spinta come sotto.
-- Suite di GitHub del server rossa senza niente da cambiare nel server. Se provava il ramo di Filo com'era prima del
-  rebase, non serve niente: la rifà il cancello sulla parte dell'app nuova. Se il rosso non si ripete nelle prove del
-  server qui, serve una punta nuova: `git -C "<CLONE>" commit --allow-empty -m "rilancio della suite"`, poi spinta e
-  riga `ramo-server` come sotto. Un rosso che chiede di cambiare il server segue la regola del ruolo sui rossi: nel
-  report, e lo giudica chi verifica.
 
 ### Prove, spinta, registro
 
 - Le prove del server: `npm ci` la prima volta, poi `npm test` in `<CLONE>/functions`, con `FILO_PUBLIC_REPO` uguale
-  al checkout di Filo. Se il lavoro tocca anche l'app, le prove dell'app come sempre.
+  al checkout di Filo. Se il lavoro tocca anche l'app, le prove dell'app come sempre. Se il ramo dell'app è uguale a
+  main, `finish:check` le salta da sé e lo dice (#3920): quelle del server restano obbligatorie.
 - Le prove del giro che riguardano il server vanno in `functions/test/` del clone, sul ramo, col nome e i titoli dei
   casi delle prove del giro dell'app, preceduti da `verifica-<numero>-` e con `.test.js` in fondo: è così che il
   cancello le riconosce come prove del giro.
 - Le prove del giro sul server si tolgono come quelle dell'app, e nello stesso momento: quelle che escono in ogni esito
-  nel commit della critica, quelle che la risposta del server elenca (anche dopo un pass) appena la leggi. La
-  suite di GitHub del server le corre tutte, e una rossa lasciata lì la tiene rossa per sempre. Nel clone un commit
+  nel commit della critica, quelle che la risposta del server elenca (anche dopo un pass) appena la leggi:
+  una rossa lasciata lì arriva su main e ferma la pubblicazione. Nel clone un commit
   che toglie solo quelle (un file intero, o il caso di un rilievo da una prova che ne copre altri), poi spinta e riga
   `ramo-server` come sotto. Quelle della critica si spingono e si registrano prima di registrare la critica: il
   verdetto prende come punta verificata del server l'ultima registrata.
 - Il conto delle prove, app e server insieme, sui commit dei due rami: `node scripts/conta-prove.mjs --server "<CLONE>"`.
-- Spingi solo il tuo ramo: `node "<CANALE>" git-server push "<CLONE>" <ramo>`. La spinta non accende la suite di
-  GitHub del server: la accende il cancello sulla punta che fonde, e prova il ramo di Filo con lo stesso nome com'è in
-  quel momento (main di Filo se non c'è). La spinta manda comunque prima da sé il ramo dell'app su origin, compresi i
-  file nati da shell, e se quello non arriva il ramo del server non parte. Subito dopo, a ogni spinta e prima di
-  consegnare:
+- Spingi solo il tuo ramo: `node "<CANALE>" git-server push "<CLONE>" <ramo>`. La spinta manda prima da
+  sé il ramo dell'app su origin, compresi i file nati da shell, e se quello non arriva il ramo del server non parte.
+  Subito dopo, a ogni spinta e prima di consegnare:
 
 ```bash
 node "<CANALE>" ramo-server <ramo> "$(git -C "<CLONE>" rev-parse HEAD)"
@@ -105,8 +99,8 @@ node "<CANALE>" ramo-server <ramo> "$(git -C "<CLONE>" rev-parse HEAD)"
 
 ### Dopo la verifica
 
-Un lavoro server passato va al controllo di sicurezza, che legge anche il diff del server. Poi il cancello, solo con la
-suite di GitHub verde sullo sha esatto della punta registrata (l'ultima spinta, con la sua riga `ramo-server`: quella
-verificata, o una che da lì toglie soltanto prove del giro, file interi o casi, e niente aggiunge o cambia), porta
-prima la parte dell'app su main di Filo, coi controlli di sempre, e poi il ramo del server su main di filo-security. La
-pubblicazione la fa GitHub, e incorpora main di Filo che ha già la parte dell'app. Non chiedere la fusione del server da qui.
+Un lavoro server passato va al controllo di sicurezza, che legge anche il diff del server. Poi il cancello, senza altre
+prove, porta prima la parte dell'app su main di Filo e poi la punta registrata del server (l'ultima spinta, con la sua
+riga `ramo-server`: quella verificata, o una che da lì toglie soltanto prove del giro, file interi o casi, e niente
+aggiunge o cambia) su main di filo-security. La pubblicazione la fa GitHub: rigenera da main di Filo le copie che il
+server incorpora, corre le prove e con un rosso non pubblica. Non chiedere la fusione del server da qui.

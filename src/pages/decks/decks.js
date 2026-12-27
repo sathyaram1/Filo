@@ -63,6 +63,19 @@
     // Il grid ha larghezza reale solo da visibile: ri-clampa ora, o un mazzo riaperto con
     // larghezze salvate più grandi dello spazio corrente perde la colonna centrale.
     if (screen === 'builder') applyLayout();
+    microfono(screen === 'builder');
+  }
+
+  // Il tasto microfono delle altre chat (#948.1). Vive col banco di lavoro: la scorciatoia vale in tutta la pagina, e
+  // nella libreria non deve accendere il microfono di una chat che non si vede.
+  let voce = null;
+  function microfono(acceso) {
+    if (!acceso) { voce?.scollega(); voce = null; return; }
+    voce ||= window.SN_VOCE_CHAT?.collega({
+      campo: $('chatInput'), contenitore: $('chatForm'), ambito: document,
+      occupato: () => !!current && chatTaken(chatByDeck.get(current.id)),
+      invia: () => $('chatForm').requestSubmit(),
+    }) || null;
   }
 
   async function route() {
@@ -79,6 +92,8 @@
       // Cambio di mazzo o schermata: il pannello destro riparte dal riposo e la cache dei
       // pareri si svuota, perché i pareri sono per-mazzo (§6.2).
       if (prevId !== current.id) {
+        // Il dettato per un mazzo non parte nella chat di un altro.
+        voce?.ferma();
         opinionsByCard.clear(); opinionErrors.clear();
         // La lista conserva lo scorrimento fra un ridisegno e l'altro: un altro mazzo riparte dalla cima.
         $('deckList').closest('.dk-col-body').scrollTop = 0;
@@ -491,7 +506,9 @@
   function preloadVisibleCards() {
     const rows = [
       ...document.querySelectorAll('#deckList .dk-row[data-card-id]'),
-      ...document.querySelectorAll('.dk-cardlist:not([hidden]) .dk-row[data-card-id]'),
+      ...document.querySelectorAll('.dk-cardlist:not([hidden]):not(.dk-discarded) .dk-row[data-card-id]'),
+      // Le scartate possono essere mille e se ne guardano poche: si scaldano le prime, il resto al passaggio.
+      ...document.querySelectorAll('.dk-discarded .dk-row[data-card-id]:nth-child(-n+60)'),
     ];
     preloadCardImages(rows.map((r) => r.dataset.cardId));
   }
@@ -968,14 +985,15 @@
   // detail all'hover, ma è già precaricata (preloadVisibleCards) così è istantanea.
   // `qty` arriva dall'import (§11.2, es. "37 Forest"): il toggle la userà
   // come quantità reale invece del default 1 delle ricerche normali.
-  // `unchecked`: il giudice non l'ha potuta guardare (§4.1), la riga lo dice.
-  function chatRowHtml(id, qty, unchecked) {
+  // `unchecked`: il giudice non l'ha potuta guardare (§4.1), `scartata`: l'ha tolta. La riga lo dice.
+  function chatRowHtml(id, { qty, unchecked, scartata } = {}) {
     const card = cardsById[id];
     const name = card ? card.name : id;
     const mana = card ? manaHtml(card.manaCost) : '';
     const added = inDeck(id);
     const q = Number(qty) > 1 ? Number(qty) : 0;
-    const flag = unchecked ? '<span class="dk-row-flag" title="Non controllata: potrebbe non c\'entrare">?</span>' : '';
+    const flag = scartata ? '<span class="dk-row-flag" title="Tolta da Filo: non rispetta la richiesta">scartata</span>'
+      : unchecked ? '<span class="dk-row-flag" title="Non controllata: potrebbe non c\'entrare">?</span>' : '';
     const addBtn = id === current.commander
       ? `<button class="dk-add" data-add="${esc(id)}" data-in="cmd" aria-disabled="true"
                 title="È il commander del mazzo" aria-label="${esc(name)} è il commander del mazzo">✓</button>`
@@ -983,7 +1001,7 @@
                 title="${added ? 'Rimuovi dal mazzo' : 'Aggiungi al mazzo'}"
                 aria-label="${added ? `Rimuovi ${esc(name)} dal mazzo` : `Aggiungi ${esc(name)} al mazzo`}">${added ? '✓' : '+'}</button>`;
     return `
-      <div class="dk-row${unchecked ? ' dk-row-unchecked' : ''}" data-card-id="${esc(id)}">
+      <div class="dk-row${unchecked ? ' dk-row-unchecked' : ''}${scartata ? ' dk-row-discarded' : ''}" data-card-id="${esc(id)}">
         ${addBtn}
         <span class="dk-row-name">${q ? `<span class="dk-row-qty">${q}×</span> ` : ''}${esc(name)}</span>${flag}
         <span class="dk-row-mana">${mana}</span>
@@ -1026,12 +1044,27 @@
   const attesaHtml = (m) => attese.posto(m);
   const montaAttese = () => attese.monta();
 
+  // La lista di carte della bolla: righe, scartate, carte in arrivo (decks-lista.js).
+  const lista = window.SN_DK_LISTA.crea({
+    esc, riga: chatRowHtml, cards: () => cardsById,
+    // Import via chat (§11.2): con 100 carte incollate cliccare riga per riga è attrito, un tasto le aggiunge tutte.
+    // Resta una conferma esplicita, mai automatica.
+    importa: (m) => {
+      if (!m.importQty) return '';
+      const fatto = !importAllWouldChange(m);
+      return `<button class="dk-import-all" data-import-all="1" ${fatto ? 'disabled' : ''}>${fatto ? 'Aggiunte ✓' : 'Aggiungi tutte al mazzo'}</button>`;
+    },
+    chiedi: (ids, query) => send({ type: MSG.SCRYFALL_CARDS, ids, ...(query ? { query } : {}) }),
+    ridisegna: () => { if (current && !$('screenBuilder').hidden) renderChat(); },
+    avvisa: (testo) => toastErrore(testo),
+  });
+
   function chatBubbleHtml(m, isLast) {
     // Un posto vuoto, non niente: il ridisegno per differenza conta un elemento per messaggio.
     if (Chat.eSeguito(chatMsgs(), m._i)) return '<div hidden></div>';
     // `sn-con-azioni-msg`: lo spazio sotto per Copia e Rispondi (#2096), tenuto sempre, così comparendo non spostano niente.
     if (m.who === 'user') return `<div class="dk-msg dk-msg-user sn-con-azioni-msg">${esc(m.text)}</div>`;
-    if (m.pending) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}" aria-busy="true">${attesaHtml(m)}</div>`;
+    if (m.pending) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}" aria-busy="true">${attesaHtml(m)}${lista.html(m, isLast)}</div>`;
     // Solo l'ultima bolla si riprova: rifarne una in mezzo metterebbe la risposta fuori posto.
     const retry = isLast ? '<button class="dk-retry" data-retry="1" title="Rimanda la stessa domanda">↻ Riprova</button>' : '';
     // La frase nomina la pagina dove si rimedia: il tasto per andarci viene prima di «Riprova», che finché
@@ -1039,8 +1072,8 @@
     const pagina = isLast && m.rimedio ? window.SN_CHAT_ERRORS?.rimedioPagina?.(m.rimedio) : null;
     const via = pagina ? `<button class="dk-retry dk-rimedio" data-rimedio="1" title="${esc(pagina.title || '')}">${esc(pagina.label)}</button>` : '';
     if (m.interrupted) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-pending">Risposta interrotta. La pagina si è chiusa prima che Filo finisse.</div>${retry}</div>`;
-    if (m.stopped) return `<div class="dk-msg dk-msg-bot dk-msg-stopped" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-pending">Risposta fermata.</div>${retry}</div>`;
-    if (m.error) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-error">Non ha funzionato: ${esc(m.error)}</div>${via}${retry}</div>`;
+    if (m.stopped) return `<div class="dk-msg dk-msg-bot dk-msg-stopped" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-pending">Risposta fermata.</div>${retry}${lista.html(m, isLast)}</div>`;
+    if (m.error) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-error">Non ha funzionato: ${esc(m.error)}</div>${via}${retry}${lista.html(m, isLast)}</div>`;
     const parts = [attesaHtml(m)];
     // Risposta fermata a metà: la riga lo dice da nota, non da risposta, e l'ultima bolla offre «Continua».
     const { testo, nota } = Chat.rispostaDivisa(m.reply);
@@ -1054,29 +1087,10 @@
     if (m.retryable) parts.push(retry);
     if (m.clearChat) {
       parts.push('<button class="dk-retry" data-clear-chat="1" title="Chiede conferma, poi svuota la chat di questo mazzo">Svuota la chat…</button>');
-    } else if (m.cardIds && m.cardIds.length) {
-      const label = Chat.listLabel(m.cardIds.length, m.title);
-      // Le righe di una lista chiusa non si disegnano: una chat salvata cresce di sessione in sessione, e
-      // renderChat gira a ogni pezzo di ragionamento. Senza una scelta dell'utente è aperta solo l'ultima (§3.3).
-      const open = m.expanded === undefined ? isLast : !!m.expanded;
-      const ids = open ? Chat.sortIds(m.cardIds, cardsById, m.sort) : [];
-      // Import via chat (§11.2): oltre al toggle per riga, un bottone che
-      // aggiunge/aggiorna TUTTE le carte riconosciute in un colpo solo — con
-      // 100 carte di una lista incollata, cliccare riga per riga è attrito
-      // puro. Resta comunque una conferma esplicita, mai automatica.
-      const unchecked = new Set(open && Array.isArray(m.uncheckedIds) ? m.uncheckedIds : []);
-      const importDone = open && !!m.importQty && !importAllWouldChange(m);
-      const importAllHtml = open && m.importQty
-        ? `<button class="dk-import-all" data-import-all="1" ${importDone ? 'disabled' : ''}>${importDone ? 'Aggiunte ✓' : 'Aggiungi tutte al mazzo'}</button>`
-        : '';
-      parts.push(`
-        <button class="dk-list-summary" data-toggle-list="1" aria-expanded="${open ? 'true' : 'false'}" title="${esc(label)}">
-          <span>${open ? '▾' : '▸'}</span>
-          <span class="dk-list-title">${esc(label)}</span>
-        </button>
-        <div class="dk-cardlist" ${open ? '' : 'hidden'}>${open ? importAllHtml + ids.map((id) => chatRowHtml(id, m.importQty && m.importQty[id], unchecked.has(id))).join('') : ''}</div>`);
-    } else if (!m.reply) {
-      parts.push('<p class="dk-msg-text dk-msg-pending">Nessun risultato.</p>');
+    } else {
+      const carte = lista.html(m, isLast);
+      if (carte) parts.push(carte);
+      else if (!m.reply) parts.push('<p class="dk-msg-text dk-msg-pending">Nessun risultato.</p>');
     }
     return `<div class="dk-msg dk-msg-bot${testo ? ' sn-con-azioni-msg' : ''}" data-msg-i="${m._i}">${parts.join('')}</div>`;
   }
@@ -1123,7 +1137,7 @@
       const t = document.createElement('template');
       t.innerHTML = html;
       const el = t.content.firstElementChild;
-      if (old) old.el.replaceWith(el); else chunkFor(i).appendChild(el);
+      if (old) lista.scambia(old.el, el); else chunkFor(i).appendChild(el);
       return { html, el };
     });
     for (const d of chatDom.slice(htmls.length)) d.el.remove();
@@ -1155,11 +1169,25 @@
     const t = document.createElement('template');
     t.innerHTML = html;
     const el = t.content.firstElementChild;
-    d.el.replaceWith(el);
+    lista.scambia(d.el, el);
     d.el = el;
     d.html = html;
     montaAttese();
     log.scrollTop = follow ? log.scrollHeight : prevTop;
+  }
+
+  // Le carte arrivate mentre la bolla aspetta (#1269): righe in fondo quando si può, altrimenti si rifà la bolla sola.
+  function mostraArrivate(m, dati) {
+    lista.accogli(m, dati);
+    if (!current || $('screenBuilder').hidden) return;
+    const msgs = chatMsgs();
+    const i = msgs.indexOf(m);
+    const d = chatDom[i];
+    if (i < 0 || !d) return;
+    if (lista.accoda(d.el, m)) d.html = chatBubbleHtml(m, i === msgs.length - 1);
+    else renderBubble(m);
+    syncCarouselHighlight();
+    preloadVisibleCards();
   }
 
   // Una bolla toccata a mano (un tasto spento in attesa) si rifà al prossimo ridisegno anche se l'HTML torna uguale.
@@ -1250,6 +1278,11 @@
       window.filo.onAnswer?.((d) => { if (mio(d) && d.delta) attesa.risponde(); }),
       // Il segno di fine arriva anche dopo uno stop: la diretta si chiude comunque.
       window.filo.onAction?.((d) => { if (d && d.reqId === reasoningReqId && (d.kind === 'fine' || !turno.stopped)) attesa.evento(d); }),
+      window.filo.onAction?.((d) => {
+        if (!mio(d) || d.kind !== 'carte' || !bot.pending) return;
+        mostraArrivate(bot, d);
+        if (inFondo && current && chatByDeck.get(current.id) === msgs) log.scrollTop = log.scrollHeight;
+      }),
     ].filter(Boolean) : [];
     const stopListening = () => {
       for (const off of ascolti.splice(0)) off();
@@ -1323,12 +1356,16 @@
       if (window.SN_CHAT_ERRORS?.rimedioPagina?.(rimedio)) bot.rimedio = rimedio;
     } else {
       bot.reply = r.reply || '';
+      // La lista della risposta vale più di quella vista arrivare: un altro strumento può averla rimpiazzata.
+      for (const k of ['title', 'uncheckedIds', ...(bot.sortMio ? [] : ['sort'])]) delete bot[k];
       bot.cardIds = r.cardIds || [];
+      bot.discardedIds = r.discardedIds || [];
+      Object.assign(cardsById, r.discardedCards || {});
       bot.query = r.query || '';
       if (r.title) bot.title = r.title;
       // L'ordine chiesto a parole vale per la lista di questa risposta, o senza carte nuove per quella di prima.
       if (Chat.SORTS.includes(r.sort)) {
-        if (bot.cardIds.length) setListSort(deckId, bot, r.sort, false);
+        if (bot.cardIds.length) { if (!bot.sortMio) setListSort(deckId, bot, r.sort, false); }
         else if (lastList && msgs.includes(lastList)) setListSort(deckId, lastList, r.sort, true);
       }
       if (Array.isArray(r.uncheckedIds) && r.uncheckedIds.length) bot.uncheckedIds = r.uncheckedIds;
@@ -1371,16 +1408,16 @@
   // Tasto destro sulla riga di sintesi di una lista (#788): la ricerca esatta, l'ordinamento, la stessa ricerca su
   // Scryfall. Una lista senza ricerca (import, carte da un altro mazzo) ha solo l'ordinamento.
   const LIST_SORT_LABELS = { cmc: 'Ordina per costo di mana', name: 'Ordina per nome', price: 'Ordina per prezzo' };
-  const SCRYFALL_ORDER = { cmc: 'cmc', name: 'name', price: 'eur' };
   function listMenuItems(m) {
     const cur = m.sort || Chat.SORTS[0];
     const items = [];
     if (m.query) items.push({ label: 'Copia la ricerca', detail: m.query, run: () => copyText(m.query, 'Ricerca copiata.') });
-    for (const key of Chat.SORTS) {
+    // Una lista con le sole scartate chiuse non ha righe da ordinare.
+    for (const key of (m.cardIds && m.cardIds.length) || m.scartateAperte ? Chat.SORTS : []) {
       items.push({ label: LIST_SORT_LABELS[key] + (key === cur ? ' ✓' : ''), run: () => sortList(m, key) });
     }
     if (m.query) {
-      const url = `https://scryfall.com/search?q=${encodeURIComponent(m.query)}&order=${SCRYFALL_ORDER[cur]}&dir=asc`;
+      const url = window.SN_SCRYFALL_Q.searchUrl(m.query, cur);
       items.push({ label: 'Apri la ricerca su Scryfall', run: () => send({ type: MSG.OPEN_URL, url }) });
     }
     return items;
@@ -1392,7 +1429,9 @@
     const msgs = chatMsgs();
     const target = (m.turn && msgs.find((x) => x.who === 'bot' && x.turn === m.turn)) || m;
     if (!msgs.includes(target)) return;
-    setListSort(current.id, target, sort, true);
+    // Scelto mentre le carte arrivano: la risposta non lo cambia più, e si salva con lei.
+    if (target.pending) target.sortMio = true;
+    setListSort(current.id, target, sort, !target.pending);
     renderChat();
   }
 
@@ -2449,6 +2488,8 @@
     // Esc nel campo ferma la risposta come il tasto: è il gesto di chi vuole uscire da un'attesa (#792).
     $('chatInput').addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !current || !chatTaken(chatByDeck.get(current.id))) return;
+      // Col microfono acceso, o con un dettato che sta per partire, Esc è suo: la risposta la ferma il prossimo.
+      if (voce && voce.stato() !== 'pronto') return;
       e.preventDefault();
       stopChat();
     });
@@ -2477,6 +2518,12 @@
         const bubble = sum.closest('[data-msg-i]');
         const m = chatMsgs()[Number(bubble.dataset.msgI)];
         if (m) { m.expanded = sum.getAttribute('aria-expanded') !== 'true'; renderChat(); }
+        return;
+      }
+      const tolte = e.target.closest('[data-toggle-discarded]');
+      if (tolte) {
+        const m = chatMsgs()[Number(tolte.closest('[data-msg-i]').dataset.msgI)];
+        if (m) lista.apriScartate(m);
         return;
       }
       // Click su una riga risultato → carosello sulla lista di QUELLA bolla (§5.3).
@@ -2509,11 +2556,11 @@
     window.SN_SPIEGAZIONI?.attacca(log, { chiedi: (testo) => sendChat(testo) });
     // Tasto destro su un risultato o su un nome citato (§8.3): le stesse azioni della carta, compreso il commander.
     log.addEventListener('contextmenu', async (e) => {
-      const sum = e.target.closest('[data-toggle-list]');
+      const sum = e.target.closest('[data-toggle-list], [data-toggle-discarded]');
       if (sum) {
         const bubble = sum.closest('[data-msg-i]');
         const m = bubble && chatMsgs()[Number(bubble.dataset.msgI)];
-        if (!m || !m.cardIds || !m.cardIds.length) return;
+        if (!m || !listMenuItems(m).length) return;
         e.preventDefault();
         openCtx(e.clientX, e.clientY, listMenuItems(m));
         return;

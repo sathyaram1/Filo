@@ -135,7 +135,7 @@ test('una riga spostata dal correttore nello stesso file, fuori da un conflitto,
   assert.equal(r.ok, true, r.errore);
   assert.deepEqual(r.conflitti, [], 'nessun conflitto con main');
   assert.deepEqual(r.file, ['a.js']);
-  assert.deepEqual(R.giroDopoRiallineamento(r.file, { conflitti: r.conflitti }), { giro: 'pieno', codice: ['a.js'] });
+  assert.deepEqual(R.giroDopoRiallineamento(r.file), { giro: 'pieno', codice: ['a.js'] });
   // Lo stesso riallineamento senza lo spostamento è pulito.
   commit(dir, 'rimesso a posto', { 'a.js': conControllo(5) });
   assert.deepEqual(fileRiscritti(dir, { prima }).file, []);
@@ -158,7 +158,7 @@ test('un conflitto risolto in un file di codice chiede la verifica intera', (t) 
   assert.equal(fileRiscritti(dir, { prima: 'non-esiste' }).ok, false);
 });
 
-test('un conflitto in un file di codice risolto tenendo le due parti chiede la verifica, anche se la modifica è uguale', (t) => {
+test('un conflitto risolto tenendo le due parti risulta fra i conflitti del riallineamento', (t) => {
   const dir = repo();
   t.after(() => togliCartella(dir));
   git(dir, ['checkout', '-qb', 'ramo']);
@@ -170,10 +170,7 @@ test('un conflitto in un file di codice risolto tenendo le due parti chiede la v
   commit(dir, 'tenute le due parti', { 'a.js': righe(40, { 10: 'return 1;\nmine();' }) });
   const r = fileRiscritti(dir, { prima });
   assert.deepEqual(r.conflitti, ['a.js'], 'git dice dove il ramo andava in conflitto con main');
-  assert.deepEqual(R.giroDopoRiallineamento(r.file, { conflitti: r.conflitti }), { giro: 'pieno', codice: ['a.js'] });
   assert.deepEqual(fileInConflitto(dir, { prima: 'HEAD' }), [], 'la punta nuova sopra main non ha più conflitti');
-  assert.deepEqual(R.giroDopoRiallineamento([], { conflitti: ['PATTERNS.md'] }).giro, 'nessuno', 'un conflitto in un file di servizio no');
-  assert.deepEqual(R.giroDopoRiallineamento([], { conflitti: null }).giro, 'pieno', 'senza sapere dei conflitti si verifica');
 });
 
 test('i rami in corso dicono i loro file e i feedback citati, e si incrociano coi file di una scheda', (t) => {
@@ -263,26 +260,24 @@ test('un tentativo vecchio di un feedback il cui ultimo tentativo è su main non
   assert.equal(fuori.vecchi, 1, 'il ramo fermo da giorni resta fuori, contato');
 });
 
-test('il motivo del correttore: quattro forme, e senza motivo un errore che dice come si scrive', () => {
+test('il motivo del correttore: tre forme, e senza motivo un errore che dice come si scrive', () => {
   assert.deepEqual(R.leggiMotivoCorrettore('conflitto: src/a.js, tests/b.mjs').motivo, { tipo: 'conflitto', file: ['src/a.js', 'tests/b.mjs'] });
   assert.deepEqual(R.leggiMotivoCorrettore('Conflitto: nessuno').motivo, { tipo: 'conflitto', file: [] });
-  assert.deepEqual(R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs, apertura scheda').motivo,
-    { tipo: 'prove-rosse', prove: ['tests/unit/x.test.mjs', 'apertura scheda'] });
   assert.deepEqual(R.leggiMotivoCorrettore('ripresa').motivo, { tipo: 'ripresa' });
   assert.deepEqual(R.leggiMotivoCorrettore('altro: il ramo era già su main').motivo, { tipo: 'altro', testo: 'il ramo era già su main' });
-  for (const male of ['', '   ', 'boh: x', 'constructor', 'toString: x', 'conflitto', 'conflitto:  ', 'prove rosse:', 'altro', `altro: ${'x'.repeat(1001)}`]) {
+  for (const male of ['', '   ', 'boh: x', 'constructor', 'toString: x', 'conflitto', 'conflitto:  ', 'altro', `altro: ${'x'.repeat(1001)}`]) {
     const r = R.leggiMotivoCorrettore(male);
     assert.equal(r.ok, false, male.slice(0, 20));
     assert.ok(r.errore.length > 10);
   }
   assert.match(R.leggiMotivoCorrettore('').errore, /--motivo "conflitto:/);
-  for (const testo of ['conflitto: a.js, b.js', 'conflitto: nessuno', 'prove rosse: x', 'ripresa', 'altro: y', 'conflitto: tests/con spazio.mjs, a.js']) {
+  for (const testo of ['conflitto: a.js, b.js', 'conflitto: nessuno', 'ripresa', 'altro: y', 'conflitto: tests/con spazio.mjs, a.js']) {
     assert.equal(R.testoMotivo(R.leggiMotivoCorrettore(testo).motivo), testo, 'la riga si rilegge uguale');
   }
 });
 
 // #2498: «conflitto: a, b (ramo del server)» diventava cinque file, tre dei quali parole della nota.
-test('nel motivo di un conflitto quello fra parentesi è una nota, non dei file, e resta nel motivo', async () => {
+test('nel motivo di un conflitto quello fra parentesi è una nota, non dei file, e resta nel motivo', () => {
   const letto = (t) => R.leggiMotivoCorrettore(t).motivo;
   assert.deepEqual(letto('conflitto: src/shared/patchNotes.js, PATTERNS.md (ramo del server)'),
     { tipo: 'conflitto', file: ['src/shared/patchNotes.js', 'PATTERNS.md'], testo: 'ramo del server' });
@@ -292,18 +287,11 @@ test('nel motivo di un conflitto quello fra parentesi è una nota, non dei file,
   assert.deepEqual(letto('conflitto: a.js ()'), { tipo: 'conflitto', file: ['a.js'] }, 'una parentesi vuota non lascia una nota vuota');
   assert.equal(R.leggiMotivoCorrettore('conflitto: (solo una nota)').ok, false, 'una nota senza file non è un elenco');
   assert.equal(R.leggiMotivoCorrettore(`conflitto: a.js (${'x'.repeat(1001)})`).ok, false, 'la nota ha il tetto del testo, col numero');
-  assert.deepEqual(letto('prove rosse: apertura scheda (tasto destro)'), { tipo: 'prove-rosse', prove: ['apertura scheda (tasto destro)'] },
-    'il titolo di una prova può avere parentesi sue');
   for (const testo of ['conflitto: a.js, b.js (ramo del server)', 'conflitto: nessuno (niente da fare)', 'conflitto: a.js (x; y)']) {
     const m = letto(testo);
     assert.equal(R.testoMotivo(m), testo, 'la riga si rilegge uguale');
     assert.deepEqual(letto(R.testoMotivo(m)), m, 'e l\'oggetto pure: il server lo rilegge così');
   }
-  // Il conto che il correttore vede dopo la consegna: due file di servizio e una nota non chiedono un giro di verifica.
-  const { esitoRiallineamento } = await import('../../scripts/dispatch.mjs');
-  const esito = esitoRiallineamento({ ok: true, file: [], conflitti: [] }, letto('conflitto: src/shared/patchNotes.js, PATTERNS.md (ramo del server)'));
-  assert.equal(esito.riallineamento.giro, 'nessuno', esito.riga);
-  assert.doesNotMatch(esito.riga, /file di codice|ramo/);
 });
 
 test('il motivo coi file separati da punto e virgola, o con un nome che ha lo spazio, dà i nomi giusti', () => {
@@ -314,43 +302,26 @@ test('il motivo coi file separati da punto e virgola, o con un nome che ha lo sp
   const solo = { tipo: 'conflitto', file: ['build/Se Filo non si apre.txt'] };
   assert.deepEqual(R.leggiMotivoCorrettore(R.testoMotivo(solo)).motivo, solo, 'un nome solo con lo spazio si rilegge intero');
   assert.deepEqual(R.leggiMotivoCorrettore('conflitto: a.js b.js').motivo.file, ['a.js', 'b.js'], 'senza virgole separano gli spazi, come prima');
-  assert.deepEqual(R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs; apertura scheda').motivo.prove, ['tests/unit/x.test.mjs', 'apertura scheda']);
-  // Un file di servizio scritto col punto e virgola resta di servizio: niente verifica intera per un nome sporco.
-  const m = R.leggiMotivoCorrettore('conflitto: src/shared/patchNotes.js; tests/rossi-noti.json').motivo;
-  assert.equal(R.giroDopoRiallineamento([], { conflitti: m.file }).giro, 'nessuno');
 });
 
 test('i file di servizio sono quelli della regola 3 della spec', () => {
   assert.deepEqual(R.FILE_DI_SERVIZIO.slice().sort(),
-    ['PATTERNS.md', 'src/shared/capabilities.js', 'src/shared/patchNotes.js', 'tests/rossi-noti.json']);
+    ['PATTERNS-SICUREZZA.md', 'PATTERNS.md', 'src/shared/capabilities.js', 'src/shared/patchNotes.js', 'tests/rossi-noti.json']);
   assert.deepEqual(R.giroDopoRiallineamento(['src/shared/patchNotes.js', './tests/rossi-noti.json']).giro, 'nessuno');
   assert.deepEqual(R.giroDopoRiallineamento([]).giro, 'nessuno', 'un riallineamento pulito non chiede un giro');
 });
 
-test('#2590: un riallineamento per prove rosse chiede la verifica anche pulito, gli altri motivi no', () => {
-  const rosse = R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs').motivo;
-  assert.deepEqual(R.giroDopoRiallineamento([], { conflitti: [], motivo: rosse }), { giro: 'pieno', codice: [], proveRosse: true });
-  assert.deepEqual(R.giroDopoRiallineamento(['src/shared/patchNotes.js'], { motivo: rosse }).giro, 'pieno');
-  assert.equal(R.giroDopoRiallineamento(undefined, { motivo: rosse }).proveRosse, true, 'anche senza elenco si dice il perché');
-  assert.equal(R.riallineamentoPerProveRosse(rosse), true);
-  for (const testo of ['conflitto: nessuno', 'ripresa', 'altro: main era già dentro']) {
-    const m = R.leggiMotivoCorrettore(testo).motivo;
-    assert.equal(R.riallineamentoPerProveRosse(m), false, testo);
-    assert.deepEqual(R.giroDopoRiallineamento([], { motivo: m }), { giro: 'nessuno', codice: [] }, testo);
-  }
-  assert.equal(R.riallineamentoPerProveRosse(null), false);
-});
-
-test('#2590: la consegna di un riallineamento per prove rosse non si annuncia pulita e manda il giro pieno', async () => {
+test('#4058: un conflitto risolto senza cambiare le modifiche del lavoro va dritto alla fusione, una modifica cambiata alla verifica', async () => {
   const { esitoRiallineamento } = await import('../../scripts/dispatch.mjs');
-  const pulito = { ok: true, file: [], conflitti: [] };
-  const rosse = esitoRiallineamento(pulito, R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs').motivo);
-  assert.equal(rosse.riallineamento.giro, 'pieno');
-  assert.doesNotMatch(rosse.riga, /pulito|non serve/);
-  assert.match(rosse.riga, /serve la verifica/);
-  const liscio = esitoRiallineamento(pulito, R.leggiMotivoCorrettore('conflitto: nessuno').motivo);
-  assert.equal(liscio.riallineamento.giro, 'nessuno');
-  assert.match(liscio.riga, /Riallineamento pulito/);
+  const motivo = R.leggiMotivoCorrettore('conflitto: src/a.js').motivo;
+  const uguale = esitoRiallineamento({ ok: true, file: [], conflitti: ['src/a.js'] }, motivo);
+  assert.deepEqual(uguale.riallineamento, { fileRiscritti: [], fileInConflitto: ['src/a.js'], giro: 'nessuno' });
+  assert.match(uguale.riga, /torna alla fusione/);
+  const risolto = esitoRiallineamento({ ok: true, file: ['src/a.js'], conflitti: ['src/a.js'] }, motivo);
+  assert.match(risolto.riga, /Lo decide il server/);
+  const cambiato = esitoRiallineamento({ ok: true, file: ['src/a.js', 'src/b.js'], conflitti: ['src/a.js'] }, motivo);
+  assert.equal(cambiato.riallineamento.giro, 'pieno');
+  assert.match(cambiato.riga, /serve la verifica/);
 });
 
 test('#2680.1: il manutentore incrocia con la regola del server, i file di servizio e le prove dei giri esclusi', () => {
@@ -373,11 +344,10 @@ test('il motivo del correttore: «nessuno» con la punteggiatura, virgolette di 
   const file = (s) => R.leggiMotivoCorrettore(s).motivo.file;
   for (const s of ['conflitto: nessuno;', 'conflitto: "nessuno"', 'conflitto: nessuno.', 'conflitto: «nessuno»']) assert.deepEqual(file(s), [], s);
   for (const s of ["conflitto: 'src/shared/patchNotes.js'", 'conflitto: “src/shared/patchNotes.js”', 'conflitto: ‘src/shared/patchNotes.js’']) {
-    assert.equal(R.giroDopoRiallineamento([], { conflitti: file(s) }).giro, 'nessuno', s);
+    assert.equal(R.giroDopoRiallineamento(file(s)).giro, 'nessuno', s);
   }
   assert.deepEqual(file('conflitto: "a, b.js", c.js'), ['a, b.js', 'c.js']);
   assert.deepEqual(file('conflitto: src\\shared\\patchNotes.js'), ['src/shared/patchNotes.js']);
-  assert.deepEqual(R.leggiMotivoCorrettore('prove rosse: "apertura, scheda"; x').motivo.prove, ['apertura, scheda', 'x']);
   const conVirgola = { tipo: 'conflitto', file: ['a, b.js', 'c.js'] };
   assert.deepEqual(R.leggiMotivoCorrettore(R.testoMotivo(conVirgola)).motivo, conVirgola, 'un nome con la virgola si rilegge intero');
 });

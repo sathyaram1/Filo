@@ -5,7 +5,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 const URL = 'filo://manage/manage.html';
 const MODELLI = {
   sanitizer: 'flash', judge1: 'flash, flash-or', judge2: 'flash', judge3: 'flash',
-  judgeDynamic: 'flash', judgeRedTeam: 'flash', judgePriority: 'flash', manageSearch: 'flash',
+  judgeDynamic: 'flash', judgeRedTeam: 'flash', judgeDesign: 'flash', manageSearch: 'flash',
   judgeRegistry: { flash: { model: 'deepseek/deepseek-v4-flash' }, 'flash-or': { model: 'deepseek/deepseek-v4-pro' } },
   openrouterKeyPresent: true, judgeTimeoutMs: 60000,
 };

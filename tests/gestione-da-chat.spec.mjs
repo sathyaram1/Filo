@@ -186,6 +186,22 @@ test('un modello dei giudici cambiato dalla chat arriva in Automazioni aperta, a
   await expect(slot('judge2')).toHaveValue('in scrittura');
 });
 
+test('la soglia del conto Google messa e tolta dalla chat compare in Gestione aperta, nel campo e nella riga', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await entraOwner(app, s.base);
+  const g = await openTab(`${GESTIONE}#automation`);
+  await expect(g.locator('#mgGoogleRiga')).toContainText('senza soglia, nessun allarme', { timeout: 15_000 });
+  await shell.locator('.tab').first().click();
+  await cambiaDallaChat(app, page, 'soglia Google', '2,5 euro', 'Soglia Google, €/giorno → 2,5 €');
+  expect(scritto('config/routines', 'googleSogliaGiorno')).toBe(2.5);
+  await expect(g.locator('#mgGoogleSoglia')).toHaveValue('2,5', { timeout: 10_000 });
+  await expect(g.locator('#mgGoogleRiga')).not.toContainText('senza soglia');
+  await cambiaDallaChat(app, page, 'soglia del conto Google', 'togli', 'nessuna soglia, nessun allarme');
+  await expect(g.locator('#mgGoogleSoglia')).toHaveValue('', { timeout: 10_000 });
+  await expect(g.locator('#mgGoogleRiga')).toContainText('senza soglia, nessun allarme');
+});
+
 test('ogni scheda di Gestione aperta rilegge le sue impostazioni quando cambiano dalla chat, e non toglie quello che si sta scrivendo', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await home(app);

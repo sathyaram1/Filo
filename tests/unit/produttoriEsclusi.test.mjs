@@ -78,6 +78,8 @@ test('Anthropic, i modelli stretti, il router e un id senza autore non chiedono 
   assert.equal(C.unexcludedProducer('anthropic/claude-haiku-4.5', []), '');
   assert.equal(C.unexcludedProducer('~anthropic/claude-sonnet-latest', []), '');
   assert.equal(C.unexcludedProducer('typesafe/jev-1.13', []), '');
+  assert.equal(C.unexcludedProducer('perplexity/pplx-decider-v1.2', []), '');
+  assert.notEqual(C.unexcludedProducer('perplexity/sonar', []), '', 'di Perplexity è ammessa solo la famiglia pplx-decider');
   assert.equal(C.unexcludedProducer('openrouter/auto', []), '');
   assert.equal(C.unexcludedProducer('kimi-k2.6', []), '');
   assert.equal(C.modelProducer('kimi-k2.6'), null);

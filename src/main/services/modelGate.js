@@ -96,6 +96,12 @@
     return P.hostVerdict({ apiKey, model, providerRouting, filoPays });
   }
 
+  // L'elenco degli host senza aspettarlo, null se non è ancora letto (#1371). Non spende.
+  function hostGiaLetti({ provider = 'openrouter', ...chiede } = {}) {
+    const P = providerOf(provider);
+    return P && typeof P.hostGiaLetti === 'function' ? P.hostGiaLetti(chiede) : null;
+  }
+
   function limitError() {
     const I18n = global.SN_I18N;
     return codeError(I18n ? I18n.t('err_limit_reached') : 'Limite di spesa mensile raggiunto.', 'LIMIT_REACHED');
@@ -153,6 +159,8 @@
       contatore = () => null,
       // La durata della cache della parte fissa della chat, dalle impostazioni ('5m' o '1h'); null = quella di serie.
       durataCache = () => null,
+      // «Più veloce» con l'ordine misurato qui (#1371): (tentativo, action) → il tentativo da mandare.
+      ordinaHost = (a) => a,
     } = deps;
 
     // I contatori giornalieri (#969): ogni chiamata è un uso della sua funzione, con l'attesa fino alla prima cosa
@@ -289,7 +297,7 @@
       const chain = conSpazioPerIlSeguito(attempts || buildChain(s, modelFor(s, action), action), messages);
       await ensureUnderLimit(s);
       contaServizio('catena', action, chain);
-      return { s, chain };
+      return { s, chain: chain.map((a) => ordinaHost(a, action)) };
     }
 
     // Un «Continua» riparte con un tetto più largo (#1302): copie, perché la catena che arriva da fuori torna a ogni giro.
@@ -451,7 +459,7 @@
         model: a.model,
         ...(a.reasoning !== undefined ? { reasoning: a.reasoning } : {}),
         ...(a.quality ? { quality: a.quality } : {}),
-        providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a),
+        providerRouting: ordinaHost({ ...a, providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a) }, action).providerRouting,
       };
       // Il testo passa dal router, che per complete e streamComplete ha già il suo smistamento per nome.
       const router = providers();
@@ -590,5 +598,5 @@
     return { complete, stream, text, call, decideAll, ensureUnderLimit, supports, hasProvider, keyInfo, hostVerdict };
   }
 
-  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, limitError, tipoErrore, modelliCheRagionanoSempre, PAID, CAMPI_TESTO };
+  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, hostGiaLetti, limitError, tipoErrore, modelliCheRagionanoSempre, PAID, CAMPI_TESTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

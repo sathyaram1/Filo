@@ -29,12 +29,12 @@ async function setKeys(obj) {
   try { await chrome.storage.local.set(obj); return true; } catch (_) { return false; }
 }
 
-// Collezione assente: si torna vuoto e NON si sintetizza un file bianco, che dopo il merge
+// Collezione assente o senza file: si torna vuoto e NON si sintetizza un file bianco, che dopo il merge
 // comparirebbe come file fantasma accanto ai documenti veri. Lo crea l'editor all'apertura.
 async function loadCollection() {
   const Store = STORE();
   const raw = await getKey(COLLECTION_KEY, null);
-  if (raw && Array.isArray(raw.files)) return Store.migrateToCollection({ collection: raw });
+  if (raw && Array.isArray(raw.files) && raw.files.length) return Store.migrateToCollection({ collection: raw });
   return { version: Store.COLLECTION_VERSION, activeId: null, files: [] };
 }
 

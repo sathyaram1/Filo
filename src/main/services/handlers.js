@@ -107,6 +107,7 @@ async function eseguiAzioneFilo(action, {
   }
   // `_exfilDa`: con cosa combacia e da dove veniva (#783), per chi sa il bersaglio; senza, la provenienza è ignota.
   if (u.exfil) { action._exfil = true; action._exfilReason = u.reason; action._exfilDa = Array.isArray(u.provenienze) ? u.provenienze : null; }
+  if (u.uscitaComando) action._uscitaComando = u.uscitaComando;
   if (u.nonCompare) {
     action._nonCompare = true;
     if (u.datiReason) action._exfilReason = u.datiReason;
@@ -159,8 +160,8 @@ async function eseguiAzioneFilo(action, {
   };
   // L'indirizzo scritto dal modello si conferma con un OK (decisione su D-20): aprire o leggere una pagina si disfa,
   // e il riquadro da digitare direbbe il contrario. Così un comando che costerebbe meno di 3 senza l'indirizzo (#2293).
-  if (action._nonCompare && decisione.digita
-    && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false }) < 3)) {
+  if ((action._nonCompare || action._uscitaComando) && decisione.digita
+    && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false, _uscitaComando: '' }) < 3)) {
     decisione = { ...decisione, digita: false };
   }
   const perimetroDentro = dentroPerimetro && ing.dentroPerimetro && !fuoriCompito;

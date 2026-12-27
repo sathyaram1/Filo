@@ -57,7 +57,16 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
 
     // Il «+» non si trascina: lasciato sopra la ricerca non cambia niente, e resta l'ultimo.
     expect(await page.locator('#altroPiu').getAttribute('draggable')).toBe('false');
-    await page.locator('#altroPiu').dragTo(tasto(page, 'cerca'));
+    // A mano, con tutti e due in vista: `dragTo` a tasto premuto scorre la colonna fino alla ricerca, e a partire è il
+    // tasto finito sotto il puntatore.
+    await tasto(page, 'cerca').scrollIntoViewIfNeeded();
+    await expect(page.locator('#altroPiu')).toBeInViewport({ ratio: 1 });
+    await expect(tasto(page, 'cerca')).toBeInViewport({ ratio: 1 });
+    const centro = async (l) => { const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    await page.mouse.move(...await centro(page.locator('#altroPiu')));
+    await page.mouse.down();
+    await page.mouse.move(...await centro(tasto(page, 'cerca')), { steps: 5 });
+    await page.mouse.up();
     expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
     await expect(page.locator('.dash-altro-griglia.vista > .dash-altro-cella').last().locator('#altroPiu')).toHaveCount(1);
     await page.locator('#altroPiu').click({ button: 'right' });

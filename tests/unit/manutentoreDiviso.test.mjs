@@ -16,7 +16,7 @@ const testo = (f) => readFileSync(f, 'utf8');
 
 test('ogni nome esportato da un pezzo esce da scripts/manutentore.mjs, e da un pezzo solo', async () => {
   assert.deepEqual(PEZZI.map((f) => basename(f, '.mjs').replace('manutentore-', '')).sort(),
-    ['argomenti', 'canale', 'comandi', 'contesto', 'novita', 'rapporti']);
+    ['argomenti', 'canale', 'comandi', 'contesto', 'rapporti']);
   const dove = new Map();
   for (const p of PEZZI) {
     for (const nome of Object.keys(await import(pathToFileURL(p).href))) {

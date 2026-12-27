@@ -104,6 +104,7 @@ const REGISTRO = {
 test('#1602: chi serve un modello e quanto ragiona, con le regole della politica sui modelli', () => {
   assert.equal(R.fornitore(REGISTRO.haiku), 'Anthropic, il produttore');
   assert.equal(R.fornitore(REGISTRO.deepseek), 'host indipendenti ammessi da Filo');
+  assert.equal(R.fornitore({ provider: 'openrouter', model: 'perplexity/pplx-decider-v1.2', weights: 'open' }), 'Perplexity, il produttore');
   // Un modello chiuso di un produttore escluso non lo servono host ammessi: lo dice, e con la chiave propria che lo
   // ammette dice da chi passa.
   assert.equal(R.fornitore(REGISTRO.gpt), 'solo il suo produttore, che Filo esclude');

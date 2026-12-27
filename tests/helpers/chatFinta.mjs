@@ -96,3 +96,17 @@ export async function chiedi(page, testo) {
   await page.locator('#input').fill(testo);
   await page.locator('#sendBtn').click();
 }
+
+// La riga di un'azione nel blocco della chat, srotolato come farebbe l'utente. Il blocco è quello che ha la riga, non
+// l'ultimo: dopo un OK la ripresa del turno apre un blocco suo, che compare e se ne va mentre si cerca (#2849).
+export async function rigaDellaChat(page, testo) {
+  await expect(page.locator('#bubbles .dash-activity:not([data-phase="done"])')).toHaveCount(0, { timeout: 20_000 });
+  const conRiga = { has: page.locator('.dash-activity-row', { hasText: testo }) };
+  const blocco = page.locator('#bubbles .dash-activity').filter(conRiga).last();
+  await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
+  if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
+  const riga = blocco.locator('.dash-activity-row', { hasText: testo }).first();
+  if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg').filter(conRiga).last().locator('.dash-activity-seg-head').click();
+  await expect(riga).toBeVisible();
+  return riga;
+}
