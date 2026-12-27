@@ -10,7 +10,7 @@ const Indice = require('./documentiIndice');
 const { variabileDiProva } = require('../variabiliDiProva');
 
 const S = () => globalThis.SN_SFONDO_HOME;
-// Quanti gruppi insieme: tre dimezzano l'attesa senza sprecare molto se le foto giuste sono nel primo.
+// Quanti gruppi insieme dopo il primo: tre dimezzano l'attesa di chi cerca una foto dal nome qualunque.
 const GRUPPI_INSIEME = 3;
 
 function cartellaImmagini() {
