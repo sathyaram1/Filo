@@ -297,6 +297,7 @@ async function confronta(giro) {
     const messages = [{ role: 'system', content: C().REGOLE_CONFRONTO }, { role: 'user', content: `# Cosa ha detto la persona\n\n${dati}\n\n# I bonus\n\n${imbusta(elenco)}\n\nChiama «valuta» per ognuno.` }];
     const r = await chiedi(giro, { messages, tools: [C().STRUMENTO_VALUTA] });
     if (!r) return false;
+    if (giro.segnale.aborted) throw new Interrotto();
     const giudizi = new Map((r.toolCalls || []).filter((t) => t.name === 'valuta').map(argomenti).filter(Boolean).map((a) => [Number(a.bonus), a.requisiti]));
     // Uno saltato resta senza giudizio: vale «potrebbe», e si richiede al giro dopo.
     Bonus.cambia((s) => (s.versione !== versione ? {} : {
