@@ -85,7 +85,7 @@ test('i programmi di rete sono un elenco solo: chi trova gli indirizzi e chi giu
   assert.equal(fonte('type nota.txt'), 'terminale:uscita');
   assert.equal(fonte('git status'), 'terminale:uscita');
   const { readFileSync } = require('node:fs');
-  for (const f of ['urlExfil.js', 'actionLevels.js']) {
+  for (const f of ['urlExfil.js', ...fileDeiLivelli()]) {
     assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'shared', f), 'utf8'), /curl\|wget/, `${f} ha un suo elenco di programmi di rete`);
   }
 });
