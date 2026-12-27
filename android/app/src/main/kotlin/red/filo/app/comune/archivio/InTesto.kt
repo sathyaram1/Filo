@@ -31,6 +31,17 @@ private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("ti
     else -> error("Allegato di un tipo sconosciuto: $tipo")
 }
 
+fun lasciateInTesto(lasciate: List<Bozza.Lasciata>): String =
+    JSONArray(lasciate.map { oggetto("quando" to it.quando, "testo" to it.contenuto.testo, "allegati" to JSONArray(it.contenuto.allegati.map { a -> a.inJson() })) }).toString()
+
+/** Una frase che non si legge più non si porta via le altre. */
+fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elenco { i ->
+    runCatching {
+        val o = getJSONObject(i)
+        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) }))
+    }.getOrNull()
+}.filterNotNull()
+
 fun allegatiInTesto(allegati: List<Allegato>): String = JSONArray(allegati.map { it.inJson() }).toString()
 fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).elenco { allegato(getJSONObject(it)) }
 
