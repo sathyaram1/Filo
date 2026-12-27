@@ -138,7 +138,7 @@
   function conti(valori, sep) {
     let n = 0; let somma = 0; let min = Infinity; let max = -Infinity; let mancanti = 0; let testi = 0;
     for (const v of valori) {
-      if (/^(?:|-|—|n\/?a|nan|null|n\.d\.)$/i.test(String(v).trim())) { mancanti++; continue; }
+      if (manca(v)) { mancanti++; continue; }
       const x = numero(v, sep);
       if (x === null) { testi++; continue; }
       n++; somma += x; if (x < min) min = x; if (x > max) max = x;
