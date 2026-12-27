@@ -48,7 +48,7 @@ function corri(dove) {
     const png = join(casa, 'android/app/build/immagini');
     for (const f of existsSync(png) ? readdirSync(png, { recursive: true }).filter((n) => n.endsWith('.png')) : []) {
       const b = readFileSync(join(png, f));
-      immagini[f.split(/[\\/]/).pop()] = { largo: b.readUInt32BE(16), alto: b.readUInt32BE(20) };
+      immagini[f.split(/[\\/]/).pop()] = { largo: b.readUInt32BE(16), alto: b.readUInt32BE(20), impronta: createHash('sha256').update(b).digest('hex') };
     }
     writeFileSync(dove, JSON.stringify({ esiti, immagini, uscita: `${r.stdout}${r.stderr}`.slice(-6000) }));
   } finally { togliCartella(casa); }
