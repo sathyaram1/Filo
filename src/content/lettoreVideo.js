@@ -616,18 +616,6 @@
     }
 
     // ── Avvisi e guasti ────────────────────────────────────────────────────
-    let timerNota = null;
-    function avvisa(testo, tasto = '', fai = null, ms = 8000) {
-      clearTimeout(timerNota);
-      nota.replaceChildren(el('span', 'lv-nota-testo', testo));
-      if (tasto) {
-        const b = el('button', 'lv-nota-tasto', tasto);
-        b.addEventListener('click', (e) => { if (!e.isTrusted) return; nota.hidden = true; fai(); });
-        nota.append(b);
-      }
-      nota.hidden = false;
-      if (ms) timerNota = setTimeout(() => { nota.hidden = true; }, ms);
-    }
     function centrale(testo, tasti = [], percento = null) {
       centro.replaceChildren(el('div', 'lv-centro-testo', testo));
       if (percento !== null) { const p = el('div', 'lv-avanza'); const q = el('div', 'lv-avanza-fatto'); q.style.width = `${percento}%`; p.append(q); centro.append(p); }
