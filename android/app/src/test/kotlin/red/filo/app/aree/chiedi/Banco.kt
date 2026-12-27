@@ -142,7 +142,20 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     fun chiedi(testo: String, vararg allegati: Allegato) {
         servizi.bozza.scrivi(testo)
         allegati.forEach(servizi.bozza::allega)
+        if (allegati.any { it is Allegato.File || it is Allegato.Immagine }) runBlocking {
+            aspetta("la copia nella barra") { servizi.bozza.contenuto.value.allegati.all { it is Allegato.Testo || it is Allegato.Link || argomenti.nostra(it.chi) } }
+            argomenti.finiteLeCopie()
+        }
         invio()
+    }
+
+    val argomenti get() = servizi.argomenti as ArgomentiVeri
+
+    /** Un altro telefono, vuoto: resta solo ciò che si è salvato altrove. */
+    fun cambiaTelefono() {
+        spegni()
+        contesto.deleteDatabase("filo.db")
+        accendi()
     }
 
     /** Come fa chi ha la barra: la svuota, e ciò che c'era lo dà a chi manda le domande. */
