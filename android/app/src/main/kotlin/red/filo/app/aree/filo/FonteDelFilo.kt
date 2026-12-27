@@ -26,14 +26,19 @@ internal class FonteDelFilo(private val filo: Filo, private val oggi: () -> Loca
 
     override suspend fun cerca(frase: String): List<VoceDiRicerca> {
         val parole = paroleDi(frase)
-        return filo.cerca(frase).map { evento ->
+        val trovati = filo.cerca(frase, MOSTRATI + 1)
+        fun apri(evento: Evento) = Apertura.Schermata(Navigazione.FILO, "${evento.id} ${frase.trim()}")
+        val voci = trovati.take(MOSTRATI).map { evento ->
             VoceDiRicerca(
                 nome, evento.id.toString(), TipoDiVoce.FILO,
                 nome = ritaglio((evento.cosa as? CosaNelFilo.Risposta)?.let { senzaSegni(it.testo) } ?: evento.cosa.testoIntero, parole),
                 sottotitolo = "${nome(giorno(evento.quando), oggi())}, ${ora(evento.quando)}",
-                apri = Apertura.Schermata(Navigazione.FILO, evento.id.toString()),
+                apri = apri(evento),
             )
         }
+        // Senza dirlo, le cose vecchie sembrerebbero non esserci.
+        val primoFuori = trovati.getOrNull(MOSTRATI) ?: return voci
+        return voci + VoceDiRicerca(nome, "altri", TipoDiVoce.FILO, "Ce ne sono altri: aggiungi una parola", apri = apri(primoFuori))
     }
 }
 
