@@ -514,7 +514,7 @@ function comanda(a, comando) {
   const id = progressivo;
   return new Promise((ok) => {
     const t = setTimeout(() => { inAttesa.delete(id); ok({ ok: false, frase: 'Il lettore non ha risposto.' }); }, ATTESA_COMANDO_MS);
-    inAttesa.set(id, { wc: a.wc, fine: (r) => { clearTimeout(t); inAttesa.delete(id); ok(r); } });
+    inAttesa.set(id, { wc: a.wc, cosa: comando && comando.cosa, fine: (r) => { clearTimeout(t); inAttesa.delete(id); ok(r); } });
     try { a.wc.send('filo:broadcast', { type: globalThis.SN_MSG.MSG.LETTORE_VIDEO_COMANDO, id, comando }); } catch (_) { inAttesa.get(id)?.fine({ ok: false, frase: 'La scheda del video è chiusa.' }); }
   });
 }
