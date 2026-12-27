@@ -79,13 +79,16 @@ module.exports = function registra(on, ctx) {
     if (!/^filo:\/\/preferences\//i.test(String(origin || ''))) return vietato;
     const w = win(sender);
     const pri = !!(w && w._filoIncognito);
-    const { cosa, id } = msg || {};
-    if (cosa === 'documento') await D.togli(id, { pri });
-    if (cosa === 'dato') await D.dimenticaRicordo(id, pri);
-    if (cosa === 'firma') await D.salvaFirme((await D.firme(pri)).filter((f) => f.id !== id), pri);
+    const { cosa, id, rimetti } = msg || {};
+    // Un documento aperto in una scheda non si toglie: la scheda perderebbe il posto dove salva.
+    const aperti = new Set(require('electron').BrowserWindow.getAllWindows()
+      .flatMap((x) => (x._filoTabs && !!x._filoIncognito === pri ? x._filoTabs.tabs.map((t) => D.idDi(t.url)) : [])).filter(Boolean));
+    if (cosa === 'documento') { if (rimetti) await D.rimetti(id, { pri }); else if (!aperti.has(id)) await D.togli(id, { pri }); }
+    if (cosa === 'dato') { if (!rimetti) await D.dimenticaRicordo(id, pri); else if (rimetti.chiave && rimetti.valore) await D.rimettiRicordo(rimetti, pri); }
+    if (cosa === 'firma') { const altre = (await D.firme(pri)).filter((f) => f.id !== id); await D.salvaFirme(rimetti ? [rimetti, ...altre] : altre, pri); }
     return {
       ok: true, firme: await D.firme(pri), dati: await D.ricordi(pri),
-      documenti: (await D.elenco(pri)).map((f) => ({ id: f.id, nome: f.nome, percorso: f.percorso, modificato: !!f.modificato, url: D.urlDi(f.id) })),
+      documenti: (await D.elenco(pri)).map((f) => ({ id: f.id, nome: f.nome, percorso: f.percorso, modificato: !!f.modificato, aperto: aperti.has(f.id), url: D.urlDi(f.id) })),
     };
   });
   on(MSG.DOCUMENTO_APRI, dallaPagina(async (m, s) => {
