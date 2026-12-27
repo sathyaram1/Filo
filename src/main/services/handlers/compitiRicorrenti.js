@@ -30,7 +30,7 @@ module.exports = function register(on, ctx) {
   on(MSG.COMPITI_RICORRENTI, soloFilo(async (msg, sender) => {
     const cosa = testo(msg.cosa);
     if (!Object.hasOwn(COSE, cosa)) return { ok: false, error: 'richiesta sconosciuta' };
-    if (DELLA_PAGINA.has(cosa) && !PAGINA.test(String((sender && sender.url) || ''))) return { ok: false, error: 'si fa dalla pagina Ricorrenti' };
+    if (DELLA_PAGINA.has(cosa) && !PAGINA.test(origineDi(sender))) return { ok: false, error: 'si fa dalla pagina Ricorrenti' };
     return COSE[cosa](msg);
   }));
 };
