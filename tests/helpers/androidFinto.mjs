@@ -161,5 +161,7 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
     diGradle: () => lanci().filter((l) => l.startsWith('gradle ')),
     /** I nomi dei file chiesti ai depositi, nell'ordine in cui sono partiti. */
     chiesti: () => lanci().filter((l) => [CENTRAL, GOOGLE].some((d) => l.startsWith(`curl ${d}/`))).map((l) => basename(l)),
+    /** Quelli chiesti alla copia di Maven Central. */
+    chiestiAllaCopia: () => lanci().filter((l) => l.startsWith(`curl ${COPIA_DI_CENTRAL}/`)).map((l) => basename(l)),
   };
 }
