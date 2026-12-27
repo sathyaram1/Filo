@@ -108,10 +108,9 @@
   border: 1.5px solid var(--sn-border);
   border-top-color: var(--sn-accent);
   border-radius: 50%;
-  animation: ric-gira 0.9s linear infinite;
+  animation: ric-gira calc(0.9s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes ric-gira { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ric-gira::before { animation-duration: 3s; } }
 
 @media (max-width: 820px) {
   .sn-page.ric { grid-template-columns: minmax(0, 1fr); gap: 32px; }
