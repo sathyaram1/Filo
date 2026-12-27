@@ -84,6 +84,7 @@ async function modello(app, risposte) {
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
       const sis = String(messages[0].content);
       const chi = /trovi i dati personali/.test(sis) ? 'dati' : /modifichi una foto/.test(sis) ? 'strumenti' : 'altro';
+      if (chi === 'dati') globalThis.__cercati += 1;
       const r = (risposte[chi] || []).shift();
       return { text: r ? JSON.stringify(r) : '{}', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
     };
