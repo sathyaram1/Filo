@@ -381,7 +381,7 @@
     },
     {
       id: 'screenshot', title: 'Cattura schermo', category: 'media',
-      desc: 'Cattura la pagina visibile come immagine, oppure solo una porzione dello schermo. L’immagine finisce negli appunti e nella cartella Download con un nome che dice cosa mostra: Filo guarda l’immagine e lo scrive da sé. Se il nome non arriva, se il tuo livello di privacy chiede prima su quella pagina, o la pagina mostra un campo password o carta (l’immagine non va al modello, nemmeno se poi la incolli su un altro sito) o se hai spento la descrizione automatica, il file si chiama «screenshot» con data e ora.',
+      desc: 'Cattura la pagina visibile come immagine, oppure solo una porzione dello schermo. L’immagine finisce negli appunti e nella cartella Download con un nome che dice cosa mostra: Filo guarda l’immagine e lo scrive da sé. Se il nome non arriva, se il tuo livello di privacy chiede prima su quella pagina, o la pagina mostra un campo password o carta (l’immagine non va al modello, nemmeno se poi la incolli su un altro sito) o se hai spento la descrizione automatica, il file si chiama «screenshot» con data e ora. «Modifica», nell’avviso della cattura, apre gli strumenti della foto; se negli appunti c’è ancora la cattura, dopo la modifica ci va la versione nuova.',
       invoke: 'Icona «Screenshot» della barra laterale, o «Screenshot di una parte» in «Altro…» della stessa barra: agiscono sulla scheda davanti.',
       doesNot: 'Il nome automatico vale per le catture fatte in Filo; per i file che hai già sul computer c’è «Dai un nome sensato». Si spegne in Preferenze, «Dai un nome a screenshot e immagini copiate guardandole» (sezione «Nomi dei file scaricati»), o chiedendolo a Filo: da spento l’immagine non va a nessun modello.',
     },
