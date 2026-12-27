@@ -1,0 +1,173 @@
+package red.filo.app.aree.mani
+
+import red.filo.app.comune.Copertura
+
+/** Cosa Android dice di un elemento. */
+enum class Segno { TOCCA, LUNGO, SCORRE, SCRIVE, SPUNTABILE, SPUNTATO, SPENTO, PASSWORD, RISERVATO, TITOLO, RIGA_SOLA }
+
+/**
+ * Un elemento come lo dà Android, prima di qualunque regola. [nodo]: con cosa il telefono lo ritrova. Il testo di un campo
+ * [Segno.PASSWORD] o [Segno.RISERVATO] non c'è: non è stato chiesto.
+ */
+class Grezzo(
+    val classe: String? = null,
+    val id: String? = null,
+    val testo: String? = null,
+    val descrizione: String? = null,
+    val suggerimento: String? = null,
+    val etichetta: String? = null,
+    val segni: Set<Segno> = emptySet(),
+    val lungo: Int = 0,
+    val cima: Int = 0,
+    val fondo: Int = 0,
+    val figli: List<Grezzo> = emptyList(),
+    val nodo: Any? = null,
+)
+
+enum class Ruolo { TESTO, TITOLO, PULSANTE, VOCE, CAMPO, SPUNTA, ELENCO }
+
+/** Un elemento come lo vede chi guida il compito. [numero] vale per questa lettura; [coperto]: c'era un codice, una carta, un IBAN. */
+data class Elemento(
+    val numero: Int,
+    val ruolo: Ruolo,
+    val nome: String?,
+    val valore: String? = null,
+    val coperto: Boolean = false,
+    /** Le spunte: accesa o spenta. */
+    val acceso: Boolean? = null,
+    /** Falso se è grigio. */
+    val attivo: Boolean = true,
+    /** Non si legge e non si scrive. */
+    val segreto: Segreto? = null,
+    /** Il numero dell'elenco che lo contiene. */
+    val elenco: Int? = null,
+)
+
+/** La schermata letta. [tagliato]: era troppo grande per leggerla tutta. */
+data class Schermo(val app: String, val titolo: String?, val elementi: List<Elemento>, val tagliato: Boolean = false) {
+    /** I pulsanti che chi ha fatto l'app non ha chiamato in nessun modo. */
+    val senzaNome get() = elementi.count { it.nome == null && it.ruolo != Ruolo.ELENCO }
+}
+
+/** Con cosa si riconosce un elemento da una lettura all'altra. [posto]: quale, fra [quanti] uguali in tutto. */
+internal data class Impronta(val ruolo: Ruolo, val classe: String?, val id: String?, val nome: String?, val acceso: Boolean?, val intorno: String?, val posto: Int = 0, val quanti: Int = 1) {
+    /** Lo stesso pulsante, anche se intanto ha cambiato nome o stato. */
+    fun stessoPosto(altra: Impronta) = id != null && id == altra.id && classe == altra.classe
+}
+
+/** Un elemento con ciò che c'è scritto davvero: serve alle regole, e non esce da [Lettura]. */
+internal class Letto(val grezzo: Grezzo, val ruolo: Ruolo, val nome: String?, val valore: String?, val segreto: Segreto?, val elenco: Letto?, val intorno: String?, val inBarra: Boolean) {
+    val acceso = if (Segno.SPUNTABILE in grezzo.segni) Segno.SPUNTATO in grezzo.segni else null
+    lateinit var impronta: Impronta
+    lateinit var elemento: Elemento
+    val siPreme get() = Segno.TOCCA in grezzo.segni || Segno.LUNGO in grezzo.segni || Segno.SPUNTABILE in grezzo.segni
+}
+
+/**
+ * Una schermata letta e ripulita. Tutto ciò che esce ([schermo]) è già coperto; le parole vere restano qui dentro, per il
+ * peso dei gesti, e finiscono col compito.
+ */
+internal class Lettura(val app: String, radice: Grezzo, private val regole: Regole, private val copertura: Copertura, tagliato: Boolean = false) {
+    val letti = mutableListOf<Letto>()
+    val altezza = radice.fondo
+
+    init {
+        raccogli(radice, null, false, null)
+        val uguali = letti.groupBy { it.improntaNuda() }
+        for ((nuda, stessi) in uguali) stessi.forEachIndexed { i, l -> l.impronta = nuda.copy(posto = i, quanti = stessi.size) }
+    }
+
+    /** Il testo in alto: in una chat è con chi si parla. */
+    val titolo: String? = letti.takeWhile { it.ruolo != Ruolo.CAMPO && it.ruolo != Ruolo.ELENCO }
+        .find { !it.nome.isNullOrBlank() && (it.ruolo == Ruolo.TITOLO || it.ruolo == Ruolo.TESTO && (it.inBarra || regole.eTitolo(it.grezzo.id?.substringAfter(":id/")))) }?.nome
+
+    /** Una finestra piccola che si può anche rifiutare: il suo testo dice cosa fa l'«OK». */
+    val dialogo: String? = letti.filter { it.siPreme }.takeIf { p -> p.size in 2..4 && p.any { regole.rinuncia(it.nome) } }?.let { frasi().joinToString(" ") }
+
+    /** Dove si paga anche «Continua» paga. */
+    val siPaga: Boolean = letti.any { it.segreto == Segreto.CARTA } || regole.verbo(titolo, etichetta = false) == Verbo.PAGA ||
+        IMPORTO.containsMatchIn(frasi().joinToString(" ")) && frasi().any(regole::eTotale)
+
+    val schermo: Schermo = esce(tagliato)
+
+    private fun frasi() = letti.filter { it.ruolo == Ruolo.TESTO || it.ruolo == Ruolo.TITOLO }.mapNotNull { it.nome }
+
+    private fun raccogli(g: Grezzo, elenco: Letto?, inBarra: Boolean, riga: Grezzo?) {
+        val barra = inBarra || g.classe.orEmpty().let { "Toolbar" in it || "ActionBar" in it }
+        val premibile = Segno.TOCCA in g.segni || Segno.LUNGO in g.segni || Segno.SPUNTABILE in g.segni
+        val campo = Segno.SCRIVE in g.segni || Segno.PASSWORD in g.segni
+        val dentro = if (premibile && !campo) g.figli.mapNotNull(::testoFermo).joinToString(" ").ifBlank { null } else null
+        val proprio = g.testo.pieno() ?: g.descrizione.pieno()
+        val ruolo = when {
+            campo -> Ruolo.CAMPO
+            Segno.SPUNTABILE in g.segni -> Ruolo.SPUNTA
+            premibile -> if (g.classe.orEmpty().endsWith("Button") || proprio != null || dentro == null) Ruolo.PULSANTE else Ruolo.VOCE
+            Segno.SCORRE in g.segni -> Ruolo.ELENCO
+            proprio == null -> null
+            Segno.TITOLO in g.segni -> Ruolo.TITOLO
+            else -> Ruolo.TESTO
+        }
+        var mio: Letto? = null
+        if (ruolo != null) {
+            val prima = letti.lastOrNull()?.takeIf { it.ruolo == Ruolo.TESTO }?.nome
+            val nome = if (campo) g.suggerimento.pieno() ?: g.etichetta.pieno() ?: g.descrizione.pieno() ?: prima else listOfNotNull(proprio, g.descrizione.pieno().takeIf { it != proprio }, dentro).joinToString(" ").ifBlank { null }
+            val segreto = if (campo) segreto(g, nome, prima, riga) else null
+            // Fuori da un campo un elemento riservato si vede che c'è, e basta.
+            mio = Letto(g, ruolo, nome, if (campo && segreto == null) g.testo.pieno() else null, segreto, elenco, riga?.takeIf { ruolo == Ruolo.PULSANTE || ruolo == Ruolo.SPUNTA }?.let(::testoTutto), barra)
+            letti += mio
+        }
+        val suo = if (Segno.SCORRE in g.segni) mio ?: elenco else elenco
+        for (f in g.figli) {
+            // Le parole dentro una riga toccabile sono già il suo nome; i pulsanti lì dentro restano pulsanti.
+            if (dentro != null && testoFermo(f) != null && f.figli.isEmpty()) continue
+            raccogli(f, suo, barra, if (Segno.SCORRE in g.segni) f else riga ?: g.takeIf { it.figli.count { x -> testoTutto(x) != null } > 1 && it.figli.size <= RIGA })
+        }
+    }
+
+    /** I codici si scrivono spesso una cifra per casella. */
+    private fun segreto(g: Grezzo, nome: String?, prima: String?, riga: Grezzo?): Segreto? = when {
+        Segno.PASSWORD in g.segni || Segno.RISERVATO in g.segni -> Segreto.PASSWORD
+        else -> listOf(g.suggerimento, g.etichetta, g.descrizione, nome, prima, g.id?.substringAfter(":id/")).firstNotNullOfOrNull(regole::segreto)
+            ?: Segreto.CODICE.takeIf { g.lungo in 1..2 && (riga?.let(::caselle) ?: 0) >= 3 }
+    }
+
+    private fun caselle(g: Grezzo): Int = (if (Segno.SCRIVE in g.segni && g.lungo in 1..2) 1 else 0) + g.figli.sumOf(::caselle)
+
+    private fun Letto.improntaNuda() = Impronta(ruolo, grezzo.classe, grezzo.id, nome, acceso, intorno)
+
+    /** Il testo di [g] e di ciò che ha dentro, finché non c'è un altro elemento che fa qualcosa. */
+    private fun testoFermo(g: Grezzo): String? =
+        if (g.segni.any { it in FA_QUALCOSA }) null else (listOfNotNull(g.testo.pieno() ?: g.descrizione.pieno()) + g.figli.mapNotNull(::testoFermo)).joinToString(" ").ifBlank { null }
+
+    private fun testoTutto(g: Grezzo): String? =
+        ((if (Segno.SCRIVE in g.segni) emptyList() else listOfNotNull(g.testo.pieno() ?: g.descrizione.pieno())) + g.figli.mapNotNull(::testoTutto)).joinToString(" ").ifBlank { null }
+
+    private fun esce(tagliato: Boolean): Schermo {
+        // I codici stanno spesso lontano dalle parole che li annunciano: si guardano tutti i testi della schermata insieme. Un
+        // pulsante che dice cosa fa («INVIA») ha la forma di un codice, e non lo è.
+        val innocui = letti.filter { it.siPreme && (regole.verbo(it.nome, etichetta = true) != null || regole.rinuncia(it.nome)) && it.nome!!.none(Char::isDigit) }.toSet()
+        val testi = letti.flatMap { listOf(it.nome.takeIf { _ -> it !in innocui }, it.valore) } + titolo
+        val coperti = copri(testi)
+        val numeri = letti.withIndex().associate { (i, l) -> l to i + 1 }
+        letti.forEachIndexed { i, l ->
+            val nome = if (l in innocui) l.nome else coperti[i * 2].first
+            l.elemento = Elemento(i + 1, l.ruolo, nome, coperti[i * 2 + 1].first, coperti[i * 2].second || coperti[i * 2 + 1].second || l.segreto != null, l.acceso, Segno.SPENTO !in l.grezzo.segni, l.segreto, l.elenco?.let(numeri::get))
+        }
+        return Schermo(app, coperti.last().first, letti.map { it.elemento }, tagliato)
+    }
+
+    private fun copri(testi: List<String?>): List<Pair<String?, Boolean>> {
+        val prima = testi.map { t -> t?.let(Segreti::copri) }
+        return copertura.copri(prima, ripasso = false).first.mapIndexed { i, c -> c.testo to (c.coperto || prima[i] != testi[i]) }
+    }
+
+    companion object {
+        val IMPORTO = Regex("(?:€|\\$|£|\\b(?:eur|euro|usd|gbp|chf)\\b)\\s?\\d[\\d.,' ]*|\\d[\\d.,']*\\s?(?:€|\\$|£|\\b(?:eur|euro|usd|gbp|chf)\\b)", RegexOption.IGNORE_CASE)
+        private val FA_QUALCOSA = setOf(Segno.TOCCA, Segno.LUNGO, Segno.SCRIVE, Segno.SPUNTABILE, Segno.SCORRE, Segno.PASSWORD)
+
+        /** Quanti pezzi può avere una riga perché ciò che ha intorno un pulsante parli di lui. */
+        private const val RIGA = 12
+
+        private fun String?.pieno() = this?.trim()?.ifEmpty { null }
+    }
+}
