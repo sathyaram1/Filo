@@ -13,7 +13,8 @@ class Riserva(private val contesto: Context, private val adesso: () -> Long = Sy
     /** [testo]: cosa è successo, per chi costruisce Filo. Senza il messaggio dell'errore, che può avere dentro dati dell'utente. */
     data class Chiusura(val quando: Long, val testo: String)
 
-    private val file = contesto.getSharedPreferences("riserva", Context.MODE_PRIVATE)
+    // Nello spazio che si legge anche prima del codice di sblocco: come casa, Filo parte già lì.
+    private val file = contesto.createDeviceProtectedStorageContext().getSharedPreferences("riserva", Context.MODE_PRIVATE)
 
     /** Decisa una volta, da [allAvvio]. */
     var accesa = false
