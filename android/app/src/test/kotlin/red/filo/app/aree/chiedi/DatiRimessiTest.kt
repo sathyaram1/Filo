@@ -74,4 +74,21 @@ class DatiRimessiTest {
         tocca("")
         assertEquals("Va bene.", risposta())
     }
+
+    /** Il file si può cambiare a mano: la domanda sopra il sì direbbe una cosa, e il sì ne farebbe un'altra. */
+    @Test
+    fun `un sì chiesto su un altro telefono non rientra, e un tocco lo richiede da capo`() {
+        val messaggio = AzioneContata("manda_messaggio", Costo.IRREVERSIBILE)
+        conIDati(messaggio) {
+            val chiede = pezzi(azione("manda_messaggio", mapOf("a" to "Persona Inventata")), perche = "tool_use")
+            server.poi(chiede, chiede)
+            chiediEAspetta("scrivi a persona inventata")
+            assertEquals(2, sotto()!!.risposte.size)
+            salvaEPassaAUnAltro {}
+            assertEquals("non è partita · Riprova" to 0, sotto()!!.let { it.testo to it.risposte.size })
+            tocca("")
+            tocca("Sì")
+            assertEquals("Persona Inventata", messaggio.fatte.single().getString("a"))
+        }
+    }
 }
