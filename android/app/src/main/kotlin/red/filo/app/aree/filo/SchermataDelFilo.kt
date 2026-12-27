@@ -322,7 +322,7 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
 }
 
 /** L'ultima volta che si è deciso dove deve stare la vista: con cosa davanti, e per quale richiesta. */
-private class Fatto(var voci: List<Voce> = emptyList(), var chiesto: Any? = null, var attese: Map<Long?, ErroreModello> = emptyMap())
+private class Fatto(var voci: List<Voce> = emptyList(), var chiesto: Any? = null, var attese: Map<Long?, Any?> = emptyMap())
 
 /**
  * Una voce che cresce da sé sopra ciò che si legge, come un gruppo che si riempie, lo spingerebbe giù: la lista tiene ferma
