@@ -182,7 +182,8 @@ interface TabellaNuova {
     exportSchema = false,
     entities = [
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
-        RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class, RigaNuova::class,
+        RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
+        RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaNuova::class,
     ],
 )
 abstract class ArchivioDiDomani : RoomDatabase() {
