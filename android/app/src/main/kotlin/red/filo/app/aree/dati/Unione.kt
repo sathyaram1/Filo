@@ -20,8 +20,11 @@ import red.filo.app.comune.Servizi
 
 internal class Quante(val nuove: Long, val gia: Long)
 
-/** Cosa aggiunge una copia. [dal] e [al]: di quando sono le notifiche nuove. */
-internal class Novita(val perTabella: Map<Tabella, Quante>, val dal: Long?, val al: Long?) {
+/**
+ * Cosa aggiunge una copia. [completate]: le cose che c'erano già e prendono dal file ciò che qui manca, come un'etichetta.
+ * [dal] e [al]: di quando sono le notifiche nuove.
+ */
+internal class Novita(val perTabella: Map<Tabella, Quante>, val completate: Long, val dal: Long?, val al: Long?) {
     val nuove = perTabella.values.sumOf { it.nuove }
     val notifiche = perTabella.entries.first { it.key.nome == NOTIFICHE }.value
     fun ilResto() = perTabella.filter { (tabella, quante) -> tabella.nome != NOTIFICHE && quante.nuove > 0 }.map { (tabella, quante) -> tabella.quante(quante.nuove) }
