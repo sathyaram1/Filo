@@ -277,9 +277,9 @@ class CopiaTest {
     @Test
     fun `fermato mentre salva toglie il pezzo, fermato mentre rimette non entra niente`() = runBlocking {
         riempi(5_000)
+        // Senza passare da un altro filo: il «Ferma» cade proprio a metà, non quando questo si sveglia.
+        launch(Dispatchers.Unconfined) { lavori.salvataggio.first { it is Salvataggio.InCorso && it.a.quanto > 0 }; lavori.ferma() }
         lavori.salva(Uri.fromFile(copia))
-        lavori.salvataggio.first { it is Salvataggio.InCorso && it.a.quanto > 0 }
-        lavori.ferma()
         lavori.aspetta()
         assertEquals(Salvataggio.Fermo, lavori.salvataggio.value)
         assertEquals("una copia a metà non resta", 0L, copia.length())
