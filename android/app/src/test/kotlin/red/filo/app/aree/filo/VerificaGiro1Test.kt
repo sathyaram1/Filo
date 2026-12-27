@@ -257,7 +257,7 @@ class VerificaGiro1Test {
         assertEquals("https://esempio.it/a", partito?.dataString)
         schermo.onNodeWithText("cattivo", substring = true, useUnmergedTree = true).performTouchInput { click(Offset(20f, 10f)) }
         println("X link cattivo: ${shadowOf(schermo.activity).nextStartedActivity}")
-        schermo.onNodeWithText("quota fissa", substring = true, useUnmergedTree = true).performTouchInput { click(Offset(100f, 10f)) }
+        schermo.onNodeWithText("quota fissa", substring = true, useUnmergedTree = true).performTouchInput { click(Offset(14f, 10f)) }
         aspetta("La parte che si paga")
     }
 
