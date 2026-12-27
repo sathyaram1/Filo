@@ -117,4 +117,17 @@ class ContrattiTest {
         assertEquals(listOf(Permesso.PERSONE), permessi.chiesti)
         assertTrue(Permesso.entries.all { it.motivo.isNotBlank() })
     }
+
+    @Test
+    fun `il componente legato a un permesso si accende col sì e si spegne col no, senza che ci pensi l'area`() = runTest {
+        val componenti = ComponentiFinti()
+        val permessi = PermessiFinti(componenti = componenti)
+        permessi.chiedi(Permesso.CASA)
+        permessi.chiedi(Permesso.PERSONE)
+        assertEquals(setOf(Componente.CASA), componenti.accesi)
+        permessi.risposta = StatoPermesso.NEGATO
+        componenti.accendi(Componente.ASCOLTO)
+        permessi.chiedi(Permesso.NOTIFICHE)
+        assertEquals(setOf(Componente.CASA), componenti.accesi)
+    }
 }
