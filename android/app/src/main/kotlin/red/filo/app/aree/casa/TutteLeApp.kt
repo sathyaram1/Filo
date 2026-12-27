@@ -69,6 +69,11 @@ private fun lettera(nome: String): Char =
 /** L'elenco, con le lettere a lato. [menu]: quello di ogni app, con le sue scorciatoie quando sono arrivate. */
 @Composable
 fun TutteLeApp(elenco: Elenco, lista: LazyListState, menu: (AppInstallata, List<Scorciatoia>) -> Menu, scorciatoie: suspend (AppInstallata) -> List<Scorciatoia>, alTocco: (AppInstallata) -> Unit) {
+    // La lista tiene ferma la prima riga che si vede: in cima, un'app nuova che viene prima resterebbe nascosta lì sopra.
+    DisposableEffect(elenco) {
+        if (lista.firstVisibleItemIndex == 0 && lista.firstVisibleItemScrollOffset == 0) lista.requestScrollToItem(0)
+        onDispose {}
+    }
     Row(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxHeight(), lista) {
             items(elenco.app, key = { it.chiave }) { app ->
