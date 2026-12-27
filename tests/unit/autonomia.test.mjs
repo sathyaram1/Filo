@@ -986,8 +986,7 @@ test('#1840: un comando verso il computer stesso, in ogni grafia, resta sul comp
     const ing = AL.ingressi({ type: 'ESEGUI_COMANDO', comando: cmd }, { richiesta: cmd });
     assert.equal(A.decideDettaglio({ ...ing, livello: 'default', stato: 'pulito' }).risposta, 'chiede', url);
   }
-  const reg = readFileSync(join(ROOT, 'src', 'shared', 'actionLevels.js'), 'utf8');
-  assert.doesNotMatch(reg, /h === '::1'|\^127/, 'il registro non tiene una sua copia degli indirizzi del computer');
+  assert.doesNotMatch(sorgenteDeiLivelli(), /h === '::1'|\^127/, 'il registro non tiene una sua copia degli indirizzi del computer');
 });
 
 test('#2255: un link al computer stesso con una password risponde come il comando con lo stesso indirizzo', () => {
