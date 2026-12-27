@@ -121,7 +121,7 @@ fun MessaggioDelFilo(
                     }
                 }
             }
-            is CosaNelFilo.Nota -> BasicText(cosa.testo, style = Tema.testoTenue)
+            is CosaNelFilo.Nota -> Scritta(cosa.testo, style = Tema.testoTenue)
         }
         if (accanto != null && vaSotto) Parola(accanto.testo, Modifier.align(Alignment.End)) { alSeguito?.invoke(accanto) }
         if (azione?.daScegliere == true) seguiti.forEach { Parola(it.testo, Modifier.offset(x = (-16).dp)) { alSeguito?.invoke(it) } }
