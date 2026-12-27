@@ -24,7 +24,7 @@ async function apri(percorsi, sender, qui) {
     for (let i = 0; i < lista.length && !primo; i++) {
       const r = await FileCodice.registra(lista[i]);
       if (r.ok) primo = r.id;
-      else errori.push({ motivo: r.motivo, nome: r.nome, frase: FileCodice.frase(r) });
+      else if (!await FileCodice.altrove(r, lista[i], finestra(sender))) errori.push({ motivo: r.motivo, nome: r.nome, frase: FileCodice.frase(r) });
       resto = lista.slice(i + 1);
     }
   }
