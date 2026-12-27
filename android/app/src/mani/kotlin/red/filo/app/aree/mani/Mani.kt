@@ -51,7 +51,10 @@ object Mani : Area {
     /** I compiti fatti da quando Filo è aperto. */
     val registri: StateFlow<List<Registro>> = _registri
 
-    internal val visto = MutableStateFlow<Visto?>(null)
+    /** Quale riga del filo racconta quel compito. */
+    private val nelFilo = ConcurrentHashMap<String, Long>()
+
+    internal val visto =MutableStateFlow<Visto?>(null)
 
     /** L'app di cui la striscia ha detto «Cambia»: nell'elenco sta in cima. */
     internal val daCambiare = MutableStateFlow<String?>(null)
