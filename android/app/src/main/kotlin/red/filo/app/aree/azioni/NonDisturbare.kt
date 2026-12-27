@@ -193,7 +193,6 @@ internal class NonDisturbare(telefono: Telefono) : AzioneDelTelefono(telefono), 
     }
 
     private companion object {
-        const val CHIEDI = "_chiedi"
         const val FINE = "fine_non_disturbare"
     }
 }
