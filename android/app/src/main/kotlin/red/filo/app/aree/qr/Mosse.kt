@@ -211,9 +211,11 @@ internal class Mosse(
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, c.inizio)
         if (c.fine != null) intento.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, c.fine)
         if (c.tuttoIlGiorno) intento.putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true)
+        if (c.ripete != null) intento.putExtra(Events.RRULE, c.ripete)
         return con(
-            "Metti in calendario: ${listOfNotNull(titolo, quando).joinToString(", ")}", titolo ?: quando, titolo ?: "un impegno del $quando",
-            listOfNotNull(c.titolo, quando + c.fine?.takeIf { !c.tuttoIlGiorno }?.let { " – ${detto(it)}" }.orEmpty(), c.dove, c.nota).joinToString("\n"), Fatto.PREPARATO, "questo evento", listOf(intento),
+            "Metti in calendario: ${listOfNotNull(titolo, quando).joinToString(", ")}$altrove", titolo ?: quando, titolo ?: "un impegno del $quando",
+            listOfNotNull(c.titolo, quando + c.fine?.takeIf { !c.tuttoIlGiorno }?.let { " – ${detto(it)}" }.orEmpty() + altrove, c.ripete?.let { "Si ripete" }, c.dove, c.nota).joinToString("\n"),
+            Fatto.PREPARATO, "questo evento", listOf(intento),
         )
     }
 
