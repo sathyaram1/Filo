@@ -160,7 +160,15 @@ async function cerca(query, { tavilyKey = '' } = {}) {
     ...(v.larghezza ? { larghezza: Number(v.larghezza) } : {}), ...(v.altezza ? { altezza: Number(v.altezza) } : {}),
   })));
   WS.annota(q, provider || 'immagini', immagini.length);
-  return { ok: immagini.length > 0, provider, immagini, ...(immagini.length ? {} : { reason: candidate.length ? 'immagini non scaricabili' : 'nessuna immagine trovata' }) };
+  return { ok: immagini.length > 0, provider, immagini, ...(immagini.length ? {} : percheNiente({ trovate: candidate.length, arrivate, errore }, 'nessuna delle immagini trovate si apre')) };
+}
+
+// Perché non c'è nessuna immagine. `guasto`: non si è potuto cercare o scaricare, e cambiare parole non serve; dirlo
+// come «non trovata» farebbe credere che l'immagine non esista.
+function percheNiente({ trovate, arrivate, errore }, scartate) {
+  if (arrivate) return { reason: scartate };
+  if (trovate) return { guasto: true, reason: fraseErrore(errore, 'ho trovato delle immagini, ma non sono riuscito a scaricarle') };
+  return errore ? { guasto: true, reason: fraseErrore(errore, 'non sono riuscito a cercare le immagini') } : { reason: 'nessuna immagine trovata' };
 }
 
 // La copia di una foto da sfondo resta grande quanto lo schermo: qui non si rimpicciolisce per la chat.
