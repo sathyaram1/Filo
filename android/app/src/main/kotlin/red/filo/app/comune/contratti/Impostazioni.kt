@@ -69,6 +69,6 @@ class Impostazione<T : Any> private constructor(
         inline fun <reified E : Enum<E>> scelta(chiave: String, partenza: E) = scelta(chiave, partenza, enumValues<E>().toList())
 
         fun <E : Enum<E>> scelta(chiave: String, partenza: E, scelte: List<E>) =
-            Impostazione(chiave, partenza, false, { it.takeIf(scelte::contains) }) { t -> scelte.find { it.name == t } }
+            Impostazione(chiave, partenza, false, Rientro.COSI_COM_E, { it.takeIf(scelte::contains) }) { t -> scelte.find { it.name == t } }
     }
 }
