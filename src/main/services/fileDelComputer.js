@@ -18,7 +18,7 @@ const VISIBILI = new Set([
 const DAL_SISTEMA_NELL_EDITOR = new Set(['txt', 'log', 'json', 'xml']);
 // I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, i fogli nel loro lettore.
 const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp',
-  'xlsx', 'xlsm', 'xls', 'ods', 'csv', 'tsv']);
+  ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
 // a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
