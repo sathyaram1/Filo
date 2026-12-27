@@ -650,6 +650,15 @@ document.addEventListener('filo-ritocca', (e) => {
   e.preventDefault();
   if (!img.closest('#lightbox')) openLightbox(img.currentSrc || img.src);
 });
+// Chiesta in chat, la modifica va alla foto ingrandita o all'ultima della conversazione. Le icone dei siti non sono foto.
+self.SN_FOTO_PROPOSTE?.daChat(() => {
+  if (!lightboxEl?.classList.contains('open')) {
+    const ultima = [...document.querySelectorAll('.dash-bubble img')].filter((i) => i.naturalWidth >= 96 && i.naturalHeight >= 96).pop();
+    if (!ultima) return null;
+    openLightbox(ultima.currentSrc || ultima.src);
+  }
+  return fotoLightbox.proposte;
+});
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
 sendBtn.addEventListener('click', (e) => {
