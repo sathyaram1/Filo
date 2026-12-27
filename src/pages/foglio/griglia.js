@@ -635,6 +635,8 @@
       scelta: rettangolo,
       scegli,
       ancora: () => scelta,
+      larghezzaDi,
+      larga: (c) => larga(v.colonne.find((x) => x.c === c)),
       primaRiga: () => (v ? Math.floor(punto().vero / RIGA) : 0),
       ridisegna: rifai,
       fuoco: () => host.focus({ preventScroll: true }),
