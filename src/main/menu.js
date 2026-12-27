@@ -293,6 +293,7 @@ async function annulla() {
   if (!finestrellaDavanti()) portalaDavanti(finestra());
   const wc = contenutoAFuoco();
   if (!wc) return;
+  if (await eraPerLaFoto(wc, 'indietro')) return;
   const win = finestra();
   const incognito = !!(win && win._filoIncognito);
   if (await staScrivendo(wc)) {
