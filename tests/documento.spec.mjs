@@ -31,8 +31,7 @@ async function chiudi(app) {
   await expect.poll(() => aperti(app).length).toBe(0);
 }
 
-for (const [nome, fai] of [['modulo.docx', docx], ['modulo.odt', odt]]) {
-  test(`${nome}: compilo e correggo, la copia porta le modifiche, l'originale no, e riaprendo le ritrovo`, async ({ app }) => {
+async function compilaCorreggiRiapri(app, nome, fai) {
     const percorso = join(cartellaTemporanea('filo-documento-'), nome);
     const originale = fai(RIGHE);
     writeFileSync(percorso, originale);
