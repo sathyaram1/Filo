@@ -147,9 +147,9 @@
     const dentro = (f) => {
       const R = global.SN_RIQUADRI_IN_ARRIVO;
       const d = R && R.documento(f);
-      const w = d && d.body ? R.finestra(f) : null;
+      const w = d && d.body && giu <= 4 ? R.finestra(f) : null;
       const q = f.getBoundingClientRect();
-      if (!w || giu > 4 || !f.offsetWidth || q.right <= 0 || q.bottom <= 0 || q.left >= vw || q.top >= vh) return;
+      if (!w || !f.offsetWidth || q.right <= 0 || q.bottom <= 0 || q.left >= vw || q.top >= vh) return;
       const st = win.getComputedStyle(f);
       const k = q.width / f.offsetWidth;
       const x0 = q.left + (f.clientLeft + parseFloat(st.paddingLeft)) * k;
