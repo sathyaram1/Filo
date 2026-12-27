@@ -231,5 +231,5 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   assert.equal(await main([], opz), 3, 'senza il mese la minor non si scrive a metà');
   out.length = 0;
   assert.equal(await main(['capacita', 'sfondo-home'], opz), 0);
-  assert.match(out.join('\n'), /Come si attiva: .*immagine allegata/);
+  assert.match(out.join('\n'), /Come si attiva: .*uno sfondo/);
 });
