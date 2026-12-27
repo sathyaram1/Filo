@@ -45,7 +45,13 @@ test('dal catalogo arrivano autore e licenza senza markup, e di un originale eno
       descriptionurl: 'https://commons.wikimedia.org/wiki/File:Lago_di_Braies.jpg',
       extmetadata: { Artist: { value: '<a href="//x">Anna &amp; Co</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } },
     }],
-  }, misura);
+  }), misura);
   assert.deepEqual([v.titolo, v.autore, v.licenza, v.immagine], ['Lago di Braies', 'Anna & Co', 'CC BY-SA 4.0', 'https://upload.wikimedia.org/3840px.jpg']);
-  assert.equal(Web.voceCommons({ title: 'File:x.svg', imageinfo: [{ mime: 'image/svg+xml', width: 9000, height: 5000 }] }, misura), null);
+  assert.equal(Web.voceCommons(leggi({ title: 'File:x.svg', imageinfo: [{ mime: 'image/svg+xml', width: 9000, height: 5000 }] }), misura), null);
+});
+
+test('di una foto mostrata piccola in chat si riprende la misura dello schermo, poi l\'originale; di un altro sito l\'indirizzo com\'è', () => {
+  const base = 'https://upload.wikimedia.org/wikipedia/commons';
+  assert.deepEqual(Web.piuGrandi(`${base}/thumb/a/ab/Gatto_nero.jpg/800px-Gatto_nero.jpg`, misura), [`${base}/thumb/a/ab/Gatto_nero.jpg/1920px-Gatto_nero.jpg`, `${base}/a/ab/Gatto_nero.jpg`]);
+  assert.deepEqual(Web.piuGrandi('https://foto.example/gatto.jpg', misura), ['https://foto.example/gatto.jpg']);
 });
