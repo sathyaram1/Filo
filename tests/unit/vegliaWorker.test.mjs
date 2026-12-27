@@ -73,7 +73,9 @@ describe('il giudizio', () => {
 
   test('il guasto ha il gruppo davanti, dice il silenzio e lo strumento, e nessun carattere che rompa la riga di comando', () => {
     const g = testoGuasto({ fermoMs: 23 * MIN, attesa: { nome: 'Bash', comando: `${PUSH} "$HOME" \`x\`` }, tracceViste: true });
-    assert.match(g, /^guasto: permessi git: permesso in attesa: il worker non dà segni di vita da 23 minuti/);
+    // Il server riconosce questo inizio, e un «permesso» manderebbe il lavoro all'owner (#4274).
+    assert.match(g, /^guasto: strumento worker: strumento senza risposta: il worker non dà segni di vita da 23 minuti/);
+    assert.doesNotMatch(g, /permess/i);
     assert.match(g, /git push --dry-run/);
     assert.doesNotMatch(g, /["`$\\]/);
     assert.ok(!g.includes(B), 'un codice lungo si accorcia');
