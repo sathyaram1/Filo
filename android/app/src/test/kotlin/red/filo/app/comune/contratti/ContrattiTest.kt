@@ -79,7 +79,8 @@ class ContrattiTest {
                 propostaFinta("dopo", Proposta.Ordine.SCADE, scade = 300),
                 propostaFinta("scaduta", Proposta.Ordine.SCADE, scade = 100),
                 propostaFinta("prima", Proposta.Ordine.SCADE, scade = 200),
-                propostaFinta("crediti", Proposta.Ordine.FILO_NON_RISPONDE) { toccata = true },
+                propostaFinta("crediti", Proposta.Ordine.FILO_NON_RISPONDE),
+                propostaFinta("codice inquadrato", Proposta.Ordine.ADESSO) { toccata = true },
             ),
         )
         val riga = fonte.proposte.first().perLaRiga(adesso = 100)
