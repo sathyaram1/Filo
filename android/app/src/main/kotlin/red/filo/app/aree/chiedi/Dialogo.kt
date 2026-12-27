@@ -164,7 +164,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
                     salva(dati.copy(aCapo = testo.isNotBlank(), daDire = false))
                     pronto.messaggi += messaggio("assistant", fine.contenuto.oggetti())
                     pronto.messaggi += messaggio("user", esiti)
-                    pronto.ingresso = fine.uso.ingresso + fine.uso.uscita + esiti.sumOf { tokenDi(it.toString()) }
+                    pronto.ingresso = fine.uso.ingresso + fine.uso.uscita + esiti.sumOf { tokenDi(it.toString()).alMassimo }
                 }
                 else -> return if (testo.isBlank() && dati.fatti.isEmpty()) Stop(Fermo.ALTRO) else null
             }
