@@ -1858,6 +1858,7 @@
     accesiPerDispositivo,
     APPUNTI_DA,
     APPUNTI_DETTI,
+    PROPOSTE_FOTO,
     sceltaAppunti,
     NOME_DISPOSITIVO_MAX,
     testoDaTradurre,
