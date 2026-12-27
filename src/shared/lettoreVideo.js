@@ -46,12 +46,13 @@
     return h ? `${h}:${due(m)}:${due(t % 60)}` : `${m}:${due(t % 60)}`;
   }
 
-  // «1:20», «80», 80 → secondi; null se non è un tempo.
+  // «1:20», «1:02:03», «80», «80,5s», «[1:20]», 80 → secondi; null se non è un tempo. I due punti o la virgola in coda sono
+  // quelli prima di un titolo («1:20-2:05: Il momento»), non un pezzo del tempo.
   function secondi(v) {
     if (typeof v === 'number') return num(v, 0, GIORNI);
-    const s = String(v ?? '').trim().replace(',', '.');
+    const s = String(v ?? '').trim().replace(/[:,.;]+$/, '').replace(/^\[|\]$/g, '').replace(',', '.');
     if (/^\d+(\.\d+)?s?$/i.test(s)) return num(s.replace(/s$/i, ''), 0, GIORNI);
-    const m = /^(?:(\d+):)?(\d{1,3}):(\d{2}(?:\.\d+)?)$/.exec(s);
+    const m = /^(?:(\d+):)?(\d{1,3}):(\d{1,2}(?:\.\d+)?)$/.exec(s);
     if (!m || Number(m[3]) >= 60 || (m[1] && Number(m[2]) >= 60)) return null;
     return (Number(m[1]) || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
   }
