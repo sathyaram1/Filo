@@ -518,7 +518,11 @@
       const q = cp && posDi(cp.offsetNode, cp.offset);
       if (!q) return;
       const c = campi.a(q.P, q.a);
-      if (c && !mosso) { riempi([{ P: q.P, c, valore: t.replace(/\s+/g, ' ').trim() }]); return; }
+      if (c && !mosso) {
+        const valore = global.SN_DOC_CAMPI.voce(c, t.replace(/\s+/g, ' ').trim());
+        if (valore == null) { metti({ P: q.P, a: c.da }); if (su.rifiuto) su.rifiuto(q.P, c); } else riempi([{ P: q.P, c, valore }]);
+        return;
+      }
       if (mosso) {
         const { A, B } = mosso;
         mosso = null;
