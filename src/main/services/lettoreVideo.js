@@ -100,15 +100,20 @@ function ricordato(id, url) {
 function ricorda(id, url, stato) {
   const m = carica();
   m.delete(id);
-  m.set(id, { dove: doveDi(url), quando: Date.now(), stato: L().daRicordare(stato) });
+  const siti = sitiDi(url);
+  m.set(id, { dove: doveDi(url), quando: Date.now(), ...(siti.length ? { siti } : {}), stato: L().daRicordare(stato) });
   scriviFraPoco();
 }
-// Cancellata la visita, o le visite di un periodo: con loro va via ciò che Filo ricordava dei video.
-function dimentica({ indirizzi = [], t0 = null, t1 = null }) {
+// Cancellata una visita, quelle di un periodo o di un sito (con `sito` solo le sue, nel periodo): con loro va via ciò che
+// Filo ricordava dei video. Un lettore ancora aperto su uno di quelli non lo riscrive.
+function dimentica({ indirizzi = [], t0 = null, t1 = null, sito = '' }) {
   const m = carica();
   const dove = new Set(indirizzi.map(doveDi));
+  const suo = sito ? improntaSito(sito) : '';
+  const via = (v) => dove.has(v.dove) || (t0 !== null && v.quando >= t0 && v.quando <= t1 && (!suo || (v.siti || []).includes(suo)));
   const prima = m.size;
-  for (const [id, v] of [...m]) if (dove.has(v.dove) || (t0 !== null && v.quando >= t0 && v.quando <= t1)) m.delete(id);
+  for (const [id, v] of [...m]) if (via(v)) m.delete(id);
+  for (const a of aperti.values()) if (via({ dove: doveDi(a.url), quando: a.usato, siti: sitiDi(a.url) })) a.dimenticato = true;
   if (m.size !== prima) scrivi();
 }
 
