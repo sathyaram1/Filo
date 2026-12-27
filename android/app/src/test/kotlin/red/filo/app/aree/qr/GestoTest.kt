@@ -73,7 +73,6 @@ class GestoTest {
     fun `chi inquadra un codice accende la fotocamera al primo gesto`() {
         for ((nome, fai) in inquadra) {
             val partite = (1..20).count { accensioni(fai(it)) > 0 }
-            println("inquadro, $nome: $partite su 20")
             assertTrue("$nome: $partite su 20", partite >= 19)
         }
     }
