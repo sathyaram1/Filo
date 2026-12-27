@@ -293,6 +293,23 @@
     'provincia.tn.it', 'provincia.bz.it',...REGIONI.split(' ').map((r) => `regione.${r}.it`)];
   const SIGLE = new Set(('ag al an ao ar ap at av ba bt bl bn bg bi bo bz bs br ca cl cb ce ct cz ch co cs cr kr cn en fm fe fi fg fc fr ge go gr im is sp aq lt le lc li lo lu mc mn ms mt me mi mo mb na no nu or pd pa pr pv pg pu pe pc pi pt pn pz po rg ra rc re ri rn rm ro sa ss sv si sr so su ta te tr to tp tn tv ts ud va ve vb vc vr vv vi vt').split(' '));
   const slug = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  // I nomi con cui può chiamarsi il sito del comune che l'utente ha scritto come gli viene: «Torino (TO)», «Torino, Piemonte»,
+  // «Roma Capitale», «Reggio nell'Emilia», «Bolzano/Bozen». Una regione o una sigla da sole non sono un comune.
+  const REGIONI_DETTE = new Set([...REGIONI.split(' ').map((r) => slug(r)), 'trentino', 'trentinoaltoadige', 'altoadige', 'friuli', 'italia']);
+  const PAROLINE = new Set('a al alla con da dei del della delle dell di e ed in l la nei nel nell nella sul sull sulla'.split(' '));
+  function nomiDelComune(detto) {
+    const nomi = new Set([slug(detto)]);
+    for (const pezzo of String(detto || '').split(/[,;:/()]|\s[-–—]\s/)) {
+      const p = pezzo.trim().split(/[\s'’]+/).filter(Boolean);
+      while (p.length > 1 && /^(a|in|comune|citt[aà]|di)$/i.test(p[0])) p.shift();
+      while (p.length > 1 && (/^capitale$/i.test(p[p.length - 1]) || REGIONI_DETTE.has(slug(p[p.length - 1])) || (/^[A-Z]{2}$/.test(p[p.length - 1]) && SIGLE.has(slug(p[p.length - 1]))))) p.pop();
+      const nome = slug(p.join(''));
+      if (SIGLE.has(nome) || REGIONI_DETTE.has(nome) || /^provincia/.test(nome)) continue;
+      nomi.add(nome).add(p.map(slug).filter((x) => !PAROLINE.has(x)).join(''));
+    }
+    nomi.delete('');
+    return nomi;
+  }
   function ufficiale(url, profilo = null) {
     let u;
     try { u = new URL(String(url || '')); } catch (_) { return false; }
