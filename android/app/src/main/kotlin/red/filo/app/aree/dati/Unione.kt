@@ -193,11 +193,6 @@ private suspend fun PooledConnection.togliAnnullaCheNonVale() {
 
 private suspend fun PooledConnection.completa(tabella: Tabella) {
     for (colonna in tabella.colonne.filter { it.siCompleta }) {
-        esegui(
-            "INSERT INTO copia.completate SELECT '${tabella.nome}', '${colonna.nome}', a.nuovo, f.`${colonna.nome}` FROM copia.abbinate a " +
-                "JOIN copia.`${tabella.nome}` f ON f.rowid = a.vecchio JOIN main.`${tabella.nome}` m ON m.rowid = a.nuovo " +
-                "WHERE a.tabella = '${tabella.nome}' AND NOT a.nuova AND m.`${colonna.nome}` IS NULL AND f.`${colonna.nome}` IS NOT NULL",
-        )
         val di = "FROM copia.completate WHERE tabella = '${tabella.nome}' AND colonna = '${colonna.nome}'"
         esegui("UPDATE main.`${tabella.nome}` SET `${colonna.nome}` = (SELECT valore $di AND riga = main.`${tabella.nome}`.id) WHERE id IN (SELECT riga $di)")
     }
