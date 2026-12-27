@@ -9,7 +9,8 @@
   /**
    * A (adattatore): { testoDopo(scritto), nuovoTesto(P, vicino, testo) → nodo, speciale(vicino, 'tab'|'acapo') → elemento,
    *   avvolgi(nodo) → nodo da inserire fuori da una corsa, inCorsa(nodo) → bool, cima(P), guscio(el), indivisibile(P, nodo) → bool,
-   *   dopoDivisione(P, P2, inFondo), corpoDi(P) → [nodi], stile(P, nodi, cambi), pulisci(nodo), scriviControllo?(pezzo, testo) }
+   *   dopoDivisione(P, P2, inFondo), corpoDi(P) → [nodi], stile(P, nodi, cambi), pulisci(nodo), scriviControllo?(pezzo, testo),
+   *   scriviIntero?(pezzo, testo), valoreMesso?(pezzo, testo) }
    */
   function crea(doc, A) {
     const conPosto = (P) => { let n = 0; return doc.pezzi(P).map((p) => { const q = { ...p, da: n }; n += p.lun; return q; }); };
