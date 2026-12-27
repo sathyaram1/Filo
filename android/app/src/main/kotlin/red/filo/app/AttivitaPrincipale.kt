@@ -26,6 +26,7 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
+import red.filo.app.comune.mettiDaParte
 
 /** L'unica finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. */
 class AttivitaPrincipale : ComponentActivity() {
