@@ -54,6 +54,7 @@ Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al post
 - Due 3 sugli stessi file non partono insieme: una aspetta la fusione dell'altra.
 - Chi è aspettato (`waitsFor`) sale alla priorità di chi lo aspetta (`src/shared/feedbackAttese.js`).
 - `filaDal` non si cancella: chi rientra ritrova il suo posto.
+- Un «rosso su main» lo decidono le corse della suite: rosso nell'ultima che ha raggiunto la prova entra in fila (`payload.rossoDaCorsa`), verde nelle ultime va a catalogo. Se le corse non bastano, o la segnalazione chiede altro, decide il giro di lettura.
 
 ## 4. Le schede della Gestione
 
