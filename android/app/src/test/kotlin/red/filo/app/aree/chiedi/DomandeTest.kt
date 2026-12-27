@@ -240,7 +240,7 @@ class DomandeTest {
             aspetta("che partano tutte e due") { server.richieste.size == 2 }
             fermo()
             assertEquals(emptyList<Any>(), aperte())
-            assertEquals(2, cose().count { it == CosaNelFilo.Risposta("Va bene.", finita = true) })
+            assertEquals(2, cose().count { it is CosaNelFilo.Risposta && it.copy(domanda = null) == CosaNelFilo.Risposta("Va bene.", finita = true) })
         }
         val punti = listOf<suspend Banco.() -> Unit>({ domande.vociDiPagina()[0].alTocco() }, { proposte().single { "mi serve la chiave" in it.testo }.alTocco() })
         for (dove in punti) conBanco {
