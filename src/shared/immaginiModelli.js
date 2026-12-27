@@ -18,8 +18,9 @@
   // Klein in coda è anche ciò che resta con «solo modelli a pesi aperti»: li serve lo stesso fornitore.
   const CATENA = 'flux-veloce, flux-klein';
 
-  // In chat un'immagine si crea a 1K.
+  // In chat un'immagine si crea a 1K; quella che fa da sfondo riempie lo schermo e si chiede a 2K (#3498).
   const RISOLUZIONE = '1K';
+  const RISOLUZIONE_SFONDO = '2K';
   const PROPORZIONI = Object.freeze(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3']);
 
   // Cosa accettano i modelli di partenza, per non aspettare il catalogo prima della prima immagine: quando è letto vale lui.
