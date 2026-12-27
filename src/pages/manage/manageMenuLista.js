@@ -1,5 +1,5 @@
 // I menu di voci della pagina Gestione: quello che ogni parte apre con apriMenu, e il tasto destro su una scheda della
-// lista. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-menu-scheda.spec.mjs.
+// lista. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-approva-lavoro-locale.spec.mjs.
 
 (function () {
   'use strict';
