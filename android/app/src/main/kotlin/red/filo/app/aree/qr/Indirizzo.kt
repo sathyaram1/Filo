@@ -1,9 +1,9 @@
 package red.filo.app.aree.qr
 
+import android.icu.text.IDNA
 import android.text.SpannableString
 import android.text.style.URLSpan
 import android.text.util.Linkify
-import java.net.IDN
 import java.text.Normalizer
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
