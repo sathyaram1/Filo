@@ -38,7 +38,7 @@ Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
 ```
 
 - Almeno due opzioni vere, ognuna con pro e contro. Niente nomi di file, funzioni, comandi né lineette: i dettagli
-  tecnici vanno in `notePerAgenti`. Applica i principi di CLAUDE.md § Consegna.
+  tecnici vanno in `notePerAgenti`.
 - `blocca: true` ferma il lavoro finché risponde: quando andare avanti con la consigliata farebbe un danno che un altro
   giro non rimedia, o serve un fatto che sa solo lui. Con `false` si va avanti con la consigliata.
 - **Una scelta visiva si fa guardando**: ogni opzione porta anche `"bozza": "<percorso .png>"`, la schermata di come
