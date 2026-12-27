@@ -97,6 +97,7 @@
       st.limiteLetto = true;
       if (JSON.stringify(l) === JSON.stringify(st.limite)) return;
       st.limite = l;
+      st.troppo = false;
       st.prove.clear();
       aggiorna();
     }
