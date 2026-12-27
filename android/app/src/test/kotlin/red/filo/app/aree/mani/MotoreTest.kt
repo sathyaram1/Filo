@@ -126,7 +126,7 @@ class MotoreTest {
         var esito: Risposta? = null
         compito { esito = leggi() }
         assertEquals(Esito.APP_VIETATA, esito!!.esito)
-        assertNull(esito!!.schermo)
+        assertNull(esito.schermo)
     }
 
     @Test
