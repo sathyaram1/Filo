@@ -140,7 +140,7 @@ internal class MettiSveglia(telefono: Telefono) : AzioneDelTelefono(telefono) {
         if (giorni.isNotEmpty()) intento.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, giorni.mapTo(ArrayList()) { it.value % 7 + Calendar.SUNDAY })
         telefono.apri(intento) ?: return senzaOrologio("le sveglie", comeEvento(argomenti, prima))
         val nome = argomenti.testo("nome")?.let { ", $it" }.orEmpty()
-        return if (cE(prima)) EsitoAzione.Fatta("S$detta$nome", tocco = versoOrologio("sveglie"), seguiti = listOf(versoOrologio("sveglie")))
+        return if (cE(prima)) EsitoAzione.Fatta(detta.maiuscola() + nome, tocco = versoOrologio("sveglie"), seguiti = listOf(versoOrologio("sveglie")))
         else EsitoAzione.Fatta("Chiesta all'orologio: s$detta$nome", tocco = versoOrologio("sveglie"), seguiti = listOf(versoOrologio("sveglie", "Controlla")))
     }
 
