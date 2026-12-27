@@ -333,10 +333,11 @@ class CasaTest {
         assertEquals(app, dove("Telefono"))
         val spiegazione = schermo.onNode(hasText("Così in casa", substring = true))
         spiegazione.performTouchInput { swipeRight() }
+        // Mandarla via è già il no alla proposta: non torna a chiederlo.
+        schermo.waitUntil(5_000) { runBlocking { servizi.archivio.scelte().di(RigaScelta.Dove.RIGA).first() }.size == 1 }
         schermo.waitUntil(5_000) { !spiegazione.isDisplayed() }
-        schermo.mainClock.advanceTimeBy(2_000)
+        repeat(5) { Thread.sleep(100); schermo.mainClock.advanceTimeBy(500) }
         nonSiVede(passo)
-        assertEquals("mandarla via è un no, uno solo", 1, runBlocking { servizi.archivio.scelte().di(RigaScelta.Dove.RIGA).first() }.size)
         assertEquals(app, dove("Telefono"))
     }
 
