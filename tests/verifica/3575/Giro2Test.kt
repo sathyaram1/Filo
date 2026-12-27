@@ -128,7 +128,7 @@ class Giro2Test {
         runBlocking { lavori.aggiungi(); lavori.aspetta() }
         apri(SCHERMATA_SALVA)
         apri(SCHERMATA_RIMETTI)
-        repeat(2) { schermo.onNodeWithText("Annulla").performClick() }
+        repeat(1) { schermo.onNodeWithText("Annulla").performClick() }
         schermo.waitUntil(20_000) { runBlocking { tutte().isEmpty() } }
         Thread.sleep(1_000)
         schermo.waitForIdle()
