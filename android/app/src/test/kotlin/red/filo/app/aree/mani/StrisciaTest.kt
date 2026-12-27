@@ -31,6 +31,8 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import red.filo.app.comune.SenzaAree
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.finti.ServiziFinti
 
