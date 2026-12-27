@@ -81,7 +81,7 @@ internal suspend fun Servizi.contenuto(evento: Long): Contenuto {
 }
 
 /** Scrive la copia in [dove], tutta dello stesso istante. → ciò che c'era in quell'istante. */
-internal suspend fun Servizi.scriviCopia(dove: OutputStream, evento: Long, adesso: Long, avanza: (Avanzamento) -> Unit): Contenuto {
+internal suspend fun Servizi.scriviCopia(dove: OutputStream, adesso: Long, avanza: (Avanzamento) -> Unit = {}): Contenuto {
     val senzaChiavi = senzaChiavi()
     val nomiApp = NomiApp(contesto.packageManager)
     val lavoro = coroutineContext
