@@ -302,7 +302,7 @@
     for (const pezzo of String(detto || '').split(/[,;:/()]|\s[-–—]\s/)) {
       const p = pezzo.trim().split(/[\s'’]+/).filter(Boolean);
       while (p.length > 1 && /^(a|in|comune|citt[aà]|di)$/i.test(p[0])) p.shift();
-      while (p.length > 1 && (/^capitale$/i.test(p[p.length - 1]) || REGIONI_DETTE.has(slug(p[p.length - 1])) || (/^[A-Z]{2}$/.test(p[p.length - 1]) && SIGLE.has(slug(p[p.length - 1]))))) p.pop();
+      while (p.length > 1 && (/^capitale$/i.test(p[p.length - 1]) || (/^[A-Z]{2}$/.test(p[p.length - 1]) && SIGLE.has(slug(p[p.length - 1]))))) p.pop();
       const nome = slug(p.join(''));
       if (SIGLE.has(nome) || REGIONI_DETTE.has(nome) || /^provincia/.test(nome)) continue;
       nomi.add(nome).add(p.map(slug).filter((x) => !PAROLINE.has(x)).join(''));
