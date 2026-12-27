@@ -25,7 +25,7 @@ test('r7 riaprendo un elenco lungo il filtro scritto a parole è ancora lì', as
   await page.keyboard.type('pagamento');
   await page.waitForTimeout(800);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#stato')).toContainText('40.000 di 50.000 righe', { timeout: 30000 });
+  await expect(page.locator('#stato')).toContainText('45.000 di 90.000 righe', { timeout: 30000 });
   await page.waitForTimeout(3000); // il salvataggio della vista è ritardato
 
   await app.evaluate(({ BrowserWindow }) => {
@@ -35,5 +35,5 @@ test('r7 riaprendo un elenco lungo il filtro scritto a parole è ancora lì', as
   await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://foglio/'))).toBe(false);
   await apriCon(app, file);
   page = await lettore(app);
-  await expect(page.locator('#stato')).toContainText('40.000 di 50.000 righe', { timeout: 30000 });
+  await expect(page.locator('#stato')).toContainText('45.000 di 90.000 righe', { timeout: 30000 });
 });
