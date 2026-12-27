@@ -325,8 +325,8 @@ test('un sito: tasto destro su un\'immagine → «Modifica la foto» la apre in 
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
   await strumento(foto, 'copia').click({ button: 'right' });
   await voce(foto, 'Salva una copia').click();
-  await expect.poll(() => (existsSync(dir) ? readdirSync(dir).filter((f) => /modificata/.test(f)) : []), { timeout: 15_000 }).toEqual(['Gita al lago – modificata.jpg']);
-  const salvata = await app.evaluate(({ nativeImage }, p) => nativeImage.createFromPath(p).getSize(), join(dir, 'Gita al lago – modificata.jpg'));
+  await expect.poll(() => (existsSync(dir) ? readdirSync(dir).filter((f) => /modificata/.test(f)) : []), { timeout: 15_000 }).toEqual(['Gita al lago - modificata.jpg']);
+  const salvata = await app.evaluate(({ nativeImage }, p) => nativeImage.createFromPath(p).getSize(), join(dir, 'Gita al lago - modificata.jpg'));
   expect(salvata).toEqual({ width: h, height: w });
 
   // Ricaricata, la pagina ritrova la foto; senza un gettone valido lo dice.
