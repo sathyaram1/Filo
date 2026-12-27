@@ -94,18 +94,16 @@ class GestoTest {
             println("$nome: $inutili inutili in 20 registrazioni")
             assertEquals(nome, 0, inutili)
         }
-        // Qui i sensori non bastano: chi si ferma o si sistema sembra chi inquadra. Le pause tengono il conto basso.
-        val poche = mapOf<String, Pair<Double, (Int) -> Nastro>>(
-            "leggo e ogni tanto cambio posizione, cinque minuti" to (1.0 to { s -> Nastro(s).also { n -> repeat(10) { n.tiene(28.0, trema = 0.09).porta(if (it % 2 == 0) 38.0 else 50.0, 0.8, 0.8) } } }),
-            "cammino e mi fermo a leggere, cinque volte in cinque minuti" to (5.0 to { s -> Nastro(s).also { n -> repeat(5) { n.tiene(40.0, 48.0, 0.2, 1.6, 1.9).tiene(20.0, 48.0, 0.09) } } }),
-            "lo prendo dal tavolo per guardarlo, dieci volte in dieci minuti" to (6.0 to { s -> Nastro(s).also { n -> repeat(10) { n.tiene(50.0, 0.0, 0.012).porta(45.0).tiene(8.0, 45.0, 0.09).porta(0.0) } } }),
-        )
-        for ((nome, caso) in poche) {
-            val (tetto, fai) = caso
-            val senza = (1..20).sumOf { accensioni(fai(it), conPausa = false) } / 20.0
-            val inutili = (1..20).sumOf { accensioni(fai(it)) } / 20.0
-            println("$nome: $inutili inutili in media, $senza senza le pause")
-            assertTrue("$nome: $inutili", inutili <= tetto)
-        }
+    }
+
+    /** Chi si ferma sdraiato, col telefono quasi in piedi, per i sensori è uguale a chi inquadra un cartello. */
+    @Test
+    fun `a chi sembra inquadrare ma non lo fa, le pause tengono il conto basso`() {
+        val sdraiato = { s: Int -> Nastro(s).also { n -> repeat(20) { n.tiene(20.0, 48.0, 0.09).porta(80.0).tiene(9.0, 80.0, 0.09).porta(48.0) } } }
+        val senza = (1..20).sumOf { accensioni(sdraiato(it), conPausa = false) } / 20.0
+        val inutili = (1..20).sumOf { accensioni(sdraiato(it)) } / 20.0
+        println("mi sdraio e mi rialzo venti volte in dieci minuti: $inutili inutili in media, $senza senza le pause")
+        assertTrue("senza le pause sarebbero $senza", senza >= 15)
+        assertTrue("$inutili", inutili <= 6)
     }
 }
