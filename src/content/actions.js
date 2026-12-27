@@ -1778,6 +1778,7 @@
         chrome.runtime.sendMessage({
           type: MSG.PUSH_CLIPBOARD_ENTRY,
           entry: { type: 'image', dataUrl: cap.dataUrl, description: desc || imagePlaceholderLabel(cap.dataUrl) },
+          cattura: comeCattura(dati, vista),
         }).catch(() => {});
       } catch (_) {}
       const a = document.createElement('a');
