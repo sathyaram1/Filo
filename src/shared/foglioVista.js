@@ -382,12 +382,11 @@
       return o;
     }
 
-    // La colonna intera di ciò che si vede, senza le righe di totale.
+    // La colonna intera di ciò che si vede.
     function contiColonna(i, c) {
       const V = fogli[i].vista;
       const j = V.posto.get(c);
-      const inFondo = V.righe.findIndex((r) => r >= V.coda);
-      return { ...conti(i, 0, (inFondo < 0 ? V.righe.length : inFondo) - 1, j, j), totaliFuori: inFondo >= 0 };
+      return conti(i, 0, V.righe.length - 1, j, j);
     }
 
     // I valori di una colonna con quante volte compaiono, contati sulle righe che gli altri filtri lasciano passare.
