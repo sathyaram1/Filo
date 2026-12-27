@@ -3447,14 +3447,16 @@
         return { partial: { bluetoothAccesi: modo }, label: `Dispositivo Bluetooth acceso → ${global.SN_CONST.ACCESI_DETTI[modo]}` };
       },
     },
-    // #2557 — cosa entra nella cronologia degli appunti.
+    // La cronologia degli appunti: se si tiene (#1257) e cosa ci entra (#2557). Una chiave sola, o «solo filo» detto a
+    // quella dell'interruttore non varrebbe niente.
     {
-      scrive: ['cronologiaAppunti'],
-      aiuto: '"tutti" | "solo filo" | "spenta" (cronologia di ciò che si copia, solo su questo computer: anche dagli altri programmi, solo le copie fatte in Filo, o niente; spegnerla non cancella le voci che ci sono: si svuota da Sicurezza o dal menu di Incolla)',
+      scrive: ['security.cronologiaAppunti', 'appuntiDa'],
+      aiuto: 'true | false | "tutti" | "solo filo" (cronologia di ciò che si copia, solo su questo computer, da riproporre in «Incolla»: tenuta o no, anche dagli altri programmi o solo le copie fatte in Filo; spenta non ne aggiunge, e quelle già tenute restano finché non si tolgono con filo(togli_appunti))',
       costo: 2,
-      stringe: (r) => r.partial.cronologiaAppunti === global.SN_CONST.APPUNTI_DA.SPENTA,
-      risk: 'Cambia quali copie Filo tiene nella cronologia degli appunti, su questo computer. Con «tutti» ci entra anche il testo copiato negli altri programmi mentre Filo è aperto, comprese le password che il programma non segna come riservate.',
-      keys: ['cronologia_appunti', 'cronologia degli appunti', 'cronologia delle copie', 'cronologiaappunti'],
+      stringe: (r) => dentro(r.partial, 'security.cronologiaAppunti') === false,
+      risk: 'Cambia quali copie Filo tiene nella cronologia degli appunti, su questo computer. Con «tutti» ci entra anche il testo copiato negli altri programmi mentre Filo è aperto, comprese le password che il programma non segna come riservate. Spenta, le copie nuove non restano; quelle già tenute sì, finché non le togli.',
+      keys: ['cronologia_appunti', 'cronologia appunti', 'cronologia degli appunti', 'tieni la cronologia degli appunti',
+        'cronologia incolla', 'cronologia copiati', 'cronologia del copia e incolla', 'cronologia delle copie', 'cronologiaappunti'],
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
         const { TUTTI, FILO, SPENTA } = global.SN_CONST.APPUNTI_DA;
