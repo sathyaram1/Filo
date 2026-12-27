@@ -41,11 +41,12 @@ class Nome(originale: String) {
                 val quanti = erroriAllInizio(cercata, parole[j], meno - 1)
                 if (quanti in 0 until meno) { meno = quanti; quale = j }
             }
-            if (quale < 0) return -1
+            if (quale < 0) return null
+            if (prima < 0) prima = quale
             usate[quale] = true
             errori += meno
         }
-        return errori
+        return if (errori == 0) null else Corretto(errori, prima == 0)
     }
 
     private fun appaia(quante: Int, vanno: (Int, Int) -> Boolean): Int {
