@@ -122,7 +122,7 @@ class Giro1Test {
         val suo = trovafile.indice.adessoCe!!.tutti.single()
         runBlocking { trovafile.escludi(suo) }
         assertEquals(listOf<String>(), nomi())
-        trovafile.mostra(suo.chiave)
+        runBlocking { trovafile.mostra(suo.chiave) }
         aspetta { nomi() == listOf("DOC_1.pdf") }
     }
 }
