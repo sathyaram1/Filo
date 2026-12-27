@@ -155,9 +155,8 @@
     </form>
   </main>
 
-  <!-- Le parti della home vanno PRIMA di dashboard.js: si registrano e restano ferme finché lui non le inizializza.
-       Fra loro l'ordine non conta, tranne per i pezzi del registro e delle attività, che stanno prima di chi li unisce:
-       nessuna tocca il DOM al caricamento. -->
+  <!-- Le parti della home vanno PRIMA di dashboard.js, che le inizializza: nessuna tocca il DOM al caricamento. Fra loro
+       l'ordine non conta, tranne per i pezzi del registro e delle attività, che stanno prima di chi li unisce. -->
   <script src="filo://shared/actionLevelsComuni.js"></script>
   <script src="filo://shared/actionLevelsFonti.js"></script>
   <script src="filo://shared/actionLevelsSiti.js"></script>
