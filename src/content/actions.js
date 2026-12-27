@@ -1439,7 +1439,8 @@
   // multipli); prima del caricamento si ripiega sull'attributo e sul primo <source>.
   function mediaSrc(el) {
     if (!el) return '';
-    const direct = el.currentSrc || el.src || '';
+    // Il lettore di Filo può mostrare una copia di lavoro: chi condivide, salva o trascrive vuole il file vero (#3491).
+    const direct = el.__filoSorgente || el.currentSrc || el.src || '';
     if (direct) return direct;
     try {
       const s = el.querySelector('source[src]');
