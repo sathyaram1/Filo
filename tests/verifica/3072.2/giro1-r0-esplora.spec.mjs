@@ -83,6 +83,15 @@ test('r0 la seconda mancanza della chat: quella anonima parte senza il codice', 
   expect(JSON.stringify(await inviati(app))).not.toContain(CODICE);
 });
 
+test('r0 pizza: il modello dice che va segnalata e il riquadro si apre', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await leggi(app, page, [{ text: 'Non posso ordinare una pizza per te: Filo non ha un modo per farlo. [[chiesto]]' }]);
+  await chiedi(page, 'ordinami una pizza');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Non posso ordinare' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+});
+
 test('r0 chi ne ragiona non riceve proposte', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
