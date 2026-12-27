@@ -314,7 +314,7 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
                     },
             ) {
                 CompositionLocalProvider(LocalCercata provides sua) {
-                    VoceDelFilo(voce, oggi, stato, servizi.aree.azioni, attese[voce.id], voce.id == arrivo)
+                    VoceDelFilo(voce, oggi, stato, servizi.aree.azioni, ferme[voce.id], voce.id == arrivo, stati[voce.id])
                 }
             }
         }
