@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import '../../src/shared/constants.js';
 import '../../src/shared/capabilities.js';
+import { sorgenteModulo } from '../helpers/sorgentePreferenze.mjs';
 
 const require = createRequire(import.meta.url);
 const C = globalThis.SN_CONST;
