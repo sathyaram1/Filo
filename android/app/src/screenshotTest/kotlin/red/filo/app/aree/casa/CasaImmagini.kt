@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import red.filo.app.AspettiInteri
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.Tema
