@@ -27,7 +27,7 @@ data class RigaScelta(
 ) {
     // In tabella ci sono i nomi: non si cambiano più (InTestoTest).
     enum class Dove { RICERCA, QUATTRO_APP, RIGA }
-    enum class Gesto { APERTA, SBAGLIATA, RIFIUTATA, TIENILA, ESCLUSA }
+    enum class Gesto { APERTA, SBAGLIATA, RIFIUTATA, TIENILA, ESCLUSA, CHIESTA, ABBANDONATA }
 }
 
 @Dao
