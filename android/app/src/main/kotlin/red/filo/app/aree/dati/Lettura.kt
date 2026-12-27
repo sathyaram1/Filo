@@ -145,8 +145,8 @@ private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection
         db.prepare("INSERT INTO `${tabella.nome}` (${vere.joinToString { "`${it.nome}`" }}) VALUES (${vere.joinToString { "?" }})").use { s ->
             righe(tabella.file) { o ->
                 if (tabella.nome == EVENTI) controllaEvento(o)
-                // Partono solo con un tocco: da sole, partirebbero anche dal telefono da cui viene la copia.
-                if (tabella.nome == "frasi_in_attesa" && o.getString("perche") == ErroreModello.RETE.name) o.put("perche", ErroreModello.ALTRO.name)
+                // Partono solo con un tocco: da sole, appena c'è la rete o la chiave, partirebbero anche dal telefono da cui viene la copia.
+                if (tabella.nome == FRASI && o.getString("perche") in PARTONO_DA_SOLE) o.put("perche", ErroreModello.ALTRO.name)
                 // Una parola imparata che era una chiave: senza, non porta a niente, e due così sarebbero la stessa.
                 if (!tabella.chiaveUnica || tabella.chiave.none { CHIAVE_TOLTA in o.optString(it) }) {
                     s.reset()
