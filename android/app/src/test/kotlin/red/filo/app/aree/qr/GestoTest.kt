@@ -78,6 +78,23 @@ class GestoTest {
         }
     }
 
+    /** In piedi, dove si tiene per leggere, il solo movimento non basta: lì conta anche da dove si è partiti. */
+    @Test
+    fun `chi sblocca il telefono mentre lo porta sul codice lo legge senza rifare il gesto`() {
+        for ((nome, fai) in inquadra - "un cartoncino in piedi") {
+            val partite = (1..20).count { accensioni(fai(it), da = 2.2) > 0 }
+            assertTrue("$nome: $partite su 20", partite >= 19)
+        }
+    }
+
+    @Test
+    fun `chi corregge la mira durante la pausa e resta puntato è letto appena finisce, una volta sola`() {
+        val due = (1..20).map { accensioni(Nastro(it).tiene(2.0, 48.0, 0.09).porta(12.0).tiene(2.0, 12.0, 0.09).porta(8.0, 0.5, 1.5).tiene(18.0, 8.0, 0.09)) }
+        assertEquals(List(20) { 2 }, due)
+        val posato = (1..20).map { accensioni(Nastro(it).tiene(2.0, 48.0, 0.09).porta(12.0).tiene(2.0, 12.0, 0.09).porta(0.0).tiene(18.0, 0.0, 0.012)) }
+        assertEquals("ma chi intanto lo posa no", List(20) { 1 }, posato)
+    }
+
     @Test
     fun `chi legge, cammina o posa il telefono non la accende quasi mai`() {
         val mai = mapOf<String, (Int) -> Nastro>(
