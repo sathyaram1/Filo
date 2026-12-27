@@ -113,7 +113,7 @@
     bin: v('Cestino', 'binOpen', 'k', 'aprire il cestino', ['cestino']),
     // #2555.2: verbi che una prima parola portava su un'azione diversa (Pausa su Ferma, Accendi su Spegni Filo, Riapri
     // su Apri). «Annulla» da solo è l'ultima azione: annullare uno scaricamento lo dice la voce con `verbo: 'cancel'`.
-    pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa']),
+    pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa', 'sospendi']),
     cancel: v('Annulla', 'cancel', 'x', 'annullare', ['annulla il compito', 'annulla lo scaricamento']),
     reopen: v('Riapri', 'reopen', 'r', 'riaprire', ['riapri']),
     switchOn: v('Accendi', 'toggleOn', 'a', 'accendere', ['accendi']),
