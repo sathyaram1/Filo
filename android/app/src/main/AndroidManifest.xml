@@ -93,7 +93,8 @@
             </intent-filter>
         </service>
 
-        <!-- Solo i tipi che Filo sa leggere: comparire e poi dire di no è peggio che non esserci. -->
+        <!-- Solo i tipi che Filo sa leggere: comparire e poi dire di no è peggio che non esserci. Le immagini una per una,
+             perché Android non apre un TIFF; un gruppo «image/*» trova Filo lo stesso. -->
         <activity
             android:name=".aree.condividere.AttivitaCondividi"
             android:enabled="false"
