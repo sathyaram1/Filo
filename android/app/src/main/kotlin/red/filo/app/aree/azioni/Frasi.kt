@@ -191,8 +191,8 @@ internal class Frasi(private val installate: AppInstallate) {
     /** «Avvisami fra venti minuti», «ricordami alle 8 di chiamare Anna». */
     private fun promemoria(detta: String): Letta? {
         val resto = AVVISAMI.matchEntire(detta)?.groupValues?.get(1) ?: return null
-        val nome = resto.substringAfter(" di ", "").let { if (it.isEmpty() || "ora" in it.take(3) || it.split(" ").size > 8) "" else it }
-        val quando = if (nome.isEmpty()) resto else resto.substringBefore(" di ")
+        val quando = resto.split(DI_COSA, limit = 2).first()
+        val nome = resto.removePrefix(quando).removePrefix(" di ")
         val fra = FRA.matchEntire(quando)?.groupValues?.get(1)
         return if (fra != null) timer(durata(fra) ?: return null, nome) else momento(quando)?.let { it.copy(argomenti = it.argomenti + conNome(nome)) }
     }
