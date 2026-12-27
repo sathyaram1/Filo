@@ -76,6 +76,10 @@ internal fun aperturaDaTesto(testo: String): Apertura = JSONObject(testo).let {
     }
 }
 
+private fun Seguito.inJson() = oggetto("testo" to testo, "azione" to azione, "argomenti" to argomenti, "resta" to resta, "frase" to frase)
+private fun seguito(o: JSONObject) =
+    Seguito(o.getString("testo"), o.getString("azione"), o.getString("argomenti"), o.optBoolean("resta"), if (o.isNull("frase")) null else o.getLong("frase"))
+
 /** [testo]: ciò che si cerca. [dati]: il resto. */
 internal data class CosaScritta(val tipo: String, val testo: String, val dati: String)
 
