@@ -1631,9 +1631,11 @@
       }
       aggiungiInfoFeedback(head, r, o);
       head.appendChild(el('span', 'sn-mac-recent-branch', r.branch ? caratteriVisibili(r.branch) : '—'));
-      var sha = linkEsterno('sn-mac-sha', shortSha(r.mergeSha || r.sha), r.diffUrl);
+      var frasi = gruppiDiFrasi(r);
+      var suSha = frasi.length ? '' : r.diffUrl;
+      var sha = linkEsterno('sn-mac-sha', shortSha(r.mergeSha || r.sha), suSha);
       sha.title = 'Il commit esaminato: ' + String(r.sha || '') + (r.mergeSha ? '\nIl commit di fusione: ' + String(r.mergeSha) : '')
-        + (linkGitHub(r.diffUrl) ? '\nApri il diff su GitHub' : '');
+        + (linkGitHub(suSha) ? '\nApri il diff su GitHub' : '');
       head.appendChild(sha);
       var who = el('span', 'sn-mac-recent-who', isFiducia(r) ? 'lavoro fidato: controllo registrato'
         : isSkippedL5(r) ? 'lavoro locale: L5 saltato' : preapprovedBy(r));
