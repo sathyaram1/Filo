@@ -12,16 +12,26 @@ class Navigazione {
     private val _pila = MutableStateFlow(listOf(BASE))
     val pila: StateFlow<List<Posto>> = _pila.asStateFlow()
 
+    private val _mosse = MutableStateFlow(0)
+
+    /** Cresce a ogni richiesta, anche quando la pila resta uguale: il tasto casa premuto in casa deve chiudere il menu aperto. */
+    val mosse: StateFlow<Int> = _mosse.asStateFlow()
+
+    private fun muovi(come: (List<Posto>) -> List<Posto>) {
+        _pila.update(come)
+        _mosse.update { it + 1 }
+    }
+
     /** Aprire quella che si ha già davanti non la impila due volte. */
-    fun apri(schermata: String, argomento: String? = null) = _pila.update { pila ->
+    fun apri(schermata: String, argomento: String? = null) = muovi { pila ->
         val posto = Posto(schermata, argomento)
         if (posto == BASE) listOf(BASE) else if (pila.last() == posto) pila else pila + posto
     }
 
-    fun indietro() = _pila.update { if (it.size > 1) it.dropLast(1) else it }
+    fun indietro() = muovi { if (it.size > 1) it.dropLast(1) else it }
 
     /** Il tasto casa, o lo schermo che si spegne. */
-    fun allaBase() = _pila.update { listOf(BASE) }
+    fun allaBase() = muovi { listOf(BASE) }
 
     /** Per ritrovare ciò che era aperto quando Android ha chiuso l'app: un nome e un argomento per ogni posto. */
     fun inTesto(): ArrayList<String?> = _pila.value.flatMapTo(ArrayList()) { listOf(it.schermata, it.argomento) }
