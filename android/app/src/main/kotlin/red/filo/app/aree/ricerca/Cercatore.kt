@@ -1,0 +1,370 @@
+package red.filo.app.aree.ricerca
+
+import android.app.Activity
+import android.app.Application
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import red.filo.app.comune.Bozza
+import red.filo.app.comune.Navigazione
+import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaScelta.Dove
+import red.filo.app.comune.archivio.RigaScelta.Gesto
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Apertura
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.TipoDiVoce
+import red.filo.app.comune.contratti.VoceDiRicerca
+
+/** Ciò che c'è sopra la barra per questo [contenuto]. Con la barra vuota ci sono [ultime] e [frase], altrimenti [esito]. */
+class Righe(
+    val contenuto: Bozza.Contenuto = Bozza.Contenuto(),
+    val esito: Esito? = null,
+    val proponiPersone: Boolean = false,
+    val ultime: List<VoceDiRicerca> = emptyList(),
+    val frase: Bozza.Contenuto? = null,
+)
+
+/**
+ * La ricerca mentre si scrive: cosa mostrare, cosa fa Invio, e cosa si ricorda dopo. Tutto ciò che cambia qui dentro cambia
+ * sul filo principale; cercare e scrivere in archivio no.
+ */
+class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = System::currentTimeMillis) : Risultati {
+    val telefono = AppDelTelefono(servizi.contesto)
+    private val tabella = Tabella(servizi, telefono, adesso)
+    private val bozza = servizi.bozza
+    private val aMeta = FraseAMeta(servizi.contesto)
+    private val inOrdine = Mutex()
+
+    private val fuoco = MutableStateFlow(false)
+    override val aperti: StateFlow<Boolean> =
+        combine(fuoco, bozza.contenuto) { scrive, c -> scrive || c.piena }.stateIn(servizi.ambito, SharingStarted.Eagerly, false)
+
+    /** Le righe si rifanno col testo, o quando questo cresce: mai perché nel frattempo è arrivato un dato. */
+    private val giro = MutableStateFlow(0)
+    private val _righe = MutableStateFlow(Righe())
+    val righe: StateFlow<Righe> = _righe.asStateFlow()
+
+    /** Cresce quando la barra deve lasciare la tastiera. */
+    private val _chiuse = MutableStateFlow(0)
+    val chiuse: StateFlow<Int> = _chiuse.asStateFlow()
+
+    /** Una cosa aperta dalla ricerca: tornando indietro si ritrovano le stesse lettere. */
+    private class Aperta(val testo: String, val voce: VoceDiRicerca, val quando: Long, val mosse: Int, val postiSotto: Int?)
+
+    private var aperta: Aperta? = null
+
+    /** Quella da cui si è appena tornati: sceglierne un'altra vuol dire che era sbagliata. */
+    private var tornata: Aperta? = null
+
+    /** L'ultimo testo scritto che non trovava niente, finché non si apre o si chiede. */
+    private var aVuoto: String? = null
+    private var abbandonata: String? = null
+    private var chiede = false
+
+    fun avvia() {
+        // Una frase di prima che Android chiudesse l'app: la barra parte vuota, e la frase è al suo posto quando la si tocca.
+        mettiDaParte()
+        tabella.avvia()
+        servizi.ambito.launch { tabella.pronto.filterNotNull().first(); rifai() }
+        servizi.ambito.launch { combine(bozza.contenuto, giro) { c, _ -> c }.collectLatest { c -> _righe.value = righe(c) } }
+        servizi.ambito.launch(Dispatchers.Main) { bozza.contenuto.collect(::cambiato) }
+        servizi.ambito.launch(Dispatchers.Main) {
+            servizi.navigazione.pila.collect { pila -> aperta?.let { if (it.postiSotto != null && pila.size <= it.postiSotto) torna() } }
+        }
+        (servizi.contesto.applicationContext as Application).registerActivityLifecycleCallbacks(FraUnAppELAltra())
+    }
+
+    private fun rifai() = giro.update { it + 1 }
+
+    private fun righe(c: Bozza.Contenuto): Righe {
+        val pronto = tabella.pronto.value ?: return Righe(c)
+        if (c.allegati.isNotEmpty()) return Righe(c)
+        if (c.testo.isBlank()) return Righe(c, ultime = ultime(pronto), frase = aMeta.contenuto)
+        val esito = pronto.motore.cerca(c.testo)
+        val senzaPersone = servizi.permessi.stato(Permesso.PERSONE) != StatoPermesso.DATO && pronto.abitudini.rifiuti < RIFIUTI
+        return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null)
+    }
+
+    private fun ultime(pronto: Pronto) = pronto.voci.filter { it.id !in pronto.abitudini.nascoste }
+        .mapNotNull { v -> pronto.abitudini.ultimaVolta(v)?.let { v to it } }.sortedByDescending { it.second }.take(ULTIME).map { it.first }
+
+    private fun cambiato(c: Bozza.Contenuto) {
+        // Un risultato lasciato sulla barra è l'argomento della domanda; le lettere servivano solo a trovarlo.
+        val trovato = righe.value.esito?.takeIf { it.testo == c.testo }?.risultati.orEmpty().filter { it.legame != Legame.NELLA_FRASE }
+        if (c.testo.isNotBlank() && c.allegati.any { a -> trovato.any { it.voce.comeArgomento == a } }) return bozza.scrivi("")
+        if (c.testo.isBlank()) {
+            tornata = null
+            // Cancellate le lettere che non trovavano niente, la ricerca è finita così.
+            aVuoto?.let(::segnaAbbandonata)
+            aVuoto = null
+        } else {
+            servizi.ambito.launch(Dispatchers.Main) {
+                val trovate = righe.first { it.contenuto == c || bozza.contenuto.value != c }
+                if (trovate.contenuto == c && trovate.esito?.nomeIgnoto == true && trovate.esito.risultati.isEmpty()) aVuoto = c.testo
+            }
+        }
+    }
+
+    override fun fuoco(dentro: Boolean) {
+        fuoco.value = dentro
+        if (dentro) rifai()
+    }
+
+    @Composable
+    override fun Righe(modifier: Modifier) = RigheDeiRisultati(this, modifier)
+
+    override fun invio() {
+        val c = bozza.contenuto.value
+        if (!c.piena) return
+        if (tabella.pronto.value == null) {
+            servizi.ambito.launch(Dispatchers.Main) { tabella.pronto.filterNotNull().first(); invio() }
+            return
+        }
+        // Chi scrive e preme in fretta non deve aprire la riga delle lettere di prima.
+        val accesa = (righe.value.takeIf { it.contenuto == c } ?: righe(c)).esito?.accesa
+        if (accesa != null) apri(accesa.voce) else chiedi()
+    }
+
+    /** [modo]: un altro modo di raggiungere una persona, scelto dal menu. */
+    fun apri(voce: VoceDiRicerca, modo: Modo? = null) {
+        val postiSotto = servizi.navigazione.pila.value.size.takeIf { voce.apri is Apertura.Schermata }
+        if (!(modo?.let { apri(it.intento) } ?: apri(voce))) {
+            Toast.makeText(servizi.contesto, NON_SI_APRE, Toast.LENGTH_LONG).show()
+            tabella.aggiornaPresto(voce.fonte, tra = 0)
+            return
+        }
+        val sbagliata = tornata?.takeIf { it.voce.id != voce.id }
+        val testo = bozza.prendi().testo
+        aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() }
+        tornata = null
+        aVuoto = null
+        _chiuse.update { it + 1 }
+        val come = if (voce.tipo == TipoDiVoce.PERSONA) (modo ?: tabella.persone[voce.chiave]?.modi?.find { Apertura.Intento(it.intento.toUri(Intent.URI_INTENT_SCHEME)) == voce.apri })?.id else null
+        val motore = tabella.pronto.value?.motore
+        ricorda {
+            val scelte = servizi.archivio.scelte()
+            if (sbagliata != null) {
+                scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.SBAGLIATA, cosa = sbagliata.voce.id, frase = sbagliata.testo))
+                servizi.ricerca.dimentica(sbagliata.voce.fonte, sbagliata.voce.chiave, normalizza(sbagliata.testo), red.filo.app.comune.contratti.Origine.UTENTE)
+            }
+            scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.APERTA, cosa = voce.id, tipo = come, frase = testo.takeIf { it.isNotBlank() }))
+            // Le lettere di prima valgono anche per la seconda scelta: è con quelle che si era sbagliato.
+            for (frase in setOfNotNull(testo, sbagliata?.testo)) if (motore?.siImpara(frase, voce) == true) tabella.impara(frase, voce)
+            if (modo != null) tabella.aggiorna(voce.fonte) else tabella.ricarica()
+        }
+    }
+
+    private fun apri(voce: VoceDiRicerca): Boolean = when (val come = voce.apri) {
+        is Apertura.App -> telefono.apri(come)
+        // Il collegamento alla chat può non esserci più: resta la sua app.
+        is Apertura.Scorciatoia -> telefono.apri(come) || telefono.principale(come.pacchetto)?.let(telefono::apri) == true
+        is Apertura.Intento -> apri(runCatching { Intent.parseUri(come.uri, Intent.URI_INTENT_SCHEME) }.getOrNull())
+        is Apertura.Schermata -> true.also { servizi.navigazione.apri(come.nome, come.argomento) }
+    }
+
+    fun apri(intento: Intent?): Boolean = intento != null && runCatching { servizi.contesto.startActivity(intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+
+    fun chiedi() {
+        val contenuto = bozza.prendi()
+        if (!contenuto.piena) return
+        aperta = null
+        aVuoto = null
+        _chiuse.update { it + 1 }
+        servizi.ambito.launch {
+            val domande = servizi.aree.domande
+            if (domande != null) {
+                domande.manda(contenuto)
+            } else {
+                // Finché nessuna area risponde la frase non si perde: resta nel filo, come senza la chiave.
+                servizi.filo.aggiungi(CosaNelFilo.Domanda(contenuto.testo, contenuto.allegati))
+                servizi.filo.aggiungi(CosaNelFilo.Risposta("", finita = true, errore = ErroreModello.CHIAVE))
+            }
+        }
+        if (contenuto.testo.isNotBlank()) segna(Gesto.CHIESTA, contenuto.testo)
+    }
+
+    /** La tocca chi è tornato dopo un'interruzione: rientra nella barra com'era. */
+    fun riprendi() {
+        val frase = aMeta.contenuto ?: return
+        aMeta.contenuto = null
+        frase.allegati.forEach(bozza::allega)
+        bozza.scrivi(frase.testo)
+    }
+
+    fun togliFrase() {
+        aMeta.contenuto = null
+        rifai()
+    }
+
+    /** Uscendo: ciò che si stava scrivendo non si perde, e la barra torna vuota. */
+    fun mettiDaParte() {
+        val contenuto = bozza.prendi()
+        if (!contenuto.piena) return
+        // Le lettere ritrovate tornando indietro erano già servite.
+        val giaServita = tornata?.testo == contenuto.testo && contenuto.allegati.isEmpty()
+        tornata = null
+        aVuoto = null
+        if (giaServita) return
+        aMeta.contenuto = contenuto
+        if (contenuto.testo.isNotBlank()) segnaAbbandonata(contenuto.testo)
+    }
+
+    fun cercaFraLePersone() {
+        servizi.ambito.launch(Dispatchers.Main) {
+            chiede = true
+            val risposta = try {
+                servizi.permessi.chiedi(Permesso.PERSONE)
+            } finally {
+                chiede = false
+            }
+            if (risposta != StatoPermesso.DATO) return@launch nonCercareFraLePersone()
+            tabella.guardaIPermessi()
+            tabella.aggiorna(FontePersone.NOME)
+            rifai()
+        }
+    }
+
+    /** Un rifiuto; al secondo Filo smette, e nel filo resta come rimetterlo. */
+    fun nonCercareFraLePersone() = ricorda {
+        val prima = tabella.pronto.value?.abitudini?.rifiuti ?: 0
+        servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.RIFIUTATA, cosa = CERCA_PERSONE, tipo = CERCA_PERSONE))
+        if (prima + 1 == RIFIUTI) servizi.filo.aggiungi(CosaNelFilo.Azione(NON_PROPONGO_PIU, Disfa(NON_PROPORRE_PERSONE, "")))
+        ricarica()
+    }
+
+    fun nascondi(voce: VoceDiRicerca) = ricorda {
+        val ricevuta = escludi(voce)
+        servizi.filo.aggiungi(CosaNelFilo.Azione(nascosto(voce), Disfa(NASCONDI, ricevuta)))
+    }
+
+    /** → la ricevuta con cui [mostra] la rimette. */
+    suspend fun escludi(voce: VoceDiRicerca): String {
+        servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.ESCLUSA, cosa = voce.id))
+        ricarica()
+        return voce.id
+    }
+
+    suspend fun mostra(id: String) {
+        servizi.archivio.scelte().togli(Dove.RICERCA, Gesto.ESCLUSA, id)
+        ricarica()
+    }
+
+    fun rimetti(voce: VoceDiRicerca) = ricorda { mostra(voce.id) }
+
+    /** La voce che si chiama proprio così, come la direbbe chi chiede a Filo di nasconderla. */
+    fun cheSiChiama(nome: String): VoceDiRicerca? = tabella.pronto.value?.motore?.cerca(nome)?.risultati?.filter { it.legame <= Legame.NOME_INTERO && !it.nascosta }?.let { trovate ->
+        trovate.singleOrNull()?.voce
+    }
+
+    fun persona(voce: VoceDiRicerca): Persona? = if (voce.tipo == TipoDiVoce.PERSONA) tabella.persone[voce.chiave] else null
+    fun scorciatoie(pacchetto: String) = tabella.dentro(pacchetto)
+    val tutteLeApp get() = servizi.aree.schermate.any { it.nome == Navigazione.TUTTE_LE_APP }
+    fun apriTutteLeApp() = servizi.navigazione.apri(Navigazione.TUTTE_LE_APP).also { _chiuse.update { it + 1 } }
+    val menuDiChiedi get() = servizi.aree.domande?.menu
+
+    /** Dopo un no a una riga la si toglie subito, anche se le lettere sono le stesse. */
+    private suspend fun ricarica() {
+        tabella.ricarica()
+        rifai()
+    }
+
+    private fun segnaAbbandonata(testo: String) {
+        if (testo == abbandonata) return
+        abbandonata = testo
+        segna(Gesto.ABBANDONATA, testo)
+    }
+
+    private fun segna(gesto: Gesto, frase: String) = ricorda { servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = gesto, cosa = "", frase = frase)) }
+
+    /** Uno alla volta e nell'ordine in cui è successo, o la correzione di una scelta arriverebbe prima della scelta. */
+    private fun ricorda(cosa: suspend () -> Unit) {
+        val prima = inOrdine
+        servizi.ambito.launch(Dispatchers.Main.immediate) {
+            prima.withLock {
+                try {
+                    cosa()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Ciò che l'utente ha chiesto è già successo: non ricordarlo non deve chiudere l'app.
+                    android.util.Log.w("Ricerca", "Non ricordato", e)
+                }
+            }
+        }
+    }
+
+    private fun torna() {
+        val da = aperta ?: return
+        aperta = null
+        if (bozza.contenuto.value.piena || adesso() - da.quando > RITORNO) return
+        tornata = da
+        bozza.scrivi(da.testo)
+    }
+
+    private inner class FraUnAppELAltra : Application.ActivityLifecycleCallbacks {
+        private var visibili = 0
+
+        override fun onActivityStarted(attivita: Activity) {
+            visibili++
+        }
+
+        override fun onActivityResumed(attivita: Activity) {
+            tabella.guardaIPermessi()
+            val da = aperta ?: return
+            if (da.postiSotto != null) return
+            // Con il tasto casa si vuole la casa, non la ricerca di prima.
+            if (servizi.navigazione.mosse.value == da.mosse) torna() else aperta = null
+        }
+
+        override fun onActivityStopped(attivita: Activity) {
+            visibili--
+            if (visibili == 0 && !attivita.isChangingConfigurations && !chiede) mettiDaParte()
+        }
+
+        override fun onActivityPaused(attivita: Activity) {}
+        override fun onActivityCreated(attivita: Activity, salvato: Bundle?) {}
+        override fun onActivitySaveInstanceState(attivita: Activity, salvato: Bundle) {}
+        override fun onActivityDestroyed(attivita: Activity) {}
+    }
+
+    companion object {
+        const val NON_SI_APRE = "Non riesco ad aprirla, forse è stata tolta dal telefono"
+        const val NON_PROPONGO_PIU = "Non propongo più di cercare fra le persone"
+        fun nascosto(voce: VoceDiRicerca) = "Nascosto: ${voce.nome}"
+
+        private const val RIFIUTI = 2
+        private const val ULTIME = 12
+
+        /** Oltre, chi torna su Filo sta facendo un'altra cosa. */
+        private const val RITORNO = 5 * 60_000L
+    }
+}
+
+/** Ciò che la voce diventa lasciata sulla barra: di un evento del filo il testo intero, non la prima riga. */
+val VoceDiRicerca.comeArgomento: Allegato get() = Allegato.Testo(testoIntero)
+
+val VoceDiRicerca.testoIntero get() = if (tipo == TipoDiVoce.FILO) parole.firstOrNull()?.testo ?: nome else nome
