@@ -16,6 +16,8 @@ module.exports = function register(on, ctx) {
   on(MSG.LETTORE_VIDEO, async (msg, sender) => {
     const op = String((msg && msg.op) || '');
     if (op === 'apri') return Lettore.apri(sender);
+    if (op === 'assente') return Lettore.assente(sender);
+    if (op === 'apri-tenuta') return P.gestoPerFilo(sender.wc) ? Lettore.apriTenuta(sender) : { ok: false };
     const a = sender && sender.wc ? Lettore.aperto(sender.wc) : null;
     if (!a || (sender.frame && sender.wc.mainFrame && sender.frame !== sender.wc.mainFrame)) return { ok: false };
     // Un comando della chat lo risponde il lettore senza un gesto suo: lo ha dato l'utente di là.
