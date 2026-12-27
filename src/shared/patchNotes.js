@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.50', date: '2026-12-27',
+      fixes: [
+        'Nel filo che racconta il lavoro di Filo in chat, «Verso l\'esterno» compare solo sui comandi che si collegano fuori dal computer. Prima compariva su tutti i comandi riusciti.',
+      ],
+    },
+    {
       version: '0.3.49', date: '2026-12-27',
       features: [
         { testo: 'Ctrl+L (Cmd+L su Mac) fa comparire in alto, sopra la pagina, la barra con l\'indirizzo già selezionato: con Ctrl+C lo copi, oppure ne scrivi un altro e premi Invio. Esc o un clic nella pagina la chiudono.', segnalazione: 1476 },
