@@ -235,24 +235,30 @@
     if (!avvisato) avviso(r && r.motivo === 'spazio' ? 'Il disco è pieno: le ultime modifiche non sono salvate. Fai un po\' di spazio.' : 'Non riesco a salvare le ultime modifiche. Riprovo fra poco.', { durata: 9000 });
     avvisato = true;
     daSalvare = setTimeout(salvaOra, 5000);
+    sospeso();
   }
+  // Il tempo parte dalla prima modifica, non dall'ultima: chi scrive senza fermarsi viene salvato lo stesso.
   function salva({ punto = false } = {}) {
+    if (daSalvare && (punto || !soloPunto)) return;
     if (!punto) soloPunto = false;
-    if (daSalvare && punto) return;
     clearTimeout(daSalvare);
-    daSalvare = setTimeout(salvaOra, soloPunto ? 900 : 350);
+    daSalvare = setTimeout(salvaOra, soloPunto ? 900 : Math.max(350, costo * 20));
+    sospeso();
   }
   D.salva = salva;
   D.salvaOra = salvaOra;
-  addEventListener('pagehide', () => { if (daSalvare) salvaOra(); });
-  document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState === 'hidden') { if (daSalvare) salvaOra(); return; }
+  async function vista(si) {
+    if (!si) { if (daSalvare) salvaOra(); return; }
     if (!D.pronto) return;
     const r = await manda(MSG.DOCUMENTO_IMPRONTA);
     if (r && r.ok && r.hash !== D.hash) { await salvaOra(); location.reload(); }
-  });
+  }
+  addEventListener('pagehide', () => vista(false));
+  document.addEventListener('visibilitychange', () => vista(document.visibilityState !== 'hidden'));
+  addEventListener('focus', () => vista(true));
   try {
     chrome.runtime.onMessage.addListener((m) => {
+      if (m && m.type === MSG.TAB_IN_VISTA) vista(!!m.inVista);
       if (m && m.type === MSG.DOCUMENTO_CAMBIATO && m.id === id && !daSalvare) location.reload();
     });
   } catch (_) {}
