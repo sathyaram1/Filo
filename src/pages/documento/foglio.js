@@ -208,7 +208,7 @@
       const P = blocco.xml;
       const b = doc.bloccoDi(P);
       const e = el(b.livello != null && !soloLettura ? `h${Math.min(6, b.livello + 1)}` : 'p', 'dc-p');
-      riempi(e, P, { note });
+      riempi(e, P, { note, fermo: soloLettura });
       if (!soloLettura) { diP.set(e, P); elDiP.set(P, e); }
       return e;
     }
