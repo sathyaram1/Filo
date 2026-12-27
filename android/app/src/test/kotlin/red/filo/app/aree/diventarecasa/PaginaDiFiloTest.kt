@@ -37,7 +37,7 @@ private object AreaCheSiRompe : Area {
 }
 
 class ConLaPagina : FiloApp() {
-    override val elenco = listOf(AreaCheSiRompe, Casa, DiventareCasa)
+    override val elenco = listOf(AreaCheSiRompe, Casa.senzaAvvio(), DiventareCasa)
 }
 
 /** La pagina di Filo e il suo interruttore, coi permessi e il ruolo di Android. */
