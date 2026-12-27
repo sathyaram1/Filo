@@ -56,8 +56,11 @@ import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.SottoIlMessaggio
+import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.senzaAvvio
 import red.filo.app.comune.versoIlFilo
+import red.filo.app.finti.DomandeFinte
 import red.filo.app.finti.AzioneFinta
 
 /** Si disfa come le si dice di volta in volta: tardi, mai, o rompendosi. */
