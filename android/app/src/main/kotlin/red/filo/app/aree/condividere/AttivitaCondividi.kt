@@ -14,6 +14,7 @@ import red.filo.app.comune.servizi
  * non nella finestra di Filo: «Indietro» riporta al punto esatto in cui si era.
  */
 class AttivitaCondividi : AttivitaPrincipale() {
+    override val dentroUnAltraApp get() = true
     private var siChiude: Job? = null
 
     /** Un permesso, o un'altra finestra aperta da qui: si torna, e chi l'ha chiesta aspetta la risposta. */
