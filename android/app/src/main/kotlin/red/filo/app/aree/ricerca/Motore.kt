@@ -23,7 +23,12 @@ enum class Legame {
 
     /** In mezzo a una parola. */
     DENTRO,
+
+    /** Comincia così, perdonando un errore. */
     CORRETTA,
+
+    /** Perdonando un errore, una sua parola interna o un modo di dire. */
+    CORRETTA_DENTRO,
 
     /** Una parola aggiunta dal modello. */
     MODELLO,
