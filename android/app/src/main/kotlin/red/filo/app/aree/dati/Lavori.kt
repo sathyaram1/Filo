@@ -357,7 +357,7 @@ private class Contati(sotto: OutputStream) : FilterOutputStream(sotto) {
     }
 }
 
-private val perServizi = WeakHashMap<Servizi, Lavori>()
+private val perServizi = HashMap<Servizi, Lavori>()
 
 /** Uno per app: le tre schermate, le azioni e la pagina di Filo guardano gli stessi lavori. */
 internal val Servizi.lavoriSuiDati: Lavori get() = synchronized(perServizi) { perServizi.getOrPut(this) { Lavori(this) } }
