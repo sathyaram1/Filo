@@ -35,7 +35,17 @@ sealed interface CosaNelFilo {
     data class Risposta(val testo: String, val finita: Boolean, val errore: ErroreModello? = null) : CosaNelFilo
 
     /** [disfa]: come si annulla, se si può. Resta scritto: «Annulla» funziona anche dopo che Filo è stato chiuso. */
-    data class Azione(val testo: String, val disfa: Disfa? = null, val annullata: Boolean = false) : CosaNelFilo
+    data class Azione(
+        val testo: String,
+        val disfa: Disfa? = null,
+        val annullata: Boolean = false,
+        /** Cosa fa il tocco sulla riga: riapre la cosa. */
+        val tocco: Seguito? = null,
+        /** Cos'altro si può fare: il primo si vede a destra se non c'è [disfa], gli altri nella pressione lunga. */
+        val seguiti: List<Seguito> = emptyList(),
+        /** Vero se [testo] è una domanda: allora i [seguiti] si vedono tutti, uno per riga. */
+        val daScegliere: Boolean = false,
+    ) : CosaNelFilo
 
     /**
      * Le cose numerose stanno ripiegate: «64 notifiche, fra cui…». [riferimento]: con cosa l'area ritrova il contenuto.
