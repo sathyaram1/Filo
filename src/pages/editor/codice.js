@@ -625,8 +625,12 @@
     st.setProperty('--sn-casella-largo', `${r.width}px`);
     st.setProperty('--cd-destra', `${Math.max(0, window.innerWidth - r.right)}px`);
     const c = casella();
+    const era = st.getPropertyValue('--cd-casella-alta');
+    // Lo spazio che si restringe non deve staccare dal fondo un registro che si sta seguendo.
+    const segue = vista && mostrata === 'log' && vista.inFondo();
     if (!c) st.setProperty('--cd-casella-alta', '0px');
     else if (c.classList.contains('sn-sidebar-collapsed')) st.setProperty('--cd-casella-alta', `${Math.round(window.innerHeight - c.getBoundingClientRect().top + 10)}px`);
+    if (segue && st.getPropertyValue('--cd-casella-alta') !== era) vista.vaiInFondo();
   }
   let vista1 = null;
   function badaAllaCasella() {
