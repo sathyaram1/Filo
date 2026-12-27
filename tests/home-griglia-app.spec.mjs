@@ -118,8 +118,8 @@ test('trascino l\'ora in un posto vuoto: mentre la porto si vedono i posti, lasc
   expect(durante.bersaglio).toBe(true);
   await expect.poll(() => posto(page, 'ora')).toBe(16);
   const dopo = await posti(page);
-  expect(dopo[7]).toBe(null);
-  expect(dopo.slice(8, 12)).toEqual(['rete', 'bluetooth', 'volume', 'batteria']);
+  expect(dopo[8]).toBe(null);
+  expect(dopo.slice(9, 13)).toEqual(['rete', 'bluetooth', 'volume', 'batteria']);
   await expect(page.locator('#altro.trascina')).toHaveCount(0);
   expect(await ombra(15)).toBe('none');
   // Sopra un'altra app: si scambiano il posto, nient'altro si muove.
