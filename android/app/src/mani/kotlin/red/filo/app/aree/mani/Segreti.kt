@@ -1,9 +1,24 @@
 package red.filo.app.aree.mani
 
+import red.filo.app.comune.Coperto
 import red.filo.app.comune.Copertura
 
 internal const val CARTA_COPERTA = "[carta coperta]"
 internal const val IBAN_COPERTO = "[IBAN coperto]"
+
+/** Codici, carte e IBAN, tolti da tutto ciò che esce da una lettura. Un testo dove non c'è niente da coprire resta com'è, lettera per lettera. */
+internal class Velo(private val copertura: Copertura) {
+    /** Insieme: il codice sta spesso lontano dalle parole che lo annunciano. */
+    fun su(testi: List<String?>): List<Coperto> {
+        val prima = testi.map { t -> t?.let(Segreti::copri) }
+        return copertura.copri(prima).first.mapIndexed { i, c -> if (c.coperto) c else Coperto(prima[i], prima[i] != testi[i]) }
+    }
+
+    fun su(testo: String): String = su(listOf(testo)).single().testo.orEmpty()
+
+    /** «Scrivo» davanti: un numero da solo in un campo è una quantità o un CAP, non per forza un codice. */
+    fun copre(scritto: String) = su(listOf("Scrivo $scritto")).single().coperto
+}
 
 /** Carte e IBAN dentro un testo qualunque, per ciò che sono e non per come li chiama la schermata. Dei codici si occupa [Copertura]. */
 internal object Segreti {
