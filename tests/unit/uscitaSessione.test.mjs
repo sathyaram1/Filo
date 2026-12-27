@@ -15,6 +15,7 @@ import { FILE_IN_CORSO } from '../../scripts/lib/campione-memoria.mjs';
 import SpecVerdi from '../../scripts/lib/reporter-spec-verdi.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { aspettaChe } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T0 = Date.parse('2026-12-15T05:00:00Z');
