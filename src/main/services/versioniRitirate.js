@@ -64,7 +64,7 @@ async function imposta(testo, ritirata) {
     const U = require('../updater');
     if ((await U.statoAggiornamento()).attivo) await U.aggiornaRitirate();
   } catch (_) {}
-  return { versione, ritirate, ultima: !!pubblicate && pubblicate[0] === versione };
+  return { versione, ritirate, avviso: ritirata && pubblicate && pubblicate[0] === versione ? V.AVVISO_ULTIMA : '' };
 }
 
 module.exports = { leggi, imposta };
