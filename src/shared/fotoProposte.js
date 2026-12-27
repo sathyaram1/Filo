@@ -193,7 +193,8 @@
       const m = st.misure;
       if (m) {
         if (ok.proponiRaddrizza && m.angolo && !a.angolo) out.push({ id: 'raddrizza', chiave: 'proponiRaddrizza', nome: 'Raddrizza', stato: M().raddrizza(a, angolo(a, st)), vede: true });
-        if (ok.proponiBordi && m.bordi && !a.ritaglio && !a.angolo) out.push({ id: 'bordi', chiave: 'proponiBordi', nome: 'Taglia i bordi', stato: senzaBordi(s, st), vede: true });
+        const cornice = ok.proponiBordi && !a.ritaglio ? bordi(s, st) : null;
+        if (cornice) out.push({ id: 'bordi', chiave: 'proponiBordi', nome: 'Taglia i bordi', stato: M().ritaglia(a, cornice), vede: true });
         if (ok.proponiSchiarisci && m.luce && !a.luce && a.filtro === 'nessuno') out.push({ id: 'schiarisci', chiave: 'proponiSchiarisci', nome: 'Schiarisci', stato: M().regola(a, 'luce', m.luce), vede: true });
       }
       return out;
