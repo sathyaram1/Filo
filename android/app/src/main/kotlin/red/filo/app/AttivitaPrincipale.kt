@@ -75,15 +75,6 @@ open class AttivitaPrincipale : ComponentActivity() {
         recreate()
     }
 
-<<<<<<< 720767fc8765667255b39cc6dd177a69b976db4a
-    /** Con Filo già davanti: il tasto casa, o il tocco su una notifica. */
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        // Nella riserva il filo non si apre: ciò che si è rotto può essere lì.
-        if (elencoDiRiserva == null) intent.eventoDelFilo()?.let(servizi::apriIlFilo)
-        if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
-        elencoDiRiserva?.let { return it.inCima() }
-=======
     /** Il tasto casa, premuto con Filo già davanti, o un avviso di Filo toccato. Nella riserva l'avviso non apre niente. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
