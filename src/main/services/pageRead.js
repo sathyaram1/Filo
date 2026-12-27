@@ -403,9 +403,9 @@ async function scaricaPagina(url, scarica = dip.scarica) {
 
 // La pagina aperta nella vista nascosta (paginaResa.js) e letta col visibile. → l'esito, o null per scaricarla: senza
 // Electron, un indirizzo che la vista rifiuta (la rete locale la rifiuta anche lo scaricamento), un PDF, un file.
-async function rendiPagina(url) {
+async function rendiPagina(url, { senzaAccessi = false } = {}) {
   let r = null;
-  try { r = typeof dip.rendi === 'function' ? await dip.rendi(url) : null; } catch (_) { r = null; }
+  try { r = typeof dip.rendi === 'function' ? await dip.rendi(url, { senzaAccessi }) : null; } catch (_) { r = null; }
   if (!r || r.nonResa) return null;
   if (!r.ok) {
     const stato = Number(r.stato) || 0;
