@@ -121,9 +121,12 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: () -> Unit): Modifier {
         .background(if (premuto || fuoco) Tema.coloreTesto.copy(alpha = Tema.VELO_PREMUTO) else androidx.compose.ui.graphics.Color.Transparent)
 }
 
-/** Spinta di lato col dito, una cosa va via; lasciata prima di un terzo della strada torna al suo posto. */
+/**
+ * Spinta di lato col dito, una cosa va via; lasciata prima di un terzo della strada torna al suo posto. [gesto]: come lo
+ * chiama la lettura dello schermo.
+ */
 @Composable
-fun Modifier.siMandaVia(chiave: Any?, alVia: () -> Unit): Modifier {
+fun Modifier.siMandaVia(chiave: Any?, gesto: String = "Manda via", alVia: () -> Unit): Modifier {
     val ambito = rememberCoroutineScope()
     val spinta = remember(chiave) { Animatable(0f) }
     val via by rememberUpdatedState(alVia)
