@@ -69,7 +69,9 @@
           // La stessa linea vota anche gli angoli accanto: vale solo dove è più netta.
           if (t && v <= voti[vert][(t - 1) * nRho + r] - 1 && v < voti[vert][(t - 1) * nRho + r]) continue;
           if (t < nAng - 1 && v < voti[vert][(t + 1) * nRho + r]) continue;
-          peso[t] += (v / (vert ? h : w)) ** 2;
+          const lunga = v / (vert ? h : w);
+          peso[t] += lunga ** 2;
+          linee.push({ vert, t, lunga, dove: (r - semi) / (vert ? w : h) });
         }
       }
     }
