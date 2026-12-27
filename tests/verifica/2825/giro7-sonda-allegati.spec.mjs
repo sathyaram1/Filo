@@ -34,7 +34,7 @@ test('allegato', async ({ app, openTab }) => {
   const manda = async () => {
     await q.locator('.mg-dq-tasti button', { hasText: 'Rispondi' }).click();
     await expect(q.locator('.mg-dq-turno--attesa')).toBeVisible();
-    await expect(q.locator('.mg-dq-allegato')).toHaveCount(0);
+    await expect(q.locator('.mg-dq-allegato-x')).toHaveCount(0);
   };
   await q.locator('.mg-dq-testo').fill('Vedi il file');
   await q.locator('.mg-dq-testo').evaluate((el) => {
