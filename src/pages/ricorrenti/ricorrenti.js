@@ -79,6 +79,12 @@
   }
 
   // ── Le liste che si rileggono: chi non è cambiato resta lo stesso nodo ────────
+  // Il fuoco resta dov'era anche dentro un pezzo ridisegnato, al comando con lo stesso posto: da tastiera si va avanti.
+  const COMANDI = 'a[href], button, input, textarea, summary, [tabindex]';
+  function portaFuoco(vecchio, fresco) {
+    const i = [...vecchio.querySelectorAll(COMANDI)].indexOf(document.activeElement);
+    return () => ((i >= 0 && fresco.querySelectorAll(COMANDI)[i]) || fresco).focus({ preventScroll: true });
+  }
   function aggiorna(box, dati, chiave, nuovo) {
     const vecchi = new Map([...box.children].map((n) => [n.dataset.k, n]));
     dati.forEach((x, i) => {
