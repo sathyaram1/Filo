@@ -292,6 +292,9 @@ internal class Indice(private val servizi: Servizi, private val adesso: () -> Lo
         const val GIORNI_NUOVI = 7L
         const val NUOVI_ALLA_VOLTA = 30
 
+        /** Quanto può durare un documento, in millisecondi: uno vero ne chiede qualche centinaio. Oltre, si trova dal nome. */
+        const val PAZIENZA = 10_000L
+
         /** Sotto, Android avvisa già l'utente che non c'è più posto. */
         const val SPAZIO = 200L shl 20
         const val FOTO_SCELTE = "foto_scelte"
