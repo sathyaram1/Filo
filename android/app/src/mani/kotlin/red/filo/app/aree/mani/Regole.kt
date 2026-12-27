@@ -56,7 +56,7 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
         val riservata = copertura.riservata(pacchetto, nome, emptyList(), emptyList(), messaggi = false)
         when {
             pacchetto in altreFisse -> return Giudizio(Scelta.MAI, true, Gruppo.SICUREZZA.motivo)
-            gruppo?.fisso == true -> return Giudizio(Scelta.MAI, true, gruppo.motivo)
+            gruppo?.fisso == null -> return Giudizio(Scelta.MAI, true, gruppo.motivo)
             riservata == Riservata.BANCA -> return Giudizio(Scelta.MAI, true, "È una banca")
             riservata == Riservata.PAGAMENTI -> return Giudizio(Scelta.MAI, true, "Serve a pagare")
         }
