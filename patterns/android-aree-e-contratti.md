@@ -64,10 +64,11 @@ Le cose che non si vedono dal codice:
 - **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni. Ciò che
   c'è scritto si salva a ogni lettera, da sé.
 - **Chi porta altrove svuota la barra**: aprire una cosa trovata scrivendo chiama
-  `bozza.prendi()`. Lasciarla a metà chiama `mettiDaParte()`, e la frase si ritrova in
-  `bozza.lasciate`.
-- **Un'app si apre con `servizi.app.apri(...)`**, mai con un Intent proprio: è da lì che la
-  casa impara quali mettere fra le quattro.
+  `bozza.prendi()`. Lasciarla a metà chiama `servizi.mettiDaParte()`, mai quello della
+  bozza: la frase la tiene chi porta `risultati`, o toccando la barra non si ritrova.
+- **Un'app si apre con `servizi.app.apri(...)`**; chi ha una strada sua, come la ricerca,
+  chiama `servizi.app.segnaAperta(...)`: è da lì che la casa impara quali mettere fra le
+  quattro.
 - **Il filo e «Tutte le app» sono lati della casa**: seguono il dito, quindi li disegna lei.
   Si aprono per nome come le altre schermate. Il filo lo riempie la sua area, con una
   schermata che si chiama `Navigazione.FILO`.
