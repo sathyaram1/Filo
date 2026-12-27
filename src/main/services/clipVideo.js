@@ -111,9 +111,6 @@ async function trovaFfmpeg({ soloQuello = false, avanza = null, strumenti = () =
   return (await strumenti().pronti(soloQuello ? { ytdlp: false, ...(avanza ? { avanza } : {}) } : {})).ffmpeg;
 }
 
-// I video del computer che ffmpeg legge da sé; niente elenchi di riproduzione (.m3u8), che rimandano alla rete.
-const VIDEO_DEL_COMPUTER = new Set(['mp4', 'm4v', 'mov', 'mkv', 'webm', 'ogv', 'avi', 'wmv', 'mpg', 'mpeg', 'ts', 'mts', 'm2ts', '3gp', 'flv']);
-
 // Un video del computer, scritto come percorso o come file:// → { percorso, url } o { frase } col perché; null se
 // l'indirizzo non è di questo computer. Il giudizio sul file è quello delle schede (fileDelComputer.js).
 async function videoDelComputer(input) {
