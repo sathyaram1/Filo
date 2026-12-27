@@ -34,7 +34,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
     /** Tornare indietro da un campo pieno butta via ciò che c'è scritto. */
     private fun indietro(dove: Lettura): Pesato {
         val perso = dove.letti.filter { it.ruolo == Ruolo.CAMPO && it.valore != null }.mapNotNull { it.elemento.valore }
-        if (perso.isEmpty() && dove.letti.none { it.segreto != null }) return Pesato(Peso.PARTE)
+        if (perso.isEmpty() || dove.letti.none { it.segreto != null }) return Pesato(Peso.PARTE)
         val richiesta = Richiesta(true, "Torno indietro", "Torna indietro", testo = perso.joinToString("\n").ifEmpty { null }, nota = "Quello che c'è scritto qui può andare perso", perche = "Uscire da qui può cancellare ciò che c'è scritto nei campi.")
         return Pesato(Peso.CONFERMA, richiesta, verbo = Verbo.CANCELLA)
     }
