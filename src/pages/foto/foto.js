@@ -29,6 +29,8 @@
   lettore.img.id = 'foto';
 
   async function vicina(verso) {
+    const s = lettore.sessione();
+    if (s) await s.finisci();
     const r = await disco('vicina', { verso });
     if (r && r.id) location.replace(`${location.pathname}?f=${encodeURIComponent(r.id)}`);
   }
