@@ -122,6 +122,23 @@ test('senza chiave di ricerca resta Wikimedia Commons; senza risultati lo dice',
   assert.match(r.reason, /nessuna immagine/);
 });
 
+test('senza rete, o se le foto trovate non si scaricano, non si dice che l\'immagine non esiste: in chat e per lo sfondo', async () => {
+  const giu = async () => { throw new TypeError('fetch failed'); };
+  const foto = [{ immagine: 'https://upload.wikimedia.org/lago.png', titolo: 'Lago', sito: 'commons.wikimedia.org', larghezza: 1600, altezza: 1000 }];
+  Chat._dip.schermo = () => ({ larghezza: 1280, altezza: 800 });
+  for (const catalogo of [giu, async () => foto]) {
+    Chat._dip.commons = catalogo;
+    Chat._dip.commonsSfondi = catalogo;
+    Chat._dip.scarica = giu;
+    for (const cerca of [Chat.cerca, Chat.cercaSfondi]) {
+      const r = await cerca('un lago', {});
+      assert.deepEqual([r.ok, r.guasto], [false, true]);
+      assert.doesNotMatch(r.reason, /nessuna immagine/);
+      assert.match(r.reason, /conness|rete/i);
+    }
+  }
+});
+
 test('una ricerca con una password non parte', async () => {
   let partita = false;
   Chat._dip.commons = async () => { partita = true; return []; };
