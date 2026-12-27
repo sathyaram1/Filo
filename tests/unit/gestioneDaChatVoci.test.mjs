@@ -114,7 +114,7 @@ test('ogni voce legge il suo campo, non quello accanto, e manda il messaggio del
     assert.equal(G.valoreIn(v, { ...r, letto: false }), undefined, `${v.chiave}: una copia di ripiego è «non letto»`);
     // Si scrive partendo dallo stato di prima: le altre voci di una mappa intera ci restano.
     const prima = rispostaDi(v.gruppo, null);
-    assert.deepEqual(v.scrivi(suo, prima), cella(v).manda(suo, prima), `${v.chiave}: messaggio scritto`);
+    assert.deepEqual(v.scrivi(suo, prima, altro), cella(v).manda(suo, prima), `${v.chiave}: messaggio scritto`);
   }
 });
 
