@@ -7,9 +7,9 @@
   const UI = global.SN_FILO_UI;
   const { MSG } = global.SN_MSG;
   const { el } = global.SN_LETTORE_PANNELLI;
-  const op = (nome) => Promise.resolve(chrome.runtime.sendMessage({ type: MSG.LETTORE_VIDEO, op: nome })).catch(() => null);
+  const op = (nome, dati = {}) => Promise.resolve(chrome.runtime.sendMessage({ type: MSG.LETTORE_VIDEO, op: nome, ...dati })).catch(() => null);
 
-  op('assente').then((r) => { if (r && r.ok) mostra(r); });
+  op('assente', { codice: performance.getEntriesByType('navigation')[0].responseStatus }).then((r) => { if (r && r.ok) mostra(r); });
 
   function mostra(info) {
     const { host, radice } = UI.stratoChiuso('position:fixed;inset:0;z-index:2147483640;', UI.fogliChiusi(['theme.css', 'lettore.css']));
