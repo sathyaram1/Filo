@@ -1,8 +1,11 @@
 package red.filo.app.aree.condividere
 
+import java.io.File
 import java.io.OutputStream
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.Channels
+import java.nio.channels.FileChannel
 
 /** Il file senza metterlo in memoria: un PDF di duecento megabyte non ci starebbe. */
 internal inline fun <T> conIByte(file: File, fai: (ByteBuffer) -> T): T =
