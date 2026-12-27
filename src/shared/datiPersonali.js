@@ -202,8 +202,9 @@
     return pulisci((dati || []).map((d) => ({ tipo: d.tipo, x: (d.x - p.x) / p.w, y: (d.y - p.y) / p.h, w: d.w / p.w, h: d.h / p.h })));
   }
 
-  // Riquadri che arrivano da una pagina o da un modello: solo tipi noti e numeri dentro la foto.
-  function pulisci(v) {
+  // Riquadri che arrivano da una pagina o da un modello: solo tipi noti e numeri dentro la foto. `anche`: un dato trovato
+  // dal modello con un nome fuori elenco si tiene fra gli altri, perché scartarlo lo lascerebbe leggibile in silenzio.
+  function pulisci(v, anche = false) {
     const out = [];
     for (const d of Array.isArray(v) ? v.slice(0, TETTO * 2) : []) {
       if (!d || ![d.x, d.y, d.w, d.h].every((n) => Number.isFinite(n))) continue;
