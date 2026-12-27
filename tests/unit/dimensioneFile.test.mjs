@@ -55,6 +55,7 @@ const SCESI = Object.freeze([
   'scripts/manutentore.mjs',
   'src/main/tabs.js',
   'src/pages/dashboard/dashboard.js',
+  'src/pages/manage/manage.js',
   'src/shared/constants.js',
 ]);
 
