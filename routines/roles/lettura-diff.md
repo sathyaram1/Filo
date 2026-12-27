@@ -35,7 +35,8 @@ passato, chiediti le due cose su questo. Per la prima, per ogni regola che il
 diff aggiunge o cambia cerca se il codice del ramo la contiene già altrove,
 anche con altri nomi, e se il lavoro usa il pezzo condiviso che c'è. Per la
 seconda, elenca i comportamenti che il lavoro cambia (quelli chiesti e quelli
-che il diff tocca per arrivarci) e per ognuno cerca la prova che lo tiene.
+che il diff tocca per arrivarci): per quelli il cui guasto passa la domanda
+cerca la prova che lo tiene, e guarda se le prove nuove seguono la regola.
 
 ## La terza domanda: cosa si allarga per il manutentore
 
@@ -98,12 +99,13 @@ Per quello che trova questa lettura, in più:
 - una copia che **oggi** dà già un risultato diverso dall'altra (una è stata
   corretta e l'altra no) è un difetto che si vede: livello e sede come ogni
   rilievo, pensando a chi passa dalla copia rimasta indietro;
-- copie che oggi coincidono, o un comportamento senza prova, non li incontra
-  ancora nessuno: il livello è uno sotto quello del difetto che lascerebbero
-  passare (una regressione dello scenario principale, che sarebbe un 2, vale
-  1), mai sotto 1. La sede è interna se la copia o il comportamento senza
-  prova li ha scritti il ramo; se la copia c'era già, è esterna, senza
+- copie che oggi coincidono, o un comportamento a cui la prova manca, non li
+  incontra ancora nessuno: il livello è uno sotto quello del difetto che
+  lascerebbero passare (una regressione dello scenario principale, che sarebbe
+  un 2, vale 1), mai sotto 1. La sede è interna se la copia o il comportamento
+  senza prova li ha scritti il ramo; se la copia c'era già, è esterna, senza
   livello;
+- una prova nuova che viola la regola è interna, di livello 1;
 - niente `?`: una scelta che spetta all'owner la scrivi nella prima riga, e
   decide il verificatore.
 
