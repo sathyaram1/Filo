@@ -17,6 +17,8 @@ import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.Componente
 import red.filo.app.comune.ComponentiAndroid
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.diAndroid
 
 /**
  * «Cancella tutto». Al sì resta scritto un segno e Filo riparte: si svuota alla partenza, prima che qualcosa apra un file,
