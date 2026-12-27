@@ -62,6 +62,9 @@ const PORTE_784 = {
   // #1592 — gli interruttori di Bacheca e Deck builder: aprirli da un sito li mostrerebbe a tutti.
   inPausaLettura: ['IN_PAUSA_GET', { nome: 'bacheca' }],
   inPausaScrittura: ['IN_PAUSA_SET', { nome: 'mazzi', openToAll: true }],
+  // #2120 — le versioni ritirate: da un sito fermerebbero gli aggiornamenti di tutti, o riaprirebbero una difettosa.
+  ritirateLettura: ['VERSIONI_RITIRATE_GET', {}],
+  ritirateScrittura: ['VERSIONI_RITIRATE_SET', { versione: '0.3.12', ritirata: true }],
   provaModelloScelto: ['TEST_DEFAULT_MODEL', { provider: 'openrouter', model: 'qualsiasi/modello' }],
   catalogoModelli: ['DEFAULT_MODELS_LIST', { provider: 'openrouter' }],
   elencoFornitori: ['DEFAULT_PROVIDERS_LIST', {}],

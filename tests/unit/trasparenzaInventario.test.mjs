@@ -120,6 +120,7 @@ const COLLEZIONI = {
   '/config/redteam': CONFIGURAZIONE,
   '/config/bacheca': CONFIGURAZIONE,
   '/config/mazzi': CONFIGURAZIONE,
+  '/config/versioniRitirate': CONFIGURAZIONE,
   '/config/supportModels': CONFIGURAZIONE,
   '/config/credits': CONFIGURAZIONE,
   '/admins/{email}': { perche: 'gli indirizzi di chi amministra il server' },

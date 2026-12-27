@@ -484,7 +484,6 @@ app.on('will-quit', () => {
 
 // Uscire distrugge le schede senza chiudere le loro pagine: chi aveva caselle da spedire perdeva l'ultima modifica.
 // Si aspetta come alla chiusura di una scheda (chiusuraConCaselle), una volta sola.
-let congedoUscitaFatto = false;
 // Il tetto è largo (una scrittura in coda dura millisecondi): passato, l'uscita prosegue e il log lo dice.
 const TETTO_FILO_MS = 10_000;
 function filoSulDisco() {
@@ -497,9 +496,7 @@ function filoSulDisco() {
   const fermo = Promise.resolve().then(() => F.quandoFermo()).catch(() => {});
   return Promise.race([fermo, tetto]).finally(() => clearTimeout(timer));
 }
-app.on('before-quit', (e) => {
-  if (congedoUscitaFatto) return;
-  congedoUscitaFatto = true;
+require('./congedoUscita').trattieniUscita(app, () => {
   // Tutte le finestre: una che rifiuta di chiudersi mentre aspetta annullerebbe l'uscita (su Mac Filo resterebbe aperto).
   const { congedaSchede } = require('./tabs/chiusuraConCaselle');
   const attese = BrowserWindow.getAllWindows()
@@ -512,10 +509,9 @@ app.on('before-quit', (e) => {
   } catch (_) {}
   // Le pagine ancora in caricamento sono già visite, e il filo esce solo dopo averle scritte (#866.2).
   try { attese.push(filoSulDisco()); } catch (_) {}
-  if (!attese.length) return;
-  e.preventDefault();
-  const esci = () => { try { app.quit(); } catch (_) {} };
-  Promise.all(attese).then(esci, esci);
+  // Una versione ritirata non si installa alla chiusura (#2120): l'elenco si rilegge qui, col suo tetto.
+  try { attese.push(require('./updater').primaDellaChiusura()); } catch (_) {}
+  return attese;
 });
 
 // Wipe dei cookie-tracker all'uscita (modalità 'default'): i cookie funzionali e

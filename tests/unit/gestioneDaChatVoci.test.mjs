@@ -48,6 +48,7 @@ const TABELLA = {
   tentativi: (k) => ({ dove: [coda(k)], manda: (x) => ({ type: 'REDTEAM_LIMITI', [coda(k)]: x }) }),
   bacheca: () => ({ dove: ['openToAll'], manda: (x) => ({ type: 'IN_PAUSA_SET', nome: 'bacheca', openToAll: x }) }),
   mazzi: () => ({ dove: ['openToAll'], manda: (x) => ({ type: 'IN_PAUSA_SET', nome: 'mazzi', openToAll: x }) }),
+  versioni: () => ({ dove: ['ritirate'], manda: () => ({ type: 'VERSIONI_RITIRATE_SET', versione: '0.3.12', ritirata: true }) }),
   supporto: (k) => ({ dove: ['models', coda(k)], manda: (x) => ({ type: 'SUPPORT_MODELS_UPDATE', models: { [coda(k)]: x } }) }),
   chiusura: (k) => ({
     dove: ['slots', globalThis.SN_ROUTINE_CHIUSURA.SLOT.indexOf(coda(k)), 'testo'],
@@ -76,7 +77,7 @@ function coppia(v) {
     case 'num': { const [a, b] = v.regole ? [3, 7] : [v.min, v.max]; return [a, b]; }
     case 'bool': return [false, true];
     case 'scelta': return [v.opzioni.at(-1)[0], v.opzioni.at(-2)[0]];
-    case 'elenco': return v.chiave === 'ordineManutentore' ? [['811'], ['812', '815']] : [['prima.it'], ['prima.it', 'dopo.it']];
+    case 'elenco': return { ordineManutentore: [['811'], ['812', '815']], versioniRitirate: [['0.3.11'], ['0.3.12', '0.3.11']] }[v.chiave] || [['prima.it'], ['prima.it', 'dopo.it']];
     case 'data': return [Date.UTC(2026, 11, 1, 18), Date.UTC(2026, 11, 2, 8)];
     case 'chiavi': return [[{ rinnovoGiorno: 1, importoUsd: 10 }], [{ rinnovoGiorno: 5, importoUsd: 100 }]];
     default: return ['primo/modello', 'secondo/modello'];
@@ -113,7 +114,7 @@ test('ogni voce legge il suo campo, non quello accanto, e manda il messaggio del
     assert.equal(G.valoreIn(v, { ...r, letto: false }), undefined, `${v.chiave}: una copia di ripiego è «non letto»`);
     // Si scrive partendo dallo stato di prima: le altre voci di una mappa intera ci restano.
     const prima = rispostaDi(v.gruppo, null);
-    assert.deepEqual(v.scrivi(suo, prima), cella(v).manda(suo, prima), `${v.chiave}: messaggio scritto`);
+    assert.deepEqual(v.scrivi(suo, prima, altro), cella(v).manda(suo, prima), `${v.chiave}: messaggio scritto`);
   }
 });
 
@@ -128,7 +129,7 @@ const pannello = (id) => pannelli.find((p) => p.id === id).html;
 const CONTROLLI = {
   stats: {
     mgRtOpenToggle: 'aperto.redteam', 'mgRtTetto-perUserDay': 'redteam.perUserDay', 'mgRtTetto-globalDay': 'redteam.globalDay',
-    'mgIpToggle-bacheca': 'aperto.bacheca', 'mgIpToggle-mazzi': 'aperto.mazzi',
+    'mgIpToggle-bacheca': 'aperto.bacheca', 'mgIpToggle-mazzi': 'aperto.mazzi', mgVrNumero: 'versioniRitirate',
   },
   crediti: {
     mgCrRiservaA: 'riservaA', mgCrRinnovoA: 'rinnovoA', mgCrTettoB: 'tettoB', mgCrRinnovoB: 'rinnovoB', mgCrTaratura: 'usdPer100', mgCrProvaFino: 'provaFino',
@@ -222,7 +223,7 @@ test('sentinella: ogni canale con cui Gestione scrive lo manda anche la chat, o 
   const perValore = new Map(Object.entries(MSG).map(([k, v]) => [v, k]));
   const usati = new Set([...src.matchAll(/\bMSG\.([A-Z_]+)/g)].map((m) => m[1]));
   for (const [, v] of src.matchAll(/'([a-z_]+)'/g)) if (perValore.has(v) && /_/.test(v)) usati.add(perValore.get(v));
-  const dallaChat = new Set(G.voci().map((v) => v.scrivi(coppia(v)[1], rispostaDi(v.gruppo, null)).type));
+  const dallaChat = new Set(G.voci().map((v) => v.scrivi(coppia(v)[1], rispostaDi(v.gruppo, null), coppia(v)[0]).type));
   for (const m of usati) assert.ok(dallaChat.has(m) || CANALI_FUORI[m] || DEL_LAVORO.test(m) || LEGGE.test(m), `Gestione scrive con ${m} e la chat no`);
   for (const m of [...dallaChat, ...Object.keys(CANALI_FUORI)]) assert.ok(usati.has(m), `${m}: Gestione non lo usa più`);
 });

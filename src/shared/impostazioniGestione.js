@@ -34,6 +34,7 @@
     predefiniti: { type: 'DEFAULTS_GET' },
     supporto: { type: 'SUPPORT_MODELS_GET' },
     chiusura: { type: 'ROUTINE_CHIUSURA_GET' },
+    versioni: { type: 'VERSIONI_RITIRATE_GET' },
   });
 
   // ── Costruttori ─────────────────────────────────────────────────────────────
@@ -241,7 +242,7 @@
   function voci() {
     if (!elenco) {
       elenco = Object.freeze([
-        ...utenti(), ...interruttoriDellAutomazione(), ...sessioni(), ...bilanci(), ...classi(), ...fasi(), ...giudici(), ...crediti(), ...inPausa(),
+        ...utenti(), ...interruttoriDellAutomazione(), ...sessioni(), ...bilanci(), ...classi(), ...fasi(), ...giudici(), ...crediti(), ...inPausa(), global.SN_VERSIONI_RITIRATE.voce(),
         ...global.SN_IMPOSTAZIONI_GESTIONE_MODELLI.voci(),
       ].map((v) => Object.freeze(v)));
     }

@@ -30,6 +30,7 @@ const DOMINI = [
   () => require('./eccezioniSiti'), // #1813 — pubblicità, finestre, sito bloccato e riquadri nascosti per sito
   () => require('./redteam'),
   () => require('./inPausa'), // #1592 — Bacheca e Mazzi in pausa per chi non è owner
+  () => require('./versioniRitirate'), // #2120 — le versioni di Filo che l'owner ritira da Gestione
   () => require('./parolaOwner'), // #2070 — la parola d'ordine che «Discutiamone» copia
   () => require('./misc'),
   () => require('./file'), // #950 — nome sensato ai file dell'utente

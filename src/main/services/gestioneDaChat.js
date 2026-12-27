@@ -67,7 +67,9 @@ async function scrivi(voce, prima, dopo) {
   // Una mappa salvata intera riparte da quella di adesso: un cambio arrivato mentre il riquadro aspettava resta.
   const fresca = voce.daFresco ? await leggiUna(voce) : {};
   if (fresca.errore) return { ok: false, errore: fresca.errore };
-  const r = await manda(voce.scrivi(dopo, fresca.risposta));
+  const messaggio = voce.scrivi(dopo, fresca.risposta, prima);
+  if (!messaggio) return { ok: false, errore: `nel frattempo è cambiato altro: si rimette a mano. ${G().dove(voce)}`.replace(/\.$/, '') };
+  const r = await manda(messaggio);
   if (r.ok === false) return { ok: false, errore: perche(r) };
   let letto = G().valoreIn(voce, r);
   // Una porta che risponde solo «fatto»: il valore si rilegge, non si presume.
@@ -77,6 +79,7 @@ async function scrivi(voce, prima, dopo) {
   if (letto === undefined) avviso = 'il server l\'ha preso ma non sono riuscito a rileggerlo';
   else if (!G().uguali(letto, dopo)) avviso = `il server ha messo ${G().dillo(voce, letto)}, non ${G().dillo(voce, dopo)}`;
   else if (r.applicate && (r.applicate.ok === false || (r.applicate.errori || []).length)) avviso = 'è scritto, ma a una parte dei posti arriva col prossimo giro del server, entro un\'ora';
+  else if (r.avviso) avviso = r.avviso;
   require('./registroCambi').registra({
     tipo: 'gestione',
     cambi: G().uguali(prima, valore) ? [] : [{
@@ -114,8 +117,9 @@ async function rimetti(evento) {
     if (!voce) return { ok: false, motivo: 'questa impostazione di Gestione non c\'è più' };
     const ora = await leggiUna(voce);
     if (ora.errore) return { ok: false, motivo: ora.errore };
-    if (G().uguali(ora.valore, c.prima)) continue;
-    const r = await scrivi(voce, ora.valore, c.prima);
+    const comera = voce.annullo ? voce.annullo(ora.valore, c) : c.prima;
+    if (G().uguali(ora.valore, comera)) continue;
+    const r = await scrivi(voce, ora.valore, comera);
     if (!r.ok) return { ok: false, motivo: r.errore };
   }
   return { ok: true };
