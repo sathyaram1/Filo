@@ -188,7 +188,8 @@
     for (const entry of entries) {
       const row = document.createElement('div');
       row.className = 'sn-clip-item';
-      row.dataset.snSearch = clipLabel(entry).toLowerCase();
+      const da = Clip.origine(entry);
+      row.dataset.snSearch = `${clipLabel(entry)} ${da}`.toLowerCase();
       row.dataset.snKey = clipKey(entry);
 
       const copia = document.createElement('button');
