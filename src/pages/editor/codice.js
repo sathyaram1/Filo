@@ -572,7 +572,7 @@
         const s = selezioneLetta;
         if (!s || s.tagliata || v.slice(s.da, s.a) !== s.testo) return false;
         selezioneLetta = null;
-        return metti(a.testo, s.da, s.a, SEG.trova(v).filter((x) => x.da >= s.da && x.a <= s.a).map((x) => v.slice(x.da, x.a)));
+        return metti(a.testo, s.da, s.a, riservati(v).filter((x) => x.da >= s.da && x.a <= s.a).map((x) => v.slice(x.da, x.a)));
       }
       return false;
     };
