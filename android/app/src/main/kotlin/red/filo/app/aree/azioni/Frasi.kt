@@ -117,7 +117,7 @@ internal class Frasi(private val installate: AppInstallate) {
                 parte = o.groupValues[5].ifEmpty { parte }
                 continue
             }
-            nome = nome(PER.matchEntire(resto)?.groupValues?.get(1) ?: return null)?.ifEmpty { return null } ?: return null
+            nome = nome(PER.matchEntire(resto)?.value ?: return null) ?: return null
             resto = ""
         }
         val alle = (ora ?: return null).nella(parte) ?: return null
