@@ -57,7 +57,7 @@ test('le voci si vedono senza segreti; Mostra li scopre, la modifica si salva us
   expect(await tutto(page)).not.toContain(SEGRETO);
 
   // Scritta senza guardarla: il resto della voce non cambia.
-  await campo.fill('Nuova-Di-Zecca-1');
+  await campo.fill(NUOVA);
   await campo.press('Enter');
   await expect.poll(async () => (await salvate(app)).accessi.find((x) => x.utente === 'anna')).toMatchObject({ password: 'Nuova-Di-Zecca-1', note: 'PIN di riserva 5521' });
   await expect(page.locator('#sez-cancellate')).toContainText('banca.example');
