@@ -108,8 +108,32 @@
     });
   }
 
+  const FRASE_BLOCCO = 'il motore di ricerca gratuito ha rifiutato la richiesta perché l\'ha presa per quella di un programma automatico, e la ricerca non è stata fatta; di solito fra qualche minuto torna a rispondere';
+  const STATI_BLOCCO = [202, 403, 429];
+  // Il segnale si cerca negli attributi, mai nel testo: la pagina ripete la domanda dell'utente, che può contenere «anomaly».
+  const SEGNALE_BLOCCO = /<[a-z][^>]*\s(?:id|class|action|src)="[^"]*(?:anomaly|challenge-form)/i;
+
+  function bloccoDelMotore() {
+    const e = new Error(FRASE_BLOCCO);
+    e.code = 'MOTORE_BLOCCATO';
+    return e;
+  }
+
+  // Il blocco va e viene: un secondo tentativo solo. L'attesa è sparsa perché le ricerche chieste insieme, rifiutate
+  // insieme, non ripartano tutte nello stesso istante.
+  const ATTESA_RIPROVA_MS = 1000;
+  async function searchDuckDuckGo(domanda) {
+    try {
+      return await domandaDuckDuckGo(domanda);
+    } catch (e) {
+      if (!e || e.code !== 'MOTORE_BLOCCATO') throw e;
+      await new Promise((ok) => setTimeout(ok, ATTESA_RIPROVA_MS * (1 + Math.random())));
+      return domandaDuckDuckGo(domanda);
+    }
+  }
+
   // Regex e non DOMParser, che in un service worker non c'è. Best-effort.
-  async function searchDuckDuckGo({ query, maxResults }) {
+  async function domandaDuckDuckGo({ query, maxResults }) {
     return withTimeout(async (signal) => {
       const body = `q=${encodeURIComponent(query)}`;
       const r = await fetch(DDG_URL, {
@@ -122,7 +146,8 @@
         signal,
         body,
       });
-      if (!r.ok) throw new Error(`ddg ${r.status}`);
+      const statoDiBlocco = STATI_BLOCCO.includes(r.status);
+      if (!r.ok) throw (statoDiBlocco ? bloccoDelMotore() : new Error(`ddg ${r.status}`));
       const html = await r.text();
       const results = [];
       // Match più tollerante possibile: il markup DDG cambia ogni tanto.
@@ -140,6 +165,7 @@
         }
         if (url && title) results.push({ title, url, snippet });
       }
+      if (!results.length && (statoDiBlocco || SEGNALE_BLOCCO.test(html))) throw bloccoDelMotore();
       return { ok: true, provider: 'duckduckgo', results };
     });
   }
@@ -159,14 +185,16 @@
     if (!q) return { ok: false, results: [], reason: 'query vuota' };
     if (conDatoRiservato(String(query || ''))) return { ok: false, results: [], reason: FRASE_PAVIMENTO, pavimento: true };
     const r = await cerca(q, { tavilyKey, maxResults });
-    annota(q, r && r.provider, r && Array.isArray(r.results) ? r.results.length : 0);
+    // Fallita, il filo non porta un conto: il modello lo rilegge, e «0 risultati» è un'altra cosa.
+    if (r.ok) annota(q, r.provider, r.results.length);
+    else annota(q, '', undefined, true);
     try { global.SN_CONTATORI_MAIN?.attivita('ricercaWeb', { da, ...global.SN_CONTATORI.esitoRicerca(r) }); } catch (_) {}
     return r;
   }
 
   // Anche la ricerca di immagini della chat (#2272) entra nel filo da qui, e col suo stesso pavimento.
-  function annota(testo, motore, risultati) {
-    try { global.SN_ACCADUTI?.ricerca({ testo, motore, risultati }); } catch (_) {}
+  function annota(testo, motore, risultati, fallita = false) {
+    try { global.SN_ACCADUTI?.ricerca({ testo, motore, risultati, fallita }); } catch (_) {}
   }
   const riservata = (q) => (conDatoRiservato(String(q || '')) ? FRASE_PAVIMENTO : '');
 
@@ -185,7 +213,8 @@
     try {
       return { ...(await searchDuckDuckGo({ query: q, maxResults })), ...(ripiego ? { ripiego } : {}) };
     } catch (e) {
-      return { ok: false, results: [], reason: `tutti i provider hanno fallito: ${e.message || e}`, ...(ripiego ? { ripiego } : {}) };
+      const reason = e && e.code === 'MOTORE_BLOCCATO' ? e.message : `tutti i provider hanno fallito: ${e.message || e}`;
+      return { ok: false, results: [], reason, ...(ripiego ? { ripiego } : {}) };
     }
   }
 

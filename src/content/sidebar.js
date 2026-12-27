@@ -2638,12 +2638,14 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
             logFermata(r.frase || 'non ho fatto la ricerca');
             esitoVuoto = 'la ricerca web che avevi chiesto NON è partita: la domanda conteneva un codice, una password, una chiave o dati bancari letti fuori dalla conversazione, e Filo non li lascia uscire a nessun livello. Non riprovarla in altra forma; dillo all\'utente in una riga (se vuole la fa lui a mano)';
           } else {
-            appendActionLog(`ricerca web: "${parsed.query}"`, catena);
+            appendActionLog(`ricerca web${r?.ok ? '' : ' non riuscita'}: "${parsed.query}"`, catena);
           }
           if (r?.ok && Array.isArray(r.results) && r.results.length) {
             ricercaWeb = { query: parsed.query, provider: r.provider || '', results: r.results };
           } else if (!esitoVuoto) {
-            esitoVuoto = 'la ricerca web che avevi chiesto non ha dato nessun risultato';
+            esitoVuoto = r?.ok
+              ? 'la ricerca web che avevi chiesto non ha dato nessun risultato'
+              : `ricerca web che avevi chiesto: ${PROMPTS.ricercaWebNonRiuscita(r?.reason || r?.error)}`;
           }
         } catch (_) {
           if (finito(mia)) return;

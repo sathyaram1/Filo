@@ -337,6 +337,7 @@
       }
       case 'ricerca':
         if (stringa(ev.visita)) return null;
+        if (ev.fallita === true) return `ricerca sul web «${campo(ev.testo)}» (non riuscita)`;
         return `ricerca sul web «${campo(ev.testo)}»${Number.isFinite(ev.risultati) ? ` (${ev.risultati} risultati)` : ''}`;
       case 'download': return `scaricamento «${campo(ev.file || ev.scaricamento)}»: ${campo(ev.stato, 40)}`;
       case 'file': {

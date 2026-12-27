@@ -47,9 +47,25 @@ async function stubSequenceAndSearch(app, turns, results) {
       text: JSON.stringify({ text: '', actions: [] }),
       model: attempts[0].model, provider: attempts[0].provider, usage: {},
     });
-    // Ricerca web deterministica: niente rete nel test.
-    globalThis.SN_WEB_SEARCH.search = async () => ({ ok: true, provider: 'stub', results });
+    // Ricerca web deterministica: niente rete nel test. Senza risultati resta quella vera.
+    if (results) globalThis.SN_WEB_SEARCH.search = async () => ({ ok: true, provider: 'stub', results });
   }, { turns, results });
+}
+
+// #3130 — il motore gratuito che rifiuta con la sua pagina anti-robot le prime `volte`, poi risponde.
+async function motoreCheRifiuta(app, volte) {
+  await app.evaluate((_electron, volte) => {
+    const vero = globalThis.fetch;
+    globalThis.__richiesteAlMotore = 0;
+    globalThis.fetch = async (url, init) => {
+      if (!String(url).startsWith('https://html.duckduckgo.com/')) return vero(url, init);
+      globalThis.__richiesteAlMotore += 1;
+      if (globalThis.__richiesteAlMotore <= volte) {
+        return new Response('<form id="challenge-form" action="//duckduckgo.com/anomaly.js?sv=html"></form>', { status: 202 });
+      }
+      return new Response('<a class="result__a" href="https://museo.example/orari">Orari del museo</a>', { status: 200 });
+    };
+  }, volte);
 }
 
 const turnCount = (app) => app.evaluate(() => globalThis.__filoTurnCount);
@@ -101,4 +117,40 @@ test('Filo esegue la ricerca web e risponde con i risultati reali', async ({ app
   expect(hasTitle).toBe(true);
   expect(hasUrl).toBe(true);
   expect(hasHeader).toBe(true);
+});
+
+const CERCA_E_RISPONDI = [
+  { text: 'Cerco gli orari.', actions: [{ type: 'CERCA_WEB', query: 'orari del museo' }] },
+  { text: 'RISPOSTA_FINALE.', actions: [] },
+];
+
+test('il motore che rifiuta la ricerca: in chat è una ricerca non riuscita, non «nessun risultato» (#3130)', async ({ app, openTab }) => {
+  const page = await openTab(NEWTAB);
+  await stubSequenceAndSearch(app, CERCA_E_RISPONDI, null);
+  await motoreCheRifiuta(app, Infinity);
+
+  await page.locator('#input').fill('a che ora apre il museo?');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA_FINALE' })).toBeVisible({ timeout: 15_000 });
+
+  const [nonRiuscita, motivo, vuota] = await turnContains(app, 1, ['non riuscita (', 'ha rifiutato la richiesta', 'nessun risultato']);
+  expect(nonRiuscita).toBe(true);
+  expect(motivo).toBe(true);
+  expect(vuota).toBe(false);
+  expect(await app.evaluate(() => globalThis.__richiesteAlMotore)).toBe(2);
+  // Anche il filo, che il modello rilegge nei messaggi dopo, la ricorda come fallita.
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_IL_FILO.accaduti())
+    .filter((e) => e.tipo === 'ricerca').map((e) => [e.testo, e.fallita === true, e.risultati ?? null])))
+    .toEqual([['orari del museo', true, null]]);
+});
+
+test('il motore che rifiuta una volta sola: Filo riprova da sé e la risposta ha i risultati (#3130)', async ({ app, openTab }) => {
+  const page = await openTab(NEWTAB);
+  await stubSequenceAndSearch(app, CERCA_E_RISPONDI, null);
+  await motoreCheRifiuta(app, 1);
+
+  await page.locator('#input').fill('a che ora apre il museo?');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA_FINALE' })).toBeVisible({ timeout: 15_000 });
+  expect(await turnContains(app, 1, ['https://museo.example/orari', 'non riuscita ('])).toEqual([true, false]);
 });
