@@ -1,7 +1,5 @@
 package red.filo.app.aree.mani
 
-import red.filo.app.comune.Copertura
-
 /** Cosa Android dice di un elemento. */
 enum class Segno { TOCCA, LUNGO, SCORRE, SCRIVE, SPUNTABILE, SPUNTATO, SPENTO, PASSWORD, RISERVATO, TITOLO, RIGA_SOLA }
 
