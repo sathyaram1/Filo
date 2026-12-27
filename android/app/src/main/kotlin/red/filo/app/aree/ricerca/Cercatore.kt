@@ -71,6 +71,10 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     private val _righe = MutableStateFlow(Righe())
     val righe: StateFlow<Righe> = _righe.asStateFlow()
 
+    /** Per quale testo le fonti hanno risposto da sé, e cosa: lasciata sulla barra, una di queste si riconosce da qui. */
+    @Volatile
+    private var dalleFonti: Pair<String, List<VoceDiRicerca>> = "" to emptyList()
+
     private val _chiuse = MutableStateFlow(0)
     override val chiuse: StateFlow<Int> = _chiuse.asStateFlow()
 
@@ -92,7 +96,13 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         mettiDaParte()
         tabella.avvia()
         servizi.ambito.launch { tabella.pronto.filterNotNull().first(); rifai() }
-        servizi.ambito.launch { combine(bozza.contenuto, giro) { c, _ -> c }.collectLatest { c -> _righe.value = righe(c) } }
+        servizi.ambito.launch {
+            combine(bozza.contenuto, giro) { c, _ -> c }.collectLatest { c ->
+                val righe = righe(c)
+                // Insieme, o le righe si sposterebbero sotto il dito quando arrivano le seconde.
+                _righe.value = if (righe.esito == null) righe else Righe(c, righe.esito.con(chiediAlleFonti(c.testo)), righe.proponiPersone)
+            }
+        }
         servizi.ambito.launch(Dispatchers.Main) { bozza.contenuto.collect(::cambiato) }
         servizi.ambito.launch(Dispatchers.Main) {
             servizi.navigazione.pila.collect { pila -> aperta?.let { if (it.postiSotto != null && pila.size <= it.postiSotto) torna() } }
@@ -111,12 +121,30 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null)
     }
 
+    /** Chi ha troppe cose per la tabella le cerca da sé: il filo. Una lettera sola le troverebbe quasi tutte. */
+    private suspend fun chiediAlleFonti(testo: String): List<VoceDiRicerca> {
+        val nascoste = tabella.pronto.value?.abitudini?.nascoste.orEmpty()
+        val trovate = if (testo.trim().length < 2 || testo.length > TESTO_LUNGO) emptyList() else servizi.aree.fonti.flatMap { fonte ->
+            try {
+                fonte.cerca(testo)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Ricerca", "Non cercato in ${fonte.nome}", e)
+                emptyList()
+            }
+        }.filter { it.id !in nascoste }
+        dalleFonti = testo to trovate
+        return trovate
+    }
+
     private fun ultime(pronto: Pronto) = pronto.voci.filter { it.id !in pronto.abitudini.nascoste }
         .mapNotNull { v -> pronto.abitudini.ultimaVolta(v)?.let { v to it } }.sortedByDescending { it.second }.take(ULTIME).map { it.first }
 
     private fun cambiato(c: Bozza.Contenuto) {
         // Un risultato lasciato sulla barra è l'argomento della domanda; le lettere servivano solo a trovarlo.
-        val trovati = if (c.testo.isBlank() || c.allegati.isEmpty()) emptyList() else tabella.pronto.value?.motore?.cerca(c.testo)?.risultati.orEmpty()
+        val altrove = dalleFonti.takeIf { it.first == c.testo }?.second.orEmpty()
+        val trovati = if (c.testo.isBlank() || c.allegati.isEmpty()) emptyList() else tabella.pronto.value?.motore?.cerca(c.testo)?.con(altrove)?.risultati.orEmpty()
         if (trovati.any { it.legame != Legame.NELLA_FRASE && it.voce.comeArgomento in c.allegati }) return bozza.scrivi("")
         if (c.testo.isBlank()) {
             tornata = null
@@ -164,7 +192,6 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     /** [modo]: un altro modo di raggiungere una persona, scelto dal menu. */
     fun apri(voce: VoceDiRicerca, modo: Modo? = null) {
-        val postiSotto = servizi.navigazione.pila.value.size.takeIf { voce.apri is Apertura.Schermata }
         if (!(modo?.let { apri(it.intento) } ?: lancia(voce))) {
             Toast.makeText(servizi.contesto, NON_SI_APRE, Toast.LENGTH_LONG).show()
             tabella.aggiornaPresto(voce.fonte, tra = 0)
@@ -176,6 +203,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             is Apertura.Scorciatoia -> servizi.app.segnaAperta(come.pacchetto)
             else -> Unit
         }
+        // Contati dopo:da un punto del filo a un altro la pila non cresce.
+        val postiSotto = (servizi.navigazione.pila.value.size - 1).takeIf { voce.apri is Apertura.Schermata }
         val sbagliata = tornata?.takeIf { it.voce.id != voce.id }
         val testo = bozza.prendi().testo
         aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() }

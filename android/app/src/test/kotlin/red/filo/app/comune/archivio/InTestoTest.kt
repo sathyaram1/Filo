@@ -36,7 +36,12 @@ class InTestoTest {
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":["Posta"],"riferimento":"2026-12-22"}""") to CosaNelFilo.Gruppo("64 notifiche", 64, listOf("Posta"), "2026-12-22"),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":[],"riferimento":"2026-12-22","schermata":"notifiche","soloQui":true}""") to
                 CosaNelFilo.Gruppo("64 notifiche", 64, emptyList(), "2026-12-22", schermata = "notifiche", soloQui = true),
-            CosaScritta("nota","Una nota", "{}") to CosaNelFilo.Nota("Una nota"),
+            // Dalla versione 4 il testo porta anche ciò che si cerca di allegati e righe.
+            CosaScritta("domanda", "Che dice?\nciao", """{"allegati":[{"tipo":"testo","testo":"ciao"}],"solo":"Che dice?"}""") to CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo("ciao"))),
+            CosaScritta("gruppo", "2 notifiche\nPosta\nMeteo", """{"quanti":2,"righe":["Posta","Meteo"],"solo":"2 notifiche"}""") to CosaNelFilo.Gruppo("2 notifiche", 2, listOf("Posta", "Meteo")),
+            CosaScritta("risposta", "Sono", """{"finita":false,"domanda":7}""") to CosaNelFilo.Risposta("Sono", false, domanda = 7),
+            CosaScritta("azione", "App aperta", """{"annullata":false,"domanda":7}""") to CosaNelFilo.Azione("App aperta", domanda = 7),
+            CosaScritta("nota", "Una nota", "{}") to CosaNelFilo.Nota("Una nota"),
         )
         for ((scritta, cosa) in scritte) {
             assertEquals(cosa, scritta.letta())

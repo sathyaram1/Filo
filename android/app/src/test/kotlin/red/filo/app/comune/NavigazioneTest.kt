@@ -21,6 +21,14 @@ class NavigazioneTest {
     }
 
     @Test
+    fun `da un punto del filo aperto stando nel filo, indietro torna alla casa`() {
+        for (punto in listOf(null, "20 spesa", "40 spesa", null)) navigazione.apri(Navigazione.FILO, punto)
+        assertEquals(listOf("casa", "filo"), nomi())
+        navigazione.indietro()
+        assertEquals(listOf("casa"), nomi())
+    }
+
+    @Test
     fun `aprire la casa, o tornarci, svuota la pila`() {
         navigazione.apri("filo")
         navigazione.apri(Navigazione.CASA)

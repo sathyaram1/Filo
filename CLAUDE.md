@@ -21,7 +21,9 @@ Valgono per ogni agente che lavora su Filo.
   commit …`, mai con `| tail` in mezzo (in PowerShell 5.1 `&&` non esiste: `; if ($?) { … }`).
 - Letture e ricerche si delegano a `subagent_type: lettore`, il giudizio resta a te. Nel brief di ogni lettura: «Leggi il
   corpo dell'implementazione per ogni affermazione che citi. I risultati di una ricerca indicano solo i candidati. Non
-  citare un file che non hai aperto.» Più sotto-agenti insieme solo se leggono soltanto.
+  citare un file che non hai aperto.» Più sotto-agenti insieme solo se leggono soltanto. Il modello
+  (`patterns/le-letture-delegate-girano-su-haiku.md`): Haiku quando verificare il risultato è immediato, Opus per il
+  resto, il più forte solo dove serve gusto o una decisione, o per un compito particolarmente difficile.
 - Si legge la parte, non il file. Un file da modificare si legge con Read: Edit rifiuta quello letto dalla shell.
 - Un comando sopra i due minuti va in sottofondo, col timeout sulla durata vera; la fine la annuncia l'harness. Niente
   attese nella shell (`sleep`, cicli `until`).
@@ -102,18 +104,39 @@ rossa**. Le altre si tolgono alla consegna. Da leggere prima:
 Se la verifica non è possibile, dichiaralo. Regole delle prove e degli strumenti: `docs/sviluppo.md` § Regole. Le prove di
 un giro escono prima della fusione: `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
-## Consegna: i tre testi
+## Consegna: i testi per un umano
 
-Li scrive chi ha scritto il codice.
+Li scrive chi ha scritto il codice. I principi valgono per ogni testo (report, frase per chi segnala, changelog, domande,
+note di Gestione). Il criterio: quanto tempo e sforzo serve a chi legge per capire e rispondere. Nel dubbio taglia: il
+dettaglio sta nel feedback o nel codice.
+
+- Si taglia di sicuro: ciò che il lettore sa già, il perché di uno stato se non gli cambia niente, le strade scartate, chi
+  ha fatto cosa, come ci sei arrivato (comandi, file letti, verifiche).
+- Una frase si capisce alla prima lettura: un'idea sola, e dice di cosa parla.
+- Una cosa ha un nome solo; una parola nuova si definisce quando entra.
+- Cosa cambia per chi legge, non come si chiama nel codice. Parole semplici, niente gergo del sistema né metafore astratte.
+- Chi agisce si nomina: «il server fonde il ramo», non «il ramo viene fuso».
+- Un meccanismo si racconta con la sua conseguenza: cosa si vede, cosa si ferma, cosa si perde, per quanto.
+- Un numero porta un confronto; al posto di «migliora molto» va il numero.
+- Elenchi numerati quando l'owner deve poter rispondere a un punto.
+
+Prima: «Avevi ragione sui crediti. Opus 5.5 non permette di spegnere il ragionamento: la documentazione di Anthropic dice
+che la richiesta viene rifiutata. Le quattro funzioni qui sopra usavano Opus a ragionamento spento, quindi fallivano
+tutte. La chat della home usa Opus a ragionamento alto e funziona. Non so perché il rifiuto sia cominciato adesso e non il
+27/11, quando abbiamo messo quella voce.»
+Dopo: «L'errore: Filo provava a usare Opus 5.5 senza ragionamento, ma Anthropic rifiuta la richiesta. Succedeva anche per
+la spiegazione dei link e le traduzioni. L'errore l'abbiamo introdotto il 27/11, non so perché sia comparso solo ora.»
+
+I testi di una consegna sono TRE:
 
 1. **Report per l'owner** (cifrato): conferma in una riga, scelte diverse dal chiesto col perché, scelte tecniche che
    ricadono su di lui. Niente problema ridescritto, racconto della verifica, nomi di file.
-2. **Frase per chi ha segnalato** (in chiaro, una riga): cosa può fare adesso. Mai i dettagli di un buco di sicurezza.
-   Se non cambia niente di visibile, non si scrive.
+2. **Testo per chi ha segnalato** (in chiaro), da 2 a 4 righe e al massimo 500 caratteri: un ringraziamento, cosa può fare
+   adesso e come provarlo, le scelte diverse da ciò che aveva chiesto. Mai i dettagli di un buco di sicurezza. Se non
+   cambia niente di visibile, non si scrive.
 3. **Riga di changelog** in `src/shared/patchNotes.js`, nel blocco in cima: solo se un utente qualunque può usare la
-   cosa. Nata da una segnalazione, si scrive `{ testo, segnalazione: <num> }`.
-
-Ogni testo destinato a un umano, anche una risposta in chat, passa da **`.claude/skills/unslop/SKILL.md`**.
+   cosa. Nata da una segnalazione, si scrive `{ testo, segnalazione: <num> }`; `apri: 'filo://…'` se c'è una pagina dove
+   provarla: diventa il tasto «Provalo» di chi l'ha segnalata.
 
 ## Fonti di verità singole (aggiornale nello stesso commit)
 

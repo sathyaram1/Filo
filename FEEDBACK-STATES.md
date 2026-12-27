@@ -38,6 +38,8 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 **Già risolto su main.** L'unico passo diretto da `working` a `done`. Il server prova da sé che la fusione citi il feedback e venga dopo nascita e riapertura. Per un doppione vale la fusione dell'originale, per un allarme della suite una arrivata dopo il commit rosso. Quella del lavoro stesso non vale: l'owner l'ha riaperto. Fa eccezione un fuso riaperto dalla risposta a una domanda, che può chiedere ciò che c'è già: il server lo segna in `fusoRiaperto`, e ogni chiusura cancella il segno.
 
+**Verificato e vuoto.** Un lavoro con la verifica passata i cui rami non cambiano più niente rispetto a main si chiude da sé con le sue unite, senza controllo di sicurezza né fusione. Il server lo guarda quando la verifica passa, quando un riallineamento finisce, prima di dare il controllo di sicurezza e nel giro dei lavori fermi. Un confronto fallito non vale come vuoto: il lavoro aspetta e si riprova. Senza il ramo del server in un lavoro server, o con una scelta ancora da avere, resta aperto.
+
 **Piano.** Un lavoro grosso lo consegna prima del codice, per chi riprende.
 
 **Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta. Sul server non contano nemmeno le copie rigenerate dalle fonti di Filo e il registro del rigioco (`functions/tools/l5-rigioco.json`), se le regole del lavoro sono identiche e il registro porta la loro impronta (D-425); sulle copie rigenerate il sì dell'owner si richiede.

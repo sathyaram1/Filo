@@ -194,7 +194,7 @@ test('ogni pila di avvisi a scomparsa prende i tempi da qui', () => {
     'src/content/popup.js': /SN_AVVISI\.orologio\(\)/,
     'src/pages/editor/editor.js': /SN_AVVISI\.orologio\(\)/,
     'src/pages/decks/decks.js': /SN_AVVISI\.orologio\(\)/,
-    'src/pages/manage/manage.js': /SN_AVVISI\.orologio\(\)/,
+    'src/pages/manage/manageAvviso.js': /SN_AVVISI\.orologio\(\)/,
   };
   for (const [f, re] of Object.entries(usi)) assert.match(leggi(f), re, `${f} non usa l’orologio degli avvisi`);
   // Chi carica quelle pile carica anche il modulo, prima.

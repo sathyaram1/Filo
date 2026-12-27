@@ -181,7 +181,7 @@ describe('la pubblicazione ferma', () => {
   test(`ferma anche con un verde, se da più di ${SOGLIA_VERDE_ORE} ore non esce: il guasto sta dopo la scelta`, () => {
     // Il caso che ha fermato i rilasci per tre settimane: cancello unit rosso su Windows, allarme assorbito.
     assert.equal(rilascioFermo({ oreDallUltima: 100, commitDopoTag: 3, verdeDopoTag: true, oreDalVerde: 68 }), 'dopo-il-verde');
-    assert.equal(rilascioFermo({ oreDallUltima: 400, commitDopoTag: 3, verdeDopoTag: true, oreDalVerde: 13 }), 'dopo-il-verde');
+    assert.equal(rilascioFermo({ oreDallUltima: 400, commitDopoTag: 3, verdeDopoTag: true, oreDalVerde: 31 }), 'dopo-il-verde');
   });
 
   test('non ferma: entro la soglia, senza codice nuovo, o con un verde appena arrivato da pubblicare', () => {
@@ -293,7 +293,7 @@ if (p.includes('/actions/workflows/importanti.yml/runs')) {
 else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
 `;
 
-  async function scegli({ oreVersione, oreVerde, senzaWindows = false, zavorra = 0 }) {
+  async function scegli({ oreVersione, oreVerde, senzaWindows = false, zavorra = 0, corpo = '', ambiente = {} }) {
     const tmp = cartellaTemporanea('filo-scelta-vera-');
     const repo = join(tmp, 'main');
     const ricevute = [];
@@ -313,7 +313,7 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
       git(repo, ['config', 'user.email', 'p@f']);
       git(repo, ['config', 'user.name', 'p']);
       const sha = [];
-      for (const [ore, msg] of [[oreVersione, 'release: v0.2.228 [skip ci]'], [oreVerde + 2, 'merge-gate: #1 via server'], [1, 'merge-gate: #2 via server']]) {
+      for (const [ore, msg] of [[oreVersione, 'release: v0.2.228 [skip ci]'], [oreVerde + 2, `merge-gate: #1 via server${corpo}`], [1, 'merge-gate: #2 via server']]) {
         writeFileSync(join(repo, 'f.txt'), `${msg}\n`, { flag: 'a' });
         git(repo, ['add', 'f.txt']);
         git(repo, ['commit', '-qm', msg], { GIT_AUTHOR_DATE: oreFa(ore), GIT_COMMITTER_DATE: oreFa(ore) });
@@ -337,7 +337,7 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
       }));
       const env = {
         ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, FAKE_GH_STATO: join(tmp, 'stato.json'),
-        FAKE_GH_ARGV: join(tmp, 'argv.log'),
+        FAKE_GH_ARGV: join(tmp, 'argv.log'), GITHUB_EVENT_NAME: 'workflow_dispatch', SOLO_URGENTI: '', ...ambiente,
         GITHUB_REPOSITORY: 'o/r', GITHUB_OUTPUT: join(tmp, 'output.txt'), GITHUB_STEP_SUMMARY: join(tmp, 'riassunto.md'),
         FILO_BUILD_PASSPHRASE: 'prova', FILO_ROUTINE_API: `http://127.0.0.1:${srv.address().port}`,
         NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost',
@@ -382,6 +382,17 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
     const r = await scegli({ oreVersione: 100, oreVerde: 3 });
     assert.equal(r.ricevute.length, 0);
     assert.equal(r.output.trim(), `sha=${r.verde}`);
+  });
+
+  test('#3487: la corsa della notte pubblica la versione nuova; quella lanciata da una priorità 3 solo se la 3 c\'è ancora', async () => {
+    const notte = await scegli({ oreVersione: 40, oreVerde: 3, ambiente: { GITHUB_EVENT_NAME: 'schedule' } });
+    assert.equal(notte.output.trim(), `sha=${notte.verde}`);
+    const urgente = await scegli({ oreVersione: 3, oreVerde: 0.7, corpo: '\n\nRilascio: subito', ambiente: { SOLO_URGENTI: 'true' } });
+    assert.equal(urgente.output.trim(), `sha=${urgente.verde}`);
+    const uscita = await scegli({ oreVersione: 3, oreVerde: 0.7, ambiente: { SOLO_URGENTI: 'true' } });
+    assert.equal(uscita.output.trim(), 'sha=', 'la 3 è già uscita: una seconda versione non serve');
+    assert.match(uscita.riassunto, /è già uscita/);
+    assert.equal(uscita.codice, 0);
   });
 
   test('#1184: un verde della sola suite Playwright non si sceglie, e il fermo dice che è senza verde e perché', async () => {

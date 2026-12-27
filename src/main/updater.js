@@ -35,6 +35,7 @@ const dip = {
   leggiAncora: (tag) => require('./ancoraRilascio').leggiAncora(tag),
   leggiRitirate: (tettoMs) => require('./ancoraRilascio').leggiRitirate(tettoMs),
   leggiPubblicate: () => require('./ancoraRilascio').leggiPubblicate(),
+  leggiNovita: (versione) => require('./services/novitaInArrivo').scarica(versione),
 };
 
 // I passi degli aggiornamenti per i contatori anonimi (#1466): uno per versione e sessione, e la versione non esce (quella
@@ -565,6 +566,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       return;
     }
     stato.rifiutata = null;
+    // La chat dice «Arriva con l'aggiornamento» leggendo cosa porta questa versione (#3487).
+    if (info?.version) dip.leggiNovita(info.version);
     // Ritrovata da un controllo a Filo aperto, una versione già pronta (o ferma su Mac e Linux) non si riscarica:
     // rifarebbe l'avviso a ogni giro (#3013).
     if (info?.version && (info.version === stato.pronta || info.version === stato.bloccata)) {
@@ -1092,6 +1095,13 @@ async function statoAggiornamento() {
   };
 }
 
+// Sotto «Arriva con l'aggiornamento» (#3487): il pulsante serve finché quella versione non gira, anche in una chat riaperta.
+function pulsantePerLaChat(versione) {
+  const cmp = R.confrontaVersioni(versione, versioneInUso());
+  if (cmp == null || cmp <= 0) return { ok: true, serve: false };
+  return puoInstallare() ? { ok: true, serve: true, etichetta: ETICHETTA_PULSANTE } : { ok: true, serve: true, etichetta: 'Scarica la versione nuova', pagina: PAGINA_DOWNLOAD };
+}
+
 function mandaAvviso(testo, { pulsante = true, tentativi = 10, errore = '' } = {}) {
   let dette = 0;
   try {
@@ -1297,7 +1307,7 @@ function ancoraPerProva(leggi, { ritirate = [], pubblicate = [] } = {}) {
   dip.leggiPubblicate = typeof pubblicate === 'function' ? pubblicate : async () => pubblicate;
 }
 
-function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null, cartella = null, avvisoVero = true, ancora = null, ritirate, pubblicate } = {}) {
+function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null, cartella = null, avvisoVero = true, ancora = null, ritirate, pubblicate, novita = null } = {}) {
   const { EventEmitter } = require('node:events');
   const registro = { lanciati: [], chiusure: 0, uscite: 0, riaperture: [], installazioni: 0, controlli: 0, scaricamenti: 0, risposta: null, avvisi: [] };
   const finto = new EventEmitter();
@@ -1335,6 +1345,10 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   dip.avviso = (t, o) => { registro.avvisi.push(t); if (avvisoVero) mandaAvviso(t, o); };
   dip.argv = () => registro.argv || [];
   ancoraPerProva(ancora, { ritirate, pubblicate });
+  // `novita`: l'indirizzo dell'allegato sul mini server della prova; senza, niente rete.
+  const Novita = require('./services/novitaInArrivo');
+  Novita.dimentica();
+  dip.leggiNovita = (v) => { if (novita) Novita.scarica(v, { url: novita }); };
   riavvioInCorso = false;
   collega(finto, { chiesta: null, annuncia: annunciaHome });
   return { finto, registro };
@@ -1356,6 +1370,8 @@ module.exports = {
   riavviaDallaHome,
   aggiornaDaChat,
   statoAggiornamento,
+  pulsantePerLaChat,
+  versioneInUso,
   avvisaSeAggiornamentoBloccato,
   avvisaInstallazioneFallita,
   installatoreValido,

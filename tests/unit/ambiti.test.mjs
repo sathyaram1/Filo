@@ -36,6 +36,7 @@ test('chi pubblica testo a tutti gli utenti non legge testo riservato: nessun am
   for (const [nome, a] of Object.entries(A.INIZIALI)) assert.equal(A.riservatoDi(a.puo) && A.pubblicoDi(a.puo), false, nome);
   assert.equal(A.pubblicoDi(A.INIZIALI.novita.puo), true);
   assert.deepEqual(A.consente(['novita'], 'novita.consegna'), { ok: true });
+  assert.deepEqual(A.consente(['novita'], 'novita.mese'), { ok: true });
   assert.equal(A.consente(['gestione_lavoro'], 'novita.consegna').errore, 'fuori_ambito');
   // Un ambito così non girerebbe da nessuna parte: oggi lo ferma la triade, e una riservata senza testo non fidato la romperebbe.
   for (const [op, o] of Object.entries(A.OPERAZIONI)) {

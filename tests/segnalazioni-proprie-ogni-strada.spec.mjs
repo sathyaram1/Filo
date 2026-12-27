@@ -140,7 +140,7 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
 
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(home.locator('.dash-thanks-item')).toHaveCount(2);
-  await expect(home.locator('.dash-thanks-item-title')).toHaveText(['#1339 Condividi di nuovo', '#1338 Schermo intero']);
+  await expect(home.locator('.dash-thanks-item-title')).toHaveText(['#1339 Condividi di nuovo', 'Avevi chiesto «Schermo intero»: adesso si può']);
   await home.screenshot({ path: 'tests/.shots/segnalazioni-proprie-annuncio.png' });
 
   await expect(righe.locator('.bd-mia-stato')).toHaveText(['risolta', 'risolta']);
@@ -163,6 +163,6 @@ test('chi ha il posto riceve il grazie subito, senza aspettare un movimento del 
   await home.reload();
   await risposta(home);
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
-  await expect(home.locator('.dash-thanks-item-title')).toHaveText('#1338 Schermo intero');
+  await expect(home.locator('#thanksOverlay')).toContainText('Avevi chiesto «Schermo intero»: adesso si può');
   expect(await stati(app)).toEqual([['Schermo intero', 'risolta']]);
 });

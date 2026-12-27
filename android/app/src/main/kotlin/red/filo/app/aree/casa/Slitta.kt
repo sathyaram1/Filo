@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.runtime.Composable
@@ -16,16 +18,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Velocity
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -54,6 +60,16 @@ class Slitta(private val ambito: CoroutineScope, partenza: Int, private val alCa
 
     /** Il piano che questo gesto muove: tornato in casa non passa all'altro. */
     private var piano = 0
+
+    private var toccata = false
+    private var distacco: Job? = null
+
+    fun dito(giu: Boolean) {
+        distacco?.cancel()
+        if (giu) toccata = true
+        // Gli ultimi passi del dito arrivano a chi scorre un istante dopo che si è alzato.
+        else distacco = ambito.launch { withFrameNanos {}; toccata = false }
+    }
 
     suspend fun vaiA(nuovo: Int) {
         lato = nuovo
@@ -102,11 +118,14 @@ class Slitta(private val ambito: CoroutineScope, partenza: Int, private val alCa
     val scorrimento = object : NestedScrollConnection {
         private val aMeta get() = posizione != 0f && abs(posizione) < 1f
 
+        // Anche il filo che si porta da sé sulla parola cercata si dichiara un dito, e fermerebbe il piano a mezza strada.
+        private fun colDito(source: NestedScrollSource) = source == NestedScrollSource.UserInput && toccata
+
         override fun onPreScroll(available: Offset, source: NestedScrollSource) =
-            if (source == NestedScrollSource.UserInput && aMeta) Offset(0f, muovi(available.y)) else Offset.Zero
+            if (colDito(source) && aMeta) Offset(0f, muovi(available.y)) else Offset.Zero
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-            if (source == NestedScrollSource.UserInput && available.y != 0f && lato != 0) Offset(0f, muovi(available.y)) else Offset.Zero
+            if (colDito(source) && available.y != 0f && lato != 0) Offset(0f, muovi(available.y)) else Offset.Zero
 
         override suspend fun onPreFling(available: Velocity): Velocity {
             // Portato col dito fino in fondo non è più a metà, ma non è nemmeno dove la navigazione lo crede.
@@ -135,4 +154,14 @@ fun rememberSlitta(lato: Int, colFilo: Boolean, alCambio: (Int) -> Unit): Slitta
 
 @Composable
 fun Modifier.trascina(slitta: Slitta, acceso: Boolean) =
-    draggable(rememberDraggableState { slitta.muovi(it) }, Orientation.Vertical, enabled = acceso, onDragStopped = { slitta.lascia(it) }).nestedScroll(slitta.scorrimento)
+    pointerInput(slitta) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            slitta.dito(giu = true)
+            try {
+                do { val dita = awaitPointerEvent(PointerEventPass.Final).changes } while (dita.any { it.pressed })
+            } finally {
+                slitta.dito(giu = false)
+            }
+        }
+    }.draggable(rememberDraggableState { slitta.muovi(it) }, Orientation.Vertical, enabled = acceso, onDragStopped = { slitta.lascia(it) }).nestedScroll(slitta.scorrimento)

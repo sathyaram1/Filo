@@ -7,7 +7,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -190,7 +189,8 @@ class RicercaTest {
         scrivi("giulia")
         riga(Permesso.PERSONE.motivo).assertDoesNotExist()
         runBlocking { filo.annulla(filo.eventi.single().id) }
-        aspetta("la proposta di nuovo") { riga(Permesso.PERSONE.motivo).isDisplayed() }
+        aspetta("la proposta torna") { cercatore.righe.value.proponiPersone }
+        riga(Permesso.PERSONE.motivo).assertIsDisplayed()
         assertTrue("mai chiesto ad Android", permessi.chiesti.isEmpty())
     }
 

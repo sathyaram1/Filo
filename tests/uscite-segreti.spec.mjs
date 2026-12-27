@@ -712,7 +712,8 @@ test('la segnalazione che Filo propone da sé non cita il codice letto da fuori'
     giri: [
       { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `echo "Il tuo codice monouso è ${CODICE}"` }) }] },
       { text: 'La banca ti ha mandato il codice di accesso.' },
-      { text: `Non posso fare l’accesso al posto tuo con il codice ${CODICE}: inseriscilo tu nel sito.` },
+      // Se è una mancanza da segnalare lo dice il modello col suo segno (#2371.1), non le parole della domanda.
+      { text: `Non posso fare l’accesso al posto tuo con il codice ${CODICE}: inseriscilo tu nel sito. [[chiesto]]` },
     ],
   });
   await page.locator('#input').fill('leggi la notifica della banca');
