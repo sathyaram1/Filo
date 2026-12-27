@@ -145,7 +145,8 @@ internal class Indice(private val servizi: Servizi, private val adesso: () -> Lo
         acceso = false
         contesto.contentResolver.unregisterContentObserver(osservatore)
         lavoro?.cancel()
-        LeggeIDocumenti.spegni(contesto)
+        // Se Android non risponde quel lavoro non troverà niente da fare: ciò che si è letto va cancellato lo stesso.
+        runCatching { LeggeIDocumenti.spegni(contesto) }
         unaOcchiata.withLock {
             unaLettura.withLock {
                 adessoCe = null
