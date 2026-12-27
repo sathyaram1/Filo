@@ -78,6 +78,7 @@ Su `main` scrive solo l'identità del server. Il muro è la regola di protezione
 - **La fila delle fusioni si legge fino a 500 lavori per attesa.** Se arriva al tetto, il giro lo scrive nel registro del server. Il tempo del giro comprende la lettura della fila: se se lo mangia lei, un lavoro si tenta lo stesso.
 - **Un conflitto nei soli file che una regola del progetto unisce** (registro delle novità, elenchi condivisi) lo scioglie il server, in ogni prova di fusione e in ogni fusione. Se la regola rifiuta, il perché arriva nella nota del riallineamento. Una lettura che GitHub non dà non è un conflitto: si riprova, e un sì dell'owner resta da spendere.
 - **Un lavoro server** porta su main prima la parte dell'app, poi la sua. Le copie generate dalle fonti di Filo le rifà la pubblicazione, che con una prova rossa non pubblica.
+- **Fanno eccezione le sentinelle**, un elenco chiuso nel codice del server: guardano se L5 riconosce il codice dell'app com'è adesso, e non provano niente di ciò che si pubblica. Una sentinella rossa apre un allarme a priorità 3 e la pubblicazione esce. Se guarda una copia che il server incorpora, ferma come le altre.
 
 ## 12. Il numero di versione
 
