@@ -84,7 +84,9 @@ class StatoDellaCasa(
     }
 
     /** Fa una cosa alle quattro app, la scrive nel filo e la dice nella riga, con come tornare indietro in tutti e due i posti. */
-    private fun fai(cosa: suspend LeQuattro.() -> LeQuattro.Fatto?) {
+    private fun fai(app: AppInstallata, cosa: suspend LeQuattro.() -> LeQuattro.Fatto?) {
+        // Il nome intero sta nel filo: qui, coi caratteri grandi, si porterebbe via la parola che rimette a posto.
+        val breve = if (app.nome.length > 18) app.nome.take(17).trimEnd() + "…" else app.nome
         servizi.navigazione.allaBase()
         servizi.ambito.launch {
             val fatto = quattro.cosa() ?: return@launch riga.avvisa("Hai già fermato tutte e quattro le app")
