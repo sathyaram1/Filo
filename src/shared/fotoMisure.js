@@ -141,6 +141,7 @@
     const cols = Math.floor(w / L);
     const rows = Math.floor(h / L);
     let file = 0;
+    let lunga = 0;
     const isto = new Uint16Array(32);
     for (let r = 0; r < rows; r++) {
       let fila = 0;
