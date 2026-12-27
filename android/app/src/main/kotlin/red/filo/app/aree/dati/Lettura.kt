@@ -203,6 +203,8 @@ private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection
 /** Molto più di qualunque notifica o risposta: ferma solo un file fatto apposta per riempire la memoria. */
 private const val RIGA_PIU_LUNGA = 64 * 1024 * 1024
 
+private val PARTONO_DA_SOLE = setOf(ErroreModello.RETE.name, ErroreModello.CHIAVE.name)
+
 /** Oltre, un id nuovo non troverebbe più posto dopo di lui. */
 private val ID_AMMESSI = 1L..1_000_000_000_000_000L
 
