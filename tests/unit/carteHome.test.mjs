@@ -712,9 +712,9 @@ test('dopo una mossa la griglia vista è quella che l\'utente ha lasciato, e la 
     assert.deepEqual(C.vista(dopo.layout), attesa, `posto ${cella + 1}`);
   }
   // Riempito il doppio vuoto lasciato dal Bluetooth, il Bluetooth perde il posto: le app lasciate non si spostano.
-  const riempito = C.applica(via, { tipo: 'sposta', carta: 'cerca', cella: 11 }).layout;
+  const riempito = C.applica(via, { tipo: 'sposta', carta: 'cerca', cella: 12 }).layout;
   assert.ok(!riempito.griglia.includes('bluetooth'));
-  assert.equal(C.vista(riempito)[11], 'cerca');
+  assert.equal(C.vista(riempito)[12], 'cerca');
   // Altrove lo tiene: tornato, sta dopo la rete come prima.
   const altrove = C.applica(via, { tipo: 'sposta', carta: 'cerca', cella: 15 }).layout;
   assert.deepEqual(C.vista(C.applica(altrove, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout).slice(8, 13),
