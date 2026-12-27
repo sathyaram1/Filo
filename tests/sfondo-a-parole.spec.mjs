@@ -114,6 +114,37 @@ test('«metti uno sfondo naturalistico»: lo sfondo cambia da solo, le alternati
   await expect.poll(() => sfondo(page), { timeout: 10_000 }).toBe('');
 });
 
+test('una foto già mostrata in chat diventa lo sfondo dal tasto destro e a parole, presa grande quanto lo schermo', async ({ app }) => {
+  test.setTimeout(120_000);
+  await servizi(app, [
+    strumento('web', { azione: 'immagini', query: 'cat' }), { text: 'Due gatti.\n\n[[immagini: i1, i2]]' },
+    strumento('impostazioni', { azione: 'aspetto', token: 'home.sfondo', valore: 'i2' }), { text: 'Messa la seconda.' },
+  ]);
+  await app.evaluate(() => {
+    const D = globalThis.__filoImmaginiDelleRisposte._dip;
+    D.commons = async () => [1, 2].map((k) => ({ immagine: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/a${k}/Gatto_${k}.jpg/800px-Gatto_${k}.jpg`, titolo: `Gatto ${k}`, sito: 'commons.wikimedia.org' }));
+    D.scarica = async (url) => new Response((/800px/.test(url) ? globalThis.__quadro(Number(/Gatto_(\d)/.exec(url)[1]), 800, 500) : globalThis.__quadro(Number(/Gatto_(\d)/.exec(url)[1]))).toPNG(), { status: 200 });
+  });
+  const page = await home(app);
+  const larga = () => page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); return i.naturalWidth; }, sfondo(page));
+  await chiedi(page, 'trovami una foto di un gatto');
+  const foto = page.locator('.filo-galleria-img');
+  await expect(foto).toHaveCount(2, { timeout: 20_000 });
+  await foto.first().click({ button: 'right' });
+  await expect(menuDi(page).principale).toBeVisible({ timeout: 8_000 });
+  await page.screenshot({ path: join(SHOTS, 'sfondo-parole-menu-foto.png') });
+  await menuDi(page).scegli('Metti come sfondo');
+  await expect.poll(() => sfondo(page), { timeout: 10_000 }).not.toBe('');
+  const prima = await sfondo(page);
+  expect(await larga()).toBe(1600);
+
+  await chiedi(page, 'anzi, metti la seconda');
+  await expect.poll(() => confirmText(page), { timeout: 20_000 }).toContain('che ti ho mostrato');
+  await clickConfirm(page, 'ok');
+  await expect.poll(() => sfondo(page), { timeout: 10_000 }).not.toBe(prima);
+  expect(await larga()).toBe(1600);
+});
+
 test('una cosa di fantasia si disegna: una sola immagine a 2K nella forma dello schermo, e subito quattro solo se l\'utente l\'ha chiesto', async ({ app }) => {
   test.setTimeout(120_000);
   const disegna = strumento('web', { azione: 'disegna', descrizione: 'Un elefante rosa che palleggia con delle uova', proporzioni: '1:1', sfondo: 'metti' });
