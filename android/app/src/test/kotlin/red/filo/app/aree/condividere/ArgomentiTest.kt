@@ -189,7 +189,7 @@ class ArgomentiTest {
                 val finita = argomenti.copieFinite.value + 1
                 condividi("$i.txt", "$i")
                 // Si chiede di continuo senza restare ad aspettare: solo così si cade in quell'istante.
-                while (argomenti.copieFinite.value < finita) withTimeoutOrNull(1) { argomenti.finiteLeCopie() }
+                while (argomenti.copieFinite.value < finita) launch(start = CoroutineStart.UNDISPATCHED) { argomenti.finiteLeCopie() }.cancel()
                 servizi.bozza.prendi()
             }
         }
