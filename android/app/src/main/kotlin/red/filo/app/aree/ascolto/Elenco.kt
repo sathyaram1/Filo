@@ -64,10 +64,16 @@ fun ElencoDelGiorno(servizi: Servizi, giorno: String) {
     val adesso by produceState<Pair<List<RigaNotifica>, List<RigaBuco>>?>(null, giorno) {
         combine(servizi.archivio.notifiche().delGiorno(giorno), servizi.archivio.ascolto().buchiFra(data.inizio(), data.plusDays(1).inizio()), ::Pair).collect { value = it }
     }
-    DisposableEffect(registro) { onDispose(registro::elencoChiuso) }
-    val (righe, buchi) = adesso ?: return
+    DisposableEffect(servizi) { onDispose { Ascolto.registro(servizi).elencoChiuso() } }
+    adesso?.let { (righe, buchi) -> Elenco(servizi, data, righe, buchi) }
+}
+
+/** [aperti]: le righe già srotolate, per vederle in un'immagine. */
+@Composable
+internal fun Elenco(servizi: Servizi, data: LocalDate, righe: List<RigaNotifica>, buchi: List<RigaBuco>, aperti: List<String> = emptyList()) {
+    val registro = remember(servizi) { Ascolto.registro(servizi) }
     // La forma è quella di quando si è aperto: ciò che arriva intanto va in cima, e niente si sposta sotto il dito.
-    val forma = remember(giorno) { elencoDelGiorno(righe, buchi) }
+    val forma = remember(data) { elencoDelGiorno(righe, buchi) }
     val viste = remember(forma) { forma.flatMapTo(mutableSetOf()) { p -> if (p is PezzoDelGiorno.Di) p.righe.map { it.id } else emptyList() } }
     val bucoVisto = remember(forma) { forma.mapNotNullTo(mutableSetOf()) { (it as? PezzoDelGiorno.Buco)?.buco?.id } }
     val stato = remember(forma) { StatoElenco() }
