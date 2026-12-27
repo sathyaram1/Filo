@@ -124,9 +124,11 @@
     "intere": [
       "questo messaggio e stato eliminato", "questo messaggio e stato cancellato", "questo messaggio e stato annullato", "messaggio eliminato", "messaggio cancellato",
       "messaggio annullato", "messaggio ritirato", "this message was deleted", "this message has been deleted", "message deleted", "deleted message", "this message was unsent",
-      "message unsent", "message was unsent", "this message was removed"
+      "message unsent", "message was unsent", "this message was removed", "questo messaggio e stato rimosso", "messaggio rimosso",
+      "questo messaggio e stato eliminato da un amministratore", "this message was deleted by an admin"
     ],
     "inFondo": [
+      "ha rimosso un messaggio", "ha annullato l'invio del messaggio",
       "ha eliminato un messaggio", "ha eliminato questo messaggio", "ha cancellato un messaggio", "ha annullato l'invio di un messaggio", "ha ritirato un messaggio",
       "deleted a message", "deleted this message", "unsent a message"
     ]
