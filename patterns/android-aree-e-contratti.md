@@ -75,7 +75,7 @@ Le cose che non si vedono dal codice:
 - **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
   del testo li sceglie la chiarezza della foto, non il tema.
 - **Un passo del primo avvio è una `Proposta` col suo `passo`**: la riga li mette in ordine
-  da quello, e un rifiuto vale per quel passo.
+  da quello, e uno mandato via torna una volta sola, dopo una settimana.
 - **`impostazioni.scrivi` dà il valore rimasto.** Un numero oltre i limiti si ferma al
   limite: se è diverso da quello chiesto, va detto all'utente.
 - **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
