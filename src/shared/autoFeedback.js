@@ -518,6 +518,8 @@
         const s = p.replace(PRIMA_DEL_SEGUITO_RE, '');
         const prima = i ? parti[i - 1].p : '';
         if (i > primo && precisa(s, prima)) return false;
+        // «metti, se è possibile, il tema scuro»: il verbo e la sua cosa, divisi dalla cortesia, sono un comando solo.
+        if (comando && !/\s/.test(p) && i + 2 < parti.length && cortesia(parti[i + 1].p) && /^(?:il |lo |la |l'|i |gli |le |un |uno |una |un')/.test(parti[i + 2].p)) return false;
         if (comando) return (!contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p))) || conta(p);
         const seguito = dopoUnVerbo(p, INFINITO_IN_TESTA_RE, titoli) ? 'si' : seguitoDelComando(p, nomePrima);
         dopoUnNome = seguito === 'nudo';
