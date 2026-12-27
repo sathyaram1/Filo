@@ -154,7 +154,7 @@
       const prima = altri.filter((x) => x.a <= c.da).pop();
       let s = testo.slice(prima ? prima.a : 0, c.da);
       if (!/\p{L}{2}/u.test(s)) { const sopra = doc.paragrafi(); const q = sopra[sopra.indexOf(P) - 1]; if (!prima && q) s = M.testo(q); }
-      return s.replace(/[\s\uFFFC]+/g, ' ').trim().slice(-90);
+      return s.replace(/[\s\uFFFC]+/g, ' ').replace(/^[\s,;.:)–-]+|[\s:]+$/g, '').slice(-90);
     }
 
     /** Tutti, nell'ordine del documento: [{ P, c }]. */
