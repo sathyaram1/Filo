@@ -264,7 +264,7 @@ test('il tetto di spesa ferma la chiamata dopo, anche fra una ripresa e l’altr
   assert.equal(chiamate.length, 2, 'la terza avrebbe passato il tetto');
 });
 
-test('a crediti finiti lo dice una volta sola, riprova più tardi, e quando li ritrova la riga se ne va', async () => {
+test('al limite lo dice una volta sola, riprova più tardi, e quando si azzera la riga se ne va', async () => {
   await visita('Enel Energia, bolletta di novembre');
   await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
   const finiti = () => { throw Object.assign(new Error('OpenRouter 402'), { status: 402 }); };
