@@ -483,7 +483,7 @@
         const note = [];
         const tr = riga(r, { note });
         if (r.testa && t.tBodies[0].rows.length === testa.length) testa.push(tr);
-        const segnata = conWord && r.celle.some((c) => c.blocchi.some((x) => x.tipo === 'p' && x.xml.getElementsByTagNameNS('*', 'lastRenderedPageBreak').length));
+        const segnata = conWord && r.celle.some((c) => c.blocchi.some((x) => x.tipo === 'p' && x.xml.getElementsByTagNameNS('*', NOME_SALTO).length));
         t.tBodies[0].append(tr);
         tr.querySelectorAll('.dc-p').forEach(tabula);
         mettiNote(g, note);
