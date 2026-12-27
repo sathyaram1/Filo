@@ -770,9 +770,11 @@ function annunciaArrivato(rec) {
 
 // Le azioni dichiarative le traduce la shell in api.downloads.openFile / openFolder (shell.js onToast).
 function avvisaArrivato(rec) {
+  // Una cattura dello schermo nasce nella pagina (data:) e si apre nel lettore delle foto: il tasto dice cosa ci si fa.
+  const cattura = /^data:image\//i.test(String(rec.url || '')) && require('./fotoFile').adatta(rec.filename);
   shellToast(`Scaricato: ${shortName(rec.filename)}`, {
     ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 8, tipo: 'download_finito', indirizzo: rec.url,
-    actions: [{ label: 'Apri file', openDownloadId: rec.id }, { label: 'Apri cartella', revealDownloadId: rec.id }],
+    actions: [{ label: cattura ? 'Modifica' : 'Apri file', openDownloadId: rec.id },{ label: 'Apri cartella', revealDownloadId: rec.id }],
   }, scopeOf(rec));
 }
 
