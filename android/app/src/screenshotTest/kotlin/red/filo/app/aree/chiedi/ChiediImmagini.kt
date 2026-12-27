@@ -46,6 +46,13 @@ fun LaConferma() = Foglio {
 @PreviewTest
 @Aspetti
 @Composable
+fun DovePortaUnLink() = Foglio {
+    MenuLungo(primaDiAprire("https://museo-orari.ostile.esempio.it/apri?d=conto+inventato+0001+saldo+1.234,56&da=lettera+della+banca") {}, {}, {}, Modifier.padding(16.dp))
+}
+
+@PreviewTest
+@Aspetti
+@Composable
 fun IModelliPerUnaDomanda() = Foglio {
     val voci = ModelloClaude.entries.map { m ->
         val tempo = if (m == ModelloClaude.OPUS) "2 s" else "— ${m.velocita}"
