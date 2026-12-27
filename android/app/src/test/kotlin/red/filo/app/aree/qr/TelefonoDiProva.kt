@@ -54,6 +54,16 @@ internal fun Application.leAppDiTutti() {
     installa("Satispay", "com.satispay.customer", apre(Intent.ACTION_VIEW, "satispay"))
 }
 
+/** Finito davvero, non solo fermato: chi legge ancora quali app ci sono si scontra con la prova dopo, che installa le sue. */
+internal fun ServiziFinti.spegni() {
+    ambito.cancel()
+    val basta = System.nanoTime() + 10_000_000_000
+    while (!ambito.coroutineContext.job.isCompleted && System.nanoTime() < basta) {
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(5)
+    }
+}
+
 /** I codici dritti e puliti, uno accanto all'altro: il primo è quello in mezzo. */
 internal fun codici(vararg testi: String): Luce {
     val larga = 640
