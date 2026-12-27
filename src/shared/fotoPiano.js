@@ -457,12 +457,7 @@
       const o = e.target.closest('.fr-oggetto');
       const B = global.SN_FOTO_BOX;
       if (!B) return;
-      if (!o) {
-        // Con uno strumento acceso il piano copre la foto: il tasto destro resta quello della foto.
-        const img = opts.bersaglio && opts.bersaglio();
-        if (img && opts.menuFoto) { e.preventDefault(); e.stopPropagation(); opts.menuFoto(e, img); }
-        return;
-      }
+      if (!o) return;
       e.preventDefault();
       e.stopPropagation();
       const { campo, id } = o.dataset;
