@@ -166,6 +166,162 @@ test('chiesto a Filo: la password nuova finisce nel file, né lei né la vecchia
   await expect.poll(() => leggi(file)).toBe(PHP);
 });
 
+test('una password scritta in un modo comune è coperta, non parte nemmeno a pezzi, e la sua riga si fa cambiare a Filo', async ({ app }) => {
+  const dir = cartellaTemporanea('filo-lettore-');
+  const righe = {
+    'zqxa efgh ijkl mnop': 'MAIL_PASSWORD=zqxa efgh ijkl mnop', zqxb12: 'DB_PASSWORD_PROD=zqxb12', zqxc12: 'CONN="Server=a;User Id=b;Password=zqxc12;"',
+    zqxd12: 'URL=https://h.example/d?user=a&password=zqxd12', zqxe12: 'password: zqxe12 (nuova)', zqxf12: 'chiave_api = zqxf12',
+  };
+  // L'ultima riga la toglie solo il cancello di Filo: sullo schermo si legge, e si deve poter cambiare lo stesso.
+  const testo = `APP=x\n${Object.values(righe).join('\n')}\nPORT=3000\nIl codice del cancello è 4829\n`;
+  const file = join(dir, 'config.txt');
+  writeFileSync(file, testo);
+  await modello(app, JSON.stringify({ text: 'Fatto.', status: 'done', formatta: [
+    { op: 'sostituisci', cerca: 'DB_PASSWORD_PROD=[dato riservato]', con: '# database\nDB_PASSWORD_PROD=[dato riservato]' },
+    { op: 'sostituisci', cerca: 'Il codice del cancello è [dato riservato]', con: 'Cancello: [dato riservato]' },
+  ] }));
+  let page = await apri(app, file);
+  const visibile = await page.locator('.cd-colori').innerText();
+  expect(visibile).toContain('DB_PASSWORD_PROD=••••••');
+  await casella(page).fill('metti un commento sopra la password del database e accorcia la riga del cancello');
+  await casella(page).press('Enter');
+  await expect.poll(() => leggi(file)).toBe(testo.replace('DB_PASSWORD_PROD', '# database\nDB_PASSWORD_PROD').replace('Il codice del cancello è', 'Cancello:'));
+  const visti = await partito(app);
+  expect(visti).toContain('PORT=3000');
+  for (const v of [...Object.keys(righe), 'ijkl', '4829']) {
+    if (v !== '4829') expect(visibile, `${v} sullo schermo`).not.toContain(v);
+    expect(visti, `${v} verso il modello`).not.toContain(v);
+  }
+
+  const md = join(dir, 'accessi.md');
+  writeFileSync(md, '# Accessi\n\nPassword del router: zqxg12\n');
+  page = await apri(app, md);
+  await expect(page.locator('.lf-md')).toContainText('Password del router');
+  await expect(page.locator('.lf-md')).not.toContainText('zqxg12');
+  await page.locator('.lf-md .lf-coperto').click();
+  await expect(page.locator('.lf-md')).toContainText('zqxg12');
+});
+
+test('«Spiega» non manda le password; da sola parte solo col livello «Tutto in anticipo», mai per tabelle e log né in incognito', async ({ app, shell }) => {
+  const dir = cartellaTemporanea('filo-lettore-');
+  const scrivi = (nome, testo) => { writeFileSync(join(dir, nome), testo); return join(dir, nome); };
+  await modello(app, 'Impostazioni di un sito.');
+  const livello = (l) => app.evaluate((_e, x) => globalThis.SN_STORAGE.updateSettings({ security: { privacy: { livello: x } } }), l);
+  await livello('anticipo');
+  let page = await apri(app, scrivi('uno.php', PHP));
+  await expect(page.locator('.cd-cosa')).toHaveText('Impostazioni di un sito.');
+  let visti = await partito(app);
+  expect(visti).toContain('DB_PASSWORD');
+  expect(visti).not.toContain('vecchiaPass');
+
+  await apri(app, scrivi('misure.csv', CSV));
+  page = await apri(app, scrivi('backup.log', LOG));
+  await expect(page.locator('.cd-cosa')).toContainText('1 errore');
+  await livello('delicate');
+  page = await apri(app, scrivi('due.php', PHP.replace('ceramiche_wp', 'negozio_wp')));
+  await expect(page.locator('.cd-cosa')).toHaveText('Spiega');
+  await page.waitForTimeout(500);
+  visti = await partito(app);
+  for (const x of ['2026-01-03', 'copia fallita', 'negozio_wp']) expect(visti).not.toContain(x);
+  await page.locator('.cd-cosa').getByText('Spiega').click();
+  await expect(page.locator('.cd-cosa')).toHaveText('Impostazioni di un sito.');
+  visti = await partito(app);
+  expect(visti).toContain('negozio_wp');
+  expect(visti).not.toContain('vecchiaPass');
+
+  await livello('anticipo');
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  await aspettaFinestra(app, (w) => w.url().includes('incognito=1'), 'la finestra in incognito non è nata');
+  const privato = scrivi('tre.php', PHP.replace('ceramiche_wp', 'segreto_wp'));
+  await app.evaluate(async (_e, p) => {
+    const rq = process.mainModule.require;
+    const win = rq('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && w._filoTabs.incognito);
+    await rq(rq('node:path').join(process.cwd(), 'src/main/services/fileCodice.js')).apriInSchede([p], win);
+  }, privato);
+  page = await aspettaFinestra(app, (w) => /codice\.html\?f=/.test(w.url()) && !viste.has(w), 'il file in incognito non si è aperto');
+  viste.add(page);
+  await expect(page.locator('.cd-cosa')).toHaveText('Spiega', { timeout: 10_000 });
+  await page.waitForTimeout(500);
+  expect(await partito(app)).not.toContain('segreto_wp');
+});
+
+test('una riga trascinata nella casella resta nel file', async ({ app }) => {
+  const file = join(cartellaTemporanea('filo-lettore-'), 'nota.txt');
+  writeFileSync(file, 'Prima riga importante\nSeconda riga\n');
+  const page = await apri(app, file);
+  await davanti(app, page);
+  const t = await page.evaluate(() => {
+    const v = window.__filoCodice.vista();
+    v.textarea.focus();
+    v.seleziona(0, 21);
+    const b = v.textarea.getBoundingClientRect();
+    const s = getComputedStyle(v.textarea);
+    return { x: b.x + parseFloat(s.paddingLeft) + 60, y: b.y + parseFloat(s.paddingTop) + 10 };
+  });
+  const c = await casella(page).boundingBox();
+  await page.mouse.move(t.x, t.y);
+  await page.mouse.down();
+  await page.mouse.move(t.x + 20, t.y + 40, { steps: 5 });
+  await page.mouse.move(c.x + 60, c.y + 10, { steps: 12 });
+  await page.mouse.up();
+  await expect(casella(page)).toHaveValue(/Prima riga importante/);
+  await page.waitForTimeout(900);
+  expect(leggi(file)).toBe('Prima riga importante\nSeconda riga\n');
+});
+
+test('il tasto destro tiene tutte le sue voci: i separatori, le versioni di prima, il file di un link', async ({ app }) => {
+  const dir = cartellaTemporanea('filo-lettore-');
+  const csv = join(dir, 'misure.csv');
+  writeFileSync(csv, CSV);
+  // Quattro sedute a un'ora l'una dall'altra: ognuna tiene la versione di prima.
+  await app.evaluate(async (_e, [f, base]) => {
+    const rq = process.mainModule.require;
+    const O = rq(rq('node:path').join(process.cwd(), 'src/main/services/originaliFile.js'));
+    for (let i = 0; i < 4; i++) {
+      const b = Buffer.from(`${base}E${i};1;2026-01-06\n`);
+      await O.primaDiScrivere(f, b, { adesso: Date.now() - (6 - i) * 3600_000 });
+      rq('node:fs').writeFileSync(f, b);
+    }
+  }, [csv, CSV]);
+  let page = await apri(app, csv);
+  await davanti(app, page);
+  let m = await nomiDelMenu(page, bottoneForma(page));
+  for (const x of ['virgola', 'tabulazione', 'barra verticale']) expect(m.nomi).toContainEqual(expect.stringContaining(x));
+  await scatta(page, 'menu-separatori');
+  await page.keyboard.press('Escape');
+  m = await nomiDelMenu(page, page.locator('#colonna [data-elemento="cambi"]'));
+  expect(m.nomi.filter((x) => x.startsWith('Torna alla versione'))).toHaveLength(3);
+
+  writeFileSync(join(dir, 'LEGGIMI.md'), MD);
+  writeFileSync(join(dir, 'analisi.py'), 'print(1)\n');
+  page = await apri(app, join(dir, 'LEGGIMI.md'));
+  await davanti(app, page);
+  m = await nomiDelMenu(page, page.locator('.lf-md a', { hasText: 'lo script' }));
+  await m.menu.locator(`[aria-label="${m.nomi.find((x) => /^Apri/.test(x))}"]`).first().click();
+  await aspettaFinestra(app, async (w) => /codice\.html\?f=/.test(w.url()) && !viste.has(w), 'il file del link non si è aperto');
+});
+
+test('centomila righe: la tabella si apre e una cella cambiata è sul disco in pochi secondi', async ({ app }) => {
+  test.setTimeout(180_000);
+  const file = join(cartellaTemporanea('filo-lettore-'), 'misure.csv');
+  const testo = `id;nome;valore\n${Array.from({ length: 100_000 }, (_, i) => `${i};nome ${i};luogo di raccolta numero ${i}`).join('\n')}\n`;
+  writeFileSync(file, testo);
+  const da = Date.now();
+  const page = await apri(app, file);
+  await expect(page.locator('.lf-t-riga').first()).toContainText('nome 0');
+  const aperta = Date.now() - da;
+  await page.locator('.lf-t-riga').first().locator('.lf-t-cella').nth(1).dblclick();
+  await page.keyboard.type('77');
+  const cambiata = Date.now();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => leggi(file) === testo.replace('0;nome 0;', '0;77;'), { timeout: 60_000, intervals: [100] }).toBe(true);
+  const salvata = Date.now() - cambiata;
+  console.log(`[misura] 100.000 righe: aperte in ${aperta} ms, una cella salvata in ${salvata} ms`);
+  // Prima erano 29 e 15 secondi: il margine è per una macchina carica.
+  expect(aperta).toBeLessThan(10_000);
+  expect(salvata).toBeLessThan(6000);
+});
+
 test('un apice tolto per sbaglio: la proposta lo rimette, e Ctrl+Z toglie la proposta', async ({ app }) => {
   const file = join(cartellaTemporanea('filo-lettore-'), 'config.php');
   writeFileSync(file, PHP);
