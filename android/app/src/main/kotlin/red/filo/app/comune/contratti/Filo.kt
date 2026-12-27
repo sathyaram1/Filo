@@ -75,21 +75,18 @@ sealed interface CosaNelFilo {
     data class Nota(val testo: String) : CosaNelFilo
 }
 
-/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. */
-data class Disfa(
-    val azione: String,
-    val ricevuta: String,
-    /** Come si chiama il gesto: «Annulla», «Rimetti» per una cosa tolta, o una parola più precisa come «Spegni». */
-    val parola: String = ANNULLA,
-    /** Ciò che resta da sapere una volta annullata, sotto la riga. */
-    val dopo: String? = null,
-) {
-    companion object {
-        const val ANNULLA = "Annulla"
+/** Tutto ciò che ci si legge, coi segni di chi l'ha scritto: è ciò che si cerca. */
+val CosaNelFilo.testoIntero: String
+    get() = when (this) {
+        is CosaNelFilo.Domanda -> (listOf(testo) + allegati.map { it.nomeBreve }).filter { it.isNotBlank() }.joinToString("\n")
+        is CosaNelFilo.Risposta -> testo
+        is CosaNelFilo.Azione -> testo
+        is CosaNelFilo.Gruppo -> (listOf(titolo) + righe).joinToString("\n")
+        is CosaNelFilo.Nota -> testo
     }
-}
 
-const val RIMETTI = "Rimetti"
+/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. */
+data class Disfa(val azione: String, val ricevuta: String)
 
 /**
  * Una parola di una riga del filo che fa partire un'altra azione, o la stessa con altri [argomenti] (JSON). È un dato, e vale
