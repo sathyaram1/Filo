@@ -353,6 +353,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   assert.equal(P.gestoPerFilo(scartato), false, 'il secondo clic di un doppio clic, scartato da Chromium');
   assert.equal(P.gestoPerUnaFinestra(scartato, 'https://subito.example/'), false);
   ora += 1500;
+  await mostra(scartato);
   assert.equal(P.gestoDellaPagina(scartato, scartato.mainFrame), true, 'la ricevuta di un clic nuovo');
   assert.equal(P.gestoPerFilo(scartato), false, 'non porta dietro il clic scartato');
   ora += 100;
