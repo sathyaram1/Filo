@@ -61,7 +61,7 @@ class FrasiDeiFileTest {
             "manda foto bagno a Ferri" to foto + listOf("vacanze.jpg", "Screenshot_20261223-0810.png"),
             "ultima foto" to foto + listOf("vacanze.jpg", "Screenshot_20261223-0810.png"),
             "foto da whatsapp" to foto.drop(1),
-            "quelle di wazap" to listOf("PTT-20261223-WA0001.opus", "documento(3).pdf", "IMG-20261219-WA0004.jpg"),
+            "quelle di wazap" to listOf("documento(3).pdf", "PTT-20261223-WA0001.opus", "IMG-20261219-WA0004.jpg"),
             "foto da telegram" to listOf("vacanze.jpg"),
             "foto di agosto" to listOf("vacanze.jpg"),
             "boleta luce" to listOf("enel_12_26.pdf"),
