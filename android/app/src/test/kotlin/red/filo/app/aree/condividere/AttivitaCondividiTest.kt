@@ -129,7 +129,7 @@ class AttivitaCondividiTest {
     }
 
     @Test
-    @Config(application = FiloApp::class)
+    @Config(application = ConTutteFerme::class)
     fun `indietro torna all'app di prima anche quando Filo è la casa del telefono`() {
         shadowOf(app.getSystemService(RoleManager::class.java)).addHeldRole("android.app.role.HOME")
         assertEquals(StatoPermesso.DATO, servizi.permessi.stato(Permesso.CASA))
