@@ -1,0 +1,333 @@
+package red.filo.app.aree.condividere
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.FileProvider
+import androidx.core.net.toUri
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import red.filo.app.comune.Componente
+import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.allegatiInTesto
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Argomenti
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.Messaggio
+import red.filo.app.comune.contratti.Preparata
+import red.filo.app.comune.contratti.StatoArgomento
+import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.contratti.nomeBreve
+
+/**
+ * Le cose allegate, tenute in copia dentro Filo. L'indirizzo di una copia nasce subito, prima dei suoi byte: la barra non
+ * aspetta, e barra, filo e frasi in attesa tengono sempre lo stesso.
+ */
+internal class ArgomentiVeri(private val servizi: Servizi, private val officina: Officina = OfficinaVera) : Argomenti {
+    private val contesto get() = servizi.contesto
+    private val bozza get() = servizi.bozza
+    private val cartella by lazy { File(contesto.filesDir, CARTELLA).apply { mkdirs() } }
+    private val tagliati by lazy { File(contesto.cacheDir, CARTELLA).apply { mkdirs() } }
+
+    /** Chi legge il file di un'altra app può restare fermo quanto vuole lei: non deve tenersi tutto il posto. */
+    private val lettori = Dispatchers.IO.limitedParallelism(4)
+
+    private val lavori = ConcurrentHashMap<String, Job>()
+    private val arrivi = ConcurrentHashMap<String, StatoArgomento>()
+    private val errori = ConcurrentHashMap<String, StatoArgomento>()
+    private val provenienze = ConcurrentHashMap<String, Uri>()
+
+    /** Ciò che si è scoperto di ogni copia: una frase in attesa ha ancora quello che si sapeva quando è stata scritta. */
+    private val noti = ConcurrentHashMap<String, Allegato>()
+    private val impronte = HashMap<String, String>()
+    private val segnati = mutableSetOf<String>()
+    private val toltiDalFilo = ConcurrentHashMap<String, List<Evento>>()
+    private val nelFilo = Mutex()
+
+    fun avvia() {
+        servizi.ambito.launch {
+            var prima = emptySet<String>()
+            combine(bozza.contenuto, bozza.tolti) { com, tolti -> com.allegati + tolti }.collect { tutti ->
+                tutti.forEach(::prendiInCarico)
+                segna()
+                val adesso = tutti.map { it.chi }.toSet()
+                (prima - adesso).filter(::nostra).forEach { servizi.ambito.launch { delay(POCO); cancellaSeNonServe(it) } }
+                prima = adesso
+            }
+        }
+        servizi.ambito.launch(Dispatchers.IO) { pulisci() }
+    }
+
+    /** Un file di un'altra app: è nella barra quando torna, e la copia comincia. */
+    fun accogli(da: Uri, tipoDetto: String?) {
+        val chi = nuovo()
+        val foto = tipoDetto?.startsWith("image/") == true
+        val allegato = if (foto) Allegato.Immagine(chi, "image/jpeg") else Allegato.File(chi, "File", tipoDetto ?: "application/octet-stream")
+        lavora(allegato, da)
+        bozza.allega(allegato)
+    }
+
+    /** Una cosa che non si può nemmeno cominciare a copiare: il suo posto nella barra dice perché. */
+    fun rifiuta(nome: String, perche: StatoArgomento) {
+        val allegato = Allegato.File(nuovo(), nome, "application/octet-stream")
+        errori[allegato.chi] = perche
+        bozza.segna(allegato.chi, perche)
+        bozza.allega(allegato)
+    }
+
+    suspend fun finiteLeCopie() = lavori.values.toList().joinAll()
+
+    /** Un file messo nella barra da un'altra area ha l'indirizzo di altri: se ne fa una copia come di uno condiviso. */
+    private fun prendiInCarico(allegato: Allegato) {
+        val chi = allegato.chi
+        if (allegato !is Allegato.File && allegato !is Allegato.Immagine || chi in lavori || chi in errori || chi in noti) return
+        if (nostra(chi)) {
+            if (copia(chi).exists()) noti[chi] = allegato else errori[chi] = NON_ME_LO_LASCIA
+            return
+        }
+        val nuovo = nuovo()
+        val copiato = when (allegato) {
+            is Allegato.Immagine -> allegato.copy(indirizzo = nuovo)
+            is Allegato.File -> allegato.copy(indirizzo = nuovo)
+        }
+        lavora(copiato, chi.toUri())
+        bozza.aggiorna(copiato, chi)
+    }
+
+    private fun lavora(allegato: Allegato, da: Uri) {
+        val chi = allegato.chi
+        provenienze[chi] = da
+        errori.remove(chi)
+        noti[chi] = allegato
+        val lavoro = servizi.ambito.launch(lettori, CoroutineStart.LAZY) {
+            try {
+                val copiato = copia(
+                    da, copia(chi), chi, contesto.contentResolver, officina, servizi.modello.limiti,
+                    nome = { nome -> impara(noti.getValue(chi).colNome(nome)) },
+                    aChePunto = { frase -> arrivi[chi] = StatoArgomento(frase, StatoArgomento.Tipo.ARRIVA); segna() },
+                )
+                if (!eUnDoppione(chi, copiato.impronta)) {
+                    impara(copiato.allegato.let { if (it is Allegato.File) conLePagine(it, servizi.modello.limiti) else it })
+                    scriviNelFilo(copiato.allegato)
+                }
+            } catch (e: NonPreso) {
+                errori[chi] = e.stato
+                scriviNelFilo(noti.getValue(chi))
+            } finally {
+                arrivi.remove(chi)
+                lavori.remove(chi)
+                segna()
+            }
+        }
+        lavori[chi] = lavoro
+        lavoro.start()
+    }
+
+    private fun impara(allegato: Allegato) {
+        noti[allegato.chi] = allegato
+        bozza.aggiorna(allegato)
+    }
+
+    private fun Allegato.colNome(nuovo: String): Allegato = when (this) {
+        is Allegato.Immagine -> copy(nome = nuovo)
+        is Allegato.File -> copy(nome = nuovo)
+        else -> this
+    }
+
+    /** La stessa cosa due volte nella stessa domanda si vede una volta. */
+    private fun eUnDoppione(chi: String, impronta: String): Boolean = synchronized(impronte) {
+        val nellaBarra = bozza.contenuto.value.allegati.map { it.chi }
+        val altro = impronte[impronta]
+        if (altro != null && altro != chi && altro in nellaBarra && chi in nellaBarra) {
+            bozza.scarta(chi)
+            copia(chi).delete()
+            true
+        } else {
+            impronte[impronta] = chi
+            false
+        }
+    }
+
+    /** La domanda è partita prima che il file fosse pronto: nel filo c'è ciò che si sapeva allora. */
+    private suspend fun scriviNelFilo(allegato: Allegato) = nelFilo.withLock {
+        servizi.filo.conArgomento(allegato.chi).forEach { evento ->
+            val domanda = evento.cosa as CosaNelFilo.Domanda
+            servizi.filo.aggiorna(evento.id, domanda.copy(allegati = domanda.allegati.map { if (it.chi == allegato.chi) allegato else it }))
+        }
+    }
+
+    /** Ciò che si legge sotto ogni argomento, rifatto da capo: chi ci sta dipende da chi altro c'è. */
+    @Synchronized
+    private fun segna() {
+        val allegati = bozza.contenuto.value.allegati
+        val stati = HashMap<String, StatoArgomento>()
+        note(allegati.filter { it.chi !in errori && it.chi !in arrivi }, servizi.modello.limiti).forEach { (allegato, stato) -> if (stato != null) stati[allegato.chi] = stato }
+        stati += arrivi
+        stati += errori
+        (segnati - stati.keys).forEach { bozza.segna(it, null) }
+        stati.forEach { (chi, stato) -> if (bozza.stati.value[chi] != stato) bozza.segna(chi, stato) }
+        segnati.clear()
+        segnati += stati.keys
+    }
+
+    override fun apri(allegato: Allegato) = servizi.navigazione.apri(SCHERMATA_ARGOMENTO, inNavigazione(allegato))
+
+    override fun riprova(allegato: Allegato) {
+        lavora(noti[allegato.chi] ?: allegato, provenienze[allegato.chi] ?: return)
+        segna()
+    }
+
+    override fun voci(allegato: Allegato): List<VoceDiMenu> = listOfNotNull(
+        VoceDiMenu("Copia") { copiaNegliAppunti(allegato) }.takeIf { allegato is Allegato.Testo || allegato is Allegato.Link },
+        VoceDiMenu("Condividi") { condividi(allegato) }.takeIf { !nostra(allegato.chi) || copia(allegato.chi).exists() },
+        VoceDiMenu("Togli dal filo") { servizi.ambito.launch { togliDalFilo(allegato) } },
+    )
+
+    private suspend fun togliDalFilo(allegato: Allegato) {
+        val chi = allegato.chi
+        nelFilo.withLock {
+            val eventi = servizi.filo.conArgomento(chi)
+            toltiDalFilo[chi] = eventi
+            eventi.forEach { evento ->
+                val domanda = evento.cosa as CosaNelFilo.Domanda
+                servizi.filo.aggiorna(evento.id, domanda.copy(allegati = domanda.allegati.filterNot { it.chi == chi }))
+            }
+        }
+        if (nostra(chi)) {
+            delay(RIPENSARCI)
+            cancellaSeNonServe(chi)
+        }
+    }
+
+    override fun rimetti(allegato: Allegato) {
+        servizi.ambito.launch {
+            if (nostra(allegato.chi) && !copia(allegato.chi).exists()) errori[allegato.chi] = NON_ME_LO_LASCIA
+            nelFilo.withLock { toltiDalFilo.remove(allegato.chi).orEmpty().forEach { servizi.filo.aggiorna(it.id, it.cosa) } }
+            segna()
+        }
+    }
+
+    private fun copiaNegliAppunti(allegato: Allegato) =
+        contesto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(allegato.nomeBreve.take(80), allegato.chi))
+
+    private fun condividi(allegato: Allegato) {
+        val intento = Intent(Intent.ACTION_SEND)
+        if (nostra(allegato.chi)) {
+            val (nome, tipo) = when (allegato) {
+                is Allegato.Immagine -> "Foto.jpg" to allegato.tipo
+                is Allegato.File -> allegato.nome to allegato.tipo
+                else -> return
+            }
+            val uri = FileProvider.getUriForFile(contesto, contesto.packageName + AUTORITA, copia(allegato.chi), nome)
+            // Il permesso di leggere segue `clipData`, non l'extra.
+            intento.setType(tipo).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).clipData = ClipData.newRawUri(null, uri)
+        } else {
+            intento.setType("text/plain").putExtra(Intent.EXTRA_TEXT, allegato.chi)
+        }
+        val filo = ComponentName(contesto.packageName, "red.filo.app.${Componente.CONDIVIDI.classe}")
+        contesto.startActivity(
+            Intent.createChooser(intento, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(filo)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    override suspend fun perIlModello(domande: List<Messaggio.DellUtente>): List<Preparata> = withContext(Dispatchers.IO) {
+        val tutti = domande.flatMap { it.allegati }.map { it.chi }.toSet()
+        tutti.mapNotNull { lavori[it] }.joinAll()
+        prepara(
+            domande.map { it.copy(allegati = it.allegati.map(::comeSiSa)) }, servizi.modello.limiti,
+            codice = { codice(servizi.impostazioni, allegatiInTesto(listOf(it))) },
+            siLegge = { it.chi !in errori && (!nostra(it.chi) || copia(it.chi).exists()) },
+            parte = ::parte,
+        )
+    }
+
+    /** Di un file tenuto da un'altra volta si riguarda la copia: chi l'ha scritto poteva saperne meno. */
+    private fun comeSiSa(allegato: Allegato): Allegato {
+        if (!nostra(allegato.chi) || !copia(allegato.chi).exists()) return allegato
+        val saputo = noti[allegato.chi] ?: allegato
+        if (saputo !is Allegato.File) return saputo
+        val chiesto = allegato as? Allegato.File
+        val guardato = if (saputo.pagine != null) saputo else runCatching { guarda(saputo) }.getOrDefault(saputo).also { noti[it.chi] = it }
+        return if (guardato is Allegato.File) conLePagine(guardato.copy(da = chiesto?.da ?: guardato.da, a = chiesto?.a ?: guardato.a), servizi.modello.limiti) else guardato
+    }
+
+    private fun guarda(file: Allegato.File): Allegato {
+        val copia = copia(file.chi)
+        return when (riconosci(copia.inputStream().use { it.primi(INIZIO) })) {
+            Tipo.FOTO -> Allegato.Immagine(file.chi, "image/jpeg", file.nome)
+            Tipo.PDF -> file.copy(tipo = PDF, dimensione = copia.length(), pagine = officina.pagine(copia))
+            else -> file.copy(tipo = "text/plain", dimensione = copia.length(), pagine = PagineDiTesto(copia).quante)
+        }
+    }
+
+    /** Il file da mandare: la copia, o le sole pagine chieste. Le stesse pagine danno gli stessi byte, e il fornitore non le fa ripagare. */
+    private fun parte(chi: String, pagine: IntRange?): File {
+        val intero = copia(chi)
+        if (pagine == null) return intero
+        val tagliato = File(tagliati, "${intero.name}-${pagine.first}-${pagine.last}.pdf")
+        if (tagliato.exists()) return tagliato
+        val inCorso = File(tagliati, "${UUID.randomUUID()}.parte")
+        runCatching { inCorso.outputStream().buffered().use { a -> conIByte(intero) { tagliaPdf(it, pagine, a) } } }
+            .recoverCatching { officina.ridisegna(intero, pagine, inCorso) {} }
+            .onFailure { inCorso.delete() }.getOrThrow()
+        inCorso.renameTo(tagliato)
+        return tagliato
+    }
+
+    fun copia(chi: String) = File(cartella, chi.substringAfterLast('/'))
+    private fun nuovo() = Uri.fromFile(File(cartella, UUID.randomUUID().toString())).toString()
+    fun nostra(chi: String) = chi.startsWith(Uri.fromFile(cartella).toString() + "/")
+
+    private suspend fun cancellaSeNonServe(chi: String) = withContext(Dispatchers.IO) {
+        if (serve(chi)) return@withContext
+        lavori[chi]?.let { it.cancel(); it.join() }
+        copia(chi).delete()
+        tagliati.listFiles { file -> file.name.startsWith(copia(chi).name) }?.forEach { it.delete() }
+        listOf(errori, noti, provenienze).forEach { it.remove(chi) }
+    }
+
+    /** Nella barra, fra le cose lasciate a metà, nel filo o in una frase che aspetta. */
+    private suspend fun serve(chi: String): Boolean {
+        val nome = copia(chi).name
+        return (bozza.contenuto.value.allegati + bozza.tolti.value).any { it.chi == chi } ||
+            contesto.getSharedPreferences("bozza", Context.MODE_PRIVATE).all.values.any { nome in it.toString() } ||
+            servizi.filo.conArgomento(chi).isNotEmpty() || servizi.archivio.frasi().quanteCon(nome) > 0
+    }
+
+    /** Ciò che è rimasto da un'altra volta: una copia a metà, o una che nessuno nomina più. */
+    private suspend fun pulisci() {
+        val prima = System.currentTimeMillis() - UN_ORA
+        cartella.listFiles().orEmpty().filter { it.lastModified() < prima }.forEach { if (!serve(Uri.fromFile(it).toString())) it.delete() }
+    }
+
+    companion object {
+        /** La stessa per ogni area che tiene una copia di un allegato. */
+        const val CARTELLA = "allegati"
+
+        /** Come nel manifesto, dopo il nome dell'app. */
+        const val AUTORITA = ".argomenti"
+
+        /** Fra quando una domanda lascia la barra e quando è scritta nel filo. */
+        private const val POCO = 60_000L
+
+        /** Per quanto «Rimetti» ritrova anche il file. */
+        private const val RIPENSARCI = 600_000L
+        private const val UN_ORA = 3_600_000L
+    }
+}
