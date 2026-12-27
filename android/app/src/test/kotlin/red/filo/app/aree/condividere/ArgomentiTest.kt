@@ -243,17 +243,55 @@ class ArgomentiTest {
     }
 
     @Test
-    fun `tolto dal filo sparisce dalla domanda, e Rimetti lo riporta intero`() {
+    fun `tolto dal filo sparisce dalla domanda, e Rimetti riporta solo lui, intero e al suo posto`() {
         condividi("lettera.txt", "gentile cliente")
+        condividi("conto.txt", "numero di conto")
         finite()
-        val lettera = servizi.bozza.prendi().allegati
-        runBlocking { filo.aggiungi(CosaNelFilo.Domanda("cosa vuole?", lettera)) }
+        val tutti = servizi.bozza.prendi().allegati
+        val (lettera, conto) = tutti
+        runBlocking { filo.aggiungi(CosaNelFilo.Domanda("cosa vuole?", tutti)) }
         fun nelFilo() = (filo.cose.single() as CosaNelFilo.Domanda).allegati
-        argomenti.voci(lettera.single()).single { it.testo == "Togli dal filo" }.alTocco()
-        aspetta("tolta") { nelFilo().isEmpty() }
-        argomenti.rimetti(lettera.single())
-        aspetta("rimessa") { nelFilo() == lettera }
+        tutti.forEach { via ->
+            argomenti.togliDalFilo(via)
+            aspetta("tolta") { via !in nelFilo() }
+        }
+        argomenti.rimetti(lettera)
+        aspetta("rimessa") { nelFilo() == listOf(lettera) }
         assertTrue("gentile cliente" in perIlModello(DellUtente("cosa vuole?", nelFilo())).single().testo())
+        argomenti.rimetti(conto)
+        aspetta("e poi l'altra") { nelFilo() == tutti }
+    }
+
+    private fun ArgomentiVeri.togliDalFilo(quale: Allegato) = voci(quale).single { it.testo == "Togli dal filo" }.alTocco()
+
+    @Test
+    fun `la copia resta finché una domanda che aspetta la rete la nomina, poi sparisce, e così quella tolta dal filo`() {
+        val inFretta = ArgomentiVeri(servizi, OfficinaFinta, Attese(poco = 50, ripensarci = 50, avanzi = 0)).apply { avvia() }
+        fun presa(nome: String): Allegato {
+            inFretta.accogli(dallAltraApp(nome) { nome.byteInputStream() }, "text/plain")
+            runBlocking { inFretta.finiteLeCopie() }
+            return servizi.bozza.prendi().allegati.single()
+        }
+        fun copiaDi(quale: Allegato) = inFretta.copia(quale.chi)
+        val frasi = servizi.archivio.frasi()
+
+        val aspettaLaRete = runBlocking {
+            // Scritta prima che la barra si svuoti, o qui i cinquanta millesimi scadrebbero prima.
+            inFretta.accogli(dallAltraApp("biglietto.txt") { "treno delle 9".byteInputStream() }, "text/plain")
+            inFretta.finiteLeCopie()
+            nellaBarra.single().also { frasi.aggiungi(RigaFrase(testo = "quando parto?", allegati = allegatiInTesto(listOf(it)), scritta = 1, evento = null, perche = ErroreModello.RETE)) }
+        }
+        servizi.bozza.prendi()
+        val nessuno = presa("nessuno.txt")
+        aspetta("quella che non serve a nessuno sparisce") { !copiaDi(nessuno).exists() }
+        runBlocking { delay(300) }
+        ArgomentiVeri(servizi, OfficinaFinta, Attese(avanzi = 0)).avvia()
+        runBlocking { delay(300) }
+        assertEquals("anche dopo un riavvio", "treno delle 9", copiaDi(aspettaLaRete).readText())
+
+        runBlocking { filo.aggiungi(CosaNelFilo.Domanda("quando parto?", listOf(aspettaLaRete))); frasi.togli(1) }
+        inFretta.togliDalFilo(aspettaLaRete)
+        aspetta("tolta dal filo, la copia sparisce") { !copiaDi(aspettaLaRete).exists() }
     }
 
     @Test
