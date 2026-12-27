@@ -353,6 +353,26 @@ export function sessioneCloud(env = process.env) {
   return /^[A-Za-z0-9_-]{8,120}$/.test(s) ? s : '';
 }
 
+// Un server caduto ci mette qualche decina di secondi a ripartire: si riprova dopo 30 e dopo 60 (#3633).
+const BIGLIETTO_ATTESA_MS = 30 * 1000;
+// Sotto i 270 secondi di un comando in primo piano: oltre, la sessione perderebbe la risposta.
+const BIGLIETTO_TETTO_MS = 255 * 1000;
+
+/** La richiesta di biglietto, che un server caduto o il tetto al minuto non chiudono al primo no (#3633). */
+async function callDelBiglietto(payload, opts) {
+  const sleep = (opts && opts.sleep) || defaultSleep;
+  const avvisa = (ms, { status, body }) => console.error(
+    `IL SERVER NON RISPONDE (${String((body && body.reason) || 'nessun motivo')}, ${status || 'rete'}): riprovo fra ${Math.ceil(ms / 1000)} s. Non è un guasto tuo, aspetta.`,
+  );
+  const o = { baseDelayMs: BIGLIETTO_ATTESA_MS, entro: Date.now() + BIGLIETTO_TETTO_MS, illeggibili: true, avvisa, ...opts, sleep };
+  const r = await call('routineTicket', payload, o);
+  const pausa = r.body && r.body.reason === 'rate_limited' ? Number(r.body.riprovaFraMs) : NaN;
+  if (!(pausa >= 0) || Date.now() + pausa + MINIMO_RICHIESTA_MS > o.entro) return r;
+  console.error(`TROPPE RICHIESTE DI BIGLIETTO IN UN MINUTO: riprovo una volta fra ${Math.ceil(pausa / 1000)} s.`);
+  await sleep(pausa);
+  return call('routineTicket', payload, o);
+}
+
 export async function ticket(passphrase, opts) {
   const feedback = opts && opts.feedback ? { feedback: String(opts.feedback) } : {};
   const sessione = sessioneCloud(opts && opts.env ? opts.env : process.env);
