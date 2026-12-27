@@ -144,6 +144,7 @@
 
   // Il confronto lascia un millesimo: 5,2 meno 5 fa meno di 0,2, e il pezzo più corto che la barra segna deve valere.
   const PEZZO_MIN_S = 0.2;
+  const PEZZO_CORTO = 'Il pezzo è troppo corto: allontana la fine dall’inizio.';
   function pezzoValido(p) {
     if (!p || typeof p !== 'object') return null;
     const da = num(p.da, 0, GIORNI);
