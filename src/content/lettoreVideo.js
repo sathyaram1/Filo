@@ -56,9 +56,9 @@
     let copia = null;        // lo stato della copia di lavoro
     let vuole = null;        // il punto chiesto mentre la copia non ci è ancora arrivata
     let guasto = false;
+    let soloAudio = false;   // un memo vocale: si sente, e tutto ciò che vuole un'immagine non c'è
     let pesoWeb = 0;
     let nonProporre = [...info.nonProporre];
-    let uscita = { formato: 'originale', qualita: 'normale', conModifiche: false };
     const annulli = [];
 
     const durata = () => {
