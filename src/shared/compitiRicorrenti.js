@@ -382,9 +382,10 @@
   const strumento = (name, description, properties, required) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } });
   const CERCA = strumento('cerca', 'cerca sul web', { query: S }, ['query']);
   const LEGGI = strumento('leggi', 'legge una pagina web; «da» per il seguito di una lunga', { url: S, da: { type: 'integer' } }, ['url']);
-  const NOVITA = strumento('novita', 'una cosa nuova per la persona. fonte: l\'indirizzo di una pagina letta adesso; cambiato: solo se da quella pagina avevi già detto qualcosa', { titolo: S, testo: S, perche: S, fonte: S, data: S, cambiato: S }, ['titolo', 'testo', 'perche', 'fonte']);
-  const CANDIDATO = strumento('bonus', 'un bonus trovato. cosa: in una o due frasi; serve: cosa occorre per la domanda (SPID, documenti); cambiato: solo se da quella pagina avevi già detto qualcosa', {
-    titolo: S, cosa: S, ente: S, fonte: S, requisiti: LISTA, isee_massimo: { type: 'number' }, scadenza: S, importo: S, serve: S, data: S, cambiato: S,
+  const AGGIORNA = 'aggiorna e cambiato: solo per una già detta, il suo numero e cosa è cambiato';
+  const NOVITA = strumento('novita', `una cosa nuova per la persona. fonte: l'indirizzo di una pagina letta adesso; ${AGGIORNA}`, { titolo: S, testo: S, perche: S, fonte: S, data: S, aggiorna: { type: 'integer' }, cambiato: S }, ['titolo', 'testo', 'perche', 'fonte']);
+  const CANDIDATO = strumento('bonus', `un bonus trovato. cosa: in una o due frasi; serve: cosa occorre per la domanda (SPID, documenti); scade_il: AAAA-MM-GG, l'ultimo giorno per chiederlo; ${AGGIORNA}`, {
+    titolo: S, cosa: S, ente: S, fonte: S, requisiti: LISTA, isee_massimo: { type: 'number' }, scadenza: S, scade_il: S, importo: S, serve: S, data: S, aggiorna: { type: 'integer' }, cambiato: S,
   }, ['titolo', 'cosa', 'ente', 'fonte', 'requisiti']);
   const VALUTA = strumento('valuta', 'i requisiti di un bonus, per numero', {
     bonus: { type: 'integer' },
