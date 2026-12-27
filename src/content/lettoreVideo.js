@@ -524,7 +524,7 @@
     }
     const dove = (id) => {
       const inVista = info.disposizione.vista.includes(id);
-      return [RIGA, scelta(inVista ? 'Metti dietro il «+»' : 'Tieni in vista', () => disponiStrumenti('disponi', { id, su: inVista ? 'piu' : 'vista' }))];
+      return [RIGA, scelta(inVista ? 'Metti dietro il «+»' : 'Tieni in vista', false, () => disponiStrumenti('disponi', { id, su: inVista ? 'piu' : 'vista' }))];
     };
 
     function volume() {
