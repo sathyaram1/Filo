@@ -36,6 +36,9 @@ interface Area {
     /** Dove va una frase mandata a Filo: lo porta un'area sola. */
     fun domande(servizi: Servizi): Domande? = null
 
+    /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
+    suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null
+
     /** Una volta, quando l'app parte e prima che si veda la casa: qui si lancia lavoro in [Servizi.ambito], non si aspetta. */
     fun avvia(servizi: Servizi) {}
 }
