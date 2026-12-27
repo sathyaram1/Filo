@@ -20,10 +20,11 @@ module.exports = function registra(on) {
   on(MSG.FOGLIO_STATO, da((msg, win) => Fogli.stato(msg.id, Fogli.ambitoDi(win))));
   on(MSG.FOGLIO_TIENI_VISTA, da((msg, win) => Fogli.tieniVista(msg.id, msg.vista, Fogli.ambitoDi(win))));
   on(MSG.FOGLIO_COL_PROGRAMMA, conVoce(async (v) => {
-    try {
-      const errore = await require('electron').shell.openPath(v.percorso);
-      return errore ? { ok: false, motivo: 'programma' } : { ok: true };
-    } catch (_) { return { ok: false, motivo: 'programma' }; }
+    let errore = '';
+    try { errore = await require('electron').shell.openPath(v.percorso); } catch (_) { errore = 'no'; }
+    const r = errore ? { ok: false, motivo: 'programma' } : { ok: true };
+    if (!v.ambito) { try { require('../accaduti').fileAperto({ percorso: v.percorso }, r); } catch (_) {} }
+    return r;
   }));
   on(MSG.FOGLIO_NELLA_CARTELLA, conVoce((v) => {
     try { require('electron').shell.showItemInFolder(v.percorso); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
