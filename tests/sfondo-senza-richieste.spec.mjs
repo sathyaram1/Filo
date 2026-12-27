@@ -1,5 +1,5 @@
-// #3423.1 — per sapere se una pagina si vede già Filo ne guarda gli sfondi dal suo mondo isolato, che non segue la CSP
-// della pagina: uno sfondo che la pagina vieta non deve partire, uno permesso si chiede una volta sola.
+// #3423.1 — Filo guarda le pagine da sé (il colore della scheda, se si vede già qualcosa) dal suo mondo isolato, che non
+// segue la CSP della pagina: uno sfondo che la pagina vieta non deve partire, uno permesso si chiede una volta sola.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
