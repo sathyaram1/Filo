@@ -1,6 +1,5 @@
 // #1103 — la console delle pagine si ripete in quella del main solo dai sorgenti, o con FILO_LOG_PAGINE=1 nel pacchetto:
 // NODE_ENV non vale mai «production», e ogni messaggio di ogni scheda passava al main anche da chi ha installato Filo.
-// Gli errori di caricamento restano sempre.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
