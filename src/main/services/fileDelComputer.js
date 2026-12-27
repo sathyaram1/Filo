@@ -11,6 +11,11 @@ require('../../shared/lettoreAudio.js');
 const AUDIO = globalThis.SN_LETTORE_AUDIO.ESTENSIONI;
 const PARTIZIONE = 'file-del-computer';
 
+// I video si aprono nel lettore di Filo, che di un formato sconosciuto a Chromium prepara una copia (#3491).
+require('../../shared/lettoreVideo.js');
+const VIDEO = globalThis.SN_LETTORE_VIDEO.ESTENSIONI;
+const eVideo = (p) => VIDEO.includes(path.extname(String(p || '')).slice(1).toLowerCase());
+
 // Quello che Chromium mostra da sé; il resto (Word, archivi, programmi) in una scheda diventerebbe uno scaricamento.
 const VISIBILI = new Set([
   'html', 'htm', 'xhtml', 'svg', 'pdf', 'txt', 'log', 'json', 'xml',
