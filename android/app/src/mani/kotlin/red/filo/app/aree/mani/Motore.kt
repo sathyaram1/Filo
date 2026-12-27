@@ -153,6 +153,9 @@ class Motore internal constructor(
     @Volatile private var ultima: Lettura? = null
     @Volatile private var frase: String? = null
 
+    /** Il gesto che pesa affidato ad Android in questo istante: se ci si ferma qui, può essere partito. */
+    @Volatile private var inVolo: String? = null
+
     /** Ciò che resta di una lettura: fuori da un compito, niente. */
     internal val tieneQualcosa get() = ultima != null || attesa != null
 
