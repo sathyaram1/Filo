@@ -21,6 +21,9 @@ enum class Permesso(val motivo: String, val guida: String? = null) {
     FOTOCAMERA("Fai usare a Filo la fotocamera"),
     MICROFONO("Parla a Filo"),
     FOTO_E_FILE("Cerca anche fra foto e file", "Accendi l'accesso ai file per Filo"),
+
+    /** Le immagini soltanto, dove non serve leggere anche gli altri file. */
+    FOTO("Fai vedere a Filo le schermate nuove"),
     AVVISI("Fatti avvisare quando la risposta è pronta"),
     USO_DELLE_APP("Fai vedere a Filo quali app usi", "Tocca Filo nell'elenco e accendi l'interruttore"),
     NOTIFICHE("Fai leggere a Filo le notifiche: per ora le conta soltanto, restano qui", "Tocca Filo nell'elenco e accendi l'interruttore"),
