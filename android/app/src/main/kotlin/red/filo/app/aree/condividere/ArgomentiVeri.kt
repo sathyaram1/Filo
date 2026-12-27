@@ -27,7 +27,6 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.CosaNelFilo
-import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.StatoArgomento
