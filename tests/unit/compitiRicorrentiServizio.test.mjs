@@ -172,7 +172,7 @@ test('un giro che fallisce si riprova al più tre volte al giorno; coi crediti f
   giornoDopo(1);
   copione = [async () => { throw Object.assign(new Error('OpenRouter 402'), { status: 402 }); }];
   assert.equal(await Main.notte({ segnale: new AbortController().signal, giorno: oggi() }), 'crediti');
-  assert.match((await Main.uno(c.id)).ultimo.error, /crediti/);
+  assert.match((await Main.uno(c.id)).ultimo.error, /limite di questa settimana/);
 });
 
 test('un compito nasce e cambia a parole tenendo il già detto; si annulla, si elimina e si rimette',async () => {
