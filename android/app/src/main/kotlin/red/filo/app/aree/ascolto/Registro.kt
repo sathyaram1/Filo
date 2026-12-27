@@ -451,7 +451,7 @@ class Registro(
     suspend fun quanteDi(pacchetto: String): Int = notifiche.quanteDi(pacchetto)
 
     suspend fun escludi(pacchetto: String) = inFila {
-        servizi.impostazioni.scrivi(Ascolto.ESCLUSE, (escluse() + pacchetto).joinToString("\n"))
+        segnaEsclusa(pacchetto, true)
         val giorni = notifiche.giorniDi(pacchetto)
         notifiche.togliApp(pacchetto)
         giorni.forEach { aggiornaGiorno(it) }
