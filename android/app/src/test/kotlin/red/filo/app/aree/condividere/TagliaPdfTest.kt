@@ -48,6 +48,9 @@ internal object PdfDiProva {
         scrivi("startxref\n$indice\n%%EOF\n")
     }.fuori.toByteArray()
 
+    /** Si apre senza password, ma è cifrato lo stesso: così escono certi estratti conto. */
+    fun protetto(): ByteArray = String(antico(), Charsets.ISO_8859_1).replace("/Root 1 0 R", "/Root 1 0 R/Encrypt 3 0 R").toByteArray(Charsets.ISO_8859_1)
+
     private class Foglio {
         val fuori = ByteArrayOutputStream()
         val dove = HashMap<Int, Int>()
