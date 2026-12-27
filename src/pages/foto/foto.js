@@ -82,6 +82,7 @@
       assente.hidden = false;
       return;
     }
+    assente.hidden = true;
     const nome = String(r.nome || '');
     document.title = nome || 'Foto';
     let url = r.dataUrl;
