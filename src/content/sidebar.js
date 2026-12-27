@@ -160,6 +160,10 @@
     const a = location.protocol === 'filo:' ? global.SN_AIUTO_APP : null;
     return a && typeof a.documento === 'function' ? a : null;
   }
+  // Nei lettori di Filo (#3493) la chat è la casella in fondo al file: sempre lì, si allarga solo quando c'è qualcosa da
+  // leggere, e finché nessuno ha chiesto niente non è una sessione.
+  const inCasella = () => !!(appDellaPagina() || {}).casella;
+  const mutaInCasella = () => inCasella() && !!session && !session.rawUserMessages.length && !history.some((h) => h && h.kind === 'real');
 
   // `davvero`: anche con una risposta in arrivo (l'Aiuto spento in Preferenze).
   function close({ davvero = false } = {}) {
