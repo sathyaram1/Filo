@@ -126,8 +126,9 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
         /** Una lettera straniera che nessun elenco conosce può stare per qualunque altra. Quante, è la regola del PC: in un nome corto nessuna. */
         private fun somiglia(ossatura: String, marchio: String): Boolean {
             if (ossatura.length != marchio.length) return false
-            val ignote = ossatura.count { it.code >= 0x80 }
-            return ignote <= (if (marchio.length >= 8) 2 else if (marchio.length >= 5) 1 else 0) && ossatura.indices.all { ossatura[it].code >= 0x80 || ossatura[it] == marchio[it] }
+            fun ignota(c: Char) = c.code >= 0x80 && c != ASTICELLA
+            if (ossatura.count(::ignota) > (if (marchio.length >= 8) 2 else if (marchio.length >= 5) 1 else 0)) return false
+            return ossatura.indices.all { i -> ossatura[i].let { it == marchio[i] || ignota(it) || it == ASTICELLA && marchio[i] in "il" } }
         }
 
         /** Senza trattini, senza i segni sopra e sotto le lettere, e ogni lettera diventata quella a cui somiglia. */
