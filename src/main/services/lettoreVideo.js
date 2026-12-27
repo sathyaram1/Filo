@@ -420,6 +420,6 @@ async function apriScaricato(percorso, scope = '') {
 }
 
 module.exports = {
-  impostazioni, imposta, apri, salva, prepara, stato, risposta, esce, copiaUguale, annullaUscita, salvaFoto, chiedi, contesto, comanda, esito,
+  impostazioni, imposta, apri, salva, prepara, stato, risposta, esce, copiaUguale, annullaUscita, salvaFoto, trascina, chiedi, contesto, comanda, comandoInCorso, esito,
   delLaFinestra, apriScaricato, dimentica, impronta, aperto: (wc) => aperti.get(wc) || null, scrivi, nomeDi,
 };
