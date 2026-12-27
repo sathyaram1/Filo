@@ -11,7 +11,7 @@ interface FonteDiProposte {
 data class Proposta(
     /** La stessa proposta ha sempre la stessa chiave: è così che una mandata via non torna. */
     val chiave: String,
-    /** Per contare i rifiuti: dopo due dello stesso tipo Filo smette. Breve e fisso, mai con dentro dati dell'utente. */
+    /** Per contare i rifiuti (`RigaScelta`): dopo due dello stesso tipo Filo smette. Breve e fisso, mai con dentro dati dell'utente. */
     val tipo: String,
     val testo: String,
     /** Perché la vedi: lo dice la pressione lunga. */
