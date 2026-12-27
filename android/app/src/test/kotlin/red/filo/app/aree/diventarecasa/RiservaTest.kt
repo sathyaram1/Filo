@@ -148,4 +148,20 @@ class RiservaTest {
         }
         assertFalse((app as FiloApp).riserva.accesa)
     }
+
+    @Test
+    @Config(application = AppPrimaDelCodice::class)
+    fun `accesa prima del codice di sblocco resta vuota e non tocca niente, dopo la casa compare da sola`() {
+        val acceso = app as AppPrimaDelCodice
+        fun AttivitaPrincipale.disegna() = window.decorView.viste().any { it is ComposeView }
+        ActivityScenario.launch<AttivitaPrincipale>(Intent(app, AttivitaPrincipale::class.java).addCategory(Intent.CATEGORY_HOME)).use { scena ->
+            scena.onActivity { assertFalse(it.disegna()) }
+            scena.recreate()
+            acceso.guasta = false
+            shadowOf(app.getSystemService(UserManager::class.java)).setUserUnlocked(true)
+            app.sendBroadcast(Intent(Intent.ACTION_USER_UNLOCKED))
+            shadowOf(Looper.getMainLooper()).idle()
+            scena.onActivity { assertTrue(it.disegna()) }
+        }
+    }
 }
