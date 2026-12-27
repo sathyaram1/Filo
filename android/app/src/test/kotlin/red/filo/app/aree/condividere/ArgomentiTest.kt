@@ -56,10 +56,15 @@ class AltraApp : ContentProvider() {
 
 /** Sul computer le foto e i PDF non si aprono: le pagine sono quelle scritte dopo «%PDF-». La vera la prova il telefono finto. */
 private object OfficinaFinta : Officina {
-    override fun foto(da: File, a: File, limiti: LimitiDelModello): Boolean {
-        a.writeText("raddrizzata")
-        return true
+    override fun foto(da: File, a: File, limiti: LimitiDelModello): FotoPronta {
+        if ("non si apre" in da.readText()) throw IOException()
+        da.copyTo(a)
+        return FotoPronta(true, aPezzi(a, limiti) { a }.size)
     }
+
+    /** Quanti pezzi, lo dice il numero in fondo. */
+    override fun aPezzi(foto: File, limiti: LimitiDelModello, dove: (IntRange) -> File) =
+        List(foto.readText().substringAfterLast(' ').toIntOrNull() ?: 1) { i -> if (i == 0) foto else dove(i..i).apply { writeText("pezzo $i") } }
 
     override fun pagine(pdf: File): Int {
         val scritto = pdf.readText().removePrefix("%PDF-").trim()
