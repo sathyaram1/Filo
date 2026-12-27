@@ -21,10 +21,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import red.filo.app.comune.Freno
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaTestoDiFile
 import red.filo.app.comune.contratti.Permesso
