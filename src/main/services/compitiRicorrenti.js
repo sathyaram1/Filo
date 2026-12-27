@@ -252,16 +252,26 @@ async function giroBonus(giro) {
   const gia = [...s.risultati];
   let esito = await cercaENota(giro, C().messaggi(giro.compito, { gia, oggi: oggi(), profilo: s.profilo, busta: imbusta }), C().strumenti(giro.compito), async (nome, args) => {
     if (nome !== 'bonus') return 'Errore: strumento sconosciuto.';
-    const { bonus, errore } = C().bonusDa(args, { lette: giro.lette, gia, profilo: s.profilo });
+    const { bonus, su, errore } = C().bonusDa(args, detto);
     if (errore) return `Errore: ${errore}.`;
-    const r = { id: id('b'), ...bonus, trovato: new Date(_dip.adesso()).toISOString() };
+    const trovato = { ...bonus, trovato: new Date(_dip.adesso()).toISOString() };
+    if (su) {
+      const n = gia.indexOf(su);
+      const r = gia[n] = C().bonusAggiornato(su, trovato);
+      // L'utente può averlo tolto mentre il giro cercava: vale quello che c'è adesso.
+      Bonus.cambia((x) => ({ risultati: x.risultati.map((y) => (y.id === r.id ? C().bonusAggiornato(y, trovato) : y)) }));
+      return `Aggiornato: resta il ${n + 1}.`;
+    }
+    const r = { id: id('b'), ...trovato };
     gia.push(r);
     Bonus.cambia((x) => ({ risultati: [...x.risultati, r] }));
-    return 'Segnato.';
+    return `Segnato: è il ${gia.length}.`;
   });
+  // Riletta la pagina senza niente di cambiato, il bonus vale ancora oggi: la scheda dice quando.
+  Bonus.cambia((x) => ({ risultati: x.risultati.map((r) => (giro.lette.has(C().chiaveUrl(r.fonte)) ? { ...r, letto: oggi() } : r)) }));
   giro.passo('Confronta i requisiti');
   if (!(await confronta(giro))) esito = 'tetto';
-  const nuovi = Bonus.leggi().risultati.filter((r) => !r.tolto && !r.detto && Bonus.certezzaDi(r).esito !== 'no');
+  const nuovi = Bonus.leggi().risultati.filter(daDire);
   giro.nuovi = nuovi.length;
   if (nuovi.length) {
     Bonus.cambia((x) => ({ risultati: x.risultati.map((r) => (nuovi.some((n) => n.id === r.id) ? { ...r, detto: true } : r)) }));
