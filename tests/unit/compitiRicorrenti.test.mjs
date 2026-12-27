@@ -1,0 +1,120 @@
+// #3452 — la logica pura dei compiti ricorrenti: cadenze, cosa è già stato detto, tetto, certezza e fonti dei bonus.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+require('../../src/shared/compitiRicorrenti.js');
+const C = globalThis.SN_COMPITI_RICORRENTI;
+
+const compito = (x) => ({ id: 'a', tipo: 'utente', titolo: 'Prezzo del gas', testo: 'cerca', cadenza: 'settimana', stato: 'attivo', creato: '2026-12-01T10:00:00.000Z', ...x });
+
+test('ogni cadenza ha la sua prossima corsa, e la riflessione salta i giorni in cui non tocca', () => {
+  assert.equal(C.dopo('2026-12-31', 'giorno'), '2027-01-01');
+  assert.equal(C.dopo('2026-12-27', 'settimana'), '2027-01-03');
+  assert.equal(C.dopo('2027-01-31', 'mese'), '2027-02-28', 'l’ultimo di febbraio, non marzo');
+  assert.equal(C.dopo('2026-12-15', 'mese'), '2027-01-15');
+  const c = compito({ corsa: '2026-12-21' });
+  assert.equal(C.prossima(c, '2026-12-24'), '2026-12-28');
+  assert.deepEqual(C.daFare([c], '2026-12-27'), []);
+  assert.deepEqual(C.daFare([c], '2026-12-28').map((x) => x.id), ['a']);
+  assert.equal(C.prossima(c, '2027-01-10'), '2027-01-10', 'col computer spento una settimana parte appena può');
+  assert.equal(C.prossima(compito(), '2026-12-24'), '2026-12-24', 'mai partito: alla prima occasione');
+});
+
+test('un compito sospeso, eliminato o fallito tre volte oggi non parte; chi aspetta da più tempo va prima', () => {
+  const oggi = '2026-12-27';
+  assert.deepEqual(C.daFare([compito({ stato: 'sospeso' }), compito({ tolto: 1 }), compito({ tentativi: { giorno: oggi, n: 3 } })], oggi), []);
+  assert.equal(C.daFare([compito({ tentativi: { giorno: '2026-12-26', n: 3 } })], oggi).length, 1);
+  const vecchio = compito({ id: 'v', corsa: '2026-12-01' });
+  assert.deepEqual(C.daFare([compito({ id: 'r', corsa: '2026-12-20' }), vecchio, compito({ id: 'n' })], oggi).map((x) => x.id), ['n', 'v', 'r']);
+});
+
+test('un compito vuole titolo, testo e una cadenza vera; troppo lungo si rifiuta col numero, non si taglia', () => {
+  assert.deepEqual(C.compitoDa({ titolo: ' Gas ', testo: 'cerca\r\nqui' }).compito, { titolo: 'Gas', testo: 'cerca\nqui', cadenza: 'settimana' });
+  assert.match(C.compitoDa({ titolo: ' ', testo: 'x' }).errore, /titolo/);
+  assert.match(C.compitoDa({ titolo: 'x', testo: 'y'.repeat(4001) }).errore, /4000/);
+  assert.match(C.compitoDa({ titolo: 'x', testo: 'y', cadenza: 'ora' }).errore, /giorno, settimana, mese/);
+  assert.equal(C.compitoDa({ cadenza: 'mese' }, compito()).compito.testo, 'cerca', 'quello che non si dice resta');
+  const due = [compito({ id: '1', titolo: 'Prezzo del gas' }), compito({ id: '2', titolo: 'Prezzo della luce' })];
+  assert.equal(C.trova(due, 'gas').id, '1');
+  assert.equal(C.trova(due, 'prezzo'), null, 'ne prende due: nessuno');
+});
+
+test('una novità vuole una fonte letta adesso, e la stessa pagina non si ripete se non è cambiato qualcosa', () => {
+  const lette = new Set([C.chiaveUrl('https://www.esempio.it/gas/')]);
+  const x = { titolo: 'Sale il gas', testo: 'del 3%', perche: 'lo segui', fonte: 'https://esempio.it/gas?utm_source=x#in-alto', data: '27 dicembre' };
+  assert.match(C.novitaDa({ ...x, fonte: 'https://altro.it/' }, { lette, gia: [] }).errore, /hai letto adesso/);
+  assert.match(C.novitaDa({ ...x, fonte: 'javascript:alert(1)' }, { lette, gia: [] }).errore, /hai letto adesso/);
+  const { novita } = C.novitaDa(x, { lette, gia: [] });
+  assert.equal(novita.data, '27 dicembre');
+  assert.match(C.novitaDa(x, { lette, gia: [novita] }).errore, /già detta/);
+  assert.match(C.novitaDa({ ...x, titolo: 'Scende il gas' }, { lette, gia: [novita] }).errore, /cambiato/);
+  const dopo = C.novitaDa({ ...x, titolo: 'Scende il gas', cambiato: 'da +3% a -2%' }, { lette, gia: [novita] }).novita;
+  assert.equal(dopo.cambiato, 'da +3% a -2%');
+  assert.match(C.novitaDa({ ...x, titolo: 'scende il gas', cambiato: 'da +3% a -2%' }, { lette, gia: [novita, dopo] }).errore, /già detta/);
+  assert.match(C.novitaDa({ ...x, perche: '' }, { lette, gia: [] }).errore, /perche/);
+});
+
+test('il tetto si guarda prima della chiamata, e la stima di un giro non lo supera mai', () => {
+  assert.equal(C.entroIlTetto(0, C.TETTO_GIRO), true);
+  assert.equal(C.entroIlTetto(C.TETTO_GIRO - 0.01, 0.02), false);
+  assert.equal(C.entroIlTetto(C.TETTO_GIRO, 0), false);
+  assert.equal(C.costoGiro(null, 0.001), 0.008);
+  assert.equal(C.costoGiro(null, 1), C.TETTO_GIRO);
+  assert.equal(C.costoGiro(null, null), null, 'senza prezzo si dice «—»');
+  const c = C.conMedia(C.conMedia(compito(), 0.02), 0.04);
+  assert.ok(Math.abs(C.costoGiro(c, 1) - 0.03) < 1e-9, 'dopo il primo giro vale la sua media');
+});
+
+test('«ti spetta» solo se ogni requisito risulta da un dato del profilo', () => {
+  const profilo = { isee: 'fra 10.000 e 15.000 €', famiglia: 'due figli, 3 e 8 anni' };
+  const bonus = { requisiti: ['almeno un figlio sotto i 6 anni', 'residenza da due anni'], iseeMax: 20000 };
+  const si = { i: 0, esito: 'si', campo: 'famiglia' };
+  assert.deepEqual(C.certezza(bonus, [si], profilo), { esito: 'forse', mancano: ['residenza da due anni'] });
+  assert.equal(C.certezza({ ...bonus, requisiti: [bonus.requisiti[0]] }, [si], profilo).esito, 'spetta');
+  assert.equal(C.certezza(bonus, [si, { i: 1, esito: 'si', campo: 'comune' }], profilo).esito, 'forse', 'un dato che non c’è non prova niente');
+  assert.equal(C.certezza(bonus, [{ i: 0, esito: 'no', campo: 'famiglia' }], profilo).esito, 'no');
+  assert.equal(C.certezza(bonus, [{ i: 0, esito: 'no', campo: 'lavoro' }], profilo).esito, 'forse', 'nemmeno per escludere');
+  assert.equal(C.certezza({ requisiti: [] }, [], profilo).esito, 'forse', 'senza requisiti scritti non si promette');
+  assert.match(C.fraseCertezza(C.certezza(bonus, [si], profilo)), /^Potrebbe spettarti, manca da verificare: residenza da due anni/);
+});
+
+test('la soglia ISEE la confronta il codice, e la cifra diventa una fascia', () => {
+  const b = (iseeMax) => C.certezza({ requisiti: [], iseeMax }, [], { isee: C.fasciaIsee('12.340,50 €') }).esito;
+  assert.equal(C.fasciaIsee('12.340,50 €'), 'fra 10.000 e 15.000 €');
+  assert.equal(C.fasciaIsee('5000'), 'fino a 5.000 €');
+  assert.equal(C.fasciaIsee('boh'), '');
+  assert.equal(b(15000), 'spetta');
+  assert.equal(b(12000), 'forse', 'la soglia cade dentro la fascia');
+  assert.equal(b(10000), 'no');
+  const { profilo, errori } = C.profiloCon({ comune: 'Milano', lavoro: 'x' }, { isee: '8.000', lavoro: '', codice_fiscale: 'RSSMRA' });
+  assert.deepEqual(profilo, { comune: 'Milano', isee: 'fra 5.000 e 10.000 €' }, 'solo i campi in elenco, un campo vuoto toglie');
+  assert.deepEqual(errori, []);
+});
+
+test('un bonus vuole la pagina di un ente vero', () => {
+  const si = ['https://www.inps.it/it/it/dettaglio.html', 'https://www.agenziaentrate.gov.it/x', 'https://www.regione.lombardia.it/x', 'https://bandi.regione.lombardia.it/x', 'https://www.comune.sesto.mi.it/x'];
+  for (const u of si) assert.equal(C.ufficiale(u), true, u);
+  const no = ['http://www.inps.it/', 'https://inps.it.evil.com/', 'https://finto-inps.it/', 'https://comune.truffa.it/', 'https://regione.truffa.it/', 'https://www.corriere.it/bonus', 'non è un indirizzo'];
+  for (const u of no) assert.equal(C.ufficiale(u), false, u);
+  assert.equal(C.ufficiale('https://www.comune.milano.it/x', { comune: 'Milano' }), true);
+  assert.equal(C.ufficiale('https://www.comune.reggioemilia.it/x', { comune: 'Reggio Emilia' }), true);
+  const fonte = 'https://www.inps.it/bonus';
+  const lette = new Set([C.chiaveUrl(fonte)]);
+  const x = { titolo: 'Bonus nido', cosa: 'aiuta con la retta', ente: 'INPS', fonte, requisiti: ['un figlio al nido'], isee_massimo: 40000, scadenza: '31 dicembre', importo: 'fino a 3.000 €' };
+  const { bonus } = C.bonusDa(x, { lette, gia: [], profilo: null });
+  assert.equal(bonus.iseeMax, 40000);
+  assert.deepEqual([bonus.testo, bonus.scadenza, bonus.importo], ['aiuta con la retta', '31 dicembre', 'fino a 3.000 €']);
+  assert.match(C.bonusDa({ ...x, fonte: 'https://giornale.example/' }, { lette, gia: [], profilo: null }).errore, /sito ufficiale/);
+});
+
+test('il modello del cerca bonus vede solo dove vive l’utente, quello di un compito nemmeno', () => {
+  const profilo = { comune: 'Milano', regione: 'Lombardia', isee: 'fino a 5.000 €', disabilita: 'invalidità 80%', lavoro: 'disoccupato' };
+  const bonus = JSON.stringify(C.messaggi({ tipo: 'bonus', titolo: 'Bonus', testo: C.TESTO_BONUS }, { oggi: '2026-12-27', profilo }));
+  assert.match(bonus, /comune: Milano, regione: Lombardia/);
+  assert.doesNotMatch(bonus, /5\.000|80%|disoccupato/);
+  assert.doesNotMatch(JSON.stringify(C.messaggi(compito(), { oggi: '2026-12-27', profilo })), /Milano/);
+  assert.match(C.AVVIO.join(' '), /facoltativo.*più bonus in dubbio/);
+});
