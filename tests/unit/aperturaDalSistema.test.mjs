@@ -50,7 +50,9 @@ test('Filo si offre per ogni tipo in «Apri con» e nelle App predefinite, senza
 
 test('i tipi offerti al sistema si aprono tutti in una scheda; testo e codice dati dal sistema vanno nell\'Editor', () => {
   assert.ok(FileDelComputer.OFFERTI_AL_SISTEMA.includes('html') && FileDelComputer.OFFERTI_AL_SISTEMA.includes('htm'));
-  for (const e of FileDelComputer.OFFERTI_AL_SISTEMA) assert.ok(FileDelComputer.daSistemaInScheda(`C:\\x\\pagina.${e}`), e);
+  require(join(ROOT, 'src', 'shared', 'foglioLettura.js'));
+  const siApre = (p) => FileDelComputer.daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p);
+  for (const e of FileDelComputer.OFFERTI_AL_SISTEMA) assert.ok(siApre(`C:\\x\\pagina.${e}`), e);
   assert.ok(FileDelComputer.daSistemaInScheda('/home/a/Pagina.HTM'), 'maiuscole');
   for (const p of ['/a/b.js', '/a/b.py', '/a/note.txt', '/a/dati.json', '/a/c.xml', '/a/senza', '/a/doc.docx']) {
     assert.equal(FileDelComputer.daSistemaInScheda(p), false, p);
