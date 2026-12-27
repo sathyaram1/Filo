@@ -5,7 +5,7 @@
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  const { cit, elenco, esito } = global.SN_LIVELLI_COMUNI;
+  const { cit, elenco, esito, eIdImmagine } = global.SN_LIVELLI_COMUNI;
 
   // Le voci del menu dell'account (#1615), coi nomi che un modello usa anche fuori dall'enum: '' se non è nessuna.
   const ALIAS_ACCOUNT = { accedi: 'accedi', entra: 'accedi', login: 'accedi', collega_google: 'collega_google', collega: 'collega_google', esci: 'esci', logout: 'esci' };
