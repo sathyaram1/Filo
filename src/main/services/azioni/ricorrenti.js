@@ -45,11 +45,6 @@ async function azioneRicorrente(action) {
     });
     return { executed: true, kept: false, output: { operazione: op, compiti: compiti.map(compatto), eliminati: eliminati.map((c) => c.titolo) } };
   }
-  if (op !== 'crea' && !b) {
-    const nomi = (await Compiti.tutti()).filter((c) => (op === 'rimetti' ? c.tolto : !c.tolto)).map((c) => c.titolo);
-    return no('nessun compito con quel nome', { nomi });
-  }
-  if (b && b.tipo === C.BONUS && (op === 'lancia' || op === 'riprendi') && (await Compiti.uno(b.id)).stato === 'spento') return no(`il cerca bonus si avvia dalla sua pagina: ${PAGINA_BONUS}`);
   let r;
   if (op === 'crea') r = await Compiti.crea(action);
   else if (op === 'modifica') r = await Compiti.modifica(b.id, action);
