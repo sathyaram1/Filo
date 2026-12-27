@@ -389,7 +389,9 @@
       if (!n || !n._cella) return;
       const c = n._cella;
       const tagliato = n.scrollWidth > n.clientWidth + 1 || c.t.includes('\n');
-      const t = [tagliato ? c.t : '', c.f ? (c.f.trim() ? `Formula: =${c.f.replace(/^=/, '')}` : 'Questo valore lo calcola una formula.') : ''].filter(Boolean).join('\n\n');
+      const t = [tagliato ? c.t : '', c.f ? (c.f.trim() ? `Formula: =${c.f.replace(/^=/, '')}` : 'Questo valore lo calcola una formula.') : '',
+        // Un foglio scritto da un programma senza calcolarlo: il trattino va spiegato.
+        c.f && c.t === '—' ? 'Il risultato non è scritto nel file: si vede aprendolo col suo programma.' : ''].filter(Boolean).join('\n\n');
       if (t) n.title = t; else n.removeAttribute('title');
     }, true);
 
