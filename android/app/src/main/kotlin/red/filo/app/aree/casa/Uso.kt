@@ -92,9 +92,12 @@ class Uso(
             .map { it.copy(cuffie = cuffieA(it.quando)) }
         tabella.aggiungi(nuove)
         segna(viste, nuove)
-        scriviViste(viste.takeLast(1).filter { v -> nuove.none { it.quando >= v.quando } })
+        tieniViste(viste, viste.takeLast(1).filter { v -> nuove.none { it.quando >= v.quando } })
         ricordo.edit { putLong(LETTO_FINO, fine) }
     }
+
+    /** La casa può essere ricomparsa mentre si leggeva: quella vista è nuova, e resta. */
+    private fun tieniViste(lette: List<Vista>, daTenere: List<Vista>) = scriviViste(daTenere + (viste() - lette.toSet()))
 
     private suspend fun segna(viste: List<Vista>, nuove: List<RigaUso>) = viste.forEachIndexed { i, vista ->
         val fino = viste.getOrNull(i + 1)?.quando ?: Long.MAX_VALUE
