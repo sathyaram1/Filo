@@ -91,3 +91,28 @@ test('ogni parte viene inizializzata da chi la carica', () => {
     assert.equal(n, 1, `${chi} deve chiamare ${globale}.init una volta (trovate ${n}): ${f} senza init non fa niente`);
   }
 });
+
+test('ogni nome che una parte chiede a `pagina` c’è quando le serve, e chi lo scrive ne trova il set', () => {
+  const manage = leggi('manage.js');
+  assert.deepEqual([...manage.matchAll(/monta\(window\.(\w+)\.init\(pagina\)\);/g)].map((m) => m[1]), Object.values(MONTATE));
+  const base = nomiDi(fra(manage, 'const pagina = {', '\n  };'));
+  const rimandi = fra(manage, 'for (const nome of [', ']) pagina[nome]').match(/\w+/g);
+  const pronti = new Set([...base.nomi, ...rimandi]);
+  const scrivibili = new Set(base.scrivibili);
+  const offerti = new Set();
+  for (const f of Object.keys(MONTATE)) {
+    const s = leggi(f);
+    const chiesti = s.includes('} = pagina;') ? nomiDi(fra(s, 'const {', '} = pagina;')).nomi : [];
+    for (const n of chiesti) assert.ok(pronti.has(n), `${f} chiede «${n}» e quando si monta non c'è: resterebbe undefined`);
+    const { nomi, scrivibili: suoi } = nomiDi(s.slice(s.lastIndexOf('\n    return {') + 13, s.lastIndexOf('};\n  }')));
+    for (const n of nomi) { offerti.add(n); pronti.add(n); }
+    for (const n of suoi) scrivibili.add(n);
+  }
+  for (const n of rimandi) assert.ok(offerti.has(n), `«${n}» è fra i rimandi di manage.js e nessuna parte lo offre: chiamarlo esplode`);
+  for (const f of [...Object.keys(MONTATE), 'manage.js']) {
+    for (const [, n, scritto] of leggi(f).matchAll(/\bpagina\.(\w+)( = )?/g)) {
+      assert.ok(pronti.has(n), `${f} legge pagina.${n}, che nessuno offre`);
+      if (scritto) assert.ok(scrivibili.has(n), `${f} scrive pagina.${n}, che si può solo leggere`);
+    }
+  }
+});
