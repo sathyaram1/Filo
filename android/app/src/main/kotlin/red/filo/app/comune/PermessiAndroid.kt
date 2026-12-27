@@ -81,7 +81,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
                 apri(pagine(permesso), permesso.guida)
             }
             chiesti.edit { putBoolean(permesso.name, true) }
-            if (!dato(permesso)) acceso?.let(componenti::spegni)
+            // Anche se era già acceso da prima: senza il permesso non deve restare.
+            if (!dato(permesso)) permesso.componente?.let(componenti::spegni)
             stato(permesso)
         }
     }
