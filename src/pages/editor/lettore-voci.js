@@ -129,7 +129,9 @@
       if (i < 0 || e.target.closest('input')) return;
       ora = i;
       if (e.target.closest('.lf-coperto')) { scoperta = viste[i].via; elenco.disegna(); return; }
-      if (!semplice(viste[i].nodo) && e.detail < 2) apriChiudi(i);
+      // Il secondo clic non ridisegna: il doppio clic si perderebbe su una riga che non c'è più.
+      if (e.detail > 1) return;
+      if (!semplice(viste[i].nodo)) apriChiudi(i);
       else elenco.disegna();
     });
     corpo.addEventListener('dblclick', (e) => { const i = diRiga(e); if (i >= 0) modifica(i); });
