@@ -142,7 +142,7 @@ internal fun PaginaCancella(contenuto: Contenuto?, ultima: UltimaCopia?, salva: 
                 if (completa) {
                     Riga("I dati sono già salvati", "$quando, in «${ultima.nome}»")
                 } else if (contenuto == null || contenuto.righe > 0) {
-                    val dopo = contenuto?.let { it.notifiche.righe - (ultima?.notifiche ?: return@let null) }?.takeIf { it > 0 }
+                    val dopo = contenuto?.let { it.notifiche.righe - (ultima?.takeIf { u -> u.trovata == true }?.notifiche ?: return@let null) }?.takeIf { it > 0 }
                     Riga("Prima salva i dati", quando + dopo?.let { ", poi ${if (it == 1L) "1 notifica" else "${it.scritto()} notifiche"}" }.orEmpty(), comando = true, alTocco = salva)
                 }
                 Riga(
