@@ -28,6 +28,8 @@ const _dip = {
   adesso: () => Date.now(),
   // Quanto si aspetta un altro cambio ai dati dei bonus prima di rifare il confronto.
   attesaConfrontoMs: 1200,
+  // Dopo quanto si riprova un confronto non riuscito.
+  riprovaConfrontoMs: [3000, 20_000, 90_000],
 };
 function imposta(d) { Object.assign(_dip, d || {}); }
 
