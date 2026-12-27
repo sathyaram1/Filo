@@ -174,9 +174,9 @@
   // Un comando dato a parole in chat → { ok, comando } o { ok: false, frase }. Le parole sono quelle della descrizione
   // dello strumento (actionTools.js). Schermo intero e finestra mobile mancano: il browser li dà solo a un gesto nella
   // pagina, e Filo non ne fabbrica (tests/unit/gestoNonRegalato.test.mjs).
-  const COMANDI = Object.freeze(['stato', 'riproduci', 'pausa', 'vai', 'ripeti', 'smetti', 'velocita', 'specchia', 'ruota', 'fotogramma', 'salva_pezzo', 'salva_copia', 'audio']);
-  // Quelli che lasciano un file nei Download.
-  const SCRIVONO = Object.freeze(['fotogramma', 'salva_pezzo', 'salva_copia']);
+  const COMANDI = Object.freeze(['stato', 'riproduci', 'pausa', 'vai', 'ripeti', 'smetti', 'velocita', 'specchia', 'ruota', 'fotogramma', 'salva_pezzo', 'salva_copia', 'condividi', 'audio']);
+  // Quelli che lasciano qualcosa fuori dal lettore: un file nei Download, un indirizzo negli appunti.
+  const SCRIVONO = Object.freeze(['fotogramma', 'salva_pezzo', 'salva_copia', 'condividi']);
   function comando(c) {
     const cosa = String((c && (c.cosa ?? c.comando)) || '').trim().toLowerCase().replace(/[\s-]+/g, '_').replace(/à/g, 'a');
     if (!COMANDI.includes(cosa)) return { ok: false, frase: `Il lettore non ha il comando «${cosa.slice(0, 40)}»: ha ${COMANDI.join(', ')}.` };
