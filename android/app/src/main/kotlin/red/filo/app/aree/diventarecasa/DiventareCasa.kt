@@ -7,6 +7,7 @@ import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Apertura
+import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parola
