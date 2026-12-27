@@ -43,10 +43,10 @@ internal class Sguardo : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityResumed(activity: Activity) {
-        // Un'altra finestra di Filo, sopra un'altra app, non è la casa.
         if (activity !is AttivitaPrincipale) return
         attivita = WeakReference(activity)
-        davanti.value = true
+        // Chi condivide con Filo sta sopra un'altra app: c'è la barra, ma non è la casa.
+        davanti.value = !activity.dentroUnAltraApp
     }
 
     override fun onActivityPaused(activity: Activity) {
