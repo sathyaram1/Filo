@@ -1907,7 +1907,7 @@
     for (const x of posti) {
       const v = String(x.valore);
       if (x.inizio + v.length > fine || s.slice(x.inizio, x.inizio + v.length) !== v) continue;
-      t = t.slice(0, x.inizio) + SEGNAPOSTO + t.slice(x.inizio + v.length);
+      t = t.slice(0, x.inizio) + segno(v) + t.slice(x.inizio + v.length);
       fine = x.inizio;
     }
     // L'ordine è quello della copia col solo \n (trova): un \r in più non fa passare un valore davanti a un altro.
