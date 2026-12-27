@@ -1953,6 +1953,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
   }
   // Un'icona che non riconosco: l'elenco è la strada per riprovare, non un motivo per fermarsi.
   if (type === 'SPOSTA_ICONA' && res.output && res.output.icone) {
+    if (res.output.piuDiUna) {
+      return `Icona NON cambiata: nel tasto destro ce n'è una con questo nome per ogni tipo di elemento. Riprova adesso con l'id di quella che intende l'utente, `
+        + `o una volta per ognuna se le intende tutte: ${res.output.icone}. Se da ciò che ha scritto non si capisce, chiediglielo.`;
+    }
     return `Icona NON spostata: «${globalThis.SN_ESTERNO.perCanaleSistema(String(res.output.id || ''))}» non è un'icona che conosco. Riprova adesso con l'id di quella che `
       + `intende l'utente, da questo elenco (id e nome): ${res.output.icone}. Se nessuna gli somiglia, chiediglielo.`;
   }
