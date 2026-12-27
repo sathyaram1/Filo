@@ -696,6 +696,7 @@
       const suonava = cresce ? !v.paused || v.ended : info.parte;
       const t = vuole ?? (cresce ? v.currentTime : t0);
       copia = r;
+      if (r.soloAudio) segnaSoloAudio();
       vuole = null;
       togliCentrale();
       sorgente(r.indirizzo, t);
