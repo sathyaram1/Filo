@@ -54,8 +54,7 @@ internal object Avviso {
         val contesto = servizi.contesto
         val avvisi = contesto.getSystemService(NotificationManager::class.java) ?: return
         avvisi.createNotificationChannel(NotificationChannel(CANALE, "I tuoi dati", NotificationManager.IMPORTANCE_LOW))
-        // Toccata, riporta dov'era: la schermata è ancora in cima alla pila di Filo.
-        val apri = PendingIntent.getActivity(contesto, schermata.hashCode(), Intent(contesto, AttivitaPrincipale::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val apri = PendingIntent.getActivity(contesto, schermata.hashCode(), AttivitaPrincipale.su(contesto, schermata), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         avvisi.notify(
             NUMERO,
             Notification.Builder(contesto, CANALE).setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle(frase)
