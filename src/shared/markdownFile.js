@@ -22,8 +22,9 @@
     const d = destinazione(url);
     if (!d) return testo;
     if (d.href) return `<a class="md-link" href="${esc(d.href)}" target="_blank" rel="noopener noreferrer nofollow" title="${esc(d.href)}">${testo}</a>`;
-    if (d.ancora) return `<a class="md-link" href="#" data-ancora="${esc(d.ancora)}">${testo}</a>`;
-    return `<a class="md-link" href="#" data-vicino="${esc(d.vicino)}" title="Apri «${esc(d.vicino)}»">${testo}</a>`;
+    // Senza href: l'indirizzo sarebbe quello interno del lettore, e finirebbe nel tasto destro, nel trascinamento, nel clic centrale.
+    if (d.ancora) return `<a class="md-link" role="link" tabindex="0" data-ancora="${esc(d.ancora)}">${testo}</a>`;
+    return `<a class="md-link" role="link" tabindex="0" data-vicino="${esc(d.vicino)}" title="Apri «${esc(d.vicino)}»">${testo}</a>`;
   }
 
   function inLinea(grezzo) {
