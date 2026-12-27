@@ -410,7 +410,7 @@
         cambia: (p) => {
           const d = durata();
           const n = { da: Math.max(0, p.da), a: Math.min(d || p.a, p.a) };
-          if (n.a - n.da < 0.2) return;
+          if (!L.pezzoValido(n)) return;
           const prima = { ...s.pezzo };
           annulli.push(() => mettiPezzo(prima));
           mettiPezzo(n, { tieniGiri: true });
