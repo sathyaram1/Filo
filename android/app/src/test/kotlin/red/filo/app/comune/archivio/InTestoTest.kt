@@ -55,7 +55,7 @@ class InTestoTest {
         assertEquals("NOME UTENTE MODELLO", nomi(Origine.entries))
         assertEquals("RETE CHIAVE CREDITI TETTO ALTRO", nomi(ErroreModello.entries))
         assertEquals("RICERCA QUATTRO_APP RIGA", nomi(RigaScelta.Dove.entries))
-        assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA", nomi(RigaScelta.Gesto.entries))
+        assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA CHIESTA ABBANDONATA", nomi(RigaScelta.Gesto.entries))
         assertEquals("SUONA SENZA_SUONO DA_PARTE", nomi(RigaNotifica.Esito.entries))
         assertEquals("DOVEVA_SUONARE NON_DOVEVA_SUONARE", nomi(RigaNotifica.Giudizio.entries))
         assertEquals(
