@@ -128,8 +128,12 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
     // Nel filo si risponde leggendo: i risultati lo coprono solo quando c'è scritto qualcosa.
     val cerca = scritto.testo.isNotBlank() || scritto.allegati.isNotEmpty() || scrive && lato == 0
 
+    // Il tasto casa toglie la tastiera anche se in casa si è già. L'elenco che si chiude perché si è toccata la barra, no.
     val tasti by navigazione.mosse.collectAsState()
-    LaunchedEffect(tasti) { if (lato == 0 || lato == 1) gestoreFuoco.clearFocus() }
+    val perScrivere = remember { booleanArrayOf(false) }
+    LaunchedEffect(tasti) { if (perScrivere[0]) perScrivere[0] = false else if (lato >= 0) gestoreFuoco.clearFocus() }
+    // Chi va all'elenco con una parola scritta a metà ha cambiato strada: i risultati lo coprirebbero.
+    LaunchedEffect(lato) { if (lato == 1) servizi.bozza.mettiDaParte() }
     // Una cosa arrivata nella barra: adesso si scrive cosa farne.
     var allegati by remember { mutableIntStateOf(scritto.allegati.size) }
     LaunchedEffect(scritto.allegati.size) {
