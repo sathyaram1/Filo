@@ -41,6 +41,10 @@ internal data class Riserva(val massimoUscita: Int, val ricerche: Int) {
         modello.costo(Uso(scritti = ingresso + ricerche * 15_000L, uscita = massimoUscita.toLong(), ricerche = ricerche.toLong()))
 }
 
+/** La seconda è per quando manca poco al tetto: una risposta più corta, prima di fermarsi. */
+internal val RISERVE = listOf(Riserva(16_000, 5), Riserva(4_000, 1))
+private val LA_PIU_ECONOMICA = ModelloClaude.entries.minOf { RISERVE.last().micro(it, ingresso = 0) }
+
 /**
  * Il tetto e il conto. Ogni chiamata prenota prima il massimo che può costare, e alla fine lascia scritto il conto vero:
  * vale per una domanda, per una che aspettava e per qualunque altra area usi il modello.
