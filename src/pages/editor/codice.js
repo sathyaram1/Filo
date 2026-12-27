@@ -680,7 +680,13 @@
   });
 
   // ── tasti ─────────────────────────────────────────────────────────────────
-  const scrivibile = (el) => !!el && el.closest && !!el.closest('input, select, [contenteditable="true"], textarea') && !el.readOnly;
+  const scrivibile = (el) => !!el && el.closest && !!el.closest('input:not([type="checkbox"]), select, [contenteditable="true"], textarea') && !el.readOnly;
+  // Chi ha un annulla suo da usare: un campo vuoto dove non c'è niente da disfare lascia il tasto al file.
+  const annullaSuo = (el) => {
+    if (!scrivibile(el) || el.closest('select')) return false;
+    if (el.value !== '') return true;
+    try { return document.queryCommandEnabled('undo'); } catch (_) { return true; }
+  };
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.isComposing) return;
     const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
