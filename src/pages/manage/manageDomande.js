@@ -113,7 +113,7 @@
   const inCorso = new Set();
   let conferma = null;
   const ascoltatori = [];
-  const dip = { apriFeedback: null, descriviFeedback: null, apriScheda: null, soloNonFidate: null, impostaSoloNonFidate: null };
+  const dip = { apriFeedback: null, descriviFeedback: null, apriScheda: null, apriBozza: null, soloNonFidate: null, impostaSoloNonFidate: null };
   let firmaLista = '';
   let firmaDettaglio = '';
 
@@ -699,6 +699,13 @@
       if (consigli) testa.appendChild(el('span', 'mg-dq-badge', 'Consigliata'));
       if (fatta === i) testa.appendChild(el('span', 'mg-dq-badge mg-dq-badge--scelta', 'Scelta'));
       li.appendChild(testa);
+      if (o.bozza && dip.apriBozza) {
+        const img = el('img', 'mg-dq-bozza mg-img-loading');
+        img.alt = `Bozza dell’opzione ${i + 1}`;
+        img.dataset.url = o.bozza;
+        dip.apriBozza(img);
+        li.appendChild(img);
+      }
       if (o.pro || o.contro) {
         const pc = el('div', 'mg-dq-procontro');
         if (o.pro) { const p = el('div', 'mg-dq-pro'); p.append(el('span', 'mg-dq-pc', 'Pro'), md(o.pro)); pc.appendChild(p); }
@@ -1568,6 +1575,7 @@
         righe.push(`${i + 1}. ${o.testo}${segni.length ? ` (${segni.join(', ')})` : ''}`);
         if (o.pro) righe.push(`   Pro: ${o.pro}`);
         if (o.contro) righe.push(`   Contro: ${o.contro}`);
+        if (o.bozza) righe.push('   Bozza: ha una schermata, che si vede in Gestione');
       });
     }
     if (d.consiglio && d.consiglio.perche) righe.push('', `${nomi.consiglio}: opzione ${d.consiglio.opzione + 1}, ${d.consiglio.perche}`);

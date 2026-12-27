@@ -31,24 +31,25 @@ ruolo che ti viene consegnato.
   DOPO l'esito, o nella stessa riga di shell legata al passo prima. Un test
   rosso deve fermare, non finire in coda a un commit:
   - Bash: `npm run test:unit && git commit …`. In `npm run test:unit | tail -40
-    && git commit` l'esito che conta è quello di `tail`: o non si filtra, o
+    && git commit` l'esito è quello di `tail`: o non si filtra, o
     `set -o pipefail` prima.
   - PowerShell 5.1: `&&` è un errore di sintassi; si scrive
     `npm run test:unit; if ($?) { git commit … }`. Niente `2>&1` su un
     eseguibile: rende `$?` falso anche a esito 0.
 - **Le esplorazioni si delegano** a un sotto-agente; qui resta la conclusione.
   Letture e ricerche vanno a `subagent_type: lettore` (Haiku, sola lettura),
-  il giudizio resta al ruolo: misura in
-  `patterns/le-letture-delegate-girano-su-haiku.md`. Più sotto-agenti insieme
-  solo se leggono soltanto: due che scrivono si pestano sui lock del
-  salvataggio automatico.
+  il giudizio resta al ruolo. Nel brief di ogni lettura: «Leggi il corpo
+  dell'implementazione per ogni affermazione che citi. I risultati di una
+  ricerca indicano solo i candidati. Non citare un file che non hai aperto.»
+  Più sotto-agenti insieme solo se leggono: due che scrivono si pestano sui
+  lock del salvataggio.
 - **Si legge la parte, non il file**: intervalli di righe, uscite filtrate. Un
   file da modificare si legge con Read (`offset` e `limit`): Edit rifiuta quello
   letto dalla shell, e il rifiuto costa un turno.
 - **Attese.** Un comando che può superare i due minuti si lancia in sottofondo,
   e la sua fine la annuncia l'harness: niente attese scritte nella shell
   (`sleep`, cicli `until`, `tail --pid`), che in cloud chiedono un permesso.
-  Il timeout si dimensiona sulla durata vera del comando, mai sotto.
+  Il timeout si dimensiona sulla durata vera, mai sotto.
 - **A un cambio di argomento si riparte** con una sessione nuova.
 - **Questo file e i suoi import hanno un tetto**
   (`tests/unit/primaRichiestaComune.test.mjs`): ciò che non serve a ogni turno

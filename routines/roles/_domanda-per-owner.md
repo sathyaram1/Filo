@@ -3,7 +3,8 @@
 Il file è un JSON coi campi di SPEC-DOMANDE § 3.1: `titolo` e `priorita`
 (`bloccante`, `importante` o `quando_puoi`) sono obbligatori; poi `contesto`,
 `problema`, `opzioni` (ognuna `{ "testo", "pro", "contro", "azione": { "tipo",
-"feedbackId" } }`), `consiglio` (`{ "opzione": <indice da 0>, "perche" }`),
+"feedbackId" } }`, più `bozza` in una scelta visiva), `consiglio` (`{
+"opzione": <indice da 0>, "perche" }`),
 `collegamenti` (`[{ "tipo": "feedback", "id" }]`), `notePerAgenti`, `gruppo`,
 `blocca`.
 
@@ -17,6 +18,22 @@ La forma, che la validazione comune controlla e rifiuta dicendo il campo:
   com'è), non una finta;
 - un resoconto senza niente da decidere non è una domanda: va nel report o
   nelle note del feedback.
+
+**Una scelta visiva si fa guardando** (aspetto, disposizione, movimento: ciò
+che cambia sullo schermo). Ogni opzione porta la schermata della sua bozza, in
+`"bozza": "<percorso .png>"`:
+
+- fai la bozza nel codice, fotografala con
+  `npm run test:shoot -- --out <cartella fuori dal repo> "<scenario>"` e passa
+  alla prossima. Stessa finestra e stesso stato in tutte: deve cambiare solo la
+  cosa da scegliere;
+- «lasciare com'è» porta la schermata di adesso. Resta senza bozza solo
+  un'opzione che non ha un aspetto (archiviare il lavoro);
+- alla consegna nel ramo resta al più la bozza consigliata; in `notePerAgenti`
+  scrivi come rifare ognuna, per chi riprende con la scelta;
+- la schermata la carica lo strumento, cifrata, e l'owner la vede nell'opzione.
+
+Le altre domande non portano bozze.
 
 **Un passo che solo l'owner può fare è un «da fare»** (un segreto,
 un'impostazione di GitHub o di Firebase, una prova dal suo PC), non una frase

@@ -189,10 +189,23 @@
   // Li decide il server: nell'ingresso si ignorano, così un «fidato» scritto da chi chiede non vale niente.
   const CAMPI_DEL_SERVER = Object.freeze(['fiducia', 'stato', 'numero', 'id', 'creataIl', 'modificataIl', 'conversazione', 'esito', 'legata', 'provvisoria', 'principio',
     'smistamento', 'principioContestato', 'proposta']);
-  const CAMPI_OPZIONE = Object.freeze(['testo', 'pro', 'contro', 'azione']);
+  const CAMPI_OPZIONE = Object.freeze(['testo', 'pro', 'contro', 'azione', 'bozza']);
+
+  // La schermata della bozza (§3.1). L'indirizzo ha la forma esatta che produce il caricamento (`attachmentPath`), senza
+  // parti libere: la Gestione lo apre con la chiave dell'owner, e chi lo legge è un agente.
+  const BOZZA_URL_RE = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/filo-8b9cb\.firebasestorage\.app\/o\/feedback%2F\d{1,20}_[0-9a-f-]{1,64}\.octetstream\?alt=media&token=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/;
+  const BOZZA_FILE_RE = /^(?![a-z][a-z0-9+.-]+:\/\/)[^\u0000-\u001f]{1,1000}\.(?:png|jpe?g|webp)$/i;
+  const bozzaCaricata = (v) => typeof v === 'string' && BOZZA_URL_RE.test(v);
+  // `caricata`: quello che il server salva. `file`: chi scrive la domanda dà la schermata sul suo disco, la carica lo
+  // strumento. `numero`: chi riscrive (§3.5) non ha i file, e nomina l'opzione di partenza da cui viene la bozza.
+  const BOZZE = Object.freeze({
+    caricata: { ok: bozzaCaricata, forma: 'una schermata già caricata: la domanda si manda con gli strumenti di Filo, che la caricano dal file' },
+    file: { ok: (v) => bozzaCaricata(v) || (typeof v === 'string' && BOZZA_FILE_RE.test(v)), forma: 'il percorso della schermata (.png, .jpg o .webp)' },
+    numero: { ok: (v) => Number.isInteger(v) && v >= 1 && v <= TETTI.opzioni, forma: 'il numero (da 1) dell’opzione di partenza che ha la bozza' },
+  });
 
   // Pro e contro servono a scegliere: un «da fare» non chiede una scelta, e li ha facoltativi.
-  function validaOpzione(o, i, perOwner, daFare) {
+  function validaOpzione(o, i, perOwner, daFare, bozze) {
     const n = i + 1;
     if (!isOggetto(o)) return no('opzione_non_valida', `l'opzione ${n} non è un oggetto con testo, pro, contro e azione`, { campo: `opzioni[${i}]` });
     const ignoti = Object.keys(o).filter((k) => !CAMPI_OPZIONE.includes(k));
@@ -214,7 +227,14 @@
     if (!ha(o, 'azione')) return no('parametri_non_validi', `l'opzione ${n} non ha l'azione: ogni opzione dice cosa fa il suo pulsante`);
     const a = validaAzione(o.azione);
     if (!a.ok) return Object.assign(a, { dettaglio: `opzione ${n}: ${a.dettaglio}` });
-    return { ok: true, opzione: { testo: o.testo.trim(), pro: pro.valore, contro: contro.valore, azione: a.azione } };
+    const opzione = { testo: o.testo.trim(), pro: pro.valore, contro: contro.valore, azione: a.azione };
+    if (o.bozza != null) {
+      const campo = `opzioni[${i}].bozza`;
+      if (daFare) return no('bozza_non_valida', `opzione ${n}: un «da fare» non ha bozze, non c'è un aspetto da scegliere`, { campo });
+      if (!BOZZE[bozze].ok(o.bozza)) return no('bozza_non_valida', `opzione ${n}: «bozza» è ${BOZZE[bozze].forma}`, { campo });
+      opzione.bozza = o.bozza;
+    }
+    return { ok: true, opzione };
   }
 
   function validaCollegamento(c, i) {
@@ -312,9 +332,10 @@
    * `perOwner` false solo per una domanda che il server apre per il compito e non arriva all'owner (il terzo guasto
    * uguale, §3.8): lì un'opzione sola, i pro e contro vuoti, i nomi di file e le lineette passano, perché a smistarla e
    * riscriverla per l'owner è il compito (#1790.1: il nome di un programma nel guasto la faceva cadere).
+   * `bozze`: la forma ammessa della bozza di un'opzione (BOZZE); fuori dal server la dicono gli strumenti.
    * @returns {{ ok:true, domanda:object } | { ok:false, errore:string, dettaglio:string, campo?:string }}
    */
-  function validaDomanda(input, { conOrigine = true, perOwner = true } = {}) {
+  function validaDomanda(input, { conOrigine = true, perOwner = true, bozze = 'caricata' } = {}) {
     if (!isOggetto(input)) return no('domanda_non_valida', 'la domanda deve essere un oggetto JSON');
     const ignoti = Object.keys(input).filter((k) => !CAMPI_DOMANDA.includes(k) && !CAMPI_DEL_SERVER.includes(k));
     if (ignoti.length) {
@@ -363,7 +384,7 @@
     }
     const opzioni = [];
     for (let i = 0; i < grezze.length; i++) {
-      const r = validaOpzione(grezze[i], i, perOwner, fare);
+      const r = validaOpzione(grezze[i], i, perOwner, fare, bozze);
       if (!r.ok) return r;
       if (!fare && r.opzione.azione.tipo === 'nessuna') {
         return no('parametri_non_validi', `opzione ${i + 1}: «nessuna» vale solo in un «da fare»; in una domanda ogni scelta fa qualcosa`, { campo: `opzioni[${i}].azione` });
@@ -775,7 +796,7 @@
     FORME_DESIGN, TESTI_DESIGN, testoDelDesign,
     PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, CHIAVI_MANOPOLA, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
     TOCCA_OWNER, NIENTE_MANUTENTORE, TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
-    validaAzione, validaDomanda, validaProposta, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
+    validaAzione, validaDomanda, validaProposta, bozzaCaricata, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
     AZIONI_CHE_RIPRENDONO, riprendeIlLavoro, DEL_COMPITO, vietataAlCompito, mittenteRisposta, rigaDiscuti, testoDiscuti, ETICHETTA_PAROLA, ETICHETTA_PAROLA_RE,
     STATI_CHE_ASPETTANO, ATTESE_CON_DOMANDA, domandeBloccantiDi, domandaCheAspetta,
   };

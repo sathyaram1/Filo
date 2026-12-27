@@ -8,8 +8,9 @@ fermano e aspettano ancora l'owner: `domanda` è il numero, `testo` la riga con
 l'opzione che vale intanto, e `titolo`, `nataIl`, `stato`, `proposta` (la
 regola per tutti i casi, se la domanda ne ha assorbite altre), `contesto`,
 `problema`, `opzioni` (ognuna col suo pro e contro) e `consiglio` sono il
-testo che legge l'owner. Il lavoro è andato
-avanti con la consigliata, che vale come decisione finché lui non risponde.
+testo che legge l'owner; un'opzione con `bozza: true` gli mostra anche una
+schermata. Il lavoro è andato avanti con la consigliata, che vale come
+decisione finché lui non risponde.
 Non è un rilievo e non si richiede; se risponde altro, il lavoro torna da sé
 con la sua scelta.
 Una domanda aperta è la consegna della parte che chiede all'owner: se la

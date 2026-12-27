@@ -454,6 +454,11 @@ dall'owner e dal server. Campi:
   rapporto settimanale o nelle note del feedback. Fa eccezione la domanda che
   il server apre al terzo guasto uguale (§ 3.8): un'opzione sola, perché non
   arriva all'owner e la smista il compito della § 3.5 (#1790), e il «da fare».
+  In una scelta visiva ogni opzione porta anche `bozza` (#2124), la schermata
+  di come verrebbe: chi chiede dà il file, lo strumento lo carica cifrato nel
+  deposito degli allegati e il server salva il link, cifrato e solo nella forma
+  esatta di un caricamento di Filo. In Gestione la bozza sta nell'opzione e si
+  apre a tutta pagina con un clic. Un «da fare» non ne ha.
 - `tipo` (#2229): `da_fare` per un passo che solo l'owner può fare (un
   segreto, un'impostazione di GitHub o di Firebase, una prova o una modifica
   dal suo PC); assente, o `da_decidere`, per una domanda. Un «da fare» sta
@@ -857,7 +862,10 @@ rispondere.
      dopo il lancio») senza inventare azioni che chi riprende non può
      eseguire. Priorità, gruppo, collegamenti e `blocca` restano di chi ha
      chiesto, e il suo testo resta intero nelle note per gli agenti: chi
-     riprende dopo la risposta legge il problema vero (#1579, punto 1).
+     riprende dopo la risposta legge il problema vero (#1579, punto 1). Le
+     bozze (#2124) restano sulle opzioni rimaste al loro posto; altrove le
+     nomina col numero dell'opzione di partenza, e una riscrittura che le perde
+     tutte si rifiuta.
 - **Operazioni** (intento `smistamento` del canale, `domanda.mjs smista` col
   biglietto): `mostra` (il fascicolo), `guasto` (`chiave`, `titolo`, `testo`,
   `resoconto`), `ricevuti` (`richiesta`: `fiducia` o `permesso`, `testo`),

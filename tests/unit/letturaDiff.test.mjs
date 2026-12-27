@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { ruoloConsegnato } from '../helpers/ruoloConsegnato.mjs';
 import {
   FILE_DIFF, FILE_DIFF_SERVER, FILE_FASCICOLO, letturaMancante, letturaPerIlServer, leggiRichiesta, leggiRicevuta, richiestaDalPayload, righeNumstat, scriviRichiesta,
   segnaVerdetto, VERDETTI_LETTURA, verdettoLettura, vociConPercorsoPrima,
@@ -356,10 +357,10 @@ test('la consegna di una verifica piena lascia la richiesta al lettore; la chius
     emit({ role: 'verifier', id: 'f9', num: '#9', branch: 'worker/9' }, { ...ctx, scope: 'lettura', perimetro: { sha: 'b'.repeat(40) } });
   } finally { process.stdout.write = w; }
   assert.equal(leggiRichiesta(radice).richiesta.feedback.text, 'esce dal fondo');
-  const out = JSON.parse(stampa);
-  assert.match(out.instructions, /# Ruolo: verifier — solo la lettura del diff/);
-  assert.match(out.instructions, /--record-lettura <id>/);
-  assert.match(out.instructions, new RegExp(`il commit \`${'b'.repeat(40)}\``), 'il perimetro dice il commit da leggere');
+  const ruolo = ruoloConsegnato(JSON.parse(stampa));
+  assert.match(ruolo, /# Ruolo: verifier — solo la lettura del diff/);
+  assert.match(ruolo, /--record-lettura <id>/);
+  assert.match(ruolo, new RegExp(`il commit \`${'b'.repeat(40)}\``), 'il perimetro dice il commit da leggere');
 });
 
 test('i testi: la verifica piena lancia la lettura, chiusura e chi risolve si fanno le due domande, il lettore non scrive', async () => {

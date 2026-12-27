@@ -237,7 +237,8 @@ export function leggiDomandaJson(testo, { conOrigine = true, formaOwner = false 
   } catch (e) {
     return { errore: `JSON malformato: ${String(e?.message || e).slice(0, 200)}. Non ho mandato niente.` };
   }
-  const v = D.validaDomanda(grezza, { conOrigine });
+  // La bozza qui è ancora un file su disco (la carica lib/bozze.mjs); chi riscrive nomina quella di un'opzione di partenza.
+  const v = D.validaDomanda(grezza, { conOrigine, bozze: formaOwner ? 'numero' : 'file' });
   if (!v.ok) return { errore: rifiutoDomanda(v) };
   // La riscrittura del compito «Gestisci la domanda» ha in più la forma corta per l'owner (§3.5).
   const forma = formaOwner ? D.controllaFormaOwner(v.domanda) : null;
@@ -388,6 +389,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbi
       righe.push(`  ${i + 1}. ${visibile(o.testo)}  [${segni.join(' · ')}]`);
       if (o.pro) righe.push(rientro(`Pro: ${o.pro}`, '     '));
       if (o.contro) righe.push(rientro(`Contro: ${o.contro}`, '     '));
+      if (o.bozza) righe.push('     Bozza: ha una schermata, che l\'owner vede in Gestione');
     });
   }
   if (x.consiglio && Number.isInteger(x.consiglio.opzione)) {
@@ -720,7 +722,7 @@ export async function esegui(argv, io = {}) {
     registroCanale = consegnaRegistro, biglietto = bigliettoDelGiro,
     bigliettoLocale = segretoLocale, bigliettoLettura = segretoLettura, sporca = sporcaSessione,
     credenziale = credenzialeDelloAmbiente, chiamaChiave = chiamaConChiave, registroChiave = registroConChiave,
-    leggiFile = (p) => readFileSync(p, 'utf8'), stdin = leggiStdin,
+    leggiFile = (p) => readFileSync(p, 'utf8'), stdin = leggiStdin, caricaBozza,
     scrivi = (s) => console.log(s), errore = (s) => console.error(s),
   } = io;
   if (argv.some((x) => x === '--help' || x === '-h')) { scrivi(USO); return 0; }
@@ -763,7 +765,9 @@ export async function esegui(argv, io = {}) {
       }
       if (!(await conCredenziale())) return 1;
       const segreto = await perScrivere();
-      const r = await chiama(Object.assign({ op: 'chiedi', domanda: letta.domanda, sessione: true }, segreto ? { biglietto: segreto } : {}));
+      const bozze = await (await import('./lib/bozze.mjs')).conBozzeCaricate({ domanda: letta.domanda }, caricaBozza ? { carica: caricaBozza } : {});
+      if (!bozze.ok) { errore(`RIFIUTATO: ${bozze.errore}`); return 1; }
+      const r = await chiama(Object.assign({ op: 'chiedi', domanda: bozze.data.domanda, sessione: true }, segreto ? { biglietto: segreto } : {}));
       scrivi(`OK: domanda ${visibile(r.id || '')} aperta (${fiduciaDetta(r.fiducia)})${inSmistamento(r)}.`);
       return 0;
     }
