@@ -36,7 +36,7 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
         if (installa() || meta?.avvisi?.contains(Avviso.INSTALLA) == true) add(Avviso.INSTALLA)
         if (soloNumeri && !inCasa) add(Avviso.NUMERI)
         if (meta != null) add(Avviso.RIMANDA)
-        if (url.host.removePrefix("www.") in ACCORCIATORI && url.encodedPath.length > 1) add(Avviso.ACCORCIATO)
+        if (url.host.removePrefix("www.") in ACCORCIATORI && url.encodedPath.length > 1 || TRACCIATORI.any { it.riconosce(url) }) add(Avviso.ACCORCIATO)
         if (!url.isHttps && !inCasa) add(Avviso.NON_PROTETTO)
     }
 
