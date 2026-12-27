@@ -115,10 +115,15 @@ internal fun CosaScritta.letta(): CosaNelFilo {
     return when (tipo) {
         "domanda" -> CosaNelFilo.Domanda(o.testo("solo") ?: testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
         "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf), o.numero("domanda"))
-        "azione" -> {
-            val disfa = o.testo("azione")?.let { azione -> Disfa(azione, o.getString("ricevuta")).let { d -> o.testo("parola")?.let { d.copy(parola = it) } ?: d } }
-            CosaNelFilo.Azione(testo, disfa, o.getBoolean("annullata"), o.numero("domanda"))
-        }
+        "azione" -> CosaNelFilo.Azione(
+            testo,
+            o.testo("azione")?.let { Disfa(it, o.getString("ricevuta"), o.testo("parola") ?: Disfa.ANNULLA, o.testo("dopo")) },
+            o.getBoolean("annullata"),
+            o.optJSONObject("tocco")?.let(::seguito),
+            o.optJSONArray("seguiti")?.elenco { seguito(getJSONObject(it)) }.orEmpty(),
+            o.optBoolean("daScegliere"),
+            o.numero("domanda"),
+        )
         "gruppo" -> CosaNelFilo.Gruppo(
             o.testo("solo") ?: testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"), o.testo("schermata"), o.optBoolean("soloQui", false),
         )
