@@ -140,6 +140,8 @@ function costanti() {
   return globalThis.SN_CONST;
 }
 function compitiRicorrenti() {
+  costanti();
+  if (!globalThis.SN_URL_NAV) require('../../shared/urlNav.js');
   if (!globalThis.SN_COMPITI_RICORRENTI) require('../../shared/compitiRicorrenti.js');
   return globalThis.SN_COMPITI_RICORRENTI;
 }
