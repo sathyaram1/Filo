@@ -57,6 +57,12 @@
         if (lista.length) manda(lista);
         return;
       }
+      if (apri && soloFile(e.dataTransfer)) {
+        e.preventDefault();
+        const percorsi = Array.from(e.dataTransfer.files || []).map((f) => { try { return percorsoDi(f) || ''; } catch (_) { return ''; } }).filter(Boolean);
+        if (percorsi.length) apri(percorsi);
+        return;
+      }
       // #1623.1 — un'immagine presa da una pagina porta solo il suo indirizzo: la scarica il main.
       const im = forseDaPagina(e) ? Indirizzi().immagine(e.dataTransfer) : null;
       if (!im) return;
