@@ -9,8 +9,7 @@
       MR, mgActionsRow, mgActions, mgSegnoConferma, chiaveServerMittente, sendToMain, formatDate, setActionMsg, toast,
     } = pagina;
 
-    // Segno di mittente pericoloso (#922): copia letta per mittente, i segni in corso di togliersi, e il
-    // mittente aperto nel pannello di destra col feedback con cui chiederne il segno.
+    // Segno di mittente pericoloso (#922): copia letta per mittente, e i segni in corso di togliersi.
     const segniMittente = new Map();
     const segniInVolo = new Set();
     const FEEDBACK_SENDER_FLAG = (window.SN_MSG?.MSG?.FEEDBACK_SENDER_FLAG) || 'feedback_sender_flag';
