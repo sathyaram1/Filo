@@ -432,7 +432,7 @@ describe('il guasto di un processo ucciso', () => {
     assert.doesNotMatch(g, /permess|137/);
     // Con la stessa sessione lo strumento resta senza risposta.
     const stessa = letturaMemoria(leggiDa(conClaude(contenitore(), 226, 11000)), { CLAUDE_PID: '226' });
-    assert.match(testoGuasto({ fermoMs: 21 * 60000, attesa, memoria: stessa }), /^guasto: permessi npm:/);
+    assert.match(testoGuasto({ fermoMs: 21 * 60000, attesa, memoria: stessa }), /^guasto: strumento worker: strumento senza risposta:/);
   });
 
   test('#2571.1 la veglia: dopo un 137 con la stessa sessione viva si è fermato il worker, non la sessione', () => {
