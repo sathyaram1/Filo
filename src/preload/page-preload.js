@@ -1265,7 +1265,6 @@ function loadScripts() {
     require(path.join(CONTENT_DIR, 'lettoreVideo.js'));
   } catch (e) { console.error('[Filo CS] lettore video', e); globalThis.__snVideoInAttesa?.lascia(true); }
   // Il sito ha risposto con un errore: se l'indirizzo era quello di un video, lo dice Filo.
-  chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.LETTORE_VIDEO, op: 'assente' }).then((r) => console.log('PROVA', JSON.stringify(r)), (e) => console.log('PROVA ko', String(e)));
   if (PAGE_ONLY && !DOCUMENTO_VIDEO && performance.getEntriesByType('navigation')[0]?.responseStatus >= 400) try {
     require(path.join(CONTENT_DIR, 'lettorePannelli.js'));
     require(path.join(CONTENT_DIR, 'lettoreAssente.js'));
