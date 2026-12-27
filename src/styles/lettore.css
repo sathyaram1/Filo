@@ -239,6 +239,7 @@
   text-align: center;
   font-size: 15px;
 }
+.lv-assente { background: var(--lv-fondo); }
 .lv-centro-tasti { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; pointer-events: auto; font-size: 13px; }
 .lv-avanza { width: min(280px, 60vw); height: 4px; border-radius: 2px; background: var(--lv-velo-forte); overflow: hidden; }
 .lv-avanza-fatto { height: 100%; background: var(--lv-testo); }
