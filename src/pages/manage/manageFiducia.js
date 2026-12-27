@@ -32,7 +32,6 @@
     const TITOLO_FIDUCIA = 'L’hai letto e ti fidi: i giudici non servono più, il lavoro passa davanti a pari priorità, e un lavoro scritto solo da sessioni pulite si fonde senza chiederti il via libera.';
     function titoloFiducia(fb) {
       const c = MR.fiduciaCheck(fb);
-      if (c.adotta) return TITOLO_ADOTTA;
       if (c.segnalato) return `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.`;
       // Dai Ricevuti il server lo mette anche in coda (#3225).
       return MR.schedaDiStato(fb, opzSezioni()) === 'inbox' ? `${TITOLO_FIDUCIA} Dai Ricevuti lo mette anche nella ${TAB_LABELS.queue}.` : TITOLO_FIDUCIA;
