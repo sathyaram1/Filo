@@ -5,7 +5,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { prepara, copione, PAGINA, s } from './_banco.mjs';
 import { clickConfirm } from '../../helpers/confirm.mjs';
 
-test('r4 un rifiuto del fornitore che ripete la richiesta non porta i dati dei bonus in un feedback', async ({ app, openTab }) => {
+test('r1 un rifiuto del fornitore che ripete la richiesta non porta i dati dei bonus in un feedback', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await app.evaluate(() => { globalThis.__veroGiro = globalThis.SN_PROVIDERS.completeWithFallback; });
   await prepara(app);
