@@ -1068,7 +1068,7 @@ test('quando un file non si apre, al modello arriva il perché da dire all\'uten
   test.setTimeout(60_000);
   const { dir, file } = preparaReport();
   const page = await home(app);
-  const percorsi = [join(dir, 'manca.html'), dir, join(dir, 'lettera.docx')];
+  const percorsi = [join(dir, 'manca.html'), dir, join(dir, 'conti.xlsx')];
   await modelloFinto(app, [
     { toolCalls: percorsi.map((p, i) => ({ id: `f${i}`, name: 'NAVIGA', arguments: JSON.stringify({ url: p }) })) },
     { text: 'Non si aprono.' },
