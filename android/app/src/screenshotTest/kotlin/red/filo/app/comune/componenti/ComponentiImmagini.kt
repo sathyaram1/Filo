@@ -147,7 +147,7 @@ fun BarraVuotaPienaEConAllegati() {
 @Composable
 fun BarraConArgomentiDaDire() {
     val tanti = remember { Bozza().apply { List(7) { Allegato.Testo("Appunto numero ${it + 1}, preso dalla lezione di ieri e mai riletto") }.forEach(::allega) } }
-    val lungo = Allegato.File("file:///4", "Codice civile.pdf", "application/pdf", pagine = 900, da = 1, a = 600)
+    val lungo = Allegato.File("file:///4", "Codice civile.pdf", "application/pdf", pagine = 900, da = 1, a = 200)
     val conFrasi = remember {
         Bozza().apply {
             allega(lungo)
