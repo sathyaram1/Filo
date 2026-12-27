@@ -278,19 +278,13 @@
     if ($('sec-clip-search-row').style.display !== 'none') metti($('sec-clip-search'));
   }
 
+  // Rimette una voce negli appunti di sistema, con tutte le forme che aveva.
   async function copiaVoce(entry, row) {
     if (row && row.classList.contains('sn-clip-gone')) return;
-    try {
-      if (entry.type === 'image' && entry.dataUrl) {
-        const blob = await (await fetch(entry.dataUrl)).blob();
-        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
-      } else {
-        await navigator.clipboard.writeText(entry.text || '');
-      }
-      showClipHint(I18n.t('security_clipboard_copied'), false);
-    } catch (_) {
-      showClipHint(I18n.t('security_clipboard_fail'), true);
-    }
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.RIMETTI_APPUNTO, entry }); } catch (_) {}
+    const ok = !!(r && r.ok);
+    showClipHint(I18n.t(ok ? 'security_clipboard_copied' : 'security_clipboard_fail'), !ok);
   }
 
   let ultima = { items: [], nascoste: [] };
