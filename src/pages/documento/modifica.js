@@ -138,7 +138,7 @@
     }
     const haFormato = (P, a, b, k) => { const l = conPosto(P).filter((p) => p.k === 'testo' && p.lun && p.da < b && p.da + p.lun > a); return l.length > 0 && l.every((p) => p.r && !!p.r[k]); };
 
-    return { sostituisci, dividi, unisci, formato, haFormato, testo, lunghezza, conPosto, confine };
+    return { sostituisci, dividi, unisci, unibili: (P, P2) => A.unibili(P, P2), formato, haFormato, testo, lunghezza, conPosto, confine };
   }
 
   global.SN_DOC_MODIFICA = Object.freeze({ crea });
