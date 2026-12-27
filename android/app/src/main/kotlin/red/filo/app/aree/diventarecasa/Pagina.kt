@@ -92,7 +92,7 @@ private fun voceNotifiche(servizi: Servizi): VoceDiPagina {
         "Per ora Filo le conta soltanto, e non escono dal telefono. Il telefono suona come sempre, con o senza.",
         PassoDiAvvio.Quale.NOTIFICHE, "Fatto: ora vedo le notifiche",
     ) {
-        if (attivo.senzaLimiti) emptyList() else listOf(VoceDiMenu("Il telefono può chiudermi in sottofondo · Evita") { attivo.apri() })
+        listOf(VoceDiMenu(if (attivo.senzaLimiti) "Posso restare attivo in sottofondo · Controlla" else "Il telefono può chiudermi in sottofondo · Evita") { attivo.apri() })
     }
 }
 
