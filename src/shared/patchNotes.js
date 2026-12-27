@@ -12,6 +12,7 @@
       version: '0.3.49', date: '2026-12-27',
       features: [
         { testo: 'Nelle Preferenze, col tasto destro su una voce, «Torna alla partenza» la riporta al valore che ha chi non l\'ha mai toccata. In chat: «riporta il tema alla partenza».', segnalazione: 3072 },
+        { testo: 'Ctrl+L (Cmd+L su Mac) fa comparire in alto, sopra la pagina, la barra con l\'indirizzo già selezionato: con Ctrl+C lo copi, oppure ne scrivi un altro e premi Invio. Esc o un clic nella pagina la chiudono.', segnalazione: 1476 },
       ],
     },
     {

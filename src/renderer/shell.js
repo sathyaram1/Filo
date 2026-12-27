@@ -870,7 +870,6 @@
     premuta: startTabDrag,
     ridisegnata: () => { try { ANTEPRIMA.ridisegnata(); } catch (_) {} },
     dopo: () => {
-      // Non c'è un campo URL: l'indirizzo si scrive dalla home.
       const a = activeTab();
       backBtn.disabled = !(a && a.canBack);
       fwdBtn.disabled = !(a && a.canFwd);
@@ -2291,11 +2290,9 @@
       e.preventDefault();
       const a = activeTab(); if (a) api.tabs.close(a.id, 'ctrl_w');
     } else if (meta && e.key.toLowerCase() === 'l') {
-      // L'indirizzo si digita dalla home: la stessa porta del tasto premuto in una pagina.
+      // La stessa porta del tasto premuto in una pagina: src/main/barraIndirizzo.js.
       e.preventDefault();
-      const a = activeTab();
-      if (a) api.tabs.scriviIndirizzo(a.id);
-      else api.tabs.open('filo://newtab/');
+      api.tabs.scriviIndirizzo();
     } else if (meta && e.key.toLowerCase() === 'r') {
       e.preventDefault();
       const a = activeTab(); if (a) api.tabs.reload(a.id, e.repeat ? '' : 'scorciatoia');
