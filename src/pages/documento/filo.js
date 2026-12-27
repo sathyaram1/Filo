@@ -44,6 +44,8 @@
   // Le azioni parlano di «campo 3» e di «casella 2»: i numeri valgono per l'ultima lettura.
   let campi = [];
   let caselle = [];
+  // Le province sono più di cento: il modello le sa, e una voce che non c'è gli viene detta dall'esito.
+  const elencoScelte = (c, n = 40) => `${c.scelte.slice(0, n).join(' / ')}${c.scelte.length > n ? ` (e altre ${c.scelte.length - n})` : ''}`;
   function leggi() {
     const M = D.doc.modifica;
     campi = [];
