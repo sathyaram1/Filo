@@ -95,15 +95,4 @@ private const val SENZA_DOMANDA =
     "[L'utente ha mandato questo senza scrivere altro: guardalo e dagli ciò che gli serve di più. Per esempio spiega un paragrafo difficile, " +
         "traduci ciò che è in un'altra lingua, di' cosa chiede una lettera ed entro quando. Se non è chiaro, dai l'essenziale e chiedi.]"
 
-private val SEGRETO = Impostazione.testo("condividere.codice", segreta = true)
-internal val IMPOSTAZIONI_DEGLI_ARGOMENTI = listOf(SEGRETO)
-
-/**
- * Lo stesso a ogni domanda per la stessa cosa, o il fornitore la farebbe ripagare intera; e chi l'ha scritta non lo può
- * sapere, perché nasce da un segreto di questo telefono.
- */
-internal fun codice(impostazioni: Impostazioni, cosa: String): String {
-    val segreto = synchronized(SEGRETO) { impostazioni.leggi(SEGRETO).ifEmpty { impostazioni.scrivi(SEGRETO, UUID.randomUUID().toString()) } }
-    val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(segreto.toByteArray(), "HmacSHA256")) }
-    return mac.doFinal(cosa.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
-}
+internal val IMPOSTAZIONI_DEGLI_ARGOMENTI = listOf(SEGRETO_DELLA_BUSTA)
