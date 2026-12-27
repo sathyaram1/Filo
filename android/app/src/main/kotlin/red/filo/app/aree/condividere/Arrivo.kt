@@ -23,7 +23,7 @@ internal fun leggiArrivo(intento: Intent, archivi: ContentResolver): Arrivo {
         val uno = IntentCompat.getParcelableExtra(intento, Intent.EXTRA_STREAM, Uri::class.java)
         val molti = IntentCompat.getParcelableArrayListExtra(intento, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
         // Qualche app li mette solo negli appunti dell'intento. Accanto a un testo lì c'è la miniatura per il menu «Condividi».
-        val negliAppunti = intento.clipData?.takeUnless { diTesto && scritto != null }?.let { c -> List(c.itemCount) { c.getItemAt(it).uri } }.orEmpty()
+        val negliAppunti = intento.clipData?.takeUnless { diTesto && scritti.isNotEmpty() }?.let { c -> List(c.itemCount) { c.getItemAt(it).uri } }.orEmpty()
         (listOfNotNull(uno) + molti).ifEmpty { negliAppunti.filterNotNull().filter { it.scheme == "content" } }.distinct()
     }.getOrDefault(emptyList())
     val titolo = (testo(Intent.EXTRA_SUBJECT) ?: testo(Intent.EXTRA_TITLE)).takeUnless { scelto }
