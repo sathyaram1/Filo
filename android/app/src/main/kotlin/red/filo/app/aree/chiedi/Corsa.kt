@@ -2,6 +2,7 @@ package red.filo.app.aree.chiedi
 
 import org.json.JSONArray
 import org.json.JSONObject
+import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.contratti.ErroreModello
 
 /** Perché una domanda è ferma. Il nome si salva: non si cambia più. */
