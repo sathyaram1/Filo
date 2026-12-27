@@ -2,6 +2,8 @@ package red.filo.app.comune.archivio
 
 import androidx.room.Dao
 import androidx.room.Entity
+import androidx.room.Fts4
+import androidx.room.FtsOptions
 import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
