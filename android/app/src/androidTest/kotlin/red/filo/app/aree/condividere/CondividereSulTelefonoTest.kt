@@ -126,7 +126,8 @@ class CondividereSulTelefonoTest {
     fun treFotoGrandiDallaGalleriaSonoSubitoNellaBarraDritteESenzaPosizione() {
         val tre = Array(3) { inGalleria(fotoGrande(it)) }
         val prima = SystemClock.elapsedRealtime()
-        ActivityScenario.launch<AttivitaCondividi>(condividi(Intent.ACTION_SEND_MULTIPLE, "image/*", *tre)).use {
+        // Chiusa la finestra la barra torna vuota: la foto si prende finché c'è.
+        val tenuta = ActivityScenario.launch<AttivitaCondividi>(condividi(Intent.ACTION_SEND_MULTIPLE, "image/*", *tre)).use {
             schermo.onNode(hasSetTextAction()).assertIsDisplayed()
             val pronta = SystemClock.elapsedRealtime() - prima
             // La promessa è mezzo secondo su un telefono vero: questo, finto e senza scheda grafica, è molto più lento.
@@ -136,8 +137,8 @@ class CondividereSulTelefonoTest {
             schermo.waitForIdle()
             assertEquals(3, nellaBarra.size)
             takeScreenshot().writeToTestStorage("tre-foto")
+            nellaBarra.first() as Allegato.Immagine
         }
-        val tenuta = nellaBarra.first() as Allegato.Immagine
         assertTrue(tenuta.senzaPosizione)
         val dati = ExifInterface(copiaDi(tenuta).path)
         assertFalse("la posizione non c'è più", dati.getLatLong(FloatArray(2)))

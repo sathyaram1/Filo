@@ -22,6 +22,9 @@ interface Azione {
 
     /** [ricevuta] è quella data da [esegui] quando l'azione è riuscita. Vero solo se adesso è davvero disfatta. */
     suspend fun annulla(ricevuta: String): Boolean = false
+
+    /** Falso quando il momento è passato, come un timer già suonato: allora il filo lo dice e non offre «Annulla». */
+    suspend fun siAnnullaAncora(ricevuta: String): Boolean = true
 }
 
 data class Parametro(

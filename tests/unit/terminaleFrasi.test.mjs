@@ -106,7 +106,7 @@ test('Preferenze, manifesto e riquadro dell\'impostazione mostrano le stesse fra
   const html = readFileSync(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
   const sez = html.slice(html.indexOf('<section id="sec-terminal">'), html.indexOf('</p>', html.indexOf('<section id="sec-terminal">')));
   for (const n of ['normale', 'cancella', 'home']) assert.match(sez, new RegExp(`data-frase-terminale="${n}"`), n);
-  const js = readFileSync(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
+  const js = readFileSync(join(ROOT, 'src', 'pages', 'preferences', 'preferences-autonomia.js'), 'utf8');
   assert.match(js, /querySelectorAll\('\[data-frase-terminale\]'\)/);
 
   const term = globalThis.SN_CAPABILITIES.get('terminal-mode');

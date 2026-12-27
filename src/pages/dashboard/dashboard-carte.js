@@ -60,7 +60,8 @@
   }
   // La strada la sa il main (#1468): una pagina di Filo aperta da una carta.
   function apri(url) { d.send({ type: MSG.OPEN_URL, url, via: 'carta_home' }); }
-  function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
+  const fmtBytes = (n) => global.SN_SCARICAMENTI_AVANZAMENTO.peso(n);
+  const percento = (r) => global.SN_SCARICAMENTI_AVANZAMENTO.percentuale(r);
   const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
   const hhmm = (dt) => `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   function quando(iso) {
@@ -212,9 +213,6 @@
   }
 
   // ===== Scaricamenti =====
-  function percento(r) {
-    return r.totalBytes > 0 ? Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100)) : null;
-  }
   async function apriDownload(r, confermato = false) {
     const res = await d.send({ type: MSG.DOWNLOAD_OPEN_FILE, id: r.id, confirmed: confermato });
     if (!res || res.ok !== false) return;

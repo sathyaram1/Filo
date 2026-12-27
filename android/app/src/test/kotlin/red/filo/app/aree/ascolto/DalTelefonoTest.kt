@@ -153,6 +153,6 @@ class DalTelefonoTest {
         assertEquals("il permesso c'è", emptyList<String>(), proposte.first().map { it.testo })
         finti.permessi.stati[Permesso.NOTIFICHE] = StatoPermesso.NEGATO
         assertEquals(listOf("Non vedo più le notifiche · Riattiva"), proposte.first().map { it.testo })
-        finti.archivio.close()
+        finti.chiudi()
     }
 }

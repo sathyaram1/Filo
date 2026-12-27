@@ -49,7 +49,7 @@ class RegistroTest {
     fun aspettaLApp() = runBlocking { Ascolto.registro(servizi.contesto.servizi).finito() }
 
     @After
-    fun chiudi() = servizi.archivio.close()
+    fun chiudi() = servizi.chiudi()
 
     private fun aggancia(vararg nellaTendina: Arrivata) = runBlocking {
         registro.aggancia(nellaTendina.map { a -> { a to null } })

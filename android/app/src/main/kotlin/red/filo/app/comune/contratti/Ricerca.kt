@@ -1,6 +1,6 @@
 package red.filo.app.comune.contratti
 
-/** Chi riempie la tabella della ricerca: app, persone, impostazioni, pagine. La ricerca legge solo la tabella. */
+/** Chi riempie la tabella della ricerca: app, persone, impostazioni, pagine. La ricerca legge la tabella, e chiede a [cerca]. */
 interface FonteDiRicerca {
     /** Il nome della fonte: in tabella le sue righe sono solo sue. */
     val nome: String
@@ -10,6 +10,12 @@ interface FonteDiRicerca {
 
     /** Riscrive le righe della fonte. La chiama l'area della ricerca per tenerle pronte, e la fonte da sé se qualcosa cambia. */
     suspend fun aggiorna(tabella: TabellaDiRicerca)
+
+    /**
+     * A ogni lettera, per chi ha troppe cose per la tabella e un indice suo: il filo, che cresce senza fine. Le voci sono già
+     * in ordine e già quelle giuste: non si filtrano di nuovo. Risponde anche senza rete, in pochi millisecondi.
+     */
+    suspend fun cerca(frase: String): List<VoceDiRicerca> = emptyList()
 }
 
 interface TabellaDiRicerca {
@@ -42,6 +48,8 @@ data class VoceDiRicerca(
     val parole: List<Parola> = listOf(Parola(nome, Origine.NOME)),
     val peso: Double = 0.0,
     val apri: Apertura,
+    /** Come per [CosaNelFilo.Gruppo]: non si copia, non si condivide e non va al modello. Solo per ciò che una fonte trova al momento. */
+    val soloQui: Boolean = false,
 )
 
 /** In tabella c'è il nome: non si cambia più (InTestoTest). */

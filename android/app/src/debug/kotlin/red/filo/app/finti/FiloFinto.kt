@@ -14,6 +14,10 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Filo
+import red.filo.app.comune.contratti.Tratto
+import red.filo.app.comune.contratti.testoIntero
+import red.filo.app.comune.paroleDi
+import red.filo.app.comune.trovate
 
 /** Il filo in memoria. Passa le stesse prove di quello vero (FiloTest). */
 class FiloFinto(
@@ -28,6 +32,19 @@ class FiloFinto(
     val cose: List<CosaNelFilo> get() = eventi.map { it.cosa }
 
     override fun flusso(quanti: Int): Flow<List<Evento>> = tutti.map { it.takeLast(quanti) }
+
+    override fun intorno(id: Long?, prima: Int, dopo: Int): Flow<Tratto> = tutti.map { lista ->
+        val fino = if (id == null) lista.size else lista.indexOfLast { it.id <= id } + 1
+        val da = maxOf(0, fino - prima)
+        val a = if (id == null) fino else minOf(lista.size, fino + dopo)
+        Tratto(lista.subList(da, a), dallInizio = fino < prima, finoAllaFine = id == null || lista.size - fino < dopo)
+    }
+
+    override suspend fun cerca(frase: String, quanti: Int): List<Evento> {
+        val parole = paroleDi(frase).ifEmpty { return emptyList() }
+        return eventi.filter { e -> parole.all { trovate(e.cosa.testoIntero, listOf(it)).isNotEmpty() } }
+            .asReversed().sortedBy { it.cosa is CosaNelFilo.Gruppo }.take(quanti)
+    }
 
     override suspend fun aggiungi(cosa: CosaNelFilo, quando: Long?): Evento = Evento(ultimo.incrementAndGet(), quando ?: adesso(), cosa).also(::metti)
 

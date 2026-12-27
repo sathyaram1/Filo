@@ -21,6 +21,14 @@ class NavigazioneTest {
     }
 
     @Test
+    fun `da un punto del filo aperto stando nel filo, indietro torna alla casa`() {
+        for (punto in listOf(null, "20 spesa", "40 spesa", null)) navigazione.apri(Navigazione.FILO, punto)
+        assertEquals(listOf("casa", "filo"), nomi())
+        navigazione.indietro()
+        assertEquals(listOf("casa"), nomi())
+    }
+
+    @Test
     fun `aprire la casa, o tornarci, svuota la pila`() {
         navigazione.apri("filo")
         navigazione.apri(Navigazione.CASA)
@@ -52,5 +60,14 @@ class NavigazioneTest {
         bozza.togli(Allegato.Testo("x"))
         assertEquals(Bozza.Contenuto("Riassumi", listOf(link)), bozza.prendi())
         assertEquals(Bozza.Contenuto(), bozza.prendi())
+    }
+
+    @Test
+    fun `usciti prima che la tastiera si apra, la volta dopo Filo si apre sulla casa e non a scrivere`() {
+        val bozza = Bozza()
+        bozza.allega(Allegato.Link("https://esempio.it"))
+        assertEquals(true, bozza.vuoleLaTastiera.value)
+        bozza.mettiDaParte()
+        assertEquals(false, bozza.vuoleLaTastiera.value)
     }
 }

@@ -334,7 +334,8 @@ class ArgomentiTest {
         val inFretta = ArgomentiVeri(suoi, OfficinaFinta, Attese(poco = 50, ripensarci = 50, avanzi = 0)).apply { avvia() }
         fun nellaSuaBarra(nome: String): Allegato {
             inFretta.accogli(dallAltraApp(nome) { nome.byteInputStream() }, "text/plain")
-            runBlocking { inFretta.finiteLeCopie() }
+            // Nessuno manda in un millisecondo: chi guarda la barra deve fare in tempo a vedere cosa c'è, o non sa cos'è uscito.
+            runBlocking { inFretta.finiteLeCopie(); delay(200) }
             return suoi.bozza.contenuto.value.allegati.single()
         }
         fun copiaDi(quale: Allegato) = inFretta.copia(quale.chi)

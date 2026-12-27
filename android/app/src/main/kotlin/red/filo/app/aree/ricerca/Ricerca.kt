@@ -16,7 +16,6 @@ object Ricerca : Area {
             FonteChat(telefono, { servizi.archivio.notifiche() }),
             FontePersone(servizi.contesto, servizi.permessi) { Abitudini.ultimiModi(servizi.archivio.scelte().di(RigaScelta.Dove.RICERCA).first()) },
             FonteImpostazioni(servizi.contesto),
-            FonteFilo({ servizi.filo }),
         )
     }
 
