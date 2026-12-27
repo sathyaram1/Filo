@@ -218,10 +218,11 @@ async function chiudiTurno(T) {
   // Se l'utente aveva chiesto la cosa che manca o ne ragionava, lo dice il modello col suo segno (#2371.1).
   const segnale = Rifiuto.richiesta(textReply);
   textReply = rifiuto.testo;
-  const citate = Immagini.controllaConFonti(textReply, renderedActions, require('./immaginiDelleRisposte').giaViste());
+  const citate = Immagini.controllaConFonti(textReply, conLeConfermate(T), require('./immaginiDelleRisposte').giaViste());
   const fonti = citate.fonti;
   const immagini = citate.immagini;
-  textReply = citate.text || (rawActions.length || mutoDopoOk ? '' : '(vuoto)');
+  textReply = citate.text || (rawActions.length || mutoDopoOk || immagini.length ? '' : '(vuoto)');
+  if (immagini.length) mutoDopoOk = false;
   if (notaRisposta) notaRisposta = Fonti.nascondi(notaRisposta).trim();
   // L'esito che la persona ha davanti (#1463): lo stesso «Continua» che la scheda mette sotto, o la frase che lo sostituisce.
   const esitoTurno = senzaRisposta ? senzaRisposta.motivo : nonDisponibile ? 'non_disponibile' : textReply === '(vuoto)' ? 'vuoto' : 'risposta';
