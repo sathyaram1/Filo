@@ -13,7 +13,7 @@ const Tools = () => globalThis.SN_ACTION_TOOLS;
 const Storage = () => globalThis.SN_STORAGE;
 const Riflessione = () => require('./riflessione');
 
-const CHIAVE = 'filo_compiti';
+const CHIAVE = globalThis.SN_CONST.STORAGE_KEYS.FILO_RICORRENTI;
 const COSTO_IGNOTO = 0.05;
 const RICERCHE_A_GIRO = 3;
 const CONTATTO = { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho cercato sul web per un tuo compito ricorrente' };
