@@ -147,7 +147,7 @@ async function azioneCercaWeb(action) {
   try {
     const settings = await getEffectiveSettings();
     const tavilyKey = settings.apiKeys?.tavily || '';
-    const r = await WS.search({ query, tavilyKey, maxResults: 5, da: 'chat' });
+    const r = await WS.search({ query, tavilyKey, maxResults: 5, da: require('../registroCambi').corrente()?.ricorrente ? '' : 'chat' });
     const results = Array.isArray(r?.results) ? r.results : [];
     return { executed: results.length > 0, kept: true, output: { search: query, results, provider: r?.provider || '', reason: r?.reason || '' } };
   } catch (e) {

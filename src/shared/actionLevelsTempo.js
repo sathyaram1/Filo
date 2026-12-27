@@ -101,6 +101,39 @@
         return ['Spostare ', timerRefLabel(a), `${cifre ? dove : ''}${quando}`, ...(cifre ? [] : ['\n\nNuovo orario:\n', cit(when, true)])];
       },
     },
+    // #3452 — un compito resta e lavora da solo: scriverlo costa quanto una lezione in memoria, e dopo una pagina letta si
+    // chiede col testo esatto. Eliminare il cerca bonus cancella anche i dati dell'utente, che non tornano.
+    COMPITO_RICORRENTE: {
+      costo: (a) => {
+        const op = String((a && a.operazione) || '');
+        // Con `_errore` non succederà niente: chiedere un sì per poi rispondere con un errore è un giro a vuoto per l'utente.
+        if (op === 'elenca' || (a && a._errore)) return 0;
+        // Senza preparazione non si sa quale: il caso prudente. `null` è «nessuno con quel nome», e lo dice l'esito.
+        if (op === 'elimina' && (a._bersaglio === undefined || (a._bersaglio && a._bersaglio.tipo === 'bonus'))) return 3;
+        return op === 'crea' || op === 'modifica' ? 2 : 1;
+      },
+      campo: null,
+      fonte: (a, out) => (Array.isArray(out.compiti) && out.compiti.some((c) => c && Array.isArray(c.novita) && c.novita.length)
+        ? { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho riletto cosa hanno trovato sul web i tuoi compiti ricorrenti' } : null),
+      describe: (a) => {
+        const op = String((a && a.operazione) || '');
+        const nome = cit((a && a._bersaglio && a._bersaglio.titolo) || (a && (a.etichetta || a.titolo)) || 'senza nome');
+        if (op === 'elenca') return 'Leggere i compiti ricorrenti';
+        if (op === 'elimina' && a._bersaglio && a._bersaglio.tipo === 'bonus') return ['Spegnere ', nome, ' e cancellare per sempre i dati che hai dato per cercarli e i bonus trovati'];
+        const p = a && a._proposto;
+        const cosa = { crea: 'Creare il compito ricorrente ', modifica: 'Cambiare il compito ricorrente ', sospendi: 'Sospendere ', riprendi: 'Riprendere ', elimina: 'Eliminare ', rimetti: 'Rimettere ', lancia: 'Lanciare adesso ' }[op];
+        if (!cosa) return 'Un compito ricorrente';
+        if (!p) return [cosa, nome];
+        const C = global.SN_COMPITI_RICORRENTI;
+        const ogni = C ? C.CADENZE[p.cadenza].nome : p.cadenza;
+        return [`${cosa.trim()}, ${ogni}${a._costo && a._costo !== '—' ? ` (${a._costo})` : ''}: `, op === 'crea' ? cit(p.titolo) : nome, '\n\nCosa farà:\n', cit(p.testo)];
+      },
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        const fatto = { crea: 'Creato il compito ricorrente', modifica: 'Cambiato il compito ricorrente', sospendi: 'Sospeso', riprendi: 'Ripreso', elimina: 'Eliminato', rimetti: 'Rimesso', lancia: 'Lanciato' }[o.operazione];
+        return fatto ? `${fatto} «${o.titolo}»` : 'Letti i compiti ricorrenti';
+      },
+    },
     EVENTO_CALENDARIO: {
       costo: 1,
       campo: null,

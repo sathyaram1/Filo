@@ -41,6 +41,7 @@
     // L'id resta quello della Cronologia, che il quaderno sostituisce (#872): le disposizioni salvate lo citano.
     { id: 'cronologia', titolo: 'Memorie', icona: 'memory', url: 'filo://quaderno/quaderno.html', nomi: ['memorie', 'quaderno', 'quaderno delle memorie', 'cronologia'] },
     { id: 'bacheca', titolo: 'Bacheca', icona: 'checklist', url: 'filo://board/board.html', nomi: ['bacheca', 'segnalazioni'] },
+    { id: 'ricorrenti', titolo: 'Ricorrenti', icona: 'repeat', url: 'filo://ricorrenti/ricorrenti.html', nomi: ['ricorrenti', 'compiti ricorrenti', 'cerca bonus'] },
   ];
   // Con la Bacheca in pausa (#1592) il suo tasto porta alle sole segnalazioni dell'utente: così lo vedono la home e
   // l'agente.
@@ -78,6 +79,7 @@
     scaricamenti: 'la sua pagina',
     cronologia: 'la sua pagina',
     bacheca: 'la sua pagina',
+    ricorrenti: 'la sua pagina',
     impostazioni: 'il suo menu',
     profilo: 'il suo menu',
   };

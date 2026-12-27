@@ -92,6 +92,12 @@
       const name = pulito(a.label || a.etichetta);
       return aPezzi(['Sveglia impostata', ...(when ? [' · ', suo(when)] : []), ...(name ? [' · ', suo(name)] : [])]);
     },
+    COMPITO_RICORRENTE: (a) => {
+      const o = a._output || {};
+      const verbo = { crea: 'Compito ricorrente ', modifica: 'Compito cambiato ', sospendi: 'Compito sospeso ', riprendi: 'Compito ripreso ', elimina: 'Compito eliminato ', rimetti: 'Compito rimesso ', lancia: 'Compito lanciato ' }[a.operazione];
+      if (!verbo) return { text: 'Letti i compiti ricorrenti' };
+      return aPezzi([verbo, fra(o.titolo || a.titolo || a.etichetta), ...(o.cadenza && (a.operazione === 'crea' || a.operazione === 'modifica') ? [' · ', o.cadenza] : [])], { title: pulito(o.testo) });
+    },
     // Il main descrive cosa ha tolto o spostato («Sveglia “lezione” 07:55»):
     // se si può aggiungere una sveglia dalla chat, si deve vedere anche
     // quando la si toglie.
@@ -647,7 +653,7 @@
   // del diario resta (è successo qualcosa), ma non promette il contrario.
   const FAILED_LABELS = {
     TIMER: 'Timer non avviato', SVEGLIA: 'Sveglia non impostata',
-    CANCELLA_SVEGLIA: 'Niente da cancellare', MODIFICA_SVEGLIA: 'Niente da spostare',
+    CANCELLA_SVEGLIA: 'Niente da cancellare', MODIFICA_SVEGLIA: 'Niente da spostare', COMPITO_RICORRENTE: 'Compito ricorrente non cambiato',
     SALVA_APPUNTO: 'Appunto non salvato', SALVA_LEZIONE: 'Non memorizzato',
     DIMENTICA: 'Niente da dimenticare',
     TOGLI_CHAT: 'Conversazione non trovata', RIMETTI_CHAT: 'Conversazione nascosta non trovata',

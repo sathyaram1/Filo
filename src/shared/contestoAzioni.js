@@ -224,6 +224,12 @@
         if (immagini.length) nonFidato = true;
         for (const i of immagini) if (i.pagina) linkNoti.add(chiaveLink(i.pagina));
         daFuori(immagini.map((i) => `${testo(i.titolo)}\n${testo(i.pagina)}`).join('\n'), 'dai risultati di una ricerca di immagini');
+      } else if (type === 'COMPITO_RICORRENTE') {
+        // #3452 — le novità («titolo: indirizzo») nascono da pagine lette sul web, come i risultati di una ricerca.
+        const novita = (Array.isArray(out.compiti) ? out.compiti : []).flatMap((c) => (c && Array.isArray(c.novita) ? c.novita : [])).map(testo).filter(Boolean);
+        if (novita.length) nonFidato = true;
+        for (const n of novita) { const u = /https?:\/\/\S+$/.exec(n); if (u) linkNoti.add(chiaveLink(u[0])); }
+        daFuori(novita.join('\n'), 'da quello che hanno trovato i compiti ricorrenti');
       }
     }
     // Lo stesso tetto di calcolo per le letture una per una: restano le più recenti.

@@ -17,7 +17,25 @@ const C = globalThis.SN_CONST;
 const FM = globalThis.SN_FILO_MEMORY;
 const K = C.STORAGE_KEYS;
 
-const REGOLE = new Set(['contenuto', 'stato', 'spesa', 'pagine', 'appunti', 'download', 'sveglie']);
+const REGOLE = new Set(['contenuto', 'stato', 'spesa', 'pagine', 'appunti', 'download', 'sveglie', 'ricorrenti']);
+
+test('due magazzini non stanno sotto la stessa chiave: il secondo cancellerebbe il primo', () => {
+  const valori = Object.values(K);
+  assert.deepEqual(valori.filter((v, i) => valori.indexOf(v) !== i), []);
+});
+
+test('i compiti ricorrenti rientrano da un backup col già detto, sospesi, senza toccare quelli di qui (#3452)', () => {
+  const r = { id: 'r1', giorno: '2026-12-01', titolo: 'Via Roma', perche: 'x', fonte: 'https://comune.example/roma', visto: { a: 1 } };
+  const mio = { id: 'c1', tipo: 'utente', titolo: 'Concerti', testo: 'Qui', cadenza: 'mese', stato: 'attivo', risultati: [] };
+  const suo = { id: 'c2', tipo: 'utente', titolo: 'Strade', testo: 'Le strade chiuse.', cadenza: 'giorno', creato: '2026-12-01T10:00:00.000Z', stato: 'attivo', risultati: [r, { ...r, id: 'r2', fonte: 'javascript:alert(1)' }] };
+  const { merged } = mergeImportedData({ [K.FILO_RICORRENTI]: { compiti: [mio] } }, { [K.FILO_RICORRENTI]: { compiti: [
+    { ...mio, testo: 'Dal backup' }, { ...mio, id: 'altro' }, suo, { id: 'bonus', tipo: 'bonus', titolo: 'x', testo: 'x', stato: 'attivo' }, null, { ...suo, id: 'c3', titolo: 'Senza testo', testo: '' }] } });
+  const [primo, secondo, ...altri] = merged[K.FILO_RICORRENTI].compiti;
+  assert.deepEqual(altri, []);
+  assert.deepEqual(primo, mio);
+  assert.deepEqual([secondo.id, secondo.stato, secondo.cadenza], ['c2', 'sospeso', 'giorno'], 'un file importato non fa partire una spesa');
+  assert.deepEqual(secondo.risultati.map((x) => [x.id, x.fonte, 'visto' in x]), [['r1', r.fonte, false]]);
+});
 
 test('sentinella: ogni chiave di STORAGE_KEYS dice se si importa e come', () => {
   const senza = Object.keys(K).filter((n) => !REGOLE.has(REGOLE_IMPORT[n]));

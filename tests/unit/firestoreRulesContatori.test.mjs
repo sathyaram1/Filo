@@ -583,7 +583,8 @@ test('gli elenchi della navigazione sono la copia di quelli del codice: cambiarn
 const CONTI_VALORI = '^([0-9]{1,9}(#[0-9]{1,9})*)?$';
 function misureConti(testo) {
   const out = {};
-  for (const m of testo.matchAll(/conti\(d\.(\w+), '([^']+)', (\d+), (\d+)\)/g)) {
+  // Un campo aggiunto dopo si legge con `d.get('nome', {})`: una copia vecchia non lo manda.
+  for (const m of testo.matchAll(/conti\(d\.(?:get\('(?=\w+', \{\}\)))?(\w+)(?:', \{\}\))?, '([^']+)', (\d+), (\d+)\)/g)) {
     out[m[1]] = { formaChiavi: m[2], tettoChiavi: Number(m[3]), tetto: Number(m[4]), valori: CONTI_VALORI };
   }
   return out;
@@ -602,7 +603,8 @@ test('le attività: sola creazione, lette dall’admin, con gli stessi campi e l
   for (const v of ['update', 'delete']) assert.ok(per(v, RA).length >= 1 && per(v, RA).every((r) => r.cond === 'false'));
   assert.deepEqual(per('create', RA).map((r) => r.cond), ['request.auth != null && contatoriAttivita(request.resource.data)']);
   assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_ATTIVITA]);
-  assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_ATTIVITA]);
+  assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasAll\\('), C.CAMPI_ATTIVITA.filter((k) => !C.ATTIVITA_AGGIUNTE.includes(k)), 'una copia vecchia manda ancora la sua ora');
+  for (const m of C.ATTIVITA_AGGIUNTE) assert.ok(ATTIVITA.includes(`conti(d.get('${m}', {}), `), `${m}: senza il campo la regola non deve fermarsi`);
   assert.equal(Number(/d\.v == (\d+)/.exec(ATTIVITA)[1]), C.VERSIONE_ATTIVITA);
   const doc = C.documentoAttivita({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T09', app: '0.2.250', os: 'win', dati: C.oraVuota() });
   assert.deepEqual(Object.keys(doc), [...C.CAMPI_ATTIVITA]);

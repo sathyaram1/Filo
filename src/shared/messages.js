@@ -1373,6 +1373,9 @@
     // con { giorno, voce, confermato? }, rispondono a una proposta → { ok } | { ok:false, error, digita? }: con `digita`
     // va scritta la parola, e poi si rimanda con `confermato`.
     FILO_RIFLESSIONE: 'filo_riflessione',
+    // I compiti ricorrenti (#3452), solo pagine filo://. `cosa` e i suoi campi: handlers/compitiRicorrenti.js.
+    COMPITI_RICORRENTI: 'compiti_ricorrenti',
+    COMPITI_RICORRENTI_CAMBIATI: 'compiti_ricorrenti_cambiati', // broadcast {}
     // Una ricerca o un comando della barra della home, com'è andato: entra nel filo di chi l'ha scritto, mai nei contatori.
     // `chat`: la conversazione in cui un comando sconosciuto è partito come messaggio.
     FILO_BARRA: 'filo_barra',                     // { testo, dove: 'filo' | 'comando', risultati, chat? } → { ok }

@@ -185,6 +185,7 @@ import { consegnaIgnotaPrima, dimenticaConsegnaIgnota, fileConsegneIgnote, ricor
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './lib/server-vero-in-prova.mjs';
 import { INTENTI_DA_FILE, commitGiaFatti, datiDaFile } from './lib/piano-e-pagina.mjs';
 import '../src/shared/feedbackPublicView.js';
+import '../src/shared/consegna.js';
 
 // La radice del checkout, con lo stesso ripiego di dispatch: i marcatori del
 // giro (biglietto, battito) stanno lì dentro, e chi lavora in una cartella di
@@ -1344,7 +1345,10 @@ export async function deliver(t, intent, data, opts) {
   // Prima delle spinte dichiarate: il pre-push di questa spedizione accoda i commit che conSpinteDichiarate manda.
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
+  // Il contratto di QUESTA copia degli strumenti (#2905): un campo che non sa mandare il server lo chiede come strumenti vecchi.
+  // Non sulla perizia: il server ne rifiuta ogni campo in più, perché lì passerebbe testo di un non fidato.
   const corpo = await conSpinteDichiarate(intent, bozze.data, opts);
+  if (intent !== 'perizia') corpo.contratto = globalThis.SN_CONSEGNA.CONTRATTO;
   const richiesta = { ticket: t, intent, data: corpo, consegna };
   const limite = attesaDelLimite(o);
   let { status, body, forseArrivata, durataMs } = await callOltreIlLimite('routineDeliver', richiesta, { ...o, entro }, limite);

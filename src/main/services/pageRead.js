@@ -403,9 +403,9 @@ async function scaricaPagina(url, scarica = dip.scarica) {
 
 // La pagina aperta nella vista nascosta (paginaResa.js) e letta col visibile. → l'esito, o null per scaricarla: senza
 // Electron, un indirizzo che la vista rifiuta (la rete locale la rifiuta anche lo scaricamento), un PDF, un file.
-async function rendiPagina(url) {
+async function rendiPagina(url, { senzaAccessi = false } = {}) {
   let r = null;
-  try { r = typeof dip.rendi === 'function' ? await dip.rendi(url) : null; } catch (_) { r = null; }
+  try { r = typeof dip.rendi === 'function' ? await dip.rendi(url, { senzaAccessi }) : null; } catch (_) { r = null; }
   if (!r || r.nonResa) return null;
   if (!r.ok) {
     const stato = Number(r.stato) || 0;
@@ -483,7 +483,7 @@ function porzione(testo, da) {
  * `schede`: le schede aperte in cui cercarla prima di scaricarla, come [{ wc, url }].
  * Esito sempre nella stessa forma: chi lo formatta per il modello non deve indovinare niente.
  */
-async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {}) {
+async function leggiPagina(input, { da = 0, schede = [], analizza = null, senzaAccessi = false } = {}) {
   const richiesto = String(input == null ? '' : input).trim();
   const vuoto = {
     pageRead: richiesto, ok: false, url: '', titolo: '', testo: '', fonte: '', da: 0, fino: 0, totale: 0,
@@ -525,13 +525,15 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
   }
   if (!esito) {
     // La copia tenuta da parte serve al seguito di una pagina lunga; una lettura da capo è fresca, come dalla scheda.
-    esito = Number(da) > 0 ? daCache(url) : null;
+    // Le due copie, coi login e senza, non si scambiano.
+    const copia = senzaAccessi ? `anonima|${url}` : url;
+    esito = Number(da) > 0 ? daCache(copia) : null;
     if (!esito) {
       // #757 — la pagina si apre com'è per l'utente; si scarica solo quello che non si rende (PDF, file).
-      esito = (await rendiPagina(url)) || (await scaricaPagina(url));
+      esito = (await rendiPagina(url, { senzaAccessi })) || (await scaricaPagina(url));
       if (esito.ok) {
         esito = await conTrascrizione(esito, null);
-        inCache(url, esito);
+        inCache(copia, esito);
       }
     }
     esito = await conSeguito(esito, da, { pericolo });
