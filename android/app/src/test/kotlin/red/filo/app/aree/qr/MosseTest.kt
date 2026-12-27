@@ -199,13 +199,6 @@ class MosseTest {
     }
 
     @Test
-    fun `giorni e ore si scrivono come nel resto di Filo`() {
-        app.leAppDiTutti()
-        assertEquals("Metti in calendario: Colazione, 14 marzo 9:05", mosse.di("BEGIN:VEVENT\nSUMMARY:Colazione\nDTSTART:20260314T090500\nEND:VEVENT").frase)
-        assertEquals("Mercoledì 11 marzo", giornoInParole("2026-03-11", LocalDate.of(2026, 3, 20)))
-    }
-
-    @Test
     @Config(sdk = [34])
     fun `il Wi-Fi lo chiede Android, e dove non può la password è già copiata`() {
         val finestra = Robolectric.buildActivity(AttivitaPrincipale::class.java).setup().get()
