@@ -171,6 +171,7 @@ test('l\'owner ritira una versione, la rimette, e ogni no dice perché', async (
 
 test('«ritira la 0.3.12» detto in chat: il riquadro lo dice, il sì lo scrive e Gestione aperta lo mostra', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
+  stato.ritirate = ['0.3.9'];
   const chat = await homeDi(app);
   expect(await entra(app, 'owner')).toBe(true);
   const mg = await openTab('filo://manage/manage.html');
