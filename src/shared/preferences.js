@@ -69,6 +69,12 @@
     const P = global.SN_PREFERENZE_RIFLESSIONE;
     return P ? P.setters({ parsePrefBool, durataDetta, parseItalianNumber, conVirgola }) : [];
   }
+  // Il lettore dei file (#3493): idem.
+  function lettore() {
+    if (!global.SN_PREFERENZE_LETTORE && typeof require === 'function') { try { require('./preferenzeLettore.js'); } catch (_) {} }
+    const P = global.SN_PREFERENZE_LETTORE;
+    return P ? P.setters({ parsePrefBool }) : [];
+  }
 
   // Ogni voce: sinonimi di chiave + build(valore) → { partial, label }; `partial` si fonde nelle impostazioni.
   // `costo` (0-3) è il costo di sbagliare quando la cambia FILO dalla chat. Una voce con `allenta(r, attuali)` è un
