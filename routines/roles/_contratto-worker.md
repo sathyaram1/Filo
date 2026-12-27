@@ -92,7 +92,8 @@ manutentore lo sblocca. Un comando negato dal controllo dei permessi non si ripr
 - **4, rifiutato**: il server ha detto no e niente è stato registrato. Leggi il motivo, correggi se puoi, altrimenti
   fermati. Non si aggira.
 - **3, canale giù**: ha già ritentato da solo. Fermati e segui l'ultima riga stampata: «ESITO IGNOTO» si rilancia
-  identico una volta, «GITHUB NON RISPONDE AL SERVER» è un guasto, «GITHUB HA FINITO LE RICHIESTE» no.
+  identico una volta, «GITHUB NON RISPONDE AL SERVER» è un guasto; «GITHUB HA FINITO LE RICHIESTE» e «GITHUB HA CHIESTO UNA
+  PAUSA» no: rilascia senza `--guasto`.
 - **1, «NESSUN BIGLIETTO»**: ripeti con `--ticket <codice>`.
 - **5, al rilascio**: un tuo processo o sotto-agente lavora ancora. Aspettalo o fermalo.
 
