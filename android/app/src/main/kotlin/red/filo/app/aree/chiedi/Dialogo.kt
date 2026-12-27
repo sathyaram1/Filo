@@ -16,7 +16,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import red.filo.app.comune.Regola
 import red.filo.app.comune.archivio.RigaFrase
-import red.filo.app.comune.archivio.allegatiInTesto
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
