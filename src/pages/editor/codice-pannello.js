@@ -381,7 +381,7 @@
         ],
       },
       forma: {
-        icona: () => (d.mostrata() ? 'typeText' : 'readPage'),
+        icona: () => (d.mostrata() ? 'testoGrezzo' : 'readPage'),
         nome: () => (d.mostrata() ? 'Mostra come testo' : `Mostra come ${NOME_FORMA[d.tipo()] || 'testo'}`),
         hover: () => (d.mostrata() ? 'Mostra come testo' : `Mostra come ${NOME_FORMA[d.tipo()] || 'testo'}`),
         pronto: () => !!d.tipo(), clic: () => d.cambiaForma(),
