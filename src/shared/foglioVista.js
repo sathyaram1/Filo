@@ -396,8 +396,7 @@
       const x = fogli[i];
       const V = x.vista;
       const { f } = x;
-      const altri = Object.entries(V.stato.filtri || {}).filter(([k]) => Number(k) !== c)
-        .map(([k, v]) => [Number(k), v.solo ? { solo: new Set(v.solo) } : { senza: new Set(v.senza || []) }]);
+      const altri = Object.entries(V.stato.filtri || {}).filter(([k]) => Number(k) !== c).map(([k, v]) => [Number(k), passaDi(v)]);
       const conta = new Map();
       const quanto = new Map();
       const lettura = letturaDi(x, c, V.primo, V.totali, V.stato);
