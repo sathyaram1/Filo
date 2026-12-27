@@ -202,7 +202,7 @@
       const uguali = a && a.stretti && b.stretti && a.stile === b.stile;
       const sopra = b.stretti && a && a.stile === b.stile ? 0 : b.sopra;
       const sotto = !a || uguali || (a.stretti && a.stile === b.stile) ? 0 : a.sotto;
-      const v = doc.formato === 'odt' ? Math.max(sopra, sotto) : sopra + sotto;
+      const v = doc.somma ? sopra + sotto : Math.max(sopra, sotto);
       e.style.marginTop = v ? `${v}pt` : '0';
     }
 
