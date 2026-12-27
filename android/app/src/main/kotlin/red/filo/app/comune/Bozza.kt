@@ -74,12 +74,14 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
         _tolti.value = emptyList()
     }
 
-    /** Lo stesso argomento, di cui adesso si sa di più. Falso se nella barra non c'è. */
-    fun aggiorna(allegato: Allegato): Boolean {
-        _tolti.update { prima -> prima.map { if (it.chi == allegato.chi) allegato else it } }
-        _contenuto.update { com -> com.copy(allegati = com.allegati.map { if (it.chi == allegato.chi) allegato else it }) }
-        return allegato in _contenuto.value.allegati
+    /** Lo stesso argomento, di cui adesso si sa di più. [chi]: com'era chiamato, se la copia di Filo ha un indirizzo suo. */
+    fun aggiorna(allegato: Allegato, chi: String = allegato.chi) {
+        _tolti.update { prima -> prima.map { if (it.chi == chi) allegato else it } }
+        _contenuto.update { com -> com.copy(allegati = com.allegati.map { if (it.chi == chi) allegato else it }) }
     }
+
+    /** Un doppione se ne va da sé: non l'ha tolto l'utente, e non c'è niente da rimettere. */
+    fun scarta(chi: String) = _contenuto.update { com -> com.copy(allegati = com.allegati.filterNot { it.chi == chi }) }
 
     fun segna(chi: String, stato: StatoArgomento?) = _stati.update { if (stato == null) it - chi else it + (chi to stato) }
 
