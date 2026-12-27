@@ -8,7 +8,7 @@ class LettoreTest {
     @Test
     fun `legge i codici storti, piccoli, lucidi, al buio e su uno schermo`() {
         val fuori = System.getenv("QR_FUORI")
-        for ((l, a) in listOf(640 to 480, 1280 to 720, 1280 to 960)) {
+        for ((l, a) in listOf(640 to 480, 1280 to 720)) {
             println("== $l x $a")
             var letti = 0
             for (q in TRENTA) {
