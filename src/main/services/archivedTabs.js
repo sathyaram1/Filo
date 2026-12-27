@@ -221,6 +221,7 @@
 
   // Un indirizzo cancellato non deve restare nemmeno fra le «schede aperte insieme» delle altre,
   // a meno che un'altra scheda archiviata abbia quello stesso indirizzo.
+  const senzaVideo = (quali) => { try { require('./lettoreVideo').dimentica(quali); } catch (_) {} };
   function togli(d, ids) {
     const via = new Set(ids);
     const urlVia = new Set();
