@@ -82,7 +82,16 @@ private fun Tolta.frase(annullo: StatoDelFilo.Annullo?): String = when (val cosa
 }
 
 @Composable
-private fun EventoDelFilo(evento: Evento, chiesto: String?, oggi: LocalDate, stato: StatoDelFilo, azioni: List<Azione>, attesa: ErroreModello?, arrivo: Boolean) {
+private fun EventoDelFilo(
+    evento: Evento,
+    chiesto: String?,
+    oggi: LocalDate,
+    stato: StatoDelFilo,
+    azioni: List<Azione>,
+    attesa: ErroreModello?,
+    arrivo: Boolean,
+    sotto: SottoIlMessaggio?,
+) {
     val contesto = LocalContext.current
     val cosa = evento.cosa
     val quando = "${nome(giorno(evento.quando), oggi)}, ${ora(evento.quando)}"
