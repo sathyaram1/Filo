@@ -202,7 +202,11 @@ private fun Cancella(servizi: Servizi) {
     val ambito = rememberCoroutineScope()
     val contenuto by lavori.contenuto.collectAsState()
     val ultima by lavori.ultima.collectAsState()
-    LaunchedEffect(Unit) { lavori.conta() }
+    // Anche tornando da un'altra app: è lì che la copia si toglie o si sposta.
+    LifecycleResumeEffect(Unit) {
+        lavori.conta()
+        onPauseOrDispose {}
+    }
     PaginaCancella(
         contenuto, ultima,
         salva = { servizi.navigazione.apri(SCHERMATA_SALVA, POI_CANCELLA) },
