@@ -522,6 +522,7 @@
     document.head.append(st);
     D.cerca = window.SN_DOC_CERCA.crea(D);
     D.firma = window.SN_DOC_FIRMA.crea(D);
+    D.scelte = window.SN_DOC_SCELTE.crea(D);
     D.uscita = window.SN_DOC_MANDA.crea(D);
     const z = (nome, v) => ({ label: nome, icona: D.stato.zoom === v ? 'check' : 'zoomPagina', onClick: () => mettiZoom(v) });
     D.colonna = window.SN_COLONNA_STRUMENTI.crea({
