@@ -116,6 +116,22 @@
   }
   const visibili = (c) => ((c && c.risultati) || []).filter((r) => !r.tolto);
 
+  // ── Dal backup ───────────────────────────────────────────────────────────────
+  // I compiti che qui non ci sono, col già detto. Rientrano sospesi: un file importato non fa partire una spesa (#530).
+  function conBackup(qui, backup) {
+    const miei = oggetto(qui) && Array.isArray(qui.compiti) ? qui.compiti : [];
+    const nuovi = [];
+    for (const c of oggetto(backup) && Array.isArray(backup.compiti) ? backup.compiti : []) {
+      if (!oggetto(c) || c.tipo !== 'utente' || c.tolto || !riga(c.id)) continue;
+      const { compito } = compitoDa(c);
+      if (!compito || [...miei, ...nuovi].some((x) => x.id === riga(c.id) || (!x.tolto && x.titolo.toLowerCase() === compito.titolo.toLowerCase()))) continue;
+      const risultati = (Array.isArray(c.risultati) ? c.risultati : []).filter((r) => oggetto(r) && riga(r.id) && riga(r.titolo) && chiaveUrl(r.fonte))
+        .map((r) => ({ ...Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === 'string')), ...(r.tolto ? { tolto: true } : {}) }));
+      nuovi.push({ id: riga(c.id), tipo: 'utente', ...compito, creato: Number.isFinite(Date.parse(c.creato)) ? c.creato : new Date().toISOString(), stato: 'sospeso', risultati });
+    }
+    return { ...(oggetto(qui) ? qui : {}), compiti: [...miei, ...nuovi] };
+  }
+
   // ── La spesa ─────────────────────────────────────────────────────────────────
   // `prossima`: quanto si stima costi la chiamata che sta per partire. Il tetto si guarda prima, non dopo averlo passato.
   function entroIlTetto(speso, prossimaChiamata = 0) {
