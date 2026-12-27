@@ -80,6 +80,7 @@ class EsploraRiallineaTest {
         scrivi("impostazioni di Filo")
         barra.performImeAction()
         aspetta("la pagina con Invio") { inCima == Navigazione.PAGINA_DI_FILO }
+        schermo.onNodeWithText("Filo è la casa").assertIsDisplayed()
         schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
 
         scrivi("app")
