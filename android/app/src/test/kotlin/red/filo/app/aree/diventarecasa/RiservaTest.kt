@@ -26,6 +26,7 @@ import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.comune.Area
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.versoIlFilo
 
 private class Rottura : IllegalStateException("Persona Inventata, la chiave è 1234")
 
