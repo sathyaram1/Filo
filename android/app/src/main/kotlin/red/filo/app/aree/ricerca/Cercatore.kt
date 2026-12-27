@@ -169,7 +169,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             val scelte = servizi.archivio.scelte()
             if (sbagliata != null) {
                 scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.SBAGLIATA, cosa = sbagliata.voce.id, frase = sbagliata.testo))
-                servizi.ricerca.dimentica(sbagliata.voce.fonte, sbagliata.voce.chiave, normalizza(sbagliata.testo), red.filo.app.comune.contratti.Origine.UTENTE)
+                servizi.ricerca.dimentica(sbagliata.voce.fonte, sbagliata.voce.chiave, normalizza(sbagliata.testo), Origine.UTENTE)
             }
             scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.APERTA, cosa = voce.id, tipo = come, frase = testo.takeIf { it.isNotBlank() }))
             // Le lettere di prima valgono anche per la seconda scelta: è con quelle che si era sbagliato.
