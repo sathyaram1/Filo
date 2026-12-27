@@ -13,7 +13,8 @@
     const M = doc.modifica;
     // Un gruppo è un'unità del file com'era: un paragrafo, o la voce di elenco più esterna in un .odt.
     const unitaDi = (P) => { let u = P; for (let n = P.parentNode; n && n.nodeType === 1; n = n.parentNode) if (n.localName === 'list-item') u = n; return u; };
-    const paragrafiDi = (u) => (/^(p|h)$/.test(u.localName) ? [u] : [...u.getElementsByTagName('*')].filter((e) => /^(p|h)$/.test(e.localName) && foglio.elDi(e)));
+    const altrove = (e, u) => { for (let n = e.parentNode; n && n !== u; n = n.parentNode) if (['note', 'annotation', 'text-box', 'txbxContent'].includes(n.localName)) return true; return false; };
+    const paragrafiDi = (u) => (/^(p|h)$/.test(u.localName) ? [u] : [...u.getElementsByTagName('*')].filter((e) => /^(p|h)$/.test(e.localName) && !altrove(e, u)));
     const gruppi = [];
     const nDi = new WeakMap();
     for (const P of doc.paragrafi()) {
