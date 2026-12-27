@@ -165,6 +165,13 @@ private suspend fun PooledConnection.abbina(): Novita {
                 esegui("UPDATE copia.abbinate SET nuovo = vecchio WHERE $nuove")
             }
         }
+        for (colonna in tabella.colonne.filter { it.siCompleta }) {
+            esegui(
+                "INSERT INTO copia.completate SELECT '$nome', '${colonna.nome}', a.nuovo, f.`${colonna.nome}` FROM copia.abbinate a " +
+                    "JOIN copia.`$nome` f ON f.rowid = a.vecchio JOIN main.`$nome` m ON m.rowid = a.nuovo " +
+                    "WHERE a.tabella = '$nome' AND NOT a.nuova AND m.`${colonna.nome}` IS NULL AND f.`${colonna.nome}` IS NOT NULL",
+            )
+        }
         Quante(numero("SELECT COUNT(*) FROM copia.abbinate WHERE $nuove") ?: 0, numero("SELECT COUNT(*) FROM copia.abbinate WHERE tabella = '$nome' AND NOT nuova") ?: 0)
     }
     val quando = "FROM copia.abbinate a JOIN copia.$NOTIFICHE f ON f.id = a.vecchio WHERE a.tabella = '$NOTIFICHE' AND a.nuova"
