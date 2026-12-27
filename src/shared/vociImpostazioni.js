@@ -172,6 +172,7 @@
         doppioToccoNuova: 'la lettera di una nuova assegnazione: si salva con «Aggiungi» insieme a dove porta, in doppioTocco.lettere',
         doppioToccoDove: 'dove porta la nuova lettera: si salva con «Aggiungi» insieme alla lettera, in doppioTocco.lettere',
         sfondoHomeFile: 'il file scelto per lo sfondo della home: diventa il token themeTokens.home.sfondo, che dalla chat si mette con un\'immagine allegata',
+        sfondoHomeParole: 'la richiesta di uno sfondo a parole: parte con Invio e fa la stessa cosa della chat, con le azioni sulle immagini',
       },
       messaggi: {
         SFONDO_HOME_IMPOSTA: 'IMPOSTA_ESTETICA',
