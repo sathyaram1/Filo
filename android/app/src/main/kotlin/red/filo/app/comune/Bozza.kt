@@ -118,6 +118,8 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     /** Come [prendi], per chi mette da parte e non manda: anche un argomento che non si può usare lascia la barra. */
     fun prendiTutto(): Contenuto {
         _tolti.value = emptyList()
+        // Chi l'aveva chiesta se n'è andato con la barra: senza, la tastiera si aprirebbe la prossima volta che si apre Filo.
+        tastieraAperta()
         return _contenuto.getAndUpdate { Contenuto() }
     }
 
