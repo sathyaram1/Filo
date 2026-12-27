@@ -47,6 +47,9 @@ internal class Frasi(private val installate: AppInstallate) {
         sicura,
     )
 
+    /** Ciò che segue «alle 7 e» o «un'ora e», in sessantesimi. */
+    private fun pezzo(testo: String) = when (testo) { "" -> 0; "mezza", "mezzo" -> 30; "un quarto" -> 15; "3 quarti" -> 45; else -> testo.toInt() }
+
     /** In secondi. Nullo se non è tutta una durata. */
     private fun durata(detta: String): Int? {
         val d = detta.removePrefix("di ").removePrefix("da ").removePrefix("per ")
