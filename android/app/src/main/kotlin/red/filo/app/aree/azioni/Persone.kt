@@ -197,11 +197,7 @@ internal abstract class AzioneVersoQualcuno(telefono: Telefono) : AzioneDelTelef
         const val NOTA = "_nota"
         const val OMONIMI = "_omonimi"
         const val ALTRI_NUMERI = "_altri_numeri"
-        const val CAMBIA = "_cambia"
-        const val CHIEDI = "_chiedi"
-        const val RIAPRI = "_riapri"
         const val A_MANO = "_a_mano"
-        const val AL_POSTO_DI = "_al_posto_di"
         const val TROPPI = 8
     }
 }
