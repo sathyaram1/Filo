@@ -28,4 +28,3 @@ domanda e dice l'opzione che consigli. Un difetto o un trade-off di costo non lo
 |---|---|
 | «Filo legge le pagine»: su quasi tutti i siti degli esempi non trova niente | `3i` |
 | i listini in tabella, uno su quattro dei siti provati, spariscono | `2i` |
-| una pagina col testo scritto al contrario non si legge | `1i` |
