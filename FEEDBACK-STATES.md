@@ -40,7 +40,7 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 **Piano.** Un lavoro grosso lo consegna prima del codice, per chi riprende.
 
-**Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto o in conflitto (`giroDopoRiallineamento`), mai con prove rosse: chi riallinea non le corregge.
+**Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta.
 
 ### 3b. Il manutentore
 
