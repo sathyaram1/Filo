@@ -978,6 +978,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     ...(attesa || trattenuto ? { _nomeChiesto: filename } : {}),
     _piuFile: perPiuFile,
     ...(perPiuFile ? { _piuFileScheda: schedaDiPagina(webContents) } : {}),
+    // #3495 — un foglio di calcolo cliccato su un sito si apre nel suo lettore appena è sceso.
+    _foglioDa: rifatto || attesa ? null : require('./fogli').chiestoCol(filename, [url, primo], { gesto: gestoDi(item, webContents), ambito: scope || '' }),
     _scope: scope || '',
     _sessione: ses || (webContents && !webContents.isDestroyed?.() ? webContents.session : null),
   };
