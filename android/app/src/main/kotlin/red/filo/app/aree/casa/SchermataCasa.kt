@@ -220,6 +220,8 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
                     }
                 }
             }
+            // Ciò che parla di una cosa appena arrivata nella barra: i risultati, che le stanno sopra, la coprirebbero.
+            if (cerca && vista.riga?.proposta?.nellaBarra == true) Riga(casa, vista.riga, coperta = false)
             Barra(
                 servizi.bozza,
                 alInvio = { if (risultati != null) risultati.invio() else { gestoreFuoco.clearFocus(); casa.manda() } },
