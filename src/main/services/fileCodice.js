@@ -209,6 +209,18 @@ function frase(esito) {
   return f ? f(esito.nome || 'il file', esito.byte) : `Non riesco ad aprire «${(esito && esito.nome) || 'il file'}».`;
 }
 
+// Un file rifiutato che ha il suo posto altrove (#3494): un Word si apre nella sua pagina, uno che Filo non mostra ha
+// l'avviso con «Apri col suo programma». Falso se resta da dire la frase dell'errore.
+async function altrove(r, percorso, win) {
+  if (!win || win.isDestroyed() || !['binario', 'grande'].includes(r.motivo)) return false;
+  const D = require('./documentiAperti');
+  if (D.eDocumento(percorso)) { await D.apriInSchede([percorso], win); return true; }
+  const F = require('./fileDelComputer');
+  if (r.motivo !== 'binario' || F.siMostra(percorso) || !require('./documentiTesto').apribileColProgramma(percorso)) return false;
+  F.avvisaNonAperto(win, { motivo: 'tipo', percorso: path.resolve(percorso) });
+  return true;
+}
+
 // Apre i percorsi nella vista codice, una scheda ciascuno (quella già aperta sullo stesso file torna davanti). Chi
 // chiama ha già deciso che li ha scelti l'utente. { aperti: [id], errori: [{ motivo, nome, frase }] }.
 function apriInSchede(percorsi, win, opz = {}) {
