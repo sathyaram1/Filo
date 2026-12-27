@@ -351,7 +351,7 @@ test('Editor: la foto incollata si segna e si ritaglia sul posto; Ctrl+Z annulla
 
 test('un sito: tasto destro su un\'immagine → «Modifica la foto» la apre in una scheda; la copia salvata è la modificata', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
-  const src = testServer.asset(readFileSync(join(MARCHI, 'foto-gatto.jpg')), 'image/jpeg');
+  const src = testServer.asset(conPosizioneNelRacconto(readFileSync(join(MARCHI, 'foto-gatto.jpg'))), 'image/jpeg');
   const sito = await testServer.openReady(openTab, `<title>Gita</title><p>La gita</p><img id="f" src="${src}" alt="Gita al lago" width="300">`);
   await sito.waitForFunction(() => document.getElementById('f').complete);
   const [w, h] = await sito.evaluate(() => { const f = document.getElementById('f'); return [f.naturalWidth, f.naturalHeight]; });
