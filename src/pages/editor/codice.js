@@ -475,7 +475,7 @@
     separatore: () => (forma && forma.separatore ? forma.separatore() : leggiScelte().separatore || F.separatore(vista.valore(), { ext: L.estensione(file.nome) }) || ','),
     scelte: leggiScelte, tieni, impostazioni: opzioni, tutteLeImpostazioni: () => impostazioni, imposta, incognito: () => file.incognito,
     vaiA: (da, a) => { if (forma) forma.mostra(da, a); else vista.seleziona(da, a); }, vaiARiga, inFondo: () => vista.vaiInFondo(),
-    copia, menu, avviso, chiedi: (payload) => manda({ type: MSG.AI_REQUEST, action: window.SN_CONST.ACTIONS.EDITOR_SUMMARY, payload, rigenera: true, intera: true }),
+    copia, menu, avviso, chiedi: (payload, { daSola }) => manda({ type: MSG.AI_REQUEST, action: window.SN_CONST.ACTIONS.EDITOR_SUMMARY, payload, intera: true, ...(daSola ? { anticipo: true } : { rigenera: true }) }),
     chiediInChat: (t) => { if (!window.SN_SIDEBAR || !window.SN_SIDEBAR.chiediDaPagina(t, { invia: true })) avviso('L\'Aiuto è spento: accendilo nelle Preferenze.'); },
   });
 
