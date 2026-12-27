@@ -106,7 +106,7 @@ const titoloVero = (titolo, pagina) => {
 
 // `scritte`: le parole che l'utente ha scritto in quel sito (scrittoDallUtente.js), che il sito può ripetere. PURA.
 function domanda({ pagina, titolo, gesto, url, scritte = [] } = {}) {
-  const sue = [...scritte, ...Scritto.nellIndirizzo(pagina), ...Scritto.nellIndirizzo(gesto && gesto.riquadro)];
+  const sue = [...scritte, ...Scritto.nellIndirizzo(pagina)];
   const detta = Scritto.copri(titoloVero(titolo, pagina), sue);
   const suo = gesto && typeof gesto === 'object' ? { ...gesto, testo: Scritto.copri(gesto.testo, sue) } : gesto;
   const righe = [
