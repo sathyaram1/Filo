@@ -18,6 +18,8 @@ import red.filo.app.comune.archivio.lasciateInTesto
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.contratti.senzaChiavi
+import red.filo.app.comune.contratti.soloChiavi
 
 /**
  * Ciò che sta nella barra adesso. È una sola per tutta l'app: una cosa condivisa da un'altra app, trascinata o scelta con
@@ -26,6 +28,9 @@ import red.filo.app.comune.contratti.chi
 class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyList(), private val adesso: () -> Long = System::currentTimeMillis) {
     data class Contenuto(val testo: String = "", val allegati: List<Allegato> = emptyList()) {
         val vuoto get() = testo.isBlank() && allegati.isEmpty()
+
+        /** Ciò che ne resta, mandata o ricordata: di una barra con la sola chiave, niente. */
+        fun senzaLeChiavi() = Contenuto(if (soloChiavi(testo)) "" else senzaChiavi(testo), senzaChiavi(allegati))
     }
 
     /** Una frase rimasta a metà quando si è usciti da Filo. */
@@ -175,9 +180,11 @@ fun bozzaRicordata(contesto: Context, ambito: CoroutineScope): Bozza {
         // Riscrivere ciò che si è appena letto può solo passare sopra a una lettera scritta nel frattempo.
         combine(bozza.contenuto, bozza.lasciate, ::Pair).dropWhile { it == letta }.collect { (adesso, messeDaParte) ->
             file.edit {
-                putString("testo", adesso.testo)
-                putString("allegati", allegatiInTesto(adesso.allegati))
-                putString("lasciate", lasciateInTesto(messeDaParte))
+                // Una chiave incollata qui per sbaglio non deve restare in chiaro in un file.
+                val pulita = adesso.senzaLeChiavi()
+                putString("testo", pulita.testo)
+                putString("allegati", allegatiInTesto(pulita.allegati))
+                putString("lasciate", lasciateInTesto(messeDaParte.map { it.copy(contenuto = it.contenuto.senzaLeChiavi()) }.filterNot { it.contenuto.vuoto }))
             }
         }
     }

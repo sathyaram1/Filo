@@ -22,8 +22,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `impostazioni` | valori con tipo e partenza, chiave `area.nome` |
 | `modello` | chi risponde: lo porta un'area sola |
 | `risultati` | le righe sopra la barra mentre si scrive: le porta la ricerca, le mostra chi ha una barra |
-| `domande` | dove va una frase mandata a Filo, e il menu di «Chiedi a Filo»: lo porta un'area sola |
-| `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: `PrimaLeFrasi` la prova davanti a ogni domanda |
+| `domande` | dove va una frase mandata a Filo, il menu di «Chiedi a Filo» e cosa sta sotto i messaggi: lo porta un'area sola |
+| `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: chi porta `domande` la prova davanti a ognuna, `PrimaLeFrasi` davanti a `servizi.modello` |
 | `trovatore` | chi cerca fra cose troppo numerose per la tabella della ricerca (i file): risponde a ogni lettera, e dice anche menu, icona e apertura. Lo porta un'area sola |
 | `argomenti` | chi apre, tiene e prepara per il modello ciò che si allega a una domanda: lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
@@ -80,8 +80,14 @@ Le cose che non si vedono dal codice:
 - **Un'azione parte solo da `servizi.esegui(...)`**, mai da `azione.esegui`: è lì che si
   scrive la riga nel filo. `daFuori = true` se fra ciò che il modello ha letto c'è un
   testo che l'utente non ha scritto (un allegato, una notifica, una pagina, l'esito di una
-  ricerca): non parte niente, e resta la riga che aspetta il tocco. `scritta` è quando
-  l'utente ha scritto la frase, anche per una rimasta in coda.
+  ricerca): non parte niente, e resta la riga che aspetta il tocco. La stessa riga resta,
+  senza testi di altri, per ciò che dura o non si annulla. `scritta` è quando l'utente ha
+  scritto la frase, anche per una rimasta in coda. Chi porta `domande` usa
+  `azione.fai(...)`: decide prima se chiedere, e la riga la scrive all'ora della domanda.
+- **Ciò che Filo scrive dopo un testo di altri vale come quel testo** (`haLetto` su
+  `Risposta` e su `Azione`): lo può riportare, e resta nel filo quando la domanda che lo
+  portava è tolta o ha più di tre giorni. Chi scrive nel filo ciò che ha detto o fatto il
+  modello mette il segno, e chi lo rilegge lo passa a ciò che scrive.
 - **Le parole di una riga** («Cambia», «Apri», l'altra strada) sono dati, `Seguito`. Chi
   mostra il filo passa a `MessaggioDelFilo` un `alSeguito` che chiama
   `servizi.segui(evento, seguito)`: senza, le parole non si vedono.
@@ -105,6 +111,23 @@ Le cose che non si vedono dal codice:
   `alVia` i rifiuti li conta l'area: mandare via un codice non vuol dire non volerne altri.
   Quella che parla di una cosa messa nella barra dice `nellaBarra`: passa davanti alle altre
   dello stesso ordine, e i risultati non la coprono.
+- **Una domanda parte solo da `servizi.aree.domande.manda(...)`**, con ciò che si è tolto
+  dalla barra: Invio, la riga «Chiedi a Filo» e ogni altra strada chiamano quella. Ciò che
+  non ha scritto l'utente (condiviso, incollato, trascinato) è un allegato, mai nel testo: è
+  così che Filo sa di doversene fidare meno.
+- **Ciò che era nella barra e si scrive in un file passa da `senzaLeChiavi()`** (un testo solo
+  da `senzaChiavi`): la chiave di Anthropic può esserci stata incollata per sbaglio.
+- **Chi disegna il filo passa `sotto = stati[evento.id]`** (da `servizi.aree.domande.stati`) a
+  `MessaggioDelFilo`: ci stanno «parte appena c'è rete», il sì e il no, «Ferma». Senza, una
+  conferma non si può dare. La sua schermata si chiama `Navigazione.FILO`, e l'argomento è
+  l'id dell'evento su cui aprirsi: ce lo porta il tocco sulla notifica.
+- **Il costo di un'azione decide se chiede** (`comune/Regola.kt`, una regola sola per tutta
+  l'app). Chi scrive un'azione dice anche `soloSubito` se in ritardo non ha senso (torcia,
+  aprire un'app), `momento` se vale per un'ora precisa, `portaFuori` se partendo manda fuori dal telefono ciò
+  che ha fra gli argomenti (un sito, una meta: con un testo di altri nel filo chiede sempre),
+  e in `anteprima` (o in `cosaSuccede`, se basta una frase) la domanda di conferma. Lì si
+  legge tutto, a chi e quale testo per intero: la conferma non aggiunge altro. La
+  `descrizione` di un parametro invece è per il modello, e non si mostra.
 - **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
   cosa è la cosa premuta, e la stessa risposta la rende trascinabile sulla barra.
 - **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni. Ciò che

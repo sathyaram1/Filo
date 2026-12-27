@@ -2,6 +2,9 @@ package red.filo.app.aree.azioni
 
 import android.content.Context
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.Intesa
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.allegatiInTesto
@@ -18,20 +21,23 @@ import red.filo.app.comune.nelFilo
 internal suspend fun Servizi.proponiLeFrasiInAttesa(capisci: suspend (String) -> Intesa?) {
     val proposte = contesto.getSharedPreferences("frasi_proposte", Context.MODE_PRIVATE)
     val senzaAllegati = allegatiInTesto(emptyList())
-    archivio.frasi().tutte().collect { frasi ->
-        for (f in frasi) {
+    val inCorso = aree.domande?.inCorso ?: flowOf(emptySet())
+    combine(archivio.frasi().tutte(), inCorso.distinctUntilChanged()) { frasi, vive -> frasi to frasi.filter { it.perche == ErroreModello.RETE && it.id !in vive } }.collect { (frasi, ferme) ->
+        for (f in ferme) {
             val chiave = f.id.toString()
-            if (f.perche != ErroreModello.RETE || f.allegati != senzaAllegati || proposte.contains(chiave)) continue
+            if (f.allegati != senzaAllegati || proposte.contains(chiave)) continue
             val intesa = capisci(f.testo) ?: continue
             val riga = intesa.azione.anteprima(intesa.argomenti.put(SCRITTA, f.scritta))?.cheAspetta(intesa.azione.nome, f.id) ?: continue
             proposte.edit(commit = true) { putLong(chiave, filo.aggiungi(riga.nelFilo(intesa.azione.nome, f.evento)).id) }
         }
         // La frase è partita, o è stata tolta: la sua proposta la rifarebbe una seconda volta.
         for ((chiave, evento) in proposte.all) {
-            if (frasi.any { it.id.toString() == chiave }) continue
+            if (ferme.any { it.id.toString() == chiave }) continue
             val riga = filo.leggi(evento as Long)?.cosa as? CosaNelFilo.Azione
-            if (riga?.seguiti?.any { it.frase.toString() == chiave } == true) filo.togli(evento)
-            proposte.edit(commit = true) { remove(chiave) }
+            val cera = riga?.seguiti?.any { it.frase.toString() == chiave } == true
+            if (cera) filo.togli(evento)
+            // Di una mandata via si tiene memoria finché c'è la frase: se si ferma di nuovo, non torna.
+            if (cera || frasi.none { it.id.toString() == chiave }) proposte.edit(commit = true) { remove(chiave) }
         }
     }
 }

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.json.JSONObject
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Componenti
 import red.filo.app.comune.componente
@@ -16,12 +17,14 @@ import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.Costo
+import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.LimitiDelModello
+import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Parametro
@@ -32,6 +35,7 @@ import red.filo.app.comune.contratti.PezzoDiDomanda
 import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Richiesta
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.nomeBreve
@@ -124,12 +128,11 @@ class ArgomentiFinti : Argomenti {
 }
 
 /** Accende e spegne una luce che non c'è. */
-class AzioneFinta(override val nome: String = "accendi_luce", var siDisfa: Boolean = true) : Azione {
+class AzioneFinta(override val nome: String = "accendi_luce", var siDisfa: Boolean = true, override val costo: Costo = Costo.SI_DISFA) : Azione {
     var accesa = false
         private set
     override val descrizione = "Accende la luce di una stanza"
     override val parametri = listOf(Parametro("stanza", "Quale stanza"))
-    override val costo = Costo.SI_DISFA
     override val senzaRete = true
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
@@ -139,6 +142,15 @@ class AzioneFinta(override val nome: String = "accendi_luce", var siDisfa: Boole
     }
 
     override suspend fun annulla(ricevuta: String): Boolean = siDisfa.also { if (it) accesa = false }
+}
+
+/** La dà un'area di prova, da `domande`. Il menu e gli stati si cambiano dal loro `value`. */
+class DomandeFinte : Domande {
+    val mandate = mutableListOf<Bozza.Contenuto>()
+    override val menu = MutableStateFlow<Menu?>(null)
+    override val stati = MutableStateFlow(emptyMap<Long, SottoIlMessaggio>())
+    override val inCorso = MutableStateFlow(emptySet<Long>())
+    override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto }
 }
 
 /** Le proposte che le dai: si cambiano da `proposte.value`. */

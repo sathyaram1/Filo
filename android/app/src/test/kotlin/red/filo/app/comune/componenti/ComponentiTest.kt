@@ -55,6 +55,7 @@ import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.chi
@@ -338,6 +339,22 @@ class ComponentiTest {
         schermo.runOnUiThread { cosa = CosaNelFilo.Risposta("Sono 42 euro", finita = true, errore = ErroreModello.CREDITI) }
         schermo.onNodeWithText("Sono 42 euro").assertIsDisplayed()
         schermo.onNodeWithText(ErroreModello.CREDITI.frase).assertIsDisplayed()
+    }
+
+    @Test
+    fun `sotto un messaggio il sì, il no e il tocco fanno la loro cosa, e la pressione lunga dice perché`() {
+        fun fa(cosa: String) = VoceDiMenu(cosa) { fatti += cosa }
+        var sotto by mutableStateOf(SottoIlMessaggio("Mando «arrivo» a Persona Inventata?", risposte = listOf(fa("Sì"), fa("No")), voci = listOf(fa("Ferma")), spiegazione = "Non si può annullare"))
+        mostra { MessaggioDelFilo(CosaNelFilo.Risposta("Eccolo", finita = true), Modifier.padding(top = 300.dp), menu = menu, sotto = sotto) { fatti += "apre" } }
+        for (risposta in listOf("Sì", "No")) schermo.onNodeWithText(risposta).performClick()
+        schermo.onNodeWithText("Eccolo").performClick()
+        schermo.onNodeWithText("Eccolo").performTouchInput { longClick() }
+        schermo.onNodeWithText("Non si può annullare").assertIsDisplayed()
+        schermo.onNodeWithText("Informazioni").assertIsDisplayed()
+        schermo.onNodeWithText("Ferma").performClick()
+        schermo.runOnUiThread { sotto = SottoIlMessaggio("Non ci sono riuscito · Riprova", alTocco = { fatti += "riprova" }) }
+        schermo.onNodeWithText("Non ci sono riuscito · Riprova", substring = true).performClick()
+        assertEquals(listOf("Sì", "No", "apre", "Ferma", "riprova"), fatti)
     }
 
     @Test

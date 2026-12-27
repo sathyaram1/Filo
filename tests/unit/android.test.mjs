@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { USCITA_429 } from '../helpers/androidFinto.mjs';
 import { RIGENERABILI } from '../../scripts/pulisci-disco.mjs';
+import '../../src/shared/autonomia.js';
 import {
   PAUSA_MASSIMA_S, cartellaSdk, completaImpronte, improntaDelProgetto, leggiGradle, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaDopo, perche, proveAndroid, senzaTelefono,
 } from '../../scripts/lib/android.mjs';
@@ -125,6 +126,26 @@ test('i colori dell\'app sono quelli della finestra di Filo, col tema chiaro e c
   }
   assert.equal(nellApp('values', 'accento'), nelCss(css, 'accent'));
   assert.doesNotMatch(scuro.slice(0, scuro.indexOf('}')), /--accent:/, 'se il PC ne prende uno per lo scuro, serve anche nell\'app');
+});
+
+test('cosa parte da solo, chiede o si ferma è come sul PC al livello Normale', () => {
+  const codice = leggi('android/app/src/main/kotlin/red/filo/app/comune/Regola.kt');
+  const righe = [...codice.matchAll(/^ {4}((?:Costo\.\w+(?:, )?)+) -> (?:if \(([\w| ]+)\) Regola\.(\w+) else )?Regola\.(\w+)$/gm)];
+  const costi = leggi('android/app/src/main/kotlin/red/filo/app/comune/contratti/Azione.kt').match(/enum class Costo \{([^]*?)\n\}/)[1].match(/^ {4}[A-Z_]+(?=,$)/gm).map((c) => c.trim());
+  const sulTelefono = (costo, diAltriQui, diAltri) => {
+    const [, , condizione, seVera, altrimenti] = righe.find((r) => r[1].split(', ').includes(`Costo.${costo}`));
+    const vera = condizione?.split(' || ').some((c) => ({ diAltriQui, diAltri })[c]);
+    return { FA: 'parte', CHIEDE: 'chiede', CHIEDE_PER_INTERO: 'chiede', MAI: 'no' }[vera ? seVera : altrimenti];
+  };
+  const A = globalThis.SN_AUTONOMIA;
+  const sulPc = (costo, stato) => ({ si: 'parte', chiede: 'chiede', conferma: 'chiede', no: 'no' })[A.decide({ livello: 'default', stato, costo, guardiano: A.GUARDIANO_REGISTRI })];
+  assert.equal(costi.length, A.COSTO_MAX + 1, 'la stessa scala');
+  for (const [n, costo] of costi.entries()) {
+    assert.equal(sulTelefono(costo, false, false), sulPc(n, 'pulito'), `${costo}: niente di altri`);
+    assert.equal(sulTelefono(costo, false, true), sulPc(n, 'contaminato'), `${costo}: letto in una domanda prima`);
+    // Un testo condiviso non deve far partire niente: con quello davanti il telefono chiede anche ciò che si disfa.
+    assert.equal(sulTelefono(costo, true, true), n === 1 ? 'chiede' : sulPc(n, 'contaminato'), `${costo}: letto in questa`);
+  }
 });
 
 test('i dati restano sul telefono: né backup di Google né passaggio a un telefono nuovo', () => {

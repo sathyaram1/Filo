@@ -29,10 +29,13 @@ class InTestoTest {
                 CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo("ciao"), Allegato.Link("https://esempio.it"), Allegato.Immagine("content://1", "image/png"), Allegato.File("content://2", "a.pdf", "application/pdf", 12))),
             CosaScritta("domanda", "E qui?", """{"allegati":[{"tipo":"immagine","indirizzo":"file:///1","mime":"image/jpeg","nome":"IMG_1.jpg","senzaPosizione":true},{"tipo":"file","indirizzo":"file:///2","nome":"a.pdf","mime":"application/pdf","dimensione":12,"pagine":900,"da":1,"a":600}]}""") to
                 CosaNelFilo.Domanda("E qui?", listOf(Allegato.Immagine("file:///1", "image/jpeg", "IMG_1.jpg", senzaPosizione = true), Allegato.File("file:///2", "a.pdf", "application/pdf", 12, 900, 1, 600))),
-            CosaScritta("risposta", "Sono","""{"finita":true,"errore":"RETE"}""") to CosaNelFilo.Risposta("Sono", true, ErroreModello.RETE),
+            CosaScritta("risposta", "Sono", """{"finita":true,"errore":"RETE"}""") to CosaNelFilo.Risposta("Sono", true, ErroreModello.RETE),
+            CosaScritta("risposta", "Dice che", """{"finita":true,"haLetto":true}""") to CosaNelFilo.Risposta("Dice che", true, haLetto = true),
             CosaScritta("azione", "Luce accesa", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false}""") to CosaNelFilo.Azione("Luce accesa", Disfa("accendi_luce", "cucina")),
             CosaScritta("azione", "Quale luce?", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false,"parola":"Spegni","dopo":"Era accesa","tocco":{"testo":"Apri","azione":"a","argomenti":"{}","resta":true},"seguiti":[{"testo":"Sala","azione":"accendi_luce","argomenti":"{\"stanza\":\"sala\"}","resta":false,"frase":7}],"daScegliere":true}""") to
                 CosaNelFilo.Azione("Quale luce?", Disfa("accendi_luce", "cucina", "Spegni", "Era accesa"), false, Seguito("Apri", "a", "{}", resta = true), listOf(Seguito("Sala", "accendi_luce", """{"stanza":"sala"}""", frase = 7)), true),
+            CosaScritta("azione", "Timer di 5 minuti", """{"annullata":false,"seguiti":[],"daScegliere":false,"aspetta":true}""") to CosaNelFilo.Azione("Timer di 5 minuti", aspetta = true),
+            CosaScritta("azione", "Evento preparato", """{"annullata":false,"haLetto":true}""") to CosaNelFilo.Azione("Evento preparato", haLetto = true),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":["Posta"],"riferimento":"2026-12-22"}""") to CosaNelFilo.Gruppo("64 notifiche", 64, listOf("Posta"), "2026-12-22"),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":[],"riferimento":"2026-12-22","schermata":"notifiche","soloQui":true}""") to
                 CosaNelFilo.Gruppo("64 notifiche", 64, emptyList(), "2026-12-22", schermata = "notifiche", soloQui = true),
@@ -78,6 +81,7 @@ class InTestoTest {
         assertEquals("RETE CHIAVE CREDITI TETTO ALTRO", nomi(ErroreModello.entries))
         assertEquals("RICERCA QUATTRO_APP RIGA AZIONI",nomi(RigaScelta.Dove.entries))
         assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA CHIESTA ABBANDONATA", nomi(RigaScelta.Gesto.entries))
+        assertEquals("VERO STIMATO PRENOTATO", nomi(RigaSpesa.Conto.entries))
         assertEquals("SUONA SENZA_SUONO DA_PARTE", nomi(RigaNotifica.Esito.entries))
         assertEquals("DOVEVA_SUONARE NON_DOVEVA_SUONARE", nomi(RigaNotifica.Giudizio.entries))
         assertEquals("APERTA TOLTA TOLTA_DALL_APP NON_SI_SA", nomi(RigaNotifica.Fine.entries))

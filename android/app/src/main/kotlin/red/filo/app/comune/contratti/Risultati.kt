@@ -27,13 +27,7 @@ interface Risultati {
 
     /** Si va altrove con una frase a metà: la barra torna vuota, e la frase si ritrova fra le [Righe]. Si chiama con `Servizi.mettiDaParte`. */
     fun mettiDaParte()
-}
 
-/** Chi manda a Filo ciò che si è scritto: lo porta un'area sola. */
-interface Domande {
-    /** La frase intera coi suoi allegati, già tolta dalla barra: da qui in poi non si deve perdere, nemmeno senza rete. */
-    suspend fun manda(contenuto: Bozza.Contenuto)
-
-    /** La pressione lunga su «Chiedi a Filo»: quale modello risponde, con costo e tempo. */
-    val menu: Menu? get() = null
+    /** Quelle messe da parte: gli allegati che nominano servono ancora. */
+    val lasciate: List<Bozza.Contenuto> get() = emptyList()
 }

@@ -74,6 +74,7 @@ internal class ApriApp(telefono: Telefono, val installate: AppInstallate) : Azio
     override val descrizione = "Apre un'app del telefono. La apre soltanto: dentro non fa niente."
     override val parametri = listOf(Parametro("nome", "Il nome dell'app, come lo dice l'utente"))
     override val costo = Costo.SI_DISFA
+    override val soloSubito = true
 
     private val uso = Uso(telefono)
 

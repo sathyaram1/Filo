@@ -125,6 +125,19 @@ class FinestraTest {
     }
 
     @Test
+    fun `il tocco su una notifica di Filo apre la sua schermata, un'altra app con lo stesso intento no`() {
+        val nostro = AttivitaPrincipale.aperturaDi(schermo.activity, "scheda", "risposta")
+        val daFuori = Intent(nostro).setClass(schermo.activity, AttivitaPrincipale::class.java)
+        for (intento in listOf(daFuori, nostro)) {
+            siVede("Persona di prova")
+            schermo.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(schermo.activity, intento) }
+        }
+        siVede("Scheda di risposta")
+        val chiusa = schermo.activity.packageManager.getActivityInfo(nostro.component!!, 0)
+        assertEquals("da fuori non si può chiamare", false, chiusa.exported)
+    }
+
+    @Test
     fun `una schermata che non esiste più riporta alla casa`() {
         apri("sparita")
         siVede("Persona di prova")

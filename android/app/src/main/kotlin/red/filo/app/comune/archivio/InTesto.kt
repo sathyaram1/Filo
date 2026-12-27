@@ -98,7 +98,8 @@ private fun CosaNelFilo.solo(proprio: String) = "solo" to proprio.takeIf { it !=
 
 internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
     is CosaNelFilo.Domanda -> CosaScritta("domanda", testoIntero, oggetto("allegati" to JSONArray(allegati.map { it.inJson() }), solo(testo)).toString())
-    is CosaNelFilo.Risposta -> CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name, "domanda" to domanda).toString())
+    is CosaNelFilo.Risposta ->
+        CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name, "domanda" to domanda, "haLetto" to haLetto.takeIf { it }).toString())
     is CosaNelFilo.Azione -> CosaScritta(
         "azione",
         testo,
@@ -106,7 +107,7 @@ internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
             "azione" to disfa?.azione, "ricevuta" to disfa?.ricevuta, "annullata" to annullata,
             "parola" to disfa?.parola, "dopo" to disfa?.dopo,
             "tocco" to tocco?.inJson(), "seguiti" to JSONArray(seguiti.map { it.inJson() }), "daScegliere" to daScegliere,
-            "domanda" to domanda,
+            "domanda" to domanda, "aspetta" to aspetta.takeIf { it }, "haLetto" to haLetto.takeIf { it },
         ).toString(),
     )
     is CosaNelFilo.Gruppo -> CosaScritta("gruppo", testoIntero, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento, "schermata" to schermata, "soloQui" to soloQui, solo(titolo)).toString())
@@ -117,7 +118,8 @@ internal fun CosaScritta.letta(): CosaNelFilo {
     val o = JSONObject(dati)
     return when (tipo) {
         "domanda" -> CosaNelFilo.Domanda(o.testo("solo") ?: testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
-        "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf), o.numero("domanda"))
+        "risposta" ->
+            CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf), o.numero("domanda"), o.optBoolean("haLetto"))
         "azione" -> CosaNelFilo.Azione(
             testo,
             o.testo("azione")?.let { Disfa(it, o.getString("ricevuta"), o.testo("parola") ?: Disfa.ANNULLA, o.testo("dopo")) },
@@ -126,6 +128,8 @@ internal fun CosaScritta.letta(): CosaNelFilo {
             o.optJSONArray("seguiti")?.elenco { seguito(getJSONObject(it)) }.orEmpty(),
             o.optBoolean("daScegliere"),
             o.numero("domanda"),
+            o.optBoolean("aspetta"),
+            o.optBoolean("haLetto"),
         )
         "gruppo" -> CosaNelFilo.Gruppo(
             o.testo("solo") ?: testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"), o.testo("schermata"), o.optBoolean("soloQui", false),

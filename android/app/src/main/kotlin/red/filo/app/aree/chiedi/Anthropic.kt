@@ -1,0 +1,237 @@
+package red.filo.app.aree.chiedi
+
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.EventListener
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import okhttp3.sse.EventSource
+import okhttp3.sse.EventSourceListener
+import okhttp3.sse.EventSources
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Perché Anthropic non ha risposto. Il testo del servizio e il numero dell'errore non escono da questo file. */
+internal enum class Causa { RETE, CHIAVE, CREDITI, TETTO, OCCUPATO, MODELLO, LUNGA, ALTRO }
+
+/** Ciò che arriva da una chiamata, nell'ordine in cui arriva. Finisce sempre con [Fine] o [Guasto]. */
+internal sealed interface Arrivo {
+    /** Cosa è costato leggere la domanda: arriva prima delle parole. */
+    data class Letta(val uso: Uso) : Arrivo
+    data class Testo(val testo: String) : Arrivo
+    data class Cerca(val cosa: String) : Arrivo
+
+    /** Ha davanti pagine di altri. */
+    data object HaLetto : Arrivo
+    data class Fonte(val indirizzo: String) : Arrivo
+
+    /** [contenuto]: i blocchi interi e com'erano, da ridare se la conversazione continua con l'esito di un'azione. */
+    data class Fine(val perche: String, val contenuto: JSONArray, val uso: Uso) : Arrivo
+
+    /** [fra]: quanto chiede di aspettare il servizio, in millisecondi. [spesa]: falso se di sicuro non è costata niente. */
+    data class Guasto(val causa: Causa, val fra: Long? = null, val spesa: Boolean = false) : Arrivo
+}
+
+internal enum class EsitoProva { BUONA, NON_BUONA, NON_SO }
+
+/** L'API dei messaggi di Anthropic. La chiave viaggia solo nella sua intestazione, e nessun errore la porta con sé. */
+internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClient = OkHttpClient()) {
+    // Senza seguire i rimandi: la chiave non deve arrivare a un indirizzo che non è questo.
+    private val http = http.newBuilder().followRedirects(false).followSslRedirects(false)
+        .connectTimeout(15, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS)
+        .eventListener(object : EventListener() {
+            override fun requestBodyEnd(call: Call, byteCount: Long) { call.request().tag(Partita::class.java)?.tutta = true }
+        }).build()
+    private val aPezzi = EventSources.createFactory(this.http)
+
+    private fun richiesta(chiave: String, vararg strada: String) = Request.Builder()
+        .url(indirizzo.newBuilder().apply { strada.forEach(::addPathSegment) }.build())
+        .header("x-api-key", chiave).header("anthropic-version", "2026-10-21")
+
+    fun chiedi(chiave: String, corpo: JSONObject): Flow<Arrivo> = callbackFlow {
+        val partita = Partita()
+        // Compressa, una risposta a pezzi può restare ferma in un cuscinetto lungo la strada.
+        val richiesta = richiesta(chiave, "v1", "messages").header("Accept-Encoding", "identity").tag(Partita::class.java, partita)
+            .post(corpo.toString().toRequestBody(JSON)).build()
+        val lettura = Lettura { trySend(it) }
+        val arrivo = aPezzi.newEventSource(richiesta, object : EventSourceListener() {
+            override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
+                // Un pezzo che non si capisce non deve far cadere l'app: vale come un guasto del servizio.
+                if (runCatching { lettura.evento(JSONObject(data)) }.isFailure) lettura.guasto(Arrivo.Guasto(Causa.ALTRO, spesa = true))
+                if (lettura.finita) close()
+            }
+
+            override fun onClosed(eventSource: EventSource) {
+                lettura.guasto(Arrivo.Guasto(Causa.RETE, spesa = true))
+                close()
+            }
+
+            override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) {
+                lettura.guasto(if (response == null || response.isSuccessful) Arrivo.Guasto(Causa.RETE, spesa = partita.tutta) else guastoDi(response))
+                close()
+            }
+        })
+        awaitClose { arrivo.cancel() }
+    }.buffer(Channel.UNLIMITED)
+
+    /** Una richiesta che non spende: l'elenco dei modelli. */
+    suspend fun prova(chiave: String): EsitoProva = suspendCancellableCoroutine { attesa ->
+        val chiamata = http.newCall(richiesta(chiave, "v1", "models").build())
+        attesa.invokeOnCancellation { chiamata.cancel() }
+        chiamata.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: java.io.IOException) { if (attesa.isActive) attesa.resume(EsitoProva.NON_SO) }
+            override fun onResponse(call: Call, response: Response) = response.use {
+                val esito = when {
+                    it.isSuccessful -> EsitoProva.BUONA
+                    it.code == 401 || it.code == 403 -> EsitoProva.NON_BUONA
+                    else -> EsitoProva.NON_SO
+                }
+                if (attesa.isActive) attesa.resume(esito)
+            }
+        })
+    }
+
+    internal companion object {
+        val VERO = "https://api.anthropic.com/".toHttpUrl()
+        private val JSON = "application/json".toMediaType()
+    }
+}
+
+/** Se la domanda è arrivata intera ad Anthropic: da lì in poi la paga anche chi perde la rete prima della risposta. */
+private class Partita {
+    @Volatile var tutta = false
+}
+
+/** Gli eventi di una risposta a pezzi, rimessi insieme in blocchi. Un tipo che non si conosce si salta. */
+private class Lettura(private val manda: (Arrivo) -> Unit) {
+    private val blocchi = sortedMapOf<Int, JSONObject>()
+    private val pezzi = mutableMapOf<Int, StringBuilder>()
+    private var uso = Uso()
+    private var perche: String? = null
+    var cominciata = false
+        private set
+    var finita = false
+        private set
+
+    fun guasto(guasto: Arrivo.Guasto) {
+        if (finita) return
+        finita = true
+        manda(guasto)
+    }
+
+    fun evento(e: JSONObject) {
+        if (finita) return
+        when (e.optString("type")) {
+            "message_start" -> {
+                cominciata = true
+                uso = usoDi(e.getJSONObject("message").optJSONObject("usage"))
+                manda(Arrivo.Letta(uso))
+            }
+            "content_block_start" -> inizia(e.getInt("index"), e.getJSONObject("content_block"))
+            "content_block_delta" -> cresce(e.getInt("index"), e.getJSONObject("delta"))
+            "content_block_stop" -> chiudi(e.getInt("index"))
+            "message_delta" -> {
+                e.optJSONObject("delta")?.let { d -> if (!d.isNull("stop_reason")) perche = d.getString("stop_reason") }
+                uso = usoDi(e.optJSONObject("usage"))
+            }
+            "message_stop" -> {
+                finita = true
+                manda(Arrivo.Fine(perche.orEmpty(), JSONArray(blocchi.values), uso))
+            }
+            "error" -> guasto(guastoDi(0, e.optJSONObject("error")).copy(spesa = cominciata))
+        }
+    }
+
+    private fun inizia(quale: Int, blocco: JSONObject) {
+        blocchi[quale] = blocco
+        pezzi[quale] = StringBuilder()
+        if (blocco.optString("type") == "text" && blocco.optString("text").isNotEmpty()) manda(Arrivo.Testo(blocco.getString("text")))
+        // La lista è il risultato; un oggetto è l'errore di una ricerca, e lì di altri non si è letto niente.
+        if (blocco.optString("type") == "web_search_tool_result" && (blocco.optJSONArray("content")?.length() ?: 0) > 0) manda(Arrivo.HaLetto)
+    }
+
+    private fun cresce(quale: Int, d: JSONObject) {
+        val blocco = blocchi.getValue(quale)
+        when (d.optString("type")) {
+            "text_delta" -> {
+                pezzi.getValue(quale).append(d.getString("text"))
+                manda(Arrivo.Testo(d.getString("text")))
+            }
+            "input_json_delta" -> pezzi.getValue(quale).append(d.getString("partial_json"))
+            "thinking_delta" -> pezzi.getValue(quale).append(d.getString("thinking"))
+            "signature_delta" -> blocco.put("signature", blocco.optString("signature") + d.getString("signature"))
+            "citations_delta" -> {
+                val fonte = d.getJSONObject("citation")
+                blocco.put("citations", (blocco.optJSONArray("citations") ?: JSONArray()).put(fonte))
+                fonte.optString("url").takeIf { it.isNotEmpty() }?.let { manda(Arrivo.Fonte(it)) }
+            }
+        }
+    }
+
+    private fun chiudi(quale: Int) {
+        val blocco = blocchi.getValue(quale)
+        val arrivato = pezzi.getValue(quale).toString()
+        when (blocco.optString("type")) {
+            "text" -> blocco.put("text", blocco.optString("text") + arrivato)
+            "thinking" -> blocco.put("thinking", blocco.optString("thinking") + arrivato)
+            "tool_use", "server_tool_use" -> {
+                if (arrivato.isNotEmpty()) blocco.put("input", JSONObject(arrivato))
+                if (blocco.optString("name") == RICERCA_SUL_WEB) manda(Arrivo.Cerca(blocco.optJSONObject("input")?.optString("query").orEmpty()))
+            }
+        }
+    }
+
+    /** Il conto dell'evento è già il totale fin lì; un campo che manca vale quello di prima. */
+    private fun usoDi(u: JSONObject?): Uso = if (u == null) uso else Uso(
+        nuovi = u.numero("input_tokens", uso.nuovi),
+        scritti = u.numero("cache_creation_input_tokens", uso.scritti),
+        letti = u.numero("cache_read_input_tokens", uso.letti),
+        uscita = u.numero("output_tokens", uso.uscita),
+        ricerche = u.optJSONObject("server_tool_use")?.numero("web_search_requests", uso.ricerche) ?: uso.ricerche,
+    )
+
+    private fun JSONObject.numero(nome: String, prima: Long) = if (isNull(nome)) prima else getLong(nome)
+}
+
+internal const val RICERCA_SUL_WEB = "web_search"
+
+private fun guastoDi(risposta: Response): Arrivo.Guasto {
+    val corpo = runCatching { JSONObject(risposta.peekBody(64_000).string()).optJSONObject("error") }.getOrNull()
+    val fra = risposta.header("retry-after")?.trim()?.toDoubleOrNull()?.let { (it * 1000).toLong() }
+    val guasto = guastoDi(risposta.code, corpo)
+    // Il servizio sa meglio di un elenco di codici se riprovare serve.
+    val occupato = guasto.causa == Causa.ALTRO && risposta.header("x-should-retry") == "true"
+    return guasto.copy(causa = if (occupato) Causa.OCCUPATO else guasto.causa, fra = fra)
+}
+
+private fun guastoDi(codice: Int, errore: JSONObject?): Arrivo.Guasto {
+    val tipo = errore?.optString("type").orEmpty()
+    val dettaglio = errore?.optJSONObject("details")?.optString("error_code").orEmpty()
+    val causa = when {
+        codice == 402 || tipo == "billing_error" || dettaglio == "enforced_spend_limit_reached" -> Causa.CREDITI
+        // I crediti finiti arrivano anche come una richiesta sbagliata qualunque: non c'è un codice, e li dice solo il testo.
+        codice == 400 && CREDITI_FINITI.containsMatchIn(errore?.optString("message").orEmpty()) -> Causa.CREDITI
+        codice == 401 || codice == 403 || tipo == "authentication_error" || tipo == "permission_error" -> Causa.CHIAVE
+        codice == 404 || tipo == "not_found_error" -> Causa.MODELLO
+        codice == 413 || tipo == "request_too_large" || (codice == 400 && TROPPO_LUNGA.containsMatchIn(errore?.optString("message").orEmpty())) -> Causa.LUNGA
+        codice == 429 || codice >= 500 || tipo in setOf("rate_limit_error", "overloaded_error", "api_error", "timeout_error") -> Causa.OCCUPATO
+        else -> Causa.ALTRO
+    }
+    return Arrivo.Guasto(causa)
+}
+
+private val CREDITI_FINITI = Regex("credit balance|usage limits", RegexOption.IGNORE_CASE)
+private val TROPPO_LUNGA = Regex("prompt is too long|too many pdf pages|maximum of \\d+ pdf pages", RegexOption.IGNORE_CASE)

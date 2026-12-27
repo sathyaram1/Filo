@@ -1,0 +1,131 @@
+package red.filo.app.aree.chiedi
+
+import java.util.Locale
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import red.filo.app.comune.Bozza
+import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.UsoDelModello
+import red.filo.app.comune.contratti.CHIEDI_A_FILO
+import red.filo.app.comune.contratti.Domande
+import red.filo.app.comune.contratti.FonteDiProposte
+import red.filo.app.comune.contratti.Impostazioni
+import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.SottoIlMessaggio
+import red.filo.app.comune.contratti.VoceDiMenu
+
+/** Tutto ciò che serve a una domanda, una volta sola per l'app. */
+internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Domande {
+    val chiave = Chiave(servizi.impostazioni, attrezzi.cifra, attrezzi.anthropic)
+    val cassa = Cassa(servizi.archivio.spesa(), servizi.impostazioni, attrezzi.adesso)
+    val allegati = Allegati(servizi.contesto)
+    val contesto = Contesto(servizi, allegati, attrezzi.adesso)
+    val chiamata = Chiamata(attrezzi.anthropic, chiave, cassa)
+    val tempi = Tempi(servizi.impostazioni)
+    val modello = ModelloAnthropic(chiamata, allegati, servizi.impostazioni, contesto::codice)
+    val motore = Motore(this)
+    val proposte: FonteDiProposte = Proposte(this)
+
+    /** Chi amministra la chiave può averla spenta: allora si risponde senza, invece di non rispondere. */
+    @Volatile var ricercaSulWeb = true
+
+    fun strumenti(riserva: Riserva): List<JSONObject> = strumenti(servizi.aree.azioni).onEach { azione ->
+        azione.getJSONObject("input_schema").getJSONObject("properties")
+            .put(RESTA, JSONObject().put("type", "string").put("description", "Cosa ti resta da dire o da fare dopo questa azione. Vuoto se niente."))
+    } + listOfNotNull(ricerca(riserva).takeIf { ricercaSulWeb })
+
+    fun inDisparte(cosa: suspend () -> Unit) { servizi.ambito.launch { cosa() } }
+
+    // ---- La chiave
+
+    fun chiaveBuona() = chiave.leggi() != null && !servizi.impostazioni.leggi(CHIAVE_RIFIUTATA)
+
+    /** Prende quella fra le cose copiate, se non gliene si dà una, e dice com'è andata. */
+    suspend fun incollaChiave(testo: String? = null): Chiave.Esito {
+        val esito = chiave.metti(testo ?: attrezzi.telefono.copiato().orEmpty())
+        if (esito == Chiave.Esito.ASPETTA_LA_RETE) attrezzi.sveglia()
+        return esito.also { racconta(it) }
+    }
+
+    suspend fun provaLaChiaveCheAspetta() { chiave.provaQuellaCheAspetta()?.takeIf { it != Chiave.Esito.ASPETTA_LA_RETE }?.let { racconta(it) } }
+
+    private suspend fun racconta(esito: Chiave.Esito) = attrezzi.telefono.dici(
+        when (esito) {
+            Chiave.Esito.BUONA -> "La chiave va bene"
+            Chiave.Esito.NON_BUONA -> if (chiaveBuona()) "Questa chiave non va. Resta quella di prima" else "Questa chiave non va: controlla di averla copiata intera"
+            Chiave.Esito.ASPETTA_LA_RETE -> "La provo appena c'è rete"
+            Chiave.Esito.NON_E_UNA_CHIAVE -> "Copia prima la chiave, poi tocca di nuovo qui"
+        },
+    )
+
+    // ---- Per chi disegna
+
+    override suspend fun manda(contenuto: Bozza.Contenuto) = motore.manda(contenuto, servizi.impostazioni.leggi(MODELLO))
+
+    override val stati: Flow<Map<Long, SottoIlMessaggio>> = combine(motore.aperte, motore.vive) { aperte, vive ->
+        aperte.mapNotNull { a ->
+            val dove = a.dati.risposta ?: a.domanda.id
+            val sotto = if (a.riga.id in vive) {
+                SottoIlMessaggio(vive[a.riga.id], voci = listOf(VoceDiMenu("Ferma") { motore.ferma(a.riga.id) }))
+            } else {
+                sotto(a, motore)
+            }
+            sotto?.let { dove to it }
+        }.toMap()
+    }
+
+    override val inCorso: Flow<Set<Long>> = motore.vive.map { it.keys }
+
+    override val menu: Flow<Menu> = combine(servizi.bozza.contenuto, contesto.eventi(), cassa.speso(), cassa.ultimiGiorni(), servizi.impostazioni.flusso(TEMPI)) { bozza, eventi, speso, usati, _ ->
+        val prima = contesto.pesoPrima(eventi)
+        val adesso = contesto.peso(bozza.testo, bozza.allegati)
+        Menu(
+            CHIEDI_A_FILO,
+            spiegazione = "Speso ${speso.suTetto} questo mese",
+            voci = ModelloClaude.entries.map { m ->
+                val costo = m.costo(uso(m, prima, adesso, usati))
+                VoceDiMenu(voceDelModello(m, circa(costo), tempi.scritto(m))) { motore.manda(servizi.bozza.prendi(), m) }
+            },
+        )
+    }
+
+    /** Cosa farebbe pagare questa domanda: ciò che Anthropic ha letto da poco lo ricorda, e costa molto meno. */
+    private fun uso(modello: ModelloClaude, prima: Long, adesso: Long, usati: List<UsoDelModello>): Uso {
+        val suo = usati.find { it.modello == modello.id }
+        val uscita = usati.takeIf { it.isNotEmpty() }?.let { tutti -> tutti.sumOf { it.uscita } / tutti.sumOf { it.quante } }?.coerceAtLeast(1) ?: USCITA_TIPICA
+        val ricorda = suo != null && attrezzi.adesso() - suo.ultima < CINQUE_MINUTI
+        return if (ricorda) Uso(letti = prima, scritti = adesso, uscita = uscita) else Uso(scritti = prima + adesso, uscita = uscita)
+    }
+
+    private companion object {
+        /** Una risposta di due frasi con ciò che il modello pensa prima, finché non c'è una misura. */
+        const val USCITA_TIPICA = 400L
+        const val CINQUE_MINUTI = 5 * 60_000L
+    }
+}
+
+/** Col carattere grande va a capo fra una parte e l'altra: né un punto né un trattino restano soli in cima a una riga. */
+internal fun voceDelModello(modello: ModelloClaude, costo: String, tempo: String) =
+    listOf(modello.nome, modello.adatto, costo, tempo).joinToString("\u00A0· ") { it.replace("— ", "—\u00A0") }
+
+/** Quanto ci mettono le prime parole di ogni modello su questo telefono. */
+internal class Tempi(private val impostazioni: Impostazioni) {
+    private fun tutti(): Map<String, Long> =
+        impostazioni.leggi(TEMPI).split(';').mapNotNull { t -> t.split('=').takeIf { it.size == 2 }?.let { (nome, ms) -> ms.toLongOrNull()?.let { nome to it } } }.toMap()
+
+    /** Pesa di più ciò che è già stato misurato: una rete lenta una volta non dice com'è il modello. */
+    @Synchronized
+    fun misurato(modello: ModelloClaude, ms: Long) {
+        val tutti = tutti()
+        val nuovo = tutti[modello.name]?.let { (it * 3 + ms) / 4 } ?: ms
+        impostazioni.scrivi(TEMPI, (tutti + (modello.name to nuovo)).entries.joinToString(";") { "${it.key}=${it.value}" })
+    }
+
+    fun scritto(modello: ModelloClaude): String {
+        val ms = tutti()[modello.name] ?: return "— ${modello.velocita}"
+        return if (ms < 950) String.format(Locale.ITALY, "%.1f s", ms.coerceAtLeast(100) / 1000.0) else "${(ms + 500) / 1000} s"
+    }
+}

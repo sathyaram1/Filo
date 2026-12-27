@@ -17,6 +17,8 @@ class Nascondi(private val cercatore: () -> Cercatore) : Azione {
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
 
+    override fun cosaSuccede(argomenti: JSONObject) = "Nascondere «${argomenti.optString("nome").trim()}» dalla ricerca"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val nome = argomenti.optString("nome").trim()
         val voce = cercatore().cheSiChiama(nome) ?: return EsitoAzione.NonRiuscita("Non trovo una cosa sola che si chiama «$nome»")
@@ -32,6 +34,8 @@ class NonProporrePersone(private val cercatore: () -> Cercatore) : Azione {
     override val descrizione = "Smette di proporre «Cerca anche fra le persone» quando un nome non dà risultati"
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
+
+    override fun cosaSuccede(argomenti: JSONObject) = "Non proporre più «Cerca anche fra le persone»"
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         cercatore().nonProporrePiu()

@@ -1,0 +1,93 @@
+package red.filo.app.aree.chiedi
+
+import androidx.core.net.toUri
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import kotlinx.coroutines.flow.toList
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import red.filo.app.aree.chiedi.ServerFinto.Companion.azione
+import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
+import red.filo.app.aree.chiedi.ServerFinto.Companion.pensiero
+import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
+import red.filo.app.aree.chiedi.ServerFinto.Companion.rifiuto
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Costo
+import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.Messaggio
+import red.filo.app.comune.contratti.Pezzo
+import red.filo.app.comune.contratti.Richiesta
+
+/** Il modello come lo usano le altre aree, senza passare dalla barra. */
+@RunWith(AndroidJUnit4::class)
+class ModelloTest {
+    private suspend fun Banco.chiama(vararg messaggi: Messaggio) = servizi.modello.chiedi(Richiesta(messaggi.toList(), "Sei il filtro.", azioni.toList())).toList()
+
+    @Test
+    fun `risponde a pezzi, e ciò che spende sta nello stesso tetto delle domande`() = conBanco {
+        server.poi(pezzi(parole("Tie", "ni")))
+        val arrivati = chiama(Messaggio.DellUtente("Pubblicità o no?"))
+        assertEquals(listOf("Tie", "ni"), arrivati.filterIsInstance<Pezzo.Testo>().map { it.testo })
+        assertEquals(speso(), (arrivati.last() as Pezzo.Fine).consumo.microdollari)
+        assertTrue(speso() > 0)
+        servizi.impostazioni.scrivi(TETTO, 1)
+        servizi.archivio.spesa().aggiungi(red.filo.app.comune.archivio.RigaSpesa(quando = ora, modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 999_000))
+        assertEquals(listOf(Pezzo.Errore(ErroreModello.TETTO)), chiama(Messaggio.DellUtente("E questa?")))
+        assertEquals("al tetto non parte niente", 1, server.richieste.size)
+    }
+
+    @Test
+    fun `ogni guasto torna con la sua causa, e non lancia`() = conBanco {
+        val casi = listOf(
+            rifiuto(401, "authentication_error") to ErroreModello.CHIAVE,
+            rifiuto(402, "billing_error") to ErroreModello.CREDITI,
+            rifiuto(529, "overloaded_error") to ErroreModello.ALTRO,
+            pezzi(perche = "refusal") to ErroreModello.ALTRO,
+        )
+        for ((risposta, causa) in casi) {
+            server.poi(risposta)
+            assertEquals(Pezzo.Errore(causa), chiama(Messaggio.DellUtente("Pubblicità o no?")).last())
+        }
+        server.rete = false
+        assertEquals(listOf(Pezzo.Errore(ErroreModello.RETE)), chiama(Messaggio.DellUtente("Pubblicità o no?")))
+        server.rete = true
+        domande.chiave.togli()
+        assertEquals(listOf(Pezzo.Errore(ErroreModello.CHIAVE)), chiama(Messaggio.DellUtente("Pubblicità o no?")))
+    }
+
+    @Test
+    fun `dopo un'azione riprende con ciò che aveva pensato e l'esito`() {
+        conBanco(AzioneContata("zittisci", Costo.SI_DISFA)) {
+            server.poi(pezzi(pensiero("firma-1"), azione("zittisci", mapOf("a" to "Offerte")), perche = "tool_use"))
+            val prima = Messaggio.DellUtente("Troppe offerte")
+            val chiesta = chiama(prima).filterIsInstance<Pezzo.VuoleAzione>().single()
+            assertEquals("zittisci" to "Offerte", chiesta.nome to chiesta.argomenti.getString("a"))
+            assertTrue("la fa chi ha chiesto", (azioni.single() as AzioneContata).fatte.isEmpty())
+            val dopo = chiama(prima, Messaggio.DiFilo("", listOf(chiesta)), Messaggio.EsitoDiAzione(chiesta.id, "Fatto"))
+            assertEquals(Pezzo.Testo("Va bene."), dopo.first())
+            val (_, sua, esito) = server.richieste[1].getJSONArray("messages").oggetti().map { it.getJSONArray("content").oggetti() }
+            assertEquals("firma-1", sua[0].getString("signature"))
+            assertEquals(chiesta.id to "Fatto", esito.single().let { it.getString("tool_use_id") to it.getString("content") })
+        }
+    }
+
+    @Test
+    fun `un allegato passa dagli stessi controlli di una domanda, e non lascia copie`() = conBanco {
+        val privato = File(contesto.filesDir, "privato.txt").apply { parentFile!!.mkdirs(); writeText("Notifica inventata") }
+        val buono = File.createTempFile("altra-app", ".txt").apply { writeText("un volantino inventato") }
+        try {
+            assertEquals(listOf(Pezzo.Errore(ErroreModello.ALTRO)), chiama(Messaggio.DellUtente("Cos'è?", listOf(Allegato.File(privato.toUri().toString(), "privato.txt", "text/plain")))))
+            assertEquals(0, server.richieste.size)
+            chiama(Messaggio.DellUtente("Cos'è?", listOf(Allegato.File(buono.toUri().toString(), "volantino.txt", "text/plain"))))
+            assertTrue("un volantino inventato" in server.uscito)
+            assertFalse("Notifica inventata" in server.uscito)
+            assertEquals(0, File(contesto.filesDir, "allegati").listFiles().orEmpty().size)
+        } finally {
+            privato.delete()
+            buono.delete()
+        }
+    }
+}
