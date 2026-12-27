@@ -275,6 +275,38 @@ async function salvaFirme(lista, pri) {
   } catch (e) { return { ok: false, motivo: motivoDaErrore(e) }; }
 }
 
+// ── i dati scritti nei moduli ────────────────────────────────────────────────
+const MAX_RICORDI = 400;
+const fileRicordi = () => cartella('ricordi.json');
+async function ricordi(pri) {
+  if (pri && nascosto.ricordi) return nascosto.ricordi;
+  try { const v = JSON.parse(await fs.promises.readFile(fileRicordi(), 'utf8')); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+}
+async function scriviRicordi(lista, pri) {
+  if (pri) { nascosto.ricordi = lista; return; }
+  if (!lista.length) { await fs.promises.rm(fileRicordi(), { force: true }).catch(() => {}); return; }
+  await fs.promises.mkdir(cartella(), { recursive: true });
+  await fs.promises.writeFile(`${fileRicordi()}.nuovo`, JSON.stringify(lista), { mode: 0o600 });
+  await fs.promises.rename(`${fileRicordi()}.nuovo`, fileRicordi());
+}
+/** Vale l'ultimo valore scritto. `volte`: in quanti documenti diversi è stato scritto uguale. */
+function ricorda(id, voci, pri) {
+  return inFila(async () => {
+    let l = [...await ricordi(pri)];
+    for (const v of voci.slice(0, 200)) {
+      const chiave = String((v && v.chiave) || '').slice(0, 160);
+      const valore = String((v && v.valore) || '').slice(0, 300);
+      if (!chiave || !valore) continue;
+      const gia = l.find((x) => x.chiave === chiave);
+      const uguale = gia && gia.valore === valore;
+      if (uguale && gia.doc === id) continue;
+      l = [{ chiave, valore, nome: String(v.nome || chiave).slice(0, 90), doc: id, volte: uguale ? gia.volte + 1 : 1 }, ...l.filter((x) => x !== gia)];
+    }
+    try { await scriviRicordi(l.slice(0, MAX_RICORDI), pri); } catch (_) {}
+  });
+}
+const dimenticaRicordo = (chiave, pri) => inFila(async () => scriviRicordi((await ricordi(pri)).filter((x) => x.chiave !== chiave), pri));
+
 // ── aprire ───────────────────────────────────────────────────────────────────
 const FRASI = {
   assente: (n) => `«${n}» non c'è più: forse è stato spostato o cancellato.`,
