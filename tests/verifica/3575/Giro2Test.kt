@@ -131,8 +131,9 @@ class Giro2Test {
         // Mentre toglie, la schermata resta com'era: si è portati a toccare di nuovo.
         repeat(2) { schermo.onNodeWithText("Annulla").performClick() }
         schermo.waitUntil(20_000) { runBlocking { tutte().isEmpty() } }
-        // I due annullamenti finiscono a pochi millesimi l'uno dall'altro, prima che lo schermo si ridisegni.
-        Thread.sleep(50)
+        // I due annullamenti finiscono a pochi millesimi l'uno dall'altro, prima che lo schermo si ridisegni: la pausa li
+        // fa cadere sempre insieme. Senza, succede una volta su tre.
+        Thread.sleep(1_000)
         schermo.waitUntil(20_000) { servizi.navigazione.pila.value.last().schermata != SCHERMATA_RIMETTI }
         repeat(10) { Thread.sleep(50); schermo.waitForIdle() }
         assertEquals(SCHERMATA_SALVA, servizi.navigazione.pila.value.last().schermata)
