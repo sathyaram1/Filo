@@ -53,8 +53,12 @@ fun MessaggioDelFilo(
     /** Senza, toccare il messaggio non fa niente. */
     alTocco: (() -> Unit)? = null,
 ) {
+    val cercata = LocalCercata.current
+    val servono = ((cercata?.posto ?: 0) + RIGHE_PER_VOLTA - 1) / RIGHE_PER_VOLTA * RIGHE_PER_VOLTA
     var aperto by rememberSaveable { mutableStateOf(giaAperto) }
-    var mostrate by rememberSaveable { mutableStateOf(RIGHE_PER_VOLTA) }
+    var mostrate by rememberSaveable { mutableStateOf(maxOf(RIGHE_PER_VOLTA, servono)) }
+    // Cercata di nuovo mentre il gruppo è già qui, magari richiuso.
+    LaunchedEffect(cercata) { if (cercata != null) { aperto = aperto || giaAperto; mostrate = maxOf(mostrate, servono) } }
     var tagliato by remember { mutableStateOf(false) }
     val ambiente = LocalAmbiente.current
     val gruppo = cosa as? CosaNelFilo.Gruppo
