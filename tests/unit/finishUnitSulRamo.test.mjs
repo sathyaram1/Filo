@@ -4,6 +4,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { togliCartella } from '../helpers/percorsi.mjs';
 import { finish, repoFinto, verificato } from '../helpers/repoDelFinish.mjs';
 
