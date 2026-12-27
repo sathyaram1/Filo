@@ -98,8 +98,11 @@ private fun CosaNelFilo.solo(proprio: String) = "solo" to proprio.takeIf { it !=
 
 internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
     is CosaNelFilo.Domanda -> CosaScritta("domanda", testoIntero, oggetto("allegati" to JSONArray(allegati.map { it.inJson() }), solo(testo)).toString())
-    is CosaNelFilo.Risposta ->
-        CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name, "domanda" to domanda, "haLetto" to haLetto.takeIf { it }).toString())
+    is CosaNelFilo.Risposta -> CosaScritta(
+        "risposta",
+        testo,
+        oggetto("finita" to finita, "errore" to errore?.name, "domanda" to domanda, "haLetto" to haLetto.takeIf { it }, "fonti" to fonti.takeIf { it.isNotEmpty() }?.let(::JSONArray)).toString(),
+    )
     is CosaNelFilo.Azione -> CosaScritta(
         "azione",
         testo,
