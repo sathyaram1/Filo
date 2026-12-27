@@ -1,6 +1,7 @@
 package red.filo.app.aree.ricerca
 
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.database.ContentObserver
 import android.os.UserHandle
 import android.provider.ContactsContract
