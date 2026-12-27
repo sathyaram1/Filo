@@ -24,7 +24,6 @@ import org.robolectric.Shadows.shadowOf
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Navigazione
-import red.filo.app.comune.bozzaRicordata
 import red.filo.app.comune.componente
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Permesso
