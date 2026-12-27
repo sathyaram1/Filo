@@ -11,8 +11,8 @@
   const F = () => global.SN_FOGLIO_FORMATI;
 
   const RIGHE_DEI_TITOLI = 40;
-  const TOTALE = /^\s*(?:sub-?)?total[ei]?\b|^\s*(?:grand total|totale generale|somma)\b/i;
-  const chiave = (r, c) => r * 16384 + c;
+  const NESSUNA = new Set();
+  const chiave =(r, c) => r * 16384 + c;
 
   // Minuscole e senza accenti: «Perché» si trova scrivendo «perche».
   function piano(s) {
