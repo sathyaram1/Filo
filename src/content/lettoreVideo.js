@@ -692,6 +692,7 @@
         }
         if (!cresce) centrale(r.scarica ? `Scarico il programma che prepara i video: ${r.percento}%` : `Preparo il video: ${r.percento}%`, [], r.percento);
         else barra.barra.dataset.prepara = `${r.percento}%`;
+        if (cresce && vuole !== null && v.seekable.length && v.seekable.end(v.seekable.length - 1) > vuole + 1) salta(vuole);
         aggiorna();
         await new Promise((ok) => setTimeout(ok, 500));
         r = await op('avanzamento');
