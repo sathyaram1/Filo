@@ -57,6 +57,8 @@ sealed interface CosaNelFilo {
      * l'evento a cui risponde. Lo dice chi la scrive: con due domande vicine l'ordine non basta a capirlo. [haLetto]: chi
      * l'ha scritta aveva davanti un testo di altri (una pagina, un allegato, una risposta già segnata), e può riportarlo. Il
      * segno passa così a ciò che si scrive dopo, e finché è nel contesto le azioni che durano o portano fuori chiedono.
+     * [fonti]: gli indirizzi dati dalla ricerca, come stanno nel testo. In una risposta che [haLetto] si aprono al primo tocco
+     * solo quelli: un altro può averlo composto il modello ingannato, con dentro cose dell'utente.
      */
     data class Risposta(
         val testo: String,
