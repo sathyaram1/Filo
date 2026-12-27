@@ -1,0 +1,206 @@
+/* Il lettore dei fogli di calcolo (#3495): la tabella prende tutto, e deve sembrare il file di chi lo apre. In fondo una
+   riga sola, coi fogli e lo stato; gli strumenti sono il pannello di destra, che le fa posto. */
+html, body { margin: 0; height: 100%; background: var(--sn-bg); color: var(--sn-fg); font-family: var(--sn-font); overflow: hidden; }
+.fg-foglio {
+  position: fixed;
+  inset: 0 var(--pd-spinta, 0px) 0 0;
+  display: flex;
+  flex-direction: column;
+  --fg-riga: color-mix(in srgb, var(--sn-border) 62%, var(--sn-bg));
+  --fg-testa: color-mix(in srgb, var(--sn-border) 38%, var(--sn-bg));
+}
+[hidden] { display: none !important; }
+
+.fg-tabella { flex: 1 1 auto; min-height: 0; overflow: auto; outline: none; font-size: 14px; cursor: cell; user-select: none; }
+.fg-tela { position: relative; min-width: 100%; }
+.fg-corpo, .fg-sopra { position: relative; }
+.fg-riga { position: absolute; left: 0; width: 100%; height: 28px; box-shadow: inset 0 -1px var(--fg-riga); }
+.fg-c {
+  position: absolute;
+  top: 0;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  line-height: 27px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  background-clip: padding-box;
+  border: 1px solid transparent;
+  border-width: 0 1px 1px 0;
+}
+.fg-u { z-index: 1; background: var(--sn-bg); display: flex; align-items: center; border-color: var(--fg-riga); }
+.fg-u[style*="center"] { justify-content: center; }
+.fg-u[style*="right"] { justify-content: flex-end; }
+
+/* I numeri di riga sono quelli del file: con un filtro dicono da dove viene la riga. */
+.fg-n {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: var(--fg-numeri);
+  height: 28px;
+  box-sizing: border-box;
+  padding-right: 8px;
+  text-align: right;
+  font-size: 11.5px;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sn-muted);
+  background: var(--sn-bg);
+  box-shadow: inset 0 -1px var(--fg-riga);
+  cursor: default;
+}
+.fg-corpo .fg-n:hover { color: var(--sn-fg); background: var(--fg-testa); }
+.fg-n.fg-nascosta { box-shadow: inset 3px 0 var(--sn-accent), inset 0 -1px var(--fg-riga); }
+
+/* Le righe prima dei titoli (la banca, il periodo) ci sono, ma non sono la tabella. */
+.fg-sopra { color: var(--sn-muted); cursor: default; user-select: text; }
+.fg-sopra .fg-riga, .fg-sopra .fg-n { box-shadow: none; }
+
+.fg-testa {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  height: 34px;
+  background: var(--fg-testa);
+  box-shadow: inset 0 -1px var(--sn-border);
+}
+.fg-angolo { height: 34px; background: var(--fg-testa); box-shadow: inset 0 -1px var(--sn-border); cursor: pointer; }
+.fg-angolo:hover { background: var(--sn-hover); }
+.fg-t {
+  position: absolute;
+  top: 0;
+  height: 34px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px 0 8px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: inset 0 -1px var(--sn-border);
+  transition: background calc(120ms * var(--sn-motion, 1));
+}
+.fg-t:hover { background: var(--sn-hover); }
+.fg-t.fg-scelto { background: rgba(var(--sn-accent-rgb), 0.13); }
+.fg-t.fg-destra { justify-content: flex-end; }
+.fg-t.fg-lettera { justify-content: center; font-weight: 400; color: var(--sn-muted); }
+.fg-t-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fg-t-segni { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; color: var(--sn-accent); }
+.fg-freccia { font-size: 9px; }
+.fg-t.fg-in-volo { opacity: 0.4; }
+.fg-t.fg-mira { box-shadow: inset 2px 0 var(--sn-accent), inset 0 -1px var(--sn-border); }
+.fg-t.fg-mira-dopo { box-shadow: inset -2px 0 var(--sn-accent), inset 0 -1px var(--sn-border); }
+.fg-larga { position: absolute; right: -4px; top: 0; bottom: 0; width: 9px; cursor: col-resize; z-index: 1; }
+.fg-larga::after { content: ""; position: absolute; left: 4px; top: 9px; bottom: 9px; width: 1px; background: var(--sn-border); }
+.fg-larga:hover::after, .fg-allarga .fg-larga:hover::after { background: var(--sn-accent); width: 2px; top: 4px; bottom: 4px; }
+html.fg-allarga, html.fg-allarga * { cursor: col-resize !important; }
+
+.fg-scelta {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 2px solid var(--sn-accent);
+  background: rgba(var(--sn-accent-rgb), 0.1);
+}
+.fg-tabella:not(:focus-within) .fg-scelta { border-color: rgba(var(--sn-accent-rgb), 0.55); }
+
+/* ── in fondo: i fogli e lo stato ── */
+.fg-piede {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-top: 1px solid var(--sn-border);
+  font-size: 13px;
+  color: var(--sn-muted);
+}
+.fg-fogli { display: flex; gap: 2px; min-width: 0; max-width: 45%; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
+.fg-linguetta {
+  flex: 0 0 auto;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 10px;
+  border: none;
+  border-top: 2px solid transparent;
+  background: none;
+  font: inherit;
+  color: var(--sn-muted);
+  cursor: pointer;
+  transition: color calc(120ms * var(--sn-motion, 1)), background calc(120ms * var(--sn-motion, 1));
+}
+.fg-linguetta:hover { background: var(--sn-hover); color: var(--sn-fg); }
+.fg-linguetta.fg-ora { color: var(--sn-fg); font-weight: 600; border-top-color: var(--sn-accent); }
+.fg-linguetta.fg-attenuato { opacity: 0.6; font-style: normal; }
+.fg-stato { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px 18px; flex-wrap: wrap; padding: 4px 0; }
+.fg-righe, .fg-conti { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
+.fg-conti { gap: 2px 4px; }
+.fg-stacco { margin-left: 12px; }
+button.fg-pezzo { font: inherit; border: none; background: none; padding: 3px 7px; border-radius: 6px; cursor: pointer; color: var(--sn-fg); font-variant-numeric: tabular-nums; }
+button.fg-pezzo:hover { background: var(--sn-hover); }
+button.fg-link { color: var(--sn-link); padding: 3px 4px; }
+button.fg-link:hover { text-decoration: underline; }
+.fg-conto-nome { color: var(--sn-muted); }
+.fg-legge .fg-stato::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin-right: -8px;
+  border: 2px solid var(--sn-border);
+  border-top-color: var(--sn-accent);
+  border-radius: 50%;
+  animation: fg-gira 0.8s linear infinite;
+}
+.fg-legge .fg-stato { justify-content: flex-start; }
+@keyframes fg-gira { to { transform: rotate(360deg); } }
+
+.fg-avviso { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; }
+.fg-avviso p { max-width: 440px; margin: 0 0 4px; text-align: center; font-size: 15px; line-height: 1.5; color: var(--sn-muted); }
+.fg-azione {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--sn-fg);
+  background: transparent;
+  border: 1px solid var(--sn-border);
+  border-radius: var(--sn-radius);
+  cursor: pointer;
+  transition: background calc(120ms * var(--sn-motion, 1)), border-color calc(120ms * var(--sn-motion, 1));
+}
+.fg-azione:hover { background: var(--sn-hover); border-color: rgba(var(--sn-accent-rgb), 0.45); }
+.pd-contenuto > .fg-azione { width: 100%; border-color: transparent; }
+
+/* ── gli strumenti nel pannello ── */
+.fg-el { display: flex; flex-direction: column; gap: 6px; padding: 10px; font-size: 13px; }
+.fg-el-nome { font-weight: 600; overflow-wrap: anywhere; }
+.fg-campo { display: flex; align-items: center; gap: 7px; padding: 0 8px; border: 1px solid var(--sn-border); border-radius: 6px; color: var(--sn-muted); }
+.fg-campo:focus-within { border-color: var(--sn-accent); }
+.fg-campo input { flex: 1 1 auto; min-width: 0; padding: 6px 0; border: none; outline: none; background: none; font: inherit; color: var(--sn-fg); }
+.fg-detto:empty, .fg-elenco:empty { display: none; }
+.fg-detto { color: var(--sn-muted); font-size: 12px; }
+.fg-elenco { max-height: 38vh; overflow-y: auto; scrollbar-width: thin; margin: 0 -4px; }
+.fg-trovata { padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.fg-trovata:hover { background: var(--sn-hover); }
+.fg-trovata.fg-ora { background: rgba(var(--sn-accent-rgb), 0.13); }
+.fg-trovata-testo, .fg-trovata-accanto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fg-trovata-accanto { font-size: 11.5px; color: var(--sn-muted); }
+.fg-valore { display: flex; align-items: center; gap: 8px; padding: 4px 4px; border-radius: 6px; cursor: pointer; }
+.fg-valore:hover { background: var(--sn-hover); }
+.fg-valore input { flex: 0 0 auto; margin: 0; accent-color: var(--sn-accent); cursor: pointer; }
+.fg-valore-testo { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fg-valore-quante { flex: 0 0 auto; color: var(--sn-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fg-vuota { color: var(--sn-muted); }
+.fg-tutti { margin: 0 -4px; }
+@media (prefers-reduced-motion: reduce) { .fg-legge .fg-stato::before { animation-duration: 2.4s; } }
