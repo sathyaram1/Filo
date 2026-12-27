@@ -139,7 +139,7 @@ private class Lettura {
             val (codice, termine, spiegazione, aMeta, titolo, indirizzo, nudo, grassetto, enfasi) = trovato.destructured
             when {
                 codice.isNotEmpty() -> segna(Letto.Segno.CODICE) { uscita.append(codice) }
-                termine.isNotBlank() && spiegazione.isNotBlank() -> spiegazione(termine.trim(), spiegazione.trim())
+                termine.isNotBlank() && spiegazione.isNotBlank() -> spiega(termine.trim(), spiegazione.trim())
                 aMeta.isNotBlank() -> frase(aMeta.trim())
                 titolo.isNotEmpty() -> link(indirizzo) { frase(titolo) }
                 nudo.isNotEmpty() -> separaCoda(nudo).let { (url, coda) -> link(url) { uscita.append(url) }; uscita.append(coda) }
