@@ -16,6 +16,8 @@
     const t = String(testo);
     let i = t.charCodeAt(0) === 0xfeff ? 1 : 0;
     let fineUltimo = i;
+    // Una parentesi non chiusa si scopre solo alla voce dopo: il suo posto è prima di una delle ultime virgole.
+    const primaDelleVirgole = [];
     let livello = 0;
     const salta = () => {
       for (;;) {
