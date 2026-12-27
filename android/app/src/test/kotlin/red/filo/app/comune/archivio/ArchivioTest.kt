@@ -47,9 +47,10 @@ class ArchivioTest {
             Archivio.apri(contesto).run {
                 runBlocking {
                     assertEquals("versione $versione: ciò che c'era già si cerca", 2, eventi().cerca("riga*", 10).size)
-                    eventi().leggi(1)!!.let { eventi().aggiorna(it.copy(testo = "cambiata")) }
+                    val prima = eventi().leggi(1)!!
+                    eventi().aggiorna(1, prima.tipo, "cambiata", prima.dati)
                     assertEquals("versione $versione: e l'indice segue", listOf(1, 1), listOf("riga*", "cambiata*").map { eventi().cerca(it, 10).size })
-                    eventi().leggi(1)!!.let { eventi().aggiorna(it.copy(testo = "riga 1")) }
+                    eventi().aggiorna(1, prima.tipo, prima.testo, prima.dati)
                 }
                 close()
             }
