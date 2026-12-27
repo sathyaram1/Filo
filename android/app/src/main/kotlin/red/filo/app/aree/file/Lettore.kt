@@ -154,6 +154,7 @@ private fun daRtf(testo: String, freno: Freno): String {
     var aperte = 0
     var muto = -1
     while (i < testo.length && sb.length < LETTERE * 2) {
+        freno.passo()
         when (val c = testo[i]) {
             '{' -> {
                 aperte++
