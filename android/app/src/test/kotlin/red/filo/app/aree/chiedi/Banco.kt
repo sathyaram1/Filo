@@ -30,8 +30,10 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
+import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.SottoIlMessaggio
+import red.filo.app.comune.contratti.chi
 
 /** Tiene il conto di quante volte è stata fatta davvero. [muore]: Android chiude l'app mentre la fa, e nessuno sa com'è finita. */
 internal class AzioneContata(
