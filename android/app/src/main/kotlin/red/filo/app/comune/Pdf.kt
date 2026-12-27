@@ -318,6 +318,8 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
     /** Solo i modi con cui si scrivono gli indici, i pacchi di oggetti e quasi tutte le pagine. */
     fun sciolto(flusso: Flusso): ByteArray {
         val filtri = leggi(flusso.voci["Filter"]).let { if (it is List<*>) it.map(::leggi) else listOfNotNull(it) }.map { (it as? Nome)?.nome }
+        // Tanti flussi possono occupare gli stessi byte e avere gli stessi filtri: ognuno si paga per intero.
+        freno.passo(flusso.lungo + filtri.size)
         var scritti = byte(flusso).let { b -> ByteArray(b.remaining()).also(b::get) }
         // Così scrive le pagine chi fa molte fatture e ricevute (ReportLab): prima strette, poi in lettere.
         val inLettere = filtri.firstOrNull() == "ASCII85Decode" || filtri.firstOrNull() == "A85"
