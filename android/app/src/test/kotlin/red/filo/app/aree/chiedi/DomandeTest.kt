@@ -281,7 +281,7 @@ class DomandeTest {
         conBanco {
             server.rete = false
             chiediEAspetta("ricordami il latte")
-            togliERimetti { tornaLaRete(); delay(300); assertEquals(0, server.richieste.size) }
+            togliERimetti("Va bene.") { tornaLaRete(); delay(300); assertEquals(0, server.richieste.size) }
         }
         // Mentre la risposta arriva: la rete non è mai mancata, e nessuno dirà che è tornata.
         conBanco {
