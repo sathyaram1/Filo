@@ -15,7 +15,7 @@ accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
 
 Un lavoro verificato si fonde subito: le prove girano su main dopo la fusione. Al segnale di rosso su main trovi la fusione
 che l'ha causato e apri a priorità 3 il feedback che la corregge, o che la annulla se la correzione non è breve.
-L'allarme di quel rosso nasce senza priorità fissata: la classe gliela dai tu, anche bassa (#2513).
+L'allarme di quel rosso nasce senza priorità fissata: la classe gliela dai tu, anche bassa.
 
 Uno strumento rotto che rallenta più sessioni va a priorità 3; gli altri difetti segnalati restano a zero o uno.
 
