@@ -53,7 +53,7 @@ internal object OfficinaVera : Officina {
             dove(righe).also { pezzo ->
                 if (pezzo.exists()) return@also
                 val inCorso = File("${pezzo.path}.${System.nanoTime()}.parte")
-                val scritto = righeDi(foto, righe).let { b -> inCorso.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }.also { b.recycle() } }
+                val scritto = righeDi(foto) { righe }.let { b -> inCorso.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }.also { b.recycle() } }
                 if (!scritto || !inCorso.renameTo(pezzo)) { inCorso.delete(); throw IOException("pezzo non scritto") }
             }
         }
