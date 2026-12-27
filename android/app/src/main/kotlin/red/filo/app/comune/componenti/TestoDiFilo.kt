@@ -57,7 +57,7 @@ fun TestoDiFilo(
     val blocchi = remember(testo, cresce) {
         blocchi(testo, cresce).let { if (cresce && it.last() !is Blocco.Frasi) it + Blocco.Frasi("") else it }
     }
-    blocchi.singleOrNull()?.let { if (it is Blocco.Frasi) return FrasiDiFilo(it.testo, modifier, style, cresce, menuDi) }
+    blocchi.singleOrNull()?.let { if (it is Blocco.Frasi) return FrasiDiFilo(it.testo, modifier, style, cresce, menuDi, siApre) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         blocchi.forEachIndexed { i, blocco ->
             when (blocco) {
