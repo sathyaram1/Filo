@@ -306,7 +306,12 @@ class Motore internal constructor(
                 stato.first { it !is Stato.Pausa }
                 val mio = turno.get()
                 try {
-                    return giro { if (chiuso || turno.get() != mio) throw DaCapo() }
+                    val vivo = { if (chiuso || turno.get() != mio) throw DaCapo() }
+                    tornaA?.let { p ->
+                        tornaA = null
+                        if (telefono.davanti()?.pacchetto != p && telefono.apri(p)) aspettaChe(p, vivo)
+                    }
+                    return giro(vivo)
                 } catch (_: DaCapo) {
                     // Fermato o messo in pausa: si riguarda in cima.
                 }
