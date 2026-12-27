@@ -181,5 +181,5 @@
     return { campiDi, scrivi, tutti, etichetta, eFirma, a: (P, x) => campiDi(P).find((c) => x >= c.da && x <= c.a) || null };
   }
 
-  global.SN_DOC_CAMPI = Object.freeze({ crea });
+  global.SN_DOC_CAMPI = Object.freeze({ crea, voce });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
