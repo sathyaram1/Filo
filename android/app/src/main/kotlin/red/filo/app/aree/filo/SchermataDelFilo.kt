@@ -291,9 +291,11 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
     ) {
         items(voci, key = { it.id }, contentType = { it.evento?.cosa?.javaClass }) { voce ->
             val prima = remember { Misurata() }
+            val sua = if (voce.id == arrivo) voce.evento?.let { cercata?.dentro(it.cosa) } else null
             Box(
                 Modifier
-                    .drawBehind { if (voce.id == arrivo && velo.value > 0f) drawRect(accento, alpha = velo.value) }
+                    // Trovata la parola, il velo sta su quella: su tutto un messaggio lungo non direbbe dov'è.
+                    .drawBehind { if (voce.id == arrivo && sua?.mostrata != true && velo() > 0f) drawRect(accento, alpha = velo()) }
                     .onSizeChanged {
                         // Aperta dal fondo dello schermo si aprirebbe sotto la barra: si alza quel tanto che la fa vedere. Solo se
                         // l'ha aperta il dito: un gruppo che si riempie mentre si legge non sposta niente.
