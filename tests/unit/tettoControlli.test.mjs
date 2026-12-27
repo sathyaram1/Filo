@@ -129,6 +129,28 @@ test('le prove Android entrano nella durata prevista e nei lanci promessi, se gi
   assert.ok(diversi > 0, 'su qualche ramo largo i minuti di Android chiedono un lancio in più');
 });
 
+test('al rilancio con SDK e librerie già scaricati i lanci promessi sono quelli che servono, non uno di più (#2430.1)', () => {
+  const pronto = { android: true, androidPronto: true };
+  // 205 spec: il primo lancio ne lascia 105, e il rilancio li finisce da solo.
+  assert.equal(stimaDurataControlli(105, TETTO_LANCIO_MIN, pronto).lanci, 1);
+  assert.doesNotMatch(stimaDurataControlli(105, TETTO_LANCIO_MIN, pronto).testo, /Servono fino a/);
+  const sbagliati = [];
+  let diversi = 0;
+  for (let n = 0; n <= 1000; n += 1) {
+    const stima = stimaDurataControlli(n, TETTO_LANCIO_MIN, pronto).lanci;
+    const veri = Math.max(1, lanciVeri([n], TETTO_LANCIO_MIN, [MINUTI_ANDROID[0], MINUTI_ANDROID[0]]));
+    if (stima !== veri) sbagliati.push(`${n} spec: stimati ${stima}, servono ${veri}`);
+    if (stima !== stimaDurataControlli(n, TETTO_LANCIO_MIN, { android: true }).lanci) diversi += 1;
+  }
+  assert.deepEqual(sbagliati.slice(0, 5), []);
+  assert.ok(diversi > 0);
+  const nomi = Array.from({ length: 205 }, (_, i) => `tests/a${i}`);
+  const rilancio = stimaDelLancio([nomi, []], new Set(nomi.slice(0, 100)), TETTO_LANCIO_MIN, pronto);
+  assert.equal(rilancio.lanci, 1);
+  assert.match(rilancio.testo, /prove Android \(circa 1 minuto: SDK e librerie ci sono già\)/);
+  assert.equal(rilancio.a - stimaDelLancio([nomi, []], new Set(nomi.slice(0, 100)), TETTO_LANCIO_MIN).a, MINUTI_ANDROID[0]);
+});
+
 test('la preparazione di Android dura al più quanto è annunciato, e mai oltre il tetto del lancio', () => {
   assert.ok(MINUTI_PREPARA_ANDROID < MINUTI_ANDROID[1], 'nei minuti annunciati stanno anche le prove');
   const dopo = (minuti, tetto = TETTO_LANCIO_MIN) => minutiPreparaAndroid(apriTetto(tetto, { inizio: 0, ora: () => minuti * 60_000 }));
