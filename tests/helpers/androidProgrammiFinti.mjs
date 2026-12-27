@@ -71,7 +71,8 @@ function curl() {
   let uscita = '';
   voci.forEach(([, url, qui], i) => {
     segna(`curl ${url}`);
-    const risposta = prossima(url.replaceAll('/', '_'), scena.rete[basename(url)]) || (url in scena.pubblicati ? 'ok' : '404');
+    const risposta = url.startsWith(`${scena.indirizzoCopia}/`) ? scena.copia[basename(url)] || '404'
+      : prossima(url.replaceAll('/', '_'), scena.rete[basename(url)]) || (url in scena.pubblicati ? 'ok' : '404');
     if (risposta === 'ok') writeFileSync(qui, scena.pubblicati[url]);
     if (risposta === 'altro file') writeFileSync(qui, 'non sono io');
     uscita += {
