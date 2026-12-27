@@ -99,8 +99,8 @@ async function modifica(quale, campi) {
   if (!base || base.tolto) return no(NON_C_E);
   const { compito, errore } = await proposta(campi, base);
   if (errore) return no(errore);
+  if (uguali(base, compito)) return { ok: true, compito: base, invariato: true };
   const { titolo, testo, cadenza } = base;
-  if (titolo === compito.titolo && testo === compito.testo && cadenza === compito.cadenza) return { ok: true, compito: base, invariato: true };
   return { ok: true, compito: await cambiaUno(quale, (c) => ({ ...c, ...compito, prima: { titolo, testo, cadenza } })) };
 }
 async function annullaModifica(quale) {
