@@ -64,14 +64,18 @@ function schermo() {
 
 // `scarica(url)` → byte o null; `copia(voce, byte)` → la voce con la sua copia, o null. `prima(voce)` parte appena la
 // prima immagine è pronta, mentre le altre arrivano: lo sfondo non aspetta le alternative.
-// → { voci, trovate } (quante candidate c'erano, per dire perché non ce n'è nessuna)
+// → { voci, trovate, arrivate, errore } (quante candidate c'erano, di quante sono arrivati i byte e il primo guasto del
+// catalogo o della rete: serve a dire perché non ce n'è nessuna)
 async function raccogli(liste, { quante, misura, gia, scarica, copia, prima }) {
   const fatte = [];
   let trovate = 0;
+  let arrivate = 0;
+  let errore = null;
   const usate = new Set();
   for (const lista of liste) {
     if (fatte.length >= quante) break;
-    let candidate = await lista.cerca().catch(() => []);
+    // Un motore di scorta che non va non dice che la ricerca non è riuscita: conta il primo, che ha il catalogo.
+    let candidate = await lista.cerca().catch((e) => { if (lista === liste[0]) errore = e; return []; });
     trovate += candidate.length;
     candidate = lista.daMisurare ? candidate.filter((c) => !(gia && gia.has(c.immagine))) : S().scegli(candidate, misura, gia);
     const coda = candidate.filter((c) => c.immagine && !usate.has(c.immagine)).slice(0, quante * 3);
