@@ -543,11 +543,11 @@
 
   // L'icona detta col nome del menu («Screenshot», «Chiudi pagina») o col suo id: il modello gli id non li vede (tetto
   // degli strumenti, SPEC-CONTESTO). Un nome di più azioni del tasto destro vale con il contesto; ambiguo, nessuna.
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"'’.…]/g, '')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
   function risolvi(detta, contesto = '') {
     const t = String(detta ?? '').trim();
     if (esiste(t)) return t;
-    const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"'’.…]/g, '')
-      .replace(/\s+/g, ' ').trim().toLowerCase();
     const q = norm(t);
     if (!q) return '';
     const ctx = String(contesto || '').trim().toLowerCase();
