@@ -1,5 +1,5 @@
 // L'aggiornamento continuo della pagina Gestione: gli agganci al giro dal vivo e i ridisegni che non portano via né la
-// bozza né il punto della lista. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-dal-vivo.spec.mjs.
+// bozza né il punto della lista. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-live-update.spec.mjs.
 
 (function () {
   'use strict';
