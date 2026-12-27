@@ -113,7 +113,7 @@ test('r6 dalla chat non si chiede conferma di un compito che non si può creare 
   expect((await compiti(app)).filter((c) => c.tipo === 'utente')).toHaveLength(1);
 });
 
-test('r7 con la riflessione spenta la pagina non promette una corsa che non parte', async ({ app, openTab }) => {
+test('r9 con la riflessione spenta la pagina non promette una corsa che non parte', async ({ app, openTab }) => {
   await prepara(app);
   await app.evaluate(async () => {
     await globalThis.SN_COMPITI_RICORRENTI_MAIN.crea({ titolo: 'Concerti', testo: 'Cerca i concerti.', cadenza: 'settimana' });
