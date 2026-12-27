@@ -1,8 +1,8 @@
-// #2825 giro 7, esplorazione: l'allegato di una risposta in attesa ritirata o rifiutata torna come allegato.
+// #2825 giro 7: l'allegato di una risposta in attesa, ritirata o rifiutata, torna nella casella come allegato.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from '../../helpers/gestioneMainFinto.mjs';
 
-test('allegato', async ({ app, openTab }) => {
+test('la risposta in attesa ritirata, o rifiutata dal server, ridà testo e allegato', async ({ app, openTab }) => {
   await mainFinto(app, { feedbacks: PRATICHE, domande: [domanda(52)], riferimenti: RIFERIMENTI });
   await app.evaluate(({ ipcMain }) => {
     globalThis.__s = { acceso: true, risposte: [] };
