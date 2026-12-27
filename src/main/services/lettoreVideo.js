@@ -376,9 +376,35 @@ async function salvaFoto(a, dataUrl, t) {
   } catch (_) { v.fail(); return { ok: false, frase: 'Non sono riuscito a salvare la foto nei Download.' }; }
 }
 
-// Il video, o il fotogramma copiato, trascinato fuori dalla scheda come da una cartella del sistema.
-async function trascina(a, { dataUrl = '', t = 0 }) {
-  let file = a.percorso;
+// Un video girato si porta fuori girato: il giro si scrive in una copia appena lo si gira, perché al trascinamento il
+// sistema vuole il file già pronto. Oltre questo peso la copia costerebbe disco a chi gira solo per guardare.
+const UN_ORA_MS = 3600 * 1000;
+const GIRATA_MAX = 500 * 1024 * 1024;
+function gira(a, ruota) {
+  if (a.girata && a.girata.ruota === ruota) return { ok: true };
+  if (a.girata) a.girata.via();
+  a.girata = null;
+  if (!a.percorso || !taglia() || ![90, 180, 270].includes(ruota) || a.peso > GIRATA_MAX) return { ok: false };
+  const g = { ruota, dir: '', file: '', ferma: false };
+  // Chi ha appena ricevuto il file lo sta forse ancora leggendo: `dopo` gli lascia il tempo.
+  g.via = (dopo = 0) => { g.ferma = true; if (g.dir) setTimeout(() => fs.rm(g.dir, { recursive: true, force: true }, () => {}), dopo).unref(); };
+  a.girata = g;
+  (async () => {
+    g.dir = await nuovaCartella();
+    const file = path.join(g.dir, downloads().safeName(`${senzaEstensione(path.basename(a.percorso)).slice(0, 90)} (girato).mp4`));
+    const ffmpeg = await Clip().trovaFfmpeg({ soloQuello: true });
+    const rapporto = ffmpeg && !g.ferma ? await Clip().rapportoDi(ffmpeg, a.percorso) : '';
+    const argomenti = rapporto && Modifiche().argomentiSenzaRifare({ ingresso: a.percorso, uscita: file, modifiche: { ruota }, rapporto });
+    if (argomenti && (await Clip().eseguiFfmpeg(ffmpeg, argomenti, { fermato: () => g.ferma })).codice === 0) g.file = file;
+  })().catch(() => {}).finally(() => { if (g.ferma) g.via(); });
+  return { ok: true };
+}
+
+// Il video, o il fotogramma copiato, trascinato fuori dalla scheda come da una cartella del sistema. `girato`: il video è
+// uscito col suo giro.
+async function trascina(a, { dataUrl = '', t = 0, ruota = 0 }) {
+  const girato = !dataUrl && !!(ruota && a.girata && a.girata.ruota === ruota && a.girata.file);
+  let file = girato ? a.girata.file : a.percorso;
   try {
     if (dataUrl) {
       if (typeof dataUrl !== 'string' || dataUrl.length > FOTO_MAX || !FOTO.test(dataUrl)) return { ok: false };
