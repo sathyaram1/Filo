@@ -36,15 +36,15 @@ internal fun siLegge(nome: String, tipo: String, dimensione: Long): Boolean = wh
     else -> e in DI_TESTO || e in PARTI || tipo == "text/plain" || (tipo == "application/pdf" && dimensione <= PDF_PIU_GRANDE)
 }
 
-/** Nullo se non c'è niente da leggere. Lancia se il file è rovinato. */
-internal fun primeRighe(nome: String, tipo: String, da: InputStream): String? {
+/** Nullo se non c'è niente da leggere. Lancia se il file è rovinato, o se [freno] lo ferma a metà. */
+internal fun primeRighe(nome: String, tipo: String, da: InputStream, freno: Freno = Freno()): String? {
     val e = estensione(nome)
     val testo = when {
-        e == "pdf" || tipo == "application/pdf" -> testoDelPdf(da.finoA(PDF_PIU_GRANDE.toInt()), LETTERE)
-        e in PARTI -> dalPacco(da, PARTI.getValue(e))
-        e == "rtf" -> daRtf(String(da.finoA(BYTE_DI_UNA_PARTE), Charsets.ISO_8859_1))
-        e == "html" || e == "htm" || e == "xml" -> senzaSegni(lettere(da.finoA(BYTE_DI_UNA_PARTE)))
-        else -> lettere(da.finoA(BYTE_DI_TESTO))
+        e == "pdf" || tipo == "application/pdf" -> testoDelPdf(da.finoA(PDF_PIU_GRANDE.toInt(), freno), LETTERE, freno)
+        e in PARTI -> dalPacco(da, PARTI.getValue(e), freno)
+        e == "rtf" -> daRtf(String(da.finoA(BYTE_DI_UNA_PARTE, freno), Charsets.ISO_8859_1), freno)
+        e == "html" || e == "htm" || e == "xml" -> senzaSegni(lettere(da.finoA(BYTE_DI_UNA_PARTE, freno)), freno)
+        else -> lettere(da.finoA(BYTE_DI_TESTO, freno))
     }
     return testo?.replace(SPAZI, " ")?.trim()?.take(LETTERE)?.takeIf { t -> t.count { it.isLetterOrDigit() } >= 3 }
 }
