@@ -98,7 +98,9 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
 
     /** Il file già scelto con queste stesse parole viene per primo, e quello nascosto torna se se ne scrive il nome intero. */
     private fun imparato(testo: String, frase: Frase, cercati: Cercati, nascosto: FileNoto?): Cercati {
-        val scelto = imparate.scelti[normalizza(testo)]?.let(::file)?.takeIf(indice::siVede)
+        // «Il pdf di ieri» domani vuol dire un altro file, e «foto da WhatsApp» vuole le ultime: lì ciò che si era scelto non vale per sempre.
+        val dura = frase.parole.isNotEmpty() && !frase.lUltimo
+        val scelto = imparate.scelti[normalizza(testo)]?.let(::file)?.takeIf { s -> indice.siVede(s) && dura && (frase.quando == null || cercati.file.any { it.file === s }) }
         if (scelto == null) return if (nascosto == null) cercati else Cercati(listOf(FileTrovato(nascosto, 0, emptyList())) + cercati.file, cercati.cadute, false)
         val suo = cercati.file.find { it.file.id == scelto.id } ?: FileTrovato(scelto, 0, emptyList())
         return Cercati(listOf(suo) + cercati.file.filter { it !== suo }, cercati.cadute, !frase.chiedeAltro)
