@@ -19,6 +19,22 @@ test('la posizione esce solo se la si vuole; la dichiarazione «fatta con l\'AI�
   assert.ok(Math.abs(letto.gps.lat - gps.lat) < 1e-4 && Math.abs(letto.gps.lon - gps.lon) < 1e-4, JSON.stringify(letto));
   assert.equal(M.leggi(M.riscrivi(jpg, { orientamento: 6 })).gps, undefined);
 
+  // La posizione scritta solo nella descrizione di un programma di fotoritocco si legge, o almeno si sa che c'è.
+  const gatto = fixture('marchi/foto-gatto.jpg');
+  const conXmp = (dati) => {
+    const x = Buffer.from(`http://ns.adobe.com/xap/1.0/\0<rdf:Description ${dati}/>`, 'latin1');
+    return Buffer.concat([gatto.subarray(0, 2), Buffer.from([0xff, 0xe1, (x.length + 2) >> 8, (x.length + 2) & 255]), x, gatto.subarray(2)]);
+  };
+  for (const [dati, lat, lon] of [
+    ['exif:GPSLatitude="45,27.8520N" exif:GPSLongitude="9,11.4000E"', 45.4642, 9.19],
+    ['><exif:GPSLatitude>33,51,24S</exif:GPSLatitude><exif:GPSLongitude>151,12,55E</exif:GPSLongitude><x', -33.8567, 151.2153],
+  ]) {
+    const m = M.leggi(conXmp(dati));
+    assert.ok(Math.abs(m.gps.lat - lat) < 1e-3 && Math.abs(m.gps.lon - lon) < 1e-3, JSON.stringify(m));
+    assert.ok(!Buffer.from(M.riscrivi(conXmp(dati), {})).toString('latin1').includes('GPSLatitude'));
+  }
+  assert.equal(M.leggi(conXmp('exif:GPSLatitude="nord di Milano"')).gpsNascosta, true);
+
   for (const f of ['c2pa-ufficiale-ai.jpg', 'c2pa-ufficiale-ai.png', 'chatgpt-2025-vera.png']) {
     const ai = M.leggi(fixture(`provenienza/${f}`)).ai;
     assert.match(ai || '', /trainedAlgorithmicMedia$/i, f);
