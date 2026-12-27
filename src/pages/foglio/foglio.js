@@ -230,14 +230,15 @@
     scriviVista();
   }
   async function torna(da, a) {
-    let x = da.pop();
-    while (x && !fogli.some((f) => f.nome === x.nome)) x = da.pop();
+    // Le mosse su un foglio che nel file non c'è più non si possono rifare.
+    while (da.length && !fogli.some((f) => f.nome === da[da.length - 1].nome)) da.pop();
+    const x = da[da.length - 1];
     if (!x) return false;
     const n = fogli.findIndex((f) => f.nome === x.nome);
-    // Tolta dalla pila la mossa non si allinea più da sola: ci si passa prima.
-    da.push(x);
+    // Prima di toglierla dalla pila: `allinea` riporta anche le mosse che ci stanno dentro.
     const t = await allinea(n);
-    if (da.pop() !== x) return false;
+    if (da[da.length - 1] !== x) return torna(da, a);
+    da.pop();
     a.push({ nome: x.nome, stato: t.stato, larghezze: t.larghezze });
     t.stato = x.stato;
     t.larghezze = x.larghezze;
