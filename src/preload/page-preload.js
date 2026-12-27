@@ -96,6 +96,12 @@ if (process.argv.includes('--filo-suppress-autoplay')) {
   } catch (_) { /* il blocco non deve MAI impedire il caricamento della pagina */ }
 }
 
+// #3491 — la scheda di un file video la veste il lettore di Filo (loadScripts): fino ad allora il video aspetta.
+const DOCUMENTO_VIDEO = !IS_SUBFRAME && /^video\//i.test(document.contentType || '');
+if (DOCUMENTO_VIDEO) try {
+  globalThis.__snVideoInAttesa = require('./video-in-attesa.js')(document, { fermo: process.argv.includes('--filo-suppress-autoplay') });
+} catch (e) { console.error('[Filo CS] video in attesa', e); }
+
 // Va registrato prima degli script di pagina: certi siti fermano il contextmenu in capture,
 // e a parità di fase vince chi si è registrato prima.
 let contextMenuHandler = null;
