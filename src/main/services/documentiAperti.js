@@ -203,6 +203,7 @@ async function salvaCopia(id, { nome, bytes, wc, pri }) {
   if (stessoPercorso(path.resolve(d.filePath), path.resolve(v.percorso))) return { ok: false, motivo: 'originale' };
   try {
     await fs.promises.writeFile(d.filePath, Buffer.from(bytes));
+    copie.set(id, d.filePath);
     return { ok: true, percorso: d.filePath, nome: path.basename(d.filePath) };
   } catch (e) { return { ok: false, motivo: motivoDaErrore(e) }; }
 }
