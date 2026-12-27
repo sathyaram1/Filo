@@ -105,11 +105,12 @@ async function dallaCartella(cartella) {
       if (out.length >= S().MAX_CAROSELLO) break;
       const r = await riduci({ file: p }, { lato: Math.max(m.larghezza, m.altezza), qualita: 0.88 });
       const src = r ? await Sfondo.aCopia(r.dato) : '';
-      if (src) out.push({ src, titolo: path.basename(p), file: p });
+      if (src) out.push({ src, titolo: path.basename(p), file: p, sfondo: true }); else mancate++;
     }
     return out;
   });
-  return { voci, trovate: file.length };
+  const saltate = require('./fotoDelPc').fraseSaltate({ nuvola: trovati.size - file.length, negate, pieno, mancate });
+  return { voci, trovate: file.length, saltate };
 }
 
 // ── L'orologio ──────────────────────────────────────────────────────────────
