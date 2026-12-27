@@ -82,6 +82,21 @@ class FileSulTelefonoTest {
         pdf.close()
         esegui("cp ${copia.path} ${documento.path}")
         copia.delete()
+        assertTrue("la copia in Download non c'è", documento.length() > 0)
+        dilloAdAndroid()
+    }
+
+    /** Lo fa ogni app che scarica o cancella; la shell no, e l'elenco di Android resterebbe indietro. */
+    private fun dilloAdAndroid() = MediaScannerConnection.scanFile(app, arrayOf(documento.path), arrayOf("application/pdf"), null)
+
+    /** Le schermate di una corsa in GitHub non si scaricano da ogni sessione: perché è rossa lo deve dire il messaggio. */
+    private fun aspetta(cosa: String, millisecondi: Long, vero: () -> Boolean) = try {
+        schermo.waitUntil(cosa, millisecondi) { vero() }
+    } catch (e: ComposeTimeoutException) {
+        val indice = File.trovafile(servizi).indice
+        val noti = indice.adessoCe?.tutti.orEmpty().filter { "-prova" in it.nome }.map { "${it.nome} (${it.tipo}, ${it.giorno}, letto ${indice.letto(it)}): «${indice.prime(it)?.testo}»" }
+        val suDisco = listOf(documento, rinominato).filter { it.exists() }.map { it.name }
+        throw AssertionError("$cosa: non dopo $millisecondi ms. Su disco $suDisco; Filo conosce ${indice.adessoCe?.tutti?.size} file, fra cui $noti", e)
     }
 
     private fun siLegge(testo: String) = schermo.onAllNodes(hasText(testo)).fetchSemanticsNodes().isNotEmpty()
