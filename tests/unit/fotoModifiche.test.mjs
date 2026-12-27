@@ -76,6 +76,23 @@ test('il riquadro di ritaglio resta dentro la foto, non si rovescia e tiene la p
   assert.ok(quasi((q.w * 4) / (q.h * 3), 1), JSON.stringify(q));
 });
 
+test('la scritta di un segno vicino al bordo resta dentro la foto; quella di un segno tagliato via non rientra', () => {
+  const ctx = { font: '', measureText(t) { return { width: t.length * parseFloat(this.font.slice(4)) * 0.6 }; } };
+  const area = { w: 1000, h: 700 };
+  const posto = (s) => D.postoTesto(ctx, { testo: 'totale sbagliato', ...s }, (p) => [p[0] * 1000, p[1] * 700], 10, area);
+  const dentro = (t) => t.x >= 0 && t.y >= 0 && t.x + t.w <= area.w && t.y + t.h <= area.h;
+  for (const [caso, s] of Object.entries({
+    'freccia dal margine sinistro': { forma: 'freccia', p: [[0.05, 0.5], [0.3, 0.5]] },
+    'freccia dal margine destro': { forma: 'freccia', p: [[0.95, 0.5], [0.7, 0.5]] },
+    'freccia dall\'alto': { forma: 'freccia', p: [[0.5, 0.02], [0.5, 0.4]] },
+    'riquadro in basso': { forma: 'riquadro', p: [[0.8, 0.8], [0.99, 0.99]] },
+    'testo a destra': { forma: 'testo', p: [[0.95, 0.5]] },
+    'testo più lungo della foto': { forma: 'testo', testo: 'la rata di dicembre è già stata pagata '.repeat(4), p: [[0.6, 0.9]] },
+    'scritta spostata a mano fuori': { forma: 'freccia', q: [0.97, 0.97], p: [[0.5, 0.5], [0.4, 0.4]] },
+  })) assert.ok(dentro(posto(s)), `${caso}: ${JSON.stringify(posto(s))}`);
+  assert.ok(posto({ forma: 'freccia', p: [[1.6, 0.5], [1.8, 0.5]] }).x > area.w);
+});
+
 test('storia: annulla e rifai, un passo uguale non conta, un passo nuovo taglia il rifai', () => {
   let st = F.storia(F.iniziale());
   st = F.aggiungi(st, F.ruota(F.corrente(st), 1));
