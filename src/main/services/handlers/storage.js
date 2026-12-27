@@ -389,16 +389,12 @@ module.exports = function register(on, ctx) {
   const NOME_MAX = 2000;
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
-<<<<<<< ORIG_HEAD
     // `campo`: il menu che apre «Incolla» su un campo vuole anche le altre forme degli appunti di adesso (#2557).
     const forme = typeof msg.campo === 'string' ? { forme: await CopiaUnica().altreForme(msg.campo) } : {};
-    return { ok: true, items: await Appunti().leggi(), ...forme };
-=======
     const tutte = await Appunti().leggi();
     const items = Appunti().inVista(tutte);
     // Le nascoste solo alla pagina che le può rimettere: il menu «Incolla» è un'altra vista della cronologia.
-    return dallaSicurezza(origin) ? { ok: true, items, nascoste: tutte.filter((x) => x.nascosta) } : { ok: true, items };
->>>>>>> origin/main
+    return { ok: true, items, ...(dallaSicurezza(origin) ? { nascoste: tutte.filter((x) => x.nascosta) } : {}), ...forme };
   });
 
   // La cronologia appunti cambia da dovunque: una copia in una scheda qualsiasi,
