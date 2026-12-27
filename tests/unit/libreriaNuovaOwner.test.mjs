@@ -49,7 +49,7 @@ test('lo smistamento porta la richiesta di una libreria all\'owner: il passo cit
   const testo = readRoleInstructions('smistamento');
   // Il numero si risolve nel titolo: main ha già rinumerato i passi una volta sotto questa frase.
   const passi = Object.fromEntries([...testo.matchAll(/^(\d+)\. \*\*(.+?)\*\*/gm)].map((m) => [m[1], m[2]]));
-  const m = unito(testo).match(/Nemmeno la richiesta di aggiungere una libreria di altri: la D-468 dice che decide lui, non cosa, e nemmeno il manutentore può dare quel sì: la pubblichi sempre, con `--tocca (\w+)`, al passo (\d+) /);
+  const m = unito(testo).match(/Nemmeno la richiesta di aggiungere una libreria di altri: la D-468 dice che decide l'owner, non cosa, e nemmeno il manutentore può dare quel sì: la pubblichi sempre, con `--tocca (\w+)`, al passo (\d+) /);
   assert.ok(m, 'la frase sulle librerie');
   assert.match(passi[m[2]] || '', /^Decide l'owner/, `il passo ${m[2]} è «${passi[m[2]]}»`);
   assert.match(unito(testo), new RegExp(`smista pubblica <file\\.json> \\[--tocca [\\w,]*\\b${m[1]}\\b`), 'la voce è fra quelle ammesse');
