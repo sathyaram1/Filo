@@ -21,8 +21,9 @@ class Eseguita(val evento: Evento, val esito: EsitoAzione)
 /**
  * [daFuori]: fra ciò che il modello ha letto c'è un testo che l'utente non ha scritto (un allegato, una notifica, una pagina).
  * Allora non parte niente: resta la riga di ciò che farebbe, e la fa il tocco. [scritta]: quando è stata scritta la frase.
+ * [domanda]: il suo evento nel filo.
  */
-suspend fun Servizi.esegui(azione: Azione, argomenti: JSONObject, daFuori: Boolean, scritta: Long = System.currentTimeMillis()): Eseguita {
+suspend fun Servizi.esegui(azione: Azione, argomenti: JSONObject, daFuori: Boolean, scritta: Long = System.currentTimeMillis(), domanda: Long? = null): Eseguita {
     // Solo i parametri dichiarati: gli altri li usano i seguiti, e chi scrive da fuori non deve poterli dare.
     val puliti = JSONObject().put(SCRITTA, scritta)
     for (p in azione.parametri) argomenti.opt(p.nome)?.takeIf { it != JSONObject.NULL }?.let { puliti.put(p.nome, it) }
