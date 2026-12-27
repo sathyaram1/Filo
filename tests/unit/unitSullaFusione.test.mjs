@@ -14,7 +14,7 @@ import { pidMorto } from '../helpers/processi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import {
   decidiEsito, chiaveTest, fileDellaChiave, testoProva, togliCollegamento, chiudiAlbero, gitIn,
-  provaUnitSullaFusione, pulisciResti, assicuraStoria, testoStoria, FILE_NOVITA,
+  lanciaUnit, provaUnitSullaFusione, rossiDellaCorsa, pulisciResti, assicuraStoria, testoStoria, FILE_NOVITA,
 } from '../../scripts/lib/unit-sulla-fusione.mjs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
