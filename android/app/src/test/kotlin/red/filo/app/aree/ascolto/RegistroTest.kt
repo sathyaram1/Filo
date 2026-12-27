@@ -386,6 +386,8 @@ class RegistroTest {
         servizi.filo.togli(evento.id)
         finche(0)
         assertEquals(0, viste().size)
+        suspend fun contate() = servizi.archivio.notifiche().perGiorno().first().map { it.quante }
+        assertEquals("sono arrivate lo stesso, e la media non scende", listOf(2), contate())
         servizi.filo.rimetti(evento)
         finche(2)
         assertEquals(listOf("una", "due"), viste().map { it.testo })
