@@ -83,7 +83,7 @@ object Ascolto : Area {
                 },
             ) {},
             VoceDiPagina(
-                Posto.COSA_VEDE_FILO, "Quanto ci metto a ricevere una notifica",
+                Posto.COSA_VEDE_FILO, "Tempo per riceverne una",
                 "Il tempo fra l'arrivo di una notifica e quando la vedo, con lo schermo acceso e spento. Servirà a sapere se posso zittirne una prima che suoni.",
                 ascolto().tempi().map { tempi(it, Cosa.ARRIVO) },
             ) {},
