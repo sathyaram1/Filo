@@ -98,6 +98,7 @@
         '/password — password, indirizzi e carte salvati',
         '/preferenze — preferenze',
         '/editor — apri l\'editor',
+        '/ricorrenti — i compiti che Filo rifà da solo, col cerca bonus',
         '/incognito — apri una finestra in incognito',
         '/pulisci, /pulizia — riordina e archivia le schede non più utili',
         '/riordina — riordina le schede per colore (nessuna viene chiusa)',
