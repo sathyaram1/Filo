@@ -52,7 +52,7 @@
 
   function voci(target) {
     const el = target && target.nodeType === 1 ? target : target && target.parentElement;
-    const img = el && el.closest ? el.closest('.filo-galleria-img[data-sfondo]') : null;
+    const img = el && el.closest ? el.closest('.filo-galleria-img') : null;
     if (!img) return [];
     const I = global.SN_ICONS || {};
     const icona = (n) => (typeof I[n] === 'function' ? I[n](16) : '');
