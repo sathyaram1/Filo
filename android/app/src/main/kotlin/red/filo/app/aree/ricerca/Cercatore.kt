@@ -219,8 +219,10 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         aperta = null
         chiudiAVuoto(contenuto.testo)
         _chiuse.update { it + 1 }
+        val domande = servizi.aree.domande
+        // La risposta arriva lì.
+        if (domande != null && servizi.aree.schermate.any { it.nome == Navigazione.FILO }) servizi.navigazione.apri(Navigazione.FILO)
         servizi.ambito.launch {
-            val domande = servizi.aree.domande
             if (domande != null) {
                 domande.manda(contenuto)
             } else {
