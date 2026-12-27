@@ -100,6 +100,11 @@ fun Barra(
                     { valore = it; bozza.scrivi(it.text) },
                     Modifier.fillMaxWidth().focusRequester(fuoco).onFocusChanged { scrive = it.isFocused; alFuoco(it.isFocused) }
                         .onGloballyPositioned { dove = it.boundsInRoot() }
+                        // Cancellando ancora, a testo finito, se ne va l'ultima cosa allegata.
+                        .onPreviewKeyEvent { tasto ->
+                            val ultimo = contenuto.allegati.lastOrNull().takeIf { tasto.key == Key.Backspace && tasto.type == KeyEventType.KeyDown && valore.text.isEmpty() }
+                            ultimo?.let(bozza::togli) != null
+                        }
                         .semantics {
                             contentDescription = SCRIVI_A_FILO
                             menu?.let { customActions = listOf(CustomAccessibilityAction("Apri il menu") { ambiente.apri(it, dove); true }) }
