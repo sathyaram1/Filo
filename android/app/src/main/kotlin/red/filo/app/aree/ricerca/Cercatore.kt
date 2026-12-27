@@ -191,7 +191,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     }
 
     /** Come dall'icona: se era già aperta la si ritrova com'era. */
-    private fun apri(app: Apertura.App): Boolean = apri(
+    private fun lancia(app: Apertura.App): Boolean = apri(
         Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(app.pacchetto, app.attivita).addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
     )
 
