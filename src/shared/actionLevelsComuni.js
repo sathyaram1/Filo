@@ -118,6 +118,6 @@
   global.SN_LIVELLI_COMUNI = {
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, questoComputer, restaSulComputer, indirizzoCheEsce,
     proxyDomain, targetList, targetCount, esito, piatto, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi,
-    alOriginale, traduzioneFatta,
+    cartellaFotoFuori, modoSfondo, eIdImmagine, alOriginale, traduzioneFatta,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
