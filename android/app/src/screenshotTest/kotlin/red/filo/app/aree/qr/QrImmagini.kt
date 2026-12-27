@@ -81,6 +81,6 @@ fun VociDeiQrERigaNelFilo() = Foglio {
         RigaDiTesto("QR che inquadri", valore = "Acceso") {}
         RigaDiTesto("QR nelle schermate", valore = "Manca il permesso · Attiva") {}
         RigaDiTesto("Fotocamera accesa oggi", valore = RigaGiornoQr("2026-03-11", 9, 4, 14_200).inParole(0.0204)) {}
-        RigaDiTesto("10 marzo", sotto = RigaGiornoQr("2026-03-10", 12, 0, 23_800).inParole(null)) {}
+        RigaDiTesto("Martedì 10 marzo",sotto = RigaGiornoQr("2026-03-10", 12, 0, 23_800).inParole(null)) {}
     }
 }
