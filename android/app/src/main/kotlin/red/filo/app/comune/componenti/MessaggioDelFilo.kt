@@ -113,17 +113,17 @@ fun MessaggioDelFilo(
             }
             is CosaNelFilo.Azione -> {
                 val barrata = if (cosa.annullata) Tema.testo.copy(color = Tema.coloreTenue, textDecoration = TextDecoration.LineThrough) else Tema.testo
-                val comando = cosa.disfa?.takeUnless { cosa.annullata }?.let { annulla ?: it.parola }
+                val comando = cosa.disfa?.takeIf { siAnnulla && !cosa.annullata }?.let { annulla ?: it.parola }
                 // Coi caratteri grandi una parola accanto lascerebbe al testo una colonna di due lettere: va sotto, larga.
-                val accanto = LocalDensity.current.fontScale < CARATTERI_GRANDI
+                val ciSta = LocalDensity.current.fontScale < CARATTERI_GRANDI
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Scritta(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
-                    if (cosa.annullata && accanto) BasicText("Annullata", style = Tema.testoTenue)
-                    // Il respiro attorno alla parola esce nel margine: la parola finisce dove finisce «Annullata».
-                    if (comando != null && accanto) ComandoAnnulla(comando,Modifier.offset(x = 8.dp), alAnnulla)
+                    if (cosa.annullata && ciSta) BasicText("Annullata", style = Tema.testoTenue)
+                    if (comando != null && ciSta) Parola(comando, alTocco = alAnnulla)
+                    if (accanto != null && !vaSotto) Parola(accanto.testo) { alSeguito?.invoke(accanto) }
                 }
-                if (cosa.annullata && !accanto) BasicText("Annullata", style = Tema.testoTenue)
-                if (comando != null && !accanto) ComandoAnnulla(comando,Modifier.offset(x = (-8).dp).fillMaxWidth(), alAnnulla)
+                if (cosa.annullata && !ciSta) BasicText("Annullata", style = Tema.testoTenue)
+                if (comando != null && !ciSta) Parola(comando, Modifier.offset(x = (-16).dp).fillMaxWidth(), Alignment.CenterStart, alAnnulla)
             }
             is CosaNelFilo.Gruppo -> {
                 // Alto quanto basta al polpastrello: aprendosi, il titolo resta dov'era.
