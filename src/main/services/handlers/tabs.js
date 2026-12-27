@@ -57,7 +57,8 @@ module.exports = function register(on, ctx) {
   });
 
   on(MSG.CASELLE_IN_SOSPESO, soloFilo(async (msg, sender) => {
-    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso));
+    const foto = !!msg && msg.motivo === 'foto';
+    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso), ...(foto ? ['foto', finisciFoto] : []));
     return { ok: true };
   }));
 
