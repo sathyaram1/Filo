@@ -33,6 +33,7 @@ import java.util.Locale
 import red.filo.app.comune.archivio.RigaCodice.Fatto
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaTrascinabile
+import red.filo.app.comune.pulito
 
 /**
  * Cosa si può fare di un codice: la frase della riga e ciò che parte col tocco. [breve]: come si chiama in mezzo ad altri.
