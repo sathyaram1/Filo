@@ -103,9 +103,27 @@ jobs:
         if: steps.numero.outputs.pronta == 'si'
         run: npm run android:prova-telefono
 
+      # Le routine leggono questo registro ma non scaricano gli artefatti, e Gradle non scrive perché una prova sul telefono è rossa.
       - name: Registro dell'emulatore
         if: failure()
-        run: tail -n 60 emulatore.log 2>/dev/null || true
+        run: |
+          tail -n 60 emulatore.log 2>/dev/null || true
+          cd android/app/build/outputs 2>/dev/null || exit 0
+          find connected_android_test_additional_output androidTest-results -type f 2>/dev/null || true
+          grep -rh --include='TEST-*.xml' -B1 -A12 '<failure' androidTest-results 2>/dev/null || true
+
+      # Anche da rosso: è lì che servono. Il numero del tentativo, o rilanciare una corsa rossa urterebbe il nome già preso.
+      - name: Schermata e registri delle prove
+        if: always() && steps.numero.outputs.pronta == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-prove-${{ github.run_attempt }}
+          path: |
+            android/app/build/outputs/connected_android_test_additional_output/
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/
+            emulatore.log
+          retention-days: 14
 
       - name: Il file da firmare
         if: steps.numero.outputs.pronta == 'si'
@@ -191,7 +209,7 @@ jobs:
         run: |
           TESTO="Su questo commit di main la versione di Filo per Android non e' uscita: chi l'ha installata resta su quella di prima. Si e' fermato il lavoro «${DOVE}» di .github/workflows/android.yml (costruisci: prove, costruzione e telefono finto; pubblica: firma e release).
 
-          Registro: gh api repos/${REPO}/actions/runs/${CORSA}/jobs elenca i lavori col loro id, gh api repos/${REPO}/actions/jobs/<id>/logs stampa il registro di uno. Regole: patterns/android-esce-in-una-release-sua.md.
+          Registro: gh api repos/${REPO}/actions/runs/${CORSA}/jobs elenca i lavori col loro id, gh api repos/${REPO}/actions/jobs/<id>/logs stampa il registro di uno. La schermata del telefono finto e i registri delle prove: gh api repos/${REPO}/actions/runs/${CORSA}/artifacts, quello che comincia per android-prove. Regole: patterns/android-esce-in-una-release-sua.md.
 
           Commit: ${COMMIT}"
           node scripts/build-alarm.mjs "Filo per Android: la versione non esce" "$TESTO" --chiave "android:${DOVE}" --commit "$COMMIT"

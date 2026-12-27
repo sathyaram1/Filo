@@ -13,7 +13,7 @@ rete va un comando solo, che insiste, e gli altri girano su ciò che ha portato:
 | `npm run android:costruisci` | l'APK di debug, offline |
 | `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato |
 
-I nomi sono un contratto col cancello: non cambiano. Serve Java 21, anche in
+I nomi li chiamano `finish:check` e `.github/workflows/android.yml`: non cambiano. Serve Java 21, anche in
 GitHub Actions, e curl 7.84. L'SDK va in `ANDROID_HOME`, o dove lo mette Android
 Studio; mai nel repo.
 
@@ -160,12 +160,22 @@ d'uso: in cloud quegli indirizzi sono chiusi.
   le stesse 799 impronte.
 - L'emulatore su GitHub Actions parte in 43 s.
 
-## Cosa in routine non si verifica
+## Le prove sul telefono finto girano in GitHub
 
-L'ambiente non ha KVM, quindi niente emulatore. Una prova sotto `androidTest` si
-scrive, si compila (lo fa `android:test`) e nel report si dichiara
-«implementata ma non verificata: manca l'emulatore». Lo screenshot che salva
-torna in `android/app/build/outputs/connected_android_test_additional_output/`.
+L'ambiente delle routine non ha KVM, quindi niente emulatore. Prima della fusione
+il server non prova niente (#4058): chi tocca `android/` lancia la corsa dal suo
+ramo già spedito, prima di consegnare. Dura circa sette minuti e non pubblica.
+
+- parte con `gh workflow run android.yml --ref <ramo>`;
+- l'esito sta in `gh api 'repos/sathyaram1/Filo/actions/workflows/android.yml/runs?branch=<ramo>'`;
+- la schermata dell'app e i registri stanno nell'artefatto `android-prove-<tentativo>`
+  della corsa, anche quando è rossa. Da una routine non si scarica (la rete lo rifiuta):
+  lì si legge il registro del lavoro (`gh api repos/sathyaram1/Filo/actions/jobs/<id>/logs`),
+  che porta la prova fallita col suo perché e l'elenco dei file salvati.
+
+Dopo la fusione la stessa corsa riparte su main: con un rosso la versione non esce
+e nasce un feedback. Se da un ramo la corsa non si riesce a lanciare, nel report si
+dichiara «implementata ma non verificata sul telefono finto», col perché.
 
 `finish:check` lancia `android:prepara` e `android:test` se il ramo tocca
 `android/` o gli strumenti che la provano; sul PC dell'owner li salta e lo dice.

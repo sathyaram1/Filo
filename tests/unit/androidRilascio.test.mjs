@@ -269,6 +269,23 @@ describe('.github/workflows/android.yml', () => {
     assert.match(lavoro('pubblica'), /needs: costruisci\n {4}if: \$\{\{ success\(\) && github\.ref == 'refs\/heads\/main'/);
   });
 
+  test('schermata e registri restano da vedere anche quando una prova è rossa', () => {
+    const passi = lavoro('costruisci').split(/^ {6}- name: /m);
+    const passo = passi.find((p) => p.startsWith('Schermata e registri'));
+    assert.ok(passo, 'manca il passo che li salva');
+    assert.match(passo, /^ {8}if: always\(\) && /m, 'dopo un rosso GitHub salta i passi senza always()');
+    assert.match(passo, /name: android-prove-\$\{\{ github\.run_attempt \}\}/, 'due tentativi della stessa corsa non possono avere lo stesso nome');
+    for (const p of ['outputs/connected_android_test_additional_output/', 'outputs/androidTest-results/', 'reports/']) assert.ok(passo.includes(`android/app/build/${p}`), p);
+    assert.match(passo, /^ {12}emulatore\.log$/m);
+    assert.ok(passi.findIndex((p) => p.includes('android:prova-telefono')) < passi.indexOf(passo));
+    const registro = passi.find((p) => p.startsWith('Registro dell\'emulatore'));
+    assert.match(registro, /if: failure\(\)[\s\S]*'<failure' androidTest-results/, 'chi non scarica gli artefatti legge qui perché è rossa');
+    assert.match(lavoro('avviso'), /android-prove/, 'chi riceve l\'avviso deve sapere che ci sono');
+    // Una prova rossa si ferma all'asserzione: la schermata si prende dopo, qualunque sia l'esito.
+    const prova = leggi('android/app/src/androidTest/kotlin/red/filo/app/AvvioSulTelefonoTest.kt');
+    assert.match(prova, /@After\s+fun \w+\(\) \{\s+takeScreenshot\(\)/);
+  });
+
   test('la chiave la vede solo «pubblica», che non costruisce niente', () => {
     assert.deepEqual(['costruisci', 'pubblica', 'avviso'].filter((n) => /secrets\.FILO_ANDROID_FIRMA/.test(lavoro(n))), ['pubblica']);
     assert.doesNotMatch(lavoro('pubblica'), /npm run|gradle|npm ci/);
