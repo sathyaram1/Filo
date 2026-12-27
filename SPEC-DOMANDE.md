@@ -42,7 +42,7 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 **3.4 Risposta.** Una scelta applica la sua azione. Le sole parole non applicano niente: nasce il compito «Gestisci la risposta». Se il feedback non è fermo, la decisione si accoda e lo stato non cambia. Una risposta diversa dalla provvisoria su un lavoro già fuso continua in un figlio, e il fuso resta chiuso.
 
-**3.5 Prima dell'owner.** Ogni domanda passa dallo smistamento (`routines/roles/smistamento.md`), che ferma guasti, doppioni, cose già decise e cose del manutentore. All'owner restano dati, sicurezza, gusto, prodotto e spesa. Se non riesce, la domanda esce com'è. «Gestisci la risposta» non esegue mai azioni di consenso.
+**3.5 Prima dell'owner.** Ogni domanda passa dallo smistamento (`routines/roles/smistamento.md`), che ferma guasti, doppioni, cose già decise e cose del manutentore. Prima di aprire il feedback di un guasto, se la chiave non ne trova uno, il server elenca quelli aperti da Filo nelle ultime 24 ore: lo smistamento ne sceglie uno o li dichiara guardati, e due smistamenti insieme si vedono (#3737). All'owner restano dati, sicurezza, gusto, prodotto e spesa. Se non riesce, la domanda esce com'è. «Gestisci la risposta» non esegue mai azioni di consenso.
 
 **3.6 Registro.** Una risposta può lasciare un principio, e prima di chiedere si guarda lì. Un principio non fidato non arriva a un biglietto pulito; uno contestato non si riusa; nessuno chiude un «da fare». Una risposta scritta da una sessione locale vale come dell'owner; su un lavoro server lui la conferma.
 
