@@ -98,7 +98,7 @@
   }
 
   window.SN_PREF_FUNZIONI = {
-    init(deps) { ({ $, MSG, persist, limitiDelCampo, salvaERiscrivi } = deps); },
-    stimaImmagini, valoreDelCampo, valoreSalvato, riempi, ascolta,
+    init(deps) { ({ $, persist, limitiDelCampo, salvaERiscrivi } = deps); },
+    valoreDelCampo, valoreSalvato, riempi, ascolta,
   };
 })();
