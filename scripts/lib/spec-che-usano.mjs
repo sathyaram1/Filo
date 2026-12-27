@@ -243,3 +243,53 @@ export function leggiSorgenti(root) {
   }
   return sorgenti;
 }
+
+/**
+ * Gli spec da lanciare per `changed`, fra quelli tracciati in `root`: per nome, più quelli che importano o lanciano un
+ * modulo cambiato. Con loro i file che non scelgono perché cambiano solo nei commenti, i file con un'area oltre la soglia
+ * (`spec` quanti ne ha, `lanciati` quanti ne partono) e quanti spec di quelle aree restano a main (`lasciati`).
+ */
+export function specDellaScelta({ changed, base, root = ROOT }) {
+  // `ls-files` e filtro in memoria: `--error-unmatch` stampava un errore per ogni spec inesistente, e sembrava un guasto.
+  let elenco = [];
+  try {
+    elenco = execFileSync('git', ['ls-files', '-z', 'tests/*.spec.mjs'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).split('\u0000').filter(Boolean);
+  } catch { /* senza elenco non parte nessuno spec, come senza git */ }
+  const tracked = new Set(elenco);
+  const soloCommenti = cambiatiSoloNeiCommenti(changed, { base, root });
+  const veri = changed.filter((f) => !soloCommenti.includes(f));
+  const perNome = specPerNome(veri, elenco);
+  const perUso = specCheUsano(veri, leggiSorgenti(root));
+  const specs = [...new Set([...perNome.specs, ...perUso.specs])].filter((s) => tracked.has(`${s}.spec.mjs`));
+  const aree = new Map();
+  for (const { file, area } of [...perNome.larghe, ...perUso.larghe]) aree.set(file, new Set([...(aree.get(file) || []), ...area]));
+  const troppoLarghi = [...aree].map(([file, area]) => ({ file, spec: area.size, lanciati: specs.filter((s) => area.has(s)).length }));
+  const lasciati = new Set([...aree.values()].flatMap((a) => [...a])).difference(new Set(specs)).size;
+  return { specs, soloCommenti, troppoLarghi, lasciati };
+}
+
+function elencoCorto(file, mostrati = 8) {
+  return file.slice(0, mostrati).join(', ') + (file.length > mostrati ? ` e altri ${file.length - mostrati}` : '');
+}
+
+/**
+ * Perché la scelta degli spec è quella, quando non è ovvio: nessuno spec, un'area larga lasciata a main, o file tolti
+ * perché cambiano solo nei commenti. Un lavoro sul server fa girare qui solo gli unit, e chi legge deve sapere perché
+ * (#2425). PURA.
+ */
+export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLarghi = [], lasciati = 0, specs = 0 }) {
+  const tolti = soloCommenti.filter((f) => changed.includes(f));
+  const larghi = troppoLarghi.filter((l) => changed.includes(l.file));
+  const rigaLarghi = larghi.length
+    ? `▸ Aree oltre ${SOGLIA_AREA} spec, da cui lancio solo quelli che servono al file: ${elencoCorto(larghi.map((l) => `${l.file} (${l.lanciati || 'nessuno'} di ${l.spec})`))}. Gli altri ${lasciati} li prova main dopo la fusione.`
+    : '';
+  const conLarghi = (riga) => [riga, rigaLarghi].filter(Boolean).join('\n');
+  if (specs > 0) return conLarghi(tolti.length ? `▸ Cambiano solo nei commenti, e non scelgono spec: ${elencoCorto(tolti)}.` : '');
+  if (!changed.length) return '▸ Nessuno spec da lanciare: il ramo non cambia file rispetto alla linea principale. Corro solo gli unit.';
+  const altri = changed.filter((f) => !tolti.includes(f) && !larghi.some((l) => l.file === f));
+  const parti = [
+    ...(tolti.length ? [`${tolti.length} cambiano solo nei commenti (${elencoCorto(tolti)})`] : []),
+    ...(altri.length ? [`${tolti.length || larghi.length ? 'gli altri' : `tutti (${changed.length})`} non li prova nessuno spec (${elencoCorto(altri)})`] : []),
+  ];
+  return conLarghi(parti.length ? `▸ Nessuno spec da lanciare, corro solo gli unit: dei file cambiati, ${parti.join('; ')}.` : '▸ Nessuno spec da lanciare, corro solo gli unit.');
+}
