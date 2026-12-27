@@ -99,11 +99,24 @@ class LeQuattro(
     /** Lo schermo si è acceso, o la casa sta per comparire: prima che si veda. */
     fun siAccende() {
         if (!schermoAcceso()) return
-        // Se Filo era stato chiuso, nessuno gli ha detto che lo schermo si è spento: dopo tre ore senza vedere la casa è successo di certo.
-        val daTanto = !vista && adesso() - ricordo.getLong(VISTA, 0) > 3 * ORA
+        val perso = !spento && spegnimentoPerso()
         vista = true
-        if (spento || daTanto) applica()
+        ricordo.edit { putLong(SONNO, sonno()) }
+        if (spento || perso) applica()
         spento = false
+        // Il piano era quello dell'ultima volta che l'avviso è arrivato: la volta dopo parte da oggi.
+        if (perso) servizi.ambito.launch { prepara() }
+    }
+
+    /**
+     * Chi era chiuso, o non è la casa del telefono e sta in disparte (da Android 14), non riceve l'avviso che lo schermo si è
+     * spento. Lo dice il sonno del telefono; in carica però può non dormire mai, e allora valgono tre ore senza vedere la casa.
+     */
+    private fun spegnimentoPerso(): Boolean {
+        // Meno di prima: il telefono è stato riavviato.
+        if (ricordo.contains(SONNO) && sonno() - ricordo.getLong(SONNO, 0) !in 0..1_000) return true
+        val avvisata = vista && servizi.permessi.stato(Permesso.CASA) == StatoPermesso.DATO
+        return !avvisata && adesso() - ricordo.getLong(VISTA, 0) > 3 * ORA
     }
 
     fun casaComparsa() {
