@@ -180,8 +180,11 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
   if (locale && locale.frase) return no(locale.frase);
   if (!locale && !/^https?:\/\//i.test(scritto)) return no(scritto ? `«${scritto.slice(0, 200)}» non è l'indirizzo di un video.` : 'Manca l\'indirizzo del video da tagliare.');
   const indirizzo = locale ? locale.url : scritto;
-  const n = normalizza(pezzi);
+  const n = intero ? { pezzi: [{ da: 0, a: 0, titolo: String(titolo || '').slice(0, 120) }] } : normalizza(pezzi);
   if (!n.pezzi) return no(n.frase);
+  const M = require('./videoModifiche');
+  const cambi = M.pulisci(modifiche);
+  const faseDelLavoro = t(intero ? 'copia_fase_lavoro' : 'clip_fase_taglio');
   if (!require('./funzioniBuild').salvaVideoInStreaming) {
     return no(locale ? 'Questa versione di Filo non taglia i video.' : 'Questa versione di Filo non scarica i video in streaming, quindi non ne taglia le clip.');
   }
