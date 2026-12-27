@@ -302,7 +302,8 @@ private fun SopraLaCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Sli
     if (!pronto && chiuso) return
     Box(
         Modifier.fillMaxSize().then(if (slitta.lato != 1) Modifier.clearAndSetSemantics {} else Modifier)
-            .graphicsLayer { translationY = if (slitta.posizione < 0) slitta.altezza else scostamento(slitta); alpha = if (portata) 0f else 1f },
+            .graphicsLayer { translationY = if (slitta.posizione < 0) slitta.altezza else scostamento(slitta); alpha = if (portata) 0f else 1f }
+            .copreIlTocco(),
     ) {
         TutteLeApp(
             tutte, lista,
