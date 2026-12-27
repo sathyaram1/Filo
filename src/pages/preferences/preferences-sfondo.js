@@ -48,11 +48,13 @@
     return null;
   }
 
-  // Un'immagine che Filo ha già (`rif`: una miniatura trascinata, una del carosello) non si ricodifica.
-  async function usaRif(rif) {
+  // Un'immagine che Filo ha già (`voce`: una miniatura trascinata, una del carosello) non si ricodifica.
+  async function usaVoce(voce) {
     dici('');
-    const r = await manda({ type: MSG.SFONDO_HOME_IMPOSTA, rif }, 'Non sono riuscito a cambiare lo sfondo: riprova.');
-    if (r) { mostra({ [TOKEN]: r.rif }); salvato(); }
+    if (!voce.sfondo && (voce.originale || voce.file)) aspetta('Prendo la foto a tutto schermo…');
+    const r = await manda({ type: MSG.SFONDO_HOME_IMPOSTA, voce }, 'Non sono riuscito a cambiare lo sfondo: riprova.');
+    if (!chiedendo) aspetta('');
+    if (r && r.rif) { mostra({ [TOKEN]: r.rif }); salvato(); }
   }
 
   let inCorso = false;
