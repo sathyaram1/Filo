@@ -114,13 +114,21 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
             return pezzi.any { p ->
                 val straniera = p.any { it in '\u0370'..'\u058f' }
                 straniera && (p.any { it in 'a'..'z' } || latino && p.all { it.code < 0x80 || it in SEMBRANO }) ||
-                    p.replace("-", "") !in MARCHI && ossatura(p) in OSSATURE
+                    p.replace("-", "") !in MARCHI && ossatura(p).let { o -> OSSATURE.any { somiglia(o, it) } }
             }
         }
 
         private val OSSATURE by lazy { MARCHI.mapTo(mutableSetOf(), ::ossatura) }
 
-        private fun ossatura(testo: String) = Normalizer.normalize(testo.replace("-", ""), Normalizer.Form.NFC).replace("rn", "m").replace("vv", "w")
-            .map { SEMBRANO[it] ?: it }.joinToString("")
+        /** Una lettera straniera che nessun elenco conosce può stare per qualunque altra. Quante, è la regola del PC: in un nome corto nessuna. */
+        private fun somiglia(ossatura: String, marchio: String): Boolean {
+            if (ossatura.length != marchio.length) return false
+            val ignote = ossatura.count { it.code >= 0x80 }
+            return ignote <= (if (marchio.length >= 8) 2 else if (marchio.length >= 5) 1 else 0) && ossatura.indices.all { ossatura[it].code >= 0x80 || ossatura[it] == marchio[it] }
+        }
+
+        /** Senza trattini, senza i segni sopra e sotto le lettere, e ogni lettera diventata quella a cui somiglia. */
+        private fun ossatura(testo: String) = Normalizer.normalize(testo.replace("-", ""), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+            .map { SEMBRANO[it] ?: LATINE[it] ?: it }.joinToString("").replace("rn", "m").replace("vv", "w")
     }
 }
