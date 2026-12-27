@@ -2442,7 +2442,9 @@
   // Le voci che una pagina di Filo dà ai suoi elementi (il segno di un cambio sulla bolla, #867): ogni
   // fornitore in SN_VOCI_PAGINA riceve l'elemento cliccato. Mai sui siti: lì quel nome è della pagina.
   function vociDellaPagina(target) {
-    if (!PAGINA_DI_FILO || !target) return [];
+    // Il lettore video è di Filo anche se la scheda sta all'indirizzo del video.
+    if (!PAGINA_DI_FILO) return (target && self.SN_LETTORE_PAGINA?.voci(target)) || [];
+    if (!target) return [];
     const fornitori = Array.isArray(self.SN_VOCI_PAGINA) ? self.SN_VOCI_PAGINA : [];
     const out = [];
     for (const f of fornitori) {
