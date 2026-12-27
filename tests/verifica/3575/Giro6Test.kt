@@ -115,7 +115,7 @@ class Giro6Test {
     fun `ok su un telefono vuoto le parole di una riga rientrano e il tocco fa la sua azione una volta sola`() = runBlocking {
         primoTelefono()
         rimetti()
-        assertEquals(RigaScelta.Dove.AZIONI, servizi.archivio.scelte().tutte().first { it.cosa == "app it.luce/Casa" }.dove)
+        assertEquals("app it.luce/Casa", servizi.archivio.scelte().di(RigaScelta.Dove.AZIONI).first().single().cosa)
         val riga = proposta()
         val parola = (riga.cosa as CosaNelFilo.Azione).seguiti.single()
         servizi.segui(riga.id, parola)
