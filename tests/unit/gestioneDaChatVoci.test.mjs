@@ -129,7 +129,7 @@ const pannello = (id) => pannelli.find((p) => p.id === id).html;
 const CONTROLLI = {
   stats: {
     mgRtOpenToggle: 'aperto.redteam', 'mgRtTetto-perUserDay': 'redteam.perUserDay', 'mgRtTetto-globalDay': 'redteam.globalDay',
-    'mgIpToggle-bacheca': 'aperto.bacheca', 'mgIpToggle-mazzi': 'aperto.mazzi',
+    'mgIpToggle-bacheca': 'aperto.bacheca', 'mgIpToggle-mazzi': 'aperto.mazzi', mgVrNumero: 'versioniRitirate',
   },
   crediti: {
     mgCrRiservaA: 'riservaA', mgCrRinnovoA: 'rinnovoA', mgCrTettoB: 'tettoB', mgCrRinnovoB: 'rinnovoB', mgCrTaratura: 'usdPer100', mgCrProvaFino: 'provaFino',
