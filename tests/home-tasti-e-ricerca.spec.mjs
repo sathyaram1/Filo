@@ -44,7 +44,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
   try {
     let page = await casa(app);
     // Di serie (#2781) tutti i tasti sono nella griglia, profilo compreso, e il «+» è vuoto.
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
     await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
     await page.screenshot({ path: join(SHOTS, '2372-tasti-chiara.png') });
 
@@ -99,7 +99,7 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   await expect(menu.principale).toBeVisible();
   expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Sposta prima', 'Sposta dopo', 'Metti nel «+»', 'Assegna una lettera']);
   await menu.scegli('Sposta prima');
-  await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'impostazioni', 'profilo']);
+  await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
   await tasto(page, 'cronologia').click({ button: 'right' });
   await menu.scegli('Metti nel «+»');
   await expect.poll(() => inVista(page)).not.toContain('cronologia');
