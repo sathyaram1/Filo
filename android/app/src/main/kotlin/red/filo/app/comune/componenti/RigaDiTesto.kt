@@ -48,7 +48,7 @@ fun RigaDiTesto(
     Row(
         modifier.then(spinta).fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
             .background(if (accesa) Tema.accento.copy(alpha = Tema.VELO_ACCESO) else Color.Transparent)
-            .premibile(menu, alTocco)
+            .premibile(if (nomeTagliato || sottoTagliato) menu.colTestoIntero(testo, sotto) else menu, alTocco)
             .semantics { if (accesa) selected = true }
             .heightIn(min = Tema.riga)
             .padding(horizontal = Tema.margine, vertical = 8.dp),
