@@ -72,6 +72,8 @@ abstract class FiloTest {
         assertEquals(listOf(CosaNelFilo.Nota("dopo")), cose())
         repeat(2) { filo.rimetti(prima) }
         assertEquals(listOf(CosaNelFilo.Nota("prima"), CosaNelFilo.Nota("dopo")), cose())
+        assertEquals("una cosa di ieri sta prima di quelle di oggi", 10L, filo.aggiungi(CosaNelFilo.Nota("ieri"), quando = 10).quando)
+        assertEquals(CosaNelFilo.Nota("ieri"), cose().first())
     }
 
     @Test
