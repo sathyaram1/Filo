@@ -47,6 +47,21 @@ private class Sfrondata(var intera: CosaNelFilo.Domanda) {
     fun com() = intera.copy(allegati = intera.allegati.filterNot { it.chi in tolti })
 }
 
+/** Lo stesso, di una frase che aspetta di partire. [uscita]: non le restava niente, e se n'è andata. */
+private class FraseSfrondata(private val riga: RigaFrase, private val intera: List<Allegato>, private val frasi: TabellaFrasi) {
+    val tolti = mutableSetOf<String>()
+    private var uscita = false
+
+    suspend fun scrivi() {
+        val restano = intera.filterNot { it.chi in tolti }
+        when {
+            restano.isEmpty() && riga.testo.isBlank() -> if (frasi.togli(riga.id) > 0) uscita = true
+            uscita -> { frasi.aggiungi(riga.copy(allegati = allegatiInTesto(restano))); uscita = false }
+            else -> frasi.cambiaAllegati(riga.id, allegatiInTesto(restano))
+        }
+    }
+}
+
 /**
  * Le cose allegate, tenute in copia dentro Filo. L'indirizzo di una copia nasce subito, prima dei suoi byte: la barra non
  * aspetta, e barra, filo e frasi in attesa tengono sempre lo stesso.
