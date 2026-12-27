@@ -85,20 +85,41 @@ internal class FotocameraFinta : Fotocamera {
     }
 }
 
+/** Un telefono in mano, sopra il tavolo. I sensori vanno avanti da soli: chi si muove lo fa quando vuole, che Filo ascolti o no. */
 internal class CorpoFinto : Corpo {
-    private val tutte = MutableSharedFlow<Scossa>(extraBufferCapacity = 1000)
+    private val ascolti = MutableStateFlow(0)
     @Volatile var concesso = true
-    private var t = 0L
+    @Volatile private var siMuoveFino = 0L
 
-    override fun scosse(): Flow<Scossa> = tutte
+    override fun scosse(): Flow<Scossa> = flow {
+        ascolti.update { it + 1 }
+        try {
+            while (true) {
+                val t = System.currentTimeMillis()
+                val quanto = if (t < siMuoveFino) 2f else 0.1f
+                emit(Scossa(t, quanto * if (t / 40 % 2 == 0L) 1 else -1, 2f + quanto * if (t / 40 % 3 == 0L) 1 else -1, 9.6f))
+                delay(40)
+            }
+        } finally {
+            ascolti.update { it - 1 }
+        }
+    }
+
     override fun concede() = concesso
-    val ascoltato get() = tutte.subscriptionCount.value > 0
+    val ascoltato get() = ascolti.value > 0
 
-    /** Il telefono si muove e poi sta fermo, in mano, sopra il tavolo. */
+    /** Si muove per [millis], e poi resta fermo dov'è. */
+    fun muovi(millis: Long = GESTO) { siMuoveFino = System.currentTimeMillis() + millis }
+
     suspend fun inquadra() {
-        tutte.subscriptionCount.first { it > 0 }
-        fun scossa(quanto: Float) { tutte.tryEmit(Scossa(t, quanto * if (t / 40 % 2 == 0L) 1 else -1, 2f + quanto * if (t / 40 % 3 == 0L) 1 else -1, 9.6f)); t += 40 }
-        repeat(20) { scossa(2f) }
-        repeat(20) { scossa(0.1f) }
+        ascolti.first { it > 0 }
+        muovi()
+    }
+
+    companion object {
+        private const val GESTO = 600L
+
+        /** Quanto passa, al più, fra il movimento e la fotocamera accesa. */
+        const val UN_GESTO = GESTO + 900
     }
 }
