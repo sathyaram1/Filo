@@ -21,9 +21,12 @@ class RicercaFinta(iniziali: List<VoceDiRicerca> = emptyList()) : TabellaDiRicer
 
     override suspend fun scrivi(fonte: String, voci: List<VoceDiRicerca>) {
         require(voci.all { it.fonte == fonte }) { "La fonte $fonte scrive voci di un'altra" }
-        this.voci.keys.removeAll { it.first == fonte }
-        parole.removeAll { it.fonte == fonte && it.parola.origine == Origine.NOME }
-        metti(voci)
+        // Le fonti scrivono insieme, come in quella vera.
+        synchronized(this) {
+            this.voci.keys.removeAll { it.first == fonte }
+            parole.removeAll { it.fonte == fonte && it.parola.origine == Origine.NOME }
+            metti(voci)
+        }
     }
 
     private fun metti(nuove: List<VoceDiRicerca>) = nuove.forEach { v ->
