@@ -46,6 +46,9 @@
     const originale = v.generata === true ? '' : web(v.originale);
     const l = Math.round(Number(v.larghezza));
     const a = Math.round(Number(v.altezza));
+    const autore = unaRiga(v.autore, 120);
+    const licenza = unaRiga(v.licenza, 60);
+    const file = unaRiga(v.file, 1000);
     return {
       src,
       titolo: unaRiga(v.titolo, 200),
