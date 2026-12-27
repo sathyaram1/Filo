@@ -328,6 +328,68 @@ test('un dato tolto e rimesso riporta i giudizi; uno cambiato rifà subito il co
   assert.deepEqual([chiamate.length, web.length, chiamate.at(-1).riservata], [prima + 1, letture, true]);
 });
 
+test('un confronto che non riesce si riprova da solo; se non basta la pagina lo dice, e si rifà a mano', async () => {
+  Main.imposta({ attesaConfrontoMs: 5, riprovaConfrontoMs: [5] });
+  const quando = async (cosa) => { for (let i = 0; i < 200 && !cosa(await bonusVisti()); i++) await new Promise((ok) => setTimeout(ok, 10)); return bonusVisti(); };
+  const rotto = async () => { throw new Error('rete'); };
+  copione = [[leggi(INPS)], [bonus()], 'finito', si];
+  await accendi();
+  assert.equal((await bonusVisti()).daConfrontare, '');
+  copione = [rotto, si];
+  Main.campoBonus('famiglia', 'tre figli minori');
+  let b = await quando((x) => x.risultati[0].certezza === 'spetta');
+  assert.deepEqual([b.risultati[0].certezza, b.daConfrontare], ['spetta', '']);
+
+  copione = [rotto, rotto];
+  Main.campoBonus('famiglia', 'quattro figli minori');
+  b = await quando((x) => x.daConfrontare);
+  assert.match(b.daConfrontare, /Non ho ancora confrontato tutti i bonus/);
+  copione = [si];
+  Main.confrontaAdesso();
+  b = await quando((x) => x.risultati[0].certezza === 'spetta');
+  assert.deepEqual([b.risultati[0].certezza, b.daConfrontare], ['spetta', '']);
+
+  // Coi crediti finiti non si insiste, e il motivo si legge.
+  copione = [async () => { throw Object.assign(new Error('OpenRouter 402'), { status: 402 }); }, si];
+  Main.campoBonus('famiglia', 'cinque figli minori');
+  assert.match((await quando((x) => x.daConfrontare)).daConfrontare, /crediti/);
+  assert.equal(copione.length, 1);
+});
+
+test('dati che per un momento non si leggono non sono dati vuoti: il giro non parte, niente si riscrive, e poi tornano', async () => {
+  copione = [[leggi(INPS)], [bonus()], 'finito', si];
+  await accendi();
+  const prima = chiamate.length;
+  const sulDisco = readFileSync(fileBonus, 'utf8');
+  for (const guasto of [() => ({ ...cifrario, decifra: () => { throw new Error('chiuso'); } }), () => null]) {
+    Bonus._dimentica();
+    Bonus._dip.cifrario = guasto;
+    assert.equal((await Main.corri(C.BONUS)).esito, 'errore');
+    assert.equal(Main.campoBonus('lavoro', 'altro').ok, false);
+    assert.equal((await Main.cominciaBonus()).ok, false);
+    assert.match((await bonusVisti()).illeggibile, /Non li ho persi/);
+    assert.equal(chiamate.length, prima);
+    assert.equal(readFileSync(fileBonus, 'utf8'), sulDisco);
+    Bonus._dip.cifrario = () => cifrario;
+    const b = await bonusVisti();
+    assert.deepEqual([b.illeggibile, b.profilo.comune, b.risultati.length], ['', 'Bari', 1]);
+  }
+  Bonus._dimentica();
+  Bonus._dip.cifrario = () => null;
+  await Main.cancellaDatiBonus();
+  assert.deepEqual([existsSync(fileBonus), (await bonusVisti()).illeggibile], [false, '']);
+});
+
+test('chi scrive i suoi dati per i bonus nella casella del compito nuovo va al cerca bonus, e non si salva niente', async () => {
+  await Main.stato(C.BONUS, 'elimina');
+  copione = [[t('cerca_bonus', {})]];
+  assert.deepEqual(await Main.scrivi({ detto: 'i bonus che mi spettano, ho un figlio disabile' }), { ok: true, bonus: true });
+  assert.match(chiamate[0].messages[0].content, /cerca bonus/);
+  const tutti = await Main.tutti();
+  assert.deepEqual(tutti.map((c) => [c.id, !!c.tolto]), [[C.BONUS, false]]);
+  assert.doesNotMatch(JSON.stringify(tutti), /disabile/);
+});
+
 test('cancellare i dati mentre Filo risponde li cancella davvero: la risposta che arriva dopo non scrive niente', async () => {
   let rispondi = null;
   copione = [() => new Promise((ok) => { rispondi = () => ok({ text: '', toolCalls: [t('profilo', { disabilita: 'SEGRETO' })], usd: 0 }); })];
