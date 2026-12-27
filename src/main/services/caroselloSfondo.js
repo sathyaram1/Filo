@@ -8,7 +8,6 @@ const path = require('node:path');
 const Sfondo = require('./sfondoHome');
 
 const S = () => globalThis.SN_SFONDO_HOME;
-const CHIAVE = () => globalThis.SN_CONST.STORAGE_KEYS.SFONDO_CAROSELLO;
 const PASSO_MS = 60000;
 const leggi = () => globalThis.SN_STORAGE.getSettings();
 const giroDi = (s) => S().giro(s && s.caroselloSfondo);
