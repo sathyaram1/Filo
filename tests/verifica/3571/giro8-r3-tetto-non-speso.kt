@@ -16,7 +16,7 @@ class Giro8R3Test {
         servizi.impostazioni.scrivi(TETTO, 1)
         servizi.archivio.spesa().aggiungi(RigaSpesa(quando = ora, modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 850_000))
         conModello("Fable", "quanto pesa la torre inventata?")
-        assertTrue("è ferma per il tetto", aperte().single().perche == "TETTO")
+        assertTrue("è ferma per il tetto", aperte().single().perche.name == "TETTO")
     }
 
     private suspend fun Banco.conModello(quale: String, frase: String) {
