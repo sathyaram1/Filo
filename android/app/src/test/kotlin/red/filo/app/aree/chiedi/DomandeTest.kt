@@ -463,6 +463,37 @@ class DomandeTest {
     }
 
     @Test
+    fun `chi è uscito sa anche che la risposta non è arrivata o si è fermata, ma non che aspetta la rete`() = conBanco {
+        davanti.value = false
+        server.poi(*Array(5) { rifiuto(529, "overloaded_error") })
+        chiediEAspetta("uno")
+        server.poi(pezzi(parole("Primo passo, secondo passo"), perche = "max_tokens"))
+        chiediEAspetta("due")
+        assertEquals(listOf("Non ci sono riuscito", "La risposta si è fermata a metà"), avvisi.map { it.second })
+        server.rete = false
+        chiediEAspetta("tre")
+        assertEquals("riparte da sola", 2, avvisi.size)
+    }
+
+    /** Senza questo permesso da Android 13 l'avviso non compare: si chiede solo qui, quando si è visto a cosa serve. */
+    @Test
+    fun `dopo una risposta arrivata fuori la casa propone gli avvisi, e il tocco chiede il permesso`() = conBanco {
+        suspend fun riga() = proposte().find { it.testo == "Fatti avvisare quando la risposta è pronta" }
+        val attivita = Robolectric.buildActivity(ComponentActivity::class.java)
+        (servizi.permessi as PermessiAndroid).collega(attivita.get())
+        attivita.setup()
+        chiediEAspetta("uno")
+        assertNull(riga())
+        davanti.value = false
+        chiediEAspetta("due")
+        davanti.value = true
+        val tocco = servizi.ambito.launch { riga()!!.alTocco() }
+        aspetta("la domanda di Android") { shadowOf(attivita.get()).lastRequestedPermission?.requestedPermissions?.toList() == listOf(Manifest.permission.POST_NOTIFICATIONS) }
+        attivita.pause().stop().destroy()
+        aspetta("che non si chieda due volte") { tocco.isCompleted && riga() == null }
+    }
+
+    @Test
     fun `fermata resta ciò che è scritto, tolta dal filo sparisce, e tutte e due si pagano`() {
         for (togli in listOf(false, true)) conBanco {
             val resto = CountDownLatch(1)
