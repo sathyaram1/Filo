@@ -100,6 +100,7 @@
     e.preventDefault();
     lettore.colonna.apri();
   });
+  window.SN_FOTO_PROPOSTE.daChat(() => (assente.hidden ? lettore.proposte : null));
 
   apri();
 })();
