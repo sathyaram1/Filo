@@ -647,7 +647,13 @@
 
     // ── I formati che la scheda non mostra ─────────────────────────────────
     let preparando = false;
-    async function prepara() {
+    function segnaSoloAudio() {
+      if (soloAudio) return;
+      soloAudio = true;
+      if (info.dalWeb) avvisa('Qui si sente solo l’audio.', 'Salva nei Download', () => salvaCopia({ perTenerla: true })); else avvisa('Questo file ha solo l’audio.');
+      if (vista) colonna.aggiorna();
+    }
+    async function prepara({ senzaImmagini = false } = {}) {
       if (preparando) return;
       if (info.dalWeb) { errore('web'); return; }
       preparando = true;
