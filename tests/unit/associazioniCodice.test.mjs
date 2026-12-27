@@ -93,7 +93,7 @@ test('Mac: LaunchServices per ogni tipo, e allo spegnimento il programma di prim
 test('la ricetta del Mac dichiara gli stessi tipi dell\'elenco unico, come programma alternativo e mai predefinito', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const tipiDoc = pkg.build.mac.extendInfo.CFBundleDocumentTypes;
-  const a = L.associazioni();
+  const a = L.associazioni({ csv: true, log: true, txt: true });
   assert.ok(tipiDoc.every((t) => t.LSHandlerRank === 'Alternate'), 'installato, Filo non si prende nessun tipo da solo');
   assert.deepEqual(tipiDoc.flatMap((t) => t.LSItemContentTypes || []).sort(), a.uti.slice().sort());
   assert.deepEqual(tipiDoc.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
