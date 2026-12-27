@@ -45,10 +45,11 @@ import red.filo.app.comune.contratti.Menu
 
 /**
  * I gesti di ogni cosa dell'app, uguali ovunque: tocco, pressione lunga che apre [menu], e tieni premuto e muovi per
- * trascinarla, se il menu dice che cosa è. Da tastiera, Invio e il tasto Menu.
+ * trascinarla, se il menu dice che cosa è. Da tastiera, Invio e il tasto Menu. Senza [alTocco] toccarla non fa niente, e la
+ * lettura dello schermo non la dice un tasto.
  */
 @Composable
-fun Modifier.premibile(menu: Menu? = null, alTocco: () -> Unit): Modifier {
+fun Modifier.premibile(menu: Menu? = null, alTocco: (() -> Unit)?): Modifier {
     val ambiente = LocalAmbiente.current
     val vibra = LocalHapticFeedback.current
     val tocco by rememberUpdatedState(alTocco)
