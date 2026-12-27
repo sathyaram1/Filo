@@ -96,7 +96,7 @@ export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false, and
   const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (${quantoAndroid})` : ''}`
     + (n ? ` più ${n} spec, circa mezzo minuto l'uno con un worker${saltati}`
       : giaVerdi > 0 ? `: gli spec scelti (${giaVerdi}) sono già verdi` : ', nessuno spec scelto');
-  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android }) : 1;
+  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android, androidPronto }) : 1;
   const oltre = lanci > 1
     ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci, questo compreso.`
     : '';
