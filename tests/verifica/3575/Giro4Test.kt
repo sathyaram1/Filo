@@ -51,15 +51,18 @@ class Giro4Test {
     }
 
     @Test
-    fun `r1 un'app ferma in casa e poi spostata non torna doppia rimettendo la copia di prima`() = runBlocking {
-        val servizi = ServiziFinti(contesto, app = AppFinte(TutteFinte))
-        val ricordo = contesto.getSharedPreferences("casa", Context.MODE_PRIVATE)
+    fun `r1 un'app ferma in casa su due telefoni, in posti diversi, non torna doppia rimettendo la copia`() = runBlocking {
         var ora = 1_790_000_000_000
-        val quattro = LeQuattro(servizi, Uso(servizi, { _, _ -> emptyList() }, ricordo) { ora }, ricordo, { true }, { ora })
-        quattro.avvia()
-        quattro.tieni(Musica, 0)
-        servizi.salva()
+        suspend fun telefono(nome: String): Pair<ServiziFinti, LeQuattro> {
+            val servizi = ServiziFinti(contesto, app = AppFinte(TutteFinte))
+            val ricordo = contesto.getSharedPreferences(nome, Context.MODE_PRIVATE)
+            return servizi to LeQuattro(servizi, Uso(servizi, { _, _ -> emptyList() }, ricordo) { ora }, ricordo, { true }, { ora }).also { it.avvia() }
+        }
+        val (vecchio, prime) = telefono("casa_vecchia")
+        prime.tieni(Musica, 0)
+        vecchio.salva()
         ora += 60_000
+        val (servizi, quattro) = telefono("casa_nuova")
         quattro.tieni(Musica, 2)
         assertEquals(mapOf(2 to Musica.chiave), quattro.bloccate.first())
         assertTrue(servizi.rimetti() is Rimessa.Fatta)
