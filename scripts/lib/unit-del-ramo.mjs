@@ -19,7 +19,7 @@ export function esitoUnitDelRamo({ checkOnly, prova }) {
     else perche = `sul risultato della fusione con main ${m}, che è ciò che arriva su main, sono verdi`;
     const b = p.esito === 'verde' && !p.contenuto ? String(p.baseRamo || '').slice(0, 8) : '';
     const base = b
-      ?` Il ramo parte da main ${b}, più vecchio: i commit arrivati dopo su main li rendono verdi. Per riprovarli su main da solo si usa ${m}, non la base del ramo.`
+      ?` Il ramo parte da main ${b}, più vecchio: possono averli corretti i commit arrivati dopo. Per riprovarli su main da solo si usa ${m}, non la base del ramo.`
       : '';
     const righe = [...(ins ? [testoProva(p)] : []), `▸ Controlli di logica rossi sul ramo da solo, ma ${perche}: non sono del ramo, proseguo.${base}`];
     return { ferma: false, rosso: false, messaggio: righe.join('\n') };
