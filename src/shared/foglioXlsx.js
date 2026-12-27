@@ -62,7 +62,7 @@
       const al = attr((/<alignment\b[^>]*>/.exec(x) || [''])[0], 'horizontal');
       return {
         nf: formati[attr(x, 'numFmtId')] || 'General',
-        fondo: riempimenti[Number(attr(x, 'fillId'))] || '', ink: c.ink || '', b: !!c.b, i: !!c.i,
+        fondo: riempimenti[Number(attr(x, 'fillId'))] || '', ink: c.ink || '', b: !!c.b,
         al: /^(left|right|center)$/.test(al) ? al : '',
       };
     });
