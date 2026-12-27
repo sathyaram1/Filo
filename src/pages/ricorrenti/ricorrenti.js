@@ -250,7 +250,8 @@
     bozza(t, `ricorrenti.modifica.${c.id}`);
     conInvio(t, async (detto) => {
       const r = await fai('scrivi', { id: c.id, detto });
-      if (r && r.ok) { inModifica = null; appenaCambiato = c.id; disegna(); }
+      if (r && r.ok && r.bonus) vaiAiBonus(detto);
+      else if (r && r.ok) { inModifica = null; appenaCambiato = c.id; disegna(); }
       return r;
     }, () => { inModifica = null; disegna(); });
     requestAnimationFrame(() => t.focus());
