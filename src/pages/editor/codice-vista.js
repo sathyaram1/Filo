@@ -404,8 +404,8 @@
       else if (x > vista.scrollLeft + visibile) vista.scrollLeft = x - visibile + 40;
     }
 
-    // La riga r (da zero) a un terzo dall'alto. A capo senza specchio l'altezza si stima dal posto nel testo.
-    function mostraRiga(r) {
+    // La riga r (da zero) a un terzo dall'alto, o in cima. A capo senza specchio l'altezza si stima dal posto nel testo.
+    function mostraRiga(r, inCima = false) {
       let y = BORDO + r * RIGA;
       if (avvolto) {
         if (disegno) { cancelAnimationFrame(disegno); disegna(); }
