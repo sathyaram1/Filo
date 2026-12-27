@@ -132,8 +132,11 @@
     if (!c) return null;
     const o = v && typeof v === 'object' ? v : null;
     const elementi = [];
-    const salvati = o && Array.isArray(o.elementi) ? (app === 'foto' && !o.forma ? daiGruppiDiPrima(o) : o.elementi) : c.partenza;
-    for (const id of salvati) {
+    const vecchia = !!(c.forma && o && Array.isArray(o.elementi) && o.forma !== c.forma);
+    const scelti = !(o && Array.isArray(o.elementi)) ? c.partenza
+      : app === 'foto' ? (o.forma ? o.elementi : daiGruppiDiPrima(o))
+        : vecchia ? [...c.partenza, ...o.elementi.filter((id) => !c.partenzaPrima.includes(id))] : o.elementi;
+    for (const id of scelti) {
       if (typeof id === 'string' && noto(app, id) && !elementi.includes(id)) elementi.push(id);
     }
     const config = {};
