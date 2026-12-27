@@ -1,7 +1,6 @@
 package red.filo.app.aree.qr
 
 import java.net.IDN
-import java.net.URLDecoder
 import java.text.Normalizer
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -11,93 +10,103 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * [url] è già nella forma che usa il browser. Che un sito sia buono non si dice mai, perché da qui non si sa.
  */
 internal class Indirizzo private constructor(val url: HttpUrl) {
-    /** Come si legge, lettere straniere comprese. */
-    val host: String = url.host.let { if ("xn--" in it) runCatching { IDN.toUnicode(it) }.getOrDefault(it) else it }.removePrefix("www.")
+    /** Dal più grave. Il primo si legge nella riga, gli altri in testa al menu. */
+    enum class Avviso { LETTERE, CHIOCCIOLA, INSTALLA, NUMERI, RIMANDA, ACCORCIATO, NON_PROTETTO }
 
-    /** La parte che qualcuno ha dovuto comprare: di «poste.it.verifica.com» è «verifica.com». */
-    val dominio: String = if (soloNumeri) host else {
-        val pezzi = (runCatching { url.topPrivateDomain() }.getOrNull() ?: url.host.split('.').takeLast(2).joinToString(".")).split('.').size
-        host.split('.').takeLast(pezzi).joinToString(".")
-    }
-
-    private val soloNumeri: Boolean get() = ':' in url.host || url.host.substringAfterLast('.').let { it.all(Char::isDigit) || it.startsWith("0x") }
+    private val soloNumeri = ':' in url.host || url.host.substringAfterLast('.').let { it.all(Char::isDigit) || it.startsWith("0x") }
 
     /** Un apparecchio di casa: il modem, la stampante. Lì i numeri e l'assenza di protezione sono normali. */
-    private val inCasa: Boolean get() = url.host.endsWith(".local") || Regex("""^(10|127|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.""").containsMatchIn(url.host)
+    private val inCasa = url.host == "localhost" || url.host.endsWith(".local") || IN_CASA.containsMatchIn(url.host)
 
-    /** Dal più grave. Il primo si legge nella riga, gli altri in testa al menu. */
+    /** Come si legge, lettere straniere comprese. */
+    val host: String = (if ("xn--" in url.host) runCatching { IDN.toUnicode(url.host) }.getOrDefault(url.host) else url.host).removePrefix("www.")
+
+    /** La parte che qualcuno ha dovuto comprare: di «poste.it.verifica.com» è «verifica.com». */
+    val dominio: String = if (soloNumeri) host else host.split('.').takeLast(comprato(url).split('.').size).joinToString(".")
+
+    /** `https://www.paypal.com@altro.net` si legge come il primo e apre il secondo. */
+    private val finto = listOf(url.username, url.password).firstOrNull { it.isNotBlank() }?.pulito()?.taglia(LUNGO)
+
+    /** Dove rimanda, se lo porta scritto dentro (`google.com/url?q=…`). */
+    private val meta: Indirizzo? = if (url.pathSegments.none { it.lowercase() in RINVII }) null else
+        (0 until url.querySize).firstNotNullOfOrNull { url.queryParameterValue(it)?.toHttpUrlOrNull() }?.takeIf { comprato(it) != comprato(url) }?.let(::Indirizzo)
+
     val avvisi: List<Avviso> = buildList {
-        val nome = primaDellaChiocciola()
-        if (imita(host)) add(Avviso.LETTERE)
-        if (nome != null) add(Avviso.CHIOCCIOLA)
-        if (installa()) add(Avviso.INSTALLA)
+        if (imita(host) || meta?.avvisi?.contains(Avviso.LETTERE) == true) add(Avviso.LETTERE)
+        if (finto != null) add(Avviso.CHIOCCIOLA)
+        if (installa() || meta?.avvisi?.contains(Avviso.INSTALLA) == true) add(Avviso.INSTALLA)
         if (soloNumeri && !inCasa) add(Avviso.NUMERI)
-        if (accorciato(url.host)) add(Avviso.ACCORCIATO)
+        if (meta != null) add(Avviso.RIMANDA)
+        if (url.host.removePrefix("www.") in ACCORCIATORI && url.encodedPath.length > 1) add(Avviso.ACCORCIATO)
         if (!url.isHttps && !inCasa) add(Avviso.NON_PROTETTO)
     }
 
-    enum class Avviso { LETTERE, CHIOCCIOLA, INSTALLA, NUMERI, ACCORCIATO, NON_PROTETTO }
-
     /** L'host come sta nella riga: il pezzo che si taglia, se serve, è quello davanti, mai il dominio. */
-    val inRiga: String = if (host.length <= LUNGO) host else "…" + (host.removeSuffix(dominio).takeLast((LUNGO - dominio.length).coerceAtLeast(0)) + dominio)
+    val inRiga: String = if (host.length <= LUNGO) host else "…" + host.takeLast(maxOf(dominio.length, LUNGO))
 
     val frase: String = when (avvisi.firstOrNull()) {
         null -> "Apri $inRiga"
-        Avviso.LETTERE -> "Attenzione: $inRiga usa lettere che ne imitano altre"
-        Avviso.CHIOCCIOLA -> "Attenzione: sembra ${primaDellaChiocciola()!!.pulito().taglia(LUNGO)} ma porta a $inRiga"
+        Avviso.LETTERE -> "Attenzione: ${if (imita(host)) inRiga else meta?.inRiga} usa lettere che ne imitano altre"
+        Avviso.CHIOCCIOLA -> "Attenzione: sembra $finto ma porta a $inRiga"
         Avviso.INSTALLA -> "Attenzione: $inRiga vuole installare un'app"
         Avviso.NUMERI -> "Attenzione: $inRiga è un indirizzo di soli numeri, non si vede di chi è"
+        Avviso.RIMANDA -> "Apri $inRiga · ti porta a ${meta?.inRiga}"
         Avviso.ACCORCIATO -> "Apri $inRiga · indirizzo accorciato, non si vede dove porta"
         Avviso.NON_PROTETTO -> "Apri $inRiga · non è protetto: altri possono leggere ciò che scrivi lì"
     }
 
-    /** In testa al menu: l'indirizzo intero, com'è davvero scritto, e gli avvisi che nella riga non stavano. */
-    val perIntero: String get() = (listOf("$url") + avvisi.drop(1).map { it.spiegato } + listOfNotNull(avvisi.firstOrNull()?.spiegato)).distinct().joinToString("\n")
+    /** Ciò che nella frase pesa di più: il sito dove si finisce davvero. */
+    val evidenza: String = if (meta != null && avvisi.first().let { it == Avviso.RIMANDA || it == Avviso.LETTERE && !imita(host) }) meta.dominio else dominio
 
-    private val Avviso.spiegato get() = when (this) {
-        Avviso.LETTERE -> if ("xn--" in url.host) "Il nome vero è ${url.host}: alcune lettere sembrano altre." else "Alcuni segni nel nome sembrano lettere e non lo sono."
+    /** In testa al menu: l'indirizzo intero, com'è davvero scritto, e il perché di ogni avviso. */
+    val perIntero: String get() = (listOf("$url".taglia(TANTO)) + avvisi.map(::spiega)).joinToString("\n")
+
+    private fun spiega(avviso: Avviso) = when (avviso) {
+        Avviso.LETTERE -> if ("xn--" in "$url") "Il nome vero è ${if ("xn--" in url.host) url.host else meta?.url?.host}: alcune lettere sembrano altre." else "Alcuni segni nel nome sembrano lettere e non lo sono."
         Avviso.CHIOCCIOLA -> "Ciò che sta prima della @ non è il sito: conta solo $dominio."
         Avviso.INSTALLA -> "Se lo apri scarica un'app da fuori del negozio."
         Avviso.NUMERI -> "Un sito che si fa riconoscere ha un nome."
+        Avviso.RIMANDA -> "Apre $dominio, che ti manda subito a ${meta?.host}."
         Avviso.ACCORCIATO -> "Un indirizzo accorciato porta altrove, e dove si sa solo aprendolo."
         Avviso.NON_PROTETTO -> "Senza https una password scritta lì si può leggere lungo la strada."
     }
 
-    /** `https://www.paypal.com@altro.net` si legge come il primo e apre il secondo. */
-    private fun primaDellaChiocciola(): String? = listOf(url.username, url.password).firstOrNull { it.isNotBlank() }
-
     private fun installa(): Boolean {
-        fun String.programma() = ESTENSIONI.any { trimEnd('.', ' ').lowercase().endsWith(".$it") }
+        fun String.programma() = trimEnd('.', ' ').lowercase().let { nome -> ESTENSIONI.any { nome.endsWith(".$it") } }
         return url.pathSegments.any { it.programma() } || (0 until url.querySize).any { url.queryParameterValue(it)?.programma() == true }
     }
 
     companion object {
         private const val LUNGO = 60
+        private const val TANTO = 500
         private val ESTENSIONI = listOf("apk", "apks", "apkm", "xapk", "aab")
-        private val NUDO = Regex("""^(www\.\S+|[a-z0-9-]+(\.[a-z0-9-]+)*\.(it|com|org|net|eu)([/?#]\S*)?)$""", RegexOption.IGNORE_CASE)
+        private val IN_CASA = Regex("""^((10|127|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+(\.\d+)?$|f[cd][0-9a-f]{2}:|fe80:)""")
+        private val RINVII = setOf("url", "l.php", "redirect", "redir", "away.php", "linkfilter", "link", "go", "out", "l", "cread.php", "deeplink")
+        private val CON_NOME = Regex("^https?://", RegexOption.IGNORE_CASE)
+        private val NUDO = Regex("""^(www\.\S+\.\S+|[a-z0-9-]+(\.[a-z0-9-]+)*\.(it|com|org|net|eu)([/?#]\S*)?)$""", RegexOption.IGNORE_CASE)
 
         /** Nullo se [testo] non è un indirizzo web. Uno scritto senza `https://` si apre protetto. */
         fun leggi(testo: String): Indirizzo? {
             val pulito = testo.trim()
             if (pulito.any { it.isWhitespace() }) return null
-            val intero = if (Regex("^https?://", RegexOption.IGNORE_CASE).containsMatchIn(pulito)) pulito else if (NUDO.matches(pulito)) "https://$pulito" else return null
+            val intero = if (CON_NOME.containsMatchIn(pulito)) pulito else if (NUDO.matches(pulito)) "https://$pulito" else return null
             return intero.toHttpUrlOrNull()?.let(::Indirizzo)
         }
 
-        fun accorciato(host: String) = host.removePrefix("www.") in ACCORCIATORI
+        private fun comprato(url: HttpUrl): String = runCatching { url.topPrivateDomain() }.getOrNull() ?: url.host
 
         /**
          * Le stesse due regole del PC (`src/shared/linkSospetto.js` e `safebrowse/signals.js`): un pezzo che mescola le lettere
          * latine con un alfabeto che gli somiglia, e un nome che a occhio è quello di un marchio conosciuto.
          */
-        fun imita(host: String): Boolean {
+        private fun imita(host: String): Boolean {
             val pezzi = host.lowercase().split('.')
             val finale = pezzi.last()
             val latino = finale.all { it in 'a'..'z' } && finale !in PAESI_CON_ALTRE_LETTERE
             return pezzi.any { p ->
                 val straniera = p.any { it in '\u0370'..'\u058f' }
                 straniera && (p.any { it in 'a'..'z' } || latino && p.all { it.code < 0x80 || it in SEMBRANO }) ||
-                    p !in MARCHI && ossatura(p) in OSSATURE
+                    p.replace("-", "") !in MARCHI && ossatura(p) in OSSATURE
             }
         }
 
@@ -107,6 +116,3 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
             .map { SEMBRANO[it] ?: it }.joinToString("")
     }
 }
-
-/** Per leggere un nome dentro un indirizzo; ciò che non si decodifica resta com'è. */
-internal fun String.senzaPercento(): String = runCatching { URLDecoder.decode(replace("+", "%2B"), "UTF-8") }.getOrDefault(this)
