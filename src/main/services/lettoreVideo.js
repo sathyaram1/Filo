@@ -212,12 +212,8 @@ async function prepara(a, { senzaImmagini = false } = {}) {
   a.copia = c;
   c.lavora = true;
   (async () => {
-    const Clip = require('./clipVideo');
-    const M = require('./videoModifiche');
-    if (!ripulita) { ripulita = true; await fsp.rm(cartellaLavoro(), { recursive: true, force: true }).catch(() => {}); }
-    await fsp.mkdir(cartellaLavoro(), { recursive: true, mode: 0o700 });
-    c.dir = await fsp.mkdtemp(path.join(cartellaLavoro(), 'v-'));
-    const ffmpeg = await Clip.trovaFfmpeg({ soloQuello: true, avanza: ({ ricevuti, totale }) => { c.scarica = true; c.percento = totale ? Math.floor((ricevuti / totale) * 100) : 0; } });
+    c.dir = await nuovaCartella();
+    const ffmpeg = await Clip().trovaFfmpeg({ soloQuello: true, avanza: ({ ricevuti, totale }) => { c.scarica = true; c.percento = totale ? Math.floor((ricevuti / totale) * 100) : 0; } });
     c.scarica = false;
     c.percento = 0;
     if (!ffmpeg) { c.errore = 'programma'; return; }
