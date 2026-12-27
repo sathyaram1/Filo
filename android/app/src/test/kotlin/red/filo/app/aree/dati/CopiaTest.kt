@@ -194,7 +194,7 @@ class CopiaTest {
         val prima = tutto()
 
         assertTrue(anteprima().impostazioni.tettoPiuBasso)
-        val evento = (aggiungi() as Rimessa.Fatta).evento
+        val evento = (aggiungi() as Rimessa.Fatta).evento!!
         val dopo = tutto()
         assertEquals(5, dopo.getValue(NOTIFICHE).size)
         assertEquals(1, dopo.getValue("parole").size)
