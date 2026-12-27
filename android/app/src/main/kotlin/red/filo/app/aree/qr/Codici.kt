@@ -242,7 +242,9 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
 
     suspend fun togli(riga: RigaCodice) = unoAllaVolta.withLock { tabella.togli(riga.id); nelFilo(riga.giorno) }
     suspend fun rimetti(riga: RigaCodice) = unoAllaVolta.withLock { tabella.aggiungi(riga); nelFilo(riga.giorno) }
-    suspend fun segna(riga: RigaCodice, fatto: RigaCodice.Fatto) = tabella.segna(riga.id, fatto)
+
+    /** Il tocco su un codice di prima. */
+    suspend fun rifai(riga: RigaCodice, mossa: Mossa) = mossa.fai()?.let { tabella.segna(riga.id, it) } ?: mosse.avvisa(NON_SI_APRE)
 
     /** «Togli dal filo» sulla riga di un giorno toglie i suoi codici, e «Rimetti» li riporta: chi mostra il filo di qui non sa niente. */
     suspend fun seguiIlFilo() {
