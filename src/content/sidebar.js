@@ -2511,6 +2511,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // Nell'Editor il documento viaggia intero fino al tetto (#1475), e il main lo accetta solo da una pagina di Filo.
     // Aperto un altro documento a metà conversazione, il modello lo sa prima della domanda nuova.
     const appPagina = appDellaPagina();
+    // Una domanda arrivata mentre un documento lungo finisce di caricarsi lo aspetta: senza, Filo direbbe «fatto» a vuoto.
+    if (appPagina?.pronta) { await appPagina.pronta(); if (finito(mia)) return; }
     let letto = null;
     try { letto = appPagina ? appPagina.documento() : null; } catch (_) { letto = null; }
     if (letto && letto.id) {
