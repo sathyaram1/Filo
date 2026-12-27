@@ -269,12 +269,6 @@
       const c1 = p.c < 0 ? nomi.length - 1 : p.c;
       if (scelta && (scelta.r1 !== p.k || scelta.c1 !== c1)) { scelta = { ...scelta, r1: p.k, c1 }; elenco.disegna(); }
     });
-    // La pressione ridisegna le righe: il doppio clic arriva al contenitore, e la cella si cerca sotto il puntatore.
-    corpo.addEventListener('dblclick', (e) => {
-      if (e.target.closest('input')) return;
-      const p = punto({ target: document.elementFromPoint(e.clientX, e.clientY) || e.target });
-      if (p && p.c >= 0) modifica(p.k, p.c);
-    });
     corpo.addEventListener('contextmenu', (e) => {
       const p = punto(e);
       if (!p || e.target.closest('input') || p.cella.dataset.riga) return;
