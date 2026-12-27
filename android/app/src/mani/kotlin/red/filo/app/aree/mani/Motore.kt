@@ -534,17 +534,23 @@ class Motore internal constructor(
                     partito = Risposta(Esito.FATTO)
                     daAssestare = true
                     ultima = null
-                    val fine = adesso() + APERTURA
-                    while (telefono.davanti()?.pacchetto != pacchetto && adesso() < fine) {
-                        delay(RIPROVA)
-                        vivo()
-                    }
-                    if (telefono.davanti()?.pacchetto != pacchetto) partito = Risposta(Esito.NON_RIUSCITO, "${portiere.nome(pacchetto)} non è comparsa")
+                    if (!aspettaChe(pacchetto, vivo)) partito = Risposta(Esito.NON_RIUSCITO, "${portiere.nome(pacchetto)} non è comparsa")
                     partito!!
                 }
             }
-            if (risposta.esito != Esito.FERMATO) segna(portiere.nome(pacchetto), "Aperta", risposta)
+            if (risposta.esito != Esito.FERMATO) segna(portiere.nome(pacchetto), if (risposta.esito == Esito.FATTO) "Aperta" else "Non aperta", risposta)
             return risposta
+        }
+
+        /** → se è comparsa davanti. */
+        private suspend fun aspettaChe(pacchetto: String, vivo: () -> Unit): Boolean {
+            val fine = adesso() + APERTURA
+            while (telefono.davanti()?.pacchetto != pacchetto) {
+                if (adesso() >= fine) return false
+                delay(RIPROVA)
+                vivo()
+            }
+            return true
         }
 
         private fun racconta(gesto: Gesto, e: Elemento?): String {
