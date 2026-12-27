@@ -38,7 +38,7 @@ test('la prima immagine è pronta mentre le altre scaricano, e una che non arriv
 });
 
 test('dal catalogo arrivano autore e licenza senza markup, e di un originale enorme la copia già pronta che basta allo schermo', () => {
-  const v = Web.voceCommons({
+  const v = Web.voceCommons(leggi({
     title: 'File:Lago_di_Braies.jpg',
     imageinfo: [{
       url: 'https://upload.wikimedia.org/orig.jpg', thumburl: 'https://upload.wikimedia.org/3840px.jpg', thumbwidth: 3840, width: 8000, height: 5000, mime: 'image/jpeg',
