@@ -156,7 +156,7 @@
         const L = global.SN_LIVELLI_PRIVACY;
         if (!daModello() || mia.length || d.impostazioni().spiega !== 'livello' || !L || !d.testo().trim()) return;
         const r = L.regola(d.tutteLeImpostazioni());
-        if ((d.incognito() ? r.incognito : r.livello) === 'anticipo') spiega();
+        if ((d.incognito() ? r.incognito : r.livello) === 'anticipo') spiega({ daSola: true });
       },
     };
   }
