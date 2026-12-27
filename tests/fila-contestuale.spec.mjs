@@ -326,7 +326,8 @@ test.describe('col menu nello strato sopra la scheda', () => {
     await expect(condividi).toBeVisible();
     // Il menu cresce quando arriva la sezione del collegamento, e la griglia segue il «+»: si misura a menu fermo.
     const da = await fermo(condividi);
-    const fila = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro)'));
+    // Nel varco fra due icone si inserisce; su un'icona le due si scambierebbero.
+    const apri = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="link:openTab"]'));
     const m = menu.superficie;
     await m.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
     await m.mouse.down();
