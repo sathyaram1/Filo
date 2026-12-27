@@ -360,8 +360,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         }
 
         override fun onActivityStopped(attivita: Activity) {
-            visibili--
-            if (visibili == 0 && !attivita.isChangingConfigurations && !chiede) mettiDaParte()
+            visibili = (visibili - 1).coerceAtLeast(0)
+            if (visibili == 0 &&!attivita.isChangingConfigurations && !chiede) mettiDaParte()
         }
 
         override fun onActivityPaused(attivita: Activity) {}
