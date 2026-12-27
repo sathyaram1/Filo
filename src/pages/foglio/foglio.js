@@ -180,7 +180,7 @@
     const cambia = n !== i;
     i = n;
     v = nuova;
-    if (cambia || !v.colonne.some((c) => c.c === colonna)) colonna = null;
+    if (cambia || !v.colonne.some((c) => c.c === colonna)) { const f = v.colonne.find((c) => c.filtrata); colonna = f ? f.c : null; }
     const vuoto = !v.righe && v.titoli < 0;
     const m = fogli[i].motivo;
     tabella.hidden = vuoto;
