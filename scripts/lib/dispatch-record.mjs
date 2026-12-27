@@ -578,8 +578,7 @@ export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
       provvRiga,
       perSegnalazione
         ? 'La domanda è consegnata all\'owner: il lavoro aspetta la sua risposta, poi riprende da qui.'
-        // `testo`: il perché del server, quando non è uno dei fermi di sempre (rossi che il correttore ha già avuto, #4008).
-        : (typeof r.testo === 'string' && r.testo) || VERIFIER_ROUND.RILIEVI_CHE_FERMANO,
+        : VERIFIER_ROUND.RILIEVI_CHE_FERMANO,
       perSegnalazione ? null : fmt(r.blocking),
       // Il destinatario lo calcola il server (destinatarioDelFermo, #2339): qui si dice a chi è andata la domanda.
       !perSegnalazione && Array.isArray(r.blocking) && r.blocking.some((f) => f && f.destinatario === 'manutentore')
