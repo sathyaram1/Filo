@@ -624,13 +624,13 @@ function registerIpcHandlers() {
   ipcMain.handle('shell:vaglia', async (event, { command, cwd, shell, daFuori } = {}) => {
     if (!(event.sender.getURL() || '').startsWith('filo://')) return { ok: false, error: 'forbidden' };
     if (typeof command !== 'string') return { ok: false, error: 'bad-args' };
-    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(event.sender.id, shell, cwd), shell: resolveShell(shell), daFuori: daFuori === true });
+    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(event.sender.id, shell, cwd), shell: resolveShell(shell), daFuori });
     if (v.risposta === 'si') { contaSe('confermaDecisa', 'ESEGUI_COMANDO', v.contati, 'automatica'); return { ok: true, risposta: 'si' }; }
     if (v.risposta === 'no') { contaSe('confermaDecisa', 'ESEGUI_COMANDO', v.contati, 'negata'); return { ok: true, risposta: 'no', no: v.no }; }
     const gettone = `comando:${require('node:crypto').randomBytes(12).toString('hex')}`;
     const ora = Date.now();
     for (const [g, c] of comandiDaConfermare) if (c.scade < ora) comandiDaConfermare.delete(g);
-    comandiDaConfermare.set(gettone, { chi: event.sender.id, comando: command.trim(), daFuori: daFuori === true, scade: ora + CONFERMA_COMANDO_MS });
+    comandiDaConfermare.set(gettone, { chi: event.sender.id, comando: command.trim(), daFuori, scade: ora + CONFERMA_COMANDO_MS });
     contaSe('confermaChiesta', gettone, 'ESEGUI_COMANDO', v.contati);
     return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone, ...(v.avviso ? { avviso: v.avviso } : {}) };
   });
@@ -650,8 +650,8 @@ function registerIpcHandlers() {
     };
     const key = event.sender.id;
     // Un comando incollato resta incollato fino alla partenza: il gettone ricorda com'era quando è stato chiesto.
-    const daFuoriAllaDomanda = !!(gettone && comandiDaConfermare.get(gettone)?.daFuori);
-    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: daFuori === true || daFuoriAllaDomanda });
+    const daFuoriAllaDomanda = !!gettone && comandiDaConfermare.get(gettone)?.daFuori === true;
+    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: daFuoriAllaDomanda || daFuori });
     if (v.risposta !== 'si') {
       const c = gettone ? comandiDaConfermare.get(gettone) : null;
       const valido = v.risposta !== 'no' && !!c && c.chi === key && c.comando === command.trim() && c.scade >= Date.now();

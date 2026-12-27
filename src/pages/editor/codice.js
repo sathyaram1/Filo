@@ -32,7 +32,7 @@
   // Lo stato del file aperto: lo possiede questa pagina, gli strumenti lo chiedono con file().
   const file = {
     id, nome: '', percorso: '', formato: null, codice: true,
-    linguaRiconosciuta: 'testo', linguaScelta: '', rientroRiconosciuto: '  ', rientroScelto: '', comando: '',
+    linguaRiconosciuta: 'testo', linguaScelta: '', rientroRiconosciuto: '  ', rientroScelto: '', comando: '', comandoAMano: true,
   };
   let vista = null;
   let pannello = null;
@@ -354,12 +354,16 @@
     scriviScelte(s);
     vista.rientro(rientroAttivo());
   }
-  function cambiaComando(v) {
+  // `aMano`: l'ha scritto la persona, non incollato. Resta salvato col comando: riaperto il file, conta ancora (#1909.7).
+  function cambiaComando(v, { aMano } = {}) {
     const s = leggiScelte();
     const testo = String(v || '').trim();
     const diSerie = L.comando(linguaAttiva(), file.percorso, piattaforma());
     file.comando = testo || diSerie;
-    if (testo && testo !== diSerie) s.comando = testo; else delete s.comando;
+    const suo = !!testo && testo !== diSerie;
+    file.comandoAMano = !suo || aMano === true;
+    if (suo) s.comando = testo; else delete s.comando;
+    if (suo && file.comandoAMano) s.comandoAMano = true; else delete s.comandoAMano;
     scriviScelte(s);
   }
   function piattaforma() {
@@ -506,6 +510,7 @@
     file.rientroRiconosciuto = V.rientroDi(r.testo);
     file.rientroScelto = ['2', '4', '8', 'tab'].includes(scelte.rientro) ? scelte.rientro : '';
     file.comando = scelte.comando || L.comando(linguaAttiva(), r.percorso, piattaforma());
+    file.comandoAMano = !scelte.comando || scelte.comandoAMano === true;
     document.title = `${r.nome} — Filo`;
     docTitle.textContent = r.nome;
     docSwitch.title = r.percorso;

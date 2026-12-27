@@ -598,6 +598,7 @@
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
     return !!(C && C.cancellaPerSempre && C.cancellaPerSempre(cmd, a && a._perimetro));
   }
+  const battutoAMano = (ctx) => !!ctx && ctx.aMano === true;
   // Il pezzo del comando che Filo non riconosce, quando il perché della conferma è quello ('' altrimenti, #2873).
   function pezzoIgnoto(a) {
     if (!a || a._nonCompare || a._exfil || a._uscitaComando || cancellaColComando(a)) return '';
@@ -1714,18 +1715,21 @@
       // (mai dall'LLM) con la mappa di src/shared/cmdClassify.js, costoDettaglio (#1313); una sequenza prende il più alto.
       // L'uscita sporca il compito con la classe di ciò che ha letto (fonteDellUscita, #2987); 5 se scarica dal web.
       // Comando assente o classificatore non caricato → 3 per massima cautela.
-      costo: (a) => {
+      // `ctx.aMano`: l'ha battuto l'utente nella home, non incollato; lo dice il main, mai un campo dell'azione.
+      costo: (a, ctx) => {
         const C = global.SN_CMD_CLASSIFY;
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
         if (!cmd || !C) return 3;
         // Cancellare senza cestino è un «per sempre» (#1909): costo 4 come ELIMINA_FILE, quindi no dopo una lettura (#1840).
-        if (cancellaColComando(a)) return 4;
-        const costo = dettaglioComando(a).costo;
+        // Battuto a mano vale 3, un OK (scelta dell'owner, #1909.7): il 4 resta per ciò che lo vale senza cancellare.
+        const cancella = cancellaColComando(a);
+        if (cancella && !battutoAMano(ctx)) return 4;
+        const costo = Math.max(cancella ? 3 : 0, dettaglioComando(a).costo);
         // Un indirizzo che il comando contatta segue la regola di NAVIGA (#2293): `_nonCompare`/`_exfil` li scrive il main.
         return Math.max(costo, costoIndirizzo(a, costo));
       },
       campo: 'terminale',
-      parola: (a) => cancellaColComando(a),
+      parola: (a, ctx) => cancellaColComando(a) && !battutoAMano(ctx),
       dove: (a) => (cancellaColComando(a) || dettaglioComando(a).costo >= 4 ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave
       // in un curl o in un git clone passa dagli stessi controlli dei segreti. Uno che resta sul computer (sola lettura,
@@ -1748,7 +1752,7 @@
         return a && a._perimetro ? fonteDellUscita(cmd, a._perimetro) : { ...USCITA_DI_UN_COMANDO };
       },
       // Il perché della conferma, campo a sé (#2986): lo mostrano il riquadro e l'attesa del modello.
-      motivo: (a) => {
+      motivo: (a, ctx) => {
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
         const C = global.SN_CMD_CLASSIFY;
         let perche = '';
@@ -1762,7 +1766,9 @@
         } else if (a && a._exfil) {
           perche = `si collega a un indirizzo che ${a._exfilReason || 'porta dei dati'}. Può inviare tuoi dati a un sito esterno: conferma solo se l'hai chiesto tu.`;
         }
-        return cancellaColComando(a) ? PERCHE_SENZA_CESTINO : perche;
+        if (!cancellaColComando(a)) return perche;
+        // Battuto a mano, cancellare chiede un OK: se vuole la parola è per altro, e il riquadro deve dirlo.
+        return battutoAMano(ctx) && perche && dettaglioComando(a).costo >= 4 ? `${PERCHE_SENZA_CESTINO}; in più ${perche}` : PERCHE_SENZA_CESTINO;
       },
       describe: (a) => {
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
@@ -2621,10 +2627,10 @@
   }
 
   // Perché un'azione chiede la conferma, in una frase di Filo; '' se il tipo non lo dice a parte.
-  function motivoFor(action) {
+  function motivoFor(action, ctx = {}) {
     const entry = voce(action);
     if (!entry || typeof entry.motivo !== 'function') return '';
-    try { return String(entry.motivo(action) || ''); } catch (_) { return ''; }
+    try { return String(entry.motivo(action, ctx) || ''); } catch (_) { return ''; }
   }
 
   // A fatto compiuto, per l'esito che torna al modello; senza voce propria vale `describe`.

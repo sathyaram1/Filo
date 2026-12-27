@@ -86,9 +86,9 @@
 
   // Stesso motore e stesse conferme del terminale della home (dashboard-terminale.js): il comando lo decide l'utente,
   // i livelli di Filo dicono se chiedere prima.
-  async function permesso(command, cwd) {
+  async function permesso(command, cwd, daFuori) {
     let v = null;
-    try { v = await global.filo?.shellVaglia?.({ command, cwd }); } catch (_) { v = null; }
+    try { v = await global.filo?.shellVaglia?.({ command, cwd, daFuori }); } catch (_) { v = null; }
     if (!v || !v.ok || v.risposta === 'si') return { via: true };
     if (v.risposta === 'no') return { via: false, no: v.no || 'Questo comando non lo lancio.' };
     const Ui = global.SN_CONFIRM_UI;
@@ -110,15 +110,23 @@
     const out = p.querySelector('[data-c="out"]');
     let corsa = null;
     let scritto = 0;
+    // Solo un comando scritto qui a mano, o quello che propone Filo, si dichiara tale al main: uno incollato, o salvato
+    // prima che il segno esistesse, resta non dichiarato, e per cancellare vuole la parola «conferma» (#1909.7).
+    const testiDiAltri = global.SN_TESTO_DI_ALTRI.crea();
+    let incollato = false;
     const riempi = () => {
       const f = d.file();
       cmd.value = f.comando || '';
+      incollato = !f.comandoAMano;
+      if (incollato) testiDiAltri.ricorda(cmd.value);
       cmd.placeholder = 'Il comando che esegue il file';
       cmd.title = `Parte dalla cartella del file: ${cartellaDi(f.percorso) || '-'}`;
     };
     host._aggiorna = () => { if (document.activeElement !== cmd) riempi(); };
-    cmd.addEventListener('change', () => d.cambiaComando(cmd.value));
-    cmd.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); d.cambiaComando(cmd.value); parti(); } });
+    cmd.addEventListener('input', (e) => { incollato = testiDiAltri.dopoInput(e.inputType, cmd.value, incollato); });
+    const salvaComando = () => d.cambiaComando(cmd.value, { aMano: !incollato });
+    cmd.addEventListener('change', salvaComando);
+    cmd.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); salvaComando(); parti(); } });
     const mostraVia = (inCorsa) => {
       via.innerHTML = inCorsa ? `${icona('close', 14)}<span>Ferma</span>` : `${icona('play', 14)}<span>Esegui</span>`;
     };
@@ -149,12 +157,13 @@
       const command = cmd.value.trim();
       if (!command) { esito.textContent = 'Scrivi il comando che esegue il file.'; esito.className = 'cd-esito cd-male'; cmd.focus(); return; }
       if (!global.filo || typeof global.filo.shellExec !== 'function') { esito.textContent = 'Qui il terminale di Filo non c\'è.'; esito.className = 'cd-esito cd-male'; return; }
+      const daFuori = incollato ? undefined : false;
       const f = d.file();
       // Il file si esegue com'è sullo schermo: prima si salva quello che manca.
       const salvo = await d.salvaSubito();
       if (!salvo) { esito.textContent = 'Il file non si è salvato: lo eseguo dopo.'; esito.className = 'cd-esito cd-male'; return; }
       const cwd = cartellaDi(f.percorso);
-      const ok = await permesso(command, cwd);
+      const ok = await permesso(command, cwd, daFuori);
       if (!ok.via) { esito.textContent = ok.no || 'Non eseguito.'; esito.className = 'cd-esito cd-male'; return; }
       out.textContent = '';
       scritto = 0;
@@ -163,7 +172,7 @@
       mostraVia(true);
       const finita = (testo, male) => { corsa = null; mostraVia(false); esito.textContent = testo; esito.className = `cd-esito${male ? ' cd-male' : ''}`; };
       corsa = global.filo.shellExec({
-        command, cwd, gettone: ok.gettone,
+        command, cwd, gettone: ok.gettone, daFuori,
         onData: ({ chunk, stream }) => scrivi(chunk, stream === 'stderr'),
         onExit: ({ code }) => finita(code === 0 ? 'Finito.' : `Uscito con codice ${code}.`, code !== 0),
         onError: ({ message }) => { scrivi(`${message || 'Il comando non è partito.'}\n`, true); finita('Non partito.', true); },

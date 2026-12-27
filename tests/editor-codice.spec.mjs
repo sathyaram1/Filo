@@ -205,6 +205,62 @@ test('Esegui lancia il file dalla sua cartella e mostra quello che scrive', asyn
   await scatta(page, 'editor-codice-esegui');
 });
 
+// #1909.7 — un comando che cancella chiede un OK se lo si scrive qui a mano; incollato vuole la parola «conferma», anche
+// riaprendo il file, perché il comando resta salvato con lui.
+test('Esegui: una cancellazione scritta a mano chiede un OK, incollata la parola, anche dopo aver riaperto il file', async ({ app, openTab }) => {
+  const dir = cartellaTemporanea('filo-codice-');
+  const file = join(dir, 'ciao.js');
+  writeFileSync(file, 'console.log("ciao");\n');
+  const bersaglio = join(dir, 'via');
+  mkdirSync(bersaglio);
+  const comando = process.platform === 'win32' ? 'Remove-Item -Recurse -Force "via"' : 'rm -r "via"';
+  const { page } = await apriDalMenu(app, openTab, file);
+  const cmd = page.locator('.pd-pannello .cd-comando');
+  const apriEsegui = async () => {
+    await page.evaluate(() => window.__filoCodice.pannello().apri('clic'));
+    await expect(cmd).toBeVisible({ timeout: 8000 });
+  };
+  const domanda = async () => {
+    await cmd.press('Enter');
+    await expect.poll(() => confirmState(page), { timeout: 10000 }).toBeTruthy();
+    return confirmState(page);
+  };
+  const incolla = async () => {
+    await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), comando);
+    await cmd.fill('');
+    await cmd.focus();
+    await page.keyboard.press('ControlOrMeta+V');
+    await expect(cmd).toHaveValue(comando);
+  };
+
+  await apriEsegui();
+  await incolla();
+  const incollato = await domanda();
+  expect(incollato.hasInput, `incollato: ${incollato.text}`).toBe(true);
+  expect(incollato.text, 'non dice «hai scritto» a chi ha incollato').toMatch(/^Il comando da lanciare nel terminale/);
+  await clickConfirm(page, 'cancel');
+
+  await page.reload();
+  await page.waitForSelector('.cd-testo');
+  await apriEsegui();
+  await expect(cmd, 'il comando resta salvato col file').toHaveValue(comando);
+  expect((await domanda()).hasInput, 'riaperto il file, resta incollato').toBe(true);
+  await clickConfirm(page, 'cancel');
+  expect(existsSync(bersaglio)).toBe(true);
+
+  await cmd.fill('');
+  await cmd.pressSequentially(comando);
+  const aMano = await domanda();
+  expect(aMano.hasInput, `scritto a mano: ${aMano.text}`).toBe(false);
+  await clickConfirm(page, 'cancel');
+  await page.reload();
+  await page.waitForSelector('.cd-testo');
+  await apriEsegui();
+  expect((await domanda()).hasInput, 'riaperto il file, resta scritto a mano').toBe(false);
+  await clickConfirm(page, 'ok');
+  await expect.poll(() => existsSync(bersaglio), { timeout: 15000 }).toBe(false);
+});
+
 test('le porte del disco rispondono solo all\'Editor', async ({ app, openTab }) => {
   const dir = cartellaTemporanea('filo-codice-');
   const file = join(dir, 'x.js');

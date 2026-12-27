@@ -260,9 +260,11 @@ async function decisioneAzionePagina({ costo, campo = 'web', sender = null } = {
 // e con la shell della sessione che lo eseguirà. L'ha scritto la persona: niente di letto sporca il compito.
 // Una riga incollata o trascinata l'ha scritta qualcun altro (un sito che dice «scrivi questo in Filo», #892.1):
 // vale come testo d'autore ignoto, e con Normale una cancellazione vuole la parola «conferma».
+// `daFuori` ha tre valori: true incollata, false scritta a mano, assente quando chi chiede non lo sa. L'OK per
+// cancellare vale solo col false dichiarato: una porta nuova che se ne scorda chiede la parola, non un OK (#1909.7).
 const FONTE_COMANDO_DA_FUORI = Object.freeze({ classe: 5, campo: null, chiave: 'comando:incollato', motivo: 'il comando l\'hai incollato o trascinato, non scritto tu' });
 
-async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = false } = {}) {
+async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
   const cmd = String(comando || '').trim();
   let impostazioni = {};
@@ -271,7 +273,8 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   try { action._perimetro.scaricati = require('./downloads').downloadsDir() || ''; } catch (_) {}
   await require('./terminaleFiducia').nelPerimetro(action._perimetro);
   // Battuto a mano, il comando sono parole dell'utente: un segreto dentro l'ha scritto lui. Incollato no (#1840).
-  const ing = Levels ? Levels.ingressi(action, { impostazioni, richiesta: daFuori === true ? '' : cmd }) : null;
+  const contesto = { impostazioni, richiesta: daFuori === true ? '' : cmd, aMano: daFuori === false };
+  const ing = Levels ? Levels.ingressi(action, contesto) : null;
   if (!cmd || !ing) return { risposta: 'no', digita: false, no: 'Questo comando non lo lancio.' };
   let d = decisioneAutonomia(ing, { impostazioni, fontiLette: daFuori === true ? [FONTE_COMANDO_DA_FUORI] : null });
   // Il terminale della home è la strada «lo fai tu»: una riga incollata che cancella per sempre vuole la parola, non il
@@ -287,12 +290,12 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   // Chi incolla una riga da un sito non legge il comando: la domanda dice a parole cosa rischia, con lo stesso perché
   // del riquadro della chat (#2986). Senza un perché, la frase generica.
   let motivo = '';
-  try { motivo = Levels.motivoFor(action); } catch (_) {}
+  try { motivo = Levels.motivoFor(action, contesto); } catch (_) {}
   const C = globalThis.SN_CMD_CLASSIFY;
   if (!motivo && (!C || C.classify(cmd, action._perimetro) >= 3)) motivo = 'questo comando può cancellare o cambiare dei file, oppure Filo non sa dire cosa fa.';
   const dove = Levels.cartellaInFrase(displayCwd(cartellaDelComando(cwd)));
   const parti = [
-    daFuori === true ? 'Il comando da lanciare nel terminale:\n' : 'Il comando che hai scritto, nel terminale:\n', { citazione: cmd, nuda: true },
+    daFuori === false ? 'Il comando che hai scritto, nel terminale:\n' : 'Il comando da lanciare nel terminale:\n', { citazione: cmd, nuda: true },
     ...(dove ? ['\nCartella di lavoro:\n', dove] : []),
     ...(Levels.partiDelComando ? Levels.partiDelComando(action) : []),
     ...Levels.percheDelComando(action, motivo),

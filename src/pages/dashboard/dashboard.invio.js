@@ -470,9 +470,12 @@ async function partiSeguito() {
     bolla = null;
     // Il comando svuota la casella: quello che l'utente sta scrivendo intanto resta suo.
     const bozza = inputEl.value;
+    const bozzaDaFuori = testoDaFuori;
     const fatto = await comandoLocale(s.c.text, { incollato: !!s.c.incollato });
     if (bozza && inputEl.value !== bozza) {
       inputEl.value = inputEl.value ? `${inputEl.value}\n${bozza}` : bozza;
+      // Il comando tornato nella barra col suo segno non toglie quello della bozza.
+      if (bozzaDaFuori) segnaDaFuori();
       autoGrowInput(); Comandi.updateInputClass();
     }
     if (fatto) { if (seguiti.length && !sending) await partiSeguito(); return; }
@@ -505,7 +508,7 @@ function rimettiNellaCasella(tornati) {
   const bozza = inputEl.value.trim() ? [inputEl.value] : [];
   inputEl.value = [...testi, ...bozza].join('\n');
   if (Gettoni) Gettoni.riporta(tornati.flatMap((c) => c.schede || []));
-  if (tornati.some((c) => c.incollato)) { testoDaFuori = true; ricordaDaFuori(inputEl.value); }
+  if (tornati.some((c) => c.incollato)) segnaDaFuori();
   if (tornati.some((c) => c.daModello)) testoDelModello = true;
   // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
   const bozzaImmagini = pendingImages.map((d) => [d, percorsiImmagini.get(d)]);

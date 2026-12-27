@@ -294,12 +294,12 @@ function fileNelCampo(dt) {
 }
 function testoNelCampo(testo) {
   if (!testo) return;
-  testoDaFuori = true;
   const prima = inputEl.value.slice(0, inputEl.selectionStart);
   const dopo = inputEl.value.slice(inputEl.selectionEnd);
   const spazioDopo = dopo && !/^\s/.test(dopo) ? ' ' : '';
   const pezzo = `${prima && !/\s$/.test(prima) ? ' ' : ''}${testo}${spazioDopo}`;
   inputEl.setRangeText(pezzo, inputEl.selectionStart, inputEl.selectionEnd, 'end');
+  segnaDaFuori();
   inputEl.focus();
   autoGrowInput();
   Comandi.updateInputClass();
@@ -350,7 +350,7 @@ function attachImageLightbox(img, src) {
   });
 }
 // Quello che la barra fa da sé, senza il modello: vero se l'ha fatto.
-async function comandoLocale(text, { incollato = false } = {}) {
+async function comandoLocale(text, { incollato } = {}) {
   Comandi.lasciaNonRisolto();
   Coda.fineRisali();
   // «cerca nel filo X» apre la stessa ricerca del suo tasto (#2372), con X già scritto.
