@@ -127,7 +127,7 @@
       const eraStretto = stretto;
       stretto = window.innerWidth - Math.max(barra, aiuto) - LARGHEZZA < MIN_FOGLIO;
       aiutoSpinge = riserva > 0 && window.innerWidth - Math.max(barra, a.largo) >= MIN_FOGLIO;
-      if (stretto !== eraStretto && opzioni.bloccato) {
+      if (stretto !== eraStretto && bloccato()) {
         // Bloccato in una finestra stretta si comporta da sbloccato, e torna a tenere aperto appena c'è spazio.
         if (stretto && aperto && !dentro) chiudi();
         else if (!stretto && !aperto) apri('bloccato');
