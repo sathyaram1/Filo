@@ -589,6 +589,7 @@
     });
     try { new ResizeObserver(() => disegna()).observe(host); } catch (_) {}
     const coloriPagina = () => {
+      if (v && !host.hidden && carattereCambiato()) { misuraColonne(); misura(); rifai(); }
       const ora = getComputedStyle(document.body).backgroundColor || '#ffffff';
       if (ora === sfondo) return;
       sfondo = ora;
