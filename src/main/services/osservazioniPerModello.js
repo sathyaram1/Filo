@@ -1788,6 +1788,15 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'CANCELLA_SVEGLIA' && res.output && Array.isArray(res.output.removed)) {
     return res.output.removed.length ? `Tolte:\n${nomiSalvati(res.output.removed)}` : 'Nessuna sveglia o timer corrispondeva: niente da togliere. Non ripetere uguale: chiedi all\'utente quale intende.';
   }
+  if (type === 'COMPITO_RICORRENTE' && res.output && !res.needsConfirm) {
+    const o = res.output;
+    if (o.error) return `Niente di fatto: ${o.error}.${o.nomi ? (o.nomi.length ? ` Ci sono:\n${nomiSalvati(o.nomi)}` : ' Non ce ne sono.') : ''}`;
+    if (o.operazione === 'elenca') return `I compiti ricorrenti, con gli ultimi risultati:\n${globalThis.SN_ESTERNO.imbusta({ tipo: 'TESTO_SALVATO', testo: JSON.stringify(o, null, 1), max: Infinity })}`;
+    if (o.operazione === 'crea' || o.operazione === 'modifica') {
+      return `Salvato. Di' all'utente in due o tre righe cosa cercherà, dove e ogni quanto (${o.cadenza}${o.costo && o.costo !== '—' ? `, ${o.costo}` : ''}), che può correggerlo a parole, e che le novità arrivano nella home e nella pagina Ricorrenti (filo://ricorrenti/ricorrenti.html). Il primo giro lo fa stanotte: se lo vuole subito, promemoria(ricorrente) con operazione lancia.\n${nomiSalvati([o.titolo, o.testo])}`;
+    }
+    return o.operazione === 'lancia' ? `Partito: dura qualche minuto e lavora in sottofondo. Se trova qualcosa di nuovo compare nella home.\n${nomiSalvati([o.titolo])}` : `Fatto (${o.operazione}).\n${nomiSalvati([o.titolo])}`;
+  }
   if (type === 'CORREGGI_MEMORIA' && res.output) {
     if (res.output.corretta) return `Corretta (vale dal prossimo messaggio; l'utente la rilegge nel quaderno delle memorie):\n${nomiSalvati([res.output.corretta])}`;
     if (res.output.rifiuto) return `Non corretta: ${res.output.error}`;
