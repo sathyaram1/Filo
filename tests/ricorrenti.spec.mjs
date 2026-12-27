@@ -173,7 +173,7 @@ test('un compito si crea dalla chat, che ne mostra il testo e quanto costa', asy
   await chiedi(casa, 'tienimi aggiornato sui concerti a Torino');
   // Resta e costa: si chiede una volta, col testo e la spesa davanti.
   const chiede = casa.locator('.dash-bubble-filo .dash-action-btn').last();
-  await expect(chiede).toContainText(/Concerti a Torino.*ogni settimana \(circa .+ al mese\)/s);
+  await expect(chiede).toContainText(/ogni settimana \(circa .+ al mese\):.*Concerti a Torino/s);
   await casa.screenshot({ path: `${SHOTS}/ricorrenti-chat-chiede.png` });
   await chiede.click();
   await expect.poll(() => confirmText(casa)).toContain('Cerca i concerti annunciati a Torino.');
