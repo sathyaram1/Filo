@@ -32,8 +32,11 @@ import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.mettiDaParte
 
-/** L'unica finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. */
-class AttivitaPrincipale : ComponentActivity() {
+/**
+ * La finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. Un'area ne fa un'altra uguale solo
+ * per stare dentro l'app che l'ha chiamata, dove «Indietro» torna.
+ */
+open class AttivitaPrincipale : ComponentActivity() {
     private val app get() = application as FiloApp
     private val servizi get() = app.servizi
     private var elencoDiRiserva: ElencoDiRiserva? = null
