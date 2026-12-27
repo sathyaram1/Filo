@@ -498,11 +498,11 @@
       const { s, dx, dy } = spinta;
       const o = s[v.campo].find((x) => x.id === v.id);
       const sposta = (p) => { const q = alloSchermo(s, p); return allaFoto(s, [q[0] + dx, q[1] + dy]); };
-      const nuovo = M.cambia(s, v.campo, v.id, { p: o.p.map(sposta), q: o.q ? sposta(o.q) : null });
-      sess.prova(nuovo);
+      spinta.nuovo = M.cambia(s, v.campo, v.id, { p: o.p.map(sposta), q: o.q ? sposta(o.q) : null });
+      sess.prova(spinta.nuovo);
       // Una fila di frecce è uno spostamento solo, e si annulla in una volta.
       clearTimeout(spinta.t);
-      spinta.t = setTimeout(() => { spinta = null; sess.metti(nuovo, 'Spostato'); }, 400);
+      spinta.t = setTimeout(posaSpinta, 400);
       return true;
     }
 
