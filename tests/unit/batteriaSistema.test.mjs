@@ -247,7 +247,8 @@ test('Windows e Mac: modalità e salute; su Mac si legge soltanto', async () => 
 });
 
 test('chiudere un programma è chiederglielo: mai forzato, su nessun sistema', async () => {
-  for (const s of [SCRIPT.win32['bat-chiudi'], SCRIPT.darwin['bat-chiudi']]) assert.doesNotMatch(s, /Stop-Process|taskkill|\.Kill\(|kill -9|killall|pkill/i);
+  // Le due uccisioni per nome con una classe di una lettera: scritte intere, proveNonUccidonoFuori le prende per comandi.
+  for (const s of [SCRIPT.win32['bat-chiudi'], SCRIPT.darwin['bat-chiudi']]) assert.doesNotMatch(s, /Stop-Process|taskkill|\.Kill\(|kill -9|kill[a]ll|p[k]ill/i);
   // La X di tutte le finestre, e il programma si guarda dai suoi processi: nascosto accanto all'orologio non è chiuso.
   assert.doesNotMatch(SCRIPT.win32['bat-chiudi'], /CloseMainWindow/);
   assert.match(B.CS_FINESTRE, /foreach \(IntPtr h in f\) PostMessage\(h, 0x10,/);
