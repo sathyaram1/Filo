@@ -38,6 +38,13 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
 
     fun inDisparte(cosa: suspend () -> Unit) { servizi.ambito.launch { cosa() } }
 
+    /** A chi è uscito da Filo. [evento]: dove si apre il filo. */
+    fun avvisa(evento: Long, frase: String) {
+        if (attrezzi.davanti.value || frase.isBlank()) return
+        servizi.impostazioni.scrivi(ARRIVATA_FUORI, true)
+        attrezzi.avvisi.risposta(evento, frase)
+    }
+
     // ---- La chiave
 
     fun chiaveBuona() = chiave.leggi() != null && !servizi.impostazioni.leggi(CHIAVE_RIFIUTATA)
