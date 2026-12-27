@@ -235,10 +235,11 @@ test('se era voluta, quello che aspettava parte quando compare', async ({ app, s
   const meta = su(testServer.html(`<title>RICEVUTA</title><script>setTimeout(function(){location.href=${JSON.stringify(scarico)}},50)</script>`), NEGOZIO);
   const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
   await page.click('#b');
-  await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(1);
-  await page.waitForTimeout(400);
+  await inGiudizio(app);
+  await expect.poll(async () => (await inQuarantena(app)).length, { timeout: 8000, message: 'il file aspetta' }).toBe(1);
   expect(await scaricati(shell)).toBe(0);
   expect((await stato(app)).nascosteViste).toBe(0);
+  await rispondi(app);
   // La scheda di passaggio si richiude da sé quando parte il file, come senza giudizio (shared/downloadTabs.js).
   await expect.poll(() => scaricati(shell), { timeout: 8000 }).toBe(1);
   expect(await stato(app)).toMatchObject({ nascoste: 0, nascosteViste: 1 });
