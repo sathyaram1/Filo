@@ -204,7 +204,9 @@
       ...(firme.length > 1 ? [{ label: 'Usane un\'altra', icona: 'replace', onClick: scegli }] : []),
       { label: 'Dimenticala', icona: 'trash', onClick: dimentica },
     ]);
-    return { usa, smetti, scala, togli, voci };
+    // La firma che si userebbe adesso, da mostrare prima del clic. null: non ce n'è una.
+    const immagine = () => { const f = firme[scelta] || firme[0]; if (!f) return null; const im = new Image(); im.src = f.png; im.className = 'dc-firma-vista'; im.alt = 'La tua firma'; return im; };
+    return { usa, smetti, scala, togli, voci, immagine };
   }
 
   global.SN_DOC_FIRMA = Object.freeze({ crea });
