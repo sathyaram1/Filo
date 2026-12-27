@@ -605,14 +605,28 @@ export async function attivitaDi(t, opts = {}) {
   try {
     if (o.attivitaDi) return o.attivitaDi(t);
     const { segniDiVita, attivitaPerBattito } = await import('./lib/veglia-worker.mjs');
-    return attivitaPerBattito(segniDiVita({ root: o.root || ROOT, ticket: t }));
+    const { corsaPerBattito } = await import('./lib/corsa-controlli.mjs');
+    const out = attivitaPerBattito(segniDiVita({ root: o.root || ROOT, ticket: t }));
+    // La fase di finish:check (#3248): il pid serve solo a chi osserva le uscite, al server no.
+    const corsa = corsaPerBattito(o.root || ROOT);
+    if (corsa) { const { pid, ...finishCheck } = corsa; out.finishCheck = finishCheck; }
+    return out;
   } catch (_) {
     return {};
   }
 }
 
+/**
+ * Un battito. `uscita` ({ eventi }) è la riga d'uscita dell'osservatore (#3248); `soloUscita` il commiato del gestore di
+ * un segnale: porta solo lei, un tentativo, entro `entro`.
+ */
 export async function heartbeat(t, opts = {}) {
-  const { status, body } = await call('routineHeartbeat', { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)) }, opts);
+  const o = opts || {};
+  const uscita = o.uscita && Array.isArray(o.uscita.eventi) ? { uscita: { eventi: o.uscita.eventi } } : {};
+  const corpo = o.soloUscita === true
+    ? { ticket: t, ...uscita, soloUscita: true }
+    : { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)), ...uscita };
+  const { status, body } = await call('routineHeartbeat', corpo, o.soloUscita === true ? { ...o, attempts: 1 } : opts);
   if (status === 200 && body && body.ok) return { ok: true, expiresAt: body.expiresAt, avvisi: Array.isArray(body.avvisi) ? body.avvisi : [] };
   const reason = String((body && body.reason) || `http_${status}`);
   return { ok: false, reason, final: BATTITO_FINITO.has(reason), ...fraseDelNo(body) };
@@ -2294,23 +2308,18 @@ if (isMain) {
       // per un buco di rete di due minuti butterebbe via un'ora di lavoro come
       // è già successo. Si insiste finché il semaforo può ancora essere vivo:
       // oltre quella soglia il biglietto è morto comunque e insistere è rumore.
-      let primoGuastoMs = 0;
-      for (;;) {
-        const r = await heartbeat(biglietto);
-        if (r.ok) {
-          for (const a of r.avvisi) console.error(`misura scartata dal server (${a.campo}: ${a.reason}): ${a.detail || ''}`);
-          primoGuastoMs = 0; await defaultSleep(attesaBattito(r.expiresAt)); continue;
-        }
-        if (r.final) { segnaBigliettoFinito(ROOT, biglietto, r.reason); console.error(`battito finito: ${r.reason}`); process.exit(0); }
-        const ora = Date.now();
-        if (!primoGuastoMs) primoGuastoMs = ora;
-        if (ora - primoGuastoMs >= LEASE_TTL_MS) {
-          console.error(`battito finito: canale irraggiungibile da ${Math.round((ora - primoGuastoMs) / 60000)} minuti`);
-          process.exit(0);
-        }
-        console.error(`battito: intoppo (${motivoDetto(r)}), riprovo`);
-        await defaultSleep(RETRY_EVERY_MS);
-      }
+      // Fra un battito e l'altro guarda chi esce (#3248): lib/ciclo-battito.mjs.
+      const { cicloBattito } = await import('./lib/ciclo-battito.mjs');
+      const { creaLettore, creaOsservatore } = await import('./lib/uscita-sessione.mjs');
+      await cicloBattito({
+        biglietto,
+        batti: async (b, o) => { const r = await heartbeat(b, o); return { ...r, detto: motivoDetto(r) }; },
+        osservatore: creaOsservatore({ lettore: creaLettore({ root: ROOT, ticket: biglietto }) }),
+        finito: (motivo) => segnaBigliettoFinito(ROOT, biglietto, motivo),
+        attesa: attesaBattito, ritentaMs: RETRY_EVERY_MS, tettoGuastoMs: LEASE_TTL_MS,
+        // Le prove guardano un'uscita in meno di un secondo invece di cinque.
+        ...(Number(process.env.FILO_USCITA_OGNI_MS) > 0 ? { passoMs: Number(process.env.FILO_USCITA_OGNI_MS) } : {}),
+      });
     }
   } else if (cmd === 'veglia') {
     if (args.length !== 1 || !looksLikeTicket(args[0]) || Object.keys(data).length) {
@@ -2516,8 +2525,9 @@ if (isMain) {
     // battito che c'è" ammazzava il lavoro di un altro giro ancora vivo.
     if (r.ok) {
       const { stopBeat } = await import('./lib/routine-beat.mjs');
-      stopBeat(ROOT, { ticket: args[0] });
+      // Prima il segno, poi il colpo: il battito che lo riceve legge un biglietto finito e non scrive una riga d'uscita.
       segnaBigliettoFinito(ROOT, args[0], 'rilasciato');
+      stopBeat(ROOT, { ticket: args[0] });
       // Fine giro LEGITTIMA: il punto fermo si sigilla sul contenuto attuale
       // (#507). Senza, i commit fatti dopo l'ultima consegna — la pulizia del
       // verificatore, per esempio — al posizionamento successivo nello stesso
@@ -2534,8 +2544,8 @@ if (isMain) {
     // o il suo battito ancora acceso varrebbe come lavoro vivo per chi viene dopo (#1480).
     if (!r.ok && BATTITO_FINITO.has(r.reason)) {
       const { stopBeat } = await import('./lib/routine-beat.mjs');
-      stopBeat(ROOT, { ticket: args[0] });
       segnaBigliettoFinito(ROOT, args[0], r.reason);
+      stopBeat(ROOT, { ticket: args[0] });
     }
     if (!r.ok) {
       // Su stdout e in questa forma: la veglia ne legge il motivo (rilascioForzato).
