@@ -207,6 +207,9 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   const prima = readFileSync(join(dir, 'razzo.jpg'));
   const file = () => readdirSync(dir).sort();
   const p = await apriFoto(app, join(dir, 'razzo.jpg'));
+  // Torri riprese dal basso convergono: la foto è dritta e non si propone di girarla.
+  await expect(proposta(p, 'Schiarisci')).toBeVisible({ timeout: 10_000 });
+  await expect(proposta(p, 'Raddrizza')).toHaveCount(0);
   const b = await p.locator('#foto').boundingBox();
   await strumento(p, 'copri').click();
   await tira(p, [b.x + b.width * 0.3, b.y + b.height * 0.3], [b.x + b.width * 0.5, b.y + b.height * 0.4]);
