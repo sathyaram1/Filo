@@ -164,7 +164,7 @@
               prima = tratto;
             }
           }
-          si = vicini > L * L * 0.4 && forti >= 6 && salti >= L * 0.9;
+          si = vicini > L * L * 0.5 && forti >= 6 && salti >= L * 0.9;
         }
         if (si) fila += 1;
         else { if (fila >= 3) file += fila; lunga = Math.max(lunga, fila); fila = 0; }
