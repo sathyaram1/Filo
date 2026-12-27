@@ -16,7 +16,7 @@ internal val CHIAVE_RIFIUTATA = Impostazione.siNo("chiedi.chiave_rifiutata", fal
 /** Quanto ci mettono le prime parole di ogni modello, misurato qui, in millisecondi: `OPUS=1800;HAIKU=600`. */
 internal val TEMPI = Impostazione.testo("chiedi.tempi")
 
-/** Una risposta è arrivata mentre l'utente era altrove: è il momento di proporre gli avvisi. */
+/** Una domanda è finita, bene o male, mentre l'utente era altrove: è il momento di proporre gli avvisi. */
 internal val ARRIVATA_FUORI = Impostazione.siNo("chiedi.arrivata_fuori", false)
 
 /** Le domande a Filo: porta il modello, la chiave, il tetto e le frasi in attesa della rete (6.4). */
