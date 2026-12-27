@@ -459,7 +459,7 @@
       },
       bloccoDi: (P) => {
         const s = stileDi(P);
-        return { css: css.cssP(s.p, s.r), livello: s.livello, tab: (s.p.tab || []).filter((t) => t.pos != null).map((t) => ({ pos: S.pt(t.pos), tipo: t.tipo, guida: t.guida })), sx: S.pt(s.p.sx || 0), stile: s.stile, stretti: !!s.p.stretti, paginaNuova: !!s.p.paginaNuova || !!s.maestra, paginaDopo: !!s.p.paginaDopo, colSeguente: !!s.p.colSeguente, r: s.r };
+        return { css: css.cssP(s.p, s.r), livello: s.livello, tab: (s.p.tab || []).filter((t) => t.pos != null).map((t) => ({ pos: S.pt(t.pos), tipo: t.tipo, guida: t.guida })), sx: S.pt(s.p.sx || 0), stile: s.stile, sopra: S.pt(s.p.sopra || 0), sotto: S.pt(s.p.sotto || 0), stretti: !!s.p.stretti, paginaNuova: !!s.p.paginaNuova || !!s.maestra, paginaDopo: !!s.p.paginaDopo, colSeguente: !!s.p.colSeguente, r: s.r };
       },
       dimentica: (P) => memo.delete(P),
       eredita: (P, da) => { if (aperteQui.has(da)) aperteQui.set(P, aperteQui.get(da)); },
