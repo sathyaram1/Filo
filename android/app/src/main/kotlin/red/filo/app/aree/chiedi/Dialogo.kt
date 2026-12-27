@@ -21,6 +21,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.nomeBreve
+import red.filo.app.comune.contratti.puoSuperareIlTetto
 import red.filo.app.comune.contratti.senzaChiavi
 import red.filo.app.comune.contratti.tokenDi
 import red.filo.app.comune.fai
