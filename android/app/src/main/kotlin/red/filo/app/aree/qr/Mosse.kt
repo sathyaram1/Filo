@@ -114,7 +114,6 @@ internal class Mosse(private val contesto: Context, private val davanti: Sguardo
 
     private fun wifi(c: Contenuto.Wifi): Mossa {
         val rete = c.rete.pulito().taglia(NOME)
-        val daSe = c.chiusa != Contenuto.Wifi.Chiusa.ALTRO
         val come = when {
             c.chiusa == Contenuto.Wifi.Chiusa.APERTA -> "Senza password: su una rete aperta altri possono vedere ciò che non è protetto."
             c.password != null -> "Password: ${c.password.pulito()}"
