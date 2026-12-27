@@ -135,7 +135,20 @@
       const pulita = pulisciConfig(app, e.id, grezza[e.id]);
       if (Object.keys(pulita).length) config[e.id] = pulita;
     }
-    return { elementi, config, migrato: !!(o && o.migrato) };
+    return { elementi, config, migrato: !!(o && o.migrato), ...(app === 'foto' ? { forma: 2 } : {}) };
+  }
+
+  // Uno strumento lasciato su un altro: si scambiano di posto.
+  function scambia(app, stato, id, con) {
+    const s = normalizza(app, stato);
+    if (!s || !s.elementi.includes(id) || !s.elementi.includes(con)) return null;
+    return { ...s, elementi: s.elementi.map((x) => (x === id ? con : x === con ? id : x)) };
+  }
+
+  // La disposizione di partenza, senza perdere le regolazioni degli strumenti.
+  function rimetti(app, stato) {
+    const s = normalizza(app, stato);
+    return s && { ...s, elementi: [...catalogo(app).partenza] };
   }
 
   // Dentro il pannello, davanti a `primaDi` (in fondo se manca): vale per chi entra e per chi si sposta.
