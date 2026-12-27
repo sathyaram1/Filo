@@ -711,8 +711,10 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
       assert.doesNotMatch(esitoUnitDelRamo({ checkOnly: false, prova }).messaggio, /parte da main/, JSON.stringify(prova));
     }
     assert.match(esitoUnitDelRamo({ checkOnly: false, prova: { esito: 'rosso_anche_su_main', mainSha: M } }).messaggio, /anche su main da solo/);
-    const instabili = esitoUnitDelRamo({ checkOnly: false, prova: { esito: 'verde', mainSha: M, instabili: ['tests/unit/a.test.mjs › lento'] } });
-    assert.match(instabili.messaggio, /tests\/unit\/a\.test\.mjs › lento/, 'gli instabili si nominano');
+    for (const esito of ['verde', 'rosso_anche_su_main']) {
+      const e = esitoUnitDelRamo({ checkOnly: false, prova: { esito, mainSha: M, nonRipetuti: ['tests/unit/a.test.mjs › lento'] } });
+      assert.match(e.messaggio, /tests\/unit\/a\.test\.mjs › lento/, 'un rosso tornato verde da solo si nomina');
+    }
   });
 
   test('rossi anche sulla fusione e verdi su main, o una prova che non si è potuta fare: si ferma come prima, col motivo', () => {
