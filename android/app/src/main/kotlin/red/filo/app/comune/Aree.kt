@@ -13,7 +13,13 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val fonti: List<FonteDiRicerca> by lazy { senzaDoppioni("fonte", aree.flatMap { it.fonti(servizi) }) { it.nome } }
     val azioni: List<Azione> by lazy { senzaDoppioni("azione", aree.flatMap { it.azioni(servizi) }) { it.nome } }
     val proposte: List<FonteDiProposte> by lazy { aree.flatMap { it.proposte(servizi) } }
-    val vociDiPagina: List<VoceDiPagina> by lazy { aree.flatMap { it.vociDiPagina(servizi) }.sortedBy { it.posto } }
+
+    /** Se un'area si rompe qui manca solo la sua voce: da questa pagina si torna alla casa di prima, e deve aprirsi sempre. */
+    val vociDiPagina: List<VoceDiPagina> by lazy {
+        aree.flatMap { area ->
+            runCatching { area.vociDiPagina(servizi) }.onFailure { Log.e("Filo", "Le voci di ${area.nome} non si leggono", it) }.getOrDefault(emptyList())
+        }.sortedBy { it.posto }
+    }
     val schermate: List<Schermata> by lazy { senzaDoppioni("schermata", aree.flatMap { it.schermate(servizi) }) { it.nome } }
     val impostazioni: List<Impostazione<*>> by lazy { senzaDoppioni("impostazione", aree.flatMap { it.impostazioni }) { it.chiave } }
     val modello: Modello? by lazy { unoSolo("il modello") { it.modello(servizi) } }
