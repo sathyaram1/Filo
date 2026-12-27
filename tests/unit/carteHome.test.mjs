@@ -235,7 +235,7 @@ test('le voci del computer sono app della griglia: si spostano, ma non vanno nel
 // #2781.1 — una voce che il computer non dice non tiene un posto: le altre stanno una dopo l'altra.
 test('alla prima apertura le voci che il computer dice stanno una dopo l\'altra, senza buchi', () => {
   const p = C.predefinita();
-  assert.deepEqual(p.griglia.slice(7, 9), ['ora', null], 'prima della lettura c\'è solo l\'ora');
+  assert.deepEqual(p.griglia.slice(8, 10), ['ora', null], 'prima della lettura c\'è solo l\'ora');
   const fisso = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'volume'] }).layout;
   assert.deepEqual(fisso.griglia.slice(8, 12), ['ora', 'rete', 'volume', null]);
   const portatile = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'bluetooth', 'batteria'] }).layout;
