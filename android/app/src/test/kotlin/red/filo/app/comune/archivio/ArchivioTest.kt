@@ -89,15 +89,20 @@ class ArchivioTest {
             assertEquals(2, da(0).size)
         }
         with(archivio.scelte()) {
-            aggiungi(RigaScelta(quando = 1, dove = "ricerca", scelta = "aperta", cosa = "bussola", frase = "nord"))
-            aggiungi(RigaScelta(quando = 2, dove = "quattro_app", scelta = "esclusa", cosa = "bussola"))
-            togli("quattro_app", "esclusa", "bussola")
-            assertEquals(emptyList<RigaScelta>(), di("quattro_app").first())
-            assertEquals("nord", di("ricerca").first().single().frase)
+            aggiungi(RigaScelta(quando = 1, dove = Dove.RICERCA, scelta = Gesto.APERTA, cosa = "bussola", frase = "nord"))
+            aggiungi(RigaScelta(quando = 2, dove = Dove.QUATTRO_APP, scelta = Gesto.ESCLUSA, cosa = "bussola"))
+            togli(Dove.QUATTRO_APP, Gesto.ESCLUSA, "bussola")
+            assertEquals(emptyList<RigaScelta>(), di(Dove.QUATTRO_APP).first())
+            assertEquals("nord", di(Dove.RICERCA).first().single().frase)
+            for ((giorno, tipo) in listOf("impegno", "impegno", "spesa").withIndex()) {
+                aggiungi(RigaScelta(quando = giorno.toLong(), dove = Dove.RIGA, scelta = Gesto.RIFIUTATA, cosa = "$tipo $giorno", tipo = tipo))
+            }
+            togliRifiuti("impegno")
+            assertEquals("rimesso un tipo, gli altri restano rifiutati", listOf("spesa 2"), di(Dove.RIGA).first().map { it.cosa })
         }
         with(archivio.frasi()) {
-            val id = aggiungi(RigaFrase(testo = "ricordami fra dieci minuti", allegati = allegatiInTesto(emptyList()), scritta = 5, evento = 1, perche = "rete"))
-            assertEquals(5L, tutte().first().single().scritta)
+            val id = aggiungi(RigaFrase(testo = "ricordami fra dieci minuti", allegati = allegatiInTesto(emptyList()), scritta = 5, evento = 1, perche = ErroreModello.RETE))
+            assertEquals(5L to ErroreModello.RETE, tutte().first().single().let { it.scritta to it.perche })
             assertEquals("la seconda volta era già partita", listOf(1, 0), List(2) { togli(id) })
         }
         with(archivio.notifiche()) {
