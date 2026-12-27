@@ -310,7 +310,9 @@
     function registra(voce, a = null) {
       if (inDiretta && !fermato) torna();
       const L = global.SN_ACTION_LEVELS;
-      if (L && L.natura) voce.natura = L.natura(a || { type: voce.tipo });
+      // Quella scritta dal main vale per prima: sa leggere i comandi, la pagina no.
+      if (a && typeof a._natura === 'string') voce.natura = a._natura;
+      else if (L && L.natura) voce.natura = L.natura(a || { type: voce.tipo });
       const gia = trova(a);
       let seg;
       if (gia) {
