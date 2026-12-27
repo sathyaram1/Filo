@@ -338,6 +338,14 @@ test('blocca, sblocca, azzera e rimetti i conti: chiesti a Filo succedono davver
   expect((await disposizione(app)).bloccate).not.toContain(ultima);
   await usaMolto(ultima);
   await expect.poll(async () => (await fila())[0]).toBe(ultima);
+  // Col nome che è anche di un'icona della barra: una sola nel tasto destro si blocca, fra più d'una torna l'elenco.
+  const blocca = (icona, altro) => chiedi({ type: 'SPOSTA_ICONA', icona, dove: 'blocca', ...altro });
+  expect((await blocca('Traduci')).executed).toBe(true);
+  expect((await blocca('Salva per dopo', { contesto: 'link' })).executed).toBe(true);
+  expect((await disposizione(app)).bloccate).toEqual(expect.arrayContaining(['testo:translate', 'link:saveForLater']));
+  const piu = await blocca('Condividi');
+  expect(piu.executed).toBe(false);
+  expect(piu.output.icone).toMatch(/link:share .*collegamento/);
 
   const usati = await conti();
   expect(usati[ultima]).toBeGreaterThan(12);
