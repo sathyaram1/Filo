@@ -1,4 +1,4 @@
-// #3423.1 giro 4, rilievo 3: a schermo tutto bianco il clic dato alla pagina di prima vale ancora per il sito arrivato, se
+// #3423.1 giro 4, rilievo 2: a schermo tutto bianco il clic dato alla pagina di prima vale ancora per il sito arrivato, se
 // quello che copre o nasconde il contenuto è fatto in un modo che l'elenco di Filo non conosce.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
