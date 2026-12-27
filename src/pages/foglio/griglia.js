@@ -479,8 +479,7 @@
       const s = e.target.closest('.fg-sopra .fg-riga');
       if (s) { e.preventDefault(); d.suMenu(e, { tipo: 'sopra', r: Number(s.dataset.r), testo: [...s.querySelectorAll('.fg-c')].map((n) => n._cella.t).join('\t'), elemento: s }); return; }
       const n = e.target.closest('.fg-corpo .fg-n');
-      // Il tasto Menu e Maiusc+F10 non hanno un puntatore: valgono per la cella scelta.
-      const dalTasto = e.pointerType !== 'mouse' && e.pointerType !== 'touch' && e.pointerType !== 'pen';
+      const dalTasto = Date.now() - tastoMenuAlle < 500;
       const q = n ? { k: Number(n.parentNode.dataset.k), K: Number(n.parentNode.dataset.k), j: 0, J: nCol() - 1 }
         : dalTasto && scelta ? { k: scelta.k, K: scelta.k, j: scelta.j, J: scelta.j } : doveSta(e.clientX, e.clientY);
       if (!q) return;
