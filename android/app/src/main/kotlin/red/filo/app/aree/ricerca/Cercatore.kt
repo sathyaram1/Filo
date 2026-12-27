@@ -198,12 +198,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             tabella.aggiornaPresto(voce.fonte, tra = 0)
             return
         }
-        // Anche da qui la casa impara quali app mettere fra le quattro.
-        when (val come = voce.apri) {
-            is Apertura.App -> servizi.app.segnaAperta(come.pacchetto)
-            is Apertura.Scorciatoia -> servizi.app.segnaAperta(come.pacchetto)
-            else -> Unit
-        }
+        // Contati dopo: da un punto del filo a un altro la pila non cresce.
+        val postiSotto = (servizi.navigazione.pila.value.size - 1).takeIf { voce.apri is Apertura.Schermata }
         val sbagliata = tornata?.takeIf { it.voce.id != voce.id }
         val testo = bozza.prendi().testo
         aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() }
