@@ -302,11 +302,10 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     /** Uno alla volta e nell'ordine in cui è successo, o la correzione di una scelta arriverebbe prima della scelta. */
     private fun ricorda(cosa: suspend () -> Unit) {
-        val prima = inOrdine
         servizi.ambito.launch(Dispatchers.Main.immediate) {
-            prima.withLock {
+            inOrdine.withLock {
                 try {
-                    cosa()
+                    withContext(Dispatchers.Default) { cosa() }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
