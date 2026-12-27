@@ -525,13 +525,15 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null, senzaA
   }
   if (!esito) {
     // La copia tenuta da parte serve al seguito di una pagina lunga; una lettura da capo è fresca, come dalla scheda.
-    esito = Number(da) > 0 ? daCache(url) : null;
+    // Le due copie, coi login e senza, non si scambiano.
+    const copia = senzaAccessi ? `anonima|${url}` : url;
+    esito = Number(da) > 0 ? daCache(copia) : null;
     if (!esito) {
       // #757 — la pagina si apre com'è per l'utente; si scarica solo quello che non si rende (PDF, file).
-      esito = (await rendiPagina(url)) || (await scaricaPagina(url));
+      esito = (await rendiPagina(url, { senzaAccessi })) || (await scaricaPagina(url));
       if (esito.ok) {
         esito = await conTrascrizione(esito, null);
-        inCache(url, esito);
+        inCache(copia, esito);
       }
     }
     esito = await conSeguito(esito, da, { pericolo });
