@@ -254,10 +254,10 @@ private fun separaCoda(indirizzo: String): Pair<String, String> {
 }
 
 /** Un rettangolo per ogni riga su cui sta il pezzo: uno solo, su due righe, coprirebbe anche ciò che gli sta accanto. */
-private fun TextLayoutResult.righe(tocco: Tocco): List<Rect> =
-    (getLineForOffset(tocco.da)..getLineForOffset(tocco.a - 1)).map { riga ->
-        val primo = getBoundingBox(maxOf(tocco.da, getLineStart(riga)))
-        val ultimo = getBoundingBox(minOf(tocco.a, getLineEnd(riga)) - 1)
+internal fun TextLayoutResult.righe(pezzo: IntRange): List<Rect> =
+    (getLineForOffset(pezzo.first)..getLineForOffset(pezzo.last)).map { riga ->
+        val primo = getBoundingBox(maxOf(pezzo.first, getLineStart(riga)))
+        val ultimo = getBoundingBox(minOf(pezzo.last + 1, getLineEnd(riga)) - 1)
         Rect(minOf(primo.left, ultimo.left), getLineTop(riga), maxOf(primo.right, ultimo.right), getLineBottom(riga))
     }
 
