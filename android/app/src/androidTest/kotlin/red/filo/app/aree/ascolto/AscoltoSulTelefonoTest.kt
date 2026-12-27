@@ -33,7 +33,11 @@ class AscoltoSulTelefonoTest {
     private fun finche(cosa: String, vero: () -> Boolean) {
         val fine = System.currentTimeMillis() + 20_000
         while (!vero()) {
-            assertTrue("mai successo: $cosa", System.currentTimeMillis() < fine)
+            if (System.currentTimeMillis() > fine) {
+                // Il telefono finto sta in GitHub e muore con la corsa: ciò che serve a capire va nel messaggio.
+                val scritte = runBlocking { registro.finito(); servizi.archivio.notifiche().pagina(0, 1000) }.map { "${it.pacchetto}/${it.titolo}/${it.testo}/${it.fine}" }
+                fail("mai successo: $cosa | comandi: $risposte | scritte: $scritte | registro: ${shell("logcat -d -s Filo:W AndroidRuntime:E").takeLast(1500)}".replace("\n", " "))
+            }
             Thread.sleep(100)
         }
     }
