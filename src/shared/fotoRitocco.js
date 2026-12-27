@@ -39,6 +39,9 @@
     chrome.runtime.onMessage.addListener((m) => { if (m && m.type === global.SN_MSG.MSG.FOTO_FINISCI) for (const f of [...incompiute]) f(); });
   } catch (_) {}
 
+  // Il menu del tasto destro prende la foto da ciò che si vede: prima si fa finire (content/content.js).
+  document.addEventListener('filo-foto-finisci', () => { if (attiva) attiva.finisci(); });
+
   // Su Mac Cmd+Z lo vede prima la barra dei menu, che chiede qui (main/menu.js): vero se era per una foto.
   let annullaPagina = null;
   const inCampo = (t) => !!(t && t.closest && t.closest('input:not([type="range"]), textarea, select'));
