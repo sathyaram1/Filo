@@ -294,6 +294,12 @@ test('il tasto destro tiene tutte le sue voci: i separatori, le versioni di prim
   m = await nomiDelMenu(page, page.locator('#colonna [data-elemento="cambi"]'));
   expect(m.nomi.filter((x) => x.startsWith('Torna alla versione'))).toHaveLength(3);
 
+  writeFileSync(join(dir, 'dati.json'), JSON_);
+  page = await apri(app, join(dir, 'dati.json'));
+  await davanti(app, page);
+  m = await nomiDelMenu(page, page.locator('.lf-v-riga', { hasText: 'porta' }));
+  expect(m.nomi).toContainEqual(expect.stringMatching(/percorso della voce/i));
+
   writeFileSync(join(dir, 'LEGGIMI.md'), MD);
   writeFileSync(join(dir, 'analisi.py'), 'print(1)\n');
   page = await apri(app, join(dir, 'LEGGIMI.md'));
