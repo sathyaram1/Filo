@@ -5,6 +5,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { apriCronologia, htmlNegliAppunti } from '../../helpers/cronologiaAppunti.mjs';
 import { newtabPage, configureModel, copione, ripristina } from '../../helpers/copione.mjs';
+import { clickConfirm } from '../../helpers/confirm.mjs';
 
 const daFuori = (app, testo) => app.evaluate(({ clipboard }, t) => clipboard.writeText(t), testo);
 const voci = (app) => app.evaluate(async () => (await globalThis.__filoAppunti.leggi())
