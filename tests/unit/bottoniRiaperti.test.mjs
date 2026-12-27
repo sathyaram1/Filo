@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { sorgenteHome } from '../helpers/home.mjs';
+import { sorgenteDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 import { homedir } from 'node:os';
 
 const require = createRequire(import.meta.url);
