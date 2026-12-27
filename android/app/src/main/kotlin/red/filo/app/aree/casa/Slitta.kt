@@ -112,11 +112,14 @@ class Slitta(private val ambito: CoroutineScope, partenza: Int, private val alCa
     val scorrimento = object : NestedScrollConnection {
         private val aMeta get() = posizione != 0f && abs(posizione) < 1f
 
+        // Anche il filo che si porta da sé sulla parola cercata si dichiara un dito, e fermerebbe il piano a mezza strada.
+        private fun colDito(source: NestedScrollSource) = source == NestedScrollSource.UserInput && toccata
+
         override fun onPreScroll(available: Offset, source: NestedScrollSource) =
-            if (source == NestedScrollSource.UserInput && aMeta) Offset(0f, muovi(available.y)) else Offset.Zero
+            if (colDito(source) && aMeta) Offset(0f, muovi(available.y)) else Offset.Zero
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-            if (source == NestedScrollSource.UserInput && available.y != 0f && lato != 0) Offset(0f, muovi(available.y)) else Offset.Zero
+            if (colDito(source) && available.y != 0f && lato != 0) Offset(0f, muovi(available.y)) else Offset.Zero
 
         override suspend fun onPreFling(available: Velocity): Velocity {
             // Portato col dito fino in fondo non è più a metà, ma non è nemmeno dove la navigazione lo crede.
