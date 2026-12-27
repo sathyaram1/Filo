@@ -27,6 +27,7 @@
   const DIFESA = 'Fa parte delle difese di chi usa Filo.';
   const PERMESSO = 'È un permesso: decide cosa Filo può fare sul computer.';
   const USCITA = 'Decide cosa esce dal computer.';
+  const SEGRETI = 'Riguarda password, indirizzi e carte di chi usa Filo.';
   const SPESA = 'Tocca i soldi di chi usa Filo.';
   const PERSONALE = 'È una cosa di quella persona o di quel computer: una partenza uguale per tutti non ha senso.';
   const MODELLI = 'Si cambia già nella scheda Modelli predefiniti.';
@@ -100,6 +101,9 @@
       'pannelloDestro.bloccato': siNo('Il pannello resta aperto accanto alla pagina.'),
       'avvisoSchermoPieno.durataMs': numero('Millisecondi in cui resta l\'avviso che un sito è a schermo intero.', limiti(C.AVVISO_SCHERMO_PIENO_LIMITI.durataMs), 500),
       'zoomPagina.riquadroMs': numero('Millisecondi in cui resta in vista la percentuale dello zoom.', limiti(C.ZOOM_PAGINA_LIMITI.riquadroMs), 500),
+      ...protette(USCITA, {
+        'schedePagine.giudizio': 'Un modello riconosce le schede pubblicitarie che un sito apre a un clic.',
+      }),
     } },
     { nome: 'Tasto destro e tastiera', voci: {
       'menuIcone.icona': numero('Grandezza in pixel delle icone del tasto destro.', limiti(C.MENU_ICONE_LIMITI.icona)),
@@ -171,6 +175,12 @@
       'testoDeiCampi.attivo': siNo('Il testo scritto in un sito torna se la pagina si ricarica o si chiude.'),
       'testoDeiCampi.giorni': scelta('Per quanti giorni Filo tiene quel testo.', global.SN_TESTO_CAMPI.GIORNI),
       'propostaEmail.attiva': siNo('Nel campo email di un sito Filo propone quella dell\'account.'),
+      ...protette(SEGRETI, {
+        'compilazione.password': 'Nei campi di accesso dei siti Filo propone le password salvate.',
+        'compilazione.indirizzi': 'Nei moduli dei siti Filo propone gli indirizzi salvati.',
+        'compilazione.carte': 'Nei pagamenti dei siti Filo propone le carte salvate.',
+        'compilazione.salva': 'Dopo un accesso, un indirizzo o un pagamento Filo chiede se salvare i dati nuovi.',
+      }),
       'osserva.attesaMs': numero('Millisecondi che Filo aspetta dopo l\'ultimo messaggio di una scheda osservata.', limiti(C.OSSERVA_LIMITI.attesaMs), 100),
       'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),
       'ricercaFilo.pausaMs': numero('Millisecondi di pausa prima che la ricerca nella chat porti al risultato.', limiti(C.RICERCA_FILO_LIMITI.pausaMs), 100),
