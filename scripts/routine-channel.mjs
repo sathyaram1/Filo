@@ -218,10 +218,11 @@ const RETRY_EVERY_MS = 2 * 60 * 1000;
  * significherebbe solo consumare il tetto.
  * `entro` (un istante in ms) è il tetto di chi consegna (#2810.1): un tentativo che non ci starebbe non parte, e una
  * richiesta non aspetta oltre, salvo un minimo. `forseArrivata`: un tentativo può essere arrivato senza dire com'è andata.
+ * `illeggibili`: ritenta anche una risposta che non è JSON, qualunque codice porti. `avvisa(ms, risposta)`: prima di ogni attesa.
  *
  * @returns {Promise<{ status: number, body: object, forseArrivata: boolean, durataMs: number }>}
  */
-export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl: passato, sleep = defaultSleep, entro = 0 } = {}) {
+export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl: passato, sleep = defaultSleep, entro = 0, illeggibili = false, avvisa } = {}) {
   if (serverVeroInProva({ fetchImpl: passato, url: BASE })) {
     return { status: 0, body: { ok: false, reason: 'network', code: IN_PROVA, detail: MOTIVO_IN_PROVA }, forseArrivata: false, durataMs: 0 };
   }
@@ -251,9 +252,11 @@ export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fe
     // `fault_declared` viaggia come 5xx, ma è una RISPOSTA deterministica, non un'interruzione che
     // può passare da sola: ritentarla darebbe tre volte lo stesso no. Il limite di GitHub passa, ma alla sua ora.
     const motivo = last.body && last.body.reason;
-    const passaDaSola = last.status === 0 || (last.status >= 500 && motivo !== 'fault_declared' && !limiteDiGithub(motivo));
+    const passaDaSola = last.status === 0 || (last.status >= 500 && motivo !== 'fault_declared' && !limiteDiGithub(motivo))
+      || (illeggibili && motivo === 'malformed_response');
     if (!passaDaSola || i >= attempts) break;
     if (entro && Date.now() + baseDelayMs * i + durataMs > entro) break;
+    if (avvisa) avvisa(baseDelayMs * i, last);
     await sleep(baseDelayMs * i);
   }
   return { ...last, forseArrivata, durataMs };
@@ -350,12 +353,32 @@ export function sessioneCloud(env = process.env) {
   return /^[A-Za-z0-9_-]{8,120}$/.test(s) ? s : '';
 }
 
+// Un server caduto ci mette qualche decina di secondi a ripartire: si riprova dopo 30 e dopo 60 (#3633).
+const BIGLIETTO_ATTESA_MS = 30 * 1000;
+// Sotto i 270 secondi di un comando in primo piano: oltre, la sessione perderebbe la risposta.
+const BIGLIETTO_TETTO_MS = 255 * 1000;
+
+/** La richiesta di biglietto, che un server caduto o il tetto al minuto non chiudono al primo no (#3633). */
+async function callDelBiglietto(payload, opts) {
+  const sleep = (opts && opts.sleep) || defaultSleep;
+  const avvisa = (ms, { status, body }) => console.error(
+    `IL SERVER NON RISPONDE (${String((body && body.reason) || 'nessun motivo')}, ${status || 'rete'}): riprovo fra ${Math.ceil(ms / 1000)} s. Non è un guasto tuo, aspetta.`,
+  );
+  const o = { baseDelayMs: BIGLIETTO_ATTESA_MS, entro: Date.now() + BIGLIETTO_TETTO_MS, illeggibili: true, avvisa, ...opts, sleep };
+  const r = await call('routineTicket', payload, o);
+  const pausa = r.body && r.body.reason === 'rate_limited' ? Number(r.body.riprovaFraMs) : NaN;
+  if (!(pausa >= 0) || Date.now() + pausa + MINIMO_RICHIESTA_MS > o.entro) return r;
+  console.error(`TROPPE RICHIESTE DI BIGLIETTO IN UN MINUTO: riprovo una volta fra ${Math.ceil(pausa / 1000)} s.`);
+  await sleep(pausa);
+  return call('routineTicket', payload, o);
+}
+
 export async function ticket(passphrase, opts) {
   const feedback = opts && opts.feedback ? { feedback: String(opts.feedback) } : {};
   const sessione = sessioneCloud(opts && opts.env ? opts.env : process.env);
-  // Uguale in tutti i tentativi di `call`: persa la prima risposta, il server ridà quel biglietto, non un altro (#3894).
+  // Uguale in tutti i tentativi: persa la prima risposta, il server ridà quel biglietto, non un altro (#3894).
   const richiesta = randomBytes(16).toString('hex');
-  const { status, body } = await call('routineTicket', { passphrase, richiesta, ...feedback, ...(sessione ? { sessione } : {}), ...creditiDi(opts) }, opts);
+  const { status, body } = await callDelBiglietto({ passphrase, richiesta, ...feedback, ...(sessione ? { sessione } : {}), ...creditiDi(opts) }, opts);
   return readTicketReply(status, body);
 }
 
@@ -371,7 +394,7 @@ export async function ticket(passphrase, opts) {
  * @returns {{ outcome:'work'|'nothing'|'fault', reason?: string }}
  */
 export async function probe(passphrase, opts) {
-  const { status, body } = await call('routineTicket', { passphrase, probe: true, ...creditiDi(opts) }, opts);
+  const { status, body } = await callDelBiglietto({ passphrase, probe: true, ...creditiDi(opts) }, opts);
   const b = body || {};
   if (status === 200 && b.ok && b.work === true) return { outcome: 'work' };
   if (status === 200 && b.ok && b.work === false) return { outcome: 'nothing', reason: String(b.reason || '') };
