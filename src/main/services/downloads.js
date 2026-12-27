@@ -1858,6 +1858,13 @@ function apriScaricato(rec, opts) {
   }
   // Aperto col sì alla domanda di prima: un «no» non arriva fin qui (si chiude, o si apre la cartella).
   if (rec.exe && opts && opts.confirmed && chiedeConferma(cliccatoDi(rec), rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
+  if (globalThis.SN_FOGLIO_LETTURA?.eFoglio(rec.savePath)) {
+    return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec)), () => colProgramma(rec));
+  }
+  return colProgramma(rec);
+}
+
+function colProgramma(rec) {
   try {
     const r = electron().shell.openPath(rec.savePath);
     // openPath ritorna una stringa d'errore (non vuota) se non riesce.
