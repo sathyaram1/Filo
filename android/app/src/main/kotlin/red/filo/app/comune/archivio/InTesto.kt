@@ -15,6 +15,7 @@ import red.filo.app.comune.contratti.Icona
 
 private fun oggetto(vararg campi: Pair<String, Any?>) = JSONObject().apply { campi.forEach { (nome, valore) -> if (valore != null) put(nome, valore) } }
 private fun JSONObject.testo(nome: String) = if (isNull(nome)) null else getString(nome)
+private fun JSONObject.numero(nome: String) = if (isNull(nome)) null else getLong(nome)
 private fun <T> JSONArray.elenco(leggi: JSONArray.(Int) -> T) = List(length()) { leggi(it) }
 
 private fun Allegato.inJson() = when (this) {
