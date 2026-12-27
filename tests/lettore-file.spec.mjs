@@ -125,6 +125,8 @@ test('un valore cambiato nella sua forma cambia solo quello nel file, e «Torna 
   await page.keyboard.type('9090');
   await page.keyboard.press('Enter');
   await expect.poll(() => leggi(json)).toBe(JSON_.replace('8080', '9090'));
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => leggi(json)).toBe(JSON_);
 });
 
 test('chiesto a Filo: la password nuova finisce nel file, né lei né la vecchia arrivano al modello, il resto è identico', async ({ app }) => {
