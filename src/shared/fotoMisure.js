@@ -132,6 +132,47 @@
     return luce >= 15 ? luce : 0;
   }
 
+  // C'è del testo? File di blocchetti con un fondo quasi uniforme e tratti sottili che lo interrompono più volte. Non legge
+  // niente: dice solo se vale la pena cercarci dei dati.
+  function scritte(im) {
+    const { width: w, height: h } = im;
+    const g = grigi(im);
+    const L = 14;
+    const cols = Math.floor(w / L);
+    const rows = Math.floor(h / L);
+    let file = 0;
+    const isto = new Uint16Array(32);
+    for (let r = 0; r < rows; r++) {
+      let fila = 0;
+      for (let c = 0; c <= cols; c++) {
+        let si = false;
+        if (c < cols) {
+          isto.fill(0);
+          for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) isto[g[(r * L + y) * w + c * L + x] >> 3] += 1;
+          let moda = 0;
+          for (let k = 1; k < 32; k++) if (isto[k] > isto[moda]) moda = k;
+          const fondo = moda * 8 + 4;
+          let vicini = 0; let salti = 0; let forti = 0;
+          for (let y = 0; y < L; y++) {
+            let prima = false;
+            for (let x = 0; x < L; x++) {
+              const d = Math.abs(g[(r * L + y) * w + c * L + x] - fondo);
+              if (d < 14) vicini += 1;
+              const tratto = d > 42;
+              if (d > 60) forti += 1;
+              if (tratto !== prima) salti += 1;
+              prima = tratto;
+            }
+          }
+          si = vicini > L * L * 0.4 && forti >= 6 && salti >= L * 0.9;
+        }
+        if (si) fila += 1;
+        else { if (fila >= 4) file += fila; fila = 0; }
+      }
+    }
+    return file >= 12;
+  }
+
   // Quanto è nitida: la varianza del laplaciano, come rapporto col contrasto. Serve a dire «mossa», non a correggere.
   function nitidezza(im) {
     const { width: w, height: h } = im;
