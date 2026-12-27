@@ -784,7 +784,7 @@ test('senza pratica la chiusura si ferma e dice come aprirla; --check e una prat
 
 // La durata dei controlli cresce con gli spec scelti (#2178): chi li aspetta la legge prima che partano, non da un
 // intervallo fisso nei ruoli che un ramo largo supera.
-import { stimaDurataControlli } from '../../scripts/finish-local.mjs';
+import { stimaDurataControlli } from '../../scripts/lib/tetto-controlli.mjs';
 
 test('la durata prevista cresce con gli spec, e un ramo largo passa l’ora', () => {
   const largo = stimaDurataControlli(192);
@@ -805,7 +805,7 @@ test('la durata prevista si stampa dopo la scelta degli spec e prima degli unit'
   const src = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
   const main = src.slice(src.indexOf('async function main('));
   const scelta = main.indexOf('specDellaScelta({ changed');
-  const stima = main.indexOf('stimaDurataControlli([blocking.length, informative.length]');
+  const stima = main.indexOf('stimaDelLancio([blocking, informative]');
   const unit = main.indexOf("'run-unit-tests.mjs'");
   assert.ok(scelta > 0 && stima > scelta && unit > stima, `scelta ${scelta}, stima ${stima}, unit ${unit}`);
 });

@@ -15,6 +15,7 @@ import { FILE_IN_CORSO } from '../../scripts/lib/campione-memoria.mjs';
 import SpecVerdi from '../../scripts/lib/reporter-spec-verdi.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { aspettaChe } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T0 = Date.parse('2026-12-15T05:00:00Z');
@@ -180,7 +181,7 @@ test('Claude Code muore, poi il battito riceve SIGTERM: al server arrivano tutte
   const casa = cartellaTemporanea('filo-uscita-battito-');
   mkdirSync(join(casa, '.claude'), { recursive: true });
   // Al posto di Claude Code un processo qualunque della prova, figlio suo: si ferma quello, non altri.
-  const claude = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  const claude = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   const battito = spawn(process.execPath, [resolve(REPO, 'scripts', 'routine-channel.mjs'), 'heartbeat', '--loop'], {
     cwd: casa, stdio: 'ignore',
     env: {

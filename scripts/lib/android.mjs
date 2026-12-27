@@ -63,6 +63,9 @@ export function improntaDelProgetto(progetto) {
   return h.digest('hex').slice(0, 24);
 }
 
+/** Il segno che `prepara` lascia quando la prova senza rete di questo progetto è riuscita: con lui non riscarica niente. */
+export const segnoDiPronta = (progetto, gradle = cartellaGradle()) => join(gradle, 'filo-android', `${improntaDelProgetto(progetto)}.json`);
+
 /** Il Gradle del progetto, da gradle-wrapper.properties: lo stesso file che legge Android Studio. PURA. */
 export function leggiGradle(proprieta) {
   const di = (chiave) => String(proprieta).match(new RegExp(`^${chiave}=(.*?)\\s*$`, 'm'))?.[1].replace(/\\(.)/g, '$1') || '';

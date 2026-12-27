@@ -9,8 +9,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as pausa } from 'node:timers/promises';
 import {
-  CARTELLA, PAUSA_MASSIMA_S, cartellaGradle, cartellaSdk, completaImpronte, fileSotto, improntaDelProgetto, installato, leggiGradle, leggiTelefoni, leggiVersioni,
-  pacchettiSdk, pausaDopo, perche, senzaTelefono,
+  CARTELLA, PAUSA_MASSIMA_S, cartellaGradle, cartellaSdk, completaImpronte, fileSotto, installato, leggiGradle, leggiTelefoni, leggiVersioni,
+  pacchettiSdk, pausaDopo, perche, segnoDiPronta, senzaTelefono,
 } from './lib/android.mjs';
 import {
   PER_SISTEMA, aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
@@ -171,7 +171,7 @@ async function preparaSdk(qui, versioni) {
 
 const DEPOSITO = join(cartellaGradle(), 'filo-android', 'deposito');
 const iPrevisti = () => (existsSync(VERIFICA) ? previsti(readFileSync(VERIFICA, 'utf8')) : []);
-const fileDelSegno = () => join(cartellaGradle(), 'filo-android', `${improntaDelProgetto(PROGETTO)}.json`);
+const fileDelSegno = () => segnoDiPronta(PROGETTO);
 
 /** Pronta: la prova senza rete è riuscita con questo progetto (il segno), e Gradle e ogni libreria prevista ci sono ancora. */
 function cachePronta() {
