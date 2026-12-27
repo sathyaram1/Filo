@@ -52,7 +52,7 @@ class NellaCasaTest {
     }
 
     @After
-    fun spegni() = servizi.ambito.cancel()
+    fun spegni() = servizi.spegni()
 
     private fun aspetta(testo: String) = schermo.waitUntil(testo, 5_000) { schermo.onNodeWithText(testo).isDisplayed() }
     private fun inquadra(testo: String) = runBlocking { codici.arrivano(listOf(testo), Da.FOTOCAMERA) }
