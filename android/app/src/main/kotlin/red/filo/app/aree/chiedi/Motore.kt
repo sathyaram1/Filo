@@ -160,7 +160,11 @@ internal class Motore(private val qui: DomandeAFilo) {
                 throw e
             } catch (_: Exception) {
                 // Qualunque cosa sia successa, la domanda resta e si può riprovare. Il motivo non si scrive: può contenerla.
-                frasi.leggi(id)?.let { frasi.aggiorna(it.ferma(Fermo.ALTRO)) }
+                frasi.leggi(id)?.ferma(Fermo.ALTRO)?.let { ferma ->
+                    frasi.aggiorna(ferma)
+                    val dati = Dati.di(ferma)
+                    avvisoDi(dati)?.let { qui.avvisa(dati.risposta ?: aperta.domanda.id, it) }
+                }
             }
         }
         corse[id] = corsa
