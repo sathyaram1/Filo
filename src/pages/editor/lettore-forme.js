@@ -72,9 +72,25 @@
     scorre.append(testa, foglio);
     host.appendChild(scorre);
     const conRiga = () => [...foglio.querySelectorAll('[data-r]')];
+    // Le password sono coperte anche qui: un segno al loro posto prima di impaginare, e dopo i puntini, che un clic scopre.
+    // Dentro un tag il valore torna vero (un indirizzo deve portare dove portava), tranne nel nome che si legge all'hover.
+    let coperti = [];
+    function impaginato() {
+      const t = d.testo();
+      let scritto = '';
+      let da = 0;
+      coperti = d.segreti().map((s) => t.slice(s.da, s.a));
+      d.segreti().forEach((s, k) => { scritto += `${t.slice(da, s.da)}\uE000${k}\uE001`; da = s.a; });
+      const html = MD.render(scritto + t.slice(da));
+      if (!coperti.length) return html;
+      const sicuro = (k) => coperti[k].replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+      return html.replace(/<[^>]*>|\uE000(\d+)\uE001/g, (m, k) => (k !== undefined
+        ? `<span class="lf-coperto" data-coperto="${k}" title="Un clic la mostra">•••</span>`
+        : m.replace(/ title="[^"]*"/, (x) => x.replace(/\uE000\d+\uE001/g, '•••')).replace(/\uE000(\d+)\uE001/g, (_m, n) => sicuro(Number(n)))));
+    }
     function aggiorna() {
       const y = scorre.scrollTop;
-      foglio.innerHTML = MD.render(d.testo());
+      foglio.innerHTML = impaginato();
       const segni = d.segni();
       if (segni.size) {
         for (const el of conRiga()) {
