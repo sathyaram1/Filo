@@ -65,7 +65,120 @@ test('il CSV della banca: ordina, filtra, annulla, somma, e riaperto è dov\'era
   expect(readFileSync(file).equals(BANCA), 'il file non è cambiato').toBe(true);
 });
 
-test('un foglio Excel lasciato sulla fila delle schede: fogli, righe nascoste, ricerca in tutto il file', async ({ app, shell }) => {
+const chiudiScheda = async (app) => {
+  await app.evaluate(({ BrowserWindow }) => {
+    const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
+    t.closeTab(t.activeId);
+  });
+  await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://foglio/'))).toBe(false);
+};
+
+test('una colonna aggiunta con Excel non sposta i filtri, nemmeno negli altri fogli', async ({ app }) => {
+  const file = join(cartellaInCasa('filo-foglio-'), 'spese.xlsx');
+  const spese = [['Negozio', 'Euro'], ['CONAD', 10], ['Bar', 20], ['CONAD', 30], ['Edicola', 40]];
+  const scrivi = (quante) => writeFileSync(file, xlsx([{ nome: 'Riassunto', righe: [['Voce', 'Euro'], ['Spesa', 100], ['Luce', 50]] },
+    { nome: 'Spese', righe: spese.map((r, i) => [...Array.from({ length: quante }, (_, k) => (i ? `nota ${k} ${i}` : `Nota ${k}`)), ...r]) }]));
+  scrivi(0);
+  await home(app);
+  await apriCon(app, file);
+  let page = await lettore(app);
+  await page.locator('.fg-linguetta', { hasText: 'Spese' }).click();
+  await expect(page.locator('#stato')).toContainText('4 righe');
+  await page.locator('.fg-corpo .fg-c', { hasText: 'CONAD' }).first().click({ button: 'right' });
+  await menuDi(page).scegli('Mostra solo');
+  await expect(page.locator('#stato')).toContainText('2 di 4 righe');
+  await page.locator('.fg-linguetta', { hasText: 'Riassunto' }).click();
+  await expect(page.locator('#stato')).toContainText('2 righe');
+
+  // Riletto da sé mentre è aperto, e poi riaperto: il foglio che non si guardava segue il suo titolo.
+  scrivi(1);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForTimeout(800);
+  await page.locator('.fg-linguetta', { hasText: 'Spese' }).click();
+  await expect(page.locator('#stato')).toContainText('2 di 4 righe');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.locator('#stato')).toContainText('4 righe');
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  await expect(page.locator('#stato')).toContainText('2 di 4 righe');
+  await page.locator('.fg-linguetta', { hasText: 'Riassunto' }).click();
+  await expect(page.locator('#stato')).toContainText('2 righe');
+  await page.waitForTimeout(1200); // il punto si scrive con una pausa
+  await chiudiScheda(app);
+  scrivi(2);
+  await apriCon(app, file);
+  page = await lettore(app);
+  await page.locator('.fg-linguetta', { hasText: 'Spese' }).click();
+  await expect(page.locator('#stato')).toContainText('2 di 4 righe');
+  await expect(page.locator('.fg-corpo .fg-c', { hasText: 'CONAD' })).toHaveCount(2);
+});
+
+test('un filtro su migliaia di valori si ritrova riaprendo; se è troppo grande Filo lo dice e tiene il resto', async ({ app }) => {
+  test.setTimeout(180000);
+  const file = join(cartellaInCasa('filo-foglio-'), 'movimenti.csv');
+  const righe = Array.from({ length: 90000 }, (_, i) => `${i % 2 ? 'Pagamento con la carta nel negozio sotto casa' : 'Bonifico ricevuto da un cliente abituale'}, operazione ${100000 + i};${i % 90},50`);
+  writeFileSync(file, `Descrizione;Importo\n${righe.join('\n')}\n`);
+  await home(app);
+  await apriCon(app, file);
+  let page = await lettore(app);
+  await expect(page.locator('#stato')).toContainText('90.000 righe', { timeout: 30000 });
+  await page.locator('.fg-t', { hasText: 'Descrizione' }).click({ button: 'right' });
+  await menuDi(page).scegli('Filtra');
+  await expect(page.locator('.fg-valore').first()).toBeVisible({ timeout: 30000 });
+  await page.keyboard.type('pagamento');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#stato')).toContainText('45.000 di 90.000 righe', { timeout: 30000 });
+  await page.waitForTimeout(1200); // il punto si scrive con una pausa
+  await chiudiScheda(app);
+  await apriCon(app, file);
+  page = await lettore(app);
+  await expect(page.locator('#stato')).toContainText('45.000 di 90.000 righe', { timeout: 30000 });
+
+  // Una scelta che nessuna parola riassume: l'ordine resta, il filtro no, e si legge.
+  await page.locator('.fg-t', { hasText: 'Importo' }).click();
+  await expect(page.locator('.fg-corpo .fg-riga').first()).toContainText('1,50');
+  await page.locator('.fg-t', { hasText: 'Descrizione' }).click({ button: 'right' });
+  await menuDi(page).scegli('Filtra i valori');
+  await expect(page.locator('.fg-valore').first()).toBeVisible({ timeout: 30000 });
+  await page.keyboard.type('5');
+  await page.locator('.fg-tutti', { hasText: 'Questi' }).click();
+  await expect(page.locator('#stato')).not.toContainText('45.000 di', { timeout: 30000 });
+  await expect(page.getByText('riaprendo il file non lo ritrovi')).toBeVisible({ timeout: 15000 });
+  await page.waitForTimeout(1200);
+  await chiudiScheda(app);
+  await apriCon(app, file);
+  page = await lettore(app);
+  await expect(page.locator('#stato')).toContainText('90.000 righe', { timeout: 30000 });
+  await expect(page.locator('.fg-corpo .fg-riga').first()).toContainText('0,50');
+  await expect(page.locator('.fg-corpo .fg-riga').nth(1)).toContainText('0,50');
+});
+
+test('con «Apri i fogli di calcolo in Filo» spento un CSV si apre come testo, da «Apri con» e dai Download', async ({ app, openTab, testServer }) => {
+  const server = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="scaricato.csv"' });
+    res.end('Voce;Euro\nLatte;20\n');
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const comeTesto = (che) => expect.poll(async () => {
+    for (const w of app.windows()) if (w.url().includes('codice.html') && (await w.locator('body').innerText().catch(() => '')).includes(che)) return true;
+    return false;
+  }, { timeout: 15000 }).toBe(true);
+  try {
+    const file = join(cartellaInCasa('filo-foglio-'), 'spese.csv');
+    writeFileSync(file, 'Voce;Euro\nPane;10\n');
+    await home(app);
+    await app.evaluate(async ({ shell }) => { shell.openPath = async () => ''; await globalThis.SN_STORAGE.updateSettings({ fogli: { inFilo: false } }); });
+    await apriCon(app, file);
+    await comeTesto('Pane;10');
+
+    const sito = await testServer.openReady(openTab, `<!doctype html><body style="padding:40px"><a id="a" href="http://127.0.0.1:${server.address().port}/scaricato.csv">Spese</a></body>`);
+    await sito.locator('#a').click();
+    const d = await openTab('filo://downloads/');
+    await d.getByRole('button', { name: 'Apri file' }).first().click();
+    await comeTesto('Latte;20');
+  } finally { server.close(); }
+});
+
+test('un foglio Excel lasciato sulla fila delle schede: fogli,righe nascoste, ricerca in tutto il file', async ({ app, shell }) => {
   const file = join(cartellaInCasa('filo-foglio-'), 'Preventivo.xlsx');
   writeFileSync(file, PREVENTIVO);
   await home(app);
