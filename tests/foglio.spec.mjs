@@ -130,7 +130,7 @@ test('in incognito un foglio non lascia tracce sul disco, e un colore scritto ne
   }, file);
   const page = await lettore(app);
   await expect(page.locator('.fg-corpo')).toContainText('Anna');
-  // Un filtro è ciò che di solito si ricorda di un foglio.
+  // Fuori dall'incognito l'ordine scelto resta scritto.
   await page.locator('.fg-t', { hasText: 'Nome' }).click();
   // La richiesta parte col disegno della cella, il salvataggio poco dopo: qui si dà loro il tempo di uscire.
   await page.waitForTimeout(1500);
