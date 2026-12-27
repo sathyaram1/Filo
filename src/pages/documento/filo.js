@@ -55,7 +55,9 @@
       for (const c of D.campi.campiDi(P)) {
         if (D.campi.eFirma(P, c)) { segni.push({ da: c.da, a: c.a, t: '[qui va la firma]' }); continue; }
         campi.push({ P, id: c.id });
-        segni.push({ da: c.da, a: c.a, t: `[campo ${campi.length}: ${c.valore}]` });
+        // Il nome che il file gli dà serve solo se la riga non lo dice già.
+        const nome = c.nome && !/\p{L}{2}/u.test(testo.slice(0, c.da)) ? ` «${c.nome.slice(0, 120)}»` : '';
+        segni.push({ da: c.da, a: c.a, t: `[campo ${campi.length}${nome}${c.scelte ? `, ${c.libera ? 'per esempio' : 'solo'} ${elencoScelte(c)}` : ''}: ${c.valore}]` });
       }
       M.conPosto(P).filter((p) => p.k === 'casella').forEach((p, k) => {
         caselle.push({ P, k });
