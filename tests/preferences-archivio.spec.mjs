@@ -1,7 +1,7 @@
 // #3523 — un archivio scritto da una versione di prima si rilegge intero: ogni scelta salvata compare nel suo campo delle
 // Preferenze. I valori di tests/fixtures/archivio-preferenze.json sono tutti diversi dalla partenza: un campo che perde il
 // suo collegamento mostra la partenza, e qui è rosso.
-import { test as base, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
+import { test as base, expect, chiudiApp, argomentiScala, aspettaFinestraDelleSchede } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
