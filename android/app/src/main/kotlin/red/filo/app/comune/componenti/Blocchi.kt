@@ -48,7 +48,12 @@ internal fun blocchi(testo: String, cresce: Boolean = false): List<Blocco> {
     var i = 0
     while (i < righe.size) {
         val riga = righe[i]
-        if (riga.trimStart().startsWith(RECINTO)) {
+        val suUnaRiga = CODICE_SU_UNA_RIGA.matchEntire(riga)
+        if (suUnaRiga != null) {
+            chiudi()
+            trovati += Blocco.Codice(suUnaRiga.groupValues[1])
+            i++
+        } else if (riga.trimStart().startsWith(RECINTO) && !APERTO_E_CHIUSO.containsMatchIn(riga)) {
             val fine = (i + 1 until righe.size).firstOrNull { righe[it].trimStart().startsWith(RECINTO) } ?: righe.size
             chiudi()
             trovati += Blocco.Codice(righe.subList(i + 1, fine).joinToString("\n"))
