@@ -73,7 +73,7 @@ class CondividereSulTelefonoTest {
     private fun temporaneo(nome: String) = File(app.cacheDir, nome).apply { deleteOnExit() }
 
     /** Dodici megapixel presi di traverso, rossa in cima quando è dritta, scattata al Polo Nord. */
-    private fun fotoGrande(quale: Int): File = temporaneo("grande.jpg").also { file ->
+    private fun fotoGrande(quale: Int, conPosizione: Boolean = true): File = temporaneo("grande.jpg").also { file ->
         val foto = Bitmap.createBitmap(4000, 3000, Bitmap.Config.ARGB_8888)
         Canvas(foto).apply { drawColor(Color.BLUE); drawRect(0f, 0f, 1000f + quale * 100, 3000f, Paint().apply { color = Color.RED }) }
         FileOutputStream(file).use { foto.compress(Bitmap.CompressFormat.JPEG, 95, it) }
