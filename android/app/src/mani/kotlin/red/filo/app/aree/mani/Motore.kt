@@ -360,7 +360,7 @@ class Motore internal constructor(
                         if (letta.letti.any { regole.sitoVietato(it.grezzo.id, it.grezzo.testo) }) vietata("Questo è il sito di una banca o di chi fa pagare: qui fai tu", Esito.APP_VIETATA)
                         return letta
                     }
-                    Contenuto.Protetto -> delay(RIPROVA)
+                    Contenuto.Protetto -> throw Bloccata(Risposta(Esito.PROTETTA, "${portiere.nome(davanti.pacchetto)} tiene protetta questa schermata: Filo non la legge"))
                     Contenuto.NonSiLegge -> delay(RIPROVA)
                 }
             }
