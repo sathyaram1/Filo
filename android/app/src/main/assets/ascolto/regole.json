@@ -90,7 +90,7 @@
       "access", "unlock", "security", "secret", "segreto", "segreta", "non condividere", "non condividerlo", "do not share", "don't share", "never share",
       "lucchetto", "padlock", "cassaforte", "tastierino", "keypad", "antifurto", "del cancello", "del portone", "dell'allarme"
     ],
-    "primaDelCodice": ["usa", "usi", "usare", "use", "inserisci", "inserire", "inserisca", "immetti", "immettere", "digita", "digitare", "enter", "insert", "type", "type in", "entra con", "scrivi", "invia"],
+    "primaDelCodice": ["usa", "usi", "usare", "use", "inserisci", "inserire", "inserisca", "immetti", "immettere", "digita", "digitare", "enter", "insert", "type", "type in", "entra con", "scrivi", "invia", "cancello", "portone", "citofono", "allarme"],
     "dopoIlCodice": [
       "per complet", "per continu", "per prosegu", "per proced", "per attiv", "per registr", "per iscriv", "per entrare", "per recuper", "per acced", "per confer", "per verific", "per collegar", "per reimpost", "per reset",
       "to continue", "to complete", "to proceed", "to activate", "to register", "to finish", "to join", "to recover", "to reset", "to set up", "to connect", "to link",
