@@ -99,6 +99,8 @@ fun MessaggioDelFilo(
             }
             is CosaNelFilo.Nota -> BasicText(cosa.testo, style = Tema.testoTenue)
         }
-        if (stato != null) BasicText(stato, style = Tema.testoTenue)
+        if (stato != null) BasicText(stato, Modifier.padding(bottom = RESPIRO - respiro), style = Tema.testoTenue)
     }
 }
+
+private val RESPIRO = 12.dp
