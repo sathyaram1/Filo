@@ -165,13 +165,14 @@
     };
     const mappa = (o) => Object.fromEntries(Object.entries(o || {}).map(([c, x]) => [nuovo(Number(c)), x]).filter(([c]) => c >= 0));
     const elenco = (l) => (l || []).map((c) => nuovo(c)).filter((c) => c >= 0);
-    return ({ stato: s = {}, larghezze }) => ({
+    const porta = ({ stato: s = {}, larghezze }) => ({
       larghezze: mappa(larghezze),
       stato: {
         ...s, filtri: mappa(s.filtri), letture: mappa(s.letture), spente: elenco(s.spente), colonne: elenco(s.colonne),
         ordine: s.ordine && nuovo(s.ordine.c) >= 0 ? { ...s.ordine, c: nuovo(s.ordine.c) } : undefined,
       },
     });
+    return { porta, nuovo };
   }
 
   // Ogni strada che guarda un foglio passa di qui: la prima volta dopo una lettura del file ciò che ne era tenuto, mosse
