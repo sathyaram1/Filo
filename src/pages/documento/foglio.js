@@ -470,6 +470,7 @@
       let g = g0;
       let t = guscioTabella(b);
       g._qui.append(t);
+      spazia(t);
       const testa = [];
       let aperte = 0;
       for (const r of b.righe) {
