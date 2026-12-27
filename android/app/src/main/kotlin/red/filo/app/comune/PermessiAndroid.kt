@@ -99,7 +99,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
                 aspetta { it.permesso.launch(nomi.toTypedArray()) }
                 // Dopo due no Android non mostra più niente e risponde subito: resta la pagina dell'app.
                 val muto = giaChiesto && !spiega && finestra?.attivita?.shouldShowRequestPermissionRationale(nome) == false
-                if (!dato(permesso) && muto) apri(listOf(paginaDiFilo()), "Apri Autorizzazioni e accendi ciò che serve")
+                // Chi ha dato solo alcune foto ha risposto.
+                if (!dato(permesso) && muto && stato(permesso) != StatoPermesso.IN_PARTE) apri(listOf(paginaDiFilo()), "Apri Autorizzazioni e accendi ciò che serve")
             } else {
                 val inizio = SystemClock.elapsedRealtime()
                 apri(pagine(permesso), permesso.guida)
