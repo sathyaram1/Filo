@@ -1124,7 +1124,10 @@
     // riga della cronologia appunti. Spenta, l'immagine resta qui e il file prende data e ora.
     descriviImmagini: { enabled: true },
     // #3497 — disegnare un'immagine chiesta in chat. Spenta, la descrizione non parte e Filo dice dove si riaccende.
-    creaImmagini: { enabled: true },
+    // #3498 — uno sfondo creato è uno solo: con `quattroProposte` ne nascono 4 insieme, al quadruplo del costo.
+    creaImmagini: { enabled: true, quattroProposte: false },
+    // #3498 — il giro delle immagini di sfondo della home: forma e regole in src/shared/sfondoHome.js.
+    caroselloSfondo: { immagini: [], ogni: 'giorno' },
     // #3489 — le proposte sopra una foto aperta: ognuna si spegne da sola, anche con «Non proporlo più».
     foto: { proponiDati: true, proponiLimite: true, proponiRaddrizza: true, proponiBordi: true, proponiSchiarisci: true },
     // #2923 — sotto un rifiuto del modello, la riga che lo attribuisce al modello e il bottone per cercare o aprire da sé.
