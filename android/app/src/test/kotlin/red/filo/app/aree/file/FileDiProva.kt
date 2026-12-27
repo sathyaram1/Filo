@@ -104,7 +104,7 @@ class FileDiProva(private val contesto: Context) : ContentProvider() {
         val TIPI = mapOf("pdf" to "application/pdf", "jpg" to "image/jpeg", "png" to "image/png", "mp4" to "video/mp4", "txt" to "text/plain", "docx" to "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
         /** Una pagina scritta come la scrive un vecchio programma, o [conMappa]: numeri al posto delle lettere, e una tabella che li traduce. */
-        fun pdf(testo: String, conMappa: Boolean = false, altroInFondo: String = ""): ByteArray {
+        fun pdf(testo: String, conMappa: Boolean = false, altroInFondo: String = "", inLettere: Boolean = false): ByteArray {
             val fuori = ByteArrayOutputStream()
             val dove = ArrayList<Int>()
             fun scrivi(cosa: String) = fuori.write(cosa.toByteArray(Charsets.ISO_8859_1))
