@@ -20,9 +20,9 @@ class FrasiAMeta(contesto: Context) {
     /** Dalla più recente. */
     val tutte: List<Bozza.Contenuto> get() = leggi().sortedBy { it.lettere }.map { it.contenuto }
 
-    /** [lettere]: serviva solo a trovare una cosa. */
+    /** [lettere]: serviva solo a trovare una cosa. Senza un tetto, che toglierebbe una frase di nascosto. */
     fun lascia(contenuto: Bozza.Contenuto, lettere: Boolean) = scrivi(
-        (listOf(Lasciata(contenuto, lettere)) + leggi().filter { it.contenuto != contenuto && !(lettere && it.lettere) }).take(QUANTE),
+        listOf(Lasciata(contenuto, lettere)) + leggi().filter { it.contenuto != contenuto && !(lettere && it.lettere) },
     )
 
     fun togli(contenuto: Bozza.Contenuto) = scrivi(leggi().filter { it.contenuto != contenuto })
