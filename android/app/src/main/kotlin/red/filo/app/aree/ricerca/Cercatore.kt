@@ -130,6 +130,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             }
         }
         servizi.ambito.launch(Dispatchers.Main) { bozza.contenuto.collect(::cambiato) }
+        servizi.ambito.launch { trovatore?.cambi?.drop(1)?.collect { rifai() } }
         servizi.ambito.launch(Dispatchers.Main) {
             servizi.navigazione.pila.collect { pila -> aperta?.let { if (it.postiSotto != null && pila.size <= it.postiSotto) torna() } }
         }
