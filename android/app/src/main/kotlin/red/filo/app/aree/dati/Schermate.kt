@@ -51,7 +51,7 @@ internal fun PaginaSalva(contenuto: Contenuto?, stato: Salvataggio, scegli: () -
     azione = {
         when (stato) {
             is Salvataggio.Fermo -> Riga("Scegli dove salvarlo", menu = MENU_SCEGLI, comando = true, alTocco = scegli)
-            is Salvataggio.InCorso -> Riga(stato.a.frase, quanto = stato.a.quanto)
+            is Salvataggio.InCorso -> Riga(stato.a.frase, stato.nota, quanto = stato.a.quanto)
             is Salvataggio.NonRiuscito -> Riga("Scegli dove salvarlo", stato.frase, MENU_SCEGLI, comando = true, alTocco = scegli)
             is Salvataggio.Fatto -> Riga(
                 stato.frase, stato.nome,
