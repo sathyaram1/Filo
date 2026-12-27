@@ -110,11 +110,13 @@ test('un buco nei dati è lo stesso per la riga in cima e per il menu della colo
 // Il guasto era quadratico: una ricerca fino in fondo al file per ogni riga fermava la scheda mezzo minuto.
 test('una tabella da centomila righe senza virgolette si legge in un attimo', () => {
   const t = Array.from({ length: 100_000 }, (_, i) => `${i};nome ${i};1,5;Trento;2026-01-01`).join('\n');
-  const da = performance.now();
-  const righe = F.righeTabella(t);
-  for (const r of righe) F.celle(t, r, ',');
+  let righe;
+  const c = costoInUnita(() => {
+    righe = F.righeTabella(t);
+    for (const r of righe) F.celle(t, r, ',');
+  }, { tetto: 60 });
   assert.equal(righe.length, 100_000);
-  assert.ok(performance.now() - da < 2000, `${Math.round(performance.now() - da)} ms`);
+  assert.ok(c.entro, c.come);
 });
 
 test('il Markdown non lascia passare HTML né indirizzi che escono dal web', () => {
