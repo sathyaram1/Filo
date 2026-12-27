@@ -46,15 +46,16 @@ class GestoTest {
         fun porta(a: Double, secondi: Double = 0.7, forza: Double = 1.8) = tiene(secondi, a, 0.15, forza, 1.3)
     }
 
-    private fun accensioni(n: Nastro, conPausa: Boolean = true): Int {
-        val gesto = Gesto()
+    /** [da]: il secondo in cui la casa compare, e si comincia ad ascoltare. */
+    private fun accensioni(n: Nastro, conPausa: Boolean = true, da: Double = 0.0): Int {
         val pausa = Pausa()
+        val attesa = Attesa(pausa)
         var quante = 0
         n.campioni.forEachIndexed { i, c ->
             val t = i * 40L
-            if (gesto.arriva(t, c[0], c[1], c[2]) && (!conPausa || pausa.finita(t))) {
+            if (t >= da * 1000 && attesa.arriva(Scossa(t, c[0], c[1], c[2]), t, libera = true)) {
                 quante++
-                pausa.provato(t, trovato = false)
+                if (conPausa) pausa.provato(t, trovato = false)
             }
         }
         return quante
