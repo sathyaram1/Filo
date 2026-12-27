@@ -535,7 +535,8 @@ test('il file chiesto da una pubblicità non resta da nessuna parte', async ({ a
   const sito = await sitoDelFile(() => true);
   const page = await openTab(testServer.html(PULSANTE(sito.url), { pubblico: true }));
   await page.click('#b');
-  await expect.poll(async () => (await inQuarantena(app)).length, { timeout: 5000, message: 'fermo in quarantena' }).toBe(1);
+  await fermi(app, 1);
+  await rispondi(app);
   await expect(await carta(avvisi, NEGOZIO)).toBeVisible({ timeout: 8000 });
   await expect.poll(() => inQuarantena(app), { timeout: 5000 }).toEqual([]);
   expect(await scaricati(shell)).toBe(0);
