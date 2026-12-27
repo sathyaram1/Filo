@@ -435,7 +435,10 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         /** «[sito.it](https://…)», nella forma che il filo rende toccabile. */
         fun fonte(indirizzo: String): String? {
             val sito = runCatching { URI(indirizzo).takeIf { it.scheme == "https" || it.scheme == "http" }?.host }.getOrNull() ?: return null
-            return "[${sito.removePrefix("www.")}](${indirizzo.replace("(", "%28").replace(")", "%29")})"
+            return "[${sito.removePrefix("www.")}](${nelLink(indirizzo)})"
         }
+
+        /** Una parentesi dentro l'indirizzo chiuderebbe il link prima della fine. */
+        fun nelLink(indirizzo: String) = indirizzo.replace("(", "%28").replace(")", "%29")
     }
 }
