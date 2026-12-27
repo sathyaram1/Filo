@@ -73,9 +73,10 @@ async function esegui({ testo, azione, confermata, sender }, executeFiloAction) 
     const s = await fai(altra, false);
     if (s && s.needsConfirm) return conferma(s, altra);
   }
-  const fatto = immagini.length > 0 || !!(r && r.executed && o.carosello && !o.carosello.errore);
+  const fatto = !(o.carosello && o.carosello.errore) && (immagini.length > 0 || !!(r && r.executed && o.carosello));
   if (!fatto || o.nonMesso) return { ok: false, frase: frasePer(azione, o), immagini };
-  return { ok: true, immagini, ...(o.carosello ? { carosello: o.carosello } : {}) };
+  const avviso = avvisoPer(o);
+  return { ok: true, immagini, ...(avviso ? { avviso } : {}) };
 }
 
 module.exports = { scegli, esegui };
