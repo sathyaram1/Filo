@@ -239,7 +239,7 @@
     ripiegoDetto = false;
     ripiegoDaDire = '';
     collapsed = false;
-    aiPrefersOpen = true;
+    aiPrefersOpen = !inCasella();
     passiDaSolo = 0;
     continuaAperto = null;
     seguitoAperto = null;
