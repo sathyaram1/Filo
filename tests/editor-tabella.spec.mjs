@@ -42,6 +42,13 @@ test('la tabella incollata a metà di una frase resta in colonne, si cambia, si 
   await expect(page.locator('#doc')).toContainText('prima');
   await expect(page.locator('#doc')).toContainText('dopo');
   expect(await page.evaluate(() => window.SN_AIUTO_APP.documento().testo)).toContain('B\t9,1\tPisa');
+
+  await cella(page, 2, 0).click({ button: 'right' });
+  await menuDi(page).getByText('Togli la tabella').or(menuDi(page).getByLabel('Togli la tabella')).first().click();
+  await expect(page.locator('#doc table')).toHaveCount(0);
+  await expect(page.locator('#doc')).toContainText('dopo');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => celle(page)).toEqual(cambiate);
 });
 
 test('una pagina impaginata a tabelle, una cella sola o un elenco non diventano una tabella', async ({ openTab }) => {
