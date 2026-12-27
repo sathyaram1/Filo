@@ -226,7 +226,7 @@ async function apri(wc, chiave, opz = {}) {
   if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
   return r;
 }
-async function apriFile(p) {
+async function apriFile(p, wc) {
   if (!p || !esiste(p)) return nonCe;
   const Fogli = require('./fogli');
   const win = require('electron').BrowserWindow.getAllWindows().find((w) => ((w._filoTabs && w._filoTabs.tabs) || []).some((t) => t.view && t.view.webContents === wc));
