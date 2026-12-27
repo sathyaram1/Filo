@@ -351,11 +351,14 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   next.verifierShaServer = (gemello && gemello.sha) || '';
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
-  if (outcome === 'pass') {
-    next.proveDelGiro = togliProveDelGiro({ root: ROOT, cartella: base.num ? `${PROVE_GIRO}${String(base.num).replace(/^#/, '')}` : '', principale: riferimentoPrincipale(ROOT) });
-  }
+  if (outcome === 'pass') next.proveDelGiro = togliProveDi(base.num);
   return next;
 }
+
+/** Le prove del giro escono quando nessuna verifica le rilancia più: dopo un pass, o una correzione che va al controllo di sicurezza. */
+const togliProveDi = (num) => togliProveDelGiro({
+  root: ROOT, cartella: num ? `${PROVE_GIRO}${String(num).replace(/^#/, '')}` : '', principale: riferimentoPrincipale(ROOT),
+});
 
 /** Il ramo gemello nel clone del server (statoRamoServer), null se non c'è: una correzione può stare solo lì. */
 const ramoGemello = (ramo) => statoRamoServer(ramo, { cartellaServer: cartellaDelServer(ROOT) });
