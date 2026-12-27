@@ -57,9 +57,11 @@
       righe = conNomi ? tutte.slice(1) : tutte;
       let col = prima.length;
       const larghi = prima.map((c) => (conNomi ? c.v.length + 2 : 4));
+      aDestra = [];
       for (const r of righe.slice(0, MISURA_RIGHE)) {
         const c = F().celle(testo, r, sep);
         if (c.length > col) col = c.length;
+        c.forEach((x, i) => { if (x.v.trim()) aDestra[i] = aDestra[i] !== false && F().numero(x.v, sep) !== null; });
         c.forEach((x, i) => { larghi[i] = Math.max(larghi[i] || 4, Math.min(48, x.v.length)); });
       }
       nomi = Array.from({ length: col }, (_x, i) => (conNomi && prima[i] ? prima[i].v.trim() : ''));
