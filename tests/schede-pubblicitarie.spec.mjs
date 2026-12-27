@@ -419,6 +419,17 @@ const inQuarantena = (app) => app.evaluate(({ app: a }) => {
 const fermi = (app, quanti) => expect.poll(async () => new Set((await inQuarantena(app)).map((n) => n.replace(/ \(1\)/, ''))).size,
   { timeout: 15_000, message: 'i file aspettano fermi' }).toBe(quanti);
 
+const CHE_CHIUDE = (u) => `<title>Documenti</title><button id="b" style="width:200px;height:60px" onclick="window.__w=window.open('${u}')">Scarica</button>`;
+// La pagina richiude la finestra che ha aperto, quando lo dice la prova: con un tempo fisso, a macchina carica si chiudeva
+// prima che i file fossero partiti.
+async function richiudi(app, page) {
+  await page.evaluate(() => window.__w.close());
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+    const [t] = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.inGiudizio;
+    return !t || !t.view.webContents || t.view.webContents.isDestroyed();
+  }), { timeout: 8000, message: 'la finestra si è richiusa' }).toBe(true);
+}
+
 const SCARICHI = {
   'da un indirizzo che vale una volta sola': { vale: unaVolta, pagina: (u) => `<button id="b" style="width:200px;height:60px" onclick="window.open('${u}')">Scarica</button>` },
   'con un modulo che la pagina invia da sé': {
