@@ -48,10 +48,9 @@ class Navigazione {
         /** I due lati della casa: li disegna lei insieme a sé, perché seguano il dito. Si aprono per nome come le altre. */
         const val TUTTE_LE_APP = "tutte_le_app"
         const val FILO = "filo"
-        val LATI = setOf(TUTTE_LE_APP, FILO)
 
         /** Le impostazioni di Filo. */
         const val PAGINA_DI_FILO = "pagina_di_filo"
-        private val BASE = Posto(CASA)
+        val BASE = Posto(CASA)
     }
 }
