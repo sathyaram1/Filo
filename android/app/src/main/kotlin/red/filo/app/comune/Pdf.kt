@@ -157,7 +157,7 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
     private var coda: Map<String, Any> = emptyMap()
 
     /** Prima di «%PDF» ci può essere altro: gli indirizzi si contano da lì. */
-    private val base = LettorePdf(da).let { l -> (0 until minOf(1024, da.limit())).firstOrNull { l.comincia(it, "%PDF-") } ?: 0 }
+    private val base = lettore(da).let { l -> (0 until minOf(1024, da.limit())).firstOrNull { l.comincia(it, "%PDF-") } ?: 0 }
 
     init {
         runCatching { leggiIndice() }
