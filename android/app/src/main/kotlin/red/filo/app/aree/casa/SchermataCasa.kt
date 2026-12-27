@@ -190,7 +190,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
             }
             Barra(
                 servizi.bozza,
-                alInvio = { if (servizi.aree.risultati?.invio() != true) { gestoreFuoco.clearFocus(); casa.manda() } },
+                alInvio = { if (risultati != null) risultati.invio() else { gestoreFuoco.clearFocus(); casa.manda() } },
                 modifier = Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 8.dp),
                 menu = menuDellaBarra(servizi, volte, { runCatching { fuoco.requestFocus() } }, { casa.riga.avvisa("Ciò che hai copiato non si apre") }),
                 alFuoco = { preso ->
