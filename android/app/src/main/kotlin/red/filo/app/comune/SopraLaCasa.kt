@@ -108,6 +108,8 @@ internal fun Modifier.tiraGiu(discesa: Discesa, attivo: Boolean, alAperta: () ->
                     it.consume()
                     discesa.col(strada / alto)
                 }
+                // Fermo sotto il dito non arriva niente: che si sia fermato lo dice solo quando si stacca.
+                currentEvent.changes.find { it.id == preso.id }?.let(velocita::addPointerInputChange)
                 val spinta = velocita.calculateVelocity().y
                 val lancio = LANCIO.toPx()
                 si = finito && (spinta > lancio || spinta > -lancio && discesa.quanto > ABBASTANZA)
