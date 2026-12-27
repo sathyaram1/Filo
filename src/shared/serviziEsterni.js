@@ -180,13 +180,13 @@
       dove: ['src/main/services/webSearch.js'],
     },
     {
-      id: 'immagini-commons', nome: 'Wikimedia Commons, per le immagini in chat',
+      id: 'immagini-commons', nome: 'Wikimedia Commons, per le immagini in chat e lo sfondo della home',
       base: ['https://commons.wikimedia.org'],
       quando: 'funzione',
-      occasione: 'quando la chat cerca immagini da mettere nella risposta (#2272)',
+      occasione: 'quando la chat cerca immagini da mettere nella risposta (#2272), o uno sfondo per la home chiesto a parole (#3498)',
       riceve: 'la ricerca che la chat ha formulato',
       frase: 'Wikimedia Commons',
-      dove: ['src/main/services/immaginiDelleRisposte.js'],
+      dove: ['src/main/services/immaginiDelleRisposte.js', 'src/main/services/sfondiDalWeb.js'],
     },
     {
       id: 'immagini-trovate', nome: 'Il sito di un’immagine trovata dalla chat',
