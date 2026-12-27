@@ -144,7 +144,7 @@
     let cifre;
     if (esp) {
       const e = x === 0 ? 0 : Math.floor(Math.log10(x));
-      cifre = `${scrivi(x / 10 ** e, dec.length, dec.length, false)}E${e < 0 ? '-' : '+'}${due(Math.abs(e))}`;
+      cifre = `${scrivi(quindici(x / 10 ** e),dec.length, dec.length, false)}E${e < 0 ? '-' : '+'}${due(Math.abs(e))}`;
     } else {
       const min = (dec.match(/0/g) || []).length;
       cifre = scrivi(x, min, dec.length, intera.includes(','), Math.max(1, Math.min(21, (intera.match(/0/g) || []).length)));
