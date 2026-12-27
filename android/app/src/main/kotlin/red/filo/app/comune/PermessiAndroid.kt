@@ -55,7 +55,7 @@ private const val SOLO_ALCUNE = "android.permission.READ_MEDIA_VISUAL_USER_SELEC
 
 /** I permessi veri. Un'attività li può chiedere dopo [collega]: senza nessuna aperta, [chiedi] dà lo stato e basta. */
 class PermessiAndroid(private val contesto: Context, private val componenti: Componenti) : Permessi {
-    private class Finestra(val attivita: ComponentActivity, val permesso: ActivityResultLauncher<String>, val pagina: ActivityResultLauncher<Intent>)
+    private class Finestra(val attivita: ComponentActivity, val permesso: ActivityResultLauncher<Array<String>>, val pagina: ActivityResultLauncher<Intent>)
 
     private val chiesti = contesto.getSharedPreferences("permessi_chiesti", Context.MODE_PRIVATE)
     private val unoAllaVolta = Mutex()
