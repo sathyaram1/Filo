@@ -1411,6 +1411,7 @@
     CODICE_APRI_VICINO: 'codice_apri_vicino',     // { id, relativo } → { ok }: un file nominato da quello aperto, da un clic
     CODICE_APRI_FUORI: 'codice_apri_fuori',       // { id } → { ok }: col programma del sistema, mai un tipo che si esegue
     CODICE_TRASCINA: 'codice_trascina',           // { id } → { ok }: il file sotto il puntatore, verso un sito o una cartella
+    SCHEDA_FILE: 'scheda_file',                   // barra → { tabId, cosa: 'cartella' | 'percorso' | 'codice' } → { ok }: il file di una scheda
     CODICE_SEGRETI_DETTI: 'codice_segreti_detti', // { parole } → { ok, segreti: [valore] }: quelli che il modello non vede
     CODICE_STATO: 'codice_stato',                 // { id } → { ok, mtimeMs, byte } | { ok: false, motivo }
     CODICE_ELENCO: 'codice_elenco',               // {} → { ok, file: [{ id, nome, percorso, apertoAlle }] }
