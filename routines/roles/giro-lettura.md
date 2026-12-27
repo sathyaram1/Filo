@@ -36,7 +36,7 @@ L'ultima risposta:
 }
 ```
 
-- Una voce per feedback letto, solo con queste chiavi. Uno che non si è potuto leggere («Non letto») non ha voce.
+- Una voce per feedback letto, solo con queste chiavi, più `suite` nel solo caso del passo 2. Uno che non si è potuto leggere («Non letto») non ha voce.
 - `esito`: `fila` (con `ordine`, 1 il più importante, senza ripetizioni), `rimandato` (resta da giudicare), `catalogo` (se non si fa per mesi non è grave), `fermo`, `archivia`.
 - `verifica` (`ancora_valido`, `gia_risolto`, `superato`, `doppione`) è obbligatoria per `archivia` e quando Haiku ha detto `gia_risolto` o `superato`.
 
