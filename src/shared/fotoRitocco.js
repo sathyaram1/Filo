@@ -408,8 +408,8 @@
           type: MSG.FOTO_FILE, op: 'prepara', byte: new Uint8Array(await r.blob.arrayBuffer()),
           nome: M.eOriginale(corrente()) && nome ? nome : M.nomeCopia(nome, r.blob.type, corrente()),
         });
-        return !!(e && e.ok);
-      }).catch(() => false).then((ok) => { if (!ok && fuori && fuori.k === k) fuori = null; return ok; });
+        return (e && e.ok && e.gettone) || '';
+      }).catch(() => '').then((ok) => { if (!ok && fuori && fuori.k === k) fuori = null; return ok; });
       fuori = { k, p };
       return p;
     }
