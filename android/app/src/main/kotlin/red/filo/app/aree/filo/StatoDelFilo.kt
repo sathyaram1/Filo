@@ -94,6 +94,9 @@ internal class StatoDelFilo(private val servizi: Servizi) {
         }
     }
 
+    /** Una parola di una riga, toccata: come «Annulla», continua anche se si esce. */
+    fun segui(id: Long, seguito: Seguito) { servizi.ambito.launch { servizi.segui(id, seguito) } }
+
     /** Tolta mentre la si disfaceva, l'archivio non aveva più dove scriverlo: rimessa, tornerebbe come ancora fatta. */
     private suspend fun segnaAnnullata(id: Long) {
         fun Evento.annullata() = (cosa as? CosaNelFilo.Azione)?.takeIf { this.id == id && !it.annullata }?.let { copy(cosa = it.copy(annullata = true)) }
