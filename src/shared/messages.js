@@ -551,7 +551,7 @@
     PANNELLO_APP_MODIFICA: 'pannello_app_modifica', // { app, op: posa|togli|scambia|rimetti|configura|migra, id, primaDi?, config? } → { ok, stato }
     PANNELLO_APP_STATO: 'pannello_app_stato',       // { app, aperto, dentro } → { ok }: la scheda ha il pannello, e com'è
     PANNELLO_APP_CAMBIATO: 'pannello_app_cambiato', // spinta → { app, stato }: gli elementi o la loro configurazione
-    PANNELLO_APP_COMANDO: 'pannello_app_comando',   // spinta alla scheda → { azione: apri|chiudi|commuta|bordo, motivo, acceso }
+    PANNELLO_APP_COMANDO: 'pannello_app_comando',   // spinta alla scheda → { azione: apri|chiudi|commuta|bordo|foto, motivo, acceso, richiesta, gettone }
     // Una foto da ritoccare (#2347): dal tasto destro di un'immagine, dopo la scelta nel menu, si apre nella pagina delle foto.
     FOTO_APRI: 'foto_apri',                         // { dataUrl, nome } → { ok, gettone } | { ok: false, frase }
     // Solo pagine di Filo: { gettone } → { ok, dataUrl, nome, storia }, o { id } di un file del computer → { ok, byte, tipo, nome, storia, copia }.
