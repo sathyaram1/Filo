@@ -219,6 +219,15 @@
   const SENZA_PUNTO_E_VIRGOLA = new Set(['javascript', 'typescript', 'go', 'kotlin', 'swift', 'python', 'ruby', 'r', 'lua', 'shell', 'powershell', 'scala', 'dart']);
   const COL_GUASTO = new Set(['testo', 'markdown', 'batch', 'json']);
 
+  function inComune(a, b) {
+    const max = Math.min(a.length, b.length);
+    let i = 0;
+    while (i < max && a[i] === b[i]) i++;
+    let j = 0;
+    while (j < max - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    return i + j;
+  }
+
   // Fra la riga com'era e com'è manca un solo segno: { riga, correzione: { da, a, con, nome } | null }, o null.
   function segnoPerso(prima, dopo, lingua) {
     if (COL_GUASTO.has(lingua) || prima === dopo) return null;
