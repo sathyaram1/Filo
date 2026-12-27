@@ -110,22 +110,6 @@
         + `${numDiRifiuto(r)}${r.slug ? ` · ${r.slug}` : ''}`,
     });
 
-    // Una sessione uscita per lasciare il posto all'altra voce (#1652): chi, quale lavoro ha lasciato, per quale.
-    function righePostiLasciati(posti) {
-      const lavoro = (w) => `${(w && w.num) || '—'} (${roleLabel(w && w.role)}, p${Number(w && w.priority) || 0})`;
-      return (Array.isArray(posti) ? posti : []).map((p) => {
-        const per = Array.isArray(p && p.perIl) ? p.perIl : [];
-        const altri = Number(p && p.altriInAttesa) || per.length;
-        return {
-          at: p && p.at,
-          kind: 'cmp',
-          label: 'Posto lasciato',
-          text: `${lavoro(p && p.lasciato)} lasciato alla routine ${p && p.altraVoce === 'server' ? 'server' : 'normale'} per ${per.map(lavoro).join(', ') || '—'}`
-            + `${altri > per.length ? ` e altri ${altri - per.length}` : ''}${p && p.slug ? ` · ${p.slug}` : ''}`,
-        };
-      });
-    }
-
     // Chi ha letto schede e testi dei feedback dal cloud, o ne ha scritto una scheda (#1785). Solo le più recenti: tante
     // letture non devono spingere fuori dall'elenco i rifiuti, che sono il segnale da vedere.
     const LETTURE_IN_ELENCO = 10;
@@ -144,9 +128,9 @@
       });
     }
 
-    function renderChannelLog(rejections, comparisons, posti = null, letture = null) {
+    function renderChannelLog(rejections, comparisons, letture = null) {
       if (!mgChannelSection || !mgChannelList) return;
-      const rows = righePostiLasciati(posti).concat(righeLetture(letture));
+      const rows = righeLetture(letture);
       for (const r of (Array.isArray(rejections) ? rejections : [])) {
         if (bloccoCheSiFonde(r)) { rows.push(rigaBloccoRegistrato(r)); continue; }
         const t = MR.testoRifiuto(r);
@@ -200,7 +184,7 @@
       try {
         const r = await sendToMain({ type: ROUTINE_LOG_GET });
         if (!r || r.ok === false) { mgChannelSection.hidden = true; return; }
-        renderChannelLog(r.rejections, r.comparisons, r.postiLasciati, r.letture);
+        renderChannelLog(r.rejections, r.comparisons, r.letture);
       } catch (err) {
         console.error('[manage] caricamento registri canale fallito:', err);
         mgChannelSection.hidden = true;
