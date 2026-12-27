@@ -590,9 +590,8 @@
       guardata = p;
       if (p.id === 'ripeti') barra.proponi(p);
       const testo = el('div', 'lv-anteprima-testo');
-      const byte = p.id === 'tieniCopia' ? Math.max(0, pesoWeb) : p.id === 'salvaPezzo' ? pesoDi(p.a - p.da) : 0;
-      const quanto = p.id === 'tieniCopia' ? 'Va nei Download' : L.tempo(p.a - p.da);
-      testo.textContent = byte ? `${quanto} · circa ${global.SN_LETTORE_PANNELLI.megabyte(byte)}` : quanto;
+      testo.textContent = p.id === 'tieniCopia' ? `Ti chiede dove salvarla${pesoWeb > 0 ? ` · circa ${global.SN_NUMERI.byte(pesoWeb)}` : ''}`
+        : global.SN_LETTORE_PANNELLI.quantoE(p.a - p.da, p.id === 'salvaPezzo' ? pesoDi(p.a - p.da) : 0);
       mostraProposta.replaceChildren(testo);
       mostraProposta.hidden = false;
       const f = p.da == null ? null : foto();
