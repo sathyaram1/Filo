@@ -34,7 +34,7 @@ class DatiRimessiTest {
         }
     }
 
-    private fun conIDati(prova: suspend Banco.() -> Unit) = conBanco {
+    private fun conIDati(vararg azioni: Azione, prova: suspend Banco.() -> Unit) = conBanco(*azioni) {
         spegni()
         inPiu = listOf(AreaDati)
         accendi()
