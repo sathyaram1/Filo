@@ -67,7 +67,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
             impara(scelte.first())
             launch { scelte.collect(::impara) }
             launch { servizi.bozza.contenuto.collect { if (it.testo.isEmpty()) via = null } }
-            servizi.impostazioni.flusso(File.ACCESO).collect { acceso -> if (acceso) indice.accendi() else if (indice.acceso) indice.spegni() }
+            servizi.impostazioni.flusso(File.ACCESO).collect { acceso -> if (acceso) indice.accendi() else indice.spegni() }
         }
     }
 
