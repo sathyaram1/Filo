@@ -110,7 +110,8 @@ private fun AzioneDelFilo(id: Long, cosa: CosaNelFilo.Azione, ora: String, chies
         },
     )
     MessaggioDelFilo(
-        cosa.copy(testo = "${cosa.testo} · $ora", disfa = disfa.takeIf { siPuo == true && annullo != StatoDelFilo.Annullo.IN_CORSO }),
+        // Lo spazio che non va a capo: coi caratteri grandi l'ora non resta sola, col punto sulla riga prima.
+        cosa.copy(testo = "${cosa.testo} ·\u00a0$ora", disfa = disfa.takeIf { siPuo == true && annullo != StatoDelFilo.Annullo.IN_CORSO }),
         stato = righe.joinToString("\n").ifEmpty { null },
         menu = menu,
         annulla = if (annullo == StatoDelFilo.Annullo.NON_RIUSCITO) "Riprova" else "Annulla",
