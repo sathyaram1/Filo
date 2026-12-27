@@ -36,7 +36,23 @@ test('i dati personali si riconoscono dalla forma e dai conti; importi, date e n
     ['Carta 4111 1111 1111 1111 scadenza 12/28', ['carta']],
     ['IBAN IT61 X054 2811 1010 0000 0123 456', []],
     ['Fattura 2026/1184 del 20/12/2026, totale 1.240,00 €, P.IVA 01234567890', []],
+    ['Dal 01.12.2026 al 05-12-2026, orario 09.30-12.30, 05.12.26 10.30, il 15.02.2026 1184 pezzi', []],
+    ['Prot. 02-2026-1184, fattura n. 0123 456 789, importo 350.000.000', []],
   ]) assert.deepEqual(tipi(testo), attesi, testo);
+  // Il dato si copre intero: anche coi gruppi della tessera, con gli spazi fissi o a capo in mezzo.
+  for (const [testo, dato] of [
+    ['Tel. 02 12 34 56 78', '02 12 34 56 78'],
+    ['Casa: 0382123456', '0382123456'],
+    ['tel. 02123456789', '02123456789'],
+    ['05.12.2026 06 4455 6677 15 addetti', '06 4455 6677'],
+    ['CF: FRR LCU 85M41 H501Z.', 'FRR LCU 85M41 H501Z'],
+    ['IBAN IT 60 X 05428 11101 000000123456 presso', 'IT 60 X 05428 11101 000000123456'],
+    ['IBAN IT60\u00a0X054\n   2811 1010 0000 0123 456', 'IT60\u00a0X054\n   2811 1010 0000 0123 456'],
+  ]) assert.deepEqual(D.trova(testo).map((d) => testo.slice(d.da, d.a)), [dato], testo);
+  // Un dato che il modello chiama con una parola sua si copre lo stesso; da una pagina passano solo i tipi noti.
+  const strano = [{ tipo: 'soprannome', x: 0.1, y: 0.1, w: 0.2, h: 0.1 }];
+  assert.equal(D.pulisci(strano, true).length, 1);
+  assert.equal(D.pulisci(strano).length, 0);
 });
 
 test('il limite scritto accanto al campo: peso e formati, senza scambiarlo per un minimo o per il totale', () => {
