@@ -99,7 +99,7 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: (() -> Unit)?): Modifier {
                 if (!apriMenu()) {
                     // Senza menu una pressione lunga vale come un tocco: meglio che non succeda niente. Ma «Annulla» sta
                     // dentro un messaggio che il suo ce l'ha: se intanto si è aperto quello, il gesto è già finito lì.
-                    waitForUpOrCancellation()?.let { su -> if (ambiente.menu === menuDiPrima) { su.consume(); tocco() } }
+                    waitForUpOrCancellation()?.let { su -> if (ambiente.menu === menuDiPrima) { su.consume(); tocco?.invoke() } }
                     return@awaitEachGesture
                 }
                 vibra.performHapticFeedback(HapticFeedbackType.LongPress)
