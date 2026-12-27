@@ -44,6 +44,10 @@ class Navigazione {
 
     companion object {
         const val CASA = "casa"
+
+        // Schermate che un'area porta e un'altra apre. L'argomento del filo è l'id dell'evento da mostrare.
+        const val FILO = "filo"
+        const val TUTTE_LE_APP = "tutte_le_app"
         private val BASE = Posto(CASA)
     }
 }
