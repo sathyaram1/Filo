@@ -157,7 +157,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         val subito = lettura.da == Da.FOTOCAMERA || inBarra
         val menu = Menu(
             primo.mossa.frase, primo.mossa.intero,
-            altri.map { VoceDiMenu(it.mossa.frase) { servizi.ambito.launch { usa(lettura, it) } } } + vociDi(primo.mossa) + VoceDiMenu("Non guardare più i QR") { servizi.ambito.launch { nonGuardare(lettura.da) } },
+            altri.map { VoceDiMenu(it.mossa.frase) { servizi.ambito.launch { usa(lettura, it) } } } + vociDi(primo.mossa) + VoceDiMenu("Non guardare più i QR") { servizi.ambito.launch { nonGuardare(lettura.da, inBarra) } },
             primo.mossa.cosa,
         )
         return Proposta(
