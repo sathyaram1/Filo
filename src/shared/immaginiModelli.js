@@ -29,8 +29,11 @@
     [KLEIN]: Object.freeze({ resolution: ['1K', '2K'], output_format: ['jpeg', 'png'], aspect_ratio: PROPORZIONI }),
   });
 
-  // Secondi misurati a 1K (21/12/2026). Un modello mai misurato non ha un'attesa: non si inventa.
-  const ATTESE = Object.freeze({ [FLUX]: Object.freeze([5, 8]), [KLEIN]: Object.freeze([5, 8]) });
+  // Secondi misurati (21/12/2026). Un modello mai misurato non ha un'attesa: non si inventa.
+  const ATTESE = Object.freeze({
+    [RISOLUZIONE]: Object.freeze({ [FLUX]: Object.freeze([5, 8]), [KLEIN]: Object.freeze([5, 8]) }),
+    [RISOLUZIONE_SFONDO]: Object.freeze({ [FLUX]: Object.freeze([7, 15]), [KLEIN]: Object.freeze([7, 15]) }),
+  });
 
   const idDi = (model) => String(model == null ? '' : model).trim().toLowerCase();
 
