@@ -48,6 +48,8 @@ data class VoceDiRicerca(
     val parole: List<Parola> = listOf(Parola(nome, Origine.NOME)),
     val peso: Double = 0.0,
     val apri: Apertura,
+    /** Come per [CosaNelFilo.Gruppo]: non si copia, non si condivide e non va al modello. Solo per ciò che una fonte trova al momento. */
+    val soloQui: Boolean = false,
 )
 
 /** In tabella c'è il nome: non si cambia più (InTestoTest). */
