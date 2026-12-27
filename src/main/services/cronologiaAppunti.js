@@ -242,7 +242,9 @@ async function aggiungi(e, { via = '', da = '' } = {}) {
   await scaldaImpronte(voce, await leggi());
   const scritta = await cambia((qui) => {
     const prima = qui.find((x) => chiaveDi(x) === nuova) || qui.find((x) => stessaImmagine(x, voce));
-    if (via === 'guardia' && prima && prima === qui[0] && !diversa(prima, voce)) return null;
+    if (via === 'guardia' && prima && prima === qui[0] && !prima.nascosta && !diversa(prima, voce)) return null;
+    // Ricopiata o incollata, una nascosta torna in vista (#1257); rimetterla negli appunti dalla Sicurezza no.
+    if (prima && via !== 'cronologia') delete prima.nascosta;
     // La formattazione di prima era del testo di prima.
     if (prima && voce.type === 'text' && comeScritto(prima.text) !== comeScritto(voce.text)) delete prima.html;
     // Incollata senza che nessuno l'abbia vista copiare: viene da un altro programma, e chi vuole solo Filo non la tiene.
