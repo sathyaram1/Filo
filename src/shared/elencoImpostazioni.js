@@ -27,7 +27,8 @@
   const DIFESA = 'Fa parte delle difese di chi usa Filo.';
   const PERMESSO = 'È un permesso: decide cosa Filo può fare sul computer.';
   const USCITA = 'Decide cosa esce dal computer.';
-  const SPESA = 'Tocca i soldi di chi usa Filo.';
+  const SEGRETI = 'Riguarda password, indirizzi e carte di chi usa Filo.';
+  const SPESA ='Tocca i soldi di chi usa Filo.';
   const PERSONALE = 'È una cosa di quella persona o di quel computer: una partenza uguale per tutti non ha senso.';
   const MODELLI = 'Si cambia già nella scheda Modelli predefiniti.';
   const CONTI = 'Serve ai conti di Filo: nessuno la sceglie.';
