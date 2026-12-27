@@ -5,57 +5,69 @@ import { CONFIRM_HOST, confirmState } from '../../helpers/confirm.mjs';
 
 const cmd = (id, comando) => ({ id, name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando, spiegazione: `Sp ${id}` }) });
 
-async function fumettoDi(page, blocco, i = 0) {
+async function fumettoDi(page, presa) {
   await page.mouse.move(2, 2);
   await page.waitForTimeout(300);
-  await blocco.locator('.dash-activity-nodo-presa').nth(i).hover();
+  await presa.hover();
   const h = page.locator('.dash-filo-hint');
   await expect(h).toBeVisible({ timeout: 4000 });
   await page.waitForTimeout(250);
-  return h.evaluate((el) => ({ tutto: el.textContent, dentro: [...el.querySelectorAll('.dash-altrui')].map((x) => x.textContent) }));
+  return h.evaluate((el) => `${el.textContent} [dentro: ${[...el.querySelectorAll('.dash-altrui')].map((x) => x.textContent).join('|')}]`);
 }
 
-for (const tema of ['light', 'dark']) {
-  test(`esplora ${tema}`, async ({ app }) => {
-    test.setTimeout(300_000);
+async function apriTutti(page) {
+  const capi = page.locator('.dash-activity .dash-activity-head');
+  for (let b = 0; b < await capi.count(); b++) {
+    if (await capi.nth(b).getAttribute('aria-expanded') !== 'true') await capi.nth(b).click();
+  }
+  await page.waitForTimeout(900);
+}
+
+async function daiOk(page, bottone) {
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5000 });
+  await page.waitForTimeout(700);
+  const s = await confirmState(page);
+  await page.evaluate(() => { window.SN_CONFIRM_UI._test.scrollToEnd(); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => window.SN_CONFIRM_UI._test.click('ok') || window.SN_CONFIRM_UI._test.click('danger'));
+  return s && s.hasInput ? 'parola' : 'ok';
+}
+
+const CASI = ['mkdir -p prova3491', 'echo x > prova3491/a', 'curl -sS https://example.com -o /dev/null || true', 'git ls-remote https://github.com/git/git HEAD || true',
+  'curl -s http://localhost:9/ || true', 'echo "curl https://example.com"', 'python3 -c "print(1)"'];
+for (const [i, c] of CASI.entries()) {
+  const tema = i % 2 ? 'dark' : 'light';
+  test(`esplora ${tema} ${c}`, async ({ app }) => {
+    test.setTimeout(90_000);
     const page = await home(app);
     try {
       await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t, terminal: { enabled: true } }), tema);
-      await livelloAutonomia(app, 'yolo');
-      const casi = ['echo ciao', 'ls -la', 'mkdir -p prova3491', 'touch prova3491/a && echo x > prova3491/a', 'curl -sS https://example.com -o /dev/null || true',
-        'ping -c 1 127.0.0.1 || true', 'git status || true', 'git ls-remote https://github.com/git/git HEAD || true', 'echo uno && curl -s http://localhost:9/ || true', 'echo "curl https://example.com"', 'ls /non/esiste'];
-      const out = [];
-      for (const [i, c] of casi.entries()) {
-        await ripristina(app);
-        await modelloFinto(app, [{ text: '', toolCalls: [cmd(`c${i}`, c)] }, { text: `Fine ${i}.` }]);
-        await chiedi(page, `prova ${i}`);
-        let ok = false;
-        const fine = page.locator('.dash-bubble-filo', { hasText: `Fine ${i}.` });
-        for (let k = 0; k < 100; k++) {
-          if (await page.locator(CONFIRM_HOST).count()) {
-            const s = await confirmState(page);
-            if (s && !ok) { ok = s.hasInput ? 'parola' : 'ok'; }
-            await page.evaluate(() => window.SN_CONFIRM_UI._test.scrollToEnd());
-            await page.evaluate(() => window.SN_CONFIRM_UI._test.click('ok') || window.SN_CONFIRM_UI._test.click('danger'));
-          }
-          if (await fine.count()) break;
-          await page.waitForTimeout(200);
-        }
-        await page.waitForTimeout(1500);
-        const blocco = page.locator('.dash-activity').filter({ hasText: /comando/i }).last();
-        const capo = blocco.locator('.dash-activity-head');
-        if (await capo.getAttribute('aria-expanded') !== 'true') await capo.click();
-        await page.waitForTimeout(900);
-        let f; try { f = await fumettoDi(page, blocco); } catch (e) { f = String(e.message).slice(0, 200); }
-        out.push({ c, ok, f });
-        if ([0, 4].includes(i)) await page.screenshot({ path: `tests/.shots/v3491-${tema}-${i}.png` });
+      await modelloFinto(app, [{ text: '', toolCalls: [cmd(`c${i}`, c)] }, { text: 'Prima fine.' }, { text: 'Seconda fine.' }]);
+      await chiedi(page, `prova ${i}`);
+      await expect(page.locator('.dash-bubble-filo', { hasText: 'Prima fine.' })).toBeVisible({ timeout: 20_000 });
+      await page.waitForTimeout(1200);
+      const out = { c };
+      const nodo = page.locator('.dash-activity-nodo-presa');
+      await apriTutti(page);
+      out.prima = [];
+      for (let k = 0; k < await nodo.count(); k++) out.prima.push(await fumettoDi(page, nodo.nth(k)).catch((e) => String(e.message).slice(0, 80)));
+      const b = page.locator('.dash-action-btn-primary');
+      if (await b.count()) {
+        out.ok = await daiOk(page, b.first());
+        await page.waitForTimeout(6000);
+        await apriTutti(page);
+        out.dopo = [];
+        for (let k = 0; k < await nodo.count(); k++) out.dopo.push(await fumettoDi(page, nodo.nth(k)).catch((e) => String(e.message).slice(0, 80)));
       }
-      console.log(JSON.stringify(out, null, 1));
+      out.bottoni = await page.locator('.dash-action-btn').allTextContents();
+      await page.screenshot({ path: `tests/.shots/v3491-caso-${i}.png` });
+      console.log(JSON.stringify(out));
     } finally { await ripristina(app); }
   });
 }
 
-test('esplora misto: comando locale, ricerca, comando fuori, e altre azioni', async ({ app }) => {
+test('esplora misto: comando locale e altre azioni', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await home(app);
   try {
@@ -63,34 +75,20 @@ test('esplora misto: comando locale, ricerca, comando fuori, e altre azioni', as
     await livelloAutonomia(app, 'yolo');
     await modelloFinto(app, [
       { text: 'Primo. ', toolCalls: [cmd('a', 'echo uno')] },
-      { text: 'Timer. ', toolCalls: [{ id: 't', name: 'TIMER', arguments: JSON.stringify({ secondi: 300, etichetta: 'pasta' }) }] },
+      { text: 'Timer. ', toolCalls: [{ id: 't', name: 'TIMER', arguments: JSON.stringify({ secondi: 300, etichetta: 'pasta' }) }, cmd('t2', 'echo due')] },
       { text: 'Tema. ', toolCalls: [{ id: 'p', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'tema', valore: 'scuro' }) }] },
       { text: 'Apro. ', toolCalls: [{ id: 'n', name: 'NAVIGA', arguments: JSON.stringify({ url: 'https://example.com/', background: true }) }] },
       { text: 'Lungo. ', toolCalls: [cmd('l', 'sleep 6')] },
       { text: 'Finito tutto.' },
     ]);
     await chiedi(page, 'fai un po di cose');
-    const visti = [];
-    for (let k = 0; k < 200; k++) {
-      if (await page.locator(CONFIRM_HOST).count()) {
-        visti.push(JSON.stringify(await confirmState(page)).slice(0, 300));
-        await page.evaluate(() => { window.SN_CONFIRM_UI._test.scrollToEnd(); window.SN_CONFIRM_UI._test.click('ok'); });
-      }
-      if (await page.locator('.dash-bubble-filo', { hasText: 'Finito tutto.' }).count()) break;
-      await page.waitForTimeout(200);
-    }
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Finito tutto.' })).toBeVisible({ timeout: 40_000 });
     await page.waitForTimeout(2000);
+    await apriTutti(page);
     const out = [];
-    const blocchi = page.locator('.dash-activity');
-    for (let b = 0; b < await blocchi.count(); b++) {
-      const blocco = blocchi.nth(b);
-      const capo = blocco.locator('.dash-activity-head');
-      if (await capo.getAttribute('aria-expanded') !== 'true') await capo.click();
-      await page.waitForTimeout(900);
-      const n = await blocco.locator('.dash-activity-nodo-presa').count();
-      for (let i = 0; i < n; i++) { try { out.push(await fumettoDi(page, blocco, i)); } catch (e) { out.push(String(e.message).slice(0, 150)); } }
-    }
+    const nodo = page.locator('.dash-activity-nodo-presa');
+    for (let k = 0; k < await nodo.count(); k++) out.push(await fumettoDi(page, nodo.nth(k)).catch((e) => String(e.message).slice(0, 80)));
     await page.screenshot({ path: 'tests/.shots/v3491-misto.png' });
-    console.log(JSON.stringify({ visti, out }, null, 1));
+    console.log(JSON.stringify({ out, bottoni: await page.locator('.dash-action-btn').allTextContents() }, null, 1));
   } finally { await ripristina(app); }
 });
