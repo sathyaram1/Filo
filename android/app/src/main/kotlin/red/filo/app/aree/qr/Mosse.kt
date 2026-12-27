@@ -13,6 +13,9 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
+import android.provider.ContactsContract.CommonDataKinds.Email
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
 import android.provider.ContactsContract.CommonDataKinds.Website
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.Intents.Insert
