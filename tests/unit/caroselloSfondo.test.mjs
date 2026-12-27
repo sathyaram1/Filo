@@ -26,6 +26,7 @@ for (const m of ['constants', 'themeTokens', 'sfondoHome']) require(join(ROOT, '
 globalThis.SN_STORAGE = { getSettings: async () => settings };
 globalThis.chrome = { storage: { local: { get: async (k) => ({ [k]: disco[k] }), set: async (p) => { Object.assign(disco, p); } } } };
 const Carosello = require(join(ROOT, 'src', 'main', 'services', 'caroselloSfondo.js'));
+const Sfondo = require(join(ROOT, 'src', 'main', 'services', 'sfondoHome.js'));
 const S = globalThis.SN_SFONDO_HOME;
 
 const RIF = [1, 2, 3, 4].map((k) => `filo://icone/${String(k).repeat(40)}.jpg`);
