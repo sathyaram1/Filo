@@ -184,7 +184,7 @@
       x.vista = { righe, colonne, posto, primo, coda, naturale, stato, titoli };
       return {
         righe: righe.length, prima: Math.max(0, titoli), titoli, naturale,
-        totale, viste: naturale ? totale - (mostra ? 0 : righeNascoste) : viste,
+        totale, viste: naturale ? totale : viste,
         righeNascoste, colNascoste: [...f.colNascoste].filter((c) => c < f.colonne).length, spente: spente.size, mostraNascoste: mostra,
         motivo: f.motivo || '',
         colonne: colonne.map((c) => {
