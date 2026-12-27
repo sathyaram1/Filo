@@ -22,8 +22,7 @@ pubblico.
 - Le prove dei giri sul server stanno in `functions/test/`, col nome e i titoli delle
   prove del giro dell'app, preceduti da `verifica-<numero>-` e con `.test.js` in fondo. Si tolgono quando si tolgono quelle
   dell'app; quelle che escono con la critica si spingono e registrano prima di registrarla. Dopo un pass le togli tutte
-  tu, in un commit di sola rimozione, poi spinta e `ramo-server`: la registrazione toglie solo quelle dell'app, e una
-  rossa lasciata lì ferma la pubblicazione.
+  tu, in un commit di sola rimozione: una rossa ferma la pubblicazione.
 - Con `payload.ripartenza` il lavoro di prima si porta come un commit tuo:
   `git -C "<CLONE>" merge --squash origin/<ripartenza.ramo>`, poi commit.
 - Chi riallinea: il ramo di Filo col rebase; quello del server, se la critica lo nomina, con
