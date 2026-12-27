@@ -396,7 +396,7 @@ async function apriDaBottone(percorso, win, { da = null } = {}) {
   try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
   if (s && s.documenti && s.documenti.apriQui === false) return colProgramma(percorso);
   const r = await apriInSchede([percorso], win, { avvisa: false, da });
-  return r.aperti.length ? { ok: true, inFilo: true } : { ok: false, frase: (r.errori[0] || {}).frase || 'Non riesco ad aprire il documento.' };
+  return r.aperti.length ? { ok: true, inFilo: true } : { ok: false, motivo: (r.errori[0] || {}).motivo, frase: (r.errori[0] || {}).frase || 'Non riesco ad aprire il documento.' };
 }
 /** Lo stesso da un collegamento, dove a dire che non si apre c'è solo un avviso. { ok, motivo? }. */
 async function apriDaCollegamento(percorso, win) {
