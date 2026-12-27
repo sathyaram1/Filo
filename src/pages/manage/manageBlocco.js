@@ -1,5 +1,5 @@
 // Le azioni in blocco sopra la lista della pagina Gestione: ri-valuta i non filtrati, approva gli allineati, segna
-// fidati. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-fidati-blocco.spec.mjs.
+// fidati. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-fiducia.spec.mjs.
 
 (function () {
   'use strict';
