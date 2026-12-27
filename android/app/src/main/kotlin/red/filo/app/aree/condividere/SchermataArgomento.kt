@@ -186,9 +186,9 @@ private fun StrisciaDellaFoto(file: File, quale: Int, quante: Int) {
 }
 
 @Composable
-private fun Foto(file: File, allegato: Allegato, modifier: Modifier) {
+private fun Foto(file: File, finite: Int, modifier: Modifier) {
     // La copia è già alla misura che serve al modello: sta in memoria intera.
-    val foto by produceState<ImageBitmap?>(null, allegato) { value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path)?.asImageBitmap() } }
+    val foto by produceState<ImageBitmap?>(null, finite) { if (value == null) value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path)?.asImageBitmap() } }
     var scala by remember { mutableFloatStateOf(1f) }
     var spinta by remember { mutableStateOf(Offset.Zero) }
     Box(
