@@ -68,14 +68,15 @@ class ComuneSulTelefonoTest {
         val casa = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(app.packageName)
         fun siPropone() = app.packageManager.queryIntentActivities(casa, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()
         val componenti = ComponentiAndroid(app)
-        assertEquals(false, siPropone())
+        val prima = componenti.acceso(Componente.CASA)
         try {
+            componenti.spegni(Componente.CASA)
+            assertEquals(false, siPropone())
             componenti.accendi(Componente.CASA)
             assertEquals(true, siPropone())
         } finally {
-            componenti.spegni(Componente.CASA)
+            if (!prima) componenti.spegni(Componente.CASA)
         }
-        assertEquals(false, siPropone())
     }
 
     @Test
