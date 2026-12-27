@@ -57,8 +57,7 @@ internal fun Servizi.disfa(cambi: List<Cambio>) = cambi.forEach { cambio ->
 }
 
 private fun Servizi.scrivi(chiave: String, testo: String) {
-    fun <T : Any> T.dentro(impostazione: Impostazione<T>) = impostazioni.scrivi(impostazione, this)
-    fun <T : Any> metti(impostazione: Impostazione<T>) = impostazione.daTesto(testo).dentro(impostazione)
+    fun <T : Any> metti(impostazione: Impostazione<T>) = impostazioni.scrivi(impostazione, impostazione.daTesto(testo))
     aree.impostazioni.find { it.chiave == chiave }?.let { metti(it) }
 }
 
