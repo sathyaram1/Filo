@@ -32,7 +32,7 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 **2.1 Sezioni.** Sono in `src/shared/manageReview.js`.
 
-**2.2 Ricevuti e Domande.** In Ricevuti l'owner giudica la sicurezza sul testo originale, in Domande fa scelte di prodotto. Un feedback fermo per sicurezza non si sblocca da una domanda: il suo testo può averlo scritto chi attacca.
+**2.2 Ricevuti e Domande.** In Ricevuti l'owner giudica la sicurezza sul testo originale, in Domande fa scelte di prodotto. Un feedback fermo per sicurezza non si sblocca da una domanda: il suo testo può averlo scritto chi attacca. Fa eccezione un lavoro fidato a catena pulita, che per la sicurezza decide la regola del server (server, `regolaDelServer.js`): la risposta vale, un lavoro bocciato torna in correzione e uno fermo alla fusione ripassa dalla verifica.
 
 ## 3. Domande
 
