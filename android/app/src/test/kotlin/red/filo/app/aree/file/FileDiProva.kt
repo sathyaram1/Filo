@@ -42,6 +42,7 @@ class FileDiProva(private val contesto: Context) : ContentProvider() {
     private var ultimo = 0L
 
     init {
+        attachInfo(contesto, ProviderInfo().apply { authority = MediaStore.AUTHORITY })
         ShadowContentResolver.registerProviderInternal(MediaStore.AUTHORITY, this)
     }
 
