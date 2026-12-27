@@ -1,16 +1,14 @@
 package red.filo.app.aree.diventarecasa
 
-import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInstaller
-import android.os.Build
-import android.os.Process
 import android.provider.Settings
 import androidx.core.net.toUri
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import red.filo.app.comune.Restrizioni
+import red.filo.app.comune.Restrizioni.Companion.SBLOCCA
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
