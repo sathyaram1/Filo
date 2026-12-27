@@ -54,7 +54,7 @@ test('i tipi offerti al sistema si aprono tutti in una scheda; testo e codice da
   const siApre = (p) => FileDelComputer.daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p);
   for (const e of FileDelComputer.OFFERTI_AL_SISTEMA) assert.ok(siApre(`C:\\x\\pagina.${e}`), e);
   assert.ok(FileDelComputer.daSistemaInScheda('/home/a/Pagina.HTM'), 'maiuscole');
-  for (const p of ['/a/b.js', '/a/b.py', '/a/note.txt', '/a/dati.json', '/a/c.xml', '/a/senza', '/a/doc.docx']) {
+  for (const p of ['/a/b.js', '/a/b.py', '/a/note.txt', '/a/dati.json', '/a/c.xml', '/a/senza', '/a/doc.doc']) {
     assert.equal(FileDelComputer.daSistemaInScheda(p), false, p);
   }
 });
