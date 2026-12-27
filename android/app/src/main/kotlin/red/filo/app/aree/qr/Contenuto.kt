@@ -71,7 +71,10 @@ private fun daZxing(testo: String): Contenuto? = when (val r = ResultParser.pars
         val come = r.networkEncryption.orEmpty().uppercase()
         val chiusa = when {
             r.eapMethod != null || "EAP" in come -> Contenuto.Wifi.Chiusa.ALTRO
-            password == null || come.isEmpty() || come == "NOPASS" -> Contenuto.Wifi.Chiusa.APERTA
+            come.isEmpty() && password == null || come == "NOPASS" -> Contenuto.Wifi.Chiusa.APERTA
+            // Chiusa e senza password: la rete c'è, ma da soli non ci si collega.
+            password == null -> Contenuto.Wifi.Chiusa.ALTRO
+            come.isEmpty() -> Contenuto.Wifi.Chiusa.WPA
             come == "SAE" || come == "WPA3" -> Contenuto.Wifi.Chiusa.WPA3
             come.startsWith("WPA") -> Contenuto.Wifi.Chiusa.WPA
             else -> Contenuto.Wifi.Chiusa.ALTRO
