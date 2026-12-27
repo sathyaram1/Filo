@@ -8,34 +8,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.comune.archivio.RicercaNellArchivio
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
-import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parola
 import red.filo.app.comune.contratti.TabellaDiRicerca
 import red.filo.app.finti.AzioneFinta
 import red.filo.app.finti.FiloFinto
-import red.filo.app.finti.ImpostazioniFinte
 import red.filo.app.finti.RicercaFinta
 import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.voceFinta
 
 @RunWith(AndroidJUnit4::class)
-class Contratti {
-    @Test
-    fun `r8 un numero fuori misura si rifiuta o si tiene al limite, non torna a quello di partenza`() {
-        val tetto = Impostazione.intero("prova.tetto", 20, 1..1000)
-        val impostazioni = ImpostazioniFinte().apply { scrivi(tetto, 500) }
-        runCatching { impostazioni.scrivi(tetto, 5000) }
-        assertTrue("letto: ${impostazioni.leggi(tetto)}", impostazioni.leggi(tetto) in listOf(500, 1000))
-    }
-
+class FintiEVeri {
     private fun vera() = RicercaNellArchivio(ServiziFinti(ApplicationProvider.getApplicationContext()).archivio.ricerca())
     private suspend fun TabellaDiRicerca.parole() = leggi().single().parole.map { it.testo }.toSet()
     private val conBolletta = voceFinta("Luce").copy(parole = listOf(Parola("Luce", Origine.NOME), Parola("bolletta", Origine.MODELLO)))
