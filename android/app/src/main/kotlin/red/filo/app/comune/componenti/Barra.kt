@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -117,7 +116,7 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
     }
 
     Column(
-        modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
+        Modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
             .border(2.dp, if (sopra) Tema.accento else Color.Transparent, forma),
     ) {
         // Il campo si misura per primo: con la tastiera aperta e i caratteri grandi cedono posto gli argomenti.
