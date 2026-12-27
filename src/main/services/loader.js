@@ -178,6 +178,7 @@ require(path.join(SHARED, 'preferenzeCampi.js'));
 require(path.join(SHARED, 'preferenzeCartelle.js'));
 require(path.join(SHARED, 'preferenzeCategorie.js'));
 require(path.join(SHARED, 'preferenzeChat.js'));
+require(path.join(SHARED, 'preferenzeLettore.js')); // #3493 — le voci del lettore dei file: PRIMA di preferenzeComputer, che le unisce alle sue
 require(path.join(SHARED, 'preferenzeComputer.js'));
 require(path.join(SHARED, 'preferenzeCorrettore.js'));
 require(path.join(SHARED, 'preferenzeModelli.js'));
