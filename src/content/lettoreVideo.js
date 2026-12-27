@@ -285,7 +285,7 @@
       if (!s.pezzo) { mettiPezzo({ da: t, a: null }); return; }
       if (completo()) { mettiPezzo(null); return; }
       const [da, a] = t >= s.pezzo.da ? [s.pezzo.da, t] : [t, s.pezzo.da];
-      if (a - da < 0.3) { annulli.pop(); return; }
+      if (a - da < 0.3) { annulli.pop(); avvisa(L.PEZZO_CORTO); return; }
       mettiPezzo({ da, a });
       vai(da, { conta: false });
       avanti();
