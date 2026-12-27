@@ -67,7 +67,7 @@ class Giro2AnteprimaTest {
 
     private fun pronte(): Map<*, *> = Icone::class.java.getDeclaredField("pronte").apply { isAccessible = true }.get(Icone).let { (it as LruCache<*, *>).snapshot() }
 
-    private fun condividi(contenuto: String, mentreSiCopia: () -> Unit = {}, poi: () -> Unit) {
+    private fun condividi(contenuto: String, poi: () -> Unit) {
         val via = CountDownLatch(1)
         val uri: Uri = "content://altra.app/mare.jpg".toUri()
         shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { via.await(); contenuto.byteInputStream() }
