@@ -252,10 +252,23 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     /** Un rifiuto; al secondo Filo smette, e nel filo resta come rimetterlo. */
     fun nonCercareFraLePersone() = ricorda {
-        val prima = tabella.pronto.value?.abitudini?.rifiuti ?: 0
-        servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.RIFIUTATA, cosa = CERCA_PERSONE, tipo = CERCA_PERSONE))
-        if (prima + 1 == RIFIUTI) servizi.filo.aggiungi(CosaNelFilo.Azione(NON_PROPONGO_PIU, Disfa(NON_PROPORRE_PERSONE, "")))
+        val rifiuti = rifiuta(1)
+        if (rifiuti == RIFIUTI) servizi.filo.aggiungi(CosaNelFilo.Azione(NON_PROPONGO_PIU, Disfa(NON_PROPORRE_PERSONE, "persone")))
+    }
+
+    suspend fun nonProporrePiu() {
+        rifiuta(RIFIUTI)
+    }
+
+    suspend fun riproponi() {
+        servizi.archivio.scelte().togliRifiuti(CERCA_PERSONE)
         ricarica()
+    }
+
+    private suspend fun rifiuta(volte: Int): Int {
+        repeat(volte) { servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.RIFIUTATA, cosa = CERCA_PERSONE, tipo = CERCA_PERSONE)) }
+        ricarica()
+        return tabella.pronto.value?.abitudini?.rifiuti ?: 0
     }
 
     fun nascondi(voce: VoceDiRicerca) = ricorda {
