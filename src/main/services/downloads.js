@@ -851,10 +851,6 @@ function senzaNome(rec, esito) {
   }, '');
 }
 
-const stessoPercorso = (a, b) => (process.platform === 'win32' || process.platform === 'darwin'
-  ? String(a).toLowerCase() === String(b).toLowerCase()
-  : String(a) === String(b));
-
 // #950 — un file dell'elenco cambiato di nome da Filo (da qualunque strada): la voce lo segue, invece di
 // dichiararlo sparito, e ricorda il nome di arrivo per poterlo rimettere.
 function rinominato(da, a) {
