@@ -33,9 +33,8 @@ function intervallo(testa, dimensione) {
   return { inizio, fine };
 }
 
-/** La risposta per `file` se è audio o video; null per gli altri (chi chiama li serve com'era). */
-async function risposta(request, file) {
-  const tipo = tipoMedia(file);
+/** La risposta per `file` se è audio o video, o se chi chiama ne dice il tipo; null per gli altri (li serve com'era). */
+async function risposta(request, file, { tipo = tipoMedia(file) } = {}) {
   if (!tipo) return null;
   let size;
   try { ({ size } = await fs.promises.stat(file)); } catch (_) { return null; }
