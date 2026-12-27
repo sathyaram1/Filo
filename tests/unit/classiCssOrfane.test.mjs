@@ -51,11 +51,7 @@ export function parole(codice) {
 // Gestione che comincia per `mg-`, e una regola morta lì non si vedeva.
 export function orfane(classi, { intere, prefissi, code, nodi, valori }) {
   const composta = (c) => [...prefissi].some((p) => c.startsWith(p) && valori.has(c.slice(p.length)))
-    || [...code].some((k) => c.endsWith(k) && intere.has(c.slice(0, -k.length)))
-    || [...nodi].some((n) => {
-      const i = c.indexOf(n);
-      return i > 0 && intere.has(c.slice(0, i)) && valori.has(c.slice(i + n.length));
-    });
+    || [...code].some((k) => c.endsWith(k) && intere.has(c.slice(0, -k.length)));
   return [...classi].filter((c) => !intere.has(c) && !composta(c));
 }
 
