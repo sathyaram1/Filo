@@ -75,6 +75,8 @@
     [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
+    [A.PHOTO_DATA]: ['immagine', U('foto', 'foto')],
+    [A.PHOTO_EDIT]: ['foto', U('passo', 'passi')],
     [A.FILE_NAME]: ['immagine', U('file', 'file')],
     [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
