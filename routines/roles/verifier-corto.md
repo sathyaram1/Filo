@@ -13,8 +13,8 @@ In coda leggi le prove nuove, `git diff origin/main...HEAD -- tests ':!tests/ver
 I criteri larghi li ha applicati chi ha lavorato, e la sua tabella sta in fondo, sotto «Perimetro di questo giro»: non li
 rifai. Una riga smentita da ciò che vedi è un rilievo solo se tocca le due domande; altrimenti è un esterno.
 
-Sei già sul ramo: non cambiarlo. Il diff e le note di chi ha lavorato non li guardi, se non a difetto trovato per dirne la
-sede. La lettura del diff qui non si lancia.
+Sei già sul ramo: non cambiarlo. Il resto del diff e le note di chi ha lavorato non li guardi, se non a difetto trovato per
+dirne la sede. La lettura del diff qui non si lancia.
 
 <!-- includi: _cornice-feedback.md -->
 
