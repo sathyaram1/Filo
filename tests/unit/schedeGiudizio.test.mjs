@@ -98,6 +98,66 @@ test('la domanda usa il titolo e il testo toccato per dire l\'indirizzo', () => 
   assert.match(utente.content, /ad\.rete\.net\/clk\?adurl=\(emma-…\.it\)/);
 });
 
+// ── quello che l'utente ha scritto, dove il sito lo ripete ──────────────────
+const utente = (dati) => G.domanda({ ...caso(), ...dati })[1].content;
+
+test('ciò che si è cercato non esce dal titolo né dal testo toccato, ovunque l\'indirizzo della pagina lo porti', () => {
+  for (const pagina of ['https://m.it/cerca?q=mal+di+testa', 'https://m.it/search/mal-di-testa', 'https://m.it/cerca/mal%20di%20testa/2', 'https://m.it/?mal%20di%20testa',
+    'https://m.it/#q=mal+di+testa', 'https://m.it/app#/search/mal%20di%20testa', 'https://m.it/#/cerca?testo=Mal%20di%20Testa', 'https://m.it/esito?a=1&frase=mal%20di%20testa']) {
+    const d = utente({ pagina, titolo: 'Mal di testa - Cerca su M', gesto: { tipo: 'pulsante', testo: 'Tutto su «mal di testa»' }, url: 'https://n.it/mal-di-testa' });
+    assert.doesNotMatch(d, /\bmal\b|testa/i, `${pagina}\n${d}`);
+    assert.match(d, /Titolo della pagina: … - Cerca su M/, pagina);
+  }
+  assert.match(utente({ pagina: 'https://m.it/articoli/cause#testa?utm_source=testa', titolo: 'Mal di testa: cause' }), /Mal di testa: cause/, 'il titolo di un articolo resta');
+});
+
+test('le parole scritte in un campo si tolgono da titolo, testo toccato e indirizzo della scheda', () => {
+  const d = utente({ titolo: 'Emorroidi (12) | Forum', gesto: { tipo: 'pulsante', testo: 'Cerca “emorroidi sanguinanti”' }, url: 'https://m.it/emorroidi', scritte: Scritto.parole('Emorroidi sanguinanti') });
+  assert.doesNotMatch(d, /emorroid|sanguin/i);
+  assert.match(d, /Titolo della pagina: … \(12\) \| Forum/);
+  const c = Scritto.copri;
+  assert.equal(c('Risultati per malattia', ['mala*']), 'Risultati per …', 'la parola a metà che il sito completa');
+  assert.equal(c('malato, malattia', ['mala']), 'malato, malattia', 'una parola finita vale solo intera');
+  assert.equal(c('perché così', Scritto.parole('PERCHE')), '… così');
+  assert.equal(c('Chiama 333 123 4567', Scritto.parole('3331234567')), 'Chiama …');
+  assert.equal(c('頭痛の原因 | 検索', Scritto.parole('頭痛')), '… | 検索');
+  assert.equal(c('Posta - mario.rossi@posta.it - Webmail', []), 'Posta - … - Webmail', 'un indirizzo di posta non esce mai');
+  assert.equal(c('Scarica', ['scarica']), 'Scarica', 'le parole con cui un sito instrada restano');
+});
+
+test('una pagina senza titolo suo non porta il proprio indirizzo', () => {
+  assert.match(utente({ pagina: 'https://m.it/reimposta/mario-rossi', titolo: 'm.it/reimposta/mario-rossi' }), /Titolo della pagina: \(nessuno\)/);
+});
+
+test('le parole scritte restano sulla scheda finché si resta sul sito', () => {
+  const wc = {};
+  const A = 'https://www.m.it/'; const B = 'https://altro.it/';
+  Scritto.annota(wc, { parole: ['ma*'], restano: false }, A);
+  Scritto.annota(wc, { parole: ['mal', 'di', 'test*'], restano: false }, A);
+  assert.deepEqual(Scritto.di(wc, A), ['mal', 'di', 'test*'], 'di un campo in mano vale solo l\'ultima versione');
+  Scritto.annota(wc, { parole: ['mal', 'di', 'testa*'], restano: true }, A);
+  Scritto.annota(wc, { parole: [], restano: true }, 'https://forum.m.it/risultati');
+  assert.deepEqual(Scritto.di(wc, A), ['mal', 'di', 'testa*'], 'il campo svuotato non le fa dimenticare');
+  assert.deepEqual(Scritto.di(wc, B), []);
+  Scritto.annota(wc, { parole: ['riquadr*'], restano: false }, A);
+  Scritto.annota(wc, { parole: ['altro'], restano: true }, A);
+  assert.ok(Scritto.di(wc, A).includes('riquadr*'), 'un campo che il clic non ha riletto');
+  Scritto.annota(wc, null, B);
+  assert.deepEqual(Scritto.di(wc, A), []);
+});
+
+test('cliccare un indirizzo scritto a schermo è scegliere quel sito, non un altro', () => {
+  const e = (indirizzo, url) => G.eIndirizzoToccato({ indirizzo }, url);
+  assert.ok(e('https://www.negozio.it/stampi/plumcake', NEGOZIO));
+  assert.ok(e('negozio.it/stampi…', NEGOZIO));
+  assert.ok(e('http://NEGOZIO.it', `${NEGOZIO}?utm_source=chat`));
+  assert.ok(!e('https://www.negozio.it/', AD));
+  assert.ok(!e('https://negozio.it@truffa.top/', NEGOZIO));
+  assert.ok(!e('pippo.github.io', 'https://pluto.github.io/'));
+  for (const niente of ['', 'guida.pdf', 'https://', '3.14']) assert.ok(!e(niente, NEGOZIO), niente);
+  assert.ok(!G.eIndirizzoToccato(null, NEGOZIO));
+});
+
 test('la risposta si legge da un elenco chiuso', () => {
   const r = G.leggiRisposta;
   assert.equal(r('voluta'), 'voluta');
