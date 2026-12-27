@@ -102,7 +102,7 @@ internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
 internal fun CosaScritta.letta(): CosaNelFilo {
     val o = JSONObject(dati)
     return when (tipo) {
-        "domanda" -> CosaNelFilo.Domanda(testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
+        "domanda" -> CosaNelFilo.Domanda(o.testo("solo") ?: testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
         "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf))
         "azione" -> CosaNelFilo.Azione(
             testo,
