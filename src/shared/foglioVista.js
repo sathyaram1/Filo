@@ -21,6 +21,25 @@
     return /^[\x00-\x7f]*$/.test(t) ? t : t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
+  // I modi di riconoscere una parola cercata in un testo già passato da `piano`; un numero vale comunque sia scritto.
+  function prove(parola, esatte = false) {
+    const p = piano(parola);
+    const numeri = T().comeNumero(p, esatte).map((re) => (s) => re.test(s));
+    if (!esatte) return [(s) => s.includes(p), ...numeri];
+    const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}\\p{N}])`, 'u');
+    return [(s) => re.test(s), ...numeri];
+  }
+
+  // Quanto è largo un testo, a spanne: serve solo a scegliere quale misurare, la misura la prende la pagina col suo carattere.
+  function spanna(t) {
+    let n = 0;
+    for (let i = 0; i < t.length; i++) {
+      const k = t[i];
+      n += /[A-Z]/.test(k) ? 9 : 'iljtfr.,:;\'|! ()[]'.includes(k) ? 4 : k === 'm' || k === 'w' ? 11 : 8;
+    }
+    return n;
+  }
+
   function crea(libro) {
     const fogli = libro.fogli.map((f) => ({ f, titoliTrovati: undefined, letture: new Map(), vista: null, coperte: null }));
     const stileDi = (x) => libro.stili[x] || libro.stili[0] || { nf: 'General' };
