@@ -27,6 +27,7 @@ test('r2 «Sostituisci»: il nome in grassetto resta in grassetto', async ({ app
   const page = await apri(app, 'contratto.docx', CONTRATTO);
   await page.locator('button[aria-label="Cerca e capitoli"]').click();
   await page.keyboard.type('Mario Rossi');
+  await expect(page.getByText('1 di 1')).toBeVisible();
   await page.getByPlaceholder('Sostituisci con').fill('Carlo Neri');
   await page.getByRole('button', { name: 'Tutti' }).click();
   await expect(page.locator('.dc-p')).toHaveText('Il committente Carlo Neri affida il lavoro.');
