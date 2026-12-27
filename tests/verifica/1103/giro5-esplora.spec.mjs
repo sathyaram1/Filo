@@ -29,10 +29,15 @@ test('appunti nascosti, rimessi e non trovati: riga, frase e disegno, in diretta
   await expect(page.locator('.dash-bubble').last()).toContainText('Fatto tutto.', { timeout: 20_000 });
   const blocco = page.locator('.dash-activity').last();
   await blocco.locator('.dash-activity-head').click();
-  for (const seg of await blocco.locator('.dash-activity-seg-head').all()) await seg.click().catch(() => {});
-  await page.waitForTimeout(1000);
-  await page.screenshot({ path: 'tests/.shots/1103-g5-diretta.png' });
-  const vive = await leggi(blocco.locator('.dash-activity-row'));
+  const vive = [];
+  let n = 0;
+  for (const seg of await blocco.locator('.dash-activity-seg-head').all()) {
+    await seg.click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `tests/.shots/1103-g5-diretta-${n++}.png` });
+    vive.push(...(await leggi(blocco.locator('.dash-activity-row'))).filter((r) => r.largo > 0));
+  }
+  expect(vive.length).toBeGreaterThanOrEqual(4);
   console.log('DIRETTA', JSON.stringify(vive, null, 1));
   await page.reload();
   await expect(page.locator('#bubbles .dash-bubble-filo', { hasText: 'Fatto tutto.' })).toBeVisible({ timeout: 10_000 });
