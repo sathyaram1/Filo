@@ -81,30 +81,7 @@ class RicercaSulTelefonoTest {
         assertEquals("", servizi.bozza.contenuto.value.testo)
         telefono.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
         aspettaCheSia(Lifecycle.State.RESUMED)
-        try {
-            schermo.waitUntil("le stesse lettere", 5_000) { servizi.bozza.contenuto.value.testo == impostazioni }
-        } catch (e: Throwable) {
-            throw AssertionError("TRACCIA mosse=${servizi.navigazione.mosse.value} frase=${FraseAMeta(app).contenuto} ${traccia.joinToString(" | ")}")
-        }
-    }
-
-    private val traccia = java.util.Collections.synchronizedList(mutableListOf<String>())
-    private fun segna(cosa: String) = traccia.add("${android.os.SystemClock.uptimeMillis() % 100_000} $cosa").let {}
-
-    @org.junit.Before
-    fun tracciaTutto() {
-        servizi.ambito.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
-            servizi.bozza.contenuto.collect { segna("bozza=«${it.testo}» da ${Throwable().stackTrace.filter { s -> "red.filo" in s.className }.joinToString("<") { s -> s.methodName }}") }
-        }
-        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityCreated(a: android.app.Activity, s: android.os.Bundle?) = segna("creata ${a.javaClass.simpleName}")
-            override fun onActivityStarted(a: android.app.Activity) = segna("avviata ${a.javaClass.simpleName}")
-            override fun onActivityResumed(a: android.app.Activity) = segna("ripresa ${a.javaClass.simpleName}")
-            override fun onActivityPaused(a: android.app.Activity) = segna("in pausa ${a.javaClass.simpleName}")
-            override fun onActivityStopped(a: android.app.Activity) = segna("ferma ${a.javaClass.simpleName}")
-            override fun onActivitySaveInstanceState(a: android.app.Activity, s: android.os.Bundle) {}
-            override fun onActivityDestroyed(a: android.app.Activity) = segna("distrutta ${a.javaClass.simpleName}")
-        })
+        schermo.waitUntil("le stesse lettere", 5_000) { servizi.bozza.contenuto.value.testo == impostazioni }
     }
 
     @Test
