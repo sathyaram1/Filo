@@ -42,6 +42,7 @@ private object AreaConLaChiave : Area {
 
 /** Ciò che la riga dice al primo avvio e quando qualcosa si è rotto. */
 @RunWith(AndroidJUnit4::class)
+@Config(application = SenzaAree::class)
 class AvvisiTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val servizi = ServiziFinti(app, listOf(DiventareCasa, AreaConLaChiave))
