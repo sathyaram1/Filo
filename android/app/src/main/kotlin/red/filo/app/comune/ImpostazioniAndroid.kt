@@ -26,8 +26,8 @@ class ImpostazioniAndroid(contesto: Context) : Impostazioni {
         awaitClose { file.unregisterOnSharedPreferenceChangeListener(ascolto) }
     }.conflate().map { leggi(impostazione) }.distinctUntilChanged()
 
-    override fun <T : Any> scrivi(impostazione: Impostazione<T>, valore: T) =
-        file.edit { putString(impostazione.chiave, impostazione.inTesto(valore)) }
+    override fun <T : Any> scrivi(impostazione: Impostazione<T>, valore: T): T =
+        impostazione.ammesso(valore).also { file.edit { putString(impostazione.chiave, impostazione.inTesto(it)) } }
 
     override fun azzera(impostazione: Impostazione<*>) = file.edit { remove(impostazione.chiave) }
 }
