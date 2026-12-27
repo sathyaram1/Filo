@@ -112,25 +112,28 @@
       const sopra = (radice && radice.elementFromPoint ? radice : doc).elementFromPoint(x, y);
       return !sopra || sopra === el || el.contains(sopra) || sopra.contains(el);
     };
-    const cerca = (nodi) => {
-      const testo = nodi.map((n) => n.data).join('');
+    // `nodi`: i nodi di testo, e ' ' dove due pezzi sono staccati senza uno spazio scritto.
+    const cerca = (nodi, soloConti = false) => {
+      const lungo = (n) => (typeof n === 'string' ? n.length : n.data.length);
+      const testo = nodi.map((n) => (typeof n === 'string' ? n : n.data)).join('');
       if (testo.length < 8) return;
-      for (const t of trova(testo)) {
-        const punto = (pos, fine) => {
-          let k = 0;
-          for (const n of nodi) { if (pos < k + n.data.length || (fine && pos === k + n.data.length)) return [n, pos - k]; k += n.data.length; }
-          return null;
-        };
-        const a = punto(t.da, false);
-        const b = punto(t.a, true);
-        if (!a || !b) continue;
-        const rg = doc.createRange();
-        rg.setStart(a[0], a[1]);
-        rg.setEnd(b[0], b[1]);
-        for (const r of rg.getClientRects()) if (r.width && siVede(a[0].parentElement, r)) metti(t.tipo, r);
+      for (const t of trova(testo, soloConti)) {
+        let k = 0;
+        for (const n of nodi) {
+          const da = Math.max(0, t.da - k);
+          const a = Math.min(lungo(n), t.a - k);
+          k += lungo(n);
+          if (typeof n === 'string' || da >= a) continue;
+          // Ogni pezzo si guarda nel suo elemento: un gruppo di cifre con uno stile suo non sta dentro il primo.
+          const rg = doc.createRange();
+          rg.setStart(n, da);
+          rg.setEnd(n, a);
+          for (const r of rg.getClientRects()) if (r.width && siVede(n.parentElement, r)) metti(t.tipo, r);
+        }
       }
     };
     // Un IBAN può essere spezzato fra più pezzi colorati della stessa riga: si legge per blocchi, non per nodi.
+    const forma = (el) => win.getComputedStyle(el).display;
     const radici = [doc.body];
     for (let i = 0; i < radici.length; i++) {
       if (!radici[i]) continue;
