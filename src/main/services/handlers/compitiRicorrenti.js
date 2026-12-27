@@ -24,6 +24,7 @@ module.exports = function register(on, ctx) {
     avvio: (m) => Compiti.avvioBonus(m.turni),
     campo: (m) => Compiti.campoBonus(testo(m.campo), testo(m.valore)),
     comincia: () => Compiti.cominciaBonus(),
+    confronta: () => Compiti.confrontaAdesso(),
     cancellaDati: () => Compiti.cancellaDatiBonus(),
   };
 
