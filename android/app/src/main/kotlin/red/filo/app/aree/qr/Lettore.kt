@@ -1,0 +1,98 @@
+package red.filo.app.aree.qr
+
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.Binarizer
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.LuminanceSource
+import com.google.zxing.PlanarYUVLuminanceSource
+import com.google.zxing.Result
+import com.google.zxing.common.GlobalHistogramBinarizer
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.multi.qrcode.QRCodeMultiReader
+import com.google.zxing.multi.qrcode.detector.MultiDetector
+import com.google.zxing.qrcode.QRCodeReader
+import kotlin.math.hypot
+
+/** Un'immagine ridotta alla sola luce, un byte per punto. */
+internal class Luce(val punti: ByteArray, val larga: Int, val alta: Int) {
+    /** Metà dei lati, con la media di quattro punti: toglie i puntini dello schermo e il rumore del buio. */
+    fun meta(): Luce {
+        val l = larga / 2
+        val a = alta / 2
+        val nuovi = ByteArray(l * a)
+        for (y in 0 until a) for (x in 0 until l) {
+            val i = y * 2 * larga + x * 2
+            nuovi[y * l + x] = (((punti[i].toInt() and 255) + (punti[i + 1].toInt() and 255) + (punti[i + larga].toInt() and 255) + (punti[i + larga + 1].toInt() and 255)) / 4).toByte()
+        }
+        return Luce(nuovi, l, a)
+    }
+
+    fun pezzo(x: Int, y: Int, l: Int, a: Int): Luce {
+        val nuovi = ByteArray(l * a)
+        for (r in 0 until a) System.arraycopy(punti, (y + r) * larga + x, nuovi, r * l, l)
+        return Luce(nuovi, l, a)
+    }
+}
+
+/** [dalCentro]: quanto è lontano dal mezzo dell'immagine, per sapere quale si stava guardando. */
+internal data class Letto(val testo: String, val dalCentro: Double)
+
+/** Legge i QR dentro un'immagine, tutti quelli che ci sono, dal più vicino al centro. Non tiene niente. */
+internal object Lettore {
+    private val indizi = mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE))
+
+    /** Un'immagine della fotocamera, col tempo contato: [giro] cambia il modo di guardare, perché la prossima arriva subito. */
+    fun alVolo(luce: Luce, giro: Int): List<Letto> = when (giro % 4) {
+        1 -> con(luce.meta(), ::HybridBinarizer)
+        3 -> con(luce, ::GlobalHistogramBinarizer).ifEmpty { con(luce, ::HybridBinarizer, contrario = true) }
+        else -> con(luce, ::HybridBinarizer)
+    }
+
+    /** Un'immagine ferma: si prova tutto, dal modo che riesce più spesso, e ciò che si trova si somma. */
+    fun aFondo(luce: Luce): List<Letto> {
+        val piccola = luce.meta()
+        val interi = con(luce, ::HybridBinarizer) + con(piccola, ::HybridBinarizer) + con(luce, ::GlobalHistogramBinarizer)
+        val trovati = interi.ifEmpty { con(luce, ::HybridBinarizer, contrario = true) + con(piccola, ::GlobalHistogramBinarizer) }
+            // Un codice piccolo in una schermata piena di scritte: da solo nel suo pezzo si trova.
+            .ifEmpty { pezzi(luce).flatMap { (p, x, y) -> con(p, ::HybridBinarizer, intero = luce, x = x, y = y) } }
+        return trovati.sortedBy { it.dalCentro }.distinctBy { it.testo }
+    }
+
+    /** Vero se un QR si vede e non si legge: tre angoli giusti, della stessa grandezza. Solo dopo che [aFondo] non ha trovato niente. */
+    fun ceMaNonSiLegge(luce: Luce): Boolean = listOf(luce, luce.meta()).any { l ->
+        runCatching {
+            val nero = HybridBinarizer(sorgente(l)).blackMatrix
+            MultiDetector(nero).detectMulti(indizi).any { d ->
+                // Il righello fra due angoli: puntini neri e bianchi uno per uno, che in un'immagine qualunque non ci sono.
+                val b = d.bits
+                val n = b.width
+                n in 21..177 && b.height == n && (0 until n - 16).count { i -> b[8 + i, 6] == (i % 2 == 0) } + (0 until n - 16).count { i -> b[6, 8 + i] == (i % 2 == 0) } >= (n - 16) * 2 * 0.8
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun pezzi(luce: Luce): List<Triple<Luce, Int, Int>> {
+        val lato = maxOf(luce.larga, luce.alta) / 2
+        if (lato < 300) return emptyList()
+        val l = minOf(lato, luce.larga)
+        val a = minOf(lato, luce.alta)
+        fun passi(tutto: Int, parte: Int) = if (tutto == parte) listOf(0) else listOf(0, (tutto - parte) / 2, tutto - parte)
+        return passi(luce.alta, a).flatMap { y -> passi(luce.larga, l).map { x -> Triple(luce.pezzo(x, y, l, a), x, y) } }
+    }
+
+    private fun sorgente(l: Luce) = PlanarYUVLuminanceSource(l.punti, l.larga, l.alta, 0, 0, l.larga, l.alta, false)
+
+    private fun con(luce: Luce, come: (LuminanceSource) -> Binarizer, contrario: Boolean = false, intero: Luce = luce, x: Int = 0, y: Int = 0): List<Letto> {
+        val sorgente = sorgente(luce).let { if (contrario) it.invert() else it }
+        // Su immagini strane la libreria non dice solo «non trovato»: esce dai bordi, divide per zero.
+        val tutti = runCatching { QRCodeMultiReader().decodeMultiple(BinaryBitmap(come(sorgente)), indizi).toList() }.getOrDefault(emptyList())
+        val trovati = tutti.ifEmpty { listOfNotNull(runCatching { QRCodeReader().decode(BinaryBitmap(come(sorgente)), indizi) }.getOrNull()) }
+        return trovati.filter { !it.text.isNullOrBlank() }.map { Letto(it.text, dalCentro(it, x, y, intero)) }.sortedBy { it.dalCentro }.distinctBy { it.testo }
+    }
+
+    private fun dalCentro(r: Result, x: Int, y: Int, intero: Luce): Double {
+        val punti = r.resultPoints?.filterNotNull().orEmpty().ifEmpty { return 1.0 }
+        return hypot((punti.map { it.x }.average() + x) / intero.larga - 0.5, (punti.map { it.y }.average() + y) / intero.alta - 0.5)
+    }
+}
