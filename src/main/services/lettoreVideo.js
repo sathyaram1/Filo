@@ -419,6 +419,23 @@ function esito(wc, msg) {
   return { ok: true };
 }
 
+// L'esito di un comando dato in chat, e come lo legge il modello. Il nome del file lo sceglie il sito: passa ripulito.
+function perLaChat(a, c, r) {
+  const s = r.stato || {};
+  return { cosa: c.cosa, nome: nomeDi(a.url, a.percorso), punto: T(s.t), durata: s.durata ? T(s.durata) : '-', fermo: r.fermo === true, velocita: s.velocita || 1,
+    ...(c.da != null ? { da: T(c.da) } : {}), ...(c.a != null ? { a: T(c.a) } : {}), ...(s.pezzo ? { pezzo: `da ${T(s.pezzo.da)} a ${T(s.pezzo.a)}` } : {}),
+    ...(r.frase ? { frase: r.frase } : {}) };
+}
+function esitiPerModello(actions) {
+  const E = globalThis.SN_ESTERNO;
+  const pulito = (x) => (E && E.perCanaleSistema ? E.perCanaleSistema(String(x || '')) : String(x || ''));
+  return (Array.isArray(actions) ? actions : []).filter((x) => x && String(x.type || '').toUpperCase() === 'COMANDA_VIDEO' && x._output).map(({ _output: o }) => {
+    if (o.error) return `[Il video NON ha eseguito il comando: ${pulito(o.error)}. Non dire che è fatto.]`;
+    const dove = o.punto && o.punto !== '-' ? ` Adesso è a ${o.punto} di ${o.durata}, ${o.fermo ? 'fermo' : 'in corso'}${o.velocita !== 1 ? `, a ${o.velocita}×` : ''}${o.pezzo ? `, pezzo segnato ${o.pezzo}` : ''}.` : '';
+    return `[Comando «${o.cosa}» eseguito sul video "${pulito(o.nome)}".${dove}${o.frase ? ` ${pulito(o.frase)}` : ''} Un minuto scritto nella risposta (12:03) si clicca, e il video ci va.]`;
+  }).join('\n\n');
+}
+
 // ── Le strade ────────────────────────────────────────────────────────────────
 
 function finestraPer(scope = '') {
