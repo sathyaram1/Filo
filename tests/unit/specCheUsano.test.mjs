@@ -106,10 +106,10 @@ test('un ramo che cambia solo un aiuto dei test lancia gli spec che lo usano, e 
 });
 
 test('un modulo usato da troppi spec si nomina col conto, non come «non provato»', () => {
-  const larghi = [{ file: 'tests/fixtures/electron.mjs', spec: 721 }];
-  const solo = motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs', 'README.md'], troppoLarghi: larghi, specs: 0 });
+  const larghi = (lanciati) => [{ file: 'tests/fixtures/electron.mjs', spec: 721, lanciati }];
+  const solo = motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs', 'README.md'], troppoLarghi: larghi(0), lasciati: 721, specs: 0 });
   assert.match(solo, /gli altri non li prova nessuno spec \(README\.md\)/);
-  assert.match(solo, /Non lancio gli spec che usano tests\/fixtures\/electron\.mjs \(721\)/);
+  assert.match(solo, /tests\/fixtures\/electron\.mjs \(nessuno di 721\).*721 li prova main/);
   assert.doesNotMatch(solo, /non li prova nessuno spec \([^)]*electron/);
-  assert.match(motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs'], troppoLarghi: larghi, specs: 4 }), /^▸ Non lancio gli spec che usano tests\/fixtures\/electron\.mjs \(721\)/);
+  assert.match(motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs'], troppoLarghi: larghi(4), lasciati: 717, specs: 4 }), /electron\.mjs \(4 di 721\).*717 li prova main/);
 });
