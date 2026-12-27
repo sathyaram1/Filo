@@ -76,7 +76,7 @@ async function raccogli(liste, { quante, misura, gia, scarica, copia, prima }) {
   for (const lista of liste) {
     if (fatte.length >= quante) break;
     // Un motore di scorta che non va non dice che la ricerca non è riuscita: conta il primo, che ha il catalogo.
-    let candidate = await lista.cerca().catch((e) => { if (lista === liste[0]) errore = e; return []; });
+    let candidate = await lista.cerca().catch((e) => { if (lista === liste[0]) ricerca = e; return []; });
     trovate += candidate.length;
     candidate = lista.daMisurare ? candidate.filter((c) => !(gia && gia.has(c.immagine))) : S().scegli(candidate, misura, gia);
     const coda = candidate.filter((c) => c.immagine && !usate.has(c.immagine)).slice(0, quante * 3);
