@@ -23,10 +23,11 @@
     quadro.height = tela.height;
     quadro.getContext('2d').drawImage(tela, 0, 0);
   }
-  const megabyte = (n) => {
-    const mb = n / (1024 * 1024);
-    return `${mb < 10 ? String(Math.max(0.1, Math.round(mb * 10) / 10)).replace('.', ',') : Math.round(mb)} MB`;
-  };
+  // Quanto dura e quanto pesa un pezzo. Sotto i dieci secondi coi decimali: «0:00» non dice perché è corto.
+  function quantoE(secondi, byte = 0) {
+    const dura = secondi < 10 ? global.SN_NUMERI.secondi(secondi * 1000) : global.SN_LETTORE_VIDEO.tempo(secondi);
+    return byte > 0 ? `${dura} · circa ${global.SN_NUMERI.byte(byte)}` : dura;
+  }
 
   // `lista`: [{ t, tela }] coi fotogrammi vicini; `scelto`: quale. `copia(f)` a ogni cambio, `apri(f)` al clic,
   // `trascina(f)` quando la si porta via, `chiusa()`.
