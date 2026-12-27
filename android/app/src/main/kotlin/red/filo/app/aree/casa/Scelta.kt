@@ -77,7 +77,7 @@ fun posti(prima: List<String?>, classifica: List<Valutata>, bloccate: Map<Int, S
 fun seFosseroOtto(quattro: List<String?>, classifica: List<Valutata>): List<String> =
     (quattro.filterNotNull() + classifica.filter { !it.app.spenta }.map { it.app.chiave }).distinct().take(SE_FOSSERO)
 
-/** Un'apertura vera di oggi a quest'ora vale 1: bastano due usi per passare davanti alle app di tutti. */
+/** Un'apertura vera di oggi a quest'ora vale 1: ne basta una per passare davanti alle app di tutti. */
 private const val DI_PARTENZA = 0.5
 private const val MARGINE = 1.25
 const val GIORNO = 86_400_000L
