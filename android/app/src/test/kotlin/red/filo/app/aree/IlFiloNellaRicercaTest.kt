@@ -88,9 +88,9 @@ class IlFiloNellaRicercaTest {
         runBlocking { servizi.filo.togli(5) }
         barra.performTextClearance()
         barra.performTextInput("caldaia")
-        aspetta("i risultati di adesso") { siVede("Chiedi a Filo") && !siVede("voce 900,") }
+        aspetta("i risultati di adesso") { siVede("Chiedi a Filo") && !siVede("la serra") }
         schermo.waitForIdle()
-        assertFalse("tolta dal filo non si trova", siVede("voce 5,"))
+        assertFalse("tolta dal filo non si trova", siVede("il preventivo"))
         assertFalse("e la ricerca non ne tiene una copia", runBlocking { servizi.ricerca.leggi() }.any { "voce" in "$it" })
     }
 }
