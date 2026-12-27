@@ -141,7 +141,6 @@
       zoom();
       const disegno = D.foglio.disegna();
       tavolo.focus({ preventScroll: true });
-      titolo();
       strumenti();
       window.SN_DOC_FILO.collega(D);
       await disegno;
