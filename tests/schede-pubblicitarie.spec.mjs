@@ -253,11 +253,12 @@ test('se intanto l\'utente passa a un\'altra scheda, quella voluta compare dietr
   const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
   const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
   await page.click('#b');
-  await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(1);
+  await inGiudizio(app);
   await app.evaluate(({ BrowserWindow }, u) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     tm.activate(tm.tabs.find((t) => t.view && t.view.webContents.getURL() === u).id);
   }, altra);
+  await rispondi(app);
   await expect.poll(() => aperte(app, meta), { timeout: 8000 }).toBe(1);
   expect((await stato(app)).davanti).toBe(altra);
 });
