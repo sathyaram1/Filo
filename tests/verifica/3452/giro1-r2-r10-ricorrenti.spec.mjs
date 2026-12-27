@@ -85,7 +85,7 @@ test('r4 togliere un dato e rimetterlo riporta il giudizio di prima', async ({ a
   await expect(page.locator('.ric-spetta')).toHaveCount(1, { timeout: 8000 });
 });
 
-test('r5 «Elimina» sul cerca bonus non ancora avviato chiede prima di cancellare i dati già dati', async ({ app, openTab }) => {
+test('r7 «Elimina» sul cerca bonus non ancora avviato chiede prima di cancellare i dati già dati', async ({ app, openTab }) => {
   await prepara(app);
   const page = await openTab(`${PAGINA}#bonus`);
   await dai(app, page);
