@@ -99,18 +99,22 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
     fun siImpara(testo: String, voce: VoceDiRicerca): Boolean = cerca(testo).risultati.any { it.voce.id == voce.id && it.legame != Legame.NELLA_FRASE }
 
     private fun trova(p: Pronta, q: Nome): Risultato? {
-        val (legame, forza) = p.nomi.mapNotNull { perNome(it, q, p.diPersona) }.minWithOrNull(compareBy({ it.first }, { -it.second }))
-            ?: p.comuni.mapNotNull { perParola(it, q) }.maxOrNull()?.let { Legame.COMUNE to it }
-            ?: p.nomi.firstOrNull { q.attaccato.length >= 3 && q.attaccato in it.attaccato }?.let { Legame.DENTRO to 20.0 }
-            ?: p.delModello.mapNotNull { perParola(it, q) }.maxOrNull()?.let { Legame.MODELLO to it - 30 }
-            ?: (Legame.FILO to p.voce.peso).takeIf { p.testo.isNotEmpty() && q.attaccato.length >= 3 && q.parole.all { parola -> p.testo.any { it.startsWith(parola) } } }
-            ?: (null to 0.0)
-        val punti = forza + if (legame == Legame.FILO) 0.0 else p.punti
+        val trovata = legame(p, q)
+        val punti = (trovata?.second ?: 0.0) + p.punti
         if (q.intero in p.insegnate) return Risultato(p.voce, Legame.SCELTA, punti)
-        if (legame == null) return null
+        val legame = trovata?.first ?: return null
         val prima = if (legame > Legame.NOME_INTERO) p.insegnate.filter { q.intero.startsWith(it) }.maxOfOrNull { it.length } else null
         // Fra due imparate vince quella con più lettere in comune.
         return if (prima != null) Risultato(p.voce, Legame.SCELTA_PRIMA, prima * 100.0 + punti) else Risultato(p.voce, legame, punti)
+    }
+
+    private fun legame(p: Pronta, q: Nome): Pair<Legame, Double>? {
+        p.nomi.mapNotNull { perNome(it, q, p.diPersona) }.minWithOrNull(compareBy({ it.first }, { -it.second }))?.let { return it }
+        p.comuni.mapNotNull { perParola(it, q) }.maxOrNull()?.let { return Legame.COMUNE to it }
+        val bastano = q.attaccato.length >= 3
+        if (bastano && p.nomi.any { q.attaccato in it.attaccato }) return Legame.DENTRO to 20.0
+        p.delModello.mapNotNull { perParola(it, q) }.maxOrNull()?.let { return Legame.MODELLO to it - 30 }
+        return (Legame.FILO to 0.0).takeIf { bastano && p.testo.isNotEmpty() && q.parole.all { parola -> p.testo.any { it.startsWith(parola) } } }
     }
 
     private fun perNome(nome: Nome, q: Nome, diPersona: Boolean): Pair<Legame, Double>? {
