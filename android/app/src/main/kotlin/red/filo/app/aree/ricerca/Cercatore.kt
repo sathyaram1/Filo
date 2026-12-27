@@ -83,7 +83,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     /** Quella da cui si è appena tornati: sceglierne un'altra vuol dire che era sbagliata. */
     private var tornata: Aperta? = null
 
-    /** L'ultimo testo scritto che non trovava niente, finché non si apre o si chiede. */
+    /** L'ultimo testo che non trovava niente, com'era prima di cancellarne le lettere; finché la ricerca non finisce. */
     private var aVuoto: String? = null
     private var abbandonata: String? = null
     private var chiede = false
