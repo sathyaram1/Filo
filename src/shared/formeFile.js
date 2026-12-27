@@ -78,7 +78,7 @@
         if (j < a) {
           v = t.slice(k + 1, j).replace(/""/g, '"');
           fine = t.indexOf(sep, j + 1);
-          if (fine < 0 || fine > a) fine = a;
+          if (fine < 0) fine = a;
         }
       }
       if (v === undefined) {
