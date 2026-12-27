@@ -133,7 +133,7 @@ const TOKEN_PER_FOTO = 300;
 async function stimaCosto(quante) {
   try {
     const s = await require('./costoModelli').stimaFunzione(globalThis.SN_CONST.ACTIONS.DESCRIBE_IMAGE, {
-      Defaults: require('./defaultsStore').get(), prompt: Math.min(quante, S().FOTO_A_GRUPPO) * TOKEN_PER_FOTO + 200,
+      Defaults: require('./defaultsStore'), prompt: Math.min(quante, S().FOTO_A_GRUPPO) * TOKEN_PER_FOTO + 200,
     });
     if (!s || !s.ok) return '';
     const v = s.valore * Math.ceil(quante / S().FOTO_A_GRUPPO);
