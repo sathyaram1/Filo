@@ -240,6 +240,19 @@ require(path.join(SHARED, 'consiglioAutonomia.js'));  // #811 — il consiglio a
 require(path.join(SHARED, 'traduzioneDellaPagina.js'));  // #504 — le risposte della pagina sulla traduzione: chat, Aiuto e pagina
 require(path.join(SHARED, 'agirePagina.js'));  // #575 — acquisti, invii, accessi e credenziali nelle pagine: prima del registro
 require(path.join(SHARED, 'riquadroAltraApp.js'));  // #781 — costo e riquadro di computer(usa): prima del registro
+// Il registro delle azioni, un pezzo per area (#3521): prima di chi li unisce, nell'ordine in cui si servono.
+require(path.join(SHARED, 'actionLevelsComuni.js'));
+require(path.join(SHARED, 'actionLevelsFonti.js'));
+require(path.join(SHARED, 'actionLevelsSiti.js'));
+require(path.join(SHARED, 'actionLevelsFile.js'));
+require(path.join(SHARED, 'actionLevelsTempo.js'));
+require(path.join(SHARED, 'actionLevelsMemoria.js'));
+require(path.join(SHARED, 'actionLevelsImpostazioni.js'));
+require(path.join(SHARED, 'actionLevelsSchede.js'));
+require(path.join(SHARED, 'actionLevelsTerminale.js'));
+require(path.join(SHARED, 'actionLevelsHome.js'));
+require(path.join(SHARED, 'actionLevelsSistema.js'));
+require(path.join(SHARED, 'actionLevelsTurno.js'));
 require(path.join(SHARED, 'actionLevels.js'));
 require(path.join(SHARED, 'azioniPerModello.js'));  // come un'azione torna al modello: «voce N» e testi salvati recintati (#592.4)
 require(path.join(SHARED, 'actionTools.js'));  // le azioni come strumenti del modello (tool calling nativo)

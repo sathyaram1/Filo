@@ -953,7 +953,7 @@
 
   // ── Cosa resta da cliccare sotto la risposta (#1685.5) ─────────────────────
   // La scelta è una sola, per la risposta in diretta e per la chat riaperta: così un tipo nuovo non resta indietro. I
-  // bottoni li disegna la home (dashboard-attivita.js). Sentinella: tests/unit/bottoniRiaperti.test.mjs.
+  // bottoni li disegna la home (dashboard-attivita-bottoni.js). Sentinella: tests/unit/bottoniRiaperti.test.mjs.
   // Aspetta una risposta dell'utente, da un popup o dal pannello dell'azione: non è un'azione fallita, e il suo bottone resta.
   const aspettaUtente = (a) => !!(a && (a._confirm || a._domanda));
   // Riga e bottone che porta altrove: l'editor dell'appunto, il controllo della tinta esatta, i nomi di prima. Senza

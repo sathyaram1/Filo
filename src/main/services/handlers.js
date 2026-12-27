@@ -234,7 +234,7 @@ async function eseguiAzioneFilo(action, {
   }
   if (!soloConferma && !confirmed) {
     if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
-    // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita.js, `chiediSecondoRegola`).
+    // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita-schede.js, `chiediSecondoRegola`).
     else if (hasBespokeConfirm) contaSe('confermaChiesta', `pannello:${type}`, type, contati);
   }
 

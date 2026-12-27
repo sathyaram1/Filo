@@ -711,7 +711,7 @@
   }
 
   // Letto da src/content/content.js: le voci del tasto destro sulle righe del riquadro aperto.
-  // Una riga di sistema nella chat (dashboard-attivita.js, segnaSistema): il riquadro della sua voce, e il comando che
+  // Una riga di sistema nella chat (dashboard-attivita-righe.js, segnaSistema): il riquadro della sua voce, e il comando che
   // la disfa dove c'è. I preferiti no: sono un'impostazione, e il filo ha già il suo Annulla per quel cambio.
   function vociRigaChat(riga) {
     const s = riga._sistema;
