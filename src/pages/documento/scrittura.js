@@ -4,10 +4,15 @@
 (function (global) {
   'use strict';
 
-  function crea({ doc, foglio, storia, campi, host, tavolo, suSelezione }) {
+  // Ciò che sul foglio si legge soltanto: testate, note, riquadri, e le intestazioni di tabella ripetute a ogni pagina.
+  const SOLO_LETTI = '.dc-testata, .dc-piede, .dc-note, .dc-riquadro, tr[contenteditable="false"]';
+
+  // `su` = { selezione(), campo(P, c), rifiuto(P, c), soloLetto(el) }: cosa succede intorno, lo fa la pagina.
+  function crea({ doc, foglio, storia, campi, host, tavolo, su = {}, pronto = () => true }) {
     const M = doc.modifica;
     let inAttesa = null;
     let compone = false;
+    const vicino = (nodo, quale) => { const e = nodo && (nodo.nodeType === 1 ? nodo : nodo.parentElement); return e && host.contains(e) ? e.closest(quale) : null; };
 
     // ── dove si è ───────────────────────────────────────────────────────────
     function posDi(nodo, offset) {
