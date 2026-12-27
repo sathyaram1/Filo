@@ -29,6 +29,9 @@ internal class Mese(adesso: Long, zona: ZoneId = ZoneId.systemDefault()) {
 internal data class Speso(val micro: Long, val stimato: Boolean, val tetto: Int) {
     val scritto get() = (if (stimato) "circa " else "") + dollari(micro)
     val suTetto get() = "$scritto di $tetto"
+
+    /** Non ci sta più nemmeno la domanda più economica. Prima il tetto non è speso, anche se una più cara si ferma. */
+    val finito get() = tetto * UN_DOLLARO - micro < LA_PIU_ECONOMICA
 }
 
 /** Quanto può costare al massimo la prossima chiamata: si prenota prima di partire. */
