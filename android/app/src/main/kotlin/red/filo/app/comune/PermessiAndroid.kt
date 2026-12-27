@@ -69,9 +69,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         unoAllaVolta.withLock {
             if (dato(permesso) || finestra == null) return@withLock stato(permesso)
             val giaChiesto = stato(permesso) == StatoPermesso.NEGATO
-            // Nel suo elenco Android mostra solo ciò che è acceso. Se poi il no resta, si rispegne: un secondo tasto casa che
-            // nessuno ha scelto farebbe comparire una domanda a ogni pressione.
-            val acceso = permesso.componente?.takeUnless(componenti::acceso)?.also(componenti::accendi)
+            permesso.componente?.let(componenti::accendi)
             val nome = permesso.diAndroid()
             if (nome != null) {
                 val spiega = finestra?.attivita?.shouldShowRequestPermissionRationale(nome) == true
