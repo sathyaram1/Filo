@@ -6,7 +6,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipeDown
 import androidx.room.Room
 import androidx.room.immediateTransaction
@@ -39,24 +38,13 @@ class IlFiloSulTelefonoTest {
 
     private fun aspetta(testo: String) = schermo.waitUntil("si vede «$testo»", 10_000) { schermo.onAllNodes(hasText(testo)).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun comeSta() = schermo.activity.servizi.run { "pila ${navigazione.pila.value}, barra ${bozza.contenuto.value}, tolti ${bozza.tolti.value}, stati ${bozza.stati.value}, finestra ${schermo.activity.lifecycle.currentState} ${schermo.activity.hasWindowFocus()}" }
-
     @Test
-    fun diagnosiDallaBase() = prova { schermo.activity.servizi.navigazione.allaBase(); schermo.waitForIdle() }
-
-    @Test
-    fun ilDitoInGiùApreIlFiloIndietroLoChiudeELaNotificaCiRiporta() = prova {}
-
-    private fun prova(prima: () -> Unit) {
+    fun ilDitoInGiùApreIlFiloIndietroLoChiudeELaNotificaCiRiporta() {
         val servizi = schermo.activity.servizi
-        val com = comeSta()
-        prima()
         val nota = runBlocking { servizi.filo.aggiungi(CosaNelFilo.Nota("Una nota di prova")) }
         try {
             schermo.onRoot().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.8f) }
-            runCatching { aspetta("Una nota di prova") }.onFailure {
-                throw AssertionError("DIAGNOSI prima: $com. Dopo: ${comeSta()}. ${schermo.onRoot().printToString().replace("\n", " | ")}")
-            }
+            aspetta("Una nota di prova")
             schermo.onNodeWithText("Una nota di prova").assertIsDisplayed()
             takeScreenshot().writeToTestStorage("filo")
             schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
