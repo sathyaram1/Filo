@@ -86,15 +86,13 @@ internal fun aperturaDaTesto(testo: String): Apertura = JSONObject(testo).let {
     }
 }
 
-private fun Seguito.inJson() = oggetto("testo" to testo, "azione" to azione, "argomenti" to argomenti, "resta" to resta, "frase" to frase)
-private fun seguito(o: JSONObject) =
-    Seguito(o.getString("testo"), o.getString("azione"), o.getString("argomenti"), o.optBoolean("resta"), if (o.isNull("frase")) null else o.getLong("frase"))
-
-/** [testo]: ciò che si cerca. [dati]: il resto. */
+/** [testo]: ciò che si cerca. [dati]: il resto, col testo proprio della cosa (`solo`) quando si cerca anche altro. */
 internal data class CosaScritta(val tipo: String, val testo: String, val dati: String)
 
+private fun CosaNelFilo.solo(proprio: String) = "solo" to proprio.takeIf { it != testoIntero }
+
 internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
-    is CosaNelFilo.Domanda -> CosaScritta("domanda", testo, oggetto("allegati" to JSONArray(allegati.map { it.inJson() })).toString())
+    is CosaNelFilo.Domanda -> CosaScritta("domanda", testoIntero, oggetto("allegati" to JSONArray(allegati.map { it.inJson() }), solo(testo)).toString())
     is CosaNelFilo.Risposta -> CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name).toString())
     is CosaNelFilo.Azione -> CosaScritta(
         "azione",
