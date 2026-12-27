@@ -115,7 +115,7 @@
     return { blob, bitmap, base, meta, tipo: blob.type || 'image/png' };
   }
 
-  // opts: { src, nome?, storia? (salvata),
+  // opts: { src (o la sua promessa), nome?, storia? (salvata),
   //         mostra(url) → la pagina mette quella foto dove la si vede ('' = la foto com'era),
   //         bersaglio() → l'<img> che la mostra; misura?(w, h) → la forma che la foto sta per avere;
   //         finestra?() → il rettangolo da cui la foto non deve uscire (il foglio che scorre); ospite? → dove sta il piano;
