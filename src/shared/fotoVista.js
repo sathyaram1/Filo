@@ -163,8 +163,10 @@
       zoom = { k: 1, x: 0, y: 0 };
       img.dataset.originale = src;
       let voce = sessioni.get(k);
-      if (voce && voce.sess.chiusa()) { sessioni.delete(k); voce = null; }
-      if (voce) {
+      const prima = voce && !voce.sess ? voce : null;
+      if (voce) sessioni.delete(k);
+      if (voce && !prima) {
+        sessioni.set(k, voce);
         corrente = voce;
         voce.metti(voce.url);
         voce.sess.riprendi();
