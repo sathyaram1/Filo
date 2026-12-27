@@ -45,7 +45,7 @@ async function aCopia(src) {
 // Quello che il giro ricorda fra un avvio e l'altro: { src, ultimo } dell'orologio e `chi`, gli ultimi sfondi messi con
 // autore, licenza e file. Uno sfondo che entra nel carosello dopo un riavvio dice ancora di chi è.
 const CHIAVE = () => globalThis.SN_CONST.STORAGE_KEYS.SFONDO_CAROSELLO;
-const stato = async () => (await globalThis.chrome.storage.local.get(CHIAVE()))[CHIAVE()] || {};
+const stato = () => fuoriIncognito(async () => (await globalThis.chrome.storage.local.get(CHIAVE()))[CHIAVE()] || {});
 let scritture = Promise.resolve();
 const aggiornaStato = (fn) => {
   scritture = scritture.catch(() => {}).then(() => fuoriIncognito(async () => {
