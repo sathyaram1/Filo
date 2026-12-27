@@ -178,9 +178,10 @@
           if (corrente === v && img.getAttribute('src') !== (url || src)) img.src = url || src;
         };
         corrente = v;
-        v.metti('');
+        v.metti(prima ? prima.url : '');
         v.sess = FR.sessione({
           ...altro,
+          ...(prima ? { storia: prima.storia } : {}),
           src,
           nome: v.nome,
           avviso: opts.avviso || null,
