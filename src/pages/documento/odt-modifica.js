@@ -1,0 +1,168 @@
+// Come si cambia un .odt: l'adattatore per modifica.js, le caselle, la firma, e la copia che esce, dove si riscrive solo
+// il testo (content.xml) e il manifesto se c'è un'immagine nuova.
+
+(function (global) {
+  'use strict';
+
+  const X = global.SN_DOC_XML;
+  const S = global.SN_DOC_DOCX_STILI;
+  const { figlio, figli, attr } = X;
+  const NS = {
+    text: 'urn:oasis:names:tc:opendocument:xmlns:text:1.0', style: 'urn:oasis:names:tc:opendocument:xmlns:style:1.0',
+    fo: 'urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0', draw: 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0',
+    svg: 'urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0', xlink: 'http://www.w3.org/1999/xlink',
+    office: 'urn:oasis:names:tc:opendocument:xmlns:office:1.0', loext: 'urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0',
+  };
+  const nodo = (d, nome, attributi = {}) => {
+    const e = d.createElementNS(NS[nome.split(':')[0]], nome);
+    for (const [k, v] of Object.entries(attributi)) e.setAttributeNS(NS[k.split(':')[0]], k, String(v));
+    return e;
+  };
+  // Un formato è uno stile del file: questi li mette Filo, uno per scelta, solo quando servono.
+  const FORMATI = {
+    b: [['FiloGrassetto', { 'fo:font-weight': 'bold' }], ['FiloNonGrassetto', { 'fo:font-weight': 'normal' }]],
+    i: [['FiloCorsivo', { 'fo:font-style': 'italic' }], ['FiloNonCorsivo', { 'fo:font-style': 'normal' }]],
+    u: [['FiloSottolineato', { 'style:text-underline-style': 'solid', 'style:text-underline-width': 'auto', 'style:text-underline-color': 'font-color' }], ['FiloNonSottolineato', { 'style:text-underline-style': 'none' }]],
+  };
+
+  function collega(doc) {
+    const d = doc.xml;
+    const automatici = figlio(d.documentElement, 'automatic-styles');
+    function dichiara(nome, famiglia, quale, proprieta) {
+      if (doc.stiliNomi.has(`c:${famiglia}/${nome}`)) return;
+      const s = nodo(d, 'style:style', { 'style:name': nome, 'style:family': famiglia });
+      s.appendChild(nodo(d, `style:${quale}`, proprieta));
+      automatici.appendChild(s);
+      doc.stiliNomi.set(`c:${famiglia}/${nome}`, s);
+    }
+    // Riaperto il documento, le modifiche conservate usano stili che il file non ha: si dichiarano da capo.
+    for (const l of Object.values(FORMATI)) for (const [n, p] of l) dichiara(n, 'text', 'text-properties', p);
+    dichiara('FiloFirma', 'graphic', 'graphic-properties', { 'style:wrap': 'run-through', 'style:run-through': 'foreground', 'style:vertical-pos': 'from-top', 'style:vertical-rel': 'paragraph', 'style:horizontal-pos': 'from-left', 'style:horizontal-rel': 'paragraph' });
+
+    const togliVuoti = (n) => {
+      for (let e = n; e && ['span', 'a'].includes(e.localName) && !e.firstChild;) { const su = e.parentNode; e.remove(); e = su; }
+    };
+    const A = {
+      testoDopo() {},
+      inCorsa: () => true,
+      nuovoTesto(P, dopo, t) {
+        const n = d.createTextNode(t);
+        if (dopo) dopo.parentNode.insertBefore(n, dopo);
+        else {
+          const ultimo = [...P.children].reverse().find((e) => e.localName === 'span');
+          (ultimo && ultimo === P.lastChild ? ultimo : P).appendChild(n);
+        }
+        return n;
+      },
+      speciale: (_P, quale) => nodo(d, quale === 'tab' ? 'text:tab' : 'text:line-break'),
+      avvolgi: (el) => el,
+      cima: (P) => (P.parentNode.localName === 'list-item' ? P.parentNode : P),
+      guscio(el) { const c = el.cloneNode(false); c.removeAttribute('xml:id'); if (c.localName === 'list-item') c.removeAttributeNS(NS.text, 'start-value'); return c; },
+      indivisibile(P, n) { for (let e = n; e && e !== P; e = e.parentNode) if (e.localName === 'content-control') return true; return false; },
+      dopoDivisione(P, P2, inFondo) {
+        if (!inFondo || P2.localName !== 'h') return;
+        const p = nodo(d, 'text:p', { 'text:style-name': 'Text_20_body' });
+        P2.replaceWith(p);
+      },
+      unibili(P, P2) {
+        if (!P || !P2) return false;
+        if (P.nextElementSibling === P2) return true;
+        // Due voci dello stesso elenco si uniscono come due paragrafi.
+        const a = P.parentNode;
+        const b = P2.parentNode;
+        return a.localName === 'list-item' && a.nextElementSibling === b && b.localName === 'list-item' && a.lastElementChild === P && b.children.length === 1;
+      },
+      togliParagrafo(P) { const su = P.parentNode; P.remove(); if (su.localName === 'list-item' && !su.children.length) su.remove(); },
+      corpoDi: (P) => [...P.childNodes],
+      pulisci(n) { const su = n.parentNode; n.remove(); togliVuoti(su); },
+      stile(_P, nodi, cambi) {
+        for (const [k, v] of Object.entries(cambi)) {
+          const nome = FORMATI[k][v ? 0 : 1][0];
+          for (const n of nodi) {
+            const su = n.parentNode;
+            // Il formato opposto messo prima da Filo si toglie, invece di impilarne un altro.
+            if (su.localName === 'span' && FORMATI[k].some(([x]) => x === attr(su, 'text:style-name')) && su.childNodes.length === 1) { su.setAttributeNS(NS.text, 'text:style-name', nome); continue; }
+            const s = nodo(d, 'text:span', { 'text:style-name': nome });
+            su.insertBefore(s, n);
+            s.appendChild(n);
+          }
+        }
+      },
+    };
+
+    function casella(p) {
+      if (p.come === 'car') {
+        const t = p.el.textContent;
+        p.el.textContent = t.slice(0, p.inizio) + S.barra(p.testo) + t.slice(p.inizio + p.lun);
+        return;
+      }
+      const su = !p.su;
+      p.el.setAttributeNS(NS.loext, 'loext:checked', su ? 'true' : 'false');
+      p.el.setAttributeNS(NS.loext, 'loext:showing-place-holder', 'false');
+      p.el.textContent = attr(p.el, su ? 'loext:checked-state' : 'loext:unchecked-state') || (su ? '☒' : '☐');
+    }
+
+    function firma(P, { nome, w, h, x, y }) {
+      const f = nodo(d, 'draw:frame', { 'draw:style-name': 'FiloFirma', 'draw:name': `Firma ${Math.floor(Math.random() * 900000)}`, 'text:anchor-type': 'paragraph', 'svg:x': `${x}pt`, 'svg:y': `${y}pt`, 'svg:width': `${w}pt`, 'svg:height': `${h}pt` });
+      f.appendChild(nodo(d, 'draw:image', { 'xlink:href': `Pictures/${nome}`, 'xlink:type': 'simple', 'xlink:show': 'embed', 'xlink:actuate': 'onLoad' }));
+      P.insertBefore(f, P.firstChild);
+      return f;
+    }
+
+    // Spazi doppi di nuovo in elementi: scritti com'erano, chi apre la copia ne vedrebbe uno solo.
+    function conSpazi(radice) {
+      const giro = radice.ownerDocument.createTreeWalker(radice, NodeFilter.SHOW_TEXT);
+      const testi = [];
+      for (let n = giro.nextNode(); n; n = giro.nextNode()) if (/ {2,}|^ /.test(n.textContent)) testi.push(n);
+      for (const n of testi) {
+        let P = n.parentNode;
+        while (P && P.localName !== 'p' && P.localName !== 'h') P = P.parentNode;
+        if (!P) continue;
+        const primo = !testoPrima(P, n);
+        const pezzi = n.textContent.split(/( {2,}|^ )/);
+        const nuovi = [];
+        pezzi.forEach((t, i) => {
+          if (!t) return;
+          if (!/^ +$/.test(t)) { nuovi.push(n.ownerDocument.createTextNode(t)); return; }
+          const inTesta = i <= 1 && !pezzi[0] && (primo || t.length === 1);
+          const q = inTesta && (primo || t.length === 1) ? t.length : t.length - 1;
+          if (q < t.length) nuovi.push(n.ownerDocument.createTextNode(' '));
+          if (q) { const s = n.ownerDocument.createElementNS(NS.text, 'text:s'); if (q > 1) s.setAttributeNS(NS.text, 'text:c', String(q)); nuovi.push(s); }
+        });
+        n.replaceWith(...nuovi);
+      }
+    }
+    function testoPrima(P, n) {
+      const g = P.ownerDocument.createTreeWalker(P, NodeFilter.SHOW_TEXT);
+      for (let x = g.nextNode(); x && x !== n; x = g.nextNode()) if (x.textContent) return true;
+      return false;
+    }
+
+    async function esporta() {
+      const copia = d.cloneNode(true);
+      conSpazi(X.giu(copia.documentElement, 'body', 'text'));
+      const testo = X.scrivi(copia).replace(/<!--filo:\d+-->/g, '');
+      const cambi = { 'content.xml': testo };
+      const usate = [...doc.risorse.values()].filter((r) => testo.includes(r.dove));
+      if (!usate.length) return cambi;
+      const manifesto = await doc.zip.testo('META-INF/manifest.xml');
+      for (const r of usate) cambi[r.dove] = r.dati;
+      if (manifesto) {
+        cambi['META-INF/manifest.xml'] = manifesto.replace(/<\/((?:\w+:)?)manifest>\s*$/, (m, p) => `${usate.map((r) => `<${p}file-entry ${p || 'manifest:'}full-path="${r.dove}" ${p || 'manifest:'}media-type="image/png"/>`).join('')}${m}`);
+      }
+      return cambi;
+    }
+
+    doc.risorse = new Map();
+    const eFirma = (el) => el.localName === 'frame' && /^Firma \d+$/.test(attr(el, 'draw:name') || '');
+    return Object.assign(doc, {
+      modifica: global.SN_DOC_MODIFICA.crea(doc, A), adattatore: A, casella, firma, eFirma, esporta, xmlRadice: d,
+      spostaFirma(el, { x, y, w, h }) {
+        for (const [k, v] of [['x', x], ['y', y], ['width', w], ['height', h]]) if (v != null) el.setAttributeNS(NS.svg, `svg:${k}`, `${v}pt`);
+      },
+      aggiungiRisorsa(nome, dati) { if (!doc.risorse.has(nome)) doc.risorse.set(nome, { dati, dove: `Pictures/${nome}` }); },
+    });
+  }
+
+  global.SN_DOC_ODT_MODIFICA = Object.freeze({ collega });
+})(typeof globalThis !== 'undefined' ? globalThis : this);
