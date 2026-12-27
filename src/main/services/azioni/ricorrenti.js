@@ -56,7 +56,7 @@ async function azioneRicorrente(action) {
   return {
     executed: true, kept: true,
     output: {
-      operazione: op, titolo: c.titolo, testo: c.testo, cadenza: C.CADENZE[c.cadenza].nome, ...(action._costo ? { costo: action._costo } : {}),
+      operazione: op, titolo: c.titolo, testo: c.testo, cadenza: C.CADENZE[c.cadenza].nome, daSolo: await Compiti.acceso(),...(action._costo ? { costo: action._costo } : {}),
     },
   };
 }
