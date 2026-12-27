@@ -59,7 +59,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
         val peso = (storia + domanda).map(::pesoDelTesto).somma() + servizi.argomenti.pesoDi(allegati, preparate) + tokenDi(detto, altri = 4_000) + pesoFisso()
         // Una domanda ancora aperta può non averlo già scritto sulla risposta: lo sa la sua riga.
         val diAltri = storia.any { it.diAltri } || aperte.any { (id, d) -> (d.haLetto || d.diAltri) && (id in presenti || d.risposta in presenti) }
-        return Pronto(giri.messaggi.mapTo(mutableListOf()) { (ruolo, b) -> messaggio(ruolo, b) }, peso + pesoFisso(), diAltri, sospetti = !soloAccettati && storia.any { it.inDubbio() && aperte[it.id]?.fermo == Fermo.RETE })
+        return Pronto(giri.messaggi.mapTo(mutableListOf()) { (ruolo, b) -> messaggio(ruolo, b) }, peso.alMassimo, diAltri,sospetti = !soloAccettati && storia.any { it.inDubbio() && aperte[it.id]?.fermo == Fermo.RETE })
     }
 
     private fun Evento.perIlModello() = (cosa as CosaNelFilo.Domanda).let { Messaggio.DellUtente("[${ora(quando)}]\n${it.testo}", it.allegati) }
