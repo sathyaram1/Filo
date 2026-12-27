@@ -59,9 +59,21 @@ class Registro(
     /** Lo dà il servizio: una prova di quanto ci vuole a togliere una notifica, in coda a una vera. */
     @Volatile var dopoUnArrivo: ((schermoAcceso: Boolean) -> Unit)? = null
 
-    private val aperture = object : LinkedHashMap<String, PendingIntent>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, PendingIntent>?) = size > 1000
+    private class Ultime<V> : LinkedHashMap<String, V>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > 1000
     }
+    private val aperture = Ultime<PendingIntent>()
+
+    /** Com'era ogni notifica l'ultima volta, senza i numeri: solo impronte, e solo in memoria. */
+    private class Vista(val quando: Long, val siAggiorna: Boolean, titolo: String?, testo: String?) {
+        private val titolo = senzaNumeri(titolo.orEmpty())
+        private val righe = testo.orEmpty().lines().map(::senzaNumeri).filterTo(mutableSetOf()) { it != 0 }
+
+        /** Cambiano i numeri, o si aggiungono righe a quelle di prima: è lo stesso discorso. */
+        fun stessaCosa(altra: Vista) = titolo == altra.titolo && (righe.isEmpty() || altra.righe.isEmpty() || righe.any { it in altra.righe })
+        private fun senzaNumeri(testo: String) = testo.filter(Char::isLetter).lowercase().hashCode()
+    }
+    private val viste = Ultime<Vista>()
     private val figli = mutableMapOf<String, MutableSet<String>>()
     private val riepiloghi = mutableMapOf<String, String>()
     private val motiviDeiGruppi = mutableMapOf<String, Int>()
