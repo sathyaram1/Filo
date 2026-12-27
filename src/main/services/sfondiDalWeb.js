@@ -26,9 +26,8 @@ function voceCommons({ ii, titolo }, schermo) {
   const passo = LARGHEZZE.find((l) => l >= schermo.larghezza && l * (ii.height / ii.width) >= schermo.altezza) || Infinity;
   const ridotta = passo < ii.width && ii.thumburl && Number(ii.thumbwidth) >= passo;
   const meta = ii.extmetadata || {};
-  const titolo = String(pg.title || '').replace(/^File:/i, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_/g, ' ');
   return {
-    immagine: String((ridotta ? ii.thumburl : ii.url) || ''), titolo: soloTesto(titolo, 200), sito: 'commons.wikimedia.org',
+    immagine: String((ridotta ? ii.thumburl : ii.url) || ''), titolo, sito: Commons.SITO,
     pagina: ii.descriptionurl || '', larghezza: ii.width, altezza: ii.height,
     autore: soloTesto(meta.Artist && meta.Artist.value, 120), licenza: soloTesto(meta.LicenseShortName && meta.LicenseShortName.value, 60),
   };
