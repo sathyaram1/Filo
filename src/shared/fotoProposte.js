@@ -289,7 +289,10 @@
       if (b) b.focus({ preventScroll: true });
     }
     fila.addEventListener('pointerenter', () => { dentro = true; });
-    fila.addEventListener('pointerleave', () => { dentro = false; aggiorna(); });
+    // Non `pointerleave`: il pulsante sotto il mouse viene sostituito, e di un nodo tolto l'uscita non arriva.
+    const uscito = (e) => { if (dentro && !(e.type === 'pointerover' && fila.contains(e.target))) { dentro = false; aggiorna(); } };
+    document.addEventListener('pointerover', uscito, true);
+    document.documentElement.addEventListener('pointerleave', uscito);
 
     // Cosa è coperto, detto prima che la foto esca. Non dice mai «fatto»: può esserci altro.
     let rigaDi = '';
