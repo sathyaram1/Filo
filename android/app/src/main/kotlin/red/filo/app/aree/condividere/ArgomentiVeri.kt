@@ -185,10 +185,9 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
 
     /** La domanda è partita prima che il file fosse pronto: nel filo c'è ciò che si sapeva allora. */
     private suspend fun scriviNelFilo(allegato: Allegato) = nelFilo.withLock {
-        servizi.filo.conArgomento(allegato.chi).forEach { evento ->
-            val domanda = evento.cosa as CosaNelFilo.Domanda
-            servizi.filo.aggiorna(evento.id, domanda.copy(allegati = domanda.allegati.map { if (it.chi == allegato.chi) allegato else it }))
-        }
+        fun CosaNelFilo.Domanda.aggiornata() = copy(allegati = allegati.map { if (it.chi == allegato.chi) allegato else it })
+        sfrondate.values.forEach { it.intera = it.intera.aggiornata() }
+        servizi.filo.conArgomento(allegato.chi).forEach { servizi.filo.aggiorna(it.id, (it.cosa as CosaNelFilo.Domanda).aggiornata()) }
     }
 
     /** Ciò che si legge sotto ogni argomento, rifatto da capo: chi ci sta dipende da chi altro c'è. */
