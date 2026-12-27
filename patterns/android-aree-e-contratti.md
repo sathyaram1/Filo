@@ -90,9 +90,16 @@ Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.
 
 Sono dichiarati tutti nel manifesto, che le aree non toccano. I componenti (tasto casa,
 ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nascono
-spenti: l'area li accende con `servizi.componenti.accendi(...)` quando sa fare la sua
-parte. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
+spenti. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
 che ne dice il motivo, mai all'avvio.
+
+Chi accende un componente dipende da una cosa sola:
+
+- **tasto casa, ascolto e assistente li accende la richiesta del loro permesso**, e li
+  rispegne dopo un no. L'area non li tocca: un tasto casa acceso senza il sì fa ripetere
+  ad Android la domanda a ogni pressione;
+- **«Condividi», testo selezionato e link li accende la loro area**, con
+  `servizi.componenti.accendi(...)`, quando sa fare la sua parte.
 
 ## I cinque tipi di oggetto
 
