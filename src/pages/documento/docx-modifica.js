@@ -116,6 +116,15 @@
           if (st) st.remove();
         });
       },
+      valoreMesso(p, t) { if (!p.attorno) compilato(p.controllo, t); },
+      // L'elenco dei moduli vecchi tiene il numero della voce scelta; senza, è come non averlo toccato.
+      scriviIntero(p, t) {
+        const dd = X.giu(p.el, 'ffData', 'ddList');
+        const gia = figlio(dd, 'result');
+        if (gia) gia.remove();
+        const i = figli(dd, 'listEntry').findIndex((x) => (attr(x, 'w:val') || '').trim() === t);
+        if (t && i >= 0) dd.insertBefore(crea(dd, 'result', { val: i }), dd.firstChild);
+      },
       stile(P, nodi, cambi) {
         const corse = [];
         for (const n of nodi) {
