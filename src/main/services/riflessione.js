@@ -93,7 +93,9 @@ async function aggiungiVoci(giorno, da, nuove) {
   });
   annuncia(nuove);
 }
-const annuncia = (voci) => { try { _dip.annuncia((voci || []).flatMap((v) => v.cambi || [])); } catch (_) {} };
+const annuncia = (voci, altro) => { try { _dip.annuncia((voci || []).flatMap((v) => v.cambi || []), altro); } catch (_) {} };
+// Delle voci tolte: una riga rimasta vuota nel filo non c'è più, e la home aperta la toglie solo se rilegge tutto.
+const righeCambiate = () => annuncia([], { righe: true });
 
 // ── Le fonti ────────────────────────────────────────────────────────────────
 const ora = (ts) => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
