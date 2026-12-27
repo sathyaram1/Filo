@@ -28,6 +28,7 @@ import red.filo.app.comune.archivio.RigaTempo.Cosa
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.servizi
 import red.filo.app.finti.ServiziFinti
 
 /** Cosa resta scritto delle notifiche, letto dall'archivio dopo che è passato dal registro. Persone, app e codici sono inventati. */
