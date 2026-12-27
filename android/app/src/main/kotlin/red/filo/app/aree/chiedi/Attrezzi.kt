@@ -26,13 +26,12 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
-import red.filo.app.AttivitaPrincipale
 import red.filo.app.R
-import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.senzaSegni
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.versoIlFilo
 
 /** Ciò che sta fuori dall'app, e che nelle prove è finto. */
 internal class Attrezzi(
