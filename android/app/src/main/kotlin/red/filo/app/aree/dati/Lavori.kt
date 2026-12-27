@@ -3,6 +3,7 @@ package red.filo.app.aree.dati
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.sqlite.SQLiteConnection
