@@ -119,8 +119,11 @@ private fun SchermataInCima(servizi: Servizi) {
 }
 
 @Composable
-private fun SchermataIniziale(alPremutoLungo: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) { detectTapGestures(onLongPress = { alPremutoLungo() }) }, contentAlignment = Alignment.Center) {
+private fun SchermataIniziale(servizi: Servizi, alPremutoLungo: () -> Unit) {
+    val bozza by servizi.bozza.contenuto.collectAsState()
+    Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) { detectTapGestures(onLongPress = { alPremutoLungo() }) }.safeDrawingPadding(), contentAlignment = Alignment.Center) {
         BasicText(stringResource(R.string.nome_app), style = Tema.testo.copy(fontSize = 40.sp))
+        // Ciò che un'altra app ha condiviso deve vedersi anche prima che ci sia la casa.
+        if (bozza.allegati.isNotEmpty()) Barra(servizi.bozza, {}, Modifier.align(Alignment.BottomCenter).padding(Tema.margine))
     }
 }
