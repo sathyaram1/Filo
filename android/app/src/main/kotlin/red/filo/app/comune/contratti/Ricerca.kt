@@ -49,7 +49,10 @@ enum class TipoDiVoce { APP, PERSONA, CHAT, IMPOSTAZIONE, FILE, PAGINA, FILO }
 
 data class Parola(val testo: String, val origine: Origine)
 
-/** Da dove viene una parola a cui la voce risponde: quelle dell'utente vincono, quelle del modello si annullano. */
+/**
+ * Da dove viene una parola a cui la voce risponde: quelle dell'utente vincono, quelle del modello si annullano. In tabella
+ * c'è il nome: non si cambia più, o le parole insegnate non si leggono (InTestoTest).
+ */
 enum class Origine { NOME, UTENTE, MODELLO }
 
 sealed interface Icona {
