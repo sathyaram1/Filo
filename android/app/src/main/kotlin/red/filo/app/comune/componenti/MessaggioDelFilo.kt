@@ -103,8 +103,25 @@ fun MessaggioDelFilo(
             }
             is CosaNelFilo.Nota -> BasicText(cosa.testo, style = Tema.testoTenue)
         }
+        if (accanto != null && vaSotto) Parola(accanto.testo, Modifier.align(Alignment.End)) { alSeguito?.invoke(accanto) }
+        if (azione?.daScegliere == true) seguiti.forEach { Parola(it.testo, Modifier.offset(x = (-16).dp)) { alSeguito?.invoke(it) } }
+        if (azione?.annullata == true && azione.disfa?.dopo != null) BasicText(azione.disfa.dopo, Modifier.padding(bottom = RESPIRO), style = Tema.testoTenue)
         if (stato != null) BasicText(stato, Modifier.padding(bottom = RESPIRO - respiro), style = Tema.testoTenue)
     }
 }
+
+/** Una parola che si tocca. Il respiro attorno esce nel margine: a destra finisce dove finisce «Annullata». */
+@Composable
+private fun Parola(testo: String, modifier: Modifier = Modifier, alTocco: () -> Unit) = Box(
+    modifier.offset(x = 8.dp).clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = alTocco)
+        .defaultMinSize(Tema.polpastrello, Tema.polpastrello).padding(horizontal = 8.dp),
+    contentAlignment = Alignment.Center,
+) { BasicText(testo, style = Tema.testoComando) }
+
+@Composable
+private fun Parola(testo: String, alTocco: () -> Unit) = Parola(testo, Modifier, alTocco)
+
+/** Quante lettere stanno accanto alla frase senza ridurla a una colonna stretta: oltre, o coi caratteri ingranditi, la parola va sotto. */
+private const val LETTERE_ACCANTO = 12
 
 private val RESPIRO = 12.dp
