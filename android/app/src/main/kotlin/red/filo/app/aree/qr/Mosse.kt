@@ -1,0 +1,234 @@
+package red.filo.app.aree.qr
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.net.wifi.WifiNetworkSuggestion
+import android.os.Build
+import android.os.PersistableBundle
+import android.provider.CalendarContract
+import android.provider.CalendarContract.Events
+import android.provider.ContactsContract.CommonDataKinds.Website
+import android.provider.ContactsContract.Contacts
+import android.provider.ContactsContract.Intents.Insert
+import android.provider.Settings
+import android.widget.Toast
+import androidx.core.net.toUri
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import red.filo.app.comune.archivio.RigaCodice.Fatto
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.CosaTrascinabile
+
+/**
+ * Cosa si può fare di un codice: la frase della riga e ciò che parte col tocco. [breve]: come si chiama in mezzo ad altri.
+ * [intero]: tutto ciò che c'è scritto. [copia]: cosa va negli appunti, nullo se non si deve poter copiare. [fai] dà ciò che
+ * è successo davvero, o nullo se niente.
+ */
+internal class Mossa(
+    val frase: String,
+    val evidenza: String?,
+    val breve: String,
+    val intero: String,
+    val copia: String?,
+    val copiaSiChiama: String = "Copia",
+    val segreta: Boolean = false,
+    val cosa: CosaTrascinabile? = null,
+    val fai: suspend () -> Fatto?,
+)
+
+/** Da ciò che c'è scritto nel codice a ciò che se ne fa. Qui si apre soltanto: chiamare, salvare e pagare restano all'app che si apre. */
+internal class Mosse(private val contesto: Context, private val davanti: Sguardo, private val adesso: () -> Long = System::currentTimeMillis) {
+    fun di(testo: String): Mossa = when (val c = contenutoDi(testo)) {
+        is Contenuto.Sito -> sito(c.indirizzo, c.indirizzo.frase)
+        is Contenuto.Negozio -> con(
+            "Apri il negozio" + c.app?.let { ": $it" }.orEmpty(), c.app, c.app ?: "il negozio", c.uri, Fatto.APERTO, "questo indirizzo del negozio",
+            listOfNotNull(Intent(Intent.ACTION_VIEW, c.uri.toUri()), c.app?.let { Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$it".toUri()) }),
+            Allegato.Link(c.uri),
+        )
+        is Contenuto.Wifi -> wifi(c)
+        is Contenuto.Persona -> c.nome.pulito().taglia(NOME).let { nome ->
+            val righe = c.telefoni + c.posta + listOfNotNull(listOfNotNull(c.ruolo, c.azienda).joinToString(", ").ifEmpty { null }, c.dove) + c.siti + listOfNotNull(c.nota)
+            con("Aggiungi $nome ai contatti", nome, nome, (listOf(c.nome) + righe).joinToString("\n"), Fatto.PREPARATO, "questo contatto", listOf(contatto(c)))
+        }
+        is Contenuto.Telefono -> con("Chiama ${c.numero}", c.numero, c.numero, c.numero, Fatto.PREPARATO, "questo numero", listOf(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", c.numero, null))))
+        is Contenuto.Sms -> con(
+            "Scrivi a ${c.numero}", c.numero, "un messaggio a ${c.numero}", listOfNotNull(c.numero, c.testo).joinToString("\n"), Fatto.PREPARATO, "questo messaggio",
+            listOf(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", c.numero, null)).putExtra("sms_body", c.testo)),
+        )
+        is Contenuto.Posta -> con(
+            "Scrivi a ${c.a.pulito().taglia(NOME)}", c.a.pulito().taglia(NOME), "un'email a ${c.a.pulito().taglia(NOME)}", listOfNotNull(c.a, c.oggetto, c.testo).joinToString("\n"), Fatto.PREPARATO, "questa email",
+            listOf(
+                Intent(Intent.ACTION_SENDTO, "mailto:${Uri.encode(c.a, "@")}".toUri()).putExtra(Intent.EXTRA_EMAIL, arrayOf(c.a))
+                    .putExtra(Intent.EXTRA_SUBJECT, c.oggetto).putExtra(Intent.EXTRA_TEXT, c.testo),
+            ),
+        )
+        is Contenuto.Impegno -> impegno(c)
+        is Contenuto.Luogo -> {
+            val dove = "${c.latitudine},${c.longitudine}"
+            val nome = c.nome?.pulito()?.taglia(NOME)?.ifEmpty { null }
+            con(
+                "Apri nelle mappe" + nome?.let { ": $it" }.orEmpty(), nome, nome ?: "un punto sulla mappa", listOfNotNull(c.nome, dove).joinToString("\n"), Fatto.APERTO, "questo punto",
+                listOf(Intent(Intent.ACTION_VIEW, "geo:$dove?q=${Uri.encode(if (nome == null) dove else "$dove($nome)")}".toUri()), Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/search/?api=1&query=$dove".toUri())),
+            )
+        }
+        is Contenuto.Pagamento -> pagamento(c, testo)
+        is Contenuto.Segreto -> con(
+            "Codice per l'app degli accessi", null, "un codice di accesso", "È il segreto di un accesso in due passaggi: chi lo vede può entrare. Non lo scrivo da nessuna parte.", Fatto.APERTO,
+            "questo codice di accesso", listOf(Intent(Intent.ACTION_VIEW, c.uri.toUri())), null, daCopiare = c.uri, segreta = true,
+        )
+        is Contenuto.Testo -> testo(c.testo)
+    }
+
+    private fun testo(testo: String): Mossa {
+        val breve = testo.pulito().taglia(RIGA).ifEmpty { "un testo vuoto" }
+        return Mossa("Copia $breve", breve, breve, testo, testo, cosa = CosaTrascinabile(breve, Allegato.Testo(testo))) { copia(testo, false); Fatto.COPIATO }
+    }
+
+    private fun sito(i: Indirizzo, frase: String): Mossa = con(
+        frase, i.evidenza, i.inRiga, i.perIntero, Fatto.APERTO, "questo indirizzo",
+        listOf(Intent(Intent.ACTION_VIEW, "${i.url}".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)), Allegato.Link("${i.url}"), daCopiare = "${i.url}", evidenzaSempre = i.evidenza,
+    )
+
+    /**
+     * [intenti]: il primo che un'app sa aprire. Se nessuna lo sa, la riga lo dice, e il tocco copia. [allegato]: cosa diventa
+     * sulla barra; senza, il testo intero.
+     */
+    private fun con(
+        frase: String, evidenza: String?, breve: String, intero: String, fatto: Fatto, questo: String, intenti: List<Intent>, allegato: Allegato? = Allegato.Testo(intero),
+        daCopiare: String = intero, segreta: Boolean = false, evidenzaSempre: String? = null,
+    ): Mossa {
+        val cosa = allegato?.let { CosaTrascinabile(breve, it) }
+        val quale = intenti.firstOrNull { it.resolveActivity(contesto.packageManager) != null }
+            ?: return Mossa("Nessuna app sul telefono apre $questo" + (if (evidenzaSempre != null) " ($breve)" else "") + " · Copia", evidenzaSempre, breve, intero, daCopiare, segreta = segreta, cosa = cosa) { copia(daCopiare, segreta); Fatto.COPIATO }
+        return Mossa(frase, evidenza, breve, intero, daCopiare.takeIf { !segreta }, segreta = segreta, cosa = cosa) { if (apri(quale)) fatto else null }
+    }
+
+    private fun wifi(c: Contenuto.Wifi): Mossa {
+        val rete = c.rete.pulito().taglia(NOME)
+        val daSe = c.chiusa != Contenuto.Wifi.Chiusa.ALTRO
+        val come = when {
+            c.chiusa == Contenuto.Wifi.Chiusa.APERTA -> "Senza password: su una rete aperta altri possono vedere ciò che non è protetto."
+            c.password != null -> "Password: ${c.password.pulito()}"
+            else -> "La password non la tengo scritta: per averla di nuovo inquadra il codice."
+        }
+        return Mossa(
+            "Collegati al Wi-Fi $rete", rete, "Wi-Fi $rete", "Rete: $rete\n$come", c.password ?: c.rete, if (c.password != null) "Copia la password" else "Copia il nome", c.password != null,
+            CosaTrascinabile("Wi-Fi $rete", Allegato.Testo("La rete Wi-Fi $rete")),
+        ) {
+            if (Build.VERSION.SDK_INT >= 30 && daSe && davanti.apri(Intent(Settings.ACTION_WIFI_ADD_NETWORKS).putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(suggerita(c) ?: return@Mossa aMano(c, rete))))) Fatto.PREPARATO
+            else aMano(c, rete)
+        }
+    }
+
+    /** Dove Android non prende la rete da un'app, resta la strada di chi la scrive a mano: con la password già copiata. */
+    private fun aMano(c: Contenuto.Wifi, rete: String): Fatto? {
+        c.password?.let { copia(it, true, zitto = true) }
+        val pannelli = listOfNotNull(Settings.Panel.ACTION_WIFI.takeIf { Build.VERSION.SDK_INT >= 29 }, Settings.ACTION_WIFI_SETTINGS)
+        if (pannelli.none { apri(Intent(it)) }) return null
+        avvisa(if (c.password != null) "Password copiata: scegli $rete e incollala" else "Scegli $rete")
+        return Fatto.PREPARATO
+    }
+
+    /** Nullo se Android non accetta quella password: una fatta solo di segni strani, o più corta di otto. */
+    private fun suggerita(c: Contenuto.Wifi): WifiNetworkSuggestion? = if (Build.VERSION.SDK_INT < 30) null else runCatching {
+        WifiNetworkSuggestion.Builder().setSsid(c.rete).setIsHiddenSsid(c.nascosta).apply {
+            when (c.chiusa) {
+                Contenuto.Wifi.Chiusa.WPA -> setWpa2Passphrase(c.password!!)
+                Contenuto.Wifi.Chiusa.WPA3 -> setWpa3Passphrase(c.password!!)
+                else -> Unit
+            }
+        }.build()
+    }.getOrNull()
+
+    private fun contatto(c: Contenuto.Persona) = Intent(Insert.ACTION).setType(Contacts.CONTENT_ITEM_TYPE.replace("item", "dir")).setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE).apply {
+        putExtra(Insert.NAME, c.nome)
+        listOf(Insert.PHONE, Insert.SECONDARY_PHONE, Insert.TERTIARY_PHONE).zip(c.telefoni).forEach { (dove, numero) -> putExtra(dove, numero) }
+        listOf(Insert.EMAIL, Insert.SECONDARY_EMAIL, Insert.TERTIARY_EMAIL).zip(c.posta).forEach { (dove, posta) -> putExtra(dove, posta) }
+        putExtra(Insert.COMPANY, c.azienda)
+        putExtra(Insert.JOB_TITLE, c.ruolo)
+        putExtra(Insert.POSTAL, c.dove)
+        putExtra(Insert.NOTES, c.nota)
+        if (c.siti.isNotEmpty()) {
+            putParcelableArrayListExtra(Insert.DATA, c.siti.mapTo(ArrayList()) { android.content.ContentValues().apply { put(android.provider.ContactsContract.Data.MIMETYPE, Website.CONTENT_ITEM_TYPE); put(Website.URL, it) } })
+        }
+    }
+
+    private fun impegno(c: Contenuto.Impegno): Mossa {
+        val titolo = c.titolo?.pulito()?.taglia(NOME)?.ifEmpty { null }
+        // Un giorno intero, per ZXing come per il calendario, comincia a mezzanotte di Greenwich.
+        val zona = if (c.tuttoIlGiorno) ZoneOffset.UTC else ZoneId.systemDefault()
+        val anno = LocalDate.ofInstant(Instant.ofEpochMilli(adesso()), ZoneId.systemDefault()).year
+        fun detto(quando: Long) = Instant.ofEpochMilli(quando).atZone(zona).let { it.format(DateTimeFormatter.ofPattern("d MMMM" + (if (it.year != anno) " yyyy" else "") + if (c.tuttoIlGiorno) "" else " HH:mm", Locale.ITALIAN)) }
+        val quando = detto(c.inizio)
+        val intento = Intent(Intent.ACTION_INSERT, Events.CONTENT_URI).putExtra(Events.TITLE, c.titolo).putExtra(Events.EVENT_LOCATION, c.dove).putExtra(Events.DESCRIPTION, c.nota)
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, c.inizio)
+        if (c.fine != null) intento.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, c.fine)
+        if (c.tuttoIlGiorno) intento.putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true)
+        return con(
+            "Metti in calendario: ${listOfNotNull(titolo, quando).joinToString(", ")}", titolo ?: quando, titolo ?: "un impegno del $quando",
+            listOfNotNull(c.titolo, quando + c.fine?.takeIf { !c.tuttoIlGiorno }?.let { " – ${detto(it)}" }.orEmpty(), c.dove, c.nota).joinToString("\n"), Fatto.PREPARATO, "questo evento", listOf(intento),
+        )
+    }
+
+    /** L'app fatta per quel pagamento, poi quella che Android sa per quell'indirizzo, poi la pagina. Importo e destinatario li dice lei. */
+    private fun pagamento(c: Contenuto.Pagamento, testo: String): Mossa {
+        val gestore = contesto.packageManager
+        fun nome(pacchetto: String) = runCatching { gestore.getApplicationLabel(gestore.getApplicationInfo(pacchetto, 0)).toString() }.getOrDefault(pacchetto)
+        val sua = c.pacchetti.firstOrNull { gestore.getLaunchIntentForPackage(it) != null }
+        val vista = c.uri?.let { Intent(Intent.ACTION_VIEW, it.toUri()) }
+        if (sua != null) {
+            // L'indirizzo va a lei sola: con due app che lo aprono Android chiederebbe quale, e la riga ha già detto questa.
+            val intenti = listOfNotNull(vista?.let { Intent(it).setPackage(sua) }, gestore.getLaunchIntentForPackage(sua))
+            return con("QR di pagamento · Apri ${nome(sua)}", nome(sua), "un pagamento", testo, Fatto.APERTO, "questo pagamento", intenti)
+        }
+        if (c.sito != null) return sito(c.sito, "QR di pagamento · ${c.sito.frase}")
+        val altra = vista?.resolveActivity(gestore)?.packageName?.takeIf { it != "android" }
+        val chi = altra?.let(::nome) ?: "un'app che lo sa fare"
+        return con("QR di pagamento · Apri $chi", chi, "un pagamento", testo, Fatto.APERTO, "questo pagamento", listOfNotNull(vista))
+    }
+
+    private fun apri(intento: Intent): Boolean = try {
+        contesto.startActivity(intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) { // C'è, ma il produttore del telefono non la lascia aprire a nessuno.
+        false
+    }
+
+    /** Una cosa [segreta] Android non la mostra nell'anteprima degli appunti. */
+    fun copia(testo: String, segreta: Boolean, zitto: Boolean = false) {
+        val dati = ClipData.newPlainText("QR", testo)
+        if (segreta) dati.description.extras = PersistableBundle().apply { putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true) }
+        contesto.getSystemService(ClipboardManager::class.java).setPrimaryClip(dati)
+        // Da Android 13 lo dice il telefono.
+        if (!zitto && Build.VERSION.SDK_INT < 33) avvisa("Copiato")
+    }
+
+    fun avvisa(testo: String) = contesto.mainExecutor().execute { Toast.makeText(contesto, testo, Toast.LENGTH_LONG).show() }
+
+    fun condividi(mossa: Mossa) {
+        apri(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, mossa.copia ?: return), null))
+    }
+
+    private companion object {
+        const val NOME = 60
+        const val RIGA = 90
+    }
+}
+
+/** Ciò che di un codice si può tenere scritto: di una rete il nome, di un segreto niente. */
+internal fun daTenere(testo: String): String? = when (val c = contenutoDi(testo)) {
+    is Contenuto.Segreto -> null
+    is Contenuto.Wifi -> "WIFI:S:${c.rete.replace(Regex("""[\\;,":]""")) { "\\${it.value}" }};" + (if (c.chiusa == Contenuto.Wifi.Chiusa.APERTA) "T:nopass" else "T:WPA") + ";;"
+    else -> testo
+}
