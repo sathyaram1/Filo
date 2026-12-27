@@ -352,11 +352,13 @@ class Registro(
 
     /**
      * Una chat riporta ogni volta anche i messaggi di prima: si riconoscono dall'ora. Uno che il mittente ha tolto si vede in
-     * due modi: al suo posto c'è la frase dell'app, o manca mentre quelli prima di lui ci sono ancora.
+     * due modi: al suo posto c'è la frase dell'app, o manca. Il più vecchio può mancare anche perché ha fatto posto a uno nuovo;
+     * se ne mancano tanti insieme sono stati letti altrove.
      */
     private suspend fun scriviChat(a: Arrivata): List<String?> {
         val (tolti, vivi) = a.messaggi.partition { copertura.cancellato(it.testo) }
         val libere = notifiche.dellaChiave(a.chiave, a.messaggi.minOf { it.quando }).toMutableList()
+        val ultimo = libere.maxOfOrNull { it.quando } ?: Long.MAX_VALUE
         val ricevuti = vivi.filter { it.da != null }
         val righe = if (ricevuti.isEmpty()) emptyList() else pronte(a, ricevuti).map { it.riga }
         val nuove = mutableListOf<RigaNotifica>()
