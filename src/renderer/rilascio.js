@@ -1,5 +1,6 @@
-// Le immagini lasciate sulla fila delle schede o sulla barra laterale (#1623) vanno alla chat della scheda davanti: qui
-// si prendono, il main le legge e le consegna. Un rilascio che un pezzo della vista vuole per sé (defaultPrevented) resta suo.
+// Le immagini lasciate sulla fila delle schede o sulla barra laterale (#1623) vanno alla chat della scheda davanti; altri
+// file del computer si aprono (#3494). Qui si prendono, il main li legge e li consegna. Un rilascio che un pezzo della vista
+// vuole per sé (defaultPrevented) resta suo.
 
 (function (g) {
   'use strict';
