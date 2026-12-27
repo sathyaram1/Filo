@@ -75,9 +75,9 @@
     return Object.keys(out).length ? out : null;
   }
   // Senza una qualità chiesta il produttore usa la più alta: si stima quella, o la cifra sarebbe bassa.
-  function prezzoImmagine(prezzi, quality) {
+  function prezzoImmagine(prezzi, quality, risoluzione = RISOLUZIONE) {
     if (!prezzi) return null;
-    const ris = RISOLUZIONE.toLowerCase();
+    const ris = risoluzione.toLowerCase();
     const q = quality && quality !== 'auto' ? `${quality}_${ris}` : '';
     if (q && prezzi[q] != null) return prezzi[q];
     if (prezzi[ris] != null) return prezzi[ris];
