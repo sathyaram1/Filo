@@ -68,7 +68,7 @@ internal class Mosse(
         )
         is Contenuto.Wifi -> wifi(c)
         is Contenuto.Persona -> c.nome.pulito().taglia(NOME).let { nome ->
-            val righe = c.telefoni + c.posta + listOfNotNull(listOfNotNull(c.ruolo, c.azienda).joinToString(", ").ifEmpty { null }, c.dove) + c.siti + listOfNotNull(c.nota)
+            val righe = c.telefoni + c.posta + listOfNotNull(listOfNotNull(c.ruolo, c.azienda).joinToString(", ").ifEmpty { null }) + c.dove + c.siti + listOfNotNull(c.nota)
             con("Aggiungi $nome ai contatti", nome, nome, (listOf(c.nome) + righe).joinToString("\n"), Fatto.PREPARATO, "questo contatto", listOf(contatto(c)))
         }
         is Contenuto.Telefono -> con("Chiama ${c.numero}", c.numero, c.numero, c.numero, Fatto.PREPARATO, "questo numero", listOf(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", c.numero, null))))
