@@ -476,7 +476,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   ora += 3500; t.mock.timers.tick(3500);
   clic(inFila);
   ora += 1500; t.mock.timers.tick(1500);
-  assert.equal(P.gestoDellaPagina(inFila, inFila.mainFrame, null, null, { disegnato: false, da: 1500 }), false, 'consegnato ad attesa finita');
+  assert.equal(P.gestoDellaPagina(inFila, inFila.mainFrame, null, null, 1500), false, 'consegnato ad attesa finita');
   P.aperturaScelta(inFila, 'https://scelta.example/');
   inFila.emetti('context-menu', {}, { frame: inFila.mainFrame });
   assert.equal(P.gestoPerFilo(inFila), false);
