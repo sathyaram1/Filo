@@ -144,7 +144,7 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
                             ultimo?.let(bozza::togli) != null
                         }
                         .semantics {
-                            contentDescription = SCRIVI_A_FILO
+                            contentDescription = invito
                             menu?.let { customActions = listOf(CustomAccessibilityAction("Apri il menu") { ambiente.apri(it, dove); true }) }
                         }
                         .padding(start = 20.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
