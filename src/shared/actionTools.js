@@ -370,7 +370,7 @@
     CERCA_FOTO: {
       via: ['file', 'foto'], risultato: true,
       description: 'fra le foto dell\'utente, se la cosa è sua (il suo gatto). parole: nomi probabili di file o cartella, anche in inglese; dal, al: AAAA-MM-GG; da: il seguito. L\'OK lo chiede Filo.',
-      properties: { cosa: S(), parole: LISTA(), cartella: S(), dal: S(), al: S(), da: I(), sfondo: SFONDO() }, required: ['cosa'],
+      properties: { cosa: S(), parole: LISTA(), cartella: S(), dal: S(), al: S(), da: I(), sfondo: SFONDO(), ogni: OGNI() }, required: ['cosa'],
     },
     LEGGI_DOCUMENTO: {
       via: ['file', 'leggi'], risultato: true,
