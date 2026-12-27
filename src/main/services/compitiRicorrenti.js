@@ -160,7 +160,11 @@ async function cancellaDatiBonus() {
 // ── Il giro ─────────────────────────────────────────────────────────────────
 class Interrotto extends Error {}
 const inCorso = new Map();
-const ferma = (quale) => { const g = inCorso.get(quale); if (g) g.stop.abort(); return !!g; };
+const ferma = (quale) => {
+  const g = inCorso.get(quale) || (quale === C().BONUS ? confronto : null);
+  if (g) g.stop.abort();
+  return !!g;
+};
 
 const imbusta = (testo) => globalThis.SN_ESTERNO.imbusta({ tipo: 'TESTO_SALVATO', testo, conIntestazione: true, max: Infinity });
 
