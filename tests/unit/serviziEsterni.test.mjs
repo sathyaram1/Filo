@@ -33,6 +33,7 @@ const NON_DI_RETE = [
   { host: /^www\.w3\.org$/, perche: 'nome di spazio di SVG e XHTML' },
   { host: /^ns\.adobe\.com$/, perche: 'nome di spazio dei metadati XMP' },
   { host: /^(cv\.)?iptc\.org$/, perche: 'nomi della dichiarazione d’origine scritta nei metadati di una foto (#3489)' },
+  { host: /^schemas\.(openxmlformats\.org|microsoft\.com)$|^purl\.oclc\.org$/, perche: 'nomi di spazio dei file Word (#3494)' },
   { host: /^(localhost|127\.0\.0\.1|\[::1\])$/, perche: 'il computer stesso' },
   { host: /\*/, perche: 'filtro di indirizzi di Electron' },
 ];
