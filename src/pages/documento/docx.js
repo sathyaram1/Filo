@@ -106,7 +106,10 @@
             out.push({ k: 'pagina', el, lun: 0, quale: /^\s*PAGE/i.test(istr) ? 'n' : 'tot', css });
             return;
           }
-          out.push({ k: 'testo', el, testo: t, lun, css, r: o, link: inf.link, rev: inf.rev, fermo: !!inf.fermo, controllo: inf.controllo, vuoto: inf.vuoto, modulo: campo && campo.modulo });
+          const comune = { el, css, r: o, link: inf.link, rev: inf.rev, fermo: !!inf.fermo, controllo: inf.controllo, vuoto: inf.vuoto, modulo: campo && campo.modulo };
+          if (!lun) { out.push({ k: 'testo', testo: t, lun, inizio: 0, ...comune }); return; }
+          for (const s of S.spezzaCaselle(t)) out.push({ k: s.casella ? 'casella' : 'testo', ...comune, testo: s.testo, lun: s.testo.length, inizio: s.inizio, ...(s.casella ? { su: s.su, come: 'car' } : {}) });
+          if (!t) out.push({ k: 'testo', testo: '', lun: 0, inizio: 0, ...comune });
         };
         const uno = (k, el, altro) => out.push({ k, el, lun: 1, css, rev: inf.rev, fermo: !!inf.fermo, ...altro });
         for (let e = R.firstElementChild; e; e = e.nextElementSibling) {
