@@ -165,6 +165,8 @@ test('il progetto: identificatore e versione propria', () => {
   assert.match(app, /namespace = "red\.filo\.app"/);
   assert.match(app, /applicationId = "red\.filo\.app"/);
   assert.match(app, /versionCode = \d+\n\s+versionName = "\d+\.\d+\.\d+"/);
+  // Senza, la prima prova di ogni lancio è rossa in una cartella con lo spazio nel nome, e in questo contenitore non si vede.
+  assert.match(app, /systemProperty\("robolectric\.sqliteMode", "LEGACY"\)/);
 });
 
 test('le librerie: ognuna con la sua impronta, e i binari per ogni sistema', () => {
