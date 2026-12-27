@@ -15,7 +15,7 @@ const CHIAVE = 'sn_associazioni_codice';
 // Il ruolo «tutti» di LaunchServices (kLSRolesAll).
 const RUOLI_TUTTI = 0xFFFFFFFF;
 
-const tipi = () => globalThis.SN_LINGUAGGI_CODICE.associazioni();
+const tipi = (scelti) => globalThis.SN_LINGUAGGI_CODICE.associazioni(scelti);
 
 // ── Windows: un .reg solo, importato con reg.exe, sotto HKCU (niente permessi d'amministratore) ──────────────────
 const regStringa = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
