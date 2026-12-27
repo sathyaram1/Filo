@@ -59,7 +59,7 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
 
     suspend fun chiedi() {
         val esito = servizi.permessi.chiedi(permesso)
-        fase.value = if (esito != StatoPermesso.DATO && restrizioni.stato(permesso) != Restrizioni.Stato.LIBERA) Fase.BLOCCATA else Fase.PROPOSTA
+        fase.value = if (esito != StatoPermesso.DATO && restrizioni.stato(permesso.bloccatoDa)!= Restrizioni.Stato.LIBERA) Fase.BLOCCATA else Fase.PROPOSTA
         Ritorni.segna()
     }
 
