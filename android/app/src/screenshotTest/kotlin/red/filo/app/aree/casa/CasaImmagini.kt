@@ -22,6 +22,7 @@ import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.contratti.AppInstallata
+import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.finti.AppFinte
 import red.filo.app.finti.ServiziFinti
