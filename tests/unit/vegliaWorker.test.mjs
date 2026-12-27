@@ -289,7 +289,7 @@ describe('veglia da riga di comando', () => {
       const rilascio = ricevute.find((x) => x.url.includes('routineRelease'));
       assert.ok(rilascio, 'il server ha ricevuto il rilascio');
       assert.equal(rilascio.body.ticket, B);
-      assert.match(rilascio.body.fault, /^guasto: permessi git: permesso in attesa: il worker non dà segni di vita da 30 minuti/);
+      assert.match(rilascio.body.fault, /^guasto: strumento worker: strumento senza risposta: il worker non dà segni di vita da 30 minuti/);
       assert.match(rilascio.body.fault, /git push --dry-run --force-with-lease/);
       // #2182: il quadro sta nel guasto e, uguale, nelle note del rapporto di fine sessione.
       assert.match(rilascio.body.fault, new RegExp(`Ultimo strumento: Bash alle \\d\\d:\\d\\d:\\d\\d UTC, senza risposta\\. .*Processi nella cartella: ${PROCESSI_DEL_SISTEMA}\\. .*Rilasciato dalla veglia`));
