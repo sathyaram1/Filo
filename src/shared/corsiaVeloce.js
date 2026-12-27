@@ -193,11 +193,11 @@
       id: 'zoom_percentuale', famiglia: 'zoom', domanda: 'Chiede di mettere lo zoom (la grandezza) della pagina che ha davanti, non il volume (anche scritto «vol»), a una percentuale precisa?', tipo: 'ZOOM_PAGINA',
       pezzo: { ruolo: 'la percentuale di zoom chiesta', candidati: (m) => fra(25, 500)(numeri(m)) }, argomenti: (v) => ({ percentuale: v }),
     },
-    { id: 'volume_su', famiglia: 'volume', domanda: 'Chiede di alzare un po\' il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
-    { id: 'volume_giu', famiglia: 'volume', domanda: 'Chiede di abbassare un po\' il volume del computer, senza toglierlo del tutto e senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'giu' }) },
-    { id: 'volume_muto', famiglia: 'volume', domanda: 'Chiede di togliere del tutto l\'audio del computer (muto, silenzio)?', tipo: 'VOLUME', argomenti: () => ({ muto: true }) },
+    { id: 'volume_su', famiglia: 'volume', domanda: 'Chiede di alzare un po\' il volume di tutto il computer (non di un programma o di un sito che nomina), senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
+    { id: 'volume_giu', famiglia: 'volume', domanda: 'Chiede di abbassare un po\' il volume di tutto il computer (non di un programma o di un sito che nomina), senza toglierlo del tutto e senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'giu' }) },
+    { id: 'volume_muto', famiglia: 'volume', domanda: 'Chiede di togliere del tutto l\'audio di tutto il computer (muto, silenzio), non di un programma o di un sito che nomina?', tipo: 'VOLUME', argomenti: () => ({ muto: true }) },
     {
-      id: 'volume_livello', famiglia: 'volume', domanda: 'Chiede di mettere il volume del computer (l\'audio, non lo zoom) a un livello preciso?', tipo: 'VOLUME',
+      id: 'volume_livello', famiglia: 'volume', domanda: 'Chiede di mettere il volume di tutto il computer (l\'audio, non lo zoom; non di un programma o di un sito che nomina) a un livello preciso?', tipo: 'VOLUME',
       pezzo: { ruolo: 'il livello di volume chiesto', candidati: (m) => fra(0, 100)(numeri(m)) }, argomenti: (v) => ({ livello: v }),
     },
     {

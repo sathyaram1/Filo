@@ -315,7 +315,9 @@ try {
 // In ogni frame http(s).
 try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (/^https?:/i.test(loc)) require('./media-staccati.js').installa({ webFrame, ipcRenderer });
+  const sonda = /^https?:/i.test(loc) ? require('./media-staccati.js').installa({ webFrame, ipcRenderer }) : null;
+  // #2406 — il volume e l'uscita di questa scheda sola, dall'app Volume della home e dalla chat; anche un file aperto.
+  if (/^(https?|file):/i.test(loc)) require('./volume-scheda.js').installa({ ipcRenderer, window, evento: sonda && `${sonda}-lettore` });
 } catch (_) { /* mai bloccare il caricamento */ }
 
 // #1974 — le pubblicità di YouTube tolte prima che partano, in ogni frame di YouTube (anche i video incorporati), prima
@@ -371,6 +373,17 @@ try {
       if (yt === true) corpi.push(require('./youtube-nocookie.js').buildYouTubeCorpo());
     }
     const ascolti = [[EVENTO_SCHERMO_VECCHIO, () => { try { ipcRenderer.sendSync('filo:schermo-vecchio'); } catch (_) {} }]];
+    // L'elenco dei dispositivi aspetta mentre Filo porta il suono altrove (#2406): il nome dell'evento è segreto, o la
+    // pagina direbbe «ho finito» al posto suo.
+    if (/^(https?|file|blob):|^about:srcdoc$/i.test(loc)) {
+      const nome = `x${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
+      corpi.push(require('./nomi-uscite.js').buildNomiUsciteCorpo(nome));
+      ascolti.push([nome, (e) => {
+        let si = true;
+        try { si = ipcRenderer.sendSync('filo:volume-legge', true) !== false; } catch (_) {}
+        if (si) e.preventDefault();
+      }], [`${nome}-fine`, () => { try { ipcRenderer.send('filo:volume-legge', false); } catch (_) {} }]);
+    }
     // La diagnostica delle passkey (#1608, preload/diagnosi-passkey.js): spenta, qui non entra niente.
     const passkey = require('./diagnosi-passkey.js');
     const modoPasskey = passkey.modoDiagnosiPasskey(process.env[passkey.VARIABILE_PASSKEY]);

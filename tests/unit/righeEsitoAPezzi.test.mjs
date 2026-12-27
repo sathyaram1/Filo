@@ -42,6 +42,8 @@ const varianti = [
   { type: 'RIPRENDI_AUDIO', _executed: true, _output: { titolo: F, nonPartita: true } },
   { type: 'BLUETOOTH', _executed: true, _output: { dispositivo: F, preferito: true } },
   { type: 'ELIMINA_FILE', _executed: true, _output: { eliminati: [F], falliti: ['x'] } },
+  { type: 'VOLUME', _executed: true, _output: { ok: true, cosa: 'volume', programma: F, uscita: F, volume: 30, muto: false } },
+  { type: 'VOLUME', _executed: true, _output: { ok: true, cosa: 'volume', microfono: F } },
 ];
 const tutte = () => [...Object.keys(AL.REGISTRY).map((t) => azione(t)), ...varianti];
 

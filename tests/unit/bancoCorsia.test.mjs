@@ -1,4 +1,4 @@
-// #3178 — il banco della corsia veloce (scripts/banco-corsia.mjs) con un classificatore finto: tutti i 77 casi
+// #3178 — il banco della corsia veloce (scripts/banco-corsia.mjs) con un classificatore finto: tutti gli 80 casi
 // etichettati passano, un caso senza risposta è detto per nome, e le azioni a torto sono elencate.
 
 import { test } from 'node:test';
@@ -25,25 +25,25 @@ function finto({ cade = null, aTorto = null } = {}) {
   };
 }
 
-test('i casi etichettati: 77, coi gruppi della segnalazione', () => {
-  assert.equal(CASI.length, 77);
+test('i casi etichettati: 80, coi gruppi della segnalazione', () => {
+  assert.equal(CASI.length, 80);
   const per = (g) => CASI.filter((c) => c.gruppo === g).length;
   assert.equal(per('pulito') + per('sporco') + per('breve'), 45);
-  assert.equal(per('trappola') + per('non_breve'), 32);
+  assert.equal(per('trappola') + per('non_breve'), 35);
 });
 
 test('il banco gira su tutti i casi e li conta; un caso senza risposta è detto per nome', async () => {
   const b = await bancoDi('finto/modello', finto({ cade: 'muto', aTorto: 'non mettere il tema scuro' }));
-  assert.equal(b.righe.length, 77, 'nessun caso saltato');
+  assert.equal(b.righe.length, 80, 'nessun caso saltato');
   assert.equal(b.soglia, 0.9);
   const testo = resoconto(b);
-  assert.match(testo, /risposte: 76\/77/);
+  assert.match(testo, /risposte: 79\/80/);
   assert.match(testo, /SENZA RISPOSTA \[pulito\] «muto»: HTTP 502/);
   assert.match(testo, /A TORTO \[trappola\] «non mettere il tema scuro» → tema_chiaro/);
   assert.match(testo, /azioni giuste \(pulito, sporco, breve\): \d+\/45/);
   assert.match(testo, /tempo: mediana 0,30 s, 90% 0,30 s/);
   assert.match(testo, /costo per mille messaggi: 0,100 \$/);
-  assert.match(testo, /servito da: TypeSafe ×76$/m);
+  assert.match(testo, /servito da: TypeSafe ×79$/m);
 });
 
 test('il banco usa la soglia di partenza del modello, o quella chiesta', async () => {

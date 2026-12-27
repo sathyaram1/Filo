@@ -72,4 +72,4 @@ function scegliDispositivo(chiesto, elenco) {
   return { candidati: s.candidati || (v.candidati ? elenco.filter((x) => v.candidati.includes(x.nome)).map(mostrato) : null) };
 }
 
-module.exports = { piega, scegliNome, scegliDispositivo };
+module.exports = { piega, scegliNome, scegliDispositivo, CONTORNO };

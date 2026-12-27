@@ -126,6 +126,7 @@
           case 'scaricati': return { ...NOMI_SCARICATI };
           case 'bluetooth': return { ...NOMI_BLUETOOTH };
           case 'wifi': return { ...NOMI_WIFI };
+          case 'volume': return { ...NOMI_VOLUME };
           case 'pagine': return fonteDiPagine([{}], 'visitate', MOTIVI_VISITATE);
           case 'etichette': return { ...PAGINA_AGITA };
           case 'timer': return ignota('timer.scattato');
@@ -289,8 +290,9 @@
   function nomiDiSistema(a, out, cosa) {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     if (!global.SN_SISTEMA.nomiLetti(out).length && !(a && a._nomeTrovato === true)) return null;
-    return { ...(cosa === 'wifi' ? NOMI_WIFI : NOMI_BLUETOOTH) };
+    return { ...{ wifi: NOMI_WIFI, bluetooth: NOMI_BLUETOOTH, volume: NOMI_VOLUME }[cosa] };
   }
+  const NOMI_VOLUME = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:volume', motivo: 'ho letto i nomi di chi suona, scritti dai siti e dai programmi' });
   const NOMI_WIFI = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:wifi', motivo: 'ho letto i nomi delle reti Wi-Fi, che non hai scritto tu' });
   const NOMI_BLUETOOTH = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:bluetooth', motivo: 'ho letto i nomi dei dispositivi Bluetooth, che non hai scritto tu' });
 
@@ -2081,13 +2083,24 @@
     VOLUME: {
       costo: 1,
       campo: null,
+      fonte: (a, out) => nomiDiSistema(a, out, 'volume'),
       describe: (a) => {
         const r = (a && a._richiestaSistema) || {};
-        if (r.livello != null) return `Portare il volume del computer ${alPercento(r.livello)}`;
-        if (r.passo != null) return r.passo > 0 ? 'Alzare il volume del computer' : 'Abbassare il volume del computer';
-        if (r.muto === true) return 'Mettere muto il computer';
-        if (r.muto === false) return 'Togliere il muto al computer';
-        return 'Cambiare il volume del computer';
+        if (r.elenca) return 'Guardare le uscite audio e chi suona';
+        // #2406 — di un programma o di una scheda sola: il computer resta com'è.
+        const di = r.programma ? [' di ', cit(r.programma)] : [' del computer'];
+        const chi = r.programma ? cit(r.programma) : 'il computer';
+        const parti = [];
+        if (r.uscita) parti.push(['Portare l\'audio', ...di, ' su ', cit(r.uscita)]);
+        if (r.predefinita) parti.push(['Riportare l\'audio', ...di, ' sull\'uscita del computer']);
+        if (r.microfono) parti.push(['Usare il microfono ', cit(r.microfono)]);
+        if (r.livello != null) parti.push(['Portare il volume', ...di, ` ${alPercento(r.livello)}`]);
+        else if (r.passo != null) parti.push([`${r.passo > 0 ? 'Alzare' : 'Abbassare'} il volume`, ...di]);
+        if (r.muto === true) parti.push(['Mettere muto ', chi]);
+        if (r.muto === false) parti.push(['Togliere il muto ', ...(r.programma ? ['a ', chi] : ['al computer'])]);
+        if (!parti.length) return 'Cambiare il volume del computer';
+        const frase = parti.flatMap((p, i) => (i ? ['\n', ...p] : p));
+        return frase.every((x) => typeof x === 'string') ? frase.join('') : frase;
       },
     },
     BLUETOOTH: {
@@ -2499,7 +2512,8 @@
     // Già tradotta, già all'originale o già al lavoro: lo dice il modello, l'utente aveva chiesto altro. Così su una
     // scheda che non è davanti: l'utente non la vede cambiare.
     TRADUCI_PAGINA: (r) => fatta(r) && !!r.output && !r.output.dietro && traduzioneFatta(r.output.traduzione),
-    VOLUME: senza('limitato'),
+    // Un elenco è il primo passo: il modello deve rispondere, o scegliere il nome.
+    VOLUME: senza('limitato', 'audio'),
     RIPRENDI_AUDIO: senza('nonPartita'),
     PAUSA_AUDIO: senza('nessuna'),
     MOSTRA_SCHEDA: fatta,

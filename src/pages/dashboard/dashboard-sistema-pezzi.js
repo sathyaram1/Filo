@@ -153,14 +153,30 @@
 
   // Cosa fa l'Annulla di una riga di sistema nella chat, dal comando che la disfa.
   function fraseAnnulla(a) {
+    if (a.cosa === 'volume' && a.uscita) return a.uscita === 'predefinita' ? 'Riporta sull\'uscita del computer' : `Riporta l'audio su «${a.uscita}»`;
+    if (a.microfono) return `Rimetti il microfono «${a.microfono}»`;
     if (a.livello != null) return `Rimetti il volume ${global.SN_SISTEMA.alPercento(a.livello)}`;
+    if (a.muto != null) return a.muto ? 'Rimetti muto' : 'Togli il muto';
     if (a.dimentica) return 'Dimentica il dispositivo';
     if (a.collega != null) return a.collega ? 'Ricollega' : 'Scollega';
     return a.acceso != null ? `${a.acceso ? 'Riaccendi' : 'Rispegni'} ${a.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}` : 'Annulla';
   }
 
+  // Su e giù fra le righe di un'app della colonna, come nel riquadro; campi e cursori tengono le loro frecce.
+  function frecceFraRighe(host) {
+    host.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      const opzioni = [...host.querySelectorAll('.sn-select-option:not([aria-disabled="true"]):not([hidden])')].filter((o) => o.offsetParent);
+      if (!opzioni.length) return;
+      e.preventDefault();
+      const i = opzioni.indexOf(document.activeElement.closest ? document.activeElement.closest('.sn-select-option') : null);
+      opzioni[(i + (e.key === 'ArrowDown' ? 1 : -1) + opzioni.length) % opzioni.length].focus();
+    });
+  }
+
   global.SN_DASH_SIS_PEZZI = {
     init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu,
-    nomeDi, iconaDispositivo, radioAccesa, etichettaRadioWifi, fraseAnnulla,
+    nomeDi, iconaDispositivo, radioAccesa, etichettaRadioWifi, fraseAnnulla, frecceFraRighe,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

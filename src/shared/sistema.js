@@ -288,13 +288,15 @@
     return out;
   }
 
-  // I nomi che un esito di BLUETOOTH o WIFI fa leggere al modello senza che li abbia chiesti (l'elenco, i candidati di
-  // un nome ambiguo, i dispositivi nuovi e le reti nuove in vista): una regola per le uscite e per l'autonomia (#2305). Il nome di un
-  // collegamento è quello chiesto.
+  // I nomi che un esito di VOLUME, BLUETOOTH o WIFI fa leggere al modello senza che li abbia chiesti (l'elenco, i
+  // candidati di un nome ambiguo, i dispositivi nuovi e le reti nuove in vista, chi suona di #2406): una regola per le
+  // uscite e per l'autonomia (#2305). Il nome di un collegamento è quello chiesto.
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
-    const di = (l) => (Array.isArray(l) ? l.map((x) => x && x.nome) : []);
-    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...(Array.isArray(o.candidati) ? o.candidati : [])]
+    const di = (l) => (Array.isArray(l) ? l.map((x) => x && (x.alModello || x.nome)) : []);
+    const audio = o.audio || {};
+    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...di(audio.uscite), ...di(audio.ingressi), ...di(audio.programmi),
+      ...(Array.isArray(o.candidati) ? o.candidati : []), ...(Array.isArray(o.trovati) ? o.trovati : [])]
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
@@ -325,8 +327,14 @@
     return pin.length <= CODICE_BT.MAX && /^[0-9A-Za-z]+$/.test(pin) ? pin : null;
   }
 
+  // Da dove vengono quei nomi, come lo dicono le uscite; null per un'azione che non è del computer.
+  const FONTI_NOMI = Object.freeze({
+    VOLUME: 'dai nomi di chi suona e delle uscite audio', BLUETOOTH: 'dai nomi di reti e dispositivi', WIFI: 'dai nomi di reti e dispositivi',
+  });
+  const fonteNomi = (tipo) => FONTI_NOMI[String(tipo || '').toUpperCase()] || null;
+
   global.SN_SISTEMA = {
-    CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti,
+    CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, fonteNomi,
     FRASI_LETTO, preferitiBluetooth, nomiDati, CODICE_BT, codiceDaMostrare, codiceScritto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

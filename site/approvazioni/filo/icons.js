@@ -598,6 +598,13 @@
     altro: bluetooth,
   };
 
+  // --- Le uscite audio che non sono Bluetooth (#2406), nella stessa mano: queste le sceglie audioSistema.js.
+  const USCITE = {
+    casse: `<rect x="3.5" y="5" width="7" height="14" rx="1.5"/><rect x="13.5" y="5" width="7" height="14" rx="1.5"/><circle cx="7" cy="14.5" r="2"/><circle cx="17" cy="14.5" r="2"/>`
+      + `<path d="M7 8.5h.01M17 8.5h.01"/>`,
+    schermo: `<rect x="2.5" y="4" width="19" height="12.5" rx="1.75"/><path d="M12 16.5V20"/><path d="M8 20h8"/>`,
+  };
+
   // --- Le reti Wi-Fi (#2400): dove sta la rete, come la serie dei dispositivi. Il modello sceglie fra queste
   // (retiWifi.js ICONE); «altro» sono gli archi del Wi-Fi.
   const RETI = {
@@ -1045,6 +1052,8 @@
     palette: [palette, corso('rullo', '*')],
     // `dispInEar`, `dispCuffie`…: la serie dei dispositivi Bluetooth.
     ...serie('disp', DISPOSITIVI, () => corso('respira', '*')),
+    // `uscitaCasse`, `uscitaSchermo`: le uscite audio che non sono Bluetooth.
+    ...serie('uscita', USCITE, () => FERMA),
     // `reteCasa`, `reteUfficio`…: la serie delle reti Wi-Fi; «altro» sono gli archi, e si muovono come loro.
     ...serie('rete', RETI, (k) => (k === 'altro' ? corso('archi', 'p3 p2 p1 .') : FERMA)),
     // `reteSegnale(size, tacche)`: la forza, da 1 a 4.

@@ -43,7 +43,7 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
   const oggetto = cosa === 'volume' ? 'il volume' : radio;
   const chi = nome ? `«${nome}»` : 'il dispositivo';
   const Chi = `${chi[0].toUpperCase()}${chi.slice(1)}`;
-  const elenco = cerca ? 'i dispositivi in vista' : cosa === 'wifi' ? 'le reti conosciute' : 'i dispositivi abbinati';
+  const elenco = cosa === 'volume' ? 'le uscite audio e i programmi che suonano' : cerca ? 'i dispositivi in vista' : cosa === 'wifi' ? 'le reti conosciute' : 'i dispositivi abbinati';
   const pannello = (PANNELLI[piattaforma] || {})[cosa === 'volume' ? 'audio' : cosa === 'wifi' ? 'wifi' : 'bluetooth'];
   const dalSistema = pannello ? 'Riprova; se non va ancora, si fa dalle impostazioni del sistema.' : 'Riprova fra qualche secondo.';
   const T = {
@@ -99,6 +99,25 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
       dove: 'Serve uno fra wpctl, pactl e amixer: arrivano con PipeWire, PulseAudio o alsa-utils.',
     },
     'nessuna-uscita': { frase: 'Il computer non ha un\'uscita audio di cui cambiare il volume, o il sistema non la dice.' },
+    // #2406 — uscite, microfono e chi suona.
+    'manca-pactl': {
+      frase: 'Su questo Linux manca pactl, il comando con cui Filo vede uscite, microfoni e programmi che suonano.',
+      dove: 'Arriva col pacchetto pulseaudio-utils (su alcune distribuzioni libpulse).',
+    },
+    'manca-switchaudio': {
+      frase: 'Su Mac uscita e microfono si cambiano con un piccolo programma che qui non c\'è: SwitchAudioSource.',
+      dove: 'Si installa con Homebrew, scrivendo nel Terminale: brew install switchaudio-osx. Intanto si cambiano dalle impostazioni Suono del Mac.',
+      apri: piattaforma === 'darwin' ? 'mac-audio' : undefined,
+    },
+    'uscita-non-cambiata': { frase: `L'audio non si è spostato${cosa === 'volume' && nome ? ` (${chi})` : ''}: può essersi appena scollegato qualcosa.`, dove: dalSistema, apri: pannello },
+    'programma-muto': { frase: `${nome ? Chi : 'Quel programma'} non sta più suonando: il suo volume si regola quando riparte.` },
+    'programma-non-portabile': { frase: `Il sistema non lascia dare a ${nome ? chi : 'questo programma'} un'uscita sua: si può spostare tutto l'audio del computer.` },
+    'scheda-non-regolabile': { frase: `${nome ? Chi : 'Quella scheda'} suona in un modo che Filo sa solo zittire, non regolare.` },
+    'nessun-programma': {
+      frase: nome ? `Fra i programmi e le schede che suonano nessuno si chiama «${nome}».` : pieno ? 'Non si sa quale programma si intende.' : 'Adesso non suona niente.',
+    },
+    'nessuna-uscita-cosi': { frase: nome ? `Nessuna uscita audio collegata si chiama «${nome}».` : pieno ? 'Quell\'uscita audio non è più collegata.' : 'Il computer non ha uscite audio.' },
+    'nessun-microfono': { frase: nome ? `Nessun microfono collegato si chiama «${nome}».` : pieno ? 'Quel microfono non è più collegato.' : 'Il computer non ha microfoni.' },
     'manca-blueutil': {
       frase: 'Su Mac il Bluetooth si comanda con un piccolo programma che qui non c\'è: blueutil.',
       dove: 'Si installa con Homebrew, scrivendo nel Terminale: brew install blueutil. Intanto i dispositivi nuovi si abbinano dalle impostazioni Bluetooth del Mac.',
@@ -237,12 +256,15 @@ function perModello(o) {
     const nomi = Array.isArray(o.candidati) && o.candidati.length
       ? `\nI nomi che il sistema conosce:\n${busta(o.candidati)}\nSe uno è quello che l'utente intende, richiama con quel nome; altrimenti chiediglielo.`
       : '';
-    const quale = o.dispositivo || o.rete ? `\nRiguarda:\n${busta([o.dispositivo || o.rete])}` : '';
+    const chi = o.dispositivo || o.rete || o.programma || o.uscita || o.microfono;
+    const quale = chi ? `\nRiguarda:\n${busta([chi])}` : '';
     const acceso = o.accesoPrima ? ` Prima ho acceso ${o.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}, che era spento.` : '';
     return `Non fatto: ${s.frase}${s.dove ? ` ${s.dove}` : ''}${acceso}${apri} Riporta all'utente queste parole; non riprovare uguale.${quale}${nomi}`;
   }
   if (o.cosa === 'volume') {
     const al = (n) => globalThis.SN_SISTEMA.alPercento(n);
+    const suoni = require('./audioComandi').perModello(o, busta, al);
+    if (suoni) return suoni;
     const prima = typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : '';
     const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
     return `Volume del computer ora ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;

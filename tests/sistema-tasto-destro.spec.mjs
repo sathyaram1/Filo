@@ -173,7 +173,7 @@ test('le voci «Impostazioni … del sistema» aprono il pannello giusto di Wind
       await expect.poll(aperti).toEqual([attesi[1]]);
       await page.keyboard.press('Escape');
 
-      await voce(page, 'volume').click();
+      await voce(page, 'volume').click({ button: 'right' });
       await riquadro(page).locator('.dash-sis-cursore').click({ button: 'right' });
       await menuDi(page).voce('Impostazioni audio del sistema').first().click();
       await expect.poll(aperti).toEqual([attesi[2]]);
@@ -253,7 +253,7 @@ test('una rete Wi-Fi: Collegati e Dimentica la rete; il volume: valori pronti e 
   expect((await chiamate(app)).filter((c) => c[0] === 'wifiDimentica').map((c) => c[1].rete)).toEqual(['Albergo']);
   await page.keyboard.press('Escape');
 
-  await voce(page, 'volume').click();
+  await voce(page, 'volume').click({ button: 'right' });
   await riquadro(page).locator('.dash-sis-cursore input').click({ button: 'right' });
   const delVolume = await etichette(page);
   for (const v of ['Volume allo 0%', 'Volume al 25%', 'Volume al 50%', 'Volume al 100%', 'Metti muto']) expect(delVolume).toContain(v);
@@ -330,7 +330,7 @@ test('le voci di comando del tasto destro fanno quello che dicono: Collega, Togl
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiCollega').map((c) => c[1].rete)).toEqual(['Albergo']);
   await page.keyboard.press('Escape');
 
-  await voce(page, 'volume').click();
+  await voce(page, 'volume').click({ button: 'right' });
   await riquadro(page).locator('.dash-sis-cursore input').click({ button: 'right' });
   await menuDi(page).voce('Metti muto').first().click();
   await expect.poll(() => app.evaluate(() => globalThis.__pc.volume.muto)).toBe(true);

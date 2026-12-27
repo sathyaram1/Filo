@@ -11,6 +11,7 @@ const Psl = require('./safebrowse/psl');
 const { apreIlMenu, inputDelMenu: tastoDelMenu } = require('../tastoDelMouse');
 const NomiPermessi = require('../../shared/nomiPermessi.js');
 const { dentro } = require('./dentroCartella');
+const nomiUscite = require('./nomiUscite');
 
 // Ciò che Chrome chiede all'utente: si chiede anche qui. Ogni nome che Electron può mandare sta in uno dei gruppi sotto,
 // e la sentinella in tests/unit/permessiPagine.test.mjs lo confronta con quelli che Electron dichiara.
@@ -883,6 +884,9 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (chi.filo) return true;
       if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
+      // #2406 — mentre Filo porta l'audio di una scheda su un'uscita, e solo allora, i nomi delle uscite: mai i microfoni,
+      // che Chromium chiede come 'media'.
+      if (permission === 'speaker-selection' && nomiUscite.leggibili(wc, requestingOrigin)) return true;
       const origine = chi.origine;
       if (!origine) return senzaOriginePassa(permission);
       // Col sì qui Chromium mette nell'elenco dei dispositivi i nomi veri di microfoni, fotocamere e uscite audio, uguali in

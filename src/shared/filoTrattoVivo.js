@@ -465,11 +465,16 @@
   }
 
   // Il nome scelto da altri in un'azione o in un avviso (`nomiDi`, SN_FILO_ACCADUTI): come lo chiama chi lo legge.
+  // Volume, Bluetooth e Wi-Fi hanno la fonte dei loro esiti: SN_SISTEMA.fonteNomi.
   const FONTE_DEI_NOMI = {
-    scaricati: 'dai nomi dei file scaricati', bluetooth: 'dai nomi di reti e dispositivi', wifi: 'dai nomi di reti e dispositivi',
-    pagine: 'dalle pagine visitate', etichette: 'dalle pagine visitate', timer: 'dai nomi di timer e sveglie',
+    scaricati: 'dai nomi dei file scaricati', pagine: 'dalle pagine visitate', etichette: 'dalle pagine visitate',
+    timer: 'dai nomi di timer e sveglie',
   };
-  const fonteDeiNomi = (k) => (Object.hasOwn(FONTE_DEI_NOMI, k) ? FONTE_DEI_NOMI[k] : 'dalle cose successe');
+  function fonteDeiNomi(k) {
+    if (Object.hasOwn(FONTE_DEI_NOMI, k)) return FONTE_DEI_NOMI[k];
+    if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+    return global.SN_SISTEMA.fonteNomi(k) || 'dalle cose successe';
+  }
   const foglie = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object'
     ? Object.entries(v).flatMap(([k, x]) => (k === 'scaricamento' || k === 'indirizzo' ? [] : foglie(x))) : []);
 
@@ -487,8 +492,8 @@
       case 'file': return g([campo(ev.titolo || ev.file), stringa(ev.prima) ? campo(ev.prima) : ''], 'dai file dell\'editor');
       case 'timer.scattato': return g([campo(ev.nome || '')], 'dai nomi di timer e sveglie');
       case 'sistema':
-        if (ev.cosa === 'rete' && ev.online && stringa(ev.nome)) return g([campo(ev.nome, 80)], 'dai nomi di reti e dispositivi');
-        if (ev.cosa === 'bluetooth') return g([campo(ev.dispositivo, 80)], 'dai nomi di reti e dispositivi');
+        if (ev.cosa === 'rete' && ev.online && stringa(ev.nome)) return g([campo(ev.nome, 80)], fonteDeiNomi('wifi'));
+        if (ev.cosa === 'bluetooth') return g([campo(ev.dispositivo, 80)], fonteDeiNomi('bluetooth'));
         return [];
       case 'azione': {
         if (!stringa(ev.nomiDi)) return [];

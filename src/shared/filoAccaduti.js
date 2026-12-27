@@ -40,7 +40,7 @@
   // ── I nomi scelti da altri nella riga di un'azione o di un avviso (#3462) ──
   // `nomiDi` sull'evento: di chi è il nome che la riga mostra, quando non l'ha scelto l'utente né Filo. Lo decide chi
   // scrive l'evento, che sa da dove viene; quanto pesa lo dice SN_ACTION_LEVELS.fonteDiAccaduto.
-  const NOMI_DI = Object.freeze(['scaricati', 'bluetooth', 'wifi', 'pagine', 'etichette', 'timer']);
+  const NOMI_DI = Object.freeze(['scaricati', 'bluetooth', 'wifi', 'volume', 'pagine', 'etichette', 'timer']);
   // Per il tipo dell'avviso (contatoriFinestra.js). Un tipo nuovo si dichiara qui, o fra quelli scritti tutti da Filo in
   // tests/unit/nomiDiAltri.test.mjs. `doppio_ctrl` nomina le cuffie, `osserva` le chat, `indirizzo_fermato` il percorso.
   const AVVISI_COI_NOMI = Object.freeze({
@@ -53,11 +53,11 @@
   });
   const nomiNellAvviso = (tipo) => (Object.hasOwn(AVVISI_COI_NOMI, String(tipo)) ? AVVISI_COI_NOMI[tipo] : '');
 
-  const CAMPI_NOME = ['nome', 'dispositivo', 'rete', 'ssid', 'indirizzo', 'candidati'];
+  const CAMPI_NOME = ['nome', 'dispositivo', 'rete', 'ssid', 'indirizzo', 'programma', 'uscita', 'microfono', 'candidati'];
   // `titolo` ed `etichetta`: il titolo della pagina e il testo del pulsante che il main ha trovato, con le loro parole
   // nella riga. Il titolo di una conversazione non è di un sito. `esitoSistema`: la risposta di una porta del sistema.
   function nomiNellAzione({ nome, parametri, esito, titolo, etichetta, esitoSistema } = {}) {
-    if (nome === 'BLUETOOTH' || nome === 'WIFI') {
+    if (nome === 'BLUETOOTH' || nome === 'WIFI' || nome === 'VOLUME') {
       const p = { ...(oggetto(parametri) ? parametri : {}) };
       const r = oggetto(esitoSistema) ? esitoSistema : {};
       return CAMPI_NOME.some((k) => stringa(p[k]) || stringa(r[k]) || (Array.isArray(r[k]) && r[k].length)) ? nome.toLowerCase() : '';

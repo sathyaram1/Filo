@@ -404,8 +404,8 @@
     },
     VOLUME: {
       via: ['computer', 'volume'],
-      description: 'il volume del computer (livello 0-100, verso su|giu).',
-      properties: { livello: I(), verso: S(), muto: B() }, required: [],
+      description: 'audio del computer (livello 0-100, verso su|giu) o, con programma, di un\'app o scheda sola; uscita «predefinita» la riporta; elenca: chi suona.',
+      properties: { livello: I(), verso: S(), muto: B(), programma: S(), uscita: S(), microfono: S(), elenca: B() }, required: [],
     },
     WIFI: {
       via: ['computer', 'wifi'],
