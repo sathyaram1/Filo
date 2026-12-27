@@ -83,7 +83,7 @@ class NellaCasaTest {
         // Chi da lì spegne deve vederlo, e poter tornare indietro, con la foto ancora nella barra.
         schermo.onNodeWithText("Apri biglietti.it").performTouchInput { longClick() }
         schermo.onNodeWithText("Non guardare più i QR").performClick()
-        aspetta("Non guardo più i QR nelle schermate e nelle foto · Rimetti")
+        aspetta("Non guardo più i QR nelle schermate · Rimetti")
     }
 
     @Test
