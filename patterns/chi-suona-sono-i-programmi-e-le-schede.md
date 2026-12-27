@@ -9,7 +9,7 @@ il sistema sono un programma solo.
 - Il titolo vero di una scheda lo vede solo la home: esiti e registro usano `alModello`. Un campo nuovo con un nome va fra
   i `CAMPI_NOME`.
 - Un cambio di uscita sposta solo chi stava su quella di prima (`LINUX_CAMBIA`).
-- Il volume mosso dal sito vale come scelta dell'utente solo subito dopo un gesto.
+- Il volume mosso dal sito vale come scelta solo dopo un gesto.
 - Mentre Filo legge i nomi delle uscite, l'elenco chiesto dal sito aspetta (`nomiUscite.js`).
 
 **Perché.** Titoli e nomi li scrive qualcun altro, e un sito non deve leggere i dispositivi.
