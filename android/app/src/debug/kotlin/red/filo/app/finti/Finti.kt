@@ -71,11 +71,12 @@ class PermessiFinti(
     override fun stato(permesso: Permesso) = stati[permesso] ?: StatoPermesso.MAI_CHIESTO
 
     override suspend fun chiedi(permesso: Permesso): StatoPermesso {
-        if (stato(permesso) == StatoPermesso.DATO) return StatoPermesso.DATO
-        chiesti += permesso
-        stati[permesso] = risposta
-        permesso.componente?.let { if (risposta == StatoPermesso.DATO) componenti.accendi(it) else componenti.spegni(it) }
-        return risposta
+        if (stato(permesso) != StatoPermesso.DATO) {
+            chiesti += permesso
+            stati[permesso] = risposta
+        }
+        permesso.componente?.let { if (stato(permesso) == StatoPermesso.DATO) componenti.accendi(it) else componenti.spegni(it) }
+        return stato(permesso)
     }
 }
 
