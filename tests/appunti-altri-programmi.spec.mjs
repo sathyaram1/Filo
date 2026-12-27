@@ -81,7 +81,8 @@ test('l\'interruttore: spenta non entra più niente e le voci restano; riaccesa 
   await pagina.waitForTimeout(2_000);
   await expect(voci(pagina)).toHaveCount(1);
 
-  await pagina.locator('#sec-clip-scelta').selectOption('tutti');
+  await expect(pagina.locator('#sec-clip-scelta')).toBeHidden();
+  await pagina.locator('#sec-clip-tieni').click();
   await pagina.waitForTimeout(1_500);
   await daFuori(app, 'riaccesa');
   await expect(voci(pagina)).toHaveCount(2, { timeout: 5_000 });
