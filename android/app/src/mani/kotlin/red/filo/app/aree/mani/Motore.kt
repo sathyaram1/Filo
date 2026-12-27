@@ -475,9 +475,9 @@ class Motore internal constructor(
         }
 
         /** «Mandato» si dice solo se il testo ora si legge fuori dal campo. Se intanto ci si ferma, non si sa. */
-        private suspend fun seSiVede(prima: Lettura, vivo: () -> Unit): String {
+        private suspend fun seSiVede(prima: Lettura, vivo: () -> Unit): Boolean {
             val testi = prima.letti.filter { it.ruolo == Ruolo.CAMPO }.mapNotNull { it.valore?.trim() }
-            val visto = testi.isNotEmpty() && try {
+            return testi.isNotEmpty() && try {
                 delay(RIPROVA)
                 val dopo = schermata(vivo).letti
                 testi.any { t -> dopo.any { it.ruolo != Ruolo.CAMPO && t in it.nome.orEmpty() } && dopo.none { it.ruolo == Ruolo.CAMPO && it.valore?.trim() == t } }
