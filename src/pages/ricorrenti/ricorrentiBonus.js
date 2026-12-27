@@ -116,7 +116,8 @@
     if (toltoDato && !c.profilo[toltoDato.id]) {
       box.append(p.azione(`Rimetti ${toltoDato.nome.toLowerCase()}`, '', async () => { const d = toltoDato; toltoDato = null; await p.fai('campo', { campo: d.id, valore: d.v }); }));
     }
-    if (!inChat(c)) box.append(p.azione(Object.keys(c.profilo).length ? 'Cambia i dati' : 'Aggiungi i tuoi dati', '', () => apriChat()));
+    // Coi dati illeggibili un dato nuovo non si può segnare: la voce non compare.
+    if (!inChat(c) && !c.illeggibile) box.append(p.azione(Object.keys(c.profilo).length ? 'Cambia i dati' : 'Aggiungi i tuoi dati', '', () => apriChat()));
     if (Object.keys(c.profilo).length || c.risultati.length || c.stato !== 'spento' || c.illeggibile) box.append(p.azione('Cancella i miei dati', 'Cancella i dati, i bonus trovati e spegne la ricerca', () => cancella()));
     return box;
   }
