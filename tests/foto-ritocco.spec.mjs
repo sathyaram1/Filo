@@ -211,7 +211,7 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   const b = await p.locator('#foto').boundingBox();
   await strumento(p, 'copri').click();
   await tira(p, [b.x + b.width * 0.3, b.y + b.height * 0.3], [b.x + b.width * 0.5, b.y + b.height * 0.4]);
-  await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo – coperta.jpg', 'razzo.jpg']);
+  await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo - coperta.jpg', 'razzo.jpg']);
   await p.keyboard.press('Escape');
   await strumento(p, 'copia').click();
   await expect.poll(async () => (await negliAppunti(app, [0.4, 0.35]))?.colore).toEqual(NERO);
@@ -219,13 +219,13 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   await premi(app, 'Z', ['control']);
   await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo.jpg']);
   await premi(app, 'Y', ['control']);
-  await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo – coperta.jpg', 'razzo.jpg']);
+  await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo - coperta.jpg', 'razzo.jpg']);
   await ferma(p);
   await app.evaluate(({ BrowserWindow }) => { const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; t.closeTab(t.activeId); });
   await expect.poll(() => lettori(app).length).toBe(0);
 
   // Aperta la copia si ritrovano la foto intera e i suoi passi, non una foto già nera.
-  const q = await apriFoto(app, join(dir, 'razzo – coperta.jpg'));
+  const q = await apriFoto(app, join(dir, 'razzo - coperta.jpg'));
   expect((await stato(q)).coperture).toHaveLength(1);
   await strumento(q, 'copia').click({ button: 'right' });
   await voce(q, 'Sostituisci l\'originale').click();
