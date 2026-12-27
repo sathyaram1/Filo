@@ -167,8 +167,7 @@ private fun NomeAccorciato(allegato: Allegato, stile: TextStyle) {
 private fun accorciato(nome: String, coda: String?, misura: TextMeasurer, stile: TextStyle, larghezza: Int, righe: Int): String {
     val fine = coda?.let { " · $it" }.orEmpty()
     fun ciSta(testo: String) = !misura.measure(testo, stile, maxLines = righe, constraints = Constraints(maxWidth = larghezza)).hasVisualOverflow
-    // Un testo lungo non si misura intero: più di così non ci sta comunque.
-    if (nome.length < LETTO_AD_ALTA_VOCE && ciSta(nome + fine)) return nome + fine
+    if (ciSta(nome + fine)) return nome + fine
     fun tagliato(lettere: Int) = nome.take(lettere - lettere / 3).trimEnd() + "…" + nome.takeLast(lettere / 3).trimStart() + fine
     var buono = 3
     var troppo = minOf(nome.length, LETTO_AD_ALTA_VOCE)
