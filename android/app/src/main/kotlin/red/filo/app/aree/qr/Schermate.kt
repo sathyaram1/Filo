@@ -38,6 +38,7 @@ import red.filo.app.comune.archivio.RigaCodice.Da
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.chi
 
 /** I QR che sono già nel telefono: nelle schermate appena fatte e nelle foto condivise con Filo. Le altre immagini non si aprono. */
 internal class Schermate(private val servizi: Servizi, private val sguardo: Sguardo, private val codici: Codici, private val adesso: () -> Long = System::currentTimeMillis) {
