@@ -59,6 +59,8 @@ E le due domande della lettura del diff:
 
 <!-- includi: _consegna-con-prova.md -->
 
+<!-- includi: _libreria-nuova.md -->
+
 ## Consegna
 
 I tre testi sono quelli di CLAUDE.md § Consegna.
