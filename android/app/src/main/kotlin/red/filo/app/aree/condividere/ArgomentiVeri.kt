@@ -135,7 +135,7 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
     }
 
     // Non con `toList`: chiede quante sono e poi le prende, e se in mezzo l'ultima copia finisce l'app cade.
-    suspend fun finiteLeCopie() = lavori.values.forEach { it.join() }
+    suspend fun finiteLeCopie() = lavori.values.toList().joinAll()
 
     /** Un file messo nella barra da un'altra area ha l'indirizzo di altri: se ne fa una copia come di uno condiviso. */
     private fun prendiInCarico(allegato: Allegato) {
