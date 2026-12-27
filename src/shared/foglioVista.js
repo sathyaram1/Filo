@@ -566,5 +566,5 @@
     return { elenco, vista, finestra, conti, contiColonna, piuLungo, valori, cerca, dove, copia };
   }
 
-  global.SN_FOGLIO_VISTA = Object.freeze({ crea, piano, prove });
+  global.SN_FOGLIO_VISTA = Object.freeze({ crea, conFrase, filtroDi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
