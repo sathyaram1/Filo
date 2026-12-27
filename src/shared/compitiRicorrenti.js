@@ -224,56 +224,64 @@
   // Tutti i requisiti di un bonus come si leggono, soglia ISEE compresa.
   const requisitiDi = (b) => [...(b.requisiti || []), ...(b.iseeMax ? [soglia(b.iseeMax)] : [])];
 
-  // L'ultimo giorno per chiedere un bonus, 'AAAA-MM-GG' o ''. Lo dice il modello; se tralascia il campo si legge dal testo,
-  // l'ultima data che c'è: «ti spetta» su una cosa scaduta è una promessa che deve tenere il codice.
+  // L'ultimo giorno per chiedere un bonus, 'AAAA-MM-GG' o '': «ti spetta» su una cosa scaduta è una promessa che deve tenere
+  // il codice. Lo dice il modello in «scade_il», in qualunque forma; se lì non c'è una data vale quella che ha scritto in
+  // «scadenza». Una data che segue «dal» o «dopo il» è un inizio, non una fine.
   const MESI = 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre'.split(' ');
-  const DATE = new RegExp(`\\b(\\d{1,2})[°º]?\\s+(${MESI.join('|')})(?:\\s+(\\d{4}))?|\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})\\b`, 'gi');
+  const MESE = MESI.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join('|');
+  const DATE = new RegExp(`\\b(\\d{4})[/.-](\\d{1,2})[/.-](\\d{1,2})\\b|\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4}|\\d{2})\\b|\\b(?:(\\d{1,2})[°º]?\\s+)?(${MESE})\\b\\.?(?:\\s+(\\d{4})\\b)?`, 'gi');
+  const INIZIO = /\b(?:da|dal|dall['’]|dopo(?:\s+(?:il|l['’]))?)\s*$/i;
   function giorno(a, m, g) {
     const d = new Date(Date.UTC(a, m - 1, g));
     return d.getUTCMonth() === m - 1 && d.getUTCDate() === g ? d.toISOString().slice(0, 10) : '';
   }
-  function scadeIl(o, oggi) {
-    if (Object.hasOwn(o, 'scade_il')) {
-      const i = /^(\d{4})-(\d{2})-(\d{2})$/.exec(riga(o.scade_il));
-      return i ? giorno(+i[1], +i[2], +i[3]) : '';
-    }
-    const date = [...riga(o.scadenza).matchAll(DATE)].map((d) => {
-      if (d[4]) return giorno(+d[6], +d[5], +d[4]);
-      const mese = MESI.indexOf(d[2].toLowerCase()) + 1;
-      if (d[3]) return giorno(+d[3], mese, +d[1]);
+  const fineMese = (a, m) => new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
+  function ultimaData(testo, oggi) {
+    const t = riga(testo);
+    const date = [...t.matchAll(DATE)].filter((d) => !INIZIO.test(t.slice(0, d.index))).map((d) => {
+      if (d[1]) return giorno(+d[1], +d[2], +d[3]);
+      if (d[4]) return giorno(d[6].length === 2 ? 2000 + +d[6] : +d[6], +d[5], +d[4]);
+      const mese = MESI.findIndex((m) => m.startsWith(d[8].slice(0, 3).toLowerCase())) + 1;
+      // «Entro febbraio 2027» finisce con febbraio; un mese da solo, senza giorno né anno, non è una scadenza.
+      const del = (a) => (d[7] ? giorno(a, mese, +d[7]) : fineMese(a, mese));
+      if (d[9]) return del(+d[9]);
+      if (!d[7]) return '';
       const anno = Number(String(oggi).slice(0, 4));
-      const prossimo = giorno(anno, mese, +d[1]);
-      return prossimo && prossimo < oggi ? giorno(anno + 1, mese, +d[1]) : prossimo;
+      return del(anno) < oggi ? del(anno + 1) : del(anno);
     });
     return date.filter(Boolean).sort().pop() || '';
   }
+  const scadeIl = (o, oggi) => ultimaData(o.scade_il, oggi) || ultimaData(o.scadenza, oggi);
 
   // «Ti spetta» solo se ogni requisito risulta da un dato che c'è davvero, e finché si può ancora chiedere.
-  // → { esito: 'spetta' | 'forse' | 'no' | 'scaduto', mancano }.
+  // → { esito: 'spetta' | 'forse' | 'no' | 'scaduto', mancano, esclude? }; `esclude`: per un «no», i requisiti che il dato di
+  // quel campo smentisce.
   function certezza(bonus, verdetti, profilo, oggi = '') {
     if (bonus && bonus.scade && oggi && bonus.scade < oggi) return { esito: 'scaduto', mancano: [] };
     const requisiti = (bonus && Array.isArray(bonus.requisiti) ? bonus.requisiti : []).map(riga).filter(Boolean);
     const per = new Map((Array.isArray(verdetti) ? verdetti : []).filter(oggetto).map((v) => [Number(v.i), v]));
     const mancano = [];
-    let no = false;
+    const esclude = [];
     requisiti.forEach((r, i) => {
       const v = per.get(i);
       const provato = v && Object.hasOwn(profilo || {}, String(v.campo)) && !!profilo[v.campo];
       const esito = provato && (v.esito === 'si' || v.esito === 'no') ? v.esito : 'non_so';
-      if (esito === 'no') no = true;
+      if (esito === 'no') esclude.push({ requisito: r, campo: v.campo });
       if (esito === 'non_so') mancano.push(r);
     });
     const max = euro(bonus && bonus.iseeMax);
     if (max != null) {
       const g = giudizioIsee(max, profilo);
-      if (g === 'no') no = true;
+      if (g === 'no') esclude.push({ requisito: soglia(max), campo: 'isee' });
       if (g === 'non_so') mancano.push(soglia(max));
     }
     if (!requisiti.length && max == null) mancano.push('i requisiti, che la pagina non elenca');
-    return { esito: no ? 'no' : mancano.length ? 'forse' : 'spetta', mancano };
+    return { esito: esclude.length ? 'no' : mancano.length ? 'forse' : 'spetta', mancano, ...(esclude.length ? { esclude } : {}) };
   }
-  function fraseCertezza(c) {
-    if (!c || c.esito === 'no') return '';
+  function fraseCertezza(c, profilo) {
+    if (!c) return '';
+    // Requisito e dato insieme: se l'esclusione è sbagliata, l'utente vede quale dei due correggere.
+    if (c.esito === 'no') return c.esclude.map((x) => `Chiede «${x.requisito}», tu mi hai detto «${(profilo && profilo[x.campo]) || '—'}».`).join(' ');
     if (c.esito === 'scaduto') return 'Scaduto: le domande sono chiuse.';
     return c.esito === 'spetta' ? 'Ti spetta: tutti i requisiti risultano da quello che mi hai detto.' : `Potrebbe spettarti, manca da verificare: ${c.mancano.join('; ')}.`;
   }
