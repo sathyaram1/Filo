@@ -118,20 +118,25 @@ fun AmbienteFilo(bozza: Bozza, contenuto: @Composable () -> Unit) {
     }
 }
 
-/** Il menu sopra la cosa premuta, o sotto se sopra non ci sta; mai fuori dallo schermo. */
+/** Il menu sopra la cosa premuta, o sotto se sopra non ci sta; mai dietro la tastiera o le barre di Android. */
 @Composable
-private fun Accanto(cosa: Rect, contenuto: @Composable () -> Unit) = Layout(contenuto) { figli, spazio ->
-    val margine = 8.dp.roundToPx()
-    val largo = (spazio.maxWidth - 2 * margine).coerceAtLeast(0)
-    val alto = (spazio.maxHeight - 2 * margine).coerceAtLeast(0)
-    val menu = figli.single().measure(Constraints(maxWidth = largo, maxHeight = alto))
-    val sopra = cosa.top.roundToInt() - menu.height - margine
-    val y = if (sopra >= margine) sopra else cosa.bottom.roundToInt() + margine
-    layout(spazio.maxWidth, spazio.maxHeight) {
-        menu.place(
-            cosa.left.roundToInt().coerceIn(margine, maxOf(margine, spazio.maxWidth - menu.width - margine)),
-            y.coerceIn(margine, maxOf(margine, spazio.maxHeight - menu.height - margine)),
-        )
+private fun Accanto(cosa: Rect, contenuto: @Composable () -> Unit) {
+    val coperto = WindowInsets.safeDrawing
+    Layout(contenuto) { figli, spazio ->
+        val margine = 8.dp.roundToPx()
+        val sinistra = coperto.getLeft(this, layoutDirection) + margine
+        val destra = spazio.maxWidth - coperto.getRight(this, layoutDirection) - margine
+        val cima = coperto.getTop(this) + margine
+        val fondo = spazio.maxHeight - coperto.getBottom(this) - margine
+        val menu = figli.single().measure(Constraints(maxWidth = (destra - sinistra).coerceAtLeast(0), maxHeight = (fondo - cima).coerceAtLeast(0)))
+        val sopra = cosa.top.roundToInt() - menu.height - margine
+        val y = if (sopra >= cima) sopra else cosa.bottom.roundToInt() + margine
+        layout(spazio.maxWidth, spazio.maxHeight) {
+            menu.place(
+                cosa.left.roundToInt().coerceIn(sinistra, maxOf(sinistra, destra - menu.width)),
+                y.coerceIn(cima, maxOf(cima, fondo - menu.height)),
+            )
+        }
     }
 }
 
