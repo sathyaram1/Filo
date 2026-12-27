@@ -46,7 +46,8 @@ internal fun riconosci(inizio: ByteArray): Tipo {
         comincia("ID3", "OggS", "fLaC", "#!AMR", "\u00FF\u00FB", "\u00FF\u00F3", "\u00FF\u00F2", "\u00FF\u00F1", "\u00FF\u00F9") -> Tipo.AUDIO
         // Un documento di Word, di Excel o di LibreOffice è un archivio con dentro questi nomi.
         comincia("PK\u0003\u0004") -> if (NOMI_DI_DOCUMENTI.any { it in latino.take(256) }) Tipo.DOCUMENTO else Tipo.ARCHIVIO
-        comincia("\u00D0\u00CF\u0011\u00E0", "{\\rtf") -> Tipo.DOCUMENTO
+        comincia("\u00D0\u00CF\u0011\u00E0") -> Tipo.DOCUMENTO
+        comincia("{\\rtf") -> Tipo.RTF
         comincia("\u001F\u008B", "7z\u00BC\u00AF", "Rar!", "BZh", "\u00FD7zXZ", "PK\u0005\u0006") -> Tipo.ARCHIVIO
         comincia("\u00FF\u00FE", "\u00FE\u00FF") -> Tipo.TESTO
         // Un testo non ha segni di controllo, a parte gli a capo e le tabulazioni.
