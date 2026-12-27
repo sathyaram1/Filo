@@ -234,7 +234,9 @@ internal class Mosse(
     fun avvisa(testo: String) = ContextCompat.getMainExecutor(contesto).execute { Toast.makeText(contesto, testo, Toast.LENGTH_LONG).show() }
 
     fun condividi(mossa: Mossa) {
-        apri(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, mossa.copia ?: return), null))
+        // Una password da sola non dice di quale rete è.
+        val testo = if (mossa.segreta) mossa.intero else mossa.copia ?: return
+        apri(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, testo), null))
     }
 
     private companion object {
