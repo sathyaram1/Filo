@@ -364,7 +364,8 @@
   // Anche col fuoco su uno strumento o su una proposta Ctrl+Z annulla la modifica: non riporta alla pagina di prima.
   document.documentElement.dataset.filoCtrlZ = 'pagina';
   document.addEventListener('keydown', (e) => {
-    if (!D.pronto || e.isComposing || document.querySelector('.dc-velo')) return;
+    // Valgono appena c'è un foglio su cui scrivere, non quando le pagine sono arrivate tutte.
+    if (!D.uscita || e.isComposing || document.querySelector('.dc-velo')) return;
     const altrove = e.target.closest && e.target.closest('input, textarea, .sn-sidebar');
     const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
     const k = e.key.toLowerCase();
