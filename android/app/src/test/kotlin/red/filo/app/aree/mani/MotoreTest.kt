@@ -36,7 +36,7 @@ class MotoreTest {
     @Test
     fun `in pausa non legge, e riprende solo con un tocco`() {
         for (cosa in Interruzione.entries) scena {
-            val fine = compito { leggi(); kotlinx.coroutines.delay(5_000); leggi() }
+            val fine = compito { leggi(); delay(5_000); leggi() }
             telefono.succede(cosa)
             val letture = telefono.letture
             passano(60_000)
@@ -51,7 +51,7 @@ class MotoreTest {
 
     @Test
     fun `lasciato in pausa, dopo dieci minuti il compito finisce`() = scena {
-        compito { leggi(); kotlinx.coroutines.delay(5_000); leggi() }
+        compito { leggi(); delay(5_000); leggi() }
         telefono.succede(Interruzione.CHIAMATA)
         passano(9 * 60_000)
         assertTrue(stato is Stato.Pausa)
@@ -211,7 +211,7 @@ class MotoreTest {
 
     @Test
     fun `fermato dopo un invio, la striscia dice cosa è già partito`() = scena {
-        compito { tocca(elemento("Invia")); kotlinx.coroutines.delay(60_000) }
+        compito { tocca(elemento("Invia")); delay(60_000) }
         rispondi(true)
         motore.ferma()
         passano(100)
@@ -269,7 +269,7 @@ class MotoreTest {
 
     @Test
     fun `mai più quest'app chiude il compito e la scelta resta`() = scena {
-        compito { leggi(); kotlinx.coroutines.delay(60_000) }
+        compito { leggi(); delay(60_000) }
         motore.maiPiu()
         passano(500)
         assertFalse(telefono.collegato)
@@ -278,7 +278,7 @@ class MotoreTest {
 
     @Test
     fun `ripreso da un'altra app, torna in quella del compito`() = scena {
-        val fine = compito { leggi(); kotlinx.coroutines.delay(3_000); leggi() }
+        val fine = compito { leggi(); delay(3_000); leggi() }
         motore.pausa("Fermo mentre guardi i passi")
         telefono.davanti = "red.filo.app"
         passano(3_000)
