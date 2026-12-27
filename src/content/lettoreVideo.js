@@ -492,7 +492,8 @@
     }
 
     const voce = (label, onClick, extra = {}) => ({ type: 'item', label, onClick, ...extra });
-    const scelta = (label, si, onClick, extra = {}) => voce(label, onClick, { ...(si ? { tag: '✓' } : {}), ...extra });
+    // `dato`: un'opzione resta scritta, con la sua spunta e il suo peso; solo le azioni diventano icone (menuIcons.js).
+    const scelta = (label, si, onClick, extra = {}) => voce(`${si ? '✓ ' : ''}${label}`, onClick, { dato: true, ...extra });
     const RIGA = { type: 'separator' };
     const qualitaPer = (secondi, dopo) => [['normale', 'Qualità del video'], ['massima', 'Qualità massima'], ['leggera', 'Leggero per i messaggi']].map(([q, nome]) => {
       const { label, shortcut } = conPeso(nome, pesoDi(secondi, q));
