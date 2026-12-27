@@ -18,7 +18,9 @@
   let attiva = null;
   const ascoltatori = new Set();
   let annuncio = 0;
-  function annunciaOra() { annuncio = 0; for (const f of [...ascoltatori]) { try { f(attiva); } catch (e) { console.warn('[Filo] foto', e); } } }
+  // Con una foto in mano Ctrl+Z è suo: senza questo segno il content script tornerebbe alla pagina di prima (content.js).
+  const segnaTasti = () => { if (attiva) document.documentElement.dataset.filoFoto = 'aperta'; else delete document.documentElement.dataset.filoFoto; };
+  function annunciaOra() { annuncio = 0; segnaTasti(); for (const f of [...ascoltatori]) { try { f(attiva); } catch (e) { console.warn('[Filo] foto', e); } } }
   function annuncia() { if (!annuncio) { annuncio = 1; queueMicrotask(annunciaOra); } }
   function ascolta(f) { ascoltatori.add(f); return () => ascoltatori.delete(f); }
 
