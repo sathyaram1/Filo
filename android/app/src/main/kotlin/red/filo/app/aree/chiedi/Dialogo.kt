@@ -411,11 +411,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         }
     }
 
-    private fun avvisa(frase: String) {
-        if (attrezzi.davanti.value || frase.isBlank()) return
-        servizi.impostazioni.scrivi(ARRIVATA_FUORI, true)
-        attrezzi.avvisi.risposta(dati.risposta ?: domanda.id, frase)
-    }
+    private fun avvisa(frase: String) = qui.avvisa(dati.risposta ?: domanda.id, frase)
 
     private companion object {
         const val ATTESA_DEL_SEGNO = 300L
