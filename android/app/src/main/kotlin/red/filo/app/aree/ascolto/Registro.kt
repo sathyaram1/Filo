@@ -371,8 +371,10 @@ class Registro(
             // Ciò che si è coperto una volta resta coperto, anche se le parole che lo annunciavano sono uscite dalla notifica.
             if (!prima.coperta || r.coperta) riscrivi(prima, r)
         }
-        val via = tolti.mapNotNull { t -> libere.find { it.quando == t.quando }?.also(libere::remove) } +
-            libere.filter { r -> r.fine == null && vivi.any { it.quando <= r.quando } }
+        val conFrase = tolti.mapNotNull { t -> libere.find { it.quando == t.quando }?.also(libere::remove) }
+        val (inMezzo, inTesta) = libere.filter { it.fine == null }.partition { r -> vivi.any { it.quando <= r.quando } }
+        val haFattoPosto = a.messaggi.any { it.quando > ultimo }
+        val via = conFrase + inMezzo + if (inTesta.size == 1 && vivi.isNotEmpty() && nuove.isEmpty() && !haFattoPosto) inTesta else emptyList()
         via.forEach { notifiche.togli(it.id) }
         for (g in via.map { it.giorno }.toSet()) aggiornaGiorno(g)
         nuove.forEach { notifiche.aggiungi(it) }
