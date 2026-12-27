@@ -18,6 +18,10 @@ import org.json.JSONObject
 import org.junit.Assert.fail
 import org.robolectric.Shadows.shadowOf
 import red.filo.app.ServiziVeri
+import red.filo.app.aree.condividere.ArgomentiVeri
+import red.filo.app.aree.condividere.FotoPronta
+import red.filo.app.aree.condividere.IMPOSTAZIONI_DEGLI_ARGOMENTI
+import red.filo.app.aree.condividere.Officina
 import red.filo.app.comune.Area
 import red.filo.app.comune.Intesa
 import red.filo.app.comune.Servizi
