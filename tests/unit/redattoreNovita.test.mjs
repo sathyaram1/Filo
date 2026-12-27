@@ -166,7 +166,8 @@ describe('le righe della prossima pubblicazione, quando main ha appena cambiato 
     const g = (...a) => execFileSync('git', ['-C', radice, '-c', 'user.name=p', '-c', 'user.email=p@p', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' }).trim();
     execFileSync('git', ['init', '-q', radice]);
     mkdirSync(join(radice, 'src', 'shared'), { recursive: true });
-    g('remote', 'add', 'origin', join(radice, 'github.com', 'prova', 'filo')); // non esiste: vale il main già scaricato
+    // Non esiste: vale il main già scaricato. Come URL, perché un percorso di Windows ha le barre rovesce e un remoto vero no.
+    g('remote', 'add', 'origin', pathToFileURL(join(radice, 'github.com', 'prova', 'filo')).href);
     const scrivi = (blocchi) => {
       writeFileSync(join(radice, 'src', 'shared', 'patchNotes.js'), registro(blocchi));
       g('add', 'src'); g('commit', '-qm', blocchi[0][0], '--no-verify');
