@@ -941,7 +941,7 @@ test('da un file aperto, un foglio di calcolo o una sottocartella della stessa c
 
   const cartella = await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m);
   expect(cartella.opts.actions, 'una cartella non ha un programma da offrire').toBeUndefined();
-  await prova('#lettera', /^Questo tipo di file non si mostra in una scheda: .*lettera\.docx$/m, { semplice: true });
+  await prova('#foglio', /^Questo tipo di file non si mostra in una scheda: .*spese\.xlsx$/m, { semplice: true });
   await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m, { semplice: true });
   expect(await schedeFile(app), 'nessuna scheda nuova').toBe(prima);
   await expect.poll(() => app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
