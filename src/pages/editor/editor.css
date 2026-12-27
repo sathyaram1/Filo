@@ -88,6 +88,7 @@ html, body {
 .ed-doc img.ed-foto-scelta { outline-color: var(--sn-accent); cursor: default; }
 /* La colonna della foto sta nel margine del foglio, a sinistra della barra di scorrimento: il testo resta scoperto. */
 .fc-colonna { right: var(--pd-barra, 0px); border-left-color: transparent; background: transparent; }
+html[data-filo-foto] .ed-topbar, html[data-filo-foto] .ed-toasts { right: calc(66px + var(--pd-barra, 0px)); }
 .fc-altro { right: calc(var(--fc-larghezza, 52px) + var(--pd-barra, 0px)); }
 .ed-foto-sotto { position: fixed; z-index: 35; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 13px; }
 .ed-foto-sotto[hidden] { display: none; }
