@@ -180,6 +180,7 @@
     docWrap.addEventListener('scroll', rivedi, { passive: true });
     window.addEventListener('resize', rivedi);
     new ResizeObserver(rivedi).observe(docEl);
+    new ResizeObserver(posaSotto).observe(sotto);
 
     docEl.addEventListener('click', (e) => {
       const img = e.target && e.target.closest ? e.target.closest('img') : null;
