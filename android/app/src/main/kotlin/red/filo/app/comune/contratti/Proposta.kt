@@ -31,4 +31,4 @@ data class Proposta(
 
 /** In che ordine le vuole la riga: le scadute fuori, e a parità di posto prima quella che scade prima. */
 fun List<Proposta>.perLaRiga(adesso: Long): List<Proposta> =
-    filter { it.scade == null || it.scade > adesso }.sortedWith(compareBy({ it.ordine }, { it.scade ?: Long.MAX_VALUE }))
+    filter { it.scade == null || it.scade > adesso }.sortedWith(compareBy({ it.ordine }, { it.scade ?: Long.MAX_VALUE }, { it.passo?.ordinal ?: Int.MAX_VALUE }))
