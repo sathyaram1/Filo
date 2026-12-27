@@ -3,6 +3,8 @@ package red.filo.app.comune
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import red.filo.app.comune.contratti.Permessi
+import red.filo.app.comune.contratti.Permesso
 
 /**
  * I pezzi che Android vede dal manifesto: il tasto casa, l'ascolto, il menu «Condividi». Nel manifesto sono spenti, così
