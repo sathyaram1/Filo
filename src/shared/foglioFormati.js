@@ -130,8 +130,11 @@
     const nudo = caso.nudo;
     const m = /[#0?][#0?,. ]*[#0?]|[#0?]/.exec(nudo);
     if (!m || nudo.includes('/')) return m ? generale(n) : null;
-    let x = Math.abs(n);
-    if (nudo.includes('%')) x *= 100;
+    // Come i fogli: prima le 15 cifre che contano, poi i decimali. Dal valore grezzo un mezzo centesimo calcolato
+    // (37658.034999999996) si arrotonderebbe in giù.
+    const quindici = (v) => Number(v.toPrecision(15));
+    let x = quindici(Math.abs(n));
+    if (nudo.includes('%')) x = quindici(x * 100);
     const schema = m[0].replace(/ /g, '');
     const dopo = nudo.slice(m.index + m[0].length);
     const mila = /^,+/.exec(dopo);
