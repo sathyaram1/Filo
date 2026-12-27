@@ -177,8 +177,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
         Column(Modifier.fillMaxSize().windowInsetsPadding(bordi).trascina(slitta, acceso = !cerca)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (cerca) {
-                    val risultati = servizi.aree.risultati
-                    if (risultati != null) risultati.Contenuto() else SenzaRicerca(servizi)
+                    if (risultati != null) risultati.Righe(Modifier.align(Alignment.BottomStart)) else SenzaRicerca(servizi)
                 } else {
                     CompositionLocalProvider(LocalSfondoScuro provides sfondoScuro) {
                         InCasa(casa, vista, slitta, filo != null, volte, if (portata) Modifier else Modifier.finoAlPiano(slitta, bordi))
