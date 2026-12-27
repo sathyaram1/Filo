@@ -106,9 +106,9 @@ fun SchermataCasa(casa: StatoDellaCasa) {
     DisegnoCasa(casa, VistaDellaCasa(quattro, riga, tutte, ferme, escluse), sfondoDelTelefonoScuro(), volte)
 }
 
-/** [volte]: cresce ogni volta che la casa ricompare. */
+/** [volte]: cresce ogni volta che la casa ricompare. [casaDelTelefono]: Filo è la schermata iniziale di Android. */
 @Composable
-fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolean, volte: Int = 0) {
+fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolean, volte: Int = 0, casaDelTelefono: Boolean = false) {
     val servizi = casa.servizi
     val navigazione = servizi.navigazione
     val ambiente = LocalAmbiente.current
