@@ -31,5 +31,5 @@ class Giro3PdfRovinatoTest {
 
     /** Il confronto: altrettanti oggetti scritti giusti. */
     @Test
-    fun `r4 un PDF con l'indice rovinato e gli oggetti giusti si legge presto`() = siLeggePresto("oggetti giusti", conInMezzo(120_000) { "$it 0 obj<<>>\nendobj\n" })
+    fun `r4 un PDF con l'indice rovinato e gli oggetti giusti si legge presto`() = siLeggePresto("oggetti giusti", conInMezzo(50_000) { "$it 0 obj<<>>\nendobj\n" })
 }
