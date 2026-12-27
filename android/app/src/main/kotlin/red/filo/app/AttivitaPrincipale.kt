@@ -57,9 +57,10 @@ open class AttivitaPrincipale : ComponentActivity() {
         super.onCreate(savedInstanceState)
         servizi.permessi.collega(this)
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
-        // Android può aver chiuso la finestra e tenuto l'app: senza, il tasto casa ritroverebbe la schermata di ieri.
-        if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
-        setContent { AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
+        // Girando il telefono, o riaprendo Filo dalle app recenti, Android ridà la richiesta di allora: è già stata esaudita.
+        val nuova = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        if (nuova) intent.eventoDelFilo()?.let(servizi.navigazione::apriIlFilo)
+        setContent { AmbienteFilo(servizi.bozza) { SchermataInCima(servizi) } }
     }
 
     /** Con Filo già davanti: il tasto casa, o il tocco su una notifica. */
