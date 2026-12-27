@@ -100,6 +100,19 @@ class ComponentiFinti : Componenti {
     override fun spegni(componente: Componente) { accesi -= componente }
 }
 
+/** Dà ogni argomento per nome, senza leggere niente. [fatti]: cosa gli è stato chiesto. */
+class ArgomentiFinti : Argomenti {
+    val fatti = mutableListOf<Pair<String, Allegato>>()
+
+    override fun apri(allegato: Allegato) { fatti += "apri" to allegato }
+    override fun riprova(allegato: Allegato) { fatti += "riprova" to allegato }
+    override fun voci(allegato: Allegato) = listOf(VoceDiMenu("Togli dal filo") { fatti += "togli" to allegato })
+    override fun rimetti(allegato: Allegato) { fatti += "rimetti" to allegato }
+    override suspend fun perIlModello(domande: List<Messaggio.DellUtente>) = domande.map { domanda ->
+        Preparata(domanda.allegati.map { PezzoDiDomanda.Testo(it.nomeBreve) } + PezzoDiDomanda.Testo(domanda.testo))
+    }
+}
+
 /** Accende e spegne una luce che non c'è. */
 class AzioneFinta(override val nome: String = "accendi_luce", var siDisfa: Boolean = true) : Azione {
     var accesa = false
