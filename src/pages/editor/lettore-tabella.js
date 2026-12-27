@@ -64,7 +64,7 @@
       }
       nomi = Array.from({ length: col }, (_x, i) => (conNomi && prima[i] ? prima[i].v.trim() : ''));
       const cifre = String(righe.length + 1).length;
-      scorre.style.setProperty('--lf-colonne', `calc(${cifre}ch + 26px) ${Array.from({ length: col }, (_x, i) => `calc(${Math.max(5, Math.min(48, larghi[i] || 5))}ch + 26px)`).join(' ')}`);
+      scorre.style.setProperty('--lf-colonne', `calc(${cifre}ch + 26px) ${Array.from({ length: col }, (_x, i) => `calc(${Math.ceil(Math.max(5, Math.min(48, larghi[i] || 5)) * 1.15)}ch + 26px)`).join(' ')}`);
       applica();
     }
 
