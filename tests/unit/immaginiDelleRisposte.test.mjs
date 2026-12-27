@@ -178,6 +178,10 @@ test('un\'immagine creata torna come copia segnata «generata», e la chiamata c
   assert.equal(r.immagini[0].generata, true);
   assert.match(r.immagini[0].id, /^g\d+$/);
   assert.match(r.immagini[0].src, /^filo:\/\/icone\//);
+  assert.equal(r.chieste, undefined);
+  // Chi ne voleva di più deve saperlo: il numero chiesto e il massimo tornano insieme alle quattro fatte.
+  const sei = await Chat.genera('un drago', { settings, gate, quante: 6 });
+  assert.deepEqual([sei.immagini.length, sei.chieste, sei.massimo], [4, 6, 4]);
 });
 
 async function conRete(risposta, fn) {
