@@ -332,7 +332,7 @@ test.describe('col menu nello strato sopra la scheda', () => {
     await m.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
     await m.mouse.down();
     await m.mouse.move(da.x + 10, da.y + 10, { steps: 3 });
-    await m.mouse.move(fila.x + 6, fila.y + fila.height / 2, { steps: 8 });
+    await m.mouse.move(apri.x + apri.width + 1, apri.y + apri.height / 2, { steps: 8 });
     await expect(menu.locator('.sn-menu-row.sn-drop-hover')).toHaveCount(1);
     await m.mouse.up();
     const viste = ['link:share', 'link:openTab', 'link:saveForLater'];
