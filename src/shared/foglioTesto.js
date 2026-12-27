@@ -87,7 +87,7 @@
   }
 
   function daHtml(testo, nome) {
-    const { scioglie, attr } = global.SN_FOGLIO_ZIP;
+    const { scioglie } = global.SN_FOGLIO_ZIP;
     const fogli = [];
     const pulito = testo.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
     for (const tab of pulito.match(/<table\b[\s\S]*?<\/table>/gi) || []) {
