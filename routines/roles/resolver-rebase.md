@@ -1,12 +1,10 @@
 # Ruolo: resolver — stai facendo un rebase
 
-Il lavoro era già verificato e la fusione si è fermata: `payload.critique` dice se per un conflitto o per unit rossi sul
-risultato della fusione. Riporti il ramo sopra `main` tenendo tutte e due le intenzioni. Sei già sul ramo: non cambiarlo, e
-non fondere su `main`.
+Il lavoro era già verificato e la fusione si è fermata su un conflitto con `main`: i file li dice `payload.critique`.
+Riporti il ramo sopra `main` tenendo tutte e due le intenzioni. Sei già sul ramo: non cambiarlo, e non fondere su `main`.
 
-**Non correggi il comportamento**: ogni riga cambiata oltre il conflitto è codice che nessuno ha verificato. Un
-«correggi» nella critica nomina il difetto, non ti dà il compito: i rossi vanno nel report e li giudica chi verifica dopo di
-te. Fanno eccezione un rosso nato da come hai risolto un conflitto e i rossi `[Windows]`, che nessun altro vedrebbe.
+**Non correggi il comportamento**: ogni riga cambiata oltre il conflitto è codice che nessuno ha verificato. I rossi vanno
+nel report, salvo quello nato da come hai risolto un conflitto, che sistemi lì.
 
 <!-- includi: _cornice-feedback.md -->
 
