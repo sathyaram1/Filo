@@ -65,7 +65,8 @@
   // IBAN e codice fiscale hanno lettere in mezzo: la regola delle cifre attaccate non li
   // vedeva e uscivano interi in una raccolta che legge chiunque.
   const IBAN_RE = /\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/gi;
-  const CF_RE = /\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/gi;
+  // La forma è una per tutta Filo (la riusa datiPersonali.js), anche a gruppi come sulla tessera sanitaria.
+  const CF_RE = /(?<![A-Z0-9])[A-Z]{3}[ \u00A0]?[A-Z]{3}[ \u00A0]?\d{2}[A-Z]\d{2}[ \u00A0]?[A-Z]\d{3}[ \u00A0]?[A-Z](?![A-Z0-9])/gi;
   // Cifre separate da spazi, punti o trattini: «333 123 456». Chi sostituisce le conta e
   // passa solo da sei cifre in su, così «riga 2 di 3» resta com'è e un telefono no.
   const NUM_SPEZZATO_RE = /\d[\d \u00A0.\-/]{3,}\d/g;
