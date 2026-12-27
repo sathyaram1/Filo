@@ -9,6 +9,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
+import red.filo.app.comune.contratti.Seguito
 
 // Come le cose dei contratti stanno in una colonna. Ciò che è già scritto sui telefoni si deve leggere per sempre: un campo
 // nuovo si aggiunge con un valore di partenza, un nome non si cambia. Sentinella: InTestoTest.
