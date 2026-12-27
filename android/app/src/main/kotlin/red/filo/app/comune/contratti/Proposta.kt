@@ -20,6 +20,14 @@ data class Proposta(
     val scade: Long? = null,
     /** Per un passo del primo avvio: quale. */
     val passo: Passo? = null,
+    /** Il pezzo di [testo] che pesa di più, com'è scritto lì. */
+    val evidenza: String? = null,
+    /** Il menu della pressione lunga, per chi ne ha uno suo. Senza, c'è [perche] con «Non dirmelo più». */
+    val menu: Menu? = null,
+    /** Cosa fare quando è mandata via, per chi i rifiuti li tiene da sé: allora non si conta e [tipo] non si spegne. */
+    val alVia: (suspend () -> Unit)? = null,
+    /** Se parla di ciò che sta nella barra: si vede anche mentre si scrive. */
+    val nellaBarra: Boolean = false,
     val alTocco: suspend () -> Unit,
 ) {
     /** I passi del primo avvio, nell'ordine in cui la riga li propone. */
