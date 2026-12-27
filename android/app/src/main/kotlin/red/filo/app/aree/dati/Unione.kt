@@ -106,17 +106,17 @@ internal suspend fun Servizi.togliRimesse(giornale: File) {
     archivio.invalidationTracker.refreshAsync()
 }
 
-/** Dopo l'unione: tiene solo ciò che serve a [togliRimesse], e lo mette in [giornale]. */
+/** Dopo l'unione: ciò che serve a [togliRimesse] va in [giornale], coi testi rimessi tolti. */
 internal fun tieniPerAnnullare(appoggio: File, giornale: File, altro: (SQLiteConnection) -> Unit) {
     val db = BundledSQLiteDriver().open(appoggio.path)
     try {
-        for (tabella in TABELLE) {
-            if (tabella.haId) db.execSQL("DROP TABLE `${tabella.nome}`")
-            else db.execSQL("DELETE FROM `${tabella.nome}` WHERE rowid NOT IN (SELECT vecchio FROM abbinate WHERE tabella = '${tabella.nome}' AND nuova)")
-        }
-        db.execSQL("DELETE FROM abbinate WHERE NOT nuova")
         altro(db)
-        db.execSQL("VACUUM")
+        // Rimpicciolirlo vuole altro spazio per un attimo: se non c'è, «Annulla» funziona anche col file intero.
+        runCatching {
+            TABELLE.filter { it.haId }.forEach { db.execSQL("DROP TABLE `${it.nome}`") }
+            db.execSQL("DELETE FROM abbinate WHERE NOT nuova")
+            db.execSQL("VACUUM")
+        }
     } finally {
         db.close()
     }
