@@ -44,8 +44,8 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
 
     private class Codice(val testo: String, val mossa: Mossa, val riga: Long?)
 
-    /** Ciò che si è letto in un colpo. [foto]: l'allegato da cui viene. */
-    private data class Lettura(val numero: Long, val da: Da, val scade: Long, val codici: List<Codice>, val foto: Allegato? = null)
+    /** Ciò che si è letto in un colpo. [foto]: il [chi] dell'allegato da cui viene, che non cambia mentre se ne scopre il nome. */
+    private data class Lettura(val numero: Long, val da: Da, val scade: Long, val codici: List<Codice>, val foto: String? = null)
 
     private val letture = MutableStateFlow<List<Lettura>>(emptyList())
     private val illeggibile = MutableStateFlow<Allegato?>(null)
