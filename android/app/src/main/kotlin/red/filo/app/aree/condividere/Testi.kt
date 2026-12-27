@@ -1,6 +1,7 @@
 package red.filo.app.aree.condividere
 
 import java.io.File
+import java.io.InputStreamReader
 import java.io.RandomAccessFile
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
