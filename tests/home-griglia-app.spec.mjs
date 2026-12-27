@@ -129,8 +129,8 @@ test('trascino l\'ora in un posto vuoto: mentre la porto si vedono i posti, lasc
   // Riaperta, la home ha i posti com'erano.
   await page.reload();
   await expect(cella(page, 'batteria')).toHaveCount(1, { timeout: 8_000 });
-  expect(await posti(page)).toEqual(['batteria', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo', null,
-    'rete', 'bluetooth', 'volume', 'cerca', null, null, null, null, 'ora', null, null, null]);
+  expect(await posti(page)).toEqual(['batteria', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo', null,
+    'rete', 'bluetooth', 'volume', 'cerca', null, null, null, 'ora', null, null, null]);
 });
 
 test('una voce del computer messa nel «+» si nasconde e da lì torna al suo posto; a parole si sposta in un posto preciso', async ({ app }) => {
