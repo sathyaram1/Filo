@@ -77,21 +77,21 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
     private suspend fun pesati(eventi: List<Evento>) = eventi.filter { it.siManda }.map { evento ->
         val allegati = (evento.cosa as? CosaNelFilo.Domanda)?.allegati.orEmpty()
         val peso = pesoAllegati(allegati)
-        if (peso > ALLEGATI_PESANTI) evento.senzaAllegati().let { it to pesoDelTesto(it) } else evento to pesoDelTesto(evento) + peso
+        if (peso > ALLEGATI_PESANTI) evento.senzaAllegati().let { it to pesoDelTesto(it).diSolito } else evento to pesoDelTesto(evento).diSolito + peso
     }
 
     /** Quanto pesa ciò che sta nella barra adesso. */
-    suspend fun peso(testo: String, allegati: List<Allegato>): Long = tokenDi(testo, altri = 60) + pesoAllegati(allegati)
+    suspend fun peso(testo: String, allegati: List<Allegato>): Long = tokenDi(testo, altri = 60).diSolito + pesoAllegati(allegati)
 
     /** Senza ciò che c'è dentro gli allegati: di ognuno solo le righe che lo chiudono, e il nome. */
-    private fun pesoDelTesto(evento: Evento): Long = when (val cosa = evento.cosa) {
-        is CosaNelFilo.Domanda -> tokenDi(cosa.testo, altri = 60) + cosa.allegati.size * 150L
+    private fun pesoDelTesto(evento: Evento): Token = when (val cosa = evento.cosa) {
+        is CosaNelFilo.Domanda -> tokenDi(cosa.testo, altri = 60) + Token(cosa.allegati.size * 150L)
         is CosaNelFilo.Risposta -> tokenDi(cosa.testo)
         is CosaNelFilo.Azione -> tokenDi(cosa.testo, altri = 90)
-        is CosaNelFilo.Gruppo, is CosaNelFilo.Nota -> 0
+        is CosaNelFilo.Gruppo, is CosaNelFilo.Nota -> Token()
     }
 
-    private suspend fun pesoAllegati(quali: List<Allegato>) = quali.sumOf { servizi.argomenti.peso(it) }
+    private suspend fun pesoAllegati(quali: List<Allegato>) = quali.sumOf { servizi.argomenti.peso(it).diSolito }
 
     /** Lancia [NonSiManda] se la domanda da sola è troppo lunga: si dice prima, con quanto è e quanto può essere. */
     fun controlla(cosa: CosaNelFilo.Domanda) {
