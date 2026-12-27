@@ -223,7 +223,7 @@ test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'
 
 test('le voci del computer sono app della griglia: si spostano, ma non vanno nel «+»', () => {
   const p = conTutte();
-  assert.deepEqual(p.griglia.slice(7, 12), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+  assert.deepEqual(p.griglia.slice(8, 13), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
   assert.match(C.applica(p, { tipo: 'togli', carta: 'batteria' }).errore, /nascond/);
   assert.equal(C.risolvi('la batteria', { esatto: true }), 'batteria');
   assert.equal(C.risolvi('il wifi', { esatto: true }), 'rete');
@@ -239,10 +239,10 @@ test('alla prima apertura le voci che il computer dice stanno una dopo l\'altra,
   const fisso = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'volume'] }).layout;
   assert.deepEqual(fisso.griglia.slice(8, 12), ['ora', 'rete', 'volume', null]);
   const portatile = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'bluetooth', 'batteria'] }).layout;
-  assert.deepEqual(portatile.griglia.slice(7, 12), ['ora', 'rete', 'bluetooth', 'batteria', null]);
+  assert.deepEqual(portatile.griglia.slice(8, 13), ['ora', 'rete', 'bluetooth', 'batteria', null]);
   // Una voce che arriva dopo prende il primo posto libero; chi ha già un posto non si muove, e la mossa si ripete senza effetto.
   const dopo = C.applica(C.applica(fisso, { tipo: 'sposta', carta: 'rete', cella: 15 }).layout, { tipo: 'colloca', voci: C.ID_SISTEMA });
-  assert.deepEqual(dopo.layout.griglia.slice(7, 12), ['ora', 'bluetooth', 'volume', 'batteria', null]);
+  assert.deepEqual(dopo.layout.griglia.slice(8, 13), ['ora', 'bluetooth', 'volume', 'batteria', null]);
   assert.equal(dopo.layout.griglia[15], 'rete');
   assert.equal(C.applica(dopo.layout, { tipo: 'colloca', voci: C.ID_SISTEMA }).cambiato, false);
   // Solo voci del computer: un nome qualunque non entra.
@@ -633,12 +633,12 @@ test('una voce che ha un posto salvato e che il computer non dice non lascia un 
   // Lo stesso per una voce che il computer diceva e poi smette di dire: l'adattatore staccato e poi riattaccato.
   const pieno = conTutte();
   const staccato = C.applica(pieno, { tipo: 'colloca', voci: ['ora', 'rete', 'volume', 'batteria'], assenti: ['bluetooth'] }).layout;
-  assert.deepEqual(C.vista(staccato).slice(7, 12), ['ora', 'rete', 'volume', 'batteria', null]);
+  assert.deepEqual(C.vista(staccato).slice(8, 13), ['ora', 'rete', 'volume', 'batteria', null]);
   const riattaccato = C.applica(staccato, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout;
   assert.deepEqual(C.vista(riattaccato), pieno.griglia);
   // Tornano in un ordine qualunque, ognuna al suo posto; la mossa ripetuta non cambia niente.
   const torna = C.applica(fisso.layout, { tipo: 'colloca', voci: [...FISSO.voci, 'batteria'], assenti: ['bluetooth'] }).layout;
-  assert.deepEqual(C.vista(torna).slice(7, 12), ['ora', 'rete', 'volume', 'batteria', null]);
+  assert.deepEqual(C.vista(torna).slice(8, 13), ['ora', 'rete', 'volume', 'batteria', null]);
   assert.deepEqual(C.vista(C.applica(torna, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout), IERI.griglia);
   assert.equal(C.applica(fisso.layout, FISSO).cambiato, false);
   // Una mossa senza `assenti` (nessuna lettura) non tocca quello che si sa; «come all'inizio» nemmeno.
@@ -658,14 +658,14 @@ test('con una voce assente i posti si contano su quelli che si vedono, e la voce
   assert.equal(v[6], 'volume');
   // Tornato il Bluetooth, sta subito dopo la rete come prima.
   const tutte = C.vista(C.applica(mossa.layout, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout);
-  assert.deepEqual(tutte.slice(7, 12), ['ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
+  assert.deepEqual(tutte.slice(8, 13), ['ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
   // In fondo alla griglia vista si arriva: il posto 20 è il ventesimo che si vede.
   const fondo = C.applica(fisso, { tipo: 'sposta', carta: 'cerca', cella: C.CELLE - 1 }).layout;
   assert.equal(C.vista(fondo)[C.CELLE - 1], 'cerca');
   assert.equal(fondo.griglia.length, C.CELLE);
   // Il fondo non c'entra col buco delle voci assenti (#2781.3): tornate, riprendono il loro posto, e la Ricerca resta lì.
   const tornate = C.vista(C.applica(fondo, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout);
-  assert.deepEqual(tornate.slice(7, 12), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+  assert.deepEqual(tornate.slice(8, 13), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
   assert.equal(tornate[C.CELLE - 1], 'cerca');
   // Prima e dopo sono i vicini che si vedono.
   assert.equal(C.vista(C.applica(fisso, { tipo: 'sposta', carta: 'volume', verso: 'prima' }).layout)[8], 'volume');
@@ -717,7 +717,7 @@ test('dopo una mossa la griglia vista è quella che l\'utente ha lasciato, e la 
   assert.equal(C.vista(riempito)[11], 'cerca');
   // Altrove lo tiene: tornato, sta dopo la rete come prima.
   const altrove = C.applica(via, { tipo: 'sposta', carta: 'cerca', cella: 15 }).layout;
-  assert.deepEqual(C.vista(C.applica(altrove, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout).slice(7, 12),
+  assert.deepEqual(C.vista(C.applica(altrove, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout).slice(8, 13),
     ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
 });
 
