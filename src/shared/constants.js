@@ -1208,6 +1208,8 @@
   // Le regolazioni della barra laterale come le usa chi le legge: un valore fuori dai limiti torna
   // dentro, uno mancante o illeggibile prende il predefinito. Preferenze e chat rifiutano prima.
   const BARRA_LATERALE_LIMITI = Object.freeze({ attesaMs: [100, 3000], uscitaMs: [100, 5000] });
+  // Le velocità offerte per un video o un audio: il tasto destro nelle pagine e il lettore di Filo.
+  const VELOCITA_VIDEO = Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
   // Un'immagine allegata a una chat: nella home sopra il tetto entra come file col suo percorso, e senza percorso la
   // frase lo dice (#1298); l'Aiuto i file non li apre: oltre il tetto rimpicciolisce l'immagine (lato più lungo in
   // pixel), e solo oltre il tetto di lettura dice che non entra (#1623).
