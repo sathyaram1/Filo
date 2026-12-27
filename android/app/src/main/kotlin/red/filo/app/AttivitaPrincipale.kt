@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
 
 /** L'unica finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. */
@@ -55,12 +57,17 @@ class AttivitaPrincipale : ComponentActivity() {
 @Composable
 private fun SchermataInCima(servizi: Servizi) {
     val pila by servizi.navigazione.pila.collectAsState()
+    val mosse by servizi.navigazione.mosse.collectAsState()
     val ricordate = rememberSaveableStateHolder()
     val posto = pila.last()
     val schermata = servizi.aree.schermate.find { it.nome == posto.schermata }
+    val ambiente = LocalAmbiente.current
+    LaunchedEffect(mosse) { ambiente.chiudiMenu() }
     BackHandler(enabled = pila.size > 1) { servizi.navigazione.indietro() }
     when {
-        schermata != null -> ricordate.SaveableStateProvider("${pila.size} $posto") { schermata.contenuto(posto.argomento) }
+        schermata != null -> ricordate.SaveableStateProvider("${pila.size} $posto") {
+            Box(if (schermata.finoAiBordi) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) { schermata.contenuto(posto.argomento) }
+        }
         // La casa la porta la sua area: finché non c'è, il nome dell'app.
         posto.schermata == Navigazione.CASA -> SchermataIniziale()
         // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
