@@ -525,7 +525,7 @@
       ...Object.keys(TIPI).filter((t) => t !== col.tipo).map((t) => ({ label: TIPI[t], verbo: 'setAs', onClick: () => leggi(t) })),
       (stato().letture || {})[c] ? { label: 'Leggi come sceglie Filo', verbo: 'setAs', onClick: () => leggi('') } : null,
       v.colonne.length > 1 ? { label: 'Nascondi la colonna', onClick: () => cambia((s) => ({ ...s, spente: [...(s.spente || []), c] }), { tieni: true }) } : null,
-      v.titoli >= 0 ? { label: 'Questi non sono titoli', verbo: 'undo', onClick: () => cambia((s) => ({ nascoste: s.nascoste, titoli: -1 }), { riga: 0 }).then(() => { tenuto().titoli = null; return mostraFoglio(i); }) } : null,
+      v.titoli >= 0 ? { label: 'Questi non sono titoli', verbo: 'putBack', onClick: () => conTitoliA(-1) } : null,
     ], [r.numeri ? `Somma ${conDecimali(r.somma, d)}, media ${conDecimali(r.media, d)}, su ${quante(r.numeri, 'numero', 'numeri')}` : '', r.numeri && r.totaliFuori ? 'il totale scritto in fondo non è contato' : ''].filter(Boolean).join('; '));
   }
   const vociDelFile = () => [
