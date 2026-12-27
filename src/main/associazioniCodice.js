@@ -181,11 +181,10 @@ function lanciatore({ env = process.env, piattaforma = process.platform } = {}) 
 let coda = Promise.resolve();
 const registro = [];
 
-async function applica(acceso, { prima = {} } = {}) {
+async function applica(acceso, { prima = {}, t = tipi() } = {}) {
   const piattaforma = process.platform;
   const l = lanciatore();
   if (piattaforma === 'darwin' && !l.impacchettato && acceso) return { ok: false, motivo: 'sviluppo' };
-  const t = tipi();
   // Le prove non cambiano il sistema di chi le lancia, e non lo leggono: il piano si scrive e basta.
   const prova = process.env.NODE_ENV === 'test';
   const precedenti = acceso && !prova ? await leggiPrecedenti(piattaforma, t) : (prima.precedenti || {});
