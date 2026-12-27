@@ -212,8 +212,8 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
 
     fun testoDi(cosa: Proposta) = if (cosa == Proposta.ALTRE_FOTO) SOLO_QUELLE else "${cosa.permesso.motivo} · restano sul telefono"
 
-    private fun propone(cosa: Proposta): RigaInPiu? {
-        if (rifiutata(cosa)) return null
+    private fun propone(cosa: Proposta, testo: String): RigaInPiu? {
+        if (rifiutata(cosa, testo)) return null
         val vista = indice.vista()
         val dettaglio = if (cosa != Proposta.DOCUMENTI) null else "Accendi l'interruttore · " + when {
             !vista.vedeFoto && vista.foto == StatoPermesso.NEGATO -> "le foto restano fuori"
