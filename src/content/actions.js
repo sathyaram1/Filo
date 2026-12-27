@@ -1539,11 +1539,12 @@
     copyUrlToClipboard(src);
   }
 
+  // → { ok, annullato, percorso }: chi lo chiede a parole deve sapere com'è finita, l'utente l'ha già letto qui.
   async function downloadMedia(el, link = null) {
     const audio = isAudioEl(el);
     const failToast = audio ? 'toast_audio_save_failed' : 'toast_video_save_failed';
     const src = mediaSrc(el);
-    if (!src) { Popup.toastErrore(failToast); return; }
+    if (!src) { Popup.toastErrore(failToast); return { ok: false }; }
 
     // Come in downloadImage, blob: e data: restano sul cammino anchor. Un blob: di
     // MediaSource non è leggibile: il file non esiste, e lo ricompone yt-dlp dalla pagina (#1488).
