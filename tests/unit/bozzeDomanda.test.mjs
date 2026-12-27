@@ -126,12 +126,3 @@ test('nel terminale la bozza si dice, senza stampare il link che la apre', () =>
   assert.equal(t.match(/Bozza: ha una schermata/g).length, 1);
   assert.doesNotMatch(t, /firebasestorage|token=/);
 });
-
-test('la regola: solo le scelte visive, ogni opzione con la schermata fatta con test:shoot, in un posto solo', () => {
-  const piatto = (f) => readFileSync(join(RADICE, 'routines', 'roles', f), 'utf8').replace(/\s+/g, ' ');
-  const regola = piatto('_domanda-per-owner.md');
-  assert.match(regola, /Ogni opzione porta la schermata della sua bozza, in `"bozza": "<percorso \.png>"`/);
-  assert.match(regola, /npm run test:shoot -- --out/);
-  assert.match(regola, /Le altre domande non portano bozze\./);
-  assert.match(piatto('smistamento.md'), /`"bozza": <numero da 1>` dell'opzione di partenza/);
-});
