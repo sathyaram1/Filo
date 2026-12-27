@@ -140,7 +140,7 @@
       d.menu(e, [
         ...(mia.length ? [['Copia', () => d.copia(frase())]] : []),
         ...(stato === 'leggo' ? [] : [[daModello() && mia.length ? 'Spiega di nuovo' : 'Spiega il file', () => spiegaComunque()]]),
-        ...(spento ? [] : [['Nascondi «Spiega» nei file', () => { d.imposta({ spiega: 'mai' }); d.avviso('Non propongo più di spiegare i file.', { annulla: () => d.imposta({ spiega: 'clic' }) }); }]]),
+        ...(spento ? [] : [['Nascondi «Spiega» nei file', () => { d.imposta({ spiega: 'mai' }); d.avviso('Non propongo più di spiegare i file.', { annulla: () => d.imposta({ spiega: era }) }); }]]),
       ]);
     });
     // Un log o una tabella hanno già la loro riga: la spiegazione, chiesta, va nella casella.
