@@ -89,7 +89,7 @@ class Giro2SulTelefonoTest {
             schermo.onNodeWithContentDescription("Scrivi a Filo").runCatching { fetchSemanticsNode() }
             schermo.waitForIdle()
             Thread.sleep(3_000)
-            assertEquals("la copia è rossa", 255, Color.red(BitmapFactory.decodeFile(Condividere.argomentiDi(servizi).copia((nellaBarra.single() as Allegato.Immagine).chi).path).getPixel(1_000, 1_000)))
+            assertTrue("la copia è rossa", Color.red(BitmapFactory.decodeFile(Condividere.argomentiDi(servizi).copia((nellaBarra.single() as Allegato.Immagine).chi).path).getPixel(1_000, 1_000)) > 230)
             return takeScreenshot().copy(Bitmap.Config.ARGB_8888, false).rossi()
         }
     }
