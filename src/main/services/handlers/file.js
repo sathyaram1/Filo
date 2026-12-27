@@ -119,13 +119,16 @@ module.exports = function register(on, ctx) {
   }));
   async function apriDalBottone(p, win) {
     if (!p) return senza(p);
-    // Il tipo si guarda sul nome, prima di chiedere niente al disco.
-    if (!apribile(p)) {
+    // Il tipo si guarda sul nome, prima di chiedere niente al disco. Un foglio con le macro (.xlsm) si apre nel lettore,
+    // che non le fa partire; fuori di lì no, perché il percorso può averlo scritto un modello.
+    const Fogli = require('../fogli');
+    const lettore = await Fogli.daLettore(p);
+    if (!lettore && !apribile(p)) {
       return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti e immagini: questo file aprilo dalla sua cartella' };
     }
     if (!esiste(p)) return nonTrovato();
-    const Fogli = require('../fogli');
-    if (await Fogli.daLettore(p) && await Fogli.apriInSchede([p], win)) return { ok: true };
+    if (lettore && await Fogli.apriInSchede([p], win)) return { ok: true };
+    if (!apribile(p)) return { ok: false, errore: 'sistema', frase: 'Filo non è riuscito ad aprire questo file: riprova' };
     try {
       const errore = await electron().shell.openPath(p);
       return errore ? { ok: false, errore: 'sistema', frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };
