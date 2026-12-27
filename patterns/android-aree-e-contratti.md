@@ -23,6 +23,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `modello` | chi risponde: lo porta un'area sola |
 | `risultati` | le righe sopra la barra mentre si scrive: le porta la ricerca, le mostra chi ha una barra |
 | `domande` | dove va una frase mandata a Filo, e il menu di «Chiedi a Filo»: lo porta un'area sola |
+| `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: `PrimaLeFrasi` la prova davanti a ogni domanda |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
