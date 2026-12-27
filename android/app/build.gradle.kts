@@ -94,7 +94,7 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
 // vanno detti: fra gli ingressi della prova non ci sono. Il doLast serve: di un task senza azioni Gradle non guarda gli
 // ingressi, e un file che manca non lo direbbe.
 val scaldaCache = tasks.register("scaldaCache") {
-    dependsOn("assembleDebug", "assembleDebugAndroidTest", preparaRobolectric)
+    dependsOn("assembleDebug", "assembleDebugAndroidTest", ":prova:assembleDebug", preparaRobolectric)
     inputs.files(provider {
         listOf("testDebugUnitTest", "connectedDebugAndroidTest", "updateDebugScreenshotTest").map { tasks.getByName(it).inputs.files }
     })
