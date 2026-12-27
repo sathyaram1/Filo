@@ -228,8 +228,9 @@ class LeQuattro(
 
     /** La ricevuta porta com'erano i [posti] e le scelte di quelle app e di quei posti: tornare indietro non tocca altro. */
     private suspend fun conRicevuta(frase: String, posti: List<Int>, chiavi: List<String>, fai: suspend () -> Unit): Fatto {
-        val com = stato.value
-        val erano = JSONArray(posti.map { JSONObject().put("posto", it).put("app", com.posti.getOrNull(it) ?: JSONObject.NULL) })
+        // Chi non c'è più ha lasciato il posto vuoto: non è una cosa da rimettere.
+        val adesso = appAdesso()
+        val erano = JSONArray(posti.map { JSONObject().put("posto", it).put("app", adesso[it]?.chiave ?: JSONObject.NULL) })
         val righe = scelte.di(QUATTRO_APP).first().filter { it.cosa in chiavi || it.tipo?.toIntOrNull() in posti }
         val scritte = JSONArray(righe.map { JSONObject().put("scelta", it.scelta.name).put("app", it.cosa).put("posto", it.tipo ?: JSONObject.NULL) })
         fai()
