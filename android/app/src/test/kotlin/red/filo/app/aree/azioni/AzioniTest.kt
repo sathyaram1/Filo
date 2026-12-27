@@ -97,7 +97,7 @@ class AzioniTest {
     private suspend fun fa(nome: String, vararg argomenti: Pair<String, Any>, daFuori: Boolean = false, scritta: Long = adesso): Long {
         val azione = servizi.aree.azioni.first { it.nome == nome }
         val detti = JSONObject(argomenti.toMap())
-        return if (daFuori) servizi.esegui(azione, detti, true, scritta).evento.id else servizi.filo.aggiungi(azione.fai(detti, scritta).nelFilo(nome)).id
+        return if (daFuori) servizi.esegui(azione, detti, true, scritta).evento.id else servizi.filo.aggiungi(azione.fai(detti, scritta).nelFilo(nome, domanda = null)).id
     }
 
     private suspend fun riga(id: Long) = servizi.filo.leggi(id)!!.cosa as CosaNelFilo.Azione
