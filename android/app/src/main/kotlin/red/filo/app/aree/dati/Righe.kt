@@ -36,33 +36,16 @@ import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.componenti.premibile
 import red.filo.app.comune.contratti.Menu
 
-/**
- * La riga di testo di queste schermate. `RigaDiTesto` taglia, e qui i numeri lunghi e gli avvisi si leggono interi: va a
- * capo. [comando]: fa qualcosa. [quanto]: un lavoro in corso la riempie da sinistra.
- */
+/** La riga di testo com'è in queste schermate: numeri e avvisi si leggono interi, e dove non c'è un comando il tocco spiega. */
 @Composable
 internal fun Riga(testo: String, sotto: String? = null, menu: Menu? = null, comando: Boolean = false, quanto: Float? = null, alTocco: (() -> Unit)? = null) {
     val ambiente = LocalAmbiente.current
-    val accento = Tema.accento
     var dove by remember { mutableStateOf(Rect.Zero) }
-    val tocco = alTocco ?: menu?.let { { ambiente.apri(it, dove) } }
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
-            .then(if (comando || quanto != null) Modifier.background(accento.copy(alpha = VELO_COMANDO)) else Modifier)
-            .drawBehind { if (quanto != null) drawRect(accento.copy(alpha = Tema.VELO_ACCESO), size = Size(size.width * quanto, size.height)) }
-            .onGloballyPositioned { dove = it.boundsInRoot() }
-            .then(if (tocco != null) Modifier.premibile(menu, tocco) else Modifier.semantics(mergeDescendants = true) {})
-            .semantics { if (quanto != null) progressBarRangeInfo = ProgressBarRangeInfo(quanto, 0f..1f) }
-            .heightIn(min = Tema.riga)
-            .padding(horizontal = Tema.margine, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-    ) {
-        BasicText(testo, style = if (comando) Tema.testoComando else Tema.testo)
-        if (sotto != null) BasicText(sotto, style = Tema.testoTenue)
-    }
+    RigaDiTesto(
+        testo, Modifier.onGloballyPositioned { dove = it.boundsInRoot() }, sotto,
+        comando = comando, quanto = quanto, intera = true, menu = menu, alTocco = alTocco ?: menu?.let { { ambiente.apri(it, dove) } },
+    )
 }
-
-private const val VELO_COMANDO = 0.08f
 
 /**
  * La forma di tutte e tre: in alto cosa c'è, in basso, vicino al pollice, una sola cosa da fare. L'avanzamento e l'esito
