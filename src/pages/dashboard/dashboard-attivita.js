@@ -510,13 +510,13 @@
       fineDiretta() { inDiretta = false; },
       // Una riga di azione: icona e due parole («Timer avviato · 5 min»), dentro il nodo della sua azione.
       // `failed`: la riga resta (è successo qualcosa) ma il riassunto non la conta.
-      addRow(type, rowIcon, text, failed = false, cambi = null, a = null, title = '', parti = null) {
+      addRow(type, chiave, text, failed = false, cambi = null, a = null, title = '', parti = null) {
         closeTurnReasoning();
         const gia = contaAzione(type, a, failed);
         const seg = registra({
           tipo: type, testo: text, esito: esitoDi(a, failed, type), cambi: Array.isArray(cambi) && cambi.some(Boolean), ...(parti ? { parti } : {}),
         }, a);
-        const riga = makeActivityRow(rowIcon, parti || text, cambi, title);
+        const riga = makeActivityRow(chiave, parti || text, cambi, title);
         segnaSistema(riga, a);
         // Un'azione, una riga: la domanda o la proposta diventa la sua risposta (OK, no, guasto) nello stesso posto, come
         // nella chat riaperta. Due frasi che si contraddicono no (#2789).
@@ -847,20 +847,26 @@
     riga._sistema = { voce: cosa === 'wifi' ? 'rete' : cosa, annulla };
   }
 
-  function makeActivityRow(rowIcon, text, cambi = null, title = '') {
+  // Il segno di una riga: `chiave` è un tipo d'azione o uno stato di SN_ACTION_ICONS, mai un disegno.
+  function segnoRiga(chiave) {
+    const ic = document.createElement('span');
+    ic.className = 'dash-activity-row-icon';
+    ic.setAttribute('aria-hidden', 'true');
+    ic.dataset.icona = global.SN_ACTION_ICONS.nome(chiave);
+    ic.innerHTML = global.SN_ACTION_ICONS.svg(chiave, 16);
+    return ic;
+  }
+
+  function makeActivityRow(chiave, text, cambi = null, title = '') {
     const el = document.createElement('div');
     el.className = 'dash-action-step dash-activity-row';
     const ids = Array.isArray(cambi) ? cambi.filter(Boolean) : [];
     if (ids.length) el.dataset.cambi = ids.join(' ');
     if (title) el.title = title;
-    const ic = document.createElement('span');
-    ic.className = 'dash-activity-row-icon';
-    ic.setAttribute('aria-hidden', 'true');
-    ic.textContent = rowIcon || '';
     const tx = document.createElement('span');
     if (Array.isArray(text)) conRiquadri(tx, text);
     else tx.textContent = String(text || '').trim();
-    el.append(ic, tx);
+    el.append(segnoRiga(chiave), tx);
     return el;
   }
 
@@ -904,7 +910,7 @@
     }
     const row = activityRowFor(a);
     if (row) {
-      activity.addRow(row.tipo || a.type, row.icon, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
+      activity.addRow(row.tipo || a.type, row.icona, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
       if (rifiutataDallaRegola(a) && activity.mostra) activity.mostra(a);
       return true;
     }
@@ -1060,7 +1066,7 @@
     const dopo = dopoLaLezioneTolta(a, chat, { ts: l.ts, text: l.text }, 'tolta', () => { mostra(); btn.focus(); }, Array.isArray(l.fonti) ? l.fonti : null);
     const mostra = () => {
       const r = RA.rigaLezioneImparata(a);
-      const fatta = makeActivityRow(r.icon, r.parti || r.text);
+      const fatta = makeActivityRow(r.icona, r.parti || r.text);
       riga.replaceChildren(...fatta.childNodes);
       riga.classList.toggle('dash-imparato-tolto', o.tolta === 'si');
       btn.hidden = !!o.tolta;
@@ -1150,7 +1156,7 @@
     const chip = document.querySelector(`[data-call-id="${CSS.escape(String(callId))}"]`);
     if (chip && apribileComunque(a)) {
       const row = activityRowFor(a);
-      if (row) chip.before(makeActivityRow(row.icon, row.parti || row.text,row.cambi, row.title || ''));
+      if (row) chip.before(makeActivityRow(row.icona, row.parti || row.text,row.cambi, row.title || ''));
       chip.replaceWith(bottoneApriComunque(a));
     }
     return true;
@@ -1184,7 +1190,7 @@
       } else {
         const row = activityRowFor(a);
         if (row) {
-          const riga = makeActivityRow(row.icon, row.parti || row.text,row.cambi, row.title || '');
+          const riga = makeActivityRow(row.icona, row.parti || row.text,row.cambi, row.title || '');
           segnaSistema(riga, a);
           wrap.appendChild(riga);
           if (!anche) continue;
@@ -1849,7 +1855,7 @@
           a._executed = false;
           delete a._confirm;
           const row = activityRowFor(a);
-          if (activity && row) activity.addRow(row.tipo || a.type, row.icon, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
+          if (activity && row) activity.addRow(row.tipo || a.type, row.icona, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
           btn.textContent = `🔒 ${row ? row.text : 'Fermata'}`;
           archiviaEsito(a, { chat: c });
           return;
@@ -2237,7 +2243,7 @@
     a._executed = false;
     if (r && r.output) a._output = r.output;
     const row = activityRowFor(a);
-    if (activity && row) activity.addRow(row.tipo || a.type, row.icon, row.text, true, row.cambi, a, '', row.parti || null);
+    if (activity && row) activity.addRow(row.tipo || a.type, row.icona, row.text, true, row.cambi, a, '', row.parti || null);
     archiviaEsito(a, { chat, chiesta });
   }
 
@@ -2257,7 +2263,7 @@
       if (activity && activity.el && global.SN_DASH_CAMBI) global.SN_DASH_CAMBI.segna(activity.el, ids);
     }
     const row = activityRowFor(a);
-    if (activity && row) activity.addRow(a.type, row.icon, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
+    if (activity && row) activity.addRow(a.type, row.icona, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
     // Il turno l'aveva archiviata come chiesta: adesso è successa.
     archiviaEsito(a, { chat, fatto, cambi: ids.map((c) => c.id) });
   }
@@ -2268,7 +2274,7 @@
     a._executed = false;
     delete a._confirm;
     const row = activityRowFor(a);
-    if (activity && row) activity.addRow(a.type, row.icon, row.text, true, null, a, row.title || '', row.parti || null);
+    if (activity && row) activity.addRow(a.type, row.icona, row.text, true, null, a, row.title || '', row.parti || null);
     archiviaEsito(a, { chat, chiesta });
     btn.textContent = `✗ ${row ? row.text : 'Non eseguita'}`;
     if (row && row.parti) conRiquadri(btn, ['✗ ', ...row.parti]);
@@ -2643,6 +2649,7 @@
     create: createActivity,
     esitiArchiviati,
     conRiquadri,
+    segnoRiga,
     renderActions,
     aperturaFermata,
     tellActionInActivity,

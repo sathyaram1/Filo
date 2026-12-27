@@ -368,7 +368,7 @@ test('una correzione fatta mentre il riordino lavora resta, anche su una riga ch
   await nota.locator('.qd-testo').dblclick();
   await page.locator('.qd-campo').fill('È vegano');
   await app.evaluate(() => { globalThis.__q_riordino = { sposta: [{ riga: 'R1', argomento: 'Cibo' }] }; });
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
+  await app.evaluate(() => globalThis.__filoHandlers.riordinaMemoria({ forza: true }));
   await expect(page.locator('.qd-gruppo h2', { hasText: 'Cibo' })).toHaveCount(1, { timeout: 5_000 });
   await expect(page.locator('.qd-campo')).toHaveValue('È vegano');
   await page.locator('.qd-campo').press('Enter');
@@ -381,7 +381,7 @@ test('una correzione fatta mentre il riordino lavora resta, anche su una riga ch
     await globalThis.SN_FILO_MEMORY.scriviLezione('Ama le spezie', { fonti: ['altro-tratto'] });
     globalThis.__q_riordino = { sposta: [{ riga: 'R1', argomento: 'Cibo' }] };
     globalThis.__q_attesa = new Promise((r) => { globalThis.__q_via = r; });
-    globalThis.__q_fatto = globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_COMPACT_MEMORY }, { url: 'filo://quaderno/quaderno.html' });
+    globalThis.__q_fatto = globalThis.__filoHandlers.riordinaMemoria({ forza: true });
   });
   await riga(page, 'È vegano').locator('.qd-testo').dblclick();
   await page.locator('.qd-campo').fill('È vegano da tre anni');

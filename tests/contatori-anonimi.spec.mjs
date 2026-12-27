@@ -720,8 +720,8 @@ test('la stessa azione conta da ogni strada: l’Editor dal menu «App», la cro
   await sceltaNelMenu(app, shell, 'nav-apps', 'Editor');
   await expect.poll(async () => (await oggi(app))?.azioni?.editor?.n || 0, { timeout: 10_000 }).toBe(1);
   expect(quante((await oggi(app)).azioni.editor.fine), 'l’Editor fino alla pagina caricata').toBe(1);
-  const editor = await trovaPagina(app, (u) => u.startsWith('filo://editor/'));
-  await editor.evaluate(() => chrome.runtime.sendMessage({ type: 'open_history' }));
+  const salvate = await openTab('filo://home/home.html');
+  await salvate.locator('#openHistory').click();
   await expect.poll(async () => (await oggi(app))?.azioni?.history?.n || 0, { timeout: 10_000 }).toBe(1);
 
   const page = await testServer.openReady(openTab, '<!doctype html><title>da salvare</title><p>ciao</p>');

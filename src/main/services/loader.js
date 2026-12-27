@@ -144,7 +144,6 @@ require(path.join(SHARED, 'feedbackL0.js')); // #1403 — la rilettura del feedb
 require(path.join(SHARED, 'feedbackMine.js')); // #678 — il registro dei feedback mandati da questa installazione
 require(path.join(SHARED, 'feedbackLive.js')); // confronto versioni + fusione per l'aggiornamento continuo della dashboard
 require(path.join(SHARED, 'feedbackTransitions.js')); // DATI della macchina a stati (fonte unica)
-require(path.join(SHARED, 'verifierRound.js')); // regole del giro di verifica (fonte unica, feedback #561)
 require(path.join(SHARED, 'ambiti.js')); // #1153 — operazioni e ambiti dei biglietti (fonte unica, incorporata dal server); prima di domande per le etichette
 require(path.join(SHARED, 'domande.js')); // #1149 — azioni delle domande all'owner come dati (fonte unica, incorporata dal server)
 require(path.join(SHARED, 'mittenti.js')); // #1162 — classe del mittente, solo statistica (fonte unica, incorporata dal server)
@@ -264,7 +263,6 @@ require(path.join(SHARED, 'novitaInArrivo.js'));  // #3487 — cosa porta la ver
 require(path.join(SHARED, 'feedbackPublicKey.js'));
 require(path.join(SHARED, 'feedbackCrypto.js'));
 require(path.join(SHARED, 'feedbackImage.js'));
-require(path.join(SHARED, 'userCredibility.js'));
 require(path.join(SHARED, 'spellLanguages.js'));
 require(path.join(SHARED, 'decks.js'));
 require(path.join(SHARED, 'deckStats.js'));    // dipende da SN_DECKS (tipoOf)
@@ -310,23 +308,3 @@ require(path.join(SVC, 'pagineDelicate.js')); // #1004 — i siti che hanno most
 require(path.join(SVC, 'geoBlock.js'));
 require(path.join(SVC, 'geoBlockClassifier.js'));
 require(path.join(SVC, 'geoBlockRules.js'));
-
-module.exports = {
-  // Per chi vuole un riferimento diretto invece di pescare da globalThis.
-  get SN_CONST() { return globalThis.SN_CONST; },
-  get SN_MSG() { return globalThis.SN_MSG; },
-  get SN_STORAGE() { return globalThis.SN_STORAGE; },
-  get SN_COSTS() { return globalThis.SN_COSTS; },
-  get SN_SAVED_PAGES() { return globalThis.SN_SAVED_PAGES; },
-  get SN_HISTORY() { return globalThis.SN_HISTORY; },
-  get SN_I18N() { return globalThis.SN_I18N; },
-  get SN_AI_CACHE() { return globalThis.SN_AI_CACHE; },
-  get SN_FX() { return globalThis.SN_FX; },
-  get SN_PATHS_COLLECTOR() { return globalThis.SN_PATHS_COLLECTOR; },
-  get SN_PATHS() { return globalThis.SN_PATHS; },
-  get SN_LLMS_TXT() { return globalThis.SN_LLMS_TXT; },
-  get SN_WEB_SEARCH() { return globalThis.SN_WEB_SEARCH; },
-  get SN_FILO_MEMORY() { return globalThis.SN_FILO_MEMORY; },
-  get SN_FILO_STATE() { return globalThis.SN_FILO_STATE; },
-  get SN_MANAGE_REVIEW() { return globalThis.SN_MANAGE_REVIEW; },
-};

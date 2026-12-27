@@ -13,6 +13,7 @@ const { avvisoIndirizzoFermato, avvisoSenzaRete, avvisoDallaPagina } = require('
 const AperturaRifiutata = require('../services/aperturaRifiutata');
 const { navigazioneVersoFilo, paginaDeiBloccati } = require('../services/navigazioneVersoFilo');
 const MenuDiRiserva = require('../menuDiRiserva');
+const LogPagine = require('./logPagine');
 require('../../shared/authPopup');
 const { isAuthPopup } = globalThis.SN_AUTH_POPUP;
 require('../../shared/downloadTabs');
@@ -223,10 +224,7 @@ class FinestreDellaPagina {
     pwc._filoPaginaWeb = true;
     pwc.on('before-input-event', (e, input) => { if (require('../strumentiSviluppo').tasto(pwc, input)) e.preventDefault(); });
     pwc.on('context-menu', (_e, params) => segnaTastoDestro(pwc, params));
-    // Come per le schede: fuori produzione i log della finestrella arrivano al main.
-    if (process.env.NODE_ENV !== 'production') {
-      pwc.on('console-message', ({ level, message }) => { console.log(`[popup:${level || 'log'}] ${message}`); });
-    }
+    LogPagine.ripeti(pwc, 'popup');
     const rientra = (b) => {
       if (!win.isDestroyed()) try { win.setBounds(dentroLoSchermo(b)); } catch (_) {}
     };
