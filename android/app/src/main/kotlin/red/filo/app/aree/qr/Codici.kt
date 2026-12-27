@@ -224,7 +224,8 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
             permesso.value = null
         }
         val menu = Menu(if (tolto) "Non posso più leggere i QR" else "Leggo io i QR che inquadri", PALLINO, listOf(VoceDiMenu("Non guardare più i QR") { servizi.ambito.launch { permesso.value = null; nonGuardare(Da.FOTOCAMERA) } }))
-        return if (tolto) Proposta("qr_tolto", "qr_tolto", "Non posso più leggere i QR · Riattiva", PALLINO, Ordine.PER_TE, scade, menu = menu, alTocco = chiedi)
+        // Col quando nella chiave: mandata via questa volta, la prossima che lo si toglie si dice lo stesso.
+        return if (tolto) Proposta("qr_tolto_${memoria.getLong(TOLTO_DETTO, 0)}", "qr_tolto", "Non posso più leggere i QR · Riattiva", PALLINO, Ordine.PER_TE, scade, menu = menu, alTocco = chiedi)
         else Proposta(
             // Col giorno nella chiave un primo no rimanda, e il secondo chiude: li conta chi disegna la riga.
             "qr_permesso_${giornoDi(adesso())}", "qr_permesso",
