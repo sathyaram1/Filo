@@ -8,7 +8,6 @@
     const M = doc.modifica;
     let inAttesa = null;
     let compone = false;
-    let colonna = null;
 
     // ── dove si è ───────────────────────────────────────────────────────────
     function posDi(nodo, offset) {
