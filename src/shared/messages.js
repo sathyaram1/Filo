@@ -554,9 +554,10 @@
     PANNELLO_APP_COMANDO: 'pannello_app_comando',   // spinta alla scheda → { azione: apri|chiudi|commuta|bordo|foto, motivo, acceso, richiesta, gettone }
     // Una foto da ritoccare (#2347): dal tasto destro di un'immagine, dopo la scelta nel menu, si apre nella pagina delle foto.
     FOTO_APRI: 'foto_apri',                         // { dataUrl, nome } → { ok, gettone } | { ok: false, frase }
-    // Solo pagine di Filo: { gettone } → { ok, dataUrl, nome, storia }, o { id } di un file del computer → { ok, byte, tipo, nome, storia, copia }.
+    // Solo pagine di Filo: { gettone } → { ok, dataUrl, nome, storia }, o { id } di un file del computer → { ok, byte, tipo, nome, storia, copia, copiaStato }.
     FOTO_LEGGI: 'foto_leggi',
-    // Solo pagine di Filo (#3489): { op, id, … } → { ok, … }. `prepara` ({ byte, nome }) e `trascina` portano fuori la foto;
+    // Solo pagine di Filo (#3489): { op, id, … } → { ok, … }. `prepara` ({ byte, nome } → { gettone }) e `trascina`
+    // ({ gettone }) portano fuori la foto;
     // `anticipo` ({ byte }) → { si }: la foto può andare a un modello senza chiederlo; `limite` → { maxByte, formati, host } | null;
     // `presa` ({ gettone, esito: si|quale|niente }) risponde al comando `foto` di PANNELLO_APP_COMANDO;
     // dalla sola pagina delle foto: conserva (i passi), scrivi (la copia accanto), sostituisci, rimetti, vicina, mostra, dati.
