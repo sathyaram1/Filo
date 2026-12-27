@@ -3,3 +3,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sn-bg)
 .ft-lettore { position: fixed; inset: 0; }
 .ft-assente { position: absolute; z-index: 2; inset: 0; margin: auto; height: fit-content; max-width: 420px; text-align: center; color: var(--sn-muted); font-size: 15px; line-height: 1.5; }
 .ft-assente[hidden] { display: none; }
+/* Senza la foto nessuno strumento può fare niente. */
+.ft-lettore:has(> .ft-assente:not([hidden])) > :not(.ft-assente) { display: none; }
