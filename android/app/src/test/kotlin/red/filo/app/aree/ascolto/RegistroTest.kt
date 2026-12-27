@@ -217,6 +217,16 @@ class RegistroTest {
     }
 
     @Test
+    fun `le banche si riconoscono dal nome dell'app, dal nome di chi manda l'SMS e da ciò che scrive`() {
+        aggancia()
+        for (nome in listOf("Crédit Agricole Italia", "Findomestic", "Compass", "Agos", "BPER", "Mediolanum", "Barclays", "Santander")) arriva(app("Movimento, app $nome", app = nome, pacchetto = "finta.x${chiavi}"))
+        for (da in listOf("CreditAgricole", "Cariparma", "Volksbank", "PopSondrio", "InfoIntesa", "ING")) arriva(app("Accesso, sms $da", titolo = da, pacchetto = "finta.sms", app = "Messaggi", sms = true))
+        for (testo in listOf("Hai speso 42,00 EUR presso Bar Finto", "Acquisto di 42 euro presso Bar Finto con carta *1234", "Spesa autorizzata: 42 euro presso Bar Finto", "Autorizzata spesa di EUR 42 presso Bar Finto"))
+            arriva(app(testo, titolo = "+39 02 0000000", pacchetto = "finta.sms", app = "Messaggi", sms = true))
+        assertEquals(emptyList<String>(), tutte().filter { it.riservata != Riservata.BANCA }.map { it.testo })
+    }
+
+    @Test
     fun `cento aggiornamenti di un download sono una riga, e i messaggi che si sommano restano uno per uno`() {
         aggancia()
         repeat(100) { arriva(app("Scaricato $it%", titolo = "gioco.apk", chiave = "download")) }
