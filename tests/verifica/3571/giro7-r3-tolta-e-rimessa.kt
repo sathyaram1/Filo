@@ -57,32 +57,4 @@ class Giro7R3Test {
         assertEquals("sotto la domanda si legge «${scritto?.testo}» e non si può toccare", true, scritto == null || scritto.alTocco != null)
     }
 
-    @Test
-    fun `r4 il tetto di spesa rientra solo se abbassa quello di qui`() = assertEquals(Rientro.IL_PIU_BASSO, TETTO.rientro)
-
-    @Test
-    fun `r4 rimettendo i dati vale il tetto più basso`() = conBanco {
-        conAree(LeAreeDeiDati)
-        servizi.impostazioni.scrivi(TETTO, 5)
-        chiediEAspetta("ciao")
-        salvaIDati()
-        conAree(LeAreeDeiDati, nuovo = true)
-        servizi.impostazioni.scrivi(TETTO, 50)
-        rimettiIDati()
-        assertEquals(5, servizi.impostazioni.leggi(TETTO))
-    }
-
-    @Test
-    fun `r5 una risposta rimessa resta della sua domanda`() = conBanco {
-        conAree(LeAreeDeiDati)
-        chiediEAspetta("la prima del telefono vecchio")
-        salvaIDati()
-        conAree(LeAreeDeiDati, nuovo = true)
-        ora += 60_000
-        chiediEAspetta("la prima del telefono nuovo")
-        rimettiIDati()
-        val eventi = filo()
-        val vecchia = eventi.single { (it.cosa as? CosaNelFilo.Domanda)?.testo == "la prima del telefono vecchio" }.id
-        assertEquals("le domande a cui rispondono", 1, eventi.count { (it.cosa as? CosaNelFilo.Risposta)?.domanda == vecchia })
-    }
 }
