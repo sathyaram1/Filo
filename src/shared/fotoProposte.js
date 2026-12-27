@@ -476,6 +476,7 @@
       return true;
     }
 
+    let attesa = '';
     let inCoda = 0;
     function aggiorna() { if (!inCoda) { inCoda = 1; queueMicrotask(ora); } }
     function ora() {
