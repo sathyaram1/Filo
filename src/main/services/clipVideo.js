@@ -82,21 +82,6 @@ function normalizza(pezzi) {
   return { pezzi: out };
 }
 
-// Verticale: il centro dell'inquadratura a 9:16, in 1080×1920; un video già più stretto si taglia in altezza.
-const VERTICALE = "crop='if(gt(iw/ih,9/16),trunc(ih*9/32)*2,iw)':'if(gt(iw/ih,9/16),ih,trunc(iw*8/9)*2)',scale=1080:1920,setsar=1";
-
-// Si ricodifica sempre: un taglio senza ricodifica parte dal fotogramma chiave prima, cioè fino a secondi prima del momento.
-function argomentiTaglio({ ingresso, uscita, da, a, formato }) {
-  return [
-    '-hide_banner', '-nostdin', '-y', '-loglevel', 'error',
-    '-ss', da.toFixed(3), '-protocol_whitelist', 'file', '-i', ingresso, '-t', (a - da).toFixed(3),
-    '-map', '0:v:0', '-map', '0:a:0?',
-    ...(formato === 'verticale' ? ['-vf', VERTICALE] : []),
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', uscita,
-  ];
-}
-
 function durataDa(testo) {
   const m = /Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/.exec(String(testo || ''));
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
