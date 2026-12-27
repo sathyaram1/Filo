@@ -212,6 +212,79 @@ class CopiaTest {
     }
 
     @Test
+    fun `dopo una rimessa l'ultima notifica di una chat resta quella di adesso`() = runBlocking {
+        fun una(quando: Long) = notifica(1).copy(chiave = "0|it.chat|7|gruppo|10100", quando = quando)
+        servizi.archivio.notifiche().aggiungi(una(1_780_000_000_000))
+        salva()
+        telefonoVuoto()
+        servizi.archivio.notifiche().aggiungi(una(1_790_000_000_000))
+        leggi()
+        aggiungi()
+        assertEquals(2, tutto().getValue(NOTIFICHE).size)
+        assertEquals(1_790_000_000_000, servizi.archivio.notifiche().ultima(una(0).chiave)!!.quando)
+    }
+
+    @Test
+    fun `chiesti insieme si fanno tutti e due, e Annulla toccato appena compare annulla`() = runBlocking {
+        riempi(5_000)
+        salva()
+        telefonoVuoto()
+        leggi()
+        // Il file vuoto lo crea Android appena si sceglie il posto.
+        val altra = File(cartella, "altra.zip").apply { writeBytes(ByteArray(0)) }
+        launch(Dispatchers.Unconfined) { lavori.rimessa.first { it is Rimessa.InCorso && it.a.quanto > 0 }; lavori.salva(Uri.fromFile(altra)) }
+        val annullata = async(Dispatchers.Unconfined) { servizi.filo.annulla((lavori.rimessa.first { it is Rimessa.Fatta } as Rimessa.Fatta).evento!!) }
+        lavori.aggiungi()
+        assertEquals(EsitoAnnulla.ANNULLATA, annullata.await())
+        lavori.aspetta()
+        assertTrue("il salvataggio chiesto intanto: ${lavori.salvataggio.value}", (leggi(altra) as? Rimessa.DaConfermare) != null)
+        assertTrue(tutto().getValue(NOTIFICHE).isEmpty())
+    }
+
+    @Test
+    fun `se dopo l'aggiunta qualcosa va storto non dice che i dati sono come prima`() = runBlocking {
+        riempi()
+        salva()
+        telefonoVuoto()
+        leggi()
+        // Il file che serve ad «Annulla» non si può scrivere: come con lo spazio che finisce lì.
+        File(contesto.noBackupFilesDir, "ultima-rimessa.db/occupato").mkdirs()
+        val esito = aggiungi() as Rimessa.Fatta
+        assertEquals("sono entrati, e non si può annullare", 3 to null, tutto().getValue(NOTIFICHE).size to esito.evento)
+    }
+
+    @Test
+    fun `dove non c'è posto lo dice prima, e dove finisce non lascia un pezzo di copia`() = runBlocking {
+        riempi()
+        fun salvaIn(posto: Posti) = runBlocking {
+            copia.writeText("un pezzo")
+            Lavori(servizi, posto).run { salva(Uri.fromFile(copia)); aspetta(); (salvataggio.value as Salvataggio.NonRiuscito).frase }
+        }
+        val pieno = salvaIn(object : Posti(contesto) { override fun libero(file: ParcelFileDescriptor) = 1_000L })
+        assertTrue(pieno, Regex("Servono circa \\d+ KB, qui ne hai 1 KB\\. .*").matches(pieno))
+        assertEquals(0L, copia.length())
+
+        val senzaFondo = File("/dev/full")
+        assumeTrue(senzaFondo.exists())
+        val finisce = object : Posti(contesto) {
+            var volte = 0
+            override fun apriPerScrivere(dove: Uri) = if (volte++ == 0) ParcelFileDescriptor.open(senzaFondo, ParcelFileDescriptor.MODE_WRITE_ONLY) else super.apriPerScrivere(dove)
+            override fun libero(file: ParcelFileDescriptor): Long? = null
+        }
+        assertEquals("Lo spazio è finito prima della fine. Scegli un altro posto.", salvaIn(finisce))
+        assertEquals(0L, copia.length())
+    }
+
+    @Test
+    fun `una chiave privata esce dal testo intera, anche tagliata o senza intestazione`() {
+        val righe = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg" + "Inventata0+/".repeat(8) + "\nInventata0+/InventataInventata0\nFine=="
+        val chiavi = listOf("-----BEGIN PRIVATE KEY-----\n$righe\n-----END PRIVATE KEY-----", "-----BEGIN RSA PRIVATE KEY-----\n${righe.dropLast(7)}", righe, righe.replace("\n", "\\n"))
+        for (chiave in chiavi) assertEquals("prima: $CHIAVE_TOLTA, dopo", SenzaChiavi(emptyList()).pulito("prima: $chiave, dopo"))
+        // Una notifica fatta apposta non deve chiudere l'app.
+        assertEquals(CHIAVE_TOLTA, SenzaChiavi(emptyList()).pulito(righe.take(60) + "\nA".repeat(200_000)))
+    }
+
+    @Test
     fun `un file non allenta le protezioni`() {
         val dalFile = mapOf("prova.tetto" to "10", "prova.invio" to "true", "prova.chiave" to "x", "sparita.cosa" to "1", "prova.sfondo" to "foto")
         servizi.impostazioni.scrivi(TETTO, 30)
