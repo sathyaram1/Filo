@@ -214,8 +214,8 @@ async function azioneCarosello(action) {
   if (action.ogni && !ogni) return { executed: false, kept: true, output: { carosello: { errore: `ogni quanto può essere: ${S().OGNI.map((o) => o.id).join(', ')}` } } };
   const chiudi = (r, extra = {}) => ({ executed: r.ok === true, kept: true, output: { carosello: { ...conta(r), ...extra } } });
   if (action.spegni === true) return chiudi(await C.spegni(), { spento: true });
-  if (action._cartella) {
-    const { voci, trovate } = await C.dallaCartella(action._cartella);
+  if (action._daLeggere) {
+    const { voci, trovate } = await C.dallaCartella(action._daLeggere);
     const r = await (action.aggiungi === true ? C.aggiungi(voci, { ogni }) : C.metti(voci, { ogni }));
     return chiudi(r, trovate > voci.length ? { trovate, massimo: S().MAX_CAROSELLO } : {});
   }
