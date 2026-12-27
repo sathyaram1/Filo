@@ -48,7 +48,7 @@ test('il controllo di sicurezza la nomina senza bocciarla per sé', () => {
 test('lo smistamento porta la richiesta di una libreria all\'owner: il passo citato è quello che pubblica, con la voce che il server vuole', () => {
   const testo = readRoleInstructions('smistamento');
   // Il numero si risolve nel titolo: main ha già rinumerato i passi una volta sotto questa frase.
-  const passi = Object.fromEntries([...testo.matchAll(/^### (\d+)\. (.+)$/gm)].map((m) => [m[1], m[2]]));
+  const passi = Object.fromEntries([...testo.matchAll(/^(\d+)\. \*\*(.+?)\*\*/gm)].map((m) => [m[1], m[2]]));
   const m = unito(testo).match(/Nemmeno la richiesta di aggiungere una libreria di altri: la D-468 dice che decide lui, non cosa, e nemmeno il manutentore può dare quel sì: la pubblichi sempre, con `--tocca (\w+)`, al passo (\d+) /);
   assert.ok(m, 'la frase sulle librerie');
   assert.match(passi[m[2]] || '', /^Decide l'owner/, `il passo ${m[2]} è «${passi[m[2]]}»`);
