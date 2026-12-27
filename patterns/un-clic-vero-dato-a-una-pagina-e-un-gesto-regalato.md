@@ -81,17 +81,17 @@ e punto (`src/main/services/adSkip.js`).
   sua pubblicità, e spende il gesto rimasto. Il main non sa chi ha chiesto la finestra; il preload sa che cosa l'utente ha toccato.
 - **Il clic su un documento ancora vuoto è della pagina di prima** (#1822.3, #3423.1). Chromium lo scarta solo per
   qualche decimo di secondo dopo l'arrivo (misurato: dai 300 ai 500 ms), poi lo consegna anche se non c'è niente a
-  schermo: averlo ricevuto non basta. Il preload dice anche se il clic è stato dato dopo il primo disegno
-  (`src/preload/haDisegnato.js`: l'istante del primo fotogramma con qualcosa in vista), e il main non conta quello dato
-  prima, nei primi quattro secondi: né gesto, né menu, né collegamento scelto. **Si confronta l'istante del clic, non
-  quello della consegna**: mentre un'app web esegue il suo codice il clic resta in fila, e quando arriva la pagina è già
-  scritta (o i quattro secondi sono già passati). **Al primo disegno di `performance` non si crede**: l'elenco è lo stesso per
-  la pagina e per il preload, e un `performance.mark('first-contentful-paint')` bastava a far valere ogni clic; quella
-  vera scatta anche per un testo bianco su bianco. Cosa si vede lo guarda `src/preload/qualcosaInVista.js` con la regola
-  della lettura (`visibilePagina.js`), più il foglio bianco, ciò che non è arrivato (immagini, caratteri) e un telo
-  sopra. Il bianco si riconosce dipingendolo, non dai numeri: `oklch(1 0 0)` è bianco. Un sito che disegna davvero
-  qualcosa prende i clic: la regola toglie il clic dato a schermo vuoto, non quello dato a una pagina ingannevole.
-  Schermo intero e scrittura negli appunti restano a Chromium, per la ragione qui sopra.
+  schermo: averlo ricevuto non basta. Nei primi quattro secondi il main fotografa la scheda finché non ci trova un punto
+  che non è bianco (`src/main/services/primoDisegno.js`), e il clic dato prima di allora non conta: né gesto, né menu, né
+  collegamento scelto. **Si guarda lo schermo, mai gli stili**: per tre giri un controllo sugli stili ha sbagliato nei due
+  versi (teli, maschere, trasparenze annidate, bianco in `oklch`; fondi scuri e riquadri che si vedevano bene), e guardando
+  faceva partire richieste vietate. Nemmeno al primo disegno di `performance` si crede: la pagina se lo scrive da sé con
+  `performance.mark`. La foto riesce anche mentre il sito esegue il suo codice, non mostra mai la pagina di prima (misurato
+  dopo `did-navigate`, stesso sito e altro sito), costa 6-27 ms e resta in memoria; dove non riesce valgono i quattro secondi.
+  **Si confronta l'istante del clic, non quello della consegna**: mentre un'app web lavora il clic resta in fila, e
+  quando arriva la pagina è già scritta (o i quattro secondi sono già passati); l'età la dice il preload. Un sito che
+  disegna davvero qualcosa prende i clic: la regola toglie il clic dato a schermo vuoto, non quello dato a una pagina
+  ingannevole. Schermo intero e scrittura negli appunti restano a Chromium, per la ragione qui sopra.
 - **Guardare una pagina non fa partire richieste** (#3423.1). Il mondo isolato di Filo non segue la CSP della pagina
   (`src/preload/mondo-esente.js`), quindi uno sfondo che lei vieta da lì si scarica lo stesso, e chi ha iniettato uno stile
   legge i campi nascosti. Le porte sono due: ricaricare l'immagine (`new Image()`) e **chiedere lo stile prima che Chromium
