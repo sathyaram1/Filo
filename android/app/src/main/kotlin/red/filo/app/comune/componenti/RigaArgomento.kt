@@ -102,7 +102,7 @@ internal fun ArgomentiNelFilo(domanda: CosaNelFilo.Domanda) {
                 Box(
                     Modifier.clip(RoundedCornerShape(Tema.raggio)).premibile { ambiente.argomenti.rimetti(visto) }.heightIn(min = Tema.polpastrello).padding(horizontal = 8.dp),
                     contentAlignment = Alignment.CenterEnd,
-                ) { NomeAccorciato("Rimetti ${visto.nomeBreve}", null, Tema.testoComando.copy(fontSize = Tema.testoTenue.fontSize)) }
+                ) { Rimetti(visto.nomeBreve) }
             } else {
                 val menu = Menu(nomeIntero(allegato), voci = ambiente.argomenti.voci(allegato), cosa = CosaTrascinabile(allegato.nomeBreve, allegato))
                 RigaArgomento(allegato, stato = stati[allegato.chi], menu = menu, aDestra = true) { ambiente.argomenti.apri(allegato) }
