@@ -438,12 +438,13 @@
     };
     document.addEventListener('mousedown', docClickHandler, true);
 
-    ta.focus();
+    if (inCasella()) { root.dataset.spostata = '1'; collapsed = true; root.classList.add('sn-sidebar-casella', 'sn-sidebar-collapsed'); }
+    if (!context || context.source !== 'casella') ta.focus();
     cambiato();
   }
 
   function expand({ ai = false } = {}) {
-    if (!root) return;
+    if (!root || mutaInCasella()) return;
     // La scelta dell'utente vince su quella del modello: la risposta resta da aprire, e la barra la annuncia.
     if (ai && (ridottoDallUtente || nascosto)) { aiPrefersOpen = true; return; }
     collapsed = false;
