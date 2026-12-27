@@ -381,7 +381,7 @@ async function azioneSpostaIcona(action, { sender }) {
     // «Condividi» detto da solo è l'icona della barra: se nel tasto destro quella non c'è, si intende la sua gemella lì.
     const gemelle = layout ? [] : D.nelTastoDestro(id, action.contesto);
     if (gemelle.length === 1 && (layout = await ferma(gemelle[0]))) action.icona = gemelle[0];
-    if (layout) return { executed: true, kept: false, output: { icona: action.icona, dove, layout } };
+    if (layout) return { executed: true, kept: false, output: { icona: gemelle[0] || id, dove, layout } };
     if (gemelle.length > 1) {
       const icone = gemelle.map((i) => `${i} (${D.nome(i)} ${D.CONTESTI[D.AZIONI[i].contesto].su})`).join(', ');
       return { executed: false, kept: false, output: { icona: 'invalid', id, dove, icone, piuDiUna: true } };
