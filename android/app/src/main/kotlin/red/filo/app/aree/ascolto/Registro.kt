@@ -85,17 +85,17 @@ class Registro(
 
     init {
         servizi.ambito.launch {
-            for (lavoro in fila) {
-                try {
-                    lavoro()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Una notifica storta non ferma le altre.
-                    annota(e)
-                }
-            }
+            for (lavoro in fila) senzaFermare(lavoro)
         }
+    }
+
+    /** Una notifica storta non ferma le altre, nemmeno se è così grande da esaurire la memoria del filo. */
+    private suspend fun senzaFermare(lavoro: suspend () -> Unit) = try {
+        lavoro()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        annota(e)
     }
 
     /** Solo il tipo e il punto: il messaggio dell'errore può contenere il testo di una notifica. */
