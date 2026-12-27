@@ -592,6 +592,7 @@
       const id = P ? P.risolvi('editor', a.elemento) : null;
       const nome = id ? P.nome('editor', id) : '';
       const testo = {
+        foto: 'Modifica della foto avviata',
         apri: 'Pannello degli strumenti aperto', chiudi: 'Pannello degli strumenti chiuso',
         blocca: 'Pannello degli strumenti tenuto aperto', sblocca: 'Pannello degli strumenti sbloccato',
         aggiungi: `Nel pannello degli strumenti · ${nome}`, togli: `Tolto dal pannello degli strumenti · ${nome}`,
