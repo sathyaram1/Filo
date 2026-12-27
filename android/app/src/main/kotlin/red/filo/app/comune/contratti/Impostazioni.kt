@@ -57,12 +57,14 @@ class Impostazione<T : Any> private constructor(
     fun daTesto(testo: String?): T = testo?.let(daTesto) ?: partenza
 
     companion object {
-        fun siNo(chiave: String, partenza: Boolean) = Impostazione(chiave, partenza, false, { it }, String::toBooleanStrictOrNull)
+        fun siNo(chiave: String, partenza: Boolean, rientro: Rientro = Rientro.COSI_COM_E) =
+            Impostazione(chiave, partenza, false, rientro, { it }, String::toBooleanStrictOrNull)
 
-        fun intero(chiave: String, partenza: Int, fra: IntRange = Int.MIN_VALUE..Int.MAX_VALUE) =
-            Impostazione(chiave, partenza, false, { it.coerceIn(fra) }) { t -> t.toIntOrNull()?.takeIf { it in fra } }
+        fun intero(chiave: String, partenza: Int, fra: IntRange = Int.MIN_VALUE..Int.MAX_VALUE, rientro: Rientro = Rientro.COSI_COM_E) =
+            Impostazione(chiave, partenza, false, rientro, { it.coerceIn(fra) }) { t -> t.toIntOrNull()?.takeIf { it in fra } }
 
-        fun testo(chiave: String, partenza: String = "", segreta: Boolean = false) = Impostazione(chiave, partenza, segreta, { it }) { it }
+        fun testo(chiave: String, partenza: String = "", segreta: Boolean = false) =
+            Impostazione(chiave, partenza, segreta, Rientro.COSI_COM_E, { it }) { it }
 
         inline fun <reified E : Enum<E>> scelta(chiave: String, partenza: E) = scelta(chiave, partenza, enumValues<E>().toList())
 
