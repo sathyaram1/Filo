@@ -314,7 +314,7 @@ if (isMainModule) {
       if (!mot.ok) { console.error(mot.message); process.exit(1); }
       const fuori = motiviFuoriPosto(verdict, mot.motivi);
       if (fuori) { console.error(fuori); process.exit(1); }
-      const s = await recordSecaudit(id, verdict, testo.testo, mot.motivi, verdict === 'fail' ? String(opz['--tipo']).trim() : '');
+      const s = await recordSecaudit(id, verdict, testo.testo, mot.motivi);
       if (s.rejected) esciRespinto(s);
       console.log(`stato ${id}: secaudit=${s.secauditVerdict}`);
       process.exit(0);
