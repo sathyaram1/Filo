@@ -288,7 +288,7 @@
       const C = global.SN_CONST;
       if (funzione(action).tipo === 'generazione' && IM && ((prezzo && prezzo.immagini) || (C && C.imageProducerRule && C.imageProducerRule(model)))) {
         // Si paga a immagine: il prezzo a token del catalogo è quello della variante più economica, e mentirebbe.
-        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality));
+        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality), c.risoluzione);
         if (usd == null) return nonNota('modello', 'Il prezzo per immagine di questo modello non è arrivato da OpenRouter: Filo non stima il costo senza.');
         fonte = 'immagine';
       } else {
