@@ -6,7 +6,7 @@ import { cerca, strumento, servizi, token, miniature, esiti, metti } from './ser
 
 const fatto = (h, t) => expect(h.locator('.dash-bubble-filo', { hasText: t }).last()).toBeVisible({ timeout: 60_000 });
 
-test('r3 r5 senza rete la frase non dice che l\'immagine non esiste; il testo scritto nel campo resta', async ({ app, openTab }) => {
+test('r3 senza rete la frase non dice che l\'immagine non esiste', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   await home(app);
   await servizi(app, [{ text: 'x' }]);
@@ -17,13 +17,18 @@ test('r3 r5 senza rete la frase non dice che l\'immagine non esiste; il testo sc
   await campo.fill('un lago');
   await campo.press('Enter');
   await expect(p.locator('#sfondoHomeErrore')).toBeVisible({ timeout: 20_000 });
-  const frase = await p.locator('#sfondoHomeErrore').innerText();
+  expect(await p.locator('#sfondoHomeErrore').innerText()).not.toMatch(/nessuna immagine trovata/i);
+});
+
+test('r5 il testo scritto nel campo delle Preferenze resta dopo un ricaricamento', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await home(app);
+  const p = await openTab('filo://preferences/preferences.html');
+  const campo = p.locator('#sfondoHomeParole');
   await campo.fill('un lago di montagna all\'alba con la nebbia');
   await p.waitForTimeout(1500);
   await p.reload();
-  await p.waitForTimeout(1500);
-  expect.soft(frase, 'r3').not.toMatch(/nessuna immagine trovata/i);
-  expect.soft(await campo.inputValue(), 'r5').toContain('nebbia');
+  await expect(campo).toHaveValue(/nebbia/, { timeout: 8000 });
 });
 
 test('r7 lo sfondo di adesso entra nel carosello con autore e licenza', async ({ app, openTab }) => {
