@@ -190,7 +190,7 @@ test('ogni voce dice da dove viene, e rimetterla in uso non le cambia origine', 
 
 test('l\'interruttore: spenta non entra niente e le voci di prima restano; solo da Filo non tiene un incolla mai visto', async () => {
   await copiato('di prima');
-  await impostazione('spenta');
+  await impostazione({ appuntiDa: 'tutti', security: { cronologiaAppunti: false } });
   for (const via of ['', 'guardia', 'paste']) assert.equal((await copiato('dopo', { via })).tenuta, false);
   assert.deepEqual(await testi(), ['di prima']);
   await impostazione('filo');
