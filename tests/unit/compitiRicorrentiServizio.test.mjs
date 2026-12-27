@@ -474,7 +474,7 @@ test('dalla chat non si chiede un sì per ciò che non si può fare: l’errore 
 test('ogni cosa che il modello può chiedere su un compito Filo la sa fare, con le stesse cadenze', async () => {
   const { operazione, cadenza } = globalThis.SN_ACTION_TOOLS.TOOLS.COMPITO_RICORRENTE.properties;
   assert.deepEqual([...cadenza.enum], Object.keys(C.CADENZE));
-  assert.deepEqual([...operazione.enum].sort(), [...Azione.OPERAZIONI].sort());
+  assert.deepEqual([...operazione.enum].sort(), [...C.OPERAZIONI].sort());
   for (const op of operazione.enum) {
     const c = await nuovo({ titolo: `Prova ${op}` });
     if (op === 'rimetti') await Main.stato(c.id, 'elimina');
