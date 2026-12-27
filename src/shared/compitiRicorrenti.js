@@ -12,6 +12,9 @@
     mese: Object.freeze({ nome: 'ogni mese', alMese: 1 }),
   });
   const DI_SERIE = 'settimana';
+  // Ciò che la chat può fare su un compito. Lo strumento del modello (actionTools.js) si carica anche senza questo file e le
+  // riscrive: che siano le stesse lo tiene tests/unit/compitiRicorrentiServizio.test.mjs.
+  const OPERAZIONI = Object.freeze(['crea', 'modifica', 'elenca', 'lancia', 'sospendi', 'riprendi', 'elimina', 'rimetti']);
   // Il tetto di un giro, in dollari: circa cinque volte un giro col modello di partenza.
   const TETTO_GIRO = 0.4;
   const GIRI = 16;
