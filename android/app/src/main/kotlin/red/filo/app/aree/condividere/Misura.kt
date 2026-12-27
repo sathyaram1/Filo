@@ -24,16 +24,16 @@ internal const val LETTERE_PER_PAGINA = 3_000
  */
 private const val TOKEN_PER_PAGINA = 4_300L
 
-internal data class Peso(val pagine: Int = 0, val byte: Long = 0, val token: Long = 0) {
+internal data class Peso(val pagine: Int = 0, val byte: Long = 0, val token: Token = Token()) {
     operator fun plus(altro: Peso) = Peso(pagine + altro.pagine, byte + altro.byte, token + altro.token)
-    fun ciSta(limiti: LimitiDelModello) = pagine <= limiti.pagine && byte <= limiti.byte && token <= limiti.token
+    fun ciSta(limiti: LimitiDelModello) = pagine <= limiti.pagine && byte <= limiti.byte && token.alMassimo <= limiti.token
 }
 
 internal fun peso(allegato: Allegato, limiti: LimitiDelModello): Peso = when (allegato) {
-    is Allegato.Testo -> Peso(token = tokenDi(allegato.testo.toByteArray().size.toLong()))
-    is Allegato.Link -> Peso(token = 100)
+    is Allegato.Testo -> Peso(token = tokenDi(allegato.testo))
+    is Allegato.Link -> Peso(token = Token(100))
     // Già rimpicciolita, un JPEG di quella misura di rado arriva a tanto.
-    is Allegato.Immagine -> Peso(byte = 2_000_000L * allegato.pezzi, token = limiti.tokenFoto * allegato.pezzi)
+    is Allegato.Immagine -> Peso(byte = 2_000_000L * allegato.pezzi, token = Token(limiti.tokenFoto * allegato.pezzi))
     is Allegato.File -> {
         val byte = allegato.dimensione ?: 0
         val tutte = allegato.pagine
