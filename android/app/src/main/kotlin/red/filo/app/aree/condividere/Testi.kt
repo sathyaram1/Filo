@@ -81,6 +81,9 @@ internal fun rtfInTesto(da: File, a: File) = da.inputStream().buffered().use { g
     }
 }
 
+/** Una parola di comando ha al più 32 lettere. */
+private const val LUNGA = 40
+
 private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
 private val SEGNI_RTF = mapOf("emdash" to "—", "endash" to "–", "bullet" to "•", "lquote" to "‘", "rquote" to "’", "ldblquote" to "“", "rdblquote" to "”")
 private val SENZA_PAROLE = setOf("fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "listtable")
