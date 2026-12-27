@@ -8,7 +8,7 @@ const percorsoDelFile = (f) => {
   try { return (window.filo && window.filo.percorsoDelFile) ? window.filo.percorsoDelFile(f) : ''; } catch (_) { return ''; }
 };
 // Il tasto destro su un file della barra di scrittura: il nome sensato prima di mandarlo, o toglierlo.
-function menuFileInArrivo(e, { percorso, togli, suRinominato }) {
+function menuFileInArrivo(e, { percorso, apri, togli, suRinominato }) {
   e.preventDefault();
   const ancora = e.currentTarget;
   const r = ancora.getBoundingClientRect();
