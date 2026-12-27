@@ -87,9 +87,10 @@ internal suspend fun Servizi.togliRimesse(giornale: File) {
                 esegui(
                     // Senza un id suo una parola tolta lascia il posto a un'altra: lì si va per chiave.
                     if (tabella.haId) {
-                        "DELETE FROM main.`${tabella.nome}` WHERE id IN (SELECT nuovo FROM copia.abbinate WHERE tabella = '${tabella.nome}')"
+                        "DELETE FROM main.`${tabella.nome}` WHERE id IN (SELECT nuovo FROM copia.abbinate WHERE tabella = '${tabella.nome}' AND nuova)"
                     } else {
-                        "DELETE FROM main.`${tabella.nome}` WHERE (${tabella.chiave.joinToString()}) IN (SELECT ${tabella.chiave.joinToString()} FROM copia.`${tabella.nome}`)"
+                        "DELETE FROM main.`${tabella.nome}` WHERE (${tabella.chiave.joinToString()}) IN (SELECT ${tabella.chiave.joinToString()} FROM copia.`${tabella.nome}` " +
+                            "WHERE rowid IN (SELECT vecchio FROM copia.abbinate WHERE tabella = '${tabella.nome}' AND nuova))"
                     },
                 )
                 for (colonna in tabella.colonne.filter { it.siCompleta }) {
