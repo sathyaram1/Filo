@@ -86,6 +86,35 @@ class AttivitaPrincipaleTest {
     }
 
     @Test
+    fun `mandata una domanda si apre il filo e la barra lascia la tastiera, dalla casa e da dentro il filo`() {
+        val mandate = mutableListOf<String>()
+        val risponde = object : Area {
+            override val nome = "finta"
+            override fun schermate(servizi: Servizi) = listOf(Schermata(Navigazione.FILO) { BasicText("Il filo di prova", Modifier.fillMaxSize()) })
+            override fun domande(servizi: Servizi) = object : Domande { override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto.testo } }
+        }
+        val finti = ServiziFinti(schermo.activity.application, listOf(Casa, Ricerca, risponde))
+        finti.aree.avvia()
+        val casa = finti.aree.schermate.single { it.nome == Navigazione.CASA }
+        schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(finti.bozza, sfondo = null) { casa.contenuto(null) } } }
+        val barra = schermo.onNode(hasSetTextAction())
+        for ((domanda, manda) in listOf<Pair<String, () -> Unit>>(
+            "a che ora chiude?" to { barra.performImeAction() },
+            "e domani a pranzo?" to { schermo.onNodeWithText("Chiedi a Filo").performClick() },
+        )) {
+            barra.performClick()
+            barra.performTextInput(domanda)
+            schermo.waitUntil(5_000) { schermo.onNodeWithText("Chiedi a Filo").isDisplayed() }
+            manda()
+            schermo.waitUntil("mandata: $domanda", 10_000) { mandate.lastOrNull() == domanda }
+            schermo.waitUntil("si vede il filo", 5_000) { schermo.onNodeWithText("Il filo di prova").isDisplayed() }
+            barra.assertIsNotFocused()
+            assertEquals(Navigazione.FILO, finti.navigazione.pila.value.last().schermata)
+        }
+        finti.ambito.cancel()
+    }
+
+    @Test
     fun `all'avvio non si chiede niente, e ciò che vuole un permesso resta spento`() {
         schermo.waitForIdle()
         val attivita = schermo.activity
