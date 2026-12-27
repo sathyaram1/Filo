@@ -173,7 +173,15 @@
               if (t === 'begin') {
                 const m = figlio(e, 'ffData');
                 const ck = figlio(m, 'checkBox');
-                campi.push({ fase: 'istr', istr: '', modulo: m && figlio(m, 'textInput') ? e : null });
+                const dd = figlio(m, 'ddList');
+                campi.push({ fase: 'istr', istr: '', modulo: m && figlio(m, 'textInput') ? e : null, elenco: !!dd });
+                if (dd) {
+                  // Il valore è un numero di voce, e il testo non sta nel file: lo mostra Word, e qui Filo.
+                  const voci = figli(dd, 'listEntry').map((x) => (attr(x, 'w:val') || '').trim());
+                  const scelta = num(figlio(dd, 'result'), 'w:val');
+                  const t = voci[scelta ?? num(figlio(dd, 'default'), 'w:val') ?? 0] || '\u2002'.repeat(5);
+                  out.push({ k: 'testo', el: e, testo: t, lun: t.length, css, r: o, rev: inf.rev, fermo: !!inf.fermo, intero: true, controllo: e, vuoto: scelta == null, scelte: [...new Set(voci.filter(Boolean))], libera: false });
+                }
                 if (ck) {
                   const c = figlio(ck, 'checked');
                   uno('casella', e, { su: c ? stili.acceso(c) : !!stili.acceso(figlio(ck, 'default')), come: 'ff' });
