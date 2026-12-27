@@ -201,10 +201,15 @@ async function guarda(voci, { cosa, sfondo = false, gate, segnale, avanzamento, 
         const m = await miniature(g);
         risposte.push(m.length ? gate.text({
           action: globalThis.SN_CONST.ACTIONS.DESCRIBE_IMAGE, messages: P.cercaFoto({ cosa, sfondo, immagini: m.map((x) => x.dato) }), ...(segnale ? { signal: segnale } : {}),
-        }).then((t) => { esito.guardate += m.length; return numeriDi(t, m.length).map((n) => m[n - 1].v); }, (e) => { esito.errore = e; return []; }) : []);
+        }).then((t) => { esito.guardate += m.length; return numeriDi(t, m.length).map((n) => m[n - 1].v); }, (e) => { if (segnale && segnale.aborted) esito.fermata = true; else esito.errore = e; return []; }) : []);
       }
       for (const r of risposte) giusta.push(...await r);
-      while (giusta.length && esito.trovate < S().FOTO_BASTANO) if (await trovata(giusta.shift(), riduci)) esito.trovate++;
+      while (giusta.length && esito.trovate < S().FOTO_BASTANO) {
+        const v = giusta.shift();
+        if (await trovata(v, riduci)) { esito.trovate++; perNome = perNome || !!v.nominata; }
+      }
+      if (esito.fermata) break;
+      esito.passate = i + giro.length;
       // Un modello che non risponde non risponderà nemmeno al gruppo dopo: si dice, senza spendere sul resto.
       if (esito.errore) break;
     }
