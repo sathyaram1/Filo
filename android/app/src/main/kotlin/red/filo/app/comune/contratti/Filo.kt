@@ -37,8 +37,19 @@ sealed interface CosaNelFilo {
     /** [disfa]: come si annulla, se si può. Resta scritto: «Annulla» funziona anche dopo che Filo è stato chiuso. */
     data class Azione(val testo: String, val disfa: Disfa? = null, val annullata: Boolean = false) : CosaNelFilo
 
-    /** Le cose numerose stanno ripiegate: «64 notifiche, fra cui…». [riferimento]: con cosa l'area ritrova il contenuto. */
-    data class Gruppo(val titolo: String, val quanti: Int, val righe: List<String>, val riferimento: String? = null) : CosaNelFilo
+    /**
+     * Le cose numerose stanno ripiegate: «64 notifiche, fra cui…». [riferimento]: con cosa l'area ritrova il contenuto.
+     * [schermata]: il tocco apre quella, col riferimento come argomento, invece di srotolare le [righe]. [soloQui]: il testo
+     * non esce dal telefono. Non va al modello, e chi mostra il gruppo non offre né copia né condivisione.
+     */
+    data class Gruppo(
+        val titolo: String,
+        val quanti: Int,
+        val righe: List<String>,
+        val riferimento: String? = null,
+        val schermata: String? = null,
+        val soloQui: Boolean = false,
+    ) : CosaNelFilo
 
     data class Nota(val testo: String) : CosaNelFilo
 }
