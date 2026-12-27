@@ -116,7 +116,6 @@ internal class PreparaChiamata(telefono: Telefono) : AzioneVersoQualcuno(telefon
     override val costo = Costo.SI_DISFA
 
     override fun aMano(argomenti: JSONObject) = argomenti.seguito("Apri il telefono", A_MANO to true)
-    override fun preferito(numeri: List<Numero>) = numeri.find { it.cellulare } ?: numeri.first()
 
     private fun detto(chi: Destinatario, a: JSONObject) = listOfNotNull(rubrica.leggibile(chi.numero) + chi.nota, chi.nome ?: a.testo("nota")).joinToString(", ")
 
