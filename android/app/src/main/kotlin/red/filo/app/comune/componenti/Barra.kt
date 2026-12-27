@@ -116,13 +116,6 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
         }
     }
 
-    Column(modifier.fillMaxWidth()) {
-    if (tolti.isNotEmpty()) {
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio)).premibile { bozza.rimettiITolti() }.heightIn(min = Tema.polpastrello).padding(horizontal = 20.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) { Rimetti(tolti.singleOrNull()?.nomeBreve ?: "tutti e ${tolti.size}") }
-    }
     Column(
         Modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
             .border(2.dp, if (sopra) Tema.accento else Color.Transparent, forma),
