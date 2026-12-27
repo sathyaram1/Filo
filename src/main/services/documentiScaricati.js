@@ -32,7 +32,7 @@ function davanti(scope) {
 }
 
 async function acceso() {
-  try { const s = await globalThis.SN_STORAGE.getSettings(); return !(s && s.documenti && s.documenti.apriScaricati === false); } catch (_) { return true; }
+  try { const s = await globalThis.SN_STORAGE.getSettings(); return !(s && s.documenti && (s.documenti.apriScaricati === false || s.documenti.apriQui === false)); } catch (_) { return true; }
 }
 
 /** Alla fine di un download. true se si è aperto da sé, e l'avviso non serve. */
