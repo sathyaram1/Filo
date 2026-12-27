@@ -4,7 +4,7 @@
 'use strict';
 
 if (!globalThis.SN_VERSIONI_RITIRATE) require('../shared/versioniRitirate.js');
-const { confrontaVersioni, versionePulita, ordinate } = globalThis.SN_VERSIONI_RITIRATE;
+const { parti, confrontaVersioni, versionePulita, ordinate } = globalThis.SN_VERSIONI_RITIRATE;
 
 const MODI = ['avvio', 'chiusura'];
 const MODO_PREDEFINITO = 'avvio';
