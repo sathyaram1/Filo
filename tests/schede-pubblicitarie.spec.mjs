@@ -372,6 +372,9 @@ for (const [nome, js] of Object.entries(APERTURE)) {
     const ad = su(testServer.html('<title>PUBBLICITA</title><body style="background:red">'), RETE);
     const page = await openTab(testServer.html(`<title>Film</title><button id="b" style="width:200px;height:60px" onclick="${js(ad)}">Play</button>`, { pubblico: true }));
     await page.click('#b');
+    await inGiudizio(app);
+    await page.waitForTimeout(500);
+    await rispondi(app);
     await expect(await carta(avvisi, RETE)).toBeVisible({ timeout: 8000 });
     expect((await stato(app)).maiNascoste).toBe(1);
     expect(await app.evaluate(() => [...new Set(globalThis.__coperta)])).toEqual([]);
