@@ -89,6 +89,9 @@ function argomentiSenzaRifare({ ingresso, uscita, modifiche, rapporto = '', band
   ];
 }
 
+// Un file che ha solo da sentire: la copertina di un brano è scritta fra i video, ma è una figura ferma.
+const soloAudio = (rapporto) => /Stream #\S+.*?: Audio: /.test(rapporto) && !String(rapporto).split('\n').some((r) => /Stream #\S+.*?: Video: /.test(r) && !/attached pic/.test(r));
+
 // La copia di lavoro di un video che la scheda non mostra: i flussi che Chromium sa leggere passano come sono (secondi),
 // gli altri si ricodificano. A frammenti, così si guarda mentre cresce.
 function argomentiLavoro({ ingresso, uscita, rapporto = '' }) {
