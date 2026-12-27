@@ -98,7 +98,9 @@ internal class Mosse(private val contesto: Context, private val davanti: Sguardo
 
     private fun sito(i: Indirizzo, frase: String): Mossa = con(
         frase, i.evidenza, i.inRiga, i.perIntero, Fatto.APERTO, "questo indirizzo",
-        listOf(Intent(Intent.ACTION_VIEW, "${i.url}".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)), Allegato.Link("${i.url}"), daCopiare = "${i.url}", evidenzaSempre = i.evidenza,
+        listOf(Intent(Intent.ACTION_VIEW, "${i.url}".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)), Allegato.Link("${i.url}"), daCopiare = "${i.url}",
+        // L'avviso sull'indirizzo resta anche qui: chi lo copia lo aprirà altrove.
+        senza = "$frase · nessuna app lo apre: tocca per copiarlo" to i.evidenza,
     )
 
     /**
