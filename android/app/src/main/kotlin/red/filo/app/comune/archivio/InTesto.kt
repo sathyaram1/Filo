@@ -2,6 +2,7 @@ package red.filo.app.comune.archivio
 
 import org.json.JSONArray
 import org.json.JSONObject
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.CosaNelFilo
