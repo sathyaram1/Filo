@@ -112,7 +112,7 @@ class SicurezzaTest {
         domande.vociDiPagina()[0].alTocco()
         chiedi("la mia chiave è ${ServerFinto.CATTIVA} va bene?")
         aspetta("che lo dica") { detti.any { "non l'ho mandata" in it } }
-        assertEquals("nella barra resta il resto", "la mia chiave è (chiave tolta) va bene?", servizi.bozza.contenuto.value.testo)
+        assertEquals("nella barra resta il resto", "la mia chiave è [chiave tolta] va bene?", servizi.bozza.contenuto.value.testo)
         assertEquals(emptyList<Any>(), server.richieste)
         assertTrue(proposte().first().testo.startsWith("Hai incollato una chiave"))
         servizi.bozza.prendi()
