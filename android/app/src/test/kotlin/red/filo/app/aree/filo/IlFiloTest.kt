@@ -149,7 +149,11 @@ class IlFiloTest {
     private fun siLegge(parola: String): Boolean {
         val fondo = schermo.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().singleOrNull()?.boundsInRoot?.bottom ?: return false
         return schermo.onAllNodes(hasText(parola, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
-            .any { it.layoutInfo.isPlaced && it.positionInRoot.y >= 0 && it.positionInRoot.y + it.size.height <= fondo }
+            .filter { it.layoutInfo.isPlaced }.any { nodo ->
+                val posato = mutableListOf<TextLayoutResult>().also { nodo.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
+                val riga = posato.getLineForOffset(posato.layoutInput.text.indexOf(parola))
+                nodo.positionInRoot.y + posato.getLineTop(riga) >= 0 && nodo.positionInRoot.y + posato.getLineBottom(riga) <= fondo
+            }
     }
 
     /** Dove sta ogni voce visibile, per id del suo testo. */
