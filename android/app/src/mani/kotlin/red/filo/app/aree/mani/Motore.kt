@@ -273,6 +273,7 @@ class Motore internal constructor(
     /** «Mai più quest'app», dalla striscia. */
     fun maiPiu() {
         val app = sua ?: return
+        portiere.scegli(app, Scelta.MAI)
         ferma("Non uso più ${portiere.nome(app)}")
     }
 
