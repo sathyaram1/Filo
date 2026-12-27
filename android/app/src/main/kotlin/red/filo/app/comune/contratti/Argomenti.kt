@@ -13,7 +13,7 @@ interface Argomenti {
     /** Di nuovo, dopo un errore che può passare. */
     fun riprova(allegato: Allegato)
 
-    /** Ciò che si può fare di un argomento che sta nel filo. «Togli dal filo» cancella anche la copia. */
+    /** Ciò che si può fare di un argomento che sta nel filo. «Togli dal filo» lo toglie anche dalla frase che aspetta di partire, e cancella la copia. */
     fun voci(allegato: Allegato): List<VoceDiMenu>
 
     /** Rimette nel filo ciò che si è appena tolto. */
