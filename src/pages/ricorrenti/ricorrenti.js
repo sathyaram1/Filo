@@ -149,7 +149,7 @@
     return v;
   }
   async function elimina(c) {
-    if (c.tipo === C.BONUS && (c.stato !== 'spento' || Object.keys(c.profilo).length)) {
+    if (c.tipo === C.BONUS && (c.stato !== 'spento' || c.illeggibile || Object.keys(c.profilo).length)) {
       const ok = await window.SN_CONFIRM_UI.confirm({ title: 'Elimina il cerca bonus', text: 'Cancella per sempre anche i dati che mi hai dato e i bonus trovati.', okLabel: 'Elimina' });
       if (!ok) return;
     }
