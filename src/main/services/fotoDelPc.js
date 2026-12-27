@@ -179,9 +179,9 @@ async function guarda(voci, { cosa, sfondo = false, gate, segnale, avanzamento, 
       const out = [];
       for (const v of gruppo) {
         // Uno screenshot di una pagina delicata salvato fra le foto resta fuori dal modello anche da qui.
-        let resta = false;
-        if (/\.png$/i.test(v.file)) { try { resta = await Delicate.daDelicata(await fsp.readFile(v.file)); } catch (_) { resta = true; } }
-        if (resta) { esito.delicate++; continue; }
+        try {
+          if (/\.png$/i.test(v.file) && await Delicate.daDelicata(await fsp.readFile(v.file))) { esito.delicate++; continue; }
+        } catch (_) { esito.mancate++; continue; }
         const m = await riduci({ file: v.file }, { lato: S().LATO_MINIATURA, qualita: 0.72 });
         if (m) out.push({ v, dato: m.dato }); else esito.mancate++;
       }
