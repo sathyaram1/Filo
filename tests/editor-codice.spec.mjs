@@ -141,7 +141,7 @@ test('un file cambiato fuori da Filo si ricarica, e l\'Aiuto lo cambia con una m
   // Un pezzo che compare due volte, o non c'è, non si tocca.
   expect(await page.evaluate((id) => window.SN_AIUTO_APP.applica([{ op: 'sostituisci', cerca: 'a', con: 'z' }], id), letto.id)).toBe(0);
   expect(await page.evaluate(() => window.SN_AIUTO_APP.applica([{ op: 'sostituisci', cerca: 'x', con: 'y' }], 'un-altro-file'))).toBe(null);
-  await page.locator('.ed-toast', { hasText: 'Filo ha cambiato il file' }).locator('.ed-toast-action').click();
+  await page.locator('.ed-toast', { hasText: 'return a - b;' }).locator('.ed-toast-action').click();
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe(fuori);
 });
 
