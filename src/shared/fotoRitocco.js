@@ -477,7 +477,9 @@
       if (chiusa) return;
       sospendi();
       chiusa = true;
+      segnaAttesa();
       document.removeEventListener('keydown', tasti, true);
+      document.removeEventListener('copy', copiato, true);
       window.removeEventListener('pagehide', uscendo);
       clearTimeout(quiete);
       if (rendering) cancelAnimationFrame(rendering);
