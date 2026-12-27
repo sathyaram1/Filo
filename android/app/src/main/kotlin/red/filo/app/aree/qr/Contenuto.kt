@@ -5,12 +5,14 @@ import com.google.zxing.Result
 import com.google.zxing.client.result.AddressBookParsedResult
 import com.google.zxing.client.result.CalendarParsedResult
 import com.google.zxing.client.result.EmailAddressParsedResult
-import com.google.zxing.client.result.GeoParsedResult
 import com.google.zxing.client.result.ResultParser
 import com.google.zxing.client.result.SMSParsedResult
 import com.google.zxing.client.result.TelParsedResult
 import com.google.zxing.client.result.URIParsedResult
 import com.google.zxing.client.result.WifiParsedResult
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Cosa c'è scritto in un codice. L'ha scritto un estraneo: ciò che non si riconosce è testo da copiare, mai un comando. */
 internal sealed interface Contenuto {
