@@ -24,7 +24,11 @@ interface TabellaDiRicerca {
      */
     suspend fun impara(fonte: String, chiave: String, parola: Parola)
 
-    suspend fun dimentica(fonte: String, chiave: String, testo: String)
+    /**
+     * Toglie una parola, solo quella messa da [origine]: annullarne una del modello non tocca la stessa parola insegnata
+     * dall'utente.
+     */
+    suspend fun dimentica(fonte: String, chiave: String, testo: String, origine: Origine = Origine.MODELLO)
 }
 
 /** Una riga della tabella. [chiave] la identifica dentro la sua fonte, e non cambia da una riscrittura all'altra. */
