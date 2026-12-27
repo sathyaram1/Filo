@@ -375,7 +375,7 @@
     riga.aggiorna();
     if (quale === 'log' && dove <= 1) vista.vaiInFondo();
     else if (forma) forma.vaiARiga(dove);
-    else vista.vaiARiga(dove, { fuoco: false });
+    else vista.vaiARiga(dove, { fuoco: false, inCima: true });
     aggiornaColonna();
     return true;
   }
