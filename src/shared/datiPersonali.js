@@ -208,7 +208,7 @@
     const out = [];
     for (const d of Array.isArray(v) ? v.slice(0, TETTO * 2) : []) {
       if (!d || ![d.x, d.y, d.w, d.h].every((n) => Number.isFinite(n))) continue;
-      const tipo = TIPI.find((t) => t.toLowerCase() === String(d.tipo || '').trim().toLowerCase());
+      const tipo = TIPI.find((t) => t.toLowerCase() === String(d.tipo || '').trim().toLowerCase()) || (anche ? ALTRI : '');
       if (!tipo) continue;
       const x = Math.max(0, d.x); const y = Math.max(0, d.y);
       const w = Math.min(1, d.x + d.w) - x; const h = Math.min(1, d.y + d.h) - y;
