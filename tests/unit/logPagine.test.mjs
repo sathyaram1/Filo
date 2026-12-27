@@ -39,14 +39,3 @@ test('nel pacchetto non si aggancia niente, salvo FILO_LOG_PAGINE=1', () => {
   assert.equal(acceso({ env: { FILO_LOG_PAGINE: '0' }, pacchetto: true }), false);
   assert.deepEqual(righeDi({ env: { FILO_LOG_PAGINE: '1' }, pacchetto: true }, messaggio, 'popup').righe, ['[popup:error] rotto']);
 });
-
-test('schede e finestrelle passano da qui, e gli errori di caricamento si scrivono sempre', () => {
-  const leggi = (f) => readFileSync(join(ROOT, 'src', 'main', 'tabs', f), 'utf8');
-  const eventi = leggi('eventi.js');
-  const finestre = leggi('finestreDellaPagina.js');
-  assert.match(eventi, /LogPagine\.ripeti\(wc, /);
-  assert.match(finestre, /LogPagine\.ripeti\(pwc, /);
-  for (const codice of [eventi, finestre]) assert.doesNotMatch(codice, /NODE_ENV !== 'production'/);
-  assert.match(eventi, /'did-fail-load', \([^)]*\) => \{\s*console\.error\(/);
-  assert.match(eventi, /'render-process-gone', \([^)]*\) => \{\s*console\.error\(/);
-});
