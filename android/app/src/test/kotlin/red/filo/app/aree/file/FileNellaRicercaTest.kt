@@ -240,7 +240,7 @@ class FileNellaRicercaTest {
         riga(Trovafile.RINOMINATO).performClick()
         vediRiga("documento(3).pdf")
         assertEquals("documento(3).pdf", file.file[0].nome)
-        sparisce("Rinominato in Consuntivo (1).pdf · Annulla")
+        sparisce(Trovafile.RINOMINATO)
         schermo.waitForIdle()
 
         premi("documento(3).pdf", "Rinomina")
