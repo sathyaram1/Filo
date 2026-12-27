@@ -119,6 +119,7 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     fun prendiTutto(): Contenuto {
         _tolti.value = emptyList()
         // Chi l'aveva chiesta se n'è andato con la barra: senza, la tastiera si aprirebbe la prossima volta che si apre Filo.
+        tastieraAperta()
         return _contenuto.getAndUpdate { Contenuto() }
     }
 
