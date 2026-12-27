@@ -138,7 +138,8 @@ class Copertura(regole: JSONObject) {
 
         fun copri(annunciato: Boolean, nominato: Boolean, account: Boolean) {
             for (l in link) if (annunciato || chiaviDeiLink.containsMatchIn(piatto.substring(l)) || account && opaco(testo.substring(l))) copri(l, LINK_COPERTO) else via(l)
-            if (nome && TELEFONO.matches(testo.trim())) return
+            // Il numero di chi manda un SMS sta anche nel titolo: lì si riconosce dal prefisso.
+            if ((nome || testo.startsWith('+')) && TELEFONO.matches(testo.trim())) return
             val solo = !nome && testo.trim().let { it.length <= 24 && SOLO_CODICE.matches(it) }
             if (!annunciato && !solo) {
                 // Nessuno ne parla, ma sei cifre in fila sono la forma dei codici: quelle innocue si riconoscono, il resto si copre.
