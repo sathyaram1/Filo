@@ -88,7 +88,10 @@ class ManiSulTelefonoTest {
     }
 
     private fun <T : Any> compito(guida: suspend Compito.() -> T): Deferred<T?> = ambito.async { motore.compito("Prova", guida) }
-    private fun <T> Deferred<T>.esito() = runBlocking { withTimeout(30_000) { await() } }
+    private fun <T> Deferred<T>.esito(): T {
+        finche("il compito finisce") { isCompleted }
+        return runBlocking { await() }
+    }
     private suspend fun Compito.elemento(quale: (Elemento) -> Boolean) = leggi().schermo!!.elementi.first(quale)
 
     /** Android lo viene a sapere con calma, e fino ad allora accenderlo non ha effetto. */
