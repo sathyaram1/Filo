@@ -16,6 +16,22 @@ copyFileSync(VERA, join(FOTO, 'gatto.jpg'));
 test.afterAll(() => togliCartella(FOTO));
 const foto = () => strumento('file', { azione: 'foto', cosa: 'il gatto', parole: ['gatto'], sfondo: 'metti' });
 
+for (const liv of ['conservativo', 'default', 'automatico']) {
+  test(`B ${liv} seconda richiesta`, async ({ app }) => {
+    test.setTimeout(120_000);
+    const h = await home(app);
+    await livelloAutonomia(app, 'automatico');
+    await servizi(app, [foto(), { text: 'Auto.' }]);
+    await chiedi(h, 'metti come sfondo il gatto');
+    await expect(h.locator('.dash-bubble-filo', { hasText: 'Auto.' }).last()).toBeVisible({ timeout: 60_000 });
+    await livelloAutonomia(app, liv);
+    await servizi(app, [foto(), { text: 'Seconda.' }]);
+    await chiedi(h, 'metti come sfondo il gatto bis');
+    await h.waitForTimeout(6000);
+    await h.screenshot({ path: join(SHOTS, `v3498-seconda-${liv}.png`) });
+    console.log('SECONDA', liv, 'CONFERMA', await confirmText(h), 'guardate', (await spia(app, '__guardate')).length, 'BOLLE', JSON.stringify((await h.locator('#bubbles').innerText()).slice(-300)), 'HTML', (await h.locator('#bubbles').evaluate((e) => e.lastElementChild.outerHTML)).slice(0, 1800));
+  });
+}
 for (const liv of ['conservativo', 'default']) {
   test(`${liv}: chiede prima`, async ({ app }) => {
     const h = await home(app);
