@@ -265,21 +265,13 @@ export function leggiSorgenti(root) {
  */
 export function specDellaScelta({ changed, base, root = ROOT }) {
   // `ls-files` e filtro in memoria: `--error-unmatch` stampava un errore per ogni spec inesistente, e sembrava un guasto.
-  let elenco = [];
+  let tracked = [];
   try {
-    elenco = execFileSync('git', ['ls-files', '-z', 'tests/*.spec.mjs'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).split('\u0000').filter(Boolean);
-  } catch { /* senza elenco non parte nessuno spec, come senza git */ }
-  const tracked = new Set(elenco);
+    tracked = execFileSync('git', ['ls-files', '-z', 'tests/*.spec.mjs'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).split('\u0000').filter(Boolean);
+  } catch { /* senza git non c'è niente da scegliere */ }
   const soloCommenti = cambiatiSoloNeiCommenti(changed, { base, root });
   const veri = changed.filter((f) => !soloCommenti.includes(f));
-  const perNome = specPerNome(veri, elenco);
-  const perUso = specCheUsano(veri, leggiSorgenti(root));
-  const specs = [...new Set([...perNome.specs, ...perUso.specs])].filter((s) => tracked.has(`${s}.spec.mjs`));
-  const aree = new Map();
-  for (const { file, area } of [...perNome.larghe, ...perUso.larghe]) aree.set(file, new Set([...(aree.get(file) || []), ...area]));
-  const troppoLarghi = [...aree].map(([file, area]) => ({ file, spec: area.size, lanciati: specs.filter((s) => area.has(s)).length }));
-  const lasciati = [...new Set([...aree.values()].flatMap((a) => [...a]))].filter((s) => !specs.includes(s)).length;
-  return { specs, soloCommenti, troppoLarghi, lasciati };
+  return { soloCommenti, ...scegliSpec({ changed: veri, tracked, sorgenti: leggiSorgenti(root) }) };
 }
 
 function elencoCorto(file, mostrati = 8) {
