@@ -127,7 +127,7 @@ test('«torna all\'originale» si legge in un posto solo, per la chat e per l\'A
     assert.equal(S.alOriginale(v), false, String(v));
     assert.equal(L.alOriginale({ originale: v }), false, String(v));
   }
-  for (const p of ['src/content/aiutoPagina.js', 'src/shared/actionLevels.js', 'src/main/services/azioni/naviga.js']) {
+  for (const p of ['src/content/aiutoPagina.js', ...fileDeiLivelli().map((n) => `src/shared/${n}`), 'src/main/services/azioni/naviga.js']) {
     assert.doesNotMatch(sorgente(p), /originale[^\n]*toLowerCase\(\)[^\n]*'true'/, `${p} rilegge il campo da sé`);
   }
   assert.match(sorgente('src/content/aiutoPagina.js'), /SN_TRADUZIONE_PAGINA[\s\S]*alOriginale\(page\.originale\)/);
