@@ -44,8 +44,9 @@ function dalWeb(a, out, lista) {
 }
 
 function create(out, lista) {
+  const mancate = (out.mancate ? ` Altre ${out.mancate} non sono riuscite.` : '')
+    + (out.chieste ? ` L'utente ne voleva ${out.chieste}, ma il massimo è ${out.massimo} per volta: diglielo; le altre se le chiede ancora.` : '');
   if (lista.length && out.sfondo) {
-    const mancate = out.mancate ? ` Altre ${out.mancate} non sono riuscite.` : '';
     const una = lista.length === 1 && out.sfondo === 'metti' ? ' Ne ho creata una sola: se ne vuole altre fra cui scegliere, disegna con sfondo alternative.' : '';
     return `[Sfondo creato (${ids(lista)}). ${delloSfondo(out, lista)}${mancate}${una}]`;
   }
