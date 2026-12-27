@@ -473,25 +473,6 @@ module.exports = function register(on, ctx) {
     return (await CopiaUnica().scrivi(copia)) ? { ok: true } : { ok: false, error: 'clipboard' };
   });
 
-<<<<<<< ORIG_HEAD
-=======
-  async function inCronologia(e, via) {
-    if (!e) return { ok: true };
-    // `tenuta: false` dice alla pagina di non far descrivere a un modello un'immagine che la cronologia non tiene.
-    if (!(await Tolti().daTenere(e, via))) return { ok: true, tenuta: false };
-    // «Tieni la cronologia degli appunti» spento (#1257): Copia e Incolla passano tutti di qui, e non aggiungono niente.
-    if (((await Storage.getSettings()).security || {}).cronologiaAppunti === false) return { ok: true, tenuta: false };
-    const nuova = chiaveAppunto(e);
-    await Appunti().cambia((voci) => {
-      const viste = new Set([nuova]);
-      const resto = voci.filter((x) => { const k = chiaveAppunto(x); if (viste.has(k)) return false; viste.add(k); return true; });
-      return [{ ...e, ts: Date.now(), nascosta: undefined }, ...resto];
-    });
-    clipboardChanged();
-    return { ok: true };
-  }
-
->>>>>>> origin/main
   on(MSG.UPDATE_CLIPBOARD_DESCRIPTION, async (msg) => {
     const scritta = await Appunti().cambia((voci) => {
       const x = voci.find((v) => v.type === 'image' && v.dataUrl === msg.dataUrl);
