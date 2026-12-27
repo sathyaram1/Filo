@@ -73,11 +73,11 @@ private fun momento(quando: Long, altro: Long?): String {
 fun RigaBuco.dalleAlle(): String ="dalle ${momento(da, a)}" + (a?.let { " alle ${momento(it, da)}" } ?: "")
 
 fun RigaBuco.frase(): String = when {
-    causa == Causa.SPENTO -> "Ascolto spento ${quando()}"
-    a == null -> "Non vedo ${quando()}"
+    causa == Causa.SPENTO -> "Ascolto spento ${dalleAlle()}"
+    a == null -> "Non vedo ${dalleAlle()}"
     // L'inizio è l'ultimo segno di vita: più preciso di così non si sa.
-    causa == Causa.TELEFONO_SPENTO -> "Non ho visto ${quando().replaceFirst("dalle", "circa dalle")}"
-    else -> "Non ho visto ${quando()}"
+    causa == Causa.TELEFONO_SPENTO -> "Non ho visto circa ${dalleAlle()}"
+    else -> "Non ho visto ${dalleAlle()}"
 }
 
 fun RigaBuco.perche(): String = when (causa) {
