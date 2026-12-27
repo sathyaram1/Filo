@@ -19,7 +19,7 @@ test('CSV all\'italiana: la somma è quella giusta, il totale scritto in fondo n
   assert.equal(s.titoli, 0);
   const conti = v.contiColonna(0, 1);
   assert.equal(conti.somma, 1220);
-  assert.equal(conti.quanti ?? conti.numeri ?? conti.quante, 3, JSON.stringify(conti));
+  assert.equal(conti.numeri, 3);
   v.vista(0, { ordine: { c: 1, verso: 1 } });
   assert.deepEqual(celle(v).map((r) => r[0]), ['c', 'a', 'b', 'Totale'], 'il totale resta in fondo');
 });
