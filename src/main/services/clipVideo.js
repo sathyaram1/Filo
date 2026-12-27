@@ -361,4 +361,4 @@ function esitiPerModello(actions) {
   return blocchi.join('\n\n');
 }
 
-module.exports = { perLaChat, riprova, videoDelComputer, videoScaricato, esitiPerModello, normalizza, secondi, tempo, formatoDi, argomentiTaglio, durataDa, eseguiFfmpeg, durataDi, MAX_CLIP, MAX_DURATA_S, VERTICALE };
+module.exports = { perLaChat, riprova, videoDelComputer, videoScaricato, esitiPerModello, normalizza, secondi, tempo, formatoDi, durataDa, eseguiFfmpeg, rapportoDi, trovaFfmpeg, MAX_CLIP, MAX_DURATA_S };
