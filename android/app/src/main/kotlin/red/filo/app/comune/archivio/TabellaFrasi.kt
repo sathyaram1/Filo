@@ -32,7 +32,10 @@ interface TabellaFrasi {
     @Query("SELECT * FROM frasi_in_attesa ORDER BY scritta, id")
     fun tutte(): Flow<List<RigaFrase>>
 
-    /** Quante ne ha tolte: chi manda la toglie prima, e se era già andata non la manda due volte. */
+    @Query("SELECT count(*) FROM frasi_in_attesa WHERE instr(allegati, :pezzo) > 0")
+    suspend fun quanteCon(pezzo: String): Int
+
+    /** Quante ne ha tolte:chi manda la toglie prima, e se era già andata non la manda due volte. */
     @Query("DELETE FROM frasi_in_attesa WHERE id = :id")
     suspend fun togli(id: Long): Int
 }
