@@ -267,10 +267,7 @@ async function aggiungi(e, { via = '', da = '' } = {}) {
 // Una voce tolta chiedendolo a Filo resta qui con `nascosta` (l'istante), finché qualcuno la rimette o la toglie davvero
 // (#1257): chi mostra la cronologia passa da `inVista`, il backup no.
 const inVista = (lista) => lista.filter((x) => !x.nascosta);
-const chiaveDi = (x) => {
-  if (!globalThis.SN_CLIPBOARD) require('../../shared/clipboardHistory.js');
-  return globalThis.SN_CLIPBOARD.chiave(x);
-};
+const chiaveDi = (x) => regole().chiave(x);
 /** `chiavi`: quali voci. `quando`: l'istante in cui si nascondono, 0 per rimetterle. Torna la lista scritta, o null. */
 const nascondi = (chiavi, quando) => cambia((tutte) => {
   const scelte = new Set(chiavi);
