@@ -248,18 +248,20 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
     await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
     const leggi = menu.locator('.sn-menu-altro [data-sn-icon-id="testo:readAloud"]');
     await expect(leggi).toBeVisible();
-    // Trascinata col mouse vero davanti a «Copia», nella fila: il mouse dello strato, dove sta il menu.
+    // Trascinata col mouse vero su «Copia», nella fila (le due si scambiano, #2556): il mouse dello strato, dove sta il menu.
     const da = await fermo(leggi);
-    const davanti = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="testo:copy"]'));
+    const copia = menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="testo:copy"]');
+    const su = await fermo(copia);
     await menu.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
     await menu.mouse.down();
     await menu.mouse.move(da.x + 10, da.y + 10, { steps: 3 });
-    await menu.mouse.move(davanti.x + 4, davanti.y + davanti.height / 2, { steps: 8 });
-    await expect(menu.locator('.sn-menu-row.sn-drop-hover')).toHaveCount(1);
+    await menu.mouse.move(su.x + 4, su.y + su.height / 2, { steps: 8 });
+    await expect(copia).toHaveClass(/sn-drop-hover/);
     await menu.mouse.up();
     // Si vede subito, nel menu ancora aperto.
-    await expect.poll(() => iconeDellaFila(menu)).toEqual(['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search', 'testo:help']);
-    await expect.poll(async () => (await salvata(app))['fila:testo'].slice(0, 4)).toEqual(['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search']);
+    await expect.poll(() => iconeDellaFila(menu)).toEqual(['testo:readAloud', 'testo:translate', 'testo:search', 'testo:help']);
+    await expect.poll(async () => (await salvata(app))['fila:testo'].slice(0, 3)).toEqual(['testo:readAloud', 'testo:translate', 'testo:search']);
+    expect((await salvata(app))['altro:testo']).toContain('testo:copy');
     const mossa = (await registro(app)).filter((e) => e.tipo === 'icone').pop();
     expect(mossa).toMatchObject({ via: 'interfaccia', dove: 'tasto-destro' });
     await chiudiApp(app);
