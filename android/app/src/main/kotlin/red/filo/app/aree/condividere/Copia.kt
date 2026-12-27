@@ -154,7 +154,7 @@ private suspend fun prepara(
         Allegato.File(chi, nome ?: "Documento.pdf", PDF, tenuto.length(), pagine)
     }
     else -> {
-        scrivendo { inUtf8(parte, pronta) }
+        scrivendo { if (tipo == Tipo.RTF) rtfInTesto(parte, pronta) else inUtf8(parte, pronta) }
         coroutineContext.ensureActive()
         metti(pronta, tenuto)
         Allegato.File(chi, nome ?: "Testo.txt", "text/plain", tenuto.length(), PagineDiTesto(tenuto).quante)
