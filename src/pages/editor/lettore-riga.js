@@ -104,7 +104,6 @@
       stato = 'leggo';
       disegna();
       const S = global.SN_EDITOR_SUMMARY;
-      const E = global.SN_ESTERNO;
       const oscuro = global.SN_SEGRETI_FILE.oscura(d.testo());
       let letto = S.testoAlModello(oscuro, LETTI_MAX);
       let r = null;
