@@ -70,27 +70,19 @@ private object Capricciosa : Azione by AzioneFinta("capricciosa") {
     override suspend fun annulla(ricevuta: String) = disfa()
 }
 
-/** Una casa con la sua barra, davanti a cui il filo scende, e due azioni che si disfano. */
-private object CasaDiProva : Area {
-    override val nome = "casa_di_prova"
+/** Due azioni che si disfano. */
+private object AzioniDiProva : Area {
+    override val nome = "azioni_di_prova"
     override fun azioni(servizi: Servizi) = listOf(AzioneFinta(), Capricciosa)
-    override fun schermate(servizi: Servizi) = listOf(
-        Schermata(Navigazione.CASA) {
-            Box(Modifier.fillMaxSize()) {
-                BasicText("Casa di prova", Modifier.align(Alignment.Center))
-                Barra(servizi.bozza, {}, Modifier.align(Alignment.BottomCenter))
-            }
-        },
-    )
 }
 
 class ConIlFilo : FiloApp() {
-    override val elenco = listOf(CasaDiProva, IlFilo)
+    override val elenco = listOf(Casa, AzioniDiProva, IlFilo)
 }
 
 private const val ORA = 3_600_000L
 
-/** Il filo nella finestra vera, davanti a una casa, con l'archivio vero. */
+/** Il filo nella finestra vera, davanti alla casa vera, con l'archivio vero. */
 @RunWith(AndroidJUnit4::class)
 @Config(application = ConIlFilo::class, qualifiers = "w411dp-h891dp-mdpi")
 class IlFiloTest {
