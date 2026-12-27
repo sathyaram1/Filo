@@ -1,6 +1,6 @@
 // Preferenze → «Documenti Word e LibreOffice» (#3494): ciò che resta sul computer dopo averli aperti (modifiche, dati dei
-// moduli, firme) e le proposte rifiutate, da togliere e rimettere voce per voce. Gli interruttori li salva preferences.js;
-// il resto il main (src/main/services/documentiAperti.js).
+// moduli, firme) e le proposte rifiutate, da togliere e rimettere voce per voce (le tiene il main,
+// src/main/services/documentiAperti.js), e gli interruttori, che salva preferences.js (`$`, `persist`).
 (function () {
   'use strict';
 
@@ -115,5 +115,43 @@
   window.SN_VOCI_PAGINA.push(vociRiga);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) carica(); });
 
-  window.SN_PREF_DOCUMENTI = { aggiorna };
+  let $ = null;
+  let persist = null;
+
+  function valoreDelCampo(k) {
+    switch (k) {
+      case 'documenti.apriQui': return $('documentiApriQui').checked;
+      case 'documenti.apriScaricati': return $('documentiApriScaricati').checked;
+      case 'documenti.ricordaDati': return $('documentiRicordaDati').checked;
+      default: return undefined;
+    }
+  }
+
+  function valoreSalvato(s, k) {
+    switch (k) {
+      case 'documenti.apriQui': return !(s.documenti && s.documenti.apriQui === false);
+      case 'documenti.apriScaricati': return !(s.documenti && s.documenti.apriScaricati === false);
+      case 'documenti.ricordaDati': return !(s.documenti && s.documenti.ricordaDati === false);
+      default: return undefined;
+    }
+  }
+
+  function riempi(settings, vuole) {
+    if (vuole('documenti.apriQui')) $('documentiApriQui').checked = valoreSalvato(settings, 'documenti.apriQui');
+    if (vuole('documenti.apriScaricati')) $('documentiApriScaricati').checked = valoreSalvato(settings, 'documenti.apriScaricati');
+    if (vuole('documenti.ricordaDati')) $('documentiRicordaDati').checked = valoreSalvato(settings, 'documenti.ricordaDati');
+    $('documentiApriScaricati').disabled = !$('documentiApriQui').checked;
+    aggiorna(settings);
+  }
+
+  function ascolta() {
+    for (const id of ['documentiApriQui', 'documentiApriScaricati', 'documentiRicordaDati']) {
+      $(id).addEventListener('change', () => { $('documentiApriScaricati').disabled = !$('documentiApriQui').checked; persist(); });
+    }
+  }
+
+  window.SN_PREF_DOCUMENTI = {
+    init(deps) { ({ $, persist } = deps); },
+    valoreDelCampo, valoreSalvato, riempi, ascolta,
+  };
 })();
