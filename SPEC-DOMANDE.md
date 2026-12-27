@@ -20,7 +20,7 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 - Un **lavoro non fidato** che tocca una parte delicata (L5) si ferma e aspetta il sì dell'owner.
 - Un **lavoro fidato** a catena pulita non si ferma per L5, che resta registrato: la regola è nel server, in `routine/regolaDelServer.js` (#3314).
 - Le **automazioni di GitHub** (`.github/`) del server vogliono il sì dell'owner anche su un lavoro fidato. Quelle dell'app lo vogliono se il lavoro non è fidato.
-- Il manutentore pulito salta un controllo di sicurezza bocciato su alcuni lavori fidati, mai su automazioni del server, chiavi, permessi e proprie guardie (server, `routine/manutentoreApprova.js`).
+- Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, chiunque l'abbia aperto: per sole regole prosegue, per un rilievo torna in correzione due volte, alla terza chiede all'owner (#3978).
 
 **1.6 Nascita.** Un feedback fidato salta i giudici, uno non fidato no. Se arriva da un processo dell'owner ma non è fidato, aspetta il sì in Ricevuti. Un lavoro server parte solo se è fidato.
 
