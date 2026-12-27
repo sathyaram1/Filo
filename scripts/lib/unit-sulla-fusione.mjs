@@ -404,10 +404,11 @@ export function lanciaUnit(dir, base, nome, { file = null } = {}) {
 
 /**
  * La prova. { esito, mainSha, rossi?, rossiMain?, file?, coda?, contenuto? } | { saltata, motivo } | { errore, mainSha? }.
- * `contenuto`: main è già dentro il ramo, e si è provato il ramo stesso. `lancia` è iniettabile solo per i test.
+ * `contenuto`: main è già dentro il ramo, e si è provato il ramo stesso. `corsa`: i rossi della corsa intera sul ramo
+ * (rossiDellaCorsa), per rifare solo i loro file. `lancia` è iniettabile solo per i test.
  */
 export function provaUnitSullaFusione({
-  root, punta, git = gitIn(root), gitStoria = gitIn(root, TETTO_STORIA_MS), lancia = lanciaUnit, scrivi = (s) => console.log(s),
+  root, punta, corsa = null, git = gitIn(root), gitStoria = gitIn(root, TETTO_STORIA_MS), lancia = lanciaUnit, scrivi = (s) => console.log(s),
 } = {}) {
   const remoti = git(['remote']);
   if (!remoti.ok) return { errore: `git non risponde (${primaRiga(remoti.out)})` };
