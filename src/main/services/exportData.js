@@ -643,6 +643,8 @@ const REGOLE_ALTRE_CHIAVI = {
   segnalazioniAnnunciate: 'stato',
   // I contatori di questa copia di Filo (#969): portati su un'altra, la stessa copia conterebbe due volte.
   contatoriGiornalieri: 'stato',
+  // Percorsi di questo computer, con le modifiche in file accanto: l'elenco di un altro staccherebbe le une dagli altri.
+  sn_documenti_aperti: 'stato',
   // Le chiavi del motore dei crediti tolto con #3239: un backup di prima non le rimette.
   ...Object.fromEntries(require('./chiaviRitirate').map((k) => [k, 'stato'])),
   avvisoCreditiRimedi: 'stato',
