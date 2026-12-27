@@ -136,6 +136,35 @@ class Giro2Test {
     }
 
     @Test
+    fun `r3b chiesto due volte dice com'è andata davvero`() {
+        runBlocking { notifiche(300) }
+        salva()
+        runBlocking { togliTutte() }
+        leggi()
+        lavori.aggiungi()
+        lavori.aggiungi()
+        runBlocking { lavori.aspetta() }
+        println("DUE ${lavori.rimessa.value} ${(lavori.rimessa.value as? Rimessa.NonRiuscita)?.frase} ${runBlocking { tutte().size }}")
+    }
+
+    @Test
+    fun `r2b fermata sopra la copia di prima lo dice`() {
+        runBlocking { notifiche(5_000) }
+        salva()
+        apri(SCHERMATA_SALVA)
+        runBlocking {
+            launch(Dispatchers.Unconfined) { lavori.salvataggio.first { it is Salvataggio.InCorso && it.a.quanto > 0 }; lavori.fermaSalvataggio() }
+            lavori.salva(Uri.fromFile(copia))
+            lavori.aspetta()
+        }
+        schermo.waitForIdle()
+        println("FERMATA copia ${copia.length()} byte, ${lavori.salvataggio.value}, il comando com'era: ${siVede("Scegli dove salvarlo")}")
+        assertEquals(1, schermo.onAllNodesWithText("Scegli dove salvarlo").fetchSemanticsNodes().size)
+        val testi = schermo.onAllNodesWithText("", substring = true).fetchSemanticsNodes().map { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString(" / ") }
+        println("FERMATA schermata $testi")
+    }
+
+    @Test
     fun `r4 un doppio tocco su Annulla torna indietro di una schermata sola`() {
         runBlocking { notifiche(20_000) }
         salva()
