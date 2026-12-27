@@ -270,10 +270,13 @@
       return { ...s, colonne: [...resto, ...fuori] };
     }, { tieni: true });
   }
-  function allarga(c, px) {
+  // `px` 0: larga quanto il suo testo più lungo, il doppio clic sul bordo.
+  async function allarga(c, px) {
+    const della = i;
+    const w = px || griglia.larghezzaDi(c, await chiedi('piuLungo', { i, c }));
+    if (della !== i || !v || w === griglia.larga(c)) return undefined;
     segna();
-    const l = { ...tenuto().larghezze };
-    if (px) l[c] = px; else delete l[c];
+    const l = { ...tenuto().larghezze, [c]: w };
     tenuto().larghezze = l;
     ricorda();
     return griglia.mostra(i, v, { larghezze: l, tieni: true });
