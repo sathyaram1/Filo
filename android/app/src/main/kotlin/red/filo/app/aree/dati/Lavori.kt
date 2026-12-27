@@ -240,9 +240,8 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
                 putLong("quando", quando); putString("nome", nome); putString("dove", dove.toString())
                 putLong("notifiche", contenuto.notifiche.righe)
                 putString("impronta", contenuto.impronta)
-                putLong(EVENTO, evento.id)
+                putLong(EVENTO, evento?.id ?: -1)
             }
-            _ultima.value = leggiUltima()
             Salvataggio.Fatto(nome, dove, frase)
         }
     }
