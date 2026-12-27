@@ -257,6 +257,13 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
             if (dove >= 0) { lista.requestScrollToItem(dove, -sopra); lettura.salto = null }
         } else if (lettura.segue) {
             voci.indexOfFirst { it.id == lettura.daTenere }.takeIf { it >= 0 }?.let { lista.requestScrollToItem(it) }
+        } else if (!lista.isScrollInProgress) {
+            lista.tieniFermoCioCheSiLegge(voci) { chi ->
+                val cosa = voci.find { it.id == chi }?.evento?.cosa
+                val diPrima = prima.find { it.id == chi }?.evento?.cosa
+                // Un'azione cambia perché la si è toccata: lì è lei che non si deve muovere sotto il dito.
+                primaAttese[chi] != attese[chi] || cosa != null && diPrima != null && cosa != diPrima && cosa !is CosaNelFilo.Azione
+            }
         }
     }
     LaunchedEffect(lettura) { snapshotFlow { lista.isScrollInProgress }.drop(1).collect { if (it) lettura.segue = false else lettura.fermata() } }
