@@ -476,8 +476,8 @@
     // #2272 — come metterle nella risposta lo dice l'esito: qui solo quando servono.
     IMMAGINI_WEB: {
       via: ['web', 'immagini'], risultato: true,
-      description: 'foto da mettere nella risposta, se l\'utente vuole vedere qualcosa o una foto spiega meglio.',
-      properties: { query: S() }, required: ['query'],
+      description: 'foto di cose che esistono, da mettere nella risposta se l\'utente vuole vedere qualcosa o una foto spiega meglio. Per lo sfondo della home, sfondo: metti (la prima subito, le altre sotto), alternative (altre da scegliere), carosello (girano tutte); lì query corta e in inglese.',
+      properties: { query: S(), sfondo: SFONDO() }, required: ['query'],
     },
     GENERA_IMMAGINE: {
       via: ['web', 'disegna'], risultato: true,
