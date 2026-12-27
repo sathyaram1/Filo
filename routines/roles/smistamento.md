@@ -21,7 +21,8 @@ tua: rilascia. `node scripts/domanda.mjs smista mostra` la ristampa.
    Se serve la fiducia dell'owner, un permesso o una chiave:
    `node scripts/domanda.mjs smista ricevuti --richiesta <fiducia|permesso> --testo "<cosa serve e perché>"`.
 
-2. **È un doppione**: una delle `vive` chiede la stessa scelta, non una vicina.
+2. **È un doppione**: una delle `vive` chiede la stessa scelta, non una vicina. Una viva con `proposta` vale anche per i
+   casi che ha assorbito.
    `node scripts/domanda.mjs smista doppione --di D-<k> --testo "<perché è la stessa scelta>"`
 
 3. **Il registro risponde**: un principio non contestato copre davvero il caso. Copre sempre quale lavoro fare prima
