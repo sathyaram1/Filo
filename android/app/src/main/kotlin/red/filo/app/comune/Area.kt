@@ -30,9 +30,11 @@ interface Area {
     /** Il modello che risponde: lo porta un'area sola. */
     fun modello(servizi: Servizi): Modello? = null
 
-    /** Ciò che si vede mentre si scrive nella barra, e chi riceve ciò che si manda: ognuno lo porta un'area sola. */
+    /** Le righe sopra la barra mentre si scrive: le porta un'area sola. */
     fun risultati(servizi: Servizi): Risultati? = null
-    fun domande(servizi: Servizi): RiceveDomande? = null
+
+    /** Dove va una frase mandata a Filo: lo porta un'area sola. */
+    fun domande(servizi: Servizi): Domande? = null
 
     /** Una volta, quando l'app parte e prima che si veda la casa: qui si lancia lavoro in [Servizi.ambito], non si aspetta. */
     fun avvia(servizi: Servizi) {}
