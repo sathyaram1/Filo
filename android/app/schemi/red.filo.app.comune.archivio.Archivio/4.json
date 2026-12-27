@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "d85477ff439e2d1911d58b94920e1933",
+    "identityHash": "8b52c6c8d9ce853ff81703ecae8be00e",
     "entities": [
       {
         "tableName": "eventi",
@@ -700,108 +700,44 @@
         }
       },
       {
-        "tableName": "codici_letti",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `quando` INTEGER NOT NULL, `giorno` TEXT NOT NULL, `da` TEXT NOT NULL, `testo` TEXT NOT NULL, `fatto` TEXT)",
+        "tableName": "eventi_cercati",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`eventi`)",
         "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "quando",
-            "columnName": "quando",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "giorno",
-            "columnName": "giorno",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "da",
-            "columnName": "da",
-            "affinity": "TEXT",
-            "notNull": true
-          },
           {
             "fieldPath": "testo",
             "columnName": "testo",
             "affinity": "TEXT",
             "notNull": true
-          },
-          {
-            "fieldPath": "fatto",
-            "columnName": "fatto",
-            "affinity": "TEXT"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_codici_letti_giorno",
-            "unique": false,
-            "columnNames": [
-              "giorno"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_codici_letti_giorno` ON `${TABLE_NAME}` (`giorno`)"
-          }
-        ]
-      },
-      {
-        "tableName": "giorni_qr",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`giorno` TEXT NOT NULL, `accensioni` INTEGER NOT NULL, `conQr` INTEGER NOT NULL, `millis` INTEGER NOT NULL, `evento` INTEGER, PRIMARY KEY(`giorno`))",
-        "fields": [
-          {
-            "fieldPath": "giorno",
-            "columnName": "giorno",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "accensioni",
-            "columnName": "accensioni",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "conQr",
-            "columnName": "conQr",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "millis",
-            "columnName": "millis",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "evento",
-            "columnName": "evento",
-            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "giorno"
-          ]
-        }
+          "columnNames": []
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "unicode61",
+          "tokenizerArgs": [
+            "remove_diacritics=2"
+          ],
+          "contentTable": "eventi",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_BEFORE_UPDATE BEFORE UPDATE ON `eventi` BEGIN DELETE FROM `eventi_cercati` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_BEFORE_DELETE BEFORE DELETE ON `eventi` BEGIN DELETE FROM `eventi_cercati` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_AFTER_UPDATE AFTER UPDATE ON `eventi` BEGIN INSERT INTO `eventi_cercati`(`docid`, `testo`) VALUES (NEW.`rowid`, NEW.`testo`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_AFTER_INSERT AFTER INSERT ON `eventi` BEGIN INSERT INTO `eventi_cercati`(`docid`, `testo`) VALUES (NEW.`rowid`, NEW.`testo`); END"
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd85477ff439e2d1911d58b94920e1933')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8b52c6c8d9ce853ff81703ecae8be00e')"
     ]
   }
 }
