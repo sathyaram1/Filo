@@ -97,5 +97,5 @@ internal fun puntoDiAdesso(eventi: List<Evento>): Long? {
     return if (ultimo.cosa is CosaNelFilo.Risposta && prima?.cosa is CosaNelFilo.Domanda) prima.id else ultimo.id
 }
 
-/** Un'azione più lontana di così dalla domanda di prima non è la sua. */
+/** Oltre questa pausa un'azione non è più della domanda di prima, e una domanda comincia un discorso nuovo. */
 private const val APPENA = 10 * 60_000L
