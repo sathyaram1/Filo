@@ -365,7 +365,7 @@
         if (mini) mini.chiudi();
         mini = global.SN_LETTORE_PANNELLI.miniatura({
           lista: finite, scelto, copia: copiaFoto,
-          apri: (f) => op('modifica-foto', { dataUrl: png(f), t: f.t }),
+          apri: modificaFoto,
           trascina: (f) => op('trascina', { dataUrl: png(f), t: f.t }).then(diNo),
           chiusa: () => { mini = null; muovi(); },
         });
