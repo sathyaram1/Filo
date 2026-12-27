@@ -157,7 +157,7 @@
   // ── Tasto destro ──────────────────────────────────────────────────────────
   function perche(voci) {
     const testo = voci.length
-      ? voci.map((x) => [x.testo, x.fonte && `Da dove: ${x.fonte}.`, x.perche && `Come ha deciso: ${x.perche}`, x.letto && `Ha letto: ${x.letto}.`].filter(Boolean).join('\n')).join('\n\n')
+      ? voci.map((x) => [x.testo, x.fonte && `Da dove: ${x.fonte}.`, x.perche && `${trovato(x) ? 'Perché ti riguarda' : 'Come ha deciso'}: ${x.perche}`, x.letto && `Ha letto: ${x.letto}.`].filter(Boolean).join('\n')).join('\n\n')
       : 'La riflessione conta nel limite della settimana, e l’hai raggiunto; se usi una tua chiave OpenRouter, è finito il credito del tuo conto. Appena si può riparte da sola, senza un altro avviso.';
     global.SN_CONFIRM_UI.notify({ title: 'Perché', text: testo, okLabel: 'Chiudi' }).catch(() => {});
   }
