@@ -109,8 +109,18 @@ function renderImagePreviews() {
     rm.title = 'Togli';
     const togli = () => { pendingFiles = pendingFiles.filter((x) => x !== f); renderImagePreviews(); };
     rm.addEventListener('click', togli);
+    // Un foglio di calcolo si guarda come tabella: il clic lo apre, e resta allegato alla domanda (#3495).
+    const apri = /\.(xlsx|xlsm|xls|ods|csv|tsv)$/i.test(f.percorso) ? () => send({ type: MSG.FILE_APRI, percorso: f.percorso }).then((r) => {
+      if (r && r.frase) window.SN_POPUP?.showToast?.(r.frase);
+    }).catch(() => {}) : null;
+    if (apri) {
+      chip.style.cursor = 'pointer';
+      chip.addEventListener('click', (e) => { if (e.target !== rm) apri(); });
+      chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === chip) { e.preventDefault(); apri(); } });
+    }
     conMenuFile(chip, () => ({
       percorso: f.percorso,
+      apri,
       togli,
       suRinominato: (r) => { if (r && r.a) { f.percorso = r.a; f.nome = r.nome || nomeDaPercorso(r.a); } renderImagePreviews(); },
     }));
