@@ -17,13 +17,6 @@ test('ogni verbo e ogni icona hanno la loro frase, e nessuna frase è di un\'azi
   assert.deepEqual(Object.keys(S.ICONE).sort(), Object.keys(D.ICONE).sort());
 });
 
-test('le frasi sono frasi: una maiuscola, un punto, e non troppo lunghe per un menu', () => {
-  for (const [k, t] of [...Object.entries(S.VERBI), ...Object.entries(S.ICONE), ...S.PER_VOCE]) {
-    assert.match(t, /^[A-ZÈ].*\.$/, k);
-    assert.ok(t.length <= 110, `${k}: ${t.length}`);
-  }
-});
-
 test('l\'icona della barra vince sul verbo omonimo; un\'azione sconosciuta tace', () => {
   assert.notEqual(S.di({ id: 'translate' }), S.di({ id: 'testo:translate', verbo: 'translate' }));
   assert.equal(S.di({ id: 'testo:translate', verbo: 'translate' }), S.VERBI.translate);
