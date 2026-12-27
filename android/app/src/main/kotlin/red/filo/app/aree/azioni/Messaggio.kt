@@ -39,7 +39,6 @@ internal class PreparaMessaggio(telefono: Telefono) : AzioneVersoQualcuno(telefo
     private fun chiesta(a: JSONObject) = Chat.entries.find { it.chiave == a.testo("app") }
 
     override fun aMano(argomenti: JSONObject) = argomenti.seguito("Scegli tu a chi", A_MANO to true)
-    override fun preferito(numeri: List<Numero>) = numeri.find { it.cellulare } ?: numeri.first()
 
     override suspend fun anteprima(argomenti: JSONObject): Anteprima? {
         val testo = argomenti.testo("testo") ?: return null
