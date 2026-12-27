@@ -324,8 +324,8 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         )
     }
 
-    override suspend fun peso(allegato: Allegato): Long = withContext(Dispatchers.IO) {
-        comeSiSa(allegato).takeIf(::siLegge)?.let { peso(it, servizi.modello.limiti).token } ?: 0
+    override suspend fun peso(allegato: Allegato): Token = withContext(Dispatchers.IO) {
+        comeSiSa(allegato).takeIf(::siLegge)?.let { peso(it, servizi.modello.limiti).token } ?: Token()
     }
 
     /** Un testo o un link si leggono da sé; di un file solo la copia, che è passata dai controlli. */
