@@ -44,7 +44,7 @@ val LUOGHI = listOf(
     Luogo("sicurezza", "Blocco schermo", "Sicurezza", "pin, impronta, password, sblocco, volto, codice, segno", Settings.ACTION_SECURITY_SETTINGS),
     Luogo("privacy", "Privacy", null, "permessi, autorizzazioni", Settings.ACTION_PRIVACY_SETTINGS),
     Luogo("account", "Account", null, "account google, sincronizzazione, profilo", Settings.ACTION_SYNC_SETTINGS),
-    Luogo("lingua", "Lingua del telefono", null, "italiano, inglese, traduzione", Settings.ACTION_LOCALE_SETTINGS),
+    Luogo("lingua", "Lingua del telefono", null, "italiano, inglese", Settings.ACTION_LOCALE_SETTINGS),
     Luogo("tastiera", "Tastiera", null, "correttore, correzione, dettatura", Settings.ACTION_INPUT_METHOD_SETTINGS),
     Luogo("ora", "Data e ora", null, "orario, fuso orario, ora legale", Settings.ACTION_DATE_SETTINGS),
     Luogo("accessibilita", "Vista e udito", "Accessibilità", "ingrandire, lettura dello schermo, talkback, sordo, contrasto", Settings.ACTION_ACCESSIBILITY_SETTINGS),
