@@ -128,7 +128,7 @@
   }
   function segnaSessione() {
     const s = session;
-    if (!s || s.contata) return;
+    if (!s || s.contata || (inCasella() && !s.rawUserMessages.length)) return;
     try { Popup?.conta?.({ misura: 'in-corso', cosa: 'aiuto', ...datiSessione(s) }); } catch (_) {}
   }
   try { window.addEventListener('pagehide', () => contaSessione()); } catch (_) {}
