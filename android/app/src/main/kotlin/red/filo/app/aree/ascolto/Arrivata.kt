@@ -43,7 +43,7 @@ class Arrivata(
     override fun toString() = "Arrivata($pacchetto)"
 }
 
-private val CONTO_IN_FONDO = Regex("\\s*\\(\\d+\\s+\\p{L}+\\)\\s*$")
+private val CONTO_IN_FONDO = Regex("\\s{0,3}\\(\\d+\\s+\\p{L}+\\)\\s*$")
 
 /** `Notification.FLAG_AUTOGROUP_SUMMARY`, che Android usa dalla 7 ma non mostra alle app. */
 private const val RAGGRUPPATE_DA_ANDROID = 0x400
