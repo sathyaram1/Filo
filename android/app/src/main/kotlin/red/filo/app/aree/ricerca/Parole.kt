@@ -72,7 +72,8 @@ fun erroriAmmessi(lettere: Int): Int = when {
 fun erroriAllInizio(cercata: String, parola: String, massimo: Int): Int {
     if (massimo < 0 || parola.length < cercata.length - massimo) return -1
     // Su parole corte la prima lettera deve reggere, giusta o scambiata con la seconda: se no ogni parola somiglia a tutte.
-    if (cercata.length < 5 && parola[0] != cercata[0] && !(parola.length > 1 && parola[0] == cercata[1] && parola[1] == cercata[0])) return -1
+    val scambiate = cercata.length > 1 && parola.length > 1 && parola[0] == cercata[1] && parola[1] == cercata[0]
+    if (cercata.length < 5 && parola[0] != cercata[0] && !scambiate) return -1
     val fino = minOf(parola.length, cercata.length + massimo)
     var dueFa = IntArray(fino + 1)
     var prima = IntArray(fino + 1) { it }
