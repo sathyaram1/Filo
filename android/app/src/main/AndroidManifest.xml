@@ -64,7 +64,7 @@
              perde il posto, e dopo il codice resta davanti quella del telefono finché non si preme il tasto casa. -->
         <activity
             android:name=".AttivitaPrincipale"
-            android:directBootAware="true"
+            android:directBootAware="false"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
