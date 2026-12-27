@@ -179,15 +179,17 @@ private inline fun <T> scrivendo(fai: () -> T): T = try {
     throw NonPreso(SENZA_SPAZIO)
 }
 
-private inline fun <T> aprendo(fai: () -> T): T = try {
+private inline fun <T> aprendo(seNo: StatoArgomento = ROVINATO, fai: () -> T): T = try {
     fai()
 } catch (_: SecurityException) {
     throw NonPreso(PASSWORD)
 } catch (e: IOException) {
-    throw NonPreso(if (e.cause?.message.orEmpty().contains("ENOSPC") || e.message.orEmpty().contains("ENOSPC")) SENZA_SPAZIO else ROVINATO)
+    throw NonPreso(if (e.cause?.message.orEmpty().contains("ENOSPC") || e.message.orEmpty().contains("ENOSPC")) SENZA_SPAZIO else seNo)
 } catch (_: RuntimeException) {
     // Certi file rovinati fanno lanciare ad Android tutt'altro.
-    throw NonPreso(ROVINATO)
+    throw NonPreso(seNo)
+} catch (_: OutOfMemoryError) {
+    throw NonPreso(SENZA_MEMORIA)
 }
 
 private fun nomeEMisura(archivi: ContentResolver, da: Uri): Pair<String?, Long?> {
