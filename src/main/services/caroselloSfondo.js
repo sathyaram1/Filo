@@ -112,7 +112,8 @@ async function dallaCartella(cartella) {
       if (out.length >= S().MAX_CAROSELLO) break;
       const r = await riduci({ file: p }, { lato: Math.max(m.larghezza, m.altezza), qualita: 0.88 });
       const src = r ? await Sfondo.aCopia(r.dato) : '';
-      if (src) out.push({ src, titolo: path.basename(p), file: p, sfondo: true }); else mancate++;
+      if (!src) mancate++;
+      else if (!out.some((v) => v.src === src)) out.push({ src, titolo: path.basename(p), file: p, sfondo: true });
     }
     return out;
   });
