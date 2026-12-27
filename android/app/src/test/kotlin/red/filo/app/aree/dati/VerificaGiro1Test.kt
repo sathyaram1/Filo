@@ -77,7 +77,7 @@ class VerificaGiro1Test {
         listOf("impostazioni", "copia_dei_dati").forEach(contesto::deleteSharedPreferences)
         cartella.mkdirs()
         copia.writeBytes(salvata)
-        servizi = ServiziVeri(contesto, (contesto as FiloApp).servizi.aree.let { listOf(Dati) })
+        servizi = ServiziVeri(contesto, listOf(Dati))
     }
 
     private fun apri(schermata: String, argomento: String? = null) { schermo.runOnUiThread { servizi.navigazione.apri(schermata, argomento) }; schermo.waitForIdle() }
