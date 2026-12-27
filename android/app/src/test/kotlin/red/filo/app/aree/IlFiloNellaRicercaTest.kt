@@ -76,9 +76,9 @@ class IlFiloNellaRicercaTest {
                 }
             }
         }
-        cercaETocca("caldaia", "voce 5, il preventivo")
+        cercaETocca("caldaia", "il preventivo della caldaia")
         assertTrue("con intorno ciò che c'era", siVede("voce 4,") && siVede("voce 6,"))
-        cercaETocca("serra", "voce 900, i semi")
+        cercaETocca("serra", "i semi per la serra")
         schermo.waitForIdle()
         assertEquals("aperto, le lettere sono servite", "", scritto)
 
