@@ -216,6 +216,7 @@
     tenuto(x.i).stato = x.stato;
     tenuto(x.i).larghezze = x.larghezze;
     await mostraFoglio(x.i, { tieni: x.i === i });
+    scriviVista();
     return true;
   }
 
