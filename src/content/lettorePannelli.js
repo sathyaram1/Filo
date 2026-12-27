@@ -125,5 +125,5 @@
     return { nodo, mostra };
   }
 
-  global.SN_LETTORE_PANNELLI = { miniatura, pezzo, disegna, megabyte, el };
+  global.SN_LETTORE_PANNELLI = { miniatura, pezzo, disegna, quantoE, el };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
