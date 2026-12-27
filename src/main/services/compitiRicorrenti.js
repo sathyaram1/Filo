@@ -94,8 +94,7 @@ async function modifica(quale, campi) {
   if (fermo) return fermo;
   const base = await uno(quale);
   if (!base || base.tolto) return no(NON_C_E);
-  // Del cerca bonus si sceglie ogni quanto; dove e cosa cerca lo dicono le sue regole.
-  const { compito, errore } = C().compitoDa(base.tipo === C().BONUS ? { cadenza: campi.cadenza } : campi, base);
+  const { compito, errore } = await proposta(campi, base);
   if (errore) return no(errore);
   const { titolo, testo, cadenza } = base;
   if (titolo === compito.titolo && testo === compito.testo && cadenza === compito.cadenza) return { ok: true, compito: base, invariato: true };
