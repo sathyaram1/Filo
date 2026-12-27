@@ -45,6 +45,8 @@ const CON_LA_CHAT = new Set(['azione', 'ricerca']);
 // `daSola`: chi l'ha fatto quando nessuno l'ha chiesto (il riordino delle schede che parte da sé). `conversazione`: un
 // tasto dentro una risposta, che viene da una chat anche quando la provenienza è l'interfaccia.
 function annota(tipo, campi, { incognito, via, autore, daSola, id, ts, conversazione = false } = {}) {
+  // Le ricerche e le letture di un compito ricorrente non sono uso dell'utente, e quelle dei bonus dicono dove vive.
+  if (tipo !== T().RIFLESSIONE && ricorrente()) return Promise.resolve(null);
   const incog = incognito == null ? Disco.inIncognito() : !!incognito;
   const v = via === undefined ? provenienza() : via;
   const chi = autore || (v ? E().autoreDi(v) : (daSola || 'utente'));
