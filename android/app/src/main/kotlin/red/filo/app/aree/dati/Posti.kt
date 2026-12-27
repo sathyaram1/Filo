@@ -22,6 +22,17 @@ internal class Posti(private val contesto: Context) {
     fun nome(dove: Uri): String? = colonna(dove, OpenableColumns.DISPLAY_NAME) { getString(0) } ?: dove.lastPathSegment?.substringAfterLast('/')
     fun grandezza(dove: Uri): Long? = colonna(dove, OpenableColumns.SIZE) { getLong(0) }
 
+    /**
+     * Se lì c'è ancora qualcosa. Sul telefono si apre: l'elenco dei file può ricordarne uno già tolto. Di un disco in rete
+     * basta l'elenco, aprirlo lo scaricherebbe.
+     */
+    fun cEAncora(dove: Uri): Boolean {
+        val grande = grandezza(dove)
+        if (grande == 0L) return false
+        if (grande != null && !suQuestoTelefono(dove)) return true
+        return runCatching { apri(dove)?.use { it.read() >= 0 } }.getOrNull() == true
+    }
+
     private fun <T> colonna(dove: Uri, quale: String, leggi: android.database.Cursor.() -> T): T? = runCatching {
         documenti.query(dove, arrayOf(quale), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.leggi() else null }
     }.getOrNull()
