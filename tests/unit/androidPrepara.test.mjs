@@ -220,6 +220,7 @@ test('la riscrittura prende dalla rete solo ciò che Gradle chiede, insiste sui 
     pronto(r);
     const nuove = readFileSync(f.impronte, 'utf8');
     assert.match(r.uscita, /Librerie, giro 1: 1 rifiutate dalla rete/);
+    assert.deepEqual(f.chiestiAllaCopia(), [], 'senza un\'impronta da confrontare la copia non si chiede');
     assert.deepEqual([...new Set(f.chiesti().slice(chiestiPrima))].sort(), ['asm-tree-9.9.jar', 'org.jetbrains.kotlin.android.gradle.plugin-2.4.21.jar', 'ui-android-1.0.jar', 'ui-android-1.0.module'], 'il resto viene dal deposito');
     assert.match(nuove, /asm-tree-9\.9\.pom">\s*<sha256 value="[0-9a-f]{64}" origin="Letto dal deposito"/);
     assert.doesNotMatch(nuove, /guava/, 'una libreria tolta non resta ammessa');
