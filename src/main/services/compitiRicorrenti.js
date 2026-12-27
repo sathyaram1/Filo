@@ -18,7 +18,7 @@ const COSTO_IGNOTO = 0.05;
 const RICERCHE_A_GIRO = 3;
 const CONTATTO = { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho cercato sul web per un tuo compito ricorrente' };
 
-// `chiama`, `stima` e `moneta` li dà chiamateModello.js, `annuncia` l'handler; il resto lo sostituiscono le prove.
+// `chiama` e `stima` li dà chiamateModello.js, `annuncia` l'handler; il resto lo sostituiscono le prove.
 const _dip = {
   chiama: null,
   stima: async () => null,
