@@ -136,7 +136,8 @@ test('un documento che la pagina scrive da sé in una finestra vuota compare, se
   expect(await domande(app)).toEqual([]);
 });
 
-// Tutto quello che una pagina può fare senza che la si guardi.
+// Tutto quello che una pagina può fare senza che la si guardi. Il file parte da un riquadro: dalla pagina, a macchina
+// carica, lo annullerebbe la navigazione verso «mailto:» che viene dopo.
 const INVADENTE = (scarico, altra) => `<title>INVADENTE</title><script>
   var a=new AudioContext();var o=a.createOscillator();o.connect(a.destination);o.start();
   setTimeout(function(){var f=document.createElement('iframe');f.src=${JSON.stringify(scarico)};document.body.appendChild(f)},50);
