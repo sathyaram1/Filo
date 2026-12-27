@@ -31,6 +31,11 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
   // Un file del computer passa solo col giudizio scritto prima del gate (preparaNaviga, #1905): lì si apre com'è sul disco.
   const file = U.fileDiQuestoComputer(scritto);
   let url;
+  // Apertura in SECONDO PIANO quando ciò che Filo apre non va guardato adesso: la scheda
+  // nasce senza rubare il primo piano. Il flag accetta anche «true» stringa, dai più piccoli.
+  const truthy = (v) => v === true || v === 1 || /^(true|1|si|sì|yes)$/i.test(String(v ?? ''));
+  const background = truthy(action.background ?? action.secondoPiano
+    ?? action.secondo_piano ?? action.sfondo ?? action.inBackground);
   if (file) {
     if (typeof action._fileDelComputer !== 'string' || !action._fileDelComputer) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'non_giudicato' } };
     if (action._fileFoglio === true) {
