@@ -2740,8 +2740,6 @@ if (isMain) {
     }
     // La consegna con la prova accanto (#2505): la messa in revisione la porta sempre, tranne quando una domanda la ferma.
     const inRevisione = intento === 'status' && data.status === 'revision_capability';
-    // Il ruolo di un primo lavoro chiede la pagina: il server la pretende solo da chi glielo dice, non da un lavoro partito prima.
-    if (inRevisione) data.pagina = true;
     if (data.consegna !== undefined || (inRevisione && !domandaCheFerma({ domanda: data.domanda }))) {
       const { FORMA_CONSEGNA, leggiConsegna } = await import('./lib/consegna.mjs');
       if (!inRevisione) { console.error('--consegna vale solo con deliver status --status revision_capability (la ripresa la porta su dispatch --record-fixed): non ho consegnato niente.'); process.exit(1); }
