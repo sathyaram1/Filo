@@ -839,8 +839,6 @@
     mettiCorpo();
     baseGuasto = r.testo;
     cambi.parti(r.testo, r.formato);
-    tipo = F.forma(file.nome, testo, linguaAttiva());
-    const daForma = tipo && !scelte.comeTesto && opzioni()[tipo] !== false;
     presenta(daForma ? tipo : '', { riga: tipo === 'log' && daForma ? 1 : Math.max(1, Number(scelte.punto) || 1) });
     colonna = window.SN_COLONNA_STRUMENTI.crea({
       app: 'codice', colonna: $('colonna'), fianco: $('fianco'), suFianco: posaCasella,
