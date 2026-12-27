@@ -47,7 +47,7 @@ const DOMINI = [
   () => require('./foglio'), // #3495 — i fogli di calcolo aperti nel lettore
   () => require('./documento'), // #3494 — i documenti Word e LibreOffice aperti in Filo
   () => require('./foto'), // #2347 — la foto da ritoccare aperta dal tasto destro, dietro un gettone
-  () => require('./lettoreAudio'), // #3492 — il lettore di musica e parlato, e chi lo comanda da altrove
+  () => require('./lettoreVideo'), // #3491 — il lettore dei file video: memoria, copia di lavoro, ciò che esce
   () => require('./riflessione'), // #3450 — la barra della home nel filo, e le risposte alla riga della riflessione
   () => require('./compitiRicorrenti'), // #3452 — la pagina Ricorrenti e la chat di avvio del cerca bonus
 ];
