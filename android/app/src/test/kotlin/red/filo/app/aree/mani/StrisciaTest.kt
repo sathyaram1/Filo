@@ -34,7 +34,16 @@ import red.filo.app.finti.ServiziFinti
 /** La conferma che solo un dito può dare, l'interruttore che nasce spento, e cosa resta su disco. */
 @RunWith(AndroidJUnit4::class)
 class StrisciaTest {
-    @get:Rule
+    /** La finestra vuota delle prove di Compose, che il manifesto dell'app non dichiara. */
+    @get:Rule(order = 0)
+    val finestra = object : ExternalResource() {
+        override fun before() {
+            val app = ApplicationProvider.getApplicationContext<Application>()
+            shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+        }
+    }
+
+    @get:Rule(order = 1)
     val schermo = createComposeRule()
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val risposte = mutableListOf<Any>()
