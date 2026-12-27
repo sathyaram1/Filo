@@ -36,8 +36,10 @@ const modello = (app, risposta, { fermo = false } = {}) => app.evaluate(({ Brows
   tm._broadcast = (...a) => { for (const t of tm.tabs) globalThis.__viste.add(t.id); return vero(...a); };
   const inizia = tm._iniziaGiudizio.bind(tm);
   tm._iniziaGiudizio = (t, ...a) => { globalThis.__nascoste.add(t.id); return inizia(t, ...a); };
-}, { risposta, ritardo });
-const domande = (app) => app.evaluate(() => globalThis.__domande);
+}, { risposta, fermo });
+const rispondi = (app) => app.evaluate(() => globalThis.__rispondi());
+const inGiudizio = (app, quante = 1) => expect.poll(async () => (await stato(app)).nascoste, { timeout: 8000, message: 'schede nascoste in giudizio' }).toBe(quante);
+const domande =(app) => app.evaluate(() => globalThis.__domande);
 const stato = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   const di = (t) => { try { return t.view.webContents.getURL(); } catch (_) { return ''; } };
