@@ -93,7 +93,8 @@
   // opts: { src, nome?, storia? (salvata),
   //         mostra(url) → la pagina mette quella foto dove la si vede ('' = la foto com'era),
   //         bersaglio() → l'<img> che la mostra; misura?(w, h) → la forma che la foto sta per avere;
-  //         finestra?() → il rettangolo da cui la foto non deve uscire (il foglio che scorre);
+  //         finestra?() → il rettangolo da cui la foto non deve uscire (il foglio che scorre); ospite? → dove sta il piano;
+  //         campo?() → lo spazio attorno, che gira la foto col ritaglio aperto; area?() → dove sta l'originale tenendo premuto;
   //         conserva?(storia) → i passi, a ogni cambio; uscita?({ blob, w, h, originale, storia }) → la copia pronta;
   //         tocca?(verso) → false se Ctrl+Z spetta ad altro (il testo dell'Editor); esci?() → Esc senza niente di acceso;
   //         scoperti?() → { nomi, copri } dei dati personali che si leggono ancora; copiata?() }
