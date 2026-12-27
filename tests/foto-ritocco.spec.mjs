@@ -106,7 +106,7 @@ test('cattura: dall\'avviso agli strumenti, i dati si coprono con un clic e negl
   const vista = await avvisi();
   const modifica = vista.locator('.shell-notif-action', { hasText: 'Modifica' });
   await expect(modifica).toBeVisible({ timeout: 15_000 });
-  await vista.locator('.shell-notif').screenshot({ path: `${SHOTS}/foto-cattura-avviso.png` });
+  await vista.locator('.shell-notif', { hasText: 'Scaricato' }).screenshot({ path: `${SHOTS}/foto-cattura-avviso.png` });
   const p = await lettoreNuovo(app, [], () => modifica.click());
 
   await expect(proposta(p, 'Copri')).toHaveText('Copri 3 dati', { timeout: 10_000 });
