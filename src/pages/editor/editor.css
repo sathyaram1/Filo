@@ -47,26 +47,6 @@ html, body {
 }
 .ed-save-state.dirty { color: var(--sn-accent); }
 
-.ed-icon-btn {
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--sn-muted);
-  cursor: pointer;
-}
-.ed-icon-btn:hover { background: var(--sn-hover); color: var(--sn-fg); }
-.ed-icon-btn.active { color: var(--sn-accent); background: var(--sn-hover); }
-/* L'icona flotta sopra il foglio: un velo dello sfondo pagina la tiene
-   leggibile anche quando il testo scorre dietro. */
-.ed-topbar .ed-icon-btn { background: var(--sn-bg); }
-.ed-topbar .ed-icon-btn:hover { background: var(--sn-hover); }
-
 .ed-doc-wrap {
   flex: 1 1 auto;
   overflow-y: auto;
@@ -106,8 +86,6 @@ html, body {
 /* Una foto si sceglie con un clic e porta i suoi strumenti nel pannello di destra (#2347): l'hover lo annuncia. */
 .ed-doc img:hover { outline-color: rgba(var(--sn-accent-rgb), 0.35); }
 .ed-doc img.ed-foto-scelta { outline-color: var(--sn-accent); cursor: default; }
-.ed-doc :is(h1,h2,h3).collapsed-heading { opacity: 0.7; }
-.ed-doc [data-collapsed="true"] { /* il contenuto nascosto è gestito via classe sui fratelli */ }
 .ed-hidden-by-collapse { display: none !important; }
 .ed-doc mark.ed-find-hit { background: rgba(var(--sn-accent-rgb), 0.32); border-radius: 2px; }
 .ed-doc mark.ed-find-hit.current { background: rgba(var(--sn-accent-rgb), 0.7); color: #fff; }
@@ -402,15 +380,6 @@ html.pd-aperto .ed-toasts { right: calc(18px + var(--pd-destra, 0px) + var(--pd-
   transition: background calc(0.15s * var(--sn-motion, 1)) ease, border-color calc(0.15s * var(--sn-motion, 1)) ease;
 }
 .ed-toast-action:hover { background: var(--sn-hover, rgba(127,127,127,0.12)); border-color: var(--sn-accent, var(--sn-border)); }
-.ed-check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
-.ed-check-row input { width: auto; }
-.ed-icon-choice { display: flex; gap: 8px; flex-wrap: wrap; }
-.ed-icon-choice button {
-  width: 40px; height: 40px; border: 1px solid var(--sn-border); border-radius: 8px;
-  background: var(--sn-hover); cursor: pointer; display: inline-flex; align-items: center;
-  justify-content: center; color: var(--sn-fg);
-}
-.ed-icon-choice button.sel { border-color: var(--sn-accent); color: var(--sn-accent); }
 
 /* Controllo flottante in alto a sinistra, simmetrico alla topbar a destra: niente barra piena,
    il foglio parte dall'alto. */

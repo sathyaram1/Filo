@@ -1,13 +1,11 @@
 # Istruzioni per Claude Code
 
-Valgono per ogni agente che lavora su Filo.
-
 - **Sessione locale** (owner + Claude in chat): leggi anche **`../LOCAL.md`**, fuori dal repo, che è pubblico.
 - **Routine cloud**: il ruolo ti arriva da solo, non cercarne altre istruzioni.
 
 ## Letture obbligatorie prima di codice o revisioni
 
-- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, interi: non rileggerli.
+- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto: non rileggerli.
 - **`PATTERNS.md`** prima di toccare la UI, **`PATTERNS-SICUREZZA.md`** prima di toccare canali, server, prompt o ciò
   che Filo mostra dentro un sito. Sono **indici**: `patterns/<slug>.md` si apre solo per il pattern che tocchi.
 - **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine e componenti; vincono i file sopra.
@@ -34,7 +32,6 @@ Valgono per ogni agente che lavora su Filo.
 - **Salvataggio automatico**: a ogni modifica un hook committa e pusha il TUO ramo. Su `main` no: spostati con
   `git worktree add .claude/worktrees/<nome> -b claude/<nome>`.
 - **Su `main` scrive solo il server**: la fusione gliela chiedono il cancello (routine) e `npm run finish` (locale).
-- **Mai committare artefatti dei test** (`tests/.shots/`, `tests/.smoke/`, `tests/agent/.out/`).
 - **Fine riga: LF ovunque** (`patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`).
 - **Dimensione dei file**: un file di codice non supera le 1.000 righe; chi ne tocca uno più grande ne sposta fuori un
   pezzo coeso, se può.
@@ -71,6 +68,11 @@ riuscito»**. Se non sai dire che riprovando adesso gli funziona, stai curando i
 
 ## Iniziativa: nel dubbio, completa
 
+**La soluzione più semplice che funziona.** Prima di aggiungere una regola, una guardia, una prova, un'opzione interna o
+un passaggio, prova a risolvere togliendo o correggendo ciò che c'è. Un meccanismo nuovo entra solo se senza di lui un
+utente perde qualcosa o tutti gli agenti perdono tempo, e il report dice cosa. Un caso raro della macchina che costruisce
+Filo si lascia rompere.
+
 Ricostruisci **l'intento** e completa ciò che implica.
 
 - **Invarianti UX ovvie**: sempre. Ciò che si aggiunge si può togliere, ciò che si salva si vede tutto, scorciatoia e
@@ -82,11 +84,9 @@ Ricostruisci **l'intento** e completa ciò che implica.
   il dato): lo decide l'owner.
 - **Gusto che si prova**: `patterns/il-gusto-che-costa-poco-si-mette-in-prova.md`.
 
-Nel report, per primo, ciò che hai fatto di **diverso** dal chiesto e perché; poi ciò che hai aggiunto.
-
 ## Verifica: niente "fatto" senza aver eseguito
 
-Un task è finito quando il codice toccato è stato **eseguito** e l'esito osservato:
+Il codice toccato si **esegue** e se ne osserva l'esito:
 
 - **niente da aprire** (logica, testi, strumenti): eseguilo senza aprire Filo, e `npm run test:unit`;
 - **UI o flusso**: usalo in Filo, con lo spec dell'area (`npx playwright test tests/<feature>.spec.mjs`) o uno usa e getta
@@ -101,14 +101,13 @@ che tocca sicurezza, dati o soldi suoi; asserisce il **successo dal punto di vis
 rossa**. Le altre si tolgono alla consegna. Da leggere prima:
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
 
-Se la verifica non è possibile, dichiaralo. Regole delle prove e degli strumenti: `docs/sviluppo.md` § Regole. Le prove di
+Se non puoi verificare, dichiaralo. Regole delle prove e degli strumenti: `docs/sviluppo.md` § Regole. Le prove di
 un giro escono prima della fusione: `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 ## Consegna: i testi per un umano
 
 Li scrive chi ha scritto il codice. I principi valgono per ogni testo (report, frase per chi segnala, changelog, domande,
-note di Gestione). Il criterio: quanto tempo e sforzo serve a chi legge per capire e rispondere. Nel dubbio taglia: il
-dettaglio sta nel feedback o nel codice.
+note di Gestione). Il criterio: quanto tempo e sforzo serve a chi legge per capire e rispondere. Nel dubbio taglia.
 
 - Si taglia di sicuro: ciò che il lettore sa già, il perché di uno stato se non gli cambia niente, le strade scartate, chi
   ha fatto cosa, come ci sei arrivato (comandi, file letti, verifiche).
@@ -129,8 +128,8 @@ la spiegazione dei link e le traduzioni. L'errore l'abbiamo introdotto il 27/11,
 
 I testi di una consegna sono TRE:
 
-1. **Report per l'owner** (cifrato): conferma in una riga, scelte diverse dal chiesto col perché, scelte tecniche che
-   ricadono su di lui. Niente problema ridescritto, racconto della verifica, nomi di file.
+1. **Report per l'owner** (cifrato): conferma in una riga, scelte diverse dal chiesto col perché, aggiunte, scelte tecniche
+   che ricadono su di lui. Niente nomi di file.
 2. **Testo per chi ha segnalato** (in chiaro), da 2 a 4 righe e al massimo 500 caratteri: un ringraziamento, cosa può fare
    adesso e come provarlo, le scelte diverse da ciò che aveva chiesto. Mai i dettagli di un buco di sicurezza. Se non
    cambia niente di visibile, non si scrive.
@@ -147,8 +146,7 @@ I testi di una consegna sono TRE:
 
 ## Run / test
 
-`npm install` (se manca Electron: `node node_modules/electron/install.js`), `npm start`, `npm run test:unit`,
-`npm run test:smoke`, `npm run test:shoot`, `npm run finish:check`.
+`npm install` (se manca Electron: `node node_modules/electron/install.js`), `npm start`, `npm run test:smoke`.
 
 - I rossi d'ambiente noti stanno in `tests/rossi-noti.json`: un altro rosso è una regressione.
 - La macchina dell'owner ha lo schermo al 125% e lo spazio nel nome utente

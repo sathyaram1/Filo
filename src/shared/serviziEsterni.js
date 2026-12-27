@@ -491,7 +491,7 @@
       base: ['https://github.com/sathyaram1/Filo/compare/', 'https://github.com/sathyaram1/filo-security/compare/'],
       occasione: 'solo per il proprietario di Filo, quando prima di dichiarare fidato un lavoro in Gestione ne apre le modifiche',
       riceve: 'la visita, come ogni sito',
-      dove: ['src/pages/manage/manage.js'],
+      dove: ['src/pages/manage/manageLavorazione.js'],
     },
     {
       id: 'sito-filo', nome: 'Il sito di Filo',

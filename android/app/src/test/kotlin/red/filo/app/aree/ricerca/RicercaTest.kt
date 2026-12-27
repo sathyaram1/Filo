@@ -189,6 +189,7 @@ class RicercaTest {
         scrivi("giulia")
         riga(Permesso.PERSONE.motivo).assertDoesNotExist()
         runBlocking { filo.annulla(filo.eventi.single().id) }
+        aspetta("la proposta torna") { cercatore.righe.value.proponiPersone }
         riga(Permesso.PERSONE.motivo).assertIsDisplayed()
         assertTrue("mai chiesto ad Android", permessi.chiesti.isEmpty())
     }

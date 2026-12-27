@@ -144,7 +144,6 @@ require(path.join(SHARED, 'feedbackL0.js')); // #1403 — la rilettura del feedb
 require(path.join(SHARED, 'feedbackMine.js')); // #678 — il registro dei feedback mandati da questa installazione
 require(path.join(SHARED, 'feedbackLive.js')); // confronto versioni + fusione per l'aggiornamento continuo della dashboard
 require(path.join(SHARED, 'feedbackTransitions.js')); // DATI della macchina a stati (fonte unica)
-require(path.join(SHARED, 'verifierRound.js')); // regole del giro di verifica (fonte unica, feedback #561)
 require(path.join(SHARED, 'ambiti.js')); // #1153 — operazioni e ambiti dei biglietti (fonte unica, incorporata dal server); prima di domande per le etichette
 require(path.join(SHARED, 'domande.js')); // #1149 — azioni delle domande all'owner come dati (fonte unica, incorporata dal server)
 require(path.join(SHARED, 'mittenti.js')); // #1162 — classe del mittente, solo statistica (fonte unica, incorporata dal server)
@@ -160,6 +159,28 @@ require(path.join(SHARED, 'feedbackClientIdHash.js')); // prima di feedbackPubli
 require(path.join(SHARED, 'feedbackPublicView.js')); // dopo manageReview: lo usa
 require(path.join(SHARED, 'testoDeiCampi.js')); // #2378 — le durate del testo dei campi: PRIMA di preferences, che le offre alla chat
 require(path.join(SHARED, 'appPermesse.js')); // #1007 — quali applicazioni Filo può guardare e usare: PRIMA di preferences
+// #3523 — le voci di preferences.js, un file per area: PRIMA di lui, che le unisce. Comuni ed elenchi servono agli altri.
+require(path.join(SHARED, 'preferenzeComuni.js'));
+require(path.join(SHARED, 'preferenzeElenchi.js'));
+require(path.join(SHARED, 'preferenzeAspetto.js'));
+require(path.join(SHARED, 'preferenzeAutonomia.js'));
+require(path.join(SHARED, 'preferenzeBluetooth.js'));
+require(path.join(SHARED, 'preferenzeBordi.js'));
+require(path.join(SHARED, 'preferenzeCampi.js'));
+require(path.join(SHARED, 'preferenzeCartelle.js'));
+require(path.join(SHARED, 'preferenzeCategorie.js'));
+require(path.join(SHARED, 'preferenzeChat.js'));
+require(path.join(SHARED, 'preferenzeComputer.js'));
+require(path.join(SHARED, 'preferenzeCorrettore.js'));
+require(path.join(SHARED, 'preferenzeModelli.js'));
+require(path.join(SHARED, 'preferenzePagine.js'));
+require(path.join(SHARED, 'preferenzePrivacy.js'));
+require(path.join(SHARED, 'preferenzeSchede.js'));
+require(path.join(SHARED, 'preferenzeSicurezza.js'));
+require(path.join(SHARED, 'preferenzeSiti.js'));
+require(path.join(SHARED, 'preferenzeSuoni.js'));
+require(path.join(SHARED, 'preferenzeTasti.js'));
+require(path.join(SHARED, 'preferenzeVoce.js'));
 require(path.join(SHARED, 'preferences.js'));
 require(path.join(SHARED, 'calendarEvent.js')); // evento proposto in chat → .ics per il calendario del computer
 require(path.join(SHARED, 'cmdClassify.js')); // #2493 — carica da sé le sue parti (cmdBase, cmdGit…), nel loro ordine
@@ -219,6 +240,19 @@ require(path.join(SHARED, 'consiglioAutonomia.js'));  // #811 — il consiglio a
 require(path.join(SHARED, 'traduzioneDellaPagina.js'));  // #504 — le risposte della pagina sulla traduzione: chat, Aiuto e pagina
 require(path.join(SHARED, 'agirePagina.js'));  // #575 — acquisti, invii, accessi e credenziali nelle pagine: prima del registro
 require(path.join(SHARED, 'riquadroAltraApp.js'));  // #781 — costo e riquadro di computer(usa): prima del registro
+// Il registro delle azioni, un pezzo per area (#3521): prima di chi li unisce, nell'ordine in cui si servono.
+require(path.join(SHARED, 'actionLevelsComuni.js'));
+require(path.join(SHARED, 'actionLevelsFonti.js'));
+require(path.join(SHARED, 'actionLevelsSiti.js'));
+require(path.join(SHARED, 'actionLevelsFile.js'));
+require(path.join(SHARED, 'actionLevelsTempo.js'));
+require(path.join(SHARED, 'actionLevelsMemoria.js'));
+require(path.join(SHARED, 'actionLevelsImpostazioni.js'));
+require(path.join(SHARED, 'actionLevelsSchede.js'));
+require(path.join(SHARED, 'actionLevelsTerminale.js'));
+require(path.join(SHARED, 'actionLevelsHome.js'));
+require(path.join(SHARED, 'actionLevelsSistema.js'));
+require(path.join(SHARED, 'actionLevelsTurno.js'));
 require(path.join(SHARED, 'actionLevels.js'));
 require(path.join(SHARED, 'azioniPerModello.js'));  // come un'azione torna al modello: «voce N» e testi salvati recintati (#592.4)
 require(path.join(SHARED, 'actionTools.js'));  // le azioni come strumenti del modello (tool calling nativo)
@@ -264,7 +298,6 @@ require(path.join(SHARED, 'novitaInArrivo.js'));  // #3487 — cosa porta la ver
 require(path.join(SHARED, 'feedbackPublicKey.js'));
 require(path.join(SHARED, 'feedbackCrypto.js'));
 require(path.join(SHARED, 'feedbackImage.js'));
-require(path.join(SHARED, 'userCredibility.js'));
 require(path.join(SHARED, 'spellLanguages.js'));
 require(path.join(SHARED, 'decks.js'));
 require(path.join(SHARED, 'deckStats.js'));    // dipende da SN_DECKS (tipoOf)
@@ -310,23 +343,3 @@ require(path.join(SVC, 'pagineDelicate.js')); // #1004 — i siti che hanno most
 require(path.join(SVC, 'geoBlock.js'));
 require(path.join(SVC, 'geoBlockClassifier.js'));
 require(path.join(SVC, 'geoBlockRules.js'));
-
-module.exports = {
-  // Per chi vuole un riferimento diretto invece di pescare da globalThis.
-  get SN_CONST() { return globalThis.SN_CONST; },
-  get SN_MSG() { return globalThis.SN_MSG; },
-  get SN_STORAGE() { return globalThis.SN_STORAGE; },
-  get SN_COSTS() { return globalThis.SN_COSTS; },
-  get SN_SAVED_PAGES() { return globalThis.SN_SAVED_PAGES; },
-  get SN_HISTORY() { return globalThis.SN_HISTORY; },
-  get SN_I18N() { return globalThis.SN_I18N; },
-  get SN_AI_CACHE() { return globalThis.SN_AI_CACHE; },
-  get SN_FX() { return globalThis.SN_FX; },
-  get SN_PATHS_COLLECTOR() { return globalThis.SN_PATHS_COLLECTOR; },
-  get SN_PATHS() { return globalThis.SN_PATHS; },
-  get SN_LLMS_TXT() { return globalThis.SN_LLMS_TXT; },
-  get SN_WEB_SEARCH() { return globalThis.SN_WEB_SEARCH; },
-  get SN_FILO_MEMORY() { return globalThis.SN_FILO_MEMORY; },
-  get SN_FILO_STATE() { return globalThis.SN_FILO_STATE; },
-  get SN_MANAGE_REVIEW() { return globalThis.SN_MANAGE_REVIEW; },
-};

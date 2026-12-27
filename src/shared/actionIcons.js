@@ -140,6 +140,28 @@
     FATTO: 'check',
     AVVISO: 'warning',
     BLOCCATO: 'blocked',
+    CHIESTO: 'question',
+    FERMATA: 'blocked',
+    // Righe che non nascono da un'azione del modello: il ricordo ripescato da solo, la lezione scritta dopo il turno.
+    RICORDO_FILO: 'history',
+    LEZIONE_IMPARATA: 'memory',
+  };
+
+  // Gli strumenti della chat dei Mazzi (chatDeiMazziStrumenti.js): stesso blocco della home, azioni di un altro motore.
+  const MAZZI = {
+    CERCA_CARTE: 'search',
+    CARTE_DEI_MAZZI: 'decks',
+    IMPOSTA_COMMANDER: 'user',
+    IMPORTA_LISTA: 'clipboard',
+    AGGIUNGI_CARTE: 'plus',
+    IMPOSTA_BUDGET: 'credits',
+    CALCOLA_PROBABILITA: 'repeat',
+    TAGGA_CARTE: 'pin',
+    VALUTA_CARTE: 'checklist',
+    ORDINA_LISTA: 'list',
+    SVUOTA_CHAT: 'broom',
+    CARTE_MOSTRATE: 'history',
+    APRI_RICERCA: 'openTab',
   };
 
   // Aprire un'app mostra l'icona di QUELL'app: la griglia resta per le app non censite qui.
@@ -165,7 +187,7 @@
       const app = String(azione.app ?? azione.id ?? azione.nome ?? azione.name ?? '').trim().toLowerCase();
       if (Object.prototype.hasOwnProperty.call(APP, app)) return APP[app];
     }
-    return AZIONI[k] || PREVISTE[k] || STATI[k] || RIPIEGO;
+    return AZIONI[k] || PREVISTE[k] || STATI[k] || MAZZI[k] || RIPIEGO;
   }
 
   // Stringa SVG pronta per innerHTML: mai input utente, quindi sicura.
@@ -176,5 +198,5 @@
     return typeof fn === 'function' ? fn(size || 14) : '';
   }
 
-  global.SN_ACTION_ICONS = { AZIONI, PREVISTE, STATI, APP, RIPIEGO, nome, svg };
+  global.SN_ACTION_ICONS = { AZIONI, PREVISTE, STATI, MAZZI, APP, RIPIEGO, nome, svg };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

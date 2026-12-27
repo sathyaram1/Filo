@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
 import { sorgenteHome } from '../helpers/home.mjs';
+import { sorgenteModulo } from '../helpers/sorgentePreferenze.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -941,9 +943,8 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   assert.match(h, /async function decisioneAzionePagina[\s\S]*?decisioneAutonomia\(/);
   // I pannelli propri della chat (riordino delle schede, svuota archivio) chiedono come dice la risposta del main.
   assert.match(h, /async function azioneCancellaArchivio\([\s\S]*?domanda: decisione\./, 'i pannelli ricevono la risposta del modulo');
-  const att = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
-  const pannelli = att.slice(att.indexOf('function renderBottoneRiordino('), att.indexOf('function init(deps)'))
-    .replace(/async function chiediSecondoRegola[\s\S]*?\n {2}\}\n/, '');
+  const pezzo = (n) => readFileSync(join(ROOT, 'src', 'pages', 'dashboard', `dashboard-attivita-${n}.js`), 'utf8');
+  const pannelli = `${pezzo('schede')}\n${pezzo('esiti')}`.replace(/async function chiediSecondoRegola[\s\S]*?\n {2}\}\n/, '');
   assert.ok(pannelli.includes('chiediSecondoRegola(a._domanda') && pannelli.includes('chiediSecondoRegola(domanda'), 'i pannelli chiedono secondo la regola');
   assert.doesNotMatch(pannelli, /SN_CONFIRM_UI|confirmTyped|\bconfirm\(/, 'un pannello non decide da sé come chiedere');
   for (const altra of ['dashboard.js', 'dashboard-comandi.js']) {
@@ -986,8 +987,7 @@ test('#1840: un comando verso il computer stesso, in ogni grafia, resta sul comp
     const ing = AL.ingressi({ type: 'ESEGUI_COMANDO', comando: cmd }, { richiesta: cmd });
     assert.equal(A.decideDettaglio({ ...ing, livello: 'default', stato: 'pulito' }).risposta, 'chiede', url);
   }
-  const reg = readFileSync(join(ROOT, 'src', 'shared', 'actionLevels.js'), 'utf8');
-  assert.doesNotMatch(reg, /h === '::1'|\^127/, 'il registro non tiene una sua copia degli indirizzi del computer');
+  assert.doesNotMatch(sorgenteDeiLivelli(), /h === '::1'|\^127/, 'il registro non tiene una sua copia degli indirizzi del computer');
 });
 
 test('#2255: un link al computer stesso con una password risponde come il comando con lo stesso indirizzo', () => {
@@ -1040,7 +1040,7 @@ test('costo 4 dopo una lettura: la strada a mano nomina la pagina che il catalog
   assert.equal(dove('limite_spesa', '800'), 'Si cambia a mano nella pagina Modelli (filo://options/options.html).');
   assert.equal(dove('solo_pesi_aperti', 'no'), 'Si cambia a mano nella pagina Modelli (filo://options/options.html).');
   assert.equal(dove('giudizio_ai_siti', 'off'), 'Si cambia a mano nella pagina Sicurezza (filo://security/security.html).');
-  const pref = readFileSync(join(ROOT, 'src', 'shared', 'preferences.js'), 'utf8');
+  const pref = sorgenteModulo();
   assert.doesNotMatch(pref, /startsWith\('security\.'\)/, 'la pagina non si indovina dal nome della voce');
 });
 

@@ -1,0 +1,114 @@
+// Preferenze → tema, dimensione del testo, home, icone del menu del tasto destro, tastiera sullo schermo.
+// Gli aiuti (`$`, `persist`, i limiti dei campi) li passa preferences.js.
+(function () {
+  'use strict';
+
+  const { opzioniMenuIcone } = window.SN_CONST;
+  const opzioniTastiera = (v) => window.SN_TASTIERA_SCHERMO.opzioni(v);
+  const Bootstrap = window.SN_PAGE_BOOTSTRAP;
+
+  let $ = null;
+  let persist = null;
+  let limitiDelCampo = null;
+
+  function valoreDelCampo(k) {
+    switch (k) {
+      case 'theme': return $('theme').value;
+      case 'textScale': return parseFloat($('textScale').value) || 1;
+      case 'showHomeMessage': return $('showHomeMessage').checked;
+      case 'homeSistema.ora': return $('homeSisOra').checked;
+      case 'homeSistema.batteria': return $('homeSisBatteria').checked;
+      case 'homeSistema.rete': return $('homeSisRete').checked;
+      case 'homeSistema.bluetooth': return $('homeSisBluetooth').checked;
+      case 'homeSistema.volume': return $('homeSisVolume').checked;
+      case 'menuIcone.icona': return opzioniMenuIcone({ icona: $('menuIconeIcona').value }).icona;
+      case 'menuIcone.colonne': return opzioniMenuIcone({ colonne: $('menuIconeColonne').value }).colonne;
+      case 'menuIcone.nome': return opzioniMenuIcone({ nome: $('menuIconeNome').value }).nome;
+      case 'menuIcone.chiusura': return opzioniMenuIcone({ chiusura: $('menuIconeChiusura').value }).chiusura;
+      case 'tastieraSchermo.disposizione': return opzioniTastiera({ disposizione: $('tastieraDisposizione').value }).disposizione;
+      case 'tastieraSchermo.tasto': return opzioniTastiera({ tasto: $('tastieraTasto').value }).tasto;
+      case 'tastieraSchermo.opacita': return opzioniTastiera({ opacita: $('tastieraOpacita').value }).opacita;
+      case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione($('menuRigheSelezione').value);
+      default: return undefined;
+    }
+  }
+
+  function valoreSalvato(s, k) {
+    switch (k) {
+      case 'theme': return s.theme || 'system';
+      case 'textScale': return Number(s.textScale ?? 1);
+      case 'showHomeMessage': return s.showHomeMessage !== false;
+      case 'homeSistema.ora': return !(s.homeSistema && s.homeSistema.ora === false);
+      case 'homeSistema.batteria': return !(s.homeSistema && s.homeSistema.batteria === false);
+      case 'homeSistema.rete': return !(s.homeSistema && s.homeSistema.rete === false);
+      case 'homeSistema.bluetooth': return !(s.homeSistema && s.homeSistema.bluetooth === false);
+      case 'homeSistema.volume': return !(s.homeSistema && s.homeSistema.volume === false);
+      case 'menuIcone.icona': return opzioniMenuIcone(s.menuIcone).icona;
+      case 'menuIcone.colonne': return opzioniMenuIcone(s.menuIcone).colonne;
+      case 'menuIcone.nome': return opzioniMenuIcone(s.menuIcone).nome;
+      case 'menuIcone.chiusura': return opzioniMenuIcone(s.menuIcone).chiusura;
+      case 'tastieraSchermo.disposizione': return opzioniTastiera(s.tastieraSchermo).disposizione;
+      case 'tastieraSchermo.tasto': return opzioniTastiera(s.tastieraSchermo).tasto;
+      case 'tastieraSchermo.opacita': return opzioniTastiera(s.tastieraSchermo).opacita;
+      case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
+      default: return undefined;
+    }
+  }
+
+  function riempi(settings, vuole) {
+    if (vuole('theme')) $('theme').value = settings.theme || 'system';
+    if (vuole('textScale')) {
+      const scale = String(settings.textScale ?? 1);
+      const opt = [...$('textScale').options].find((o) => o.value === scale);
+      $('textScale').value = opt ? scale : '1';
+    }
+    if (vuole('showHomeMessage')) $('showHomeMessage').checked = settings.showHomeMessage !== false;
+    const sis = settings.homeSistema || {};
+    if (vuole('homeSistema.ora')) $('homeSisOra').checked = sis.ora !== false;
+    if (vuole('homeSistema.batteria')) $('homeSisBatteria').checked = sis.batteria !== false;
+    if (vuole('homeSistema.rete')) $('homeSisRete').checked = sis.rete !== false;
+    if (vuole('homeSistema.bluetooth')) $('homeSisBluetooth').checked = sis.bluetooth !== false;
+    if (vuole('homeSistema.volume')) $('homeSisVolume').checked = sis.volume !== false;
+    const menuIcone = opzioniMenuIcone(settings.menuIcone);
+    if (vuole('menuIcone.icona')) $('menuIconeIcona').value = String(menuIcone.icona);
+    if (vuole('menuIcone.colonne')) $('menuIconeColonne').value = String(menuIcone.colonne);
+    if (vuole('menuIcone.nome')) $('menuIconeNome').value = menuIcone.nome;
+    if (vuole('menuIcone.chiusura')) $('menuIconeChiusura').value = menuIcone.chiusura;
+    const tastiera = opzioniTastiera(settings.tastieraSchermo);
+    if (vuole('tastieraSchermo.disposizione')) $('tastieraDisposizione').value = tastiera.disposizione;
+    if (vuole('tastieraSchermo.tasto')) $('tastieraTasto').value = String(tastiera.tasto);
+    if (vuole('tastieraSchermo.opacita')) $('tastieraOpacita').value = String(tastiera.opacita);
+    if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
+  }
+
+  function ascolta() {
+    $('textScale').addEventListener('change', () => {
+      Bootstrap.applyTextScale(parseFloat($('textScale').value) || 1);
+      persist();
+    });
+    $('showHomeMessage').addEventListener('change', persist);
+    for (const id of ['homeSisOra', 'homeSisBatteria', 'homeSisRete', 'homeSisBluetooth', 'homeSisVolume']) $(id).addEventListener('change', persist);
+    for (const [id, campo] of [['menuIconeIcona', 'icona'], ['menuIconeColonne', 'colonne']]) {
+      limitiDelCampo(id, window.SN_CONST.MENU_ICONE_LIMITI[campo]);
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
+    }
+    $('menuIconeNome').addEventListener('change', persist);
+    $('menuIconeChiusura').addEventListener('change', persist);
+    limitiDelCampo('menuRigheSelezione', window.SN_CONST.RIGHE_SELEZIONE_LIMITI);
+    $('menuRigheSelezione').addEventListener('change', persist);
+    $('menuRigheSelezione').addEventListener('blur', () => { $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione($('menuRigheSelezione').value)); });
+    const T = window.SN_TASTIERA_SCHERMO;
+    for (const [id, campo, limiti] of [['tastieraTasto', 'tasto', T.TASTO], ['tastieraOpacita', 'opacita', T.OPACITA]]) {
+      limitiDelCampo(id, [limiti.min, limiti.max]);
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniTastiera({ [campo]: $(id).value })[campo]); });
+    }
+    $('tastieraDisposizione').addEventListener('change', persist);
+  }
+
+  window.SN_PREF_ASPETTO = {
+    init(deps) { ({ $, persist, limitiDelCampo } = deps); },
+    valoreDelCampo, valoreSalvato, riempi, ascolta,
+  };
+})();
