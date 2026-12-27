@@ -2,6 +2,7 @@ package red.filo.app.aree.ricerca
 
 import android.app.Application
 import android.content.Intent
+import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
