@@ -69,7 +69,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
     fun eventi(): Flow<List<Evento>> = servizi.filo.flusso(EVENTI)
 
     /** Quanto pesa ciò che sta davanti a qualunque domanda: serve alla stima accanto ai modelli. */
-    suspend fun pesoPrima(eventi: List<Evento>): Long = ritaglia(pesati(eventi), adesso()).sumOf { it.second } + pesoFisso()
+    suspend fun pesoPrima(eventi: List<Evento>): Long = ritaglia(pesati(eventi), adesso()).sumOf { it.second } + pesoFisso().diSolito
 
     private fun pesoFisso() = tokenDi(ISTRUZIONI + strumenti(servizi.aree.azioni).joinToString(""), altri = 1_500)
 
