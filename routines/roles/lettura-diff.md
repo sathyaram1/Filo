@@ -36,8 +36,8 @@ Lettura del diff: <la riga del conto, com'è scritta più sotto, e in un lavoro 
     <dove, con le parole di chi usa Filo>
 ```
 
-La legge l'owner: niente nomi di file, funzioni o comandi. Due copie che oggi coincidono, o un comportamento senza prova,
-valgono un livello sotto il difetto che lascerebbero passare, mai sotto 1; due copie che già divergono sono un difetto come
-gli altri. Niente `?`: una scelta dell'owner la scrivi nella prima riga.
+La legge l'owner: niente nomi di file, funzioni o comandi. Due copie che oggi coincidono, o un comportamento a cui la
+prova manca, valgono un livello sotto il difetto che lascerebbero passare, mai sotto 1; due copie che già divergono sono un
+difetto come gli altri. Una prova nuova che viola la regola è un `[1i]`. Niente `?`: una scelta dell'owner la scrivi nella prima riga.
 
 <!-- includi: _livelli-e-sede.md -->
