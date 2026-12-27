@@ -151,7 +151,7 @@ private class Lettura {
         uscita.append(testo, fin, testo.length)
     }
 
-    private fun spiegazione(termine: String, spiegazione: String) {
+    private fun spiega(termine: String, spiegazione: String) {
         val da = uscita.length
         val prima = tocchi.size
         frase(termine)
