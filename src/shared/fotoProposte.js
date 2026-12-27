@@ -296,7 +296,7 @@
     function copertiOra() {
       const s = sess;
       const coperte = s && s.pronta() ? s.stato().coperture.filter((c) => c.tipo) : [];
-      const tipi = [...new Set(coperte.map((c) => c.tipo))];
+      const tipi = [...new Set([...D().tipiDi(coperte), ...coperte.map((c) => c.tipo)])];
       const f = coperte.map((c) => `${c.id}${c.tipo}`).join();
       riga.hidden = !tipi.length;
       if (f === rigaDi) return;
