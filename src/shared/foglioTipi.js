@@ -94,7 +94,7 @@
     let secondoGrande = 0;
     let incerte = 0;
     for (const v of valori) {
-      if (v == null || v === '') continue;
+      if (v == null || v === '' || (typeof v === 'string' && vuoto(v))) continue;
       pieni++;
       if (typeof v === 'number' || (typeof v === 'object' && v.n != null)) {
         nativi++;
