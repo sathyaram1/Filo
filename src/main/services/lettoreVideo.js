@@ -22,8 +22,8 @@ async function impostazioni() {
   try { s = (await globalThis.SN_STORAGE.getSettings()).lettoreVideo; } catch (_) {}
   const c = s || {};
   return {
-    attivo: c.attivo !== false, riprendi: c.riprendi !== false, figurine: c.figurine !== false, proposte: c.proposte !== false,
-    nonProporre: Array.isArray(c.nonProporre) ? c.nonProporre : [], disposizione: L().disposizione(c.disposizione),
+    attivo: c.attivo !== false, riprendi: c.riprendi !== false, figurine: c.figurine !== false,
+    nonProporre: L().PROPOSTE.filter((id) => (c.proposte || {})[id] === false), disposizione: L().disposizione(c.disposizione),
   };
 }
 const imposta = (parte) => globalThis.SN_STORAGE.updateSettings({ lettoreVideo: parte });
