@@ -93,6 +93,9 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); chiudi(); try { if (annulla === true) vista.annulla(); else annulla(); } catch (_) {} });
       t.appendChild(b);
     }
+    // «Annulla» toglie l'ultimo passo: scritto altro dopo, toglierebbe quello, e l'avviso se ne va.
+    t.superato = () => { if (annulla === true && vista.valore() !== atteso) chiudi(); };
+    const atteso = annulla === true ? vista.valore() : '';
     toasts.appendChild(t);
     while (toasts.children.length > 4) toasts.firstChild.remove();
     requestAnimationFrame(() => t.classList.add('show'));
