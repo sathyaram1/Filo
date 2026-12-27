@@ -10,6 +10,7 @@ import { cartellaDellaProva, BOLLETTA_MARZO } from './helpers/documentiFinti.mjs
 import { confermaSopraPagina, confirmState, clickConfirm, nelMondoDiFilo } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
+import { fileNelLettore } from './helpers/lettore.mjs';
 
 const RICHIESTA = 'mi serve la bolletta della luce di marzo';
 const PAGINA = `<!doctype html><html><head><title>Fornitore Energia</title></head>
