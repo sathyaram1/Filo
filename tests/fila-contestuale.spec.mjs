@@ -295,6 +295,7 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
     await expect.poll(async () => (await salvata(app))['fila:testo'].slice(0, 3)).toEqual(['testo:copy', 'testo:translate', 'testo:search']);
     expect((await salvata(app))['fila:testo']).not.toContain('testo:readAloud');
     expect((await salvata(app))['altro:testo']).toContain('testo:readAloud');
+    expect((await salvata(app))['altro:testo']).not.toContain('testo:copy');
     await chiudiApp(app);
   } finally {
     try { server.close(); } catch (_) {}
