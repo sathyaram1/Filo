@@ -119,6 +119,7 @@ class Slitta(private val ambito: CoroutineScope, partenza: Int, private val alCa
         /** In altezze di schermo al secondo. */
         const val COLPETTO = 0.25f
         const val APPENA = 0.06f
+        const val RIPENSAMENTO = 0.01f
     }
 }
 
