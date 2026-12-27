@@ -59,8 +59,9 @@ function impostaCampi(campi) {
 const certezzaDi = (r, s = leggi()) => C().certezza(r, r.versione === s.versione ? r.verdetti : [], s.profilo);
 
 function cancella() {
-  fs.rmSync(file(), { force: true });
   stato = vuoto();
+  fs.rmSync(file(), { force: true });
+  Disco.togliTemporanei(file()).catch(() => {});
 }
 
 module.exports = { leggi, custodito, cambia, impostaCampi, certezzaDi, cancella, NOME_FILE, _dip, _dimentica: () => { stato = null; } };
