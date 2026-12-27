@@ -125,10 +125,9 @@ internal class AvvisiDelTelefono(private val servizi: Servizi) : Avvisi {
     @android.annotation.SuppressLint("MissingPermission") // Lo guarda la prima riga.
     override fun risposta(evento: Long, testo: String) {
         if (servizi.permessi.stato(Permesso.AVVISI) != StatoPermesso.DATO) return
-        val apri = AttivitaPrincipale.aperturaDi(contesto, Navigazione.FILO, evento.toString())
-        val tocco = PendingIntent.getActivity(contesto, evento.toInt(), apri, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val scritto = senzaSegni(testo).trim()
-        val avviso = avviso(contesto).setContentText(scritto).setStyle(NotificationCompat.BigTextStyle().bigText(scritto)).setContentIntent(tocco).setAutoCancel(true)
+        val avviso = avviso(contesto).setContentText(scritto).setStyle(NotificationCompat.BigTextStyle().bigText(scritto))
+            .setContentIntent(versoIlFilo(contesto, evento)).setAutoCancel(true)
         NotificationManagerCompat.from(contesto).notify(ETICHETTA, evento.toInt(), avviso.build())
     }
 
