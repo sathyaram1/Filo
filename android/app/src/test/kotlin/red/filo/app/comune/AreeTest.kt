@@ -92,7 +92,7 @@ class AreeTest {
     fun `le aree vere stanno insieme, ognuna col nome della sua cartella`() {
         for (area in AREE) assertEquals("red.filo.app.aree.${area.nome}", area.javaClass.packageName)
         assertEquals(AREE.size, AREE.map { it.nome }.toSet().size)
-        with(app.servizi.aree) { listOf(fonti, azioni, proposte, schermate, vociDiPagina, impostazioni) }
+        with(ServiziVeri(app, AREE).aree) { listOf(fonti, azioni, proposte, schermate, vociDiPagina, impostazioni) }
     }
 
     @Test
