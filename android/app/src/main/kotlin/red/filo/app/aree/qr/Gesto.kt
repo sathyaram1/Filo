@@ -34,6 +34,10 @@ internal class Gesto(private val soglie: Soglie = Soglie()) {
     private var mosso = false
     private var deciso = false
     private var posato = false
+    private var puntata: Finestra? = null
+
+    /** Vero finché resta dov'era quando ha inquadrato: né mosso, né girato, né posato. */
+    val puntato get() = puntata != null
 
     /** Un campione dell'accelerometro, [t] in millisecondi. → vero nel momento in cui sta inquadrando; poi serve un movimento nuovo. */
     fun arriva(t: Long, x: Float, y: Float, z: Float): Boolean {
