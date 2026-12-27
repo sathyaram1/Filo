@@ -246,9 +246,9 @@ internal object DataInTesto {
 }
 
 private class NomiApp(private val telefono: PackageManager) {
-    private val visti = HashMap<String, String?>()
+    private val visti = HashMap<String, String>()
 
     fun di(pacchetto: String): String? = visti.getOrPut(pacchetto) {
-        try { telefono.getApplicationInfo(pacchetto, 0).loadLabel(telefono).toString() } catch (_: PackageManager.NameNotFoundException) { null }
-    }
+        try { telefono.getApplicationInfo(pacchetto, 0).loadLabel(telefono).toString() } catch (_: PackageManager.NameNotFoundException) { "" }
+    }.ifEmpty { null }
 }
