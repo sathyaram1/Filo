@@ -51,7 +51,7 @@ function argomentiTaglio({ ingresso, uscita, da = null, a = null, formato, modif
   const vf = filtri(m, formato);
   return [
     '-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-progress', 'pipe:1',
-    ...(pezzo ? ['-ss', da.toFixed(3)] : []), '-protocol_whitelist', 'file',
+    ...(pezzo ? ['-ss', perFfmpeg(da)] : []), '-protocol_whitelist', 'file',
     ...(pezzo ? ['-t', (a - da).toFixed(3)] : []), '-i', ingresso,
     '-map', '0:v:0', '-map', '0:a:0?',
     '-vf', vf.join(','), ...(m.velocita ? ['-af', tempoAudio(m.velocita)] : []),
