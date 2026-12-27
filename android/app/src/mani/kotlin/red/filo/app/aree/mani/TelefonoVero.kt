@@ -193,7 +193,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
                 if (n.isHeading) add(Segno.TITOLO)
                 if (n.isEditable && !n.isMultiLine) add(Segno.RIGA_SOLA)
             }
-            val chiuso = Segno.RISERVATO in segni
+            val chiuso = Segno.PASSWORD in segni || Segno.RISERVATO in segni
             val dove = Rect().also(n::getBoundsInScreen)
             val suggerito = n.hintText?.toString() ?: n.text?.toString().takeIf { !chiuso && n.isShowingHintText }
             return Grezzo(
