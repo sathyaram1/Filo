@@ -14,6 +14,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import red.filo.app.aree.chiedi.ServerFinto.Companion.azione
 import red.filo.app.aree.chiedi.ServerFinto.Companion.citando
 import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
