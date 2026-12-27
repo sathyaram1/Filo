@@ -200,7 +200,8 @@ test('dopo due ricerche il numero della prima apre ancora il suo documento, e il
     const tagliato = await file.last().locator('.sn-sidebar-file-nome').evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(tagliato, 'nella prova il nome è davvero lungo per il bottone').toBe(true);
     await file.last().click();
-    await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([join(dir, LUCE)]);
+    // Un testo si apre nel lettore di Filo.
+    await expect.poll(() => fileNelLettore(app)).toEqual([join(dir, LUCE)]);
     await aiuto.screenshot({ path: 'tests/.shots/aiuto-cerca-documenti-due-ricerche.png' });
   } finally {
     rmSync(dir, { recursive: true, force: true });
