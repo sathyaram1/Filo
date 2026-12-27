@@ -108,6 +108,13 @@ In `comune/componenti/`: `Barra`, `IconaColNome`, `RigaDiTesto`, `MessaggioDelFi
 uguali ovunque: tocco, pressione lunga, tieni premuto e muovi. Colori, carattere e
 misure stanno in `Tema`; i colori sono quelli di `src/renderer/shell.css`.
 
+- **Il testo scritto dal modello passa da `TestoDiFilo`**, che legge grassetto, elenchi,
+  link e `{{termine|spiegazione}}` come `src/shared/filoMarkdown.js` sul PC. Il messaggio
+  del filo lo fa già per le risposte. Un testo di altri resta semplice; per un titolo, o
+  per copiarlo, c'è `senzaSegni`.
+- **Un testo tagliato si apre intero**: col tocco dove il tocco è libero, altrimenti con
+  la pressione lunga. Toccarlo non toglie e non cambia niente.
+
 ## Guardare un'immagine
 
 `npm run android:immagini` disegna le viste di `app/src/screenshotTest/` sul computer,
