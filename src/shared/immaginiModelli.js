@@ -88,7 +88,7 @@
 
   // I parametri che partono: solo quelli che il modello dichiara (`accetta`, dal catalogo o da PARAMETRI), perché uno
   // in più è un rifiuto. Un catalogo dà { type, values } per parametro, PARAMETRI la lista.
-  function parametri(accetta, { quality = '', proporzioni = '' } = {}) {
+  function parametri(accetta, { quality = '', proporzioni = '', risoluzione = RISOLUZIONE } = {}) {
     const a = accetta || {};
     const valori = (k) => (Array.isArray(a[k]) ? a[k] : (a[k] && Array.isArray(a[k].values) ? a[k].values : []));
     const out = {};
