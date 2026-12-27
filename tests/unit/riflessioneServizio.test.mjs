@@ -270,7 +270,7 @@ test('a crediti finiti lo dice una volta sola, riprova più tardi, e quando li r
   const finiti = () => { throw Object.assign(new Error('OpenRouter 402'), { status: 402 }); };
   copione = [finiti];
   assert.equal((await parti()).esito, 'crediti');
-  assert.match((await riga()).titolo, /crediti sono finiti/);
+  assert.match((await riga()).titolo, /raggiunto il limite/);
   const n = (await globalThis.SN_IL_FILO.accaduti({ tipi: ['riflessione'] }, { incognito: false })).length;
   copione = [finiti];
   assert.equal((await parti()).esito, 'crediti');
