@@ -158,8 +158,8 @@ internal class Indice(private val servizi: Servizi, private val adesso: () -> Lo
                 aperti.clear()
                 vocabolario.svuota()
                 Miniature.svuota()
-                servizi.archivio.testiDeiFile().svuota()
                 ricordi.edit { clear() }
+                prova { servizi.archivio.testiDeiFile().svuota() }
             }
         }
         cambiato()
