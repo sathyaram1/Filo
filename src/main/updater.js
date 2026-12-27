@@ -1155,8 +1155,11 @@ function avvisaVersioneNuova(versione) {
   });
 }
 
+// `acted`: la carta l'ha tolta Filo perché non era più vera, e se torna vera ricompare; quella chiusa dall'utente no.
+const toltaDaFilo = (n) => !!(n.dismissed && n.acted);
+
 // Chiude le carte dei `tipi` che `via` indica (di serie quella della versione nuova che aspetta «Installa»).
-function togliCarte(via, { acted = false, tipi = [TIPO_DISPONIBILE] } = {}) {
+function togliCarte(via, { tipi = [TIPO_DISPONIBILE] } = {}) {
   return inFila(async () => {
     const FiloMem = globalThis.SN_FILO_MEMORY;
     if (!FiloMem?.dismissNotification) return;
