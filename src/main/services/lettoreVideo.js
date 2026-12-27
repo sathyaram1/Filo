@@ -31,7 +31,8 @@ async function impostazioni() {
 const imposta = (parte) => globalThis.SN_STORAGE.updateSettings({ lettoreVideo: parte });
 
 // ── La memoria: un video si riconosce dal contenuto, così regge a un nome o una cartella nuovi. `dove` è l'impronta
-// dell'indirizzo: se il file è cambiato, di lui resta il punto. Mai il nome né l'indirizzo in chiaro. ──────────────
+// dell'indirizzo: se il file è cambiato, di lui resta il punto. `siti`: le impronte del suo sito, per cancellarlo con lui.
+// Mai il nome né l'indirizzo in chiaro. ──────────────
 
 const VOCI_MAX = 2000;
 let memoria = null;
