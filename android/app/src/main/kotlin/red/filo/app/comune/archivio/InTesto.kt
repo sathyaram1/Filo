@@ -40,7 +40,7 @@ internal fun Icona.inTesto(): String = when (this) {
 }.toString()
 
 internal fun iconaDaTesto(testo: String): Icona = JSONObject(testo).let {
-    if (it.getString("tipo") == "app") Icona.App(it.getString("pacchetto"), it.testo("attivita")) else Icona.Immagine(it.getString("indirizzo"))
+    if (it.getString("tipo") == "app") Icona.App(it.getString("pacchetto"), it.testo("attivita"), it.numero("profilo")) else Icona.Immagine(it.getString("indirizzo"))
 }
 
 internal fun Apertura.inTesto(): String = when (this) {
