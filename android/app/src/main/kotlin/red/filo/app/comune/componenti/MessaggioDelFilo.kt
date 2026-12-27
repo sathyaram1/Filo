@@ -44,28 +44,40 @@ fun MessaggioDelFilo(
     alTocco: () -> Unit = {},
 ) {
     var aperto by rememberSaveable { mutableStateOf(false) }
+    var tagliato by remember { mutableStateOf(false) }
     val domanda = cosa is CosaNelFilo.Domanda
     val lato = if (domanda) Alignment.End else Alignment.Start
+    // «Annulla» è alto un polpastrello da sé: il respiro lo ha il testo accanto, così sparendo non accorcia la riga.
+    val respiro = if (cosa is CosaNelFilo.Azione) 0.dp else RESPIRO
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
-            .premibile(menu) { if (cosa is CosaNelFilo.Gruppo) aperto = !aperto else alTocco() }
-            .padding(start = if (domanda) 48.dp else Tema.margine, end = Tema.margine, top = 8.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .premibile(menu) { if (cosa is CosaNelFilo.Gruppo || tagliato) aperto = !aperto else alTocco() }
+            .heightIn(min = Tema.polpastrello)
+            .padding(start = if (domanda) 48.dp else Tema.margine, end = Tema.margine, top = respiro, bottom = respiro),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         horizontalAlignment = lato,
     ) {
         when (cosa) {
             is CosaNelFilo.Domanda -> {
-                cosa.allegati.forEach { BasicText(it.nomeBreve, style = Tema.testoTenue.copy(textAlign = TextAlign.End), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                cosa.allegati.forEach {
+                    BasicText(
+                        it.nomeBreve,
+                        style = Tema.testoTenue.copy(textAlign = TextAlign.End),
+                        maxLines = if (aperto) Int.MAX_VALUE else 1,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { posato -> if (posato.hasVisualOverflow) tagliato = true },
+                    )
+                }
                 if (cosa.testo.isNotBlank()) BasicText(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
             }
             is CosaNelFilo.Risposta -> {
-                if (!cosa.finita) BasicText("${cosa.testo}…", Modifier.semantics { stateDescription = "Filo sta rispondendo" }, style = Tema.testo)
-                else if (cosa.testo.isNotEmpty()) BasicText(cosa.testo, style = Tema.testo)
-                cosa.errore?.let { BasicText(it.frase, style = Tema.testoTenue) }
+                if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true)
+                else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo)
+                cosa.errore?.let { TestoDiFilo(it.frase, style = Tema.testoTenue) }
             }
             is CosaNelFilo.Azione -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 val barrata = if (cosa.annullata) Tema.testo.copy(color = Tema.coloreTenue, textDecoration = TextDecoration.LineThrough) else Tema.testo
-                BasicText(cosa.testo, Modifier.weight(1f), style = barrata)
+                BasicText(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
                 if (cosa.annullata) BasicText("Annullata", style = Tema.testoTenue)
                 if (cosa.disfa != null && !cosa.annullata) {
                     Box(
