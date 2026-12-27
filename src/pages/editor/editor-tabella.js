@@ -32,10 +32,10 @@
       }
     }
     const largo = Math.max(0, ...righe.map((r) => r.length));
-    if (celle < 2 || largo * righe.length > CELLE_MAX) return null;
     t[0].remove();
     for (const x of d.body.querySelectorAll('style, script')) x.remove();
-    if (d.body.textContent.trim() || d.body.querySelector('img')) return null;
+    if (celle < 2 || d.body.textContent.trim() || d.body.querySelector('img')) return null;
+    if (largo * righe.length > CELLE_MAX) return 'troppe';
     return righe.map((r) => Array.from({ length: largo }, (_x, i) => r[i] || { h: false, html: '' }));
   }
 
