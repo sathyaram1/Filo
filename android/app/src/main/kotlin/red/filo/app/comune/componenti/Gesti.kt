@@ -93,7 +93,7 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: (() -> Unit)?): Modifier {
                     premuto = false
                 }
                 if (breve != null) {
-                    breve.getOrNull()?.let { it.consume(); tocco() }
+                    breve.getOrNull()?.let { it.consume(); tocco?.invoke() }
                     return@awaitEachGesture
                 }
                 if (!apriMenu()) {
