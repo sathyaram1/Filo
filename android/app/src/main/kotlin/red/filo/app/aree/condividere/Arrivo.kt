@@ -14,6 +14,10 @@ internal fun leggiArrivo(intento: Intent, archivi: ContentResolver): Arrivo {
     fun testo(nome: String) = runCatching { intento.getCharSequenceExtra(nome)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() }
     val scelto = intento.action == Intent.ACTION_PROCESS_TEXT
     val scritto = testo(if (scelto) Intent.EXTRA_PROCESS_TEXT else Intent.EXTRA_TEXT)
+    // Più note insieme arrivano in un elenco, con lo stesso nome del testo solo.
+    val scritti = listOfNotNull(scritto).ifEmpty {
+        runCatching { intento.getCharSequenceArrayListExtra(Intent.EXTRA_TEXT) }.getOrNull().orEmpty().mapNotNull { nota: CharSequence? -> nota?.toString()?.takeIf(String::isNotBlank) }
+    }
     val diTesto = intento.type.orEmpty().startsWith("text/")
     val file = runCatching {
         val uno = IntentCompat.getParcelableExtra(intento, Intent.EXTRA_STREAM, Uri::class.java)
