@@ -251,7 +251,7 @@ private class Carattere(pdf: DocumentoPdf, voci: Map<String, Any>) {
 private val COPPIE = Regex("beginbfchar(.*?)endbfchar", RegexOption.DOT_MATCHES_ALL)
 private val FILE = Regex("beginbfrange(.*?)endbfrange", RegexOption.DOT_MATCHES_ALL)
 private val COPPIA = Regex("<([0-9A-Fa-f\\s]*)>\\s*<([0-9A-Fa-f\\s]*)>")
-private val FILA = Regex("<([0-9A-Fa-f\\s]*)>\\s*<([0-9A-Fa-f\\s]*)>\\s*(?:<([0-9A-Fa-f\\s]*)>|\\[([^\\]]*)])")
+private val FILA = Regex("<([0-9A-Fa-f\\s]*)>\\s*<([0-9A-Fa-f\\s]*)>\\s*(?:<([0-9A-Fa-f\\s]*)>|\\[([^\\]]*)\\])")
 private val UNA = Regex("<([0-9A-Fa-f\\s]*)>")
 
 /** La tabella che il PDF porta con sé per farsi copiare: da codice a lettere. */
