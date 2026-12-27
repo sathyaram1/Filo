@@ -99,8 +99,9 @@ internal class Motore(private val qui: DomandeAFilo) {
 
     fun manda(presa: Bozza.Contenuto, modello: ModelloClaude) {
         // Ciò che si incolla nella barra entra come allegato: una chiave si cerca anche lì.
-        (listOf(presa.testo) + presa.allegati.map { it.scritto }).firstNotNullOfOrNull(CHIAVE_NEL_TESTO::find)?.let { trovata ->
-            chiaveTrovata.value = trovata.value
+        val scritti = listOf(presa.testo) + presa.allegati.map { it.scritto }
+        if (scritti.any(::haChiavi)) {
+            scritti.firstNotNullOfOrNull(CHIAVE_DI_ANTHROPIC::find)?.let { chiaveTrovata.value = it.value }
             presa.senzaLeChiavi().let { rimettiNellaBarra(it.testo.trim(), it.allegati) }
             servizi.ambito.launch { attrezzi.telefono.dici("Questa è una chiave: non l'ho mandata") }
             return
