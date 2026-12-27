@@ -194,8 +194,7 @@
       const scelte = (stato.colonne || []).filter((c) => c < f.colonne);
       const ordineCol = [...new Set([...scelte, ...nate])];
       const colonne = ordineCol.filter((c) => !spente.has(c) && (mostra || !f.colNascoste.has(c)));
-      const filtri = Object.entries(stato.filtri || {}).filter(([c]) => Number(c) < f.colonne)
-        .map(([c, v]) => [Number(c), v.solo ? { solo: new Set(v.solo) } : { senza: new Set(v.senza || []) }]);
+      const filtri = Object.entries(stato.filtri || {}).filter(([c]) => Number(c) < f.colonne).map(([c, v]) => [Number(c), passaDi(v)]);
       let righe = [];
       let totale = 0;
       let righeNascoste = 0;
