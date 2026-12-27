@@ -728,7 +728,8 @@ async function main() {
       console.log(`\n▸ Spec delle aree toccate che il ramo non cambia (${divisi.lontani.length}): sul tuo PC non li giro, li prova GitHub dopo la fusione.`);
     }
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
-    console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0).testo}`);
+    const androidPronto = provaAndroid && existsSync(segnoDiPronta(join(albero.dir, 'android')));
+    console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto }).testo}`);
     // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: la critica ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {
