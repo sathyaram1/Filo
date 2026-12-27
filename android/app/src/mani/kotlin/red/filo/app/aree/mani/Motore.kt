@@ -449,7 +449,7 @@ class Motore internal constructor(
                 val nome = portiere.nome(letta.app)
                 inApp(nome)
                 val scelta = portiere.giudizio(letta.app).scelta
-                if (scelta == null && !(scelta == Scelta.GUARDA && gesto is Gesto.Scorri)) return Risposta(Esito.SOLO_GUARDARE, "Hai scelto che $nome si può solo guardare")
+                if (scelta != Scelta.USA && !(scelta == Scelta.GUARDA && gesto is Gesto.Scorri)) return Risposta(Esito.SOLO_GUARDARE, "Hai scelto che $nome si può solo guardare")
                 val trovato = cercato?.let { c ->
                     letta.letti.find { it.impronta == c } ?: run {
                         if (letta.letti.any { it.impronta.stessoPosto(c) }) return Risposta(Esito.CAMBIATO, "Intanto è cambiato: non l'ho toccato")
