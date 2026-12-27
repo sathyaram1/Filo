@@ -566,8 +566,8 @@ class Motore internal constructor(
         /** Dopo quanti passi chiede se continuare: come sul PC, contro un compito che gira a vuoto. */
         const val PASSI = 40
         const val SVELTO = 600L
-        val ATTESA = 20.minutes
-        val PAUSA = 100.minutes
+        val ATTESA = 2.minutes
+        val PAUSA = 10.minutes
         private const val DOMANDE = 3
         private const val TENTATIVI = 6
         private const val ASSESTA = 1_500L
