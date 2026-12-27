@@ -73,12 +73,19 @@ class StatoDellaCasa(
     fun apri(app: AppInstallata) = when (servizi.app.apri(app)) {
         EsitoApertura.APERTA -> Unit
         EsitoApertura.SI_RIACCENDE -> riga.avvisa("Riaccendo le app di lavoro")
-        EsitoApertura.SI_RIACCENDE_DALLE_IMPOSTAZIONI -> riga.avvisa("Le app di lavoro sono spente: si riaccendono dalle impostazioni del telefono")
-        EsitoApertura.NON_SI_APRE -> riga.avvisa("${app.nome} adesso non si apre")
+        EsitoApertura.SI_RIACCENDE_DALLE_IMPOSTAZIONI -> dillo("Le app di lavoro sono spente: si riaccendono dalle impostazioni del telefono")
+        EsitoApertura.NON_SI_APRE -> dillo("${app.nome} adesso non si apre")
+    }
+
+    /** L'elenco copre la riga: ciò che si deve leggere si legge in casa. */
+    private fun dillo(testo: String) {
+        servizi.navigazione.allaBase()
+        riga.avvisa(testo)
     }
 
     /** Fa una cosa alle quattro app, la scrive nel filo e la dice nella riga, con come tornare indietro in tutti e due i posti. */
     private fun fai(cosa: suspend LeQuattro.() -> LeQuattro.Fatto?) {
+        servizi.navigazione.allaBase()
         servizi.ambito.launch {
             val fatto = quattro.cosa() ?: return@launch riga.avvisa("Hai già fermato tutte e quattro le app")
             val evento = servizi.filo.aggiungi(CosaNelFilo.Azione(fatto.frase, Disfa(AppInCasa.NOME, fatto.ricevuta, RIMETTI)))
