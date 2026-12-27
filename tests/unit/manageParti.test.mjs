@@ -20,10 +20,47 @@ const PARTI = {
   'manageLivelli.js': ['SN_MANAGE_LIVELLI', 'manage.js'],
   'manageModelli.js': ['SN_MANAGE_MODELLI', 'manage.js'],
   'manageModelliSpesa.js': ['SN_MANAGE_MODELLI_SPESA', 'manageModelli.js'],
-  'manageRighe.js': ['SN_MANAGE_RIGHE', 'manage.js'],
+  'manageRighe.js': ['SN_MANAGE_RIGHE', 'manageLista.js'],
   'manageStatistiche.js': ['SN_MANAGE_STATISTICHE', 'manage.js'],
   'manageStatisticheDisegni.js': ['SN_MANAGE_STATISTICHE_DISEGNI', 'manageStatistiche.js'],
 };
+// Quelle che manage.js monta su `pagina`, in quest'ordine: una costante si legge solo da chi è già montato.
+const MONTATE = Object.freeze({
+  'manageAutori.js': 'SN_MANAGE_AUTORI',
+  'manageRegistri.js': 'SN_MANAGE_REGISTRI',
+  'manageAvviso.js': 'SN_MANAGE_AVVISO',
+  'manageImmagini.js': 'SN_MANAGE_IMMAGINI',
+  'manageFrase.js': 'SN_MANAGE_FRASE',
+  'manageVivo.js': 'SN_MANAGE_VIVO',
+  'manageCaricamento.js': 'SN_MANAGE_CARICAMENTO',
+  'manageLettura.js': 'SN_MANAGE_LETTURA',
+  'manageSegni.js': 'SN_MANAGE_SEGNI',
+  'manageRisposta.js': 'SN_MANAGE_RISPOSTA',
+  'manageAzioni.js': 'SN_MANAGE_AZIONI',
+  'manageLista.js': 'SN_MANAGE_LISTA',
+  'manageSezioni.js': 'SN_MANAGE_SEZIONI',
+  'manageFiltri.js': 'SN_MANAGE_FILTRI',
+  'manageConteggi.js': 'SN_MANAGE_CONTEGGI',
+  'manageOrdine.js': 'SN_MANAGE_ORDINE',
+  'manageLavorazione.js': 'SN_MANAGE_LAVORAZIONE',
+  'manageBlocco.js': 'SN_MANAGE_BLOCCO',
+  'manageRicerca.js': 'SN_MANAGE_RICERCA',
+  'manageFiducia.js': 'SN_MANAGE_FIDUCIA',
+  'manageAttese.js': 'SN_MANAGE_ATTESE',
+  'manageMenuLista.js': 'SN_MANAGE_MENU_LISTA',
+  'manageMittente.js': 'SN_MANAGE_MITTENTE',
+  'manageConversazione.js': 'SN_MANAGE_CONVERSAZIONE',
+  'manageDettaglio.js': 'SN_MANAGE_DETTAGLIO',
+});
+for (const [f, globale] of Object.entries(MONTATE)) PARTI[f] = [globale, 'manage.js'];
+
+// I nomi di un oggetto scritto su più righe: quelli elencati e quelli coi loro `get`; a parte, chi ha anche un `set`.
+function nomiDi(testo) {
+  const con = (verbo) => [...testo.matchAll(new RegExp(`\\b${verbo} (\\w+)\\(`, 'g'))].map((m) => m[1]);
+  const elencati = testo.replace(/^\s*[gs]et .*$/gm, '').split(/[,\s]+/).filter((n) => /^\w+$/.test(n));
+  return { nomi: [...elencati, ...con('get')], scrivibili: con('set') };
+}
+const fra = (s, da, a) => { const i = s.indexOf(da); assert.ok(i >= 0, `manca «${da}»`); return s.slice(i + da.length, s.indexOf(a, i + da.length)); };
 
 test('ogni parte è fra gli <script> di Gestione, prima di chi la inizializza', () => {
   const html = leggi('manage.html');
