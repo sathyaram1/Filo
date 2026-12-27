@@ -212,7 +212,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         val contenuto = bozza.prendi()
         if (!contenuto.piena) return
         aperta = null
-        aVuoto = null
+        chiudiAVuoto(contenuto.testo)
         _chiuse.update { it + 1 }
         servizi.ambito.launch {
             val domande = servizi.aree.domande
