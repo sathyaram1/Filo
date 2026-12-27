@@ -1,5 +1,5 @@
 // Le azioni di stato nel dettaglio della pagina Gestione: i tasti che offre MR.ownerActions, la scrittura che li segue
-// e «Fidato e in coda». Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-azioni.spec.mjs.
+// e «Fidato e in coda». Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/fidato-e-in-coda.spec.mjs.
 
 (function () {
   'use strict';
