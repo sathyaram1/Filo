@@ -122,7 +122,7 @@
       } else if (nascosta && volte < 10000) for (let k = 0; k < volte; k++) f.righeNascoste.add(r + k);
       r += volte;
     };
-    for await (const b of Z().aBlocchi(zip.pezzi('content.xml'), '</table:table-row>')) {
+    for await (const b of Z().aBlocchi(zip.pezzi('content.xml'), 'table-row')) {
       let x = b;
       if (!stili) {
         prima += b;
