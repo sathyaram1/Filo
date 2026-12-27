@@ -112,10 +112,26 @@ test('dashboard.js inizializza tutte le parti che carica', () => {
   }
 });
 
+test('dashboard-attivita.js passa a ogni pezzo le dipendenze che riceve dalla home', () => {
+  const { sandbox } = carica('dashboard-attivita.js');
+  const ricevute = new Map();
+  for (const n of Object.keys(sandbox).filter((k) => k.startsWith('SN_DASH_ATT_') && sandbox[k].init)) {
+    sandbox[n].init = (deps) => ricevute.set(n, deps);
+  }
+  assert.ok(ricevute.size === 0);
+  const deps = { send: () => {}, archiviaAzione: () => {}, pagina: () => 'p', chatAttuale: () => 'c' };
+  sandbox.SN_DASH_ATTIVITA.init(deps);
+  assert.ok(ricevute.size >= 7, `pezzi inizializzati: ${[...ricevute.keys()].join(', ')}`);
+  for (const [n, r] of ricevute) {
+    for (const k of ['send', 'pagina', 'chatAttuale']) assert.equal(r[k], deps[k], `${n}: ${k}`);
+    for (const k of ['archiviaAzione', 'proseguiQuandoLibero']) assert.equal(typeof r[k], 'function', `${n}: ${k}`);
+  }
+});
+
 test('il blocco di attività si crea con un contenitore esplicito', () => {
   // Il contratto con la home (#635): chi disegna un blocco dice DOVE va,
   // invece di scoprire a posteriori che finisce sempre nelle bolle.
-  const att = readFileSync(join(DIR, 'dashboard-attivita.js'), 'utf8');
+  const att = sorgenteDelleAttivita();
   // Il secondo argomento sono solo le opzioni di chi usa il blocco fuori dalla home (i verbi dei Mazzi, #1372).
   assert.match(att, /function createActivity\(container(?:, \{ verbi = null \} = \{\})?\)/,
     'createActivity deve ricevere il contenitore, non pescarlo da una variabile di pagina');
