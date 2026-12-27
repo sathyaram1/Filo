@@ -62,6 +62,64 @@ class AttivitaCondividiTest {
         }
     }
 
+    /** Android invita chi condivide un link a metterci una miniatura per il menu «Condividi», e i browser lo fanno. */
+    @Test
+    fun `un link non si porta dietro la miniatura, e una nota tiene il suo titolo`() {
+        val miniatura = ClipData.newRawUri("", file("favicon", "GIF8"))
+        val casi = listOf<Pair<Intent.() -> Unit, Allegato>>(
+            Pair({ putExtra(Intent.EXTRA_TEXT, "https://esempio.it/affitti").putExtra(Intent.EXTRA_TITLE, "Affitti").clipData = miniatura }, Allegato.Link("https://esempio.it/affitti", "Affitti")),
+            Pair({ putExtra(Intent.EXTRA_TEXT, "Guarda qui https://esempio.it/affitti").putExtra(Intent.EXTRA_SUBJECT, "Affitti") }, Allegato.Link("https://esempio.it/affitti", "Affitti · Guarda qui")),
+            Pair({ putExtra(Intent.EXTRA_TEXT, "latte\nuova").putExtra(Intent.EXTRA_SUBJECT, "Spesa per sabato") }, Allegato.Testo("Spesa per sabato\nlatte\nuova")),
+            Pair({ putExtra(Intent.EXTRA_TEXT, "Spesa per sabato\nlatte").putExtra(Intent.EXTRA_SUBJECT, "Spesa per sabato") }, Allegato.Testo("Spesa per sabato\nlatte")),
+            Pair({ putExtra(Intent.EXTRA_TEXT, "").putExtra(Intent.EXTRA_SUBJECT, "Chiamare Anna") }, Allegato.Testo("Chiamare Anna")),
+        )
+        for ((riempi, atteso) in casi) {
+            arriva(Intent.ACTION_SEND) { setType("text/plain").riempi() }.use {
+                schermo.waitForIdle()
+                assertEquals(listOf(atteso), nellaBarra)
+                servizi.bozza.togli(nellaBarra)
+            }
+        }
+        // Senza un testo, ciò che sta lì è la cosa condivisa.
+        arriva(Intent.ACTION_SEND) { setType("image/gif").clipData = miniatura }.use {
+            schermo.waitForIdle()
+            assertEquals(1, nellaBarra.size)
+        }
+    }
+
+    @Test
+    fun `uscire mentre si copia non perde il file, e poi si ritrova l'app di prima`() {
+        val via = CountDownLatch(1)
+        val lento = "content://altra.app/lento.txt".toUri()
+        shadowOf(app.contentResolver).registerInputStreamSupplier(lento) { via.await(); "tutto intero".byteInputStream() }
+        arriva(Intent.ACTION_SEND) { setType("text/plain").putExtra(Intent.EXTRA_STREAM, lento) }.use { finestra ->
+            lateinit var sua: AttivitaCondividi
+            finestra.onActivity { sua = it }
+            finestra.moveToState(Lifecycle.State.CREATED)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse("il permesso di leggere il file finirebbe con lei", sua.isFinishing)
+            via.countDown()
+            runBlocking { Condividere.argomentiDi(servizi).finiteLeCopie() }
+            schermo.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); sua.isFinishing }
+        }
+        assertEquals("tutto intero", Condividere.argomentiDi(servizi).copia(nellaBarra.single().chi).readText())
+    }
+
+    @Test
+    fun `ciò che si condivide dal filo l'altra app lo legge`() {
+        // Chi dà i file ricorda le cartelle dell'app di un'altra prova: ricomincia da questa.
+        val autorita = app.packageName + ArgomentiVeri.AUTORITA
+        FileProvider().attachInfo(app, app.packageManager.resolveContentProvider(autorita, PackageManager.GET_META_DATA)!!)
+        val argomenti = Condividere.argomentiDi(servizi)
+        argomenti.accogli(file("lettera.txt", "gentile cliente"), "text/plain")
+        runBlocking { argomenti.finiteLeCopie() }
+        argomenti.voci(nellaBarra.single()).single { it.testo == "Condividi" }.alTocco()
+        val mandato = IntentCompat.getParcelableExtra(shadowOf(app).nextStartedActivity, Intent.EXTRA_INTENT, Intent::class.java)!!
+        assertTrue("col permesso di leggerlo", mandato.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        val indirizzo = mandato.clipData!!.getItemAt(0).uri
+        assertEquals("gentile cliente", app.contentResolver.openInputStream(indirizzo)!!.use { it.readBytes().decodeToString() })
+    }
+
     @Test
     fun `un gruppo misto entra tutto, e ciò che non si sa leggere lo dice da sé`() {
         val insieme = arrayListOf(file("spesa.txt", "latte"), file("gita.mp4", "\u0000\u0000\u0000\u0018ftypisom"), file("note.md", "# uno"))
