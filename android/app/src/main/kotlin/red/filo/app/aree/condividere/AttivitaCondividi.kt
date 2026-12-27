@@ -21,7 +21,9 @@ class AttivitaCondividi : AttivitaPrincipale() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val daFilo = callingPackage == packageName || referrer?.host == packageName
+        // La provenienza scritta nell'intento la può scrivere chiunque: vale solo quella che dice Android.
+        val detta = intent.hasExtra(Intent.EXTRA_REFERRER) || intent.hasExtra(Intent.EXTRA_REFERRER_NAME)
+        val daFilo = callingPackage == packageName || !detta && referrer?.host == packageName
         if (savedInstanceState == null) accogli(daFilo)
         // Un testo scelto dentro Filo va nella barra che c'è già sotto.
         if (daFilo) finish() else lifecycleScope.launch { chiudiDopoLaRisposta() }
