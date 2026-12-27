@@ -163,8 +163,9 @@ test('«la foto del mio gatto»: a Normale chiede prima col numero, in Automatic
   await miniature(page).hover();
   await expect(page.getByText(join(FOTO, 'Micio sul divano.jpg'))).toBeVisible();
 
-  await imposta(app, { autonomia: { livello: 'automatico' }, themeTokens: {} });
-  await app.evaluate(() => { globalThis.__guardate = []; });
+  await imposta(app, { autonomia: { livello: 'automatico' } });
+  await dallaFinestra(shell, { themeTokens: { 'home.sfondo': null } }, true);
+  await expect.poll(() => sfondo(page)).toBe('');
   await servizi(app, [cerca, { text: 'Rieccolo.' }]);
   t0 = Date.now();
   await chiedi(page, 'rimetti come sfondo la foto del gatto');
