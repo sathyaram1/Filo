@@ -105,7 +105,6 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         if (capita()) return if (dati.conferme.isNotEmpty()) Stop(Fermo.CONFERMA) else null
         val modello = ModelloClaude.di(dati.modello) ?: return Stop(Fermo.MODELLO)
         try {
-            copiaAllegati()
             qui.contesto.controlla(domanda.cosa as CosaNelFilo.Domanda)
         } catch (e: NonSiManda) {
             return Stop(Fermo.LUNGA, e.frase)
