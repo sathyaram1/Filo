@@ -83,7 +83,7 @@ internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
     is CosaNelFilo.Domanda -> CosaScritta("domanda", testo, oggetto("allegati" to JSONArray(allegati.map { it.inJson() })).toString())
     is CosaNelFilo.Risposta -> CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name).toString())
     is CosaNelFilo.Azione -> CosaScritta("azione", testo, oggetto("azione" to disfa?.azione, "ricevuta" to disfa?.ricevuta, "parola" to disfa?.parola, "annullata" to annullata).toString())
-    is CosaNelFilo.Gruppo -> CosaScritta("gruppo", titolo, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento).toString())
+    is CosaNelFilo.Gruppo -> CosaScritta("gruppo", titolo, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento, "schermata" to schermata, "soloQui" to soloQui).toString())
     is CosaNelFilo.Nota -> CosaScritta("nota", testo, "{}")
 }
 
