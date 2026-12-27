@@ -90,16 +90,13 @@ const spegni = () => inCoda(async () => {
 
 // ── Una cartella come giro ──────────────────────────────────────────────────
 
-// → { voci, trovate }: le foto della cartella copiate grandi quanto lo schermo. Oltre il massimo si dice quante restano fuori.
+// → { voci, trovate, saltate }: le foto della cartella e delle sue sottocartelle, copiate grandi quanto lo schermo; oltre il
+// massimo si dice quante ne ha. `saltate`: la frase su quelle che non ho potuto prendere.
 async function dallaCartella(cartella) {
   const { conRiduttore, siLegge } = require('./immagineRidotta');
-  const { soloNelCloud } = require('./documentiIndice');
-  const file = [];
-  for (const d of await fsp.readdir(cartella, { withFileTypes: true })) {
-    if (!d.isFile() || d.name.startsWith('.') || !siLegge(d.name)) continue;
-    const p = path.join(cartella, d.name);
-    try { if (!soloNelCloud(await fsp.stat(p))) file.push(p); } catch (_) {}
-  }
+  const { trovati, negate, pieno } = await require('./documentiIndice').elenca([cartella], siLegge);
+  const file = [...trovati].filter(([, st]) => !st.nuvola).map(([p]) => p);
+  let mancate = 0;
   file.sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
   const m = require('./sfondiDalWeb').schermo();
   const voci = await conRiduttore(async (riduci) => {
