@@ -35,6 +35,9 @@ internal fun apre(azione: String, vararg schemi: String, tipo: String? = null) =
     if (azione == Intent.ACTION_VIEW) addCategory(Intent.CATEGORY_BROWSABLE)
 }
 
+/** L'elenco dei domini comprati OkHttp lo legge dagli assets, e sul telefono il contesto gli arriva all'avvio dell'app. */
+internal fun Application.conIDomini() = also { OkHttp.initialize(it) }
+
 /** Un telefono con le app che hanno tutti. */
 internal fun Application.leAppDiTutti() {
     installa("Browser", "finta.browser", apre(Intent.ACTION_VIEW, "http", "https"))
