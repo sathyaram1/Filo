@@ -205,7 +205,7 @@
     libro.stili = xf.map((x) => {
       const c = caratteri[x.font] || {};
       return {
-        nf: formati[x.nf] || 'General', b: !!c.b, i: !!c.i,
+        nf: formati[x.nf] || 'General', b: !!c.b,
         ink: c.ink >= 8 && c.ink < 64 ? tavolozza[c.ink] : '', fondo: x.motivo === 1 && x.fondo < 64 ? tavolozza[x.fondo] : '',
         al: ['', 'left', 'center', 'right'][x.al] || '',
       };
