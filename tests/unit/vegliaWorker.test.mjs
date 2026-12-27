@@ -117,7 +117,7 @@ describe('la veglia', () => {
     assert.equal(e.uscita, USCITA_FERMO);
     assert.equal(visti.length, 1);
     assert.equal(visti[0].mio, true);
-    assert.match(visti[0].g, /^guasto: permessi git: permesso in attesa/);
+    assert.match(visti[0].g, /^guasto: strumento worker: strumento senza risposta/);
     assert.match(e.testo, /^Worker fermo da 25 minuti senza segni di vita: biglietto rilasciato con un guasto dichiarato\. Chiudi il giro/);
     assert.doesNotMatch(e.testo, /git|push|dry-run/, 'il comando del worker non arriva a chi guida');
     const ko = await veglia({ ...o, leggi: () => s({ tempi: [ADESSO - 25 * MIN] }), rilascia: () => ({ ok: false, motivo: 'dead_ticket' }) });
