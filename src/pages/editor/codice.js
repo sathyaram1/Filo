@@ -226,6 +226,7 @@
     statoSalva('Non salvato', true);
     clearTimeout(timer);
     timer = setTimeout(salva, ATTESA_SALVA_MS);
+    for (const t of toasts.children) if (t.superato) t.superato();
     proposte.togliSe((k, p) => k === 'guasto' || (p.atteso !== undefined && p.atteso !== vista.valore()));
     clearTimeout(attesaRicalcolo);
     attesaRicalcolo = setTimeout(ricalcola, 150);
