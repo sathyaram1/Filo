@@ -47,7 +47,7 @@
       if (!s) return null;
       let v = stati.get(s);
       if (!v) {
-        v = { avviato: false, misure: null, dati: D().pulisci(s.opts.dati), cercato: s.opts.datiCercati === true, cerca: false, anticipo: null, limite: null, prove: new Map(), fatta: null, detti: [], giro: null, limiteLetto: false };
+        v = { avviato: false, misure: null, dati: D().pulisci(s.opts.dati), cercato: s.opts.datiCercati === true, cerca: false, anticipo: null, limite: null, sfora: null, prove: new Map(), bordi: new Map(), fatta: null, detti: [], giro: null, limiteLetto: false };
         stati.set(s, v);
       }
       return v;
