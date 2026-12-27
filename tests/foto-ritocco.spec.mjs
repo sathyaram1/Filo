@@ -65,9 +65,17 @@ const copiaNegliAppunti = (app, file) => app.evaluate(async ({ clipboard, Clipbo
   await clipboard.write([new ClipboardItem({ 'image/png': new Blob([nativeImage.createFromPath(f).toPNG()], { type: 'image/png' }) })]);
 }, file);
 
+// La posizione scritta solo nell'XMP, come la lascia un programma di fotoritocco.
+function conPosizioneNelRacconto(jpg) {
+  const xmp = Buffer.from('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="45,27.8520N" exif:GPSLongitude="9,11.4000E"/></rdf:RDF></x:xmpmeta>', 'latin1');
+  return Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1, (xmp.length + 2) >> 8, (xmp.length + 2) & 255]), xmp, jpg.subarray(2)]);
+}
+
 // Un modello finto per chi cerca i dati (`dati`) e per chi modifica a parole (`strumenti`): una risposta per chiamata.
+// Le chiamate per i dati si contano in `__cercati`.
 async function modello(app, risposte) {
   await app.evaluate(async (_e, risposte) => {
+    globalThis.__cercati = 0;
     const T = globalThis.SN_TEST_MODELS;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: { ...T.registry },
