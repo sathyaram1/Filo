@@ -198,6 +198,9 @@
   const nomiDi = (fasce) => Object.freeze(fasce.map(([k]) => k));
   const ND_ETA = 'nd';
   const conNd = (fasce) => Object.freeze([...nomiDi(fasce), ND_ETA]);
+  const COSE_COMPITI = Object.freeze(['acceso', 'giro', 'aperto']);
+  const TIPI_COMPITO = Object.freeze(['bonus', 'utente']);
+  const FASCE_MOSTRATI = Object.freeze([['n1', 1], ['n2_5', 5], ['n6_20', 20], ['oltre', Infinity]]);
   // Per misura, le forme possibili della combinazione: ogni forma è l'elenco chiuso di ogni sua parte.
   const DIMENSIONI_ATTIVITA = Object.freeze({
     aiuto: [[ESITI_AIUTO, nomiDi(FASCE_PASSI), nomiDi(FASCE_PASSI), nomiDi(FASCE_TROVATI), nomiDi(FASCE_TROVATI)]],
