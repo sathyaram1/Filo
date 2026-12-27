@@ -348,6 +348,8 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     ? { sha: shaProvato, n: daParte.reduce((k, d) => k + d.rilievi.length, 0), numeri: daParte.flatMap((d) => d.rilievi.map((f) => f.n)).filter(Number.isInteger), avvio: avvio || '' }
     : null;
   next.criticaNelGiro = true;
+  // Un server che non lo dice: le prove rimaste si rilanciano alla consegna, nel dubbio.
+  next.unaVerificaSola = reply.phase2 ? reply.phase2.unaVerificaSola : undefined;
   next.verifierShaServer = (gemello && gemello.sha) || '';
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
