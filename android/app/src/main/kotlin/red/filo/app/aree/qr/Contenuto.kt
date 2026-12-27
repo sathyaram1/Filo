@@ -92,16 +92,24 @@ private fun daZxing(testo: String): Contenuto? = when (val r = ResultParser.pars
         val telefoni = r.phoneNumbers.pieni()
         val posta = r.emails.pieni()
         val azienda = r.org?.ifBlank { null }
+        // Ciò che la scheda di Android non ha un posto per ricevere finisce nella nota: nel codice c'era.
+        val nota = listOfNotNull(
+            r.note?.ifBlank { null }, r.nicknames.pieni().ifEmpty { null }?.joinToString(prefix = "Soprannome: "), r.birthday?.ifBlank { null }?.let { "Compleanno: $it" }, r.instantMessenger?.ifBlank { null }?.let { "Chat: $it" },
+        ).joinToString("\n").ifEmpty { null }
         (r.names.pieni().firstOrNull() ?: azienda ?: telefoni.firstOrNull() ?: posta.firstOrNull())?.let {
-            Contenuto.Persona(it.replace(Regex("\\s+"), " "), telefoni, posta, azienda, r.title?.ifBlank { null }, r.addresses.pieni().firstOrNull(), r.urLs.pieni(), r.note?.ifBlank { null })
+            Contenuto.Persona(it.replace(Regex("\\s+"), " "), telefoni, posta, azienda, r.title?.ifBlank { null }, r.addresses.pieni(), r.urLs.pieni(), nota)
         }
     }
     // Un numero con * o # è un comando per la rete del telefono, non qualcuno da chiamare.
     is TelParsedResult -> r.number.comeNumero()?.let(Contenuto::Telefono)
-    is SMSParsedResult -> r.numbers.pieni().firstOrNull()?.comeNumero()?.let { Contenuto.Sms(it, r.body?.ifBlank { null }) }
-    is EmailAddressParsedResult -> r.tos.pieni().firstOrNull()?.takeIf { Regex("[^\\s@,;?&]+@[^\\s@,;?&]+").matches(it) }?.let { Contenuto.Posta(it, r.subject?.ifBlank { null }, r.body?.ifBlank { null }) }
-    is CalendarParsedResult -> r.startTimestamp.takeIf { it > 0 }?.let { Contenuto.Impegno(r.summary?.ifBlank { null }, it, r.endTimestamp.takeIf { f -> f > it }, r.isStartAllDay, r.location?.ifBlank { null }, r.description?.ifBlank { null }) }
-    is GeoParsedResult -> Contenuto.Luogo(r.latitude, r.longitude, Regex("(?:^|&)q=([^&]+)").find(r.query.orEmpty())?.groupValues?.get(1)?.replace('+', ' '))
+    is SMSParsedResult -> r.numbers.pieni().flatMap { it.split(',', ';') }.tutti { it.comeNumero() }?.let { Contenuto.Sms(it, listOfNotNull(r.subject, r.body).filter(String::isNotBlank).joinToString("\n").ifEmpty { null }) }
+    is EmailAddressParsedResult -> r.tos.pieni().tutti { it.comeIndirizzo() }?.let { a ->
+        val copia = r.cCs.pieni().ifEmpty { null }
+        val nascosti = r.bcCs.pieni().ifEmpty { null }
+        val inPiu = (copia.orEmpty() + nascosti.orEmpty()).map { it.comeIndirizzo() ?: return null }
+        Contenuto.Posta(a, inPiu.take(copia.orEmpty().size), inPiu.drop(copia.orEmpty().size), r.subject?.ifBlank { null }, r.body?.ifBlank { null })
+    }
+    is CalendarParsedResult -> r.startTimestamp.takeIf { it > 0 }?.let { impegno(r, testo) }
     // A ciò che è scritto senza schema la libreria mette http davanti: qui si legge com'era.
     is URIParsedResult -> Indirizzo.leggi(if (r.uri in testo) r.uri else r.uri.removePrefix("http://"))?.let(::webODiUnApp)
     else -> null
