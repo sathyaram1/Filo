@@ -47,12 +47,13 @@ function esito() {
   return letto;
 }
 
-/** I casi Kotlin di un rilievo, in un caso solo di Playwright. */
-export function casi(titolo, ...nomi) {
-  test(titolo, () => {
-    test.setTimeout(20 * 60_000);
-    const { esiti, uscita } = esito();
-    const rossi = nomi.filter((n) => esiti[n] !== '').map((n) => (n in esiti ? `${n}: ${esiti[n]}` : `«${n}» non è girato: ${uscita.slice(-1500)}`));
-    if (rossi.length) throw new Error(rossi.join('\n'));
-  });
+function controlla(nomi) {
+  test.setTimeout(20 * 60_000);
+  const { esiti, uscita } = esito();
+  const rossi = nomi.filter((n) => esiti[n] !== '').map((n) => (n in esiti ? `${n}: ${esiti[n]}` : `«${n}» non è girato: ${uscita.slice(-1500)}`));
+  if (rossi.length) throw new Error(rossi.join('\n'));
 }
+
+// I casi Kotlin di un rilievo, in un caso solo di Playwright. Lo registra per conto della spec che lo chiama: scritto
+// come istruzione a sé, proveDeiGiri.test.mjs prenderebbe questo aiuto per una prova che nessuno raccoglie.
+export const casi = (titolo, ...nomi) => test(titolo, () => controlla(nomi));
