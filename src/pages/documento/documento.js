@@ -159,6 +159,16 @@
     } finally { clearTimeout(attesa); if (D.doc) statoEl.hidden = true; }
   }
 
+  // Ciò che si scrive dove Filo legge soltanto non sparisce in silenzio: si dice dove si cambia, e si apre lì.
+  let fermoDetto = null;
+  function soloLetto(el) {
+    if (fermoDetto && fermoDetto.el.isConnected) return;
+    const cosa = el.matches('.dc-testata, .dc-piede') ? ['La testata e il piè di pagina qui si leggono', 'si cambiano'] : el.matches('.dc-note') ? ['Le note qui si leggono', 'si cambiano'] : el.matches('tr') ? null : ['Questo riquadro qui si legge', 'si cambia'];
+    fermoDetto = cosa
+      ? avviso(`${cosa[0]} soltanto: ${cosa[1]} in ${D.fuori()}.`, { azione: `Apri in ${D.fuori()}`, fa: () => D.uscita.apriFuori() })
+      : avviso('Questa riga è l\'intestazione della tabella, ripetuta: si cambia dove la tabella comincia.');
+  }
+
   // ── il file cambiato fuori ────────────────────────────────────────────────
   const quante = (n, una, tante) => (n === 1 ? una : tante.replace('#', n));
   function raccontaCambio({ rimesse, perse }) {
