@@ -2,6 +2,8 @@
 // (#1977), presa appena la pagina del video è pronta. Non trascrive l'audio e non legge i video di altri siti.
 // Prove: tests/unit/trascrizioneYoutube.test.mjs e tests/trascrizione-youtube.spec.mjs.
 
+require('../../shared/lettoreVideo.js');
+
 // Un video di tre ore (~30.000 parole, coi tempi ~200.000 caratteri) sta intero; oltre si tengono testa e coda.
 const TETTO_CARATTERI = 300000;
 const TEMPO_RICHIESTA_MS = 15000;
