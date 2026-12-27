@@ -144,7 +144,7 @@ class IlFiloTest {
             val dopo = posti()
             val mosse = prima.keys.intersect(dopo.keys).map { dopo.getValue(it) - prima.getValue(it) }
             assertTrue("qualcosa resta sullo schermo: $prima, $dopo", mosse.isNotEmpty())
-            assertTrue("al giro $it si muove tutto insieme, quanto il dito: $mosse", mosse.all { m -> abs(m - mosse[0]) < 1.5f && m in 440f..501f })
+            assertTrue("al giro $it si muove tutto insieme, quanto il dito: $mosse\n$prima\n$dopo",mosse.all { m -> abs(m - mosse[0]) < 1.5f && m in 440f..501f })
             viste += (dopo.keys - prima.keys).size
         }
         assertTrue("se ne sono caricati altri pezzi: $viste", viste > PASSO * 2)
