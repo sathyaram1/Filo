@@ -83,7 +83,7 @@ test('dal web: il Word scaricato si apre, le sue immagini lontane non partono, e
     const page = await pronto(app);
     await expect(page.locator('.dc-manca')).toBeVisible();
 
-    await page.locator('.dc-p').nth(2).click();
+    await page.locator('.dc-p').nth(1).click();
     await page.keyboard.press('End');
     await page.keyboard.type(' lavorativi');
     await page.locator('.dc-proposta', { hasText: 'Rimanda a' }).click();
