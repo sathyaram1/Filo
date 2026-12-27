@@ -58,7 +58,7 @@ module.exports = function register(on, ctx) {
       return { ok: !err };
     }
     // Senza il tasto giù il trascinamento del sistema non ha una fine, e su Linux chiude Filo.
-    if (op === 'trascina') return P.tastoGiu(sender.wc) ? Lettore.trascina(a, msg) : { ok: false };
+    if (op === 'trascina') return P.tastoGiu(sender.wc) ? Lettore.trascina(a, { dataUrl: msg.dataUrl, t: msg.t, ruota: Number(msg.ruota) || 0 }) : { ok: false };
     if (op === 'disponi' || op === 'rimetti') {
       const ora = (await Lettore.impostazioni()).disposizione;
       const nuova = op === 'rimetti' ? s.disposizione(null) : s.sposta(ora, String(msg.id || ''), String(msg.su || ''));
