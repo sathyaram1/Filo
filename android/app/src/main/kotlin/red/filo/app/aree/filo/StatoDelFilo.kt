@@ -45,22 +45,28 @@ internal class StatoDelFilo(private val servizi: Servizi) {
         }
     }
 
+    /** Togliere, rimettere e segnare come annullata riscrivono la stessa cosa: insieme, l'ultima cancellerebbe le altre. */
+    private val unoAllaVolta = Mutex()
+
+    private fun inOrdine(fai: suspend () -> Unit) = servizi.ambito.launch { unoAllaVolta.withLock { fai() } }
+
     /** Una domanda si porta via le sue risposte, che la rivelerebbero, e se aspettava la rete non parte più. */
-    fun togli(chi: Long) = servizi.ambito.launch {
+    fun togli(chi: Long) = inOrdine {
         // Si rilegge: una risposta che sta arrivando è già più lunga di quella che si vede.
-        val daQui = servizi.filo.intorno(chi, 1, PASSO).first().eventi.dropWhile { it.id != chi }.ifEmpty { return@launch }
-        val domanda = daQui.first().cosa is CosaNelFilo.Domanda
-        val risposte = if (domanda) daQui.drop(1).takeWhile { it.cosa !is CosaNelFilo.Domanda }.filter { it.cosa is CosaNelFilo.Risposta } else emptyList()
+        val eventi = servizi.filo.intorno(chi, PASSO, PASSO).first().eventi
+        val questo = eventi.find { it.id == chi } ?: return@inOrdine
+        val domanda = questo.cosa is CosaNelFilo.Domanda
+        val risposte = if (domanda) domande(eventi).let { di -> eventi.filter { it.cosa is CosaNelFilo.Risposta && di[it.id]?.id == chi } } else emptyList()
         val frasi = servizi.archivio.frasi()
         val attesa = if (domanda) frasi.tutte().first().find { it.evento == chi } else null
-        val insieme = daQui.take(1) + risposte
+        val insieme = listOf(questo) + risposte
         tolte[chi] = Tolta(insieme)
         insieme.forEach { servizi.filo.togli(it.id) }
         if (attesa != null && frasi.togli(attesa.id) > 0) tolte[chi]?.let { tolte[chi] = it.copy(frase = attesa) }
     }
 
-    fun rimetti(chi: Long) = servizi.ambito.launch {
-        val tolta = tolte[chi]?.takeUnless { it.rimessa } ?: return@launch
+    fun rimetti(chi: Long) = inOrdine {
+        val tolta = tolte[chi]?.takeUnless { it.rimessa } ?: return@inOrdine
         // Chi la scriveva si è fermato quando è stata tolta: rimessa, non arriva più altro.
         val eventi = tolta.eventi.map { e -> (e.cosa as? CosaNelFilo.Risposta)?.takeIf { !it.finita }?.let { e.copy(cosa = it.copy(finita = true)) } ?: e }
         tolte[chi] = tolta.copy(eventi = eventi, rimessa = true)
