@@ -386,7 +386,7 @@ const COMANDI = {
     // Letta subito: la costruzione che segue svuota questa cartella.
     const senza = confronta ? await tracceNellApp(qui, 'senza-mani') : [];
     await conImmagini(qui, versioni, ['--continue', ...(confronta ? [':app:assembleDebug'] : []), 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]);
-    if (confronta) await senzaMani(qui);
+    if (confronta) senzaMani({ con: await tracceNellApp(qui), senza });
   },
   immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
   async costruisci(qui, versioni, args) {
