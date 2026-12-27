@@ -44,7 +44,7 @@
       for (const p of M.conPosto(P)) {
         const di = p.controllo || p.modulo;
         if (!di || p.k !== 'testo') { ultimo = null; continue; }
-        if (ultimo && ultimo.di === di) { ultimo.a = p.da + p.lun; ultimo.testo += p.testo; ultimo.vuoto = ultimo.vuoto || !!p.vuoto; } else { ultimo = { di, da: p.da, a: p.da + p.lun, testo: p.testo, vuoto: !!p.vuoto, sdt: !!p.controllo }; out.push(ultimo); }
+        if (ultimo && ultimo.di === di) { ultimo.a = p.da + p.lun; ultimo.testo += p.testo; ultimo.vuoto = ultimo.vuoto || !!p.vuoto; } else { ultimo = { di, da: p.da, a: p.da + p.lun, testo: p.testo, vuoto: !!p.vuoto, intero: !!p.intero, ...(p.scelte ? { scelte: p.scelte, libera: !!p.libera } : {}), ...(p.nome ? { nome: p.nome } : {}) }; out.push(ultimo); }
       }
       return out;
     };
