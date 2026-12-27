@@ -6,20 +6,31 @@ const Compiti = require('../compitiRicorrenti');
 const C = globalThis.SN_COMPITI_RICORRENTI;
 const PAGINA_BONUS = 'filo://ricorrenti/ricorrenti.html#bonus';
 
-// Il compito vero e il testo che verrebbe salvato: li mostra la conferma, e il livello ne dipende.
+const OPERAZIONI = ['crea', 'modifica', 'elenca', 'lancia', 'sospendi', 'riprendi', 'elimina', 'rimetti'];
+
+// Il compito vero e il testo che verrebbe salvato: li mostra la conferma, e il livello ne dipende. In `_errore` ciò che già si
+// sa che non riuscirebbe: si dice subito al modello, che si corregge, invece di chiedere all'utente un sì per niente.
 async function preparaRicorrente(action) {
   const op = String(action.operazione || '');
-  const tutti = await Compiti.tutti();
-  const trovato = op === 'crea' || op === 'elenca' ? null : C.trova(tutti.filter((c) => (op === 'rimetti' ? c.tolto : !c.tolto)), action.etichetta || action.titolo);
+  const tutti = (await Compiti.tutti()).filter((c) => (op === 'rimetti' ? c.tolto : !c.tolto));
+  const trovato = op === 'crea' || op === 'elenca' ? null : C.trova(tutti, action.etichetta || action.titolo);
   action._bersaglio = trovato ? { id: trovato.id, titolo: trovato.titolo, tipo: trovato.tipo } : null;
-  if (op === 'crea' || (op === 'modifica' && trovato)) {
-    const { compito } = C.compitoDa(action, trovato);
-    action._proposto = compito || null;
-    if (compito) {
-      const s = await Compiti.spesa();
-      action._costo = (s.cadenze(trovato || { tipo: 'utente' }).find((x) => x.id === compito.cadenza) || {}).costo || '—';
-    }
+  action._errore = null;
+  if (!OPERAZIONI.includes(op)) { action._errore = { error: `operazione: una fra ${OPERAZIONI.join(', ')}` }; return; }
+  if (op === 'elenca') return;
+  const fermo = Compiti.chiusoInIncognito();
+  if (fermo) { action._errore = { error: fermo.error }; return; }
+  if (op !== 'crea' && !trovato) { action._errore = { error: 'nessun compito con quel nome', nomi: tutti.map((c) => c.titolo) }; return; }
+  if (trovato && trovato.tipo === C.BONUS && trovato.stato === 'spento' && ['lancia', 'sospendi', 'riprendi'].includes(op)) {
+    action._errore = { error: `il cerca bonus si avvia dalla sua pagina: ${PAGINA_BONUS}` };
+    return;
   }
+  if (op !== 'crea' && op !== 'modifica') return;
+  const { compito, errore } = await Compiti.proposta(action, trovato);
+  action._proposto = compito || null;
+  if (errore) { action._errore = { error: errore }; return; }
+  const s = await Compiti.spesa();
+  action._costo = (s.cadenze(trovato || { tipo: 'utente' }).find((x) => x.id === compito.cadenza) || {}).costo || '—';
 }
 
 async function azioneRicorrente(action) {
