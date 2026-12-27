@@ -301,6 +301,7 @@ private fun alfabeto(pdf: DocumentoPdf, voci: Map<String, Any>): Array<String?> 
     val tutte = Array<String?>(256) { if (it < 32) null else String(byteArrayOf(it.toByte()), di) }
     var qui = 0
     for (cosa in (pdf.leggi(pdf.voci(scritto)?.get("Differences")) as? List<*>).orEmpty()) {
+        pdf.freno.passo()
         if (cosa is Nome) { if (qui in 0..255) tutte[qui] = lettera(cosa.nome); qui++ } else (cosa as? Grezzo)?.intero?.let { qui = it.toInt() }
     }
     return tutte
