@@ -35,7 +35,8 @@ class LeQuattroTest {
     private val telefono = AppFinte(TutteFinte)
     private val servizi = ServiziFinti(contesto, app = telefono).also { it.permessi.stati[Permesso.USO_DELLE_APP] = StatoPermesso.DATO }
     private val uso = Uso(servizi, { da, a -> passaggi.filter { it.quando in da..a } }, ricordo) { ora }
-    private fun leQuattro(servizi: ServiziFinti = this.servizi) = LeQuattro(servizi, uso, ricordo, { acceso }, { ora }, { ROMA })
+    private var sonno = 0L
+    private fun leQuattro(servizi: ServiziFinti = this.servizi) = LeQuattro(servizi, uso, ricordo, { acceso }, { ora }, { ROMA }, { sonno })
     private val quattro = leQuattro()
 
     private fun spegni() = runBlocking {
