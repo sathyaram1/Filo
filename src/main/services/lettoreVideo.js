@@ -161,7 +161,7 @@ async function apri(sender) {
     parte: davanti && !tab.suppressAutoplay, minuto: minuto ? L().secondi(minuto[1]) : null,
     stato: incognito || !imp.riprendi ? null : ricordato(id, url),
     taglia: taglia(), daProvare: !!percorso && L().daProvare(percorso),
-    figurine: imp.figurine, proposte: imp.proposte, nonProporre: imp.nonProporre, disposizione: imp.disposizione,
+    figurine: imp.figurine, nonProporre: imp.nonProporre, disposizione: imp.disposizione,
   };
 }
 
