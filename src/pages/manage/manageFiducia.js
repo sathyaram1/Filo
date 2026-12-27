@@ -21,7 +21,6 @@
       fb.fiducia = esito.fiducia === 'fidato' || esito.fiducia === 'non_fidato' ? esito.fiducia : (fidato ? 'fidato' : 'non_fidato');
       RAD.invalida();
       fb.fiduciaDa = { by: 'owner', at: Date.now() };
-      fb.fidatoDallOwner = fidato && fb.fiducia === 'fidato';
       if (esito.rimessoInCoda) Object.assign(fb, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
       // Dai Ricevuti fidato vuol dire in coda, nello stesso gesto (#2617, #3225).
       if (esito.inCoda) Object.assign(fb, { status: 'todo', statusReason: '' });
