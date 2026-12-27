@@ -160,7 +160,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         listOf(VoceDiMenu(mossa.copiaSiChiama) { mosse.copia(copia, mossa.segreta) }, VoceDiMenu("Condividi") { mosse.condividi(mossa) })
     }.orEmpty()
 
-    private fun nonLetta(foto: Allegato) = Proposta(
+    private fun nonLetta(foto: String) = Proposta(
         "qr_illeggibile_${foto.hashCode()}", "qr", "C'è un QR ma non riesco a leggerlo · Prova con una foto più vicina", "Il codice è troppo piccolo, storto o sfocato.",
         Ordine.ADESSO, alVia = { illeggibile.value = null }, menu = Menu("C'è un QR ma non riesco a leggerlo", "Il codice è troppo piccolo, storto o sfocato."), nellaBarra = true,
     ) { illeggibile.value = null }
