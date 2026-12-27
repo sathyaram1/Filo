@@ -410,9 +410,9 @@
         conta.set(t, (n || 0) + 1);
       }
       const mio = V.stato.filtri && V.stato.filtri[c];
-      const filtro = mio ? (mio.solo ? { solo: new Set(mio.solo) } : { senza: new Set(mio.senza || []) }) : null;
+      const passa = mio ? passaDi(mio) : () => true;
       // Un valore escluso che gli altri filtri azzerano resta in elenco: senza, non si potrebbe più riaccendere.
-      if (filtro) for (const t of filtro.solo || filtro.senza) if (!conta.has(t)) conta.set(t, 0);
+      if (mio) for (const t of mio.solo || mio.senza || mio.tranne || []) if (!conta.has(t)) conta.set(t, 0);
       // Un Collator solo: localeCompare con le opzioni, su centinaia di migliaia di valori, tiene fermo il lavoratore per secondi.
       const coll = new Intl.Collator('it', { numeric: true });
       // Date e numeri a pari conto vanno per valore: come scritte, «09/03» verrebbe prima di «15/01».
