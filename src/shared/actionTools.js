@@ -481,8 +481,8 @@
     },
     GENERA_IMMAGINE: {
       via: ['web', 'disegna'], risultato: true,
-      description: 'un\'immagine nuova, solo se l\'utente chiede di crearla: descrizione con le sue parole, nella sua lingua; proporzioni (16:9, 3:4) se servono.',
-      properties: { descrizione: S(), proporzioni: S() }, required: ['descrizione'],
+      description: 'un\'immagine nuova, se l\'utente chiede di crearla o vuole vedere una cosa che non può esistere: descrizione con le sue parole, nella sua lingua; proporzioni (16:9, 3:4) se servono. sfondo come in immagini; quante solo se ne chiede più d\'una: ognuna costa.',
+      properties: { descrizione: S(), proporzioni: S(), sfondo: SFONDO(), quante: I() }, required: ['descrizione'],
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
