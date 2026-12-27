@@ -53,7 +53,6 @@ fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elen
 
 /** Il pezzo che un argomento lascia scritto dentro `dati` e `allegati`: `JSONObject` ha la sua maniera di scrivere una «/». */
 internal fun comeSta(chi: String): String = oggetto("chi" to chi).toString().removeSurrounding("{\"chi\":", "}")
->>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 
 fun allegatiInTesto(allegati: List<Allegato>): String = JSONArray(allegati.map { it.inJson() }).toString()
 fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).cheSiLeggono()
