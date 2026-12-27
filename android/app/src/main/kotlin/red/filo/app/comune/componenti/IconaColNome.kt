@@ -64,7 +64,7 @@ fun IconaColNome(nome: String, icona: Painter?, modifier: Modifier = Modifier, m
     }
 }
 
-/** Coi caratteri grandi «Telefono» andava a capo prima dell'ultima «o»: si stringe quanto basta alla parola più lunga, mai sotto i 13 di partenza per chi non li ha ingranditi. */
+/** Coi caratteri grandi «Telefono» si spezzava prima dell'ultima «o»: si stringe quanto basta alla parola più lunga, mai sotto la misura normale. */
 private object ParolaIntera : TextAutoSize {
     private const val PIENO = 13f
 
