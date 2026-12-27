@@ -44,6 +44,8 @@ const CSP_DOCUMENTO = [
   'connect-src data: blob:',
   "form-action 'none'",
 ].join('; ');
+// Il lettore video prende i suoi byte da filo://video-aperto (#3491): solo il documento di un video, che non ha script suoi.
+const CSP_VIDEO = CSP_DOCUMENTO.replace(`media-src ${LOCALI}`, `media-src ${LOCALI} filo://video-aperto`);
 // Il contenuto dei file accanto resta chiuso come in un browser (tela sporca, regole CSS chiuse, errori senza testo)
 // col fusibile dei privilegi file:// spento (scripts/lib/fusibili-electron.js), non con `sandbox`, che in Chromium non
 // mostra più le immagini file:. `nosniff`: un .txt o un .json non gira come script né si applica come stile.
