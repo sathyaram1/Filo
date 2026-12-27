@@ -81,6 +81,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
 
     override fun stato(permesso: Permesso): StatoPermesso = when {
         dato(permesso) -> StatoPermesso.DATO
+        SOLO_ALCUNE in permesso.diAndroid() && haDaAndroid(SOLO_ALCUNE) -> StatoPermesso.IN_PARTE
         chiesti.getBoolean(permesso.name, false) -> StatoPermesso.NEGATO
         else -> StatoPermesso.MAI_CHIESTO
     }
