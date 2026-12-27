@@ -88,9 +88,12 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
     private fun tetto(aperte: List<Aperta>, conti: Conti): Proposta? {
         val mese = qui.cassa.mese()
         val tetto = conti.speso.tetto
-        if (aperte.none { it.dati.fermo == Fermo.TETTO && it.dati.mese == mese.nome && it.dati.tetto >= tetto && it.dati.fermaDal >= mese.inizio }) return null
+        val ferma = aperte.lastOrNull { it.dati.fermo == Fermo.TETTO && it.dati.mese == mese.nome && it.dati.tetto >= tetto && it.dati.fermaDal >= mese.inizio } ?: return null
+        // Non è speso: la riga vale finché un'altra domanda non ha avuto risposta.
+        if (!conti.speso.finito && ferma.dati.fermaDal <= conti.ultima) return null
+        val (chiave, successo) = if (conti.speso.finito) "tetto" to spesoIlTetto(mese.nome, dollari(tetto)) else "tetto-${ferma.riga.id}" to "Una domanda può superare il tetto di ${mese.nome}, ${dollari(tetto)}"
         return Proposta(
-            chiave = "tetto-${mese.numero}-$tetto", tipo = "tetto", testo = "${spesoIlTetto(mese.nome, dollari(tetto))} · Alza", ordine = Ordine.FILO_NON_RISPONDE, scade = mese.fine,
+            chiave = "$chiave-${mese.numero}-$tetto", tipo = "tetto", testo = "$successo · Alza", ordine = Ordine.FILO_NON_RISPONDE, scade = mese.fine,
             perche = "Filo si ferma prima di spendere più di quanto hai deciso. Le domande restano nel filo e partono con un tocco.",
         ) { servizi.navigazione.apri(TETTO_DI_SPESA) }
     }
