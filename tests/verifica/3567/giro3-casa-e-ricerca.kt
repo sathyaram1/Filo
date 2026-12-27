@@ -125,8 +125,19 @@ class Giro3InsiemeTest {
         inCasa("indietro")
         barra.performClick()
         aspetta("Mappe finte")
-        aspetta("Tutte le app")
         println("GIRO3 toccata la barra: ${scritte()}")
+    }
+
+    @Test
+    fun `r1 toccata la barra vuota c'è «Tutte le app», e apre l'elenco`() {
+        accendi()
+        barra.performClick()
+        schermo.waitForIdle()
+        println("GIRO3 barra vuota toccata la prima volta: ${scritte()}")
+        aspetta("Tutte le app")
+        schermo.onNodeWithText("Tutte le app").performClick()
+        aspetta("Bussola")
+        barra.assertIsNotFocused()
     }
 
     @Test
