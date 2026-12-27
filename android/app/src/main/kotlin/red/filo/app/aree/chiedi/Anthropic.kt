@@ -65,7 +65,7 @@ internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClie
         val partita = Partita()
         // Compressa, una risposta a pezzi può restare ferma in un cuscinetto lungo la strada.
         val richiesta = richiesta(chiave, "v1", "messages").header("Accept-Encoding", "identity").tag(Partita::class.java, partita)
-            .post(corpo.toString().toRequestBody(JSON)).build()
+            .post(Corpo(corpo)).build()
         val lettura = Lettura { trySend(it) }
         val arrivo = aPezzi.newEventSource(richiesta, object : EventSourceListener() {
             override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
