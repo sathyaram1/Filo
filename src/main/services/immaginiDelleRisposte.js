@@ -238,7 +238,7 @@ async function cercaSfondi(query, { tavilyKey = '', quante = globalThis.SN_SFOND
   WS.annota(q, provider || 'immagini', voci.length);
   return {
     ok: voci.length > 0, provider, immagini: voci,
-    ...(voci.length ? {} : { reason: trovate ? 'nessuna immagine abbastanza grande per lo schermo' : 'nessuna immagine trovata' }),
+    ...(voci.length ? {} : percheNiente(conto, 'nessuna immagine abbastanza grande per lo schermo')),
   };
 }
 
