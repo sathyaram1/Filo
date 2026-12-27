@@ -484,7 +484,6 @@ app.on('will-quit', () => {
 
 // Uscire distrugge le schede senza chiudere le loro pagine: chi aveva caselle da spedire perdeva l'ultima modifica.
 // Si aspetta come alla chiusura di una scheda (chiusuraConCaselle), una volta sola.
-let congedoUscitaFatto = false;
 // Il tetto è largo (una scrittura in coda dura millisecondi): passato, l'uscita prosegue e il log lo dice.
 const TETTO_FILO_MS = 10_000;
 function filoSulDisco() {
