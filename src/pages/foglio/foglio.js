@@ -165,24 +165,36 @@
     };
     const mappa = (o) => Object.fromEntries(Object.entries(o || {}).map(([c, x]) => [nuovo(Number(c)), x]).filter(([c]) => c >= 0));
     const elenco = (l) => (l || []).map((c) => nuovo(c)).filter((c) => c >= 0);
-    t.larghezze = mappa(t.larghezze);
-    return {
-      ...s, filtri: mappa(s.filtri), letture: mappa(s.letture), spente: elenco(s.spente), colonne: elenco(s.colonne),
-      ordine: s.ordine && nuovo(s.ordine.c) >= 0 ? { ...s.ordine, c: nuovo(s.ordine.c) } : undefined,
-    };
+    return ({ stato: s = {}, larghezze }) => ({
+      larghezze: mappa(larghezze),
+      stato: {
+        ...s, filtri: mappa(s.filtri), letture: mappa(s.letture), spente: elenco(s.spente), colonne: elenco(s.colonne),
+        ordine: s.ordine && nuovo(s.ordine.c) >= 0 ? { ...s.ordine, c: nuovo(s.ordine.c) } : undefined,
+      },
+    });
   }
 
-  async function mostraFoglio(n, { riga = null, tieni = false, daFile = false } = {}) {
+  // Ogni strada che guarda un foglio passa di qui: la prima volta dopo una lettura del file ciò che ne era tenuto, mosse
+  // da annullare comprese, va sulle colonne di adesso.
+  async function allinea(n) {
     const t = tenuto(n);
     const scelti = (t.stato || {}).titoli ?? null;
-    if (daFile || !t.titoli || t.perTitoli !== scelti) {
-      const nuda = await chiedi('vista', { i: n, stato: { titoli: (t.stato || {}).titoli, nascoste: true } });
-      const titoli = [];
-      for (const c of nuda.colonne) titoli[c.c] = c.titolo;
-      if (daFile) t.stato = riporta(t, titoli);
-      t.titoli = titoli;
-      t.perTitoli = scelti;
+    if (allineati.has(n) && t.titoli && t.perTitoli === scelti) return t;
+    const nuda = await chiedi('vista', { i: n, stato: { titoli: (t.stato || {}).titoli, nascoste: true } });
+    const titoli = [];
+    for (const c of nuda.colonne) titoli[c.c] = c.titolo;
+    if (!allineati.has(n)) {
+      allineati.add(n);
+      const porta = riporto(t.titoli, titoli);
+      if (porta) for (const x of [t, ...[...indietro, ...avanti].filter((m) => m.nome === fogli[n].nome)]) Object.assign(x, porta(x));
     }
+    t.titoli = titoli;
+    t.perTitoli = scelti;
+    return t;
+  }
+
+  async function mostraFoglio(n, { riga = null, tieni = false } = {}) {
+    const t = await allinea(n);
     const nuova = await chiedi('vista', { i: n, stato: t.stato || {} });
     const cambia = n !== i;
     i = n;
