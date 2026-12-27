@@ -391,6 +391,7 @@ function comanda(a, comando) {
     try { a.wc.send('filo:broadcast', { type: globalThis.SN_MSG.MSG.LETTORE_VIDEO_COMANDO, id, comando }); } catch (_) { inAttesa.get(id)?.fine({ ok: false, frase: 'La scheda del video è chiusa.' }); }
   });
 }
+const comandoInCorso = (wc) => [...inAttesa.values()].some((x) => x.wc === wc);
 function esito(wc, msg) {
   const x = inAttesa.get(Number(msg.id));
   if (!x || x.wc !== wc) return { ok: false };
