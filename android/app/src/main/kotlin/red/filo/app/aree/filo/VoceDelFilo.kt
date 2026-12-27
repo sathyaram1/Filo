@@ -143,7 +143,11 @@ internal fun RigaConComando(testo: String?, comando: String, modifier: Modifier 
 
 private fun menu(contesto: Context, evento: Evento, quando: String, togli: () -> Unit): Menu {
     val cosa = evento.cosa
-    val testo = if (cosa is CosaNelFilo.Risposta) testoDaCopiare(cosa.testo) else cosa.testoIntero
+    val testo = when {
+        cosa is CosaNelFilo.Risposta -> testoDaCopiare(cosa.testo)
+        cosa is CosaNelFilo.Gruppo && cosa.soloQui -> ""
+        else -> cosa.testoIntero
+    }
     val comeTogliere = if (cosa is CosaNelFilo.Gruppo && cosa.quanti > 1) "Togli dal filo tutte e ${cosa.quanti}" else "Togli dal filo"
     return Menu(
         quando,
