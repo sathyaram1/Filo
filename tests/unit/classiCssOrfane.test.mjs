@@ -44,7 +44,7 @@ export function parole(codice) {
     const dopo = codice.slice(m.index + m[0].length, m.index + m[0].length + 2);
     if (m[0].endsWith('-') && (dopo === '${' || /^['"`]/.test(dopo))) prefissi.add(m[0]);
   }
-  return { intere, prefissi, code, nodi, valori };
+  return { intere, prefissi, code, valori };
 }
 
 // Il resto di una classe composta dev'essere un valore scritto nel codice: `mg-${tipo}` da solo salvava ogni classe di
