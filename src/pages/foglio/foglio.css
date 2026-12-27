@@ -203,4 +203,3 @@ button.fg-link:hover { text-decoration: underline; }
 .fg-valore-quante { flex: 0 0 auto; color: var(--sn-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .fg-vuota { color: var(--sn-muted); }
 .fg-tutti { margin: 0 -4px; }
-@media (prefers-reduced-motion: reduce) { .fg-legge .fg-stato::before { animation-duration: 2.4s; } }
