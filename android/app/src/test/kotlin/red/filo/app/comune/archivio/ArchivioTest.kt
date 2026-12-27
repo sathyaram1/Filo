@@ -149,11 +149,17 @@ class ArchivioTest {
     /** Il database com'era a quella versione, dallo schema nel repo, con due righe in ogni tabella. */
     private fun riempi(db: SQLiteConnection, versione: Int): Map<String, List<Map<String, String?>>> {
         val schema = JSONObject(File(schemi, "$versione.json").readText()).getJSONObject("database")
-        val tabelle = schema.getJSONArray("entities").let { t -> List(t.length()) { t.getJSONObject(it) } }
-        for (t in tabelle) {
+        val tutte = schema.getJSONArray("entities").let { t -> List(t.length()) { t.getJSONObject(it) } }
+        for (t in tutte) {
             val nome = t.getString("tableName")
             db.execSQL(t.getString("createSql").replace("\${TABLE_NAME}", nome))
             t.optJSONArray("indices")?.let { i -> repeat(i.length()) { n -> db.execSQL(i.getJSONObject(n).getString("createSql").replace("\${TABLE_NAME}", nome)) } }
+            t.optJSONArray("contentSyncTriggers")?.let { c -> repeat(c.length()) { n -> db.execSQL(c.getString(n)) } }
+        }
+        // Un indice di parole non ha righe sue: lo riempie la tabella che segue.
+        val tabelle = tutte.filterNot { "VIRTUAL TABLE" in it.getString("createSql") }
+        for (t in tabelle) {
+            val nome = t.getString("tableName")
             val campi = t.getJSONArray("fields").let { c -> List(c.length()) { c.getJSONObject(it) } }
             for (riga in 1..2) {
                 val valori = campi.joinToString { c ->
