@@ -44,7 +44,15 @@ class ArchivioTest {
             val prima = conDati(file) { riempi(it, versione) }
             assertTrue(prima.size >= 8 && prima.values.all { it.size == 2 })
             // Room apre il file alla prima domanda: è lì che lo aggiorna.
-            Archivio.apri(contesto).run { runBlocking { eventi().leggi(1) }; close() }
+            Archivio.apri(contesto).run {
+                runBlocking {
+                    assertEquals("versione $versione: ciò che c'era già si cerca", 2, eventi().cerca("riga*", 10).size)
+                    eventi().leggi(1)!!.let { eventi().aggiorna(it.copy(testo = "cambiata")) }
+                    assertEquals("versione $versione: e l'indice segue", listOf(1, 1), listOf("riga*", "cambiata*").map { eventi().cerca(it, 10).size })
+                    eventi().leggi(1)!!.let { eventi().aggiorna(it.copy(testo = "riga 1")) }
+                }
+                close()
+            }
             val dopo = conDati(file) { db -> prima.keys.associateWith { righe(db, it) } }
             for ((tabella, righe) in prima) {
                 assertEquals("versione $versione, $tabella: righe", righe.size, dopo.getValue(tabella).size)
