@@ -389,6 +389,15 @@ function delLaFinestra(win, tabId = null) {
 const inAttesa = new Map();
 let progressivo = 0;
 const ATTESA_COMANDO_MS = 15000;
+// Schermo intero e finestra mobile il browser li concede solo a un gesto nella pagina: chiesti in chat, il gesto è là.
+const SCHERMO = {
+  schermo_intero: '(document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())',
+  finestra_mobile: "(document.pictureInPictureElement ? document.exitPictureInPicture() : document.querySelector('video').requestPictureInPicture())",
+};
+function conGesto(a, codice) {
+  return a.wc.executeJavaScript(`${codice}.then(() => true, () => false)`, true).catch(() => false)
+    .then((ok) => ({ ok, ...(ok ? {} : { frase: 'Il video non ci è andato: riprova dall’icona nel lettore.' }) }));
+}
 // Un comando alla pagina del lettore → il suo esito { ok, frase?, stato? }.
 function comanda(a, comando) {
   a.usato = Date.now();
