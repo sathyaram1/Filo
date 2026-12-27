@@ -211,8 +211,12 @@
     riaperte: [[CHIUSE_DA, nomiDi(ETA_RIAPERTA)]],
     home: [[ESITI_HOME]],
     suggerimenti: [[TIPO_SUGGERIMENTO, nomiDi(POSIZIONI_SUGGERIMENTO), conNd(ETA_HOME)]],
+    // I compiti ricorrenti (#3452): quanti, e se è il cerca bonus. Mai cosa cercano né un dato del profilo.
+    compiti: [[COSE_COMPITI, TIPI_COMPITO], [['mostrati'], TIPI_COMPITO, nomiDi(FASCE_MOSTRATI)]],
   });
   const MISURE_ATTIVITA = Object.freeze(Object.keys(DIMENSIONI_ATTIVITA));
+  // Nate dopo la versione 1: una copia vecchia non le manda, e le regole la lasciano passare senza.
+  const ATTIVITA_AGGIUNTE = Object.freeze(['compiti']);
   const CAMPI_ATTIVITA = Object.freeze(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', ...MISURE_ATTIVITA]);
   // Le combinazioni diverse di una misura in un'ora: oltre, la nuova si somma in «altro», e il conto non perde niente.
   const TETTO_VOCI_ATTIVITA = 100;
