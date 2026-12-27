@@ -18,6 +18,11 @@ async function foto(page, nome) {
   }
 }
 async function apri(page) {
+  for (let i = 0; i < 4 && await confirmText(page).catch(() => ''); i++) {
+    console.log('CONFERMA', String(await confirmText(page)).replace(/\s+/g, ' ').slice(0, 160));
+    await clickConfirm(page, 'ok').catch((e) => console.log('ok?', e.message.slice(0, 80)));
+    await page.waitForTimeout(900);
+  }
   const b = page.locator('.dash-activity').last();
   await b.locator('.dash-activity-head').click();
   for (const h of await b.locator('.dash-activity-seg-head').all()) await h.click().catch(() => {});
