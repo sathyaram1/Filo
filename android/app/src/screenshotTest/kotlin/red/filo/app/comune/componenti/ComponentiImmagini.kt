@@ -151,7 +151,7 @@ fun BarraConArgomentiDaDire() {
     val conFrasi = remember {
         Bozza().apply {
             allega(lungo)
-            segna(lungo.chi, StatoArgomento("Ne leggo 600 per volta. Da 1 a 600 · circa 5 $", StatoArgomento.Tipo.NOTA))
+            segna(lungo.chi, StatoArgomento("Ne leggo 200 per volta. Da 1 a 200 · circa 4 $", StatoArgomento.Tipo.NOTA))
             allega(Preventivo)
             segna(Preventivo.chi, StatoArgomento("Insieme al resto non ci sta. Togli qualcosa, o questo resta fuori.", StatoArgomento.Tipo.NON_CI_STA))
         }
