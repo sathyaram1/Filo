@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+import red.filo.app.comune.contratti.ErroreModello
 
 /**
  * Le frasi che aspettano di partire. [scritta] è l'ora in cui l'utente l'ha scritta, e va col messaggio: «fra dieci minuti»
