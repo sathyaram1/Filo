@@ -137,6 +137,10 @@ test('i dati restano sul telefono: né backup di Google né passaggio a un telef
   }
 });
 
+test('sui telefoni prima di Android 11 i file si leggono con il loro permesso', () => {
+  assert.match(leggi('android/app/src/main/AndroidManifest.xml'), /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/);
+});
+
 test('il nome fra le voci di un testo selezionato è quello del menu di Filo', () => {
   const [, nelManifesto] = leggi('android/app/src/main/res/values/strings.xml').match(/name="chiedi_a_filo"[^>]*>([^<]+)</);
   const [, nelMenu] = leggi('android/app/src/main/kotlin/red/filo/app/comune/contratti/Menu.kt').match(/CHIEDI_A_FILO = "([^"]+)"/);
