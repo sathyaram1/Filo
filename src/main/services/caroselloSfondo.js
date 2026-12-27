@@ -146,7 +146,7 @@ async function guarda(ora = Date.now()) {
     ));
     return src;
   });
-  await store.set({ [CHIAVE()]: { src: giroFatto || adesso, ultimo: ora } });
+  await Sfondo.aggiornaStato(() => ({ src: giroFatto || adesso, ultimo: ora }));
   if (!giroFatto) await togli(prossima);
   return !!giroFatto;
 }
