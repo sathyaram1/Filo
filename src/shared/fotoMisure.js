@@ -182,5 +182,5 @@
     return n ? s2 / n - (s / n) ** 2 : 0;
   }
 
-  global.SN_FOTO_MISURE = Object.freeze({ LATO, inclinazione, bordi, schiarita, nitidezza });
+  global.SN_FOTO_MISURE = Object.freeze({ LATO, inclinazione, bordi, schiarita, scritte, nitidezza });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
