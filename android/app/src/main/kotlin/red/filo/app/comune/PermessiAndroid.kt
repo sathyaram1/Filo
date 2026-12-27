@@ -181,6 +181,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     }
 
     private companion object {
+        const val RISPOSTA_DI_UN_DITO = 600L
+
         // RoleManager.ROLE_HOME e ROLE_ASSISTANT, che prima dell'API 29 non ci sono.
         const val CASA = "android.app.role.HOME"
         const val ASSISTENTE = "android.app.role.ASSISTANT"
