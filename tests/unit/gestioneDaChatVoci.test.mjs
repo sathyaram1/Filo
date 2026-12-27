@@ -48,6 +48,7 @@ const TABELLA = {
   tentativi: (k) => ({ dove: [coda(k)], manda: (x) => ({ type: 'REDTEAM_LIMITI', [coda(k)]: x }) }),
   bacheca: () => ({ dove: ['openToAll'], manda: (x) => ({ type: 'IN_PAUSA_SET', nome: 'bacheca', openToAll: x }) }),
   mazzi: () => ({ dove: ['openToAll'], manda: (x) => ({ type: 'IN_PAUSA_SET', nome: 'mazzi', openToAll: x }) }),
+  versioni: () => ({ dove: ['ritirate'], manda: () => ({ type: 'VERSIONI_RITIRATE_SET', versione: '0.3.12', ritirata: true }) }),
   supporto: (k) => ({ dove: ['models', coda(k)], manda: (x) => ({ type: 'SUPPORT_MODELS_UPDATE', models: { [coda(k)]: x } }) }),
   chiusura: (k) => ({
     dove: ['slots', globalThis.SN_ROUTINE_CHIUSURA.SLOT.indexOf(coda(k)), 'testo'],
