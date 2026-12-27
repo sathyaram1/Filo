@@ -152,7 +152,8 @@ class LeQuattroTest {
         passaggi = passaggi + Passaggio(ottava.pacchetto, Passaggio.Tipo.DAVANTI, ora + 1_000) + Passaggio(Musica.pacchetto, Passaggio.Tipo.DAVANTI, ora + 60_000)
         ora = alle(14, 23, 20)
         uso.aggiorna(TutteFinte)
-        assertEquals(QuanteGiuste(aperture = 2, quattro = 1, otto = 2, da = alle(14, 23)), conto())
+        println("DBG " + servizi.archivio.uso().da(alle(14, 22)) + " siVede ${uso.siVede} ${ricordo.all}")
+        assertEquals(QuanteGiuste(aperture = 2,quattro = 1, otto = 2, da = alle(14, 23)), conto())
         assertEquals("50 su 100, con otto 100. 2 aperture dal 14 dicembre", conto().inBreve(ROMA))
 
         servizi.permessi.stati[Permesso.USO_DELLE_APP] = StatoPermesso.NEGATO
