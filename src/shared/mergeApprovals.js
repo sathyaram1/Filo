@@ -678,6 +678,28 @@
     return box;
   }
 
+  /** I gruppi di frasi del server ([{ titolo, frasi }]), o [] se la richiesta è di prima. PURA. */
+  function gruppiDiFrasi(req) {
+    return (req && Array.isArray(req.frasi) ? req.frasi : []).map(function (g) {
+      return { titolo: String((g && g.titolo) || ''), frasi: (g && Array.isArray(g.frasi) ? g.frasi : []).map(String).filter(Boolean) };
+    }).filter(function (g) { return g.frasi.length; });
+  }
+
+  /** Le frasi tutte a vista, raggruppate, e sotto l'unico collegamento al diff. */
+  function buildFrasi(gruppi, diffUrl) {
+    var box = el('div', 'sn-mac-gruppi sn-mac-frasi');
+    gruppi.forEach(function (g) {
+      var sez = el('section', 'sn-mac-gruppo');
+      if (g.titolo) sez.appendChild(el('p', 'sn-mac-gruppo-title', caratteriVisibili(g.titolo)));
+      var ul = el('ul', 'sn-mac-frasi-lista');
+      g.frasi.forEach(function (f) { ul.appendChild(segnaInvisibili(el('li', 'sn-mac-frase', caratteriVisibili(f)))); });
+      sez.appendChild(ul);
+      box.appendChild(sez);
+    });
+    if (linkGitHub(diffUrl)) box.appendChild(linkEsterno('sn-mac-diff', 'Apri il diff su GitHub', diffUrl));
+    return box;
+  }
+
   // Una conferma a metà (tasto armato, o richiesta in volo) blocca ogni ridisegno automatico
   // di `root`: rifatta sotto il cursore, la card perdeva la conferma e spostava i tasti (#550).
   var LIBERA = 'sn-mac-libera';
