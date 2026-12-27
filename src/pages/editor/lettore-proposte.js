@@ -18,7 +18,7 @@
     return { da: a - coda[0].length, a };
   }
 
-  // `d`: { menu(e, voci), imposta(parziale), avviso }. Una proposta: { nome, hover, fa(), impostazione }.
+  // `d`: { menu(e, voci), imposta(parziale), avviso }. Una proposta: { nome, hover, fa(), preferenza }.
   function crea(host, d) {
     const vive = new Map();
     let disegnate = '';
