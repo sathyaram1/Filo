@@ -54,7 +54,8 @@
     return nominati.filter((x) => x.chiave && x.c.vuoto).map((x) => {
       if (OGGI.test(x.chiave)) return { ...x, valore: oggi() };
       const v = di.get(x.chiave);
-      return v && (SOLITI.has(x.chiave) || v.volte > 1) ? { ...x, valore: v.valore } : null;
+      const valore = v && (SOLITI.has(x.chiave) || v.volte > 1) ? global.SN_DOC_CAMPI.voce(x.c, v.valore) : null;
+      return valore ? { ...x, valore } : null;
     }).filter(Boolean);
   }
 
