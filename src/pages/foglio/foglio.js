@@ -167,7 +167,8 @@
 
   async function mostraFoglio(n, { riga = null, tieni = false, daFile = false } = {}) {
     const t = tenuto(n);
-    if (daFile || !t.titoli) {
+    const scelti = (t.stato || {}).titoli ?? null;
+    if (daFile || !t.titoli || t.perTitoli !== scelti) {
       const nuda = await chiedi('vista', { i: n, stato: { titoli: (t.stato || {}).titoli, nascoste: true } });
       const titoli = [];
       for (const c of nuda.colonne) titoli[c.c] = c.titolo;
