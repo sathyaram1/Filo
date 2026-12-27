@@ -494,7 +494,7 @@
       }
       let trovate = true;
       const larghe = parole.map((p, i) => {
-        if (p.length < 4 || /^\d+$/.test(p)) return prove[i];
+        if (p.length < 4 || !/\p{L}/u.test(p)) return strette[i];
         const max2 = p.length >= 8 ? 2 : 1;
         const alt = [];
         for (const w of vocabolario) if (w.includes(p) || vicine(p, w, max2) || (w.length > p.length && vicine(p, w.slice(0, p.length), 1))) alt.push(w);
