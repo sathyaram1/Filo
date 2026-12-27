@@ -161,7 +161,7 @@
     for (const r of [...per('spetta'), ...per('forse')]) box.append(bonus(c, r));
     const chiusi = (quali, uno, tanti, corpo) => {
       if (!quali.length) return;
-      const d = riservato(p.el('details', 'ric-esclusi'));
+      const d = p.el('details', 'ric-esclusi');
       d.append(p.el('summary', '', quali.length === 1 ? uno : `${quali.length} ${tanti}`));
       for (const r of quali) d.append(p.risultato(c, r, corpo(r)));
       box.append(d);
