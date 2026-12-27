@@ -355,7 +355,7 @@
     const nel = [v.righeNascoste ? quante(v.righeNascoste, 'riga', 'righe') : '', v.colNascoste ? quante(v.colNascoste, 'colonna', 'colonne') : ''].filter(Boolean).join(' e ');
     if (nel) {
       const una = v.righeNascoste + v.colNascoste === 1;
-      righe.appendChild(pezzo(`${nel} ${una ? 'nascosta' : 'nascoste'} nel file${v.mostraNascoste ? (una ? ', ora in vista' : ', ora in vista') : ''}`, { cls: 'fg-stacco' }));
+      righe.appendChild(pezzo(`${nel} ${una ? 'nascosta' : 'nascoste'} nel file${v.mostraNascoste ? ', ora in vista' : ''}`, { cls: 'fg-stacco' }));
       righe.appendChild(pezzo(v.mostraNascoste ? 'Nascondi' : 'Mostra', { fa: () => cambia((q) => ({ ...q, nascoste: !q.nascoste }), { tieni: true }), cls: 'fg-link' }));
     }
     if (v.spente) {
