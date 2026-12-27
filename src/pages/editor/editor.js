@@ -1736,7 +1736,8 @@
       if (n.type === 'hardBreak') return '<br>';
       if (n.type === 'image' && n.attrs && IMG_SRC_OK.test(String(n.attrs.src || '').trim())) {
         const alt = n.attrs.alt ? ` alt="${escapeHtml(n.attrs.alt)}"` : '';
-        const img = `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}>`;
+        const foto = window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.daSalvata(n.attrs) : '';
+        const img = `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}${foto ? ` data-foto="${escapeHtml(foto)}"` : ''}>`;
         const href = String(n.attrs.href || '').trim();
         return LINK_OK.test(href) ? `<a href="${escapeHtml(href)}">${img}</a>` : img;
       }
