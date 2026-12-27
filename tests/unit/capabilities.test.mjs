@@ -349,7 +349,7 @@ test('ogni icona fissa della home che apre una pagina filo:// è coperta dal man
   // l'agente diceva di non saperlo fare.
   // La home non è più un file solo: le icone stanno in dashboard.js, i comandi
   // con lo slash (che aprono Preferenze, Sicurezza, l'Editor) in
-  // dashboard-comandi.js, i bottoni sotto le risposte in dashboard-attivita.js.
+  // dashboard-comandi.js, i bottoni sotto le risposte in dashboard-attivita-bottoni.js.
   // Le leggiamo tutte: una strada per una pagina filo:// va coperta dal
   // manifesto da qualunque parte della home parta, e un pezzo spostato in un
   // file nuovo non deve uscire in silenzio da questo controllo.
