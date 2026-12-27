@@ -30,7 +30,7 @@ import red.filo.app.comune.archivio.RigaCodice.Fatto
 @RunWith(AndroidJUnit4::class)
 @Config(application = SenzaAree::class)
 class MosseTest {
-    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val app = ApplicationProvider.getApplicationContext<Application>().conIDomini()
     private val ora = LocalDateTime.of(2026, 3, 1, 9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     private val sguardo = Sguardo()
     private val mosse = Mosse(app, sguardo) { ora }
