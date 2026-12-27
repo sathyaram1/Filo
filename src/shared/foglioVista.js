@@ -492,15 +492,17 @@
       }
       let trovate = true;
       const larghe = parole.map((p, i) => {
-        if (p.length < 4 || !/\p{L}/u.test(p)) return strette[i];
-        const max2 = p.length >= 8 ? 2 : 1;
+        if (!/\p{L}/u.test(p)) return strette[i];
+        // Una parola che nel file c'è può essere anche lei un refuso di un'altra: le vicine si aggiungono, non la sostituiscono.
         const alt = [];
-        for (const w of vocabolario) if (w.includes(p) || vicine(p, w, max2) || (w.length > p.length && vicine(p, w.slice(0, p.length), 1))) alt.push(w);
-        if (!alt.length) trovate = false;
+        for (const w of vocabolario) if (w.includes(p)) alt.push(w);
+        const esatte2 = new Set(alt);
+        alt.push(...global.SN_NOVITA.simili(p, [...vocabolario].filter((w) => !esatte2.has(w))));
+        if (!alt.length) { if (p.length < 4) return strette[i]; trovate = false; }
         return alt.map((w) => (s) => s.includes(w));
       });
       if (!trovate) return { righe: [], quante: 0, simili: false };
-      const r = cercaCon(larghe, dove, max);
+      const r = cercaCon(parole, larghe, dove, max);
       return { ...r, simili: r.quante > 0 };
     }
 
