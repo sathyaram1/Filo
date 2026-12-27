@@ -62,6 +62,9 @@ private const val USO_MASSIMO = 29.0
 /** Più corta, una parola corretta somiglia a troppe: si mostra e non si accende. */
 private const val LETTERE_PER_FIDARSI = 5
 
+/** Oltre, è un testo incollato e non si cerca: confrontarne ogni parola con ogni nome fermerebbe Invio, che va a Filo. */
+private const val TESTO_LUNGO = 1000
+
 /** Cominciano una domanda: «chi è» non è Chiara Esposito. È una scelta di codice perché la ricerca lavora senza rete. */
 private val DOMANDE = setOf("che", "chi", "come", "cosa", "cos", "quando", "quanto", "quanta", "quanti", "quante", "dove", "perche", "qual", "quale", "quali")
 
