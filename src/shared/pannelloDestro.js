@@ -44,6 +44,12 @@
     let timerUscita = null;
     let menuEl = null;
     let trascina = null;
+    // `tieniAperto`: in quest'app il pannello nasce aperto (la tabella, #3495). Chi lo sblocca lo sblocca solo qui, e resta
+    // sbloccato: l'impostazione comune del lucchetto è delle altre app.
+    const CHIAVE_SCIOLTO = `pd-sciolto-${app}`;
+    let fisso = false;
+    if (opts.tieniAperto) { try { fisso = localStorage.getItem(CHIAVE_SCIOLTO) !== '1'; } catch (_) { fisso = true; } }
+    const bloccato = () => opzioni.bloccato || fisso;
     const nodi = new Map();
     const html = document.documentElement;
 
