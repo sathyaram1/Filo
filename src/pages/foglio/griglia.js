@@ -527,7 +527,12 @@
       requestAnimationFrame(() => { atteso = false; disegna(); d.suScorri(); });
     });
     try { new ResizeObserver(() => disegna()).observe(host); } catch (_) {}
-    const coloriPagina = () => { sfondo = getComputedStyle(document.body).backgroundColor || '#ffffff'; if (v) rifai(); };
+    const coloriPagina = () => {
+      const ora = getComputedStyle(document.body).backgroundColor || '#ffffff';
+      if (ora === sfondo) return;
+      sfondo = ora;
+      if (v) rifai();
+    };
     try { new MutationObserver(coloriPagina).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sn-theme', 'style'] }); } catch (_) {}
     sfondo = getComputedStyle(document.body).backgroundColor || '#ffffff';
 
