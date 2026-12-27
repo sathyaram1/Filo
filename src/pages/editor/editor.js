@@ -4336,12 +4336,12 @@
     scorrimento: () => docWrap,
     ...PANNELLO_EDITOR,
   }) : null;
-  // Una foto del documento scelta con un clic porta i suoi strumenti nel pannello (#2347).
+  // Una foto del documento scelta con un clic porta i suoi strumenti al posto del pannello (#2347).
   fotoScelta = pannello && window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.init({
-    docEl, pannello,
+    docEl, docWrap, pannello,
     editor: { elementi: ELEMENTI, extra: PANNELLO_EDITOR },
     segnaCambio: () => markDirty(),
-    avviso: (t) => showEditorToast(t),
+    avviso: (t, o) => showEditorToast(t, o && o.azione ? { label: o.azione.etichetta, onClick: o.azione.fa } : null),
     nome: () => (doc && doc.meta && doc.meta.title) || '',
   }) : null;
 
