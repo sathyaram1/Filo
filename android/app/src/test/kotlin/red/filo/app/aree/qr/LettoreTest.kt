@@ -25,7 +25,6 @@ class LettoreTest {
         assertEquals(testi.toSet(), letti.toSet())
     }
 
-    private fun Luce.grande(volte: Int) = (larga * volte).let { l -> Luce(ByteArray(l * alta * volte) { i -> punti[i / l / volte * larga + i % l / volte] }, l, alta * volte) }
     private fun Luce.girata() = Luce(ByteArray(punti.size) { i -> punti[i % alta * larga + i / alta] }, alta, larga)
 
     @Test
