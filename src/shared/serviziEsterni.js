@@ -469,7 +469,7 @@
       base: ['https://www.openstreetmap.org/'],
       occasione: 'quando clicchi la posizione fra i dati dello scatto di una foto',
       riceve: 'le coordinate scritte nella foto',
-      frase: 'apre la mappa di OpenStreetMap',
+      frase: 'si apre la mappa di OpenStreetMap',
       dove: ['src/shared/fotoColonna.js'],
     },
     {
