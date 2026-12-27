@@ -440,8 +440,8 @@
       if (FR.attiva() !== sess || radice.hidden || !radice.contains(e.target)) return;
       if (e.target.closest('.fr-scritta')) return;
       const o = e.target.closest('.fr-oggetto');
-      const I = global.SN_MENU_ICONS;
-      if (!I || !I.apriVoci) return;
+      const B = global.SN_FOTO_BOX;
+      if (!B) return;
       if (!o) {
         // Con uno strumento acceso il piano copre la foto: il tasto destro resta quello della foto.
         const img = opts.bersaglio && opts.bersaglio();
