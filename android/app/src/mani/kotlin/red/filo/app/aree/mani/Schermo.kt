@@ -156,11 +156,6 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         return Schermo(app, coperti.last().first, letti.map { it.elemento }, tagliato)
     }
 
-    private fun copri(testi: List<String?>): List<Pair<String?, Boolean>> {
-        val prima = testi.map { t -> t?.let(Segreti::copri) }
-        return copertura.copri(prima, ripasso = false).first.mapIndexed { i, c -> c.testo to (c.coperto || prima[i] != testi[i]) }
-    }
-
     companion object {
         val IMPORTO = Regex("(?:€|\\$|£|\\b(?:eur|euro|usd|gbp|chf)\\b)\\s?\\d[\\d.,' ]*|\\d[\\d.,']*\\s?(?:€|\\$|£|\\b(?:eur|euro|usd|gbp|chf)\\b)", RegexOption.IGNORE_CASE)
         private val FA_QUALCOSA = setOf(Segno.TOCCA, Segno.LUNGO, Segno.SCRIVE, Segno.SPUNTABILE, Segno.SCORRE, Segno.PASSWORD)
