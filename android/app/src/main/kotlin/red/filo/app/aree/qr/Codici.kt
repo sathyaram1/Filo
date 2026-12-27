@@ -205,7 +205,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         else Proposta(
             // Col giorno nella chiave un primo no rimanda, e il secondo chiude: li conta chi disegna la riga.
             "qr_permesso_${giornoDi(adesso())}", "qr_permesso",
-            "Leggo io i QR che inquadri. La fotocamera si accende due secondi al massimo, e Android mostra un pallino verde in alto · Attiva", PALLINO, Ordine.PER_TE, scade, menu = menu, alTocco = chiedi,
+            CHIEDE_LA_FOTOCAMERA, PALLINO, Ordine.PER_TE, scade, menu = menu, alTocco = chiedi,
         )
     }
 
