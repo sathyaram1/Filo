@@ -10,18 +10,23 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Cosa ha scelto l'utente, e da lì Filo impara: il risultato aperto, quello da cui è tornato indietro, la proposta mandata
- * via, l'app tenuta o esclusa. [dove] è il posto (`ricerca`, `quattro_app`, `riga`), [scelta] il gesto (`aperta`,
- * `sbagliata`, `rifiutata`, `tienila`, `esclusa`), [cosa] ciò che ha scelto, [frase] cosa aveva scritto.
+ * via, l'app tenuta o esclusa. [cosa] è ciò che ha scelto, [frase] cosa aveva scritto. Di una proposta [cosa] è la
+ * `chiave`, per non rifarla, e [tipo] il suo `tipo`, per contare i rifiuti.
  */
 @Entity(tableName = "scelte", indices = [Index("dove", "scelta", "cosa"), Index("quando")])
 data class RigaScelta(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val quando: Long,
-    val dove: String,
-    val scelta: String,
+    val dove: Dove,
+    val scelta: Gesto,
     val cosa: String,
+    val tipo: String? = null,
     val frase: String? = null,
-)
+) {
+    // In tabella ci sono i nomi: non si cambiano più (InTestoTest).
+    enum class Dove { RICERCA, QUATTRO_APP, RIGA }
+    enum class Gesto { APERTA, SBAGLIATA, RIFIUTATA, TIENILA, ESCLUSA }
+}
 
 @Dao
 interface TabellaScelte {
