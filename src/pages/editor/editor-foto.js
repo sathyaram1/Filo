@@ -117,7 +117,7 @@
       const stato = M().corrente(storia);
       const src = await byteOriginali(t.originale);
       const f = await global.SN_FOTO_RITOCCO.carica(src);
-      const pari = M().eOriginale(stato) && !(f.meta || {}).gps;
+      const pari = M().eOriginale(stato) && !global.SN_FOTO_RITOCCO.diceDove(f);
       const r = pari ? null : await global.SN_FOTO_USCITA.esporta({ bitmap: f.bitmap, stato, blob: f.blob, meta: f.meta, tipo: f.tipo });
       const voluto = pari ? src : await dataUrl(r.blob);
       if (!img.isConnected || sessioni.has(img)) return;
