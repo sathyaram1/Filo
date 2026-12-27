@@ -266,7 +266,7 @@ class DomandeTest {
 
     @Test
     fun `una domanda tolta dal filo e rimessa parte, se la rete c'è`() {
-        suspend fun Banco.togliERimetti(intanto: suspend () -> Unit) {
+        suspend fun Banco.togliERimetti(attesa: String, intanto: suspend () -> Unit) {
             val schermo = StatoDelFilo(servizi)
             // Appena nato dimentica ciò che è stato tolto prima.
             delay(200)
