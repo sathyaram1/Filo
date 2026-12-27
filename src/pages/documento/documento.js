@@ -503,6 +503,7 @@
   D.originale = () => originale();
   D.ingrandisci = () => { mettiZoom(D.stato.zoom === LARGO ? null : LARGO); D.colonna.aggiorna(); };
   async function stampa() {
+    await D.finito;
     const r = await manda(MSG.DOCUMENTO_STAMPA);
     if (!r || (!r.ok && !r.annullata)) avviso('La stampa non è partita. Controlla che la stampante sia accesa e riprova.');
   }
