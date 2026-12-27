@@ -24,11 +24,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import red.filo.app.comune.contratti.Menu
 
-/** Un'icona col nome scritto sotto. Finché l'immagine non è pronta tiene il posto l'iniziale, e niente si sposta. */
+/**
+ * Un'icona col nome scritto sotto, che tagliato si legge intero con la pressione lunga. Finché l'immagine non è pronta tiene
+ * il posto l'iniziale, e niente si sposta.
+ */
 @Composable
 fun IconaColNome(nome: String, icona: Painter?, modifier: Modifier = Modifier, menu: Menu? = null, alTocco: () -> Unit) {
+    var tagliato by remember(nome) { mutableStateOf(false) }
     Column(
-        modifier.clip(RoundedCornerShape(Tema.raggio)).premibile(menu, alTocco).widthIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+        modifier.clip(RoundedCornerShape(Tema.raggio)).premibile(if (tagliato) menu.colTestoIntero(nome) else menu, alTocco).widthIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
