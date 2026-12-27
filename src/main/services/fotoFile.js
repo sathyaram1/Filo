@@ -108,6 +108,14 @@ async function leggi(id) {
   if (!v.privata) salvaElenco();
   return { ok: true, id, nome: path.basename(v.percorso), byte, tipo: TIPI[esteso(v.percorso)], storia: storiaDi(v), copia: copiaNostra(v) ? path.basename(v.copia) : '', dati: v.dati };
 }
+function rinominata(da, a) {
+  let toccate = 0;
+  for (const v of voci()) {
+    if (stesso(v.percorso, da)) { v.percorso = a; toccate += 1; } else if (stesso(v.copia, da)) { v.copia = a; toccate += 1; }
+  }
+  if (toccate) salvaElenco();
+}
+const byteDi = (id) => { const v = voce(id); return v ? fs.promises.readFile(v.percorso) : Promise.reject(new Error('ignota')); };
 // Quello che ha trovato il modello si tiene con la foto: riaprirla non rifà la chiamata.
 function ricordaDati(id, dati) {
   const v = voce(id);
