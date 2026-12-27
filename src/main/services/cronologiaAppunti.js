@@ -200,7 +200,7 @@ const descrizioneVera = (x) => {
 async function scelta() {
   const K = costanti().STORAGE_KEYS.SETTINGS;
   const s = (await Storage.get(K))[K];
-  return costanti().sceltaAppunti(s && s.cronologiaAppunti);
+  return costanti().sceltaAppunti(s);
 }
 
 function avvisaTroppoGrande(byte) {
