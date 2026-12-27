@@ -149,20 +149,13 @@ internal class Letto(val testo: String, private val stili: List<AnnotatedString.
     }.toAnnotatedString()
 }
 
+/** I segni dentro le frasi. Codice e tabelle, che prendono righe intere, li ha già tolti [blocchi]. */
 internal fun leggi(testo: String): Letto = Lettura().apply {
-    var codice = false
-    var prima = true
-    for (riga in testo.lines()) {
-        if (riga.trimStart().startsWith("```")) {
-            codice = !codice
-            continue
-        }
-        if (!prima) uscita.append('\n')
-        prima = false
-        val titolo = if (codice) null else TITOLO.matchEntire(riga)
-        val voce = if (codice) null else VOCE.matchEntire(riga)
+    testo.lines().forEachIndexed { i, riga ->
+        if (i > 0) uscita.append('\n')
+        val titolo = TITOLO.matchEntire(riga)
+        val voce = VOCE.matchEntire(riga)
         when {
-            codice -> segna(Letto.Segno.CODICE) { uscita.append(riga) }
             titolo != null -> segna(Letto.Segno.GRASSETTO) { frase(titolo.groupValues[1]) }
             voce != null -> { uscita.append(voce.groupValues[1]).append("• "); frase(voce.groupValues[2]) }
             else -> frase(riga)
