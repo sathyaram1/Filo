@@ -90,6 +90,12 @@ fun RigaBuco.perche(): String = when (causa) {
 
 private const val NOMI = 3
 
+fun quanteNotifiche(quante: Int): String = when (quante) {
+    0 -> "Nessuna notifica"
+    1 -> "1 notifica"
+    else -> "$quante notifiche"
+}
+
 /** La riga del giorno, chiusa. Mai un nome preso da una notifica coperta; prima chi l'utente ha aperto. */
 fun titoloDelGiorno(righe: List<RigaNotifica>, buchi: List<RigaBuco>): String {
     val nomi = righe.asReversed().filter { it.riservata == null && !it.coperta }
