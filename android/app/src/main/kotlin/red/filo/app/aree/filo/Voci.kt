@@ -36,7 +36,8 @@ internal fun voci(tratto: Tratto, tolte: Map<Long, Tolta>, mancante: Long? = nul
         if ((prima >= 0 || tratto.dallInizio) && (prima < tutte.lastIndex || tratto.finoAllaFine)) tutte.add(prima + 1, Voce(mancante, vicina.quando, null))
     }
 
-    val domande = domande(tutte.mapNotNull { it.evento })
+    // Una domanda tolta conta ancora: senza, ciò che ha fatto fare passerebbe a quella di prima.
+    val domande = domande(tutte.flatMap { it.tolta?.eventi ?: listOfNotNull(it.evento) })
     return tutte.mapIndexed { i, voce ->
         val prima = tutte.getOrNull(i - 1)
         // Di ciò che sta sopra il pezzo letto non si sa il giorno: la data arriva quando si sa.
