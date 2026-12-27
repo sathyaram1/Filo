@@ -75,7 +75,15 @@ internal fun Evento.haArgomento(chi: String) = (cosa as? CosaNelFilo.Domanda)?.a
 suspend fun annulla(cosa: CosaNelFilo?, azioni: List<Azione>, scrivi: suspend (CosaNelFilo.Azione) -> Unit): EsitoAnnulla {
     val fatta = cosa as? CosaNelFilo.Azione
     val disfa = fatta?.disfa?.takeUnless { fatta.annullata } ?: return EsitoAnnulla.NIENTE_DA_ANNULLARE
-    if (azioni.find { it.nome == disfa.azione }?.annulla(disfa.ricevuta) != true) return EsitoAnnulla.NON_RIUSCITA
+    // Un'azione che si rompe disfacendo non è disfatta, e chi ha toccato «Annulla» deve saperlo invece di vedere Filo chiudersi.
+    val disfatta = try {
+        azioni.find { it.nome == disfa.azione }?.annulla(disfa.ricevuta) == true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+    if (!disfatta) return EsitoAnnulla.NON_RIUSCITA
     scrivi(fatta.copy(annullata = true))
     return EsitoAnnulla.ANNULLATA
 }
