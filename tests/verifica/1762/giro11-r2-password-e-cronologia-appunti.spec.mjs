@@ -8,7 +8,6 @@ const storia = (app) => app.evaluate(async () => {
   const M = process.getBuiltinModule('module');
   return JSON.stringify(await M._cache[Object.keys(M._cache).find((x) => /services[\\/]cronologiaAppunti\.js$/.test(x))].exports.leggi());
 });
-const dallaChiave = (app) => app.evaluate(async () => JSON.stringify(await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, [])));
 const leggi = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
 const scrivi = (app, t) => app.evaluate(({ clipboard }, x) => clipboard.writeText(x), t);
 
