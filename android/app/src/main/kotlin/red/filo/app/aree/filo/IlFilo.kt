@@ -4,6 +4,7 @@ import red.filo.app.comune.Area
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.FonteDiRicerca
 
 /** Come si vede il filo davanti alla casa (6.6), e come si cerca. Chi ci scrive passa da `servizi.filo`. */
 object IlFilo : Area {
