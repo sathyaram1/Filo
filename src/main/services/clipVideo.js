@@ -195,9 +195,10 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
   const voci = n.pezzi.map((p, i) => {
     const v = downloads.beginManual({
       url: indirizzo, filename: SV.nomeSicuro(p.titolo || `Clip ${i + 1}`, '.mp4'), totalBytes: 0, scope, webContents,
-      sessione: ses, via: 'clip', clip: { ...p, formato: verso }, riusa: n.pezzi.length === 1 ? riusa : '',
+      sessione: ses, via: 'clip', clip: { ...p, formato: verso, intero, modifiche: cambi }, riusa: n.pezzi.length === 1 ? riusa : '',
     });
-    v.nota(t(locale ? 'clip_fase_taglio' : 'clip_fase_scarico'));
+    v.nota(locale ? faseDelLavoro : t('clip_fase_scarico'));
+    if (suVoce) suVoce(v);
     return v;
   });
   const vive = () => voci.filter((v) => !v.cancelled());
