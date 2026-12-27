@@ -1,5 +1,5 @@
-// Le bozze nelle domande per l'owner (#2124): la forma che passa dalla validazione, il caricamento prima della consegna,
-// la riscrittura dello smistamento che le nomina per numero, e la regola nel testo dei ruoli.
+// Le bozze nelle domande per l'owner (#2124): la forma che passa dalla validazione, il caricamento prima della consegna
+// e la riscrittura dello smistamento che le nomina per numero.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
