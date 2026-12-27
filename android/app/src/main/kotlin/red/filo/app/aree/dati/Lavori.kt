@@ -333,7 +333,7 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
                 turno.withLock {
                     withContext(NonCancellable) {
                         val esito = aggiunta(copia, lavoro)
-                        riconta()
+                        runCatching { riconta() }
                         _rimessa.value = esito
                         finito(SCHERMATA_RIMETTI, esito is Rimessa.Fatta, if (esito is Rimessa.Fatta) "Dati rimessi" else "I dati non sono stati rimessi")
                     }
