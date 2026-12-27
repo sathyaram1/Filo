@@ -1040,7 +1040,7 @@ test('costo 4 dopo una lettura: la strada a mano nomina la pagina che il catalog
   assert.equal(dove('limite_spesa', '800'), 'Si cambia a mano nella pagina Modelli (filo://options/options.html).');
   assert.equal(dove('solo_pesi_aperti', 'no'), 'Si cambia a mano nella pagina Modelli (filo://options/options.html).');
   assert.equal(dove('giudizio_ai_siti', 'off'), 'Si cambia a mano nella pagina Sicurezza (filo://security/security.html).');
-  const pref = readFileSync(join(ROOT, 'src', 'shared', 'preferences.js'), 'utf8');
+  const pref = sorgenteModulo();
   assert.doesNotMatch(pref, /startsWith\('security\.'\)/, 'la pagina non si indovina dal nome della voce');
 });
 
