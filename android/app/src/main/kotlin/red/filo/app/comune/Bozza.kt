@@ -33,12 +33,11 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     private val _contenuto = MutableStateFlow(iniziale)
     val contenuto: StateFlow<Contenuto> = _contenuto.asStateFlow()
 
-<<<<<<< origin/main
     private val _lasciate = MutableStateFlow(lasciate)
 
     /** Dalla più nuova. */
     val lasciate: StateFlow<List<Lasciata>> = _lasciate.asStateFlow()
-=======
+
     private val _stati = MutableStateFlow(emptyMap<String, StatoArgomento>())
 
     /** Come sta ogni argomento, per [chi]: di chi non c'è non c'è niente da dire. Non si salva: chi li prepara lo sa ridire. */
