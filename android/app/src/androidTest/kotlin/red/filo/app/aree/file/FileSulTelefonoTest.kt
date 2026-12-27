@@ -3,6 +3,7 @@ package red.filo.app.aree.file
 import android.app.Application
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import android.media.MediaScannerConnection
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
