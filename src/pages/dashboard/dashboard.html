@@ -156,7 +156,20 @@
   </main>
 
   <!-- Le parti della home vanno PRIMA di dashboard.js: si registrano e restano ferme finché lui non le inizializza.
-       Fra loro l'ordine non conta: nessuna tocca il DOM al caricamento. -->
+       Fra loro l'ordine non conta, tranne per i pezzi del registro e delle attività, che stanno prima di chi li unisce:
+       nessuna tocca il DOM al caricamento. -->
+  <script src="filo://shared/actionLevelsComuni.js"></script>
+  <script src="filo://shared/actionLevelsFonti.js"></script>
+  <script src="filo://shared/actionLevelsSiti.js"></script>
+  <script src="filo://shared/actionLevelsFile.js"></script>
+  <script src="filo://shared/actionLevelsTempo.js"></script>
+  <script src="filo://shared/actionLevelsMemoria.js"></script>
+  <script src="filo://shared/actionLevelsImpostazioni.js"></script>
+  <script src="filo://shared/actionLevelsSchede.js"></script>
+  <script src="filo://shared/actionLevelsTerminale.js"></script>
+  <script src="filo://shared/actionLevelsHome.js"></script>
+  <script src="filo://shared/actionLevelsSistema.js"></script>
+  <script src="filo://shared/actionLevelsTurno.js"></script>
   <script src="filo://shared/actionLevels.js"></script> <!-- dice al filo dell'attesa se un'azione legge o esce (#1374) -->
   <script src="filo://shared/gomitolo.js"></script>
   <script src="filo://shared/riflessione.js"></script>
