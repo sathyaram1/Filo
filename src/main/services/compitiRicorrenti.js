@@ -440,6 +440,8 @@ async function lancia(quale) {
   const c = await uno(quale);
   if (!c || c.tolto) return no(NON_C_E);
   if (c.stato === 'spento') return no('prima si accende: dalla conversazione del cerca bonus, nella pagina Ricorrenti');
+  const chiusi = c.tipo === C().BONUS && Bonus.illeggibile();
+  if (chiusi) return no(chiusi);
   if (typeof _dip.chiama !== 'function') return no('Filo sta ancora partendo: riprova fra un attimo');
   corri(quale, { chiesto: true }).catch((e) => console.warn('[Filo] compito ricorrente:', e?.message || e));
   return { ok: true };
