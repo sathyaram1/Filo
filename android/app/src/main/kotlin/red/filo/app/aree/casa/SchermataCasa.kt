@@ -130,8 +130,10 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
     val slitta = rememberSlitta(lato, filo != null) { meta ->
         when (meta) { 1 -> navigazione.apri(Navigazione.TUTTE_LE_APP); -1 -> navigazione.apri(Navigazione.FILO); else -> navigazione.indietro() }
     }
-    // Nel filo si risponde leggendo: i risultati lo coprono solo quando c'è scritto qualcosa.
-    val cerca = scritto.testo.isNotBlank() || scritto.allegati.isNotEmpty() || scrive && lato == 0
+    // Nel filo si risponde leggendo: i risultati lo coprono solo quando c'è qualcosa da mandare. Un argomento che non si può
+    // usare resta nella barra dopo l'invio, e coprirebbe la risposta.
+    val stati by servizi.bozza.stati.collectAsState()
+    val cerca = scritto.testo.isNotBlank() || scritto.allegati.any { stati[it.chi]?.siUsa != false } || scrive && lato == 0
 
     // Il tasto casa toglie la tastiera anche se in casa si è già. L'elenco che si chiude perché si è toccata la barra, no.
     val tasti by navigazione.mosse.collectAsState()
