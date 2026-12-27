@@ -306,9 +306,5 @@ async function riapri() {
   scrivibile = true;
 }
 
-<<<<<<< ORIG_HEAD
-module.exports = { leggi, cambia, aggiungi, annuncia, importa, svuota, prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
-=======
-module.exports = { leggi, cambia, inVista, chiaveDi, nascondi, togli, importa, svuota,prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
->>>>>>> origin/main
+module.exports = { leggi, cambia, aggiungi, annuncia, inVista, chiaveDi, nascondi, togli, importa, svuota, prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
 if (process.env.NODE_ENV === 'test') globalThis.__filoAppunti = module.exports;
