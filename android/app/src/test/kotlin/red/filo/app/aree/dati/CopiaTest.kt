@@ -219,6 +219,14 @@ class CopiaTest {
         assertFalse("tornata mai toccata", servizi.impostazioni.scritta(SFONDO))
     }
 
+    /** Lo script che legge il file sul PC: → con cosa esce, e cosa stampa. */
+    private fun dalComputer(file: File): Pair<Int, String> {
+        val script = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "strumenti/leggi-copia.mjs") }.first { it.exists() }
+        val node = ProcessBuilder("node", script.path, file.path).redirectErrorStream(true).start()
+        val detto = node.inputStream.readBytes().decodeToString()
+        return node.waitFor() to detto
+    }
+
     private fun nuovoFile() = File.createTempFile("copia", ".zip", cartella)
 
     /** Riscrive la copia cambiando il contenuto di un file che ha dentro: per lo zip è tutta buona. */
