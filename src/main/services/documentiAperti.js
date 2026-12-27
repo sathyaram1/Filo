@@ -24,7 +24,7 @@ const cartella = (...p) => path.join(require('../variabiliDiProva').variabileDiP
 
 // Una finestra in incognito non lascia niente sul disco: elenco, modifiche e firme nuove stanno qui finché ce n'è una.
 const nascosto = { files: [], stati: new Map(), firme: null, ricordi: null };
-function dimenticaIncognito() { nascosto.files = []; nascosto.stati.clear(); nascosto.firme = null; nascosto.ricordi = null; }
+function dimenticaIncognito() { nascosto.files = []; nascosto.stati.clear(); nascosto.firme = null; nascosto.ricordi = null; for (const [k, c] of [...pronte]) if (c.pri) { pronte.delete(k); fs.rmSync(c.dir, { recursive: true, force: true }); } }
 
 let coda = Promise.resolve();
 function inFila(lavoro) {
