@@ -347,6 +347,34 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
     @Composable
     override fun icona(voce: VoceDiRicerca): Painter = file(voce.chiave)?.let { Miniature.di(it) } ?: segno(SegnoDiFile.SCATOLA)
 
+    /** Una scelta fatta nell'elenco intero vale come quella fatta fra i risultati. */
+    fun haScelto(file: FileNoto, frase: String) = ricorda {
+        servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.APERTA, cosa = PREFISSO + file.chiave, frase = frase))
+    }
+
+    suspend fun rinomina(file: FileNoto, nuovo: String): Rinomina.Esito = withContext(Dispatchers.IO) {
+        val vicini = indice.adessoCe?.tutti.orEmpty().filter { stannoInsieme(it, file) }.mapTo(HashSet()) { it.nome }
+        Rinomina.rinomina(contesto, file, nuovo, vicini).also { rileggi() }
+    }
+
+    /** Falso se il file non c'è più, ha già un altro nome, o quello di prima adesso è di un altro. */
+    suspend fun rimettiIlNome(ricevuta: String): Boolean = withContext(Dispatchers.IO) {
+        val dati = JSONObject(ricevuta)
+        // Un'occhiata fresca: fra allora e adesso può averlo toccato un'altra app.
+        indice.guarda()
+        val file = file(dati.getString("file"))?.takeIf { it.nome == dati.getString("dopo") } ?: return@withContext false
+        val prima = dati.getString("prima")
+        val preso = indice.adessoCe?.tutti.orEmpty().any { it !== file && stannoInsieme(it, file) && it.nome.equals(prima, ignoreCase = true) }
+        !preso && Rinomina.rimetti(contesto, file, prima).also { rileggi() }
+    }
+
+    private fun stannoInsieme(uno: FileNoto, altro: FileNoto) = uno.cartella == altro.cartella && uno.volume == altro.volume
+
+    private suspend fun rileggi() {
+        indice.guarda()
+        indice.cambiato()
+    }
+
     /** «Rinominato in … · Annulla», sotto la frase da cui si era partiti. */
     fun haRinominato(frase: String, nome: String, evento: Long) = avvisa(
         frase,
