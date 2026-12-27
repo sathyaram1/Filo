@@ -94,8 +94,11 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
             if (pulito.any { it.isWhitespace() } && (!CON_SPAZI.matches(pulito) || "://" in pulito.substringAfter(' '))) return null
             if (CON_NOME.containsMatchIn(pulito)) return pulito.toHttpUrlOrNull()?.let(::di)
             val fine = (NUDO.matchEntire(pulito) ?: return null).groupValues[1]
-            return if (fine.isEmpty() || esiste(fine)) "https://$pulito".toHttpUrlOrNull()?.let(::Indirizzo) else null
+            return if (fine.isEmpty() || esiste(fine)) "https://$pulito".toHttpUrlOrNull()?.let(::di) else null
         }
+
+        /** Un punto in fondo al nome è ammesso e porta allo stesso sito: si toglie qui, o ogni giudizio dovrebbe ricordarsene. */
+        private fun di(url: HttpUrl): Indirizzo = Indirizzo(url.host.removeSuffix(".").let { if (it == url.host || it.isEmpty()) url else url.newBuilder().host(it).build() })
 
         /** Se un sito può finire così lo sa Android, col suo elenco: «menu.ristorante.fr» è un sito, la matricola «SN.1234.AB» no. */
         private fun esiste(fine: String): Boolean {
