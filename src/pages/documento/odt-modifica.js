@@ -78,6 +78,36 @@
       togliParagrafo(P) { const su = P.parentNode; P.remove(); if (su.localName === 'list-item' && !su.children.length) su.remove(); },
       corpoDi: (P) => [...P.childNodes],
       pulisci(n) { const su = n.parentNode; n.remove(); togliVuoti(su); },
+      valoreMesso(p) { p.controllo.setAttributeNS(NS.loext, 'loext:showing-place-holder', 'false'); },
+      // Il testo d'esempio di un controllo se ne va intero, col grigio dei segnaposto.
+      scriviControllo(p, t) {
+        const giro = d.createTreeWalker(p.controllo, NodeFilter.SHOW_TEXT);
+        const testi = [];
+        for (let n = giro.nextNode(); n; n = giro.nextNode()) testi.push(n);
+        let su = testi[0].parentNode;
+        while (su !== p.controllo && su.localName === 'span' && /place_?.*holder|segnaposto/i.test(attr(su, 'text:style-name') || '')) su = su.parentNode;
+        testi.forEach((n) => { const q = n.parentNode; n.remove(); if (q !== su) togliVuoti(q); });
+        su.appendChild(d.createTextNode(t));
+        this.valoreMesso(p);
+      },
+      scriviIntero(p, t) {
+        const n = p.el;
+        const soloTesto = (v) => { for (const x of [...n.childNodes]) if (x.nodeType === 3) x.remove(); if (v) n.appendChild(d.createTextNode(v)); };
+        if (n.localName === 'placeholder') {
+          // Finché si lavora resta un segnaposto, col testo che aveva: svuotato, torna quello. Nella copia è testo e basta.
+          const era = n.getAttribute('filo-era') ?? n.textContent;
+          if (t) n.setAttribute('filo-era', era); else n.removeAttribute('filo-era');
+          soloTesto(t || era);
+        } else if (n.localName === 'drop-down') {
+          for (const x of figli(n, 'label')) if (t && (attr(x, 'text:value') || '').trim() === t) x.setAttributeNS(NS.text, 'text:current-selected', 'true'); else x.removeAttributeNS(NS.text, 'current-selected');
+          soloTesto(t);
+        } else if (n.localName === 'fieldmark') {
+          const di = (nome) => figli(n, 'param').filter((x) => attr(x, 'field:name') === nome);
+          di('Dropdown_Selected').forEach((x) => x.remove());
+          const i = di('Dropdown_ListEntry').findIndex((x) => (attr(x, 'field:value') || '').trim() === t);
+          if (t && i >= 0) n.appendChild(nodo(d, 'field:param', { 'field:name': 'Dropdown_Selected', 'field:value': i }));
+        } else soloTesto(t);
+      },
       stile(_P, nodi, cambi) {
         for (const [k, v] of Object.entries(cambi)) {
           const nome = FORMATI[k][v ? 0 : 1][0];
