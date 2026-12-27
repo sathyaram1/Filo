@@ -23,18 +23,24 @@ class MenuETastiera {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
-    @Test
-    fun `r2 il menu sta sopra la tastiera`() {
-        val vista = schermo.activity.window.decorView
+    /** Ciò che un telefono dice a ogni vista che lo chiede. Robolectric non lo ricorda: si ridà a chi arriva dopo. */
+    private fun tastieraAperta() {
         schermo.runOnUiThread {
             ViewCompat.dispatchApplyWindowInsets(
-                vista,
+                schermo.activity.window.decorView,
                 WindowInsetsCompat.Builder().setInsets(Type.statusBars(), Insets.of(0, 40, 0, 0)).setInsets(Type.navigationBars(), Insets.of(0, 0, 0, 24))
                     .setInsets(Type.ime(), Insets.of(0, 0, 0, 330)).setVisible(Type.ime(), true).build(),
             )
         }
         schermo.waitForIdle()
+    }
+
+    @Test
+    fun `r2 il menu sta sopra la tastiera`() {
+        tastieraAperta()
         schermo.onNodeWithText("Persona di prova").performTouchInput { longClick() }
+        schermo.waitForIdle()
+        tastieraAperta()
         val ultima = schermo.onNodeWithText("Chiedi a Filo").fetchSemanticsNode().boundsInRoot
         val libero = schermo.activity.window.decorView.height - 330
         assertTrue("l'ultima voce finisce a ${ultima.bottom}, la tastiera comincia a $libero", ultima.bottom <= libero)
