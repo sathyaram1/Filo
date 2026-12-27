@@ -7,8 +7,10 @@ import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.PezzoDiDomanda
 import red.filo.app.comune.contratti.Preparata
+import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.senzaChiavi
+import red.filo.app.comune.contratti.somma
 
 /** Una domanda che non può partire così com'è. [frase] la legge l'utente. */
 internal class NonSiManda(val frase: String) : Exception(frase)
