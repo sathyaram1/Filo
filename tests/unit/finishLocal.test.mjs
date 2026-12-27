@@ -151,7 +151,7 @@ describe('quali spec lanciare', () => {
     // giudica un comando scritto a mano nella home.
     test('chi decide il livello di un comando del terminale porta le prove del terminale, sui file veri', () => {
       chiDecideLancia(['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'],
-        ['src/shared/cmdSovrascritture.js', 'src/shared/actionLevels.js', 'src/main/services/autonomiaFonti.js'],
+        ['src/shared/cmdSovrascritture.js', 'src/shared/actionLevelsTerminale.js', 'src/main/services/autonomiaFonti.js'],
         (f, s) => /global\.SN_CMD_(?:CLASSIFY\s*=|PARTI\b)/.test(s)
           || (s.includes('SN_CMD_CLASSIFY') && /\.classify(?:Detail)?\(/.test(s)));
     });
