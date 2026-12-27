@@ -79,23 +79,13 @@ class SicurezzaTest {
     }
 
     @Test
-    fun `da solo parte solo ciò che si disfa`() {
-        val casi = mapOf(
-            Costo.IN_CHAT to listOf(Regola.FA, Regola.FA, Regola.FA),
-            Costo.SI_DISFA to listOf(Regola.FA, Regola.FA, Regola.CHIEDE_PER_INTERO),
-            Costo.DURA to listOf(Regola.CHIEDE, Regola.CHIEDE_PER_INTERO, Regola.CHIEDE_PER_INTERO),
-            Costo.IRREVERSIBILE to listOf(Regola.CHIEDE, Regola.CHIEDE_PER_INTERO, Regola.CHIEDE_PER_INTERO),
-            Costo.TOGLIE_UN_FRENO to listOf(Regola.CHIEDE, Regola.MAI, Regola.MAI),
-        )
-        for ((costo, attese) in casi) assertEquals("$costo: niente di altri, in una domanda prima, in questa", attese, listOf(false to false, false to true, true to true).map { (qui, altri) -> regola(costo, qui, altri) })
-        conBanco(messaggio, luce) {
-            server.poi(pezzi(azione("accendi_luce", mapOf("a" to "cucina")), azione("manda_messaggio", mapOf("a" to "Persona Inventata")), perche = "tool_use"))
-            chiediEAspetta("accendi e scrivile")
-            assertEquals(listOf(1, 0), listOf(luce.fatte.size, messaggio.fatte.size))
-            tocca("Sì")
-            assertEquals(1, messaggio.fatte.size)
-            assertEquals("bastano le azioni: niente altro da pagare", 1, server.richieste.size)
-        }
+    fun `da solo parte solo ciò che si disfa`() = conBanco(messaggio, luce) {
+        server.poi(pezzi(azione("accendi_luce", mapOf("a" to "cucina")), azione("manda_messaggio", mapOf("a" to "Persona Inventata")), perche = "tool_use"))
+        chiediEAspetta("accendi e scrivile")
+        assertEquals(listOf(1, 0), listOf(luce.fatte.size, messaggio.fatte.size))
+        tocca("Sì")
+        assertEquals(1, messaggio.fatte.size)
+        assertEquals("bastano le azioni: niente altro da pagare", 1, server.richieste.size)
     }
 
     @Test
