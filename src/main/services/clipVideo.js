@@ -110,9 +110,14 @@ function eseguiFfmpeg(ffmpeg, argomenti, { fermato = () => false, avanza = null 
 }
 
 // ffmpeg apre solo file: un video del computer che fosse un elenco di riproduzione non lo porta in rete.
-async function durataDi(ffmpeg, file) {
-  const r = await eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-protocol_whitelist', 'file', '-i', file]);
-  return durataDa(r.errore);
+async function rapportoDi(ffmpeg, file) {
+  return (await eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-protocol_whitelist', 'file', '-i', file])).errore;
+}
+
+// ffmpeg pronto da usare, il primo che serve lo fa scendere (`avanza`: i byte). '' se qui non si può avere.
+async function trovaFfmpeg({ soloQuello = false, avanza = null, strumenti = () => require('./strumentiVideo').strumenti() } = {}) {
+  if (require('./salvaVideoStreaming').comandoDiProva() || process.env.FILO_FFMPEG) return process.env.FILO_FFMPEG || '';
+  return (await strumenti().pronti(soloQuello ? { ytdlp: false, ...(avanza ? { avanza } : {}) } : {})).ffmpeg;
 }
 
 // I video del computer che ffmpeg legge da sé; niente elenchi di riproduzione (.m3u8), che rimandano alla rete.
