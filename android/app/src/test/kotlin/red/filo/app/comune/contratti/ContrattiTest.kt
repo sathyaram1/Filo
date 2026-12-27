@@ -10,7 +10,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import red.filo.app.comune.Componente
 import red.filo.app.finti.AzioneFinta
+import red.filo.app.finti.ComponentiFinti
 import red.filo.app.finti.FonteDiProposteFinta
 import red.filo.app.finti.ModelloFinto
 import red.filo.app.finti.PermessiFinti
