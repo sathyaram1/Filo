@@ -176,9 +176,12 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         Ordine.ADESSO, alVia = { illeggibile.value = null }, menu = Menu("C'è un QR ma non riesco a leggerlo", "Il codice è troppo piccolo, storto o sfocato."), nellaBarra = true,
     ) { illeggibile.value = null }
 
-    /** Chi spegne dal menu lo vede scritto, con la strada per tornare indietro sotto lo stesso dito. */
+    /**
+     * Chi spegne dal menu lo vede scritto, con la strada per tornare indietro sotto lo stesso dito. Il menu è suo: quello di
+     * tutti ha «Non dirmelo più», che dopo aver riacceso terrebbe zitti i codici.
+     */
     private fun rimetti(s: Spento) = Proposta(
-        "qr_spento_${s.evento}", "qr", "${s.frase} · Rimetti", "Si riaccende anche dalla pagina di Filo.", Ordine.ADESSO, s.scade, alVia = { spento.value = null },
+        "qr_spento_${s.evento}", "qr", "${s.frase} · Rimetti", RIACCENDI, Ordine.ADESSO, s.scade, menu = Menu(s.frase, RIACCENDI), alVia = { spento.value = null }, nellaBarra = s.inBarra,
     ) {
         servizi.filo.annulla(s.evento)
         spento.value = null
