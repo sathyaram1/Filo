@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
     entities = [
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
+        RigaBuco::class, RigaTempo::class, RigaGiorno::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
