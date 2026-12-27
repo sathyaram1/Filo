@@ -10,7 +10,7 @@ object Condividere : Area {
     override val nome = "condividere"
     override val impostazioni = IMPOSTAZIONI_DEGLI_ARGOMENTI
 
-    override fun argomenti(servizi: Servizi) = ArgomentiVeri(servizi)
+    override fun argomenti(servizi: Servizi): Argomenti = ArgomentiVeri(servizi)
 
     internal fun argomentiDi(servizi: Servizi) = servizi.argomenti as ArgomentiVeri
 
