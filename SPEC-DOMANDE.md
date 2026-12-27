@@ -501,8 +501,8 @@ dall'owner e dal server. Campi:
   contro il titolo di chi chiedeva prima dello smistamento): il server la
   rifiuta con `domanda_doppia` e il numero di quella aperta. Non conta quella
   che una fermata supera, né le domande che compone il server. Una risposta
-  diversa dalla provvisoria riporta in coda anche un fuso (`done` → `todo`);
-  la stessa, senza parole in più, su un fuso risponde «non serviva». Una
+  diversa dalla provvisoria su un fuso continua in un figlio, e il fuso resta
+  chiuso (#2324); la stessa, senza parole in più, su un fuso risponde «non serviva». Una
   risposta che arriva mentre il lavoro è in coda, in mano a qualcuno o in
   verifica non sposta lo stato: la decisione si accoda e la prende il giro
   dopo. Il derivato di un `[2i?]`, che il lavoro corregge intanto con la
@@ -515,7 +515,8 @@ dall'owner e dal server. Campi:
   stessa scelta della provvisoria. Un lavoro che l'owner ha archiviato dopo
   la nascita della domanda resta archiviato: la risposta si scrive nella sua
   conversazione e non lo riapre; una domanda nata su un lavoro già chiuso lo
-  riapre. Finché una bloccante è aperta la fusione non parte. Una fermata
+  riapre, e se la risposta chiede quello che la fusione porta già chi lo prende
+  lo chiude con quella (FEEDBACK-STATES.md § 3a, #2233). Finché una bloccante è aperta la fusione non parte. Una fermata
   (§ 3.8) blocca da sé. La domanda di un rilievo col `?` non porta `blocca`:
   se il lavoro si ferma lo decidono livello e segno (`decisioneFerma`), e
   `--record-verifier` la rifiuta (#1202.2). `legata`, `provvisoria` e `nataSuChiuso` le scrive il
