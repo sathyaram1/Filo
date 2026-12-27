@@ -175,7 +175,7 @@
       return {
         id: 'limite', chiave: 'proponiLimite', passo: 'Peso e formato', stato: voluto, dove: `Lo chiede ${l.host}`,
         nome: !l.maxByte ? `Passa a ${nomeF}` : formato && formato !== tipo ? `${nomeF} sotto i ${quanto(l.maxByte)}` : `Riduci a ${quanto(l.maxByte)}`,
-      });
+      };
     }
     function vere(s, st) {
       const out = [];
