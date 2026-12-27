@@ -33,20 +33,23 @@ import red.filo.app.comune.contratti.CosaTrascinabile
 
 /**
  * Cosa si può fare di un codice: la frase della riga e ciò che parte col tocco. [breve]: come si chiama in mezzo ad altri.
- * [intero]: tutto ciò che c'è scritto. [copia]: cosa va negli appunti, nullo se non si deve poter copiare. [fai] dà ciò che
- * è successo davvero, o nullo se niente.
+ * [intero]: tutto ciò che c'è scritto, come si può mostrare. [copia]: cosa va negli appunti, nullo se non si deve poter
+ * copiare. [fai] dà ciò che è successo davvero, o nullo se niente.
  */
 internal class Mossa(
     val frase: String,
     val evidenza: String?,
     val breve: String,
-    val intero: String,
+    intero: String,
     val copia: String?,
     val copiaSiChiama: String = "Copia",
     val segreta: Boolean = false,
     val cosa: CosaTrascinabile? = null,
     val fai: suspend () -> Fatto?,
-)
+) {
+    /** Pulito qui, per ogni contenuto: un numero o un IBAN girato al contrario si leggerebbe diverso da quello che si copia. */
+    val intero: String = intero.lines().joinToString("\n") { it.pulito() }
+}
 
 /** Da ciò che c'è scritto nel codice a ciò che se ne fa. Qui si apre soltanto: chiamare, salvare e pagare restano all'app che si apre. */
 internal class Mosse(
