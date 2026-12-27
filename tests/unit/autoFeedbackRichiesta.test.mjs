@@ -293,10 +293,12 @@ test('domandaOltreAlComando: un comando detto con cortesia, con e senza una doma
   ];
   const no = [
     'se è possibile metti il tema scuro', 'se puoi metti il tema scuro, grazie', 'metti il tema scuro se puoi', 'metti il tema scuro, se è possibile',
-    'metti, se è possibile, il tema scuro', 'metti il tema scuro, è possibile?', 'se è possibile metti il tema scuro e chiudi youtube',
+    'metti, se è possibile, il tema scuro', 'metti il tema scuro, è possibile?',
   ];
   for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
+  const due = 'se è possibile metti il tema scuro e chiudi youtube';
+  assert.deepEqual([1, 2].map((azioni) => AF.domandaOltreAlComando(due, { azioni })), [true, false], due);
 });
 
 test('un messaggio enorme non blocca le regole', () => {
