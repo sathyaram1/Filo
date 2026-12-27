@@ -459,7 +459,7 @@
     const c = nodo ? campi.find((x) => x.id === nodo._campo.id) : campi.find((x) => x.tipo === 'cella');
     if (c) {
       const el = nodo || D.foglio.elDi(P);
-      if (window.SN_DOC_FILO.attivo()) v('question', 'Cosa devo scrivere qui?', () => window.SN_DOC_FILO.chiedi(`Cosa devo scrivere nel campo «${corto(D.campi.etichetta(P, c), 90) || 'che ho appena toccato'}» di questo documento?`), el);
+      if (D.pronto && window.SN_DOC_FILO.attivo()) v('question', 'Cosa devo scrivere qui?', () => window.SN_DOC_FILO.chiedi(`Cosa devo scrivere nel campo «${corto(D.campi.etichetta(P, c), 90) || 'che ho appena toccato'}» di questo documento?`), el);
       if (!c.vuoto) v('eraser', 'Svuota', () => D.scrittura.riempi([{ P, c, valore: '' }]), el);
       v('blocked', 'Non è un campo', () => { D.stato.nonCampi.add(c.id); aggiorna(P); avviso('Lo tratto come testo.', { azione: 'Annulla', fa: () => { D.stato.nonCampi.delete(c.id); aggiorna(P); } }); }, el);
     }
