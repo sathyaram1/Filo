@@ -112,8 +112,7 @@
   }
 
   // La foto girata, raddrizzata, regolata, coperta, segnata e (se chiesto) ritagliata, su un canvas. `maxLato` la
-  // rimpicciolisce; `tela` è un canvas da riusare (l'anteprima di un gesto). `scalaDi`: le misure vere della sorgente
-  // quando `bitmap` è una sua copia ridotta.
+  // rimpicciolisce; `tela` è un canvas da riusare (l'anteprima di un gesto).
   function rendi(bitmap, stato, { maxLato = 0, senzaRitaglio = false, senzaOggetti = false, tela = null } = {}) {
     const M = F();
     const p = M.normalizza(stato);
