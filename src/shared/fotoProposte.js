@@ -271,7 +271,7 @@
       let voluti;
       if (st.fatta) {
         const altre = v.filter((p) => p.id !== st.fatta.id).slice(0, MAX - 1);
-        altre.splice(Math.min(st.fatta.posto, altre.length), 0, st.fattaP || { id: st.fatta.id, nome: 'Annulla' });
+        altre.splice(Math.min(st.fatta.posto, altre.length), 0, st.fatta);
         voluti = altre;
       } else voluti = v.slice(0, MAX);
       // Col mouse lì sopra nessuna si sposta: una che non è più vera lascia il suo posto vuoto, le nuove aspettano.
