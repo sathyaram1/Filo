@@ -335,19 +335,29 @@
       return { righe, unioni };
     }
 
-    // I numeri di un rettangolo della vista: le date e i codici non si sommano, e il conto dice quante celle ha usato.
+    // I numeri di un rettangolo della vista: le date e i codici non si sommano, e il conto dice quante celle ha usato. Un
+    // totale scritto nel file conta solo se si sono scelti totali e nient'altro: insieme alle sue voci le raddoppierebbe.
     function conti(i, k1, k2, j1, j2) {
       const x = fogli[i];
       const V = x.vista;
       const { f } = x;
-      const o = { celle: 0, numeri: 0, somma: 0, min: Infinity, max: -Infinity };
+      const o = { celle: 0, numeri: 0, somma: 0, min: Infinity, max: -Infinity, totaliFuori: 0 };
       let resto = 0;
       let decimali = 0;
+      const fine = Math.min(k2, V.righe.length - 1);
+      let conVoci = false;
+      let totali = 0;
+      for (let k = k1; k <= fine; k++) {
+        if (V.totali.has(V.righe[k])) totali++;
+        else if (!conVoci) conVoci = !!f.righe[V.righe[k]] && quanti(f.righe[V.righe[k]].v) > 0;
+      }
+      if (conVoci) o.totaliFuori = totali;
       for (let j = j1; j <= Math.min(j2, V.colonne.length - 1); j++) {
         const c = V.colonne[j];
-        const l = letturaDi(x, c, V.primo, V.coda, V.stato);
-        for (let k = k1; k <= Math.min(k2, V.righe.length - 1); k++) {
+        const l = letturaDi(x, c, V.primo, V.totali, V.stato);
+        for (let k = k1; k <= fine; k++) {
           const r = V.righe[k];
+          if (conVoci && V.totali.has(r)) continue;
           const v = grezzo(f, r, c);
           if (v == null || v === '') continue;
           o.celle++;
