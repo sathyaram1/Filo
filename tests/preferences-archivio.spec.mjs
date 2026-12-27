@@ -20,6 +20,7 @@ const test = base.extend({
       cwd: resolve(QUI, '..'),
       env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
     });
+    await aspettaFinestraDelleSchede(app);
     await use(app);
     await chiudiApp(app);
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
