@@ -289,6 +289,18 @@ class VerificaGiro1 {
     }
 
     @Test
+    fun `r9 una parola non italiana scritta identica si trova`() {
+        val parole = listOf("Сергій", "Київ", "καλημέρα", "Nguyễn", "한국", "perché", "Müller")
+        parole.forEach { aggiungi(CosaNelFilo.Nota("ciao $it")) }
+        assertEquals(emptyList<String>(), parole.filter { cerca(it).isEmpty() })
+    }
+
+    @Test
+    fun `r10 un codice fra tre apici su una riga sola si legge e si copia`() {
+        assertTrue(red.filo.app.comune.componenti.testoDaCopiare("Scrivi:\n```git status```\ne poi leggi"), "git status" in red.filo.app.comune.componenti.testoDaCopiare("Scrivi:\n```git status```\ne poi leggi"))
+    }
+
+    @Test
     fun `r8 sessanta eventi con la stessa parola si trovano tutti, o si dice che ce ne sono altri`() {
         runBlocking { repeat(60) { filo.aggiungi(CosaNelFilo.Nota("la spesa numero $it")) } }
         val trovati = cerca("spesa")
