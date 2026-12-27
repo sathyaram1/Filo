@@ -101,7 +101,7 @@
         + `Quando l'utente chiede di fare qualcosa al documento aggiungi al tuo JSON il campo "formatta", una lista di azioni, e in "text" una frase breve che dice cosa hai fatto:\n`
         + `- {"op":"riempi","campo":3,"valore":"…"}: scrive in un campo; "" lo svuota. Solo con dati che ti ha dato l'utente o che stanno nel documento o nella conversazione: quelli che mancano li chiedi, non li inventi. La firma non si scrive in un campo.\n`
         + `- {"op":"spunta","casella":2,"valore":true|false}\n`
-        + `- {"op":"sostituisci","cerca":"<un pezzo di UN paragrafo, copiato identico e senza i segni di Filo>","con":"<come diventa>"}: il pezzo deve comparire una volta sola nel documento, quindi prendine abbastanza intorno. Con "tutte":true cambia ogni volta che compare.\n`
+        + `- {"op":"sostituisci","cerca":"<un pezzo di UN paragrafo, copiato identico e senza i segni di Filo>","con":"<come diventa>"}: il pezzo deve comparire una volta sola nel documento, quindi prendine abbastanza intorno. Un a capo in "con" comincia un paragrafo nuovo: per aggiungerne uno cerca la fine di quello accanto e rimettila, con l'a capo e il testo nuovo. Con "tutte":true cambia ogni volta che compare.\n`
         + (selezione && !documento.selezioneTagliata ? `- {"op":"riscrivi","target":"selection","testo":"<il testo nuovo>"}: prende il posto della parte selezionata; un a capo per ogni paragrafo nuovo.\n` : '')
         + `- {"op":"format","target":"selection" oppure {"contains":"<testo>"},"style":"bold"|"italic"|"underline","value":true|false}\n`
         + `- {"op":"strumento","nome":…}: "manda" (apre il riquadro da cui mandarlo o salvarne una copia; con "formato":"pdf" in PDF), "stampa", "firma" (l'utente clicca dove la vuole: tu non puoi firmare), `
