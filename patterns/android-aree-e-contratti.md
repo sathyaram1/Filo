@@ -21,8 +21,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `schermate` | una pagina intera, che le altre aree aprono per nome con `servizi.navigazione.apri("nome")` |
 | `impostazioni` | valori con tipo e partenza, chiave `area.nome` |
 | `modello` | chi risponde: lo porta un'area sola |
-| `risultati` | ciò che sta sopra la barra mentre si scrive: un'area sola, la ricerca |
-| `domande` | chi riceve la frase mandata dalla barra: un'area sola |
+| `risultati` | le righe sopra la barra mentre si scrive: le porta la ricerca, le mostra chi ha una barra |
+| `domande` | dove va una frase mandata a Filo, e il menu di «Chiedi a Filo»: lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
