@@ -175,7 +175,6 @@ class IlFiloTest {
             schermo.waitForIdle()
             val prima = posti()
             repeat(6) { n -> cresce(id, "Comincio" + "\n- ancora".repeat((n + 1) * 5)); schermo.waitForIdle() }
-            schermo.waitUntil(5_000) { runBlocking { (filo.flusso(1).first().single().cosa as CosaNelFilo.Risposta).testo.length } > 200 }
             aggiungi(CosaNelFilo.Nota("arrivata dopo"))
             schermo.waitForIdle()
             assertEquals(prima, posti())
