@@ -1666,11 +1666,7 @@ function remove(id, scope = '') {
   // per questa voce si ritira (#588).
   if (rec) {
     broadcast('removed', rec);
-    ultimaTolta = { rec, daRifare };
-    shellToast(`${shortName(rec.filename || 'Lo scaricamento')} non è più nell’elenco`, {
-      durationSec: 10, tipo: 'download_tolto', indirizzo: rec.url,
-      actions: [{ label: 'Annulla', verbo: 'undo', rimettiDownloadId: rec.id }],
-    }, scope);
+    tolto(rec, daRifare, scope);
   }
   return listRecords(scope);
 }
