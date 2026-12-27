@@ -134,11 +134,17 @@ test('la riflessione fa i compiti che toccano, salta gli altri, e riprende quell
   assert.equal(r.compiti, 'finiti');
   assert.equal(chiamate.length, 2);
   assert.equal((await Riflessione.controlla()).parte, false, 'stesso giorno: niente da fare');
+  // Creato la sera, a giornata già riletta: parte la stessa notte, come promette «prossima corsa oggi».
+  const s = await nuovo({ titolo: 'Concerti', testo: 'Cerca i concerti', cadenza: 'mese' });
+  assert.equal((await Main.perPagina()).compiti.find((x) => x.id === s.id).prossima, oggi());
+  assert.equal((await Riflessione.controlla()).compiti, 'finiti');
+  assert.equal((await Main.uno(s.id)).corsa, oggi());
+  await Main.stato(s.id, 'elimina');
   giornoDopo(7);
   Riflessione._dimenticaUso();
   await Riflessione.controlla();
-  assert.equal(chiamate.length, 3, 'solo quello settimanale');
-  assert.match(JSON.stringify(chiamate[2].messages), /strade chiuse/);
+  assert.equal(chiamate.length, 4, 'solo quello settimanale');
+  assert.match(JSON.stringify(chiamate[3].messages), /strade chiuse/);
   giornoDopo(24);
   await Main.stato(c.id, 'sospendi');
   Riflessione._dimenticaUso();
