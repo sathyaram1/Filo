@@ -34,13 +34,16 @@ class SchermateDatiTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
-    private val app get() = schermo.activity.application as AppConDati
+    private lateinit var app: AppConDati
+    private lateinit var copia: File
     private val servizi get() = app.servizi
     private val lavori get() = servizi.lavoriSuiDati
-    private lateinit var copia: File
 
     @Before
-    fun prima() { copia = File(app.cacheDir, "prova/Filo.zip").apply { parentFile!!.mkdirs() } }
+    fun prima() {
+        app = schermo.activity.application as AppConDati
+        copia = File(app.cacheDir, "prova/Filo.zip").apply { parentFile!!.mkdirs() }
+    }
 
     private fun notifiche(quante: Int, da: Int = 0) = runBlocking {
         servizi.archivio.useWriterConnection {
