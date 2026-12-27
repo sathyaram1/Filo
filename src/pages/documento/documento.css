@@ -16,7 +16,8 @@ body { background: var(--dc-fondo); color: var(--sn-fg); font-family: var(--sn-f
 .dc-tavolo { position: absolute; inset: 0 var(--dc-colonna) 0 0; overflow: auto; scrollbar-gutter: stable; outline: none; }
 .dc-fogli { zoom: var(--dc-zoom, 1); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 16px 150px; width: max-content; min-width: 100%; box-sizing: border-box; outline: none; }
 
-/* ── la carta ── Le lettere larghe uguali a ogni ingrandimento: le righe vanno a capo nello stesso punto a schermo e in stampa. */
+/* ── la carta ── Le lettere sono larghe uguali a ogni ingrandimento: le righe vanno a capo nello stesso punto a
+   schermo e in stampa. */
 .dc-pagina { text-rendering: geometricPrecision; position: relative; box-sizing: border-box; flex: none; background: var(--dc-carta); color: var(--dc-inchiostro); isolation: isolate;
   box-shadow: 0 1px 2px rgb(40 30 20 / .12), 0 6px 22px rgb(40 30 20 / .07); color-scheme: light; caret-color: var(--sn-accent); }
 html[data-sn-theme="dark"] .dc-pagina { box-shadow: 0 6px 26px rgb(0 0 0 / .4); }
