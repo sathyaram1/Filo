@@ -55,6 +55,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.componenti.Cercata
+import red.filo.app.comune.componenti.LocalCercata
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
