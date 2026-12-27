@@ -59,7 +59,7 @@
         ...nomi('^src/main/services/', ['mergeApprovalSignal', 'cancelloOwner'], '\\.js$'),
         ...nomi('^scripts/', ['fiducia-[^/]*', 'finish-local', 'lib/branch-integrity', 'lib/owner-merge'], '\\.mjs$'), r('^\\.github/workflows/')],
       server: [...nomi('^functions/src/', ['fiducia[^/]*', 'fermoFiducia', 'autoApprove', 'ambitiApprovati'], '\\.js$'), r('^functions/src/l5/'),
-        ...nomi('^functions/src/routine/', ['mergeGate', 'ownerMerge', 'mergeApprovals', 'fusioneServer', 'ownerFiducia', 'fiduciaSessione'], '\\.js$'),
+        ...nomi('^functions/src/routine/', ['mergeGate', 'ownerMerge', 'mergeApprovals', 'fusioneServer', 'ownerFiducia', 'fiduciaSessione', 'deliver', 'correzioneDiretta', 'consegna(?:Condivisa)?', 'classiVerifica'], '\\.js$'),
         r('^\\.github/workflows/')] },
   ].map((z) => Object.freeze(z)));
 
