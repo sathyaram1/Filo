@@ -55,7 +55,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
         miei.last().daRicordare()
         // Una conferma va via con la sua domanda: tolta dal filo, o più vecchia di ciò che si manda, non parte più.
         val aspettano = aperte.filter { (id, d) -> id in presenti && d.fermo == Fermo.CONFERMA }.values.flatMap { it.conferme }
-        giri.metti("user", miei + testo(adessoE(domanda.quando, storia.filter { it.id in aperte }, aspettano)))
+        giri.metti("user", miei + testo(adessoE(domanda.quando, storia, storia.filter { it.id in aperte }, aspettano)))
         if (detto.isNotBlank()) giri.metti("assistant", listOf(testo(detto.trimEnd())))
         if (detto.isNotBlank() || dati.fatti.isNotEmpty()) giri.metti("user", listOf(testo(ripresa(dati, detto))))
         val peso = (storia + domanda).map(::pesoDelTesto).somma() + servizi.argomenti.pesoDi(allegati, preparate) + tokenDi(detto, altri = 4_000) + pesoFisso()
