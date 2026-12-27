@@ -61,9 +61,11 @@ class CasaSulTelefonoTest {
             schermo.waitUntil(10_000) { disegnata != 0L }
             disegnata - via
         }
-        Log.i("FiloTempi", "casa con 200 app, millisecondi: $tempi")
         // Il telefono finto divide il processore con altre prove: conta quello di mezzo, non il peggiore.
-        assertTrue("millisecondi: $tempi", tempi.sorted()[tempi.size / 2] < 300)
+        val diMezzo = tempi.sorted()[tempi.size / 2]
+        // Il tempo sta nel nome perché della corsa in GitHub si leggono solo i nomi delle schermate.
+        takeScreenshot().writeToTestStorage("casa-con-200-app-in-$diMezzo-ms-il-peggiore-${tempi.max()}")
+        assertTrue("millisecondi: $tempi", diMezzo < 300)
     }
 
     @Test
