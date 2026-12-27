@@ -2,6 +2,7 @@
 // arrivavano uno accanto all'altro e una cella vuota spostava quelli dopo.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const incolla = (page, html, testo) => page.evaluate(([h, t]) => {
   const dt = new DataTransfer();
