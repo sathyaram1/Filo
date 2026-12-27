@@ -105,7 +105,7 @@ private fun CosaAggiunge(a: Anteprima) {
     val cambi = a.impostazioni.cambi.size
     val resto = a.novita.ilResto() + listOfNotNull(quanteImpostazioni(cambi).takeIf { cambi > 0 })
     if (resto.isNotEmpty()) Riga("E poi", elenco(resto), spiega("Il resto", "Un'impostazione che hai cambiato su questo telefono resta come l'hai messa. Le frasi in attesa partono solo se le tocchi."))
-    if (a.novita.completate > 0) Riga("Si completano ${a.novita.completate.scritto()} voci che hai già", "Con le etichette e gli orari che qui mancano")
+    if (a.novita.completate > 0) Riga(if (a.novita.completate == 1L) "Si completa 1 voce che hai già" else "Si completano ${a.novita.completate.scritto()} voci che hai già","Con le etichette e gli orari che qui mancano")
     if (a.impostazioni.tettoPiuBasso) Riga("Il tetto di spesa resta il più basso dei due")
     if (a.cEraGia && a.novita.nuove > 0) Riga("Se avevi tolto qualcosa dopo questa copia, torna")
     if (a.impostazioni.sconosciute > 0) Riga("${quanteImpostazioni(a.impostazioni.sconosciute)} di una parte di Filo che qui non c'è", "Restano fuori")
