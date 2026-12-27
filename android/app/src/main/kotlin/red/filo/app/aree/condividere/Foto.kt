@@ -88,12 +88,16 @@ private fun Bitmap.senzaTrasparenza(): Bitmap {
 internal fun strisceDi(foto: File, limiti: LimitiDelModello): List<IntRange> = misure(foto).let { (larga, alta) -> strisce(larga, alta, limiti) }
 
 /** Solo quelle righe: intera, una schermata lunga è troppo grande anche da disegnare. */
-internal fun righeDi(foto: File, righe: IntRange): Bitmap {
+internal fun righeDi(foto: File, quali: (alta: Int) -> IntRange): Bitmap {
     @Suppress("DEPRECATION") // Quella senza il secondo argomento c'è da Android 12.
     val aperta = BitmapRegionDecoder.newInstance(foto.path, false) ?: throw IOException("foto illeggibile")
     return try {
+        val righe = quali(aperta.height)
         aperta.decodeRegion(Rect(0, righe.first, aperta.width, righe.last + 1), null) ?: throw IOException("foto illeggibile")
     } finally {
         aperta.recycle()
     }
 }
+
+/** Una di [quante] parti uguali, senza niente di ripetuto: per chi la guarda. */
+internal fun parteDi(foto: File, quale: Int, quante: Int): Bitmap = righeDi(foto) { alta -> alta * quale / quante until alta * (quale + 1) / quante }
