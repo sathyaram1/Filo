@@ -119,6 +119,8 @@
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
         creaImmagini: 'creaImmagini.enabled',
+        sfondoQuattro: 'creaImmagini.quattroProposte',
+        sfondoHomeOgni: 'caroselloSfondo.ogni',
         rifiutoModello: 'rifiutoModello.enabled',
         fotoDati: 'foto.proponiDati',
         fotoLimite: 'foto.proponiLimite',
