@@ -85,7 +85,7 @@ class RicercaSulTelefonoTest {
     }
 
     @Test
-    fun unaPersonaDellaRubricaSiTrovaAncheSbagliandoASrivere() {
+    fun unaPersonaDellaRubricaSiTrovaAncheSbagliandoAScrivere() {
         telefono.adoptShellPermissionIdentity(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)
         try {
             fun dato(tipo: String) = ContentProviderOperation.newInsert(Data.CONTENT_URI).withValueBackReference(Data.RAW_CONTACT_ID, 0).withValue(Data.MIMETYPE, tipo)
