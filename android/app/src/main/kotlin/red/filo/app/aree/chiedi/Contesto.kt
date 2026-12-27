@@ -15,7 +15,11 @@ import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
+import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.nomeBreve
+import red.filo.app.comune.contratti.somma
+import red.filo.app.comune.contratti.tokenDi
+import red.filo.app.comune.inBusta
 
 /** Cosa parte con una domanda. Le notifiche registrate non ci entrano mai, nemmeno i conteggi (10.2). */
 internal class Contesto(private val servizi: Servizi, private val adesso: () -> Long) {
