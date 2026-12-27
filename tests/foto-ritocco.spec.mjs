@@ -162,7 +162,7 @@ test('privacy: la foto di un documento va a un modello da sola solo con «Tutto 
   const dir = cartella();
   const apri = async (livello) => {
     await livelloPrivacy(app, livello);
-    writeFileSync(join(dir, `${livello}.png`), Buffer.from(b64, 'base64'));
+    writeFileSync(join(dir, `${livello}.png`), Buffer.from(await verbale(livello), 'base64'));
     return apriFoto(app, join(dir, `${livello}.png`));
   };
   const cercati = () => app.evaluate(() => globalThis.__cercati);
