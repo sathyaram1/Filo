@@ -95,7 +95,7 @@ abstract class FiloTest {
 
 @RunWith(AndroidJUnit4::class)
 class FiloFintoTest : FiloTest() {
-    override val filo = FiloFinto(azioni = { listOf(luce) }, adesso = ::adesso)
+    override val filo = FiloFinto(azioni = { azioni }, adesso = ::adesso)
 }
 
 @RunWith(AndroidJUnit4::class)
