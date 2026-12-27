@@ -115,7 +115,7 @@ test('una colonna aggiunta con Excel non sposta i filtri, nemmeno negli altri fo
 test('un filtro su migliaia di valori si ritrova riaprendo; se è troppo grande Filo lo dice e tiene il resto', async ({ app }) => {
   test.setTimeout(180000);
   const file = join(cartellaInCasa('filo-foglio-'), 'movimenti.csv');
-  const righe = Array.from({ length: 90000 }, (_, i) => `${i % 2 ? 'Pagamento con la carta nel negozio sotto casa' : 'Bonifico ricevuto da un cliente abituale'}, operazione ${100000 + i};${i % 90},50`);
+  const righe = Array.from({ length: 90000 }, (_, i) => `${i % 2 ? 'Pagamento con la carta nel negozio sotto casa' : 'Bonifico ricevuto da un cliente abituale'} operazione ${100000 + i};${i % 90},50`);
   writeFileSync(file, `Descrizione;Importo\n${righe.join('\n')}\n`);
   await home(app);
   await apriCon(app, file);
