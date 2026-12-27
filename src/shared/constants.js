@@ -1306,8 +1306,10 @@
   // 'filo'; 'spenta' è security.cronologiaAppunti a false.
   const APPUNTI_DA = Object.freeze({ TUTTI: 'tutti', FILO: 'filo', SPENTA: 'spenta' });
   const APPUNTI_DETTI = Object.freeze({ tutti: 'da Filo e dagli altri programmi', filo: 'solo da Filo', spenta: 'spenta' });
-  function sceltaAppunti(v) {
-    return Object.values(APPUNTI_DA).includes(v) ? v : APPUNTI_DA.TUTTI;
+  function sceltaAppunti(settings) {
+    const s = settings || {};
+    if (s.security && s.security.cronologiaAppunti === false) return APPUNTI_DA.SPENTA;
+    return s.appuntiDa === APPUNTI_DA.FILO ? APPUNTI_DA.FILO : APPUNTI_DA.TUTTI;
   }
   // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
   const NOME_DISPOSITIVO_MAX = 60;
