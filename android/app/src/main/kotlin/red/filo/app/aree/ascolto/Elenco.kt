@@ -108,6 +108,8 @@ internal fun Elenco(servizi: Servizi, data: LocalDate, righe: List<RigaNotifica>
                     }
                 }
             }
+            items(nuoveViste.filter { it in vive || "$it" in stato.tolte }, key = { "$it" }) { Una(servizi, registro, stato, "$it", vive[it]) }
+            items(buchi.filter { it.id !in bucoVisto }, key = { "buco ${it.id}" }) { RigaDelBuco(servizi, it) }
         }
     }
 }
