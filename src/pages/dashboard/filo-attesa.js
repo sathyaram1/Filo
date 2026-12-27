@@ -12,6 +12,8 @@
     CERCA_WEB: ['Cercato sul web', (k) => `Fatte ${n(k)} ricerche sul web`, 'ricerca'],
     IMMAGINI_WEB: ['Cercate immagini', (k) => `Fatte ${n(k)} ricerche di immagini`, 'immagini'],
     GENERA_IMMAGINE: ['Disegnata un\'immagine', (k) => `Disegnate ${n(k)} immagini`, 'disegno'],
+    CERCA_FOTO: ['Cercato fra le tue foto', (k) => `Cercato fra le tue foto ${n(k)} volte`, 'foto'],
+    CAROSELLO: ['Sistemato il carosello dello sfondo', (k) => `Sistemato il carosello dello sfondo ${n(k)} volte`, 'carosello'],
     CERCA_CHAT: ['Cercato nel filo', (k) => `Fatte ${n(k)} ricerche nel filo`, 'filo'],
     ESPANDI_FILO: ['Riletto il filo', (k) => `Riletto ${n(k)} volte il filo`, 'filo'],
     LEGGI_ESITO: ['Letto il seguito di un esito', (k) => `Letti ${n(k)} seguiti di esiti lunghi`, 'filo'],
