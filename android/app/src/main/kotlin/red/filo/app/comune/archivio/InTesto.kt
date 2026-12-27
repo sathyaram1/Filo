@@ -22,7 +22,9 @@ private fun <T> JSONArray.elenco(leggi: JSONArray.(Int) -> T) = List(length()) {
 private fun Allegato.inJson() = when (this) {
     is Allegato.Testo -> oggetto("tipo" to "testo", "testo" to testo)
     is Allegato.Link -> oggetto("tipo" to "link", "indirizzo" to indirizzo, "titolo" to titolo)
-    is Allegato.Immagine -> oggetto("tipo" to "immagine", "indirizzo" to indirizzo, "mime" to tipo, "nome" to nome, "senzaPosizione" to senzaPosizione.takeIf { it })
+    is Allegato.Immagine -> oggetto(
+        "tipo" to "immagine", "indirizzo" to indirizzo, "mime" to tipo, "nome" to nome, "senzaPosizione" to senzaPosizione.takeIf { it }, "pezzi" to pezzi.takeIf { it > 1 },
+    )
     is Allegato.File -> oggetto("tipo" to "file", "indirizzo" to indirizzo, "nome" to nome, "mime" to tipo, "dimensione" to dimensione, "pagine" to pagine, "da" to da, "a" to a)
 }
 
