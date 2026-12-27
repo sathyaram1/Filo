@@ -57,7 +57,7 @@
       finito = true;
       if (r && r.ok) {
         ricorda(r.id);
-        scrivi(`Salvato nei Download: ${r.file}`, '', null, 8000);
+        scrivi(`Salvato nei Download: ${r.file}`, 8000);
       } else if (r && r.annullato) {
         if (mio === giro && mia === ultima) nota.hidden = true;
       } else {
