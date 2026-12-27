@@ -67,9 +67,10 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
 
     override suspend fun chiedi(permesso: Permesso): StatoPermesso = withContext(Dispatchers.Main.immediate) {
         unoAllaVolta.withLock {
-            if (dato(permesso) || finestra == null) return@withLock stato(permesso)
-            val giaChiesto = stato(permesso) == StatoPermesso.NEGATO
+            if (!dato(permesso) && finestra == null) return@withLock stato(permesso)
             permesso.componente?.let(componenti::accendi)
+            if (dato(permesso)) return@withLock StatoPermesso.DATO
+            val giaChiesto = stato(permesso) == StatoPermesso.NEGATO
             val nome = permesso.diAndroid()
             if (nome != null) {
                 val spiega = finestra?.attivita?.shouldShowRequestPermissionRationale(nome) == true
