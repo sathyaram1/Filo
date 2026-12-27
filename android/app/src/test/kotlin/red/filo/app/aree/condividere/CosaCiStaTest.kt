@@ -54,7 +54,7 @@ class CosaCiStaTest {
         for ((che, byteOgniToken) in mapOf("una chat esportata, con data e ora a ogni riga" to 2.2 / 1.3, "una tabella di numeri" to 1.7 / 1.3)) {
             for (byte in listOf(1_200_000L, 2_600_000L, 6_000_000L)) {
                 val file = conLePagine(Allegato.File("file:///t", "t.txt", "text/plain", byte, (byte / LETTERE_PER_PAGINA).toInt()), limiti)
-                val lette = if (file.da == null) byte else byte * (file.a!! - file.da!! + 1) / file.pagine!!
+                val lette = if (file.da == null) byte else byte * (file.a!! - file.da + 1) / file.pagine!!
                 assertTrue("$che da $byte byte: ne manda $lette", lette / byteOgniToken <= 1_000_000)
             }
         }
