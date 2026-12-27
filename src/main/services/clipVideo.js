@@ -139,7 +139,7 @@ function videoScaricato(nome, scope = '', downloads = require('./downloads')) {
   let voci = [];
   try { voci = downloads.list(scope); } catch (_) { return ''; }
   const trovate = voci.filter((r) => r && r.state === 'completed' && !r.missing && r.savePath
-    && VIDEO_DEL_COMPUTER.has(path.extname(r.savePath).slice(1).toLowerCase())
+    && L.tagliabile(r.savePath)
     && [String(r.filename || ''), path.basename(r.savePath)].some((n) => n.toLowerCase() === chiave || n.toLowerCase().replace(/\.[^.]+$/, '') === chiave));
   trovate.sort((x, y) => String(y.endedAt || y.startedAt || '').localeCompare(String(x.endedAt || x.startedAt || '')));
   return trovate.length ? trovate[0].savePath : '';
