@@ -201,13 +201,19 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
 
     // --- I permessi, chiesti da una riga ---
 
-    /** Una volta avuto, se sparisce non è un no: si dice, una volta. */
+    /** Una volta avuto, se sparisce non è un no: si dice, una volta. Ridato e tolto di nuovo, si ridice. */
     fun permessoVisto() {
         permesso.value = null
-        if (!memoria.getBoolean(AVUTO, false)) memoria.edit { putBoolean(AVUTO, true) }
+        if (!memoria.getBoolean(AVUTO, false) || memoria.contains(TOLTO_DETTO)) memoria.edit { putBoolean(AVUTO, true); remove(TOLTO_DETTO) }
     }
 
-    fun serveIlPermesso(dopo: () -> Unit) { permesso.value = (adesso() + DUE_MINUTI) to dopo }
+    fun serveIlPermesso(dopo: () -> Unit) {
+        if (memoria.getBoolean(AVUTO, false)) {
+            if (memoria.contains(TOLTO_DETTO)) return
+            memoria.edit { putLong(TOLTO_DETTO, adesso()) }
+        }
+        permesso.value = (adesso() + DUE_MINUTI) to dopo
+    }
 
     private fun richiesta(scade: Long, dopo: () -> Unit): Proposta? {
         val stato = servizi.permessi.stato(Permesso.FOTOCAMERA)
