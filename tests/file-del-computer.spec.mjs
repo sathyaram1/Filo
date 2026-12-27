@@ -122,7 +122,7 @@ test('un percorso che l\'utente non ha scritto chiede il suo OK, e confermato si
 test('un file che non c\'è, una cartella o un tipo che la scheda non mostra non aprono niente e lo dicono', async ({ app }) => {
   const { dir } = preparaReport();
   await home(app);
-  for (const [percorso, motivo] of [[join(dir, 'manca.html'), 'assente'], [dir, 'cartella'], [join(dir, 'lettera.docx'), 'tipo']]) {
+  for (const [percorso, motivo] of [[join(dir, 'manca.html'), 'assente'], [dir, 'cartella'], [join(dir, 'conti.xlsx'), 'tipo']]) {
     const r = await execAction(app, { type: 'NAVIGA', url: percorso }, { parole: `apri ${percorso}` });
     expect(r.output, percorso).toMatchObject({ blocked: 'file', motivo });
   }
