@@ -444,11 +444,7 @@
         const l = k.toLowerCase();
         const verso = l === 'z' && !e.shiftKey ? 'indietro' : ((l === 'z' && e.shiftKey) || l === 'y') ? 'avanti' : '';
         if (verso) {
-          // Col ritaglio aperto Ctrl+Z lascia perdere quello che si stava facendo, non il passo prima.
-          if (verso === 'indietro' && bozza) { bozza = null; strumento = ''; fatto(); cambiato(); return; }
-          if (opts.tocca && opts.tocca(verso) === false) return;
-          fatto();
-          if (verso === 'indietro') indietro(); else avanti();
+          if (daTasto(verso)) fatto();
         } else if (l === 'c' && !e.shiftKey && global.getSelection().isCollapsed) { fatto(); copia(); }
         return;
       }
