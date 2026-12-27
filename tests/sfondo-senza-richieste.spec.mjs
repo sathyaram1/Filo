@@ -45,7 +45,7 @@ async function apri() {
   };
 }
 
-test('guardare se una pagina si vede già non fa partire gli sfondi che la sua CSP vieta', async ({ openTab }) => {
+test('aprire una pagina in Filo non fa partire gli sfondi che la sua CSP vieta', async ({ openTab }) => {
   test.setTimeout(180000);
   const s = await apri();
   try {
