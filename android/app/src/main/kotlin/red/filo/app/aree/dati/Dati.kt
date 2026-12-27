@@ -78,9 +78,9 @@ object Dati : Area {
     override val nome = "dati"
 
     override fun vociDiPagina(servizi: Servizi) = Cosa.entries.map { cosa ->
-        val valore = servizi.lavoriSuiDati.ultima.map { copia ->
+        val valore = servizi.lavoriSuiDati.ultima.onStart { servizi.lavoriSuiDati.guardaLaCopia() }.map { copia ->
             if (cosa != Cosa.SALVA) null
-            else "Ultima copia: ${copia?.let { giorno(it.quando) } ?: "mai"}. Se disinstalli Filo, i dati spariscono"
+            else "Ultima copia: ${copia?.let { giorno(it.quando) + it.seNonSiTrova() } ?: "mai"}. Se disinstalli Filo, i dati spariscono"
         }
         VoceDiPagina(cosa.posto, cosa.testo, cosa.spiegazione, valore) { servizi.navigazione.apri(cosa.schermata) }
     }
