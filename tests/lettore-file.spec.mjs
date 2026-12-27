@@ -289,7 +289,7 @@ test('il tasto destro tiene tutte le sue voci: i separatori, le versioni di prim
   await davanti(app, page);
   let m = await nomiDelMenu(page, bottoneForma(page));
   for (const x of ['virgola', 'tabulazione', 'barra verticale']) expect(m.nomi).toContainEqual(expect.stringContaining(x));
-  await m.menu.locator('.sn-menu').first().screenshot({ path: 'tests/.shots/lettore-menu-separatori.png' }).catch(() => {});
+  await m.menu.principale.screenshot({ path: 'tests/.shots/lettore-menu-separatori.png' }).catch(() => {});
   await page.keyboard.press('Escape');
   m = await nomiDelMenu(page, page.locator('#colonna [data-elemento="cambi"]'));
   expect(m.nomi.filter((x) => x.startsWith('Torna alla versione'))).toHaveLength(3);
