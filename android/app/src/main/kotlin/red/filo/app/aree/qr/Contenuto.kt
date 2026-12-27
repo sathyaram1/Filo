@@ -126,15 +126,13 @@ private fun daZxing(testo: String): Contenuto? = when (val r = ResultParser.pars
  */
 private fun luogo(testo: String): Contenuto? {
     val (primo, secondo, dopo) = Regex("""geo:([-+0-9.]+),([-+0-9.]+)(?:[,;][^?]*)?(?:\?(.*))?""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).matchEntire(testo)?.destructured ?: return null
-    fun punto(a: String, b: String) = (a.toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: return null) to (b.toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: return null)
+    fun punto(a: String, b: String) = "${a.removePrefix("+")},${b.removePrefix("+")}".takeIf { (a.toDoubleOrNull() ?: 91.0) in -90.0..90.0 && (b.toDoubleOrNull() ?: 181.0) in -180.0..180.0 }
     val punto = punto(primo, secondo) ?: return null
     val cercato = dopo.split('&').firstOrNull { it.startsWith("q=", ignoreCase = true) }?.drop(2)?.replace('+', ' ')?.let(Uri::decode)?.trim()?.ifEmpty { null }
     val (a, b, nome) = Regex("""([-+0-9.]+),\s*([-+0-9.]+)\s*(?:\((.*)\))?""", RegexOption.DOT_MATCHES_ALL).matchEntire(cercato.orEmpty())?.destructured
-        ?: return Contenuto.Luogo(punto.takeIf { it != 0.0 to 0.0 || cercato == null }?.inParole(), cercato)
-    return Contenuto.Luogo((punto(a, b) ?: punto).inParole(), nome.trim().ifEmpty { null })
+        ?: return Contenuto.Luogo(punto.takeIf { cercato == null || primo.toDouble() != 0.0 || secondo.toDouble() != 0.0 }, cercato)
+    return Contenuto.Luogo(punto(a, b) ?: punto, nome.trim().ifEmpty { null })
 }
-
-private fun Pair<Double, Double>.inParole() = "$first,$second"
 
 private fun impegno(r: CalendarParsedResult, testo: String): Contenuto.Impegno {
     var oraDi: String? = null
