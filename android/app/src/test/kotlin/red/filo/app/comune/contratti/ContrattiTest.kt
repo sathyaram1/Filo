@@ -103,10 +103,10 @@ class ContrattiTest {
     @Test
     fun `ogni allegato ha un nome da mostrare`() {
         val nomi = listOf(
-            Allegato.Testo("  ciao "), Allegato.Link("https://esempio.it", " "), Allegato.Link("https://esempio.it", "Esempio"),
-            Allegato.Immagine("content://foto/1", "image/png"), Allegato.File("content://file/2", "conto.pdf", "application/pdf"),
+            Allegato.Testo("  ciao \n a tutti"), Allegato.Link("https://www.esempio.it/a?b", " "), Allegato.Link("https://esempio.it", "Esempio"),
+            Allegato.Immagine("content://foto/1", "image/png", "IMG_20261222_0931.jpg"), Allegato.File("content://file/2", "conto.pdf", "application/pdf"),
         ).map { it.nomeBreve }
-        assertEquals(listOf("ciao", "https://esempio.it", "Esempio", "Immagine", "conto.pdf"), nomi)
+        assertEquals(listOf("ciao a tutti", "esempio.it", "Esempio", "Foto", "conto.pdf"), nomi)
     }
 
     @Test

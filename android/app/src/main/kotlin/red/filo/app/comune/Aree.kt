@@ -1,6 +1,7 @@
 package red.filo.app.comune
 
 import android.util.Log
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
@@ -26,6 +27,7 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val modello: Modello? by lazy { unoSolo("il modello") { it.modello(servizi) } }
     val risultati: Risultati? by lazy { unoSolo("i risultati") { it.risultati(servizi) } }
     val domande: Domande? by lazy { unoSolo("le domande") { it.domande(servizi) } }
+    val argomenti: Argomenti? by lazy { unoSolo("gli argomenti") { it.argomenti(servizi) } }
 
     suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
 

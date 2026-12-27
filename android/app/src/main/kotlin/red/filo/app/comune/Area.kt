@@ -3,6 +3,7 @@ package red.filo.app.comune
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
@@ -37,6 +38,9 @@ interface Area {
 
     /** Dove va una frase mandata a Filo: lo porta un'area sola. */
     fun domande(servizi: Servizi): Domande? = null
+
+    /** Chi tiene e prepara le cose allegate: lo porta un'area sola. */
+    fun argomenti(servizi: Servizi): Argomenti? = null
 
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null

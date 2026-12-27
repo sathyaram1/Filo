@@ -88,7 +88,7 @@ test('la corsa per il battito: fase, partenza, spec in corso con l\'ora del prim
 // Il server porta al manutentore solo le fasi del suo elenco (FASI_CORSA in routine/sessioneMorta.js di filo-security):
 // una fase rinominata qui arriverebbe come «fase non riconosciuta». Cambiando un nome, si cambia anche lì.
 test('le fasi che finish:check segna stanno nell\'elenco chiuso del server, col lotto nella forma che il server legge', () => {
-  const FASI_DEL_SERVER = ['avvio', 'controlli di logica', 'spec delle aree toccate', 'spec fra i rossi noti', 'prove importanti'];
+  const FASI_DEL_SERVER = ['avvio', 'controlli di logica', 'prove android', 'spec delle aree toccate', 'spec fra i rossi noti', 'prove importanti'];
   const finish = readFileSync(join(REPO, 'scripts', 'finish-local.mjs'), 'utf8');
   const corsa = readFileSync(join(REPO, 'scripts', 'lib', 'corsa-controlli.mjs'), 'utf8');
   const nomi = [

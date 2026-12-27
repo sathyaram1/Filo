@@ -36,15 +36,17 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import red.filo.app.comune.Bozza
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.SenzaArgomenti
 
 /**
  * Ciò che le schermate hanno in comune: un menu della pressione lunga alla volta, e una cosa alla volta sotto il dito. Le
  * coordinate sono quelle di [AmbienteFilo]. [naviga]: apre una schermata per nome, col suo argomento.
  */
 @Stable
-class Ambiente(private val bozza: Bozza, internal val naviga: (String, String?) -> Unit = { _, _ -> }) {
+class Ambiente(internal val bozza: Bozza, internal val argomenti: Argomenti = SenzaArgomenti, internal val naviga: (String, String?) -> Unit = { _, _ -> }) {
     internal data class Aperto(val menu: Menu, val accanto: Rect)
 
     internal var menu by mutableStateOf<Aperto?>(null)
@@ -96,8 +98,14 @@ val LocalAmbiente = staticCompositionLocalOf<Ambiente> { error("Fuori da Ambient
 
 /** Attorno a ogni schermata: tiene il menu aperto e ciò che si sta trascinando sopra tutto il resto. [sfondo] nullo: dietro si vede la finestra. */
 @Composable
-fun AmbienteFilo(bozza: Bozza, naviga: (String, String?) -> Unit = { _, _ -> }, sfondo: Color? = Tema.sfondo, contenuto: @Composable () -> Unit) {
-    val ambiente = remember(bozza) { Ambiente(bozza, naviga) }
+fun AmbienteFilo(
+    bozza: Bozza,
+    argomenti: Argomenti = SenzaArgomenti,
+    naviga: (String, String?) -> Unit = { _, _ -> },
+    sfondo: Color? = Tema.sfondo,
+    contenuto: @Composable () -> Unit,
+) {
+    val ambiente = remember(bozza, argomenti) { Ambiente(bozza, argomenti, naviga) }
     CompositionLocalProvider(LocalAmbiente provides ambiente) {
         Box(Modifier.fillMaxSize().background(sfondo ?: Color.Transparent)) {
             contenuto()

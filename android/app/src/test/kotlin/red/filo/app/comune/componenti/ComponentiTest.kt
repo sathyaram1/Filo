@@ -55,7 +55,10 @@ import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.chi
+import red.filo.app.finti.ArgomentiFinti
 
 // Robolectric non manda a capo una riga lunga: per tagliarne una servono i suoi a capo.
 private val DieciRighe = List(10) { "riga $it" }.joinToString("\n")
@@ -71,7 +74,9 @@ class ComponentiTest {
     private val bussola = CosaTrascinabile("Bussola", Allegato.Testo("Bussola"))
     private val menu = Menu("Bussola, tutta intera", "Sta fra le app", listOf(VoceDiMenu("Informazioni") { fatti += "informazioni" }), bussola)
 
-    private fun mostra(contenuto: @Composable () -> Unit) = schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(bozza) { contenuto() } } }
+    private val argomenti = ArgomentiFinti()
+
+    private fun mostra(contenuto: @Composable () -> Unit) = schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(bozza, argomenti) { contenuto() } } }
 
     /** Una riga in mezzo allo schermo e la barra in basso. */
     private fun rigaEBarra(alVia: (() -> Unit)? = null) = mostra {
@@ -114,22 +119,66 @@ class ComponentiTest {
         assertTrue(schermo.onNodeWithText(valore, useUnmergedTree = true).fetchSemanticsNode().size.width <= riga / 2)
     }
 
+    private fun argomento(nome: String) = schermo.onNodeWithContentDescription(nome, substring = true)
+    private fun nellaBarra() = bozza.contenuto.value.allegati
+
     @Test
-    fun `un allegato tagliato si tocca per leggerlo, e lo toglie solo la sua croce`() {
-        val lungo = Allegato.Testo(DieciRighe)
-        bozza.allega(lungo)
-        mostra { Column(Modifier.padding(top = 100.dp)) { Barra(bozza, {}) } }
-        val testo = schermo.onNodeWithText(lungo.testo, useUnmergedTree = true)
-        val chiuso = testo.fetchSemanticsNode().size.height
-        testo.performTouchInput { click(Offset(20f, centerY)) }
+    fun `un argomento si apre col tocco, si toglie di lato o dal menu, e tolto per sbaglio si rimette`() {
+        val conto = Allegato.File("file:///1", "conto.pdf", "application/pdf", pagine = 40)
+        bozza.allega(conto)
+        bozza.allega(Allegato.Testo("Bussola"))
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, {}) } }
+        schermo.onNode(hasSetTextAction()).assertIsFocused()
+        argomento("conto.pdf, 40 pagine").performClick()
+        assertEquals(listOf<Pair<String, Allegato>>("apri" to conto), argomenti.fatti)
+        argomento("conto.pdf").performTouchInput { swipe(center, center + Offset(width * 0.45f, 0f), 200) }
         schermo.waitForIdle()
-        assertTrue("si apre", testo.fetchSemanticsNode().size.height > chiuso * 2)
-        assertEquals(listOf(lungo), bozza.contenuto.value.allegati)
-        testo.performTouchInput { click(Offset(20f, 20f)) }
-        schermo.waitForIdle()
-        assertEquals("un altro tocco lo richiude", chiuso, testo.fetchSemanticsNode().size.height)
-        schermo.onNodeWithContentDescription("Togli ${lungo.testo}").performClick()
-        assertEquals(emptyList<Allegato>(), bozza.contenuto.value.allegati)
+        assertEquals(listOf(Allegato.Testo("Bussola")), nellaBarra())
+        schermo.onNodeWithText("Rimetti conto.pdf").performClick()
+        assertEquals(setOf(conto, Allegato.Testo("Bussola")), nellaBarra().toSet())
+        argomento("conto.pdf").performTouchInput { longClick() }
+        schermo.onNodeWithText("Togli tutti").performClick()
+        assertEquals(emptyList<Allegato>(), nellaBarra())
+    }
+
+    @Test
+    fun `oltre tre argomenti si vedono i primi due e quanti altri, e il tocco li mostra tutti`() {
+        List(7) { Allegato.Testo("Cosa $it") }.forEach(bozza::allega)
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, {}) } }
+        argomento("Cosa 1").assertIsDisplayed()
+        argomento("Cosa 2").assertDoesNotExist()
+        schermo.onNodeWithText("altri 5").performClick()
+        argomento("Cosa 6").assertExists()
+        nonCE("altri 5")
+    }
+
+    @Test
+    fun `un argomento che non si legge dice perché, il tocco riprova, e la domanda parte senza`() {
+        val foto = Allegato.Immagine("file:///1", "image/jpeg")
+        bozza.allega(foto)
+        bozza.segna(foto.chi, StatoArgomento("Non c'è spazio", StatoArgomento.Tipo.ERRORE_CHE_PASSA))
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, {}) } }
+        schermo.onNodeWithContentDescription("Invia").assertDoesNotExist()
+        argomento("Non c'è spazio").performClick()
+        assertEquals(listOf<Pair<String, Allegato>>("riprova" to foto), argomenti.fatti)
+        schermo.runOnUiThread { bozza.scrivi("Che ore sono?") }
+        assertEquals(Bozza.Contenuto("Che ore sono?"), bozza.prendi())
+        assertEquals(listOf(foto), nellaBarra())
+    }
+
+    @Test
+    fun `nel filo un argomento si riapre, e tolto si rimette`() {
+        val foto = Allegato.Immagine("file:///1", "image/jpeg")
+        var domanda by mutableStateOf(CosaNelFilo.Domanda("Che cos'è?", listOf(foto)))
+        mostra { MessaggioDelFilo(domanda, Modifier.padding(top = 300.dp), menu = menu) { fatti += "messaggio" } }
+        argomento("Foto").performClick()
+        argomento("Foto").performTouchInput { longClick() }
+        schermo.onNodeWithText("Togli dal filo").performClick()
+        assertEquals(listOf("apri", "togli"), argomenti.fatti.map { it.first })
+        assertEquals("il messaggio attorno non si è mosso", emptyList<String>(), fatti)
+        schermo.runOnUiThread { domanda = CosaNelFilo.Domanda("Che cos'è?") }
+        schermo.onNodeWithText("Rimetti Foto").performClick()
+        assertEquals("rimetti" to foto, argomenti.fatti.last())
     }
 
     @Test
@@ -139,7 +188,6 @@ class ComponentiTest {
             Column(Modifier.padding(top = 100.dp)) {
                 RigaDiTesto("Corta", sotto = lungo) {}
                 IconaColNome(lungo, icona = null) {}
-                MessaggioDelFilo(CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo(lungo)))) { fatti += "apre" }
             }
         }
         for (cosa in listOf(schermo.onNodeWithText("Corta"), schermo.onAllNodesWithText(lungo)[1])) {
@@ -147,12 +195,6 @@ class ComponentiTest {
             schermo.onNode(hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)) and hasText(lungo), useUnmergedTree = true).assertExists()
             schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
         }
-        val messaggio = schermo.onNodeWithText("Che dice?")
-        val chiuso = messaggio.fetchSemanticsNode().size.height
-        messaggio.performClick()
-        schermo.waitForIdle()
-        assertTrue(messaggio.fetchSemanticsNode().size.height > chiuso)
-        assertEquals("il tocco è servito a leggere", emptyList<String>(), fatti)
     }
 
     @Test
@@ -223,13 +265,11 @@ class ComponentiTest {
     }
 
     @Test
-    fun `Chiedi a Filo fa come il trascinamento, e ciò che è allegato si toglie`() {
+    fun `Chiedi a Filo fa come il trascinamento`() {
         rigaEBarra()
         schermo.onNodeWithText("Bussola").performTouchInput { longClick() }
         schermo.onNodeWithText(CHIEDI_A_FILO).performClick()
         assertEquals(listOf(Allegato.Testo("Bussola")), bozza.contenuto.value.allegati)
-        schermo.onNodeWithContentDescription("Togli Bussola").performClick()
-        assertEquals(Bozza.Contenuto(), bozza.contenuto.value)
     }
 
     @Test
@@ -315,7 +355,7 @@ class ComponentiTest {
     fun `un gruppo che resta sul telefono apre la sua schermata, e non si può chiedere a Filo`() {
         val gruppo = CosaNelFilo.Gruppo("4 notifiche", 4, emptyList(), "2026-12-22", schermata = "notifiche", soloQui = true)
         schermo.runOnUiThread {
-            schermo.activity.setContent { AmbienteFilo(bozza, { nome, argomento -> fatti += "$nome $argomento" }) { MessaggioDelFilo(gruppo, Modifier.padding(top = 300.dp), menu = menu) } }
+            schermo.activity.setContent { AmbienteFilo(bozza, naviga = { nome, argomento -> fatti += "$nome $argomento" }) { MessaggioDelFilo(gruppo, Modifier.padding(top = 300.dp), menu = menu) } }
         }
         schermo.onNodeWithText("4 notifiche").performClick()
         assertEquals(listOf("notifiche 2026-12-22"), fatti)

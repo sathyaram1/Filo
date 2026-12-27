@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -28,15 +29,22 @@ import red.filo.app.aree.diventarecasa.mostraLaRiserva
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.mettiDaParte
 
-/** L'unica finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. */
-class AttivitaPrincipale : ComponentActivity() {
+/**
+ * La finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. Un'area ne fa un'altra uguale solo
+ * per stare dentro l'app che l'ha chiamata, dove «Indietro» torna.
+ */
+open class AttivitaPrincipale : ComponentActivity() {
     private val app get() = application as FiloApp
     private val servizi get() = app.servizi
     private var elencoDiRiserva: ElencoDiRiserva? = null
+
+    /** Dentro l'app che l'ha chiamata «Indietro» ha dove tornare, anche quando Filo è la casa del telefono. */
+    open val dentroUnAltraApp get() = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Senza, le icone della barra di stato non seguono il tema chiaro.
@@ -51,7 +59,7 @@ class AttivitaPrincipale : ComponentActivity() {
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
         // Android può aver chiuso la finestra e tenuto l'app: senza, il tasto casa ritroverebbe la schermata di ieri.
         if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
-        setContent { AmbienteFilo(servizi.bozza, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
+        setContent { AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
     }
 
     /** Se si rompe di nuovo il programma si chiude, e il prossimo avvio è di nuovo la riserva. */
@@ -109,15 +117,19 @@ private fun SchermataInCima(servizi: Servizi) {
             }
         }
         // La casa la porta la sua area: finché non c'è, il nome dell'app.
-        posto.schermata == Navigazione.CASA -> SchermataIniziale { servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
+        posto.schermata == Navigazione.CASA -> SchermataIniziale(servizi) { servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
         // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
         else -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
     }
 }
 
 @Composable
-private fun SchermataIniziale(alPremutoLungo: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) { detectTapGestures(onLongPress = { alPremutoLungo() }) }, contentAlignment = Alignment.Center) {
+private fun SchermataIniziale(servizi: Servizi, alPremutoLungo: () -> Unit) {
+    val bozza by servizi.bozza.contenuto.collectAsState()
+    val tolti by servizi.bozza.tolti.collectAsState()
+    Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) { detectTapGestures(onLongPress = { alPremutoLungo() }) }.safeDrawingPadding(), contentAlignment = Alignment.Center) {
         BasicText(stringResource(R.string.nome_app), style = Tema.testo.copy(fontSize = 40.sp))
+        // Ciò che un'altra app ha condiviso deve vedersi anche prima che ci sia la casa.
+        if (bozza.allegati.isNotEmpty() || tolti.isNotEmpty()) Barra(servizi.bozza, {}, Modifier.align(Alignment.BottomCenter).padding(Tema.margine))
     }
 }

@@ -10,18 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,6 +43,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -58,8 +57,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import red.filo.app.comune.Bozza
-import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.nomeBreve
 
 const val SCRIVI_A_FILO = "Scrivi a Filo"
@@ -79,7 +78,19 @@ fun Barra(
     /** Per aprire la tastiera da fuori: una cosa appena incollata, una frase ripresa. */
     fuoco: FocusRequester = remember { FocusRequester() },
     aRiposo: @Composable () -> Unit = {},
-) {
+) = Column(modifier.fillMaxWidth()) {
+    val tolti by bozza.tolti.collectAsState()
+    if (tolti.isNotEmpty()) {
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio)).premibile { bozza.rimettiITolti() }.heightIn(min = Tema.polpastrello).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) { Rimetti(tolti.singleOrNull()?.nomeBreve ?: "tutti e ${tolti.size}") }
+    }
+    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, fuoco, aRiposo)
+}
+
+@Composable
+private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFuoco: (Boolean) -> Unit, fuoco: FocusRequester, aRiposo: @Composable () -> Unit) {
     val contenuto by bozza.contenuto.collectAsState()
     var valore by remember { mutableStateOf(contenuto.testo.colCursoreInFondo()) }
     // Si confronta con la bozza di adesso, non con quella disegnata: una lettera appena battuta verrebbe tolta.
@@ -88,14 +99,28 @@ fun Barra(
     val ambiente = LocalAmbiente.current
     var dove by remember { mutableStateOf(Rect.Zero) }
     val (ricevente, sopra) = riceve { bozza.allega(it.allegato) }
-    val piena = contenuto.testo.isNotBlank() || contenuto.allegati.isNotEmpty()
+    val stati by bozza.stati.collectAsState()
+    val piena = contenuto.testo.isNotBlank() || contenuto.allegati.any { stati[it.chi]?.siUsa != false }
     val forma = RoundedCornerShape(28.dp)
 
+    // Una finestra che si sta ancora aprendo non prende la tastiera: la richiesta aspetta che sia davanti.
+    val vuoleLaTastiera by bozza.vuoleLaTastiera.collectAsState()
+    val davanti = LocalWindowInfo.current.isWindowFocused
+    val tastiera = LocalSoftwareKeyboardController.current
+    LaunchedEffect(vuoleLaTastiera, davanti) {
+        if (vuoleLaTastiera && davanti) {
+            fuoco.requestFocus()
+            tastiera?.show()
+            bozza.tastieraAperta()
+        }
+    }
+
     Column(
-        modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
+        Modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
             .border(2.dp, if (sopra) Tema.accento else Color.Transparent, forma),
     ) {
-        contenuto.allegati.forEach { key(it) { InBarra(it) { bozza.togli(it) } } }
+        // Il campo si misura per primo: con la tastiera aperta e i caratteri grandi cedono posto gli argomenti.
+        if (contenuto.allegati.isNotEmpty()) ArgomentiInBarra(bozza, contenuto.allegati, Modifier.weight(1f, fill = false))
         Row(Modifier.heightIn(min = Tema.riga), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 // La forma nuova del campo avvisa di ogni lettera un attimo dopo: chi invia di fretta perderebbe l'ultima.
@@ -103,7 +128,13 @@ fun Barra(
                 BasicTextField(
                     valore,
                     { valore = it; bozza.scrivi(it.text) },
-                    Modifier.fillMaxWidth().focusRequester(fuoco).onFocusChanged { scrive = it.isFocused; alFuoco(it.isFocused) }
+                    Modifier.fillMaxWidth().focusRequester(fuoco)
+                        .onFocusChanged {
+                            // Smesso di scrivere, «Rimetti» non serve più e non resta sulla casa.
+                            if (scrive && !it.isFocused) bozza.scordaITolti()
+                            scrive = it.isFocused
+                            alFuoco(it.isFocused)
+                        }
                         .onGloballyPositioned { dove = it.boundsInRoot() }
                         // Cancellando ancora, a testo finito, se ne va l'ultima cosa allegata.
                         .onPreviewKeyEvent { tasto ->
@@ -144,37 +175,6 @@ fun Barra(
 }
 
 private fun String.colCursoreInFondo() = TextFieldValue(this, TextRange(length))
-
-/** Una cosa allegata, sopra il testo. La toglie solo la «×»: toccare un testo tagliato lo apre intero, come ovunque. */
-@Composable
-private fun InBarra(allegato: Allegato, togli: () -> Unit) {
-    var aperto by remember { mutableStateOf(false) }
-    var tagliato by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.weight(1f).then(if (tagliato) Modifier.premibile { aperto = !aperto } else Modifier)
-                .heightIn(min = Tema.polpastrello, max = ALTEZZA_ALLEGATO)
-                .then(if (aperto) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            BasicText(
-                allegato.nomeBreve,
-                style = Tema.testoTenue,
-                maxLines = if (aperto) Int.MAX_VALUE else 1,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { if (it.hasVisualOverflow) tagliato = true },
-            )
-        }
-        Box(
-            Modifier.size(Tema.riga, Tema.polpastrello).premibile(alTocco = togli).semantics { contentDescription = "Togli ${allegato.nomeBreve}" },
-            contentAlignment = Alignment.Center,
-        ) { BasicText("×", Modifier.clearAndSetSemantics {}, style = Tema.testo.copy(color = Tema.coloreTenue)) }
-    }
-}
-
-/** Un allegato lunghissimo, aperto, scorre qui dentro: la barra non copre la schermata. */
-private val ALTEZZA_ALLEGATO = 240.dp
 
 /** L'aeroplanino di carta. */
 private val Invio: ImageVector = ImageVector.Builder("Invio", 24.dp, 24.dp, 24f, 24f).apply {

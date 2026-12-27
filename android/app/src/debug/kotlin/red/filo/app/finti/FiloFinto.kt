@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import red.filo.app.comune.archivio.annulla
+import red.filo.app.comune.archivio.haArgomento
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
@@ -43,6 +44,8 @@ class FiloFinto(
     override suspend fun rimetti(evento: Evento) {
         if (eventi.none { it.id == evento.id }) metti(evento)
     }
+
+    override suspend fun conArgomento(chi: String): List<Evento> = eventi.filter { it.haArgomento(chi) }
 
     override suspend fun annulla(id: Long): EsitoAnnulla = unoAllaVolta.withLock {
         annulla(eventi.find { it.id == id }?.cosa, azioni()) { aggiorna(id, it) }

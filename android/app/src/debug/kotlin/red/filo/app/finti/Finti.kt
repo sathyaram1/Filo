@@ -11,6 +11,8 @@ import org.json.JSONObject
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Componenti
 import red.filo.app.comune.componente
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.Costo
@@ -19,20 +21,26 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Impostazioni
+import red.filo.app.comune.contratti.LimitiDelModello
+import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Pezzo
+import red.filo.app.comune.contratti.PezzoDiDomanda
+import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.nomeBreve
 
 // Una versione finta per ogni contratto, per le prove di tutte le aree. Stanno in `debug`: le vedono le prove sul computer,
 // quelle sul telefono e le immagini, e l'app che si installa non le ha.
 
 /** Dà [pezzi] uno alla volta, ogni [ogni] millisecondi. [richieste]: cosa gli è stato chiesto. */
-class ModelloFinto(var pezzi: List<Pezzo>, private val ogni: Long = 0) : Modello {
+class ModelloFinto(var pezzi: List<Pezzo>, private val ogni: Long = 0, override var limiti: LimitiDelModello = LimitiDelModello()) : Modello {
     val richieste = mutableListOf<Richiesta>()
 
     override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flow {
@@ -98,6 +106,19 @@ class ComponentiFinti : Componenti {
     override fun acceso(componente: Componente) = componente in accesi
     override fun accendi(componente: Componente) { accesi += componente }
     override fun spegni(componente: Componente) { accesi -= componente }
+}
+
+/** Dà ogni argomento per nome, senza leggere niente. [fatti]: cosa gli è stato chiesto. */
+class ArgomentiFinti : Argomenti {
+    val fatti = mutableListOf<Pair<String, Allegato>>()
+
+    override fun apri(allegato: Allegato) { fatti += "apri" to allegato }
+    override fun riprova(allegato: Allegato) { fatti += "riprova" to allegato }
+    override fun voci(allegato: Allegato) = listOf(VoceDiMenu("Togli dal filo") { fatti += "togli" to allegato })
+    override fun rimetti(allegato: Allegato) { fatti += "rimetti" to allegato }
+    override suspend fun perIlModello(domande: List<Messaggio.DellUtente>) = domande.map { domanda ->
+        Preparata(domanda.allegati.map { PezzoDiDomanda.Testo(it.nomeBreve) } + PezzoDiDomanda.Testo(domanda.testo))
+    }
 }
 
 /** Accende e spegne una luce che non c'è. */

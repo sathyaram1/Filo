@@ -20,6 +20,8 @@ class Intesa(val azione: Azione, val argomenti: JSONObject, val sicura: Boolean)
  * «torcia» fa la stessa cosa per la stessa strada. Guarda solo ciò che l'utente ha scritto da sé: con un allegato passa oltre.
  */
 class PrimaLeFrasi(private val vero: Modello, private val capisci: suspend (String) -> Intesa?) : Modello {
+    override val limiti get() = vero.limiti
+
     override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flow {
         val ultimo = richiesta.messaggi.lastOrNull()
         // La riga dell'azione dice già tutto: dopo una frase capita qui non c'è altro da rispondere.

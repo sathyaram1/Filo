@@ -78,6 +78,8 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: () -> Unit): Modifier {
         .pointerInput(ambiente) {
             awaitEachGesture {
                 val giu = awaitFirstDown()
+                // Una cosa col suo menu dentro un'altra: la pressione lunga è della più interna.
+                if (menuAdesso != null) giu.consume()
                 val menuDiPrima = ambiente.menu
                 premuto = true
                 val breve = try {
@@ -119,14 +121,17 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: () -> Unit): Modifier {
         .background(if (premuto || fuoco) Tema.coloreTesto.copy(alpha = Tema.VELO_PREMUTO) else androidx.compose.ui.graphics.Color.Transparent)
 }
 
-/** Spinta di lato col dito, una cosa va via; lasciata prima di un terzo della strada torna al suo posto. */
+/**
+ * Spinta di lato col dito, una cosa va via; lasciata prima di un terzo della strada torna al suo posto. [gesto]: come lo
+ * chiama la lettura dello schermo.
+ */
 @Composable
-fun Modifier.siMandaVia(chiave: Any?, alVia: () -> Unit): Modifier {
+fun Modifier.siMandaVia(chiave: Any?, gesto: String = "Manda via", alVia: () -> Unit): Modifier {
     val ambito = rememberCoroutineScope()
     val spinta = remember(chiave) { Animatable(0f) }
     val via by rememberUpdatedState(alVia)
     return this
-        .semantics { customActions = listOf(CustomAccessibilityAction("Manda via") { via(); true }) }
+        .semantics { customActions = listOf(CustomAccessibilityAction(gesto) { via(); true }) }
         .graphicsLayer {
             translationX = spinta.value
             alpha = 1f - (abs(spinta.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)

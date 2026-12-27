@@ -27,6 +27,7 @@ import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.Richiesta
+import red.filo.app.comune.contratti.SenzaArgomenti
 
 open class FiloApp : Application(), ConServizi {
     /** Nelle prove se ne danno altre (`ConAree`), per provare la finestra con schermate che esistono solo lì. */
@@ -60,6 +61,7 @@ class ServiziVeri(override val contesto: Context, elenco: List<Area>) : Servizi 
     override val filo by lazy { FiloNellArchivio(archivio.eventi(), { aree.azioni }) }
     override val ricerca by lazy { RicercaNellArchivio(archivio.ricerca()) }
     override val modello by lazy { PrimaLeFrasi(aree.modello ?: SenzaModello, aree::capisci) }
+    override val argomenti by lazy { aree.argomenti ?: SenzaArgomenti }
     override val componenti = ComponentiAndroid(contesto)
     override val permessi = PermessiAndroid(contesto, componenti)
     override val impostazioni by lazy { ImpostazioniAndroid(contesto) }

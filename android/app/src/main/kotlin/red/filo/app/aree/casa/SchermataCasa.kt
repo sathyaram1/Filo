@@ -67,6 +67,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.BarreDiAndroid
@@ -84,6 +85,7 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Scorciatoia
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.mettiDaParte
 
 /** Ciò che la casa mostra in un momento. */
@@ -110,7 +112,9 @@ fun SchermataCasa(casa: StatoDellaCasa) {
     val escluse by remember { casa.quattro.escluse }.collectAsState(emptySet())
     // La finestra con cui Android dà quel ruolo passa davanti senza fermare Filo: si riguarda a ogni ripresa.
     var casaDelTelefono by remember { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { casaDelTelefono = casa.servizi.permessi.stato(Permesso.CASA) == StatoPermesso.DATO }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        casaDelTelefono = casa.servizi.permessi.stato(Permesso.CASA) == StatoPermesso.DATO && (attivita as? AttivitaPrincipale)?.dentroUnAltraApp != true
+    }
     DisegnoCasa(casa, VistaDellaCasa(quattro, riga, tutte, ferme, escluse), sfondoDelTelefonoScuro(), volte, casaDelTelefono)
 }
 
@@ -130,8 +134,10 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
     val slitta = rememberSlitta(lato, filo != null) { meta ->
         when (meta) { 1 -> navigazione.apri(Navigazione.TUTTE_LE_APP); -1 -> navigazione.apri(Navigazione.FILO); else -> navigazione.indietro() }
     }
-    // Nel filo si risponde leggendo: i risultati lo coprono solo quando c'è scritto qualcosa.
-    val cerca = scritto.testo.isNotBlank() || scritto.allegati.isNotEmpty() || scrive && lato == 0
+    // Nel filo si risponde leggendo: i risultati lo coprono solo quando c'è qualcosa da mandare. Un argomento che non si può
+    // usare resta nella barra dopo l'invio, e coprirebbe la risposta.
+    val stati by servizi.bozza.stati.collectAsState()
+    val cerca = scritto.testo.isNotBlank() || scritto.allegati.any { stati[it.chi]?.siUsa != false } || scrive && lato == 0
 
     // Il tasto casa toglie la tastiera anche se in casa si è già. L'elenco che si chiude perché si è toccata la barra, no.
     val tasti by navigazione.mosse.collectAsState()
