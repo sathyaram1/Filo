@@ -964,13 +964,11 @@
       return sys && sys.role === 'system' && haTesto(sys) && messages.length > 1 ? { punti: [{ indice: 0 }] } : null;
     }
     // La riflessione (#3450): le regole, uguali per ogni argomento, e la giornata, riletta a ogni giro dello stesso. In un
-    // compito (#3452) quello che si rilegge sono le pagine: il punto sta anche sull'ultimo esito.
+    // compito (#3452) quello che si rilegge sono le pagine: il punto sta anche sull'ultimo messaggio.
     if (action === C.ACTIONS.RIFLESSIONE || action === C.ACTIONS.COMPITO_RICORRENTE) {
-      const coda = action === C.ACTIONS.COMPITO_RICORRENTE && messages.length > 2 ? [{ indice: messages.length - 1 }] : [];
-      return { punti: [...messages.slice(0, 2).map((m, indice) => ({ m, indice })).filter((x) => haTesto(x.m)).map(({ indice }) => ({ indice })), ...coda] };
-    }
-    if (false) {
-      return { punti: messages.slice(0, 2).map((m, indice) => ({ m, indice })).filter((x) => haTesto(x.m)).map(({ indice }) => ({ indice })) };
+      const ultimo = messages.length - 1;
+      const pieni = messages.map((m, indice) => ({ m, indice })).filter(({ m, indice }) => (indice < 2 || (indice === ultimo && action === C.ACTIONS.COMPITO_RICORRENTE)) && haTesto(m));
+      return { punti: pieni.map(({ indice }) => ({ indice })) };
     }
     if (action !== C.ACTIONS.FILO_CHAT) return null;
     const punti = [];
