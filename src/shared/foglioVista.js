@@ -416,7 +416,7 @@
       // Un Collator solo: localeCompare con le opzioni, su centinaia di migliaia di valori, tiene fermo il lavoratore per secondi.
       const coll = new Intl.Collator('it', { numeric: true });
       // Date e numeri a pari conto vanno per valore: come scritte, «09/03» verrebbe prima di «15/01».
-      return [...conta].map(([t, n]) => ({ t, n, si: !filtro || passa(filtro, t), q: quanto.has(t) ? quanto.get(t) : Infinity }))
+      return [...conta].map(([t, n]) => ({ t, n, si: passa(t), q: quanto.has(t) ? quanto.get(t) : Infinity }))
         .sort((a, b) => b.n - a.n || (a.t ? 0 : 1) - (b.t ? 0 : 1) || (a.q < b.q ? -1 : a.q > b.q ? 1 : coll.compare(a.t, b.t)))
         .map(({ t, n, si }) => ({ t, n, si }));
     }
