@@ -131,6 +131,8 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
     /** Un file messo nella barra da un'altra area ha l'indirizzo di altri: se ne fa una copia come di uno condiviso. */
     private fun prendiInCarico(allegato: Allegato) {
         val chi = allegato.chi
+        // Messo da parte mentre si copiava, torna nella barra con ciò che si sapeva allora.
+        saputo(allegato).let { if (it != allegato) bozza.aggiorna(it) }
         if (allegato !is Allegato.File && allegato !is Allegato.Immagine || chi in lavori || chi in errori || chi in noti) return
         if (nostra(chi)) {
             if (copia(chi).exists()) noti[chi] = allegato else errori[chi] = NON_ME_LO_LASCIA
