@@ -20,6 +20,8 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val risultati: Risultati? by lazy { unoSolo("i risultati") { it.risultati(servizi) } }
     val domande: Domande? by lazy { unoSolo("le domande") { it.domande(servizi) } }
 
+    suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
+
     fun avvia() = aree.forEach { it.avvia(servizi) }
 
     private fun <T : Any> unoSolo(cosa: String, di: (Area) -> T?): T? =
