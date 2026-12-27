@@ -120,6 +120,8 @@
     SCACCHISSIMI_PARTITA: 'scacchissimi_partita',
     // La barra dei siti della nuova scheda (#1803): array di voci; forma e mosse in src/shared/barraSiti.js.
     FILO_BARRA_SITI: 'filo_barra_siti',
+    // Quando il carosello dello sfondo (#3498) ha cambiato immagine l'ultima volta: { src, ultimo }.
+    SFONDO_CAROSELLO: 'sfondo_carosello',
     // Stato sessione corrente dashboard: ultima interazione, contatori, ecc.
     FILO_SESSION: 'filo_session',
     // True quando la micro-intervista di benvenuto è FINITA (#524), non quando è cominciata:
