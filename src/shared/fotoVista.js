@@ -203,9 +203,9 @@
     }
 
     function chiudi() {
-      colonna.chiudi();
       if (corrente) corrente.sess.sospendi();
       corrente = null;
+      colonna.accendi(false);
       img.removeAttribute('src');
       delete img.dataset.originale;
     }
