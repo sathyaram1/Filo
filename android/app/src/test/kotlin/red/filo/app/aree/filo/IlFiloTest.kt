@@ -336,7 +336,7 @@ class IlFiloTest {
     }
 
     @Test
-    fun `il dito in giù dalla casa fa scendere il filo, a metà torna su, e indietro lo chiude`() {
+    fun `il dito in giù dalla casa fa scendere il filo, appena mosso torna su, e indietro lo chiude`() {
         aggiungi(CosaNelFilo.Nota("una nota"))
         schermo.waitForIdle()
         fun giu(quanto: Float) = schermo.onRoot().performTouchInput {
