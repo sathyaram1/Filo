@@ -459,6 +459,7 @@ export function buildPayload(bucket, ctx = {}) {
         diffServerBase: ctx.diffServer.base || null,
         diffServerHead: String(ctx.diffServer.head || ''),
       } : {};
+      const vuoti = [ctx.diffVuoto ? testoDiffVuoto(ctx.diffVuoto, server.diffServer) : '', testoDiffServerVuoto(ctx.diffServer)].filter(Boolean);
       // NESSUN campo del feedback: solo branch + diff, con la base e la punta su cui è calcolato.
       return {
         branch: bucket.branch, diff: ctx.diff || '', id: bucket.id, num: bucket.num,
