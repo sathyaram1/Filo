@@ -428,7 +428,8 @@ export const FERMA_NOTE = [
 export const CONTESTA_NOTE = [
   'Se una prova del giro controlla la cosa sbagliata e non la porta del rilievo, non toglierla e non cambiarla: lasciala',
   `com'era e contestala alla consegna con ${USO_CONTESTA} (ripetibile, solo per le prove della cartella del giro`,
-  'di questo feedback). Non ferma la consegna, e la giudica chi verifica dopo: se la porta era ancora aperta, torna rilievo.',
+  'di questo feedback). Non ferma la consegna: la legge l\'owner nel report, e se il lavoro torna in verifica la giudica chi',
+  'verifica dopo (se la porta era ancora aperta, torna rilievo).',
 ].join('\n');
 
 // Un 2 col «?» da correggere: la regola la dice lo strumento, perché il testo della fase 2 può essere dell'owner.
