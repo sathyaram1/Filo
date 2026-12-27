@@ -64,7 +64,7 @@ class Tabella(private val servizi: Servizi, private val telefono: AppDelTelefono
 
     /** Da chiamare ogni volta che si torna su Filo: un permesso si dà e si toglie anche da fuori, e così il posto di casa. */
     fun guardaIPermessi() {
-        val adesso = (servizi.permessi.stato(Permesso.PERSONE) == red.filo.app.comune.contratti.StatoPermesso.DATO) to telefono.casa()
+        val adesso = (servizi.permessi.stato(Permesso.PERSONE) == StatoPermesso.DATO) to telefono.casa()
         val prima = concessi.also { concessi = adesso }
         if (adesso.first && !guardaLePersone) guardaLePersone = runCatching { servizi.contesto.contentResolver.registerContentObserver(ContactsContract.AUTHORITY_URI, true, AiContatti()) }.isSuccess
         if (prima != null && prima.first != adesso.first) aggiornaPresto(FontePersone.NOME, tra = 0)
