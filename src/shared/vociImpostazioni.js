@@ -264,6 +264,7 @@
         REMOVE_CLIPBOARD_ENTRY: 'TOGLI_APPUNTI',
         RESTORE_CLIPBOARD_ENTRY: 'RIMETTI_APPUNTI',
         CLEAR_CLIPBOARD_HISTORY: 'TOGLI_APPUNTI',
+        RIMETTI_APPUNTO: 'pulsante che fa un’azione (rimette negli appunti una voce della cronologia): resta nella pagina',
       },
     },
     options: {
