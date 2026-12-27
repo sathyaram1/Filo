@@ -68,7 +68,10 @@ module.exports = function registra(on) {
     if (!dallEditor(origin)) return vietato;
     const p = await FileCodice.percorsoDi(msg && msg.id);
     if (!p || !fuori(p)) return { ok: false, motivo: 'tipo' };
-    return (await require('electron').shell.openPath(p)) ? { ok: false, motivo: 'altro' } : { ok: true };
+    const errore = await require('electron').shell.openPath(p);
+    const r = errore ? { ok: false, motivo: 'altro', error: errore } : { ok: true };
+    try { require('../accaduti').fileAperto({ percorso: p }, r, conChi(sender)); } catch (_) {}
+    return r;
   });
   on(MSG.CODICE_TRASCINA, async (msg, sender, origin) => {
     if (!dallEditor(origin)) return vietato;
