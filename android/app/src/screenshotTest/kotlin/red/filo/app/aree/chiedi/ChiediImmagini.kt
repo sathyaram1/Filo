@@ -10,6 +10,7 @@ import red.filo.app.Aspetti
 import red.filo.app.Foglio
 import red.filo.app.comune.componenti.MenuLungo
 import red.filo.app.comune.componenti.MessaggioDelFilo
+import red.filo.app.comune.componenti.primaDiAprire
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
