@@ -55,7 +55,7 @@ test('Mazzi: sotto la lista di carte si copia la risposta col collegamento, e la
       await menuDi(page).voce('Copia il messaggio').first().click();
     }
     await expect.poll(() => appunti(app)).toContain('Prendi Shock e leggi la guida');
-    expect(await appunti(app)).not.toMatch(/Lightning Bolt|scartat|\[\[/);
+    expect(await appunti(app)).not.toMatch(/Lightning Bolt|Mostra anche|\[\[/);
     expect(await htmlNegliAppunti(app)).toContain('<a href="https://guida.test/danni"');
   }
 
