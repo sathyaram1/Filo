@@ -69,7 +69,7 @@ Il report per l'owner è cifrato, perché può raccontare un buco prima che la c
 Su `main` scrive solo l'identità del server. Il muro è la regola di protezione su GitHub; le guardie locali evitano di farsi respingere in silenzio.
 
 - **Il controllo di sicurezza sul lavoro è obbligatorio** nelle routine, come la verifica. Lo salta solo l'owner, o una regola del server sui lavori chiesti da lui.
-- **Un esito vale per lo sha esaminato**, e si fonde quello (`patterns/un-controllo-vale-per-il-contenuto-esaminato-non-per-letichetta.md`).
+- **Un esito vale per lo sha esaminato**, e si fonde quello.
 - **I controlli automatici (L5) girano sempre**, anche per `npm run finish`, sul diff che il server scarica da GitHub: uno consegnato potrebbe essere ripulito.
 - **Un lavoro non fidato fermato da L5 aspetta il sì dell'owner.** Il sì copre solo ciò che ha visto: un blocco nuovo si chiede di nuovo.
 - **Le automazioni di GitHub (`.github/`)** girano con permessi che nessun lavoro deve potersi dare. Un lavoro non fidato che le cambia aspetta il sì dell'owner; in filo-security restano sempre a lui.
