@@ -179,4 +179,4 @@ async function consegnaAllaScheda(tab, wc, casa, voci) {
   return manda({ ...cosa, lotto, fine: true });
 }
 
-module.exports = { consegna, dalRiquadro, prepara, audio };
+module.exports = { consegna, apriVideo,dalRiquadro, prepara };
