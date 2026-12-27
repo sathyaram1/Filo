@@ -38,9 +38,13 @@ open class FiloApp : Application(), ConServizi {
     lateinit var riserva: Riserva
         private set
 
-    /** Prima di `onCreate` e delle librerie che partono da sole: una rottura lì va contata come le altre. */
+    /**
+     * Un «Cancella tutto» confermato finisce qui, prima che chiunque apra un file: anche la riserva ne ha uno, e sta dopo.
+     * Lei viene prima di `onCreate` e delle librerie che partono da sole: una rottura lì va contata come le altre.
+     */
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
+        Cancellazione.completa(this)
         riserva = Riserva(this).apply { ascolta(); allAvvio() }
     }
 
