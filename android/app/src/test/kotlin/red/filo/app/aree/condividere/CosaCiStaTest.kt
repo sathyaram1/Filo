@@ -57,7 +57,7 @@ class CosaCiStaTest {
         val note = note(listOf(lungo, Allegato.Testo("ciao"), pdf(10), Allegato.Immagine("file:///f", "image/jpeg")), limiti.copy(prezzo = 4_000_000))
         assertEquals(listOf(NOTA, null, NON_CI_STA, null), note.values.map { it?.tipo })
         val frase = note.getValue(lungo)!!.frase
-        assertTrue(frase, "600" in frase && "Da 1 a 600" in frase && "circa 5 $" in frase)
+        assertTrue(frase, "Ne leggo 200 per volta. Da 1 a 200" in frase && "circa 3 $" in frase)
     }
 
     @Test
