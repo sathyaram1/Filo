@@ -65,7 +65,8 @@ class ManiSulTelefonoTest {
 
     /** Il dito di una persona: lo manda il sistema, non un'azione di accessibilità. */
     private fun tocca(testo: String) {
-        finche("si vede «$testo»") { nodo(testo) != null }
+        // Una risposta nasce grigia, contro i tocchi troppo svelti.
+        finche("si può toccare «$testo»") { nodo(testo)?.isEnabled == true }
         val dove = Rect().also(nodo(testo)!!::getBoundsInScreen)
         shell("input tap ${dove.centerX()} ${dove.centerY()}")
     }
