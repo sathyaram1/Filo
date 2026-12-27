@@ -101,33 +101,18 @@ private class Pagina(private val pdf: DocumentoPdf, private val fuori: Scritto, 
     private var carattere: Carattere? = null
 
     fun leggi(comandi: ByteArray, risorse: Map<String, Any>, annidato: Int) {
-        val l = LettorePdf(ByteBuffer.wrap(comandi))
-        val dati = ArrayList<Any>()
-        while (!fuori.pieno) {
-            l.saltaSpazi()
-            if (l.qui >= comandi.size) return
-            val qui = l.qui
-            val cosa = try {
-                l.oggetto()
-            } catch (_: PdfIncomprensibile) {
-                l.qui = maxOf(l.qui, qui + 1)
-                continue
-            }
-            val parola = (cosa as? Grezzo)?.takeIf { it.byte[0].toInt().toChar().let { c -> c.isLetter() || c == '\'' || c == '"' } }?.let { String(it.byte, Charsets.ISO_8859_1) }
-            if (parola == null) {
-                if (dati.size < 64) dati += cosa
-                continue
-            }
+        val l = LettorePdf(ByteBuffer.wrap(comandi), freno = pdf.freno)
+        l.comandi(64) { parola, dati ->
             when (parola) {
                 "ID" -> l.qui = fineImmagine(comandi, l.qui)
                 "Do" -> if (annidato < MODULI_ANNIDATI) modulo(dati.lastOrNull(), risorse, annidato)
                 else -> comando(parola, dati, risorse)
             }
-            dati.clear()
+            if (fuori.pieno) return
         }
     }
 
-    private fun numero(cosa: Any?) = (cosa as? Grezzo)?.let { String(it.byte, Charsets.ISO_8859_1).toDoubleOrNull() } ?: 0.0
+    private fun numero(cosa: Any?) = (cosa as? Grezzo)?.numero ?: 0.0
 
     private fun comando(parola: String, dati: List<Any>, risorse: Map<String, Any>) {
         fun n(daFondo: Int) = numero(dati.getOrNull(dati.size - daFondo))
