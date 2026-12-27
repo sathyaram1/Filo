@@ -54,7 +54,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
     private val spento = MutableStateFlow<Spento?>(null)
 
     /** Cresce quando un permesso può essere cambiato: Android non lo dice da sé. */
-    private val giro = MutableStateFlow(0)
+    val giro = MutableStateFlow(0)
 
     /** Cosa fare dopo il sì alla fotocamera, e fino a quando chiederlo. */
     private val permesso = MutableStateFlow<Pair<Long, () -> Unit>?>(null)
