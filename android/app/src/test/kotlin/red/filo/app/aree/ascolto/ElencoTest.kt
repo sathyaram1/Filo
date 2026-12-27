@@ -29,7 +29,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import red.filo.app.AttivitaPrincipale
+import red.filo.app.comune.servizi
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaNotifica.Giudizio
 import red.filo.app.comune.componenti.AmbienteFilo
