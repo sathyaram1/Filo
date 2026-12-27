@@ -110,14 +110,7 @@ private fun RigaCodice.inBreve(conIlGiorno: Boolean): String {
     return listOfNotNull(quando, da, fatto).joinToString(" · ")
 }
 
-internal fun giornoInParole(giorno: String, oggi: LocalDate = LocalDate.now()): String {
-    val data = runCatching { LocalDate.parse(giorno) }.getOrNull() ?: return giorno
-    return when (data) {
-        oggi -> "Oggi"
-        oggi.minusDays(1) -> "Ieri"
-        else -> data.format(DateTimeFormatter.ofPattern(if (data.year == oggi.year) "EEEE d MMMM" else "EEEE d MMMM yyyy", Locale.ITALIAN)).replaceFirstChar { it.uppercase() }
-    }
-}
+private fun giornoInParole(giorno: String): String = runCatching { LocalDate.parse(giorno).inTesta() }.getOrDefault(giorno)
 
 private val ORA = DateTimeFormatter.ofPattern("H:mm")
 private const val ULTIMI = 100
