@@ -117,7 +117,8 @@ class AttivitaCondividiTest {
             runBlocking { Condividere.argomentiDi(servizi).finiteLeCopie() }
             schermo.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); sua.isFinishing }
         }
-        assertEquals("tutto intero", Condividere.argomentiDi(servizi).copia(nellaBarra.single().chi).readText())
+        val lasciato = servizi.bozza.lasciate.value.single().contenuto.allegati.single()
+        assertEquals("tutto intero", Condividere.argomentiDi(servizi).copia(lasciato.chi).readText())
     }
 
     @Test
