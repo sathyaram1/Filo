@@ -1,5 +1,5 @@
 // Il dettaglio di una segnalazione nella pagina Gestione: come si apre e si ridisegna, il preferito, le righe degli
-// esiti e il pannello di destra. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-ridisegno-bozza.spec.mjs.
+// esiti e il pannello di destra. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-dettaglio-al-suo-posto.spec.mjs.
 
 (function () {
   'use strict';
