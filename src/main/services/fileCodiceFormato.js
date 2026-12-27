@@ -11,9 +11,19 @@ function utf8Valido(buf) {
   try { new TextDecoder('utf-8', { fatal: true }).decode(buf); return true; } catch (_) { return false; }
 }
 
-// { ok, testo, formato: { codifica, bom, eol } } con gli a capo ridotti a \n; { ok: false, motivo: 'binario' } per
-// un file che non è testo (un NUL fuori da UTF-16 non sta in nessun sorgente).
+// { ok, testo, formato: { codifica, bom, eol, misti? } } con gli a capo ridotti a \n; { ok: false, motivo: 'binario' }
+// per un file che non è testo (un NUL fuori da UTF-16 non sta in nessun sorgente).
 function decodifica(buf) {
+  const l = leggiByte(buf);
+  if (!l) return { ok: false, motivo: 'binario' };
+  const conta = { '\n': 0, '\r\n': 0, '\r': 0 };
+  for (const [x] of l.grezzo.matchAll(A_CAPO)) conta[x] += 1;
+  const eol = conta['\r\n'] > conta['\n'] ? '\r\n' : (conta['\r'] && !conta['\n'] && !conta['\r\n'] ? '\r' : '\n');
+  const misti = Object.values(conta).filter(Boolean).length > 1;
+  return { ok: true, testo: l.grezzo.replace(A_CAPO, '\n'), formato: { codifica: l.codifica, bom: l.bom, eol, ...(misti ? { misti } : {}) } };
+}
+
+function leggiByte(buf) {
   const b = Buffer.isBuffer(buf) ? buf : Buffer.from(buf || []);
   let codifica = 'utf8';
   let bom = false;
