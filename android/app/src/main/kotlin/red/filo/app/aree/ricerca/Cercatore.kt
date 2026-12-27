@@ -240,9 +240,9 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         val motore = tabella.pronto.value?.motore
         ricorda {
             val scelte = servizi.archivio.scelte()
-            if (sbagliata != null) {
-                scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.SBAGLIATA, cosa = sbagliata.voce.id, frase = sbagliata.testo))
-                servizi.ricerca.dimentica(sbagliata.voce.fonte, sbagliata.voce.chiave, normalizza(sbagliata.testo), Origine.UTENTE)
+            if (sbagliata != null && conLeLettere != null) {
+                scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.SBAGLIATA, cosa = sbagliata.id, frase = conLeLettere))
+                servizi.ricerca.dimentica(sbagliata.fonte, sbagliata.chiave, normalizza(conLeLettere), Origine.UTENTE)
             }
             scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.APERTA, cosa = voce.id, tipo = come, frase = testo.takeIf { it.isNotBlank() }))
             // Le lettere di prima valgono anche per la seconda scelta: è con quelle che si era sbagliato.
