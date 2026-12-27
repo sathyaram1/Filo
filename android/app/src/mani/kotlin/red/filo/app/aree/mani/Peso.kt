@@ -92,7 +92,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
     }
 
     /** Ciò che sta nella stessa riga: «Elimina» da solo non dice cosa. */
-    private fun intorno(l: Letto): String? = l.intorno?.takeIf { it != l.nome }?.let(pulisci)
+    private fun intorno(l: Letto): String? = l.intorno?.takeIf { it != l.nome }?.let(::pulisci)
 
     /** Letto dalla schermata, mai dalla frase di chi ha chiesto il gesto. Il titolo vale solo in una chat, dove è chi legge. */
     private fun destinatario(dove: Lettura): String? {
