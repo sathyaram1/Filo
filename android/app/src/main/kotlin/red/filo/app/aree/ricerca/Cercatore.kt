@@ -102,8 +102,10 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     private val _chiuse = MutableStateFlow(0)
     override val chiuse: StateFlow<Int> = _chiuse.asStateFlow()
 
-    /** Una cosa aperta dalla ricerca: tornando indietro si ritrovano le stesse lettere. */
-    private class Aperta(val testo: String, val voce: VoceDiRicerca, val quando: Long, val mosse: Int, val postiSotto: Int?)
+    private val trovatore get() = servizi.aree.trovatore
+
+    /** Una cosa aperta dalla ricerca: tornando indietro si ritrovano le stesse lettere. [voce] nulla: un elenco, non una scelta. */
+    private class Aperta(val testo: String, val voce: VoceDiRicerca?,val quando: Long, val mosse: Int, val postiSotto: Int?)
 
     private var aperta: Aperta? = null
 
