@@ -2769,6 +2769,8 @@
         } else if (child.nodeType === 1) {
           if (child.tagName === 'BR') { out += '\n'; continue; }
           const block = BLOCK.test(child.tagName);
+          // Le celle di una riga restano divise: attaccate, due numeri ne farebbero uno.
+          if (/^T[DH]$/.test(child.tagName) && child.previousElementSibling) out += '\t';
           walk(child);
           if (block && !out.endsWith('\n')) out += '\n';
         }
