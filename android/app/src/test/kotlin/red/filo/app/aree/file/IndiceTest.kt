@@ -73,6 +73,52 @@ class IndiceTest {
         assertEquals("i testi restano anche in archivio", 7, runBlocking { servizi.archivio.testiDeiFile().tutti() }.size)
     }
 
+    /** Un documento può arrivare da chiunque, e Filo lo apre da sé. */
+    @Test
+    fun `un documento fatto per non finire non ferma gli altri`() {
+        val fattura = FileDiProva.pdf("Fattura del fabbro").toString(Charsets.ISO_8859_1)
+        val inTondo = "/M Do ".repeat(3_000)
+        val fatti = mapOf(
+            "anello.pdf" to fattura.replace("/Kids[3 0 R]", "/Kids[2 0 R 2 0 R 2 0 R 3 0 R]"),
+            "moduli.pdf" to fattura.replace("/Resources<<", "/Resources<</XObject<</M 9 0 R>>").replace("BT ", "$inTondo BT ") + "9 0 obj\n<</Subtype/Form>>\nstream\n$inTondo\nendstream\nendobj\n",
+            "testate.html" to "<head ".repeat(87_000) + "<p>Fattura del <b>fab</b>bro",
+            "minori.html" to "Fattura del fabbro " + "<".repeat(500_000),
+        )
+        for ((nome, scritto) in fatti) {
+            val inizio = System.nanoTime()
+            val righe = primeRighe(nome, "", scritto.byteInputStream(Charsets.ISO_8859_1), Freno { System.nanoTime() - inizio > 5e9 })
+            assertTrue("$nome: ${righe?.take(80)}", righe!!.startsWith("Fattura del fabbro"))
+            println("SENZA FINE: $nome in ${(System.nanoTime() - inizio) / 1_000_000} ms")
+        }
+
+        file.metti("infinito.pdf", oggi, byte = INFINITO)
+        val buono = file.metti("buono.pdf", oggi.minusDays(1), byte = FileDiProva.pdf("Verbale della riunione"))
+        val indice = Indice(servizi, pazienza = 500)
+        indice.accendi()
+        aspetta { indice.adessoCe != null && indice.aChePunto() == 2 to 2 }
+        assertEquals("Verbale della riunione", indice.prime(indice.adessoCe!!.tutti.first { it.id == buono.id })?.testo)
+    }
+
+    @Test
+    fun `chi spegne durante una lettura cancella subito, e se si interrompe finisce alla partenza dopo`() {
+        val inArchivio = { runBlocking { servizi.archivio.testiDeiFile().tutti() }.size }
+        file.metti("referto.pdf", oggi, byte = FileDiProva.pdf("Esame del sangue"))
+        servizi.aree.avvia()
+        aspetta { inArchivio() == 1 }
+        file.metti("infinito.pdf", oggi, byte = INFINITO)
+        file.avvisa()
+        aspetta { "infinito.pdf" in file.aperti }
+        val inizio = System.nanoTime()
+        servizi.impostazioni.scrivi(File.ACCESO, false)
+        aspetta { inArchivio() == 0 && indice.adessoCe == null }
+        assertTrue("${(System.nanoTime() - inizio) / 1e9} s", System.nanoTime() - inizio < 5e9)
+
+        // Android ha chiuso l'app fra il tocco e la cancellazione: alla partenza dopo è già spento.
+        runBlocking { servizi.archivio.testiDeiFile().metti(RigaTestoDiFile(1, 1, 1, "Esame del sangue")) }
+        Trovafile(servizi).avvia()
+        aspetta { inArchivio() == 0 }
+    }
+
     @Test
     fun `l'accento, l'euro e gli a capo di un PDF si leggono come sono scritti`() {
         val testo = "Perché la città\nè cara: 84 (euro)"
