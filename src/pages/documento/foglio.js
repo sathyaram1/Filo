@@ -188,7 +188,8 @@
         n._p = p;
         if (p.campo) { n.classList.add('dc-campo'); n._campo = p.campo; if (p.campo.saputo) n.classList.add('dc-saputo'); if (p.campo.scelte) n.classList.add('dc-scelte'); }
         if (p.k === 'immagine' && doc.eFirma && doc.eFirma(p.el)) n.classList.add('dc-firma');
-        if (commentati.size && p.k === 'testo') n.classList.add('dc-commentato');
+        const suoi = commentati.size && p.k === 'testo' ? [...commentati].filter((x) => doc.commenti.has(x)) : [];
+        if (suoi.length) { n.classList.add('dc-commentato'); n.dataset.commenti = suoi.join('\n'); }
         e.append(n);
       }
       // Un paragrafo che finisce con un a capo, o vuoto, ha bisogno di una riga in più per tenere il cursore.
