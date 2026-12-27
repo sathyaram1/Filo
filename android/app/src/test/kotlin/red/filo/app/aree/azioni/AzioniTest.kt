@@ -351,6 +351,7 @@ class AzioniTest {
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, filtro())
         tocca(chiede, Permesso.NON_DISTURBARE.motivo)
         assertEquals("mai il silenzio totale", NotificationManager.INTERRUPTION_FILTER_PRIORITY, filtro())
+        org.robolectric.shadows.ShadowLog.getLogs().mapNotNull { it.throwable }.forEach { it.printStackTrace() }
         assertEquals("«Non disturbare» fino alle 5:20", testo(chiede))
         val sveglie = shadowOf(app.getSystemService(AlarmManager::class.java))
         assertEquals(millis("2026-12-28T05:20"), sveglie.scheduledAlarms.last().triggerAtMs)
