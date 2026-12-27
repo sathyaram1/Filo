@@ -69,7 +69,7 @@ internal class AppInstallate(private val telefono: Telefono) {
 /** Fra gli argomenti di `apri_app`: cerca il nome nel negozio invece che nel telefono. */
 internal const val NEL_NEGOZIO = "_nel_negozio"
 
-internal class ApriApp(telefono: Telefono, private val installate: AppInstallate) : AzioneDelTelefono(telefono) {
+internal class ApriApp(telefono: Telefono, val installate: AppInstallate) : AzioneDelTelefono(telefono) {
     override val nome = "apri_app"
     override val descrizione = "Apre un'app del telefono. La apre soltanto: dentro non fa niente."
     override val parametri = listOf(Parametro("nome", "Il nome dell'app, come lo dice l'utente"))
