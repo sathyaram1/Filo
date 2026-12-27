@@ -367,17 +367,8 @@ const APERTURE = {
 for (const [nome, js] of Object.entries(APERTURE)) {
   test(`finché si giudica non copre la pagina che si sta guardando: ${nome}`, async ({ app, openTab, testServer, avvisi }) => {
     if (nome === 'in Privacy massima') await privacyMassima(app);
-    await modello(app, 'pubblicita', { ritardo: 1200 });
-    await app.evaluate(({ BrowserWindow }) => {
-      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-      globalThis.__coperta = [];
-      setInterval(() => {
-        for (const t of tm.inGiudizio) {
-          const b = t.view.getBounds();
-          if (t.view.getVisible() && b.width > 0 && b.height > 0) globalThis.__coperta.push(t.view.webContents.getURL());
-        }
-      }, 20);
-    });
+    await modello(app, 'pubblicita', { fermo: true });
+    await guardaSeCopre(app);
     const ad = su(testServer.html('<title>PUBBLICITA</title><body style="background:red">'), RETE);
     const page = await openTab(testServer.html(`<title>Film</title><button id="b" style="width:200px;height:60px" onclick="${js(ad)}">Play</button>`, { pubblico: true }));
     await page.click('#b');
