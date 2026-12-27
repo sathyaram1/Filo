@@ -28,7 +28,7 @@ suspend fun Servizi.esegui(azione: Azione, argomenti: JSONObject, daFuori: Boole
     val puliti = JSONObject().put(SCRITTA, scritta)
     for (p in azione.parametri) argomenti.opt(p.nome)?.takeIf { it != JSONObject.NULL }?.let { puliti.put(p.nome, it) }
     val esito = if (daFuori) azione.anteprima(puliti)?.cheAspetta(azione.nome) ?: EsitoAzione.NonRiuscita(NON_CAPITO) else azione.prova(puliti)
-    return Eseguita(filo.aggiungi(esito.nelFilo(azione.nome)), esito)
+    return Eseguita(filo.aggiungi(esito.nelFilo(azione.nome, domanda)), esito)
 }
 
 /** Il tocco su una parola della riga. Due tocchi sulla stessa la fanno partire una volta sola. */
