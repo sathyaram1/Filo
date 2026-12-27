@@ -228,7 +228,7 @@ const NON_RIUSCITA = 'non sono riuscito a disegnarla';
 
 // Il perché di un disegno mancato, come lo legge l'utente: i codici e il testo del servizio restano nei log. Dove l'utente
 // può rimediare la frase è quella della chat (SN_CHAT_ERRORS), che dice il motivo e la pagina.
-function fraseErrore(e) {
+function fraseErrore(e, NON_RIUSCITA = NON_DISEGNATA) {
   const W = globalThis.SN_WALLET;
   const CE = globalThis.SN_CHAT_ERRORS;
   if (e && e.code === 'LIMIT_REACHED') return unaRiga(e.message, 400);
