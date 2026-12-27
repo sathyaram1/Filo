@@ -23,7 +23,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Servizi
-import red.filo.app.comune.archivio.allegatiInTesto
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.CosaNelFilo
