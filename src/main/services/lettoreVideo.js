@@ -64,6 +64,16 @@ try { require('electron').app.on('will-quit', () => { if (daScrivere) scrivi(); 
 
 const senzaPunto = (url) => String(url || '').replace(/#.*$/, '');
 const doveDi = (url) => sha(senzaPunto(url));
+// Tutti i nomi con cui la cronologia chiama il sito di un indirizzo (hostDelSito in filoEventi.js): il dominio, quelli
+// sopra di lui, ogni parola sua («youtube»).
+const improntaSito = (nome) => sha(nome).slice(0, 16);
+function sitiDi(url) {
+  let host = '';
+  try { const u = new URL(url); if (/^https?:$/.test(u.protocol)) host = u.hostname.toLowerCase().replace(/^www\./, ''); } catch (_) {}
+  if (!host) return [];
+  const parti = host.split('.');
+  return [...new Set([...parti.map((_, i) => parti.slice(i).join('.')), ...parti])].map(improntaSito);
+}
 
 const IMPRONTA_BYTE = 256 * 1024;
 async function impronta(percorso) {
