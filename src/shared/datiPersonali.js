@@ -94,7 +94,7 @@
 
   // ── nella pagina catturata: dove stanno, in pixel della finestra ──
   const SALTA = /^(script|style|noscript|template|textarea|select|option|svg|canvas|iframe)$/i;
-  function inPagina(win) {
+  function inPagina(win, giu = 0) {
     const doc = win.document;
     const vw = win.innerWidth;
     const vh = win.innerHeight;
