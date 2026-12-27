@@ -2,7 +2,12 @@
 // pagine dell'Editor (filo://editor/): il resto di Filo non ha motivo di toccare il disco da qui. Regole: fileCodice.js.
 'use strict';
 
+const path = require('node:path');
 const FileCodice = require('../fileCodice');
+
+// Col programma del sistema solo documenti e formati di dati: un .js o un .bat lì partirebbe.
+const DATI = new Set(['.log', '.json', '.xml', '.ini', '.yaml', '.yml', '.toml', '.srt']);
+const fuori = (p) => require('../documentiTesto').apribileColProgramma(p) || DATI.has(path.extname(p).toLowerCase());
 
 const vietato = { ok: false, code: 'forbidden', error: 'forbidden' };
 const dallEditor = (origin) => /^filo:\/\/editor\//i.test(String(origin || ''));
