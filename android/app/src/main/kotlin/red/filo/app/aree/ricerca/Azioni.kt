@@ -37,12 +37,8 @@ class NonProporrePersone(private val cercatore: () -> Cercatore) : Azione {
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         cercatore().nonProporrePiu()
-        return EsitoAzione.Fatta(Cercatore.NON_PROPONGO_PIU, "")
+        return EsitoAzione.Fatta(Cercatore.NON_PROPONGO_PIU, "persone")
     }
 
-    override suspend fun annulla(ricevuta: String): Boolean {
-        servizi.archivio.scelte().togliRifiuti(CERCA_PERSONE)
-        cercatore().ricarica()
-        return true
-    }
+    override suspend fun annulla(ricevuta: String): Boolean = true.also { cercatore().riproponi() }
 }
