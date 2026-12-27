@@ -170,6 +170,14 @@ test('un compito si crea dalla chat, che ne mostra il testo e quanto costa', asy
     { text: 'Fatto, ci guardo ogni settimana.' },
   ]);
   await chiedi(casa, 'tienimi aggiornato sui concerti a Torino');
+  // Resta e costa: si chiede una volta, col testo e la spesa davanti.
+  const chiede = casa.locator('.dash-bubble-filo .dash-action-btn').last();
+  await expect(chiede).toContainText(/Concerti a Torino.*ogni settimana \(circa .+ al mese\)/s);
+  await casa.screenshot({ path: `${SHOTS}/ricorrenti-chat-chiede.png` });
+  await chiede.click();
+  await expect.poll(() => confirmText(casa)).toContain('Cerca i concerti annunciati a Torino.');
+  await casa.screenshot({ path: `${SHOTS}/ricorrenti-chat-conferma.png` });
+  await clickConfirm(casa, 'ok');
   await expect(casa.locator('.dash-bubble', { hasText: 'ci guardo ogni settimana' }).first()).toBeVisible({ timeout: 20_000 });
   await expect.poll(async () => (await compiti(app)).filter((c) => c.tipo === 'utente').map((c) => [c.titolo, c.testo, c.cadenza, c.stato])).toEqual([['Concerti a Torino', 'Cerca i concerti annunciati a Torino.', 'settimana', 'attivo']]);
   await casa.screenshot({ path: `${SHOTS}/ricorrenti-chat.png` });
