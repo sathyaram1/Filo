@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, copyFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import '../helpers/senzaSessione.mjs';
 import '../../src/shared/capabilities.js';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
