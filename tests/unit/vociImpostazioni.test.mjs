@@ -301,9 +301,12 @@ test('lettura: la segnalazione automatica mai scritta vale attiva, come la mostr
 });
 
 test('la pagina Preferenze salva esattamente le voci della fonte unica', () => {
-  const src = fs.readFileSync(path.join(radice, 'src/pages/preferences/preferences.js'), 'utf8');
-  assert.ok(src.includes("SN_VOCI_IMPOSTAZIONI.campi('preferences')"), 'la pagina non prende più i suoi campi dalla fonte unica');
-  const corpo = src.slice(src.indexOf('function valoreDelCampo'), src.indexOf('function valoreSalvato'));
+  assert.ok(sorgentePagina().includes("SN_VOCI_IMPOSTAZIONI.campi('preferences')"), 'la pagina non prende più i suoi campi dalla fonte unica');
+  // Ogni parte della pagina conosce i suoi campi: si uniscono i loro elenchi di lettura.
+  const corpo = fileDellaPagina().map((f) => {
+    const src = fs.readFileSync(path.join(radice, f), 'utf8');
+    return src.includes('function valoreSalvato') ? src.slice(src.indexOf('function valoreDelCampo'), src.indexOf('function valoreSalvato')) : '';
+  }).join('\n');
   const salvati = new Set([...corpo.matchAll(/case '([a-zA-Z.]+)': return /g)].map((m) => m[1]));
   const voci = new Set(Object.values(V.campi('preferences')));
   assert.deepEqual([...voci].filter((p) => !salvati.has(p)), [], 'voci che la pagina non sa salvare');
