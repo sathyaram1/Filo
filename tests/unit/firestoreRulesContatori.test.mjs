@@ -603,7 +603,8 @@ test('le attività: sola creazione, lette dall’admin, con gli stessi campi e l
   for (const v of ['update', 'delete']) assert.ok(per(v, RA).length >= 1 && per(v, RA).every((r) => r.cond === 'false'));
   assert.deepEqual(per('create', RA).map((r) => r.cond), ['request.auth != null && contatoriAttivita(request.resource.data)']);
   assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_ATTIVITA]);
-  assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_ATTIVITA]);
+  assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasAll\\('), C.CAMPI_ATTIVITA.filter((k) => !C.ATTIVITA_AGGIUNTE.includes(k)), 'una copia vecchia manda ancora la sua ora');
+  for (const m of C.ATTIVITA_AGGIUNTE) assert.ok(ATTIVITA.includes(`conti(d.get('${m}', {}), `), `${m}: senza il campo la regola non deve fermarsi`);
   assert.equal(Number(/d\.v == (\d+)/.exec(ATTIVITA)[1]), C.VERSIONE_ATTIVITA);
   const doc = C.documentoAttivita({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T09', app: '0.2.250', os: 'win', dati: C.oraVuota() });
   assert.deepEqual(Object.keys(doc), [...C.CAMPI_ATTIVITA]);
