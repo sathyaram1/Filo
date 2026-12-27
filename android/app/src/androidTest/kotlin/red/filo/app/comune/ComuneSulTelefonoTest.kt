@@ -37,6 +37,7 @@ import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.componenti.SCRIVI_A_FILO
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaTrascinabile
+import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
 
