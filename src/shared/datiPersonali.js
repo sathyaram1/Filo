@@ -151,11 +151,24 @@
           continue;
         }
         let el = n.parentElement;
-        while (el && el.parentElement && /^inline$|^contents$/.test(win.getComputedStyle(el).display)) el = el.parentElement;
-        if (el !== blocco) { cerca(nodi); nodi = []; blocco = el; }
+        let suo = null;
+        for (let d = el && forma(el); el && el.parentElement && /^inline|^contents$/.test(d); d = forma(el)) { if (!suo && d !== 'inline' && d !== 'contents') suo = el; el = el.parentElement; }
+        if (el !== blocco) { cerca(nodi); nodi = []; blocco = el; } else if (suo !== pezzo) nodi.push(' ');
+        pezzo = suo;
         nodi.push(n);
+        // I quattro gruppi di una carta messi in fila da un contenitore flessibile sono blocchi loro.
+        const fila = el && el.parentElement;
+        if (fila && n.data.trim() && /flex|grid/.test(forma(fila))) {
+          const gia = affiancati.get(fila) || [];
+          affiancati.set(fila, gia);
+          if (gia.length && gia.ultimo !== el) gia.push(' ');
+          gia.ultimo = el;
+          gia.push(n);
+        }
       }
       cerca(nodi);
+      for (const v of affiancati.values()) if (v.includes(' ')) cerca(v, true);
+      for (const f of radici[i].querySelectorAll('iframe')) dentro(f);
       for (const c of radici[i].querySelectorAll('input, textarea')) {
         if (/^(password|hidden|checkbox|radio|file|range|color|image)$/i.test(c.type) || !c.value) continue;
         const trovati = trova(c.value);
