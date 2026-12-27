@@ -140,10 +140,11 @@ async function cerca(query, { tavilyKey = '' } = {}) {
   if (!q) return { ok: false, immagini: [], reason: 'ricerca vuota' };
   const pavimento = WS ? WS.riservata(query) : 'ricerca non disponibile';
   if (pavimento) return { ok: false, immagini: [], reason: pavimento, pavimento: true };
-  let errore = null;
+  let ricerca = null;
+  let scarico = null;
   const [daTavily, daCommons] = await Promise.all([
     tavilyKey ? dip.tavily(q, tavilyKey).catch(() => []) : Promise.resolve([]),
-    dip.commons(q).catch((e) => { errore = e; return []; }),
+    dip.commons(q).catch((e) => { ricerca = e; return []; }),
   ]);
   const candidate = [...daTavily.slice(0, 6), ...daCommons].slice(0, QUANTE + 4);
   const provider = [daTavily.length ? 'tavily' : '', daCommons.length ? 'commons' : ''].filter(Boolean).join('+');
