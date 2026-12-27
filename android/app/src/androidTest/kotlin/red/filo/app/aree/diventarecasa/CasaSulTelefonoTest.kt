@@ -58,7 +58,6 @@ class CasaSulTelefonoTest {
 
         toccaLInterruttore()
         aspetta("la domanda di Android") { dito.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/button1")?.isNotEmpty() == true }
-        takeScreenshot().writeToTestStorage("domanda-della-casa")
         aspetta("Filo nell'elenco") { dito.rootInActiveWindow?.findAccessibilityNodeInfosByText("Filo")?.any { it.text?.toString() == "Filo" && it.tocca() } == true }
         aspetta("il sì") { dito.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/button1")?.any { it.isEnabled && it.tocca() } == true }
         aspetta("Filo è la casa") { ruolo() == StatoPermesso.DATO }
