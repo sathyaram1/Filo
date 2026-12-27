@@ -46,7 +46,9 @@ class FiloNellArchivio(
     private fun RigaEvento.evento() = Evento(id, quando, CosaScritta(tipo, testo, dati).letta())
 }
 
-/** La regola di «Annulla», la stessa per il filo vero e per quello finto. */
+internal fun Evento.haArgomento(chi: String) = (cosa as? CosaNelFilo.Domanda)?.allegati?.any { it.chi == chi } == true
+
+/** La regola di «Annulla»,la stessa per il filo vero e per quello finto. */
 suspend fun annulla(cosa: CosaNelFilo?, azioni: List<Azione>, scrivi: suspend (CosaNelFilo.Azione) -> Unit): EsitoAnnulla {
     val fatta = cosa as? CosaNelFilo.Azione
     val disfa = fatta?.disfa?.takeUnless { fatta.annullata } ?: return EsitoAnnulla.NIENTE_DA_ANNULLARE
