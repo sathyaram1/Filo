@@ -30,6 +30,7 @@ import red.filo.app.aree.casa.Casa
 import red.filo.app.comune.Area
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.senzaAvvio
 
 private object AreaCheSiRompe : Area {
     override val nome = "si_rompe"
