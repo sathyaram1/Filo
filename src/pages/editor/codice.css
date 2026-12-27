@@ -337,7 +337,7 @@
 .cd-avviso-salva button:hover { background: var(--sn-hover); }
 
 /* Gli avvisi stanno a sinistra della colonna e del riquadro aperto, sopra la casella. */
-.ed-toasts { right: calc(var(--cd-destra, 48px) + 14px); bottom: calc(var(--cd-casella-alta, 0px) + 12px); }
+.ed-toasts { right: calc(var(--cd-destra, 48px) + 14px); bottom: max(calc(var(--cd-casella-alta, 0px) + 12px), var(--filo-avvisi-barra, 0px)); }
 
 /* Un file lasciato sopra la pagina: il bordo dice che verrà aperto. */
 html.cd-rilascio body { box-shadow: inset 0 0 0 3px rgba(var(--sn-accent-rgb), 0.6); }
