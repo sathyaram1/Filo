@@ -384,6 +384,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   // #1822.3 giro 1 — anche il tasto dato alla pagina arrivata conta con la sua ricevuta.
   const tasto = schedaFinta(P);
   arriva(tasto);
+  await mostra(tasto);
   ora += 500;
   tasto.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
   tasto.emetti('before-input-event', {}, { type: 'keyDown', key: 'Enter' });
