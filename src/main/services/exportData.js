@@ -139,6 +139,10 @@ function costanti() {
   if (!globalThis.SN_CONST) require('../../shared/constants.js');
   return globalThis.SN_CONST;
 }
+function compitiRicorrenti() {
+  if (!globalThis.SN_COMPITI_RICORRENTI) require('../../shared/compitiRicorrenti.js');
+  return globalThis.SN_COMPITI_RICORRENTI;
+}
 function guardiano() {
   if (!globalThis.SN_GUARDIANO_STATICO) require('../../shared/guardianoStatico.js');
   return globalThis.SN_GUARDIANO_STATICO;
