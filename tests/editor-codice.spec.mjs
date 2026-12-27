@@ -216,9 +216,9 @@ test('Esegui: una cancellazione scritta a mano chiede un OK, incollata la parola
   mkdirSync(bersaglio);
   const comando = process.platform === 'win32' ? 'Remove-Item -Recurse -Force "via"' : 'rm -r "via"';
   const { page } = await apriDalMenu(app, openTab, file);
-  const cmd = page.locator('.pd-pannello .cd-comando');
+  const cmd = page.locator('#fianco .cd-comando');
   const apriEsegui = async () => {
-    await page.evaluate(() => window.__filoCodice.pannello().apri('clic'));
+    await page.evaluate(() => window.__filoCodice.colonna().apri('esegui'));
     await expect(cmd).toBeVisible({ timeout: 8000 });
   };
   const domanda = async () => {
