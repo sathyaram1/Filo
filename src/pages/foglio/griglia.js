@@ -71,6 +71,55 @@
     let sfondo = '#ffffff';
 
     const larga = (c) => larghe[c.c] || c.larghezza;
+
+    // ── quanto è larga una colonna: misurata sui suoi testi, col carattere che si vede ──
+    const PER_I_SEGNI = 20;
+    let misure = new Map();
+    let carattere = '';
+    const chiaveDi = (x) => (x ? `${x.titolo ? 't' : x.b ? 'b' : 'n'}${x.t}` : '');
+    const misuraDi = (x) => (x ? misure.get(chiaveDi(x)) || 0 : 0);
+    function carattereCambiato() {
+      const s = getComputedStyle(host);
+      const ora = `${s.fontFamily} ${s.fontSize}`;
+      if (ora === carattere) return false;
+      carattere = ora;
+      misure = new Map();
+      return true;
+    }
+    function misuraTesti(testi) {
+      carattereCambiato();
+      if (misure.size > 50000) misure = new Map();
+      const nuovi = new Map();
+      for (const x of testi) if (x && x.t && !misure.has(chiaveDi(x))) nuovi.set(chiaveDi(x), x);
+      if (!nuovi.size) return;
+      const banco = el('fg-banco');
+      const nodi = [];
+      for (const [k, x] of nuovi) {
+        const n = el(x.titolo ? 'fg-t' : 'fg-c');
+        const dentro = x.titolo ? n.appendChild(el('fg-t-nome', 'span')) : n;
+        dentro.textContent = x.t;
+        if (x.b) n.style.fontWeight = '600';
+        nodi.push([k, banco.appendChild(n)]);
+      }
+      tela.appendChild(banco);
+      for (const [k, n] of nodi) misure.set(k, n.offsetWidth + 1);
+      banco.remove();
+    }
+    const titoloDi = (c) => (v && v.titoli < 0) || !c.titolo ? null : { t: c.titolo, titolo: true };
+    // I testi corti si vedono interi; di quelli lunghi, uno su venti può restare tagliato. La larghezza del file vale se è più ampia.
+    function misuraColonne() {
+      misuraTesti(v.colonne.flatMap((c) => [c.lungo, c.tipico, titoloDi(c)]));
+      for (const c of v.colonne) {
+        const giusta = Math.max(64, misuraDi(c.tipico), Math.min(260, misuraDi(c.lungo)), Math.min(230, misuraDi(titoloDi(c)) + PER_I_SEGNI));
+        c.larghezza = Math.max(Math.min(360, giusta), Math.min(600, c.delFile));
+      }
+    }
+    function larghezzaDi(c, testo) {
+      const col = v.colonne.find((x) => x.c === c);
+      misuraTesti([testo, titoloDi(col)]);
+      return Math.min(LARGA_MASSIMA, Math.max(LARGA_MINIMA, misuraDi(testo), misuraDi(titoloDi(col)) + PER_I_SEGNI));
+    }
+
     const nCol = () => (v ? v.colonne.length : 0);
     const nSopra = () => sopraDati.righe.length;
 
