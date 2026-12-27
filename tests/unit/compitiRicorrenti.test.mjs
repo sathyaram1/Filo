@@ -121,7 +121,13 @@ test('un bonus vuole la pagina di un ente vero', () => {
   const no = ['http://www.inps.it/', 'https://inps.it.evil.com/', 'https://finto-inps.it/', 'https://comune.truffa.it/', 'https://regione.truffa.it/', 'https://www.corriere.it/bonus', 'non è un indirizzo'];
   for (const u of no) assert.equal(C.ufficiale(u), false, u);
   assert.equal(C.ufficiale('https://www.comune.milano.it/x', { comune: 'Milano' }), true);
-  assert.equal(C.ufficiale('https://www.comune.reggioemilia.it/x', { comune: 'Reggio Emilia' }), true);
+  // Il comune si scrive come viene; il sito resta quello, e una regione o una parola qualunque non ne aprono un altro.
+  for (const [comune, h] of [['Torino (TO)', 'torino'], ['Torino, Piemonte', 'torino'], ['Roma Capitale', 'roma'], ['Comune di Torino', 'torino'], ['Bolzano/Bozen', 'bolzano'],
+    ['Reggio Emilia', 'reggioemilia'], ['Reggio nell’Emilia', 'reggioemilia'], ['Reggio Calabria (RC)', 'reggio-calabria'], ['L’Aquila', 'laquila']]) {
+    assert.equal(C.ufficiale(`https://www.comune.${h}.it/x`, { comune }), true, comune);
+  }
+  assert.equal(C.ufficiale('https://comune.fi.it/x'), true, 'i capoluoghi stanno sotto la sigla');
+  for (const [comune, h] of [['Torino, Piemonte', 'piemonte'], ['Torino (TO)', 'milano'], ['', 'torino']]) assert.equal(C.ufficiale(`https://www.comune.${h}.it/x`, { comune }), false, `${comune} ${h}`);
   const fonte = 'https://www.inps.it/bonus';
   const lette = new Set([C.chiaveUrl(fonte)]);
   const x = { titolo: 'Bonus nido', cosa: 'aiuta con la retta', ente: 'INPS', fonte, requisiti: ['un figlio al nido'], isee_massimo: 40000, scadenza: '31 dicembre', importo: 'fino a 3.000 €' };
