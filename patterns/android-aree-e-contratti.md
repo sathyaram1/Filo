@@ -81,6 +81,11 @@ Le cose che non si vedono dal codice:
   limite: se è diverso da quello chiesto, va detto all'utente.
 - **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
   la stessa parola insegnata dall'utente.
+- **Un gruppo del filo `soloQui` non esce dal telefono**: chi manda il filo al modello lo
+  salta, chi lo mostra non mette copia né condivisione. Con `schermata` il tocco apre
+  quella pagina, e l'elenco lungo resta alla sua area invece che nel filo.
+- **«Togli dal filo» su un gruppo toglie anche il contenuto**: l'area che l'ha scritto se
+  ne accorge da `filo.flusso()`, e lo rimette se l'evento torna.
 
 ## L'archivio
 
