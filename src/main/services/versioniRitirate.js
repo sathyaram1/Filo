@@ -49,17 +49,16 @@ async function scriviVoce(versione, ritirata) {
     ? 'Il server non ti riconosce come owner: rientra e riprova.' : 'Il server non l’ha salvato: riprova fra poco.');
 }
 
-/** Ritira una versione pubblicata, o la rimette. → { versione, ritirate, ultima }. */
+/** Ritira una versione pubblicata, o la rimette. → { versione, ritirate, avviso }. */
 async function imposta(testo, ritirata) {
-  const versione = R.versionePulita(testo);
-  if (!versione) throw new Error('Scrivi il numero intero della versione, per esempio 0.3.12.');
+  const V = globalThis.SN_VERSIONI_RITIRATE;
   const { ritirate: prima, pubblicate } = await leggi();
-  if (ritirata && pubblicate && pubblicate.length && !pubblicate.includes(versione)) {
-    throw new Error(`La ${versione} non risulta pubblicata: controlla il numero.`);
-  }
+  const c = V.controlla(testo, ritirata, pubblicate);
+  if (!c.ok) throw new Error(c.testo);
+  const { versione } = c;
   if (R.eRitirata(versione, prima) !== ritirata) await scriviVoce(versione, ritirata);
   const dopo = await letture().leggiRitirate();
-  const ritirate = dopo || (ritirata ? R.ordinate([...prima, versione]) : prima.filter((v) => v !== versione));
+  const ritirate = dopo || V.conSenza(prima, versione, ritirata);
   // Questa installazione lo applica subito: le altre al loro prossimo controllo.
   try {
     const U = require('../updater');
