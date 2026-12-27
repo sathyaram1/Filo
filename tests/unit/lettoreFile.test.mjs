@@ -9,6 +9,7 @@ const C = require('../../src/shared/cambiRighe.js');
 const J = require('../../src/shared/jsonConPosti.js');
 const F = require('../../src/shared/formeFile.js');
 const M = require('../../src/shared/markdownFile.js');
+require('../../src/pages/editor/lettore-riga.js');
 const L = globalThis.SN_LINGUAGGI_CODICE;
 
 const forma = (n, t) => F.forma(n, t, L.riconosci(n, t).lingua);
