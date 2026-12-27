@@ -698,11 +698,12 @@
       return n;
     }
 
-    function vaiARiga(n, { fuoco = true } = {}) {
+    // `inCima`: la riga torna dov'era quando `primaInVista` l'ha letta, invece che a un terzo della finestra.
+    function vaiARiga(n, { fuoco = true, inCima = false } = {}) {
       const r = Math.max(1, Math.min(righe.length, Math.floor(Number(n) || 1))) - 1;
       ta.setSelectionRange(inizi[r], inizi[r]);
       if (fuoco) ta.focus({ preventScroll: true });
-      mostraRiga(r);
+      mostraRiga(r, inCima);
       avvisaCursore();
     }
 
