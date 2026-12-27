@@ -1389,14 +1389,29 @@ test('secaudit di un lavoro solo server: il diff dell’app vuoto non dice «nes
     assert.match(t, /non fa passare il controllo/, `«${t}»`);
   }
   assert.match(testo(server, 2), /2 commit propri/, 'il perché del diff dell’app vuoto resta');
-  // Vuoti tutti e due, o lavoro dell'app: il testo di sempre.
-  for (const fromServer of [busta(''), null]) {
-    assert.equal(testo(fromServer, 0), 'Il diff è vuoto davvero: il ramo non ha commit propri rispetto a main, quindi non porta nessuna modifica.');
-    assert.equal(testo(fromServer, 2), 'Il diff è vuoto davvero: il ramo ha 2 commit propri, ma ha lo stesso contenuto della sua base comune con main (modifiche che si annullano a vicenda).');
+  // Lavoro dell'app: il testo di sempre. Vuoti tutti e due: lo stesso, più la frase del server.
+  const app = 'Il diff è vuoto davvero: il ramo non ha commit propri rispetto a main, quindi non porta nessuna modifica.';
+  assert.equal(testo(null, 0), app);
+  assert.equal(testo(null, 2), 'Il diff è vuoto davvero: il ramo ha 2 commit propri, ma ha lo stesso contenuto della sua base comune con main (modifiche che si annullano a vicenda).');
+  assert.ok(testo(busta(''), 0).startsWith(`${app} Il diff del server (diffServerFile) è vuoto davvero`));
+});
+
+test('secaudit: il diff del server vuoto con base e punta è spiegato, e quello dell’app resta da giudicare (#4255)', () => {
+  const bucket = { role: 'secaudit', id: 's', num: '#4255', branch: 'worker/s' };
+  const diffApp = { diff: 'diff --git a/x b/x\n+app', base: { ref: 'origin/main', sha: '2'.repeat(40) }, head: 'b'.repeat(40) };
+  const consegna = (d) => buildPayload(bucket, serverCtx(bucket, { payload: { diffServer: d } }, diffApp));
+  const intero = { diff: '', base: { ref: 'main di filo-security', sha: '1'.repeat(40) }, head: 'a'.repeat(40) };
+  const p = consegna(intero);
+  assert.match(p.diffVuoto, /diff del server[^]*vuoto davvero[^]*non porta modifiche/);
+  assert.doesNotMatch(p.diffVuoto, /diff dell'app|Il diff è vuoto/);
+  assert.equal(p.diff, diffApp.diff);
+  // Un vuoto che può nascondere un calcolo fallito resta senza spiegazione, cioè un guasto.
+  for (const d of [{ ...intero, base: null }, { ...intero, head: '' }, { ...intero, diff: undefined }, { ...intero, diff: '+riga' }]) {
+    assert.equal(consegna(d).diffVuoto, undefined, JSON.stringify(d));
   }
 });
 
-test('secaudit.md: un diff vuoto passa solo senza un diff del server da giudicare, nella stessa frase (#1418)', () => {
+test('secaudit.md: un diff vuoto e spiegato non si giudica, il resto sì, nella stessa frase (#1418, #4255)', () => {
   // Un modello piccolo si ferma alla prima regola che lo autorizza: la condizione sta lì, non in un paragrafo più sotto.
   const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
   assert.match(t, /Un diff vuoto passa solo con `diffVuoto` e senza un diff del server/);
