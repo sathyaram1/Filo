@@ -486,7 +486,6 @@ class Motore internal constructor(
             } catch (_: Bloccata) {
                 false
             }
-            return if (visto) "Si legge nella schermata" else "Premuto, non so se è arrivato"
         }
 
         private suspend fun ancora(vivo: () -> Unit) {
