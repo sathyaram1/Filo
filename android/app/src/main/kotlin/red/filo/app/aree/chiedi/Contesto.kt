@@ -56,7 +56,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
         giri.metti("user", miei + testo(adessoE(domanda.quando, storia.filter { it.id in aperte }, aspettano)))
         if (detto.isNotBlank()) giri.metti("assistant", listOf(testo(detto.trimEnd())))
         if (detto.isNotBlank() || dati.fatti.isNotEmpty()) giri.metti("user", listOf(testo(ripresa(dati, detto))))
-        val peso = (storia + domanda).sumOf { pesoDelTesto(it) } + servizi.argomenti.pesoDi(allegati, preparate) + tokenDi(detto, altri = 4_000)
+        val peso = (storia + domanda).map(::pesoDelTesto).somma() + servizi.argomenti.pesoDi(allegati, preparate) + tokenDi(detto, altri = 4_000) + pesoFisso()
         // Una domanda ancora aperta può non averlo già scritto sulla risposta: lo sa la sua riga.
         val diAltri = storia.any { it.diAltri } || aperte.any { (id, d) -> (d.haLetto || d.diAltri) && (id in presenti || d.risposta in presenti) }
         return Pronto(giri.messaggi.mapTo(mutableListOf()) { (ruolo, b) -> messaggio(ruolo, b) }, peso + pesoFisso(), diAltri, sospetti = !soloAccettati && storia.any { it.inDubbio() && aperte[it.id]?.fermo == Fermo.RETE })
