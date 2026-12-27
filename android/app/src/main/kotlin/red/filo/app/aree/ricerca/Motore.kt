@@ -95,7 +95,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
     private val pronte = voci.map { v -> Pronta(v, if (v.tipo == TipoDiVoce.FILO) v.peso else puntiDiUso((uso[v.id] ?: 0.0) + v.peso * PESO_IN_APERTURE)) }
 
     fun cerca(testo: String): Esito {
-        val cercato = Nome(testo)
+        val cercato = Nome(if (testo.length > TESTO_LUNGO) "" else testo)
         if (cercato.parole.isEmpty()) return Esito(testo, emptyList(), null, nomeIgnoto = false)
         val trovati = pronte.mapNotNull { p ->
             val nascosta = p.voce.id in nascoste
