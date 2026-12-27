@@ -6,7 +6,6 @@ import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Modello
-import red.filo.app.comune.contratti.RiceveDomande
 import red.filo.app.comune.contratti.Risultati
 
 /** Ciò che portano tutte le aree insieme, ognuno chiesto una volta sola. L'elenco delle aree sta in `aree/Elenco.kt`. */
