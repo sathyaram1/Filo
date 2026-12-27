@@ -9,7 +9,12 @@
   const PESO = /(\d{1,3}(?:[.,]\d{3})+|\d{1,6}(?:[.,]\d{1,2})?)\s*(k(?:i?b|o|byte)?|m(?:i?b|o|ega(?:byte|s)?)|g(?:i?b|o|iga(?:byte|s)?)|bytes?)(?![\p{L}\d])/giu;
   const TETTO = /mass|max|máx|limit|fino a|al più|entro|sotto (?:i|gli)|non (?:super|oltre)|super(?:a |ano|ar|at|ior)|ecced|oltrepass|consentit|ammess|accett|allowed|permitted|inferior|minori? di|meno di|up to|at most|no (?:more|larger|bigger) than|less than|smaller than|under|below|exceed|jusqu|moins de|hasta|menos de|até|höchst|bis zu|weniger als/i;
   // «Minimo 200 KB» è un altro limite; «in tutto 20 MB» riguarda l'insieme dei file, non questo.
-  const ALTRO = /minim|\bmin\b|almeno|at least|mindest|total|compless|in tutto|insieme|combined|all files|gesamt/i;
+  const INSIEME = 'total|compless|in tutto|insieme|combined|all files|gesamt';
+  const ALTRO = new RegExp(`minim|\\bmin\\b|almeno|at least|mindest|(?<!non )dev\\w+ (?:essere|avere)[^,;]{0,30}superior|${INSIEME}`, 'i');
+  const ALTRO_DOPO = new RegExp(`^ ?(?:in |nel |per )?(?:${INSIEME})`, 'i');
+  // «3 MB per file», «JPG o PNG, 3 MB»: un limite detto senza la parola.
+  const PER_FILE = /^ ?(?:(?:per|a|\/|al|each|pro) ?(?:(?:ogni|singol[oa]) )?(?:file|foto|immagin|allegat|image|photo|picture|datei)|ciascun|cadaun|each|l['’]un)/i;
+  const DOPO_I_FORMATI = /(?<!\w\.)\b(?:jpe?g|png|webp|gif|heic|pdf)\b[ ,:–-]*$/i;
   // `foto.jpg` è il nome di un file scelto, non un formato ammesso.
   const FORMATI = [['image/jpeg', /(?<!\w\.)(?:jpe?g|jfif)/i], ['image/png', /(?<!\w\.)png/i], ['image/webp', /(?<!\w\.)webp/i]];
   const ALTRI_FORMATI = /gif|bmp|tiff?|heic|avif|svg|pdf|docx?/i;
