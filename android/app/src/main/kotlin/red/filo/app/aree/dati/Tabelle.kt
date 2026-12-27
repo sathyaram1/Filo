@@ -155,6 +155,7 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("scritta", "ora in cui è stata scritta", Forma.DATA),
             Colonna("evento", "l'id della sua domanda in eventi", puntaA = EVENTI),
             Colonna("perche", "cosa l'ha fermata", ammessi = ErroreModello.entries.map { it.name }),
+            Colonna("dati", "dove è arrivata la sua risposta", Forma.JSON, dentroPuntaA = mapOf("$.risposta" to EVENTI)),
         ),
         momento = "scritta",
     ),
