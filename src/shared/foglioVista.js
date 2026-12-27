@@ -148,27 +148,33 @@
       return x.titoliTrovati;
     }
 
-    // Le righe di totale in fondo: restano in fondo quando si ordina e fuori dai conti della colonna.
-    function inizioCoda(f, primo) {
-      let fine = f.righe.length;
-      let viste = 0;
-      for (let r = f.righe.length - 1; r >= primo && viste < 4; r--) {
-        const x = f.righe[r];
-        if (!x || !quanti(x.v)) continue;
-        viste++;
-        if (x.v.some((v) => typeof v === 'string' && TOTALE.test(v))) fine = r;
+    // Le righe di totale: in fondo quando si ordina, fuori dai conti e dai filtri. Dipendono solo dal file.
+    function totaliDi(x, primo) {
+      if (!x.totali.has(primo)) {
+        const { f } = x;
+        const lettura = new Map();
+        x.totali.set(primo, global.SN_FOGLIO_TOTALI.trova(f.righe, primo, {
+          numeriche: () => {
+            for (let c = 0; c < f.colonne; c++) { const l = letturaDi(x, c, primo, NESSUNA, {}); if (l.tipo === 'numero') lettura.set(c, l); }
+            return [...lettura.keys()];
+          },
+          valore: (r, c) => T().valore(grezzo(f, r, c), lettura.get(c)),
+          conData: (r) => f.righe[r].v.some((v, c) => (typeof v === 'string' ? Number.isFinite(T().data(v, 'gma')) : v != null && eData(f, r, c))),
+        }));
       }
-      return fine > primo ? fine : f.righe.length;
+      return x.totali.get(primo);
     }
 
-    function letturaDi(x, c, primo, fine, stato) {
+    function letturaDi(x, c, primo, senza, stato) {
       const forzata = (stato.letture && stato.letture[c]) || '';
-      const k = `${c}:${primo}:${fine}:${forzata}`;
+      const k = `${c}:${primo}:${senza.size}:${forzata}`;
       let l = x.letture.get(k);
       if (!l) {
         const { f } = x;
+        const fine = f.righe.length;
         let r = primo;
-        const valori = { [Symbol.iterator]: () => ({ next: () => (r < fine ? { done: false, value: grezzo(f, r++, c) } : { done: true }) }) };
+        const prossima = () => { while (r < fine && senza.has(r)) r++; return r < fine ? { done: false, value: grezzo(f, r++, c) } : { done: true }; };
+        const valori = { [Symbol.iterator]: () => ({ next: prossima }) };
         l = T().analizza(valori, { decimale: libro.decimale, forzata, eData: () => eData(f, r - 1, c) });
         x.letture.set(k, l);
       }
