@@ -1125,6 +1125,8 @@
     descriviImmagini: { enabled: true },
     // #3497 — disegnare un'immagine chiesta in chat. Spenta, la descrizione non parte e Filo dice dove si riaccende.
     creaImmagini: { enabled: true },
+    // #3489 — le proposte sopra una foto aperta: ognuna si spegne da sola, anche con «Non proporlo più».
+    foto: { proponiDati: true, proponiLimite: true, proponiRaddrizza: true, proponiBordi: true, proponiSchiarisci: true },
     // #2923 — sotto un rifiuto del modello, la riga che lo attribuisce al modello e il bottone per cercare o aprire da sé.
     rifiutoModello: { enabled: true },
     // #969 — i contatori giornalieri anonimi (decisione dell'owner D52: accesi di serie). Spenti, non si conta niente
