@@ -482,7 +482,8 @@
     const M = window.SN_MENU_ICONS;
     if (M && M.apriVoci) M.apriVoci({ x: e.clientX, y: e.clientY, voci: voci.filter(Boolean), elemento, spiegazione });
   }
-  const titoliQui = (r) => ({ label: 'I titoli sono qui', verbo: 'setAs', onClick: () => cambia((s) => ({ nascoste: s.nascoste, titoli: r }), { riga: 0 }).then(() => { tenuto().titoli = null; return mostraFoglio(i); }) });
+  const conTitoliA = (r) => cambia((s) => ({ nascoste: s.nascoste, titoli: r }), { riga: 0 });
+  const titoliQui = (r) => ({ label: 'I titoli sono qui', verbo: 'setAs', onClick: () => conTitoliA(r) });
   async function suMenu(e, b) {
     if (b.tipo === 'sopra') {
       menu(e, b.elemento, [{ label: 'Copia la riga', onClick: () => copia(b.testo) }, titoliQui(b.r)]);
