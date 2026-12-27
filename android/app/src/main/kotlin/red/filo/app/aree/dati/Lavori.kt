@@ -151,7 +151,7 @@ internal class Lavori(private val servizi: Servizi, private val adesso: () -> Lo
     private suspend fun scrivi(dove: Uri): Salvataggio.Fatto {
         val quando = adesso()
         val (contenuto, scritti) = (posti.apriPerScrivere(dove) ?: throw IOException("niente da aprire")).use { file ->
-            val previsti = servizi.contenuto(eventoDellaCopia()).byte
+            val previsti = servizi.contenuto().byte
             posti.libero(file)?.let { if (it < previsti) throw NonSiSalva("Servono circa ${misura(previsti)}, qui ne hai ${misura(it)}. Scegli un altro posto.") }
             val fuori = Contati(ParcelFileDescriptor.AutoCloseOutputStream(file.dup()).buffered(BLOCCO))
             val contenuto = fuori.use { servizi.scriviCopia(it, quando) { a -> _salvataggio.value = Salvataggio.InCorso(Avanzamento(a.frase, a.quanto * PER_SCRIVERE)) } }
