@@ -41,7 +41,7 @@
   }
 
   function crea(libro) {
-    const fogli = libro.fogli.map((f) => ({ f, titoliTrovati: undefined, letture: new Map(), vista: null, coperte: null, totali: new Map() }));
+    const fogli = libro.fogli.map((f) => ({ f, titoliTrovati: undefined, letture: new Map(), vista: null, coperte: null, totali: new Map(), misure: new Map() }));
     const stileDi = (x) => libro.stili[x] || libro.stili[0] || { nf: 'General' };
 
     function grezzo(f, r, c) { const x = f.righe[r]; return x ? x.v[c] : undefined; }
