@@ -176,6 +176,8 @@
       },
       messaggi: {
         SFONDO_HOME_IMPOSTA: 'IMPOSTA_ESTETICA',
+        SFONDO_A_PAROLE: 'IMMAGINI_WEB',
+        SFONDO_CAROSELLO: 'CAROSELLO',
         DOCUMENTI_STATO: 'CERCA_DOCUMENTI',
         DOCUMENTI_DIMENTICA: 'IMPOSTA_PREFERENZA',
         DOCUMENTI_SCEGLI_CARTELLA: 'apre la finestra del sistema per scegliere una cartella: dalla chat la cartella si dice col suo percorso (cartelle_documenti)',
