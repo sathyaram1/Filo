@@ -15,12 +15,15 @@ import red.filo.app.comune.contratti.inFrase
 
 internal const val PDF = "application/pdf"
 
-/** Le «pagine» di un testo, che di suo non ne ha: servono solo quando è troppo lungo per una domanda. */
+/** Un file di testo di suo non ha pagine: gliele si danno per dire quanto è lungo, e per leggerne una parte. */
 internal const val LETTERE_PER_PAGINA = 3_000
 private const val LETTERE_PER_TOKEN = 3
 
-/** Una pagina di PDF vale fra 1.500 e 3.000 token: per il limite conta il minimo, o si rifiuterebbe ciò che ci sta. */
-private const val TOKEN_PER_PAGINA = 1_500L
+/**
+ * Una pagina di PDF vale fra 1.500 e 3.000 token. Per il limite conta un po' meno del minimo: accanto a un PDF che prende
+ * tutte le pagine ammesse deve starci ancora un testo o qualche foto.
+ */
+private const val TOKEN_PER_PAGINA = 1_450L
 private const val TOKEN_PER_PAGINA_DI_SOLITO = 2_250L
 
 internal data class Peso(val pagine: Int = 0, val byte: Long = 0, val token: Long = 0) {
