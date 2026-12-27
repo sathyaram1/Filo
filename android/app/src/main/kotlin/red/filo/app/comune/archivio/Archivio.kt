@@ -32,7 +32,7 @@ abstract class Archivio : RoomDatabase() {
     abstract fun ascolto(): TabellaAscolto
 
     companion object {
-        const val VERSIONE = 3
+        const val VERSIONE = 4
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
