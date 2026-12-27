@@ -660,8 +660,10 @@
       guasto = false;
       const t0 = vuole ?? (partito ? v.currentTime : null);
       let cresce = false;
-      let r = await op('prepara');
+      let r = await op('prepara', { senzaImmagini });
       if (!r || !r.ok) { preparando = false; errore(r && r.motivo ? r.motivo : 'programma'); return; }
+      // Le immagini non mancano, non ci sono: suona il file com'è.
+      if (r.soloAudio && !r.indirizzo) { preparando = false; segnaSoloAudio(); pronto(); return; }
       const sorgente = (url, t) => {
         v.crossOrigin = 'anonymous';
         v.__filoSorgente = originale;
