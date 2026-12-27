@@ -204,7 +204,7 @@ function sostituisci(id, { cestina = null } = {}) {
       return { ok: false, motivo: 'altro' };
     }
     try { fs.unlinkSync(fileStoria(id)); } catch (_) {}
-    Object.assign(v, { percorso: dest, copia: '', copiaStampa: null, storia: null, impronta: '' });
+    Object.assign(v, { percorso: dest, copia: '', copiaStampa: null, storia: null, impronta: '', dati: null, datiCercati: false });
     if (!v.privata) salvaElenco();
     const gettone = randomUUID();
     sostituite.set(gettone, { id, prima, tolto, dest, nuova: stampa(dest) });
