@@ -19,7 +19,6 @@ import red.filo.app.comune.archivio.RigaTempo
 
 const val NON_SI_SA = "–"
 private val ORA = DateTimeFormatter.ofPattern("H:mm")
-private val GIORNO = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALIAN)
 private val GIORNO_CORTO = DateTimeFormatter.ofPattern("d MMMM", Locale.ITALIAN)
 
 fun Long.giorno(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
