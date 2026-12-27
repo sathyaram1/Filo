@@ -98,7 +98,7 @@ function immaginiForPrompt(actions) {
     // Un fermo sui file di Filo ha la sua frase, e la porta chi racconta i rifiuti.
     if (!out || !TIPI.has(tipo) || out.blocked) continue;
     if (tipo === 'CAROSELLO') { if (out.carosello) blocks.push(`[Carosello: ${delCarosello(out.carosello)}. Dillo all'utente in una riga.]`); continue; }
-    const lista = Array.isArray(out.immagini) ? out.immagini.filter((i) => i && /^[igf]\d+$/.test(String(i.id || ''))) : [];
+    const lista = Array.isArray(out.immagini) ? out.immagini.filter((i) => i && globalThis.SN_ACTION_LEVELS.eIdImmagine(i.id)) : [];
     blocks.push(tipo === 'IMMAGINI_WEB' ? dalWeb(a, out, lista) : tipo === 'CERCA_FOTO' ? foto(out, lista) : create(out, lista));
   }
   return blocks.join('\n\n').trim();
