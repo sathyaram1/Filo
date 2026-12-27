@@ -608,7 +608,7 @@ for (const [nome, js] of Object.entries(VUOTE)) {
 }
 
 test('una finestra vuota portata dopo su un sito voluto ci arriva, col legame alla pagina', async ({ app, openTab, testServer }) => {
-  await modello(app, 'voluta', { ritardo: 300 });
+  await modello(app, 'voluta');
   const paga = su(testServer.html('<title>PAGAMENTO</title><script>opener.postMessage("pagato","*")</script>'), NEGOZIO);
   const page = await openTab(testServer.html(`<button id="b" style="width:200px;height:60px">Paga</button><script>window.__msg=[];addEventListener('message',function(e){window.__msg.push(e.data)});
     document.getElementById('b').onclick=function(){var w=window.open('');setTimeout(function(){w.location=${JSON.stringify(paga)}},2000)}</script>`, { pubblico: true }));
