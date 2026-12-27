@@ -152,12 +152,18 @@
         if (l.length > 1 && a.tutte !== true) { no.push(`«${corto}» c'è ${l.length} volte: dimmi quale, o se le vuoi tutte.`); continue; }
         // Una riga in più è un paragrafo in più; dentro un campo no, lì il valore sta su una riga.
         const righe = String(a.con == null ? '' : a.con).replace(/\r\n?/g, '\n').split('\n');
-        const inCampo = (x) => { const c = D.campi.a(x.P, x.a); return !!c && c.tipo !== 'cella' && x.b <= c.a; };
+        const campoDi = (x) => { const c = D.campi.a(x.P, x.a); return c && c.tipo !== 'cella' && x.b <= c.a ? c : null; };
+        // Dentro un controllo si scrive il suo valore, che per un elenco chiuso è una delle voci.
+        const messo = (x, c) => global.SN_DOC_CAMPI.voce(c, `${c.valore.slice(0, x.a - c.da)}${righe.join(' ')}${c.valore.slice(x.b - c.da)}`);
+        const fuori = l.map((x) => ({ x, c: campoDi(x) })).find(({ x, c }) => c && c.tipo === 'controllo' && messo(x, c) == null);
+        if (fuori) { no.push(`Quel campo è un elenco, e «${righe.join(' ').slice(0, 60)}» non è fra le voci: ${elencoScelte(fuori.c)}.`); continue; }
         lavori.push({
           Ps: l.map((x) => x.P),
           fa: (nati) => {
             for (const x of [...l].reverse()) {
-              const uno = righe.length === 1 || inCampo(x);
+              const c = campoDi(x);
+              if (c && c.tipo === 'controllo') { D.campi.scrivi(x.P, c, messo(x, c)); continue; }
+              const uno = righe.length === 1 || !!c;
               const fine = M.sostituisci(x.P, x.a, x.b, uno ? righe.join(' ') : righe[0]);
               if (!uno) nati.push(...D.scrittura.righeIn({ P: x.P, a: fine }, ['', ...righe.slice(1)]).nati);
             }
