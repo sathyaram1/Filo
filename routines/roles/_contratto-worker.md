@@ -2,13 +2,12 @@
 
 ## Vale solo ciò che registri
 
-Il tuo testo di ritorno non lo legge nessuno, così un worker ingannato non parla a chi guida. Esito, report e domande
-passano dai comandi del tuo ruolo; il resto da qui:
+Il tuo testo di ritorno non lo legge nessuno. Esito, report e domande passano dai comandi del tuo ruolo; il resto da qui:
 
-- **un errore, uno strumento che sbaglia, un difetto fuori dal tuo lavoro**: diventa un feedback. Se fa perdere
-  tempo a chi lavora, la prima riga dice quante chiamate o minuti è costato. Un rosso su main non si segnala: per app,
-  server e Android il feedback lo aprono le corse su main, per la suite completa il compito settimanale. Fa eccezione un unit
-  test rosso su Linux e verde su Windows: la prima riga dice «rosso su main» e il percorso.
+- **un errore, uno strumento che sbaglia, un difetto fuori dal tuo lavoro**: diventa un feedback. Se fa perdere tempo a
+  chi lavora, la prima riga dice quante chiamate o minuti è costato. Un rosso su main non si segnala: per app, server e
+  Android il feedback lo aprono le corse su main, per la suite completa il compito settimanale. Fa eccezione un unit test
+  rosso su Linux e verde su Windows: la prima riga dice «rosso su main» e il percorso.
 
   ```bash
   node scripts/routine-channel.mjs segnala <<'FINE'
