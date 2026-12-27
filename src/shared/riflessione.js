@@ -217,8 +217,10 @@
       parti.push(una ? (n === 1 || !tante ? una : tante).replace('#', String(n)) : (n === 1 ? 'fatto una cosa' : `fatto ${n} cose`));
     }
     if (proposte) parti.push(proposte === 1 ? 'preparato una proposta' : `preparato ${proposte} proposte`);
+    if (trovate.length) parti.push(...global.SN_COMPITI_RICORRENTI.fraseTrovati(trovate));
     const frase = parti.length > 1 ? `${parti.slice(0, -1).join(', ')} e ${parti[parti.length - 1]}` : parti[0];
-    return `${quando(r.ts)} Filo ha ${frase}`;
+    // Un giro chiesto a mano l'utente l'ha visto partire: «stanotte» sarebbe falso.
+    return `${tutte.every((v) => v.chiesto) ? '' : `${quando(r.ts)} `}Filo ha ${frase}`;
   }
 
   global.SN_RIFLESSIONE = {
