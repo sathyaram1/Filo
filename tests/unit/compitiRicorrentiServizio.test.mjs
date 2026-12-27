@@ -388,6 +388,9 @@ test('dalla chat non si chiede un sì per ciò che non si può fare: l’errore 
     [{ operazione: 'crea', titolo: 'x'.repeat(81), testo: 'x' }, /80/],
     [{ operazione: 'elimina', etichetta: 'meteo' }, /nessun compito/],
     [{ operazione: 'esplodi', etichetta: 'treni' }, /operazione/],
+    [{ operazione: 'modifica', etichetta: 'treni', cadenza: 'settimana' }, /non cambia niente/],
+    [{ operazione: 'modifica', titolo: 'treni' }, /non cambia niente/],
+    [{ operazione: 'modifica', etichetta: 'bonus', testo: 'Solo quelli per i figli', cadenza: 'mese' }, /solo ogni quanto/],
   ]) {
     const q = await chiede(a);
     assert.equal(q.costo, 0, JSON.stringify(a));
