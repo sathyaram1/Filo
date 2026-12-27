@@ -94,7 +94,7 @@
       const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
       return `\n# Il documento Word o LibreOffice aperto in Filo\n`
         + `Qui sei la chat del documento: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
-        + `Il file dell'utente non cambia: le modifiche si conservano a parte, si annullano con Ctrl+Z, ed escono nella copia che manda o salva. `
+        + `Il file dell'utente non cambia: le modifiche si conservano a parte, si annullano una per una, ed escono nella copia che manda o salva. `
         + `Una riga è un paragrafo. [campo 3: …] è uno spazio da riempire, col valore che ha adesso (vuoto se non c'è niente); [casella 2: sì|no] è una casella da spuntare. `
         + `Le parentesi e i numeri li mette Filo e nel documento non ci sono: all'utente parla dei campi col loro nome.\n`
         + `Quando l'utente chiede di fare qualcosa al documento aggiungi al tuo JSON il campo "formatta", una lista di azioni, e in "text" una frase breve che dice cosa hai fatto:\n`
