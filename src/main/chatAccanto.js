@@ -192,11 +192,10 @@ class ChatAccanto {
   }
 }
 
-// Dove si apre la chat al posto del vecchio Aiuto: ovunque tranne la home (è già lei) e l'Editor, dove l'Aiuto è la chat
-// del documento aperto e lo modifica.
+// Dove si apre la chat al posto del vecchio Aiuto: ovunque tranne la home (è già lei), l'Editor e i documenti (#3494), dove
+// l'Aiuto è la chat del documento aperto e lo modifica.
 function alPostoDellAiuto(url) {
-  const u = String(url || '');
-  return !u.startsWith('filo://newtab') && !u.startsWith('filo://editor');
+  return !/^filo:\/\/(newtab|editor|documento)/.test(String(url || ''));
 }
 
 module.exports = { ChatAccanto, alPostoDellAiuto, eventiDi, INDIRIZZO, SPIEGA, LARGHEZZA };
