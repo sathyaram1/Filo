@@ -611,11 +611,11 @@ export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
   ].join('\n');
 }
 /**
- * Cosa si stampa a consegna accettata: il lavoro si è fermato, o torna in
- * verifica. `conDomanda` = la consegna portava una domanda (o il
+ * Cosa si stampa a consegna accettata: il lavoro si è fermato, torna in
+ * verifica o va al controllo di sicurezza. `conDomanda` = la consegna portava una domanda (o il
  * vecchio --ferma), quindi DOVEVA fermarsi. PURA.
  */
-export function fixedReplyText(id, reply, conDomanda = false) {
+export function fixedReplyText(id, reply, conDomanda = false, proveDelGiro = null) {
   const fermato = reply && reply.outcome === 'stop';
   if (fermato) return `stato ${id}: lavoro FERMATO, in attesa dell'owner (la domanda è consegnata). Rilascia il biglietto.`;
   // «blocca»: false (#1577): la domanda è aperta e la correzione va in verifica con la consigliata.
