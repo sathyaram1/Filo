@@ -21,6 +21,11 @@ class AppFinte(iniziali: List<AppInstallata>? = emptyList(), private val comuni:
         return esito
     }
 
+    override fun segnaAperta(pacchetto: String) {
+        chieste += "aperta $pacchetto"
+        tutte.value?.find { it.pacchetto == pacchetto && it.profilo == null }?.let(aperte::tryEmit)
+    }
+
     override suspend fun scorciatoie(app: AppInstallata) = conScorciatoie.map { Scorciatoia(it, it, app.pacchetto, app.profilo) }
     override fun apri(scorciatoia: Scorciatoia) = chieste.add("scorciatoia ${scorciatoia.nome}")
     override fun informazioni(app: AppInstallata) { chieste += "informazioni ${app.nome}" }
