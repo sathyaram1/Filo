@@ -25,6 +25,9 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import red.filo.app.comune.archivio.RigaScelta.Dove
+import red.filo.app.comune.archivio.RigaScelta.Gesto
+import red.filo.app.comune.contratti.ErroreModello
 
 /** Aggiornare lo schema non deve perdere niente: qui ogni versione mai uscita si riempie e si apre con quella di adesso. */
 @RunWith(AndroidJUnit4::class)
