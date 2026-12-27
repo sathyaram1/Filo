@@ -49,7 +49,13 @@ internal class Mossa(
 )
 
 /** Da ciò che c'è scritto nel codice a ciò che se ne fa. Qui si apre soltanto: chiamare, salvare e pagare restano all'app che si apre. */
-internal class Mosse(private val contesto: Context, private val davanti: Sguardo, private val adesso: () -> Long = System::currentTimeMillis) {
+internal class Mosse(
+    private val contesto: Context,
+    private val davanti: Sguardo,
+    /** Se nel telefono c'è chi lo apre. Le immagini delle prove un telefono non ce l'hanno. */
+    private val siApre: (Intent) -> Boolean = { it.resolveActivity(contesto.packageManager) != null },
+    private val adesso: () -> Long = System::currentTimeMillis,
+) {
     fun di(testo: String): Mossa = when (val c = contenutoDi(testo)) {
         is Contenuto.Sito -> sito(c.indirizzo, c.indirizzo.frase)
         is Contenuto.Negozio -> con(
