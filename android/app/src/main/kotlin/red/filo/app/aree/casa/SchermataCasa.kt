@@ -103,7 +103,10 @@ fun SchermataCasa(casa: StatoDellaCasa) {
     val tutte by casa.servizi.app.tutte.collectAsState()
     val ferme by remember { casa.quattro.bloccate }.collectAsState(emptyMap())
     val escluse by remember { casa.quattro.escluse }.collectAsState(emptySet())
-    DisegnoCasa(casa, VistaDellaCasa(quattro, riga, tutte, ferme, escluse), sfondoDelTelefonoScuro(), volte)
+    // La finestra con cui Android dà quel ruolo passa davanti senza fermare Filo: si riguarda a ogni ripresa.
+    var casaDelTelefono by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { casaDelTelefono = casa.servizi.permessi.stato(Permesso.CASA) == StatoPermesso.DATO }
+    DisegnoCasa(casa, VistaDellaCasa(quattro, riga, tutte, ferme, escluse), sfondoDelTelefonoScuro(), volte, casaDelTelefono)
 }
 
 /** [volte]: cresce ogni volta che la casa ricompare. [casaDelTelefono]: Filo è la schermata iniziale di Android. */
