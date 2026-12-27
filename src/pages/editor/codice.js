@@ -645,6 +645,8 @@
   }
   const guardaMisure = new ResizeObserver(posaCasella);
   guardaMisure.observe($('principale'));
+  // Un avviso di Filo in basso alza la casella senza cambiarle misura: lo dice questo segno, alto quanto gli avvisi.
+  guardaMisure.observe($('altezzaAvvisi'));
   new MutationObserver(() => setTimeout(badaAllaCasella, 0)).observe(document.body, { childList: true });
   // L'Aiuto arriva con gli script di Filo, dopo la pagina.
   const aspetta = setInterval(() => { badaAllaCasella(); if (casella()) clearInterval(aspetta); }, 250);
