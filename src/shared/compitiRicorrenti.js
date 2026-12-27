@@ -320,8 +320,8 @@
   // «trovato 2 novità per «X»», uno per compito.
   function fraseTrovati(voci) {
     const per = new Map();
-    for (const v of voci) { const p = per.get(v.compito) || { titolo: v.titolo, n: 0 }; p.n += 1; per.set(v.compito, p); }
-    return [...per.values()].map((p) => `trovato ${p.n === 1 ? 'una novità' : `${p.n} novità`} per «${p.titolo}»`);
+    for (const v of voci) { const p = per.get(v.compito) || { titolo: v.titolo, n: 0 }; p.n += Number(v.quanti) || 1; per.set(v.compito, p); }
+    return [...per].map(([id, p]) => (id === BONUS ? `trovato ${p.n === 1 ? 'un bonus' : `${p.n} bonus`} da guardare` : `trovato ${p.n === 1 ? 'una novità' : `${p.n} novità`} per «${p.titolo}»`));
   }
 
   const TESTO_BONUS = 'Cerca i bonus, i sussidi e le agevolazioni aperti o in arrivo dello stato, della regione e del comune dove vivo, sui siti degli enti. Per ognuno: requisiti, scadenza, importo e cosa serve per chiederlo.';
