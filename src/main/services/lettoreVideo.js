@@ -330,9 +330,11 @@ async function copiaUguale(a) {
   const D = downloads();
   const nome = path.basename(a.percorso);
   const v = D.beginManual({ url: FD().indirizzoDi(a.percorso), filename: nome, totalBytes: a.peso, scope: scopeDi(a), webContents: a.wc });
+  a.inUscita = v.id;
   try {
     const finale = D.uniquePath(v.cartella(), nome);
     await fsp.copyFile(a.percorso, finale, fs.constants.COPYFILE_EXCL);
+    v.progress(a.peso, a.peso);
     v.done(finale);
     segnaUscita(a, v.id);
     return { ok: true, id: v.id, file: path.basename(finale) };
