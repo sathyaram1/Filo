@@ -174,6 +174,12 @@
       'testoDeiCampi.attivo': siNo('Il testo scritto in un sito torna se la pagina si ricarica o si chiude.'),
       'testoDeiCampi.giorni': scelta('Per quanti giorni Filo tiene quel testo.', global.SN_TESTO_CAMPI.GIORNI),
       'propostaEmail.attiva': siNo('Nel campo email di un sito Filo propone quella dell\'account.'),
+      ...protette(SEGRETI, {
+        'compilazione.password': 'Nei campi di accesso dei siti Filo propone le password salvate.',
+        'compilazione.indirizzi': 'Nei moduli dei siti Filo propone gli indirizzi salvati.',
+        'compilazione.carte': 'Nei pagamenti dei siti Filo propone le carte salvate.',
+        'compilazione.salva': 'Dopo un accesso, un indirizzo o un pagamento Filo chiede se salvare i dati nuovi.',
+      }),
       'osserva.attesaMs': numero('Millisecondi che Filo aspetta dopo l\'ultimo messaggio di una scheda osservata.', limiti(C.OSSERVA_LIMITI.attesaMs), 100),
       'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),
       'ricercaFilo.pausaMs': numero('Millisecondi di pausa prima che la ricerca nella chat porti al risultato.', limiti(C.RICERCA_FILO_LIMITI.pausaMs), 100),
