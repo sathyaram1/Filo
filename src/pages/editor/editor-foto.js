@@ -228,6 +228,19 @@
     // La foto se ne va dal documento (cancellata, documento cambiato): niente strumenti per una foto che non c'è.
     new MutationObserver(() => { if (scelta && !scelta.isConnected) lascia(); }).observe(docEl, { childList: true, subtree: true });
 
+    // Chiesta all'Aiuto: la foto scelta, o l'unica del documento.
+    if (proposte) {
+      global.SN_FOTO_PROPOSTE.daChat(() => {
+        if (!scelta) {
+          const foto = [...docEl.querySelectorAll('img')];
+          if (foto.length !== 1) return foto.length ? 'quale' : null;
+          scegli(foto[0]);
+          foto[0].scrollIntoView({ block: 'nearest' });
+        }
+        return proposte;
+      });
+    }
+
     return { scegli, lascia, annulla, scelta: () => scelta, sessione: () => sess };
   }
 
