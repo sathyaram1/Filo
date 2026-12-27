@@ -43,7 +43,7 @@ internal fun ElencoDeiCodici(servizi: Servizi, giorno: String?) {
 
 /** Dal più nuovo. */
 @Composable
-internal fun Elenco(servizi: Servizi, giorno: String?, righe: List<RigaCodice>) {
+internal fun Elenco(servizi: Servizi, giorno: String?, righe: List<RigaCodice>, mosse: Mosse = Qr.di(servizi).mosse) {
     val codici = remember(servizi) { Qr.di(servizi).codici }
     val ambito = rememberCoroutineScope()
     val tolti = remember { mutableStateMapOf<Long, RigaCodice>() }
