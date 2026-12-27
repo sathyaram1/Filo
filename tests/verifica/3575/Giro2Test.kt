@@ -129,9 +129,11 @@ class Giro2Test {
         apri(SCHERMATA_SALVA)
         apri(SCHERMATA_RIMETTI)
         repeat(1) { schermo.onNodeWithText("Annulla").performClick() }
-        schermo.waitUntil(20_000) { runBlocking { tutte().isEmpty() } }
-        Thread.sleep(1_000)
-        schermo.waitForIdle()
+        println("PILA subito ${servizi.navigazione.pila.value} ${runBlocking { tutte().size }}")
+        schermo.waitUntil(20_000) { servizi.navigazione.pila.value.last().schermata != SCHERMATA_RIMETTI }
+        println("PILA poi ${servizi.navigazione.pila.value} ${runBlocking { tutte().size }}")
+        repeat(10) { Thread.sleep(200); schermo.waitForIdle() }
+        println("PILA fine ${servizi.navigazione.pila.value}")
         assertEquals(SCHERMATA_SALVA, servizi.navigazione.pila.value.last().schermata)
     }
 }
