@@ -404,7 +404,7 @@ class DomandeTest {
         chiedi("uno")
         aspetta("che la prima sia in corso") { risposta() == "Prima " }
         chiedi("due")
-        aspetta("che la seconda si fermi") { sotto()?.testo == "Speso il tetto di dicembre, 1\u00A0$ · Riprova" }
+        aspetta("che la seconda si fermi") { sotto()?.testo == "Può superare il tetto di dicembre, 1\u00A0$ · Riprova" }
         assertEquals("la seconda non è partita", 1, server.richieste.size)
         resto.countDown()
         fermo()
