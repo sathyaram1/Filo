@@ -375,7 +375,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         val mese = qui.cassa.mese()
         chiudiRisposta(testo)
         salva(dati.copy(fermo = stop.fermo, nota = stop.nota, fermaDal = attrezzi.adesso(), mese = mese.nome, tetto = servizi.impostazioni.leggi(TETTO)))
-        if (stop.fermo == Fermo.CONFERMA) avvisa("Aspetto il tuo sì: ${dati.conferme.first().scritta}")
+        avvisoDi(dati)?.let(::avvisa)
     }
 
     /** Il testo intero, con le fonti; la riga si toglie prima, o una chiusura qui in mezzo rifarebbe la domanda da capo. */
