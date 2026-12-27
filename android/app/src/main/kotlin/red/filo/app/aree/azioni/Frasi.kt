@@ -119,7 +119,7 @@ internal class Frasi(private val installate: AppInstallate) {
     }
 
     private fun ora(trovata: MatchResult): LocalTime? {
-        val (intera, ore, dopo, meno, _) = trovata.destructured
+        val (intera, ore, dopo, meno) = trovata.destructured
         val base = when (intera) { "mezzogiorno" -> 12; "mezzanotte" -> 0; "una" -> 1; else -> ore.toInt() }
         if (base > 23) return null
         fun minuti(testo: String) = when (testo) { "" -> 0; "mezza", "mezzo" -> 30; "un quarto" -> 15; "3 quarti" -> 45; else -> testo.toInt() }
