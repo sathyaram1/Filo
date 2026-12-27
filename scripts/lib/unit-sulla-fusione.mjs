@@ -172,12 +172,7 @@ export function testoProva(prova) {
   if (p.saltata) return `▸ Unit sulla fusione: non provati (${p.motivo}).`;
   if (p.errore) return `▸ Unit sulla fusione: prova non riuscita (${p.errore}).`;
   switch (p.esito) {
-    case 'verde': {
-      const ins = Array.isArray(p.instabili) ? p.instabili : [];
-      if (!ins.length) return `▸ Unit ${dove}: verdi.`;
-      return [`▸ Unit ${dove}: verdi. Rossi al primo giro, verdi da soli e rifacendo la suite intera, quindi instabili e non ${p.contenuto ? 'del ramo' : 'della fusione'}:`,
-        ...ins.map((r) => `    ~ ${r}`)].join('\n');
-    }
+    case 'verde': return [`▸ Unit ${dove}: verdi.`, ...righeNonRipetuti(p)].join('\n');
     case 'conflitto': return `▸ Unit sulla fusione con main ${m}: non provati, la fusione va in conflitto${p.file && p.file.length ? ` su ${p.file.join(', ')}` : ''}.`;
     case 'rosso_anche_su_main':
       return `▸ Unit ${dove}: rossi, ma rossi anche su main da solo e senza test rotti in più. Non è colpa del ramo.`;
