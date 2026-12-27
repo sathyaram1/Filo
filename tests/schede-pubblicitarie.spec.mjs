@@ -377,7 +377,7 @@ for (const [nome, js] of Object.entries(APERTURE)) {
     await rispondi(app);
     await expect(await carta(avvisi, RETE)).toBeVisible({ timeout: 8000 });
     expect((await stato(app)).maiNascoste).toBe(1);
-    expect(await app.evaluate(() => [...new Set(globalThis.__coperta)])).toEqual([]);
+    expect(await coperta(app)).toEqual([]);
   });
 }
 
