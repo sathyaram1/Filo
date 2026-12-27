@@ -196,8 +196,10 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
 
     private fun sicuro(q: Nome, testo: String, tutti: List<Risultato>): Boolean {
         val primo = tutti.first()
+        // Prima di tutto: «mamma?» è una domanda anche per chi ha già aperto Mamma scrivendo «mamma».
+        if ('?' in testo) return false
         if (primo.legame == Legame.SCELTA) return true
-        if (primo.legame >= Legame.FILO || '?' in testo) return false
+        if (primo.legame >= Legame.FILO) return false
         if (q.parole.size > 1 && q.parole[0] in DOMANDE && primo.legame != Legame.NOME_INTERO) return false
         if (primo.legame == Legame.SCELTA_PRIMA) return true
         val altri = tutti.drop(1).filter { it.legame < Legame.FILO }
