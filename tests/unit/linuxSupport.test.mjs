@@ -347,8 +347,8 @@ test('il foglietto del primo avvio su Linux esiste e dice le tre cose che servon
 test('il foglietto dice cosa fare quando il link d\'invito non apre Filo', () => {
   const testo = readFileSync(join(ROOT, 'build', FOGLIETTO), 'utf8');
   assert.match(testo, /invito/i,
-    'il foglietto non nomina l\'invito: su Linux il link non apre Filo e il tester resta fermo lì, senza crediti');
-  assert.match(testo, /Crediti/,
+    'il foglietto non nomina l\'invito: su Linux il link non apre Filo e il tester resta fermo lì, senza un posto');
+  assert.match(testo, /Uso di Filo/,
     'il foglietto non dice dove si incolla il link d\'invito quando il clic non apre niente');
 });
 

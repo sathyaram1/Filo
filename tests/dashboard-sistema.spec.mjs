@@ -146,7 +146,7 @@ test('un nome di rete con dentro HTML resta testo, e uno lunghissimo non allarga
 
 test('la chat sa batteria, rete e Bluetooth dallo STATO, coi nomi recintati, e offline lo dice', async ({ app }) => {
   await finto(app, PIENO);
-  const testo = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText);
+  const testo = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ settimanaFresca: true })).stateText);
   expect(testo).toContain('SISTEMA');
   expect(testo).toContain('Batteria: 42%, non collegata alla corrente.');
   expect(testo).toContain('Rete: collegato via Wi-Fi');
@@ -161,7 +161,7 @@ test('la chat sa batteria, rete e Bluetooth dallo STATO, coi nomi recintati, e o
 
   await cambia(app, { ...PIENO, rete: { online: false } });
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
-  const offline = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText);
+  const offline = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ settimanaFresca: true })).stateText);
   expect(offline).toContain('Rete: OFFLINE');
   // Un turno che fallisce perché la rete non c'è dice che il computer è offline, non «problema di rete».
   const frase = await app.evaluate(() => globalThis.SN_CHAT_ERRORS.sentence(new Error('fetch failed')));
@@ -453,12 +453,12 @@ test('dopo una pausa del lettore, se la lettura nuova tarda, la chat non riceve 
       await new Promise((r) => setTimeout(r, 5_000));
       return globalThis.__sistemaFinto;
     });
-    return (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText;
+    return (await globalThis.SN_FILO_STATE.assemble({ settimanaFresca: true })).stateText;
   });
   expect(testo).not.toContain('Batteria: 80%');
   expect(testo).toContain('il computer non ha risposto');
   // Quando la lettura arriva, il turno dopo la sa.
-  await expect.poll(async () => app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText),
+  await expect.poll(async () => app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ settimanaFresca: true })).stateText),
     { timeout: 10_000 }).toContain('Batteria: 30%');
 });
 

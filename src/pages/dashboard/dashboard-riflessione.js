@@ -135,7 +135,7 @@
   function perche(voci) {
     const testo = voci.length
       ? voci.map((x) => [x.testo, x.fonte && `Da dove: ${x.fonte}.`, x.perche && `Come ha deciso: ${x.perche}`, x.letto && `Ha letto: ${x.letto}.`].filter(Boolean).join('\n')).join('\n\n')
-      : 'La riflessione usa i tuoi crediti, e sono finiti. Quando tornano riparte da sola, senza un altro avviso.';
+      : 'La riflessione conta nel limite della settimana, e l’hai raggiunto; se usi una tua chiave OpenRouter, è finito il credito del tuo conto. Appena si può riparte da sola, senza un altro avviso.';
     global.SN_CONFIRM_UI.notify({ title: 'Perché', text: testo, okLabel: 'Chiudi' }).catch(() => {});
   }
   const cfg = () => global.SN_RIFLESSIONE.normalizza((d.impostazioni() || {}).riflessione);

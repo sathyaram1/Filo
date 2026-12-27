@@ -1,4 +1,4 @@
-// I contatori del servizio (#1472): politica dei modelli, chiamate mai partite, ripieghi, chiavi e crediti, identità,
+// I contatori del servizio (#1472): politica dei modelli, chiamate mai partite, ripieghi, chiavi, identità,
 // accesso e segnalazioni automatiche, con nomi da elenchi chiusi e numeri: mai una chiave, un codice d'invito o un'email.
 // Regole: tests/unit/firestoreRulesContatoriServizio.test.mjs. Misura: src/main/services/contatoriServizio.js.
 
@@ -35,13 +35,13 @@
   const EVENTI_RIPIEGO = Object.freeze(['spezzato', ...DECISIONI]);
   const STATUS_CHIAVE = Object.freeze(['401', '402', '403']);
   const ESITI_RIPIEGO_CHIAVE = Object.freeze(['riuscito', 'fallito', 'non_ammesso']);
-  // L'avviso prima che i crediti finiscano (#818, src/shared/creditiAvviso.js): i motivi, i rimedi da un clic, le
-  // automatiche che il rimedio «automatiche» spegne (automatiche()), e l'avviso dei crediti finiti.
+  // Le voci di `avviso_crediti`: l'app conta solo «finiti» (il 402), le altre erano dell'avviso di prima (#818) e
+  // restano perché le regole le elencano e la Gestione legge ancora i giorni passati. Lo stesso vale per il saldo.
   const MOTIVI_AVVISO = Object.freeze(['proiezione', 'percento']);
   const RIMEDI = Object.freeze(['modello', 'automatiche', 'chiave']);
   const AUTOMATICHE = Object.freeze(['spiegaAnticipata', 'riassuntoSchede', 'riordinoSchede', 'correttore', 'suggerimenti',
     'nomiFile', 'riflessione']);
-  // Saldo dei crediti e spesa del mese, in fasce: l'ultima vista nell'ora.
+  // Saldo e spesa del mese, in fasce: l'ultima vista nell'ora.
   const FASCE_SALDO = Object.freeze([['c0', 0], ['c1', 1], ['c10', 10], ['c50', 50], ['c100', 100], ['c500', 500], ['oltre', Infinity]]);
   const FASCE_SPESA = Object.freeze([['e0', 0], ['e0_1', 0.1], ['e1', 1], ['e5', 5], ['e20', 20], ['oltre', Infinity]]);
   const LIMITI = Object.freeze(['limite_si', 'limite_no']);
@@ -294,25 +294,23 @@
   function registraFonte(ora, funzione, keySource) {
     return piu(ora, 'chiave_fonte', `${funzioneDa(funzione)}|${fonteDa(keySource)}`);
   }
-  // 11. Il ripiego dalla chiave propria ai crediti, per lo status del rifiuto.
+  // 11. Il ripiego dalla chiave propria a quella di Filo, per lo status del rifiuto.
   function registraRipiegoChiave(ora, status, esito) {
     const s = String(Number(status) || '');
     if (!STATUS_CHIAVE.includes(s) || !ESITI_RIPIEGO_CHIAVE.includes(esito)) return false;
     return piu(ora, 'chiave_ripiego', `${s}|${esito}`);
   }
-  // 12. L'avviso dei crediti: `cosa` è scattato | rimedio | spenta | finiti, `voce` il nome dal suo elenco.
+  // 12. L'avviso del limite: `cosa` è scattato | rimedio | spenta | finiti, `voce` il nome dal suo elenco.
   const AVVISO = Object.freeze({ scattato: MOTIVI_AVVISO, rimedio: RIMEDI, spenta: AUTOMATICHE, finiti: ['mostrato'] });
   function registraAvviso(ora, cosa, voce) {
     if (!has(AVVISO, cosa) || !AVVISO[cosa].includes(voce)) return false;
     return piu(ora, 'avviso_crediti', `${cosa}|${voce}`);
   }
-  // 13. Saldo dei crediti (null se non c'è un portafoglio letto) e spesa del mese in euro, col limite mensile.
-  function registraSaldo(ora, { saldo = null, spesaEur = null, limiteEur = null } = {}) {
-    const fs = typeof saldo === 'number' ? fasciaIn(FASCE_SALDO, saldo) : '';
+  // 13. La spesa del mese in euro, col limite mensile.
+  function registraSpesa(ora, { spesaEur = null, limiteEur = null } = {}) {
     const fe = typeof spesaEur === 'number' ? fasciaIn(FASCE_SPESA, spesaEur) : '';
-    if (fs) fotografa(ora, 'saldo_spesa', 'saldo', `saldo|${fs}`);
     if (fe) fotografa(ora, 'saldo_spesa', 'spesa', `spesa|${fe}|${Number(limiteEur) > 0 ? 'limite_si' : 'limite_no'}`);
-    return Boolean(fs || fe);
+    return Boolean(fe);
   }
   // 14. L'esito di un riscatto d'invito: lo status, mai il codice.
   function registraInvito(ora, status) {
@@ -433,7 +431,7 @@
     TIPI_F4, ESITI_F4, ESITI_PROPOSTA, FASCE_VOCI_CODA, FASCE_ETA_CODA, MOTIVI_RINUNCIA, ATTESE_ACCESSO,
     funzioni, capacita, chiaviDi, aperta, fonteDa, motivoNessunHost, motivoMaiPartita, fasciaIn,
     vuota, dati, registraViolazione, registraServitaIgnota, registraNessunHost, registraPesi, registraStatoPesi, registraZdr,
-    registraMaiPartita, registraRipiego, registraFonte, registraRipiegoChiave, registraAvviso, registraSaldo, registraInvito,
+    registraMaiPartita, registraRipiego, registraFonte, registraRipiegoChiave, registraAvviso, registraSpesa, registraInvito,
     registraIdentita, registraAccesso, registraF4, registraProposta, registraCoda, registraRinuncia, registraAttesaAccesso,
     documento, senzaDati, valida,
   };

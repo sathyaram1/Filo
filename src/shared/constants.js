@@ -49,8 +49,6 @@
     // Chat pura (#1381): { id → conversazione } (SN_CHAT_PURA). Vedi src/main/services/chatPura.js.
     CHAT_PURA: 'chatPura',
     COSTS: 'costs',
-    // Cache locale del doc Firestore `credits/<uid>`: la verità sta lì, questa è una copia.
-    CREDITS: 'credits',
     // Coda d'invio del feedback (#341): premuti «Invia» ma non ancora arrivati al server.
     // Persistiti, così i ritentativi del main sopravvivono al riavvio.
     FEEDBACK_OUTBOX: 'feedbackOutbox',
@@ -653,11 +651,11 @@
     // "Solo modelli a pesi aperti": quando true, Filo rifiuta OGNI modello
     // proprietario — Anthropic compresa — e lavora solo con modelli a pesi
     // aperti serviti da fornitori indipendenti. Vale anche con "usa modelli
-    // predefiniti" attivo (cioè con i crediti di Filo): è una scelta di chi usa
+    // predefiniti" attivo (cioè con la chiave di Filo): è una scelta di chi usa
     // Filo, non una preferenza che la config condivisa può scavalcare.
     openWeightsOnly: false,
     // #962 — con una chiave OpenRouter propria, le richieste pagate con lei partono senza la lista dei fornitori
-    // esclusi. Spento di serie: chi ha messo la chiave solo per non consumare i crediti resta coperto.
+    // esclusi. Spento di serie: chi ha messo la chiave solo per non consumare la sua settimana resta coperto.
     ownKeyAllProviders: false,
     // Come OpenRouter ordina gli host per chi usa Filo: '' lascia la scelta della config condivisa,
     // altrimenti una di PROVIDER_SORTS. Sta sopra anche all'ordinamento dei singoli modelli predefiniti.
@@ -1114,9 +1112,6 @@
     // #842 — i tasti di Spiega, Traduci, Salva per dopo e Aiuto scelti dall'utente, per id dell'azione; '' o assente
     // vale il tasto di serie (SN_TASTI.AZIONI_FILO).
     scorciatoie: {},
-    // #818 — l'avviso prima che i crediti finiscano: quando la proiezione dice che durano al più `giorni`, o il saldo
-    // scende sotto `percento` dei crediti d'ingresso. Le soglie sono ipotesi della spec: si cambiano da qui.
-    avvisoCrediti: { attivo: true, giorni: 2, percento: 10 },
     // Suoneria di timer e sveglie, un id di SN_SOUNDS. Di serie una calda, che richiama un oggetto (#1267): chi
     // ne ha scelta una la tiene; la vecchia «Standard» scritta senza sceglierla la cambia src/main/services/suoneriaMigrazione.js.
     timerRingtone: 'bell',
@@ -1195,8 +1190,6 @@
       return testo.trim() ? `${testo}\n${nota}` : nota;
     },
   });
-  // Le soglie dell'avviso dei crediti (#818): 0 spegne quella condizione. Le usano la pagina, la chat e la proiezione.
-  const AVVISO_CREDITI_LIMITI = Object.freeze({ giorni: Object.freeze([0, 30]), percento: Object.freeze([0, 100]) });
   function opzioniBarraLaterale(v) {
     const d = DEFAULT_SETTINGS.barraLaterale;
     const o = v && typeof v === 'object' ? v : {};
@@ -1857,7 +1850,6 @@
     agentStyleLength,
     BARRA_LATERALE_LIMITI,
     ALLEGATI_CHAT,
-    AVVISO_CREDITI_LIMITI,
     opzioniBarraLaterale,
     opzioniPannelloDestro,
     MENU_ICONE_LIMITI,

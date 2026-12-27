@@ -94,9 +94,6 @@ test('mandata dal riquadro compare in Bacheca, diventa «inviata» col numero e 
     const r = await globalThis.chrome.storage.local.get('sn_feedback_client_id');
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const tag = await H.cardTag('fbDoc-986', await H.hashClientId(r.sn_feedback_client_id));
-    const fresh = globalThis.SN_CREDITS.freshState();
-    fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
-    await globalThis.SN_CREDITS.writeState(fresh);
     const schede = [{
       _id: 'fbDoc-986', clientIdTag: tag, status: 'done', statusPublic: 'closed',
       name: 'Salva non salvava', seq: 986, subSeq: 0, userNote: 'Adesso Salva salva davvero.',
@@ -228,9 +225,6 @@ test('una segnalazione mandata prima dell\'elenco: la sezione non dice che non c
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   // Chi aggiorna: Filo conosce il numero della segnalazione, la copia locale no.
   await app.evaluate(async () => {
-    const fresh = globalThis.SN_CREDITS.freshState();
-    fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
-    await globalThis.SN_CREDITS.writeState(fresh);
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: 'cid-tester-di-settembre' });
     await globalThis.SN_FEEDBACK_MINE.ricordaId('fbDoc-vecchia');
   });

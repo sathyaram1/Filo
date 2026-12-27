@@ -204,7 +204,7 @@
   // `frasi`: come ogni argomento dice quello che ha fatto («imparato # parole da cercare»). '' se non c'è niente da dire.
   function titoloRiga(r, frasi = {}) {
     const voci = (r && Array.isArray(r.voci) ? r.voci : []).filter((v) => v && (v.k === 'fatta' || v.k === 'proposta'));
-    if (!voci.length) return r && r.crediti ? 'Filo non ha riletto la giornata: i crediti sono finiti' : '';
+    if (!voci.length) return r && r.crediti ? 'Filo non ha riletto la giornata: hai raggiunto il limite' : '';
     const fatte = voci.filter((v) => v.k === 'fatta' || v.stato === 'fatta');
     const proposte = voci.length - fatte.length;
     const parti = [];

@@ -1,7 +1,7 @@
 // Pacchetto #1694 (#591.4, #591.1, #830.3) nelle Opzioni: accanto al limite di spesa la riga dice che vale per la
-// chiave propria e cosa vuol dire 0 o vuoto, e la spesa mostrata è quella che il limite conta; coi crediti riscattati
-// e senza chiave, un modello che i crediti non pagano non porta un costo in crediti ma lo dice. Senza il fix: nessuna
-// riga, la spesa coi crediti nel conto, «≈ N crediti» accanto a gpt-5.
+// chiave propria e cosa vuol dire 0 o vuoto, e la spesa mostrata è quella che il limite conta; con la chiave di
+// Filo, un modello che lei non usa non porta un costo ma lo dice. Senza il fix: nessuna riga, la spesa di Filo nel
+// conto, una cifra accanto a gpt-5.
 // Il finto server è quello di tests/crediti-solo-politica.spec.mjs, ridotto, più il listino di OpenRouter.
 
 import { createServer } from 'node:http';
@@ -113,7 +113,7 @@ test('il limite di spesa: la riga sotto il campo dice che vale per la tua chiave
   await expect(riga).toHaveText(/^Nessun limite/);
 });
 
-test('crediti riscattati, nessuna chiave: gpt-5 sulla chat non mostra «≈ N crediti» ma dice che coi crediti non si usa', async ({ app, shell, openTab }) => {
+test('con la chiave di Filo e nessuna propria: gpt-5 sulla chat non mostra una cifra ma dice che serve la tua chiave', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await redirectHosts(app);
@@ -139,8 +139,8 @@ test('crediti riscattati, nessuna chiave: gpt-5 sulla chat non mostra «≈ N cr
   const costi = chat.locator('.sn-chain-cost');
   await expect(costi.first()).toHaveText('solo con la tua chiave', { timeout: 15_000 });
   await expect(costi.first()).toHaveAttribute('title', /^Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
-  // Il ripiego che i crediti pagano tiene la sua cifra.
-  await expect(costi.nth(1)).toHaveText(/^≈ [\d,.]+ credit/);
+  // Il ripiego che la chiave di Filo usa tiene la sua cifra.
+  await expect(costi.nth(1)).toHaveText(/^≈ [\d,.]+ \$$/);
   await expect(chat.locator('.sn-chain-warn')).toHaveText('Con «gpt» questa funzione non parte con la chiave di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.', { timeout: 10_000 });
   await chat.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/1694-modello-non-coi-crediti.png' }).catch(() => {});

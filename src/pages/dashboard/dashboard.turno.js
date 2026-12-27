@@ -68,7 +68,6 @@ const START_LABELS = {
   PROGRAMMA_PREDEFINITO: 'Apro le App predefinite…',
   REGISTRA_SCHERMO: 'Preparo la registrazione…',
   INSTALLA_AGGIORNAMENTO: 'Cerco la versione nuova…',
-  RIMEDIO_CREDITI: 'Guardo i crediti…',
   PULSANTE_PREFERENZE: 'Uso le Preferenze…',
   CHIUDI_SCHEDE: 'Chiudo le schede…',
   ACCOUNT: 'Sistemo l\'accesso…',
@@ -385,7 +384,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     }
     // Un turno fallito non lascia a schermo il testo parziale del tentativo.
     if (streamBubble) { streamBubble.remove(); streamBubble = null; }
-    // Chi non ha crediti scrive alla chat l'invito che ha ricevuto: lo riscatta lei, invece di mandarlo a ricopiarlo (#664).
+    // Chi non ha una chiave scrive alla chat l'invito che ha ricevuto: lo riscatta lei, invece di mandarlo a ricopiarlo (#664).
     const invito = r?.code === 'NO_API_KEY' && !internal && !daModello ? await riscattaDallaChat(userMessage) : null;
     if (invito && invito.ok) {
       bubblesEl.appendChild(makeBubble({ role: 'filo', text: invito.message }));
@@ -409,10 +408,10 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     retry.addEventListener('click', riprova);
     err._riprova = riprova;
     // #598 — senza nessuna chiave «Riprova» non porta da nessuna parte: la
-    // strada è la pagina Crediti, e sta qui sotto, non in un menu. Lo stesso
+    // strada è la pagina dell'uso, e sta qui sotto, non in un menu. Lo stesso
     // quando il servizio ha rifiutato la chiave (#629): è lì che si cambia.
     // Il main dice se è un rifiuto della chiave (un 403 di moderazione non
-    // lo è: lì Crediti non c'entra); per le risposte senza quel campo vale
+    // lo è: lì quella pagina non c'entra); per le risposte senza quel campo vale
     // lo status.
     const W = window.SN_WALLET;
     const keyRefused = r && 'keyRefused' in r ? Boolean(r.keyRefused) : Boolean(W && W.isKeyRefusalStatus(r?.status));
@@ -453,11 +452,11 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       retry.classList.add('dash-action-btn-primary');
     }
     row.appendChild(retry);
-    if (r?.code === 'NO_API_KEY') err.dataset.senzaCrediti = '1';
-    // Arrivati i crediti, una domanda vera riparte da sola (#1692.1); un codice d'invito scritto in chat non è una domanda.
-    if (r?.code === 'NO_API_KEY' && !invito) err._riprovaConICrediti = riprova;
+    if (r?.code === 'NO_API_KEY') err.dataset.senzaChiave = '1';
+    // Arrivata la chiave, una domanda vera riparte da sola (#1692.1); un codice d'invito scritto in chat non è una domanda.
+    if (r?.code === 'NO_API_KEY' && !invito) err._riprovaConLaChiave = riprova;
     // #524 — durante l'accoglienza il solo "Riprova" è un vicolo cieco: se il
-    // modello non risponde (rete assente, provider giù, crediti finiti) alla
+    // modello non risponde (rete assente, provider giù, limite raggiunto) alla
     // home non ci si arriva più. L'uscita sta qui, accanto, dove l'utente
     // guarda.
     if (Accoglienza.isActive()) row.appendChild(Accoglienza.makeSkipOnboardingBtn('Salta e vai alla home'));
@@ -501,7 +500,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       filoBubble.remove();
     }
     // #629 — la chiave OpenRouter dell'utente è stata rifiutata e ha
-    // risposto la chiave personale (i crediti di Filo): una riga discreta
+    // risposto la chiave personale (quella di Filo): una riga discreta
     // sotto la risposta, non un errore: la risposta è arrivata.
     if (r.keyFallback && window.SN_WALLET) {
       const note = document.createElement('div');
