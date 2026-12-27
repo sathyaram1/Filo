@@ -168,6 +168,13 @@ Due chiusure improvvise in un minuto e al terzo avvio c'è un elenco di app
 parte. Un'area che lancia un errore da `avvia` o da una lista (`schermate`, `fonti`…)
 porta a quell'elenco: un errore che si può prevedere si gestisce dentro l'area.
 
+## Appena acceso il telefono
+
+Come casa, Filo parte prima del codice di sblocco, quando archivio e impostazioni non
+si leggono ancora: finché `FiloApp.aperta` è falso la finestra resta vuota, `servizi` non
+si tocca e nessuna area parte. Dopo il codice tutto parte da sé. Un'altra attività o un
+servizio resta senza `directBootAware`, o dovrà reggere lo stesso caso.
+
 ## Le librerie, e perché queste
 
 | Per cosa | Quale | Perché |
