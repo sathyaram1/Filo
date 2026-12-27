@@ -337,6 +337,12 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
     wc.emetti('did-navigate', {}, 'https://subito.example/', 200);
   };
 
+  // La pagina arrivata mette qualcosa a schermo, e Filo la fotografa.
+  const mostra = async (wc) => {
+    wc.schermo = 0xff000000;
+    while (wc._filoVuotaFinoA > ora) await new Promise((ok) => setTimeout(ok, 5));
+  };
+
   const scartato = schedaFinta(P);
   arriva(scartato);
   ora += 400;
