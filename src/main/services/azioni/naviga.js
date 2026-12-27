@@ -34,7 +34,7 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
   if (file) {
     if (typeof action._fileDelComputer !== 'string' || !action._fileDelComputer) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'non_giudicato' } };
     if (action._fileFoglio === true) {
-      const n = await require('../fogli').apriInSchede([action._fileDelComputer], winOf(sender), { sfondo: action.background === true });
+      const n = await require('../fogli').apriInSchede([action._fileDelComputer], winOf(sender), { sfondo: background });
       return n ? { executed: true, kept: true, output: { opened: true, file: action._fileDelComputer } }
         : { executed: false, kept: true, output: { blocked: 'file', motivo: 'tipo', percorso: action._fileDelComputer } };
     }
