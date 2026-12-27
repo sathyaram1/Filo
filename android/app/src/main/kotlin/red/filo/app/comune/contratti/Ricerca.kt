@@ -44,6 +44,7 @@ data class VoceDiRicerca(
     val apri: Apertura,
 )
 
+/** In tabella c'è il nome: non si cambia più (InTestoTest). */
 enum class TipoDiVoce { APP, PERSONA, CHAT, IMPOSTAZIONE, FILE, PAGINA, FILO }
 
 data class Parola(val testo: String, val origine: Origine)
