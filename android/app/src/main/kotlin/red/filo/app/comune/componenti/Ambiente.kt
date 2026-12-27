@@ -98,13 +98,14 @@ val LocalAmbiente = staticCompositionLocalOf<Ambiente> { error("Fuori da Ambient
 
 /** Attorno a ogni schermata: tiene il menu aperto e ciò che si sta trascinando sopra tutto il resto. [sfondo] nullo: dietro si vede la finestra. */
 @Composable
-<<<<<<< origin/main
-fun AmbienteFilo(bozza: Bozza, naviga: (String, String?) -> Unit = { _, _ -> }, sfondo: Color? = Tema.sfondo, contenuto: @Composable () -> Unit) {
-    val ambiente = remember(bozza) { Ambiente(bozza, naviga) }
-=======
-fun AmbienteFilo(bozza: Bozza, argomenti: Argomenti = SenzaArgomenti, contenuto: @Composable () -> Unit) {
-    val ambiente = remember(bozza, argomenti) { Ambiente(bozza, argomenti) }
->>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
+fun AmbienteFilo(
+    bozza: Bozza,
+    argomenti: Argomenti = SenzaArgomenti,
+    naviga: (String, String?) -> Unit = { _, _ -> },
+    sfondo: Color? = Tema.sfondo,
+    contenuto: @Composable () -> Unit,
+) {
+    val ambiente = remember(bozza, argomenti) { Ambiente(bozza, argomenti, naviga) }
     CompositionLocalProvider(LocalAmbiente provides ambiente) {
         Box(Modifier.fillMaxSize().background(sfondo ?: Color.Transparent)) {
             contenuto()
