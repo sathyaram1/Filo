@@ -257,7 +257,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
 
     /** Un rifiuto; al secondo Filo smette, e nel filo resta come rimetterlo. */
     suspend fun rifiuta(cosa: Proposta, volte: Int, nelFilo: Boolean = true) {
-        via = cosa to servizi.bozza.contenuto.value.testo
+        via = servizi.bozza.contenuto.value.testo.ifEmpty { null }?.let { cosa to it }
         val prima = imparate.rifiuti[cosa.tipo] ?: 0
         repeat(volte) { servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.RIFIUTATA, cosa = cosa.tipo, tipo = cosa.tipo)) }
         impara(servizi.archivio.scelte().di(Dove.RICERCA).first())
