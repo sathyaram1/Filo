@@ -47,7 +47,7 @@
     if (!u) return '';
     if (u.error) return u.error;
     const fermo = u.esito === 'tetto' || u.esito === 'giri' ? ', fermato al limite di spesa' : '';
-    return `${maiuscola(giornoDetto(u.giorno))}:${u.nuovi ? quante(c, u.nuovi) : 'niente di nuovo'}${fermo}.`;
+    return `${maiuscola(giornoDetto(u.giorno))}: ${u.nuovi ? quante(c, u.nuovi) : 'niente di nuovo'}${fermo}.`;
   }
   function rigaDiStato(c) {
     if (c.inCorso) return `${c.inCorso}…`;
