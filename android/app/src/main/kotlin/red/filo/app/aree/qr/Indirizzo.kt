@@ -80,16 +80,25 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
         private const val TANTO = 500
         private val ESTENSIONI = listOf("apk", "apks", "apkm", "xapk", "aab")
         private val IN_CASA = Regex("""^((10|127|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+(\.\d+)?$|f[cd][0-9a-f]{2}:|fe80:)""")
-        private val RINVII = setOf("url", "l.php", "redirect", "redir", "away.php", "linkfilter", "link", "go", "out", "l", "cread.php", "deeplink")
         private val CON_NOME = Regex("^https?://", RegexOption.IGNORE_CASE)
-        private val NUDO = Regex("""^(www\.\S+\.\S+|[a-z0-9-]+(\.[a-z0-9-]+)*\.(it|com|org|net|eu)([/?#]\S*)?)$""", RegexOption.IGNORE_CASE)
+        private val CON_SPAZI = Regex("""^https?://[^\s/?#]+[/?#][^\r\n]*$""", RegexOption.IGNORE_CASE)
+        private val NUDO = Regex("""^(?:www\.\S+\.\S+|(?:[^\s./?#:@]+\.)+([^\s./?#:@]{2,})(?::\d+)?(?:[/?#]\S*)?)$""", RegexOption.IGNORE_CASE)
 
         /** Nullo se [testo] non è un indirizzo web. Uno scritto senza `https://` si apre protetto. */
         fun leggi(testo: String): Indirizzo? {
             val pulito = testo.trim()
-            if (pulito.any { it.isWhitespace() }) return null
-            val intero = if (CON_NOME.containsMatchIn(pulito)) pulito else if (NUDO.matches(pulito)) "https://$pulito" else return null
-            return intero.toHttpUrlOrNull()?.let(::Indirizzo)
+            // Uno spazio nel percorso ogni browser lo apre. Nel nome del sito, o prima di un altro indirizzo, è un testo.
+            if (pulito.any { it.isWhitespace() } && (!CON_SPAZI.matches(pulito) || "://" in pulito.substringAfter(' '))) return null
+            if (CON_NOME.containsMatchIn(pulito)) return pulito.toHttpUrlOrNull()?.let(::Indirizzo)
+            val fine = (NUDO.matchEntire(pulito) ?: return null).groupValues[1]
+            return if (fine.isEmpty() || esiste(fine)) "https://$pulito".toHttpUrlOrNull()?.let(::Indirizzo) else null
+        }
+
+        /** Se un sito può finire così lo sa Android, col suo elenco: «menu.ristorante.fr» è un sito, la matricola «SN.1234.AB» no. */
+        private fun esiste(fine: String): Boolean {
+            val prova = SpannableString("sito.${fine.lowercase()}")
+            Linkify.addLinks(prova, Linkify.WEB_URLS)
+            return prova.getSpans(0, prova.length, URLSpan::class.java).any { prova.getSpanEnd(it) == prova.length }
         }
 
         private fun comprato(url: HttpUrl): String = runCatching { url.topPrivateDomain() }.getOrNull() ?: url.host
