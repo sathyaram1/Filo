@@ -538,8 +538,8 @@
 
     const elenco = () => libro.fogli.map((f) => ({ nome: f.nome, nascosto: f.nascosto, righe: f.righe.reduce((n, x) => n + (x && quanti(x.v) ? 1 : 0), 0), motivo: f.motivo || '' }));
 
-    return { elenco, vista, finestra, conti, contiColonna, valori, cerca, dove, copia };
+    return { elenco, vista, finestra, conti, contiColonna, piuLungo, valori, cerca, dove, copia };
   }
 
-  global.SN_FOGLIO_VISTA = Object.freeze({ crea, piano });
+  global.SN_FOGLIO_VISTA = Object.freeze({ crea, piano, prove });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
