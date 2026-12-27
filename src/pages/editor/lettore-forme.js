@@ -89,15 +89,28 @@
       for (const el of conRiga()) { if (Number(el.dataset.r) > n) break; meglio = el; }
       return meglio;
     };
+    const linkDi = (e) => e.target.closest('a[data-vicino], a[data-ancora]');
+    function segui(a) {
+      if (a.dataset.vicino) { d.apriVicino(a.dataset.vicino); return; }
+      const el = [...foglio.querySelectorAll('[data-id]')].find((x) => x.dataset.id === a.dataset.ancora);
+      if (el) el.scrollIntoView({ block: 'start' });
+    }
+    foglio.addEventListener('auxclick', (e) => { const a = e.button === 1 && linkDi(e); if (a) { e.preventDefault(); segui(a); } });
+    foglio.addEventListener('keydown', (e) => { const a = e.key === 'Enter' && linkDi(e); if (a) { e.preventDefault(); segui(a); } });
+    foglio.addEventListener('contextmenu', (e) => {
+      const a = linkDi(e);
+      if (!a) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const f = a.dataset.vicino;
+      d.menu(e, [
+        [f ? `Apri «${f}»` : 'Vai alla sezione', () => segui(a)],
+        [f ? 'Copia il nome del file' : 'Copia il nome della sezione', () => d.copia(f || a.dataset.ancora)],
+      ]);
+    });
     foglio.addEventListener('click', (e) => {
-      const a = e.target.closest('a[data-vicino], a[data-ancora]');
-      if (a) {
-        e.preventDefault();
-        if (a.dataset.vicino) { d.apriVicino(a.dataset.vicino); return; }
-        const el = [...foglio.querySelectorAll('[data-id]')].find((x) => x.dataset.id === a.dataset.ancora);
-        if (el) el.scrollIntoView({ block: 'start' });
-        return;
-      }
+      const a = linkDi(e);
+      if (a) { segui(a); return; }
       const c = e.target.closest('input[data-spunta]');
       if (c) {
         const p = MD.spunta(d.testo(), Number(c.dataset.spunta), c.checked);
