@@ -887,7 +887,7 @@ async function registraAvvisi(app) {
   return () => app.evaluate(() => globalThis.__avvisiMandati.splice(0));
 }
 
-test('da un file aperto, un Word o una sottocartella della stessa cartella dicono perché non si aprono, da ogni strada, e il Word si apre col suo programma', async ({ app, avvisi }) => {
+test('da un file aperto, un foglio di calcolo o una sottocartella della stessa cartella dicono perché non si aprono, da ogni strada; il foglio va al suo programma, un Word si apre in Filo',async ({ app, avvisi }) => {
   test.setTimeout(90_000);
   const { dir, file } = preparaLibro();
   const { id, indice } = await apriIndice(app, file);
