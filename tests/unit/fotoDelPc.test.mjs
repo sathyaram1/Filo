@@ -24,7 +24,8 @@ const caricaOriginale = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return { app: { getPath: () => userData, isPackaged: false, on() {}, whenReady: () => new Promise(() => {}) }, session: {}, ipcMain: { on() {}, handle() {} }, BrowserWindow: { getAllWindows: () => [] } };
   if (/immagineRidotta$/.test(request)) {
-    return { siLegge: (f) => /\.jpg$/.test(f), conRiduttore: (lavoro) => lavoro(async ({ file }, { lato }) => ({ dato: `data:image/jpeg;base64,${Buffer.from(`${file}|${lato}`).toString('base64')}` })) };
+    const jpeg = (testo) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(testo)]).toString('base64');
+    return { siLegge: (f) => /\.jpg$/.test(f), conRiduttore: (lavoro) => lavoro(async ({ file }, { lato }) => ({ dato: `data:image/jpeg;base64,${jpeg(`${file}|${lato}`)}` })) };
   }
   return caricaOriginale.call(this, request, parent, isMain);
 };
