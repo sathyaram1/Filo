@@ -158,14 +158,13 @@ class IlFiloTest {
         }
         assertTrue("se ne sono caricati altri pezzi: $viste", viste > PASSO * 2)
 
-        val fonte = servizi.aree.fonti.single { it.nome == "filo" }
-        runBlocking { fonte.cerca("prepara") }
-        for ((frase, quante) in listOf("caldaia" to 1, "preventivo cald" to 1, "v" to 50)) {
-            val tempo = measureTimeMillis { assertEquals(quante, runBlocking { fonte.cerca(frase) }.size) }
+        cerca("prepara")
+        for ((frase, quante) in listOf("caldaia" to 1, "preventivo cald" to 1, "v" to MOSTRATI + 1)) {
+            val tempo = measureTimeMillis { assertEquals(quante, cerca(frase).size) }
             assertTrue("«$frase» in $tempo ms", tempo < 100)
         }
-        val trovata = runBlocking { fonte.cerca("caldaia") }.single().apri as red.filo.app.comune.contratti.Apertura.Schermata
-        schermo.runOnUiThread { servizi.navigazione.apri(trovata.nome, trovata.argomento) }
+        assertEquals("oltre il tetto lo dice", "Ce ne sono altri: aggiungi una parola", cerca("v").last().nome)
+        toccaIlRisultato("caldaia")
         aspetta("il preventivo della caldaia")
         assertTrue("con intorno ciò che c'era", siVede("voce 401") && siVede("voce 403"))
         schermo.onNodeWithText("Torna ad adesso").performClick()
