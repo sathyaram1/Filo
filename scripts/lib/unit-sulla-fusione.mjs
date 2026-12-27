@@ -392,7 +392,7 @@ export function lanciaUnit(dir, base, nome, { file = null } = {}) {
   env.FILO_UNIT_LONTANE = '0';
   let r;
   try {
-    const reporter = ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${REPORTER}`, `--test-reporter-destination=${dest}`];
+    const reporter = flagDelRegistro(dest);
     // Nessun tempo d'orologio qui sopra: un file fermo lo chiude la guardia del lanciatore, anche nella riprova (#1063).
     const args = file ? [runner, ...reporter, SOLO, ...file] : [runner, ...reporter];
     r = spawnSync(process.execPath, args, { cwd: dir, env, stdio: ['ignore', fd, fd], windowsHide: true });
