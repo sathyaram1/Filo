@@ -480,6 +480,7 @@ function campoBonus(campo, valore) {
   const fermo = chiusoInIncognito();
   if (fermo) return fermo;
   const { errori } = Bonus.impostaCampi({ [String(campo)]: String(valore || '') });
+  riconfronta();
   avvisa();
   return errori.length ? no(errori[0]) : { ok: true };
 }
