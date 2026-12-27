@@ -70,6 +70,14 @@ Le cose che non si vedono dal codice:
 - **Chi scrive una risposta o un'azione dice di quale domanda è** (il campo `domanda`, anche a
   ogni `aggiorna`). Due domande possono partire insieme: senza, il filo non sa di chi è la
   risposta e non la attribuisce a nessuna.
+- **Un'azione parte solo da `servizi.esegui(...)`**, mai da `azione.esegui`: è lì che si
+  scrive la riga nel filo. `daFuori = true` se fra ciò che il modello ha letto c'è un
+  testo che l'utente non ha scritto (un allegato, una notifica, una pagina, l'esito di una
+  ricerca): non parte niente, e resta la riga che aspetta il tocco. `scritta` è quando
+  l'utente ha scritto la frase, anche per una rimasta in coda.
+- **Le parole di una riga** («Cambia», «Apri», l'altra strada) sono dati, `Seguito`. Chi
+  mostra il filo passa a `MessaggioDelFilo` un `alSeguito` che chiama
+  `servizi.segui(evento, seguito)`: senza, le parole non si vedono.
 - **Una voce di ricerca dice come si apre con un dato**, mai con una funzione: sta in
   tabella, e vale dopo un riavvio.
 - **Una fonte che cresce senza fine risponde da sé** (`FonteDiRicerca.cerca`) invece di
