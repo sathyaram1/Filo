@@ -180,6 +180,7 @@
 
     async function esporta() {
       const copia = d.cloneNode(true);
+      for (const n of [...copia.getElementsByTagNameNS(NS.text, 'placeholder')]) if (n.hasAttribute('filo-era')) n.replaceWith(n.textContent);
       conSpazi(X.giu(copia.documentElement, 'body', 'text'));
       const testo = X.scrivi(copia).replace(/<!--filo:\d+-->/g, '');
       const cambi = { 'content.xml': testo };
