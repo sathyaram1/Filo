@@ -167,12 +167,13 @@
   // «Non farlo più» spegne l'argomento, uno per voce se la riga ne porta più d'uno; già spento, non compare.
   function vociSpegni(voci) {
     const c = cfg();
-    const fatta = (label, cosa) => ({ type: 'item', icon: icona('stop', 16), label, onClick: () => { spegni(cosa).catch(() => {}); } });
-    if (!c.acceso) return [];
-    if (!voci.length) return [fatta('Non farlo più', { acceso: false })];
-    const argomenti = new Map(voci.map((x) => [x.argomento, x.titolo]));
-    return [...argomenti].filter(([id]) => global.SN_RIFLESSIONE.argomentoAcceso(c, id))
-      .map(([id, titolo]) => fatta(argomenti.size > 1 ? `Non farlo più · ${titolo}` : 'Non farlo più', { argomenti: { [id]: false } }));
+    const fatta = (label, fai) => ({ type: 'item', icon: icona('stop', 16), label, onClick: () => { fai().catch(() => {}); } });
+    if (!voci.length) return c.acceso ? [fatta('Non farlo più', () => spegni({ acceso: false }))] : [];
+    const argomenti = new Map(voci.map((x) => [x.argomento, x]));
+    return [...argomenti].filter(([id, x]) => trovato(x) || (c.acceso && global.SN_RIFLESSIONE.argomentoAcceso(c, id)))
+      .map(([id, x]) => fatta(argomenti.size > 1 ? `Non farlo più · ${x.titolo}` : 'Non farlo più',
+        // Un compito dell'utente non si perde: si sospende, e in Ricorrenti si riprende.
+        () => (trovato(x) ? compito('stato', { id: x.compito, stato: 'sospendi' }) : spegni({ argomenti: { [id]: false } }))));
   }
   function vociMenu(target) {
     const r = target && target.closest ? target.closest('.dash-riflessione') : null;
