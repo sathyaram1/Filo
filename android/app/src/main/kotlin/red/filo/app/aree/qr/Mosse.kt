@@ -124,9 +124,15 @@ internal class Mosse(private val contesto: Context, private val davanti: Sguardo
             "Collegati al Wi-Fi $rete", rete, "Wi-Fi $rete", "Rete: $rete\n$come", c.password ?: c.rete, if (c.password != null) "Copia la password" else "Copia il nome", c.password != null,
             CosaTrascinabile("Wi-Fi $rete", Allegato.Testo("La rete Wi-Fi $rete")),
         ) {
-            if (Build.VERSION.SDK_INT >= 30 && daSe && davanti.apri(Intent(Settings.ACTION_WIFI_ADD_NETWORKS).putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(suggerita(c) ?: return@Mossa aMano(c, rete))))) Fatto.PREPARATO
-            else aMano(c, rete)
+            if (Build.VERSION.SDK_INT >= 30 && chiedi(c)) Fatto.PREPARATO else aMano(c, rete)
         }
+    }
+
+    /** La domanda di Android, col suo sì: la rete la salva lui. Vuole sapere chi glielo chiede, e lo sa solo da una finestra aperta. */
+    @RequiresApi(30)
+    private fun chiedi(c: Contenuto.Wifi): Boolean {
+        val rete = if (c.chiusa == Contenuto.Wifi.Chiusa.ALTRO) return false else suggerita(c) ?: return false
+        return davanti.apri(Intent(Settings.ACTION_WIFI_ADD_NETWORKS).putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(rete)))
     }
 
     /** Dove Android non prende la rete da un'app, resta la strada di chi la scrive a mano: con la password già copiata. */
