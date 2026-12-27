@@ -37,23 +37,29 @@ internal class Contesto(private val servizi: Servizi, private val allegati: Alle
         // rifiuta, farebbe rifiutare anche questa.
         val prima = eventi().first().filter { (it.quando < domanda.quando || (it.quando == domanda.quando && it.id < domanda.id)) && aperte[it.id]?.fermo !in NON_PASSATE }
             .map { if (it.inDubbio() && (soloAccettati || aperte[it.id]?.fermo != Fermo.RETE)) it.senzaAllegati() else it }
-        val storia = ritaglia(pesati(prima), adesso())
-        val presenti = storia.mapTo(HashSet<Long?>()) { it.first.id }
-        val giri = Giri()
-        for ((evento, _) in storia) giri.evento(evento)
+        val storia = ritaglia(pesati(prima), adesso()).map { it.first }
+        val presenti = storia.mapTo(HashSet<Long?>()) { it.id }
+        // Insieme, e aspettando le copie: quanto pesano si sa solo dopo.
+        val domande = (storia + domanda).filter { it.cosa is CosaNelFilo.Domanda }
+        val allegati = domande.map { (it.cosa as CosaNelFilo.Domanda).allegati }
+        val preparate = servizi.argomenti.perIlModello(domande.map { it.perIlModello() })
+        val giri = Giri(domande.map { it.id }.zip(preparate).toMap())
+        for (evento in storia) giri.evento(evento)
         giri.ultimo?.daRicordare()
-        val miei = blocchi(domanda, interi = true)
+        val miei = preparate.last().blocchi()
         miei.last().daRicordare()
         // Una conferma va via con la sua domanda: tolta dal filo, o più vecchia di ciò che si manda, non parte più.
         val aspettano = aperte.filter { (id, d) -> id in presenti && d.fermo == Fermo.CONFERMA }.values.flatMap { it.conferme }
-        giri.metti("user", miei + testo(adessoE(domanda.quando, storia.map { it.first }.filter { it.id in aperte }, aspettano)))
+        giri.metti("user", miei + testo(adessoE(domanda.quando, storia.filter { it.id in aperte }, aspettano)))
         if (detto.isNotBlank()) giri.metti("assistant", listOf(testo(detto.trimEnd())))
         if (detto.isNotBlank() || dati.fatti.isNotEmpty()) giri.metti("user", listOf(testo(ripresa(dati, detto))))
-        val peso = storia.sumOf { it.second } + peso(domanda) + tokenDi(detto, altri = 4_000)
+        val peso = (storia + domanda).sumOf { pesoDelTesto(it) } + servizi.argomenti.pesoDi(allegati, preparate) + tokenDi(detto, altri = 4_000)
         // Una domanda ancora aperta può non averlo già scritto sulla risposta: lo sa la sua riga.
-        val diAltri = storia.any { it.first.diAltri } || aperte.any { (id, d) -> (d.haLetto || d.diAltri) && (id in presenti || d.risposta in presenti) }
-        return Pronto(giri.messaggi.mapTo(mutableListOf()) { (ruolo, b) -> messaggio(ruolo, b) }, peso + pesoFisso(), diAltri, sospetti = !soloAccettati && storia.any { it.first.inDubbio() && aperte[it.first.id]?.fermo == Fermo.RETE })
+        val diAltri = storia.any { it.diAltri } || aperte.any { (id, d) -> (d.haLetto || d.diAltri) && (id in presenti || d.risposta in presenti) }
+        return Pronto(giri.messaggi.mapTo(mutableListOf()) { (ruolo, b) -> messaggio(ruolo, b) }, peso + pesoFisso(), diAltri, sospetti = !soloAccettati && storia.any { it.inDubbio() && aperte[it.id]?.fermo == Fermo.RETE })
     }
+
+    private fun Evento.perIlModello() = (cosa as CosaNelFilo.Domanda).let { Messaggio.DellUtente("[${ora(quando)}]\n${it.testo}", it.allegati) }
 
     private fun Evento.senzaAllegati() = copy(cosa = (cosa as CosaNelFilo.Domanda).let { d -> d.copy(allegati = d.allegati.map { Allegato.Testo(nonPiuDavanti(it)) }) })
 
