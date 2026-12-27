@@ -257,13 +257,11 @@ class FileNellaRicercaTest {
         fun rispondi(esito: Int) {
             campo.performTextReplacement("Ringhiera")
             campo.performImeAction()
-            lateinit var domanda: org.robolectric.shadows.ShadowActivity.IntentForResult
-            aspetta("la domanda") { shadowOf(schermo.activity).nextStartedActivityForResult?.also { domanda = it } != null }
+            val prima = domande
+            aspetta("la domanda") { shadowOf(schermo.activity).lastIntentSenderRequest != prima }
+            domande = shadowOf(schermo.activity).lastIntentSenderRequest
             if (esito == Activity.RESULT_OK) file.vuoleUnSi = false
-            schermo.runOnUiThread {
-                @Suppress("DEPRECATION")
-                schermo.activity.onActivityResultDiProva(domanda.requestCode, esito)
-            }
+            schermo.runOnUiThread { schermo.activity.activityResultRegistry.dispatchResult(domande!!.requestCode, esito, null) }
             schermo.waitForIdle()
         }
         rispondi(Activity.RESULT_CANCELED)
