@@ -127,7 +127,18 @@
       foglio.rinumera();
       return A;
     }
+    // Un elenco chiuso ha solo le sue voci: se ne scrive una intera, o nessuna.
+    const chiuso = (c) => !!(c && c.scelte && !c.libera);
+    let battuta = { id: '', t: '', ora: 0 };
+    function scegli(P, c, t) {
+      const ora = Date.now();
+      battuta = { id: c.id, t: (battuta.id === c.id && ora - battuta.ora < 1000 ? battuta.t : '') + t, ora };
+      const voce = global.SN_DOC_CAMPI.voce(c, battuta.t, true) || global.SN_DOC_CAMPI.voce(c, t, true);
+      if (voce) { riempi([{ P, c, valore: voce }]); tocca(c.id); return; }
+      if (su.rifiuto) su.rifiuto(P, c, !t.trim());
+    }
     function togliInCampo(P, c, a, b) {
+      if (chiuso(c)) { if (!c.vuoto) { campi.scrivi(P, c, ''); fuori([P]); } return { P, a: c.da }; }
       const i = Math.min(a - c.da, c.valore.length);
       const j = Math.min(b - c.da, c.valore.length);
       if (i === j) return { P, a: c.da + i };
