@@ -126,7 +126,7 @@ test('una foto già mostrata in chat diventa lo sfondo dal tasto destro e a paro
     D.scarica = async (url) => new Response((/800px/.test(url) ? globalThis.__quadro(Number(/Gatto_(\d)/.exec(url)[1]), 800, 500) : globalThis.__quadro(Number(/Gatto_(\d)/.exec(url)[1]))).toPNG(), { status: 200 });
   });
   const page = await home(app);
-  const larga = () => page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); return i.naturalWidth; }, sfondo(page));
+  const larga = () => page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); return i.naturalWidth; }, await sfondo(page));
   await chiedi(page, 'trovami una foto di un gatto');
   const foto = page.locator('.filo-galleria-img');
   await expect(foto).toHaveCount(2, { timeout: 20_000 });
