@@ -121,6 +121,13 @@ function nomeDi(url, percorso) {
   try { return decodeURIComponent(new URL(url).pathname.split('/').pop() || '') || new URL(url).hostname; } catch (_) { return 'video'; }
 }
 
+async function spentoSulSito(url) {
+  try {
+    const { hostname: h } = new URL(url);
+    return !!h && ((await globalThis.SN_STORAGE.getSettings()).blocklist || []).some((d) => typeof d === 'string' && (h === d || h.endsWith(`.${d}`)));
+  } catch (_) { return false; }
+}
+
 const taglia = () => require('./funzioniBuild').salvaVideoInStreaming;
 
 async function apri(sender) {
