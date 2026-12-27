@@ -132,38 +132,35 @@ function cheNominano(f, area, soglia) {
   return trovati.length > soglia ? trovati.filter((s) => s === `tests/${nome.toLowerCase()}`) : trovati;
 }
 
-/** `area` intera se sta nella soglia, sennò i soli spec che nominano `f`, e l'area in `larghe`. PURA. */
-function entroLaSoglia(f, area, { soglia, larghe }) {
-  if (area.length <= soglia) return area;
-  larghe.push({ file: f, area });
-  return cheNominano(f, area, soglia);
+/**
+ * Gli spec che un file porta sempre, anche in un'area larga: lui stesso se è uno spec, e PROVE_DI_CHI_DECIDE (per nome
+ * esatto: come area, `filo-action-levels` si porterebbe dietro tutti gli spec `filo-*`). Le prove dei giri no, si
+ * lanciano per numero: un ramo che ne sposta qualcuna ne trascinerebbe centinaia. PURA.
+ */
+function sempre(f) {
+  return [
+    ...(/^tests\/(?!verifica\/).*\.spec\.mjs$/.test(f) ? [senzaEstensione(f)] : []),
+    ...(PROVE_DI_CHI_DECIDE.get(f) || []).map((p) => `tests/${p}`),
+  ];
 }
 
 /**
- * Gli spec dei file cambiati per nome: quelli dell'area, gli spec che il ramo cambia e PROVE_DI_CHI_DECIDE, che partono
- * sempre. Senza l'elenco dei tracciati si risponde coi soli nomi esatti, e filtra chi chiama. PURA.
- * → { specs, larghe: [{ file, area }] }
+ * Gli spec dei file cambiati per nome, senza soglia: quelli dell'area e quelli che partono sempre. Senza l'elenco dei
+ * tracciati si risponde coi soli nomi esatti, e filtra chi chiama. PURA.
  */
-export function specPerNome(changed, tracked, { soglia = SOGLIA_AREA } = {}) {
+export function specsForChangedFiles(changed, tracked) {
   const specs = new Set();
-  const larghe = [];
   const tracciati = new Set((Array.isArray(tracked) ? tracked : []).map(senzaEstensione));
-  // Le prove dei giri (tests/verifica/…) si lanciano per numero: un ramo che ne sposta qualcuna ne trascinerebbe centinaia.
   const elenco = [...tracciati].filter((s) => /^tests\/[^/]+$/.test(s));
   for (const f of new Set(Array.isArray(changed) ? changed : [])) {
-    if (/^tests\/(?!verifica\/).*\.spec\.mjs$/.test(f)) specs.add(senzaEstensione(f));
     const nomi = nomiDiArea(f);
-    // Per nome esatto: come area, `filo-action-levels` si porterebbe dietro tutti gli spec `filo-*`.
-    for (const p of PROVE_DI_CHI_DECIDE.get(f) || []) if (!elenco.length || tracciati.has(`tests/${p}`)) specs.add(`tests/${p}`);
+    for (const s of sempre(f)) if (!elenco.length || tracciati.has(s) || f.startsWith(s)) specs.add(s);
     if (!elenco.length) { for (const n of nomi) specs.add(`tests/${n.toLowerCase()}`); continue; }
     const chi = nomi.map((n) => riconosce(n));
-    for (const s of entroLaSoglia(f, elenco.filter((e) => chi.some((r) => r(e))), { soglia, larghe })) specs.add(s);
+    for (const s of elenco) if (chi.some((r) => r(s))) specs.add(s);
   }
-  return { specs: [...specs], larghe };
+  return [...specs];
 }
-
-/** I soli nomi di specPerNome. PURA. */
-export const specsForChangedFiles = (changed, tracked) => specPerNome(changed, tracked).specs;
 
 const JS = /\.(?:m|c)?js$/;
 const SPEC = /^tests\/[^/]+\.spec\.mjs$/;
