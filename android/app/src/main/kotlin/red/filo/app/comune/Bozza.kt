@@ -15,6 +15,8 @@ import red.filo.app.comune.archivio.allegatiInTesto
 import red.filo.app.comune.archivio.lasciateDaTesto
 import red.filo.app.comune.archivio.lasciateInTesto
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.StatoArgomento
+import red.filo.app.comune.contratti.chi
 
 /**
  * Ciò che sta nella barra adesso. È una sola per tutta l'app: una cosa condivisa da un'altra app, trascinata o scelta con
@@ -31,49 +33,81 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     private val _contenuto = MutableStateFlow(iniziale)
     val contenuto: StateFlow<Contenuto> = _contenuto.asStateFlow()
 
-    private val _lasciate = MutableStateFlow(lasciate)
+    private val _stati = MutableStateFlow(emptyMap<String, StatoArgomento>())
 
-    /** Dalla più nuova. */
-    val lasciate: StateFlow<List<Lasciata>> = _lasciate.asStateFlow()
+    /** Come sta ogni argomento, per [chi]: di chi non c'è non c'è niente da dire. Non si salva: chi li prepara lo sa ridire. */
+    val stati: StateFlow<Map<String, StatoArgomento>> = _stati.asStateFlow()
+
+    private val _tolti = MutableStateFlow(emptyList<Allegato>())
+
+    /** Quelli appena tolti: finché la domanda non parte si rimettono con un tocco. */
+    val tolti: StateFlow<List<Allegato>> = _tolti.asStateFlow()
+
+    private val _vuoleLaTastiera = MutableStateFlow(false)
+
+    /** Chi ha appena messo qui una cosa sta per chiedere qualcosa su di lei. */
+    val vuoleLaTastiera: StateFlow<Boolean> = _vuoleLaTastiera.asStateFlow()
 
     fun scrivi(testo: String) = _contenuto.update { it.copy(testo = testo) }
 
-    fun allega(allegato: Allegato) = _contenuto.update { if (allegato in it.allegati) it else it.copy(allegati = it.allegati + allegato) }
+    fun allega(allegato: Allegato) {
+        _tolti.update { prima -> prima.filterNot { it.chi == allegato.chi } }
+        _contenuto.update { com -> if (com.allegati.any { it.chi == allegato.chi }) com else com.copy(allegati = com.allegati + allegato) }
+        apriLaTastiera()
+    }
 
-    fun togli(allegato: Allegato) = _contenuto.update { it.copy(allegati = it.allegati - allegato) }
+    fun togli(allegato: Allegato) = togli(listOf(allegato))
 
-    /** La svuota e dà ciò che c'era: chi manda la domanda la prende in un colpo solo, e due tocchi non la mandano due volte. */
+    fun togli(allegati: List<Allegato>) {
+        val via = allegati.map { it.chi }.toSet()
+        _tolti.value = _contenuto.value.allegati.filter { it.chi in via }
+        _contenuto.update { com -> com.copy(allegati = com.allegati.filterNot { it.chi in via }) }
+    }
+
+    fun rimettiITolti() {
+        val rimessi = _tolti.value
+        _tolti.value = emptyList()
+        rimessi.forEach(::allega)
+    }
+
+    fun scordaITolti() {
+        _tolti.value = emptyList()
+    }
+
+    /** Lo stesso argomento, di cui adesso si sa di più. Falso se nella barra non c'è. */
+    fun aggiorna(allegato: Allegato): Boolean {
+        _tolti.update { prima -> prima.map { if (it.chi == allegato.chi) allegato else it } }
+        _contenuto.update { com -> com.copy(allegati = com.allegati.map { if (it.chi == allegato.chi) allegato else it }) }
+        return allegato in _contenuto.value.allegati
+    }
+
+    fun segna(chi: String, stato: StatoArgomento?) = _stati.update { if (stato == null) it - chi else it + (chi to stato) }
+
+    fun apriLaTastiera() {
+        _vuoleLaTastiera.value = true
+    }
+
+    fun tastieraAperta() {
+        _vuoleLaTastiera.value = false
+    }
+
+    /**
+     * La svuota e dà ciò che c'era: chi manda la domanda la prende in un colpo solo, e due tocchi non la mandano due volte.
+     * Un argomento che non si può usare resta: sotto c'è scritto perché, e l'utente non ha finito di leggerlo.
+     */
     fun prendi(): Contenuto {
         while (true) {
             val com = _contenuto.value
-            if (_contenuto.compareAndSet(com, Contenuto())) return com
+            val (buoni, rotti) = com.allegati.partition { siUsa(it) }
+            if (com.testo.isBlank() && buoni.isEmpty()) return Contenuto()
+            if (_contenuto.compareAndSet(com, Contenuto(allegati = rotti))) {
+                _tolti.value = emptyList()
+                return com.copy(allegati = buoni)
+            }
         }
     }
 
-    /** Si esce da Filo: la barra torna vuota, e ciò che c'era scritto si ritrova fra le [lasciate]. */
-    fun mettiDaParte() {
-        val com = prendi()
-        if (!com.vuoto) rimetti(Lasciata(adesso(), com))
-    }
-
-    /** Torna nella barra. Ciò che nel frattempo ci si era scritto prende il suo posto fra le [lasciate]. */
-    fun riprendi(lasciata: Lasciata) {
-        scorda(lasciata)
-        mettiDaParte()
-        _contenuto.value = lasciata.contenuto
-    }
-
-    fun scorda(lasciata: Lasciata) = _lasciate.update { it - lasciata }
-
-    /** Una frase appena scordata, dov'era. */
-    fun rimetti(lasciata: Lasciata) = _lasciate.update { prima ->
-        (prima.filter { it.contenuto != lasciata.contenuto } + lasciata).sortedByDescending { it.quando }.take(QUANTE)
-    }
-
-    private companion object {
-        /** Più di quante se ne lascino in mesi: serve solo a non far crescere il file per sempre. */
-        const val QUANTE = 300
-    }
+    fun siUsa(allegato: Allegato) = _stati.value[allegato.chi]?.siUsa != false
 }
 
 /**
