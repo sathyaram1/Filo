@@ -180,7 +180,8 @@ function scrivi(id, { byte, tipo, storia, originale = false } = {}) {
     }
     if (mia && !stesso(mia, dest)) await fs.promises.unlink(mia).catch(() => {});
     const nuova = !mia;
-    Object.assign(v, { copia: dest, copiaStampa: stampa(dest) });
+    // Lo stato scritto nella copia: riaprendo si vede se le manca l'ultima modifica, e si riscrive.
+    Object.assign(v, { copia: dest, copiaStampa: stampa(dest), copiaStato: s ? JSON.stringify(F().corrente(s)) : '' });
     if (!v.privata) salvaElenco();
     return { ok: true, copia: path.basename(dest), nuova, altrove };
   });
