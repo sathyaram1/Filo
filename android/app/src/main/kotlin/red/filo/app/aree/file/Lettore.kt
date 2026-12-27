@@ -51,12 +51,13 @@ internal fun primeRighe(nome: String, tipo: String, da: InputStream): String? {
 
 private val SPAZI = Regex("[\\s\\u0000-\\u001f\\u00a0]+")
 
-private fun InputStream.finoA(massimo: Int): ByteArray {
+private fun InputStream.finoA(massimo: Int, freno: Freno): ByteArray {
     val fuori = ByteArrayOutputStream()
     val pezzo = ByteArray(65_536)
     while (fuori.size() < massimo) {
         val n = read(pezzo, 0, minOf(pezzo.size, massimo - fuori.size()))
         if (n < 0) break
+        freno.passo(n)
         fuori.write(pezzo, 0, n)
     }
     return fuori.toByteArray()
