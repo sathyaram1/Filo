@@ -36,8 +36,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import red.filo.app.comune.Bozza
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.SenzaArgomenti
 
 /**
  * Ciò che le schermate hanno in comune: un menu della pressione lunga alla volta, e una cosa alla volta sotto il dito. Le
