@@ -79,9 +79,14 @@ fun arrivata(contesto: Context, sbn: StatusBarNotification, posto: NotificationL
         riepilogo = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
         diAndroid = n.flags and RAGGRUPPATE_DA_ANDROID != 0,
         suonata = if (dalVivo && rango != null) haSuonato(contesto, n, rango) else null,
-        sms = sbn.packageName == runCatching { Telephony.Sms.getDefaultSmsPackage(contesto) }.getOrNull(),
+        sms = sbn.packageName == appDegliSms(contesto),
+        siAggiorna = n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE or Notification.FLAG_ONLY_ALERT_ONCE) != 0 || n.category in COSE_CHE_VANNO_AVANTI ||
+            extra.getInt(Notification.EXTRA_PROGRESS_MAX) > 0 || extra.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE) || extra.containsKey(Notification.EXTRA_MEDIA_SESSION),
     )
 }
+
+/** L'app dei messaggi scelta sul telefono. */
+fun appDegliSms(contesto: Context): String? = runCatching { Telephony.Sms.getDefaultSmsPackage(contesto) }.getOrNull()
 
 /** L'app che ha mandato la notifica ci mette dentro la sua scheda: vale anche per quelle che Filo non può vedere. */
 private fun nomeDellApp(contesto: Context, sbn: StatusBarNotification): String? {
