@@ -87,7 +87,11 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
 
     /** Per numero di evento. Si tocca solo dentro [nelFilo]. */
     private val sfrondate = HashMap<Long, Sfrondata>()
+    private val frasiSfrondate = HashMap<Long, FraseSfrondata>()
     private val nelFilo = Mutex()
+
+    private val _copieFinite = MutableStateFlow(0)
+    override val copieFinite = _copieFinite.asStateFlow()
 
     fun avvia() {
         servizi.ambito.launch {
