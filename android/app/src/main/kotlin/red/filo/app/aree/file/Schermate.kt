@@ -38,6 +38,8 @@ import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.VoceDiRicerca
 
 /** Tutti i file che rispondono a una frase, dal migliore: le stesse righe dei risultati, senza il tetto. */
 @Composable
