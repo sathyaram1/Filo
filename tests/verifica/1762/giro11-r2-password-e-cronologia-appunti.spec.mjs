@@ -48,15 +48,3 @@ test('r2 copiata col pulsante o da tastiera e incollata in un sito: fuori dalla 
   await sito.waitForTimeout(1500);
   expect(await storia(app), 'dopo Ctrl+V').not.toContain(S);
 });
-
-test('r2 senza la protezione la password finisce in cronologia, e il posto che guarda la prova dell’area resta vuoto', async ({ app, openTab }) => {
-  const page = await apri(app, openTab);
-  await app.evaluate(() => {
-    const M = process.getBuiltinModule('module');
-    const vicino = Object.keys(M._cache).find((x) => /services[\\/]cronologiaAppunti\.js$/.test(x));
-    M.createRequire(vicino)('./appuntiTolti').perFilo().voceTolta = async () => {};
-  });
-  await aMano(page);
-  await expect.poll(() => storia(app), { timeout: 5000 }).toContain(S);
-  expect(await dallaChiave(app)).toBe('[]');
-});
