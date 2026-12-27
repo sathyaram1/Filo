@@ -183,14 +183,12 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         if (primo.legame == Legame.SCELTA_PRIMA) return true
         val altri = tutti.drop(1).filter { it.legame < Legame.FILO }
         if (primo.legame == Legame.CORRETTA) return altri.isEmpty() && q.parole.maxOf { it.length } >= LETTERE_PER_FIDARSI
-        val secondo = altri.firstOrNull() ?: return true
         // Due persone con lo stesso nome: l'uso non basta, un messaggio alla Giulia sbagliata non si riprende.
-        val chi = Nome(primo.voce.nome).intero
-        if (primo.voce.tipo.diPersona && altri.any { it.voce.tipo.diPersona && Nome(it.voce.nome).intero == chi }) return false
-        return primo.punti - (if (secondo.legame == Legame.SCELTA_PRIMA) 80.0 else altri.filter { it.legame != Legame.CORRETTA }.maxOfOrNull { it.punti } ?: 0.0) >= STACCO
+        if (primo.voce.tipo.diPersona && altri.any { it.legame == primo.legame && it.voce.tipo.diPersona && normalizza(it.voce.nome) == normalizza(primo.voce.nome) }) return false
+        // Una imparata con meno lettere pesa come un nome che comincia così: i suoi punti contano le lettere, non la distanza.
+        val secondo = altri.maxOfOrNull { if (it.legame == Legame.SCELTA_PRIMA) 80.0 else if (it.legame == Legame.CORRETTA) 0.0 else it.punti } ?: 0.0
+        return primo.punti - secondo >= STACCO
     }
-
-    private val TipoDiVoce.diPersona get() = this == TipoDiVoce.PERSONA || this == TipoDiVoce.CHAT
 
     private fun sembraUnNome(testo: String, q: Nome) = q.parole.size <= 3 && q.attaccato.length >= 2 && '?' !in testo && testo.any { it.isLetter() } && testo.none { it.isDigit() }
 
