@@ -316,10 +316,14 @@ test('il cerca bonus: la chat spiega perché, il profilo sta cifrato e non esce 
   });
   await davanti(app, page);
   await page.locator('.ric-dati').first().scrollIntoViewIfNeeded();
-  const coperta = await foto();
-  expect(String(coperta.dataUrl), JSON.stringify(coperta.chiavi)).toMatch(/^data:image/);
-  await page.locator('.ric-dato').first().evaluate((n) => { n.childNodes[1].textContent = 'Milano'; });
-  expect((await foto()).dataUrl === coperta.dataUrl, 'cambiare il dato non cambia la foto').toBe(true);
+  await page.mouse.move(2, 2);
+  const prima = await foto();
+  expect(prima.ok).toBe(true);
+  // Stessa larghezza, così cambia solo ciò che sta sotto la copertura.
+  await page.locator('.ric-dato').first().evaluate((n) => { n.style.width = `${n.offsetWidth}px`; n.childNodes[1].textContent = 'Lucca'; });
+  const dopo = await foto();
+  expect(dopo.piena === prima.piena, 'sullo schermo il dato è cambiato').toBe(false);
+  expect(dopo.coperta === prima.coperta, 'nella foto no').toBe(true);
 
   // Un feedback mandato subito dopo, da questa pagina.
   await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.SUBMIT_FEEDBACK, payload: { text: 'La pagina dei bonus è lenta' } }));
