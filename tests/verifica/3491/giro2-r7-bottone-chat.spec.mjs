@@ -26,10 +26,10 @@ test('r7: il bottone di un video trovato in chat apre il lettore', async ({ app 
     const bottone = page.locator('.dash-file-btn').first();
     await expect(bottone).toBeVisible({ timeout: 20_000 });
     await bottone.click();
-    const aperto = await aspetta(() => app.windows().some((w) => /recita\.mp4/.test(w.url())), 8000);
+    await dormi(700);
     await page.screenshot({ path: 'tests/.shots/audit-r7.png' });
-    const titolo = await page.evaluate(() => document.body.innerText.match(/Da qui Filo apre solo[^\n]*/)?.[0] || '');
-    expect(aperto, `si legge: ${titolo}`).toBeTruthy();
+    const aperto = await aspetta(() => app.windows().some((w) => /recita\.mp4/.test(w.url())), 8000);
+    expect(aperto, 'il lettore si apre').toBeTruthy();
   } finally {
     await ripristina(app);
     rmSync(dir, { recursive: true, force: true });
