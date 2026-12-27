@@ -32,7 +32,7 @@ internal class Frasi(private val installate: AppInstallate) {
         TIMER_IN_FONDO.matchEntire(detta)?.let { return timer(durata(it.groupValues[1]) ?: return null, nome(it.groupValues[2]) ?: return null) }
         val (sigla, resto) = TIMER.matchEntire(detta)?.destructured ?: return null
         val sicura = sigla == "timer"
-        resto.toIntOrNull()?.let { return timer(it * 60, "", sicura) }
+        resto.toIntOrNull()?.let { return timer(it * 60, SENZA_NOME, sicura) }
         val parole = resto.split(" ")
         for (n in parole.size downTo 1) {
             durata(parole.take(n).joinToString(" "))?.let { return timer(it, nome(parole.drop(n).joinToString(" ")) ?: return null, sicura) }
@@ -41,10 +41,10 @@ internal class Frasi(private val installate: AppInstallate) {
         return null
     }
 
-    private fun timer(secondi: Int, nome: String, sicura: Boolean = true): Letta? = if (secondi <= 0) null else Letta(
+    private fun timer(secondi: Int, nome: Nome, sicura: Boolean = true): Letta? = if (secondi <= 0) null else Letta(
         "metti_timer",
-        mapOf("ore" to secondi / 3600, "minuti" to secondi / 60 % 60, "secondi" to secondi % 60).filterValues { it > 0 } + conNome(nome),
-        sicura,
+        mapOf("ore" to secondi / 3600, "minuti" to secondi / 60 % 60, "secondi" to secondi % 60).filterValues { it > 0 } + conNome(nome.testo),
+        sicura && nome.chiaro,
     )
 
     /** Ciò che segue «alle 7 e» o «un'ora e», in sessantesimi. */
