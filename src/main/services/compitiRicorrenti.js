@@ -416,7 +416,6 @@ async function cominciaBonus() {
   if (fermo) return fermo;
   const c = await uno(C().BONUS);
   await cambiaUno(C().BONUS, ({ tolto: _t, ...x }) => ({ ...x, stato: 'attivo' }));
-  if (!(await tutti()).some((x) => x.id === C().BONUS && x.stato === 'attivo')) await cambia((l) => l.map((x) => (x.id === C().BONUS ? { ...x, stato: 'attivo' } : x)));
   if (c.stato === 'spento') conta({ cosa: 'acceso', tipo: C().BONUS });
   return lancia(C().BONUS);
 }
