@@ -110,12 +110,13 @@
       const nuovi = xmls.map((x) => { const e = X.daTesto(x, posto.ownerDocument); posto.parentNode.insertBefore(e, posto); nDi.set(e, n); return e; });
       for (const u of g.ora) u.remove();
       g.ora = nuovi;
-      const tutti = nuovi.flatMap((u) => (/^(p|h)$/.test(u.localName) ? [u] : [...u.getElementsByTagName('*')].filter((e) => /^(p|h)$/.test(e.localName))));
+      const tutti = nuovi.flatMap(paragrafiDi);
       tutti.forEach((P) => doc.eredita(P, g.P0));
-      const ancora = vecchi.length ? null : ancoraPrimaDi(posto);
+      // Prima del disegno il foglio non c'è ancora: lo leggerà già cambiato.
+      const ancora = vecchi.length || !foglio.pagine.length ? null : ancoraPrimaDi(posto);
       smarca(n);
       confronta(n);
-      if (foglio.elDi(vecchi[0]) || ancora) foglio.sostituisci(vecchi, tutti, ancora);
+      if (vecchi.some((P) => foglio.elDi(P)) || ancora) foglio.sostituisci(vecchi, tutti, ancora);
       return tutti;
     }
     // Dove rimettere sul foglio un gruppo che non ha più paragrafi: dopo quello che lo precede, o in cima alla sua cella.
