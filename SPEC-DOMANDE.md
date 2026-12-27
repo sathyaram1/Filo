@@ -40,7 +40,7 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 **3.2 Note per agenti.** Stanno chiuse in fondo alla domanda. Se non sono fidate, sporcano chi le riceve.
 
-**3.4 Risposta.** Una scelta applica la sua azione. Le sole parole non applicano niente: nasce il compito «Gestisci la risposta». Se il feedback non è fermo, la decisione si accoda e lo stato non cambia.
+**3.4 Risposta.** Una scelta applica la sua azione. Le sole parole non applicano niente: nasce il compito «Gestisci la risposta». Se il feedback non è fermo, la decisione si accoda e lo stato non cambia. Una risposta diversa dalla provvisoria su un lavoro già fuso continua in un figlio, e il fuso resta chiuso.
 
 **3.5 Prima dell'owner.** Ogni domanda passa dallo smistamento (`routines/roles/smistamento.md`), che ferma guasti, doppioni, cose già decise e cose del manutentore. All'owner restano dati, sicurezza, gusto, prodotto e spesa. Se non riesce, la domanda esce com'è. «Gestisci la risposta» non esegue mai azioni di consenso.
 
