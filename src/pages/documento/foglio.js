@@ -407,7 +407,10 @@
       marche = doc.marche();
       const conWord = segniDiWord();
       stimate = !conWord;
-      const limite = (g) => g._alta * (conWord ? TOLLERANZA : 1) + 1;
+      // La pagina può venire più alta solo se il suo salto è vicino: molti file ne segnano solo qualcuno.
+      const segnato = conWord ? doc.blocchi.map((b) => b.tipo === 'pagina' || !!(b.xml && b.xml.getElementsByTagNameNS('*', NOME_SALTO).length)) : [];
+      let qui = -1;
+      const limite = (g) => g._alta * (segnato[qui] || segnato[qui + 1] || segnato[qui + 2] ? TOLLERANZA : 1) + 1;
       let g = null;
       let t0 = performance.now();
       let mostrate = false;
