@@ -168,7 +168,7 @@
     };
     chiusi(per('no'), 'Uno escluso dai tuoi dati', 'esclusi dai tuoi dati', (r) => [p.el('p', '', r.frase)]);
     chiusi(per('scaduto'), 'Uno scaduto', 'scaduti', (r) => [p.el('p', '', `Scadenza: ${r.scadenza || p.giornoDetto(r.scade)}`)]);
-    if (!c.risultati.length) box.append(p.el('p', 'ric-vuoto', c.inCorso ? 'Il primo giro dura qualche minuto. Puoi chiudere la pagina: quello che trovo lo leggi qui e nella home.' : 'Finora nessun bonus aperto.'));
+    if (!c.risultati.length) box.append(p.el('p', 'ric-vuoto', c.inCorso ? 'Il primo giro dura qualche minuto. Puoi chiudere la pagina: quello che trovo lo leggi qui e nella home.' : c.illeggibile ? 'I bonus trovati tornano insieme ai tuoi dati.' : 'Finora nessun bonus aperto.'));
     return box;
   }
 
