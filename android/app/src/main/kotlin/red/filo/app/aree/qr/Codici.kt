@@ -48,7 +48,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
     private data class Lettura(val numero: Long, val da: Da, val scade: Long, val codici: List<Codice>, val foto: String? = null)
 
     private val letture = MutableStateFlow<List<Lettura>>(emptyList())
-    private val illeggibile = MutableStateFlow<Allegato?>(null)
+    private val illeggibile = MutableStateFlow<String?>(null)
     private class Spento(val evento: Long, val frase: String, val scade: Long)
 
     private val spento = MutableStateFlow<Spento?>(null)
