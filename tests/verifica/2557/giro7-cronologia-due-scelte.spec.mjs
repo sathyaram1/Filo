@@ -112,7 +112,7 @@ test('spenta in Sicurezza si copia un link e si incolla ancora per campo, senza 
   expect(await scelte(app)).toEqual([true, 'filo']);
   await sec.bringToFront();
   await expect(sec.locator('#sec-clip-tieni')).toBeChecked();
-  await expect(sec.locator('#sec-clip-scelta')).toBeVisible();
+  await expect(sec.locator('#sec-clip-scelta-riga')).toBeVisible();
   await expect(sec.locator('#sec-clip-scelta')).toHaveValue('filo');
   await daFuori(app, 'altrove a solo Filo');
   await sec.waitForTimeout(2_200);
