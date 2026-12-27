@@ -144,7 +144,7 @@
       if (/<autoFilter\b/.test(x)) foglio.filtroNelFile = true;
     };
     let testa = true;
-    for await (const grezzo of Z().aBlocchi(zip.pezzi(percorso), 'row>')) {
+    for await (const grezzo of Z().aBlocchi(zip.pezzi(percorso), 'row')) {
       const b = senzaPrefisso(grezzo);
       if (testa) { dallaTesta(b.slice(0, b.indexOf('<sheetData') + 1 || b.length)); testa = false; }
       let ultimo = 0;
