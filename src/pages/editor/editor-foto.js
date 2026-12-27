@@ -127,7 +127,12 @@
           finestra: () => { const r = docWrap.getBoundingClientRect(); return { x: r.left, y: r.top, w: docWrap.clientWidth, h: r.height }; },
           campo: () => docWrap,
           // Mentre si ritaglia o si gira la foto ha già la forma che avrà: il testo si sistema una volta sola.
-          misura: (w, h) => { Object.assign(img.style, { width: `${Math.round(w)}px`, aspectRatio: `${w} / ${h}` }); posaSotto(); },
+          // Finita la modifica la misura torna quella del file.
+          misura: (w, h) => {
+            const ferma = !s || s.ferma();
+            Object.assign(img.style, { width: ferma ? '' : `${Math.round(w)}px`, aspectRatio: ferma ? '' : `${w} / ${h}` });
+            posaSotto();
+          },
           mostra: () => {},
           conserva: (storia) => {
             t.storia = storia.passi.length > 1 ? storia : null;
