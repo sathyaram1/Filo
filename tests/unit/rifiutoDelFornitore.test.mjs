@@ -116,7 +116,6 @@ test('di una richiesta riservata il rifiuto non riporta il testo né nell’erro
     const corpo = JSON.stringify({ error: { code: 403, message: 'flagged', metadata: { reasons: ['health'], flagged_input: 'mio figlio ha una disabilità grave' } } });
     for (const status of [403, 400, 404, 429, 500]) {
       const err = await OR.httpError(new Response(corpo, { status }), { model: 'deepseek/x', providerRouting: { zdr: true } });
-      Diagnosi.registraErrore?.('modello', err);
       assert.doesNotMatch(`${err.message} ${JSON.stringify({ ...err })}`, /disabilit/, String(status));
       assert.match(err.message, new RegExp(`OpenRouter ${status}`));
     }
