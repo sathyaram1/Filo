@@ -63,7 +63,7 @@ internal object Cancellazione {
                     notificationChannels.forEach { deleteNotificationChannel(it.id) }
                 }
             },
-            { contesto.contentResolver.run { persistedUriPermissions.forEach { releasePersistableUriPermission(it.uri, it.permessi()) } } },
+            { contesto.contentResolver.run { persistedUriPermissions.toList().forEach { releasePersistableUriPermission(it.uri, it.permessi()) } } },
             ::togliChiaviDiAndroid,
             { togliPermessi(contesto) },
             { contesto.dataDir.svuota(segno) },
