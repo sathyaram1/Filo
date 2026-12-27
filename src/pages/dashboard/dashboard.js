@@ -625,6 +625,11 @@ document.addEventListener('drop', (e) => {
     return;
   }
   e.preventDefault();
+  if (videoAlLettore(e)) {
+    const files = Array.from(e.dataTransfer.files || []);
+    const percorsi = files.filter((f) => self.SN_LETTORE_VIDEO?.eVideo(f.name)).map(percorsoDelFile).filter(Boolean);
+    if (percorsi.length && percorsi.length === files.length) { send({ type: MSG.LETTORE_VIDEO_APRI_FILE, percorsi }).catch(() => {}); return; }
+  }
   if (fileNelCampo(e.dataTransfer)) contaNellaChat(e.dataTransfer, true);
 });
 inputForm.addEventListener('dragover', (e) => { e.preventDefault(); });
