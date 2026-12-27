@@ -147,8 +147,7 @@ I testi di una consegna sono TRE:
 
 ## Run / test
 
-`npm install` (se manca Electron: `node node_modules/electron/install.js`), `npm start`, `npm run test:unit`,
-`npm run test:smoke`, `npm run test:shoot`, `npm run finish:check`.
+`npm install` (se manca Electron: `node node_modules/electron/install.js`), `npm start`, `npm run test:smoke`.
 
 - I rossi d'ambiente noti stanno in `tests/rossi-noti.json`: un altro rosso è una regressione.
 - La macchina dell'owner ha lo schermo al 125% e lo spazio nel nome utente
