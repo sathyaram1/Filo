@@ -99,3 +99,15 @@ test('nel backup l\'immagine viaggia intera e all\'importazione torna una copia'
   const rotte = await Sfondo.daImportare({ themeTokens: { 'home.sfondo': 'data:image/png;base64,AAAA', accent: '#123456' } });
   assert.deepEqual(rotte.themeTokens, { accent: '#123456' });
 });
+
+test('nel backup il carosello viaggia con le immagini intere, e su un altro computer tornano copie', async () => {
+  const rif = await Sfondo.aCopia(PNG);
+  const giro = { immagini: [{ src: rif, autore: 'Anna', licenza: 'CC BY 4.0' }], ogni: '1h' };
+  const esportate = await Sfondo.perEsportare({ themeTokens: {}, caroselloSfondo: giro });
+  assert.equal(esportate.caroselloSfondo.immagini[0].src, PNG);
+  const viaggiate = JSON.parse(JSON.stringify(esportate));
+  rmSync(fileDi(rif));
+  const importate = (await Sfondo.daImportare(viaggiate)).caroselloSfondo;
+  assert.ok(existsSync(fileDi(importate.immagini[0].src)), 'la copia è sul disco del computer nuovo');
+  assert.deepEqual([importate.immagini[0].src, importate.immagini[0].autore, importate.ogni], [rif, 'Anna', '1h']);
+});
