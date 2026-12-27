@@ -198,8 +198,8 @@ internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, argomento: 
     // Richiesto di nuovo mentre è già davanti: un altro tocco sulla stessa notifica, una domanda mandata.
     LaunchedEffect(Unit) {
         servizi.navigazione.mosse.drop(1).collect {
-            if (servizi.navigazione.pila.value.last() != Navigazione.Posto(Navigazione.FILO, evento?.toString())) return@collect
-            if (evento == null) lettura.vaiAdAdesso(stato.pronto.value?.eventi.orEmpty()) else { arrivo = null; lettura.vaiA(evento); arrivo = evento }
+            if (servizi.navigazione.pila.value.last() != Navigazione.Posto(Navigazione.FILO, argomento)) return@collect
+            if (evento == null) lettura.vaiAdAdesso(stato.pronto.value?.eventi.orEmpty()) else { lettura.vaiA(evento); arrivo = evento; arrivi++ }
         }
     }
 
