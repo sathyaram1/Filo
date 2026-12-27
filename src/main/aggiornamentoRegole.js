@@ -262,12 +262,6 @@ function improntaDaRicordare({ versione, sha512, ancora } = {}) {
 // ── Le versioni ritirate (#2120): un elenco che scrive solo l'owner da Gestione, a parte dall'àncora, che resta com'è ──
 const DOC_RITIRATE = 'config/versioniRitirate';
 
-// «v0.3.12» e «0.3.12» sono la stessa versione; tutto il resto non lo è, anche «0.3» o «0.3.12-beta».
-function versionePulita(v) {
-  const m = /^v?(\d{1,6})\.(\d{1,6})\.(\d{1,6})$/.exec(String(v == null ? '' : v).trim());
-  return m ? `${Number(m[1])}.${Number(m[2])}.${Number(m[3])}` : null;
-}
-
 // L'elenco dal documento come lo dà Firestore (REST), dalla più nuova. Una voce fuori forma non conta.
 function ritirateDelDocumento(doc) {
   const voci = doc && doc.fields && doc.fields.versioni && doc.fields.versioni.arrayValue && doc.fields.versioni.arrayValue.values;
