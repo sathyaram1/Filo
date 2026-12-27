@@ -121,8 +121,10 @@ internal fun CosaScritta.letta(): CosaNelFilo {
     val o = JSONObject(dati)
     return when (tipo) {
         "domanda" -> CosaNelFilo.Domanda(o.testo("solo") ?: testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
-        "risposta" ->
-            CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf), o.numero("domanda"), o.optBoolean("haLetto"))
+        "risposta" -> CosaNelFilo.Risposta(
+            testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf), o.numero("domanda"), o.optBoolean("haLetto"),
+            o.optJSONArray("fonti")?.elenco { getString(it) }.orEmpty(),
+        )
         "azione" -> CosaNelFilo.Azione(
             testo,
             o.testo("azione")?.let { Disfa(it, o.getString("ricevuta"), o.testo("parola") ?: Disfa.ANNULLA, o.testo("dopo")) },
