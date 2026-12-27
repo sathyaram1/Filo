@@ -167,6 +167,16 @@ async function tieniOriginale(v, hash) {
   originali.set(v.id, hash);
 }
 
+async function rinominato(da, a) {
+  for (const pri of [false, true]) {
+    await inFila(async () => {
+      const files = await elencoGrezzo(pri);
+      if (!files.some((f) => stessoPercorso(f.percorso, da))) return;
+      await salvaElenco(files.map((f) => (stessoPercorso(f.percorso, da) ? { ...f, percorso: a, nome: path.basename(a) } : f)), pri);
+    });
+  }
+}
+
 /** Toglie un documento e ciò che ci era stato fatto: il file dell'utente resta dov'è. */
 async function togli(id, { pri = false } = {}) {
   return inFila(async () => {
