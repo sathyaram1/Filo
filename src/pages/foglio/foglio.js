@@ -24,6 +24,8 @@
   let tenuti = {};
   let indietro = [];
   let avanti = [];
+  // I fogli già allineati al file com'è adesso: ogni lettura ricomincia da capo.
+  let allineati = new Set();
   let pannello = null;
 
   // ── il lavoratore ───────────────────────────────────────────────────────────
