@@ -26,9 +26,11 @@ async function preparaRicorrente(action) {
     return;
   }
   if (op !== 'crea' && op !== 'modifica') return;
-  const { compito, errore } = await Compiti.proposta(action, trovato);
+  // Senza etichetta il titolo dice quale compito, non un nome nuovo da dargli.
+  const { compito, errore } = await Compiti.proposta(op === 'modifica' && !action.etichetta ? { ...action, titolo: '' } : action, trovato);
   action._proposto = compito || null;
   if (errore) { action._errore = { error: errore }; return; }
+  if (trovato && Compiti.uguali(trovato, compito)) { action._errore = { error: 'il compito è già così: questa modifica non cambia niente. Metti in testo, titolo o cadenza quello che deve cambiare' }; return; }
   const s = await Compiti.spesa();
   action._costo = (s.cadenze(trovato || { tipo: 'utente' }).find((x) => x.id === compito.cadenza) || {}).costo || '—';
 }
