@@ -25,3 +25,5 @@
     resta rossa per un cambio voluto. `npm run test:importanti` è verde e sotto il tetto (l'elenco: CLAUDE.md § Verifica).
 12. **Chi decide.** Una scelta che il modello può fare col contesto non la fa il codice (`filo_design.txt` § CHI DECIDE),
     salvo le eccezioni scritte lì.
+
+<!-- includi: _controlli-pagina.md -->
