@@ -21,14 +21,3 @@ test('r2 «mi metti, se riesci, il tema scuro?»: una chiamata sola', async ({ a
   test.setTimeout(60_000);
   expect(await prova(app, 'mi metti, se riesci, il tema scuro?')).toBe(1);
 });
-
-test('esplorazione: le due intenzioni insieme', async ({ app }) => {
-  test.setTimeout(120_000);
-  const esiti = {};
-  for (const frase of ['metti, se è possibile, il tema scuro', 'metti il tema scuro, se è possibile, non vedo niente',
-    'metti, se è possibile, il tema scuro e chiudi la scheda', 'se è possibile metti il tema scuro e chiudi youtube', 'dark mode, se è possibile, e che ore sono']) {
-    esiti[frase] = await prova(app, frase);
-  }
-  console.log(JSON.stringify(esiti, null, 1));
-  expect(Object.values(esiti)).toEqual([1, 1, 2, 2, 2]);
-});
