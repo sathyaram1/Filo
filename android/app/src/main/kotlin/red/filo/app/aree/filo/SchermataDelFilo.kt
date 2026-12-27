@@ -110,7 +110,10 @@ internal class Lettura(ancora: Long?, salto: Long?) {
     }
 
     /** Da chiamare prima di mostrarli: «si era in fondo» si sa solo finché la lista è quella di prima. */
-    fun arrivano(eventi: List<Evento>) {
+    fun arrivano(pezzo: Tratto) {
+        // Di un pezzo in mezzo al filo l'ultimo evento non è l'ultimo arrivato: ciò che viene dopo sembrerebbe nuovo.
+        if (!pezzo.finoAllaFine) return
+        val eventi = pezzo.eventi
         val prima = ultimoVisto
         ultimoVisto = maxOf(prima ?: 0, eventi.maxOfOrNull { it.id } ?: 0)
         val completate = eventi.filter { e ->
