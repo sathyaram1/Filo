@@ -4,10 +4,10 @@ import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
-import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Risultati
 
