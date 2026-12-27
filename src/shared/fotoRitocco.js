@@ -217,11 +217,13 @@
       const originale = M.eOriginale(s);
       const vecchia = url;
       url = originale ? pulita : URL.createObjectURL(r.blob);
+      // La scrittura parte prima di mostrare: in una scheda che si chiude la foto non si decodifica più.
+      const scritta = Promise.resolve(opts.uscita && opts.uscita({ ...r, originale, storia: st })).catch(() => {});
       try { opts.mostra && opts.mostra(url); } catch (_) {}
       const img = opts.bersaglio && opts.bersaglio();
-      try { if (img && img.decode) await img.decode(); } catch (_) {}
+      try { if (img && img.decode) await Promise.race([img.decode(), new Promise((ok) => setTimeout(ok, 1500))]); } catch (_) {}
       if (vecchia && vecchia !== pulita) setTimeout(() => URL.revokeObjectURL(vecchia), 4000);
-      try { if (opts.uscita) await opts.uscita({ ...r, originale, storia: st }); } catch (_) {}
+      await scritta;
       if (chiusa || chiave(corrente()) !== k) return;
       urlDi = k;
       mostra();
