@@ -6,6 +6,7 @@ if (!globalThis.SN_ESTERNO) require('../../shared/contenutoEsterno.js');
 if (!globalThis.SN_STESSO_SITO) require('../../shared/stessoSito.js');
 const { memoria, inutileRiprovare, PAUSA_GUASTO_MS } = require('./giudiziRicordati');
 const { indirizzoPerModello } = require('./indirizzoPerModello');
+const Scritto = require('./scrittoDallUtente');
 
 const LIMITI = Object.freeze({
   // Oltre, la scheda compare come senza giudizio: chi ha cliccato non aspetta un modello lento.
