@@ -215,7 +215,7 @@
     // Quando è lei lo decide Actions.eUnFilmatino.
     filmatino: contesto('sul filmatino muto di un collegamento',
       ['redeemInvite', 'openTab', 'saveForLater', 'share', 'save', 'playPause', 'mute', 'speed', 'transcribe'],
-      ['loop', 'pip', 'controls'], DEL_MEDIA),
+      ['loop', 'pip', 'lettore', 'controls'], DEL_MEDIA),
     cursore: contesto('in un campo dove scrivi, senza selezione', ['fill', 'add', 'paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),
