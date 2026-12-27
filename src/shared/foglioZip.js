@@ -67,16 +67,23 @@
     return { ha: (n) => voci.has(n), nomi: () => [...voci.keys()], pezzi, testo };
   }
 
-  // Un XML letto a blocchi che finiscono con `chiusura` (una riga, una scritta): chi chiama riceve solo blocchi interi,
-  // e alla fine il resto.
-  async function* aBlocchi(pezzi, chiusura) {
+  // Un XML letto a blocchi che finiscono con la chiusura di `nome` (una riga, una scritta), col suo prefisso se c'è: chi
+  // chiama riceve solo blocchi interi, e alla fine il resto. Un taglio sull'apertura perderebbe l'elemento, e tutti quelli
+  // dopo scalerebbero di un posto.
+  async function* aBlocchi(pezzi, nome) {
+    const chiusura = new RegExp(`</(?:[\\w.-]+:)?${nome}\\s*>`, 'y');
     let resto = '';
     for await (const t of pezzi) {
+      // Prima di qui la chiusura non c'era: basta guardare il pezzo nuovo, e la coda di quello di prima.
+      const da = Math.max(0, resto.length - 256);
       resto += t;
-      const fino = resto.lastIndexOf(chiusura);
-      if (fino < 0) continue;
-      yield resto.slice(0, fino + chiusura.length);
-      resto = resto.slice(fino + chiusura.length);
+      for (let p = resto.lastIndexOf('</'); p >= da; p = p > 0 ? resto.lastIndexOf('</', p - 1) : -1) {
+        chiusura.lastIndex = p;
+        if (!chiusura.test(resto)) continue;
+        yield resto.slice(0, chiusura.lastIndex);
+        resto = resto.slice(chiusura.lastIndex);
+        break;
+      }
     }
     if (resto) yield resto;
   }
