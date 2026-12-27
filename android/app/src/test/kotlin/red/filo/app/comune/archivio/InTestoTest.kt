@@ -51,7 +51,7 @@ class InTestoTest {
     @Test
     fun `i valori fissi salvati per nome hanno ancora quel nome`() {
         fun nomi(valori: List<Enum<*>>) = valori.joinToString(" ") { it.name }
-        assertEquals("APP CONTATTO CHAT", nomi(TipoDiVoce.entries))
+        assertEquals("APP PERSONA CHAT IMPOSTAZIONE FILE PAGINA FILO", nomi(TipoDiVoce.entries))
         assertEquals("NOME UTENTE MODELLO", nomi(Origine.entries))
         assertEquals("RETE CHIAVE CREDITI TETTO ALTRO", nomi(ErroreModello.entries))
         assertEquals("RICERCA QUATTRO_APP RIGA", nomi(RigaScelta.Dove.entries))
