@@ -127,7 +127,7 @@ internal fun SchermataArgomento(servizi: Servizi, argomento: String?) {
                 if (nellaBarra != null) {
                     items(pezzi.size) { i -> RigaDiTesto(if (pezzi[i] == 1..tutte) "Tutte le pagine" else pezzi[i].inFrase(), accesa = pezzi[i] == lette) { leggi(pezzi[i]) } }
                 }
-                if (allegato.tipo == PDF) pagineDelPdf(file, tutte, vociDi) else pagineDelTesto(file, tutte, vociDi)
+                if (allegato.tipo == PDF) pagineDelPdf(file, tutte, vociDi) else testo?.let { pagineDelTesto(it) }
             }
         }
     }
