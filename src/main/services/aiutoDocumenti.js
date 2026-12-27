@@ -230,7 +230,7 @@ async function apriFile(p, wc) {
   if (!p || !esiste(p)) return nonCe;
   const Fogli = require('./fogli');
   const win = require('electron').BrowserWindow.getAllWindows().find((w) => ((w._filoTabs && w._filoTabs.tabs) || []).some((t) => t.view && t.view.webContents === wc));
-  if (win && await Fogli.daLettore(p) && await Fogli.apriInSchede([p], win)) return { ok: true };
+  if (win && await Fogli.inFilo(p) && await Fogli.apriInSchede([p], win)) return { ok: true };
   try {
     const errore = await require('electron').shell.openPath(p);
     return errore ? { ok: false, frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };
