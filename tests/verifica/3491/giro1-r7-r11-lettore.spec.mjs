@@ -94,6 +94,6 @@ test('r11: un messaggio lungo dalla casella arriva intero, come dalla chat', asy
   test.setTimeout(90_000);
   await modello(app, null);
   const p = await pronto(app);
-  await chiedi(p, `${'riga molto lunga '.repeat(1500)}FINE`);
-  expect(await aspetta(() => app.evaluate(() => globalThis.__visto || ''), 20000)).toContain('FINE');
+  await chiedi(p, `${'riga molto lunga '.repeat(1500)}ultima parola`);
+  expect(await aspetta(() => app.evaluate(() => globalThis.__visto || ''), 20000)).toContain('ultima parola');
 });
