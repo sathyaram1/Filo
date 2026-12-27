@@ -51,7 +51,9 @@ internal fun cerca(frase: Frase, dove: Istantanea, prime: (FileNoto) -> Prime?, 
         // Una parola che non sta scritta da nessuna parte non azzera: restano la foto di quel giorno, il PDF di quell'app.
         val resta = frase.quando != null || frase.da != null || frase.cercato?.dentro != null
         if (!resta) return Cercati(emptyList(), frase.parole, false)
-        return Cercati(inOrdine(frase, soloIGiorniGiusti(frase, giusti.map { FileTrovato(it, 0, emptyList()) })), frase.parole, false)
+        // «Bolletta di ieri»: se non è scritto da nessuna parte restano i documenti di ieri, non le foto.
+        val restano = if (frase.cercato == null && frase.parole.any(frase::carta)) giusti.filter { it.genere in Cercato.DOCUMENTO.generi } else giusti
+        return Cercati(inOrdine(frase, soloIGiorniGiusti(frase, restano.map { FileTrovato(it, 0, emptyList()) })), frase.parole, false)
     }
     val migliori = giusti.indices.filter { quante[it] == piu }.map { i ->
         val file = giusti[i]
