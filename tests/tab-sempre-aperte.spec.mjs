@@ -170,7 +170,15 @@ test('le regole si vedono nel quaderno delle memorie, la × le toglie, e «non t
   await riga('example.org').locator('.qd-tasto[title="Non tenerlo più aperto"]').click();
   await expect(riga('example.org')).toHaveCount(0);
   await expect(pref.locator('#esito')).toHaveText('example.org non resta più aperto · Rimetti');
-  expect(Object.keys(await app.evaluate(() => globalThis.SN_FILO_MEMORY.listKeepOpen()))).toEqual(['web.whatsapp.com']);
+  const tenuti = () => app.evaluate(async () => Object.keys(await globalThis.SN_FILO_MEMORY.listKeepOpen()).sort());
+  expect(await tenuti()).toEqual(['web.whatsapp.com']);
+  await pref.locator('#esito button', { hasText: 'Rimetti' }).click();
+  await expect(riga('example.org')).toHaveCount(1);
+  expect(await tenuti()).toEqual(['example.org', 'web.whatsapp.com']);
+  await riga('example.org').hover();
+  await riga('example.org').locator('.qd-tasto[title="Non tenerlo più aperto"]').click();
+  await expect(riga('example.org')).toHaveCount(0);
+  expect(await tenuti()).toEqual(['web.whatsapp.com']);
 
   // Detto in chat: «non tenere più aperto WhatsApp» col dominio largo toglie la regola più precisa salvata.
   await modelloFinto(app, [{ text: 'Fatto.', toolCalls: [{ id: 'n1', name: 'NON_TENERE_APERTA', arguments: JSON.stringify({ dominio: 'whatsapp.com' }) }] }]);
