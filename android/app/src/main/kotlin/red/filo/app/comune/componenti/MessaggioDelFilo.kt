@@ -33,7 +33,8 @@ import red.filo.app.comune.contratti.nomeBreve
 
 /**
  * Un messaggio del filo, di qualunque tipo: chi ha parlato si capisce dal lato, la domanda a destra e il resto a sinistra.
- * [stato]: una riga tenue sotto, come «parte appena c'è rete». Il tocco apre da sé un gruppo, o un allegato tagliato.
+ * [stato]: una riga tenue sotto, come «parte appena c'è rete». Il tocco apre da sé un gruppo, o un allegato tagliato. Un
+ * gruppo `soloQui` non si trascina e non ha «Chiedi a Filo», qualunque [menu] gli si dia.
  */
 @Composable
 fun MessaggioDelFilo(
