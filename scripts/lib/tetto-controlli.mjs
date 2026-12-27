@@ -80,18 +80,21 @@ export function lanciPrevisti(gruppi, minuti, { android = false, androidPronto =
 /**
  * La durata prevista dei controlli, da quanti spec correranno (un numero, o uno per gruppo come li lancia
  * runSpecsALotti): la si stampa prima di partire, perché una durata fissa promessa nei ruoli faceva uccidere i controlli
- * a metà da chi li aspettava (#2178). Oltre `tettoMin` dice anche quanti lanci serviranno (#2777). `giaVerdi`: gli spec
- * scelti che un lancio precedente ha già passato, e questo salta. PURA.
+ * a metà da chi li aspettava (#2178). Oltre `tettoMin` dice anche quanti lanci serviranno (#2777). `android`: girano le
+ * sue prove (`androidPronto`: senza niente da scaricare); `giaVerdi`: gli spec scelti che un lancio precedente ha già
+ * passato, e questo salta. PURA.
  */
-export function stimaDurataControlli(nSpec, tettoMin = 0, giaVerdi = 0) {
+export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false, androidPronto = false, giaVerdi = 0 } = {}) {
   const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
   const n = gruppi.reduce((s, g) => s + g, 0);
-  const da = MINUTI_UNIT[0] + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
-  const a = MINUTI_UNIT[1] + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
+  const [androidDa, androidA] = android ? MINUTI_ANDROID : [0, 0];
+  const da = MINUTI_UNIT[0] + androidDa + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
+  const a = MINUTI_UNIT[1] + androidA + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
   const saltati = giaVerdi > 0 ? `; ${giaVerdi} già verdi, non li rifaccio` : '';
-  const cosa = n ? `unit più ${n} spec, circa mezzo minuto l'uno con un worker${saltati}`
-    : giaVerdi > 0 ? `solo unit: gli spec scelti (${giaVerdi}) sono già verdi` : 'solo unit, nessuno spec scelto';
-  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin) : 1;
+  const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (da ${androidDa} a ${androidA} minuti, i più lunghi se l'SDK e le librerie sono da scaricare)` : ''}`
+    + (n ? ` più ${n} spec, circa mezzo minuto l'uno con un worker${saltati}`
+      : giaVerdi > 0 ? `: gli spec scelti (${giaVerdi}) sono già verdi` : ', nessuno spec scelto');
+  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android }) : 1;
   const oltre = lanci > 1
     ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci, questo compreso.`
     : '';
@@ -99,9 +102,9 @@ export function stimaDurataControlli(nSpec, tettoMin = 0, giaVerdi = 0) {
 }
 
 /** La stima di un lancio che salta i `verdi` (Set, o null senza memoria) fra i gruppi di spec scelti (#2777.1). PURA. */
-export function stimaDelLancio(gruppi, verdi, tettoMin = 0) {
+export function stimaDelLancio(gruppi, verdi, tettoMin = 0, { android = false } = {}) {
   const divisi = gruppi.map((g) => specDaRiprendere(g, verdi));
-  return stimaDurataControlli(divisi.map((d) => d.restano.length), tettoMin, divisi.reduce((s, d) => s + d.saltati.length, 0));
+  return stimaDurataControlli(divisi.map((d) => d.restano.length), tettoMin, { android, giaVerdi: divisi.reduce((s, d) => s + d.saltati.length, 0) });
 }
 
 /**
