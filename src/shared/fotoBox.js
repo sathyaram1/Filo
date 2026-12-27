@@ -29,6 +29,9 @@
     spunta: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
     azzera: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8" stroke-width="0"/><path d="M8.500 15.500l7-7"/>',
     numero: '<path d="M9 4 7 20M17 4l-2 16M4 9h16M3.500 15h16"/>',
+    // Gli stessi due della casella della home (dashboard.html).
+    invia: '<path d="M5 12l14-7-4 14-3-6-7-1z"/>',
+    ferma: '<rect x="6" y="6" width="12" height="12" rx="2.500" fill="currentColor" stroke="none"/>',
     cerca: '<path d="M4 6h9M4 10h6M4 14h5"/><circle cx="15.500" cy="14.500" r="4"/><path d="m18.500 17.500 3 3"/>',
   };
   const DI_FILO = { segna: 'pencil', dati: 'location', piu: 'plus', annulla: 'undo', rifai: 'redo', copia: 'copy', togli: 'trash', salva: 'download', chiudi: 'close', cartella: 'binOpen', originale: 'putBack', sostituisci: 'replace', rimetti: 'retry', viaDallaColonna: 'eyeOff', invia: 'mailSend', ferma: 'stop' };
