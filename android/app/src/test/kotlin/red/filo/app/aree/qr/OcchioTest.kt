@@ -101,13 +101,37 @@ class OcchioTest {
         aspetta("si spegne") { !fotocamera.accesa }
         assertTrue("dopo due secondi", System.currentTimeMillis() - inizio < 2_600)
         inquadra(MENU)
-        delay(500)
+        delay(CorpoFinto.UN_GESTO)
         assertEquals("subito dopo no", 1, fotocamera.accensioni.get())
         avanti += 60_000
         inquadra(MENU)
         aspettaRiga("Apri menu.ristorante.it")
         val giorno = servizi.archivio.codici().giorni().first().single()
         assertEquals(2 to 1, giorno.accensioni to giorno.conQr)
+    }
+
+    @Test
+    fun `chi arriva in casa mentre porta il telefono sul codice lo legge senza rifare il gesto`() = runBlocking {
+        sguardo.davanti.value = false
+        aspetta("in un'altra app non ascolta") { !corpo.ascoltato }
+        fotocamera.vede = codici(MENU)
+        corpo.muovi()
+        sguardo.davanti.value = true
+        aspettaRiga("Apri menu.ristorante.it")
+        Unit
+    }
+
+    @Test
+    fun `chi mira male, corregge e resta puntato è letto appena finisce la pausa`() = runBlocking {
+        inquadra()
+        aspetta("si accende") { fotocamera.accesa }
+        aspetta("a vuoto") { !fotocamera.accesa }
+        inquadra(MENU)
+        delay(CorpoFinto.UN_GESTO)
+        assertNull("la pausa vale", riga())
+        avanti += 6_000
+        aspettaRiga("Apri menu.ristorante.it")
+        Unit
     }
 
     @Test
