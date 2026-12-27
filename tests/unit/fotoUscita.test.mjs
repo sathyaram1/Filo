@@ -48,6 +48,14 @@ test('il limite scritto accanto al campo: peso e formati, senza scambiarlo per u
     ['Minimo 200 KB, massimo 5 MB', 5e6, []],
     ['In tutto massimo 20 MB', 0, []],
     ['Allega una foto', 0, []],
-  ]) assert.deepEqual(campo(testo), { maxByte, formati }, testo);
+    ['Il file non deve essere superiore a 3 MB', 3e6, []],
+    ['Il file deve essere superiore a 200 KB', 0, []],
+    ['L\'allegato non può eccedere i 3 MB', 3e6, []],
+    ['Peso consentito: 3 MB', 3e6, []],
+    ['JPG o PNG, 3 MB', 3e6, ['image/jpeg', 'image/png']],
+    ['foto.jpg 3 MB', 0, []],
+    ['Totale massimo 20 MB, 3 MB per file', 3e6, []],
+    ['Massimo 20 MB in totale', 0, []],
+  ])assert.deepEqual(campo(testo), { maxByte, formati }, testo);
   assert.equal(L.daCampi([{ accept: '.pdf', vicini: ['massimo 2 MB'] }]), null, 'un campo che non prende foto non ha un limite per le foto');
 });
