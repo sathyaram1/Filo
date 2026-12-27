@@ -23,7 +23,7 @@ function fetchFinto(body = { ok: true }) {
   return { fetchImpl, corpi };
 }
 
-test('ogni consegna porta il contratto di questi strumenti, accanto ai dati di chi consegna', async () => {
+test('una consegna porta il contratto di questi strumenti, accanto ai dati di chi consegna', async () => {
   for (const intent of ['status', 'fixed', 'verdict', 'note']) {
     const f = fetchFinto();
     const r = await deliver('biglietto-finto', intent, { notes: 'Fatto.' }, { fetchImpl: f.fetchImpl, atteseConsegna: [], memoriaIgnote: '' });
