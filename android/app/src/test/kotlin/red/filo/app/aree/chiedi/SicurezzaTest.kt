@@ -126,7 +126,7 @@ class SicurezzaTest {
         detti.clear()
         chiedi("spiega", Allegato.Testo("chiave: ${ServerFinto.CATTIVA}"))
         aspetta("che lo dica anche di un allegato") { detti.any { "non l'ho mandata" in it } }
-        assertEquals("l'allegato resta, senza la chiave", listOf(Allegato.Testo("chiave: (chiave tolta)")), servizi.bozza.contenuto.value.allegati)
+        assertEquals("l'allegato resta, senza la chiave", listOf(Allegato.Testo("chiave: [chiave tolta]")), servizi.bozza.contenuto.value.allegati)
         assertEquals(emptyList<Any>(), server.richieste)
         assertTrue(proposte().first().testo.startsWith("Hai incollato una chiave"))
         server.poi(rifiuto(400, "invalid_request_error", "x-api-key ${ServerFinto.BUONA}"), rifiuto(400, "invalid_request_error", "x-api-key ${ServerFinto.BUONA}"))
