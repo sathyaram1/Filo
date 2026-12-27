@@ -1661,7 +1661,28 @@
   // si apre, e una diretta non ha una durata.
   function fileDelVideo(el) {
     const u = el && el.tagName === 'VIDEO' && !el.__filoLettore && !el.srcObject ? mediaSrc(el) : '';
-    return /^https?:/i.test(u) && !/\.(?:m3u8|mpd)(?:[?#]|$)/i.test(u) && el.duration !== Infinity && !el.error ? u : '';
+    return /^https?:/i.test(u) && !/\.(?:m3u8|mpd)(?:[?#]|$)/i.test(u) && el.duration !== Infinity && !el.error && daSolo.get(u) !== false ? u : '';
+  }
+
+  // Certi siti danno il video solo dentro la loro pagina, e aperto da solo sarebbe un errore. Lo si chiede al sito quando
+  // si apre il tasto destro: se dice di no la voce se ne va. `daSolo`: true, false, o la domanda in viaggio.
+  const daSolo = new Map();
+  function siApreDaSolo(u) {
+    if (daSolo.has(u)) return daSolo.get(u);
+    const chiede = Promise.resolve(chrome.runtime.sendMessage({ type: MSG.LETTORE_VIDEO_APRI, url: u, prova: true })).then((r) => (r && r.ok ? r.si : null), () => null)
+      .then((si) => {
+        // Chi non ha risposto si richiede la prossima volta; intanto la voce resta.
+        if (si === null) daSolo.delete(u); else daSolo.set(u, si);
+        if (si === false) global.SN_MENU_ICONS?.aggiorna?.();
+        return si;
+      });
+    daSolo.set(u, chiede);
+    return chiede;
+  }
+  async function apriNelLettore(el, u) {
+    if (await siApreDaSolo(u) === false) { Popup.showToast(I18n.t('toast_media_solo_qui')); return; }
+    try { el.pause(); } catch (_) {}
+    chrome.runtime.sendMessage({ type: MSG.LETTORE_VIDEO_APRI, url: u, t: el.currentTime });
   }
 
   // Le azioni di un filmato o di un audio, una volta sola: le voci del menu e le icone della fila (#1434) le prendono da
