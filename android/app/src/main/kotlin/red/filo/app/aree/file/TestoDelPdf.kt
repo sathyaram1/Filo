@@ -224,7 +224,10 @@ private class Carattere(pdf: DocumentoPdf, voci: Map<String, Any>) {
     private val senza: Double
 
     init {
-        fun numero(cosa: Any?) = (pdf.leggi(cosa) as? Grezzo)?.let { String(it.byte, Charsets.ISO_8859_1).toDoubleOrNull() }
+        fun numero(cosa: Any?): Double? {
+            pdf.freno.passo()
+            return (pdf.leggi(cosa) as? Grezzo)?.numero
+        }
         if (composto) {
             val figlio = (pdf.leggi(voci["DescendantFonts"]) as? List<*>)?.firstOrNull()?.let(pdf::voci).orEmpty()
             senza = (numero(figlio["DW"]) ?: 1000.0) / 1000
