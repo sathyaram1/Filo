@@ -150,13 +150,6 @@
     return { elementi, config, migrato: !!(o && o.migrato), ...(c.forma ? { forma: c.forma } : {}) };
   }
 
-  // Uno strumento lasciato su un altro: si scambiano di posto.
-  function scambia(app, stato, id, con) {
-    const s = normalizza(app, stato);
-    if (!s || !s.elementi.includes(id) || !s.elementi.includes(con)) return null;
-    return { ...s, elementi: s.elementi.map((x) => (x === id ? con : x === con ? id : x)) };
-  }
-
   // La disposizione di partenza, senza perdere le regolazioni degli strumenti.
   function rimetti(app, stato) {
     const s = normalizza(app, stato);
