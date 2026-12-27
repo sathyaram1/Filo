@@ -30,8 +30,10 @@ internal sealed interface Contenuto {
     data class Sms(val numeri: List<String>, val testo: String?) : Contenuto
     data class Posta(val a: List<String>, val copia: List<String>, val nascosti: List<String>, val oggetto: String?, val testo: String?) : Contenuto
 
-    /** [oraDi]: l'orologio con cui è scritto, se il telefono non lo conosce e non ha potuto convertirlo. */
-    data class Impegno(val titolo: String?, val inizio: Long, val fine: Long?, val tuttoIlGiorno: Boolean, val dove: String?, val nota: String?, val oraDi: String? = null) : Contenuto
+    /** [oraDi]: l'orologio con cui è scritto, se il telefono non lo conosce e non ha potuto convertirlo. [ripete]: la regola, come la vuole il calendario. */
+    data class Impegno(
+        val titolo: String?, val inizio: Long, val fine: Long?, val tuttoIlGiorno: Boolean, val dove: String?, val nota: String?, val oraDi: String?, val ripete: String?,
+    ) : Contenuto
 
     /** [punto]: latitudine e longitudine, nullo se c'è solo un indirizzo da cercare. */
     data class Luogo(val punto: String?, val nome: String?) : Contenuto
