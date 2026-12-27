@@ -60,6 +60,8 @@ class DalTelefonoTest {
                 object : Worker(appContext, workerParameters) { override fun doWork() = Result.success() }
         }
         WorkManagerTestInitHelper.initializeTestWorkManager(app, Configuration.Builder().setExecutor(SynchronousExecutor()).setWorkerFactory(fermo).build())
+        app.getSystemService(AudioManager::class.java).run { ringerMode = AudioManager.RINGER_MODE_NORMAL; setStreamVolume(AudioManager.STREAM_NOTIFICATION, 5, 0) }
+        println("AUDIO " + app.getSystemService(AudioManager::class.java).run { "$ringerMode ${getStreamVolume(AudioManager.STREAM_NOTIFICATION)}" } + " " + NotificationChannel("c", "M", 3).sound)
     }
 
     /** La libreria di Android ricorda l'ultima risposta anche fra una prova e l'altra, finché non ne legge una diversa. */
