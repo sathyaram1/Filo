@@ -25,6 +25,7 @@ import red.filo.app.comune.archivio.CosaScritta
 import red.filo.app.comune.archivio.allegatiDaTesto
 import red.filo.app.comune.archivio.letta
 import red.filo.app.comune.archivio.scritta
+import red.filo.app.comune.contratti.CHIAVE_TOLTA
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.piena
