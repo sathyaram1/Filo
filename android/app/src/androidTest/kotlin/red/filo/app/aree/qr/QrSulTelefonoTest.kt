@@ -72,9 +72,11 @@ class QrSulTelefonoTest {
             put(Media.DISPLAY_NAME, nome)
             put(Media.MIME_TYPE, "image/png")
             put(Media.RELATIVE_PATH, cartella)
+            put(Media.IS_PENDING, 1) // Come fa Android: finché la scrive non la vede nessuno.
         })!!
         messe += dove
         app.contentResolver.openOutputStream(dove)!!.use { foto.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        app.contentResolver.update(dove, ContentValues().apply { put(Media.IS_PENDING, 0) }, null, null)
         return dove
     }
 
