@@ -61,7 +61,8 @@ private suspend fun Azione.prova(argomenti: JSONObject): EsitoAzione = try {
     esegui(argomenti)
 } catch (e: CancellationException) {
     throw e
-} catch (_: Exception) {
+} catch (e: Exception) {
+    Log.w("Filo", "$nome non riuscita", e)
     EsitoAzione.NonRiuscita("Non ci sono riuscito", listOf(Seguito("Riprova", nome, argomenti.toString())))
 }
 
