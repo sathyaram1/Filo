@@ -96,7 +96,7 @@
         + `Qui sei la chat del documento: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
         + `Il file dell'utente non cambia: le modifiche si conservano a parte, si annullano una per una, ed escono nella copia che manda o salva. `
         + `Una riga è un paragrafo. [campo 3: …] è uno spazio da riempire, col valore che ha adesso (vuoto se non c'è niente); [casella 2: sì|no] è una casella da spuntare. `
-        + `Un campo con «solo A / B / C» è un elenco: prende una di quelle voci e niente altro. `
+        + `Un campo può avere un nome, [campo 3 «Regione»: …], e delle voci: «solo A / B / C» ne prende una e niente altro, «per esempio A / B» anche altro. `
         + `Le parentesi e i numeri li mette Filo e nel documento non ci sono: all'utente parla dei campi col loro nome.\n`
         + `Quando l'utente chiede di fare qualcosa al documento aggiungi al tuo JSON il campo "formatta", una lista di azioni, e in "text" una frase breve che dice cosa hai fatto:\n`
         + `- {"op":"riempi","campo":3,"valore":"…"}: scrive in un campo; "" lo svuota. Solo con dati che ti ha dato l'utente o che stanno nel documento o nella conversazione: quelli che mancano li chiedi, non li inventi. La firma non si scrive in un campo.\n`
