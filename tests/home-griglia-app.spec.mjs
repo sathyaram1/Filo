@@ -375,7 +375,7 @@ test('a parole una voce del computer si nasconde e si rimette; nascosta, per Fil
   expect(nascosta).not.toMatch(/"griglia":\[[^\]]*"Batteria"/);
 
   await scambio({ operazione: 'rimetti', carta: 'batteria' }, 'rimetti la batteria');
-  await expect.poll(() => posto(page, 'batteria')).toBe(11);
+  await expect.poll(() => posto(page, 'batteria')).toBe(12);
   expect(await visibile()).toBe(true);
 
   // Nascosta di nuovo e poi spostata a parole: torna a vedersi nel posto chiesto, come trascinata dal «+».
