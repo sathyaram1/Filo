@@ -17,12 +17,14 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -178,6 +180,22 @@ class ArgomentiTest {
         aspetta("il secondo tentativo riesce") { stato(6) == null }
         assertEquals("partono solo i buoni", listOf("lento.txt", "buono.txt"), servizi.bozza.prendi().allegati.map { (it as Allegato.File).nome })
         assertEquals("gli altri restano da leggere", 6, nellaBarra.size)
+    }
+
+    /** Uscendo da Filo la finestra aspetta le copie: chiesto nell'istante in cui l'ultima finiva, l'app cadeva. */
+    @Test
+    fun `si possono aspettare le copie anche mentre l'ultima sta finendo`() {
+        val quante = 300
+        runBlocking(Dispatchers.Default) {
+            repeat(quante) { i ->
+                val finita = argomenti.copieFinite.value + 1
+                condividi("$i.txt", "$i")
+                // Si chiede di continuo senza restare ad aspettare: solo così si cade in quell'istante.
+                while (argomenti.copieFinite.value < finita) launch(start = CoroutineStart.UNDISPATCHED) { argomenti.finiteLeCopie() }.cancel()
+                servizi.bozza.prendi()
+            }
+        }
+        assertEquals(quante, argomenti.copieFinite.value)
     }
 
     @Test
