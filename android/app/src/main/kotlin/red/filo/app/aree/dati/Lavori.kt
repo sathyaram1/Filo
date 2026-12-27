@@ -1,0 +1,364 @@
+package red.filo.app.aree.dati
+
+import android.content.Context
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import androidx.core.content.edit
+import androidx.core.net.toUri
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import java.io.File
+import java.io.FilterOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.WeakHashMap
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Disfa
+
+internal sealed interface Salvataggio {
+    data object Fermo : Salvataggio
+    class InCorso(val a: Avanzamento) : Salvataggio
+    class Fatto(val nome: String, val dove: Uri, val frase: String) : Salvataggio
+    class NonRiuscito(val frase: String) : Salvataggio
+}
+
+internal sealed interface Rimessa {
+    data object Ferma : Rimessa
+    class InCorso(val a: Avanzamento) : Rimessa
+    class Rifiutata(val frase: String) : Rimessa
+    class DaConfermare(val anteprima: Anteprima) : Rimessa
+    class Fatta(val frase: String, val evento: Long) : Rimessa
+    class NonRiuscita(val frase: String) : Rimessa
+}
+
+internal class Anteprima(
+    val scritta: Long,
+    val novita: Novita,
+    val impostazioni: ImpostazioniRimesse,
+    /** Se sul telefono c'è già qualcosa: solo allora una cosa del file può essere stata tolta apposta. */
+    val cEraGia: Boolean,
+) {
+    val niente get() = novita.nuove == 0L && impostazioni.cambi.isEmpty()
+}
+
+/** L'ultima copia riuscita. [impronta]: di ciò che c'era, per sapere se è ancora completa. */
+internal class UltimaCopia(val quando: Long, val nome: String, val dove: Uri, val notifiche: Long, val impronta: String)
+
+/**
+ * I lavori lunghi sui dati, uno alla volta. Stanno in [Servizi.ambito]: uscire dalla schermata o cambiare app non li ferma,
+ * e chi torna li ritrova al punto in cui sono.
+ */
+internal class Lavori(private val servizi: Servizi, private val adesso: () -> Long = System::currentTimeMillis) {
+    private val posti = Posti(servizi.contesto)
+    private val ricordi = servizi.contesto.getSharedPreferences("copia_dei_dati", Context.MODE_PRIVATE)
+
+    private val _contenuto = MutableStateFlow<Contenuto?>(null)
+    private val _salvataggio = MutableStateFlow<Salvataggio>(Salvataggio.Fermo)
+    private val _rimessa = MutableStateFlow<Rimessa>(Rimessa.Ferma)
+    private val _ultima = MutableStateFlow(leggiUltima())
+
+    /** Nullo finché non è contato: si vede un trattino, mai uno zero. */
+    val contenuto: StateFlow<Contenuto?> = _contenuto.asStateFlow()
+    val salvataggio: StateFlow<Salvataggio> = _salvataggio.asStateFlow()
+    val rimessa: StateFlow<Rimessa> = _rimessa.asStateFlow()
+    val ultima: StateFlow<UltimaCopia?> = _ultima.asStateFlow()
+
+    @Volatile
+    private var lavoro: Job? = null
+    private var letta: CopiaLetta? = null
+    private val appoggio get() = File(posti.appoggio, "copia.db")
+
+    val alLavoro get() = lavoro?.isActive == true
+
+    fun nomeProposto(): String = "Filo " + Instant.ofEpochMilli(adesso()).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm")) + ".zip"
+
+    /** All'avvio: toglie ciò che è rimasto a metà quando il telefono si è spento. */
+    fun ripulisci() {
+        servizi.ambito.launch(Dispatchers.IO) {
+            if (alLavoro) return@launch
+            posti.appoggio.deleteRecursively()
+            ricordi.getString(IN_CORSO, null)?.let { posti.togli(it.toUri()) }
+            ricordi.edit { remove(IN_CORSO) }
+        }
+    }
+
+    fun conta() = servizi.ambito.launch(Dispatchers.IO) { _contenuto.value = servizi.contenuto(eventoDellaCopia()) }
+
+    fun ferma() { lavoro?.cancel() }
+
+    suspend fun aspetta() { lavoro?.join() }
+
+    /** Uscendo dalla schermata un esito già letto non deve ripresentarsi la volta dopo. */
+    fun lascia() {
+        if (alLavoro) return
+        _salvataggio.value = Salvataggio.Fermo
+        _rimessa.value = Rimessa.Ferma
+        letta = null
+        servizi.ambito.launch(Dispatchers.IO) { if (!alLavoro) appoggio.delete() }
+    }
+
+    private fun lavora(cosa: suspend CoroutineScope.() -> Unit) {
+        if (alLavoro) return
+        lavoro = servizi.ambito.launch(Dispatchers.IO, block = cosa)
+        TieniVivo.finche(servizi.contesto)
+    }
+
+    fun salva(dove: Uri) = lavora {
+        _salvataggio.value = Salvataggio.InCorso(Avanzamento("Preparo la copia", 0f))
+        posti.ricorda(dove)
+        ricordi.edit(commit = true) { putString(IN_CORSO, dove.toString()) }
+        val esito = try {
+            scrivi(dove)
+        } catch (e: CancellationException) {
+            posti.togli(dove)
+            _salvataggio.value = Salvataggio.Fermo
+            throw e
+        } catch (e: NonSiSalva) {
+            posti.togli(dove)
+            Salvataggio.NonRiuscito(e.frase)
+        } catch (e: Exception) {
+            posti.togli(dove)
+            Salvataggio.NonRiuscito(if (spazioFinito(e)) "Lo spazio è finito prima della fine. Scegli un altro posto." else "Qui non riesco a scrivere. Scegli un altro posto.")
+        } finally {
+            ricordi.edit(commit = true) { remove(IN_CORSO) }
+        }
+        _salvataggio.value = esito
+        conta().join()
+        Avviso.seAltrove(servizi, if (esito is Salvataggio.Fatto) "Dati salvati" else "I dati non sono stati salvati", SCHERMATA_SALVA)
+    }
+
+    private class NonSiSalva(val frase: String) : Exception(frase)
+
+    private suspend fun scrivi(dove: Uri): Salvataggio.Fatto {
+        val quando = adesso()
+        val (contenuto, scritti) = (posti.apriPerScrivere(dove) ?: throw IOException("niente da aprire")).use { file ->
+            val previsti = servizi.contenuto(eventoDellaCopia()).byte
+            posti.libero(file)?.let { if (it < previsti) throw NonSiSalva("Servono circa ${misura(previsti)}, qui ne hai ${misura(it)}. Scegli un altro posto.") }
+            val fuori = Contati(ParcelFileDescriptor.AutoCloseOutputStream(file.dup()).buffered(BLOCCO))
+            val contenuto = fuori.use { servizi.scriviCopia(it, eventoDellaCopia(), quando) { a -> _salvataggio.value = Salvataggio.InCorso(Avanzamento(a.frase, a.quanto * PER_SCRIVERE)) } }
+            // Una chiavetta staccata subito dopo avrebbe solo metà file; un disco in rete non lo sa fare, e va bene così.
+            runCatching { file.fileDescriptor.sync() }
+            contenuto to fuori
+        }
+        coroutineContext.ensureActive()
+        if (!siRilegge(dove, scritti)) throw NonSiSalva("La copia non si rilegge come l'ho scritta. Riprova, o scegli un altro posto.")
+
+        return withContext(NonCancellable) {
+            val nome = posti.nome(dove) ?: nomeProposto()
+            val frase = "Salvato e riletto: " + contenuto.notifiche.tabella.quante(contenuto.notifiche.righe) +
+                contenuto.notifiche.al?.let { ", l'ultima ${del(giorno(it))} alle ${ora(it)}" }.orEmpty()
+            val evento = servizi.filo.aggiungi(CosaNelFilo.Azione("Dati salvati in «$nome»: ${contenuto.notifiche.tabella.quante(contenuto.notifiche.righe)}"))
+            ricordi.edit(commit = true) {
+                putLong("quando", quando); putString("nome", nome); putString("dove", dove.toString())
+                putLong("notifiche", contenuto.notifiche.righe)
+                // L'evento della copia di prima adesso conta: l'impronta è di ciò che c'è, senza il solo evento nuovo.
+                putString("impronta", if (eventoDellaCopia() < 0) contenuto.impronta else contenuto.impronta)
+                putLong(EVENTO, evento.id)
+            }
+            _ultima.value = leggiUltima()
+            Salvataggio.Fatto(nome, dove, frase)
+        }
+    }
+
+    private suspend fun siRilegge(dove: Uri, scritti: Contati): Boolean {
+        val riletto = MessageDigest.getInstance("SHA-256")
+        val lavoro = coroutineContext
+        var byte = 0L
+        (posti.apri(dove) ?: return false).use { dentro ->
+            val pezzo = ByteArray(BLOCCO)
+            while (true) {
+                val letti = dentro.read(pezzo)
+                if (letti < 0) break
+                lavoro.ensureActive()
+                riletto.update(pezzo, 0, letti)
+                byte += letti
+                val fatto = byte.toFloat() / scritti.byte.coerceAtLeast(1)
+                _salvataggio.value = Salvataggio.InCorso(Avanzamento("Rileggo la copia", PER_SCRIVERE + (1 - PER_SCRIVERE) * fatto.coerceAtMost(1f)))
+            }
+        }
+        return byte == scritti.byte && riletto.digest().contentEquals(scritti.impronta())
+    }
+
+    fun leggi(dove: Uri) = lavora {
+        _rimessa.value = Rimessa.InCorso(Avanzamento("Leggo il file", 0f))
+        val copia = File(posti.appoggio, "copia.zip")
+        _rimessa.value = try {
+            appoggio.delete()
+            copiaQui(dove, copia)
+            val lettaOra = servizi.leggiCopia(copia, appoggio) { _rimessa.value = Rimessa.InCorso(it) }
+            letta = lettaOra
+            val cEraGia = servizi.contenuto(eventoDellaCopia()).righe > 0
+            Rimessa.DaConfermare(Anteprima(lettaOra.scritta, servizi.confronta(appoggio), servizi.daRimettere(lettaOra.impostazioni), cEraGia))
+        } catch (e: CancellationException) {
+            _rimessa.value = Rimessa.Ferma
+            throw e
+        } catch (e: FileRifiutato) {
+            Rimessa.Rifiutata(e.perche.frase)
+        } catch (e: Exception) {
+            Rimessa.Rifiutata((if (spazioFinito(e)) Rifiuto.SENZA_POSTO else Rifiuto.NON_SI_APRE).frase)
+        } finally {
+            copia.delete()
+        }
+    }
+
+    /** Lo zip si legge dal fondo, e un disco in rete dà il file solo dall'inizio: prima se ne fa una copia qui. */
+    private suspend fun copiaQui(dove: Uri, copia: File) {
+        // Lo zip, le righe lette e quelle nell'archivio: circa dieci volte il file.
+        posti.grandezza(dove)?.let { if (it * 10 > posti.appoggio.usableSpace) throw FileRifiutato(Rifiuto.SENZA_POSTO) }
+        val lavoro = coroutineContext
+        val dentro: InputStream = posti.apri(dove) ?: throw IOException("niente da aprire")
+        dentro.use {
+            copia.outputStream().use { fuori ->
+                val pezzo = ByteArray(BLOCCO)
+                while (true) { val n = it.read(pezzo); if (n < 0) break; lavoro.ensureActive(); fuori.write(pezzo, 0, n) }
+            }
+        }
+    }
+
+    fun aggiungi() {
+        val copia = letta ?: return
+        lavora {
+            _rimessa.value = Rimessa.InCorso(Avanzamento("Aggiungo", 0f))
+            _rimessa.value = try {
+                val novita = servizi.unisci(appoggio) { _rimessa.value = Rimessa.InCorso(it) }
+                withContext(NonCancellable) { rimessa(copia, novita) }
+            } catch (e: CancellationException) {
+                _rimessa.value = Rimessa.Ferma
+                throw e
+            } catch (e: Exception) {
+                Rimessa.NonRiuscita(if (spazioFinito(e)) Rifiuto.SENZA_POSTO.frase else "Non sono riuscito ad aggiungere i dati. Sono come prima.")
+            }
+            conta().join()
+            Avviso.seAltrove(servizi, if (_rimessa.value is Rimessa.Fatta) "Dati rimessi" else "I dati non sono stati rimessi", SCHERMATA_RIMETTI)
+        }
+    }
+
+    private suspend fun rimessa(copia: CopiaLetta, novita: Novita): Rimessa.Fatta {
+        val cambi = servizi.daRimettere(copia.impostazioni).cambi
+        servizi.rimetti(cambi)
+        val ricevuta = adesso().toString()
+        tieniPerAnnullare(appoggio, posti.giornale) { scriviCambi(it, ricevuta, cambi) }
+        val frase = fraseDellaRimessa(novita, cambi.size)
+        // Il giornale è uno: l'«Annulla» della rimessa di prima non saprebbe più cosa togliere.
+        val prima = ricordi.getLong(RIMESSA, -1)
+        if (prima >= 0) servizi.filo.aggiorna(prima, CosaNelFilo.Azione(ricordi.getString(FRASE_RIMESSA, null).orEmpty()))
+        val evento = servizi.filo.aggiungi(CosaNelFilo.Azione(frase, Disfa(RIMETTI_DATI, ricevuta)))
+        ricordi.edit(commit = true) { putLong(RIMESSA, evento.id); putString(FRASE_RIMESSA, frase) }
+        letta = null
+        return Rimessa.Fatta(frase, evento.id)
+    }
+
+    /** Vero solo se quella è l'ultima rimessa, e adesso è tolta. */
+    suspend fun annullaRimessa(ricevuta: String): Boolean = withContext(Dispatchers.IO) {
+        val giornale = posti.giornale
+        if (alLavoro || !giornale.exists()) return@withContext false
+        val cambi = leggiCambi(giornale, ricevuta) ?: return@withContext false
+        servizi.togliRimesse(giornale)
+        servizi.disfa(cambi)
+        giornale.delete()
+        ricordi.edit(commit = true) { remove(RIMESSA) }
+        conta()
+        true
+    }
+
+    /** Si ferma ciò che è in corso, e Filo riparte vuoto. */
+    suspend fun cancellaTutto() = withContext(NonCancellable) {
+        lavoro?.run { cancel(); join() }
+        Cancellazione.conferma(servizi, ultima.value?.takeIf { posti.suQuestoTelefono(it.dove) }?.nome)
+    }
+
+    private fun eventoDellaCopia() = ricordi.getLong(EVENTO, -1)
+
+    private fun leggiUltima(): UltimaCopia? = ricordi.getString("dove", null)?.let {
+        UltimaCopia(ricordi.getLong("quando", 0), ricordi.getString("nome", null).orEmpty(), it.toUri(), ricordi.getLong("notifiche", 0), ricordi.getString("impronta", null).orEmpty())
+    }
+
+    private companion object {
+        const val IN_CORSO = "in_corso"
+        const val EVENTO = "evento"
+        const val RIMESSA = "evento_rimessa"
+        const val FRASE_RIMESSA = "frase_rimessa"
+        const val BLOCCO = 256 * 1024
+
+        /** Quanta parte della barra è scrivere: rileggere è più svelto. */
+        const val PER_SCRIVERE = 0.9f
+    }
+}
+
+private fun fraseDellaRimessa(novita: Novita, impostazioni: Int): String {
+    val notifiche = novita.notifiche.nuove
+    val resto = novita.ilResto() + listOfNotNull(quanteImpostazioni(impostazioni).takeIf { impostazioni > 0 })
+    return when {
+        notifiche > 0 -> (if (notifiche == 1L) "Aggiunta 1 notifica" else "Aggiunte ${notifiche.scritto()} notifiche") +
+            // Resta scritta nel filo: «oggi» domani sarebbe falso.
+            (if (novita.dal != null && novita.al != null) ", ${fraGiorni(novita.dal, novita.al, vicino = false)}" else "")
+        else -> "Aggiunte ${elenco(resto)}"
+    }
+}
+
+private fun scriviCambi(db: SQLiteConnection, ricevuta: String, cambi: List<Cambio>) {
+    db.execSQL("CREATE TABLE rimessa (ricevuta TEXT, chiave TEXT, prima TEXT, dopo TEXT)")
+    db.prepare("INSERT INTO rimessa VALUES (?, ?, ?, ?)").use { s ->
+        fun riga(vararg testi: String?) {
+            s.reset()
+            testi.forEachIndexed { i, testo -> if (testo == null) s.bindNull(i + 1) else s.bindText(i + 1, testo) }
+            s.step()
+        }
+        riga(ricevuta, null, null, null)
+        cambi.forEach { riga(ricevuta, it.chiave, it.prima, it.dopo) }
+    }
+}
+
+private fun leggiCambi(giornale: File, ricevuta: String): List<Cambio>? {
+    val db = BundledSQLiteDriver().open(giornale.path)
+    try {
+        db.prepare("SELECT chiave, prima, dopo FROM rimessa WHERE ricevuta = ?").use { s ->
+            s.bindText(1, ricevuta)
+            if (!s.step()) return null
+            return buildList { while (s.step()) add(Cambio(s.getText(0), if (s.isNull(1)) null else s.getText(1), s.getText(2))) }
+        }
+    } finally {
+        db.close()
+    }
+}
+
+/** Conta e firma ciò che passa, per sapere poi se il file riletto è lo stesso. */
+private class Contati(sotto: OutputStream) : FilterOutputStream(sotto) {
+    private val firma = MessageDigest.getInstance("SHA-256")
+    var byte = 0L
+        private set
+
+    fun impronta(): ByteArray = firma.digest()
+
+    override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+
+    override fun write(b: ByteArray, off: Int, len: Int) {
+        out.write(b, off, len)
+        firma.update(b, off, len)
+        byte += len
+    }
+}
+
+private val perServizi = WeakHashMap<Servizi, Lavori>()
+
+/** Uno per app: le tre schermate, le azioni e la pagina di Filo guardano gli stessi lavori. */
+internal val Servizi.lavoriSuiDati: Lavori get() = synchronized(perServizi) { perServizi.getOrPut(this) { Lavori(this) } }
