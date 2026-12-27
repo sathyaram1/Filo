@@ -10,6 +10,9 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
+import red.filo.app.comune.contratti.Origine
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.TipoDiVoce
 
 /**
  * Ciò che è già scritto sui telefoni, com'è scritto. Se una riga qui diventa rossa, i dati di chi usa Filo non si leggono
