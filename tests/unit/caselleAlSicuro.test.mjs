@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -145,15 +145,19 @@ test('l\'avviso di chiusura del main fa partire le caselle in sospeso, e il loro
 // Una pagina che salva da sé non si riscrive le uscite in casa: le chiede a SN_CASELLE, o al giro dopo una diverge.
 const PAGINE = [
   ['options', 'options'], ['options', 'altro'], ['preferences', 'preferences'], ['security', 'security'],
-  ['manage', 'manage'],
+  // La casella che salva da sé è quella della frase; l'uscita in casa si vieta a tutte le parti.
+  ['manage', 'manage', 'manageFrase'],
 ];
 const AL_VOLO = [['editor', 'editor'], ['spellcheck', 'spellcheck']];
 
 test('le pagine che salvano da sole usano la regola condivisa', () => {
-  for (const [cartella, nome] of PAGINE) {
-    const testo = readFileSync(join(RADICE, 'src', 'pages', cartella, `${nome}.js`), 'utf8');
-    assert.match(testo, /SN_CASELLE\.crea\(/, `${cartella}/${nome}.js non usa SN_CASELLE`);
-    assert.doesNotMatch(testo, /addEventListener\(\s*(uscita|'pagehide'|'beforeunload')/, `${cartella}/${nome}.js si riscrive l'uscita in casa`);
+  const leggi = (cartella, file) => readFileSync(join(RADICE, 'src', 'pages', cartella, file), 'utf8');
+  for (const [cartella, nome, parte = nome] of PAGINE) {
+    assert.match(leggi(cartella, `${parte}.js`), /SN_CASELLE\.crea\(/, `${cartella}/${parte}.js non usa SN_CASELLE`);
+    const file = parte === nome ? [`${nome}.js`] : readdirSync(join(RADICE, 'src', 'pages', cartella)).filter((f) => f.endsWith('.js'));
+    for (const f of file) {
+      assert.doesNotMatch(leggi(cartella, f), /addEventListener\(\s*(uscita|'pagehide'|'beforeunload')/, `${cartella}/${f} si riscrive l'uscita in casa`);
+    }
   }
   for (const [cartella, nome] of AL_VOLO) {
     const testo = readFileSync(join(RADICE, 'src', 'pages', cartella, `${nome}.js`), 'utf8');
