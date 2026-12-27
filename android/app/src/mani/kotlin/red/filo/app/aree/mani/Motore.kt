@@ -187,7 +187,8 @@ class Motore internal constructor(
             // Fermato fra la striscia e la prima riga.
             if (frase != null) fatto.cancel()
             return try {
-                fatto.await()
+                // Fermato mentre aspettava una risposta può arrivare in fondo prima di essere interrotto: resta fermato.
+                fatto.await().takeIf { frase == null }
             } catch (e: CancellationException) {
                 // Se è chi ha chiesto il compito ad andarsene, il compito finisce con lui.
                 currentCoroutineContext().ensureActive()
