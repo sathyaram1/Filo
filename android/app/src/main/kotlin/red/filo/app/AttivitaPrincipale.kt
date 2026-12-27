@@ -97,7 +97,8 @@ private fun SchermataInCima(servizi: Servizi) {
     val ambiente = LocalAmbiente.current
     val fuoco = LocalFocusManager.current
     LaunchedEffect(mosse) { ambiente.chiudiMenu() }
-    LaunchedEffect(davanti, cima) { if (davanti != null) fuoco.clearFocus() }
+    // Anche se è già quella davanti: chi scrive e la chiede di nuovo la vuole vedere, e mentre si scrive è nascosta.
+    LaunchedEffect(davanti, cima, mosse) { if (davanti != null) fuoco.clearFocus() }
     BackHandler(enabled = pila.size > 1) { servizi.navigazione.indietro() }
 
     val sotto = if (davanti == null) cima else pila.first()
