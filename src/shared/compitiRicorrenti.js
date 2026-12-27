@@ -51,7 +51,7 @@
   }
   const tocca = (c, oggi) => { const p = prossima(c, oggi); return !!p && p <= oggi; };
   const tentati = (c, oggi) => (oggetto(c.tentativi) && c.tentativi.giorno === oggi ? Number(c.tentativi.n) || 0 : 0);
-  // Quelli di oggi, da chi aspetta da più tempo: se il tetto della notte non basta per tutti, nessuno resta sempre ultimo.
+  // Quelli di oggi, da chi aspetta da più tempo: se l'utente torna prima della fine, nessuno resta sempre ultimo.
   function daFare(compiti, oggi) {
     return (Array.isArray(compiti) ? compiti : []).filter((c) => tocca(c, oggi) && tentati(c, oggi) < TENTATIVI)
       .sort((a, b) => String(a.corsa || '').localeCompare(String(b.corsa || '')) || String(a.creato).localeCompare(String(b.creato)));
