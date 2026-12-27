@@ -67,10 +67,12 @@ class LeQuattro(
         List(QUANTE) { i -> stato.posti.getOrNull(i)?.let { chiave -> if (tutte == null) stato.note[chiave] else tutte.find { it.chiave == chiave } } }
 
     private val scelte get() = servizi.archivio.scelte()
-    val bloccate: Flow<Map<Int, String>> get() = scelte.di(QUATTRO_APP).map { it.bloccate() }
+    val bloccate: Flow<Map<Int, String>> get() = combine(scelte.di(QUATTRO_APP), servizi.app.tutte) { righe, tutte -> righe.bloccate(tutte) }
     val escluse: Flow<Set<String>> get() = scelte.di(QUATTRO_APP).map { it.escluse() }
 
-    private fun List<RigaScelta>.bloccate() = filter { it.scelta == TIENILA }.mapNotNull { r -> r.tipo?.toIntOrNull()?.takeIf { it in 0 until QUANTE }?.let { it to r.cosa } }.toMap()
+    /** Quella di un'app che non c'è più non conta, ma resta scritta: se l'app torna prima che il posto sia di un'altra, torna lì. */
+    private fun List<RigaScelta>.bloccate(tutte: List<AppInstallata>?) = filter { it.scelta == TIENILA && (tutte == null || tutte.any { app -> app.chiave == it.cosa }) }
+        .mapNotNull { r -> r.tipo?.toIntOrNull()?.takeIf { it in 0 until QUANTE }?.let { it to r.cosa } }.toMap()
     private fun List<RigaScelta>.escluse() = filter { it.scelta == ESCLUSA }.map { it.cosa }.toSet()
 
     /** Da chiamare all'avvio: la prima volta in assoluto riempie i posti, poi prepara soltanto la volta dopo. */
