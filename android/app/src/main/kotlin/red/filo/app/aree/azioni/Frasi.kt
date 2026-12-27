@@ -250,7 +250,7 @@ internal class Frasi(private val installate: AppInstallate) {
         )
         val ORA = Regex(
             """(?:per |alle ore |ore |alle |all |le |l |a )*(?:(mezzogiorno|mezzanotte|una)|(\d{1,2}))(?:(?:[:.]| e )(\d{1,2}|mezza|mezzo|un quarto|3 quarti))?(?: meno (\d{1,2}|un quarto))?""" +
-                """()(?: (?:di|del|della) (mattina|mattino|pomeriggio|sera|notte))?(?![\w:.,%+-])""",
+                """(?: (?:di|del|della) (mattina|mattino|pomeriggio|sera|notte))?(?![\w:.,%+-])""",
         )
         val PER = Regex("""(?:per|chiamata) (.+)""")
         val SVEGLIA = Regex("""(?:((?:oggi|domani|dopodomani|$G)(?: mattina| mattino| pomeriggio| sera)?|domattina|stasera) )?(?:svegliami|(?:(?:imposta|metti|mettimi|fammi|punta|crea|attiva) (?:una |la )?)?sveglia) (.+)""")
