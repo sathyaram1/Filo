@@ -135,7 +135,9 @@
         const q = campi[Number(a.campo) - 1];
         const c = q && q.P.isConnected && nel(q.P, q.id);
         if (!c) { no.push('Un campo non c\'è più.'); continue; }
-        const valore = String(a.valore == null ? '' : a.valore).replace(/\s*\n\s*/g, ' ').trim();
+        const chiesto = String(a.valore == null ? '' : a.valore).replace(/\s*\n\s*/g, ' ').trim();
+        const valore = global.SN_DOC_CAMPI.voce(c, chiesto);
+        if (valore == null) { no.push(`«${chiesto.slice(0, 60)}» non è fra le voci di quel campo: ${elencoScelte(c)}.`); continue; }
         lavori.push({ Ps: [q.P], fa: () => { D.campi.scrivi(q.P, nel(q.P, q.id), valore); if (valore) D.stato.saputi.add(q.id); return q.P; } });
       } else if (a.op === 'spunta') {
         const q = caselle[Number(a.casella) - 1];
