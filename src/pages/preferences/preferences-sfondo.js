@@ -134,11 +134,19 @@
         confermata = await window.SN_CONFIRM_UI.confirm({ title: 'Filo chiede conferma', text: r.conferma.testo, parti: r.conferma.parti });
         if (!confermata) return;
       }
+      // Il primo passo ha già detto perché si è fermato.
+      if (!r && !errore.hidden) return;
+      if (!r || !r.ok) dici((r && r.frase) || seNo);
       if (!r) return;
-      proposte.innerHTML = Foto.html({ voci: (r.immagini || []).map((v) => ({ ...v, sfondo: true })) });
+      // Le immagini trovate restano da cliccare anche quando lo sfondo non è cambiato.
+      if (r.ok || (r.immagini || []).length) proposte.innerHTML = Foto.html({ voci: (r.immagini || []).map((v) => ({ ...v, sfondo: true })) });
+      if (!r.ok) return;
+      nota = r.avviso || '';
+      if (parole.value.trim() === testo) bozza('');
       salvato();
     } finally {
       aspetta('');
+      if (nota) { stato.textContent = nota; stato.hidden = false; }
       chiedendo = false;
       metti.disabled = false;
     }
