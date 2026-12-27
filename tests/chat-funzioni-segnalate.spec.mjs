@@ -169,8 +169,8 @@ test('un\'altra richiesta a parole nella stessa frase del comando ha la sua risp
   }
   // Due comandi serviti nello stesso giro, e uno solo con la cortesia in mezzo: niente da aggiungere, una chiamata (#3760).
   const scuro = chiama('t9', 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }).toolCalls[0];
-  const barra = chiama('t10', 'IMPOSTA_PREFERENZA', { chiave: 'posizione_schede', valore: 'sinistra' }).toolCalls[0];
-  for (const [frase, toolCalls] of [['metti il tema scuro e la barra a sinistra', [scuro, barra]], ['mi metti, se riesci, il tema scuro?', [scuro]]]) {
+  const timer = chiama('t10', 'TIMER', { secondi: 600, etichetta: 'Pasta' }).toolCalls[0];
+  for (const [frase, toolCalls] of [['metti il tema scuro e un timer di 10 minuti', [scuro, timer]],['mi metti, se riesci, il tema scuro?', [scuro]]]) {
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'light' }));
     await modelloFinto(app, [{ toolCalls }, { text: 'Di troppo.' }]);
     await chiedi(chat, frase);
