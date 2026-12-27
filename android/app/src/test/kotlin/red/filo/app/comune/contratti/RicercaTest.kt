@@ -51,9 +51,33 @@ abstract class RicercaTest {
         repeat(2) { fonte.aggiorna(tabella) }
         assertEquals(setOf(Parola("Bussola", Origine.NOME), nord), parole("Bussola"))
         assertEquals(setOf(Parola("Calcolatrice", Origine.NOME)), parole("Calcolatrice"))
-        tabella.dimentica("finta", "bussola", "nord")
+        tabella.dimentica("finta", "bussola", "nord", Origine.UTENTE)
         tabella.dimentica("finta", "bussola", "Bussola")
         assertEquals("il nome non si dimentica", setOf(Parola("Bussola", Origine.NOME)), parole("Bussola"))
+    }
+
+    @Test
+    fun `dimenticare la parola del modello lascia quella uguale insegnata dall'utente`() = runTest {
+        FonteFinta().aggiorna(tabella)
+        for (origine in listOf(Origine.UTENTE, Origine.MODELLO)) tabella.impara("finta", "bussola", Parola("nord", origine))
+        tabella.dimentica("finta", "bussola", "nord")
+        assertEquals(setOf(Parola("Bussola", Origine.NOME), Parola("nord", Origine.UTENTE)), parole("Bussola"))
+    }
+
+    @Test
+    fun `una parola del modello scritta dalla fonte resta, e si dimentica come le altre`() = runTest {
+        val bussola = voceFinta("Bussola")
+        tabella.scrivi("finta", listOf(bussola.copy(parole = bussola.parole + Parola("nord", Origine.MODELLO))))
+        tabella.scrivi("finta", listOf(bussola))
+        assertEquals(setOf(Parola("Bussola", Origine.NOME), Parola("nord", Origine.MODELLO)), parole("Bussola"))
+        tabella.dimentica("finta", "bussola", "nord")
+        assertEquals(setOf(Parola("Bussola", Origine.NOME)), parole("Bussola"))
+    }
+
+    @Test
+    fun `due voci con la stessa chiave sono una, l'ultima`() = runTest {
+        tabella.scrivi("finta", listOf(voceFinta("Bussola"), voceFinta("Bussola").copy(sottotitolo = "Strumenti")))
+        assertEquals(listOf("Strumenti"), tabella.leggi().map { it.sottotitolo })
     }
 }
 
