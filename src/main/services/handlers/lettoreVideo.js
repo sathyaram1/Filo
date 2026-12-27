@@ -92,7 +92,8 @@ module.exports = function register(on, ctx) {
     return { ok: await require('../../rilascioNellaChat').apriVideo(sender.win, percorsi) };
   }));
 
-  // «Apri nel lettore di Filo» dal tasto destro su un video di una pagina: stesso file, dallo stesso minuto.
+  // «Apri nel lettore di Filo» dal tasto destro su un video di una pagina: stesso file, dallo stesso minuto. Con `prova`
+  // dice solo se il sito dà il video anche fuori dalla sua pagina: il menu lo chiede prima di offrire la voce.
   on(MSG.LETTORE_VIDEO_APRI, async (msg, sender) => {
     let url = null;
     try { url = new URL(String((msg && msg.url) || '')); } catch (_) { return { ok: false }; }
