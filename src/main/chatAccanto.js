@@ -102,8 +102,9 @@ class ChatAccanto {
     vista.setVisible(true);
   }
 
-  // { riferimento: { titolo, testo }, spiega }: la selezione entra come riferimento, testo di altri; `spiega` la manda.
-  apri({ riferimento = null, spiega = false } = {}) {
+  // { riferimento: { titolo, testo }, spiega, invia }: la selezione entra come riferimento, testo di altri; `spiega` la
+  // manda, `invia` manda una domanda che l'utente ha scritto altrove (la casella del lettore video): la decide il main.
+  apri({ riferimento = null, spiega = false, invia = '' } = {}) {
     const vista = this._vista();
     if (!vista) return { ok: false };
     const prima = this.aperta;
