@@ -6,6 +6,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.util.zip.ZipInputStream
+import red.filo.app.comune.Freno
 
 // Le prime righe di un documento, per trovarlo da ciò che c'è scritto. Tutto qui dentro: niente modello e niente rete.
 
