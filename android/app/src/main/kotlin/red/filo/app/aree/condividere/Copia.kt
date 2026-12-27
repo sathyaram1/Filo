@@ -203,7 +203,7 @@ private fun nomeEMisura(archivi: ContentResolver, da: Uri): Pair<String?, Long?>
             nome to misura?.takeIf { it > 0 }
         }
     }.getOrNull()
-    return (scritto?.first ?: da.lastPathSegment?.substringAfterLast('/')?.takeIf { '.' in it })?.let(::nomePulito) to scritto?.second
+    return (scritto?.first ?: da.lastPathSegment?.substringAfterLast('/')?.takeIf { '.' in it })?.pulito()?.ifEmpty { null } to scritto?.second
 }
 
 private fun troppo(byte: Long) = errore("Pesa ${pesoInFrase(byte)}, ne prendo fino a ${pesoInFrase(MASSIMO)}.")
