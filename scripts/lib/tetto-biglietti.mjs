@@ -20,7 +20,7 @@ export async function oltreIlTetto(chiedi, { sleep = (ms) => new Promise((ok) =>
   let restaMs = ATTESA_TETTO_MS;
   for (;;) {
     const r = await chiedi();
-    const pausa = pausaDelBiglietto(r.body, restaMs);
+    const pausa = pausaDelBiglietto(r.body, Math.min(restaMs, entro - Date.now()));
     if (pausa < 0) return r;
     avvisa(`TROPPE RICHIESTE DI BIGLIETTO INSIEME: richiedo fra ${Math.ceil(pausa / 1000)} s.`);
     await sleep(pausa);
