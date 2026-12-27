@@ -14,6 +14,10 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Filo
+import red.filo.app.comune.contratti.Tratto
+import red.filo.app.comune.contratti.testoIntero
+import red.filo.app.comune.paroleDi
+import red.filo.app.comune.trovate
 
 /** Il filo in memoria. Passa le stesse prove di quello vero (FiloTest). */
 class FiloFinto(
