@@ -355,7 +355,7 @@ class ComponentiTest {
     fun `un gruppo che resta sul telefono apre la sua schermata, e non si può chiedere a Filo`() {
         val gruppo = CosaNelFilo.Gruppo("4 notifiche", 4, emptyList(), "2026-12-22", schermata = "notifiche", soloQui = true)
         schermo.runOnUiThread {
-            schermo.activity.setContent { AmbienteFilo(bozza, { nome, argomento -> fatti += "$nome $argomento" }) { MessaggioDelFilo(gruppo, Modifier.padding(top = 300.dp), menu = menu) } }
+            schermo.activity.setContent { AmbienteFilo(bozza, naviga = { nome, argomento -> fatti += "$nome $argomento" }) { MessaggioDelFilo(gruppo, Modifier.padding(top = 300.dp), menu = menu) } }
         }
         schermo.onNodeWithText("4 notifiche").performClick()
         assertEquals(listOf("notifiche 2026-12-22"), fatti)
