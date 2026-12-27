@@ -488,12 +488,15 @@
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
       if (!d) return false;
       const passo = e.shiftKey ? 10 : 1;
-      if (!spinta || spinta.id !== v.id) spinta = { id: v.id, dx: 0, dy: 0, s: sess.stato() };
+      if (!spinta || spinta.id !== v.id) {
+        const da = sess.stato();
+        if (!da[v.campo].some((x) => x.id === v.id)) return true;
+        spinta = { id: v.id, dx: 0, dy: 0, s: da };
+      }
       spinta.dx += d[0] * passo;
       spinta.dy += d[1] * passo;
       const { s, dx, dy } = spinta;
       const o = s[v.campo].find((x) => x.id === v.id);
-      if (!o) { spinta = null; return true; }
       const sposta = (p) => { const q = alloSchermo(s, p); return allaFoto(s, [q[0] + dx, q[1] + dy]); };
       const nuovo = M.cambia(s, v.campo, v.id, { p: o.p.map(sposta), q: o.q ? sposta(o.q) : null });
       sess.prova(nuovo);
