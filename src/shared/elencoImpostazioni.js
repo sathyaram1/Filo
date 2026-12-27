@@ -45,6 +45,8 @@
         themeTokens: { nome: 'colori, caratteri e misure', spiega: 'Ogni colore, carattere e misura dell\'aspetto di Filo.' },
       }),
       ...coloriTab(),
+      'caroselloSfondo.ogni': scelta('Ogni quanto cambia lo sfondo della home quando gira fra più immagini.', global.SN_SFONDO_HOME.OGNI.map((o) => o.id)),
+      ...fuori(PERSONALE, { 'caroselloSfondo.immagini': 'Le immagini fra cui gira lo sfondo della home.' }),
     } },
     { nome: 'Home', voci: {
       showHomeMessage: siNo('All\'apertura della home Filo scrive la prima riga.'),
