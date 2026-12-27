@@ -18,7 +18,7 @@
   const tasto = (combo) => (global.SN_TASTI && global.SN_TASTI.etichetta ? global.SN_TASTI.etichetta(combo) : '');
 
   // opts: { host, chiudi?() (la home: rimette via la foto), voci?() → [{ nome, icona, fa }] in più nel tasto destro di Copia,
-  //         trascina?(evento) → porta fuori il file, sotto?() → il nome «Cerca i dati da coprire» quando serve }
+  //         cercaDati?() → la funzione di «Cerca i dati da coprire» quando serve, suCambio?() }
   function crea(opts) {
     const host = opts.host || document.body;
     let stato = P().normalizza(APP, null);
