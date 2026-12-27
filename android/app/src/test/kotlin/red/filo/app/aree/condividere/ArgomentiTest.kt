@@ -145,6 +145,7 @@ class ArgomentiTest {
         casi.forEach { (nome, com) -> condividi(nome, com.first) }
         argomenti.accogli(dallAltraApp("ritirato.jpg") { throw SecurityException() }, "image/jpeg")
         argomenti.accogli(dallAltraApp("sparito.jpg") { throw FileNotFoundException() }, "image/jpeg")
+        argomenti.accogli(dallAltraApp("guasto.jpg") { throw IllegalStateException() }, "image/jpeg")
         argomenti.accogli(
             dallAltraApp("lento.txt") {
                 if (tentativi++ > 0) "arrivato".byteInputStream() else object : InputStream() { override fun read(): Int = throw IOException("rete") }
