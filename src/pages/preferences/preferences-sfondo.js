@@ -108,11 +108,18 @@
     }[azione.type] || 'Preparo il carosello…';
   }
 
+  // Quello che si scrive resta anche se la pagina si ricarica o si chiude, finché non è diventato uno sfondo.
+  const BOZZA = 'preferenze:sfondoHomeParole';
+  function bozza(v) { try { if (v) localStorage.setItem(BOZZA, v); else localStorage.removeItem(BOZZA); } catch (_) {} }
+  try { parole.value = parole.value || localStorage.getItem(BOZZA) || ''; } catch (_) {}
+  parole.addEventListener('input', () => bozza(parole.value));
+
   let chiedendo = false;
   async function aParole(testo) {
     if (chiedendo || !testo) return;
     chiedendo = true;
     metti.disabled = true;
+    let nota = '';
     dici('');
     const seNo = 'Non sono riuscito a mettere lo sfondo: riprova.';
     try {
