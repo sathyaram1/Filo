@@ -163,6 +163,8 @@
   // Un comando dato a parole in chat → { ok, comando } o { ok: false, frase }. Le parole sono quelle della descrizione
   // dello strumento (actionTools.js); qui si guardano solo forma e numeri.
   const COMANDI = Object.freeze(['stato', 'riproduci', 'pausa', 'vai', 'ripeti', 'smetti', 'velocita', 'specchia', 'ruota', 'fotogramma', 'salva_pezzo', 'salva_copia', 'schermo_intero', 'finestra_mobile', 'audio']);
+  // Quelli che lasciano un file nei Download.
+  const SCRIVONO = Object.freeze(['fotogramma', 'salva_pezzo', 'salva_copia']);
   function comando(c) {
     const cosa = String((c && (c.cosa ?? c.comando)) || '').trim().toLowerCase().replace(/[\s-]+/g, '_').replace(/à/g, 'a');
     if (!COMANDI.includes(cosa)) return { ok: false, frase: `Il lettore non ha il comando «${cosa.slice(0, 40)}»: ha ${COMANDI.join(', ')}.` };
