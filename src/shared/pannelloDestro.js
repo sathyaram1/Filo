@@ -620,7 +620,8 @@
     disegnaElenco();
     disegnaStato();
     posa();
-    riferisci();
+    if (fisso && tiene()) apri('bloccato');
+    else riferisci();
     Promise.resolve(global.SN_STORAGE && global.SN_STORAGE.getSettings ? global.SN_STORAGE.getSettings() : null)
       .then((s) => impostazioni(s && s.pannelloDestro)).catch(() => {});
     manda({ type: MSG().PANNELLO_APP_LEGGI, app }).then(applica);
