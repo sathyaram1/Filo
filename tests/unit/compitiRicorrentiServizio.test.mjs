@@ -377,6 +377,28 @@ test('dalla chat: creare chiede con testo, cadenza e costo davanti; il resto si 
   assert.equal((await Main.tutti()).find((c) => c.titolo === 'Concerti').tolto, undefined);
 });
 
+test('dalla chat non si chiede un sì per ciò che non si può fare: l’errore torna subito al modello', async () => {
+  await nuovo({ titolo: 'Concerti' });
+  await nuovo({ titolo: 'Treni' });
+  for (const [a, perche] of [
+    [{ operazione: 'modifica', etichetta: 'meteo', testo: 'x' }, /nessun compito/],
+    [{ operazione: 'crea', titolo: 'concerti', testo: 'x', cadenza: 'mese' }, /c'è già/],
+    [{ operazione: 'modifica', etichetta: 'treni', titolo: 'Concerti' }, /c'è già/],
+    [{ operazione: 'crea', titolo: 'Meteo' }, /titolo e testo/],
+    [{ operazione: 'crea', titolo: 'x'.repeat(81), testo: 'x' }, /80/],
+    [{ operazione: 'elimina', etichetta: 'meteo' }, /nessun compito/],
+    [{ operazione: 'esplodi', etichetta: 'treni' }, /operazione/],
+  ]) {
+    const q = await chiede(a);
+    assert.equal(q.costo, 0, JSON.stringify(a));
+    const r = await Azione.COMPITO_RICORRENTE(q.action);
+    assert.equal(r.executed, false);
+    assert.match(r.error, perche);
+  }
+  assert.deepEqual((await Main.tutti()).filter((c) => c.tipo === 'utente' && !c.tolto).map((c) => c.titolo), ['Concerti', 'Treni']);
+  assert.equal((await Main.modifica((await Main.tutti()).find((c) => c.titolo === 'Treni').id, { titolo: 'Concerti' })).ok, false, 'e nemmeno dalla pagina');
+});
+
 test('alla chat non arriva niente del profilo né dei bonus trovati', async () => {
   copione = [[leggi(INPS)], [bonus()], 'finito', [valuta([{ i: 0, esito: 'si', campo: 'famiglia' }])]];
   await accendi();
