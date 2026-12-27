@@ -46,11 +46,7 @@ import red.filo.app.comune.contratti.SenzaArgomenti
  * coordinate sono quelle di [AmbienteFilo]. [naviga]: apre una schermata per nome, col suo argomento.
  */
 @Stable
-<<<<<<< origin/main
-class Ambiente(private val bozza: Bozza, internal val naviga: (String, String?) -> Unit = { _, _ -> }) {
-=======
-class Ambiente(internal val bozza: Bozza, internal val argomenti: Argomenti = SenzaArgomenti) {
->>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
+class Ambiente(internal val bozza: Bozza, internal val argomenti: Argomenti = SenzaArgomenti, internal val naviga: (String, String?) -> Unit = { _, _ -> }) {
     internal data class Aperto(val menu: Menu, val accanto: Rect)
 
     internal var menu by mutableStateOf<Aperto?>(null)
