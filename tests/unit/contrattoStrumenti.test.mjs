@@ -36,6 +36,14 @@ test('ogni consegna porta il contratto di questi strumenti, accanto ai dati di c
   }
 });
 
+test('la perizia arriva coi suoi soli campi: con uno in più il server la rifiuta, e non si richiede', async () => {
+  const f = fetchFinto();
+  const { dati } = datiPerizia({ classe: '4', area: 'browser-schede', unioni: '812', file: 'src/main/tabs.js' });
+  const r = await deliver('biglietto-finto', 'perizia', dati, { fetchImpl: f.fetchImpl, atteseConsegna: [], memoriaIgnote: '' });
+  assert.equal(r.outcome, 'ok');
+  assert.deepEqual(f.corpi[0].data, { classe: 4, area: 'browser-schede', unioni: ['812'], file: ['src/main/tabs.js'] });
+});
+
 test('un dato di chi consegna non sostituisce il contratto: lo dichiara lo strumento', async () => {
   const f = fetchFinto();
   await deliver('biglietto-finto', 'status', { status: 'revision_capability', contratto: 0 }, { fetchImpl: f.fetchImpl, atteseConsegna: [], memoriaIgnote: '' });
