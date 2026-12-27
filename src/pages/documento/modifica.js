@@ -54,10 +54,11 @@
       vuoti.slice(pieni ? 0 : 1).forEach((p) => A.pulisci(p.el));
     }
 
-    function metti(P, a, t) {
+    function metti(P, a, t, avanti) {
       const l = conPosto(P).filter(scrivibile);
-      // Prima chi finisce qui (si continua a scrivere come prima), poi chi comincia qui.
-      const p = l.find((x) => x.da < a && x.da + x.lun >= a) || l.find((x) => x.da === a);
+      // Prima chi finisce qui (si continua a scrivere come prima), poi chi comincia qui. In un campo è il contrario: il
+      // valore prende il carattere dei puntini, non quello dell'etichetta.
+      const p = (avanti && l.find((x) => x.da === a && x.lun)) || l.find((x) => x.da < a && x.da + x.lun >= a) || l.find((x) => x.da === a);
       if (p) {
         if (p.vuoto && A.scriviControllo) { A.scriviControllo(p, t); return; }
         const i = (p.inizio || 0) + a - p.da;
