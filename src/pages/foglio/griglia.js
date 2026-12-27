@@ -474,7 +474,7 @@
     host.addEventListener('contextmenu', (e) => {
       if (!v) return;
       const t = e.target.closest('.fg-t');
-      if (t) { e.preventDefault(); d.suMenu(e, { tipo: 'titolo', c: Number(t.dataset.c), elemento: t }); return; }
+      if (t) { e.preventDefault(); colonnaIntera(Number(t.dataset.c)); d.suMenu(e, { tipo: 'titolo', c: Number(t.dataset.c), elemento: t }); return; }
       const s = e.target.closest('.fg-sopra .fg-riga');
       if (s) { e.preventDefault(); d.suMenu(e, { tipo: 'sopra', r: Number(s.dataset.r), testo: [...s.querySelectorAll('.fg-c')].map((n) => n._cella.t).join('\t'), elemento: s }); return; }
       const n = e.target.closest('.fg-corpo .fg-n');
