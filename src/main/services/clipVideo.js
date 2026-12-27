@@ -332,7 +332,8 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
 // dalla sessione e dal paese della prima volta. `dip`: le dipendenze di perLaChat, nelle prove.
 function riprova({ id = '', url, scope = '', sessione = null, paese = null, clip }, dip = {}) {
   return perLaChat({
-    url, pezzi: [{ da: clip.da, a: clip.a, titolo: clip.titolo }], formato: clip.formato, scope, riusa: id, sessione, paese, ...dip,
+    url, pezzi: [{ da: clip.da, a: clip.a, titolo: clip.titolo }], formato: clip.formato, scope,
+    modifiche: clip.modifiche || null, intero: clip.intero === true, titolo: clip.titolo, riusa: id, sessione, paese, ...dip,
   });
 }
 
