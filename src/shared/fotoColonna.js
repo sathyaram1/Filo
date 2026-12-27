@@ -25,9 +25,10 @@
     let aperto = false;
     let volo = null;
     let sess = null;
-    let spento = false;
+    let spento = true;
 
     const colonna = nodo('aside', 'fc-colonna');
+    colonna.hidden = true;
     colonna.setAttribute('aria-label', P().catalogo(APP).etichetta);
     colonna.style.setProperty('--fc-larghezza', `${LARGHEZZA}px`);
     const strumenti = nodo('div', 'fc-strumenti');
