@@ -67,7 +67,7 @@ internal fun conLePagine(file: Allegato.File, limiti: LimitiDelModello): Allegat
     return if (da == 1 && a == tutte) file.copy(da = null, a = null) else file.copy(da = da, a = a)
 }
 
-/** I pezzi in cui si può leggere un file troppo lungo: «Da 1 a 600», «Da 601 a 900». Nessuno se ci sta intero. */
+/** I pezzi in cui si può leggere un file troppo lungo: «Da 1 a 200», «Da 201 a 300». Nessuno se ci sta intero. */
 internal fun intervalli(file: Allegato.File, limiti: LimitiDelModello): List<IntRange> {
     val tutte = file.pagine ?: return emptyList()
     val perVolta = pagineAllaVolta(file, limiti)
