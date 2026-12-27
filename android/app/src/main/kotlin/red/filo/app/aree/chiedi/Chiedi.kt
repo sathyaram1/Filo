@@ -25,7 +25,7 @@ object Chiedi : AreaChiedi(::attrezziVeri)
 /** [attrezzi]: ciò che nelle prove è finto (il server, l'orologio, la rete). */
 open class AreaChiedi internal constructor(private val attrezzi: (Servizi) -> Attrezzi) : Area {
     override val nome = "chiedi"
-    override val impostazioni = listOf(TETTO, MODELLO, CHIAVE, CHIAVE_DA_PROVARE, CHIAVE_RIFIUTATA, BUSTA, TEMPI, ARRIVATA_FUORI)
+    override val impostazioni = listOf(TETTO, MODELLO, CHIAVE, CHIAVE_DA_PROVARE, CHIAVE_RIFIUTATA, TEMPI, ARRIVATA_FUORI)
 
     override fun domande(servizi: Servizi): Domande = DomandeAFilo(servizi, attrezzi(servizi))
     override fun modello(servizi: Servizi): Modello = servizi.domandeAFilo.modello
