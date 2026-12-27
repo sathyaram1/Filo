@@ -108,7 +108,7 @@
     const corpo = [riservato(p.el('p', r.certezza === 'spetta' ? 'ric-spetta' : 'ric-forse', r.frase)), ...riga(r.testo)];
     if (r.requisiti.length || r.iseeMax) {
       const ul = p.el('ul');
-      for (const q of [...r.requisiti, ...(r.iseeMax ? [`ISEE fino a ${r.iseeMax.toLocaleString('it-IT')} €`] : [])]) ul.append(p.el('li', '', q));
+      for (const q of [...r.requisiti, ...(r.iseeMax ? [`ISEE fino a ${window.SN_NUMERI.euro(r.iseeMax, 0)}`] : [])]) ul.append(p.el('li', '', q));
       corpo.push(p.el('p', '', 'Requisiti:'), ul);
     }
     // Un dato che la pagina non scrive è un trattino, non un silenzio: l'utente deve sapere di andarlo a cercare.
