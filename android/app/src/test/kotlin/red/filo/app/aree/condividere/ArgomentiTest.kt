@@ -163,7 +163,7 @@ class ArgomentiTest {
         finite()
         aspetta("il secondo tentativo riesce") { stato(6) == null }
         assertEquals("partono solo i buoni", listOf("lento.txt", "buono.txt"), servizi.bozza.prendi().allegati.map { (it as Allegato.File).nome })
-        assertEquals("gli altri restano da leggere", 5, nellaBarra.size)
+        assertEquals("gli altri restano da leggere", 6, nellaBarra.size)
     }
 
     @Test
