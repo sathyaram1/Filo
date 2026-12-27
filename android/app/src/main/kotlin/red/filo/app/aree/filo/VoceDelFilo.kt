@@ -117,11 +117,14 @@ private fun AzioneDelFilo(id: Long, cosa: CosaNelFilo.Azione, ora: String, chies
     )
     MessaggioDelFilo(
         // Lo spazio che non va a capo: coi caratteri grandi l'ora non resta sola, col punto sulla riga prima.
-        cosa.copy(testo = "${cosa.testo} ·\u00a0$ora", disfa = disfa.takeIf { siPuo == true && annullo != StatoDelFilo.Annullo.IN_CORSO }),
+        // Dove c'è «Annulla» il tocco apre la riga e non la cosa: senza, non lo si vedrebbe mai.
+        cosa.copy(testo = "${cosa.testo} ·\u00a0$ora", tocco = cosa.tocco.takeIf { disfa == null }),
         stato = righe.joinToString("\n").ifEmpty { null },
         menu = menu,
         annulla = if (annullo == StatoDelFilo.Annullo.NON_RIUSCITO) "Riprova" else null,
+        siAnnulla = siPuo == true && annullo != StatoDelFilo.Annullo.IN_CORSO,
         alAnnulla = { stato.annulla(id) },
+        alSeguito = { stato.segui(id, it) },
         alTocco = { aperta = !aperta },
     )
 }
