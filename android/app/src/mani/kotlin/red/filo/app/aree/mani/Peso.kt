@@ -75,7 +75,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
         val chi = destinatario(dove)
         val importo = importo(dove)
         val frase = if (muto) "$gesto un pulsante che non ha un nome" else "$gesto «${l.elemento.nome}»"
-        val dialogo = dove.dialogo?.let(pulisci)
+        val dialogo = dove.dialogo?.let(::pulisci)
         val perche = "Inviare, pagare, comprare, cancellare, pubblicare e chiamare vogliono sempre il tuo sì. Vale lo stesso per un pulsante che non si capisce."
         fun note(vararg n: String?) = n.filterNotNull().joinToString(". ").ifEmpty { null }
         val senzaNome = "Non so cosa fa: guardalo tu nella schermata".takeIf { muto }
