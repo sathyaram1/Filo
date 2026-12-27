@@ -131,9 +131,10 @@
     window.addEventListener('pointerdown', presa, true);
     window.addEventListener('resize', () => { if (corrente) { posiziona(); ridisegna(); } });
     img.addEventListener('dragstart', (e) => {
-      if (mano) { e.preventDefault(); return; }
-      if (opts.trascina && corrente) opts.trascina(e, corrente);
+      if (mano || !corrente || !corrente.sess.pronta()) { e.preventDefault(); return; }
+      corrente.sess.portaFuori(e);
     });
+    for (const t of ['pointerenter', 'pointerdown']) img.addEventListener(t, () => { if (corrente && corrente.sess.ferma()) corrente.sess.preparaFuori(); });
     img.addEventListener('load', () => { if (corrente && !corrente.sess.pronta()) misura(img.naturalWidth || 1, img.naturalHeight || 1); });
     // Le frecce passano alla foto dopo; con un segno scelto le prende lui (fotoRitocco.js, in cattura).
     document.addEventListener('keydown', (e) => {
