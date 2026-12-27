@@ -70,7 +70,7 @@ private fun momento(quando: Long, altro: Long?): String {
     return ora(quando) + if (lontani) " del ${GIORNO_CORTO.format(quando.giorno())}" else ""
 }
 
-private fun RigaBuco.quando() = "dalle ${momento(da, a)}" + (a?.let { " alle ${momento(it, da)}" } ?: "")
+fun RigaBuco.dalleAlle(): String ="dalle ${momento(da, a)}" + (a?.let { " alle ${momento(it, da)}" } ?: "")
 
 fun RigaBuco.frase(): String = when {
     causa == Causa.SPENTO -> "Ascolto spento ${quando()}"
