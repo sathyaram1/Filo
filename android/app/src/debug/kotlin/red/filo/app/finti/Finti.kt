@@ -21,6 +21,7 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Impostazioni
+import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Parametro
