@@ -96,7 +96,9 @@ internal fun CosaScritta.letta(): CosaNelFilo {
             val disfa = o.testo("azione")?.let { azione -> Disfa(azione, o.getString("ricevuta")).let { d -> o.testo("parola")?.let { d.copy(parola = it) } ?: d } }
             CosaNelFilo.Azione(testo, disfa, o.getBoolean("annullata"))
         }
-        "gruppo" -> CosaNelFilo.Gruppo(testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"))
+        "gruppo" -> CosaNelFilo.Gruppo(
+            testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"), o.testo("schermata"), o.optBoolean("soloQui", false),
+        )
         "nota" -> CosaNelFilo.Nota(testo)
         else -> error("Evento di un tipo sconosciuto: $tipo")
     }
