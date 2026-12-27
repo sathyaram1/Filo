@@ -137,7 +137,7 @@ class AvvisiTest {
         val intero = riparte(Uscita(ora.quando - 30 * minuto, perColpaSua = true))!!
         assertEquals("la stessa notte è un buco solo", buco.da to ora.quando, intero.da to intero.a)
 
-        val note = servizi.filo.eventi().first().map { it.cosa }.filterIsInstance<CosaNelFilo.Nota>()
+        val note = servizi.filo.flusso().first().map { it.cosa }.filterIsInstance<CosaNelFilo.Nota>()
         assertEquals(1, note.size)
         assertTrue(note.single().testo, note.single().testo.contains(intero.ore()))
         apri()
