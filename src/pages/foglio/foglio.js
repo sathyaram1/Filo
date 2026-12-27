@@ -230,12 +230,18 @@
     scriviVista();
   }
   async function torna(da, a) {
-    const x = da.pop();
+    let x = da.pop();
+    while (x && !fogli.some((f) => f.nome === x.nome)) x = da.pop();
     if (!x) return false;
-    a.push({ i: x.i, stato: tenuto(x.i).stato, larghezze: tenuto(x.i).larghezze });
-    tenuto(x.i).stato = x.stato;
-    tenuto(x.i).larghezze = x.larghezze;
-    await mostraFoglio(x.i, { tieni: x.i === i });
+    const n = fogli.findIndex((f) => f.nome === x.nome);
+    // Tolta dalla pila la mossa non si allinea più da sola: ci si passa prima.
+    da.push(x);
+    const t = await allinea(n);
+    if (da.pop() !== x) return false;
+    a.push({ nome: x.nome, stato: t.stato, larghezze: t.larghezze });
+    t.stato = x.stato;
+    t.larghezze = x.larghezze;
+    await mostraFoglio(n, { tieni: n === i });
     scriviVista();
     return true;
   }
