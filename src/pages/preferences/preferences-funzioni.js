@@ -1,5 +1,6 @@
 // Preferenze → le funzioni che l'utente accende o regola: scheda osservata, ritmo dei messaggi, ricerca, anticipi,
-// immagini create (con la stima), strumenti per sviluppatori, contatori. Gli aiuti li passa preferences.js.
+// immagini create (la stima sta in preferences-immagini.js), strumenti per sviluppatori, contatori. Gli aiuti li passa
+// preferences.js.
 (function () {
   'use strict';
 
