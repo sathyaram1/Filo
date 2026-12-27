@@ -158,6 +158,15 @@ class LeQuattroTest {
         assertNotNull(quattro.tieni(Musica, 1))
         assertEquals(Musica, adesso[1])
         assertEquals(4, quattro.bloccate.first().size)
+
+        // Una che non c'è più non tiene il posto: ci entra un'altra, e «Rimetti» lo lascia vuoto com'era.
+        telefono.tutte.value = TutteFinte - Musica
+        assertEquals(setOf(0, 2, 3), quattro.bloccate.first().keys)
+        val nuova = TutteFinte.first { it != Musica && it !in adesso }
+        val fatto = quattro.tieni(nuova)
+        assertEquals(nuova, adesso[1])
+        assertTrue(quattro.annulla(fatto!!.ricevuta))
+        assertEquals(setOf(0, 2, 3), quattro.bloccate.first().keys)
     }
 
     @Test
