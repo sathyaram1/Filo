@@ -269,7 +269,8 @@
       delete p.sort;
       p.allow_fallbacks = false;
     }
-    if (zdrApplies(model, ownKey)) p.zdr = true;
+    // `zdr` chiesta da chi chiama (i dati del cerca bonus, #3452): vale anche con la chiave propria.
+    if (r.zdr === true || zdrApplies(model, ownKey)) p.zdr = true;
     return Object.keys(p).length ? p : null;
   }
 
