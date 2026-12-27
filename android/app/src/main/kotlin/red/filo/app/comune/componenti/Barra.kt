@@ -16,13 +16,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -106,15 +103,6 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
     val stati by bozza.stati.collectAsState()
     val piena = contenuto.testo.isNotBlank() || contenuto.allegati.any { stati[it.chi]?.siUsa != false }
     val forma = RoundedCornerShape(28.dp)
-    val scriveTesto = scrive && valore.text.isNotBlank()
-    SideEffect { ambiente.scrive = scriveTesto }
-    DisposableEffect(ambiente) { onDispose { ambiente.barra = null; ambiente.scrive = false } }
-    // Chi ha appena messo qui una cosa sta per chiedere qualcosa su di lei: la tastiera è già aperta.
-    var quanti by remember { mutableIntStateOf(contenuto.allegati.size) }
-    LaunchedEffect(contenuto.allegati.size) {
-        if (contenuto.allegati.size > quanti) fuoco.requestFocus()
-        quanti = contenuto.allegati.size
-    }
 
     // Una finestra che si sta ancora aprendo non prende la tastiera: la richiesta aspetta che sia davanti.
     val vuoleLaTastiera by bozza.vuoleLaTastiera.collectAsState()
@@ -129,7 +117,7 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
     }
 
     Column(
-        modifier.fillMaxWidth().onGloballyPositioned { ambiente.barra = it.boundsInRoot() }.then(ricevente).clip(forma).background(Tema.pieno)
+        modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
             .border(2.dp, if (sopra) Tema.accento else Color.Transparent, forma),
     ) {
         // Il campo si misura per primo: con la tastiera aperta e i caratteri grandi cedono posto gli argomenti.

@@ -59,8 +59,7 @@ interface Area {
 class Schermata(
     val nome: String,
     val finoAiBordi: Boolean = false,
-    /** Scende davanti alla casa e si ferma sopra la barra, che resta quella vera: è il filo, e col dito in giù si apre lui. */
-    val sopraLaCasa: Boolean = false,
+    val sfondoDelTelefono: Boolean = false,
     val contenuto: @Composable (argomento: String?) -> Unit,
 )
 
