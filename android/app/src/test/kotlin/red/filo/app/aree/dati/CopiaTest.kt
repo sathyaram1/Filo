@@ -107,7 +107,7 @@ class CopiaTest {
     /** Ogni riga di ogni tabella che va nel file, com'è nell'archivio. Senza gli eventi che raccontano la copia stessa. */
     private suspend fun tutto(): Map<String, List<List<String?>>> = servizi.archivio.useReaderConnection { c ->
         TABELLE.associate { tabella ->
-            val dove = tabella.soloDove + if (tabella.nome == EVENTI) " AND testo NOT LIKE 'Dati salvati%' AND testo NOT LIKE 'Aggiunt%'" else ""
+            val dove = tabella.soloDove + if (tabella.nome == EVENTI) " AND testo NOT LIKE 'Dati salvati%' AND testo NOT LIKE 'Aggiunt%' AND testo NOT LIKE 'Completat%'" else ""
             tabella.nome to c.usePrepared("SELECT * FROM `${tabella.nome}` WHERE $dove ORDER BY rowid") { s ->
                 buildList { while (s.step()) add(List(s.getColumnCount()) { if (s.isNull(it)) null else s.getText(it) }) }
             }
