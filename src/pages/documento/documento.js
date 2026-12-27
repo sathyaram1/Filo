@@ -273,7 +273,13 @@
   // Ciò che cambia senza toccare il testo: un campo che non è un campo, un valore che adesso è dell'utente.
   function aggiorna(P = null) { if (P) D.foglio.ridisegna(P); salva(); D.segui.forEach((f) => f()); }
   D.aggiorna = aggiorna;
-  function titolo() { document.title = `${D.modificato() ? '• ' : ''}${D.nome}`; }
+  let dettoSalvato = null;
+  async function giaSalvato() {
+    await salvaOra();
+    if (daSalvare) return;
+    if (dettoSalvato) dettoSalvato.close();
+    dettoSalvato = avviso(D.modificato() ? 'Già salvato in Filo. Il file di partenza resta com\'era.' : 'Non hai cambiato niente.', { azione: 'Salva una copia', fa: () => D.uscita.apri(), durata: 5000 });
+  }
 
   // ── il punto in cui si era ────────────────────────────────────────────────
   let puntoVoluto = null;
