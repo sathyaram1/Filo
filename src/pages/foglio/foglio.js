@@ -274,7 +274,7 @@
   async function allarga(c, px) {
     const della = i;
     const w = px || griglia.larghezzaDi(c, await chiedi('piuLungo', { i, c }));
-    if (della !== i || !v || w === griglia.larga(c)) return undefined;
+    if (della !== i || !v || (!px && w === griglia.larga(c))) return undefined;
     segna();
     const l = { ...tenuto().larghezze, [c]: w };
     tenuto().larghezze = l;
