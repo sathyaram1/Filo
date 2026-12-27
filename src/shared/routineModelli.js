@@ -89,7 +89,7 @@
     const aVerifica = corto ? PRIMA_VERIFICA.dollari / PRIMA_VERIFICA.lavori : s.dollariAVerifica;
     const mese = (k) => Math.round((aVerifica * s.sforzi[k][0] * s.aSettimana * SETTIMANE_AL_MESE) / 10) * 10;
     return {
-      testo: `Sforzo ${sforzo}: circa ${mese(sforzo)} $ al mese${corto ? ' più i controlli stretti' : ''}, una verifica in circa ${s.sforzi[sforzo][1]} minuti.`,
+      testo: `Sforzo ${sforzo}: circa ${mese(sforzo)} $ al mese, una verifica in circa ${s.sforzi[sforzo][1]} minuti.`,
       perche: `Stima con ${s.aSettimana} ${corto ? 'lavori' : 'verifiche'} a settimana. Base: ${corto ? `la prima verifica di un lavoro, ${PRIMA_VERIFICA.dollari} $ su ${PRIMA_VERIFICA.lavori} lavori dal 7 al 14 novembre, Opus a sforzo high` : s.base}; gli altri sforzi in proporzione. `
         + `Al mese: ${Object.keys(s.sforzi).map((k) => `${k} circa ${mese(k)} $`).join(', ')}.`,
     };
