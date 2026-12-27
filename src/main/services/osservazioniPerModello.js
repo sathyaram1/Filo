@@ -922,7 +922,7 @@ function documentReadsForPrompt(actions) {
 async function leggiPaginaDa(url, da, sender) {
   let r = null;
   // Un compito ricorrente (#3452) legge la pagina come la vede chiunque: né le schede dell'utente né i suoi login.
-  const anonima = !!require('./registroCambi').corrente()?.ricorrente;
+  const anonima = !!Registro.corrente()?.ricorrente;
   try {
     r = await PageRead.leggiPagina(url, { da, schede: anonima ? [] : schedeLeggibili(sender), analizza: analizzaPer(sender), senzaAccessi: anonima });
   } catch (e) {
