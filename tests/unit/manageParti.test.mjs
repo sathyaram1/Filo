@@ -1,6 +1,6 @@
-// Le parti di Gestione uscite da manage.js (#634, #998): automazioni, fasi, fusioni, livelli, modelli e statistiche.
-// Tre rotture silenziose possibili, come per la home (dashboardParti.test.mjs): un file che la pagina non carica, o
-// carica dopo chi lo usa; un modulo che tocca il DOM mentre si carica; una parte che nessuno inizializza.
+// Le parti di Gestione uscite da manage.js (#634, #998, #3522). Quattro rotture silenziose possibili, come per la home
+// (dashboardParti.test.mjs): un file che la pagina non carica, o carica dopo chi lo usa; un modulo che tocca il DOM
+// mentre si carica; una parte che nessuno inizializza; un nome chiesto a `pagina` che nessuno offre.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
