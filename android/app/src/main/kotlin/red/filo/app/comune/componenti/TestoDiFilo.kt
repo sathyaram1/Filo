@@ -34,8 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import red.filo.app.comune.PRIMA_DEL_TOCCO
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.VoceDiMenu
 
 /**
  * Il testo scritto dal modello, coi segni letti come sul PC (`src/shared/filoMarkdown.js`): grassetto, link, elenchi,
