@@ -47,10 +47,13 @@ import red.filo.app.comune.Bozza
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.EsitoApertura
+import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.RiceveDomande
+import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.AppFinte
 import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.appFinta
