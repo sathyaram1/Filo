@@ -1,0 +1,406 @@
+// Il lettore video di Filo, la parte del main (#3491): cosa si ricorda di ogni video, la copia di lavoro dei formati che
+// la scheda non mostra, i byte puliti per figurine e fotogrammi, ciò che esce. Il lettore è la scheda stessa del video,
+// vestita da src/content/lettoreVideo.js. Regole: patterns/il-lettore-video-e-la-scheda-del-video-vestita.md
+
+'use strict';
+
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const Atomica = require('./scritturaAtomica');
+
+const L = () => globalThis.SN_LETTORE_VIDEO;
+const FD = () => require('./fileDelComputer');
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 40);
+
+// ── Le impostazioni ──────────────────────────────────────────────────────────
+
+async function impostazioni() {
+  let s = null;
+  try { s = (await globalThis.SN_STORAGE.getSettings()).lettoreVideo; } catch (_) {}
+  const c = s || {};
+  return {
+    attivo: c.attivo !== false, riprendi: c.riprendi !== false, figurine: c.figurine !== false, proposte: c.proposte !== false,
+    nonProporre: Array.isArray(c.nonProporre) ? c.nonProporre : [], disposizione: L().disposizione(c.disposizione),
+  };
+}
+const imposta = (parte) => globalThis.SN_STORAGE.updateSettings({ lettoreVideo: parte });
+
+// ── La memoria: un video si riconosce dal contenuto, così regge a un nome o una cartella nuovi. `dove` è l'impronta
+// dell'indirizzo: se il file è cambiato, di lui resta il punto. Mai il nome né l'indirizzo in chiaro. ──────────────
+
+const VOCI_MAX = 2000;
+let memoria = null;
+let daScrivere = null;
+const fileMemoria = () => path.join(require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA')
+  || require('electron').app.getPath('userData'), 'video-visti.json');
+
+function carica() {
+  if (memoria) return memoria;
+  memoria = new Map();
+  try {
+    const j = JSON.parse(fs.readFileSync(fileMemoria(), 'utf8'));
+    for (const v of Array.isArray(j.video) ? j.video : []) if (v && typeof v.id === 'string') memoria.set(v.id, { dove: String(v.dove || ''), quando: Number(v.quando) || 0, stato: L().daRicordare(v.stato) });
+  } catch (_) {}
+  return memoria;
+}
+function scrivi() {
+  if (daScrivere) { clearTimeout(daScrivere); daScrivere = null; }
+  if (!memoria) return;
+  while (memoria.size > VOCI_MAX) memoria.delete(memoria.keys().next().value);
+  try { Atomica.scriviSync(fileMemoria(), JSON.stringify({ v: 1, video: [...memoria].map(([id, v]) => ({ id, ...v })) })); } catch (e) { console.warn('[Filo video] punto non salvato:', e?.message || e); }
+}
+function scriviFraPoco() { if (!daScrivere) daScrivere = setTimeout(scrivi, 1500); }
+try { require('electron').app.on('will-quit', () => { if (daScrivere) scrivi(); }); } catch (_) {}
+
+const senzaPunto = (url) => String(url || '').replace(/#.*$/, '');
+const doveDi = (url) => sha(senzaPunto(url));
+
+const IMPRONTA_BYTE = 256 * 1024;
+async function impronta(percorso) {
+  const fh = await fsp.open(percorso, 'r');
+  try {
+    const { size } = await fh.stat();
+    const h = crypto.createHash('sha256').update(String(size));
+    for (const da of new Set([0, Math.max(0, Math.floor(size / 2)), Math.max(0, size - IMPRONTA_BYTE)])) {
+      const b = Buffer.alloc(Math.min(IMPRONTA_BYTE, size));
+      const { bytesRead } = await fh.read(b, 0, b.length, da);
+      h.update(b.subarray(0, bytesRead));
+    }
+    return `f:${h.digest('hex').slice(0, 40)}`;
+  } finally { await fh.close(); }
+}
+
+function ricordato(id, url) {
+  const m = carica();
+  if (m.has(id)) return m.get(id).stato;
+  const dove = doveDi(url);
+  for (const v of [...m.values()].reverse()) if (v.dove === dove) return { t: v.stato.t };
+  return null;
+}
+function ricorda(id, url, stato) {
+  const m = carica();
+  m.delete(id);
+  m.set(id, { dove: doveDi(url), quando: Date.now(), stato: L().daRicordare(stato) });
+  scriviFraPoco();
+}
+// Cancellata la visita, o tutte (null): con lei va via ciò che Filo ricordava del video.
+function dimentica(url = null) {
+  const m = carica();
+  if (url === null) m.clear();
+  else { const d = doveDi(url); for (const [id, v] of [...m]) if (v.dove === d) m.delete(id); }
+  scrivi();
+}
+
+// ── I lettori aperti ─────────────────────────────────────────────────────────
+
+const aperti = new Map(); // webContents → { wc, win, tab, url, percorso, id, incognito, gettone, copia, usato }
+
+function chiudi(wc) {
+  const a = aperti.get(wc);
+  if (!a) return;
+  aperti.delete(wc);
+  if (a.copia) a.copia.via();
+}
+
+// Il video della scheda che chiede: l'indirizzo lo dice il main, mai il messaggio.
+function indirizzoDellaScheda(sender) {
+  try {
+    if (!sender || !sender.tab || !sender.wc || sender.wc.isDestroyed()) return '';
+    if (sender.frame && sender.wc.mainFrame && sender.frame !== sender.wc.mainFrame) return '';
+    const u = sender.wc.getURL();
+    return /^(file|https?):/i.test(u) ? u : '';
+  } catch (_) { return ''; }
+}
+
+function nomeDi(url, percorso) {
+  if (percorso) return path.basename(percorso);
+  try { return decodeURIComponent(new URL(url).pathname.split('/').pop() || '') || new URL(url).hostname; } catch (_) { return 'video'; }
+}
+
+const taglia = () => require('./funzioniBuild').salvaVideoInStreaming;
+
+async function apri(sender) {
+  const url = indirizzoDellaScheda(sender);
+  if (!url) return { ok: false };
+  const imp = await impostazioni();
+  if (!imp.attivo) return { ok: true, attivo: false };
+  const { wc, win, tab } = sender;
+  const percorso = /^file:/i.test(url) ? FD().percorsoDi(url) : null;
+  if (percorso && !FD().inSessioneDiFile(wc)) return { ok: false };
+  const incognito = !!(win && win._filoIncognito);
+  let id = `w:${doveDi(url)}`;
+  let peso = 0;
+  if (percorso) {
+    try { peso = (await fsp.stat(percorso)).size; id = await impronta(percorso); } catch (_) { return { ok: false }; }
+  }
+  chiudi(wc);
+  const a = { wc, win, tab, url: senzaPunto(url), percorso, id, peso, incognito, gettone: crypto.randomBytes(16).toString('hex'), copia: null, usato: Date.now(), uscite: [] };
+  aperti.set(wc, a);
+  if (!wc._filoLettoreVideo) {
+    wc._filoLettoreVideo = true;
+    wc.once('destroyed', () => chiudi(wc));
+    wc.on('did-start-navigation', (d) => { if (d && d.isMainFrame && !d.isSameDocument) chiudi(wc); });
+  }
+  let davanti = false;
+  try { davanti = win._filoTabs.inVista(tab.id); } catch (_) {}
+  const minuto = /#t=([\d.:]+)/.exec(url);
+  return {
+    ok: true, attivo: true, nome: nomeDi(url, percorso), percorso: percorso || '', dalWeb: !percorso, peso,
+    pulito: percorso ? `filo://video-aperto/${a.gettone}` : '',
+    parte: davanti && !tab.suppressAutoplay, minuto: minuto ? L().secondi(minuto[1]) : null,
+    stato: incognito || !imp.riprendi ? null : ricordato(id, url),
+    taglia: taglia(), daProvare: !!percorso && L().daProvare(percorso),
+    figurine: imp.figurine, proposte: imp.proposte, nonProporre: imp.nonProporre, disposizione: imp.disposizione,
+  };
+}
+
+function salva(a, stato) {
+  if (a.incognito) return { ok: true };
+  ricorda(a.id, a.url, stato);
+  return { ok: true };
+}
+
+// ── La copia di lavoro ───────────────────────────────────────────────────────
+
+const cartellaLavoro = () => path.join(os.tmpdir(), 'filo-video');
+// Una copia rimasta da una chiusura brusca non resta sul disco: la prima di questa volta svuota la cartella.
+let ripulita = false;
+
+function prepara(a) {
+  if (!a.percorso) return { ok: false, motivo: 'web' };
+  if (!taglia()) return { ok: false, motivo: 'build' };
+  if (a.copia && !a.copia.errore) return stato(a);
+  const c = { percento: 0, scarica: false, pronta: false, iniziata: false, errore: '', file: '', dir: '', ferma: false, via() { c.ferma = true; if (!c.lavora) pulisci(); } };
+  const pulisci = () => { if (c.dir) fs.rm(c.dir, { recursive: true, force: true }, () => {}); };
+  a.copia = c;
+  c.lavora = true;
+  (async () => {
+    const Clip = require('./clipVideo');
+    const M = require('./videoModifiche');
+    if (!ripulita) { ripulita = true; await fsp.rm(cartellaLavoro(), { recursive: true, force: true }).catch(() => {}); }
+    await fsp.mkdir(cartellaLavoro(), { recursive: true, mode: 0o700 });
+    c.dir = await fsp.mkdtemp(path.join(cartellaLavoro(), 'v-'));
+    const ffmpeg = await Clip.trovaFfmpeg({ soloQuello: true, avanza: ({ ricevuti, totale }) => { c.scarica = true; c.percento = totale ? Math.floor((ricevuti / totale) * 100) : 0; } });
+    c.scarica = false;
+    c.percento = 0;
+    if (!ffmpeg) { c.errore = 'programma'; return; }
+    const rapporto = await Clip.rapportoDi(ffmpeg, a.percorso);
+    c.durata = Clip.durataDa(rapporto);
+    c.file = path.join(c.dir, 'crescente.mp4');
+    const e = await Clip.eseguiFfmpeg(ffmpeg, M.argomentiLavoro({ ingresso: a.percorso, uscita: c.file, rapporto }), {
+      fermato: () => c.ferma,
+      avanza: (s) => { c.iniziata = s > 1; c.percento = c.durata ? Math.min(99, Math.floor((s / c.durata) * 100)) : 0; },
+    });
+    if (c.ferma) return;
+    if (e.codice !== 0) { c.errore = 'formato'; console.warn('[Filo video] copia di lavoro:', String(e.errore || e.avvio?.message || '').slice(-300)); return; }
+    // Finita, la copia prende l'indice in testa: da qui il video si scorre tutto.
+    const intera = path.join(c.dir, 'intera.mp4');
+    const r = await Clip.eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-protocol_whitelist', 'file', '-i', c.file, '-c', 'copy', '-movflags', '+faststart', intera], { fermato: () => c.ferma });
+    if (c.ferma) return;
+    c.chiusa = true;
+    if (r.codice === 0) c.file = intera;
+    c.percento = 100;
+    c.pronta = true;
+  })().catch((e) => {
+    c.errore = e && e.code === 'ENOSPC' ? 'spazio' : 'programma';
+    console.warn('[Filo video] copia di lavoro:', e?.message || e);
+  }).finally(() => { c.lavora = false; c.chiusa = true; if (c.ferma) pulisci(); });
+  return stato(a);
+}
+
+function stato(a) {
+  const c = a.copia;
+  if (!c) return { ok: false };
+  return { ok: true, percento: c.percento, scarica: c.scarica, pronta: c.pronta, iniziata: c.iniziata, errore: c.errore, durata: c.durata || 0, indirizzo: `filo://video-aperto/${a.gettone}/${c.pronta ? 'intera' : 'crescente'}` };
+}
+
+// filo://video-aperto/<gettone>: i byte del video aperto o della sua copia. Il gettone è a caso e vale finché il lettore
+// è aperto; l'origine aperta serve al fotogramma pulito, che da un file: Chromium non lascia leggere.
+async function risposta(request, rel) {
+  const [gettone, quale = ''] = String(rel || '').split('/');
+  const a = [...aperti.values()].find((x) => x.gettone === gettone);
+  if (!a) return new Response('', { status: 404 });
+  const c = a.copia;
+  if (quale && !(c && c.file)) return new Response('', { status: 404 });
+  const file = quale ? c.file : a.percorso;
+  if (!file) return new Response('', { status: 404 });
+  if (quale === 'crescente' && !c.pronta) {
+    return new Response(cresce(c, file), { status: 200, headers: { 'Content-Type': 'video/mp4', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
+  }
+  const r = await require('./rispostaAPezzi').risposta(request, file, { tipo: 'video/mp4' });
+  if (!r) return new Response('', { status: 404 });
+  const h = new Headers(r.headers);
+  h.set('Access-Control-Allow-Origin', '*');
+  h.set('Cache-Control', 'no-store');
+  return new Response(r.body, { status: r.status, headers: h });
+}
+
+// Il file mentre ffmpeg lo scrive: alla fine di ciò che c'è si aspetta il resto.
+function cresce(c, file) {
+  let pos = 0;
+  let fh = null;
+  let chiuso = false;
+  return new ReadableStream({
+    async pull(ctl) {
+      while (!chiuso) {
+        try { fh = fh || await fsp.open(file, 'r'); } catch (_) {}
+        const finito = c.chiusa || c.ferma;
+        const b = Buffer.alloc(256 * 1024);
+        const { bytesRead } = fh ? await fh.read(b, 0, b.length, pos) : { bytesRead: 0 };
+        if (bytesRead) { pos += bytesRead; ctl.enqueue(new Uint8Array(b.buffer, b.byteOffset, bytesRead)); return; }
+        if (finito) { chiuso = true; await fh?.close().catch(() => {}); ctl.close(); return; }
+        await new Promise((ok) => setTimeout(ok, 150));
+      }
+    },
+    async cancel() { chiuso = true; await fh?.close().catch(() => {}); },
+  });
+}
+
+// ── Cosa esce ────────────────────────────────────────────────────────────────
+
+const senzaEstensione = (n) => String(n || 'video').replace(/\.[a-z0-9]{2,5}$/i, '');
+const downloads = () => require('./downloads');
+const scopeDi = (a) => downloads().scopeOfWindow(a.win);
+
+function segnaUscita(a, id) { a.uscite.push(id); if (a.uscite.length > 50) a.uscite.shift(); }
+
+async function esce(a, { pezzo = null, formato = 'originale', modifiche = {}, intero = false }) {
+  if (!taglia()) return { ok: false, frase: 'Questa versione di Filo non taglia i video.' };
+  const T = require('./clipVideo').tempo;
+  const base = senzaEstensione(nomeDi(a.url, a.percorso)).slice(0, 90);
+  const titolo = intero ? `${base} (copia)` : `${base} ${T(pezzo.da).replace(/:/g, '.')}-${T(pezzo.a).replace(/:/g, '.')}`;
+  let id = '';
+  const r = await require('./clipVideo').perLaChat({
+    url: a.percorso ? FD().indirizzoDi(a.percorso) : a.url, pezzi: pezzo ? [{ ...pezzo, titolo }] : [], intero, titolo, formato, modifiche,
+    webContents: a.wc, scope: scopeDi(a), suVoce: (v) => { id = v.id; },
+  });
+  if (!r.executed) return { ok: false, annullato: !!(r.output && r.output.annullato), frase: (r.output && (r.output.frase || (r.output.errori || []).map((e) => e.frase).join(' '))) || 'Non sono riuscito a salvare il pezzo.' };
+  if (id) segnaUscita(a, id);
+  return { ok: true, id, file: r.output.clip[0].file };
+}
+
+// Il video com'è: una copia del file, subito. Dal web la fa «Salva video come…», nella pagina.
+async function copiaUguale(a) {
+  const D = downloads();
+  const nome = path.basename(a.percorso);
+  const v = D.beginManual({ url: FD().indirizzoDi(a.percorso), filename: nome, totalBytes: a.peso, scope: scopeDi(a), webContents: a.wc });
+  try {
+    const finale = D.uniquePath(v.cartella(), nome);
+    await fsp.copyFile(a.percorso, finale, fs.constants.COPYFILE_EXCL);
+    v.done(finale);
+    segnaUscita(a, v.id);
+    return { ok: true, id: v.id, file: path.basename(finale) };
+  } catch (e) {
+    const frase = e && e.code === 'ENOSPC' ? 'Non c’è abbastanza spazio sul disco per la copia.' : 'Non sono riuscito a scrivere la copia nei Download.';
+    v.fail(frase);
+    return { ok: false, frase };
+  }
+}
+
+// Ctrl+Z su un'uscita: il file va nel cestino del sistema, da dove si riprende.
+async function annullaUscita(a, id) {
+  if (!a.uscite.includes(id)) return { ok: false };
+  const D = downloads();
+  const p = D.percorsoDi(id, scopeDi(a));
+  a.uscite = a.uscite.filter((x) => x !== id);
+  try {
+    if (p) await require('./cestino').cestina(p);
+    D.remove(id, scopeDi(a));
+    return { ok: true };
+  } catch (_) { return { ok: false, frase: 'Il file non è andato nel cestino: toglilo dalla cartella Download.' }; }
+}
+
+const FOTO = /^data:image\/png;base64,[a-z0-9+/=]+$/i;
+const FOTO_MAX = 200 * 1024 * 1024;
+async function salvaFoto(a, dataUrl, t) {
+  if (typeof dataUrl !== 'string' || dataUrl.length > FOTO_MAX || !FOTO.test(dataUrl)) return { ok: false };
+  const D = downloads();
+  const nome = `${senzaEstensione(nomeDi(a.url, a.percorso)).slice(0, 90)} ${require('./clipVideo').tempo(t).replace(/:/g, '.')}.png`;
+  const v = D.beginManual({ url: a.url, filename: nome, scope: scopeDi(a), webContents: a.wc });
+  try {
+    const finale = D.uniquePath(v.cartella(), D.safeName(nome));
+    await fsp.writeFile(finale, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'), { flag: 'wx' });
+    v.done(finale);
+    segnaUscita(a, v.id);
+    return { ok: true, id: v.id, file: path.basename(finale) };
+  } catch (_) { v.fail(); return { ok: false, frase: 'Non sono riuscito a salvare la foto nei Download.' }; }
+}
+
+// ── La chat ──────────────────────────────────────────────────────────────────
+
+const T = (s) => L().tempo(s);
+// Quello che la chat sa del video aperto: dov'è, a che punto, il pezzo segnato. Il resto lo chiede coi suoi strumenti.
+function contesto(a, s) {
+  const c = L().daRicordare(s);
+  return [
+    `Video aperto adesso nel lettore di Filo: ${nomeDi(a.url, a.percorso)}`,
+    a.percorso ? `Percorso sul computer: ${a.percorso}` : `Indirizzo: ${a.url}`,
+    `Punto: ${T(c.t)} di ${c.durata ? T(c.durata) : '-'}`,
+    ...(c.pezzo ? [`Pezzo segnato: da ${T(c.pezzo.da)} a ${T(c.pezzo.a)}`] : []),
+    ...(c.velocita ? [`Velocità: ${c.velocita}×`] : []),
+    'Il lettore si comanda con web(video); i minuti scritti nella risposta (12:03) si cliccano e il video ci va.',
+  ].join('\n');
+}
+
+function chiedi(a, domanda, s) {
+  const chat = a.win && a.win._filoTabs && a.win._filoTabs.chatAccanto;
+  const testo = String(domanda || '').trim().slice(0, 20000);
+  if (!chat || !testo) return { ok: false };
+  return chat.apri({ riferimento: { titolo: nomeDi(a.url, a.percorso), testo: contesto(a, s) }, invia: testo });
+}
+
+// Il lettore su cui agisce la chat: la scheda davanti, o l'ultimo usato di quella finestra.
+function delLaFinestra(win, tabId = null) {
+  const suoi = [...aperti.values()].filter((a) => a.win === win && !a.wc.isDestroyed());
+  if (tabId) return suoi.find((a) => a.tab.id === tabId) || null;
+  const attiva = win && win._filoTabs ? win._filoTabs.activeId : null;
+  return suoi.find((a) => a.tab.id === attiva) || suoi.sort((x, y) => y.usato - x.usato)[0] || null;
+}
+
+const inAttesa = new Map();
+let progressivo = 0;
+const ATTESA_COMANDO_MS = 15000;
+// Un comando alla pagina del lettore → il suo esito { ok, frase?, stato? }.
+function comanda(a, comando) {
+  progressivo += 1;
+  const id = progressivo;
+  return new Promise((ok) => {
+    const t = setTimeout(() => { inAttesa.delete(id); ok({ ok: false, frase: 'Il lettore non ha risposto.' }); }, ATTESA_COMANDO_MS);
+    inAttesa.set(id, { wc: a.wc, fine: (r) => { clearTimeout(t); inAttesa.delete(id); ok(r); } });
+    try { a.wc.send('filo:broadcast', { type: globalThis.SN_MSG.MSG.LETTORE_VIDEO_COMANDO, id, comando }); } catch (_) { inAttesa.get(id)?.fine({ ok: false, frase: 'La scheda del video è chiusa.' }); }
+  });
+}
+function esito(wc, msg) {
+  const x = inAttesa.get(Number(msg.id));
+  if (!x || x.wc !== wc) return { ok: false };
+  const r = msg.esito && typeof msg.esito === 'object' ? msg.esito : {};
+  x.fine({ ok: r.ok === true, frase: String(r.frase || '').slice(0, 300), stato: L().daRicordare(r.stato), fermo: r.fermo === true });
+  return { ok: true };
+}
+
+// ── Le strade ────────────────────────────────────────────────────────────────
+
+function finestraPer(scope = '') {
+  const { BrowserWindow } = require('electron');
+  const giuste = BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w._filoTabs && downloads().scopeOfWindow(w) === String(scope || ''));
+  return giuste.find((w) => w === BrowserWindow.getFocusedWindow()) || giuste[0] || null;
+}
+
+// Un video finito nei Download (o appena registrato) si apre qui; false: chi chiama lo apre col suo programma.
+async function apriScaricato(percorso, scope = '') {
+  if (!L().eVideo(percorso) || !(await impostazioni()).attivo) return false;
+  const win = finestraPer(scope);
+  if (!win) return false;
+  const r = await FD().apriDaUnClic(win, FD().indirizzoDi(percorso));
+  if (!r.ok) return false;
+  try { if (win.isMinimized()) win.restore(); win.focus(); } catch (_) {}
+  return true;
+}
+
+module.exports = {
+  impostazioni, imposta, apri, salva, prepara, stato, risposta, esce, copiaUguale, annullaUscita, salvaFoto, chiedi, contesto, comanda, esito,
+  delLaFinestra, apriScaricato, dimentica, impronta, aperto: (wc) => aperti.get(wc) || null, scrivi, nomeDi,
+};
