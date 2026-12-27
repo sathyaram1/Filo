@@ -290,6 +290,80 @@ test('la chat di avvio segna i dati detti, l’ISEE come fascia, e un campo si t
   assert.equal((await Main.uno(C.BONUS)).stato, 'spento');
 });
 
+// ── La chat e la pagina ─────────────────────────────────────────────────────
+const Azione = require(join(ROOT, 'src', 'main', 'services', 'azioni', 'ricorrenti.js'));
+const L = globalThis.SN_ACTION_LEVELS;
+const chiede = async (a) => {
+  const action = { type: 'COMPITO_RICORRENTE', ...a };
+  await Azione.prepara.COMPITO_RICORRENTE(action);
+  return { action, costo: L.costoFor(action), frase: L.describe(action) };
+};
+const fa = async (a) => Azione.COMPITO_RICORRENTE((await chiede(a)).action);
+
+test('dalla chat: creare chiede con testo, cadenza e costo davanti; il resto si fa, e l’esito dice cosa è rimasto', async () => {
+  const q = await chiede({ operazione: 'crea', titolo: 'Concerti', testo: 'Cerca i concerti a Bari', cadenza: 'settimana' });
+  assert.equal(q.costo, 2);
+  assert.match(q.frase, /ogni settimana \(circa 0,34 \$ al mese\).*Concerti.*Cerca i concerti a Bari/s);
+  const r = await Azione.COMPITO_RICORRENTE(q.action);
+  assert.deepEqual([r.executed, r.output.titolo, r.output.cadenza], [true, 'Concerti', 'ogni settimana']);
+  const doppio = await fa({ operazione: 'crea', titolo: 'concerti', testo: 'x', cadenza: 'mese' });
+  assert.deepEqual([doppio.executed, /c'è già/.test(doppio.error)], [false, true]);
+
+  assert.equal((await chiede({ operazione: 'elimina', etichetta: 'concerti' })).costo, 1, 'si rimette');
+  assert.equal((await chiede({ operazione: 'elimina', etichetta: 'Bonus che ti spettano' })).costo, 3, 'i dati dei bonus non tornano');
+  assert.equal(L.costoFor({ type: 'COMPITO_RICORRENTE', operazione: 'elimina' }), 3, 'senza sapere quale, il caso prudente');
+  await fa({ operazione: 'elimina', etichetta: 'concerti' });
+  assert.deepEqual((await fa({ operazione: 'modifica', etichetta: 'concerti', testo: 'y' })).output.nomi, ['Bonus che ti spettano']);
+  await fa({ operazione: 'rimetti', etichetta: 'concerti' });
+  assert.equal((await Main.tutti()).find((c) => c.titolo === 'Concerti').tolto, undefined);
+});
+
+test('alla chat non arriva niente del profilo né dei bonus trovati', async () => {
+  copione = [[leggi(INPS)], [bonus()], 'finito', [valuta([{ i: 0, esito: 'si', campo: 'famiglia' }])]];
+  await accendi();
+  const detto = JSON.stringify((await fa({ operazione: 'elenca' })).output);
+  assert.match(detto, /Bonus che ti spettano/);
+  assert.doesNotMatch(detto, /SEGRETO|Bari|Puglia|15\.000|Assegno|inps/);
+  await Main.cancellaDatiBonus();
+  assert.match((await fa({ operazione: 'lancia', etichetta: 'Bonus che ti spettano' })).error, /ricorrenti\.html#bonus/);
+});
+
+test('il profilo lo chiede solo la pagina Ricorrenti; un sito non tocca niente', async () => {
+  let gestore = null;
+  require(join(ROOT, 'src', 'main', 'services', 'handlers', 'compitiRicorrenti.js'))((_t, f) => { gestore = f; }, { MSG: globalThis.SN_MSG.MSG, broadcastToFiloPages() {} });
+  Bonus.impostaCampi({ comune: 'Bari' });
+  const da = (url, msg) => gestore(msg, { url, tab: { url }, interna: url.startsWith('filo:') }, url.startsWith('filo:') ? 'filo://' : new URL(url).origin);
+  const mia = await da('filo://ricorrenti/ricorrenti.html', { cosa: 'elenco' });
+  assert.equal(mia.compiti.find((c) => c.id === C.BONUS).profilo.comune, 'Bari');
+  for (const cosa of ['elenco', 'avvio', 'campo', 'comincia', 'cancellaDati']) {
+    const r = await da('filo://newtab/', { cosa });
+    assert.equal(r.ok, false, cosa);
+    assert.doesNotMatch(JSON.stringify(r), /Bari/);
+  }
+  for (const cosa of ['elenco', 'lancia', 'cancellaDati']) assert.equal((await da('https://sito.example/', { cosa })).ok, false);
+  assert.equal((await da('filo://ricorrenti/ricorrenti.html', { cosa: 'toString' })).ok, false);
+  assert.equal(Bonus.leggi().profilo.comune, 'Bari');
+});
+
+test('le ricerche di un giro non diventano ricerche dell’utente, e la riga dice quante novità per compito', async () => {
+  const A = globalThis.SN_ACCADUTI || servizio('accaduti');
+  await Registro.con({ via: 'automazione', ricorrente: true }, () => A.ricerca({ testo: 'bonus nido Bari' }));
+  await A.ricerca({ testo: 'ricerca mia' });
+  await Registro.attesa();
+  const cercate = (await globalThis.SN_IL_FILO.accaduti({ tipi: ['ricerca'] }, { incognito: false })).map((e) => e.testo);
+  assert.deepEqual(cercate, ['ricerca mia']);
+  const v = (compito, altro) => ({ k: 'trovato', compito, titolo: 'Treni', ...altro });
+  assert.equal(R.titoloRiga({ voci: [v('a', { chiesto: true }), v('a', { chiesto: true }), v(C.BONUS, { quanti: 3, chiesto: true })] }),
+    'Filo ha trovato 2 novità per «Treni» e trovato 3 bonus da guardare');
+});
+
+test('il giorno dell’ultimo giro è quello della riflessione: dopo mezzanotte è ancora il giorno prima', async () => {
+  const c = await nuovo();
+  adesso = new Date(2026, 5, 10, 1, 30).getTime();
+  await Main.corri(c.id);
+  assert.equal((await Main.perPagina()).compiti.find((x) => x.id === c.id).ultimo.giorno, '2026-06-09');
+});
+
 test('accanto a ogni cadenza il suo costo al mese; un trattino se il prezzo non si sa', async () => {
   let v = await Main.perPagina();
   assert.deepEqual(v.nuovo.map((x) => x.costo), ['circa 2,4 $ al mese', 'circa 0,34 $ al mese', 'circa 0,08 $ al mese']);
