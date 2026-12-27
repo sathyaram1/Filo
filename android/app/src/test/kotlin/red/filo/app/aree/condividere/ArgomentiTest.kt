@@ -155,8 +155,8 @@ class ArgomentiTest {
         condividi("buono.txt", "ciao")
         finite()
         fun stato(quale: Int) = servizi.bozza.stati.value[nellaBarra[quale].chi]
-        val attesi = casi.values.map { it.second } + listOf("Condividilo di nuovo" to Tipo.ERRORE, "Condividilo di nuovo" to Tipo.ERRORE, "riprovare" to Tipo.ERRORE_CHE_PASSA)
-        aspetta("sei errori") { (0..5).all { stato(it)?.siUsa == false } }
+        val attesi = casi.values.map { it.second } + List(3) { "Condividilo di nuovo" to Tipo.ERRORE } + ("riprovare" to Tipo.ERRORE_CHE_PASSA)
+        aspetta("sette errori") { (0..6).all { stato(it)?.siUsa == false } }
         attesi.forEachIndexed { i, (parola, tipo) -> assertTrue("${stato(i)}", stato(i)!!.let { parola in it.frase && it.tipo == tipo }) }
 
         argomenti.riprova(nellaBarra[5])
