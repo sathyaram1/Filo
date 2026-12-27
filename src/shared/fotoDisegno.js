@@ -190,7 +190,7 @@
       const inPiano = versoTela(bitmap, p, ow, oh);
       const verso = (pt) => { const q = inPiano(pt); return [q[0] - x, q[1] - y]; };
       for (const v of p.coperture) copri(ctx, v, verso);
-      for (const v of p.segni) segna(ctx, v, verso, Math.max(ow, oh));
+      for (const v of p.segni) segna(ctx, v, verso, Math.max(ow, oh), { w, h });
     }
     return c;
   }
