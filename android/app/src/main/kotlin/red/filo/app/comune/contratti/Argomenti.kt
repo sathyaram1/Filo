@@ -4,6 +4,9 @@ import java.io.File
 
 /** Le cose allegate a una domanda, dopo che sono nella barra o nel filo: chi le apre, le tiene e le prepara per il modello. */
 interface Argomenti {
+    /** Cresce ogni volta che una copia finisce: chi mostra una foto che non c'era ancora la rilegge. */
+    val copieFinite: StateFlow<Int> get() = NESSUNA_COPIA
+
     /** Lo mostra intero. */
     fun apri(allegato: Allegato)
 
