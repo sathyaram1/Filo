@@ -179,7 +179,8 @@
       ...(c.stato === 'spento' ? [] : [{ k: 'stato', d: p.rigaDiStato(c), fai: () => p.statoGrande(c) }]),
     ];
     if (parla) out.push({ k: 'chat', d: [turni, aspetta, sbaglio], fai: chat }, { k: 'casella', d: 0, fai: casella });
-    out.push({ k: 'dati', d: [c.profilo, toltoDato, parla, c.stato, c.risultati.length], fai: () => dati(c) });
+    if (c.illeggibile) out.push({ k: 'illeggibile', d: c.illeggibile, fai: () => p.el('p', 'ric-errore', `${c.illeggibile.charAt(0).toUpperCase()}${c.illeggibile.slice(1)}.`) });
+    out.push({ k: 'dati', d: [c.profilo, toltoDato, parla, c.stato, c.risultati.length, c.illeggibile], fai: () => dati(c) });
     if (!c.custodito) out.push({ k: 'custodito', d: 0, fai: () => p.el('p', 'ric-nota', 'Questo computer non ha un posto sicuro per la chiave che cifra i dati: restano solo finché Filo è aperto.') });
     out.push({ k: 'cadenze', d: [c.cadenza, c.cadenze], fai: () => p.cadenze(c) });
     if (parla) out.push({ k: 'comincia', d: c.stato, fai: () => comincia(c) });
