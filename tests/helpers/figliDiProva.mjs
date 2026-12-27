@@ -27,7 +27,7 @@ const { after } = /\.test\.m?js$/.test(process.argv[1] || '') ? await import('no
  * `perIlFile`: serve a più prove e si chiude all'uscita del file; chi lo lancia fa `unref`, o il file non esce. Fuori
  * dalle prove serve sempre: lì la chiusura scatta appena finiscono quelle già lette, col file ancora a metà.
  */
-export function figlioDiProva(args, { cwd = tmpdir(), env = process.env, perIlFile = false, ...opzioni } = {}) {
+export function figlioDiProva(args, { cwd = tmpdir(), env = process.env, perIlFile = false, detached = false, ...opzioni } = {}) {
   if (!chiusuraRegistrata) {
     chiusuraRegistrata = true;
     process.on('exit', () => { for (const [c, gruppo] of vivi) uccidi(c, gruppo); });
