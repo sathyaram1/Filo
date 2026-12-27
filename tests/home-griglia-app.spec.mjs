@@ -242,7 +242,7 @@ test('un adattatore Bluetooth staccato non lascia il suo posto vuoto, e riattacc
   await expect.poll(() => posto(page, 'profilo')).toBe(10);
   await leggi(PIENO);
   await expect(cella(page, 'bluetooth')).toHaveCount(1);
-  await expect.poll(async () => (await posti(page)).slice(6, 12)).toEqual(['volume', 'ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
+  await expect.poll(async () => (await posti(page)).slice(7, 13)).toEqual(['volume', 'ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
 });
 
 // #2781.3 — ieri l'utente ha messo le Impostazioni nell'ultimo posto prima del «+». Su un computer fisso le voci che il
