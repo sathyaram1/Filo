@@ -381,6 +381,7 @@ class Motore internal constructor(
                 val frase = if (motivo == null) "Hai scelto di non farmi usare $nome" else if (giudizio.fissa) "$motivo. Qui fai tu" else "$motivo. Di partenza non la apro"
                 vietata(frase, Esito.APP_VIETATA, pacchetto.takeIf { !giudizio.fissa })
             }
+            sua = pacchetto
             if (stato.value is Stato.Lavora) _stato.value = Stato.Lavora(nome)
             return scelta
         }
