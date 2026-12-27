@@ -73,7 +73,7 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
   // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
   const scritta = aMeta ? APezzi.unisci([...risposta, senzaNote(T, aMeta, { diretta: true })], { diretta: true }) : APezzi.unisci(risposta);
-  const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(scritta), renderedActions, require('./immaginiDelleRisposte').giaViste());
+  const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(scritta), conLeConfermate(T), require('./immaginiDelleRisposte').giaViste());
   const giaScritta = citate.text;
   const verdetti = await giudicaCollegamenti(T, giaScritta, citate.fonti);
   if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
