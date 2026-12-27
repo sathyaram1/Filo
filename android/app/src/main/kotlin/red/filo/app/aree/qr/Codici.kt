@@ -124,7 +124,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
     // --- La riga ---
 
     val proposte: Flow<List<Proposta>> = combine(
-        combine(letture, servizi.bozza.contenuto, servizi.impostazioni.flusso(Qr.SCHERMATE), giro) { tutte, bozza, _, _ -> tutte to bozza.allegati },
+        combine(letture, servizi.bozza.contenuto, servizi.impostazioni.flusso(Qr.SCHERMATE), giro) { tutte, bozza, _, _ -> tutte to bozza.allegati.map { it.chi } },
         illeggibile, spento, permesso, cEQualcosa,
     ) { (tutte, allegati), foto, spento, permesso, giaLetto ->
         buildList {
