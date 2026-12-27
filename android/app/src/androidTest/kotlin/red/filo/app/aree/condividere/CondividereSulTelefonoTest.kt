@@ -105,6 +105,8 @@ class CondividereSulTelefonoTest {
     }
 
     private fun condividi(azione: String, tipo: String, vararg uri: Uri) = Intent(app, AttivitaCondividi::class.java).setAction(azione).setType(tipo)
+        // Le prove girano dentro Filo, e ciò che Filo condivide con sé non apre un'altra finestra.
+        .putExtra(Intent.EXTRA_REFERRER, "android-app://altra.app".toUri())
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply {
             if (azione == Intent.ACTION_SEND) putExtra(Intent.EXTRA_STREAM, uri.single()) else putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uri.toList()))
             clipData = ClipData.newRawUri(null, uri.first()).apply { uri.drop(1).forEach { addItem(ClipData.Item(it)) } }
