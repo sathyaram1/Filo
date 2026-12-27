@@ -61,7 +61,7 @@ private fun Righe() = Column {
 
 @Composable
 private fun Messaggi() = Column {
-    MessaggioDelFilo(CosaNelFilo.Domanda("Quanto devo in tutto?", listOf(Allegato.File("content://1", "conto-di-prova.pdf", "application/pdf"))), stato = "parte appena c'è rete")
+    MessaggioDelFilo(CosaNelFilo.Domanda("Quanto devo in tutto?", listOf(Allegato.Immagine("file:///nessuna", "image/jpeg"), NomeLungo)), stato = "parte appena c'è rete")
     MessaggioDelFilo(CosaNelFilo.Risposta("Sono 42 euro, da pagare entro venerdì", finita = false))
     MessaggioDelFilo(CosaNelFilo.Risposta("", finita = true, errore = ErroreModello.CREDITI))
     MessaggioDelFilo(CosaNelFilo.Azione("Sveglia messa alle 7:30", Disfa("sveglia", "1")))
