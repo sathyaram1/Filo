@@ -5,7 +5,7 @@
 
 ## Letture obbligatorie prima di codice o revisioni
 
-- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, interi: non rileggerli.
+- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto: non rileggerli.
 - **`PATTERNS.md`** prima di toccare la UI, **`PATTERNS-SICUREZZA.md`** prima di toccare canali, server, prompt o ciò
   che Filo mostra dentro un sito. Sono **indici**: `patterns/<slug>.md` si apre solo per il pattern che tocchi.
 - **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine e componenti; vincono i file sopra.
