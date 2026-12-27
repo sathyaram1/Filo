@@ -157,10 +157,9 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
 
     // Un'app portata fuori dall'elenco: l'elenco si toglie da davanti, e si vedono i quattro posti.
     val portata = ambiente.cosa?.origine is AppInstallata && lato == 1
+    // La striscia in fondo è dei gesti di Android: la barra ci sta sopra, e lì la casa non ascolta.
     val bordi = WindowInsets.safeDrawing.union(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Vertical))
     Box(Modifier.fillMaxSize().onSizeChanged { slitta.altezza = it.height.toFloat().coerceAtLeast(1f) }) {
-        // La striscia in fondo è dei gesti di Android: lì sotto la casa non ascolta.
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)).trascina(slitta, acceso = !cerca))
         if (cerca) Box(Modifier.fillMaxSize().background(Tema.sfondo))
         else Box(Modifier.fillMaxSize().graphicsLayer { translationY = scostamento(slitta); alpha = if (portata) 0f else 1f }.background(Tema.sfondo))
         Column(Modifier.fillMaxSize().windowInsetsPadding(bordi).trascina(slitta, acceso = !cerca)) {
