@@ -370,7 +370,7 @@ function daSistemaInScheda(percorso) {
 async function apriDalSistema(percorsi, win) {
   for (const p of Array.isArray(percorsi) ? percorsi : []) {
     try {
-      if (daSistemaInScheda(p)) await apriDaUnClic(win, indirizzoDi(p));
+      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA?.eFoglio(p)) await apriDaUnClic(win, indirizzoDi(p));
       else await require('./fileCodice').apriInSchede([p], win);
     } catch (e) { console.warn('[Filo] file dal sistema non aperto:', e?.message || e); }
   }
