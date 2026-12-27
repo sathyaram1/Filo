@@ -94,10 +94,11 @@ private fun CercaFraLePersone(comandi: Comandi) = RigaDiTesto(
 )
 
 @Composable
-private fun FraseLasciata(comandi: Comandi, testo: String) {
+private fun FraseLasciata(comandi: Comandi, frase: Bozza.Contenuto) {
     val contesto = LocalContext.current
-    val menu = Menu(testo, voci = listOf(VoceDiMenu("Copia") { contesto.copia(testo) }, VoceDiMenu("Togli", comandi.togliFrase)))
-    RigaDiTesto(testo, icona = segno(Segno.MATITA), menu = menu, alTocco = comandi.riprendi)
+    val testo = frase.testo.trim().ifEmpty { "Allegati: ${frase.allegati.size}" }
+    val menu = Menu(testo, voci = listOf(VoceDiMenu("Copia") { contesto.copia(testo) }, VoceDiMenu("Togli") { comandi.togliFrase(frase) }))
+    RigaDiTesto(testo, icona = segno(Segno.MATITA), menu = menu) { comandi.riprendi(frase) }
 }
 
 @Composable
