@@ -181,8 +181,6 @@
       return l;
     }
 
-    const passa = (filtro, t) => (filtro.solo ? filtro.solo.has(t) : !filtro.senza.has(t));
-
     function vista(i, stato = {}) {
       const x = fogli[i];
       const { f } = x;
