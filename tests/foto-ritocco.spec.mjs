@@ -220,12 +220,22 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   await premi(app, 'Y', ['control']);
   await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo - coperta.jpg', 'razzo.jpg']);
   await ferma(p);
+  // Coperta un'altra zona e chiusa subito la scheda: la copia sul disco ha anche quella.
+  await strumento(p, 'copri').click();
+  await tira(p, [b.x + b.width * 0.6, b.y + b.height * 0.6], [b.x + b.width * 0.8, b.y + b.height * 0.8]);
   await app.evaluate(({ BrowserWindow }) => { const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; t.closeTab(t.activeId); });
-  await expect.poll(() => lettori(app).length).toBe(0);
+  await expect.poll(() => lettori(app).length, { timeout: 10_000 }).toBe(0);
+  const coloreSuDisco = await app.evaluate(({ nativeImage }, f) => {
+    const im = nativeImage.createFromPath(f);
+    const { width, height } = im.getSize();
+    const i = (Math.floor(0.7 * height) * width + Math.floor(0.7 * width)) * 4;
+    return [...im.toBitmap().subarray(i, i + 3)];
+  }, join(dir, 'razzo - coperta.jpg'));
+  expect(Math.max(...coloreSuDisco), 'la seconda copertura è nella copia').toBeLessThan(30);
 
   // Aperta la copia si ritrovano la foto intera e i suoi passi, non una foto già nera.
   const q = await apriFoto(app, join(dir, 'razzo - coperta.jpg'));
-  expect((await stato(q)).coperture).toHaveLength(1);
+  expect((await stato(q)).coperture).toHaveLength(2);
   await strumento(q, 'copia').click({ button: 'right' });
   await voce(q, 'Sostituisci l\'originale').click();
   await expect.poll(() => readFileSync(join(dir, 'razzo.jpg')).equals(prima), { timeout: 15_000 }).toBe(false);
