@@ -58,7 +58,8 @@ internal fun ArgomentiInBarra(bozza: Bozza, allegati: List<Allegato>, modifier: 
     val argomenti = LocalAmbiente.current.argomenti
     var tutti by rememberSaveable { mutableStateOf(false) }
     val visti = if (tutti || allegati.size <= MASSIMO_IN_BARRA) allegati else allegati.take(MASSIMO_IN_BARRA - 1)
-    Column(modifier.heightIn(max = ALTEZZA_IN_BARRA).verticalScroll(rememberScrollState()).padding(top = 4.dp)) {
+    val altezza = ALTEZZA_IN_BARRA * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    Column(modifier.heightIn(max = altezza).verticalScroll(rememberScrollState()).padding(top = 4.dp)) {
         visti.forEach { allegato ->
             key(allegato.chi) {
                 val stato = stati[allegato.chi]
