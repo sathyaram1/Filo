@@ -132,7 +132,9 @@
     function conCoperture(s, dati) {
       const [w, h] = misureFoto(s);
       const tinta = FR().ricordo().tinta;
-      return dati.reduce((n, d) => M().metti(n, 'coperture', AG().copertura(d, w, h, tinta)), s.stato());
+      // Lo stesso dato dà sempre lo stesso id: la proposta ridisegnata è uguale a sé stessa, e l'hover non la perde.
+      const id = (d) => `d${[d.x, d.y, d.w, d.h].map((v) => Math.round(v * 9999)).join('-')}`;
+      return dati.reduce((n, d) => M().metti(n, 'coperture', { ...AG().copertura(d, w, h, tinta), id: id(d) }), s.stato());
     }
     function nomeCopri(dati) {
       const tipi = D().tipiDi(dati);
