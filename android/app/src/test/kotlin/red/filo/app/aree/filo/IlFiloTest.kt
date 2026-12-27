@@ -64,10 +64,11 @@ private object Capricciosa : Azione by AzioneFinta("capricciosa") {
     override suspend fun annulla(ricevuta: String) = disfa()
 }
 
-/** Due azioni che si disfano. */
+/** Due azioni che si disfano, e l'elenco che un gruppo apre. */
 private object AzioniDiProva : Area {
     override val nome = "azioni_di_prova"
     override fun azioni(servizi: Servizi) = listOf(AzioneFinta(), Capricciosa)
+    override fun schermate(servizi: Servizi) = listOf(Schermata("elenco_di_prova") { BasicText("Elenco del $it") })
 }
 
 class ConIlFilo : FiloApp() {
