@@ -242,7 +242,7 @@ class IlFiloTest {
         schermo.onNodeWithText("Annulla").performClick()
         aspetta("Non sono riuscito ad annullarla: è rimasta com'era")
         schermo.onNodeWithText("Annullata").assertDoesNotExist()
-        CasaDiProva.luce.siDisfa = true
+        luce.siDisfa = true
         schermo.onNodeWithText("Riprova").performClick()
         aspetta("Annullata")
         schermo.onNodeWithText("Riprova").assertDoesNotExist()
