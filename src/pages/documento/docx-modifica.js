@@ -154,6 +154,17 @@
     };
   }
 
+  // Un controllo col valore dell'utente non è più l'esempio, e non è più legato al dato che il file si porta dentro: Word,
+  // aprendolo, lo rimetterebbe al posto di ciò che è stato scritto.
+  function compilato(sdt, t) {
+    const pr = figlio(sdt, 'sdtPr');
+    for (const e of figli(pr)) if (['showingPlcHdr', 'dataBinding'].includes(e.localName)) e.remove();
+    const l = figlio(pr, 'dropDownList') || figlio(pr, 'comboBox');
+    if (attr(l, 'w:lastValue') == null) return;
+    const v = figli(l, 'listItem').find((x) => (attr(x, 'w:displayText') || attr(x, 'w:value') || '').trim() === t);
+    l.setAttributeNS(l.namespaceURI, 'w:lastValue', v ? attr(v, 'w:value') || '' : '');
+  }
+
   function casella(p) {
     const su = !p.su;
     if (p.come === 'car') {
