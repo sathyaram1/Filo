@@ -75,19 +75,16 @@ class ModelloTest {
     }
 
     @Test
-    fun `un allegato passa dagli stessi controlli di una domanda, e non lascia copie`() = conBanco {
-        val privato = File(contesto.filesDir, "privato.txt").apply { parentFile!!.mkdirs(); writeText("Notifica inventata") }
-        val buono = File.createTempFile("altra-app", ".txt").apply { writeText("un volantino inventato") }
+    fun `di un allegato esce solo la copia tenuta da Filo, e il modello sa che è un dato`() = conBanco {
+        fun file(dove: String, contenuto: String) = File(contesto.filesDir, dove).apply { parentFile!!.mkdirs(); writeText(contenuto) }
+        val file = listOf(file("privato.txt", "Notifica inventata"), file("allegati/copia-inventata", "un volantino inventato"))
         try {
-            assertEquals(listOf(Pezzo.Errore(ErroreModello.ALTRO)), chiama(Messaggio.DellUtente("Cos'è?", listOf(Allegato.File(privato.toUri().toString(), "privato.txt", "text/plain")))))
-            assertEquals(0, server.richieste.size)
-            chiama(Messaggio.DellUtente("Cos'è?", listOf(Allegato.File(buono.toUri().toString(), "volantino.txt", "text/plain"))))
+            chiama(Messaggio.DellUtente("Cos'è?", file.map { Allegato.File(it.toUri().toString(), "foglio.txt", "text/plain") }))
             assertTrue("un volantino inventato" in server.uscito)
             assertFalse("Notifica inventata" in server.uscito)
-            assertEquals(0, File(contesto.filesDir, "allegati").listFiles().orEmpty().size)
+            assertTrue(REGOLA_DEGLI_ARGOMENTI in server.richieste.single().getJSONArray("system").oggetti().joinToString { it.getString("text") })
         } finally {
-            privato.delete()
-            buono.delete()
+            file.forEach { it.delete() }
         }
     }
 }
