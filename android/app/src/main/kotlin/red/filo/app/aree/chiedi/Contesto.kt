@@ -144,12 +144,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
         ).joinToString("\n")
     }
 
-    /** Uguale a ogni domanda per lo stesso evento, o la memoria di Anthropic non servirebbe. */
-    fun codice(di: String): String {
-        val segreto = servizi.impostazioni.leggi(BUSTA).ifEmpty { servizi.impostazioni.scrivi(BUSTA, UUID.randomUUID().toString()) }
-        val conto = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(segreto.toByteArray(), "HmacSHA256")) }.doFinal(di.toByteArray())
-        return conto.take(8).joinToString("") { "%02x".format(it) }
-    }
+    fun codice(di: String): String = codiceDellaBusta(servizi.impostazioni, di)
 
     companion object {
         /** Tre giorni di filo intensissimi: oltre si ferma prima il peso. */
