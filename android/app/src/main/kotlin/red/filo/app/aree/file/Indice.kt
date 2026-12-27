@@ -140,11 +140,14 @@ internal class Indice(private val servizi: Servizi, private val adesso: () -> Lo
         }
     }
 
-    /** Non deve restare niente: né in memoria né in archivio. */
+    /**
+     * Non deve restare niente: né in memoria né in archivio. Si chiama anche a chi parte già spento: Android può aver chiuso
+     * l'app fra il tocco e la cancellazione.
+     */
     suspend fun spegni() {
         acceso = false
         contesto.contentResolver.unregisterContentObserver(osservatore)
-        lavoro?.cancel()
+        lavoro?.cancelAndJoin()
         // Se Android non risponde quel lavoro non troverà niente da fare: ciò che si è letto va cancellato lo stesso.
         runCatching { LeggeIDocumenti.spegni(contesto) }
         unaOcchiata.withLock {
