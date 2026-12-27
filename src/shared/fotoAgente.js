@@ -241,7 +241,7 @@
     if (!j || !Array.isArray(j.dati)) return { ok: false, error: 'risposta non leggibile' };
     return { ok: true, dati: global.SN_DATI_PERSONALI.pulisci(j.dati.filter((d) => d && sono(d.x1, d.y1, d.x2, d.y2)).map((d) => ({
       tipo: d.tipo, x: Math.min(d.x1, d.x2) / 1000, y: Math.min(d.y1, d.y2) / 1000, w: Math.abs(d.x2 - d.x1) / 1000, h: Math.abs(d.y2 - d.y1) / 1000,
-    }))) };
+    })), true) };
   }
 
   // Una richiesta: guarda, fa i passi uno alla volta, e se serve riguarda. `conosce()` → { dati, misure, limite };
