@@ -147,7 +147,7 @@ class Copertura(regole: JSONObject) {
                 SEI_CIFRE.findAll(resto.toString()).forEach { copri(it.range, CODICE_COPERTO) }
                 return
             }
-            if (!solo) via(INNOCUI)
+            if (!solo) via(innocui)
             for (rx in CODICI) rx.findAll(resto.toString()).forEach { copri(it.range, CODICE_COPERTO) }
             aParole.findAll(piatto).forEach { copri(it.range, CODICE_COPERTO) }
             corti.findAll(piatto(resto.toString())).forEach { copri(it.groups[1]!!.range, CODICE_COPERTO) }
