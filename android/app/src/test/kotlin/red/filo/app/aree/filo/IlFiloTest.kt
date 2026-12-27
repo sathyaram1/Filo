@@ -320,6 +320,8 @@ class IlFiloTest {
         assertEquals("Ecco qui\nFarmaco: Uno, Effetto: sonno", copiato())
         menuDi("Ecco qui", CHIEDI_A_FILO)
         assertEquals(listOf(Allegato.Testo("Ecco qui\nFarmaco: Uno, Effetto: sonno")), servizi.bozza.contenuto.value.allegati)
+        schermo.waitForIdle()
+        assertTrue("e si continua a leggerla", siVede("sonno"))
     }
 
     @Test
