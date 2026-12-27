@@ -210,7 +210,7 @@
     link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
       { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
     media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],
-      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'], DEL_MEDIA),
+      ['loop', 'pip', 'lettore', 'controls', 'redeemInvite', 'saveForLater'], DEL_MEDIA),
     // L'anteprima muta di un collegamento (#501): chi apre il menu lì vuole la cosa che si apre, non regolare il video.
     // Quando è lei lo decide Actions.eUnFilmatino.
     filmatino: contesto('sul filmatino muto di un collegamento',
