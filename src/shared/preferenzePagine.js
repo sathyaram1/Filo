@@ -78,28 +78,32 @@
         return { partial: { precarico: { visibili: b } }, label: `Link preparati prima del clic → ${b ? 'attivo' : 'spento'}` };
       },
     },
-    {
-      scrive: ['precarico.paginaPronta'],
-      aiuto: '"spina" | "sempre" | "mai" (la pagina del link su cui il mouse è fermo si apre già di nascosto, e al clic compare in circa 0,1 s: "spina" solo con la spina attaccata, "sempre" è «niente attesa» e lo fa anche a batteria, che dura meno, "mai" la costruisce al clic; vale solo coi link preparati prima del clic accesi)',
+    // ── #3491: il lettore dei file video ──
+    ...[
+      ['attivo', 'lettore_video', ['lettore video', 'lettore dei video', 'lettore video di filo'], 'Lettore video di Filo',
+        'i video del computer e i link a un file video si aprono nel lettore di Filo; spento, in quello del browser'],
+      ['riprendi', 'video_riprendi', ['riprendi i video', 'ripresa dei video', 'riprendi il video da dove ero'], 'Video da dove eri',
+        'un video riaperto riparte da dove eri, con velocità, specchio e pezzo segnato'],
+      ['figurine', 'video_figurine', ['figurine dei video', 'anteprime sulla barra del video'], 'Figurine sulla barra dei video',
+        'le figurine della barra del tempo si preparano in sottofondo'],
+      ['proposte.ripeti', 'video_proponi_ripeti', ['proposta di ripetere il pezzo'], 'Proposta «Ripeti»',
+        'tornando tre volte sullo stesso tratto di un video, Filo propone di ripeterlo'],
+      ['proposte.salvaPezzo', 'video_proponi_pezzo', ['proposta di salvare il pezzo'], 'Proposta «Salva solo questo pezzo»',
+        'rivisto un pezzo segnato, Filo propone di salvarlo'],
+      ['proposte.tieniCopia', 'video_proponi_copia', ['proposta di tenere una copia'], 'Proposta «Tieni una copia»',
+        'su un video lungo aperto da un link, Filo propone di tenerne una copia'],
+    ].map(([dove, chiave, nomi, nome, cosa]) => ({
+      scrive: [`lettoreVideo.${dove}`],
+      aiuto: `true | false (${cosa})`,
       costo: 1,
-      keys: ['pagina_pronta_link', 'pagina già aperta sotto il mouse', 'pagina pronta sotto il mouse', 'pagina preparata sotto il mouse',
-        'prerender', 'pre-rendering', 'prerendering', 'precarico.paginapronta'],
+      keys: [chiave, ...nomi, `lettoreVideo.${dove}`.toLowerCase()],
       build(v) {
-        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
-        const parole = {
-          spina: ['spina', 'solo con la spina', 'con la spina', 'con la spina attaccata', 'a corrente', 'in carica', 'di serie', 'predefinito'],
-          sempre: ['sempre', 'niente attesa', 'anche a batteria', 'a batteria'],
-          mai: ['mai'],
-        };
         const b = parsePrefBool(v);
-        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? 'spina' : 'mai'));
-        if (!modo) return null;
-        return {
-          partial: { precarico: { paginaPronta: modo } },
-          label: `Pagina già aperta sotto il mouse → ${{ spina: 'con la spina attaccata', sempre: 'niente attesa, anche a batteria', mai: 'mai' }[modo]}`,
-        };
+        if (b === null) return null;
+        const [a, sotto] = dove.split('.');
+        return { partial: { lettoreVideo: { [a]: sotto ? { [sotto]: b } : b } }, label: `${nome} → ${b ? 'sì' : 'no'}` };
       },
-    },
+    })),
     // ── #3254: le schede che una pagina apre da sé, giudicate prima di comparire ──
     {
       scrive: ['schedePagine.giudizio'],
