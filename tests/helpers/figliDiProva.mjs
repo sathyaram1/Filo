@@ -32,9 +32,10 @@ export function figlioDiProva(args, { cwd = tmpdir(), env = process.env, perIlFi
     chiusuraRegistrata = true;
     process.on('exit', () => { for (const [c, gruppo] of vivi) uccidi(c, gruppo); });
   }
-  const gruppo = !!opzioni.detached && process.platform !== 'win32';
+  const gruppo = detached && process.platform !== 'win32';
+  // `detached:` scritto per esteso: la regola sulle uccisioni di gruppo (#3248) lo cerca nel file che uccide.
   const c = spawn(process.execPath, [...IMPORTA_GUARDIA, ...args],
-    { ...opzioni, cwd, env: { ...env, FILO_PADRE_DELLA_PROVA: String(process.pid), ...(gruppo ? { FILO_CAPO_DEL_GRUPPO: '1' } : {}) } });
+    { ...opzioni, detached: detached, cwd, env: { ...env, FILO_PADRE_DELLA_PROVA: String(process.pid), ...(gruppo ? { FILO_CAPO_DEL_GRUPPO: '1' } : {}) } });
   if (!c.pid) return c;
   vivi.set(c, gruppo);
   const uscito = new Promise((ok) => c.once('exit', () => { vivi.delete(c); ok(); }));
