@@ -56,6 +56,10 @@
       ...(pagina ? { pagina } : {}),
       ...(originale ? { originale } : {}),
       ...(v.generata === true ? { generata: true } : {}),
+      ...(autore ? { autore } : {}),
+      ...(licenza ? { licenza } : {}),
+      ...(file ? { file } : {}),
+      ...(v.sfondo === true ? { sfondo: true } : {}),
       ...(l > 0 && l < 100000 ? { larghezza: l } : {}),
       ...(a > 0 && a < 100000 ? { altezza: a } : {}),
     };
