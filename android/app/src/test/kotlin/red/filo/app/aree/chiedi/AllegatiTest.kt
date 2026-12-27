@@ -88,18 +88,14 @@ class AllegatiTest {
     @Test
     fun `un file che Filo ha fermato non esce nemmeno con le domande dopo, e il modello sa che manca`() {
         val segreto = "Notifica inventata, codice 000000"
-        val casi = listOf(
-            allegato("rovinata.jpg", "\u00FF\u00D8\u00FF$segreto", "image/jpeg"),
-            allegato("cedolino.pdf", "%PDF-rovinato $segreto", "application/pdf"),
-            allegato("archivio.zip", "PK\u0003\u0004$segreto", "application/zip"),
-        )
-        for (fermato in casi) conBanco {
-            chiediEAspetta("cosa c'è scritto?", fermato)
-            assertTrue(fermato.nome, "che non ricevi, perché non si legge" in blocchi(0).toString())
+        for ((nome, inizio) in listOf("rovinata.jpg" to "\u00FF\u00D8\u00FF", "cedolino.pdf" to "%PDF-rovinato ", "archivio.zip" to "PK\u0003\u0004")) conBanco {
+            chiediMentreSiCopia("cosa c'è scritto?", nome, inizio + segreto)
+            assertTrue(nome, "che non ricevi, perché non si legge" in blocchi(0).toString())
+            ora += 1_000
             chiediEAspetta("che ore sono a Tokyo")
             assertEquals(2, server.richieste.size)
             assertEquals("Va bene.", risposta())
-            assertFalse(fermato.nome, segreto in uscito() || "\"base64\"" in uscito())
+            assertFalse(nome, segreto in uscito() || "\"base64\"" in uscito())
         }
     }
 
