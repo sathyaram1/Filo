@@ -143,17 +143,19 @@ class StatoDellaCasa(
         override val proposte = usoDaChiedere.map { serve -> if (serve && daChiedere()) listOf(PASSO) else emptyList() }
     }
 
-    private val PASSO: Proposta = Proposta(
-        chiave = "uso_delle_app", tipo = "uso_delle_app", testo = Permesso.USO_DELLE_APP.motivo, ordine = Proposta.Ordine.PRIMO_AVVIO, passo = Proposta.Passo.USO_DELLE_APP,
-        perche = "Filo sceglie le quattro app guardando quali usi. Per ora conosce solo quelle che apri da qui",
-    ) {
-        riga.avvisa("Così in casa trovi le app giuste per ogni ora. Senza, tutto funziona come adesso. Tocca per continuare", quanto = 60_000, di = questa()) {
-            riga.zittisci()
-            if (servizi.permessi.chiedi(Permesso.USO_DELLE_APP) == StatoPermesso.DATO) {
-                riga.avvisa("Fatto: da qui in poi le quattro app seguono ciò che usi")
-                quattro.prepara()
+    private val PASSO: Proposta by lazy {
+        Proposta(
+            chiave = "uso_delle_app", tipo = "uso_delle_app", testo = Permesso.USO_DELLE_APP.motivo, ordine = Proposta.Ordine.PRIMO_AVVIO, passo = Proposta.Passo.USO_DELLE_APP,
+            perche = "Filo sceglie le quattro app guardando quali usi. Per ora conosce solo quelle che apri da qui",
+        ) {
+            riga.avvisa("Così in casa trovi le app giuste per ogni ora. Senza, tutto funziona come adesso. Tocca per continuare", quanto = 60_000, di = PASSO) {
+                riga.zittisci()
+                if (servizi.permessi.chiedi(Permesso.USO_DELLE_APP) == StatoPermesso.DATO) {
+                    riga.avvisa("Fatto: da qui in poi le quattro app seguono ciò che usi")
+                    quattro.prepara()
+                }
+                usoDaChiedere.value = daChiedere()
             }
-            usoDaChiedere.value = daChiedere()
         }
     }
 }
