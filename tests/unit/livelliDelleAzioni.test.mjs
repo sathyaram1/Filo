@@ -33,6 +33,7 @@ const CASI = [
   { _gestione: { nome: 'n', dopo: '1', prima: '2', allenta: true } },
   { operazione: 'crea' },
   { operazione: 'elimina' },
+  { _daSola: true },
 ];
 
 // «campo|costi visti sui casi»: le azioni.
