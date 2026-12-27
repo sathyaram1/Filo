@@ -36,7 +36,7 @@
   function pezziJpeg(b) {
     const out = [];
     let i = 2;
-    while (i + 3 < b.length) {
+    while (i + 1 < b.length) {
       if (b[i] !== 0xff) return { pezzi: out, fine: b.length, rotto: true };
       const m = b[i + 1];
       if (m === 0xff) { i += 1; continue; }
