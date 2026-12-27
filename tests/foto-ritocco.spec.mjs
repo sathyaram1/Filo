@@ -225,6 +225,14 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   await p.keyboard.press('Escape');
   await strumento(p, 'copia').click();
   await expect.poll(async () => (await negliAppunti(app, [0.4, 0.35]))?.colore).toEqual(NERO);
+  // Trascinata fuori, l'icona Copia porta il file coperto.
+  await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__usciti = [];
+    for (const w of BrowserWindow.getAllWindows()) for (const t of w._filoTabs?.tabs || []) { const wc = t.view?.webContents; if (wc) wc.startDrag = (i) => { globalThis.__usciti.push(i.file); }; }
+  });
+  const k = await strumento(p, 'copia').boundingBox();
+  await tira(p, [k.x + k.width / 2, k.y + k.height / 2], [k.x - 200, k.y - 80]);
+  await expect.poll(() => app.evaluate(() => globalThis.__usciti)).toEqual([expect.stringMatching(/razzo - coperta\.jpg$/)]);
 
   await premi(app, 'Z', ['control']);
   await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo.jpg']);
