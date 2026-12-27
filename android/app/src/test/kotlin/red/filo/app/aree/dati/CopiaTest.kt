@@ -292,7 +292,7 @@ class CopiaTest {
     @Test
     fun `centomila notifiche si salvano in meno di trenta secondi, e in meno di trenta rientrano`() = runBlocking {
         val quante = 100_000
-        servizi.archivio.openHelperPieno(quante)
+        servizi.archivio.useWriterConnection { it.immediateTransaction { repeat(quante) { servizi.archivio.notifiche().aggiungi(notifica(it)) } } }
         val salvare = misurata { assertTrue(salva().toString(), lavori.salvataggio.value is Salvataggio.Fatto) }
         val stimati = lavori.contenuto.value!!.byte
         println("centomila: salvate in $salvare ms, ${copia.length()} byte, stimati $stimati")
