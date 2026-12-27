@@ -69,7 +69,14 @@ fun MessaggioDelFilo(
     val respiro = if (cosa is CosaNelFilo.Azione) 0.dp else RESPIRO
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
-            .premibile(menu, if (cosa is CosaNelFilo.Gruppo || tagliato) ({ aperto = !aperto }) else alTocco)
+            .premibile(
+                if (gruppo?.soloQui == true) menu?.copy(cosa = null) else menu,
+                when {
+                    gruppo?.schermata != null -> ({ ambiente.naviga(gruppo.schermata, gruppo.riferimento) })
+                    gruppo != null || tagliato -> ({ aperto = !aperto })
+                    else -> alTocco
+                },
+            )
             .heightIn(min = Tema.polpastrello)
             .padding(start = if (domanda) 48.dp else Tema.margine, end = Tema.margine, top = respiro, bottom = respiro),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
