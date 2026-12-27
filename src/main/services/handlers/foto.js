@@ -82,14 +82,17 @@ module.exports = function register(on, ctx) {
       let icon = nativeImage.createFromPath(file);
       if (icon.isEmpty()) icon = await require('../aiutoDocumenti').iconaDi(file);
       else icon = icon.resize({ height: 72 });
-      daTrascinare.set(sender.wc.id, { file, icon });
-      return { ok: true };
+      // Un gettone per file: con due foto preparate insieme il gesto porta la sua, non l'ultima pronta.
+      const gettone = crypto.randomBytes(12).toString('hex');
+      daTrascinare.set(gettone, { wc: sender.wc.id, file, icon });
+      if (daTrascinare.size > 60) daTrascinare.delete(daTrascinare.keys().next().value);
+      return { ok: true, gettone };
     }
-    // Il trascinamento parte solo sul file appena preparato da questa pagina: il percorso non lo dice lei.
+    // Il trascinamento parte solo su un file preparato da questa pagina: il percorso non lo dice lei.
     if (op === 'trascina') {
-      const p = sender.wc && daTrascinare.get(sender.wc.id);
-      if (!p) return { ok: false };
-      try { sender.wc.startDrag(p); return { ok: true }; } catch (_) { return { ok: false }; }
+      const p = daTrascinare.get(String(msg.gettone || ''));
+      if (!p || !sender.wc || p.wc !== sender.wc.id) return { ok: false };
+      try { sender.wc.startDrag({ file: p.file, icon: p.icon }); return { ok: true }; } catch (_) { return { ok: false }; }
     }
     if (op === 'anticipo') return { ok: true, si: await inAnticipo(byteDi(msg.byte), sender) };
     if (op === 'limite') {
