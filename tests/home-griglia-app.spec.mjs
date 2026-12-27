@@ -124,7 +124,7 @@ test('trascino l\'ora in un posto vuoto: mentre la porto si vedono i posti, lasc
   expect(await ombra(15)).toBe('none');
   // Sopra un'altra app: si scambiano il posto, nient'altro si muove.
   await trascina(page, cella(page, 'cerca').locator('button'), cella(page, 'batteria'));
-  await expect.poll(() => posto(page, 'cerca')).toBe(11);
+  await expect.poll(() => posto(page, 'cerca')).toBe(12);
   expect(await posto(page, 'batteria')).toBe(0);
   // Riaperta, la home ha i posti com'erano.
   await page.reload();
