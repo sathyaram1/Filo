@@ -1,17 +1,10 @@
 package red.filo.app.aree.ricerca
 
-import java.text.Normalizer
-import java.util.Locale
+import red.filo.app.comune.erroriAllInizio
+import red.filo.app.comune.erroriAmmessi
+import red.filo.app.comune.normalizza
 
-private val SEGNI = Regex("\\p{M}+")
-private val NON_LETTERE = Regex("[^\\p{L}\\p{N}]+")
 private val CAMBIO_DI_MAIUSCOLA = Regex("(?<=\\p{Ll})(?=\\p{Lu})")
-
-/** Minuscolo, senza accenti e segni, con uno spazio fra le parole. Un nome di soli simboli resta com'è: si cerca così. */
-fun normalizza(testo: String): String {
-    val senzaAccenti = SEGNI.replace(Normalizer.normalize(testo, Normalizer.Form.NFKD), "").lowercase(Locale.ROOT).replace("ß", "ss")
-    return NON_LETTERE.replace(senzaAccenti, " ").trim().ifEmpty { testo.trim() }
-}
 
 /** Un nome pronto da confrontare: [attaccato] trova «youtube» in «You Tube», [pezzi] trova «tube» in «YouTube». */
 class Nome(originale: String) {
