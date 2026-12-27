@@ -72,7 +72,7 @@ fun UltimaChiusura() = Foglio {
 
 /** Ogni frase che la riga può dire, com'è scritta davvero, sulle righe che le dà la casa. */
 @Composable
-private fun Righe(vararg testi: String) = Foglio { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { testi.forEach { RigaDiTesto(it) {} } } }
+private fun Righe(vararg testi: String) = Foglio { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { testi.forEach { RigaDiTesto(it, righe = 8) {} } } }
 
 @PreviewTest
 @Aspetti
