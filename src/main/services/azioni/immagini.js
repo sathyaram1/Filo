@@ -199,12 +199,12 @@ async function azioneCercaFoto(action, { avanzamento = null, segnale = null } = 
 
 async function preparaCarosello(action, opzioni) {
   delete action._cartella;
+  delete action._daLeggere;
   if (!String(action.cartella || '').trim()) return null;
   const { fine, luogo } = await cartellaDaGuardare(action, opzioni, 'CAROSELLO');
   if (fine) return fine;
-  // «Le mie immagini» è una cartella di serie: il percorso serve comunque a chi le copia.
-  if (!luogo.manca && !luogo.percorso) action._cartella = luogo.cartelle[0] || '';
-  if (luogo.manca || !action._cartella) return { executed: false, kept: true, output: { carosello: { errore: `la cartella «${String(action.cartella)}» non c'è` } } };
+  action._daLeggere = luogo.manca ? '' : luogo.cartelle[0] || '';
+  if (!action._daLeggere) return { executed: false, kept: true, output: { carosello: { errore: `la cartella «${String(action.cartella)}» non c'è` } } };
   return null;
 }
 
