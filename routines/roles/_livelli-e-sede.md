@@ -11,8 +11,7 @@ Il livello misura la modifica sul suo obiettivo:
 - **3**: non risolve nella maggior parte dei casi, o introduce un problema più grave di quello che risolve. Sempre 3 un
   buco di sicurezza, una perdita di dati o Filo inutilizzabile con un'azione normale.
 - **2**: risolve in meno dell'80% dei casi, o introduce un problema nuovo meno grave dell'originale.
-- **1**: fallisce in un caso molto raro, introduce un problema raro o molto più lieve, o resta un miglioramento incerto
-  (con pro e contro).
+- **1**: fallisce in un caso molto raro, introduce un problema raro o molto più lieve, o resta un miglioramento incerto.
 
 Verifica che il rilievo sia reale. Fra due livelli vale il più basso.
 
