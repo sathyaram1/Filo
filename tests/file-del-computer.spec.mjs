@@ -12,7 +12,7 @@ import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './hel
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
-import { pdf } from './helpers/documentiFinti.mjs';
+import { docx, pdf } from './helpers/documentiFinti.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const FOTO = join(process.cwd(), 'tests', 'fixtures', 'provenienza', 'c2pa-ufficiale-ai.png');
