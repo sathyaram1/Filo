@@ -22,6 +22,8 @@ internal fun errore(frase: String, passa: Boolean = false) =
 
 internal val ROVINATO = errore("Questo file è rovinato, non si apre.")
 internal val NON_ME_LO_LASCIA = errore("L'altra app non me lo lascia più leggere. Condividilo di nuovo.")
+private val FOTO_SCONOSCIUTA = errore("Questa foto non la so leggere. Mandamela in JPEG.")
+private val SENZA_MEMORIA = errore("È troppo grande per la memoria di questo telefono.", passa = true)
 private val PASSWORD = errore("Questo PDF ha una password. Mandamelo senza.")
 private val SENZA_SPAZIO = errore("Non c'è spazio sul telefono per tenerlo.", passa = true)
 private val INTERROTTO = errore("La copia si è interrotta. Tocca per riprovare.", passa = true)
