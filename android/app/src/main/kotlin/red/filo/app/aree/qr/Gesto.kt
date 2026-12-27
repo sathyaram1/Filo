@@ -17,9 +17,11 @@ internal class Gesto(private val soglie: Soglie = Soglie()) {
         val mosso: Double = 0.55,
         /** Di quanto deve essersi girato, in gradi, un telefono mosso piano. */
         val girato: Double = 14.0,
-        /** L'inclinazione di chi legge, in gradi da orizzontale, e quanto ci si deve essere mossi per dire che non sta leggendo. */
+        /**
+         * L'inclinazione di chi legge, in gradi da orizzontale, e di quanto ci si deve essere girati per dire che non sta
+         * leggendo. Gli scossoni non contano: chi cammina e si ferma a leggere ne ha appena fatti tanti.
+         */
         val lettura: ClosedFloatingPointRange<Double> = 32.0..62.0,
-        val deciso: Double = 1.6,
         val giratoDeciso: Double = 22.0,
     )
 
