@@ -26,7 +26,9 @@ class MotoreTest {
         val parole = CASI.map { it.lettere }
         // Il primo giro scalda la macchina virtuale: sul telefono la ricerca gira già compilata o quasi.
         repeat(2) { parole.forEach(motore::cerca) }
-        val tempi = parole.flatMap { p -> (1..p.length).map { n -> p.take(n) } }.map { lettere ->
+        // Un articolo incollato, e uno appena sotto la misura oltre la quale non si cerca più.
+        val lunghi = listOf(30_000, 999).map { misura -> generateSequence { "avvisa Marco della riunione in stazione" }.take(1000).joinToString(" ").take(misura) }
+        val tempi = (parole.flatMap { p -> (1..p.length).map { n -> p.take(n) } } + lunghi).map { lettere ->
             val inizio = System.nanoTime()
             motore.cerca(lettere)
             lettere to (System.nanoTime() - inizio) / 1e6
