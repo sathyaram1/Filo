@@ -92,7 +92,7 @@ export function odt(righe) {
   });
 }
 
-/** Un documento Word (.docx) con un paragrafo per riga. `immagineDalWeb`: un'immagine che sta a quell'indirizzo. */
+/** Un documento Word (.docx) con un paragrafo per riga, o già in WordprocessingML (`<w:…`). `commento` ha il numero 0. `immagineDalWeb`: un'immagine che sta a quell'indirizzo. */
 export function docx(righe, { immagineDalWeb = '', testata = '', commento = '' } = {}) {
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
   const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
