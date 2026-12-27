@@ -34,6 +34,17 @@ import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 
+/** Il nome che ha per Android, se si dà con un sì e non in una sua pagina. «Cancella tutto» restituisce questi. */
+internal fun Permesso.diAndroid(): String? = when (this) {
+    Permesso.PERSONE -> Manifest.permission.READ_CONTACTS
+    Permesso.CALENDARIO -> Manifest.permission.READ_CALENDAR
+    Permesso.FOTOCAMERA -> Manifest.permission.CAMERA
+    Permesso.MICROFONO -> Manifest.permission.RECORD_AUDIO
+    Permesso.FOTO_E_FILE -> Manifest.permission.READ_EXTERNAL_STORAGE.takeIf { Build.VERSION.SDK_INT < 30 }
+    Permesso.AVVISI -> Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= 33 }
+    else -> null
+}
+
 /** I permessi veri. Un'attività li può chiedere dopo [collega]: senza nessuna aperta, [chiedi] dà lo stato e basta. */
 class PermessiAndroid(private val contesto: Context, private val componenti: Componenti) : Permessi {
     private class Finestra(val attivita: ComponentActivity, val permesso: ActivityResultLauncher<String>, val pagina: ActivityResultLauncher<Intent>)
