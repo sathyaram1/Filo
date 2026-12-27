@@ -12,7 +12,7 @@ l'intera richiesta. Il diff si apre solo a difetto trovato, su quel file, per di
 ## Passi
 
 1. Capisci cosa voleva l'utente.
-2. Se `payload.history` non è vuoto e la cartella c'è ancora, rilancia le prove dei giri, in sottofondo:
+2. Se `payload.history` non è vuoto e la cartella c'è, rilancia le prove dei giri, in sottofondo:
    `npx playwright test tests/verifica/<numero>` (senza cancelletto, percorso relativo, barre normali). È l'unica corsa di
    quella cartella in tutto il giro. Una porta di un giro passato che si riapre è un `[2i]`.
 3. Applica i criteri uno per uno: ciò che non li regge è un rilievo. Se la stessa famiglia è già rientrata in giri passati,
