@@ -180,11 +180,32 @@
       clearTimeout(quiete);
       quiete = setTimeout(posaFoto, QUIETE_MS);
     }
-    async function posaFoto() {
-      if (chiusa || !foto) return;
-      const s = corrente();
-      const k = chiave(s);
-      const st = storia;
+    // Finché la foto a schermo non è quella di adesso, chi la legge da lì (il menu del tasto destro) aspetta.
+    function segnaAttesa() {
+      const manca = !!foto && !guasta && urlDi !== chiave(corrente());
+      const img = opts.bersaglio && opts.bersaglio();
+      if (img && attiva === api) img.toggleAttribute('data-foto-attesa', manca || !!bozza);
+      if (opts.uscita) incompiuta(finisci, (manca && !(chiusa && !posa)) || (!!bozza && !chiusa));
+    }
+    // Vale la foto com'è adesso, gesti a metà compresi, e la sua copia è scritta.
+    async function finisci() {
+      lasciaStrumento();
+      for (let i = 0; i < 3 && foto && !guasta && urlDi !== chiave(corrente()); i++) {
+        clearTimeout(quiete);
+        await posaFoto();
+      }
+    }
+    let posa = null;
+    function posaFoto() {
+      if (chiusa || !foto) return Promise.resolve();
+      const k = chiave(corrente());
+      if (posa && posa.k === k) return posa.p;
+      const voce = { k };
+      voce.p = posaAdesso(corrente(), k, storia).finally(() => { if (posa === voce) posa = null; segnaAttesa(); });
+      posa = voce;
+      return voce.p;
+    }
+    async function posaAdesso(s, k, st) {
       let r = null;
       try { r = await uscita(); } catch (_) {
         if (!guasta) avviso('Non sono riuscito a preparare la foto: annulla l\'ultima modifica e riprova');
