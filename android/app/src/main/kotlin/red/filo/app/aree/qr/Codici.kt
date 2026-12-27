@@ -212,7 +212,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
     /** Dopo il primo codice letto: prima nessuno saprebbe perché Filo vuole le foto. */
     private fun dalleSchermate(): Proposta? {
         if (!servizi.impostazioni.leggi(Qr.SCHERMATE) || servizi.permessi.stato(Permesso.FOTO) != StatoPermesso.MAI_CHIESTO) return null
-        return Proposta("qr_foto", "qr_foto", "Leggo anche i QR nelle schermate. Android mi dà accesso a tutte le foto: guardo solo le schermate nuove, e non escono dal telefono · Attiva", FOTO, Ordine.PER_TE) {
+        return Proposta("qr_foto", "qr_foto", CHIEDE_LE_FOTO, FOTO, Ordine.PER_TE) {
             servizi.permessi.chiedi(Permesso.FOTO)
             permessoCambiato()
             Qr.guardaLeSchermate(servizi)
