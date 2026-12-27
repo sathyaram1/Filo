@@ -92,9 +92,8 @@ class RicercaSulTelefonoTest {
 
     @org.junit.Before
     fun tracciaTutto() {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).run {
-            kotlinx.coroutines.flow.MutableStateFlow(0)
-            servizi.ambito.launch(kotlinx.coroutines.Dispatchers.Unconfined) { servizi.bozza.contenuto.collect { segna("bozza=«${it.testo}» da ${Throwable().stackTrace.filter { s -> "red.filo" in s.className }.drop(2).take(5).joinToString("<") { s -> s.methodName }}") } }
+        servizi.ambito.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            servizi.bozza.contenuto.collect { segna("bozza=«${it.testo}» da ${Throwable().stackTrace.filter { s -> "red.filo" in s.className }.joinToString("<") { s -> s.methodName }}") }
         }
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(a: android.app.Activity, s: android.os.Bundle?) = segna("creata ${a.javaClass.simpleName}")
