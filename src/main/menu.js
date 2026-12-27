@@ -326,6 +326,7 @@ async function annulla() {
 async function ripeti() {
   const wc = contenutoAFuoco();
   if (!wc || await eraPerLaFoto(wc, 'avanti')) return;
+  if (await annullaLaPagina(wc, true)) return;
   if (await staScrivendo(wc)) { try { wc.redo(); } catch (_) {} }
 }
 
