@@ -719,7 +719,7 @@ for (const [nome, { cosa, visto }] of Object.entries(DOMANDE_DELLA_PAGINA)) {
 }
 
 test('in incognito una scheda ancora nascosta non lascia niente fra i dati della navigazione normale', async ({ app, shell, testServer }) => {
-  await modello(app, 'voluta', { ritardo: 1200 });
+  await modello(app, 'voluta', { fermo: true });
   await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { privacy: { incognito: 'anticipo' } } }));
   await shell.evaluate(() => window.filoShell.openIncognito());
   const incognito = (fai, arg) => app.evaluate(({ BrowserWindow }, o) => {
