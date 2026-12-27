@@ -160,19 +160,21 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
         servizi.ambito.launch(Dispatchers.IO) { turno.withLock { if (letta == null) appoggio.delete() } }
     }
 
-    /** Dal tocco sull'avviso: com'è finita, anche se nel frattempo si è tornati in casa. */
-    fun mostraEsito(schermata: String) {
-        if (schermata == SCHERMATA_SALVA) salvataggioDaParte?.let { _salvataggio.compareAndSet(Salvataggio.Fermo, it) }
-        else rimessaDaParte?.let { _rimessa.compareAndSet(Rimessa.Ferma, it) }
-    }
-
     /**
-     * L'esito che chiude la schermata si mette via se nessuno la sta guardando: chi la apre dopo, per un'altra copia,
-     * troverebbe quello al posto del comando. Uno che non è andato resta: ha il comando con sé, e altrove non è scritto.
+     * Entrando in [schermata], prima che si disegni. Dall'avviso si ritrova com'è finita, anche se nel frattempo si è tornati
+     * in casa. Da altrove si viene per un'altra copia, e un lavoro riuscito mentre nessuno guardava starebbe al posto del
+     * comando; uno non riuscito resta, perché il comando ce l'ha con sé e altrove non è scritto.
      */
-    private fun finito(schermata: String, riuscito: Boolean, frase: String) {
-        if (riuscito && servizi.navigazione.pila.value.none { it.schermata == schermata }) lascia(schermata)
-        Avviso.seAltrove(servizi, frase, schermata)
+    fun entra(schermata: String, daUnAvviso: Boolean) {
+        // Il telefono che gira ridisegna, non fa rientrare.
+        if (!aperte.add(schermata)) return
+        if (!daUnAvviso) {
+            if (if (schermata == SCHERMATA_SALVA) _salvataggio.value is Salvataggio.Fatto else _rimessa.value is Rimessa.Fatta) lascia(schermata)
+        } else if (schermata == SCHERMATA_SALVA) {
+            salvataggioDaParte?.let { _salvataggio.compareAndSet(Salvataggio.Fermo, it) }
+        } else {
+            rimessaDaParte?.let { _rimessa.compareAndSet(Rimessa.Ferma, it) }
+        }
     }
 
     private fun lavora(quali: Job, cosa: suspend CoroutineScope.() -> Unit) {
