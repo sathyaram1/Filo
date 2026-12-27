@@ -65,8 +65,8 @@ class LeQuattro(
         List(QUANTE) { i -> stato.posti.getOrNull(i)?.let { chiave -> if (tutte == null) stato.note[chiave] else tutte.find { it.chiave == chiave } } }
 
     private val scelte get() = servizi.archivio.scelte()
-    val bloccate: Flow<Map<Int, String>> get() = scelte.di(QUATTRO_APP).combine(stato) { righe, _ -> righe.bloccate() }.distinctUntilChanged()
-    val escluse: Flow<Set<String>> get() = scelte.di(QUATTRO_APP).combine(stato) { righe, _ -> righe.escluse() }.distinctUntilChanged()
+    val bloccate: Flow<Map<Int, String>> get() = scelte.di(QUATTRO_APP).map { it.bloccate() }
+    val escluse: Flow<Set<String>> get() = scelte.di(QUATTRO_APP).map { it.escluse() }
 
     private fun List<RigaScelta>.bloccate() = filter { it.scelta == TIENILA }.mapNotNull { r -> r.tipo?.toIntOrNull()?.takeIf { it in 0 until QUANTE }?.let { it to r.cosa } }.toMap()
     private fun List<RigaScelta>.escluse() = filter { it.scelta == ESCLUSA }.map { it.cosa }.toSet()
