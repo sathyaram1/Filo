@@ -1,0 +1,139 @@
+package red.filo.app.comune
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import red.filo.app.AttivitaPrincipale
+import red.filo.app.FiloApp
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoPermesso
+
+/** Chiedere un permesso ad Android, con ogni risposta che l'utente può dare. */
+@RunWith(AndroidJUnit4::class)
+class PermessiTest {
+    private val app = ApplicationProvider.getApplicationContext<FiloApp>()
+    private val permessi = app.servizi.permessi
+    private val componenti = app.servizi.componenti
+
+    private fun chiedi(permesso: Permesso, risponde: (AttivitaPrincipale) -> Unit): StatoPermesso {
+        lateinit var esito: Deferred<StatoPermesso>
+        ActivityScenario.launch(AttivitaPrincipale::class.java).use { scena ->
+            scena.onActivity { attivita ->
+                esito = CoroutineScope(Dispatchers.Main.immediate).async(start = CoroutineStart.UNDISPATCHED) { permessi.chiedi(permesso) }
+                risponde(attivita)
+                assertTrue("chi ha chiesto ha la risposta", esito.isCompleted)
+            }
+        }
+        return runBlocking { esito.await() }
+    }
+
+    /** La domanda che Android fa da sé, con due tasti. */
+    private fun AttivitaPrincipale.rispondi(si: Boolean, vararg attesi: String) {
+        val domanda = shadowOf(this).lastRequestedPermission
+        assertEquals(attesi.toList(), domanda.requestedPermissions.toList())
+        if (si) shadowOf(app).grantPermissions(*attesi)
+        onRequestPermissionsResult(domanda.requestCode, domanda.requestedPermissions, IntArray(attesi.size) { if (si) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED })
+    }
+
+    /** Una pagina delle impostazioni aperta da Filo, da cui l'utente torna. */
+    private fun AttivitaPrincipale.tornaDa(pagina: String, nelMezzo: () -> Unit = {}) {
+        val aperta = shadowOf(this).nextStartedActivityForResult
+        assertEquals(pagina, aperta.intent.action)
+        nelMezzo()
+        shadowOf(this).receiveResult(aperta.intent, 0, null)
+    }
+
+    private fun accettaLeNotifiche() {
+        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", ComponentName(app.packageName, "red.filo.app.${Componente.ASCOLTO.classe}").flattenToString())
+    }
+
+    @Test
+    fun `senza una finestra aperta non si può chiedere, e resta da chiedere`() = runBlocking {
+        assertEquals(StatoPermesso.MAI_CHIESTO, permessi.chiedi(Permesso.PERSONE))
+        assertEquals(StatoPermesso.MAI_CHIESTO, permessi.chiedi(Permesso.CASA))
+        assertFalse(componenti.acceso(Componente.CASA))
+    }
+
+    @Test
+    fun `un permesso concesso nelle impostazioni si vede subito`() {
+        shadowOf(app).grantPermissions(Manifest.permission.READ_CONTACTS)
+        assertEquals(StatoPermesso.DATO, permessi.stato(Permesso.PERSONE))
+        shadowOf(app).denyPermissions(Manifest.permission.READ_CONTACTS)
+        assertEquals(StatoPermesso.MAI_CHIESTO, permessi.stato(Permesso.PERSONE))
+    }
+
+    @Test
+    fun `la domanda di Android, col sì e col no`() {
+        val domande = mapOf(
+            Permesso.PERSONE to Manifest.permission.READ_CONTACTS,
+            Permesso.CALENDARIO to Manifest.permission.READ_CALENDAR,
+            Permesso.FOTOCAMERA to Manifest.permission.CAMERA,
+            Permesso.MICROFONO to Manifest.permission.RECORD_AUDIO,
+        )
+        for ((permesso, diAndroid) in domande) {
+            assertEquals("$permesso", StatoPermesso.NEGATO, chiedi(permesso) { it.rispondi(false, diAndroid) })
+            assertEquals("$permesso", StatoPermesso.NEGATO, permessi.stato(permesso))
+            assertEquals("$permesso", StatoPermesso.DATO, chiedi(permesso) { it.rispondi(true, diAndroid) })
+            assertEquals("chi l'ha già non si disturba", StatoPermesso.DATO, chiedi(permesso) { assertNull(shadowOf(it).lastRequestedPermission) })
+        }
+    }
+
+    @Test
+    fun `dopo due no Android tace, e Filo apre la pagina dell'app`() {
+        val persone = Manifest.permission.READ_CONTACTS
+        val gestore = shadowOf(app.packageManager)
+        chiedi(Permesso.PERSONE) { it.rispondi(false, persone); assertNull("al primo no non si insiste", shadowOf(it).nextStartedActivityForResult?.takeIf { p -> p.intent.action?.startsWith("android.settings") == true }) }
+        // Al secondo no Android ha ancora fatto la sua domanda, e una pagina subito dopo sarebbe insistere.
+        gestore.setShouldShowRequestPermissionRationale(persone, true)
+        assertEquals(StatoPermesso.NEGATO, chiedi(Permesso.PERSONE) { gestore.setShouldShowRequestPermissionRationale(persone, false); it.rispondi(false, persone) })
+        val esito = chiedi(Permesso.PERSONE) {
+            it.rispondi(false, persone)
+            it.tornaDa(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) { shadowOf(app).grantPermissions(persone) }
+        }
+        assertEquals("ciò che l'utente accende in quella pagina vale", StatoPermesso.DATO, esito)
+    }
+
+    @Test
+    fun `chi accetta le notifiche ha l'ascolto acceso, e resta acceso`() {
+        val esito = chiedi(Permesso.NOTIFICHE) {
+            assertTrue("deve essere acceso per comparire nell'elenco di Android", componenti.acceso(Componente.ASCOLTO))
+            it.tornaDa(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, ::accettaLeNotifiche)
+        }
+        assertEquals(StatoPermesso.DATO, esito)
+        assertTrue(componenti.acceso(Componente.ASCOLTO))
+    }
+
+    @Test
+    fun `chi rifiuta ritrova il componente spento, anche se era già acceso`() {
+        for (acceso in listOf(false, true)) {
+            if (acceso) componenti.accendi(Componente.ASCOLTO)
+            assertEquals(StatoPermesso.NEGATO, chiedi(Permesso.NOTIFICHE) { it.tornaDa(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) })
+            assertFalse(componenti.acceso(Componente.ASCOLTO))
+        }
+    }
+
+    @Test
+    fun `chi aveva già detto sì ritrova il componente acceso senza una domanda`() {
+        accettaLeNotifiche()
+        assertEquals(StatoPermesso.DATO, chiedi(Permesso.NOTIFICHE) { assertNull(shadowOf(it).nextStartedActivityForResult) })
+        assertTrue(componenti.acceso(Componente.ASCOLTO))
+    }
+}
