@@ -101,15 +101,8 @@ test('spenta in Sicurezza si copia un link e si incolla ancora per campo, senza 
   expect(await voci(app)).toEqual([]);
 
   await chiedi(app, home, true, 'Riaccesa');
-  const ok = home.locator('.dash-action-btn-primary').last();
-  await expect.poll(async () => {
-    if ((await scelte(app))[0]) return true;
-    if (await ok.isVisible().catch(() => false)) await ok.click().catch(() => {});
-    const { clickConfirm } = await import('../../helpers/confirm.mjs');
-    await clickConfirm(home, 'ok', { timeout: 500 }).catch(() => {});
-    return (await scelte(app))[0];
-  }, { timeout: 20_000 }).toBe(true);
-  expect(await scelte(app)).toEqual([true, 'filo']);
+  await clickConfirm(home, 'ok', { timeout: 15_000 });
+  await expect.poll(() => scelte(app)).toEqual([true, 'filo']);
   await sec.bringToFront();
   await expect(sec.locator('#sec-clip-tieni')).toBeChecked();
   await expect(sec.locator('#sec-clip-scelta-riga')).toBeVisible();
