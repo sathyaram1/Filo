@@ -621,6 +621,7 @@
       for (const u of prime.unioni) unioni.set(`${u.k}:${u.j}`, u);
       if (scelta && !tieni) scelta = null;
       if (scelta && (Math.max(scelta.k, scelta.K) >= v.righe || Math.max(scelta.j, scelta.J) >= nCol())) scelta = null;
+      misuraColonne();
       misura();
       if (cambiaFoglio) host.scrollLeft = 0;
       if (riga != null) { if (riga > 0) scorriA(daRiga * RIGA); else host.scrollTop = 0; } else if (!tieni) host.scrollTop = Math.min(host.scrollTop, nSopra() * RIGA);
