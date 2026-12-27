@@ -159,7 +159,7 @@ class OcchioTest {
         avanti += 1_000_000
         corpo.concesso = false
         inquadra(MENU)
-        delay(500)
+        delay(CorpoFinto.UN_GESTO + 700)
         assertEquals("in tasca, o con poca batteria, non si accende", motivi.size, fotocamera.accensioni.get())
     }
 
