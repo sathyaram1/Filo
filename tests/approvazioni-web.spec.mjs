@@ -404,6 +404,7 @@ test('su uno schermo da telefono si legge e si approva senza scorrere di lato', 
     await page.locator('.ap-accedi').click();
     const card = page.locator('.sn-mac-card[data-request-id="r1"]');
     await expect(card).toBeVisible();
+    await expect(card.locator('.sn-mac-frase')).toHaveText([frase, 'Tocca firestore.rules (regole del database)']);
     await expect(page.locator('.sn-mac-card-skip')).toBeVisible();
     const sporge = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(sporge, 'un ramo lungo non deve allargare la pagina').toBeLessThanOrEqual(0);
