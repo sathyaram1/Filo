@@ -20,6 +20,8 @@
     CERCA_WEB: 'searchWeb',
     IMMAGINI_WEB: 'image',
     GENERA_IMMAGINE: 'image',
+    CERCA_FOTO: 'image',
+    CAROSELLO: 'image',
     // #525 — rileggere le conversazioni di prima: l'icona è quella della
     // cronologia, che è esattamente quello che sta facendo.
     CERCA_CHAT: 'history',
