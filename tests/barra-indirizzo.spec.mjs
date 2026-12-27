@@ -296,7 +296,34 @@ test('sopra l\'avviso di un sito pericoloso la barra si apre e porta altrove', a
   await expect.poll(() => stato(app).then((s) => s.url), { timeout: 15_000 }).toBe(altro);
 });
 
-test('tema chiaro e scuro, finestra stretta', async ({ app, shell, openTab, testServer }) => {
+test('a schermo intero le schede scese non si coprono con la barra: lei si sposta sotto, tiene la tastiera, e un clic lì la chiude', async ({ app, openTab, testServer }) => {
+  const page = await openTab(testServer.html(PAGINA));
+  await page.waitForSelector('#ok');
+  const fila = () => app.evaluate(({ BrowserWindow }) => {
+    const f = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.filaSchermoIntero;
+    return f.mostrata() ? f.vista.getBounds() : null;
+  });
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.setContentFullscreen(true));
+  await expect.poll(() => stato(app).then((s) => s.pagina.y)).toBe(0);
+  const campo = await apri(app);
+  expect((await stato(app)).bordi.y).toBe(8);
+
+  await page.mouse.move(100, 300);
+  await page.mouse.move(100, 0);
+  await expect.poll(fila, { timeout: 8000 }).not.toBeNull();
+  const alta = (await fila()).height;
+  await expect.poll(() => stato(app).then((s) => [s.bordi.y, s.sopra, s.tastiera])).toEqual([alta + 8, true, 'barra']);
+  await batti(app, [...'esempio']);
+  await expect(campo).toHaveValue('esempio');
+
+  await app.evaluate(({ BrowserWindow }) => {
+    const wc = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.filaSchermoIntero.vista.webContents;
+    for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: 700, y: 20, button: 'left', clickCount: 1 });
+  });
+  await chiusa(app);
+});
+
+test('tema chiaro e scuro, finestra stretta',async ({ app, shell, openTab, testServer }) => {
   await openTab(`${testServer.html(PAGINA)}?${'un-indirizzo-lungo='.repeat(12)}`);
   const campo = await apri(app);
   const barra = await paginaBarraIndirizzo(app);
