@@ -743,7 +743,6 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   } else {
     // Il ramo prima su origin: chi riprende una fermata lo prende da lì (#2516), e il server ci legge cosa tocca la
     // correzione, da cui dipende se serve un'altra verifica (#4245).
-    const siFerma = ferma || !!domanda;
     const canale = ch || await import('../routine-channel.mjs');
     const { readTicket } = await import('./routine-ticket.mjs');
     const sped = canale.spedisciPrimaDellaFermata(ROOT, readTicket(ROOT));
