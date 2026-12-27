@@ -47,7 +47,7 @@ internal fun del(giorno: String) = conPreposizione("di", "del", giorno)
 
 internal fun fraGiorni(dal: Long, al: Long, vicino: Boolean = true): String {
     val (primo, ultimo) = giorno(dal, vicino) to giorno(al, vicino)
-    return if (primo == ultimo) (if (primo.first().isDigit()) del(primo) else "di $primo") else "${dal(primo)} ${al(ultimo)}"
+    return if (primo == ultimo) del(primo) else "${dal(primo)} ${al(ultimo)}"
 }
 
 internal fun elenco(cose: List<String>): String = if (cose.size < 2) cose.joinToString() else cose.dropLast(1).joinToString() + " e " + cose.last()
