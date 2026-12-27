@@ -83,7 +83,15 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("toltaIl", "ora in cui è stata tolta dalla tendina, vuota se non si sa", Forma.DATA, siCompleta = true),
             Colonna("esito", "cosa ne ha fatto Filo: SUONA, SENZA_SUONO, DA_PARTE", ammessi = RigaNotifica.Esito.entries.map { it.name }, siCompleta = true),
             Colonna("giudizio", "l'etichetta di chi usa il telefono: DOVEVA_SUONARE, NON_DOVEVA_SUONARE", ammessi = RigaNotifica.Giudizio.entries.map { it.name }, siCompleta = true),
+            Colonna("app", "nome dell'app quando la notifica è arrivata", siCompleta = true),
+            Colonna("giorno", "giorno di arrivo, dov'era il telefono"),
+            Colonna("suonata", "vero se il telefono ha suonato, vuota se non si sa", Forma.SI_NO, siCompleta = true),
+            Colonna("fine", "come è sparita dalla tendina: APERTA, TOLTA, TOLTA_DALL_APP, NON_SI_SA", ammessi = RigaNotifica.Fine.entries.map { it.name }, siCompleta = true),
+            Colonna("riservata", "se è di quelle di cui non si scrive il testo: BANCA, PAGAMENTI, SALUTE", ammessi = RigaNotifica.Riservata.entries.map { it.name }),
+            Colonna("nascosta", "vero se è stata tolta: quelle tolte non escono", Forma.SI_NO),
         ),
+        // Di ciò che l'utente ha tolto il testo resta scritto finché può rimetterlo: in un file non ci deve finire.
+        soloDove = "nascosta = 0",
         conNomeApp = true,
     ),
     Tabella(
