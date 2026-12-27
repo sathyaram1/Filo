@@ -168,6 +168,8 @@
         const n = disegnaPezzo(p, ctx);
         if (!n) continue;
         n._p = p;
+        if (p.campo) { n.classList.add('dc-campo'); n._campo = p.campo; if (p.campo.saputo) n.classList.add('dc-saputo'); }
+        if (p.k === 'immagine' && doc.eFirma && doc.eFirma(p.el)) n.classList.add('dc-firma');
         if (commentati.size && p.k === 'testo') n.classList.add('dc-commentato');
         e.append(n);
       }
