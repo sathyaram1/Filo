@@ -45,7 +45,7 @@ export async function provaRiavvio({ adb, apk, pausa, log = console.log, attesa 
     await pausa(5000);
     const rotta = await rotture();
     if (rotta) throw new Error(`Riavvio: Filo si è rotta.\n${rotta}`);
-    log('✓ Riavvio: prima del codice Filo aspetta senza rompersi, dopo la casa è lei e si disegna da sola.');
+    log('✓ Riavvio: prima del codice Filo non parte, dopo la casa è lei e non si è rotta.');
   } finally {
     await adb(['shell', `locksettings clear --old ${PIN}`]);
     await adb(['uninstall', PACCHETTO]);
