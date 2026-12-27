@@ -310,6 +310,11 @@ test('la pagina Preferenze salva esattamente le voci della fonte unica', () => {
     return src.includes('function valoreSalvato') ? src.slice(src.indexOf('function valoreDelCampo'), src.indexOf('function valoreSalvato')) : '';
   }).join('\n');
   const salvati = new Set([...corpo.matchAll(/case '([a-zA-Z.]+)': return /g)].map((m) => m[1]));
+  // Le voci del lettore dei file (#3493) le salva la sua parte di pagina, dallo stesso elenco.
+  assert.match(corpo, /default: return window\.SN_PAGINA_LETTORE\.valore\(k\);/);
+  const lettore = fs.readFileSync(path.join(radice, 'src/pages/preferences/preferences-lettore.js'), 'utf8');
+  for (const m of lettore.match(/const CAMPI = .*/)[0].matchAll(/k: '([a-zA-Z.]+)'/g)) salvati.add(m[1]);
+  for (const x of globalThis.SN_PREFERENZE_LETTORE.VOCI) salvati.add(x.k);
   const voci = new Set(Object.values(V.campi('preferences')));
   assert.deepEqual([...voci].filter((p) => !salvati.has(p)), [], 'voci che la pagina non sa salvare');
   assert.deepEqual([...salvati].filter((p) => !voci.has(p)), [], 'campi della pagina senza voce');
