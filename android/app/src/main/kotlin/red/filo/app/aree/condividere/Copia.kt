@@ -134,11 +134,11 @@ private suspend fun porta(da: InputStream, a: File, impronta: MessageDigest, gra
 private suspend fun prepara(
     tipo: Tipo, parte: File, pronta: File, tenuto: File, chi: String, nome: String?, officina: Officina, limiti: LimitiDelModello, aChePunto: (String) -> Unit,
 ): Allegato = when (tipo) {
-    Tipo.FOTO -> {
-        val senzaPosizione = aprendo { officina.foto(parte, pronta, limiti) }
+    Tipo.FOTO, Tipo.FOTO_GREZZA -> {
+        val foto = aprendo(if (tipo == Tipo.FOTO) ROVINATO else FOTO_SCONOSCIUTA) { officina.foto(parte, pronta, limiti) }
         coroutineContext.ensureActive()
         metti(pronta, tenuto)
-        Allegato.Immagine(chi, "image/jpeg", nome, senzaPosizione)
+        Allegato.Immagine(chi, "image/jpeg", nome, foto.senzaPosizione, foto.pezzi)
     }
     Tipo.PDF -> {
         val pagine = aprendo { officina.pagine(parte) }
