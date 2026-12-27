@@ -59,7 +59,6 @@ internal object Accesso {
         if (inViaggio && !dato(c)) return
         inViaggio = false
         val si = consentito(servizi) && dato(c)
-        if (!si) restituisci(servizi)
         _come.value = if (si) Come.ACCESO else if (protezioneAvanzata(c)) Come.VIETATO else Come.SPENTO
     }
 
