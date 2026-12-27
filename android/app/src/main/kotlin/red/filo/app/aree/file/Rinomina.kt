@@ -39,7 +39,7 @@ internal object Rinomina {
     fun rinomina(contesto: Context, file: FileNoto, scritto: String, vicini: Set<String>): Esito {
         val nome = pulito(scritto, file.nome) ?: return Esito.No("Scrivi un nome")
         val lungo = nome.toByteArray().size
-        if (lungo > PIU_LUNGO) return Esito.No("È troppo lungo: ${nome.length} lettere. Ci stanno in $PIU_LUNGO")
+        if (lungo > PIU_LUNGO) return Esito.No("È troppo lungo: $lungo lettere, e una con l'accento vale due. Ci stanno in $PIU_LUNGO")
         if (nome == file.nome) return Esito.Fatto(nome)
         val presi = vicini.mapTo(HashSet()) { it.lowercase() } - file.nome.lowercase()
         for (numero in 0..NUMERI) {
