@@ -869,7 +869,7 @@
       return true;
     }
     const daTastiera = (e) => { if (tasto(e)) { e.preventDefault(); e.stopImmediatePropagation(); } };
-    window.addEventListener('keydown', daTastiera, true);
+    suTasto = daTastiera;
     radice.addEventListener('keydown', daTastiera, true);
 
     // ── La casella ─────────────────────────────────────────────────────────
