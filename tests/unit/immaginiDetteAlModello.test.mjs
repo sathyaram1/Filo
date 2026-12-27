@@ -37,8 +37,7 @@ test('chi voleva più disegni del massimo lo viene a sapere, e una ricerca cadut
   const disegni = O.observationsForPrompt([{ type: 'GENERA_IMMAGINE', _output: { descrizione: 'un drago', sfondo: 'alternative', immagini: [1, 2, 3, 4].map(g), chieste: 6, massimo: 4 } }]);
   assert.match(disegni, /ne voleva 6, ma il massimo è 4/);
   const web = O.observationsForPrompt([{ type: 'IMMAGINI_WEB', query: 'lago', _output: { cerca: 'lago', immagini: [], guasto: true, reason: 'non sono riuscito a cercare le immagini.' } }]);
-  assert.match(web, /non sono riuscito a cercare/);
-  assert.doesNotMatch(web, /altre parole/);
+  assert.match(web, /non sono riuscito a cercare.*non riprovare con altre parole/);
 });
 
 test('lo strumento chiede le parole dell\'utente e offre le proporzioni che Filo sa mandare (#3497)', () => {
