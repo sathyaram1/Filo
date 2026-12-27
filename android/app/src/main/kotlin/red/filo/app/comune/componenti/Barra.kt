@@ -77,6 +77,8 @@ fun Barra(
     alFuoco: (Boolean) -> Unit = {},
     /** Per aprire la tastiera da fuori: una cosa appena incollata, una frase ripresa. */
     fuoco: FocusRequester = remember { FocusRequester() },
+    /** Ciò che si legge quando è vuota, dove quello che si scrive non va a Filo. */
+    invito: String = SCRIVI_A_FILO,
     aRiposo: @Composable () -> Unit = {},
 ) = Column(modifier.fillMaxWidth()) {
     val tolti by bozza.tolti.collectAsState()
