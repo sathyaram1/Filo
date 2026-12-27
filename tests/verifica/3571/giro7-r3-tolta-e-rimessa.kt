@@ -10,7 +10,6 @@ import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
 import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
 import red.filo.app.aree.filo.StatoDelFilo
 import red.filo.app.comune.contratti.CosaNelFilo
-import red.filo.app.comune.contratti.Rientro
 
 @RunWith(AndroidJUnit4::class)
 class Giro7R3Test {
