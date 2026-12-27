@@ -76,7 +76,7 @@ class SchedeInGiudizio {
     }
     let titolo = '';
     try { titolo = wc.getTitle() || ''; } catch (_) {}
-    return { pagina, titolo, url: vuota ? '' : String(url), gesto: Permessi.gestoSu(wc), apritrice: wc, scheda, origine };
+    return { pagina, titolo, url: vuota ? '' : String(url), gesto: suCosa, scritte: Scritto.di(wc, pagina), apritrice: wc, scheda, origine };
   }
 
   // Quello che la scheda nascosta chiede si tiene qui: si rifà quando compare, si butta se era pubblicità.
