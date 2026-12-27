@@ -71,7 +71,8 @@ Su `main` scrive solo l'identità del server. Il muro è la regola di protezione
 - **Il controllo di sicurezza sul lavoro è obbligatorio** nelle routine, come la verifica. Lo salta solo l'owner, o una regola del server sui lavori chiesti da lui.
 - **Un esito vale per lo sha esaminato**, e si fonde quello.
 - **I controlli automatici (L5) girano sempre**, anche per `npm run finish`, sul diff che il server scarica da GitHub: uno consegnato potrebbe essere ripulito.
-- **Un lavoro non fidato fermato da L5 aspetta il sì dell'owner.** Il sì copre solo ciò che ha visto: un blocco nuovo si chiede di nuovo.
+- **L5 registra e non ferma un lavoro fidato coi registri puliti**, quello del ramo dell'app e, in un lavoro server, quello del ramo del server. La condizione sta in un posto solo (`regolaDelServer.valeAlCancello`) e la leggono tutte le strade che fondono, anche dal PC (#3314).
+- **Un lavoro non fidato o a catena sporca fermato da L5 aspetta il sì dell'owner**, mai quello del manutentore. Il sì copre solo ciò che ha visto: un blocco nuovo si chiede di nuovo.
 - **Le automazioni di GitHub (`.github/`)** girano con permessi che nessun lavoro deve potersi dare. Un lavoro non fidato che le cambia aspetta il sì dell'owner; in filo-security restano sempre a lui.
 - **L5 cerca segreti nel diff.** Un lavoro fidato con una chiave dentro torna in correzione: la fiducia non lo fa passare.
 - **Un lavoro verificato si fonde subito**, senza altre prove: girano su main. Con main rosso Filo non si pubblica, e il manutentore fa correggere o annullare la fusione.
