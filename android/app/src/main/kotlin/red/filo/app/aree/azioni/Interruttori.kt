@@ -202,8 +202,4 @@ internal class Volume(telefono: Telefono) : AzioneDelTelefono(telefono), Interru
         }
         return audio.getStreamVolume(flusso) == r.getInt("prima")
     }
-
-    private companion object {
-        const val CHIEDI = "_chiedi"
-    }
 }
