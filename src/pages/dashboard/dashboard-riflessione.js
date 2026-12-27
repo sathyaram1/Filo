@@ -60,11 +60,34 @@
     return r;
   }
 
+  // ── Ciò che ha trovato un compito ricorrente (#3452) ───────────────────────
+  // Del cerca bonus la riga sa solo quanti sono: quali lo dice la sua pagina, dove stanno cifrati.
+  const RICORRENTI = 'filo://ricorrenti/ricorrenti.html';
+  const trovato = (x) => x.k === 'trovato';
+  const compito = (cosa, altro) => d.send({ type: MSG.COMPITI_RICORRENTI, cosa, ...altro });
+  const nellaPagina = (x) => d.send({ type: MSG.OPEN_URL, url: `${RICORRENTI}#${encodeURIComponent(x.compito)}` });
+  const sito = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
+  function apriTrovato(x) {
+    if (!x.risultato) return nellaPagina(x);
+    compito('risultato', { id: x.compito, risultato: x.risultato, mossa: 'aperto' }).catch(() => {});
+    return d.send({ type: MSG.OPEN_URL, url: x.fonte });
+  }
+  function voceTrovata(n, x) {
+    const a = el('a', 'dash-riflessione-testo', x.testo);
+    a.href = x.risultato ? x.fonte : `${RICORRENTI}#${encodeURIComponent(x.compito)}`;
+    a.addEventListener('click', (e) => { e.preventDefault(); apriTrovato(x); });
+    n.title = x.risultato ? [x.perche, x.fonte].filter(Boolean).join('\n') : 'Aprili nella pagina Ricorrenti';
+    n.append(a);
+    if (x.risultato) n.append(el('span', 'dash-riflessione-stato', [sito(x.fonte), x.data].filter(Boolean).join(' · ')));
+    return n;
+  }
+
   function nuovaVoce(giorno, x) {
     const n = el('div', 'dash-riflessione-voce');
     n.dataset.voce = x.id;
     n._firma = JSON.stringify(x);
     n._voce = x;
+    if (trovato(x)) return voceTrovata(n, x);
     if (x.fonte) n.title = x.fonte;
     const testo = el('span', 'dash-riflessione-testo');
     const parti = global.SN_ESITO.partiDellaRiga(x.parti, x.testo);
