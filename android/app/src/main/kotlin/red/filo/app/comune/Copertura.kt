@@ -1,4 +1,4 @@
-package red.filo.app.aree.ascolto
+package red.filo.app.comune
 
 import android.content.Context
 import java.text.Normalizer
