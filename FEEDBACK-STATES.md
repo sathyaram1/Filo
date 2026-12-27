@@ -85,6 +85,7 @@ Il giro automatico si è fermato. Il perché sta in `statusReason` (frasi in `RE
 - **Controllo di sicurezza bocciato** (`secaudit`): decide l'owner. Sui lavori fidati a catena pulita può farlo la regola del server (`functions/src/routine/regolaDelServer.js`), se li ha chiesti l'owner, o il manutentore; mai lui se il controllo dice che il lavoro gli allarga i poteri.
 - **Fermo al cancello** (`l5`, il controllo sui file toccati prima di una fusione): decide sempre l'owner. Ci arrivano solo un lavoro non fidato, uno a catena sporca (sul ramo dell'app o su quello del server) e uno che tocca `.github/` di filo-security. Ogni altro lavoro fidato, chiunque l'abbia aperto, si fonde, e i file protetti che tocca vanno nel recap del giorno (#3314).
 - **Fiducia** (`fidato`, `chiede_fiducia`): l'owner lo segna fidato.
+- **Permesso** (`permesso`): un comando negato, col messaggio del rifiuto riportato da chi lavorava. Uno strumento rimasto senza risposta è un guasto.
 
 Un guasto non porta in `design`: il lavoro resta in coda finché il manutentore, se acceso, lo sblocca.
 
