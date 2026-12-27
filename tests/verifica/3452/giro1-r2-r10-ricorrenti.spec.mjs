@@ -38,7 +38,7 @@ test('r1 il testo scritto nella casella dei bonus non si perde premendo «Cominc
     || (await page.locator('#bonusDetto').inputValue({ timeout: 300 }).catch(() => '')).includes('Torino'), { timeout: 8000 }).toBe(true);
 });
 
-test('r2 una proroga aggiorna il bonus: non restano due schede «Ti spetta» uguali con due scadenze', async ({ app, openTab }) => {
+test('r3 una proroga aggiorna il bonus: non restano due schede «Ti spetta» uguali con due scadenze', async ({ app, openTab }) => {
   await prepara(app);
   const page = await openTab(`${PAGINA}#bonus`);
   await dai(app, page);
