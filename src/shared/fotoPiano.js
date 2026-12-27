@@ -47,7 +47,7 @@
     taglio.hidden = true;
     taglio.innerHTML = `<div class="fr-scuro"></div><div class="fr-riquadro" data-maniglia="sposta">${MANIGLIE.map((m) => `<span class="fr-maniglia fr-m-${m}" data-maniglia="${m}"></span>`).join('')}</div>`;
     radice.append(tela, svg, taglio);
-    document.body.appendChild(radice);
+    (opts.ospite || document.body).appendChild(radice);
     const misura = document.createElement('canvas').getContext('2d');
 
     let box = { x: 0, y: 0, w: 1, h: 1 };
