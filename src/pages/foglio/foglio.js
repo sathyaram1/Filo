@@ -206,6 +206,8 @@
     const s = fa({ ...stato() });
     if (s) tenuto().stato = s;
     await mostraFoglio(i, opz);
+    // Subito, non con la pausa dello scorrere: una scheda chiusa appena dopo la mossa non deve perderla.
+    scriviVista();
   }
   async function torna(da, a) {
     const x = da.pop();
