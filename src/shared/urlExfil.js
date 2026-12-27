@@ -16,7 +16,7 @@
 // cifra/spezza i dati per evadere il match diretto: un payload corposo in un URL
 // nato da contenuto non fidato è sospetto a prescindere.
 //
-// Il verdetto NON blocca: alza il livello di NAVIGA a 2 (vedi actionLevels.js)
+// Il verdetto NON blocca: alza il livello di NAVIGA a 2 (vedi actionLevelsSiti.js)
 // così l'utente vede l'URL completo e conferma. Un falso positivo costa una
 // conferma in più, mai un'esecuzione silenziosa indebita. Blocca solo un segreto
 // che esce (valutaUscita, in fondo): lì non c'è conferma che tenga.
