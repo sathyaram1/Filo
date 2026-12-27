@@ -9,6 +9,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import red.filo.app.comune.SenzaAree
 
 /** Le difese di chi usa le altre app: ognuna di queste prove è rossa se la sua difesa si toglie. */
 @RunWith(AndroidJUnit4::class)
