@@ -929,9 +929,9 @@ test('da un file aperto, un foglio di calcolo o una sottocartella della stessa c
     return ultimo;
   };
 
-  const word = await prova('#lettera', /^Questo tipo di file non si mostra in una scheda: .*lettera\.docx$/m);
-  expect(word.opts.actions.map((a) => a.label)).toEqual(['Apri col suo programma']);
-  const carta = (await avvisi()).locator('.shell-notif.show', { hasText: /lettera\.docx/ });
+  const foglio = await prova('#foglio', /^Questo tipo di file non si mostra in una scheda: .*spese\.xlsx$/m);
+  expect(foglio.opts.actions.map((a) => a.label)).toEqual(['Apri col suo programma']);
+  const carta = (await avvisi()).locator('.shell-notif.show', { hasText: /spese\.xlsx/ });
   await expect(carta).toBeVisible({ timeout: 8000 });
   mkdirSync(SHOTS, { recursive: true });
   await (await avvisi()).screenshot({ path: join(SHOTS, 'file-del-computer-word.png') });
