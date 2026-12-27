@@ -277,6 +277,7 @@ export function fixedPayload({ report, frase, branch, ferma, sha, domanda, motiv
   if (prova && typeof prova === 'object') p.prova = prova;
   if (consegna && typeof consegna === 'object') p.consegna = consegna;
   if (ferma === true) p.stop = true;
+  if (riverifica === true) p.riverifica = true;
   if (/^[0-9a-f]{40}$/.test(String(sha || ''))) p.sha = String(sha);
   if (motivo && typeof motivo === 'object' && motivo.tipo) p.motivo = motivo;
   // Il confronto fatto qui è un'indicazione: il server rifà il suo prima di decidere se serve un giro nuovo.
