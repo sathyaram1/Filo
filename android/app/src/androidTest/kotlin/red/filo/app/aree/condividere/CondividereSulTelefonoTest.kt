@@ -149,6 +149,20 @@ class CondividereSulTelefonoTest {
     }
 
     @Test
+    fun unaFotoSenzaPosizioneApertaMentreSiCopiaPoiSiVede() {
+        ActivityScenario.launch<AttivitaCondividi>(condividi(Intent.ACTION_SEND, "image/jpeg", inGalleria(fotoGrande(0, conPosizione = false)))).use {
+            servizi.argomenti.apri(nellaBarra.single())
+            aspettaLeCopie()
+            // Un quarto della foto è rosso: aperta riempie la finestra, mentre l'anteprima nella barra ne ha un centinaio di punti.
+            schermo.waitUntil(20_000) { schermo.waitForIdle(); rossi(takeScreenshot()) > 3_000 }
+        }
+    }
+
+    private fun rossi(schermata: Bitmap) = schermata.copy(Bitmap.Config.ARGB_8888, false).let { foto ->
+        (0 until foto.width step 4).sumOf { x -> (0 until foto.height step 4).count { y -> foto.getPixel(x, y).let { Color.red(it) > 200 && Color.green(it) < 60 && Color.blue(it) < 60 } } }
+    }
+
+    @Test
     fun unPdfDiDuecentoPagineEntraInteroEDiUnoSceltoEsconoSoloQuellePagine() {
         val duecento = pdf(200)
         val limiti = LimitiDelModello()
