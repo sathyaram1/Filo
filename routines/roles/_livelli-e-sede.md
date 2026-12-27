@@ -16,6 +16,10 @@ Il livello misura la modifica sul suo obiettivo:
 
 Verifica che il rilievo sia reale. Fra due livelli vale il più basso.
 
+La misura è la soluzione più semplice (CLAUDE.md § Iniziativa). Una guardia, una prova o una regola in più per un caso raro
+della macchina che costruisce Filo non si chiede, nemmeno come esterno. Una soluzione più complicata del necessario è un
+`[1i]`, che dice cosa si può togliere.
+
 **Il segno `?`** (`[2i?]`, `[1i?]`, `[e?]`): il rilievo chiede all'owner una scelta che non si misura, porta la sua
 domanda e dice l'opzione che consigli. Un difetto o un trade-off di costo non lo portano. **Il segno `!`** dopo il `?`
 (`[2i?!]`): la scelta è difficile da disfare (dati degli utenti, formati su disco).
