@@ -532,11 +532,12 @@
       if (chiusa) return false;
       foto = r;
       // Anche la foto non toccata esce senza la posizione: quella a schermo è quella che il tasto destro copia.
-      if (r.meta.gps) {
+      const dice = !!(r.meta.gps || r.meta.gpsNascosta);
+      if (dice) {
         const byte = global.SN_FOTO_METADATI.riscrivi(new Uint8Array(await r.blob.arrayBuffer()), { ai: r.meta.ai || '', gps: null, data: r.meta.data || '', orientamento: r.meta.orientamento || 1 });
         if (byte) pulita = URL.createObjectURL(new Blob([byte], { type: r.tipo }));
       }
-      if (!pulita && M.eOriginale(corrente())) urlDi = chiave(corrente());
+      if (!dice && M.eOriginale(corrente())) urlDi = chiave(corrente());
       cambiato();
       return true;
     }).catch(() => {
