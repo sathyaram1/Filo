@@ -32,7 +32,6 @@
 - **Salvataggio automatico**: a ogni modifica un hook committa e pusha il TUO ramo. Su `main` no: spostati con
   `git worktree add .claude/worktrees/<nome> -b claude/<nome>`.
 - **Su `main` scrive solo il server**: la fusione gliela chiedono il cancello (routine) e `npm run finish` (locale).
-- **Mai committare artefatti dei test** (`tests/.shots/`, `tests/.smoke/`, `tests/agent/.out/`).
 - **Fine riga: LF ovunque** (`patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`).
 - **Dimensione dei file**: un file di codice non supera le 1.000 righe; chi ne tocca uno più grande ne sposta fuori un
   pezzo coeso, se può.
