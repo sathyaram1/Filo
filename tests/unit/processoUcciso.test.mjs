@@ -430,7 +430,7 @@ describe('il guasto di un processo ucciso', () => {
     assert.match(g, /^guasto: strumento npm: processo interrotto durante Bash delle 18:45:00 UTC: la sessione di Claude Code è ripartita alle 18:50:00 UTC/);
     assert.match(g, /Da lì il worker non dà segni di vita da 21 minuti .*: la sua sessione non è tornata\. Processi nella cartella: nessuno\./);
     assert.doesNotMatch(g, /permess|137/);
-    // Con la stessa sessione lo strumento senza risposta resta un permesso in attesa.
+    // Con la stessa sessione lo strumento resta senza risposta.
     const stessa = letturaMemoria(leggiDa(conClaude(contenitore(), 226, 11000)), { CLAUDE_PID: '226' });
     assert.match(testoGuasto({ fermoMs: 21 * 60000, attesa, memoria: stessa }), /^guasto: permessi npm:/);
   });
