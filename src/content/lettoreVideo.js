@@ -514,7 +514,7 @@
         return [scelta('Come l’originale', uscita.formato === 'originale', () => { uscita.formato = 'originale'; }), scelta('Verticale', uscita.formato === 'verticale', () => { uscita.formato = 'verticale'; }),
           RIGA, ...qualitaPer(secondi), ...conVista()];
       }
-      if (id === 'copia') return info.taglia ? [...qualitaPer(durata(), (q) => salvaCopia({ qualita: q })), ...conVista()] : [voce('Salva una copia', () => salvaCopia())];
+      if (id === 'copia') return info.taglia && !soloAudio ? [...qualitaPer(durata(), (q) => salvaCopia({ qualita: q })), ...conVista()] : [voce('Salva una copia', () => salvaCopia())];
       const nome = strumenti.find((x) => x.id === id)?.nome || '';
       return [voce(aspetto(id).nome || nome, () => usa(id))];
     }
