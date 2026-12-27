@@ -230,7 +230,7 @@ async function apriInSchede(percorsi, win, { avvisa = true } = {}) {
 async function scegli(win) {
   const { dialog } = require('electron');
   const r = await dialog.showOpenDialog(win && !win.isDestroyed() ? win : undefined, {
-    title: 'Apri un file nell\'Editor',
+    title: 'Apri un file',
     properties: ['openFile', 'multiSelections'],
   });
   return r && !r.canceled && Array.isArray(r.filePaths) ? r.filePaths : [];
