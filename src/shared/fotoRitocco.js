@@ -221,7 +221,8 @@
       prova = null;
       anteprima = null;
       if (bozza) { bozza = null; strumento = ''; }
-      const mosso = st !== storia;
+      const mosso = st.i !== storia.i;
+      const delta = st.i - storia.i;
       storia = st;
       if (scelto && !corrente()[scelto.campo].some((x) => x.id === scelto.id)) scelto = null;
       if (mosso) { conserva(); try { opts.passo && opts.passo(); } catch (_) {} }
