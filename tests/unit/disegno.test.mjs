@@ -141,7 +141,7 @@ test('deliver pagina manda la pagina intera e quanti commit ha già il ramo; sto
   let r = await esegui(['pagina', '--pagina', file], port);
   assert.equal(r.code, 0, r.se);
   assert.equal(consegne()[0].intent, 'pagina');
-  assert.deepEqual(consegne()[0].data, { pagina: PAGINA, commitPrima: 0 });
+  assert.deepEqual(consegne()[0].data, { pagina: PAGINA, commitPrima: 0, contratto: globalThis.SN_CONSEGNA.CONTRATTO });
 
   salva('codice.js', 'const x = 1;\n');
   r = await esegui(['pagina', '--pagina', file], port);
