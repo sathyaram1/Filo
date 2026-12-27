@@ -70,7 +70,9 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
     private val noti: ConcurrentMap<String, Allegato> = ConcurrentHashMap()
     private val impronte = HashMap<String, String>()
     private val segnati = mutableSetOf<String>()
-    private val toltiDalFilo = ConcurrentHashMap<String, List<Evento>>()
+
+    /** Per numero di evento. Si tocca solo dentro [nelFilo]. */
+    private val sfrondate = HashMap<Long, Sfrondata>()
     private val nelFilo = Mutex()
 
     fun avvia() {
