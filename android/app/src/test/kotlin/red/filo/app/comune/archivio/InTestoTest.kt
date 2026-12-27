@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.CosaNelFilo
