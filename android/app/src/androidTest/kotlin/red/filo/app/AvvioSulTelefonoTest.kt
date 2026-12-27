@@ -15,10 +15,15 @@ class AvvioSulTelefonoTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
-    // Lo screenshot lo riporta Gradle in app/build/outputs/connected_android_test_additional_output/.
     @Test
     fun lAppSiAvviaEMostraIlSuoNome() {
         schermo.onNodeWithText("Filo").assertIsDisplayed()
+    }
+
+    // Dopo la prova e non dentro: una prova rossa si ferma prima, ed è quella di cui serve vedere lo schermo.
+    // Lo screenshot lo riporta Gradle in app/build/outputs/connected_android_test_additional_output/.
+    @After
+    fun fotografa() {
         takeScreenshot().writeToTestStorage("avvio")
     }
 }
