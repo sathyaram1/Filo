@@ -114,6 +114,7 @@
           b.dataset.firma = firma;
           if (testo) b.textContent = testo; else b.innerHTML = Icone[disegno](20);
         }
+        b.hidden = !!a.nascosto;
         b.classList.toggle('lv-accesa', !!a.acceso);
         if (typeof a.acceso === 'boolean') b.setAttribute('aria-pressed', String(a.acceso));
         const nome = a.nome || s.nome;
