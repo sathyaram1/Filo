@@ -124,7 +124,8 @@
     if (!c) return null;
     const o = v && typeof v === 'object' ? v : null;
     const elementi = [];
-    for (const id of (o && Array.isArray(o.elementi) ? o.elementi : c.partenza)) {
+    const salvati = o && Array.isArray(o.elementi) ? (app === 'foto' && !o.forma ? daiGruppiDiPrima(o) : o.elementi) : c.partenza;
+    for (const id of salvati) {
       if (typeof id === 'string' && noto(app, id) && !elementi.includes(id)) elementi.push(id);
     }
     const config = {};
