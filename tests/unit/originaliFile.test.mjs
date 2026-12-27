@@ -2,12 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdtempSync, writeFileSync, readFileSync, statSync, utimesSync, readdirSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, readFileSync, statSync, utimesSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
-const dati = mkdtempSync(join(tmpdir(), 'filo-originali-'));
+const dati = cartellaTemporanea('filo-originali-');
 require('node:module')._load = ((vero) => function carica(nome, ...resto) {
   return nome === 'electron' ? { app: { getPath: () => dati } } : vero.call(this, nome, ...resto);
 })(require('node:module')._load);
