@@ -348,8 +348,8 @@ describe('il guasto di un processo ucciso', () => {
     // Un'uscita 1 è un rosso qualunque: il fermo resta quello di prima.
     const rosso = testoGuasto({ fermoMs: 21 * 60000, ultimo: { ...ultimo, uscita: 1 } });
     assert.match(rosso, /^guasto: strumento worker: worker fermo da 21 minuti .*forse un permesso, forse il modello/);
-    // Uno strumento ancora senza risposta resta un permesso in attesa.
-    assert.match(testoGuasto({ fermoMs: 21 * 60000, attesa: { nome: 'Bash', comando: 'git push' }, corsa: segno, ultimo }), /^guasto: permessi git:/);
+    // Uno strumento ancora senza risposta resta quello, non un processo ucciso.
+    assert.match(testoGuasto({ fermoMs: 21 * 60000, attesa: { nome: 'Bash', comando: 'git push' }, corsa: segno, ultimo }), /^guasto: strumento worker: strumento senza risposta:/);
   });
 
   test('la veglia passa l\'autopsia al guasto che rilascia', async () => {
