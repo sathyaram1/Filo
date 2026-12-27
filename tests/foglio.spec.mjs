@@ -56,7 +56,7 @@ test('il CSV della banca: ordina, filtra, annulla, somma, e riaperto è dov\'era
   // Chiuso e riaperto: il filtro è ancora lì.
   await app.evaluate(({ BrowserWindow }) => {
     const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
-    t.close(t.activeId);
+    t.closeTab(t.activeId);
   });
   await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://foglio/'))).toBe(false);
   await apriCon(app, file);
