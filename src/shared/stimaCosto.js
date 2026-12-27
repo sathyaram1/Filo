@@ -257,7 +257,7 @@
   const SFONDI_AL_MESE = 10;
 
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta }
+  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta, risoluzione? }
   // entry: la voce del registro dei modelli ({ provider, model }).
   // → { ok: true, usd, pagaFilo, unita, fonte, breve, perUso, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
