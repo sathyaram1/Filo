@@ -211,6 +211,7 @@
         if (b.tipo === 'p') { const e = paragrafo(b, opzioni); contenitore.append(e); spazia(e); } else if (b.tipo === 't') {
           const t = guscioTabella(b);
           contenitore.append(t);
+          spazia(t);
           for (const r of b.righe) t.tBodies[0].append(riga(r, opzioni));
         } else if (b.tipo === 'manca') contenitore.append(mancante({}, b.cosa));
       }
