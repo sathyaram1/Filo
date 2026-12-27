@@ -77,7 +77,8 @@ test('chi può avere una lettera lo dice solo carteHome: tasti e carte che apron
   // Le altre tre porte (Preferenze, tasto destro e doppio tocco della home) chiedono a lei, non rifanno l'elenco.
   const { readFileSync } = await import('node:fs');
   const fonte = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-  for (const p of ['src/shared/doppioTocco.js', 'src/pages/preferences/preferences.js', 'src/pages/dashboard/dashboard-carte.js']) {
+  const { fileDellaPagina } = await import('../helpers/sorgentePreferenze.mjs');
+  for (const p of ['src/shared/doppioTocco.js', ...fileDellaPagina(),'src/pages/dashboard/dashboard-carte.js']) {
     assert.doesNotMatch(fonte(p), /CARTE\.filter\(\(c\) => c\.url\)|C\.carta\(id\)\.url/, p);
   }
   assert.match(fonte('src/pages/preferences/preferences.js'), /H\.conLettera\(\)/);
