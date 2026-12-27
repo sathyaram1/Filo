@@ -169,7 +169,9 @@ ramo già spedito, prima di consegnare. Dura circa sette minuti e non pubblica.
 - parte con `gh workflow run android.yml --ref <ramo>`;
 - l'esito sta in `gh api 'repos/sathyaram1/Filo/actions/workflows/android.yml/runs?branch=<ramo>'`;
 - la schermata dell'app e i registri stanno nell'artefatto `android-prove-<tentativo>`
-  della corsa, anche quando è rossa.
+  della corsa, anche quando è rossa. Da una routine non si scarica (la rete lo rifiuta):
+  lì si legge il registro del lavoro (`gh api repos/sathyaram1/Filo/actions/jobs/<id>/logs`),
+  che porta la prova fallita col suo perché e l'elenco dei file salvati.
 
 Dopo la fusione la stessa corsa riparte su main: con un rosso la versione non esce
 e nasce un feedback. Se da un ramo la corsa non si riesce a lanciare, nel report si
