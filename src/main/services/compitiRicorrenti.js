@@ -148,6 +148,8 @@ async function risultato(quale, ris, cosa) {
 // Il profilo e tutto ciò che ne deriva: file, bonus trovati, conti dell'ultimo giro, righe della home. Torna spento.
 async function cancellaDatiBonus() {
   ferma(C().BONUS);
+  // Una risposta della chat di avvio ancora in arrivo riscriverebbe i dati appena cancellati.
+  for (const a of avvii) a.abort();
   Bonus.cancella();
   const c = await uno(C().BONUS);
   await cambia((l) => l.map((x) => (x.id === C().BONUS ? { ...bonusNuovo(), cadenza: c.cadenza, ...(c.tolto ? { tolto: c.tolto } : {}) } : x)));
