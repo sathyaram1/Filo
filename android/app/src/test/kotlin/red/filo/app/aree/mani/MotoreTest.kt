@@ -12,6 +12,7 @@ import org.junit.runner.RunWith
 
 /** Le difese di chi usa le altre app: ognuna di queste prove è rossa se la sua difesa si toglie. */
 @RunWith(AndroidJUnit4::class)
+@Config(application = SenzaAree::class)
 class MotoreTest {
     @Test
     fun `fuori da un compito non legge, e non resta niente di ciò che ha letto`() = scena {
