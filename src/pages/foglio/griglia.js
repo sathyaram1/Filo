@@ -218,7 +218,7 @@
           let fine = j + 1;
           while (fine < nCol() && !dati.celle[fine].t) fine++;
           if (c.al !== 'right') x.style.width = `${xs[fine] - xs[j]}px`;
-          x.style.background = '';
+          x.style.backgroundColor = '';
           x.style.color = '';
           n.appendChild(x);
         }
