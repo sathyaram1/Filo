@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.nomeBreve
 
 /**
