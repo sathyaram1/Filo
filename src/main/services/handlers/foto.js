@@ -38,7 +38,7 @@ async function inAnticipo(byte, sender) {
     if (!byte || (sender && sender.win && sender.win._filoTabs && sender.win._filoTabs.incognito)) return false;
     const IE = require('../impostazioniEffettive');
     const s = await IE.getEffectiveSettings();
-    if (IE.leggeraPer(s) || globalThis.SN_LIVELLI_PRIVACY.regola(s).livello === 'sempre') return false;
+    if (IE.leggeraPer(s) || globalThis.SN_LIVELLI_PRIVACY.regola(s).livello !== 'anticipo') return false;
     return !(await require('../immaginiDelicate').perFilo().restaFuori(byte, await globalThis.SN_DELICATE.filtroSicuro(s)));
   } catch (_) { return false; }
 }
