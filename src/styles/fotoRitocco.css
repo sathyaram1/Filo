@@ -183,6 +183,12 @@ html[data-filo-foto] .sn-toasts { right: calc(20px + var(--fc-larghezza, 52px)) 
 .fc-cursore input[type="range"] { width: 100%; margin: 0; accent-color: var(--sn-accent); cursor: pointer; }
 .fc-dati { display: flex; flex-direction: column; gap: 3px; user-select: text; }
 .fc-dato { line-height: 1.4; overflow-wrap: anywhere; }
+.fc-mappa {
+  align-self: flex-start; padding: 0; border: none; background: transparent; color: inherit; font: inherit; line-height: 1.4; text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--sn-border); text-underline-offset: 3px;
+}
+.fc-mappa:hover { color: var(--sn-accent); text-decoration-color: currentColor; }
+.fc-mappa:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 3px; }
 .fc-interruttore { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .fc-interruttore input { margin: 0; accent-color: var(--sn-accent); }
 
