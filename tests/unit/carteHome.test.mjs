@@ -693,7 +693,7 @@ test('una voce assente fa scalare solo le app che la seguono fino al primo vuoto
     assert.deepEqual(l.griglia, pieno.griglia);
   }
   // Senza un vuoto dopo la voce scala tutto quello che la segue, come prima.
-  const piena = { ...IERI, griglia: [...IERI.griglia.slice(0, 12), ...Array.from({ length: 8 }, (_, i) => `sito:s${i}`)] };
+  const piena = { ...IERI, griglia: [...IERI.griglia.slice(0, 13), ...Array.from({ length: 7 }, (_, i) => `sito:s${i}`)] };
   const vp = C.vista(C.applica(piena, { tipo: 'colloca', voci: ['ora', 'rete', 'volume', 'batteria'], assenti: ['bluetooth'] }).layout);
   assert.deepEqual(vp.slice(9, 12), ['rete', 'volume', 'batteria']);
   assert.deepEqual(vp.slice(-2), ['sito:s7', null]);
