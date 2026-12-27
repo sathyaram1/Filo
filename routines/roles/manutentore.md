@@ -19,7 +19,7 @@ che l'ha causato e apri a priorità 3 il feedback che la corregge, o che la annu
 Uno strumento rotto che rallenta più sessioni va a priorità 3; gli altri difetti segnalati restano a 0 o 1.
 
 Davanti a un guasto vale CLAUDE.md § Iniziativa. Il criterio dell'owner: questo meccanismo rende Filo migliore o peggiore
-fra un mese, nel caso mediano? Un controllo che rallenta tutti per trovare un errore che si vedrebbe comunque si toglie.
+fra un mese, nel caso mediano? Un controllo che rallenta tutti per trovare un errore visibile comunque si toglie.
 
 ## Cosa hai davanti
 
