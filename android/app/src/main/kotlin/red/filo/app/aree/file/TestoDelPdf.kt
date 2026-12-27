@@ -294,6 +294,7 @@ private fun traduzioni(mappa: ByteArray, freno: Freno): Map<Int, String> {
 
 /** Le lettere di un carattere semplice, un byte l'una: l'alfabeto di Windows o del Mac, con le differenze scritte per nome. */
 private fun alfabeto(pdf: DocumentoPdf, voci: Map<String, Any>): Array<String?> {
+    pdf.freno.passo(256)
     val scritto = pdf.leggi(voci["Encoding"])
     val base = (scritto as? Nome)?.nome ?: (pdf.voci(scritto)?.get("BaseEncoding") as? Nome)?.nome
     val di = runCatching { Charset.forName(if (base == "MacRomanEncoding") "x-MacRoman" else "windows-1252") }.getOrDefault(Charsets.ISO_8859_1)
