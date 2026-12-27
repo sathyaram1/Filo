@@ -21,7 +21,7 @@ export function esitoUnitDelRamo({ checkOnly, prova }) {
     const base = b
       ?` Il ramo parte da main ${b}, più vecchio: possono averli corretti i commit arrivati dopo. Per riprovarli su main da solo si usa ${m}, non la base del ramo.`
       : '';
-    const righe = [...(ins ? [testoProva(p)] : []), `▸ Controlli di logica rossi sul ramo da solo, ma ${perche}: non sono del ramo, proseguo.${base}`];
+    const righe = [...righeNonRipetuti(p), `▸ Controlli di logica rossi sul ramo da solo, ma ${perche}: non sono del ramo, proseguo.${base}`];
     return { ferma: false, rosso: false, messaggio: righe.join('\n') };
   }
   let motivo;
