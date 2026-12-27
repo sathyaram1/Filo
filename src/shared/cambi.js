@@ -219,6 +219,16 @@
     'doppioCtrl.sogliaMs': { nome: 'tempo fra i due tocchi di Ctrl', valore: millisecondi, livello: 1 },
     'doppioCtrl.lettere': { nome: 'lettere del doppio Ctrl', valore: (l) => (global.SN_DOPPIO_CTRL ? global.SN_DOPPIO_CTRL.descrivi(l) : 'cambiate'), livello: 1 },
     'ricercaFilo.pausaMs': { nome: 'pausa prima che la ricerca nel filo porti al risultato', valore: millisecondi, livello: 1 },
+    'riflessione.acceso': { nome: 'riflessione di fine giornata', valore: ATTIVA, livello: 1 },
+    'riflessione.ora': { nome: 'ora della riflessione', valore: (v) => `dopo le ${v}`, livello: 1 },
+    'riflessione.pausaMin': { nome: 'pausa prima della riflessione', valore: (v) => `${numero(v)} min`, livello: 1 },
+    'riflessione.batteriaMin': { nome: 'batteria sotto la quale la riflessione aspetta', valore: (v) => `${numero(v)}%`, livello: 1 },
+    'riflessione.spesaMax': { nome: 'tetto di spesa di una riflessione', valore: (v) => `${numero(v)} $`, livello: 1 },
+    // Ogni argomento di src/argomenti/ ha la sua voce, così i contatori anonimi dicono quale si spegne; uno scritto
+    // dall'utente cade nella jolly, che non ne porta il nome. Sentinella: tests/unit/argomentiRiflessione.test.mjs.
+    'riflessione.argomenti.barra': { nome: 'riflessione su «Ricerche della home senza risposta»', valore: (v) => (v === false ? 'spenta' : 'attiva'), livello: 1 },
+    'riflessione.argomenti.*': { nome: 'argomento della riflessione', valore: (v) => (v === false ? 'spento' : 'attivo'), livello: 1 },
+    'paroleBarra.*': { nome: 'parola imparata per la home', valore: (v) => (v ? `peso ${v}` : 'nessuna'), livello: 1 },
     'riassuntoSchede.enabled': { nome: 'riassunto delle schede chiuse', valore: ATTIVO, livello: 1 },
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
@@ -695,6 +705,12 @@
       const chi = ['la rete Wi-Fi ', suo(breve(k.slice('wifiNomi.'.length), 40))];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
     }
+    // #3450 — la chiave dice già la parola e a cosa risponde.
+    if (k.startsWith('paroleBarra.')) {
+      if (!global.SN_PAROLE_BARRA && typeof require === 'function') require('./paroleBarra.js');
+      const p = global.SN_PAROLE_BARRA && global.SN_PAROLE_BARRA.leggi(k.slice('paroleBarra.'.length));
+      if (p) return [p.comando ? 'il comando ' : 'la parola ', suo(breve(p.nome, 40)), !c.dopo ? ' non trova più ' : (p.comando ? ' vale ' : ' trova anche '), suo(breve(p.a, 60))];
+    }
     // #2398 — cosa fa Filo quando quel dispositivo si accende.
     if (k.startsWith('bluetoothAccesiPer.')) {
       const V = global.SN_DISPOSITIVI_VICINI;
@@ -803,6 +819,7 @@
       case 'chat': return 'dalla chat';
       case 'assistente': return 'dall\'assistente della pagina';
       case 'importazione': return 'dall\'importazione dei dati';
+      case 'riflessione': return 'dalla riflessione di fine giornata';
       case 'pagina': return 'da un menu di Filo in una pagina web';
       case 'interfaccia': return DOVE[e.dove] || 'dalle impostazioni';
       default: return 'da Filo';

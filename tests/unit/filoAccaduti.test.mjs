@@ -56,6 +56,10 @@ test('ogni tipo nuovo ha la sua forma: un evento senza i campi che lo dicono non
   assert.ok(E.valido(base(T.TIMER_SCATTATO, { timer: 't1' })));
   assert.ok(E.valido(base(T.NOTIFICA, { testo: 'Aggiornamento pronto' })));
   assert.ok(E.valido(base(T.SISTEMA, { cosa: 'rete', online: false })));
+  assert.ok(E.valido(base(T.BARRA, { testo: 'bollette', dove: 'filo', risultati: 0 })));
+  assert.ok(!E.valido(base(T.BARRA, { testo: 'bollette', dove: 'filo' })), 'una ricerca senza com\'è andata');
+  assert.ok(E.valido(base(T.RIFLESSIONE, { giorno: '2026-11-10', da: '2026-11-10T04:00:00.000Z', voci: [] })));
+  assert.ok(!E.valido(base(T.RIFLESSIONE, { giorno: '2026-11-10', voci: [] })), 'una riflessione senza il tratto letto');
   assert.ok(E.valido(base(T.CAMBIO, { cambio: 'c1', ambito: 'impostazioni', cambi: [{ chiave: 'theme', prima: 'light', dopo: 'dark' }] })));
   assert.ok(!E.valido(base(T.CAMBIO, { cambio: 'c1', ambito: 'impostazioni', cambi: [{}] })), 'un cambio senza chiave');
 });
@@ -354,6 +358,8 @@ test('ogni accaduto ha un punto solo da cui nasce', () => {
     azioneFatta: [/accaduti'\)\.azioneFatta\(/, ['src/main/services/layoutIcone.js']],
     sistema: [/accaduti'\)\.sistema\(/, ['src/main/services/statoSistema.js']],
     schede: [/_nelFilo\('scheda(Aperta|Chiusa|Davanti)'/, ['src/main/tabs.js']],
+    barra: [/accaduti'\)\.barra\(/, ['src/main/services/handlers/riflessione.js']],
+    riflessione: [/accaduti'\)\.riflessione\(/, ['src/main/services/riflessione.js']],
   };
   for (const [nome, [re, attesi]] of Object.entries(PORTE)) assert.deepEqual(chi(re), attesi, `${nome} nasce da più punti`);
   // Il resto del codice non scrive accaduti da sé: passa dalle porte.
@@ -575,11 +581,13 @@ test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazio
   await P.azione({ type: 'COMANDO_BARRA', comando: 'indietro' }, { executed: true }, { via: 'assistente', chatId: da });
   await R.con({ via: 'assistente', chat: da }, () => P.azione({ type: 'ZOOM_PAGINA', percentuale: 150 }, { executed: true }, { via: 'conferma', chatId: da }));
   await P.azione({ type: 'ZOOM_PAGINA' }, { executed: true }, { via: 'chat', chatId: 'altra' });
-  assert.equal((await f.accaduti()).filter((e) => e.chat === da).length, 8);
+  // Un comando sconosciuto della home parte anche come messaggio (#3450).
+  await P.barra({ testo: '/REFERTO-CERCATO', dove: 'comando', risultati: 0, chat: da });
+  assert.equal((await f.accaduti()).filter((e) => e.chat === da).length, 9);
   await Chats.remove(da);
   const restano = await f.accaduti();
   assert.deepEqual(restano.map((e) => e.chat), ['altra']);
-  for (const segno of ['PAROLE-UTENTE', 'PERCORSO-REFERTO', 'NOME-RIMESSO', 'Visita oncologica', 'gotta']) {
+  for (const segno of ['PAROLE-UTENTE', 'PERCORSO-REFERTO', 'NOME-RIMESSO', 'Visita oncologica', 'gotta', 'REFERTO-CERCATO']) {
     assert.ok(!leggi(file).includes(segno), `«${segno}» è rimasto sul disco dopo aver tolto la conversazione`);
   }
 });

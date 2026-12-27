@@ -592,15 +592,17 @@ function rilettura(chat, { da = null, cap }) {
 // frammento trovato dalla ricerca e anche il TITOLO, che lo scrive un modello
 // dopo aver letto quella stessa conversazione.
 // filo(espandi): messaggi, pagine e cose successe fra due istanti (il calcolo: SN_TRATTO_VIVO.rileggi). Le pagine
-// arrivano già col filtro delle delicate e della rete di casa (contestoFilo.vociDiPagine).
-async function espandiFilo(daRaw, aRaw) {
+// arrivano già col filtro delle delicate e della rete di casa (contestoFilo.vociDiPagine). `pagine: false`: chi rilegge
+// senza che l'utente l'abbia chiesto segue l'interruttore (SN_FILO_CONTESTO.pagineAlModello).
+async function espandiFilo(daRaw, aRaw, { max, pagine = true } = {}) {
   const t0 = Date.parse(String(daRaw ?? ''));
   if (!Number.isFinite(t0)) return { errore: '«da» non è un istante: scrivilo come 2026-11-12T20:24' };
   return globalThis.SN_TRATTO_VIVO.rileggi({
     da: daRaw, a: aRaw,
     chat: (await FiloChats.list()).map((c) => ({ ...c, title: c.title || ChatArchive.fallbackTitle(c.messages) })),
-    eventi: await ContestoFilo.eventiDa(new Date(t0).toISOString()),
+    eventi: await ContestoFilo.eventiDa(new Date(t0).toISOString(), undefined, { pagine, chiuse: true }),
     classeDelMessaggio: globalThis.SN_FILO_CONTESTO && globalThis.SN_FILO_CONTESTO.classeDelMessaggio,
+    ...(max ? { max } : {}),
   });
 }
 

@@ -304,6 +304,7 @@
     if (v.k === 'cambio') return rigaCambio(v);
     if (v.k === 'pagine') return rigaPagine(v);
     if (v.k === 'app') return d.righe.daCoda(v.vista);
+    if (v.k === 'riflessione') return global.SN_DASH_RIFLESSIONE.riga(v);
     return null;
   }
 
@@ -590,6 +591,7 @@
   function aggiorna(n, v) {
     if (v.k === 'pagine' && n._gruppo) disegnaGruppo(n, v);
     else if (v.k === 'cambio' && n._vista) statoCambio(n, v);
+    else if (v.k === 'riflessione') global.SN_DASH_RIFLESSIONE.aggiorna(n, v);
     else if (v.k === 'msg' && v.spontaneo && n.classList.contains('dash-bubble')) d.setBubbleText(n, v.text);
   }
 
@@ -626,6 +628,11 @@
         if (!stessoGruppo(r._gruppo, v)) disegnaGruppo(r, v);
       }
       for (const v of gruppi.values()) { metti(v, { scorri: false }); messi++; }
+      // Le riflessioni che una cancellazione della cronologia ha portato via.
+      const riflessioni = new Map((res.elementi || []).filter((v) => v.k === 'riflessione').map((v) => [v.key, v]));
+      for (const r of [...d.bubblesEl.querySelectorAll('.dash-riflessione')]) {
+        if (riflessioni.has(r.dataset.key)) aggiorna(r, riflessioni.get(r.dataset.key)); else r.remove();
+      }
       if (importate) {
         const qui = d.chatId();
         for (const v of res.elementi || []) {
@@ -793,6 +800,8 @@
   function vociMenu(target) {
     const e = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
     if (!e || !d || !d.bubblesEl.contains(e)) return [];
+    const riflessione = global.SN_DASH_RIFLESSIONE.vociMenu(e);
+    if (riflessione) return riflessione;
     const pagina = e.closest('.dash-pagina');
     const gruppo = e.closest('.dash-pagine');
     if (pagina && gruppo && gruppo._gruppo) {
@@ -924,6 +933,8 @@
         attesaCambi = setTimeout(() => {
           allinea().catch(() => {});
           rileggiCambi().catch(() => {});
+          // I crediti sono tornati e la giornata è stata riletta: la riga che lo negava non c'è più nel filo.
+          if (d.bubblesEl.querySelector('.dash-riflessione[data-crediti]')) ripassaPagine().catch(() => {});
         }, 120);
       });
     } catch (_) {}

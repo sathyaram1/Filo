@@ -1014,6 +1014,12 @@
     }
     return global.SN_DOPPIO_CTRL || null;
   }
+  // La riflessione e le parole imparate (#3450): le voci stanno in un file loro.
+  function riflessione() {
+    if (!global.SN_PREFERENZE_RIFLESSIONE && typeof require === 'function') { try { require('./preferenzeRiflessione.js'); } catch (_) {} }
+    const P = global.SN_PREFERENZE_RIFLESSIONE;
+    return P ? P.setters({ parsePrefBool, durataDetta, parseItalianNumber, conVirgola }) : [];
+  }
 
   // Ogni durata detta in chat passa dalla lettura unica (#949.5): il numero nell'unità chiesta, null se non c'è una
   // quantità, o il rifiuto che fa riprovare il modello con un numero.
@@ -1700,6 +1706,7 @@
         return { partial: { ricercaFilo: { pausaMs: n } }, label: `Pausa della ricerca nel filo → ${cifre(n)} ms` };
       },
     },
+    ...riflessione(),
     {
       scrive: ['terminal.enabled'],
       aiuto: 'true | false',
@@ -3222,7 +3229,7 @@
     // #1299: le righe delle pagine visitate nel contesto della chat (quelle dell'incognito mai, comunque).
     {
       scrive: ['pagineAlModello.enabled'],
-      aiuto: 'true | false (le pagine visitate negli ultimi giorni, raccolte per sito, davanti al modello della chat a ogni messaggio; spento, non le ha davanti e le ritrova solo se gliele chiedi)',
+      aiuto: 'true | false (le pagine visitate negli ultimi giorni, raccolte per sito, davanti al modello della chat a ogni messaggio, e quelle della giornata davanti alla riflessione; spento, non le hanno davanti e la chat le ritrova solo se gliele chiedi)',
       costo: 1,
       keys: ['pagine_al_modello', 'manda al modello le pagine visitate', 'pagine visitate al modello', 'pagine visitate nel contesto',
         'pagine visitate nella chat', 'manda le pagine visitate', 'invia le pagine visitate', 'pagine visitate', 'paginealmodello', 'paginealmodello.enabled'],

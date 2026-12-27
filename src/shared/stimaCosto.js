@@ -26,6 +26,8 @@
     mossa: { prompt: 8000, completion: 2500 },
     // Un pezzo da 60.000 caratteri di commenti; una raccolta da 1.700 commenti ne ha quattro o cinque.
     commenti: { prompt: 17000, completion: 1500 },
+    // Una chiamata della riflessione: la giornata letta e un modello che ragiona a lungo prima di decidere.
+    riflessione: { prompt: 14000, completion: 3000 },
   });
 
   const U = (s, p) => ({ s, p });
@@ -75,6 +77,7 @@
     [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
+    [A.RIFLESSIONE]: ['riflessione', U('passo', 'passi')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
     [A.ARCHIVE_EMBED]: ['vettori', U('scheda', 'schede')],
@@ -251,7 +254,7 @@
   const IMMAGINI_AL_MESE = 30;
 
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro, parteFissaChat }
+  // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta }
   // entry: la voce del registro dei modelli ({ provider, model }).
   // → { ok: true, usd, valore, modo, unita, fonte, breve, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
@@ -287,10 +290,12 @@
         fonte = 'immagine';
       } else {
         if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
-        const token = tokenTipici(action, c.registro, c.parteFissaChat);
-        if (!token) return nonNota('consumo', 'Filo non sa ancora quanti token usa questa funzione: non stima il costo senza.');
-        usd = costoUsd(prezzo, token);
-        fonte = token.fonte;
+        const tipici = tokenTipici(action, c.registro, c.parteFissaChat);
+        if (!tipici) return nonNota('consumo', 'Filo non sa ancora quanti token usa questa funzione: non stima il costo senza.');
+        // La richiesta vera, quando si sa: sue la grandezza e lo scaglione del listino; la risposta resta quella tipica.
+        const token = c.prompt > 0 ? { ...tipici, prompt: c.prompt } : tipici;
+        usd = costoUsd(c.prompt > 0 ? prezzoPer(prezzo, c.prompt) : prezzo, token);
+        fonte = tipici.fonte;
       }
     }
     const dollari = c.modo === 'dollari';
@@ -397,6 +402,6 @@
   global.SN_STIMA_COSTO = {
     TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
-    stima, soglia, avviso, voceDi, valuta, confronto, alMese,
+    stima, soglia, avviso, voceDi, valuta, confronto, alMese, cifraDollari,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

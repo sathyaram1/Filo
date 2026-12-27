@@ -213,6 +213,8 @@ Rispondi.init({
   daFuori: () => testoDaFuori,
   segnaDaFuori: () => { testoDaFuori = true; ricordaDaFuori(inputEl.value); },
 });
+const Riflessione = self.SN_DASH_RIFLESSIONE;
+Riflessione.init({ send, impostazioni: () => impostazioniHome });
 // La coda del filo al centro (#869) e il campo per cercarci dentro.
 const Coda = self.SN_DASH_CODA;
 const lasciateConRighe = new Set();
@@ -861,7 +863,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     // che lo aspettava parte qui, non alla prossima scheda.
     Accoglienza.maybeOpenOnboardingLater().catch(() => {});
   } else if (msg?.type === MSG.SETTINGS_UPDATED) {
-    if (msg.settings) impostazioniHome = msg.settings;
+    if (msg.settings) { impostazioniHome = msg.settings; Comandi.impara(msg.settings.paroleBarra); }
     applySavedTheme().catch(() => {});
     if (msg.settings) Sistema.applicaImpostazioni(msg.settings);
     if (msg.settings && msg.settings.terminal) Term.applySettings(msg.settings.terminal);
@@ -959,6 +961,7 @@ if (ACCANTO) avviaAccanto();
   try {
     const settings = await self.SN_STORAGE?.getSettings?.();
     impostazioniHome = settings || null;
+    Comandi.impara(settings?.paroleBarra);
     Sistema.applicaImpostazioni(settings);
     Term.setEnabled(!!settings?.terminal?.enabled);
     Term.setShell(settings?.terminal?.shell || 'powershell');

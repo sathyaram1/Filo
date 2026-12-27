@@ -235,6 +235,7 @@
       { id: 'correttore', percorso: 'correttore.modelloErrori', chiavi: [a.SPELLCHECK_SEMANTIC || 'spellcheck_semantic', 'spellcheck_word'], nome: 'il controllo degli errori col modello, nel correttore' },
       { id: 'suggerimenti', percorso: 'featureFlags.spellcheckContext', chiavi: [a.SPELLCHECK_CONTEXT || 'spellcheck_context'], nome: 'i suggerimenti del correttore' },
       { id: 'nomiFile', percorso: 'nomiSensati.scaricamenti', chiavi: [a.FILE_NAME || 'file_name'], nome: 'il nome sensato dei file scaricati' },
+      { id: 'riflessione', percorso: 'riflessione.acceso', chiavi: [a.RIFLESSIONE || 'riflessione'], nome: 'la riflessione di fine giornata' },
     ];
   }
 
