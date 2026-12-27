@@ -53,8 +53,8 @@ Valgono per ogni agente che lavora su Filo.
 
 ## Android
 
-Sta in `android/`: `npm run android:prepara`, poi `:test`, `:costruisci`, `:prova-telefono` (in routine non gira: si
-dichiara). Il resto: `patterns/android-si-costruisce-senza-rete.md`.
+Sta in `android/`: `npm run android:prepara`, poi `:test`, `:costruisci`, `:prova-telefono` (in routine gira in
+GitHub, dal ramo). Il resto: `patterns/android-si-costruisce-senza-rete.md`.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
