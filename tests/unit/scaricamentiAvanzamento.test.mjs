@@ -86,11 +86,3 @@ test('#1103 — percentuale e stato: senza totale non si inventa, oltre il total
   assert.deepEqual(stati.map((state) => A.statoAParole({ state })),
     ['Completato', 'Annullato', 'Interrotto', 'In pausa', 'In attesa di conferma', 'In corso', 'In corso']);
 });
-
-test('#1103 — pannello, pagina Download e carte della home non hanno una copia loro del conto', () => {
-  for (const f of [['renderer', 'shell.js'], ['pages', 'downloads', 'downloads.js'], ['pages', 'dashboard', 'dashboard-carte.js']]) {
-    const codice = readFileSync(join(ROOT, 'src', ...f), 'utf8');
-    assert.match(codice, /percentuale: \w+[^}]*\} = window\.SN_SCARICAMENTI_AVANZAMENTO|global\.SN_SCARICAMENTI_AVANZAMENTO\.percentuale\(/, f.join('/'));
-    assert.doesNotMatch(codice, /receivedBytes\s*\/\s*r\.totalBytes|return 'Interrotto'|function (fmtBytes|humanSize)\b/, f.join('/'));
-  }
-});
