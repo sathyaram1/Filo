@@ -184,8 +184,11 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         "qr_spento_${s.evento}", "qr", "${s.frase} · Rimetti", RIACCENDI, Ordine.ADESSO, s.scade, menu = Menu(s.frase, RIACCENDI), alVia = { spento.value = null }, nellaBarra = s.inBarra,
     ) {
         servizi.filo.annulla(s.evento)
-        spento.value = null
+        riaccesa()
     }
+
+    /** Da qualunque strada: «non guardo più» non è più vero, e davanti al primo codice letto lo nasconderebbe. */
+    fun riaccesa() { spento.value = null }
 
     private suspend fun nonGuardare(da: Da, inBarra: Boolean = false) {
         val azione = servizi.aree.azioni.find { it.nome == GuardaIQr.NOME } ?: return
