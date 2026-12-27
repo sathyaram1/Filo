@@ -50,7 +50,10 @@ class AscoltoSulTelefonoTest {
 
     private fun registrate() = runBlocking { registro.finito(); servizi.archivio.notifiche().pagina(0, 1000) }.filter { it.pacchetto == "com.android.shell" }
     private val risposte = mutableListOf<String>()
-    private fun manda(nome: String, testo: String) { risposte += shell("cmd notification post -t Prova $nome $testo").trim() }
+    private fun manda(nome: String, testo: String) { risposte += shell("${daShell}cmd notification post -t Prova $nome $testo").trim() }
+
+    /** Con adb da root il comando non ha un'app a cui dare la notifica, e la perde in silenzio. */
+    private val daShell by lazy { if (shell("id -u").trim() == "0") "su shell " else "" }
 
     @After
     fun spegni() {
