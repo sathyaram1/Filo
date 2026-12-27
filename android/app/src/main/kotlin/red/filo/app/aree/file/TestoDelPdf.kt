@@ -269,27 +269,24 @@ private class Carattere(pdf: DocumentoPdf, voci: Map<String, Any>) {
     }
 }
 
-private val COPPIE = Regex("beginbfchar(.*?)endbfchar", RegexOption.DOT_MATCHES_ALL)
-private val FILE = Regex("beginbfrange(.*?)endbfrange", RegexOption.DOT_MATCHES_ALL)
-private val COPPIA = Regex("<([0-9A-Fa-f\\s]*)>\\s*<([0-9A-Fa-f\\s]*)>")
-private val FILA = Regex("<([0-9A-Fa-f\\s]*)>\\s*<([0-9A-Fa-f\\s]*)>\\s*(?:<([0-9A-Fa-f\\s]*)>|\\[([^\\]]*)\\])")
-private val UNA = Regex("<([0-9A-Fa-f\\s]*)>")
-
-/** La tabella che il PDF porta con sé per farsi copiare: da codice a lettere. */
-private fun traduzioni(mappa: String): Map<Int, String> {
-    fun codice(cifre: String) = cifre.filterNot { it.isWhitespace() }.toIntOrNull(16)
-    fun lettere(cifre: String) = String(esadecimale(cifre), Charsets.UTF_16BE)
+/** La tabella che il PDF porta con sé per farsi copiare: da codice a lettere. È scritta come i comandi di una pagina. */
+private fun traduzioni(mappa: ByteArray, freno: Freno): Map<Int, String> {
+    fun codice(cosa: Any) = (cosa as? Grezzo)?.let { String(it.byte, Charsets.ISO_8859_1).filter(Char::isLetterOrDigit).toIntOrNull(16) }
+    // Un segno solo può valere qualche lettera («ffi»), mai una pagina.
+    fun lettere(cosa: Any?) = (cosa as? Grezzo)?.let(::stringa)?.let { String(it, Charsets.UTF_16BE).take(32) }.orEmpty()
     val tutte = HashMap<Int, String>()
-    for (blocco in COPPIE.findAll(mappa)) for (c in COPPIA.findAll(blocco.groupValues[1])) codice(c.groupValues[1])?.let { tutte[it] = lettere(c.groupValues[2]) }
-    for (blocco in FILE.findAll(mappa)) for (f in FILA.findAll(blocco.groupValues[1])) {
-        val da = codice(f.groupValues[1]) ?: continue
-        val a = minOf(codice(f.groupValues[2]) ?: continue, da + 65_535)
-        val elenco = f.groupValues[4]
-        if (elenco.isNotEmpty()) {
-            UNA.findAll(elenco).forEachIndexed { i, una -> if (da + i <= a) tutte[da + i] = lettere(una.groupValues[1]) }
-        } else {
-            val prima = lettere(f.groupValues[3]).ifEmpty { continue }
-            for (c in da..a) tutte[c] = prima.dropLast(1) + (prima.last() + (c - da))
+    LettorePdf(ByteBuffer.wrap(mappa), freno = freno).comandi(Int.MAX_VALUE) { parola, dati ->
+        if (parola == "endbfchar") for (i in 0 until dati.size - 1 step 2) codice(dati[i])?.let { tutte[it] = lettere(dati[i + 1]) }
+        if (parola == "endbfrange") for (i in 0 until dati.size - 2 step 3) {
+            val da = codice(dati[i]) ?: continue
+            val a = minOf(codice(dati[i + 1]) ?: continue, da + 65_535)
+            val verso = dati[i + 2]
+            if (verso is List<*>) {
+                verso.forEachIndexed { j, una -> if (da + j <= a) tutte[da + j] = lettere(una) }
+            } else {
+                val prima = lettere(verso).ifEmpty { continue }
+                for (c in da..a) { freno.passo(); tutte[c] = prima.dropLast(1) + (prima.last() + (c - da)) }
+            }
         }
     }
     return tutte
