@@ -31,6 +31,37 @@ const DIR = join(ROOT, 'src', 'pages', 'dashboard');
 const parti = readdirSync(DIR).filter((f) => /^dashboard-.+\.js$/.test(f)).sort();
 const html = readFileSync(join(DIR, 'dashboard.html'), 'utf8');
 const dashJs = readFileSync(join(DIR, 'dashboard.js'), 'utf8');
+// Le attività (#3521): i pezzi si servono l'uno dell'altro nell'ordine degli <script>, e li inizializza
+// dashboard-attivita.js al posto di dashboard.js.
+const ATTIVITA = fileDelleAttivita();
+const PEZZI = ATTIVITA.slice(0, -1);
+
+// Carica una parte in un contesto SENZA document e SENZA window: se tocca il DOM mentre si carica, qui esplode. È tutto
+// il punto del controllo. Ritorna i globali SN_DASH_* che aggiunge lei e il contesto.
+function carica(f) {
+  const sandbox = {
+    SN_MSG: { MSG: new Proxy({}, { get: (_, k) => String(k) }) },
+    SN_CONST: { STORAGE_KEYS: new Proxy({}, { get: (_, k) => String(k) }) },
+    SN_ONBOARDING: { RESUME_NOTE: '' },
+    SN_RIGHE_ATTIVITA: {},
+  };
+  sandbox.self = sandbox;
+  vm.createContext(sandbox);
+  const esegui = (n) => vm.runInContext(readFileSync(join(DIR, n), 'utf8'), sandbox, { filename: n });
+  for (const prima of ATTIVITA.includes(f) ? ATTIVITA.slice(0, ATTIVITA.indexOf(f)) : []) esegui(prima);
+  const cera = new Set(Object.keys(sandbox));
+  esegui(f);
+  return { sandbox, nuovi: Object.keys(sandbox).filter((k) => k.startsWith('SN_DASH_') && !cera.has(k)) };
+}
+
+test('i pezzi delle attività stanno in ogni pagina che le usa, nell\'ordine in cui si servono', () => {
+  assert.deepEqual([...PEZZI].sort(), parti.filter((f) => f.startsWith('dashboard-attivita-')), 'un pezzo nella cartella è dichiarato in PEZZI');
+  for (const p of ['dashboard/dashboard.html', 'decks/decks.html']) {
+    const pagina = readFileSync(join(DIR, '..', p), 'utf8');
+    const caricati = [...pagina.matchAll(/<script src="(?:filo:\/\/newtab\/)?(dashboard-attivita[\w-]*\.js)"/g)].map((m) => m[1]);
+    assert.deepEqual(caricati, ATTIVITA, p);
+  }
+});
 
 test('ogni parte della home è fra gli <script> della pagina, prima di dashboard.js', () => {
   assert.ok(parti.length >= 4, `mi aspetto almeno 4 parti, trovate ${parti.length}`);
