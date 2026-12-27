@@ -108,11 +108,11 @@
         + `Mandare a qualcuno lo fa l'utente: tu prepari la copia, non dire mai che è stata inviata. `
         + `A una domanda rispondi solo con "text", senza "formatta". Per scrivere nel documento non usare "highlight".\n`
         + `Gli strumenti stanno nella colonna di icone a destra: per metterne o toglierne uno usa l'azione di Filo {"action":"filo","filo":{"type":"PANNELLO_APP","operazione":"aggiungi"|"togli","elemento":"<nome>"},"text":"<breve conferma>"}.\n`
-        + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: `${nome ? `File: ${nome}\n\n` : ''}${documento.testo}` }) + '\n'
+        + esterno().imbusta({ tipo: 'DOCUMENTO_APERTO', testo: `${nome ? `File: ${nome}\n\n` : ''}${documento.testo}` }) + '\n'
         + (selezione
           ? `\nLa parte del documento che l'utente ha selezionato: quando dice «questo», «il paragrafo», «riscrivilo», parla di lei.`
             + `${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio, e non la puoi riscrivere.' : ''}\n`
-            + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
+            + esterno().imbusta({ tipo: 'DOCUMENTO_APERTO', testo: selezione }) + '\n'
           : '');
     },
   };
