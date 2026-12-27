@@ -203,7 +203,7 @@ const visitata = (app, url) => app.evaluate((_e, u) => globalThis.__visite.inclu
 const scaricati = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())).items || []).length;
 
 test('nascosta non suona, non scarica, non apre altro e non lascia traccia', async ({ app, shell, openTab, testServer, avvisi }) => {
-  await modello(app, 'pubblicita', { ritardo: 1200 });
+  await modello(app, 'pubblicita', { fermo: true });
   await spia(app);
   const scarico = testServer.asset('contenuto', 'application/x-prova');
   const altra = su(testServer.html('<title>ALTRA</title>'), NEGOZIO);
