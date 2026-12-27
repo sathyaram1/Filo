@@ -77,7 +77,7 @@ private fun imbusta(allegato: Allegato, codice: String, parte: (String, IntRange
             } else {
                 val file = parte(allegato.chi, null)
                 val testo = allegato.intervallo?.let { PagineDiTesto(file).testo(it) } ?: file.readText()
-                listOf(PezzoDiDomanda.Testo("${inizio}Un file di testo, nome del file: ${allegato.nome}\n$testo$fine"))
+                listOf(PezzoDiDomanda.Testo(inBusta("Un file di testo, nome del file: ${allegato.nome}\n$testo", codice)))
             }
     }
 }
