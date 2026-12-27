@@ -78,7 +78,7 @@ class CondividereSulTelefonoTest {
         Canvas(foto).apply { drawColor(Color.BLUE); drawRect(0f, 0f, 1000f + quale * 100, 3000f, Paint().apply { color = Color.RED }) }
         FileOutputStream(file).use { foto.compress(Bitmap.CompressFormat.JPEG, 95, it) }
         foto.recycle()
-        ExifInterface(file.path).apply {
+        if (conPosizione) ExifInterface(file.path).apply {
             setAttribute(ExifInterface.TAG_ORIENTATION, "6")
             setAttribute(ExifInterface.TAG_GPS_LATITUDE, "89/1,59/1,0/1")
             setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, "N")
