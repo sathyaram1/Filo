@@ -233,7 +233,7 @@ async function preparaCopia(id, { nome, bytes, pri = false }) {
   const p = path.join(dir, nomePulito(nome));
   await fs.promises.writeFile(p, Buffer.from(bytes));
   // La copia di prima resta finché ne arrivano altre: può essere ancora nel bottone della mail.
-  pronte.set(chiave, { id, percorso: p, dir });
+  pronte.set(chiave, { id, percorso: p, dir, pri });
   while (pronte.size > 40) { const [k, v] = pronte.entries().next().value; pronte.delete(k); fs.promises.rm(v.dir, { recursive: true, force: true }).catch(() => {}); }
   return { ok: true, chiave };
 }
