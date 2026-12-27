@@ -1,5 +1,5 @@
-// Le proposte per lo sfondo della home (#3498), sotto una risposta della chat e nelle Preferenze: un clic mette l'immagine,
-// il tasto destro la aggiunge al carosello o la apre grande. Copia e salva stanno già nel menu di Filo sulle immagini.
+// Le immagini di una risposta come sfondo della home (#3498): un clic su una proposta la mette; il tasto destro, su ogni
+// immagine che Filo ha mostrato, la mette o la aggiunge al carosello. Copia e salva stanno nel menu di Filo sulle immagini.
 // Prove: tests/sfondo-a-parole.spec.mjs.
 (function (global) {
   'use strict';
