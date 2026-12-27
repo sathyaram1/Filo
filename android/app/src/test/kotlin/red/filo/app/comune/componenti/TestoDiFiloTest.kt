@@ -65,6 +65,7 @@ class TestoDiFiloTest {
         assertEquals(listOf(Blocco.Codice("| a | b |\n|---|---|")), blocchi("```\n| a | b |\n|---|---|\n```"))
         assertEquals("una stanghetta sola non è una tabella", 1, blocchi("a | b\nc | d\n---").size)
         assertEquals(listOf(Blocco.Codice("val x = 1")), blocchi("```kotlin\nval x = 1", cresce = true))
+        assertEquals(listOf(Blocco.Frasi("Scrivi:"), Blocco.Codice("git status"), Blocco.Frasi("e poi leggi")), blocchi("Scrivi:\n```git status```\ne poi leggi"))
     }
 
     @Test
