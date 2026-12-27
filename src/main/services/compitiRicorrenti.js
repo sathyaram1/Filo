@@ -250,6 +250,7 @@ async function giroUtente(giro) {
 async function giroBonus(giro) {
   const s = Bonus.leggi();
   const gia = [...s.risultati];
+  const detto = { lette: giro.lette, gia, prima: gia.length, avvisate: new Set(), profilo: s.profilo, oggi: oggi() };
   let esito = await cercaENota(giro, C().messaggi(giro.compito, { gia, oggi: oggi(), profilo: s.profilo, busta: imbusta }), C().strumenti(giro.compito), async (nome, args) => {
     if (nome !== 'bonus') return 'Errore: strumento sconosciuto.';
     const { bonus, su, errore } = C().bonusDa(args, detto);
