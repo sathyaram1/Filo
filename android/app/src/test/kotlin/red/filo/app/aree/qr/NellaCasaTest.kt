@@ -87,7 +87,7 @@ class NellaCasaTest {
     }
 
     @Test
-    fun `dopo «Non guardare più i QR» la pressione lunga non offre di zittirli per sempre`() {
+    fun `dopo «Non guardare più i QR» non c'è modo di zittirli per sempre, e riaccesi il primo codice si vede subito`() {
         inquadra("https://menu.it")
         aspetta("Apri menu.it")
         schermo.onNodeWithText("Apri menu.it").performTouchInput { longClick() }
