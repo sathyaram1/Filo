@@ -127,7 +127,7 @@ async function apri(sender) {
   const url = indirizzoDellaScheda(sender);
   if (!url) return { ok: false };
   const imp = await impostazioni();
-  if (!imp.attivo) return { ok: true, attivo: false };
+  if (!imp.attivo || await spentoSulSito(url)) return { ok: true, attivo: false };
   const { wc, win, tab } = sender;
   const percorso = /^file:/i.test(url) ? FD().percorsoDi(url) : null;
   if (percorso && !FD().inSessioneDiFile(wc)) return { ok: false };
