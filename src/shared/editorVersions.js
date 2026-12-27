@@ -27,6 +27,7 @@
       if (!n || typeof n !== 'object') return;
       if (n.type === 'text' && typeof n.text === 'string') { out += n.text; return; }
       if (n.type === 'hardBreak') { out += '\n'; return; }
+      if (n.type === 'tableRow') { out += `${(n.content || []).map((c) => plainText({ content: [c] })).join('\t')}\n`; return; }
       if (Array.isArray(n.content)) n.content.forEach(walk);
       if (/^(paragraph|heading|blockquote|listItem|codeBlock)$/.test(n.type)) out += '\n';
     };
