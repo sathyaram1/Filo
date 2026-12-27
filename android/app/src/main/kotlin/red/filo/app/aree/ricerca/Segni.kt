@@ -66,7 +66,7 @@ fun immagine(voce: VoceDiRicerca): Painter {
     val misura = rememberTextMeasurer()
     val stile = Tema.testo.copy(color = Tema.coloreTenue, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
     val fondo = Tema.pieno
-    val densita = androidx.compose.ui.platform.LocalDensity.current.density
+    val densita = LocalDensity.current.density
     val lettera = voce.nome.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty()
     return remember(lettera, stile, fondo, densita) { Iniziale(misura.measure(lettera, stile, density = Density(densita, 1f)), fondo) }
 }
