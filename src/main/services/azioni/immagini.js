@@ -53,8 +53,8 @@ async function azioneImmaginiWeb(action) {
 // Quanti disegni: uno, salvo che l'utente ne chieda altri o abbia acceso «crea subito 4 proposte». Il tetto lo tiene `genera`.
 function quantiDisegni(action, modo, settings) {
   const chiesti = Math.round(Number(action.quante)) || 0;
-  if (!modo) return 1;
   if (chiesti > 0) return modo === 'carosello' ? Math.max(2, chiesti) : chiesti;
+  if (!modo) return 1;
   if (modo === 'carosello') return CREATE_NEL_GIRO;
   if (modo === 'alternative') return ALTRE_CREATE;
   return settings.creaImmagini && settings.creaImmagini.quattroProposte === true ? 4 : 1;
