@@ -52,10 +52,18 @@ import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.versoIlFilo
 import red.filo.app.finti.AzioneFinta
 
-/** Una casa con la sua barra, davanti a cui il filo scende, e un'azione che si disfa. */
+/** Si disfa come le si dice di volta in volta: tardi, mai, o rompendosi. */
+private object Capricciosa : Azione by AzioneFinta("capricciosa") {
+    var siPuo = true
+    var disfa: suspend () -> Boolean = { true }
+    override suspend fun siAnnullaAncora(ricevuta: String) = siPuo
+    override suspend fun annulla(ricevuta: String) = disfa()
+}
+
+/** Una casa con la sua barra, davanti a cui il filo scende, e due azioni che si disfano. */
 private object CasaDiProva : Area {
     override val nome = "casa_di_prova"
-    override fun azioni(servizi: Servizi) = listOf(AzioneFinta())
+    override fun azioni(servizi: Servizi) = listOf(AzioneFinta(), Capricciosa)
     override fun schermate(servizi: Servizi) = listOf(
         Schermata(Navigazione.CASA) {
             Box(Modifier.fillMaxSize()) {
