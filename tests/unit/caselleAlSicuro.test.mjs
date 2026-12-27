@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { sorgentePagina } from '../helpers/sorgentePreferenze.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RADICE = join(__dirname, '..', '..');
