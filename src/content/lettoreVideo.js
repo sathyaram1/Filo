@@ -459,7 +459,9 @@
       const p = pieno() ? document.exitFullscreen() : document.documentElement.requestFullscreen();
       return Promise.resolve(p).then(() => true, () => false);
     }
+    const VUOLE_IMMAGINI = new Set(['fotogramma', 'pezzo', 'specchia', 'ruota', 'mobile']);
     function aspetto(id) {
+      if (soloAudio && VUOLE_IMMAGINI.has(id)) return { nascosto: true };
       if (id === 'ripeti') return { acceso: !!s.pezzo || v.loop, nome: !s.pezzo ? 'Ripeti un pezzo' : completo() ? 'Smetti di ripetere' : 'Segna la fine del pezzo' };
       if (id === 'velocita') return { testo: scritta(s.velocita), acceso: s.velocita !== 1, nome: 'Velocità' };
       if (id === 'fotogramma') return { nome: lavora ? 'Copio il fotogramma' : 'Copia il fotogramma' };
