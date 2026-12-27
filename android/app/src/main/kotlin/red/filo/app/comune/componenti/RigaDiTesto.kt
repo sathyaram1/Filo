@@ -85,6 +85,12 @@ fun RigaDiTesto(
     }
 }
 
+/** Più lieve di [Tema.VELO_ACCESO]: sotto un avanzamento si deve vedere quanto manca. */
+private const val VELO_COMANDO = 0.08f
+
+private fun Modifier.riempita(quanto: Float, colore: Color) = drawBehind { drawRect(colore, size = Size(size.width * quanto, size.height)) }
+    .semantics { progressBarRangeInfo = ProgressBarRangeInfo(quanto, 0f..1f) }
+
 /** Un valore lungo va a capo nella sua metà: preso tutto lo spazio, la riga direbbe quanto ma non di che cosa. */
 private fun Modifier.alPiuMeta() = layout { cosa, spazio ->
     val posto = cosa.measure(spazio.copy(minWidth = 0, maxWidth = if (spazio.hasBoundedWidth) spazio.maxWidth / 2 else spazio.maxWidth))
