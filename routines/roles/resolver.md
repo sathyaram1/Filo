@@ -11,6 +11,8 @@ già sul ramo del lavoro: non cambiarlo, e non fondere su `main`.
   prima, riaperto perché mancava qualcosa (tranne con `payload.fusoRiaperto`). Se quello che chiede c'è già tutto, vale «Se è già tutto su main».
 - **È un allarme delle prove** (`payload.commitProvato`)? Prova quei rossi sulla punta di `origin/main`. Se sono tutti
   verdi chiudi allo stesso modo, con la fusione che li ha corretti dopo quel commit.
+- **Segue un rosso su main** (`payload.rossoDaCorsa`, l'indirizzo della corsa della suite)? È confermato in quella corsa,
+  non sulla punta di adesso: riprovalo prima di lavorarci.
 - **C'è già del lavoro?** `payload.piano` e `payload.ripartenza` sono di una sessione che si è fermata: il suo ramo è già
   nel tuo (`git log origin/main..HEAD`), prosegui. Se `conflittiConMain` ha dei file, prima `git merge origin/main`.
 - **Riprendi dopo una fermata?** `payload.ripresa` porta la domanda e la risposta dell'owner (vuota: vale ciò che era
