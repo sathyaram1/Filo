@@ -26,6 +26,65 @@ test('trova password e chiavi nelle forme dei file di impostazioni, e lascia sta
   assert.deepEqual(valori(pem), ['MIIabc', 'DEF']);
 });
 
+// Le chiavi finte si compongono qui: scritte intere, GitHub le prende per vere e rifiuta il ramo.
+const STRIPE = ['sk', 'live', 'zqx12zqx12zqx12'].join('_');
+const GITLAB = ['glpat', 'zqx12zqx12zqx12zqx12'].join('-');
+
+test('le password scritte nei modi comuni si trovano intere', () => {
+  for (const [testo, attesi] of [
+    ['MAIL_PASSWORD=zqxa efgh ijkl mnop\nPORT=1', ['zqxa efgh ijkl mnop']],
+    ['Password: zqxa efgh ijkl mnop', ['zqxa efgh ijkl mnop']],
+    ['DB_PASSWORD_PROD=zqxb12', ['zqxb12']],
+    ['DB_PASSWORD=Marta.Rossi77', ['Marta.Rossi77']],
+    ['CONN="Server=a;User Id=b;Password=zqx c12;Database=d"', ['zqx c12']],
+    ['URL=https://h.example/d?user=a&password=zqxd12&x=1', ['zqxd12']],
+    ['redis://:zqxd12@h/0', ['zqxd12']],
+    ['password: zqxe12 (nuova)', ['zqxe12']],
+    ['- La password del router: gatto', ['gatto']],
+    ['**Password:** `gatto`', ['gatto']],
+    ['chiave_api = zqxf12', ['zqxf12']],
+    ['Chiave API: zqxf12', ['zqxf12']],
+    ['Authorization: Bearer zqx.DEF-123', ['zqx.DEF-123']],
+    [`STRIPE_SECRET_KEY=${STRIPE}`, [STRIPE]],
+    [`gitlab ${GITLAB} fine`, [GITLAB]],
+    ["SECRET_KEY = 'django-insecure-a(b'", ['django-insecure-a(b']],
+    ['"secretKey": "zqxg"', ['zqxg']],
+    ['mysql -u root -pzqxh9 && docker login -u marta -p zqxi99', ['zqxh9', 'zqxi99']],
+    ['<add key="DbPassword" value="zqxl"/>', ['zqxl']],
+    ['nome;password\nmarta;gatto\nluca;"ca;ne"\n', ['gatto', 'ca;ne']],
+    ['| Sito | Password |\n|---|---|\n| posta | gatto |\n\naltro | testo', ['gatto']],
+    ['a\r\nDB_PASS=gatto\r\nb', ['gatto']],
+  ]) assert.deepEqual(valori(testo), attesi, testo);
+});
+
+test('ciò che non è una password resta leggibile', () => {
+  for (const testo of [
+    'max_tokens: 4096', 'password_min_length: 12', 'if (password === "abc") {', 'connect(password=pwd, x)', 'function f(token: string) {}',
+    "SISTEMA_WIFI_PASSWORD: 'sistema_wifi_password',", "resetPassword: 'Reimposta la password'", 'password: form.password,', 'PWD=/home/marta',
+    'compass: north', 'pass,fail\n12,3\n14,0\n', 'token;pos\ncasa;N\nx;N\n', 'La password va cambiata ogni mese: chiedi a Marco', 'sort_key: nome',
+    'TOKEN=${T}', "['password', 'token']",
+  ]) assert.deepEqual(valori(testo), [], testo);
+});
+
+test('una riga lunghissima non blocca la scheda', () => {
+  const t = Date.now();
+  for (const s of ['|'.repeat(300000), 'key'.repeat(100000), 'a'.repeat(1e6), '{"key":"a"}'.repeat(30000)]) S.trova(s);
+  assert.ok(Date.now() - t < 3000, `${Date.now() - t} ms`);
+});
+
+test('ciò che il cancello dei modelli toglie in più si riporta sul testo vero', () => {
+  const P = createRequire(import.meta.url)('../../src/shared/pavimento.js');
+  const vero = 'DB_PASS=zqxm12\nIl codice del cancello è 4829\nURL=https://h.example/?password=zqxd12\nfine';
+  const miei = S.trova(vero);
+  const oscuro = S.oscura(vero, miei);
+  // Quello che legge il modello ha un segnaposto per segreto: uno spezzato non si ritroverebbe nel file.
+  assert.equal(P.oscura(oscuro).split('[dato riservato]').join(''), 'DB_PASS=\nIl codice del cancello è \nURL=https://h.example/?password=\nfine');
+  const tutti = S.unisci([...miei, ...S.sulVero(miei, P.tratti(oscuro).map(([da, a]) => ({ da, a })))]);
+  const p = S.posto(vero, 'Il codice del cancello è [dato riservato]', tutti);
+  assert.equal(vero.slice(p.da, p.a), 'Il codice del cancello è 4829');
+  assert.deepEqual(p.segreti, ['4829']);
+});
+
 test('il testo per il modello non contiene nessun segreto', () => {
   const o = S.oscura(PHP);
   for (const v of ['vecchiaPass1!', 'k9$Lm!', '"abc"']) assert.ok(!o.includes(v), v);
