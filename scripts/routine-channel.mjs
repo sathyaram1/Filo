@@ -284,11 +284,13 @@ const MINIMO_RICHIESTA_MS = 15000;
 
 /**
  * Il codice di un collegamento fallito: dice se la richiesta è partita (un collegamento rifiutato non è mai arrivato,
- * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. PURA.
+ * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. Le porte che fetch vieta (1 e 9, il «server
+ * giù» delle prove) si riconoscono solo dal messaggio: senza codice passavano per «forse arrivata» (#3100). PURA.
  */
 export function codiceDelCollegamento(e) {
   const c = (e && e.cause && e.cause.code) || (e && typeof e.code === 'string' && e.code) || '';
   if (c) return String(c);
+  if (e && e.cause && e.cause.message === 'bad port') return PORTA_VIETATA;
   return e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'TIMEOUT' : '';
 }
 
