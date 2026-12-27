@@ -72,7 +72,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
     // --- Un codice appena letto ---
 
     /** [testi]: dal più vicino al centro. → vero se nella riga c'è qualcosa di nuovo. */
-    suspend fun arrivano(testi: List<String>, da: Da, foto: Allegato? = null): Boolean = unoAllaVolta.withLock {
+    suspend fun arrivano(testi: List<String>, da: Da, foto: String? = null): Boolean = unoAllaVolta.withLock {
         val ora = adesso()
         letture.update { tutte -> tutte.filter { it.scade > ora } }
         if (da == Da.FOTOCAMERA && letture.value.any { it.da == da }) return@withLock false
