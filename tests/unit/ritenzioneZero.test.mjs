@@ -123,6 +123,20 @@ test('con la chiave propria dell\'utente il vincolo non c\'è: decide lui', asyn
   }
 });
 
+test('chi porta dati sensibili chiede la ritenzione zero anche con la chiave propria, e senza host non c\'è ripiego (#3452)', async () => {
+  globalThis.SN_WALLET_MAIN = wallet();
+  const providerRouting = { ...ROUTING, zdr: true };
+  await withRouter({ answer: okFor }, async (calls) => {
+    await OR.complete({ apiKey: 'sk-own', model: MODEL, messages: [], providerRouting });
+    assert.deepEqual(calls.find((c) => c.url === OR.ENDPOINT).body.provider, providerRouting);
+  });
+  await withRouter({ zdr: {}, answer: noHost }, async (calls) => {
+    const e = await fallita(OR.complete({ apiKey: 'sk-own', model: MODEL, messages: [], providerRouting }));
+    assert.equal(e.code, 'NO_ALLOWED_HOST');
+    for (const c of calls.filter((x) => x.url === OR.ENDPOINT)) assert.equal(c.body.provider.zdr, true);
+  });
+});
+
 test('coi modelli Anthropic vale «solo dal produttore», non la ritenzione zero', async () => {
   globalThis.SN_WALLET_MAIN = wallet();
   for (const [kind, body] of Object.entries(await bodiesFor('sk-personal', CLAUDE))) {
