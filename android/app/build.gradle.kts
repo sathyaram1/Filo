@@ -22,6 +22,8 @@ android {
         versionCode = 1
         versionName = "0.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Una prova ferma sul telefono terrebbe ferma l'uscita dell'app senza dire quale: oltre, è rossa e si vede dove aspetta.
+        testInstrumentationRunnerArguments["timeout_msec"] = "180000"
     }
 
     compileOptions {

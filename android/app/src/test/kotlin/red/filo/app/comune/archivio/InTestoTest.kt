@@ -13,6 +13,7 @@ import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.TipoDiVoce
 
 /**
@@ -28,6 +29,8 @@ class InTestoTest {
                 CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo("ciao"), Allegato.Link("https://esempio.it"), Allegato.Immagine("content://1", "image/png"), Allegato.File("content://2", "a.pdf", "application/pdf", 12))),
             CosaScritta("risposta", "Sono", """{"finita":true,"errore":"RETE"}""") to CosaNelFilo.Risposta("Sono", true, ErroreModello.RETE),
             CosaScritta("azione", "Luce accesa", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false}""") to CosaNelFilo.Azione("Luce accesa", Disfa("accendi_luce", "cucina")),
+            CosaScritta("azione", "Quale luce?", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false,"parola":"Spegni","dopo":"Era accesa","tocco":{"testo":"Apri","azione":"a","argomenti":"{}","resta":true},"seguiti":[{"testo":"Sala","azione":"accendi_luce","argomenti":"{\"stanza\":\"sala\"}","resta":false,"frase":7}],"daScegliere":true}""") to
+                CosaNelFilo.Azione("Quale luce?", Disfa("accendi_luce", "cucina", "Spegni", "Era accesa"), false, Seguito("Apri", "a", "{}", resta = true), listOf(Seguito("Sala", "accendi_luce", """{"stanza":"sala"}""", frase = 7)), true),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":["Posta"],"riferimento":"2026-12-22"}""") to CosaNelFilo.Gruppo("64 notifiche", 64, listOf("Posta"), "2026-12-22"),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":[],"riferimento":"2026-12-22","schermata":"notifiche","soloQui":true}""") to
                 CosaNelFilo.Gruppo("64 notifiche", 64, emptyList(), "2026-12-22", schermata = "notifiche", soloQui = true),
@@ -66,7 +69,7 @@ class InTestoTest {
         assertEquals("APP PERSONA CHAT IMPOSTAZIONE FILE PAGINA FILO", nomi(TipoDiVoce.entries))
         assertEquals("NOME UTENTE MODELLO", nomi(Origine.entries))
         assertEquals("RETE CHIAVE CREDITI TETTO ALTRO", nomi(ErroreModello.entries))
-        assertEquals("RICERCA QUATTRO_APP RIGA", nomi(RigaScelta.Dove.entries))
+        assertEquals("RICERCA QUATTRO_APP RIGA AZIONI",nomi(RigaScelta.Dove.entries))
         assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA CHIESTA ABBANDONATA", nomi(RigaScelta.Gesto.entries))
         assertEquals("SUONA SENZA_SUONO DA_PARTE", nomi(RigaNotifica.Esito.entries))
         assertEquals("DOVEVA_SUONARE NON_DOVEVA_SUONARE", nomi(RigaNotifica.Giudizio.entries))

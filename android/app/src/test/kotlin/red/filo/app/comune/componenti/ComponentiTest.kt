@@ -54,6 +54,7 @@ import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.VoceDiMenu
 
 // Robolectric non manda a capo una riga lunga: per tagliarne una servono i suoi a capo.
@@ -269,6 +270,22 @@ class ComponentiTest {
         schermo.runOnUiThread { cosa = (cosa as CosaNelFilo.Azione).copy(annullata = true) }
         nonCE("Annulla")
         schermo.onNodeWithText("Annullata").assertIsDisplayed()
+    }
+
+    @Test
+    fun `le parole di un'azione partono dal tocco, le altre stanno nella pressione lunga, e una scelta le mostra tutte`() {
+        fun parola(testo: String) = Seguito(testo, "accendi_luce", "{}")
+        var cosa by mutableStateOf(CosaNelFilo.Azione("Preparato per Anna", tocco = parola("riapre"), seguiti = listOf(parola("Cambia"), parola("Con un SMS"))))
+        mostra { MessaggioDelFilo(cosa, Modifier.padding(top = 300.dp), alSeguito = { fatti += it.testo }) }
+        schermo.onNodeWithText("Cambia").performClick()
+        schermo.onNodeWithText("Preparato per Anna").performClick()
+        nonCE("Con un SMS")
+        schermo.onNodeWithText("Preparato per Anna").performTouchInput { longClick() }
+        schermo.onNodeWithText("Con un SMS").performClick()
+        assertEquals(listOf("Cambia", "riapre", "Con un SMS"), fatti)
+        schermo.runOnUiThread { cosa = CosaNelFilo.Azione("Quale Anna?", seguiti = listOf(parola("Anna Bruni"), parola("Anna Rossi")), daScegliere = true) }
+        schermo.onNodeWithText("Anna Rossi").performClick()
+        assertEquals("Anna Rossi", fatti.last())
     }
 
     @Test

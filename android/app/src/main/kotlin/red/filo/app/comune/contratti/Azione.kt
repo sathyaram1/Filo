@@ -11,7 +11,14 @@ interface Azione {
     val costo: Costo
     val senzaRete: Boolean get() = false
 
+    /**
+     * La chiama solo `Servizi.esegui` (comune/Esecuzione.kt): scrive la riga nel filo e ferma ciò che viene da un testo di
+     * altri. Fra gli argomenti c'è sempre [SCRITTA].
+     */
     suspend fun esegui(argomenti: JSONObject): EsitoAzione
+
+    /** Cosa farebbe, senza farlo: è la riga che aspetta il tocco. Nullo se da [argomenti] non si capisce. */
+    suspend fun anteprima(argomenti: JSONObject): Anteprima? = Anteprima(descrizione, "Fallo", argomenti)
 
     /** [ricevuta] è quella data da [esegui] quando l'azione è riuscita. Vero solo se adesso è davvero disfatta. */
     suspend fun annulla(ricevuta: String): Boolean = false
@@ -46,12 +53,31 @@ enum class Costo {
 }
 
 sealed interface EsitoAzione {
-    /** [frase] è ciò che si legge nel filo; con [ricevuta] l'azione si può annullare. */
-    data class Fatta(val frase: String, val ricevuta: String? = null) : EsitoAzione
+    /** Ciò che si legge nel filo, e che il modello riceve come esito. */
+    val frase: String
 
-    /** [frase] dice cosa non è andato, con parole di chi usa il telefono. */
-    data class NonRiuscita(val frase: String) : EsitoAzione
+    /** Con [ricevuta] l'azione si può annullare. [annulla] e [dopo]: vedi [Disfa]. [tocco] e [seguiti]: vedi [CosaNelFilo.Azione]. */
+    data class Fatta(
+        override val frase: String,
+        val ricevuta: String? = null,
+        val annulla: String = Disfa.ANNULLA,
+        val dopo: String? = null,
+        val tocco: Seguito? = null,
+        val seguiti: List<Seguito> = emptyList(),
+    ) : EsitoAzione
+
+    /**
+     * [frase] dice cosa non è andato, o cosa manca, con parole di chi usa il telefono. [seguiti]: l'altra strada; con
+     * [daScegliere] sono le risposte a una domanda.
+     */
+    data class NonRiuscita(override val frase: String, val seguiti: List<Seguito> = emptyList(), val daScegliere: Boolean = false) : EsitoAzione
 }
+
+/** [frase]: tutto ciò che farebbe, per intero. [invito]: la parola che la fa partire, con [argomenti]. */
+data class Anteprima(val frase: String, val invito: String, val argomenti: JSONObject)
+
+/** Fra gli argomenti: quando l'utente ha scritto la frase. «Fra dieci minuti» si conta da lì. */
+const val SCRITTA = "_scritta"
 
 /** L'azione come la vuole il modello: nome, descrizione e parametri in JSON Schema. */
 fun Azione.perIlModello(): JSONObject {

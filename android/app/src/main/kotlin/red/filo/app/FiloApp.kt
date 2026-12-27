@@ -17,6 +17,7 @@ import red.filo.app.comune.ConServizi
 import red.filo.app.comune.ImpostazioniAndroid
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.PermessiAndroid
+import red.filo.app.comune.PrimaLeFrasi
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.FiloNellArchivio
@@ -58,7 +59,7 @@ class ServiziVeri(override val contesto: Context, elenco: List<Area>) : Servizi 
     override val archivio by lazy { Archivio.apri(contesto) }
     override val filo by lazy { FiloNellArchivio(archivio.eventi(), { aree.azioni }) }
     override val ricerca by lazy { RicercaNellArchivio(archivio.ricerca()) }
-    override val modello by lazy { aree.modello ?: SenzaModello }
+    override val modello by lazy { PrimaLeFrasi(aree.modello ?: SenzaModello, aree::capisci) }
     override val componenti = ComponentiAndroid(contesto)
     override val permessi = PermessiAndroid(contesto, componenti)
     override val impostazioni by lazy { ImpostazioniAndroid(contesto) }

@@ -23,6 +23,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `modello` | chi risponde: lo porta un'area sola |
 | `risultati` | le righe sopra la barra mentre si scrive: le porta la ricerca, le mostra chi ha una barra |
 | `domande` | dove va una frase mandata a Filo, e il menu di «Chiedi a Filo»: lo porta un'area sola |
+| `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: `PrimaLeFrasi` la prova davanti a ogni domanda |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
@@ -65,6 +66,14 @@ Le cose che non si vedono dal codice:
 
 - **Annulla sopravvive alla chiusura.** Il filo salva il nome dell'azione e la sua
   ricevuta, non una funzione. Per questo il nome di un'azione non si cambia più.
+- **Un'azione parte solo da `servizi.esegui(...)`**, mai da `azione.esegui`: è lì che si
+  scrive la riga nel filo. `daFuori = true` se fra ciò che il modello ha letto c'è un
+  testo che l'utente non ha scritto (un allegato, una notifica, una pagina, l'esito di una
+  ricerca): non parte niente, e resta la riga che aspetta il tocco. `scritta` è quando
+  l'utente ha scritto la frase, anche per una rimasta in coda.
+- **Le parole di una riga** («Cambia», «Apri», l'altra strada) sono dati, `Seguito`. Chi
+  mostra il filo passa a `MessaggioDelFilo` un `alSeguito` che chiama
+  `servizi.segui(evento, seguito)`: senza, le parole non si vedono.
 - **Una voce di ricerca dice come si apre con un dato**, mai con una funzione: sta in
   tabella, e vale dopo un riavvio.
 - **Un testo scritto da altri fa nascere una proposta, mai un'azione**: `alTocco` è

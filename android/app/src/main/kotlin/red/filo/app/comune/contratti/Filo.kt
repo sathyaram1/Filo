@@ -35,7 +35,17 @@ sealed interface CosaNelFilo {
     data class Risposta(val testo: String, val finita: Boolean, val errore: ErroreModello? = null) : CosaNelFilo
 
     /** [disfa]: come si annulla, se si può. Resta scritto: «Annulla» funziona anche dopo che Filo è stato chiuso. */
-    data class Azione(val testo: String, val disfa: Disfa? = null, val annullata: Boolean = false) : CosaNelFilo
+    data class Azione(
+        val testo: String,
+        val disfa: Disfa? = null,
+        val annullata: Boolean = false,
+        /** Cosa fa il tocco sulla riga: riapre la cosa. */
+        val tocco: Seguito? = null,
+        /** Cos'altro si può fare: il primo si vede a destra se non c'è [disfa], gli altri nella pressione lunga. */
+        val seguiti: List<Seguito> = emptyList(),
+        /** Vero se [testo] è una domanda: allora i [seguiti] si vedono tutti, uno per riga. */
+        val daScegliere: Boolean = false,
+    ) : CosaNelFilo
 
     /**
      * Le cose numerose stanno ripiegate: «64 notifiche, fra cui…». [riferimento]: con cosa l'area ritrova il contenuto.
@@ -54,10 +64,35 @@ sealed interface CosaNelFilo {
     data class Nota(val testo: String) : CosaNelFilo
 }
 
-/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. [parola]: come si chiama il gesto, «Rimetti» per una cosa tolta. */
-data class Disfa(val azione: String, val ricevuta: String, val parola: String = "Annulla")
+/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. */
+data class Disfa(
+    val azione: String,
+    val ricevuta: String,
+    /** Come si chiama il gesto: «Annulla», «Rimetti» per una cosa tolta, o una parola più precisa come «Spegni». */
+    val parola: String = ANNULLA,
+    /** Ciò che resta da sapere una volta annullata, sotto la riga. */
+    val dopo: String? = null,
+) {
+    companion object {
+        const val ANNULLA = "Annulla"
+    }
+}
 
 const val RIMETTI = "Rimetti"
+
+/**
+ * Una parola di una riga del filo che fa partire un'altra azione, o la stessa con altri [argomenti] (JSON). È un dato, e vale
+ * dopo un riavvio. La esegue `Servizi.segui`, e solo da un tocco.
+ */
+data class Seguito(
+    val testo: String,
+    val azione: String,
+    val argomenti: String,
+    /** Vero se apre soltanto e la riga resta com'è; falso se la riga diventa l'esito. */
+    val resta: Boolean = false,
+    /** La frase in attesa di rete di cui prende il posto: il tocco la toglie, e non parte due volte. */
+    val frase: Long? = null,
+)
 
 enum class EsitoAnnulla {
     ANNULLATA,
