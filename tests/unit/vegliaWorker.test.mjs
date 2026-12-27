@@ -79,7 +79,7 @@ describe('il giudizio', () => {
     assert.match(g, /git push --dry-run/);
     assert.doesNotMatch(g, /["`$\\]/);
     assert.ok(!g.includes(B), 'un codice lungo si accorcia');
-    assert.match(testoGuasto({ fermoMs: 21 * MIN, attesa: { nome: 'WebFetch', comando: 'https://x.test' } }), /^guasto: permessi webfetch: /);
+    assert.match(testoGuasto({ fermoMs: 21 * MIN, attesa: { nome: 'WebFetch', comando: 'https://x.test' } }), /^guasto: strumento worker: strumento senza risposta: .*WebFetch «https:\/\/x\.test»/);
     assert.match(testoGuasto({ fermoMs: 21 * MIN, attesa: null, tracceViste: false }), /^guasto: strumento worker: worker fermo da 21 minuti .*transcript non visibile/);
   });
 });
