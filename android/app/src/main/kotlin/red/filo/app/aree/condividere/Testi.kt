@@ -38,7 +38,8 @@ internal fun rtfInTesto(da: File, a: File) = da.inputStream().buffered().use { g
             val c = leggi.read()
             if (c < 0) break
             when (c.toChar()) {
-                '{' -> fuori.addLast(salta to ripieghi)
+                // Un documento vero ne apre poche decine: di più è fatto apposta per riempire la memoria.
+                '{' -> if (fuori.size < 10_000) fuori.addLast(salta to ripieghi) else throw NonPreso(ROVINATO)
                 '}' -> { fuori.removeLastOrNull()?.let { (s, r) -> salta = s; ripieghi = r }; daSaltare = 0 }
                 '\r', '\n' -> Unit
                 '\\' -> {
