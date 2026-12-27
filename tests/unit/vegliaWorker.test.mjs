@@ -102,6 +102,9 @@ describe('la veglia', () => {
     let n = 0;
     const e = await veglia({ ...o, leggi: () => s({ finito: (n += 1) > 2, tempi: [o.adesso()] }), rilascia: () => assert.fail('non si rilascia') });
     assert.deepEqual(e, { uscita: USCITA_FINITO, testo: TESTO_FINITO });
+    // Il punto del ruolo a cui il testo rimanda esiste (#4060).
+    const punto = /«([^»]+)»/.exec(TESTO_FINITO)[1];
+    assert.match(readFileSync(join(import.meta.dirname, '..', '..', 'routines', 'roles', 'orchestrator.md'), 'utf8'), new RegExp(`^${punto}`, 'm'));
   });
 
   test('un worker fermo: rilascio col guasto, 3, e a chi guida solo la riga fissa', async () => {
@@ -718,7 +721,7 @@ describe('il tetto di costo di un compito', () => {
   });
 
   // #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è rilasciato, e la veglia rilanciata diceva «Worker
-  // finito, riparti dal passo 0»: chi guida il giro lanciava un altro worker accanto a quello ancora acceso.
+  // finito»: chi guida il giro lanciava un altro worker accanto a quello ancora acceso.
   test('un\'uscita 3 per un worker fermo lascia il segno senza fermata, e la veglia rilanciata ripete di chiudere il giro', async () => {
     const segni = [];
     let rilasciato = false;
@@ -749,10 +752,8 @@ describe('il tetto di costo di un compito', () => {
     assert.deepEqual(finito, { uscita: USCITA_FINITO, testo: TESTO_FINITO });
   });
 
-  test('le istruzioni di chi guida il giro dicono di fermare il worker oltre il tetto, e con cosa', async () => {
+  test('il gancio di chi guida il giro dice di fermare il worker oltre il tetto, e con cosa', async () => {
     const { AL_POSTO_VIVO } = await import('../../scripts/lib/orchestratore-cieco.mjs');
-    const ruolo = readFileSync(join(REPO, 'routines', 'roles', '_veglia.md'), 'utf8');
-    assert.match(ruolo, /oltre\s+il tetto di costo[\s\S]{0,200}Ferma il worker prima di chiudere, con lo strumento TaskStop/);
     assert.match(AL_POSTO_VIVO, /oltre il tetto di costo\): se ti dice di fermare il worker fermalo con TaskStop/);
   });
 

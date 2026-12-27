@@ -15,6 +15,7 @@ import { leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi } from '../sc
 import { righeAttese } from './stato-attese.mjs';
 import { giorniInterventi, righeCosti, righeFermi, righeInterventi } from './manutentore-fermi-costi.mjs';
 import { righePosti } from './manutentore-posti.mjs';
+import { istanteIso } from './stato-pause.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
 import { tutteLePagine } from './rapporti-pagine.mjs';
@@ -138,6 +139,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
   account <A|B> spento|acceso | account primo <A|B|alterna> | routine spente|accese
+  pausa togli <voce>                       (voci e pause in stato; colpi a zero, la voce riprova al giro dopo)
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
   chat [--stampa]
   feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> (campi: SPEC-DOMANDE § 3.1) | domanda-fine <ruolo> - | --togli
@@ -584,6 +586,15 @@ export const COMANDI = Object.freeze({
       const dati = arg === 'primo' ? { primo: argv[2] === 'alterna' ? '' : argv[2] } : { [argv[2] === 'spento' ? 'spegni' : 'accendi']: arg };
       const r = await chiama(cred, 'account', dati);
       return esito(r, (x) => `Account: primo ${x.primo || 'alternanza'}; spenti ${Object.entries(x.spenti || {}).filter(([, v]) => v).map(([k]) => k).join(', ') || 'nessuno'}.`);
+    },
+  },
+  // Quali voci hanno una pausa lo sa il server, che rifiuta le altre col loro elenco (#2560).
+  pausa: {
+    vuoleArg: true,
+    valida: ([, a, b]) => (a === 'togli' && b ? '' : 'pausa togli <voce>'),
+    async esegui({ argv, cred }) {
+      const r = await chiama(cred, 'pausa.togli', { voce: String(argv[2]) });
+      return esito(r, (x) => `Pausa di ${x.voce} tolta (era fino a ${istanteIso(x.eraFinoMs)}, fallimenti di fila ${Number(x.colpi) || 0}): riprova al prossimo giro, entro dieci minuti.`);
     },
   },
   routine: {

@@ -155,10 +155,10 @@ export function scriviRichiesta(root, { ramo = '', richiesta, radiceServer = '' 
   });
 }
 
-/** Dal payload del verificatore, la sola richiesta: la serie delle critiche passate al lettore non serve. PURA. */
-export function richiestaDalPayload(payload) {
+/** Dal payload, la sola richiesta: la serie delle critiche passate al lettore non serve. `inPiu`: altri campi. PURA. */
+export function richiestaDalPayload(payload, inPiu = []) {
   const p = payload && typeof payload === 'object' ? payload : {};
-  const campi = ['id', 'num', 'feedback', 'decisioni', 'provvisorie', 'immagini'];
+  const campi = ['id', 'num', ...inPiu, 'feedback', 'decisioni', 'provvisorie', 'immagini'];
   const out = Object.fromEntries(campi.filter((k) => p[k] !== undefined && p[k] !== null).map((k) => [k, p[k]]));
   const esterni = Object.entries((p.fileEsterni && typeof p.fileEsterni === 'object') ? p.fileEsterni : {})
     .filter(([k]) => campi.includes(k.split('.')[0]));
@@ -228,7 +228,7 @@ export function ramoCorrente(root) {
  */
 export function letturaMancante(root, head, { ramo = ramoCorrente(root), dir = '' } = {}) {
   if (!leggiRichiesta(root, { ramo, dir })) return '';
-  const comando = 'lancia il sotto-agente della lettura (il passo «La lettura del diff» del tuo ruolo) e aspetta il suo testo';
+  const comando = 'lancia il sotto-agente della lettura (il blocco «La lettura del diff, già pronta» in fondo alle tue istruzioni) e aspetta il suo testo';
   const rifai = `${RIFAI_FASCICOLO[0].toUpperCase()}${RIFAI_FASCICOLO.slice(1)}, poi ${comando}`;
   const r = leggiRicevuta(root, { dir });
   if (!r || !r.head) return `critica non registrata: manca la lettura del diff, che nella verifica piena viene dopo il tuo verdetto e prima della registrazione, e il suo fascicolo non è stato preparato. ${rifai}; poi rilancia lo stesso comando.`;

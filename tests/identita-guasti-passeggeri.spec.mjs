@@ -120,27 +120,6 @@ test('un token revocato: senza il sì il canale non ricomincia, col sì crea l�
   expect(visti.signUp).toBe(nate + 1);
 });
 
-// Le righe del registro d'uso in coda sono del portafoglio che si lascia: nessuna passerebbe più (#1601).
-test('ricominciare con dei consumi ancora da registrare li toglie dalla coda, e lo dice', async ({ app, openTab }) => {
-  const page = await openTab('filo://credits/credits.html');
-  await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
-  modoToken = 'revocato';
-  await app.evaluate(() => globalThis.SN_WALLET_MAIN.expireIdentityForTest());
-  await app.evaluate(async () => {
-    const riga = (action) => globalThis.SN_WALLET.usageRow({ pseudonym: 'abcdef0123456789', action, model: 'm', servedBy: 'Fake', usage: {}, costUsd: 0.0001, credits: 0.2 });
-    await globalThis.SN_STORAGE.setRaw('walletUsageQueue', [riga('UNO'), riga('DUE'), riga('TRE')]);
-    await globalThis.SN_WALLET_MAIN.rileggiCodaPerTest();
-  });
-  expect((await app.evaluate(() => globalThis.SN_WALLET_MAIN.usageLogStatus())).pending).toBe(3);
-
-  const r = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reset_identity', confermato: true }, s), DA_CREDITI);
-  expect(r.ok).toBe(true);
-  expect(r.righeTolte).toBe(3);
-  const stato = await app.evaluate(() => globalThis.SN_WALLET_MAIN.usageLogStatus());
-  expect(stato).toMatchObject({ pending: 0, discarded: 3, discardedBy: { ricomincia: 3 } });
-  expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('walletUsageQueue', null))).toBeNull();
-});
-
 // La cartella dati va preparata PRIMA dell'avvio (l'identità si legge lì), quindi Filo si lancia qui.
 test('identità illeggibile con un portafoglio su disco: nessuna identità nuova in silenzio, e ricominciare mette da parte il portafoglio', async () => {
   const userData = cartellaTemporanea('filo-identita-illeggibile-');

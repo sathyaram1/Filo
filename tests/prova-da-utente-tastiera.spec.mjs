@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import * as d from './agent/driver.mjs';
 import { apriFiloPerLaProva } from './agent/provaPreparazione.mjs';
 import { eseguiMossa } from './agent/provaMosse.mjs';
+import { paginaBarraIndirizzo } from './helpers/barraIndirizzo.mjs';
 
 test.setTimeout(120_000);
 
@@ -69,11 +70,6 @@ for (const [nome, apri] of [
     const fuoco = await eseguiMossa(app, shell, { azione: 'clic', segno: voce.i }, map, null);
     return { map, fuoco: await eseguiMossa(app, shell, { azione: 'tasto', tasto: 'Ctrl+T' }, map, fuoco) };
   }],
-  ['con Ctrl+L premuto dopo un clic sulla barra', async (app, shell) => {
-    const { map, voce } = await segno(app, shell, nellaBarra(/^Modulo$/));
-    const fuoco = await eseguiMossa(app, shell, { azione: 'clic', segno: voce.i }, map, null);
-    return { map, fuoco: await eseguiMossa(app, shell, { azione: 'tasto', tasto: 'Ctrl+L' }, map, fuoco) };
-  }],
   // Un tasto che Filo si prende dopo un clic nella pagina: la tastiera non resta alla pagina lasciata.
   ['con Ctrl+T premuto dopo un clic in un campo della pagina', async (app, shell) => {
     const { map, voce } = await segno(app, shell, (x) => x.label === 'Nome' && x.page === 'view');
@@ -94,6 +90,31 @@ for (const [nome, apri] of [
     }
   });
 }
+
+test('la barra dell\'indirizzo aperta con Ctrl+L riceve i tasti dopo, col clic sulla barra o senza nessun clic', async () => {
+  const { app, shell } = await sulModulo();
+  try {
+    // Senza un clic prima: copia l'indirizzo, ed Esc la chiude.
+    const tasto = (t) => eseguiMossa(app, shell, { azione: 'tasto', tasto: t }, [], null);
+    await app.evaluate(({ clipboard }) => clipboard.writeText('roba di prima'));
+    await tasto('Ctrl+L');
+    await expect((await paginaBarraIndirizzo(app)).locator('#indirizzo')).toHaveValue(/\/modulo$/);
+    await tasto('Ctrl+C');
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(`${base}/modulo`);
+    await tasto('Escape');
+    expect(await app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.barraIndirizzo.aperta)).toBe(false);
+
+    const { map, voce } = await segno(app, shell, nellaBarra(/^Modulo$/));
+    let fuoco = await eseguiMossa(app, shell, { azione: 'clic', segno: voce.i }, map, null);
+    fuoco = await eseguiMossa(app, shell, { azione: 'tasto', tasto: 'Ctrl+L' }, map, fuoco);
+    const campo = (await paginaBarraIndirizzo(app)).locator('#indirizzo');
+    await expect(campo).toHaveValue(/\/modulo$/);
+    await eseguiMossa(app, shell, { azione: 'scrivi', testo: 'ciao' }, map, fuoco);
+    await expect(campo).toHaveValue('ciao');
+  } finally {
+    await d.closeFilo(app);
+  }
+});
 
 test('la scheda aperta da un collegamento riceve il testo scritto subito dopo', async () => {
   const { app, shell } = await sulModulo();

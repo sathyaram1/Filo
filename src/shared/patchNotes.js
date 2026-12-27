@@ -9,6 +9,15 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.49', date: '2026-12-27',
+      features: [
+        { testo: 'Ctrl+L (Cmd+L su Mac) fa comparire in alto, sopra la pagina, la barra con l\'indirizzo già selezionato: con Ctrl+C lo copi, oppure ne scrivi un altro e premi Invio. Esc o un clic nella pagina la chiudono.', segnalazione: 1476 },
+      ],
+      fixes: [
+        { testo: 'Se nella home clicchi un suggerimento e poi un altro, nel campo resta solo il secondo. Quello che avevi scritto tu non si tocca.', segnalazione: 1705 },
+      ],
+    },
+    {
       version: '0.3.48', date: '2026-12-27',
       features: [
         { testo: 'La sera, mentre non usi il computer, Filo rilegge le ricerche della home che non hanno trovato niente e impara cosa volevi dire: il giorno dopo la stessa ricerca lo trova. Nella home una riga dice cosa ha imparato, e ogni cosa si annulla. Si spegne in Preferenze, alla voce Riflessione.', segnalazione: 3450 },
@@ -19,7 +28,7 @@
       fixes: [
         { testo: 'Se il motore di ricerca rifiuta una ricerca di Filo, Filo riprova da solo, e se non basta ti dice che la ricerca non è riuscita. Prima poteva risponderti che sul web non c\'era niente.', segnalazione: 3130 },
         { testo: 'Un comando che cancella, se lo scrivi tu nella home, chiede di nuovo solo un OK. Se lo incolli vuole ancora la parola «conferma».', segnalazione: 1909 },
-        { testo: 'Se nella home clicchi un suggerimento e poi un altro, nel campo resta solo il secondo. Quello che avevi scritto tu non si tocca.', segnalazione: 1705 },
+        { testo: 'Se chiedi a Filo «quanto mi resta questa settimana?» risponde con la percentuale e il giorno in cui si azzera. Nelle Opzioni il costo di ogni modello è scritto in dollari: i crediti non ci sono più.', segnalazione: 3239 },
       ],
     },
     {

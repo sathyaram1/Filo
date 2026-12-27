@@ -97,11 +97,11 @@ test('a ovest di Greenwich lunedì 00:00 UTC è domenica sera: la frase dice l\'
 });
 
 test('il 402 diventa ovunque la frase del limite: mai «crediti finiti»', () => {
-  const p = W.outOfCreditsMessage({ ora: MAR });
+  const p = W.tettoRaggiuntoMessage({ ora: MAR });
   assert.match(p, /^hai raggiunto il limite di questa settimana\. Si riparte lunedì\./);
   assert.doesNotMatch(p, /credit/i);
-  assert.match(W.outOfCreditsMessage({ fallbackFailed: true, ora: MAR }), /limite di questa settimana: si riparte lunedì/);
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: true, hasWallet: false }), /la tua chiave OpenRouter non ha più credito/);
+  assert.match(W.tettoRaggiuntoMessage({ fallbackFailed: true, ora: MAR }), /limite di questa settimana: si riparte lunedì/);
+  assert.match(W.tettoRaggiuntoMessage({ usingOwnKey: true, hasWallet: false }), /la tua chiave OpenRouter non ha più credito/);
   const e = new Error('OpenRouter 402: no');
   e.status = 402; e.provider = 'openrouter'; e.keySource = 'personal';
   const frase = globalThis.SN_CHAT_ERRORS.friendly(e);

@@ -1,0 +1,109 @@
+package red.filo.app.comune.contratti
+
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import red.filo.app.comune.archivio.FiloNellArchivio
+import red.filo.app.finti.AzioneFinta
+import red.filo.app.finti.FiloFinto
+import red.filo.app.finti.ServiziFinti
+
+/** Le stesse prove per il filo vero e per quello finto: se divergono, chi prova col finto si sbaglia. */
+abstract class FiloTest {
+    protected val luce = AzioneFinta()
+    private var disfatte = 0
+
+    /** Per disfarla ci vuole un po', come per quelle vere: è lì in mezzo che arriva il secondo tocco. */
+    private val lenta = object : Azione by AzioneFinta("azione_lenta") {
+        override suspend fun annulla(ricevuta: String): Boolean {
+            delay(50)
+            disfatte++
+            return true
+        }
+    }
+    protected val azioni = listOf(luce, lenta)
+    private var ora = 1_000L
+    protected fun adesso() = ora++
+
+    abstract val filo: Filo
+    private suspend fun cose(quanti: Int = 200) = filo.flusso(quanti).first().map { it.cosa }
+
+    @Test
+    fun `ogni tipo di cosa torna com'era, nell'ordine in cui è arrivata`() = runTest {
+        val tutte = listOf(
+            CosaNelFilo.Domanda("Cosa c'è qui?", listOf(Allegato.Testo("ciao"), Allegato.Link("https://esempio.it", "Esempio"), Allegato.Immagine("content://foto/1", "image/png"), Allegato.File("content://file/2", "conto.pdf", "application/pdf", 1200))),
+            CosaNelFilo.Risposta("Un conto", finita = true),
+            CosaNelFilo.Azione("Luce accesa in cucina", Disfa("accendi_luce", "cucina")),
+            CosaNelFilo.Gruppo("64 notifiche", 64, listOf("Posta: due nuove", "Meteo"), "2026-12-22"),
+            CosaNelFilo.Nota("Ho tolto il suono a Calcetto"),
+        )
+        tutte.forEach { filo.aggiungi(it) }
+        assertEquals(tutte, cose())
+        assertEquals("ne dà solo quanti se ne chiedono, i più recenti", tutte.takeLast(2), cose(2))
+    }
+
+    @Test
+    fun `una risposta cresce al suo posto, e può interrompersi`() = runTest {
+        val id = filo.aggiungi(CosaNelFilo.Risposta("", finita = false)).id
+        filo.aggiungi(CosaNelFilo.Nota("dopo"))
+        assertTrue(filo.aggiorna(id, CosaNelFilo.Risposta("Sono", finita = false)))
+        assertTrue(filo.aggiorna(id, CosaNelFilo.Risposta("Sono le", finita = true, errore = ErroreModello.RETE)))
+        assertEquals(listOf(CosaNelFilo.Risposta("Sono le", true, ErroreModello.RETE), CosaNelFilo.Nota("dopo")), cose())
+    }
+
+    @Test
+    fun `una cosa tolta sparisce, non si riscrive, e rimessa torna al suo posto`() = runTest {
+        val prima = filo.aggiungi(CosaNelFilo.Nota("prima"))
+        filo.aggiungi(CosaNelFilo.Nota("dopo"))
+        filo.togli(prima.id)
+        assertFalse(filo.aggiorna(prima.id, CosaNelFilo.Nota("fantasma")))
+        assertEquals(listOf(CosaNelFilo.Nota("dopo")), cose())
+        repeat(2) { filo.rimetti(prima) }
+        assertEquals(listOf(CosaNelFilo.Nota("prima"), CosaNelFilo.Nota("dopo")), cose())
+    }
+
+    @Test
+    fun `Annulla disfa l'azione una volta sola, anche con due tocchi insieme`() = runTest {
+        val id = filo.aggiungi(CosaNelFilo.Azione("Fatto", Disfa(lenta.nome, "1"))).id
+        val esiti = List(2) { async { filo.annulla(id) } }.awaitAll()
+        assertEquals(listOf(EsitoAnnulla.ANNULLATA, EsitoAnnulla.NIENTE_DA_ANNULLARE), esiti)
+        assertEquals(1, disfatte)
+        assertTrue((cose().single() as CosaNelFilo.Azione).annullata)
+    }
+
+    @Test
+    fun `un'azione che non si riesce a disfare resta com'era, e il resto non si annulla`() = runTest {
+        luce.siDisfa = false
+        val si = CosaNelFilo.Azione("Luce accesa in cucina", Disfa(luce.nome, "cucina"))
+        val id = filo.aggiungi(si).id
+        assertEquals(EsitoAnnulla.NON_RIUSCITA, filo.annulla(id))
+        assertEquals(si, cose().single())
+        assertEquals("chi la sapeva disfare non c'è più", EsitoAnnulla.NON_RIUSCITA, filo.annulla(filo.aggiungi(CosaNelFilo.Azione("x", Disfa("sparita", "1"))).id))
+        for (cosa in listOf(CosaNelFilo.Azione("App aperta"), CosaNelFilo.Nota("x"))) assertEquals(EsitoAnnulla.NIENTE_DA_ANNULLARE, filo.annulla(filo.aggiungi(cosa).id))
+        assertEquals(EsitoAnnulla.NIENTE_DA_ANNULLARE, filo.annulla(999))
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class FiloFintoTest : FiloTest() {
+    override val filo = FiloFinto(azioni = { azioni }, adesso = ::adesso)
+}
+
+@RunWith(AndroidJUnit4::class)
+class FiloNellArchivioTest : FiloTest() {
+    private val archivio = ServiziFinti(ApplicationProvider.getApplicationContext()).archivio
+    override val filo = FiloNellArchivio(archivio.eventi(), { azioni }, ::adesso)
+
+    @After
+    fun chiudi() = archivio.close()
+}

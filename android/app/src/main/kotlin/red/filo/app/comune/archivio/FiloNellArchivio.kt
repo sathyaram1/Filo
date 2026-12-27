@@ -1,0 +1,52 @@
+package red.filo.app.comune.archivio
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.EsitoAnnulla
+import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.Filo
+
+/** Il filo vero, nella tabella degli eventi. [azioni]: chi sa disfare, cercato per nome quando serve. */
+class FiloNellArchivio(
+    private val tabella: TabellaEventi,
+    private val azioni: () -> List<Azione>,
+    private val adesso: () -> Long = System::currentTimeMillis,
+) : Filo {
+    private val unoAllaVolta = Mutex()
+
+    override fun flusso(quanti: Int): Flow<List<Evento>> = tabella.ultimi(quanti).map { righe -> righe.map { it.evento() } }
+
+    override suspend fun aggiungi(cosa: CosaNelFilo): Evento {
+        val quando = adesso()
+        return Evento(tabella.aggiungi(cosa.riga(0, quando)), quando, cosa)
+    }
+
+    override suspend fun aggiorna(id: Long, cosa: CosaNelFilo): Boolean =
+        cosa.scritta().let { tabella.aggiorna(id, it.tipo, it.testo, it.dati) > 0 }
+
+    override suspend fun togli(id: Long) = tabella.togli(id)
+
+    override suspend fun rimetti(evento: Evento) {
+        if (tabella.leggi(evento.id) == null) tabella.aggiungi(evento.cosa.riga(evento.id, evento.quando))
+    }
+
+    override suspend fun annulla(id: Long): EsitoAnnulla = unoAllaVolta.withLock {
+        annulla(tabella.leggi(id)?.evento()?.cosa, azioni()) { aggiorna(id, it) }
+    }
+
+    private fun CosaNelFilo.riga(id: Long, quando: Long) = scritta().let { RigaEvento(id, quando, it.tipo, it.testo, it.dati) }
+    private fun RigaEvento.evento() = Evento(id, quando, CosaScritta(tipo, testo, dati).letta())
+}
+
+/** La regola di «Annulla», la stessa per il filo vero e per quello finto. */
+suspend fun annulla(cosa: CosaNelFilo?, azioni: List<Azione>, scrivi: suspend (CosaNelFilo.Azione) -> Unit): EsitoAnnulla {
+    val fatta = cosa as? CosaNelFilo.Azione
+    val disfa = fatta?.disfa?.takeUnless { fatta.annullata } ?: return EsitoAnnulla.NIENTE_DA_ANNULLARE
+    if (azioni.find { it.nome == disfa.azione }?.annulla(disfa.ricevuta) != true) return EsitoAnnulla.NON_RIUSCITA
+    scrivi(fatta.copy(annullata = true))
+    return EsitoAnnulla.ANNULLATA
+}

@@ -387,23 +387,23 @@ Accoglienza.init({
   // La scheda ha davanti una conversazione aperta: «Riprendiamola» non la sostituisce con l'intervista (#1297). La
   // home no: è il filo, che si rilegge intero quando l'intervista finisce.
   chatInCorso: () => sending || body.dataset.state === 'thread',
-  // Filo può rispondere: la frase su perché non poteva se ne va, e coi suggerimenti la carta dei Crediti (#869: senza
+  // Filo può rispondere: la frase su perché non poteva se ne va, e coi suggerimenti la carta dell'uso (#869: senza
   // modello chiamato, la home li rilegge e basta).
   allApertura: () => { mostraSenzaModello(''); loadDashboard().catch(() => {}); },
   // Solo le bolle: nel filo ci sono anche i segni dei giorni e le righe delle azioni (#869).
-  soloRisposteSenzaCrediti: () => {
+  soloRisposteSenzaChiave: () => {
     const bolle = [...bubblesEl.querySelectorAll('.dash-bubble')];
-    return bolle.some((b) => b.dataset.senzaCrediti === '1')
-      && bolle.every((b) => b.dataset.senzaCrediti === '1' || b.classList.contains('dash-bubble-user'));
+    return bolle.some((b) => b.dataset.senzaChiave === '1')
+      && bolle.every((b) => b.dataset.senzaChiave === '1' || b.classList.contains('dash-bubble-user'));
   },
   // Arrivato il modello, l'ultima domanda rimasta senza risposta parte come col suo «Riprova» (#1692.1): quello che
-  // l'utente ha scritto non si perde. Le altre risposte «senza crediti» non sono più vere e se ne vanno.
-  riprovaSenzaCrediti: () => {
-    const bolle = [...bubblesEl.querySelectorAll('.dash-bubble[data-senza-crediti="1"]')];
-    const ultima = bolle.filter((b) => typeof b._riprovaConICrediti === 'function').at(-1);
+  // l'utente ha scritto non si perde. Le altre risposte «non posso rispondere» non sono più vere e se ne vanno.
+  riprovaSenzaChiave: () => {
+    const bolle = [...bubblesEl.querySelectorAll('.dash-bubble[data-senza-chiave="1"]')];
+    const ultima = bolle.filter((b) => typeof b._riprovaConLaChiave === 'function').at(-1);
     if (!ultima) return false;
     for (const b of bolle) if (b !== ultima) b.remove();
-    ultima._riprovaConICrediti();
+    ultima._riprovaConLaChiave();
     return true;
   },
   // Arrivano col messaggio appena scritto: la loro età parte da adesso.
@@ -510,7 +510,7 @@ self.SN_SPIEGAZIONI?.attacca(document.body, {
 });
 
 // L'esito del riscatto da dire in chat, o `null` se il messaggio non portava un invito: «non esiste» su una frase
-// qualsiasi («Cara Sara, come va?») vuol dire solo che non era un codice, e resta la risposta senza crediti.
+// qualsiasi («Cara Sara, come va?») vuol dire solo che non era un codice, e resta la risposta di sempre.
 const NON_ERA_UN_INVITO = new Set(['invalid_code', 'bad_code', 'not_reachable', 'no_identity', 'internal']);
 // Quello che un messaggio dell'utente aveva nel campo quando è partito: «Modifica» lo rimette lì (#2096).
 const composizioni = new WeakMap();
@@ -715,14 +715,14 @@ new ResizeObserver(() => {
   larghezzaCampo = w;
   if (inputEl.value) autoGrowInput();
 }).observe(inputEl);
-inputEl.addEventListener('focus', () => { Sistema.scrive({ entra: true }); preparaSaldo(); });
+inputEl.addEventListener('focus', () => { Sistema.scrive({ entra: true }); });
 
 // Evidenziazione live mentre si scrive: arancione = comando Filo (o sito),
 // azzurro = comando shell (solo in modalità terminale).
 inputEl.addEventListener('input', (e) => {
   testoDaFuori = testiDiAltri.dopoInput(e.inputType, inputEl.value, testoDaFuori);
   testoDelModello = richiesteDelModello.dopoInput(e.inputType, inputEl.value, testoDelModello);
-  Comandi.updateInputClass(); autoGrowInput(); Sistema.scrive(); preparaSaldo(); aggiornaTasto();
+  Comandi.updateInputClass(); autoGrowInput(); Sistema.scrive(); aggiornaTasto();
   // Ctrl+V porta il testo nell'evento `paste`, l'Incolla del menu di Filo in `data`.
   if (e.inputType === 'insertFromPaste') {
     const incollato = typeof e.data === 'string' ? e.data : testoIncollato;
@@ -737,17 +737,9 @@ window.SN_VOCE_CHAT?.collega({
   campo: inputEl, contenitore: inputForm, prima: sendBtn, ambito: document,
   invia: () => (inputForm.requestSubmit ? inputForm.requestSubmit() : inputForm.dispatchEvent(new Event('submit'))),
 });
-let esitoInChat = null;
-const opzRimediInChat = {
-  invia: send, classeBottone: 'dash-action-btn',
-  apriChiave: () => chrome.tabs.create({ url: 'filo://credits/credits.html#chiave' }),
-  onEsito: (id, frase) => { esitoInChat = frase ? { id, frase } : null; },
-};
 
 chrome.runtime.onMessage.addListener((msg) => {
-  if (msg?.type === MSG.CREDITS_WARNING && msg.id) {
-    avvisoCrediti(String(msg.id)).catch(() => {});
-  } else if (msg?.type === MSG.CHAT_ALLEGA && msg.dove === 'casa') {
+  if (msg?.type === MSG.CHAT_ALLEGA && msg.dove === 'casa') {
     // Le immagini lasciate sulla fila delle schede o sulla barra (#1623), già lette dal main. Un lotto arriva in due
     // tempi (#1623.4): prima quante sono, che hanno subito il loro segnaposto, poi le immagini.
     const lotto = typeof msg.lotto === 'string' ? msg.lotto.slice(0, 64) : '';
@@ -889,13 +881,12 @@ chrome.runtime.onMessage.addListener((msg) => {
     // disponibile, Filo si presenta subito invece di rimandare alla prossima
     // scheda nuova.
     if (msg.signedIn) Accoglienza.maybeOpenOnboardingLater();
-  } else if (msg?.type === MSG.CREDITS_CHANGED) {
-    if (msg.avvisoCrediti) riallineaRimediInChat().catch(() => {});
+  } else if (msg?.type === MSG.USO_CAMBIATO) {
     // Un invito riscattato da fuori (#651): il link aperto da un'altra
     // applicazione, o l'invito che aspettava questa installazione al primo
     // avvio. La spinta arriva a tutte le home: lo racconta chi lo prende.
     inCodaPopup(chiediBenvenuto);
-    // Con i crediti arriva anche il modo di rispondere: l'accoglienza che
+    // Con l'invito arriva anche il modo di rispondere: l'accoglienza che
     // aspettava parte adesso, come già fa all'accesso. Senza, chi entrava con
     // un invito la vedeva solo alla scheda dopo (#663).
     Accoglienza.maybeOpenOnboardingLater();
@@ -905,9 +896,6 @@ chrome.runtime.onMessage.addListener((msg) => {
     // rete dopo l'avvio, restava sul cartello «non posso rispondere» fino a
     // un ricaricamento (#663).
     risvegliaHome().catch(() => {});
-  } else if (msg?.type === MSG.GIFT_NOTICE) {
-    // L'owner ci ha regalato dei crediti (#210.4): la spinta arriva a ogni home, lo racconta chi lo prende (#664).
-    inCodaPopup(chiediRegalo);
   }
 });
 
@@ -931,9 +919,6 @@ chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === MSG.TAB_IN_VISTA && msg.inVista) segnaHomeVista();
 });
 if (!ACCANTO) send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
-// Si scioglie quando questa home ha avuto risposta sull'allarme del conto: gli spec la aspettano prima di cambiare chi è owner.
-let fineAllarmeOwner = () => {};
-const allarmeOwnerChiesto = new Promise((ok) => { fineAllarmeOwner = ok; });
 
 // I popup dell'avvio si incatenano, mai sovrapposti: l'avviso dell'invito
 // arriva quando arriva (quattro secondi dopo l'avvio), e può cadere in mezzo
@@ -1031,7 +1016,6 @@ if (ACCANTO) avviaAccanto();
       if (!shown) await maybeShowFeedbackRewards();
     } catch (_) {}
   });
-  inCodaPopup(chiediAllarmeOwner);
 })();
 
 // Hook per i test Playwright: rende azioni come farebbe una bolla di chat, senza l'LLM.
@@ -1043,5 +1027,4 @@ window.__filoDashActions = {
   getCwd: Term.getCwd,
   refreshAccountControl,
   ricompenseAvvio: () => ricompenseAvvio,
-  allarmeOwnerChiesto: () => allarmeOwnerChiesto,
 };

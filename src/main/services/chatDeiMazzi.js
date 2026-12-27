@@ -74,7 +74,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
         : String((meta && meta.name) || '');
       if (body) out.push(`Il commander del mazzo è ${body}`);
     }
-    // Stesso metro dei tag contestuali (§7): la lista entra solo se serve, perché ogni carta aggiunta la cambia.
+    // Stesso metro dei tag contestuali: la lista entra solo se serve, perché ogni carta aggiunta la cambia.
     const asks = [criterion, ...previousAsks].join(' ');
     if (deckNames.length && !globalThis.SN_DECK_OPINIONS.isContextFreeTag(asks)) {
       out.push(`Carte già nel mazzo: ${deckNames.join(', ')}`);

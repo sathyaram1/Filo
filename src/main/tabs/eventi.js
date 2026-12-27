@@ -196,7 +196,11 @@ class EventiSchede {
       this.setContentFullscreen(false);
     });
     collegaScorciatoie(wc, () => this.win);
-    wc.on('input-event', (_e, input) => { if (input.type === 'mouseDown') this._fineGiro({ annulla: true }); });
+    wc.on('input-event', (_e, input) => {
+      if (input.type !== 'mouseDown') return;
+      this._fineGiro({ annulla: true });
+      this.barraIndirizzo.clicFuori();
+    });
     this._sbGuardiaTastiera(tab, wc);
     // Una scheda di dietro che si carica si prende la tastiera da sola (#871.5): torna a quella davanti.
     wc.on('focus', () => setImmediate(() => {
@@ -209,7 +213,7 @@ class EventiSchede {
       // #514 — si segna qui perché questo evento arriva PRIMA che il documento
       // veda il tasto, ed è dentro quel giro che la pagina chiede lo schermo.
       tab._ultimoInputEsc = String(input.key || '') === 'Escape' || String(input.code || '') === 'Escape';
-      Strade.misura('inputScheda', tab, input);
+      if (this.barraIndirizzo.rilascio(input)) { event.preventDefault(); return; }
       if (staRegistrandoTasti(wc)) return;
       if (this.strato.tasto(input)) {
         event.preventDefault();

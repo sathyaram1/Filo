@@ -33,6 +33,17 @@ test('la scheda attiva con la finestra davanti, o col fuoco dichiarato dalla pag
   assert.equal(mittenteDavanti(null, true), false);
 });
 
+test('la chat accanto alla pagina è davanti quando è a vista, chiusa o sotto la home no', () => {
+  const win = finestra({ attiva: 2, fuoco: true });
+  let aVista = true;
+  win._filoTabs.chatAccanto = { visibile: () => aVista };
+  const sender = { win, tab: null, accanto: true };
+  assert.equal(mittenteDavanti(sender, false), true);
+  assert.equal(mittenteDavanti({ ...sender, win: { ...win, isFocused: () => false } }, false), false, 'Filo dietro un’altra applicazione');
+  aVista = false;
+  assert.equal(mittenteDavanti(sender, true), false);
+});
+
 test('la scheda davanti: l’attiva della finestra col fuoco; nessuna con Filo dietro un’altra applicazione', () => {
   assert.equal(schedaDavanti([finestra({ attiva: 2, fuoco: true })]).id, 'sito');
   assert.equal(schedaDavanti([finestra({ attiva: 2 }), finestra({ attiva: 1, fuoco: true })]).id, 'home');

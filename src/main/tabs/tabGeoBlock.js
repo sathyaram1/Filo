@@ -1,5 +1,5 @@
 // Rilevamento geo-block (livello 1 deterministico + livello 2 LLM) e regole d'azione (#151):
-// retry via proxy, proposta inline, escalation. Spec: docs/proxy-per-tab-spec.md §4-§5.
+// retry via proxy, proposta inline, escalation.
 // Mixin sul prototype di TabManager: `this` è l'istanza, come quando stava in tabs.js.
 
 const ProxyTab = require('../services/proxyTab');
@@ -25,7 +25,7 @@ const geoBlockMethods = {
   },
 
   // Dato un geo-block: retry silenzioso via datacenter, proposta inline se c'è un login
-  // attivo, niente se il sito è flaggato; escalation a residenziale UNA volta (spec §5).
+  // attivo, niente se il sito è flaggato; escalation a residenziale UNA volta.
   async _geoActOnDetected(tab) {
     if (!tab || !tab.geoBlock) return;
     const host = tab.geoBlock.host || '';
@@ -83,7 +83,7 @@ const geoBlockMethods = {
     let res = { ok: false };
     try { res = await this.setTabProxy(tab.id, country, { tier, daSola: 'automazione' }); } catch (_) { res = { ok: false }; }
     if (res && res.ok) {
-      // Informare, non chiedere (spec §5): toast discreto. La ri-rilevazione del
+      // Informare, non chiedere: toast discreto. La ri-rilevazione del
       // blocco dopo il reload proxato (se l'IP è bloccato) farà scattare l'escalation.
       this._geoToast(`Aperto da ${label}`);
       tab.geoRetry = { host, stage: tier === GeoBlockRules.TIERS.RESIDENTIAL ? 'residential_tried' : 'datacenter_tried' };
@@ -188,7 +188,7 @@ const geoBlockMethods = {
     } catch (_) {}
   },
 
-  // Livello 2 del rilevamento geo-block (docs/proxy-per-tab-spec.md §4): per i casi
+  // Livello 2 del rilevamento geo-block: per i casi
   // che i pattern deterministici non risolvono (403, pagina sostanzialmente
   // vuota, "non disponibile" generico) chiede al classificatore LLM cosa sia
   // il blocco. Il gate (shouldClassify) evita la chiamata sui casi non ambigui,

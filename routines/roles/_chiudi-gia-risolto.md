@@ -1,17 +1,15 @@
-Si chiude così, e poi si rilascia il biglietto:
+## Se è già tutto su main
+
+Chiudi così e rilascia:
 
 ```bash
-node scripts/routine-channel.mjs deliver status --status done --reason gia_risolto --fusione <sha> \
-  --notes "[cosa hai controllato, e dove]" --frase "[cosa trova adesso chi ha segnalato]"
+node scripts/routine-channel.mjs deliver status --status done --reason gia_risolto --fusione <sha> --notes "[cosa hai controllato]" --frase "[cosa trova adesso chi ha segnalato]"
 ```
 
-Un doppione aggiunge `--doppione-di <numero dell'originale>`, con la fusione dell'originale: il server vuole che sia
-sua (lo cita, o è quella del suo ramo), che l'originale sia chiuso e che la fusione venga dopo l'ultima riapertura
-di tutti e due. Il server ricontrolla la fusione e il ramo, nell'app e sul server: se rifiuta (exit 4), lavora il
-feedback come sempre e scrivi il motivo del rifiuto nel report. Se il rifiuto di un doppione nomina come buona la
-fusione registrata alla chiusura dell'originale, riconsegna una volta con quella.
+Un doppione aggiunge `--doppione-di <numero>` e porta la fusione dell'originale: dev'essere la sua, e venire dopo l'ultima
+riapertura di tutti e due. Se il server rifiuta, lavora la segnalazione e scrivi il motivo nel report; se rifiutando un
+doppione nomina la fusione buona, riconsegna una volta con quella.
 
-`payload.fusoRiaperto`, se c'è, dice che il feedback era già fuso (`fusione`) e l'ha riaperto la risposta a una domanda
-(`domanda`, col testo in `payload.decisioni`). Confronta la risposta, parole comprese, con quello che la fusione porta:
-se non chiede niente di più, chiudi con quella fusione, che il server accetta anche se è la propria; se chiede altro, è
-quello il lavoro.
+`payload.fusoRiaperto`, se c'è: il lavoro era già fuso (`fusione`) e l'ha riaperto la risposta a una `domanda`, che sta in
+`payload.decisioni`. Se la risposta, parole comprese, non chiede più di quello che la fusione porta, chiudi con quella
+fusione, che il server accetta anche se è la propria; se chiede altro, è quello il lavoro.

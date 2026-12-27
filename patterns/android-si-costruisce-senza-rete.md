@@ -9,7 +9,8 @@ rete va un comando solo, che insiste, e gli altri girano su ciò che ha portato:
 | Comando | Cosa fa |
 |---|---|
 | `npm run android:prepara` | installa l'SDK, riempie il deposito delle librerie e prova che senza rete tutto si compila; a deposito pieno esce in un secondo |
-| `npm run android:test` | prove sulla JVM (Robolectric), e compila quella sul telefono; offline |
+| `npm run android:test` | prove sulla JVM (Robolectric), disegna le viste, e compila le prove sul telefono; offline |
+| `npm run android:immagini` | solo le viste, in PNG da guardare; offline |
 | `npm run android:costruisci` | l'APK di debug, offline |
 | `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato |
 
@@ -46,10 +47,10 @@ Le versioni stanno solo in `android/gradle/libs.versions.toml`, SDK compreso, e
 una libreria non prevista ferma la costruzione. Dopo un cambio:
 
 1. `npm run android:prepara -- --aggiorna-verifica` riscrive le impronte da
-   capo, con aapt2 per tutti e tre i sistemi. Parte da un deposito vuoto: Gradle
-   dice cosa cerca, uno strato di dipendenze per lancio (sono una quarantina), e
-   il comando glielo porta, dal deposito di prima se ce l'ha. Dura circa undici
-   minuti. `--write-verification-metadata` di Gradle da solo non basta: salta
+   capo, con aapt2 e layoutlib per tutti e tre i sistemi. Parte da un deposito
+   vuoto: Gradle dice cosa cerca, uno strato di dipendenze per lancio (sono una
+   sessantina), e il comando glielo porta, dal deposito di prima se ce l'ha. Dura
+   circa diciotto minuti. `--write-verification-metadata` di Gradle da solo non basta: salta
    metà dei `.pom`, e un altro contenitore si ferma su quelli. E «riesce» non vuol
    dire «ha tutto»: il `.pom` di una versione che perde contro una più nuova, se
    manca, Gradle non lo nomina, ma dove c'è lo legge e lo vuole fra le impronte.
@@ -71,6 +72,9 @@ come gli strumenti dell'SDK, lo apre solo se ha l'impronta scritta nel progetto 
 lo lancia dal suo jar. Sta in `$GRADLE_USER_HOME/filo-android/gradle-<versione>`.
 Se Android Studio rimette quei file, git li ignora; la sentinella è in
 `tests/unit/android.test.mjs`.
+
+Su Linux i comandi girano con `LC_ALL=C.UTF-8`: senza, Java non sa scrivere un file
+con un accento nel nome, e i nomi delle prove li hanno.
 
 Una dipendenza che i comandi usano ma che non è fra gli ingressi di un task
 (come gli archivi di Robolectric) si aggiunge a `scaldaCache` in
@@ -113,14 +117,19 @@ delle impronte, che le crea, si fida solo dei depositi originali e può ancora
 aspettare. La copia segue l'originale: ciò che le manca si riprova da Central.
 
 La libreria grafica nativa di Robolectric (`nativeruntime-dist-compat`, 165 MB) è
-esclusa in `app/build.gradle.kts`, perché alle prove di adesso non serve. Torna, togliendo l'esclusione e riscrivendo le impronte, quando una prova
-userà un database (Room, SQLite) o guarderà un'immagine disegnata
-(`captureToImage`). Prima di aggiungere un altro file grande si guarda se una prova
-lo usa davvero.
+esclusa in `app/build.gradle.kts`, e le prove fanno senza: il database usa lo SQLite
+che sta nell'app, le immagini le disegna layoutlib, che arriva da Google. Sotto
+Robolectric `captureToImage` e lo SQLite di Android non funzionano. Prima di
+aggiungere un altro file grande si guarda se una prova lo usa davvero.
 
 `repo1.maven.org` rispondeva sempre 429: è lì che Robolectric cercherebbe da sé
 gli archivi `android-all`. Per questo sono una dipendenza di Gradle, e
 Robolectric gira in modalità offline.
+
+Robolectric prova comunque a preparare il suo SQLite nativo, e 4.18.1 non trova il
+proprio archivio se la cartella del progetto ha uno spazio nel nome: rossa la prima
+prova di ogni lancio, «Unable to load Robolectric native runtime library». Per questo
+le prove partono con `robolectric.sqliteMode` a `LEGACY`, e quella parte non si carica.
 
 ## Rete, vietato o errore vero
 
@@ -158,6 +167,9 @@ d'uso: in cloud quegli indirizzi sono chiusi.
 - 27/12, da una cartella di Gradle vuota con Maven Central del tutto irraggiungibile: la copia porta tutto in 16 s, un giro.
 - Riscrittura delle impronte: 11–12 minuti, 41 lanci; 25 in una sera di molti rifiuti. Rifatta a libreria ferma dà
   le stesse 799 impronte.
+- 26/12, con le librerie di tutti i pezzi e layoutlib (1.107 file con l'impronta): da cartelle vuote, SDK già
+  installato, 2 minuti e 43 s (3 giri, 31 s di scaricamento, prova senza rete 127 s). Deposito 1,0 GB, cartella di
+  Gradle intera 2,2 GB. `android:test` a caldo 50 s. Riscrittura delle impronte: 18 minuti, 57 lanci.
 - L'emulatore su GitHub Actions parte in 43 s.
 
 ## Le prove sul telefono finto girano in GitHub

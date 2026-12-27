@@ -1,6 +1,5 @@
 // #404 — Scorciatoie "da browser" Ctrl/Cmd+T/W/L/R MENTRE si naviga un sito. #1476 — Ctrl/Cmd+Shift+T riapre
-// l'ultima scheda chiusa (pila della sessione, poi archivio); Ctrl+L porta il cursore nel campo della home, e sulla
-// home non la ricarica (si perderebbe quello che c'è scritto).
+// l'ultima scheda chiusa (pila della sessione, poi archivio). La barra che Ctrl+L apre: tests/barra-indirizzo.spec.mjs.
 //
 // Bug: queste scorciatoie erano gestite SOLO nel keydown della shell
 // (src/renderer/shell.js), che non riceve eventi quando il focus è dentro una
@@ -97,22 +96,6 @@ test('la tastiera presa da una scheda di dietro torna a quella davanti, e Ctrl+W
   }, dietro);
   await expect.poll(() => tabsInfo(app).then((i) => i.ids.includes(davanti))).toBe(false);
   expect((await tabsInfo(app)).ids).toContain(dietro);
-});
-
-test('Ctrl+L da una pagina web apre la home (dove si digita l\'indirizzo)', async ({ app, openTab, testServer }) => {
-  const page = await openTab(testServer.html('<title>SITO</title><h1 id="ok">x</h1>'));
-  await page.waitForSelector('#ok');
-  const before = await tabsInfo(app);
-  expect(before.activeUrl).not.toContain('filo://newtab/');
-  const sameTab = before.activeId;
-
-  await pressCtrlKey(app, 'L');
-
-  // Stessa scheda, ora sulla home di Filo (il punto dove si scrive un indirizzo).
-  await expect.poll(() => tabsInfo(app).then((i) => i.activeUrl), { timeout: 10_000 })
-    .toContain('filo://newtab/');
-  const after = await tabsInfo(app);
-  expect(after.activeId).toBe(sameTab);
 });
 
 test('Ctrl+R da una pagina web ricarica la scheda', async ({ app, openTab, testServer }) => {
@@ -282,75 +265,6 @@ test('in incognito riapre le schede chiuse in quella finestra, senza archivio', 
   await expect.poll(() => info(app, true).then((i) => i.activeUrl), { timeout: 10_000 }).toBe(privata);
   // La finestra normale non la vede.
   expect((await info(app)).urls).not.toContain(privata);
-});
-
-test('Ctrl+L da una pagina porta alla home col cursore nel campo dove si scrive', async ({ app, openTab, testServer }) => {
-  const page = await openTab(testServer.html('<title>SITO</title><input id="campo"><script>document.getElementById("campo").focus()</script>'));
-  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('campo');
-  const { activeId } = await info(app);
-
-  await premi(app, 'L', ['control']);
-  await expect.poll(() => info(app).then((i) => String(i.activeUrl)), { timeout: 10_000 }).toContain('filo://newtab/');
-  let home = null;
-  await expect.poll(async () => Boolean(home = await paginaDellaScheda(app, activeId, (p) => p.url().startsWith('filo://newtab/'))), { timeout: 10_000 }).toBe(true);
-  await expect.poll(() => home.evaluate(() => document.activeElement && document.activeElement.id), { timeout: 10_000 }).toBe('input');
-
-  // Quello che si scrive subito dopo finisce lì.
-  await app.evaluate(({ BrowserWindow }) => {
-    const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
-    const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
-    for (const ch of 'esempio.it') wc.sendInputEvent({ type: 'char', keyCode: ch });
-  });
-  await expect(home.locator('#input')).toHaveValue('esempio.it');
-});
-
-test('Ctrl+L con del testo scritto nella pagina apre la home accanto e la pagina tiene il testo', async ({ app, openTab, testServer }) => {
-  const url = testServer.html('<title>Modulo</title><textarea id="t"></textarea>');
-  const page = await openTab(url);
-  await page.locator('#t').fill('una lettera lunga scritta a mano');
-  const prima = await info(app);
-  // Il segnale del testo scritto arriva dalla pagina: si aspetta che sia arrivato, come quando l'utente scrive e poi preme.
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
-    const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
-    return !!tm.tabs.find((t) => t.id === tm.activeId).formDirty;
-  }), { timeout: 10_000 }).toBe(true);
-
-  await premi(app, 'L', ['control']);
-
-  await expect.poll(() => info(app).then((i) => i.count), { timeout: 10_000 }).toBe(prima.count + 1);
-  const dopo = await info(app);
-  expect(String(dopo.activeUrl)).toContain('filo://newtab/');
-  let home = null;
-  await expect.poll(async () => Boolean(home = await paginaDellaScheda(app, dopo.activeId, (p) => p.url().startsWith('filo://newtab/'))), { timeout: 10_000 }).toBe(true);
-  await expect.poll(() => home.evaluate(() => document.activeElement && document.activeElement.id), { timeout: 10_000 }).toBe('input');
-  expect(dopo.urls).toContain(url);
-  await expect(page.locator('#t')).toHaveValue('una lettera lunga scritta a mano');
-});
-
-test('Ctrl+L sulla home non la ricarica: dà il fuoco al campo e tiene quello che c\'era scritto', async ({ app, shell }) => {
-  await shell.waitForLoadState('domcontentloaded');
-  let id = null;
-  await expect.poll(async () => (id = await app.evaluate(({ BrowserWindow }) => {
-    const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
-    const a = t.tabs.find((x) => x.id === t.activeId);
-    return a && String(a.url).startsWith('filo://newtab/') && !a.loading ? a.id : null;
-  })), { timeout: 15_000 }).not.toBe(null);
-  let home = null;
-  await expect.poll(async () => Boolean(home = await paginaDellaScheda(app, id, (p) => p.url().startsWith('filo://newtab/'))), { timeout: 10_000 }).toBe(true);
-  await home.locator('#input').fill('bozza da tenere');
-  // Un segno che una ricarica cancellerebbe, e il fuoco portato via dal campo.
-  await home.evaluate(() => { window.__nonRicaricata = true; document.activeElement.blur(); });
-
-  for (const premiDa of ['pagina', 'barra']) {
-    await home.evaluate(() => { document.activeElement.blur(); window.getSelection().removeAllRanges(); });
-    if (premiDa === 'pagina') await premi(app, 'L', ['control']);
-    else await shell.keyboard.press('Control+l');
-    await expect.poll(() => home.evaluate(() => {
-      const i = document.getElementById('input');
-      return document.activeElement === i && i.selectionStart === 0 && i.selectionEnd === i.value.length;
-    }), { timeout: 10_000, message: premiDa }).toBe(true);
-    expect(await home.evaluate(() => [window.__nonRicaricata === true, document.getElementById('input').value])).toEqual([true, 'bozza da tenere']);
-  }
 });
 
 // Una riapertura è una riapertura da ogni strada: si conta fra le riaperte (#1467), non come una scheda trascinata

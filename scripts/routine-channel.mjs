@@ -94,7 +94,7 @@
 //
 //   node scripts/routine-channel.mjs deliver <biglietto> <intento> [--campo valore …]
 //       → consegna una decisione. Intenti: verdict, fixed, secaudit, status,
-//         note, feedback, domanda, piano; su fixed il correttore aggiunge `--motivo "…"`
+//         note, feedback, domanda, piano, pagina; su fixed il correttore aggiunge `--motivo "…"`
 //         (la forma di --record-fixed). Exit 0 = accettata, 4 = RIFIUTATA dal server (non
 //         ripiegare: il server ha guardato e ha detto no), 3 = guasto.
 //         `--notes "…"` è il report per l'owner (il server lo cifra: nessuno
@@ -110,6 +110,7 @@
 //         parte solo col ramo spedito su origin, alla punta della cartella e sopra origin/main (#1964).
 //         `deliver secaudit --verdict pass|fail --nota <file.md>`: un pass senza nota si ferma qui.
 //         `deliver piano --piano <file.md>`: il piano di un lavoro grosso, che riceve chi riprende.
+//         `deliver pagina --pagina <file.md>`: la pagina di disegno di un primo lavoro, prima del codice (#3488).
 //         `--prova <cartella>` su status, fixed e note: la prova da utente (esito e schermate) allegata al report (#2539).
 //         `deliver status --status done --reason gia_risolto --fusione <sha> --notes "…" --frase "…"`: già risolto
 //         su main, si chiude senza ramo (regola 5 della spec; il server ricontrolla la fusione). Un doppione aggiunge
@@ -182,6 +183,7 @@ import { leaseAtteso } from './lib/lease-atteso.mjs';
 import { letturaMemoria } from './lib/memoria-contenitore.mjs';
 import { consegnaIgnotaPrima, dimenticaConsegnaIgnota, fileConsegneIgnote, ricordaConsegnaIgnota } from './lib/consegne-ignote.mjs';
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './lib/server-vero-in-prova.mjs';
+import { INTENTI_DA_FILE, commitGiaFatti, datiDaFile } from './lib/piano-e-pagina.mjs';
 
 // La radice del checkout, con lo stesso ripiego di dispatch: i marcatori del
 // giro (biglietto, battito) stanno lì dentro, e chi lavora in una cartella di
@@ -196,6 +198,7 @@ const ROOT = repoDelLavoro();
 const BASE = process.env.FILO_ROUTINE_API || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 // Il codice di una consegna fermata perché gira dentro una prova (regola in lib/server-vero-in-prova.mjs).
 const IN_PROVA = 'IN_PROVA';
+const PORTA_VIETATA = 'PORTA_VIETATA';
 
 // Il battito va più fitto della scadenza del semaforo (60 minuti lato server):
 // dieci minuti lasciano il margine per cinque battiti persi di fila.
@@ -282,11 +285,13 @@ const MINIMO_RICHIESTA_MS = 15000;
 
 /**
  * Il codice di un collegamento fallito: dice se la richiesta è partita (un collegamento rifiutato non è mai arrivato,
- * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. PURA.
+ * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. Le porte che fetch vieta (1 e 9, il «server
+ * giù» delle prove) si riconoscono solo dal messaggio: senza codice passavano per «forse arrivata» (#3100). PURA.
  */
 export function codiceDelCollegamento(e) {
   const c = (e && e.cause && e.cause.code) || (e && typeof e.code === 'string' && e.code) || '';
   if (c) return String(c);
+  if (e && e.cause && e.cause.message === 'bad port') return PORTA_VIETATA;
   return e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'TIMEOUT' : '';
 }
 
@@ -1394,7 +1399,7 @@ export function atteseDallAmbiente(v) {
 }
 
 // I collegamenti che non sono mai partiti: lì la consegna non è arrivata, e il canale è giù e basta.
-const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', IN_PROVA]);
+const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', PORTA_VIETATA, IN_PROVA]);
 
 /** L'impronta della consegna: biglietto, intento e dati, come li ha scritti chi consegna. PURA. */
 export function improntaConsegna(ticket, intent, data) {
@@ -1821,7 +1826,7 @@ export function testoConsegnaRiuscita(r, data = {}, intento = '') {
   return r && r.num ? ok : 'OK: consegnato.';
 }
 
-export const INTENTI_CONSEGNA = ['verdict', 'fixed', 'secaudit', 'status', 'note', 'feedback', 'domanda', 'piano', 'perizia'];
+export const INTENTI_CONSEGNA = ['verdict', 'fixed', 'secaudit', 'status', 'note', 'feedback', 'domanda', 'piano', 'pagina', 'perizia'];
 
 export const CAMPI_PERIZIA = Object.freeze(['classe', 'area', 'unioni', 'file']);
 
@@ -1854,21 +1859,6 @@ export function fermataSenzaDomanda(intento, data = {}) {
   return `Una fermata${data.reason ? ` («${String(data.reason).slice(0, 40)}»)` : ''} senza la tua domanda non parte: il server non compone domande (#1790). `
     + 'Scrivi la domanda in JSON (titolo fino a 10 parole, contesto, problema, almeno due opzioni con pro, contro e l\'azione, consiglio) '
     + 'e rilancia con --domanda <file.json>. Per il codice del server: --reason locale. Non ho consegnato niente.';
-}
-
-// Il piano di un lavoro grosso, che la sessione dopo riceve se questa muore: largo, ma con un tetto detto.
-export const MAX_PIANO_BYTES = 64 * 1024;
-
-/** Il piano letto dal file di `--piano`: { ok, testo } o { ok: false, errore } col rimedio. */
-export function leggiPiano(file) {
-  let testo = '';
-  try { testo = readFileSync(resolve(String(file || '')), 'utf8'); } catch (e) {
-    return { ok: false, errore: `Non leggo il piano in ${file} (${e.code || e.message}): non ho consegnato niente.` };
-  }
-  if (!testo.trim()) return { ok: false, errore: `Il piano in ${file} è vuoto: non ho consegnato niente.` };
-  const byte = Buffer.byteLength(testo, 'utf8');
-  if (byte > MAX_PIANO_BYTES) return { ok: false, errore: `Il piano è di ${byte} byte, il massimo è ${MAX_PIANO_BYTES}: accorcialo (le parti fatte bastano in una riga) e rilancia.` };
-  return { ok: true, testo };
 }
 
 /**
@@ -1946,7 +1936,7 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'branch', 'sha', 'verdict', 'critique', 'summary', 'findings', 'report',
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
-  'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'parziale',
+  'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'parziale',
   'nota', ...CAMPI_PERIZIA,
 ]);
 
@@ -1991,7 +1981,7 @@ if (isMain) {
   const CAMPI_TESTO = new Set([
     'notes', 'frase', 'text', 'title', 'critique', 'summary', 'report',
     'userNote', 'guasto', 'reason', 'branch', 'sha', 'status', 'segnala', 'role', 'domanda',
-    'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'nota', ...CAMPI_PERIZIA,
+    'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'nota', ...CAMPI_PERIZIA,
   ]);
   // E quelli che un valore non lo vogliono MAI: sono interruttori. Senza
   // questo elenco `--json` finiva fra i campi con valore, spariva dai
@@ -2047,7 +2037,7 @@ if (isMain) {
       // parte vuoto mentre la risposta dice OK (feedback #565).
       if (CAMPI_TESTO.has(key)) {
         // `--piano` vuole un FILE, non un testo: dirgli «un testo» lo mandava a passarlo sulla riga di comando.
-        console.error(key === 'segnala' ? SEGNALA_TOLTA : ['piano', 'consegna', 'nota'].includes(key)
+        console.error(key === 'segnala' ? SEGNALA_TOLTA : [...INTENTI_DA_FILE, 'consegna', 'nota'].includes(key)
           ? `--${key} vuole il percorso di un file subito dopo di sé (un ${key === 'consegna' ? '.json' : '.md'} scritto prima): non ho consegnato niente.`
           : key === 'prova' ? '--prova vuole la cartella della prova da utente subito dopo di sé (tests/agent/.out/prova-…): non ho consegnato niente.'
             : `--${key} vuole un testo dopo di sé — non ho consegnato niente.`);
@@ -2116,6 +2106,7 @@ if (isMain) {
     const fuori = data.feedback !== undefined && cmd !== 'ticket' ? '--feedback vale solo con ticket'
       : data.motivo !== undefined && !(cmd === 'deliver' && intentoDi() === 'fixed') ? '--motivo vale solo con deliver fixed'
       : data.piano !== undefined && !(cmd === 'deliver' && intentoDi() === 'piano') ? '--piano vale solo con deliver piano'
+      : data.pagina !== undefined && !(cmd === 'deliver' && intentoDi() === 'pagina') ? '--pagina vale solo con deliver pagina'
         : data.fusione !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--fusione vale solo con deliver status --status done --reason gia_risolto'
           : data['doppione-di'] !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--doppione-di vale solo con deliver status --status done --reason gia_risolto --fusione <sha>'
             : data.prova !== undefined && !(cmd === 'deliver' && INTENTI_CON_PROVA.includes(intentoDi())) ? `--prova vale solo con deliver ${INTENTI_CON_PROVA.join(', ')}`
@@ -2700,19 +2691,18 @@ if (isMain) {
         }
       }
     }
-    // Il piano di un lavoro grosso (SPEC-RIDISEGNO-LAVORO.md § 2): da file, intero, e da solo.
-    if (intento === 'piano') {
-      const altri = Object.keys(data).filter((k) => k !== 'piano');
-      if (typeof data.piano !== 'string' || altri.length) {
-        console.error(`deliver piano vuole solo --piano <file.md>${altri.length ? ` (non ${altri.map((k) => `--${k}`).join(', ')})` : ''}: non ho consegnato niente.`);
-        process.exit(1);
-      }
-      const p = leggiPiano(data.piano);
-      if (!p.ok) { console.error(p.errore); process.exit(1); }
-      data.piano = p.testo;
+    // Il piano di un lavoro grosso (SPEC-RIDISEGNO-LAVORO.md § 2) e la pagina di disegno (#3488): da file, interi, da soli.
+    if (INTENTI_DA_FILE.includes(intento)) {
+      const d = datiDaFile(intento, data);
+      if (d.errore) { console.error(d.errore); process.exit(1); }
+      Object.assign(data, d.dati);
+      const prima = intento === 'pagina' ? commitGiaFatti(ROOT, cartellaCloneServer()) : null;
+      if (prima !== null) data.commitPrima = prima;
     }
     // La consegna con la prova accanto (#2505): la messa in revisione la porta sempre, tranne quando una domanda la ferma.
     const inRevisione = intento === 'status' && data.status === 'revision_capability';
+    // Il ruolo di un primo lavoro chiede la pagina: il server la pretende solo da chi glielo dice, non da un lavoro partito prima.
+    if (inRevisione) data.pagina = true;
     if (data.consegna !== undefined || (inRevisione && !domandaCheFerma({ domanda: data.domanda }))) {
       const { FORMA_CONSEGNA, leggiConsegna } = await import('./lib/consegna.mjs');
       if (!inRevisione) { console.error('--consegna vale solo con deliver status --status revision_capability (la ripresa la porta su dispatch --record-fixed): non ho consegnato niente.'); process.exit(1); }

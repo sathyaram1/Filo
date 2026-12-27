@@ -39,6 +39,7 @@ const { AvvisoSchermoPieno, partiDellAvviso } = require('./avvisoSchermoPieno');
 const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
+const { BarraIndirizzo } = require('./barraIndirizzo');
 const SchedeRecenti = require('./tabs/schedeRecenti');
 const ZoomPerSito = require('./tabs/zoomPerSito');
 const {
@@ -194,7 +195,19 @@ class TabManager {
     this.conferme = new ConfermeSopraPagina(window, {
       sotto: () => { const t = schedaDavanti(); return (t && t.view && t.view.webContents) || null; },
       area: () => { const t = schedaDavanti(); return t && t.view ? t.view.getBounds() : null; },
-      dopoInCima: () => { if (this.barra) this.barra._inCima(); },
+      dopoInCima: () => { if (this.barraIndirizzo) this.barraIndirizzo.inCima(); if (this.barra) this.barra._inCima(); },
+    });
+    // La barra dell'indirizzo di Ctrl/Cmd+L (#1476.1): sopra la scheda e ciò che la copre, sotto barra laterale e menu, e
+    // sotto le schede scese a schermo intero.
+    this.barraIndirizzo = new BarraIndirizzo(window, this, {
+      area: () => {
+        const t = schedaDavanti();
+        if (!t || !t.view || this._attivaNascosta) return null;
+        const b = t.view.getBounds();
+        const fila = this.filaSchermoIntero ? this.filaSchermoIntero.altezza() : 0;
+        return { ...b, y: b.y + fila, height: b.height - fila };
+      },
+      dopoInCima: () => { if (this.barra) this.barra._inCima(); if (this.strato) this.strato.inCima(); },
     });
     this.visite = new VisiteSchede({ incognito: this.incognito, diario: this.incognito ? null : VisiteInAttesa });
     if (!this.incognito) VisiteInAttesa.recupera();
@@ -229,7 +242,7 @@ class TabManager {
       });
     }
     this.avvisi = new AvvisiSopraPagina(window, {
-      dopoInCima: () => { if (this.propostaEmail) this.propostaEmail.inCima(); this.conferme.inCima(); if (this.strato) this.strato.inCima(); },
+      dopoInCima: () => { if (this.propostaEmail) this.propostaEmail.inCima(); this.conferme.inCima(); this.barraIndirizzo.inCima(); if (this.strato) this.strato.inCima(); },
       alto: () => this._altezzaCornice(),
       restituisciTastiera: () => this._tastieraAllaSchedaAttiva(),
       schedaAttiva: () => {
@@ -250,11 +263,15 @@ class TabManager {
       dopoInCima: () => {
         if (this.propostaEmail) this.propostaEmail.inCima();
         this.conferme.inCima();
+        this.barraIndirizzo.inCima();
         this.barra._inCima();
         if (this.strato) this.strato.inCima();
       },
       restituisciTastiera: () => this._tastieraAllaSchedaAttiva(),
-      suInput: (input) => this.schedeInAlto._dallaShell(input),
+      suInput: (input) => {
+        if (input && input.type === 'mouseDown') this.barraIndirizzo.clicFuori();
+        this.schedeInAlto._dallaShell(input);
+      },
     });
     // L'email dell'account sotto il campo di accesso della scheda davanti (#1124): sopra gli avvisi, sotto la conferma.
     this.propostaEmail = new PropostaEmail(window, {
@@ -267,7 +284,7 @@ class TabManager {
       },
       restituisci: () => this._tastieraAllaSchedaAttiva(),
       sotto: () => [...this.tabs.map((t) => t.view), this.avvisoSito.vista, this.avvisi.vista].filter(Boolean),
-      dopoInCima: () => { this.conferme.inCima(); this.barra._inCima(); },
+      dopoInCima: () => { this.conferme.inCima(); this.barraIndirizzo.inCima(); this.barra._inCima(); },
     });
     // Lo strato del menu del tasto destro (#1053): sopra tutto, grande quanto la scheda davanti.
     this.strato = new StratoDelMenu(window, {
@@ -297,7 +314,10 @@ class TabManager {
       },
       // L'Aiuto nello strato (#1509.3) sale sopra la pila degli avvisi della barra come nella pagina.
       pronta: (v, wc) => this.avvisi.nelloStrato(v, wc),
-      input: (wc, input) => { if (this.barra) this.barra.inputDa(wc, input); },
+      input: (wc, input) => {
+        if (input && input.type === 'mouseDown') this.barraIndirizzo.clicFuori();
+        if (this.barra) this.barra.inputDa(wc, input);
+      },
     });
     this.avvisoSito = new AvvisoSito(window, {
       schedaAttiva: () => this.tabs.find((x) => x.id === this.activeId) || null,
@@ -308,9 +328,10 @@ class TabManager {
       },
       menu: (tab) => this._sbVociMenu(tab),
       restituisciTastiera: () => this._tastieraAllaSchedaAttiva(),
-      inCima: () => { if (this.barra) this.barra._inCima(); },
+      inCima: () => { this.barraIndirizzo.inCima(); if (this.barra) this.barra._inCima(); },
       cambiata: () => { if (this.barra) this.barra.aggiornaNav(); },
       input: (wc, input) => {
+        if (input && input.type === 'mouseDown') this.barraIndirizzo.clicFuori();
         if (this.barra) this.barra.inputDa(wc, input);
         if (this.schedeInAlto) this.schedeInAlto.dallaPagina(wc, input);
       },
@@ -326,6 +347,7 @@ class TabManager {
       dopoInCima: () => {
         if (this.propostaEmail) this.propostaEmail.inCima();
         this.conferme.inCima();
+        this.barraIndirizzo.inCima();
         if (this.barra) this.barra._inCima();
         if (this.strato) this.strato.inCima();
       },

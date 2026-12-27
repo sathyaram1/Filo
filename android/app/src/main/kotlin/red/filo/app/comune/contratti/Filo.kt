@@ -1,0 +1,53 @@
+package red.filo.app.comune.contratti
+
+import kotlinx.coroutines.flow.Flow
+
+/** Il filo: la linea del tempo unica di domande, risposte e azioni. Chi scrive qui non sa come si vede. */
+interface Filo {
+    /** Dal più vecchio al più nuovo: gli [quanti] più recenti, e chi ne vuole altri ne chiede di più. */
+    fun flusso(quanti: Int = 200): Flow<List<Evento>>
+
+    suspend fun aggiungi(cosa: CosaNelFilo): Evento
+
+    /** Riscrive un evento che c'è: la risposta che cresce, il gruppo che si riempie. Falso se intanto è stato tolto. */
+    suspend fun aggiorna(id: Long, cosa: CosaNelFilo): Boolean
+
+    /** «Togli dal filo». */
+    suspend fun togli(id: Long)
+
+    /** Rimette un evento tolto, al posto che aveva. */
+    suspend fun rimetti(evento: Evento)
+
+    /** Disfa l'azione scritta in quell'evento, una volta sola. */
+    suspend fun annulla(id: Long): EsitoAnnulla
+}
+
+data class Evento(val id: Long, val quando: Long, val cosa: CosaNelFilo)
+
+sealed interface CosaNelFilo {
+    data class Domanda(val testo: String, val allegati: List<Allegato> = emptyList()) : CosaNelFilo
+
+    /** Il testo cresce con [Filo.aggiorna]; [finita] dice che non ne arriva altro, anche quando si è interrotta. */
+    data class Risposta(val testo: String, val finita: Boolean, val errore: ErroreModello? = null) : CosaNelFilo
+
+    /** [disfa]: come si annulla, se si può. Resta scritto: «Annulla» funziona anche dopo che Filo è stato chiuso. */
+    data class Azione(val testo: String, val disfa: Disfa? = null, val annullata: Boolean = false) : CosaNelFilo
+
+    /** Le cose numerose stanno ripiegate: «64 notifiche, fra cui…». [riferimento]: con cosa l'area ritrova il contenuto. */
+    data class Gruppo(val titolo: String, val quanti: Int, val righe: List<String>, val riferimento: String? = null) : CosaNelFilo
+
+    data class Nota(val testo: String) : CosaNelFilo
+}
+
+/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. */
+data class Disfa(val azione: String, val ricevuta: String)
+
+enum class EsitoAnnulla {
+    ANNULLATA,
+
+    /** L'evento non è un'azione, non si può disfare o è già stato disfatto. */
+    NIENTE_DA_ANNULLARE,
+
+    /** Chi la sapeva disfare ci ha provato e non c'è riuscito: l'evento resta com'era. */
+    NON_RIUSCITA,
+}

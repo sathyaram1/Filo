@@ -304,7 +304,7 @@ async function unArgomento(argomento, s, cfg, segnale) {
     const partita = Date.now();
     try { r = await _dip.chiama({ messages, tools, signal: segnale }); } catch (e) {
       if (segnale.aborted) throw new Interrotta();
-      if (CONFIG.has(e && e.code) || globalThis.SN_WALLET.isOutOfCredits(e)) { s.speso -= costo; suo.tentativi -= n ? 0 : 1; }
+      if (CONFIG.has(e && e.code) || globalThis.SN_WALLET.isTettoRaggiunto(e)) { s.speso -= costo; suo.tentativi -= n ? 0 : 1; }
       throw e;
     }
     if (r.usd > 0) s.speso += r.usd - costo;
@@ -349,8 +349,8 @@ function rifletti(giorno, segnale) {
       } catch (e) {
         await mostra();
         if (e instanceof Interrotta) return ferma('interrotta');
-        if (globalThis.SN_WALLET.isOutOfCredits(e)) {
-          // Una volta sola, finché i crediti non tornano: una riga ogni mattina sarebbe un sollecito.
+        if (globalThis.SN_WALLET.isTettoRaggiunto(e)) {
+          // Una volta sola, finché il limite non si azzera: una riga ogni mattina sarebbe un sollecito.
           if (!s.creditiDetti) { await cambiaRiga(giorno, s.da, (x) => ({ ...x, crediti: true })); annuncia([]); }
           return ferma('crediti', { creditiDetti: true, riprovaDopo: _dip.adesso() + ATTESE.crediti });
         }

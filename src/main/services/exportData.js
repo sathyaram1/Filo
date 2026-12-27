@@ -570,7 +570,6 @@ const REGOLE_IMPORT = {
   DECK_CHATS: 'contenuto',
   CHAT_PURA: 'contenuto',
   COSTS: 'spesa',
-  CREDITS: 'stato',
   FEEDBACK_OUTBOX: 'stato',
   FEEDBACK_SYNC_AT: 'stato',
   PATHS_OUTBOX: 'stato',
@@ -633,12 +632,12 @@ const REGOLE_ALTRE_CHIAVI = {
   walletOwnKeyRefusal: 'stato',
   walletNotice: 'stato',
   walletPendingInvite: 'stato',
-  walletUsageQueue: 'stato',
-  walletUsageLog: 'stato',
+  segnalazioniAnnunciate: 'stato',
   // I contatori di questa copia di Filo (#969): portati su un'altra, la stessa copia conterebbe due volte.
   contatoriGiornalieri: 'stato',
-  // Il diario dei crediti spesi su questa copia: lo tiene in memoria chi avvisa, e il backup non lo riavvolge.
-  walletConsumo: 'stato',
+  // Le chiavi del motore dei crediti tolto con #3239: un backup di prima non le rimette.
+  ...Object.fromEntries(require('./chiaviRitirate').map((k) => [k, 'stato'])),
+  avvisoCreditiRimedi: 'stato',
   avvisoChiaviInChiaro: 'stato',
   'filo.editor.notesMigrated': 'stato',
   sn_qr_in_primary_migrated: 'stato',

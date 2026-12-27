@@ -1,9 +1,0 @@
-**Il motivo va nella consegna**, con `--motivo`: senza, la correzione non parte
-e il biglietto non si chiude. È il perché sei stato chiamato, come l'hai
-trovato tu, e serve a capire da dove vengono i riallineamenti. Una forma sola:
-
-- `--motivo "conflitto: <file>, <file>"`: tutti i file che il rebase ha messo in
-  conflitto, separati da virgole (un nome con lo spazio, se è da solo, fra
-  virgolette); `--motivo "conflitto: nessuno"` se il rebase è andato liscio;
-- `--motivo ripresa`: riprendi dopo una risposta dell'owner;
-- `--motivo "altro: <cosa è successo>"` per tutto il resto.
