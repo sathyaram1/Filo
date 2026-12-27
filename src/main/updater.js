@@ -270,7 +270,11 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     pronto: leggiRicordo(),
   };
   let d = R.decidiAllAvvio({ ...base, installatoreValido: true });
-  if (d.azione === 'installa' && !(await installatoreValido(d.pronto))) {
+  // Prima dell'impronta: la rete può rispondere dopo secondi, e fra il controllo del file e il lancio non resta un varco.
+  // L'avviso su quella in uso lo scrive il controllo della sessione: qui forse la si sta sostituendo.
+  const ritirate = d.azione === 'installa' ? await aggiornaRitirate(TETTO_RITIRATE_MS, { avvisa: false }) : null;
+  const ritirata = !!ritirate && R.eRitirata(d.pronto.versione, ritirate);
+  if (d.azione === 'installa' && !ritirata && !(await installatoreValido(d.pronto))) {
     contaAggiornamento('installatore_non_valido', d.pronto.versione);
     d = R.decidiAllAvvio({ ...base, installatoreValido: false });
   }
