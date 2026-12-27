@@ -272,8 +272,8 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
         const quota = lungo > 0 ? Math.min(99, Math.floor((s / lungo) * 100)) : 0;
         if (quota > detto) { detto = quota; if (quota) v.nota(`${faseDelLavoro} · ${quota}%`); }
       };
-      const giro = intero ? M.argomentiGiro({ ingresso: r.uscito.p, uscita: temporaneo, modifiche: cambi, rapporto }) : null;
-      let e = giro ? await eseguiFfmpeg(ffmpeg, giro, { fermato: v.cancelled }) : null;
+      const subito = intero ? M.argomentiSenzaRifare({ ingresso: r.uscito.p, uscita: temporaneo, modifiche: cambi, rapporto, banda }) : null;
+      let e = subito ? await eseguiFfmpeg(ffmpeg, subito, { fermato: v.cancelled }) : null;
       // Un ffmpeg vecchio non sa scrivere il giro nel file: allora si gira ogni immagine.
       if (!e || (e.codice !== 0 && !v.cancelled())) {
         e = await eseguiFfmpeg(ffmpeg, M.argomentiTaglio({
