@@ -170,7 +170,7 @@ class MotoreTest {
         assertFalse("una domanda che non è quella davanti", motore.rispondi(chiesta.copy(), true))
         assertTrue(motore.rispondi(chiesta, false))
         passano(1_000)
-        assertEquals(Esito.RIFIUTATO, fine()!!.esito)
+        assertEquals(Esito.RIFIUTATO, fine!!.esito)
         assertEquals(emptyList<String>(), telefono.fatti)
     }
 
