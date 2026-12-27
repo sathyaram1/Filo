@@ -451,7 +451,7 @@
     if (!sezioni.length) vedi('Standard');
 
     return {
-      formato: 'odt', zip, xml, xmlStili, corpo, sezioni, blocchi: tutti, pezzi, paragrafi, marche, commenti, stiliNomi: stili,
+      formato: 'odt', somma: /AddParaTableSpacing"[^>]*>true</.test((await zip.testo('settings.xml')) || ''), zip, xml, xmlStili, corpo, sezioni, blocchi: tutti, pezzi, paragrafi, marche, commenti, stiliNomi: stili,
       testata: (sez, quale, primaPagina, numero) => {
         const n = quale === 'sopra' ? 'header' : 'footer';
         const e = sez.m && ((primaPagina && figlio(sez.m, `${n}-first`)) || (numero % 2 === 0 && figlio(sez.m, `${n}-left`)) || figlio(sez.m, n));
