@@ -267,7 +267,8 @@ class DomandeTest {
     fun `una domanda tolta dal filo e rimessa parte, se la rete c'è`() {
         suspend fun Banco.togliERimetti(intanto: suspend () -> Unit) {
             val schermo = StatoDelFilo(servizi)
-            aspetta("che il filo si legga") { schermo.eventi.value.orEmpty().isNotEmpty() }
+            // Appena nato dimentica ciò che è stato tolto prima.
+            delay(200)
             val id = filo().first { it.cosa is CosaNelFilo.Domanda }.id
             schermo.togli(id)
             aspetta("che sia tolta") { cose().isEmpty() && aperte().isEmpty() }
