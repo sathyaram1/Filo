@@ -36,7 +36,7 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 **Pacchetto.** Unisce più segnalazioni in un lavoro. Lo chiede solo il manutentore, su lavori non iniziati, mai su una 3. Gli originali vanno in `archived` col rimando `unitoIn`: assorbiti, non eliminati. Alla fusione il server chiude prima loro, come risolti, così chi ha segnalato lo sa. Senza fusione restano archiviati: li ripristina l'owner. I pacchetti vecchi hanno la spec nei turni «SPEC DEL PACCHETTO» e le unite in `todo`.
 
-**Già risolto su main.** L'unico passo diretto da `working` a `done`. Il server prova da sé che la fusione citi il feedback e venga dopo nascita e riapertura. Per un doppione vale la fusione dell'originale, per un allarme della suite una arrivata dopo il commit rosso. Quella del lavoro stesso non vale: l'owner l'ha riaperto.
+**Già risolto su main.** L'unico passo diretto da `working` a `done`. Il server prova da sé che la fusione citi il feedback e venga dopo nascita e riapertura. Per un doppione vale la fusione dell'originale, per un allarme della suite una arrivata dopo il commit rosso. Quella del lavoro stesso non vale: l'owner l'ha riaperto. Fa eccezione un fuso riaperto dalla risposta a una domanda, che può chiedere ciò che c'è già: il server lo segna in `fusoRiaperto`, e ogni chiusura cancella il segno.
 
 **Piano.** Un lavoro grosso lo consegna prima del codice, per chi riprende.
 
