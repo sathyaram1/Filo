@@ -76,7 +76,7 @@ test('dal web: il Word scaricato si apre, le sue immagini lontane non partono, e
   const spia = http.createServer((q, r) => { visite.push(q.url); r.writeHead(404); r.end(); });
   await new Promise((r) => spia.listen(0, '127.0.0.1', r));
   try {
-    const file = testServer.asset(docx(RIGHE, { immagineDalWeb: `http://127.0.0.1:${spia.address().port}/pixel.png` }),
+    const file = testServer.asset(docx(['Contratto', 'Consegna entro trenta giorni'], { immagineDalWeb: `http://127.0.0.1:${spia.address().port}/pixel.png` }),
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     const sito = await testServer.openReady(openTab, `<a id="a" download="Contratto.docx" href="${file}">Contratto.docx</a>`);
     await sito.locator('#a').click();
