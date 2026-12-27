@@ -69,7 +69,7 @@
     resume: 'Riprende da dove si era fermato.',
     retry: 'Ci prova un\'altra volta.',
     redownload: 'Scarica di nuovo lo stesso file.',
-    topUp: 'Apre la pagina dove aggiungere crediti.',
+    topUp: 'Apre la pagina dove ricaricare il conto.',
     setAs: 'Sceglie questa cosa per l\'uso indicato.',
     put: 'Mette la cosa nel posto indicato.',
     apply: 'Mette in pratica quello che dice.',
