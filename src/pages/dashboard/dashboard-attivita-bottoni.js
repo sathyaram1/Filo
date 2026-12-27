@@ -243,6 +243,7 @@
         btn.disabled = true;
         // Catturare e far leggere una finestra prende qualche secondo: il bottone dice che Filo ci sta lavorando.
         if (type === 'VEDI_SCHERMO') btn.textContent = 'Guardo la finestra…';
+        if (type === 'CERCA_FOTO') btn.textContent = 'Guardo fra le tue foto…';
         // Le parole di un'altra conversazione non sbloccano niente in questa (#810).
         const qui = !chat || chat === chatAttuale();
         const chiesta = primaRigaConferma(a);
