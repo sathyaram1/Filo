@@ -97,7 +97,7 @@ class RicercaSulTelefonoTest {
                     dato(Phone.CONTENT_ITEM_TYPE).withValue(Phone.NUMBER, "3331112223").build(),
                 ),
             )
-            (servizi.permessi as PermessiFinti).stati[Permesso.PERSONE] = StatoPermesso.DATO
+            servizi.permessi.stati[Permesso.PERSONE] = StatoPermesso.DATO
             accendi("Giulia Bruni")
             scrivi("giulai brnui")
             schermo.onNodeWithText("Giulia Bruni").assertIsSelected()
