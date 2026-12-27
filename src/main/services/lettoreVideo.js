@@ -493,7 +493,7 @@ function contesto(a, s) {
 
 function chiedi(a, domanda, s) {
   const chat = a.win && a.win._filoTabs && a.win._filoTabs.chatAccanto;
-  const testo = String(domanda || '').trim().slice(0, 20000);
+  const testo = String(domanda || '').trim();
   if (!chat || !testo) return { ok: false };
   return chat.apri({ riferimento: { titolo: nomeDi(a.url, a.percorso), testo: contesto(a, s) }, invia: testo });
 }
