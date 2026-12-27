@@ -425,8 +425,6 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         /** Se il servizio chiede di aspettare di più, si lascia «Riprova» invece di una risposta che arriva quando non serve. */
         const val PAZIENZA = 60_000L
 
-        /** Un sì che compare sotto il dito non è un sì. */
-        const val PRIMA_DEL_TOCCO = 700L
         const val ATTACCATI = "\n.,;:!?)»]…"
 
         /** Ciò che si è mandato non va bene, e non chi lo manda o quando. */
