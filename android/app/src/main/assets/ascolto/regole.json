@@ -1,6 +1,6 @@
 {
-  "versione": 1,
-  "spiegazione": "Cosa Filo copre prima di scrivere una notifica. Tutto in minuscolo e senza accenti. Chi cambia una regola alza la versione: le notifiche già scritte si ricontrollano al prossimo avvio. Le legge aree/ascolto/Copertura.kt.",
+  "versione": 2,
+  "spiegazione": "Cosa Filo copre prima di scrivere una notifica. Tutto in minuscolo e senza accenti. Chi cambia una regola alza la versione: le notifiche già scritte si ricontrollano al prossimo avvio. Le legge aree/ascolto/Copertura.kt. Una voce è una parola intera; «~» in testa o in fondo: lì può essere attaccata ad altro; «=» in testa: il nome è tutto lì; «#»: una cifra, anche con la valuta davanti. Le «frasi», «linkSe» e «dopoIlCodice» valgono anche come inizio di parola. «pezziDelNome» si cerca dentro il nome dell'app e il suo identificativo, «nomi» nel nome dell'app e in chi manda un SMS o una mail.",
   "riservate": {
     "BANCA": {
       "app": [
@@ -11,17 +11,23 @@
         "com.traderepublic", "de.traderepublic", "com.etoro", "com.scalable"
       ],
       "pezziDelNome": ["bank", "banca", "banco", "bancario", "credito cooperativo", "credit union", "unicredit", "revolut", "fineco"],
-      "mittenti": [
-        "banca", "banco", "bank", "intesa", "isybank", "unicredit", "bnl", "bper", "fineco", "ing", "n26", "revolut", "credem", "mps", "sella",
-        "mediolanum", "widiba", "hype", "bcc", "illimity", "buddybank", "tinaba", "bunq", "wise", "poste", "bancoposta", "american express", "amex",
-        "compass", "findomestic", "agos", "hsbc", "barclays", "santander", "bnp"
+      "nomi": [
+        "~banca~", "~banco~", "~bank~", "~intesa~", "gruppoisp", "infoisp", "bnl~", "~bper~", "~fineco~", "~unicredit~", "=ing", "ing direct", "ing italia", "~ingdirect~", "n26", "~revolut~",
+        "~credem~", "mps", "infomps", "montepaschi~", "monte dei paschi", "sella", "infosella", "grupposella", "~mediolanum~", "~widiba~", "hype", "bcc~", "~cartabcc~", "~illimity~", "~buddybank~",
+        "~tinaba~", "bunq", "=wise", "wise italia", "wise business", "poste", "posteinfo", "infoposte", "posteitaliane", "~american express~", "~americanexpress~", "amex",
+        "~compass~", "~findomestic~", "agos", "agosducato", "~cofidis~", "~hsbc~", "~barclays~", "~santander~", "bnp~", "~credit agricole~", "~creditagri~", "~cariparma~", "~friuladria~",
+        "~carispezia~", "~sparkasse~", "~popso~", "popolare di sondrio", "~carige~", "~fideuram~", "bpm", "infobpm", "~youapp~", "bps", "~cassa di risparmio~", "~cassa risp~", "cr asti", "crasti",
+        "~cassa rurale~", "~cassarurale~", "~raiffeisen~", "~moneyfarm~", "~degiro~", "~trade republic~", "~traderepublic~", "~etoro~", "~kraken~", "~coinbase~", "~binance~", "~bitpanda~", "crypto.com",
+        "=curve", "=chase", "=monzo", "=starling", "~wells fargo~", "~capital one~", "natwest", "lloyds", "vivid money", "=flowe", "~qonto~", "~younited~", "=telepass", "telepass pay"
       ],
       "frasi": [
-        "la tua carta", "sua carta", "vostra carta", "carta di credito", "carta di debito", "carta n", "carta che termina", "carta che finisce", "bancomat",
-        "conto corrente", "sul tuo conto", "sul suo conto", "tuo conto", "suo conto", "saldo disponibile", "saldo contabile", "saldo del conto",
-        "estratto conto", "addebito", "addebitat", "accredito", "accreditat", "bonifico", "prelievo", "prelevat", "iban", "home banking", "internet banking",
-        "transazione", "operazione dispositiva", "operazione da", "fido", "rata del", "your card", "your account ending", "card ending", "account balance",
-        "available balance", "direct debit", "wire transfer", "withdrawal", "transaction"
+        "la tua carta", "sua carta", "vostra carta", "carta di credito", "carta di debito", "carta n.", "carta nr", "carta numero", "carta #", "carta *", "carta che termina", "carta che finisce",
+        "carta termina", "carta prepagata", "bancomat", "conto corrente", "sul tuo conto", "sul suo conto", "tuo conto", "suo conto", "saldo disponibile", "saldo contabile", "saldo del conto", "saldo conto",
+        "estratto conto", "addebito", "addebitat", "accredito", "accreditat", "bonifico", "prelievo", "prelevat", "iban", "home banking", "internet banking", "mobile banking",
+        "transazione", "operazione dispositiva", "operazione da #", "operazione di #", "operazione non autorizzata", "fido accordato", "fido concesso", "fido bancario", "fido di cassa", "fido di #", "del fido", "tuo fido", "suo fido",
+        "rata del", "rata di #", "rata scad", "rata in scadenza", "hai speso #", "spesa autorizzat", "autorizzata spesa", "autorizzata operazione", "operazione autorizzat", "acquisto di #", "acquisto #",
+        "acquisto autorizzat", "autorizzato acquisto", "acquisto pos", "pagamento pos", "your card", "your account ending", "card ending", "card *", "account balance", "available balance", "direct debit",
+        "wire transfer", "withdrawal", "transaction", "purchase of #", "you spent #", "bank account"
       ]
     },
     "PAGAMENTI": {
@@ -31,8 +37,14 @@
         "com.moneybookers", "com.westernunion", "com.moneygram", "com.stripe", "com.sumup", "com.zettle", "com.izettle"
       ],
       "pezziDelNome": ["wallet", "paypal", "satispay", "postepay", "pagopa", "pagamenti", "payments", "nexi"],
-      "mittenti": ["paypal", "satispay", "postepay", "nexi", "cartasi", "pagopa", "klarna", "scalapay", "visa", "mastercard", "sumup", "western union", "moneygram"],
-      "frasi": ["pagamento di", "pagamento autorizzato", "pagamento rifiutato", "pagamento in sospeso", "hai pagato", "hai ricevuto un pagamento", "avviso di pagamento", "payment of", "payment received", "payment declined", "you paid", "you sent"]
+      "nomi": [
+        "~paypal~", "~satispay~", "~postepay~", "nexi~", "infonexi", "~cartasi~", "~pagopa~", "~klarna~", "~scalapay~", "visa", "~mastercard~", "sumup", "~western union~", "~westernunion~", "~moneygram~", "~skrill~",
+        "~venmo~", "cash app", "google pay", "samsung pay", "apple pay", "~remitly~"
+      ],
+      "frasi": [
+        "pagamento di", "pagamento autorizzato", "autorizzato pagamento", "pagamento rifiutato", "pagamento in sospeso", "pagamento effettuato", "pagamento eseguito", "pagamento ricevuto", "pagamento #", "hai pagato #",
+        "hai ricevuto un pagamento", "ricarica di #", "ricarica effettuata", "ricarica eseguita", "avviso di pagamento", "payment of", "payment received", "payment declined", "you paid #", "you sent #"
+      ]
     },
     "SALUTE": {
       "app": [
@@ -42,11 +54,12 @@
       ],
       "pezziDelNome": [
         "salute", "sanitari", "health", "medic", "dottor", "doctor", "ospedal", "hospital", "clinic", "farmac", "pharma", "referti", "terapia", "therapy",
-        "psicolog", "mestrual", "period tracker", "fertil", "gravidanza", "pregnan", "diabet"
+        "psicolog", "mestrual", "period tracker", "fertil", "gravidanza", "pregnan", "diabet", "contraccettiv", "contracept", "pillola", "del sangue"
       ],
-      "mittenti": [
-        "asl", "ats", "ausl", "ulss", "asst", "aulss", "cup", "ospedale", "policlinico", "fascicolo", "sanita", "sanitar", "medico", "dottor", "dott",
-        "poliambulatorio", "laboratorio analisi", "farmacia", "dentista", "clinica", "psicolog", "hospital", "clinic", "nhs", "pharmacy"
+      "nomi": [
+        "asl~", "ats", "ausl~", "ulss~", "asst~", "aulss~", "=cup", "~prenotacup~", "cupweb", "cuponline", "cup online", "cup regione", "cup regionale", "cup asl", "~ospedale~", "~policlinico~", "fascicolo~", "sanita~", "sanitar~",
+        "medico", "dottor~", "dott", "poliambulator~", "laboratorio analisi", "farmacia~", "dentista", "clinica~", "psicolog~", "hospital", "clinic", "nhs", "pharmacy", "~santagostino~", "~tuotempo~", "~synlab~",
+        "~unobravo~", "~doctolib~", "~miodottore~", "~humanitas~"
       ],
       "frasi": [
         "referto", "referti", "esito del tampone", "esito degli esami", "esito dell'esame", "esami del sangue", "esame del sangue", "visita medica", "visita specialistica",
@@ -62,27 +75,48 @@
     "me.bluemail.mail", "com.readdle.spark", "com.easilydo.mail"
   ],
   "codici": {
-    "annunci": [
-      "codice", "codici", "cod", "code", "codes", "passcode", "otp", "totp", "2fa", "mfa", "tan", "pin", "puk", "cvv", "cvc", "one time", "one-time", "monouso", "usa e getta",
-      "token", "password", "passwd", "pwd", "passphrase", "parola d'ordine", "parola chiave", "chiave di accesso", "chiave d'accesso", "chiave wifi", "credenziali", "credentials",
+    "spiegazione": "Ogni parola sta in un elenco solo. «password»: il segreto può essere una parola qualunque, e se non si trova si copre tutto il testo. «segreti»: danno il nome al codice, e ciò che segue «è» o i due punti si copre. «altri»: fanno soltanto cercare un codice. «primaDelCodice» e «dopoIlCodice» valgono attaccate a un numero, o quando si parla già di un accesso.",
+    "password": [
+      "password", "passwords", "passwd", "pwd", "psw", "pw", "passphrase", "parola d'ordine", "parola chiave", "contrasena", "mot de passe", "passwort", "kennwort",
+      "frase di recupero", "frase segreta", "recovery phrase", "seed phrase", "secret phrase", "chiave privata", "private key", "chiave api", "api key",
+      "chiave wifi", "chiave wi-fi", "chiave del wifi", "chiave di accesso", "chiave d'accesso"
+    ],
+    "segreti": ["codice", "codici", "cod", "code", "codes", "passcode", "otp", "totp", "pin", "puk", "cvv", "cvc", "token", "pass", "credenziali", "credentials", "codigo", "clave", "bestatigungscode", "combinazione", "combination"],
+    "altri": [
+      "2fa", "mfa", "tan", "one time", "one-time", "monouso", "usa e getta",
       "accesso", "accessi", "accedere", "accedi", "accedervi", "per entrare", "sblocco", "sbloccare", "verifica", "verificare", "verificarti", "verification", "verify", "verifying",
       "conferma", "confermare", "confirmation", "confirm", "autenticazione", "autenticare", "autenticarti", "authentication", "authenticate", "authenticator",
-      "autorizzare", "autorizza", "autorizzazione", "authorize", "authorization", "login", "log in", "log-in", "logging in", "sign in", "sign-in", "signin", "signing in", "sign up",
+      "autorizzare", "autorizza", "autorizzazione", "authorize", "authorization", "login", "log in", "log-in", "logging in", "sign in", "sign-in", "signin", "signing in", "sign up", "signing up",
       "access", "unlock", "security", "secret", "segreto", "segreta", "non condividere", "non condividerlo", "do not share", "don't share", "never share",
-      "codigo", "contrasena", "clave", "mot de passe", "bestatigungscode", "passwort", "kennwort"
+      "lucchetto", "padlock", "cassaforte", "tastierino", "keypad", "antifurto", "del cancello", "del portone", "dell'allarme"
     ],
-    "dirette": ["codice", "code", "passcode", "otp", "pin", "puk", "token", "password", "passwd", "pwd", "passphrase", "parola d'ordine", "parola chiave", "credenziali", "codigo", "contrasena", "mot de passe", "passwort", "kennwort"],
-    "parolaLibera": ["password", "passwd", "pwd", "passphrase", "parola d'ordine", "contrasena", "mot de passe", "passwort", "kennwort"],
-    "nonSonoIlCodice": ["valid", "valevole", "scad", "expire", "stat", "inviat", "sent", "been", "in arrivo", "necessari", "required", "richiest", "personal", "ready", "pront", "cambiat", "changed", "about", "only", "solo per", "confidential", "riservat", "segret", "secret"],
+    "primaDelCodice": ["usa", "usi", "usare", "use", "inserisci", "inserire", "inserisca", "immetti", "immettere", "digita", "digitare", "enter", "insert", "type", "type in", "entra con", "scrivi", "invia"],
+    "dopoIlCodice": [
+      "per complet", "per continu", "per prosegu", "per proced", "per attiv", "per registr", "per iscriv", "per entrare", "per recuper", "per acced", "per confer", "per verific", "per collegar", "per reimpost", "per reset",
+      "to continue", "to complete", "to proceed", "to activate", "to register", "to finish", "to join", "to recover", "to reset", "to set up", "to connect", "to link",
+      "is your", "e il tuo", "e il suo", "e il vostro"
+    ],
+    "nonSonoIlCodice": [
+      "valid", "valevole", "scad", "expire", "stat", "inviat", "sent", "been", "in arrivo", "necessari", "required", "richiest", "personal", "ready", "pront", "cambiat", "changed", "about", "only", "solo per", "confidential", "riservat",
+      "segret", "secret", "questo", "questa", "this", "ecco", "qual", "here", "what"
+    ],
     "cifreAParole": [
       "zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove",
       "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"
     ],
-    "sigleInnocue": ["INPS", "SPID", "SMS", "OTP", "PIN", "PUK", "TOTP", "GOOGLE", "AMAZON", "APPLE", "POSTE", "AGENZIA", "ENTRATE", "CODICE", "PASSWORD", "LOGIN", "WIFI"]
+    "sigleInnocue": ["INPS", "SPID", "SMS", "OTP", "PIN", "PUK", "TOTP", "GOOGLE", "AMAZON", "APPLE", "POSTE", "AGENZIA", "ENTRATE", "CODICE", "PASSWORD", "LOGIN", "WIFI", "HTTP", "HTTPS", "HTML"],
+    "unita": [
+      "passi", "punti", "steps", "points", "visualizzazioni", "views", "like", "mi piace", "follower", "followers", "iscritti", "persone", "people", "abitanti", "voti", "commenti", "download", "copie", "calorie", "kcal", "cal", "km", "metri", "m",
+      "mb", "gb", "kb", "kwh", "watt", "litri", "kg", "minuti", "secondi", "ore", "giorni", "dollari"
+    ]
   },
   "link": [
-    "accedi", "accesso", "access", "login", "log-in", "log_in", "signin", "sign-in", "sign_in", "signup", "auth", "oauth", "sso", "session", "reset", "password", "passwd", "pwd",
-    "verif", "conferm", "confirm", "token", "magic", "otp", "code=", "codice", "activat", "attiva", "recover", "recuper", "unlock", "sblocc", "invite", "key=", "sig=", "ticket="
+    "accedi", "accesso", "accessi", "access", "~login~", "log-in", "log_in", "~signin~", "sign-in", "sign_in", "~signup~", "auth", "authn", "authenti~", "authoriz~", "autentic~", "autorizz~", "~oauth~", "sso", "session", "sessionid", "~reset~",
+    "~password~", "~passwd~", "pwd", "verif~", "conferm~", "confirm~", "~token~", "magic", "magiclink~", "otp", "code=~", "codice", "activat~", "attiva~", "recover~", "recuper~", "unlock~", "sblocc~", "invite~", "~key=~", "sig=~", "ticket=~"
+  ],
+  "linkSe": [
+    "account", "magic", "attiva il", "attiva la", "activate", "registrazione", "registrati", "registration", "register", "recuper", "recover", "reset", "reimposta", "ripristina", "imposta un", "imposta la", "iscrizione", "iscriver",
+    "iscriviti", "join", "finish", "completa la", "complete your", "complete the", "set up", "set a", "set your", "nuova chiave", "clicca qui per", "clicca per", "click here to", "click to", "tap to", "tocca per", "tocca qui per", "per continuare", "to continue", "invito", "invitation"
   ],
   "cancellato": {
     "intere": [
