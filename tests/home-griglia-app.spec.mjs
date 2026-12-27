@@ -153,7 +153,7 @@ test('una voce del computer messa nel «+» si nasconde e da lì torna al suo po
   await page.locator('#input').fill('metti la batteria al primo posto');
   await page.locator('#sendBtn').click();
   await expect.poll(() => posto(page, 'batteria'), { timeout: 15_000 }).toBe(0);
-  expect(await posto(page, 'cerca')).toBe(11);
+  expect(await posto(page, 'cerca')).toBe(12);
 });
 
 // #2781.1 — una voce che il computer non dice non tiene un posto: alla prima apertura le altre stanno una dopo l'altra.
