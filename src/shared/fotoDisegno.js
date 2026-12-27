@@ -130,7 +130,7 @@
     }
     if (!s.testo) return;
     // La scritta resta dritta anche se la foto è girata o specchiata: si legge sempre.
-    const t = postoTesto(ctx, s, verso, unita);
+    const t = postoTesto(ctx, s, verso, unita, area);
     ctx.font = CARATTERE.replace('{px}', String(t.px));
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
