@@ -76,7 +76,7 @@ class AttivitaPrincipale : ComponentActivity() {
     /** Il tasto casa, premuto con Filo già davanti. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
+        if (!pronta || !intent.hasCategory(Intent.CATEGORY_HOME)) return
         elencoDiRiserva?.let { return it.inCima() }
         servizi.mettiDaParte()
         servizi.navigazione.allaBase()
