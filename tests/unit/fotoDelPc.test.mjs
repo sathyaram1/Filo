@@ -134,6 +134,14 @@ test('il tetto vale per la richiesta intera: rifare la ricerca con altre parole 
   assert.equal((await cerca(2021, 'un\'altra richiesta')).risposta, 'si');
 });
 
+test('il carosello da una cartella prende anche le foto nelle sottocartelle per anno', async () => {
+  const viaggi = join(altrove, 'Viaggi');
+  for (const anno of ['2023', '2024']) { mkdirSync(join(viaggi, anno), { recursive: true }); writeFileSync(join(viaggi, anno, 'mare.jpg'), 'x'); }
+  const r = await Carosello.dallaCartella(viaggi);
+  assert.deepEqual(r.voci.map((v) => v.file), [join(viaggi, '2023', 'mare.jpg'), join(viaggi, '2024', 'mare.jpg')]);
+  assert.equal(r.saltate, '');
+});
+
 test('le foto saltate si dicono anche quando altre si sono guardate, nella ricerca e nel carosello da una cartella', async () => {
   const elenca = Indice.elenca;
   Indice.elenca = async () => ({ trovati: new Map([[join(foto, 'a.jpg'), { m: 1 }], [join(foto, 'b.jpg'), { m: 1, nuvola: true }], [join(foto, 'c.jpg'), { m: 1, nuvola: true }]]), negate: [join(foto, 'Privata')], pieno: false });
