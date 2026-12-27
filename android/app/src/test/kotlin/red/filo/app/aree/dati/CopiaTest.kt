@@ -227,6 +227,20 @@ class CopiaTest {
     }
 
     @Test
+    fun `una notifica tolta dall'elenco non finisce nel file, e la copia rientra`() = runBlocking {
+        riempi()
+        servizi.archivio.notifiche().aggiungi(notifica(8).copy(testo = "da non rivedere", nascosta = true))
+        servizi.archivio.ascolto().scrivi(RigaGiorno("2026-09-20", 9_999, 1_789_900_000_000, "senza più la sua riga"))
+        salva()
+        val dentro = ZipFile(copia).use { zip -> zip.getInputStream(zip.getEntry("notifiche.jsonl")).readBytes().decodeToString() }
+        assertFalse("da non rivedere" in dentro)
+        telefonoVuoto()
+        leggi()
+        assertTrue(aggiungi() is Rimessa.Fatta)
+        assertEquals(3, tutto().getValue(NOTIFICHE).size)
+    }
+
+    @Test
     fun `dopo una rimessa l'ultima notifica di una chat resta quella di adesso`() = runBlocking {
         fun una(quando: Long) = notifica(1).copy(chiave = "0|it.chat|7|gruppo|10100", quando = quando)
         servizi.archivio.notifiche().aggiungi(una(1_780_000_000_000))
