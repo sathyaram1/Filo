@@ -34,17 +34,24 @@ import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 
-/** Il nome che ha per Android, se si dà con un sì e non in una sua pagina. «Cancella tutto» restituisce questi. */
-internal fun Permesso.diAndroid(): String? = when (this) {
-    Permesso.PERSONE -> Manifest.permission.READ_CONTACTS
-    Permesso.CALENDARIO -> Manifest.permission.READ_CALENDAR
-    Permesso.FOTOCAMERA -> Manifest.permission.CAMERA
-    Permesso.MICROFONO -> Manifest.permission.RECORD_AUDIO
-    Permesso.FOTO_E_FILE -> Manifest.permission.READ_EXTERNAL_STORAGE.takeIf { Build.VERSION.SDK_INT < 30 }
-    Permesso.FOTO -> if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
-    Permesso.AVVISI -> Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= 33 }
-    else -> null
+/** I nomi che ha per Android, se si dà con un sì e non in una sua pagina: si chiedono insieme. «Cancella tutto» restituisce questi. */
+internal fun Permesso.diAndroid(): List<String> = when (this) {
+    Permesso.PERSONE -> listOf(Manifest.permission.READ_CONTACTS)
+    Permesso.CALENDARIO -> listOf(Manifest.permission.READ_CALENDAR)
+    Permesso.FOTOCAMERA -> listOf(Manifest.permission.CAMERA)
+    Permesso.MICROFONO -> listOf(Manifest.permission.RECORD_AUDIO)
+    Permesso.FOTO -> when {
+        Build.VERSION.SDK_INT >= 34 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, SOLO_ALCUNE)
+        Build.VERSION.SDK_INT == 33 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        else -> listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+    Permesso.FOTO_E_FILE -> if (Build.VERSION.SDK_INT < 30) listOf(Manifest.permission.READ_EXTERNAL_STORAGE) else emptyList()
+    Permesso.AVVISI -> if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+    else -> emptyList()
 }
+
+/** Quello che resta dato quando si scelgono solo alcune foto: da solo non è il permesso intero. */
+private const val SOLO_ALCUNE = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
 
 /** I permessi veri. Un'attività li può chiedere dopo [collega]: senza nessuna aperta, [chiedi] dà lo stato e basta. */
 class PermessiAndroid(private val contesto: Context, private val componenti: Componenti) : Permessi {
