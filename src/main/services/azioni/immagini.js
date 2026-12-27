@@ -190,8 +190,8 @@ async function azioneCercaFoto(action, { avanzamento = null, segnale = null } = 
     output: {
       cosa, immagini,
       foto: {
-        guardate: r.guardate, totale, nuvola: elenco.nuvola, negate: elenco.negate.length, ...(r.fermata ? { fermata: true } : {}),
-        ...(resto && !r.errore ? { resto, seguito: da + passate, costoSeguito: await Foto().stimaCosto(altre) } : {}),
+        guardate: r.guardate, totale, ...(saltate ? { saltate } : {}), ...(r.fermata ? { fermata: true } : {}),
+        ...(resto && !r.errore ? { resto, seguito } : {}),
       },
       ...(r.errore ? { error: ImmaginiChat.fraseErrore(r.errore, 'non sono riuscito a guardare le foto') } : {}),
       ...await giro.esito(immagini, action.ogni),
