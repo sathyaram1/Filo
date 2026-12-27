@@ -380,7 +380,7 @@ function perche(e, compito) {
   const config = Riflessione().CONFIG.has(e && e.code);
   // Il messaggio di un errore di rete può ripetere la richiesta: del cerca bonus si scrive solo il codice.
   console.warn(`[Filo] compito ricorrente:`, compito.tipo === C().BONUS ? (e && (e.code || e.name)) : (e?.message || e));
-  return { esito: config ? 'config' : 'errore', error: config ? breve(e.message, 400) : 'Il giro non è riuscito. Filo ci riprova da solo.' };
+  return { esito: config ? 'config' : 'errore', error: config ? breve(e.message, 400) : 'Il giro non è riuscito' };
 }
 
 // I compiti di stanotte, uno per volta. → null se sono finiti, o il motivo per cui ci si ferma.
