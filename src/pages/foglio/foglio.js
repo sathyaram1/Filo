@@ -172,8 +172,9 @@
       const nuda = await chiedi('vista', { i: n, stato: { titoli: (t.stato || {}).titoli, nascoste: true } });
       const titoli = [];
       for (const c of nuda.colonne) titoli[c.c] = c.titolo;
-      t.stato = riporta(t, titoli);
+      if (daFile) t.stato = riporta(t, titoli);
       t.titoli = titoli;
+      t.perTitoli = scelti;
     }
     const nuova = await chiedi('vista', { i: n, stato: t.stato || {} });
     const cambia = n !== i;
