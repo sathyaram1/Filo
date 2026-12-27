@@ -116,6 +116,11 @@ fun MessaggiDelFilo() = Foglio { Messaggi() }
 @PreviewTest
 @Aspetti
 @Composable
+fun RispostaFormattata() = Foglio { Formattata() }
+
+@PreviewTest
+@Aspetti
+@Composable
 fun MenuDellaPressioneLunga() = Foglio { MenuLungo(MenuDiProva, {}, {}, Modifier.padding(16.dp)) }
 
 @PreviewTest
