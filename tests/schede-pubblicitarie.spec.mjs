@@ -105,7 +105,7 @@ test('una coppia già giudicata pubblicità si ferma senza richiedere, con l\'av
 });
 
 test('la scheda voluta compare davanti e la pagina tiene il legame con la sua finestra', async ({ app, openTab, testServer }) => {
-  await modello(app, 'voluta', { ritardo: 500 });
+  await modello(app, 'voluta', { fermo: true });
   const paga = su(testServer.html('<title>PAGAMENTO</title><script>setTimeout(function(){opener.postMessage("pagato","*")},50)</script>'), NEGOZIO);
   const page = await openTab(testServer.html(`<title>Carrello</title><button id="b" style="width:200px;height:60px">Paga ora</button><script>
     window.__msg=[];addEventListener('message',function(e){window.__msg.push(e.data)});
