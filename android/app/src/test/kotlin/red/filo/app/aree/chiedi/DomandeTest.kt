@@ -276,7 +276,7 @@ class DomandeTest {
             intanto()
             delay(300)
             schermo.rimetti(id)
-            aspetta("che parta") { risposta() == "Va bene." && aperte().isEmpty() }
+            aspetta("che parta") { risposta() == attesa && aperte().isEmpty() }
         }
         conBanco {
             server.rete = false
