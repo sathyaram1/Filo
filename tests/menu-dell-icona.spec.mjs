@@ -26,7 +26,10 @@ const inVista = (menu) => menu.locator(ICONE)
   .evaluateAll((els) => els.filter((e) => e.getClientRects().length && !e.closest('.sn-menu-altro')).map((e) => e.dataset.snIconId));
 
 async function trascina(menu, da, a) {
-  const [p, q] = [await da.boundingBox(), await a.boundingBox()];
+  // Dopo uno spostamento la griglia si ridisegna: per un attimo un'icona è staccata e non ha un posto.
+  let p = null;
+  let q = null;
+  await expect.poll(async () => { p = await da.boundingBox(); q = await a.boundingBox(); return !!(p && q); }).toBe(true);
   await menu.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
   await menu.mouse.down();
   await menu.mouse.move(p.x + p.width / 2 + 8, p.y + p.height / 2 + 2, { steps: 3 });
