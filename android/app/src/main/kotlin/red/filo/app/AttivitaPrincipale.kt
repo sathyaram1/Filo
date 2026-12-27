@@ -17,22 +17,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import red.filo.app.aree.diventarecasa.ElencoDiRiserva
 import red.filo.app.aree.diventarecasa.mostraLaRiserva
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.Strato
+import red.filo.app.comune.apriIlFilo
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
-import red.filo.app.comune.mettiDaParte
+import red.filo.app.comune.eventoDelFilo
+import red.filo.app.comune.ricordaDiscesa
+import red.filo.app.comune.tiraGiu
 
 /**
  * La finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. Un'area ne fa un'altra uguale solo
