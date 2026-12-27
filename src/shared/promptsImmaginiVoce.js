@@ -69,6 +69,18 @@
       },
     ],
 
+    // Il campo delle Preferenze che fa la stessa cosa della chat (#3498): il modello sceglie la strada, le azioni sono le stesse.
+    sfondoAParole: ({ testo = '' } = {}) => [
+      {
+        role: 'system',
+        content: 'L\'utente descrive lo sfondo che vuole dietro la home di Filo. Chiama subito uno strumento, uno solo, senza fare domande: '
+          + 'web(immagini) per una cosa che esiste davvero; web(disegna) per una cosa di fantasia, che non può esistere o che chiede di '
+          + 'disegnare, creare o inventare; file(foto) per una cosa sua (il suo gatto, le sue vacanze). sfondo: metti, o carosello se vuole '
+          + 'che giri fra più immagini. impostazioni(carosello) solo per una cartella intera, per ogni quanto cambia o per fermarlo.',
+      },
+      { role: 'user', content: String(testo) },
+    ],
+
     // Righe col loro riquadro (#2374): il testo si posa sopra l'immagine dove sta. Lo legge SN_TRASCRIZIONE_RIGHE.
     transcribeImage: () =>
       `Trascrivi ESATTAMENTE il testo presente in questa immagine, riga per riga. ` +
