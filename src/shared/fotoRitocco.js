@@ -536,7 +536,7 @@
         const byte = global.SN_FOTO_METADATI.riscrivi(new Uint8Array(await r.blob.arrayBuffer()), { ai: r.meta.ai || '', gps: null, data: r.meta.data || '', orientamento: r.meta.orientamento || 1 });
         if (byte) pulita = URL.createObjectURL(new Blob([byte], { type: r.tipo }));
       }
-      if (!dice && M.eOriginale(corrente())) urlDi = chiave(corrente());
+      if (!diceDove(r) && M.eOriginale(corrente())) urlDi = chiave(corrente());
       cambiato();
       return true;
     }).catch(() => {
