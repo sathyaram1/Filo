@@ -14,7 +14,8 @@ Sei accesa per il feedback **#<numero-del-feedback>** e per nessun altro: prendi
    node scripts/routine-channel.mjs ticket "<parola-d-ordine>" --feedback <numero-del-feedback> --json
    ```
 
-   Uscita 2 (per questo feedback non c'è lavoro) o 3 (guasto): chiudi, senza ritentare.
+   Con `timeout` 270000: a server caduto riprova da solo per qualche minuto. Uscita 2 (per questo feedback non c'è lavoro)
+   o 3 (guasto): chiudi, senza ritentare tu.
 4. Il worker, uno solo e in primo piano: `subagent_type: routine-nuovo-lavoro` per `new-work`, `routine-secaudit` per
    `secaudit`, altrimenti `routine-worker` (`general-purpose` se mancano). Prompt minimo: dichiarati routine
    (`export FILO_ROUTINE=1`), lancia `node scripts/dispatch.mjs --ticket <biglietto>`, diventa il ruolo che ti stampa,
