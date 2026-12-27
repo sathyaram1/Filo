@@ -332,7 +332,7 @@
     const n = novitaDa({ ...o, perche: riga(o.cosa) || riga(o.titolo) }, { lette, gia, prima, avvisate });
     if (n.errore) return n;
     const scade = scadeIl(o, oggi);
-    if (!n.su && scade && scade < oggi) return { errore: 'è già scaduto: non si riporta' };
+    if (!n.su && scade && scade < oggi) return { errore: `è già scaduto il ${scade}: non si riporta. Se si può ancora chiedere scrivi in «scade_il» l'ultimo giorno vero, e in «scadenza» solo le date che riguardano la domanda` };
     const max = euro(o.isee_massimo);
     const { perche, ...resto } = n.novita;
     return {
