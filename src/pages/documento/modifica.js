@@ -82,7 +82,7 @@
     }
 
     /** Il testo fra `a` e `b` diventa `t` (può essere vuoto; un a capo resta dentro il paragrafo). → posizione dopo. */
-    function sostituisci(P, a, b, t) {
+    function sostituisci(P, a, b, t, avanti = false) {
       if (b > a) togli(P, a, b);
       let n = a;
       for (const pezzo of String(t || '').split(/(\t|\n)/)) {
