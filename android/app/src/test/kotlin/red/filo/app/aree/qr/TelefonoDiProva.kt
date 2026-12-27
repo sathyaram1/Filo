@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import okhttp3.OkHttp
 import org.robolectric.Shadows.shadowOf
 
 /** Un'app inventata che apre ciò che dicono i [filtri]. */
