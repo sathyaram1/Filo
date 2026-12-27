@@ -73,33 +73,53 @@ internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: Te
     val pagine = LocalUriHandler.current
     var posato by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dove by remember { mutableStateOf(Rect.Zero) }
+    fun posto(tocco: Tocco) = (posato?.righe(tocco)?.firstOrNull() ?: Rect.Zero).translate(dove.topLeft)
     fun apri(tocco: Tocco) = when (tocco) {
         // Senza un'app che apra quell'indirizzo Android risponde con un errore: il testo resta lì, da copiare.
         is Tocco.Link -> { runCatching { pagine.openUri(tocco.indirizzo) }; Unit }
-        is Tocco.Spiegazione -> ambiente.apri(Menu(tocco.termine, tocco.testo), (posato?.righe(tocco)?.firstOrNull() ?: Rect.Zero).translate(dove.topLeft))
+        is Tocco.Spiegazione -> ambiente.apri(Menu(tocco.termine, tocco.testo), posto(tocco))
     }
+    fun menuDelLink(tocco: Tocco) = (tocco as? Tocco.Link)?.let { menuAdesso?.invoke("Questo link", it.indirizzo) }
     BasicText(
         letto.colorato(Tema.accento, cresce),
         modifier
             .onGloballyPositioned { dove = it.boundsInRoot() }
-            .semantics { if (letto.tocchi.isNotEmpty()) customActions = letto.tocchi.map { CustomAccessibilityAction(it.nome) { apri(it); true } } }
+            .semantics {
+                if (letto.tocchi.isNotEmpty()) customActions = letto.tocchi.flatMap { tocco ->
+                    listOf(CustomAccessibilityAction(tocco.nome) { apri(tocco); true }) +
+                        listOfNotNull(menuDelLink(tocco)?.let { CustomAccessibilityAction("Menu di ${letto.testo.substring(tocco.da, tocco.a)}") { ambiente.apri(it, posto(tocco)); true } })
+                }
+            }
             .pointerInput(letto) {
                 awaitEachGesture {
                     val giu = awaitFirstDown(requireUnconsumed = false)
                     val tocco = posato?.toccato(letto.tocchi, giu.position, Tema.polpastrello.toPx(), 8.dp.toPx()) ?: return@awaitEachGesture
-                    // Si consuma solo il dito che si alza presto: la pressione lunga sulla parola resta quella del messaggio.
-                    val su = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() } ?: return@awaitEachGesture
-                    su.consume()
-                    apri(tocco)
+                    val menu = menuDelLink(tocco)
+                    // Il dito giù si consuma solo se la pressione lunga è di questo pezzo: se no resta quella del messaggio.
+                    if (menu != null) giu.consume()
+                    val esito = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { Result.success(waitForUpOrCancellation()) }
+                    if (esito != null) {
+                        esito.getOrNull()?.let { it.consume(); apri(tocco) }
+                    } else if (menu != null) {
+                        ambiente.apri(menu, posto(tocco))
+                        vibra.performHapticFeedback(HapticFeedbackType.LongPress)
+                        portaVia(giu, ambiente, { dove.topLeft }) { menu.cosa }
+                    }
                 }
             },
-        style = style,
+        style = stile,
         onTextLayout = { posato = it },
     )
 }
 
-/** Lo stesso testo senza segni: per un titolo, per copiarlo, per darlo a un'altra app. */
-fun senzaSegni(testo: String): String = leggi(testo).testo
+/** Lo stesso testo senza segni, per una riga sola o un titolo. Per copiarlo o darlo a un'altra app c'è [testoDaCopiare]. */
+fun senzaSegni(testo: String): String = blocchi(testo).joinToString("\n") {
+    when (it) {
+        is Blocco.Frasi -> leggi(it.testo).testo
+        is Blocco.Codice -> it.testo
+        is Blocco.Tabella -> (listOf(it.testata) + it.righe).joinToString("\n") { riga -> riga.joinToString(", ") { cella -> leggi(cella).testo } }
+    }
+}
 
 /** Un pezzo di testo che si tocca, da [da] a [a] escluso. */
 internal sealed interface Tocco {
