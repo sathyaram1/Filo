@@ -15,7 +15,8 @@ import {
   PAUSA_MASSIMA_S, cartellaSdk, completaImpronte, improntaDelProgetto, leggiGradle, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaDopo, perche, proveAndroid, senzaTelefono,
 } from '../../scripts/lib/android.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const require = createRequire(import.meta.url);
+const ROOT =resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
 
 test('le prove Android partono solo se il ramo tocca android/ o il suo strumento, e sul PC dell\'owner si saltano dicendolo', () => {
