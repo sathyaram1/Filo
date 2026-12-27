@@ -131,7 +131,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
         if (!frase.seNeParla) return Trovate(voci, seNeParla, accesa, listOfNotNull(avviso))
 
         val permesso = permessoCheManca(frase, indice.vista())
-        val sotto = listOfNotNull(avviso, aggiungiFoto(frase), aChePunto(frase, dove))
+        val sotto = listOfNotNull(avviso, aggiungiFoto(frase, testo),aChePunto(frase, dove))
         val sopra = buildList {
             if (dove != null && permesso == null && cercati.file.isEmpty()) {
                 add(RigaInPiu(nonTrovo(frase)))
