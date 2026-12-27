@@ -402,7 +402,7 @@
       formato: 'docx', zip, corpo, principale, parti, stili, body, sezioni, blocchi: tutti, pezzi, testata, paragrafi, marche, commenti,
       bloccoDi: (P) => {
         const s = stileDi(P);
-        return { css: stili.cssP(s.p, s.r), livello: s.livello, tab: (s.p.tab || []).map((t) => ({ pos: pt(t.pos), tipo: t.tipo, guida: t.guida })), sx: pt(s.p.sx || 0), stile: s.stile, stretti: !!s.p.stretti, paginaNuova: !!s.p.paginaNuova, colSeguente: !!s.p.colSeguente, r: s.r };
+        return { css: stili.cssP(s.p, s.r), livello: s.livello, tab: (s.p.tab || []).map((t) => ({ pos: pt(t.pos), tipo: t.tipo, guida: t.guida })), sx: pt(s.p.sx || 0), stile: s.stile, sopra: pt(s.p.sopra || 0), sotto: pt(s.p.sotto || 0), stretti: !!s.p.stretti, paginaNuova: !!s.p.paginaNuova, colSeguente: !!s.p.colSeguente, r: s.r };
       },
       dimentica: (P) => memoStile.delete(P),
       eredita: (P, da) => { if (ctxDi.has(da)) ctxDi.set(P, ctxDi.get(da)); },
