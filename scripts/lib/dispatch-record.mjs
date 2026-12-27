@@ -706,6 +706,15 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
     });
     if (niente) return { rejected: true, formatRejected: true, message: `consegna non registrata: ${niente}` };
   }
+  const siFerma = ferma || !!(domanda && domanda.blocca !== false);
+  if (!riverifica && !contese.length && !siFerma && !readMarker(ROOT)?.dal) {
+    const aperto = cosaRestaAperto({ cartella: num ? `${PROVE_GIRO}${num.replace(/^#/, '')}` : '', base: baseTolte, root: ROOT, rilancia: guard.state?.unaVerificaSola !== false });
+    if (aperto) {
+      riverifica = true;
+      report = `${report}\n\nServe un'altra verifica: ${aperto}.`;
+      process.stderr.write(`La consegna chiede un'altra verifica: ${aperto}.\n`);
+    }
+  }
   const next = applyFixed({ ...(guard.state || defaultState(id, '')), id });
   next.id = id;
 
