@@ -54,6 +54,9 @@ class MosseTest {
             Triple("mailto:info@esempio.it?subject=Ciao", "Scrivi a info@esempio.it", "mailto:info@esempio.it"),
             Triple(evento, "Metti in calendario: Concerto, 14 marzo 21:00", "content://com.android.calendar/events"),
             Triple("geo:41.9,12.5?q=Colosseo", "Apri nelle mappe: Colosseo", "geo:41.9,12.5?q=41.9%2C12.5(Colosseo)"),
+            Triple("geo:45.4642,9.19;u=35?q=Duomo%20di%20Milano", "Apri nelle mappe: Duomo di Milano", "geo:45.4642,9.19?q=45.4642%2C9.19(Duomo%20di%20Milano)"),
+            // Senza coordinate è un indirizzo da cercare: il punto zero è in mezzo al mare.
+            Triple("geo:0,0?q=Via Roma 12, Milano", "Apri nelle mappe: Via Roma 12, Milano", "geo:0,0?q=Via%20Roma%2012%2C%20Milano"),
             Triple("satispay://pay?id=1", "QR di pagamento · Apri Satispay", "satispay://pay?id=1"),
             Triple("market://details?id=it.esempio.app", "Apri il negozio: it.esempio.app", "market://details?id=it.esempio.app"),
             Triple("otpauth://totp/Banca?secret=ABC", "Codice per l'app degli accessi", "otpauth://totp/Banca?secret=ABC"),
