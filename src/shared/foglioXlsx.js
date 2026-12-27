@@ -181,9 +181,9 @@
           if (tipo === 'inlineStr') val = testoRicco(dentro);
           else {
             const m2 = /<v\b[^>]*>([^<]*)<\/v>/.exec(dentro);
-            if (!m2) continue;
-            const g = m2[1];
-            if (tipo === 's') val = scritte[Number(g)];
+            const g = m2 ? m2[1] : '';
+            // Un file scritto da un programma può avere la formula senza il risultato: il numero non si conosce.
+            if (g === '' && tipo !== 'str') { if (!f) continue; val = { t: '—', k: 'e' }; } else if (tipo === 's') val = scritte[Number(g)];
             else if (tipo === 'b') val = g === '1';
             else if (tipo === 'e') val = { t: scioglie(g), k: 'e' };
             else if (tipo === 'str') val = scioglie(g).replace(/_x([0-9A-F]{4})_/g, (_t, h) => String.fromCharCode(parseInt(h, 16)));
