@@ -429,6 +429,7 @@
     if (!ora) return;
     timer = setTimeout(() => {
       if (nota) { fumetto(nota.getBoundingClientRect(), D.foglio.testoNota(nota.dataset.nota)); return; }
+      if (detto) { leggiCommento(detto, false); return; }
       const d = document.createElement('div');
       d.textContent = D.storia.originale(D.storia.gruppoDi(D.foglio.pDi(tocco))).testo.trim() || 'Qui non c\'era niente';
       const r = tocco.getBoundingClientRect();
