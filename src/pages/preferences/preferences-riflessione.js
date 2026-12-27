@@ -1,4 +1,4 @@
-// Preferenze: gli argomenti della riflessione, quanto costa e le parole che la barra della home ha imparato (#3450).
+// Preferenze: la riflessione (quando parte, argomenti, costo) e le parole che la barra della home ha imparato (#3450).
 // Gli argomenti li dice il processo principale, che legge i testi; gli aiuti della pagina li passa preferences.js.
 (function () {
   'use strict';
