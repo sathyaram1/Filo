@@ -420,7 +420,8 @@
     const nota = t && t.closest('.dc-nota');
     const cella = t && !nota && t.closest('.dc-pagina');
     const tocco = cella && [...(t.closest('.dc-corpo') || cella).querySelectorAll('.dc-toccato')].find((p) => { const r = p.getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom && e.clientX < r.left && e.clientX > r.left - 26 * scala(); });
-    const ora = nota || tocco || null;
+    const detto = t && !nota && !tocco && t.closest('[data-commenti]');
+    const ora = nota || tocco || detto || null;
     if (ora === sopra) return;
     sopra = ora;
     clearTimeout(timer);
