@@ -67,8 +67,8 @@ test('la colonna destra comincia con le app: venti posti e il «+», tre per rig
   test.setTimeout(60_000);
   const page = await casa(app);
   // Le app che stavano nel «+» (il profilo) e le voci del computer sono già nella griglia.
-  expect(await posti(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo', 'ora',
-    'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null, null]);
+  expect(await posti(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo', 'ora',
+    'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null]);
   await expect(celle(page)).toHaveCount(21);
   await expect(page.locator('#altro')).not.toContainText('altro');
   await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
