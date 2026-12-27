@@ -741,6 +741,7 @@
     names,
     get,
     validate,
+    eImmagine,
     normalize,
     errorMessage,
     durataMs,
