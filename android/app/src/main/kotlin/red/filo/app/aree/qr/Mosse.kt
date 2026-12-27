@@ -187,7 +187,7 @@ internal class Mosse(
         // Un giorno intero, per ZXing come per il calendario, comincia a mezzanotte di Greenwich.
         val zona = if (c.tuttoIlGiorno) ZoneOffset.UTC else ZoneId.systemDefault()
         val anno = Instant.ofEpochMilli(adesso()).atZone(ZoneId.systemDefault()).year
-        fun detto(quando: Long) = Instant.ofEpochMilli(quando).atZone(zona).let { it.format(DateTimeFormatter.ofPattern("d MMMM" + (if (it.year != anno) " yyyy" else "") + if (c.tuttoIlGiorno) "" else " HH:mm", Locale.ITALIAN)) }
+        fun detto(quando: Long) = Instant.ofEpochMilli(quando).atZone(zona).let { it.format(DateTimeFormatter.ofPattern("d MMMM" + (if (it.year != anno) " yyyy" else "") + if (c.tuttoIlGiorno) "" else " H:mm", Locale.ITALIAN)) }
         val quando = detto(c.inizio)
         val intento = Intent(Intent.ACTION_INSERT, Events.CONTENT_URI).putExtra(Events.TITLE, c.titolo).putExtra(Events.EVENT_LOCATION, c.dove).putExtra(Events.DESCRIPTION, c.nota)
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, c.inizio)
