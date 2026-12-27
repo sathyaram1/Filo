@@ -533,7 +533,9 @@ class Registro(
         const val EVITATO = "evitato"
         const val VIVO = "vivo"
         const val REGOLE = "regole"
+        const val SMS = "app_degli_sms"
         const val ULTIMI = 200
+        const val UN_MOMENTO = 10_000L
         const val UN_ATTIMO = 60_000L
         const val RIAVVIO = 5 * 60_000L
         const val SETTE_GIORNI = 7 * 86_400_000L
