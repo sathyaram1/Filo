@@ -401,7 +401,8 @@
       ...(sess.modificata() ? [{ nome: 'Togli tutte le modifiche', icona: 'originale', fa: () => sess.ripristina() }] : []),
     ]]);
     copia.draggable = true;
-    copia.addEventListener('dragstart', (e) => { if (opts.trascina) opts.trascina(e); else e.preventDefault(); });
+    copia.addEventListener('pointerenter', () => { if (vivo(sess)) sess.preparaFuori(); });
+    copia.addEventListener('dragstart', (e) => { if (vivo(sess)) sess.portaFuori(e); else e.preventDefault(); });
 
     function aggiorna(s) {
       sess = s && !s.chiusa() ? s : null;
