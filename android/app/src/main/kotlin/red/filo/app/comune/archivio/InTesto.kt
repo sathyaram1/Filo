@@ -40,12 +40,15 @@ fun lasciateInTesto(lasciate: List<Bozza.Lasciata>): String =
 fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elenco { i ->
     runCatching {
         val o = getJSONObject(i)
-        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) }))
+        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono()))
     }.getOrNull()
 }.filterNotNull()
 
 fun allegatiInTesto(allegati: List<Allegato>): String = JSONArray(allegati.map { it.inJson() }).toString()
-fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).elenco { allegato(getJSONObject(it)) }
+fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).cheSiLeggono()
+
+/** Un allegato che non si legge più non si porta via gli altri, né la frase a cui era attaccato. */
+private fun JSONArray.cheSiLeggono(): List<Allegato> = elenco { runCatching { allegato(getJSONObject(it)) }.getOrNull() }.filterNotNull()
 
 internal fun Icona.inTesto(): String = when (this) {
     is Icona.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita, "profilo" to profilo)
