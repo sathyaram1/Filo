@@ -88,6 +88,7 @@
 .lf-voci { font: var(--cd-corpo, 13px)/26px var(--cd-font); }
 .lf-v-corpo { position: relative; margin-top: 4px; }
 .lf-v-riga { position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; height: 26px; padding-right: 20px; display: flex; gap: 8px; white-space: nowrap; cursor: default; }
+.lf-v-riga { align-items: baseline; }
 .lf-v-riga[aria-expanded] { cursor: pointer; }
 .lf-v-riga:hover { background: var(--sn-hover); }
 .lf-v-riga.lf-ora { background: rgba(var(--sn-accent-rgb), 0.1); }
