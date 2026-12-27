@@ -16,6 +16,8 @@
     [ACTIONS.HELP]: 'Aiuto',
     [ACTIONS.DESCRIBE_IMAGE]: 'Descrivi immagine',
     [ACTIONS.TRANSCRIBE_IMAGE]: 'Trascrivi immagine (OCR)',
+    [ACTIONS.PHOTO_DATA]: 'Dati personali in una foto',
+    [ACTIONS.PHOTO_EDIT]: 'Foto modificata a parole',
     [ACTIONS.TRANSCRIBE_AUDIO]: 'Dettatura',
     [ACTIONS.DICTATION_CLEANUP]: 'Dettatura ripulita',
     [ACTIONS.TTS]: 'Lettura ad alta voce',
