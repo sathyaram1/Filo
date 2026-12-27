@@ -29,9 +29,9 @@ class EsploraFrasiTest {
             timer 10 minuti per il momento|timer 10 minuti in meno|timer 10 minuti extra|timer 10 minuti per la prossima|timer 10 minuti per la torta 🎂|timer 10 minuti <b>pasta</b>|timer 10 minuti PASTA
             timer 10 minuti per il secondo|timer 10 minuti per il primo|timer 10 minuti per l'annullamento|10 minuti di timer per la pasta|10 minuti di timer pasta|tmr 10 minuti pasta
         """.trimIndent().split("|", "\n").map { it.trim() }
-        File("/tmp/filo-esplora.txt").writeText(frasi.joinToString("\n") {
+        File("/tmp/filo-esplora.txt").writeText(frasi.map {
             val i = Azioni.capisci(servizi, it)
             "$it  ->  " + if (i == null) "modello" else (if (i.sicura) "PARTE " else "propone ") + i.azione.nome + " " + i.argomenti
-        })
+        }.joinToString("\n"))
     }
 }
