@@ -164,7 +164,7 @@
         }
         case 0x41e: formati[u16(0)] = testo16(4, u16(2)); break;
         // Il carattere numero 4 nel file non esiste: dopo il quarto gli indici saltano di uno.
-        case 0x31: caratteri.push({ ink: u16(4), i: (u16(2) & 2) !== 0, b: u16(6) >= 600 }); if (caratteri.length === 4) caratteri.push(null); break;
+        case 0x31: caratteri.push({ ink: u16(4), b: u16(6) >= 600 }); if (caratteri.length === 4) caratteri.push(null); break;
         case 0x92: {
           tavolozza = tavolozza.slice();
           for (let i = 0; i < u16(0); i++) tavolozza[8 + i] = `#${[0, 1, 2].map((k) => u8(2 + i * 4 + k).toString(16).padStart(2, '0')).join('')}`;
