@@ -140,8 +140,8 @@
       for (let r = primo; r < f.righe.length; r++) {
         // Le righe vuote in mezzo si vedono solo nell'ordine del file.
         const piena = !!f.righe[r] && quanti(f.righe[r].v) > 0;
-        if (piena && r < coda) totale++;
         if (f.righeNascoste.has(r)) { if (piena) righeNascoste++; if (!mostra) continue; }
+        if (piena && r < coda) totale++;
         if (filtri.length && (r >= coda || !piena || !filtri.every(([c, v]) => passa(v, testo(f, riga(x, r, c), c))))) continue;
         righe.push(r);
       }
