@@ -113,7 +113,7 @@ Ogni testo destinato a un umano, anche una risposta in chat, passa da **`.claude
 - **`src/shared/patchNotes.js`**: le novità per l'utente.
 - **`src/shared/capabilities.js`**: cosa sa fare Filo.
 - **`src/shared/feedbackTransitions.js`**: la macchina a stati. Il server la incorpora con **`filo_filosofia.txt`** e
-  altri moduli di `src/shared/` (lo dice la loro intestazione): cambiarli vuole un **lavoro server** coi generati.
+  altri moduli di `src/shared/` (lo dice la loro intestazione): un cambio ci arriva alla sua prossima pubblicazione.
 
 ## Run / test
 
