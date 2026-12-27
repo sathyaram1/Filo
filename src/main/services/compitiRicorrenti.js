@@ -252,6 +252,8 @@ async function giroUtente(giro) {
 // Il cerca bonus: prima la ricerca, che della persona sa solo dove vive; poi il confronto, senza strumenti web, coi dati e i
 // requisiti. Così il profilo non arriva mai dove una pagina potrebbe farlo uscire.
 async function giroBonus(giro) {
+  const chiusi = Bonus.illeggibile();
+  if (chiusi) throw Object.assign(new Error(chiusi), { code: 'DATI_ILLEGGIBILI' });
   const s = Bonus.leggi();
   const gia = [...s.risultati];
   const detto = { lette: giro.lette, gia, prima: gia.length, avvisate: new Set(), profilo: s.profilo, oggi: oggi() };
