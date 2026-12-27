@@ -18,7 +18,6 @@ import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.Barra
-import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.contratti.Allegato
 
 @RunWith(AndroidJUnit4::class)
