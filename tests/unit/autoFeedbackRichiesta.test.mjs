@@ -301,6 +301,24 @@ test('domandaOltreAlComando: un comando detto con cortesia, con e senza una doma
   assert.deepEqual([1, 2].map((azioni) => AF.domandaOltreAlComando(due, { azioni })), [true, false], due);
 });
 
+// #3760: la cortesia fra il verbo e la sua cosa non cambia quante cose chiede il messaggio.
+test('domandaOltreAlComando: la cortesia in mezzo al comando si legge come se non ci fosse', () => {
+  const una = [
+    'mi metti, se riesci, il tema scuro?', 'puoi mettere, per favore, il tema scuro?', 'mi metteresti, se riesci, il tema scuro?', 'mi alzi, per favore, il volume?',
+    'metti pure, se puoi, il tema scuro', 'filo, mi metti, per favore, grazie, il tema scuro?', 'metti per favore, il tema scuro', 'metti, per favore il tema scuro',
+    'apri, per favore, youtube', 'mi chiudi, per favore, questa scheda?', 'puoi chiudere, per favore, le schede di youtube e gmail?', 'puoi impostare, se riesci, una sveglia alle 7 e un quarto?',
+  ];
+  const due = [
+    'mi metti, se riesci, il tema scuro e chiudi la scheda?', 'puoi mettere, per favore, il tema scuro e abbassare il volume?', 'apri, per favore, youtube e gmail',
+    'ricarica, per favore, e metti il tema scuro',
+  ];
+  const conDomanda = ['mi metti, se riesci, il tema scuro e la ricetta della carbonara?', 'puoi mettere, per favore, il tema scuro e dirmi che ore sono?', 'annulla, per favore, che ore sono'];
+  const con = (t) => [1, 2].map((azioni) => AF.domandaOltreAlComando(t, { azioni }));
+  for (const t of una) assert.deepEqual(con(t), [false, false], t);
+  for (const t of due) assert.deepEqual(con(t), [true, false], t);
+  for (const t of conDomanda) assert.deepEqual(con(t), [true, true], t);
+});
+
 test('un messaggio enorme non blocca le regole', () => {
   const costo = costoInUnita(() => {
     AF.domandaOltreAlComando(`modalità notte${' e la barra'.repeat(3000)}`);
