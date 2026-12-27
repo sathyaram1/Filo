@@ -355,7 +355,7 @@ test('un confronto che non riesce si riprova da solo; se non basta la pagina lo 
   b = await quando((x) => x.risultati[0].certezza === 'spetta');
   assert.deepEqual([b.risultati[0].certezza, b.daConfrontare], ['spetta', '']);
 
-  // Coi crediti finiti non si insiste, e il motivo si legge.
+  // Raggiunto il limite non si insiste, e il motivo si legge.
   copione = [async () => { throw Object.assign(new Error('OpenRouter 402'), { status: 402 }); }, si];
   Main.campoBonus('famiglia', 'cinque figli minori');
   assert.match((await quando((x) => x.daConfrontare)).daConfrontare, /limite di questa settimana/);
