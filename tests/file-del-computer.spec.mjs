@@ -1519,7 +1519,7 @@ test('riaperto Filo, le schede dei file che aspettano di caricarsi hanno sulla l
   test.setTimeout(60_000);
   const dir = join(cartellaTemporanea('attesa-'), 'appunti');
   mkdirSync(dir, { recursive: true });
-  const nomi = ['primo.txt', 'secondo #2.txt', 'terzo 100%.txt'];
+  const nomi = ['primo.html', 'secondo #2.html', 'terzo 100%.html'];
   await home(app);
   for (const [i, nome] of nomi.entries()) {
     writeFileSync(join(dir, nome), `testo ${i}`);
