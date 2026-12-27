@@ -33,8 +33,16 @@ interface Area {
     /** Il modello che risponde: lo porta un'area sola. */
     fun modello(servizi: Servizi): Modello? = null
 
+<<<<<<< origin/main
+    /** Le righe sopra la barra mentre si scrive: le porta un'area sola. */
+    fun risultati(servizi: Servizi): Risultati? = null
+
+    /** Dove va una frase mandata a Filo: lo porta un'area sola. */
+    fun domande(servizi: Servizi): Domande? = null
+=======
     /** Chi tiene e prepara le cose allegate: lo porta un'area sola. */
     fun argomenti(servizi: Servizi): Argomenti? = null
+>>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null

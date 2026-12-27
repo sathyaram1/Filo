@@ -16,7 +16,11 @@ import red.filo.app.comune.contratti.Seguito
 
 private fun oggetto(vararg campi: Pair<String, Any?>) = JSONObject().apply { campi.forEach { (nome, valore) -> if (valore != null) put(nome, valore) } }
 private fun JSONObject.testo(nome: String) = if (isNull(nome)) null else getString(nome)
+<<<<<<< origin/main
+private fun JSONObject.numero(nome: String) = if (isNull(nome)) null else getLong(nome)
+=======
 private fun JSONObject.intero(nome: String) = if (isNull(nome)) null else getInt(nome)
+>>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 private fun <T> JSONArray.elenco(leggi: JSONArray.(Int) -> T) = List(length()) { leggi(it) }
 
 private fun Allegato.inJson() = when (this) {
@@ -39,8 +43,21 @@ private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("ti
     else -> error("Allegato di un tipo sconosciuto: $tipo")
 }
 
+<<<<<<< origin/main
+fun lasciateInTesto(lasciate: List<Bozza.Lasciata>): String =
+    JSONArray(lasciate.map { oggetto("quando" to it.quando, "testo" to it.contenuto.testo, "allegati" to JSONArray(it.contenuto.allegati.map { a -> a.inJson() })) }).toString()
+
+/** Una frase che non si legge più non si porta via le altre. */
+fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elenco { i ->
+    runCatching {
+        val o = getJSONObject(i)
+        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono()))
+    }.getOrNull()
+}.filterNotNull()
+=======
 /** Il pezzo che un argomento lascia scritto dentro `dati` e `allegati`: `JSONObject` ha la sua maniera di scrivere una «/». */
 internal fun comeSta(chi: String): String = oggetto("chi" to chi).toString().removeSurrounding("{\"chi\":", "}")
+>>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 
 fun allegatiInTesto(allegati: List<Allegato>): String = JSONArray(allegati.map { it.inJson() }).toString()
 fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).cheSiLeggono()

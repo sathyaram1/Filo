@@ -33,6 +33,12 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     private val _contenuto = MutableStateFlow(iniziale)
     val contenuto: StateFlow<Contenuto> = _contenuto.asStateFlow()
 
+<<<<<<< origin/main
+    private val _lasciate = MutableStateFlow(lasciate)
+
+    /** Dalla più nuova. */
+    val lasciate: StateFlow<List<Lasciata>> = _lasciate.asStateFlow()
+=======
     private val _stati = MutableStateFlow(emptyMap<String, StatoArgomento>())
 
     /** Come sta ogni argomento, per [chi]: di chi non c'è non c'è niente da dire. Non si salva: chi li prepara lo sa ridire. */
@@ -47,6 +53,7 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
 
     /** Chi ha appena messo qui una cosa sta per chiedere qualcosa su di lei. */
     val vuoleLaTastiera: StateFlow<Boolean> = _vuoleLaTastiera.asStateFlow()
+>>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 
     fun scrivi(testo: String) = _contenuto.update { it.copy(testo = testo) }
 
@@ -109,7 +116,34 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
         }
     }
 
+<<<<<<< origin/main
+    /** Si esce da Filo: la barra torna vuota, e ciò che c'era scritto si ritrova fra le [lasciate]. */
+    fun mettiDaParte() {
+        val com = prendi()
+        if (!com.vuoto) rimetti(Lasciata(adesso(), com))
+    }
+
+    /** Torna nella barra. Ciò che nel frattempo ci si era scritto prende il suo posto fra le [lasciate]. */
+    fun riprendi(lasciata: Lasciata) {
+        scorda(lasciata)
+        mettiDaParte()
+        _contenuto.value = lasciata.contenuto
+    }
+
+    fun scorda(lasciata: Lasciata) = _lasciate.update { it - lasciata }
+
+    /** Una frase appena scordata, dov'era. */
+    fun rimetti(lasciata: Lasciata) = _lasciate.update { prima ->
+        (prima.filter { it.contenuto != lasciata.contenuto } + lasciata).sortedByDescending { it.quando }.take(QUANTE)
+    }
+
+    private companion object {
+        /** Più di quante se ne lascino in mesi: serve solo a non far crescere il file per sempre. */
+        const val QUANTE = 300
+    }
+=======
     fun siUsa(allegato: Allegato) = _stati.value[allegato.chi]?.siUsa != false
+>>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 }
 
 /**
