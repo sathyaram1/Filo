@@ -72,6 +72,8 @@
   width: var(--fc-larghezza, 52px); padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: var(--sn-bg); color: var(--sn-fg); border-left: 1px solid var(--sn-border);
 }
+/* Gli avvisi stanno a sinistra della colonna: sotto ci sono Annulla e Copia, che servono proprio mentre si leggono. */
+html[data-filo-foto] .sn-toasts { right: calc(20px + var(--fc-larghezza, 52px)) !important; }
 .fc-colonna[hidden], .fc-altro[hidden], .fc-sezione[hidden], .fc-riposti[hidden], .fc-cursore[hidden], .fc-interruttore[hidden] { display: none; }
 .fc-strumenti { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .fc-fondo { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
