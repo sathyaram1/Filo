@@ -62,6 +62,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Tratto
+import red.filo.app.comune.paroleDi
 
 /**
  * Dove si guarda, e quale pezzo del filo serve per guardarci. La vista si muove in tre casi soli: la muove il dito, si è in
