@@ -241,9 +241,14 @@ internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, argomento: 
 private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci: List<Voce>, arrivo: Long?, cercata: Cercata?, velo: () -> Float) {
     val lista = lettura.lista
     val oggi by oggi()
-    val attese by remember(servizi) {
-        servizi.archivio.frasi().tutte().map { frasi -> frasi.associate { it.evento to it.perche } }.catch { emit(emptyMap()) }
+    // Chi manda le domande dice da sé cosa aspettano: una a cui sta rispondendo è ancora fra le frasi ferme per la rete.
+    val domande = servizi.aree.domande
+    val stati by remember(servizi) { (domande?.stati ?: flowOf(emptyMap())).catch { emit(emptyMap()) } }.collectAsState(emptyMap())
+    val ferme by remember(servizi) {
+        if (domande != null) flowOf(emptyMap())
+        else servizi.archivio.frasi().tutte().map { frasi -> frasi.associate { it.evento to it.perche } }.catch { emit(emptyMap()) }
     }.collectAsState(emptyMap<Long?, ErroreModello>())
+    val attese = remember(ferme, stati) { ferme + stati.mapValues { it.value.testo } }
     val sopra = with(LocalDensity.current) { 96.dp.roundToPx() }
 
     // Prima che la lista si misuri: un istante dopo si vedrebbe il salto.
