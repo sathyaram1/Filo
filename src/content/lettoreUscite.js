@@ -62,7 +62,7 @@
         if (mio === giro && mia === ultima) nota.hidden = true;
       } else {
         const frase = (r && r.frase) || NON_RIUSCITO;
-        if (mio === giro) { if (frase === L.PEZZO_CORTO) avvisa(frase); else avvisa(frase, 'Riprova', () => salva(quale, { ...dati, daChat: false }, { coda, rimedio, rimedia }), 20000); }
+        if (mio === giro) avvisa(frase, 'Riprova', rifai || (() => salva(quale, { ...dati, daChat: false }, { coda, rimedio, rimedia })), 20000);
         return { ...r, ok: false, frase };
       }
       return r;
