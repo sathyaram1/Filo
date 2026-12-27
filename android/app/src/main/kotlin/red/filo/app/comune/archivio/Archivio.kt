@@ -40,7 +40,7 @@ abstract class Archivio : RoomDatabase() {
             // L'indice delle parole del filo. Ciò che lo tiene pari con gli eventi (i trigger) lo rimette Room dopo ogni passo.
             object : Migration(1, 2) {
                 override fun migrate(connection: SQLiteConnection) {
-                    connection.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `eventi_cercati` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61, content=`eventi`)")
+                    connection.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `eventi_cercati` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`eventi`)")
                     connection.execSQL("INSERT INTO `eventi_cercati`(`eventi_cercati`) VALUES('rebuild')")
                 }
             },
