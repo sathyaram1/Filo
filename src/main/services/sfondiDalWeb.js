@@ -98,7 +98,7 @@ async function raccogli(liste, { quante, misura, gia, scarica, copia, prima }) {
       if (fatte.length === 1 && prima) await prima(v);
     }
   }
-  return { voci: fatte, trovate, arrivate, errore };
+  return { voci: fatte, trovate, provate: usate.size, arrivate, ricerca, scarico };
 }
 
 module.exports = { commons, schermo, raccogli, voceCommons, piuGrandi, ATTESA_FOTO_MS, TETTO_SCARICA };
