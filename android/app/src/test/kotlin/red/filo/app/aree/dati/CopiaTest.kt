@@ -95,6 +95,7 @@ class CopiaTest {
         servizi.filo.aggiungi(CosaNelFilo.Risposta("In cucina. La chiave è $CHIAVE_DI_UN_ALTRO", finita = false))
         servizi.filo.aggiungi(CosaNelFilo.Azione("Tolta Bussola", Disfa("togli", "1"), annullata = false))
         servizi.archivio.frasi().aggiungi(RigaFrase(testo = "ricordami il latte", allegati = "[]", scritta = 1_790_000_000_123, evento = domanda.id, perche = ErroreModello.RETE))
+        servizi.archivio.frasi().aggiungi(RigaFrase(testo = "$CHIAVE_DI_UN_ALTRO va bene?", allegati = "[]", scritta = 1_790_000_000_456, evento = null, perche = ErroreModello.CHIAVE))
         repeat(quante) { servizi.archivio.notifiche().aggiungi(notifica(it)) }
         servizi.archivio.scelte().aggiungi(RigaScelta(quando = 5, dove = RigaScelta.Dove.QUATTRO_APP, scelta = RigaScelta.Gesto.ESCLUSA, cosa = "it.gioco"))
         servizi.archivio.uso().aggiungi(listOf(RigaUso(pacchetto = "it.mappe", quando = 1_790_000_100_000, durata = 60_000, cuffie = true), RigaUso(pacchetto = "it.posta", quando = 1_790_000_100_000)))
