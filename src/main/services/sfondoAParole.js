@@ -57,7 +57,7 @@ function avvisoPer(o) {
   ].map(maiuscola).filter(Boolean).join(' ');
 }
 
-// Secondo passo → { ok, immagini, frase? } | { ok, conferma: { livello, testo, parti }, azione } | { ok: false, frase }.
+// Secondo passo → { ok, immagini, avviso? } |{ ok, conferma: { livello, testo, parti }, azione } | { ok: false, frase }.
 async function esegui({ testo, azione, confermata, sender }, executeFiloAction) {
   if (!TIPI.includes(tipoDi(azione))) return { ok: false, frase: 'Questa richiesta non è uno sfondo.' };
   const parole = riga(testo).slice(0, TESTO_MAX);
