@@ -560,7 +560,7 @@
     // ── Le proposte ────────────────────────────────────────────────────────
     let scritte = '';
     function rifaiProposte() {
-      const vere = !guasto ? L.proposteVere({ tratto, pezzo: completo() ? s.pezzo : null, giri, taglia: info.taglia, pezzoSalvato, dalWeb: info.dalWeb, durata: durata(), t: v.currentTime, copiaTenuta }, nonProporre) : [];
+      const vere = !guasto ? L.proposteVere({ tratto, pezzo: completo() ? s.pezzo : null, giri, taglia: info.taglia && !soloAudio, pezzoSalvato, dalWeb: info.dalWeb, durata: durata(), t: v.currentTime, copiaTenuta }, nonProporre) : [];
       const firma = JSON.stringify(vere);
       if (firma === scritte) return;
       scritte = firma;
