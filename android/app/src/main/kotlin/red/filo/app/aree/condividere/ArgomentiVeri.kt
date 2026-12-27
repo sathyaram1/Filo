@@ -48,13 +48,13 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
     /** Chi legge il file di un'altra app può restare fermo quanto vuole lei: non deve tenersi tutto il posto. */
     private val lettori = Dispatchers.IO.limitedParallelism(4)
 
-    private val lavori = ConcurrentHashMap<String, Job>()
-    private val arrivi = ConcurrentHashMap<String, StatoArgomento>()
-    private val errori = ConcurrentHashMap<String, StatoArgomento>()
-    private val provenienze = ConcurrentHashMap<String, Uri>()
+    private val lavori: ConcurrentMap<String, Job> = ConcurrentHashMap()
+    private val arrivi: ConcurrentMap<String, StatoArgomento> = ConcurrentHashMap()
+    private val errori: ConcurrentMap<String, StatoArgomento> = ConcurrentHashMap()
+    private val provenienze: ConcurrentMap<String, Uri> = ConcurrentHashMap()
 
     /** Ciò che si è scoperto di ogni copia: una frase in attesa ha ancora quello che si sapeva quando è stata scritta. */
-    private val noti = ConcurrentHashMap<String, Allegato>()
+    private val noti: ConcurrentMap<String, Allegato> = ConcurrentHashMap()
     private val impronte = HashMap<String, String>()
     private val segnati = mutableSetOf<String>()
     private val toltiDalFilo = ConcurrentHashMap<String, List<Evento>>()
