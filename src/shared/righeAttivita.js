@@ -598,8 +598,7 @@
     PANNELLO_APP: (a) => {
       const P = global.SN_PANNELLI_APP;
       const op = String(a.operazione || '').toLowerCase();
-      const id = P ? P.risolvi('editor', a.elemento) : null;
-      const nome = id ? P.nome('editor', id) : '';
+      const nome = P ? P.nomeDetto(a.elemento, a.app) : '';
       const testo = {
         foto: 'Modifica della foto avviata',
         apri: 'Pannello degli strumenti aperto', chiudi: 'Pannello degli strumenti chiuso',
