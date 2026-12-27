@@ -79,6 +79,7 @@ async function scrivi(voce, prima, dopo) {
   if (letto === undefined) avviso = 'il server l\'ha preso ma non sono riuscito a rileggerlo';
   else if (!G().uguali(letto, dopo)) avviso = `il server ha messo ${G().dillo(voce, letto)}, non ${G().dillo(voce, dopo)}`;
   else if (r.applicate && (r.applicate.ok === false || (r.applicate.errori || []).length)) avviso = 'è scritto, ma a una parte dei posti arriva col prossimo giro del server, entro un\'ora';
+  else if (r.avviso) avviso = r.avviso;
   require('./registroCambi').registra({
     tipo: 'gestione',
     cambi: G().uguali(prima, valore) ? [] : [{
