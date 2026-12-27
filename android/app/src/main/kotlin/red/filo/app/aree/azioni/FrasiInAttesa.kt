@@ -24,7 +24,7 @@ internal suspend fun Servizi.proponiLeFrasiInAttesa(capisci: suspend (String) ->
             if (f.perche != ErroreModello.RETE || f.allegati != senzaAllegati || proposte.contains(chiave)) continue
             val intesa = capisci(f.testo) ?: continue
             val riga = intesa.azione.anteprima(intesa.argomenti.put(SCRITTA, f.scritta))?.cheAspetta(intesa.azione.nome, f.id) ?: continue
-            proposte.edit(commit = true) { putLong(chiave, filo.aggiungi(riga.nelFilo(intesa.azione.nome)).id) }
+            proposte.edit(commit = true) { putLong(chiave, filo.aggiungi(riga.nelFilo(intesa.azione.nome, f.evento)).id) }
         }
         // La frase è partita, o è stata tolta: la sua proposta la rifarebbe una seconda volta.
         for ((chiave, evento) in proposte.all) {
