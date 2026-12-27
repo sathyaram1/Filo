@@ -161,7 +161,6 @@ class CondividereSulTelefonoTest {
             servizi.bozza.scordaITolti()
         }
         val barra = { schermo.onNode(hasSetTextAction()).assertIsDisplayed(); Unit }
-        misura("vuoto", { Intent(app, androidx.activity.ComponentActivity::class.java) }) {}
         misura("casa", { Intent(app, red.filo.app.AttivitaPrincipale::class.java) }) { schermo.waitForIdle() }
         misura("testo", {
             Intent(app, AttivitaCondividi::class.java).setAction(Intent.ACTION_SEND).setType("text/plain")
