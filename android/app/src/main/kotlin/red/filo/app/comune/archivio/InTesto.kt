@@ -10,6 +10,7 @@ import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.testoIntero
 
 // Come le cose dei contratti stanno in una colonna. Ciò che è già scritto sui telefoni si deve leggere per sempre: un campo
 // nuovo si aggiunge con un valore di partenza, un nome non si cambia. Sentinella: InTestoTest.
@@ -34,7 +35,7 @@ private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("ti
     "link" -> Allegato.Link(o.getString("indirizzo"), o.testo("titolo"))
     "immagine" -> Allegato.Immagine(o.getString("indirizzo"), o.getString("mime"), o.testo("nome"), o.optBoolean("senzaPosizione"), o.intero("pezzi") ?: 1)
     "file" -> Allegato.File(
-        o.getString("indirizzo"), o.getString("nome"), o.getString("mime"), if (o.isNull("dimensione")) null else o.getLong("dimensione"),
+        o.getString("indirizzo"), o.getString("nome"), o.getString("mime"), o.numero("dimensione"),
         o.intero("pagine"), o.intero("da"), o.intero("a"),
     )
     else -> error("Allegato di un tipo sconosciuto: $tipo")
@@ -88,14 +89,16 @@ internal fun aperturaDaTesto(testo: String): Apertura = JSONObject(testo).let {
 
 private fun Seguito.inJson() = oggetto("testo" to testo, "azione" to azione, "argomenti" to argomenti, "resta" to resta, "frase" to frase)
 private fun seguito(o: JSONObject) =
-    Seguito(o.getString("testo"), o.getString("azione"), o.getString("argomenti"), o.optBoolean("resta"), if (o.isNull("frase")) null else o.getLong("frase"))
+    Seguito(o.getString("testo"), o.getString("azione"), o.getString("argomenti"), o.optBoolean("resta"), o.numero("frase"))
 
-/** [testo]: ciò che si cerca. [dati]: il resto. */
+/** [testo]: ciò che si cerca. [dati]: il resto, col testo proprio della cosa (`solo`) quando si cerca anche altro. */
 internal data class CosaScritta(val tipo: String, val testo: String, val dati: String)
 
+private fun CosaNelFilo.solo(proprio: String) = "solo" to proprio.takeIf { it != testoIntero }
+
 internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
-    is CosaNelFilo.Domanda -> CosaScritta("domanda", testo, oggetto("allegati" to JSONArray(allegati.map { it.inJson() })).toString())
-    is CosaNelFilo.Risposta -> CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name).toString())
+    is CosaNelFilo.Domanda -> CosaScritta("domanda", testoIntero, oggetto("allegati" to JSONArray(allegati.map { it.inJson() }), solo(testo)).toString())
+    is CosaNelFilo.Risposta -> CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name, "domanda" to domanda).toString())
     is CosaNelFilo.Azione -> CosaScritta(
         "azione",
         testo,
@@ -103,27 +106,29 @@ internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
             "azione" to disfa?.azione, "ricevuta" to disfa?.ricevuta, "annullata" to annullata,
             "parola" to disfa?.parola, "dopo" to disfa?.dopo,
             "tocco" to tocco?.inJson(), "seguiti" to JSONArray(seguiti.map { it.inJson() }), "daScegliere" to daScegliere,
+            "domanda" to domanda,
         ).toString(),
     )
-    is CosaNelFilo.Gruppo -> CosaScritta("gruppo", titolo, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento, "schermata" to schermata, "soloQui" to soloQui).toString())
+    is CosaNelFilo.Gruppo -> CosaScritta("gruppo", testoIntero, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento, "schermata" to schermata, "soloQui" to soloQui, solo(titolo)).toString())
     is CosaNelFilo.Nota -> CosaScritta("nota", testo, "{}")
 }
 
 internal fun CosaScritta.letta(): CosaNelFilo {
     val o = JSONObject(dati)
     return when (tipo) {
-        "domanda" -> CosaNelFilo.Domanda(testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
-        "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf))
+        "domanda" -> CosaNelFilo.Domanda(o.testo("solo") ?: testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
+        "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf), o.numero("domanda"))
         "azione" -> CosaNelFilo.Azione(
             testo,
-            o.testo("azione")?.let { Disfa(it, o.getString("ricevuta"), o.testo("parola") ?:Disfa.ANNULLA, o.testo("dopo")) },
+            o.testo("azione")?.let { Disfa(it, o.getString("ricevuta"), o.testo("parola") ?: Disfa.ANNULLA, o.testo("dopo")) },
             o.getBoolean("annullata"),
             o.optJSONObject("tocco")?.let(::seguito),
             o.optJSONArray("seguiti")?.elenco { seguito(getJSONObject(it)) }.orEmpty(),
             o.optBoolean("daScegliere"),
+            o.numero("domanda"),
         )
         "gruppo" -> CosaNelFilo.Gruppo(
-            testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"), o.testo("schermata"), o.optBoolean("soloQui", false),
+            o.testo("solo") ?: testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"), o.testo("schermata"), o.optBoolean("soloQui", false),
         )
         "nota" -> CosaNelFilo.Nota(testo)
         else -> error("Evento di un tipo sconosciuto: $tipo")

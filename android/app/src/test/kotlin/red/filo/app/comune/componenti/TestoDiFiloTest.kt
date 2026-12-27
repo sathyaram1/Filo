@@ -21,6 +21,8 @@ class TestoDiFiloTest {
             "scrivi `**così**` e basta" to "scrivi **così** e basta",
             "# Titolo\n- uno\n* **due**\n1. tre" to "Titolo\n• uno\n• due\n1. tre",
             "```js\n- a *b*\n```\ndopo" to "- a *b*\ndopo",
+            "Scrivi:\n```git status```\ne poi *leggi*" to "Scrivi:\ngit status\ne poi leggi",
+            "```git pull``` prende, ```git push``` manda" to "git pull prende, git push manda",
             "**[qui](https://esempio.it)**" to "qui",
             "[**qui**](https://esempio.it), e [là](a)" to "qui, e là",
             "Un asterisco * solo, una [quadra] e {una graffa}" to "Un asterisco * solo, una [quadra] e {una graffa}",
@@ -54,9 +56,36 @@ class TestoDiFiloTest {
         assertEquals("i crediti…", leggi("i {{crediti|Ciò").colorato(Color.Black, cresce = true).text)
     }
 
+    private val farmaci = "Attenzione:\n\n| Farmaco | Effetto |\n|:---|---:|\n| {{FANS|Gli a\\|b}} | **irrita** `a|b` |\n| [Altro](https://esempio.it/x) | |\n\nChiedi al medico."
+
+    @Test
+    fun `una tabella e un codice stanno in un blocco loro, con le stanghette al posto giusto`() {
+        val tabella = Blocco.Tabella(listOf("Farmaco", "Effetto"), listOf(listOf("{{FANS|Gli a|b}}", "**irrita** `a|b`"), listOf("[Altro](https://esempio.it/x)", "")))
+        assertEquals(listOf(Blocco.Frasi("Attenzione:"), tabella, Blocco.Frasi("Chiedi al medico.")), blocchi(farmaci))
+        assertEquals(listOf(Blocco.Codice("| a | b |\n|---|---|")), blocchi("```\n| a | b |\n|---|---|\n```"))
+        assertEquals("una stanghetta sola non è una tabella", 1, blocchi("a | b\nc | d\n---").size)
+        assertEquals(listOf(Blocco.Codice("val x = 1")), blocchi("```kotlin\nval x = 1", cresce = true))
+        assertEquals(listOf(Blocco.Frasi("Scrivi:"), Blocco.Codice("git status"), Blocco.Frasi("e poi leggi")), blocchi("Scrivi:\n```git status```\ne poi leggi"))
+    }
+
+    @Test
+    fun `una tabella che sta arrivando non mostra mai stanghette`() {
+        for (fin in farmaci.indexOf('|') + 1..farmaci.length) {
+            val frasi = blocchi(farmaci.take(fin), cresce = true).filterIsInstance<Blocco.Frasi>()
+            assertEquals(farmaci.take(fin), emptyList<Blocco>(), frasi.filter { '|' in it.testo })
+        }
+    }
+
+    @Test
+    fun `copiata, una tabella si legge riga per riga, un link tiene l'indirizzo e il codice i suoi a capo`() {
+        assertEquals("Attenzione:\nFarmaco: FANS, Effetto: irrita a|b\nFarmaco: Altro (https://esempio.it/x)\nChiedi al medico.", testoDaCopiare(farmaci))
+        assertEquals("vedi https://esempio.it e scrivi (a@esempio.it)", testoDaCopiare("vedi https://esempio.it e [scrivi](mailto:a@esempio.it)"))
+        assertEquals("Così:\nif (**x**) {\n    y\n}", testoDaCopiare("**Così**:\n```c\nif (**x**) {\n    y\n}\n```"))
+    }
+
     @Test
     fun `un testo lunghissimo o storto non ferma niente`() {
-        for (pezzo in listOf("[", "{{", "{{a|", "**", "*a ", "a`", "(", "https://a(")) assertEquals(true, senzaSegni(pezzo.repeat(3_000)).isNotEmpty())
+        for (pezzo in listOf("[", "{{", "{{a|", "**", "*a ", "a`", "```a","(", "https://a(")) assertEquals(true, senzaSegni(pezzo.repeat(3_000)).isNotEmpty())
         val lunga = "a".repeat(50_000)
         assertEquals(lunga, senzaSegni("{{x|y}}$lunga").drop(1))
         assertEquals(listOf("https://esempio.it/$lunga"), link("[z](https://esempio.it/$lunga)"))

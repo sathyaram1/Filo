@@ -90,12 +90,12 @@ class ContrattiTest {
     }
 
     @Test
-    fun `il menu ha Chiedi a Filo in fondo, solo se la cosa si trascina`() {
+    fun `il menu ha Chiedi a Filo dopo le sue voci, solo se la cosa si trascina, e sotto ciò che la toglie`() {
         val cosa = CosaTrascinabile("Bussola", Allegato.Testo("Bussola"))
         var chiesta: CosaTrascinabile? = null
-        val voci = Menu("Bussola", voci = listOf(VoceDiMenu("Apri") {}), cosa = cosa).vociConChiedi { chiesta = it }
-        assertEquals(listOf("Apri", CHIEDI_A_FILO), voci.map { it.testo })
-        voci.last().alTocco()
+        val voci = Menu("Bussola", voci = listOf(VoceDiMenu("Apri") {}), cosa = cosa, inFondo = listOf(VoceDiMenu("Togli") {})).vociConChiedi { chiesta = it }
+        assertEquals(listOf("Apri", CHIEDI_A_FILO, "Togli"), voci.map { it.testo })
+        voci[1].alTocco()
         assertEquals(cosa, chiesta)
         assertEquals(emptyList<VoceDiMenu>(), Menu("Vuoto").vociConChiedi {})
     }

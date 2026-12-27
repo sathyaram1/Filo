@@ -17,7 +17,7 @@ fun Cercatore.comandi(contesto: Context) = Comandi(
     riprendi = ::riprendi, togliFrase = ::togliFrase, cercaFraLePersone = ::cercaFraLePersone, nonCercareFraLePersone = { nonCercareFraLePersone() },
     menu = { voce, nascosta, altro ->
         val ultima = if (nascosta) VoceDiMenu("Rimettila fra i risultati") { rimetti(voce) } else VoceDiMenu("Non mostrarlo più") { nascondi(voce) }
-        Menu(voce.nome, voci = proprie(voce, contesto, altro) + ultima, cosa = CosaTrascinabile(voce.nome, voce.comeArgomento))
+        Menu(voce.nome, voci = proprie(voce, contesto, altro) + ultima, cosa = if (voce.soloQui) null else CosaTrascinabile(voce.nome, voce.comeArgomento))
     },
 )
 
@@ -35,7 +35,7 @@ private fun Cercatore.proprie(voce: VoceDiRicerca, contesto: Context, apriAltro:
                 listOfNotNull(
                     VoceDiMenu("Disinstalla") { apri(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.pacchetto, null))) }.takeIf { telefono.siDisinstalla(app.pacchetto) },
                 )
-        voce.tipo == TipoDiVoce.FILO -> listOf(
+        voce.tipo == TipoDiVoce.FILO && !voce.soloQui -> listOf(
             VoceDiMenu("Copia") { contesto.copia(voce.testoIntero) },
             VoceDiMenu("Condividi") { apri(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, voce.testoIntero), null)) },
         )

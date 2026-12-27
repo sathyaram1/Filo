@@ -22,10 +22,18 @@ class Navigazione {
         _mosse.update { it + 1 }
     }
 
-    /** Aprire quella che si ha già davanti non la impila due volte. */
+    /**
+     * Aprire quella che si ha già davanti non la impila due volte. Il filo è uno solo: un altro punto prende il posto di
+     * quello di prima, e «indietro» ne esce invece di ripassare per ogni ricerca.
+     */
     fun apri(schermata: String, argomento: String? = null) = muovi { pila ->
         val posto = Posto(schermata, argomento)
-        if (posto == BASE) listOf(BASE) else if (pila.last() == posto) pila else pila + posto
+        when {
+            posto == BASE -> listOf(BASE)
+            pila.last() == posto -> pila
+            schermata == FILO -> pila.dropLastWhile { it.schermata == FILO } + posto
+            else -> pila + posto
+        }
     }
 
     fun indietro() = muovi { if (it.size > 1) it.dropLast(1) else it }
@@ -48,7 +56,7 @@ class Navigazione {
         /** I due lati della casa: li disegna lei insieme a sé, perché seguano il dito. Si aprono per nome come le altre. */
         const val TUTTE_LE_APP = "tutte_le_app"
 
-        /** Il suo argomento è l'id dell'evento da mostrare. */
+        /** L'argomento è l'id dell'evento a cui portare e, dopo uno spazio, le parole cercate che ci si vogliono leggere. Senza, si apre su adesso. */
         const val FILO = "filo"
 
         /** Le impostazioni di Filo. */
