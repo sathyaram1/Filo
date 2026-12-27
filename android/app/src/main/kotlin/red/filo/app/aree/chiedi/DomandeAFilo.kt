@@ -21,8 +21,7 @@ import red.filo.app.comune.contratti.VoceDiMenu
 internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Domande {
     val chiave = Chiave(servizi.impostazioni, attrezzi.cifra, attrezzi.anthropic)
     val cassa = Cassa(servizi.archivio.spesa(), servizi.impostazioni, attrezzi.adesso)
-    val allegati = Allegati(servizi.contesto)
-    val contesto = Contesto(servizi, allegati, attrezzi.adesso)
+    val contesto = Contesto(servizi, attrezzi.adesso)
     val chiamata = Chiamata(attrezzi.anthropic, chiave, cassa)
     val tempi = Tempi(servizi.impostazioni)
     val modello = ModelloAnthropic(chiamata, allegati, servizi.impostazioni, contesto::codice)
