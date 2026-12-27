@@ -47,6 +47,7 @@ import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaSpesa
 import red.filo.app.comune.archivio.RigaUso
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.CHIAVE_TOLTA
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
