@@ -30,6 +30,9 @@ html, body { margin: 0; height: 100%; background: var(--sn-bg); color: var(--sn-
   border: 1px solid transparent;
   border-width: 0 1px 1px 0;
 }
+/* Dove si misurano i testi per dare la larghezza alle colonne: c'è un istante solo. */
+.fg-banco { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+.fg-banco > * { width: max-content; }
 .fg-u { z-index: 1; background: var(--sn-bg); display: flex; align-items: center; border-color: var(--fg-riga); }
 .fg-u[style*="center"] { justify-content: center; }
 .fg-u[style*="right"] { justify-content: flex-end; }
