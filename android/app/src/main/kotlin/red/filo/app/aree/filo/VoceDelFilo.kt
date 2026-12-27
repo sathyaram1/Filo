@@ -87,7 +87,8 @@ private fun EventoDelFilo(evento: Evento, chiesto: String?, oggi: LocalDate, sta
         },
         menu = menu,
         menuDi = menuDi,
-        giaAperto = arrivo && cosa is CosaNelFilo.Gruppo,
+        // Chi ha una schermata sua non ha righe da srotolare qui.
+        giaAperto = arrivo && cosa is CosaNelFilo.Gruppo && cosa.schermata == null,
     )
 }
 
