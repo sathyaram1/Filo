@@ -130,7 +130,7 @@ class ComponentiTest {
 
     @Test
     fun `ogni testo tagliato si legge intero, anche senza un menu dell'area`() {
-        val lungo = "Una riga lunghissima ".repeat(80).trim()
+        val lungo = DieciRighe
         mostra {
             Column(Modifier.padding(top = 300.dp)) {
                 RigaDiTesto("Corta", sotto = lungo) {}
