@@ -351,7 +351,7 @@
 
   global.SN_COMPITI_RICORRENTI = {
     BONUS, CADENZE, DI_SERIE, TETTO_GIRO, GIRI, PASSI, TENTATIVI, CESTINO_MS, MISURE, cadenza, dopo, attivo, prossima, tocca, tentati, daFare, compitoDa, trova,
-    chiaveUrl, novitaDa, visibili, entroIlTetto, costoGiro, conMedia, FASCE_ISEE, fasciaIsee, CAMPI_PROFILO, MAX_CAMPO, profiloCon, certezza, fraseCertezza, ufficiale, bonusDa,
+    chiaveUrl, novitaDa, visibili, conBackup, entroIlTetto, costoGiro, conMedia, FASCE_ISEE, fasciaIsee, CAMPI_PROFILO, MAX_CAMPO, profiloCon, certezza, fraseCertezza, ufficiale, bonusDa,
     REGOLE_CONFRONTO, REGOLE_SCRITTURA, REGOLE_AVVIO, messaggi, strumenti, STRUMENTO_VALUTA: VALUTA, STRUMENTO_COMPITO: COMPITO, STRUMENTO_PROFILO: PROFILO, fraseTrovati, TESTO_BONUS, AVVIO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
