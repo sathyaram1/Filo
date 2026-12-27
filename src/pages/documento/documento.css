@@ -59,8 +59,8 @@ html[data-sn-theme="dark"] .dc-pagina { box-shadow: 0 6px 26px rgb(0 0 0 / .4); 
 /* ── campi da riempire ── */
 .dc-campo { background: var(--dc-campo); border-radius: 2px; cursor: text; transition: background var(--sn-motion, .15s); }
 .dc-campo:hover, .dc-campo.dc-vivo, .dc-fogli.dc-accendi .dc-campo { background: var(--dc-campo-vivo); }
-td.dc-cella-campo { background-image: linear-gradient(var(--dc-campo), var(--dc-campo)) !important; cursor: text; }
-td.dc-cella-campo:hover, .dc-fogli.dc-accendi td.dc-cella-campo { background-image: linear-gradient(var(--dc-campo-vivo), var(--dc-campo-vivo)) !important; }
+td:has(> .dc-cella) { background-image: linear-gradient(var(--dc-campo), var(--dc-campo)) !important; cursor: text; }
+td:has(> .dc-cella):hover, .dc-fogli.dc-accendi td:has(> .dc-cella) { background-image: linear-gradient(var(--dc-campo-vivo), var(--dc-campo-vivo)) !important; }
 .dc-casella { cursor: pointer; border-radius: 3px; padding: 0 .08em; }
 .dc-casella:hover { background: var(--dc-campo-vivo); }
 .dc-esempio { color: #8a8780; }
