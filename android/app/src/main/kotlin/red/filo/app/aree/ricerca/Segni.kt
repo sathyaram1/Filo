@@ -92,7 +92,7 @@ private class ATratto(private val forma: Path, private val colore: Color) : Pain
 
 private class Tonda(private val foto: Painter) : Painter() {
     override val intrinsicSize = Size.Unspecified
-    override fun DrawScope.onDraw() = clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset.Zero, size)) }) { with(foto) { draw(size) } }
+    override fun DrawScope.onDraw() = clipPath(Path().apply { addOval(Rect(Offset.Zero, size)) }) { with(foto) { draw(size) } }
 }
 
 private class Iniziale(private val lettera: TextLayoutResult, private val fondo: Color) : Painter() {
