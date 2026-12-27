@@ -295,7 +295,7 @@
       const st = f.righe[rr] && f.righe[rr].s && f.righe[rr].s[c] != null ? stileDi(f.righe[rr].s[c]) : null;
       const out = { t };
       if (r > x.vista.titoli) {
-        const l = letturaDi(x, c, x.vista.primo, x.vista.coda, stato);
+        const l = letturaDi(x, c, x.vista.primo, x.vista.totali, stato);
         if (st && st.al) out.al = st.al;
         else if (typeof v === 'number' || (v && typeof v === 'object' && v.k !== 'e') || (l.tipo !== 'testo' && Number.isFinite(T().valore(v, l)))) out.al = 'right';
         else if (typeof v === 'boolean') out.al = 'center';
