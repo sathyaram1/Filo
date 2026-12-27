@@ -37,7 +37,10 @@
       if (g.prima == null) { g.testo = g.ora.map(testoDi).join('\n'); g.prima = X.inTesto(g.ora[0]); }
       return g;
     }
-    const cambiato = (n) => { const g = gruppi[n]; return !!g && g.prima != null && !!g.diverso; };
+    // Dentro un gesto il confronto non è ancora fatto, e chi disegna o cerca i campi deve già vedere il gruppo cambiato.
+    let aperti = new Set();
+    const cambiato = (n) => { const g = gruppi[n]; return !!g && g.prima != null && (!!g.diverso || (aperti.has(n) && diverso(n))); };
+    const diverso = (n) => { const s = gruppi[n].ora.filter((u) => u.isConnected).map((u) => X.inTesto(u)); return s.length !== 1 || s[0] !== gruppi[n].prima; };
     function confronta(n) { const g = gruppi[n]; const s = scatto(n); g.diverso = s.length !== 1 || s[0] !== g.prima; }
 
     // Un gruppo che resta vuoto tiene il posto con un commento, che nella copia non esce.
