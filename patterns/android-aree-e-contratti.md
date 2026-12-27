@@ -193,14 +193,9 @@ misure stanno in `Tema`; i colori sono quelli di `src/renderer/shell.css`.
   PC. Il messaggio del filo lo fa già per le risposte. Un testo di altri resta semplice.
   Per un titolo c'è `senzaSegni`; per darlo a un'altra app `testoDaCopiare`, che tiene gli
   indirizzi e scrive una tabella riga per riga.
-=======
-  link e `{{termine|spiegazione}}` come `src/shared/filoMarkdown.js` sul PC. Il messaggio
-  del filo lo fa già per le risposte. Un testo di altri resta semplice; per un titolo, o
-  per copiarlo, c'è `senzaSegni`.
 - **`RigaDiTesto` ha tre modi in più** per le schermate che chiedono una decisione:
   `intera` va a capo invece di tagliare, `comando` dice che lì succede qualcosa, `quanto`
   mostra un avanzamento.
->>>>>>> origin/main
 - **Un testo tagliato si apre intero**: col tocco dove il tocco è libero, altrimenti con
   la pressione lunga. Toccarlo non toglie e non cambia niente.
 
