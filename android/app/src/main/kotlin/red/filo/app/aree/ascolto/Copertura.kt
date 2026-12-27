@@ -36,7 +36,7 @@ class Copertura(regole: JSONObject) {
     }
     private val paroleLibere = parole(codici.testi("parolaLibera"))
     private val aParole = codici.testi("cifreAParole").joinToString("|").let { Regex("$PRIMA(?:$it)(?:[\\s,.\\-]+(?:$it)){3,}$DOPO") }
-    private val dopoAltro = codici.testi("dopoNonÈIlCodice")
+    private val dopoAltro = codici.testi("nonSonoIlCodice")
     private val sigle = codici.testi("sigleInnocue").toSet()
     private val chiaviDeiLink = regole.testi("link")
     private val cancellati = regole.getJSONObject("cancellato").let { it.testi("intere").toSet() to it.testi("inFondo") }
