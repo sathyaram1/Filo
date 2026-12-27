@@ -185,9 +185,9 @@ class CopiaTest {
         anteprima()
         val rimessa = aggiungi() as Rimessa.Fatta
         assertTrue(rimessa.frase, rimessa.frase.startsWith("Aggiunte 3 notifiche, "))
-        // Cambia solo ciò che deve: le chiavi tolte, la risposta che nessuno finirà, la frase che parte solo se la tocchi.
+        // Cambia solo ciò che deve: le chiavi tolte, la risposta che nessuno finirà, le frasi che partono solo se le tocchi.
         val atteso = prima.mapValues { (_, righe) ->
-            righe.map { riga -> riga.map { it?.replace(CHIAVE_INVENTATA, CHIAVE_TOLTA)?.replace(CHIAVE_DI_UN_ALTRO, CHIAVE_TOLTA)?.replace("\"finita\":false", "\"finita\":true")?.replace("RETE", "ALTRO") } }
+            righe.map { riga -> riga.map { it?.replace(Regex("^CHIAVE$"), "ALTRO")?.replace(CHIAVE_INVENTATA, CHIAVE_TOLTA)?.replace(CHIAVE_DI_UN_ALTRO, CHIAVE_TOLTA)?.replace("\"finita\":false", "\"finita\":true")?.replace("RETE", "ALTRO") } }
         }
         assertEquals(atteso, tutto())
         assertEquals("la frase a metà", listOf(aMeta(CHIAVE_TOLTA)), frasiNelTelefono())
