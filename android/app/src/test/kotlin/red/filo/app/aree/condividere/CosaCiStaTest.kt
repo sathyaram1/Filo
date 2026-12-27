@@ -39,7 +39,16 @@ class CosaCiStaTest {
         assertEquals(listOf(1..200, 201..400, 401..500), intervalli(pdf(500), limiti))
         assertEquals("pesa due volte ciò che ci sta", listOf(1..100, 101..200), intervalli(pdf(200, mega = 180), limiti))
         assertEquals("pagine scelte fuori posto", 850 to 900, conLePagine(pdf(900, da = 850, a = 2_000), limiti).let { it.da to it.a })
-        assertEquals("più di quante ne legge", 100 to 699, conLePagine(pdf(900, da = 100, a = 900), limiti).let { it.da to it.a })
+        assertEquals("più di quante ne legge", 100 to 299, conLePagine(pdf(900, da = 100, a = 900), limiti).let { it.da to it.a })
+    }
+
+    /** Se il conto è sotto il vero, Filo promette pagine che il modello rifiuta insieme a tutta la domanda. */
+    @Test
+    fun `ciò che si legge in una volta sta nel modello anche se ogni pagina pesa il massimo`() {
+        // Quanto pesa una pagina lo dice la guida ai PDF di Claude: 3.000 token di testo e 1.568 della sua immagine.
+        assertTrue(pagineAllaVolta(pdf(900), limiti) * (3_000L + 1_568) <= 1_000_000)
+        val cinese = Allegato.File("file:///c", "libro.txt", "text/plain", 9_000_000, 1_000)
+        assertTrue("tremila ideogrammi a pagina, ognuno un token", pagineAllaVolta(cinese, limiti) * 3_000L <= 1_000_000)
     }
 
     @Test
