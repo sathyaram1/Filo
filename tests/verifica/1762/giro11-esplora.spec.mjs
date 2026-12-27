@@ -4,7 +4,10 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { riempi } from '../../helpers/cassaforte.mjs';
 
 const S = 'Gatto-Blu-47!';
-const storia = (app) => app.evaluate(async () => JSON.stringify(await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, [])));
+const storia = (app) => app.evaluate(async () => {
+  const M = process.getBuiltinModule('module');
+  return JSON.stringify(await M._cache[Object.keys(M._cache).find((x) => /services[\\/]cronologiaAppunti\.js$/.test(x))].exports.leggi());
+});
 
 test('copiata dalla pagina Password in tre modi e incollata in un sito: mai nella cronologia, le altre copie sì', async ({ app, openTab, testServer }) => {
   test.setTimeout(180_000);
