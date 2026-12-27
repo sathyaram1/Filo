@@ -145,6 +145,36 @@ test('cattura: dall\'avviso agli strumenti, i dati si coprono con un clic e negl
   expect((await stato(p)).coperture.length, 'togliere un passo di Filo non scopre i dati').toBeGreaterThan(2);
 });
 
+test('privacy: la foto di un documento va a un modello da sola solo con «Tutto in anticipo»; con gli altri livelli aspetta il clic', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await modello(app, {});
+  const banco = await openTab('filo://foto/foto.html');
+  const b64 = await banco.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 900;
+    const x = c.getContext('2d');
+    x.fillStyle = '#f4f2ea'; x.fillRect(0, 0, 1200, 900);
+    x.fillStyle = '#222'; x.font = '26px sans-serif';
+    for (let i = 0; i < 18; i++) x.fillText('Verbale di consegna, il sottoscritto dichiara di aver ricevuto', 80, 80 + i * 44);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  const file = join(cartella(), 'verbale.png');
+  writeFileSync(file, Buffer.from(b64, 'base64'));
+  const cercati = () => app.evaluate(() => globalThis.__cercati);
+  let p;
+  for (const livello of ['sempre', 'delicate']) {
+    await livelloPrivacy(app, livello);
+    p = await apriFoto(app, file);
+    await expect(proposta(p, 'Cerca dati da coprire')).toBeVisible({ timeout: 15_000 });
+    await p.waitForTimeout(1000);
+    expect(await cercati(), `«${livello}»: niente parte senza il clic`).toBe(0);
+  }
+  await proposta(p, 'Cerca dati da coprire').click();
+  await expect.poll(cercati).toBe(1);
+  await livelloPrivacy(app, 'anticipo');
+  await apriFoto(app, file);
+  await expect.poll(cercati, { timeout: 15_000 }).toBe(2);
+});
+
 test('foto del telefono storta e pesante: le proposte la portano nel limite del sito, senza posizione, e l\'originale resta identico; una dritta non ne ha', async ({ app, openTab, testServer }) => {
   test.setTimeout(180_000);
   await modello(app, {});
