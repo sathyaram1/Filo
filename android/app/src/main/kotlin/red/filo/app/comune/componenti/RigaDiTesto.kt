@@ -57,9 +57,22 @@ fun RigaDiTesto(
     ) {
         if (icona != null) Image(icona, contentDescription = null, Modifier.size(32.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(testo, style = Tema.testo, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sotto != null) BasicText(sotto, style = Tema.testoTenue, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(testo, style = Tema.testo, maxLines = 2, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
+            if (sotto != null) BasicText(sotto, style = Tema.testoTenue, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { sottoTagliato = it.hasVisualOverflow })
         }
-        if (valore != null) BasicText(valore, style = Tema.testoTenue)
+        if (valore != null) BasicText(valore, Modifier.alPiuMeta(), style = Tema.testoTenue.copy(textAlign = TextAlign.End))
     }
+}
+
+/** Un valore lungo va a capo nella sua metà: preso tutto lo spazio, la riga direbbe quanto ma non di che cosa. */
+private fun Modifier.alPiuMeta() = layout { cosa, spazio ->
+    val posto = cosa.measure(spazio.copy(minWidth = 0, maxWidth = if (spazio.hasBoundedWidth) spazio.maxWidth / 2 else spazio.maxWidth))
+    layout(posto.width, posto.height) { posto.place(0, 0) }
+}
+
+/** Il menu di una cosa col testo tagliato: porta il testo intero, e c'è anche dove l'area non ne ha messo uno. */
+internal fun Menu?.colTestoIntero(nome: String, sotto: String? = null): Menu = when {
+    this == null -> Menu(nome, sotto)
+    spiegazione == null -> copy(spiegazione = if (titolo == nome) sotto else listOfNotNull(nome, sotto).joinToString("\n"))
+    else -> this
 }
