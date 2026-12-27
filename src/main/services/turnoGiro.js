@@ -237,9 +237,12 @@ async function eseguiGiri(T) {
         conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
         // Fermata (#810): l'archivio la salva come tale.
         if (res.output && res.output.blocked === 'segreto') a._output = res.output;
+        // Il segno del nodo (#1374) si decide qui, prima di togliere il perimetro: la pagina non ha il classificatore dei
+        // comandi, e da sola direbbe «Verso l'esterno» anche di un `echo`.
+        const natura = globalThis.SN_ACTION_LEVELS.natura(a);
         delete a._perimetro;
         delete a._cartella;
-        const rendered = { ...a };
+        const rendered = { ...a, _natura: natura };
         delete rendered._argsError;
         // Azione sospesa in attesa di conferma (#146.2): il client renderizza il
         // bottone che apre il popup/box e poi manda MSG.FILO_CONFIRM_ACTION.
