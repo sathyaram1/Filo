@@ -67,9 +67,10 @@ test('ciò che non è una password resta leggibile', () => {
 });
 
 test('una riga lunghissima non blocca la scheda', () => {
-  const t = Date.now();
-  for (const s of ['|'.repeat(300000), 'key'.repeat(100000), 'a'.repeat(1e6), '{"key":"a"}'.repeat(30000)]) S.trova(s);
-  assert.ok(Date.now() - t < 3000, `${Date.now() - t} ms`);
+  const c = costoInUnita(() => {
+    for (const s of ['|'.repeat(300000), 'key'.repeat(100000), 'a'.repeat(1e6), '{"key":"a"}'.repeat(30000)]) S.trova(s);
+  }, { tetto: 40 });
+  assert.ok(c.entro, c.come);
 });
 
 test('ciò che il cancello dei modelli toglie in più si riporta sul testo vero', () => {
