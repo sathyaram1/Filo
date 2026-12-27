@@ -154,10 +154,9 @@
   const stato = () => tenuto().stato || {};
 
   // Le colonne si ricordano per posto: se nel file se n'è aggiunta una, filtri e ordine seguono il titolo, non il posto.
-  function riporta(t, titoli) {
-    const prima = Array.isArray(t.titoli) ? t.titoli : null;
-    const s = { ...(t.stato || {}) };
-    if (!prima || JSON.stringify(prima) === JSON.stringify(titoli)) return s;
+  // → la funzione che riporta { stato, larghezze } dai titoli di `prima` a quelli di adesso, null se sono gli stessi.
+  function riporto(prima, titoli) {
+    if (!Array.isArray(prima) || JSON.stringify(prima) === JSON.stringify(titoli)) return null;
     // Fra due colonne con lo stesso titolo la seconda resta la seconda.
     const nuovo = (c) => {
       if (!prima[c]) return Number(c) < titoli.length ? Number(c) : -1;
