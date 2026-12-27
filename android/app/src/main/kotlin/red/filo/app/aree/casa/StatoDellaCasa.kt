@@ -106,7 +106,7 @@ class StatoDellaCasa(
     fun menu(app: AppInstallata, posto: Int?, inCasa: Boolean, ferme: Map<Int, String>, escluse: Set<String>, scorciatoie: List<Scorciatoia>): Menu {
         fun MutableList<VoceDiMenu>.voce(testo: String, tocco: () -> Unit) = add(VoceDiMenu(testo, tocco))
         val voci = buildList {
-            scorciatoie.forEach { s -> voce(s.nome) { if (!servizi.app.apri(s)) riga.avvisa("${s.nome} adesso non si apre") } }
+            scorciatoie.forEach { s -> voce(s.nome) { if (!servizi.app.apri(s)) dillo("${s.nome} adesso non si apre") } }
             when {
                 app.chiave in ferme.values -> voce("Lasciala libera") { fai { libera(app) } }
                 app.chiave in escluse -> voce("Può tornare fra le quattro") { fai { riammetti(app) } }
