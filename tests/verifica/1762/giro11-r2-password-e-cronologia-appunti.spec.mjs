@@ -53,7 +53,8 @@ test('r2 senza la protezione la password finisce in cronologia, e il posto che g
   const page = await apri(app, openTab);
   await app.evaluate(() => {
     const M = process.getBuiltinModule('module');
-    M._cache[Object.keys(M._cache).find((x) => /services[\\/]appuntiTolti\.js$/.test(x))].exports.perFilo().voceTolta = async () => {};
+    const vicino = Object.keys(M._cache).find((x) => /services[\\/]cronologiaAppunti\.js$/.test(x));
+    M.createRequire(vicino)('./appuntiTolti').perFilo().voceTolta = async () => {};
   });
   await aMano(page);
   await expect.poll(() => storia(app), { timeout: 5000 }).toContain(S);
