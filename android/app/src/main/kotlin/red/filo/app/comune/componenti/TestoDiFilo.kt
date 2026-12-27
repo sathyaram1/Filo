@@ -59,7 +59,7 @@ fun TestoDiFilo(
         blocchi.forEachIndexed { i, blocco ->
             when (blocco) {
                 is Blocco.Frasi -> FrasiDiFilo(blocco.testo, stile = style, cresce = cresce && i == blocchi.lastIndex, menuDi = menuDi)
-                is Blocco.Codice -> BloccoDiCodice(blocco.testo, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questo codice", blocco.testo), null))
+                is Blocco.Codice -> BloccoDiCodice(blocco.testo, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questo codice", Allegato.Testo(blocco.testo)), null))
                 is Blocco.Tabella -> BloccoTabella(blocco, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questa tabella", blocco.daCopiare()), null), menuDi)
             }
         }
