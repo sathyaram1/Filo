@@ -98,7 +98,7 @@ fun UnPassoNellaCasa() {
     val bozza = remember { Bozza() }
     AmbienteFilo(bozza) {
         Column(Modifier.fillMaxSize().padding(16.dp), Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.Bottom)) {
-            RigaDiTesto(Permesso.NOTIFICHE.motivo) {}
+            RigaDiTesto(Permesso.NOTIFICHE.motivo, righe = 8) {}
             Row(Modifier.fillMaxWidth()) { listOf("Telefono", "Messaggi", "Fotocamera", "Browser").forEach { IconaColNome(it, null, Modifier.weight(1f)) {} } }
             Barra(bozza, {})
         }
