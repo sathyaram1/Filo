@@ -1,5 +1,4 @@
-// #3493 giro 2 — la casella ha sempre il suo posto sotto il file, anche se l'Aiuto arriva dopo il file (macchina carica) o
-// se la chat è stata chiusa con ✕.
+// #3493 giro 2 — la casella ha sempre il suo posto sotto il file, anche se l'Aiuto arriva dopo il file.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { writeFileSync } from 'node:fs';
