@@ -217,20 +217,24 @@
       const col = colonne(prima);
       if (prima.length > 1 && col.length) for (const r of righe.slice(1)) riga(r, sep, prima.length, col);
     }
-    if (!t.includes('|')) return;
-    for (const m of t.matchAll(/^(.*\|.*)\r?\n[ \t]*\|?[ \t]*:?-{2,}[-:| \t]*\r?$/gm)) {
-      if (!NOCCIOLO_IN.test(m[1])) continue;
-      const prima = F.celle(t, [m.index, m.index + m[1].length], '|');
-      const col = colonne(prima);
-      if (!col.length) continue;
-      let da = m.index + m[0].length + 1;
-      while (da < t.length) {
-        let a = t.indexOf('\n', da);
-        if (a < 0) a = t.length;
-        if (!t.slice(da, a).includes('|')) break;
-        riga([da, a], '|', prima.length, col);
-        da = a + 1;
+    if (!t.includes('--') || !t.includes('|')) return;
+    let sopra = '';
+    let da = 0;
+    let aperta = null;
+    for (const intera of t.split('\n')) {
+      const r = intera.replace(/\r$/, '');
+      if (aperta && r.includes('|')) riga([da, da + r.length], '|', aperta.quante, aperta.col);
+      else {
+        aperta = null;
+        if (sopra.includes('|') && NOCCIOLO_IN.test(sopra) && SOTTO_LA_TESTA.test(r)) {
+          const inizio = t.lastIndexOf('\n', da - 2) + 1;
+          const prima = F.celle(t, [inizio, inizio + sopra.length], '|');
+          const col = colonne(prima);
+          if (col.length) aperta = { quante: prima.length, col };
+        }
       }
+      sopra = r;
+      da += intera.length + 1;
     }
   }
   const NOCCIOLO_IN = new RegExp(NOCCIOLO.source, 'i');
