@@ -296,7 +296,7 @@
     PARTI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, PARTENZA_CLASSI,
     validaConsegna, lavoroDiInterfaccia, minimoDaiPercorsi, classeFinale, casoSegnalato,
     CONTRATTO, CAMPI_DEGLI_STRUMENTI, campoMancante,
-    regoleClassi, classeDelLavoro, regolaDelGiro, ambitoDellaVerifica,
+    regoleClassi, classeDelLavoro, regolaDelGiro, unaVerificaSola, ambitoDellaVerifica,
     CAMPI_CLASSE, validaSceltaClasse, percorsoClasse,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
