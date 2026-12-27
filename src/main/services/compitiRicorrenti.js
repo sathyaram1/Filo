@@ -275,7 +275,7 @@ async function giroBonus(giro) {
   const nuovi = Bonus.leggi().risultati.filter(daDire);
   giro.nuovi = nuovi.length;
   if (nuovi.length) {
-    Bonus.cambia((x) => ({ risultati: x.risultati.map((r) => (nuovi.some((n) => n.id === r.id) ? { ...r, detto: true } : r)) }));
+    segnaDetti();
     // Nel filo, che è in chiaro, va solo quanti sono: quali, lo dice la pagina Ricorrenti dal file cifrato.
     await giro.mostra([{ id: id('v'), k: 'trovato', argomento: `compito:${C().BONUS}`, titolo: giro.compito.titolo, compito: C().BONUS, quanti: nuovi.length, testo: nuovi.length === 1 ? 'Un bonus da guardare' : `${nuovi.length} bonus da guardare` }]);
   }
