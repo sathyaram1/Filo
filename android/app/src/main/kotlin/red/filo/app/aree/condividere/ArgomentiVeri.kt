@@ -334,7 +334,7 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
 
     /** Ciò che è rimasto da un'altra volta: una copia a metà, o una che nessuno nomina più. */
     private suspend fun pulisci() {
-        val prima = System.currentTimeMillis() - UN_ORA
+        val prima = System.currentTimeMillis() - attese.avanzi
         cartella.listFiles().orEmpty().filter { it.lastModified() < prima }.forEach { if (!serve(Uri.fromFile(it).toString())) it.delete() }
     }
 
