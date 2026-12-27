@@ -115,7 +115,24 @@ async function candidate({ cartella = '', parole = [], dal = '', al = '' } = {},
     v.nominata = cercate.some((p) => nome.includes(p));
   }
   voci.sort((x, y) => (y.nominata - x.nominata) || (y.quando - x.quando) || (x.file < y.file ? -1 : 1));
-  return { ...d, voci, nominate: voci.filter((v) => v.nominata).length, nuvola, negate };
+  return { ...d, voci, nominate: voci.filter((v) => v.nominata).length, nuvola, negate, pieno };
+}
+
+// Quali foto sono rimaste fuori e perché, in una frase per l'utente; '' se nessuna. Taciute, chi cerca conclude che la foto
+// non esiste. La usano la ricerca e il carosello preso da una cartella.
+function fraseSaltate({ nuvola = 0, negate = [], pieno = false, delicate = 0, mancate = 0 } = {}) {
+  const conta = (n, una, tante) => (n ? [n === 1 ? `una ${una}` : `${n} ${tante}`] : []);
+  const foto = [
+    ...conta(nuvola, 'sta solo nel cloud e non l\'ho scaricata', 'stanno solo nel cloud e non le ho scaricate'),
+    ...conta(delicate, 'è uno screenshot di una pagina delicata e resta sul computer', 'sono screenshot di pagine delicate e restano sul computer'),
+    ...conta(mancate, 'non si apre', 'non si aprono'),
+  ];
+  const nomi = negate.map((c) => `«${path.basename(c) || c}»`).join(', ');
+  return [
+    foto.length ? `foto non guardate: ${foto.join('; ')}` : '',
+    nomi ? `il sistema non mi lascia leggere ${nomi}: ${Indice.comeDarePermesso()}` : '',
+    pieno ? 'la cartella ha troppi file e non sono arrivato in fondo: indicane una più piccola' : '',
+  ].filter(Boolean).join('. ');
 }
 
 // ── Lo sguardo del modello ──────────────────────────────────────────────────
