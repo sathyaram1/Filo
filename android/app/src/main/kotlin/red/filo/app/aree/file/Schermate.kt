@@ -123,8 +123,8 @@ internal fun SchermataRinomina(servizi: Servizi, trovafile: Trovafile, argomento
 
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.weight(1f))
-        RigaDiTesto(file.nome, sotto = no, icona = Miniature.di(file), nomeDiFile = true, alTocco = null)
-        no?.takeIf { it.length > 40 }?.let { BasicText(it, Modifier.padding(horizontal = Tema.margine, vertical = 8.dp), style = Tema.testoTenue) }
+        RigaDiTesto(file.nome, icona = Miniature.di(file), nomeDiFile = true, alTocco = null)
+        no?.let { BasicText(it, Modifier.padding(horizontal = Tema.margine, vertical = 8.dp), style = Tema.testoTenue.copy(color = Tema.accento)) }
         Barra(bozza, ::rinomina, Modifier.padding(Tema.margine), invito = "Nome nuovo")
     }
 }
