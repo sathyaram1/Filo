@@ -110,7 +110,7 @@ internal fun Modifier.mostraLaCercata(testo: String, tocchi: List<Tocco> = empty
     val cercata = LocalCercata.current ?: return this
     val punti = remember(cercata, testo) { cercata.punti(testo, tocchi) }.ifEmpty { return this }
     val porta = remember { BringIntoViewRequester() }
-    var qui by remember(cercata) { mutableStateOf(false) }
+    var qui by remember(cercata) { mutableStateOf(true) }
     val attorno = with(LocalDensity.current) { 96.dp.toPx() }
     LaunchedEffect(cercata) {
         if (cercata.mostrata) return@LaunchedEffect
