@@ -31,11 +31,13 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
+import red.filo.app.aree.AREE
 import red.filo.app.comune.Area
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.senzaAvvio
 
 class ConCondividere : FiloApp() {
     override val elenco = listOf<Area>(Condividere)
