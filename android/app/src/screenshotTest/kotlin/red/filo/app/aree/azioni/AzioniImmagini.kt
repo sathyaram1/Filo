@@ -5,13 +5,10 @@ import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
 import red.filo.app.Aspetti
 import red.filo.app.Foglio
-import red.filo.app.comune.componenti.MenuLungo
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
-import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Seguito
-import red.filo.app.comune.contratti.VoceDiMenu
 
 private fun parole(vararg testi: String) = testi.map { Seguito(it, "finta", "{}") }
 
