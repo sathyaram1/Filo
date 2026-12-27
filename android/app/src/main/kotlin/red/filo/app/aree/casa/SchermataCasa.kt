@@ -260,6 +260,7 @@ private fun Riga(casa: StatoDellaCasa, adesso: NellaRiga?) {
                 }
             },
             menu = voce.proposta?.let { p -> Menu(p.testo, p.perche, listOf(VoceDiMenu("Non dirmelo più") { ambito.launch { casa.riga.maiPiu(p) } })) },
+            righe = RIGHE_DELLA_RIGA,
             alVia = { ambito.launch { casa.riga.mandaVia(voce) } },
         ) { ambito.launch { voce.alTocco?.invoke() ?: casa.riga.zittisci() } }
     }
