@@ -15,8 +15,9 @@
 7. **Pattern.** La UI rispetta `PATTERNS.md`; canali, server, prompt e ciò che Filo mostra in un sito
    `PATTERNS-SICUREZZA.md`.
 8. **Miglioramenti.** Uno senza trade-off che manca fa parte del lavoro. Un trade-off di costo lo decide chi lavora, coi
-   numeri accanto all'opzione: è un rilievo solo se i numeri mancano o non reggono. Il gusto che si prova non è un rilievo
-   (CLAUDE.md § Iniziativa).
+   numeri accanto all'opzione: è un rilievo solo se i numeri mancano o non reggono. All'owner va solo una scelta
+   dell'elenco chiuso (`SPEC-DOMANDE.md` § 3.1): ogni altra la decide chi lavora, con una riga nel report. Il gusto che si
+   prova non è un rilievo (CLAUDE.md § Iniziativa).
 9. **Una causa, tutte le porte.** La cura è una regola sola sulla causa, e copre tutte le strade che ci arrivano.
 10. **Oggetti e tipi.** Prima e dopo a confronto sulle immagini (`node scripts/spec-su-main.mjs tests/<nome>.spec.mjs`
     lascia i due lati in `tests/.shots/confronto/`): di ogni oggetto aggiunto si dice cosa perde l'utente senza. Chi non

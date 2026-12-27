@@ -23,11 +23,12 @@ Nota, domanda, consegna e motivi sono file FUORI dal repo (`../domanda-<numero>.
 
 ## Una domanda per l'owner
 
-Si chiede solo ciò che non si misura e che un principio già scritto non copre (`node scripts/domanda.mjs registro
-<parole>`, se il tuo biglietto lo può leggere): dati dell'utente, sicurezza, gusto, direzione di prodotto, denaro suo,
-una scelta difficile da disfare. Non si chiede: un trade-off di costo o di sola ottimizzazione (memoria, tempi, chiamate:
-decidi coi numeri e scrivili nel report), quale lavoro fare prima, se conviene farlo, un gusto con due forme che costano
-poco (si mette in prova: CLAUDE.md § Iniziativa).
+Si chiede solo ciò che tocca l'**elenco chiuso** di `SPEC-DOMANDE.md` § 3.1 (aprilo prima di scriverne una) e che un
+principio già scritto non copre (`node scripts/domanda.mjs registro <parole>`, se il tuo biglietto lo può leggere). Fuori
+dall'elenco non si chiede e non ci si ferma: prendi l'opzione che consiglieresti e scrivila in una riga nel report. Vale
+per un trade-off di costo o di **sola ottimizzazione** (memoria, tempi, chiamate: coi numeri misurati), un modello dentro
+la politica sui modelli, l'interfaccia, le scelte tecniche, quale lavoro fare prima, se conviene farlo. Un gusto con due
+forme che costano poco si mette in prova (CLAUDE.md § Iniziativa).
 
 Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
 
@@ -45,9 +46,9 @@ Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
   verrebbe (di com'è adesso, per «lasciare com'è»), tranne quella che non ha un aspetto. Stessa finestra e stesso stato in
   tutte: `npm run test:shoot -- --out <cartella fuori dal repo> "<scenario>"`. Nel ramo resta al più la bozza consigliata;
   come rifare le altre va in `notePerAgenti`.
-- **Un passo che può fare solo lui** (un segreto, un'automazione di GitHub, una prova sul suo PC) è un «da fare»:
-  `"tipo": "da_fare"`, i passi in `problema`, il perché in `contesto`, un'opzione «Fatto» che riprende il lavoro, niente
-  consiglio.
+- **Un passo che può fare solo lui** (quali, lo dice la fine dell'elenco chiuso) è un «da fare»: `"tipo": "da_fare"`, i
+  passi in `problema`, il perché in `contesto`, un'opzione «Fatto» che riprende il lavoro, niente consiglio. Uno che può
+  fare un agente, come impostare un modello predefinito, è un feedback.
 
 ## Un guasto si dichiara nel rilascio
 

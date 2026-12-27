@@ -30,7 +30,8 @@ tu, con un feedback nuovo. Degli altri casi ricevi solo il titolo, in `assorbite
   `archivia`. Un lavoro che aspetta riparte da solo.
 - **Aprire un feedback nuovo**, se nessuno copre ciò che chiede:
   `node scripts/routine-channel.mjs deliver feedback --name "…" --text "…" --priority N`.
-- **Aprire una domanda nuova**, se la risposta apre una scelta diversa: `node scripts/domanda.mjs chiedi <file.json>`.
+- **Aprire una domanda nuova**, se la risposta apre una scelta diversa che tocca l'elenco chiuso (`SPEC-DOMANDE.md` § 3.1):
+  `node scripts/domanda.mjs chiedi <file.json>`.
 - **Riscrivere le note per gli agenti**, intere: `node scripts/domanda.mjs note --testo -`.
 
 Le azioni che vogliono un gesto dell'owner il server le rifiuta: scrivigli un chiarimento che dica cosa premere.
