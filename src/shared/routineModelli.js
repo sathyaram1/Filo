@@ -114,8 +114,8 @@
 
   /**
    * Costo al mese e attesa di cosa parte dopo la consegna per una classe (#2506): { testo, perche }, o null. Dai dati
-   * della settimana: la catena è la spesa misurata, la verifica la sola prima verifica di quei lavori (più i controlli
-   * stretti, non misurati).
+   * della settimana: la catena è la spesa misurata, la verifica la sola prima verifica di quei lavori (per gli
+   * irreparabili più i controlli stretti, non misurati).
    */
   function stimaParte(classe, parte) {
     const d = DATI_CLASSI.find((x) => x[0] === classe);
