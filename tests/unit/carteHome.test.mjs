@@ -696,7 +696,7 @@ test('una voce assente fa scalare solo le app che la seguono fino al primo vuoto
   const piena = { ...IERI, griglia: [...IERI.griglia.slice(0, 13), ...Array.from({ length: 7 }, (_, i) => `sito:s${i}`)] };
   const vp = C.vista(C.applica(piena, { tipo: 'colloca', voci: ['ora', 'rete', 'volume', 'batteria'], assenti: ['bluetooth'] }).layout);
   assert.deepEqual(vp.slice(9, 12), ['rete', 'volume', 'batteria']);
-  assert.deepEqual(vp.slice(-2), ['sito:s7', null]);
+  assert.deepEqual(vp.slice(-2), ['sito:s6', null]);
 });
 
 test('dopo una mossa la griglia vista è quella che l\'utente ha lasciato, e la voce assente torna al suo posto', () => {
