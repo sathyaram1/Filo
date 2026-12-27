@@ -15,7 +15,9 @@ internal class Nome(val nome: String) {
 }
 internal class Rimando(val numero: Int)
 internal class Grezzo(val byte: ByteArray) {
-    val intero get() = String(byte, Charsets.ISO_8859_1).toDoubleOrNull()?.toLong()
+    /** Nessun numero è lungo così: provarci con un testo di un mega, tante volte, non finirebbe. */
+    val numero get() = if (byte.size > 64) null else String(byte, Charsets.ISO_8859_1).toDoubleOrNull()
+    val intero get() = numero?.toLong()
 }
 internal class Flusso(val voci: Map<String, Any>, val inizio: Int, val lungo: Int)
 
