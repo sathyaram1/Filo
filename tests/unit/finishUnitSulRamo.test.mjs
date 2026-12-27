@@ -49,8 +49,10 @@ test('finish: un unit rosso già corretto su main arriva a chiedere la fusione s
     assert.equal(c.status, 0, c.out);
     assert.match(c.out, /non sono del ramo, proseguo[\s\S]*Controlli passati/);
 
+    corse();
     r.git('checkout', '-q', 'claude/rompe');
     const f = finish(r);
+    assert.equal(corse(), 1, `il ramo e main rifanno solo il file rosso:\n${f.out}`);
     assert.equal(f.status, 1, f.out);
     assert.match(f.out, /✗ Unit sul ramo, che contiene già main [0-9a-f]{8}: rossi[\s\S]*tests\/unit\/valore\.test\.mjs › il valore è uno/, f.out);
     assert.match(f.out, /Controlli di logica rossi: rossi sul ramo, che contiene già main, e su main da solo passano; non pubblico/);
