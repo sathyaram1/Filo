@@ -96,10 +96,11 @@ private fun simili(parola: String, vocabolario: Vocabolario, seNeParla: Boolean)
 }
 
 private fun inOrdine(frase: Frase, trovati: List<FileTrovato>): List<FileTrovato> {
-    // Le foto fatte da chi cerca prima di quelle dei gruppi, ma solo a pari giorno; gli screenshot per ultimi.
+    // Chi dice «foto» non pensa agli screenshot: in fondo. Quelle fatte da chi cerca prima di quelle dei gruppi, ma solo a pari giorno.
     val foto = frase.da == null && (frase.cercato == Cercato.FOTO || frase.cercato == Cercato.VIDEO)
-    fun rango(f: FileNoto) = when { !foto -> 0; f.screenshot -> 2; f.da == Provenienza.FOTOCAMERA -> 0; else -> 1 }
-    return trovati.sortedWith(compareBy<FileTrovato> { it.punti }.thenByDescending { it.file.giorno }.thenBy { rango(it.file) }.thenByDescending { it.file.quando })
+    return trovati.sortedWith(
+        compareBy<FileTrovato> { it.punti }.thenBy { foto && it.file.screenshot }.thenByDescending { it.file.giorno }.thenBy { foto && it.file.da != Provenienza.FOTOCAMERA }.thenByDescending { it.file.quando },
+    )
 }
 
 private val PAROLA = Regex("[\\p{L}\\p{N}]+")
