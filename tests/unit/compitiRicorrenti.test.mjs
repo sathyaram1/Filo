@@ -96,7 +96,9 @@ test('«ti spetta» solo se ogni requisito risulta da un dato del profilo', () =
   assert.deepEqual(C.certezza(bonus, [si], profilo), { esito: 'forse', mancano: ['residenza da due anni'] });
   assert.equal(C.certezza({ ...bonus, requisiti: [bonus.requisiti[0]] }, [si], profilo).esito, 'spetta');
   assert.equal(C.certezza(bonus, [si, { i: 1, esito: 'si', campo: 'comune' }], profilo).esito, 'forse', 'un dato che non c’è non prova niente');
-  assert.equal(C.certezza(bonus, [{ i: 0, esito: 'no', campo: 'famiglia' }], profilo).esito, 'no');
+  const escluso = C.certezza({ ...bonus, iseeMax: 8000 }, [{ i: 0, esito: 'no', campo: 'famiglia' }], profilo);
+  assert.equal(escluso.esito, 'no');
+  assert.equal(C.fraseCertezza(escluso, profilo), 'Chiede «almeno un figlio sotto i 6 anni», tu mi hai detto «due figli, 3 e 8 anni». Chiede «ISEE fino a 8.000 €», tu mi hai detto «fra 10.000 e 15.000 €».');
   assert.equal(C.certezza(bonus, [{ i: 0, esito: 'no', campo: 'lavoro' }], profilo).esito, 'forse', 'nemmeno per escludere');
   assert.equal(C.certezza({ requisiti: [] }, [], profilo).esito, 'forse', 'senza requisiti scritti non si promette');
   assert.match(C.fraseCertezza(C.certezza(bonus, [si], profilo)), /^Potrebbe spettarti, manca da verificare: residenza da due anni/);
