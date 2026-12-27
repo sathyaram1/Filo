@@ -475,7 +475,7 @@
           out.push({ foglio: i, r, c, testo: testo(f, r, c), accanto, fuori: r > titoli && !!inVista && !inVista.has(r) });
         }
       }
-      return { righe: out, quante };
+      return { righe: perGrado.flat().slice(0, max), quante };
     }
 
     function cerca(frase, { solo = -1, esatte = false, max = 500 } = {}) {
