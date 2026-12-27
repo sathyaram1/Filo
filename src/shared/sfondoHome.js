@@ -102,7 +102,7 @@
     const visti = new Set();
     const immagini = [];
     for (const i of Array.isArray(v.immagini) ? v.immagini : []) {
-      const src = i && typeof i.src === 'string' && RIF.test(i.src) ? i.src : '';
+      const src = i && eSfondo(i.src) ? i.src : '';
       if (!src || visti.has(src) || immagini.length >= MAX_CAROSELLO) continue;
       visti.add(src);
       const out = { src };
