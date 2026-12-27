@@ -112,6 +112,17 @@ export function righeStoriaDellaVoce(voce, storia, tolte = 0) {
 }
 
 /**
+ * Le accensioni mancate mentre l'account funzionava (#3617): non mettono pause e non svegliano, si leggono solo qui. Un
+ * server che non le manda lo dice. PURA.
+ */
+export function righeMancate(mancate) {
+  if (mancate === undefined) return ['Accensioni mancate con l\'account che funziona: il server non le elenca ancora.'];
+  if (!Array.isArray(mancate)) return ['Accensioni mancate con l\'account che funziona: non lette.'];
+  return [`Accensioni mancate con l'account che funziona, ultimi due giorni (nessuna pausa): ${mancate.length}`,
+    ...mancate.flatMap((m) => [`- ${unaRiga(m && m.voce) || '?'}`, ...righeSessioniDelGiro(m && m.sessioni, m || {})])];
+}
+
+/**
  * I tempi d'avvio della settimana per voce, dall'accensione alla prima richiesta del biglietto, contro la soglia
  * della nata morta (#3368): un massimo vicino alla soglia è la soglia da rialzare. Un server che non li manda lo dice. PURA.
  */
