@@ -133,7 +133,7 @@
       aspetta(false);
       $('piede').hidden = false;
       if (!pannello) creaPannello();
-      await mostraFoglio(i, { riga: (tenuti[fogli[i].nome] || {}).riga || 0, daFile: true });
+      await mostraFoglio(i, { riga: (tenuti[fogli[i].nome] || {}).riga || 0 });
       strumenti.daCapo();
     } catch (err) {
       if (mia !== apertura) return;
