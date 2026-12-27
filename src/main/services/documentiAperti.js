@@ -342,8 +342,17 @@ async function apriInSchede(percorsi, win, { avvisa = true, da = null } = {}) {
   return { aperti, errori };
 }
 
-/** L'apertura chiesta da un bottone o da un avviso: { ok, frase? } nella forma di chi apriva col programma. */
+/**
+ * L'apertura chiesta da un bottone o da un avviso: { ok, frase? } nella forma di chi apriva col programma. Chi ha spento i
+ * documenti in Filo li apre lì: qui soltanto, perché «Apri con Filo» tornerebbe a chiedere a Filo.
+ */
 async function apriDaBottone(percorso, win, { da = null } = {}) {
+  let s = null;
+  try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
+  if (s && s.documenti && s.documenti.apriQui === false) {
+    try { if (!(await require('electron').shell.openPath(percorso))) return { ok: true }; } catch (_) {}
+    return { ok: false, frase: 'Il computer non ha un programma per aprire questo documento.' };
+  }
   const r = await apriInSchede([percorso], win, { avvisa: false, da });
   return r.aperti.length ? { ok: true, inFilo: true } : { ok: false, frase: (r.errori[0] || {}).frase || 'Non riesco ad aprire il documento.' };
 }
