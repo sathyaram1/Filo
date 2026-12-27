@@ -475,6 +475,7 @@ class Registro(
 
     private companion object {
         const val PRIMO = "primo"
+        const val EVITATO = "evitato"
         const val VIVO = "vivo"
         const val REGOLE = "regole"
         const val ULTIMI = 200
