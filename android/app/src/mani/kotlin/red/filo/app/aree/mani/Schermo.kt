@@ -67,7 +67,7 @@ internal class Letto(val grezzo: Grezzo, val ruolo: Ruolo, val nome: String?, va
  * Una schermata letta e ripulita. Tutto ciò che esce ([schermo]) è già coperto; le parole vere restano qui dentro, per il
  * peso dei gesti, e finiscono col compito.
  */
-internal class Lettura(val app: String, radice: Grezzo, private val regole: Regole, private val copertura: Copertura, tagliato: Boolean = false) {
+internal class Lettura(val app: String, radice: Grezzo, private val regole: Regole, private val velo: Velo, tagliato: Boolean = false) {
     val letti = mutableListOf<Letto>()
     val altezza = radice.fondo
 
