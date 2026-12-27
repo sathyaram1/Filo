@@ -40,7 +40,6 @@
     if (n === -1) return 'ieri';
     return new Date(`${g}T12:00:00`).toLocaleDateString('it-IT', { weekday: Math.abs(n) < 7 ? 'long' : undefined, day: 'numeric', month: 'long' });
   }
-  const giornoIso = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const maiuscola = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const quante = (c, n) => (c.tipo === C.BONUS ? (n === 1 ? 'un bonus' : `${n} bonus`) : (n === 1 ? 'una novità' : `${n} novità`));
   function esitoDetto(c) {
