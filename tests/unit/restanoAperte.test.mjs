@@ -28,7 +28,7 @@ test('la frase nomina ogni motivo col suo numero', () => {
 test('diario, riga dopo l\'OK e esito per il modello usano lo stesso modulo, senza copie', () => {
   // Le parole del diario, in diretta e nella chat riaperta, le dice SN_ESITO (#1294).
   const diario = readFileSync(new URL('../../src/shared/esitoAzione.js', import.meta.url), 'utf8');
-  const livelli = readFileSync(new URL('../../src/shared/actionLevels.js', import.meta.url), 'utf8');
+  const livelli = readFileSync(new URL('../../src/shared/actionLevelsSchede.js', import.meta.url), 'utf8');
   const handlers = sorgenteHandlers();
   assert.match(diario, /SN_RESTANO_APERTE/);
   assert.match(livelli, /SN_RESTANO_APERTE/);
