@@ -196,7 +196,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         if (q.parole.size > 1 && q.parole[0] in DOMANDE && primo.legame != Legame.NOME_INTERO) return false
         if (primo.legame == Legame.SCELTA_PRIMA) return true
         val altri = tutti.drop(1).filter { it.legame < Legame.FILO }
-        if (primo.legame == Legame.CORRETTA) return altri.isEmpty() && q.parole.maxOf { it.length } >= LETTERE_PER_FIDARSI
+        if (primo.legame == Legame.CORRETTA || primo.legame == Legame.CORRETTA_DENTRO) return altri.none { it.legame == primo.legame } && q.parole.maxOf { it.length } >= LETTERE_PER_FIDARSI
         if (altri.isEmpty()) return true
         // Un'app scritta per intero è quella, anche se «Google Maps» si usa di più di «Google». Di una persona no: «Giulia» può
         // essere una in rubrica senza cognome, e un'altra quella a cui si scrive.
