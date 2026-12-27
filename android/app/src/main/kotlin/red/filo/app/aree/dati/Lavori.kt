@@ -45,7 +45,8 @@ internal sealed interface Rimessa {
     class InCorso(val a: Avanzamento) : Rimessa
     class Rifiutata(val frase: String) : Rimessa
     class DaConfermare(val anteprima: Anteprima) : Rimessa
-    class Fatta(val frase: String, val evento: Long) : Rimessa
+    /** [evento]: nullo se i dati sono entrati ma non si è potuto tenere ciò che serve ad annullare. */
+    class Fatta(val frase: String, val evento: Long?) : Rimessa
     class NonRiuscita(val frase: String) : Rimessa
 }
 
