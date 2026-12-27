@@ -415,6 +415,9 @@ const inQuarantena = (app) => app.evaluate(({ app: a }) => {
   const { join } = process.mainModule.require('node:path');
   try { return readdirSync(join(a.getPath('userData'), 'quarantena')); } catch (_) { return []; }
 });
+// Accanto al posto preso da Filo Chromium può tenere per un po' il suo «(1)».
+const fermi = (app, quanti) => expect.poll(async () => new Set((await inQuarantena(app)).map((n) => n.replace(/ \(1\)/, ''))).size,
+  { timeout: 15_000, message: 'i file aspettano fermi' }).toBe(quanti);
 
 const SCARICHI = {
   'da un indirizzo che vale una volta sola': { vale: unaVolta, pagina: (u) => `<button id="b" style="width:200px;height:60px" onclick="window.open('${u}')">Scarica</button>` },
