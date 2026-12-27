@@ -25,7 +25,6 @@ private val GIORNO_CORTO = DateTimeFormatter.ofPattern("d MMMM", Locale.ITALIAN)
 fun Long.giorno(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
 fun LocalDate.inizio(): Long = atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 fun ora(quando: Long): String = ORA.format(Instant.ofEpochMilli(quando).atZone(ZoneId.systemDefault()))
-fun giornoInParole(giorno: LocalDate): String = GIORNO.format(giorno).replaceFirstChar { it.uppercase() }
 
 fun durata(millis: Long): String {
     val secondi = millis / 1000
