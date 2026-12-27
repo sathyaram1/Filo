@@ -66,3 +66,10 @@ test('uno sfondo messo a mano ferma il giro, e rimettendone uno del giro riparte
   assert.deepEqual([r.inMoto, r.immagini.length], [true, 2]);
   assert.equal((await Carosello.metti([{ src: RIF[0] }])).ok, false, 'una sola immagine non è un carosello');
 });
+
+test('lo sfondo di adesso entra nel giro con autore e licenza, come l\'immagine aggiunta', async () => {
+  const chi = (k) => ({ autore: `Autrice ${k}`, licenza: 'CC BY-SA 4.0' });
+  await Sfondo.metti(RIF[0], { src: RIF[0], ...chi(1) });
+  await Carosello.aggiungi([{ src: RIF[1], sfondo: true, ...chi(2) }]);
+  assert.deepEqual(settings.caroselloSfondo.immagini.map(({ src, autore, licenza }) => ({ src, autore, licenza })), [{ src: RIF[0], ...chi(1) }, { src: RIF[1], ...chi(2) }]);
+});
