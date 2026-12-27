@@ -234,6 +234,8 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         val flusso = l.numerato { (it as? Grezzo)?.intero?.toInt() }.second as? Flusso ?: throw PdfIncomprensibile("indice atteso")
         val dentro = sciolto(flusso)
         val larghi = interi(flusso.voci["W"]) ?: throw PdfIncomprensibile("indice senza misure")
+        // Righe che non occupano niente non finirebbero mai: quante sono lo dice il file.
+        if (larghi.size < 3 || larghi.any { it < 0 } || larghi.all { it == 0 }) throw PdfIncomprensibile("indice con misure impossibili")
         val gruppi = interi(flusso.voci["Index"]) ?: listOf(0, lunghezza(flusso.voci["Size"]) ?: 0)
         var qui = 0
         fun campo(largo: Int, senza: Long): Long {
