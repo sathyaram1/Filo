@@ -1499,7 +1499,7 @@ test('un file col cancelletto o la percentuale nel nome ha il suo nome sulla lin
   const dir = join(cartellaTemporanea('segni-'), 'documenti');
   mkdirSync(dir, { recursive: true });
   await home(app);
-  const nomi = ['Fattura #12.txt', 'sconto 50%.txt'];
+  const nomi = ['Fattura #12.html', 'sconto 50%.html'];
   const titoliFile = () => tm(app, (t) => t.tabs.filter((x) => /^file:/.test(x.url || '')).map((x) => x.title));
   for (const [i, nome] of nomi.entries()) {
     writeFileSync(join(dir, nome), 'x');
