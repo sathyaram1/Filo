@@ -126,7 +126,7 @@ test('r7 con la riflessione spenta la pagina non promette una corsa che non part
   await expect(page.locator('#scheda')).not.toContainText('parte da solo');
 });
 
-test('r8 un giro fermato dal numero di passi non dà la colpa alla spesa', async ({ app, openTab }) => {
+test('r10 un giro fermato dal numero di passi non dà la colpa alla spesa', async ({ app, openTab }) => {
   await prepara(app);
   await metti(app, { costo: 0.0001 });
   await app.evaluate(() => globalThis.SN_COMPITI_RICORRENTI_MAIN.crea({ titolo: 'Concerti', testo: 'Cerca i concerti.', cadenza: 'settimana' }));
