@@ -230,7 +230,7 @@ function sincronizza(settings) {
     const firma = [chi.eseguibile, ...chi.argomenti].join('\u0000');
     const e = (settings && settings.editorCodice) || {};
     const t = tipi({ md: e.md, json: e.json, csv: e.csv, log: e.log, txt: e.txt });
-    // Chi l'aveva acceso prima dei tipi a scelta non ha `ext`: aveva quelli di serie.
+    // Chi l'aveva acceso prima dei tipi a scelta non li ha salvati: aveva quelli di serie.
     const presi = salvato.tipi || tipi();
     const stessi = JSON.stringify(presi) === JSON.stringify(t);
     if (voluto && salvato.acceso && salvato.firma === firma && stessi) return { ok: true, fatto: false };
