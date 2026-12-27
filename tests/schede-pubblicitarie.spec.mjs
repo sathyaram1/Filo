@@ -699,7 +699,7 @@ const DOMANDE_DELLA_PAGINA = {
 for (const [nome, { cosa, visto }] of Object.entries(DOMANDE_DELLA_PAGINA)) {
   for (const esito of ['voluta', 'pubblicita']) {
     test(`da nascosta la pagina chiede ${nome}: ${esito === 'voluta' ? 'compare con la scheda' : 'non compare mai'}`, async ({ app, shell, openTab, testServer, avvisi }) => {
-      await modello(app, esito, { ritardo: 1200 });
+      await modello(app, esito, { fermo: true });
       await spia(app);
       const meta = testServer.html(CHIEDE(cosa));
       const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
