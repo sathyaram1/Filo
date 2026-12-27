@@ -21,7 +21,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import red.filo.app.comune.Freno
 import red.filo.app.comune.SenzaAree
+import red.filo.app.comune.archivio.RigaTestoDiFile
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.ServiziFinti
