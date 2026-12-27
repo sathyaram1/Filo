@@ -357,7 +357,7 @@ class Motore internal constructor(
                     is Contenuto.Aperto -> {
                         val letta = Lettura(davanti.pacchetto, contenuto.radice, regole, velo, contenuto.tagliato)
                         vivo()
-                        if (letta.letti.any { regole.sitoVietato(it.grezzo.id, it.grezzo.testo) } && false) vietata("Questo è il sito di una banca o di chi fa pagare: qui fai tu", Esito.APP_VIETATA)
+                        if (letta.letti.any { regole.sitoVietato(it.grezzo.id, it.grezzo.testo) }) vietata("Questo è il sito di una banca o di chi fa pagare: qui fai tu", Esito.APP_VIETATA)
                         return letta
                     }
                     Contenuto.Protetto -> delay(RIPROVA)
