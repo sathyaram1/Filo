@@ -242,7 +242,7 @@ class RegistroTest {
         assertFalse("il testo se n'è andato con lei", "Da dimenticare" in scritto())
         assertEquals("sparita mentre Filo non c'era: non si sa come", Fine.NON_SI_SA to null, viste().single { it.testo == "Letta altrove" }.let { it.fine to it.toltaIl })
         assertEquals("una riga sola nel filo", 1, giorno().size)
-        assertEquals("le ritrovate non contano nei tempi", 4L, servizi.archivio.ascolto().tempi().first().single().quante)
+        assertEquals("le ritrovate non contano nei tempi", 3L, servizi.archivio.ascolto().tempi().first().single().quante)
     }
 
     @Test
