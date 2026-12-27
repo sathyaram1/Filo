@@ -57,6 +57,12 @@ class Ambiente(internal val bozza: Bozza, internal val argomenti: Argomenti = Se
         private set
     private val bersagli = mutableStateMapOf<Any, Bersaglio>()
 
+    /** Dove sta la barra che si vede, se c'è: ciò che scende davanti alla casa si ferma lì sopra. */
+    internal var barra by mutableStateOf<Rect?>(null)
+
+    /** Si sta scrivendo: i risultati hanno la precedenza su ciò che copre la casa. */
+    internal var scrive by mutableStateOf(false)
+
     internal data class Bersaglio(val dove: Rect, val accetta: (CosaTrascinabile) -> Unit)
 
     fun apri(menu: Menu, accanto: Rect) {
