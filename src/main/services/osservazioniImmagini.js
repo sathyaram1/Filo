@@ -23,7 +23,8 @@ function delCarosello(c) {
 
 // Le immagini per lo sfondo le mostra Filo da sé sotto la risposta: un marcatore le farebbe vedere due volte.
 function delloSfondo(out, lista) {
-  const coda = 'Niente marcatori per queste, e niente elenco: rispondi in una riga.';
+  const coda = `Niente marcatori per queste, e niente elenco: rispondi in una riga. Se poi ne sceglie un'altra a parole («metti la terza»): impostazioni(aspetto) home.sfondo col suo id.`;
+  if (out.carosello && out.carosello.errore) return `Lo sfondo NON è cambiato e ${delCarosello(out.carosello)}. Di' all'utente il motivo. Filo mostra le immagini trovate sotto la tua risposta: un clic ne mette una. ${coda}`;
   if (out.sfondo === 'carosello') return `Fatto: ${delCarosello(out.carosello)}. Filo le mostra sotto la tua risposta, e si tolgono da Preferenze, «Sfondo della home». ${coda}`;
   if (out.sfondo === 'alternative') return `Filo le mostra sotto la tua risposta: un clic ne mette una. Lo sfondo per ora non è cambiato. ${coda}`;
   if (!out.messo) return `Lo sfondo NON è cambiato: ${sistema(out.nonMesso || 'non sono riuscito a metterla')}. Filo le mostra sotto la tua risposta. ${coda}`;
