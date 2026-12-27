@@ -557,7 +557,8 @@
     // Solo pagine di Filo: { gettone } → { ok, dataUrl, nome, storia }, o { id } di un file del computer → { ok, byte, tipo, nome, storia, copia }.
     FOTO_LEGGI: 'foto_leggi',
     // Solo pagine di Filo (#3489): { op, id, … } → { ok, … }. `prepara` ({ byte, nome }) e `trascina` portano fuori la foto;
-    // dalla sola pagina delle foto: conserva (i passi), scrivi (la copia accanto), sostituisci, rimetti, vicina, mostra.
+    // `anticipo` ({ byte }) → { si }: la foto può andare a un modello senza chiederlo; `limite` → { maxByte, formati, host } | null;
+    // dalla sola pagina delle foto: conserva (i passi), scrivi (la copia accanto), sostituisci, rimetti, vicina, mostra, dati.
     FOTO_FILE: 'foto_file',
     SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } → { ok } | { ok: false, frase }
     TOGGLE_FULLSCREEN: 'toggle_fullscreen',
