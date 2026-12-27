@@ -206,11 +206,6 @@ private fun nomeEMisura(archivi: ContentResolver, da: Uri): Pair<String?, Long?>
     return (scritto?.first ?: da.lastPathSegment?.substringAfterLast('/')?.takeIf { '.' in it })?.let(::nomePulito) to scritto?.second
 }
 
-/** Il nome lo ha scritto un altro: senza a capo, e senza i segni invisibili che fanno leggere «fdp.exe» al contrario. */
-internal fun nomePulito(nome: String): String? = nome.replace(INVISIBILI, " ").trim().takeIf { it.isNotEmpty() }
-
-private val INVISIBILI = Regex("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+")
-
 private fun troppo(byte: Long) = errore("Pesa ${pesoInFrase(byte)}, ne prendo fino a ${pesoInFrase(MASSIMO)}.")
 
 /** Oltre, un file non si legge più in un colpo solo. */
