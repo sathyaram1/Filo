@@ -115,7 +115,7 @@
               const ck = figlio(pr, 'checkbox');
               const c = figlio(e, 'sdtContent');
               if (ck) out.push({ k: 'casella', el: e, lun: 1, su: /^(1|true|on)$/.test(attr(figlio(ck, 'checked'), 'w14:val') || ''), come: 'sdt', css: '' });
-              else if (c) giro(c, { ...inf, controllo: e, vuoto: !!figlio(pr, 'showingPlcHdr') });
+              else if (c) giro(c, { ...inf, campo: controlloDi(e), vuoto: !!figlio(pr, 'showingPlcHdr') });
               break;
             }
             case 'fldSimple': giro(e, { ...inf, istr: attr(e, 'w:instr') || '' }); break;
