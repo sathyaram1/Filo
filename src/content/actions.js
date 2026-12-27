@@ -1394,6 +1394,8 @@
   // non ha un indirizzo (uno streaming, blob:).
   async function shareMedia(el, link = null) {
     const src = mediaSrc(el);
+    // Un file del computer aperto nel lettore: il suo indirizzo altrove non apre niente, si manda il file (#3491).
+    if (/^file:/i.test(src) && global.SN_LETTORE_PAGINA) { await global.SN_LETTORE_PAGINA.condividiVideo(); return; }
     const dalLink = link ? indirizzoDelLink(link) : '';
     const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
     await condividiIndirizzo(url, url === dalLink ? nomeDelLink(link) : '');
