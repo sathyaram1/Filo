@@ -37,8 +37,44 @@ module.exports = function registra(on) {
   on(MSG.CODICE_APRI_PERCORSI, async (msg, sender, origin) => (
     dallEditor(origin) ? apri(msg && msg.percorsi, sender, !!(msg && msg.qui)) : vietato));
   on(MSG.CODICE_LEGGI, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.leggi(msg && msg.id) : vietato));
-  on(MSG.CODICE_SCRIVI, async (msg, _s, origin) => (
-    dallEditor(origin) ? FileCodice.scrivi(msg && msg.id, msg && msg.testo, msg && msg.formato) : vietato));
+  const conChi = (sender) => ({ incognito: !!(sender && sender.isIncognito) });
+  on(MSG.CODICE_SCRIVI, async (msg, sender, origin) => (dallEditor(origin)
+    ? FileCodice.scrivi(msg && msg.id, msg && msg.testo, msg && msg.formato, { mtimeNoto: msg && msg.mtimeMs, ...conChi(sender) }) : vietato));
+  on(MSG.CODICE_ORIGINALE, async (msg, sender, origin) => (dallEditor(origin) ? FileCodice.originale(msg && msg.id, conChi(sender)) : vietato));
+  on(MSG.CODICE_VERSIONE, async (msg, sender, origin) => (
+    dallEditor(origin) ? FileCodice.versione(msg && msg.id, msg && msg.versione, conChi(sender)) : vietato));
+  on(MSG.CODICE_DIMENTICA, async (msg, sender, origin) => (dallEditor(origin) ? FileCodice.dimentica(msg && msg.id, conChi(sender)) : vietato));
+  on(MSG.CODICE_SALVA_COPIA, async (msg, sender, origin) => (
+    dallEditor(origin) ? FileCodice.salvaCopia(msg && msg.id, msg || {}, finestra(sender), conChi(sender)) : vietato));
+  // Il nome lo scrive il file aperto: si apre solo da un clic, con le regole di un file cliccato in chat.
+  on(MSG.CODICE_APRI_VICINO, async (msg, sender, origin) => {
+    if (!dallEditor(origin)) return vietato;
+    const da = await FileCodice.percorsoDi(msg && msg.id);
+    const win = finestra(sender);
+    if (!da || !win || !require('../permessiPagine').gestoDellUtente(sender.wc)) return { ok: false, motivo: 'ignoto' };
+    const F = require('../fileDelComputer');
+    return F.apriDaUnClic(win, F.indirizzoDi(path.resolve(path.dirname(da), String((msg && msg.relativo) || ''))));
+  });
+  on(MSG.CODICE_APRI_FUORI, async (msg, _s, origin) => {
+    if (!dallEditor(origin)) return vietato;
+    const p = await FileCodice.percorsoDi(msg && msg.id);
+    if (!p || !fuori(p)) return { ok: false, motivo: 'tipo' };
+    return (await require('electron').shell.openPath(p)) ? { ok: false, motivo: 'altro' } : { ok: true };
+  });
+  on(MSG.CODICE_TRASCINA, async (msg, sender, origin) => {
+    if (!dallEditor(origin)) return vietato;
+    const p = await FileCodice.percorsoDi(msg && msg.id);
+    if (!p || !sender.wc || sender.wc.isDestroyed()) return { ok: false, motivo: 'ignoto' };
+    const icon = await require('../aiutoDocumenti').iconaDi(p);
+    if (!require('../permessiPagine').tastoGiu(sender.wc)) return { ok: false, motivo: 'rilasciato' };
+    try { sender.wc.startDrag({ file: p, icon }); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
+  });
+  on(MSG.CODICE_SEGRETI_DETTI, async (msg, _s, origin) => {
+    if (!dallEditor(origin)) return vietato;
+    const parole = (Array.isArray(msg && msg.parole) ? msg.parole : []).filter((x) => typeof x === 'string').join('\n');
+    const trovati = globalThis.SN_PAVIMENTO.trova(parole).map((x) => (x && typeof x === 'object' ? x.valore : x));
+    return { ok: true, segreti: [...new Set(trovati.filter((x) => typeof x === 'string' && x))] };
+  });
   on(MSG.CODICE_STATO, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.stato(msg && msg.id) : vietato));
   on(MSG.CODICE_ELENCO, async (_m, _s, origin) => (dallEditor(origin) ? { ok: true, file: await FileCodice.elenco() } : vietato));
   on(MSG.CODICE_TOGLI, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.togli(msg && msg.id) : vietato));
