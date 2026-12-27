@@ -79,7 +79,6 @@ fun Barra(
     var valore by remember { mutableStateOf(contenuto.testo.colCursoreInFondo()) }
     // Si confronta con la bozza di adesso, non con quella disegnata: una lettera appena battuta verrebbe tolta.
     LaunchedEffect(contenuto.testo) { bozza.contenuto.value.testo.let { if (it != valore.text) valore = it.colCursoreInFondo() } }
-    val fuoco = remember { FocusRequester() }
     var scrive by remember { mutableStateOf(false) }
     val ambiente = LocalAmbiente.current
     var dove by remember { mutableStateOf(Rect.Zero) }
