@@ -382,8 +382,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
             val esito = withContext(Dispatchers.Default) { servizi.filo.annulla(evento) }
             _avviso.value = null
             if (esito == EsitoAnnulla.NON_RIUSCITA) Toast.makeText(contesto, NON_TORNA, Toast.LENGTH_LONG).show()
-            withContext(Dispatchers.Default) { indice.guarda() }
-            indice.cambiato()
+            rileggi()
         },
     )
 
