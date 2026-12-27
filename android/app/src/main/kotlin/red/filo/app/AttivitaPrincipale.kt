@@ -35,13 +35,21 @@ class AttivitaPrincipale : ComponentActivity() {
         super.onCreate(savedInstanceState)
         servizi.permessi.collega(this)
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
-        setContent { AmbienteFilo(servizi.bozza) { SchermataInCima(servizi) } }
+        setContent { AmbienteFilo(servizi.bozza, sfondo = null) { SchermataInCima(servizi) } }
     }
 
     /** Il tasto casa, premuto con Filo già davanti. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
+        if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
+        servizi.bozza.mettiDaParte()
+        servizi.navigazione.allaBase()
+    }
+
+    /** Un'altra app, una chiamata, lo schermo spento. Il telefono che gira no: lì si sta ancora scrivendo. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) servizi.bozza.mettiDaParte()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
