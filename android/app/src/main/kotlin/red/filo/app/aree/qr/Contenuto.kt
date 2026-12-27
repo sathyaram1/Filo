@@ -150,7 +150,10 @@ private fun impegno(r: CalendarParsedResult, testo: String): Contenuto.Impegno {
     // Senza un DTEND la fine viene dalla durata, che va contata dall'inizio giusto.
     val fine = if (scritta == r.endTimestamp && !Regex("(?im)^DTEND[;:]").containsMatchIn(evento)) r.endTimestamp + (inizio - r.startTimestamp) else scritta
     val nota = listOfNotNull(r.description?.ifBlank { null }, r.organizer?.ifBlank { null }?.let { "Organizza: $it" }, r.attendees.pieni().ifEmpty { null }?.joinToString(prefix = "Invitati: "))
-    return Contenuto.Impegno(r.summary?.ifBlank { null }, inizio, fine.takeIf { r.endTimestamp > 0 && it > inizio }, r.isStartAllDay, r.location?.ifBlank { null }, nota.joinToString("\n").ifEmpty { null }, oraDi)
+    return Contenuto.Impegno(
+        r.summary?.ifBlank { null }, inizio, fine.takeIf { r.endTimestamp > 0 && it > inizio }, r.isStartAllDay, r.location?.ifBlank { null }, nota.joinToString("\n").ifEmpty { null },
+        oraDi, Regex("(?im)^RRULE[^:\r\n]*:([A-Z0-9=;,:+-]+)").find(evento)?.groupValues?.get(1),
+    )
 }
 
 /** «Europe/Rome», «/esempio.org/Europe/Rome», e «W. Europe Standard Time», che è il nome che le dà Windows. */
