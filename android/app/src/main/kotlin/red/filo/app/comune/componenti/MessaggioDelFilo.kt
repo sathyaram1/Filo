@@ -76,8 +76,8 @@ fun MessaggioDelFilo(
                 if (cosa.testo.isNotBlank()) BasicText(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
             }
             is CosaNelFilo.Risposta -> {
-                if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true)
-                else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo)
+                if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true, menuDi = menuDi)
+                else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo, menuDi = menuDi)
                 cosa.errore?.let { TestoDiFilo(it.frase, style = Tema.testoTenue) }
             }
             is CosaNelFilo.Azione -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
