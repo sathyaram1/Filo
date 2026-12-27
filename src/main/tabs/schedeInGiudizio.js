@@ -132,7 +132,7 @@ class SchedeInGiudizio {
         const meta = await this._primaMeta(g);
         if (tab._giudizio !== g) return;
         if (!meta) { this._mostraGiudicata(tab); this._seguiVuota(tab, g); return; }
-        if (nonSiGiudica(g.pagina, meta)) { this._mostraGiudicata(tab); return; }
+        if (nonSiGiudica(g.pagina, meta, g.gesto)) { this._mostraGiudicata(tab); return; }
         g.url = meta;
       }
       const esito = await entro(Giudizio.giudica(
