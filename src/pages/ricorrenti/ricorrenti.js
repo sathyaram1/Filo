@@ -184,6 +184,15 @@
   function scegli(quale) {
     if (scelto !== quale) { scelto = quale; inModifica = null; history.replaceState(null, '', `#${encodeURIComponent(quale)}`); }
     disegna();
+    inVista();
+  }
+  // Un clic deve far vedere quello che ha aperto: con tanti compiti, o la scheda sotto l'elenco, sarebbe fuori dalla finestra.
+  function inVista() {
+    $('compiti').querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    const t = $('scheda').querySelector('h2');
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) $('scheda').scrollIntoView({ block: 'start' });
   }
 
   // ── A destra: il compito scelto ──────────────────────────────────────────────
