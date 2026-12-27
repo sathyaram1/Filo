@@ -112,8 +112,8 @@ object Dati : Area {
     }
 
     override fun schermate(servizi: Servizi) = listOf(
-        Schermata(SCHERMATA_SALVA) { Salva(servizi, poiCancella = it == POI_CANCELLA) },
-        Schermata(SCHERMATA_RIMETTI) { Rimetti(servizi) },
+        Schermata(SCHERMATA_SALVA) { Salva(servizi, poiCancella = it == POI_CANCELLA, daUnAvviso = it == DA_UN_AVVISO) },
+        Schermata(SCHERMATA_RIMETTI) { Rimetti(servizi, daUnAvviso = it == DA_UN_AVVISO) },
         Schermata(SCHERMATA_CANCELLA) { Cancella(servizi) },
         Schermata(SCHERMATA_VUOTO) { Vuoto(servizi) },
     )
