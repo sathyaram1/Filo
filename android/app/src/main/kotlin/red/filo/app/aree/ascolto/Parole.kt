@@ -95,10 +95,10 @@ fun titoloDelGiorno(righe: List<RigaNotifica>, buchi: List<RigaBuco>): String {
     val nomi = righe.asReversed().filter { it.riservata == null && !it.coperta }
         .sortedWith(compareByDescending<RigaNotifica> { it.apertaIl != null }.thenByDescending { it.daUnaPersona })
         .map { it.chi }.distinct().take(NOMI)
-    val quante = when (righe.size) {
-        0 -> "Nessuna notifica"
-        1 -> "1 notifica" + (nomi.firstOrNull()?.let { ": $it" } ?: "")
-        else -> "${righe.size} notifiche" + if (nomi.isEmpty()) "" else ", fra cui ${nomi.joinToString()}"
+    val quante = quanteNotifiche(righe.size) + when {
+        nomi.isEmpty() -> ""
+        righe.size == 1 -> ": ${nomi.single()}"
+        else -> ", fra cui ${nomi.joinToString()}"
     }
     val visti = buchi.filter { it.causa != Causa.SPENTO }
     return when (visti.size) {
