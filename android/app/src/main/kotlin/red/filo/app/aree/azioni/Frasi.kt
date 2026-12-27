@@ -124,9 +124,8 @@ internal class Frasi(private val installate: AppInstallate) {
         val (intera, ore, dopo, meno) = trovata.destructured
         val base = when (intera) { "mezzogiorno" -> 12; "mezzanotte" -> 0; "una" -> 1; else -> ore.toInt() }
         if (base > 23) return null
-        fun minuti(testo: String) = when (testo) { "" -> 0; "mezza", "mezzo" -> 30; "un quarto" -> 15; "3 quarti" -> 45; else -> testo.toInt() }
-        if (minuti(dopo) > 59 || minuti(meno) > 59) return null
-        return LocalTime.of(base, minuti(dopo)).minusMinutes(minuti(meno).toLong())
+        if (pezzo(dopo) > 59 || pezzo(meno) > 59) return null
+        return LocalTime.of(base, pezzo(dopo)).minusMinutes(pezzo(meno).toLong())
     }
 
     /** «Alle 8 di sera» sono le 20. Nullo se le due cose non stanno insieme. */
