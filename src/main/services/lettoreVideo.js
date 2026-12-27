@@ -445,7 +445,7 @@ const copiaTenuta = (sender, url) => downloads().list(downloads().scopeOfWindow(
 async function assente(sender) {
   const url = indirizzoDellaScheda(sender);
   const codice = Number(sender && sender.tab && sender.tab._lastStatus) || 0;
-  if (!/^https?:/i.test(url) || codice < 400 || aperti.has(sender.wc)) return { ok: false };
+  if (!/^https?:/i.test(url) || codice < 400 || aperti.has(sender.wc)) return { ok: false, dbg: [url, codice, !!sender.tab, aperti.has(sender.wc)] };
   const visto = carica().has(`w:${doveDi(url)}`);
   const tolto = codice === 404 || codice === 410;
   if (!visto && !(tolto && L().eVideo(new URL(url).pathname))) return { ok: false };
