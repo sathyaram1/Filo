@@ -263,7 +263,7 @@ if (isMainModule) {
         if (l.errore) { console.error(`${l.errore}\nNon ho consegnato niente.`); process.exit(1); }
         consegna = l.consegna;
       }
-      const s = await recordFixed(id, report, frase, ferma, domanda, motivo.motivo, typeof opz['--prova'] === 'string' ? opz['--prova'] : '', consegna, opz['--contesta'] || []);
+      const s = await recordFixed(id, report, frase, ferma, domanda, motivo.motivo, typeof opz['--prova'] === 'string' ? opz['--prova'] : '', consegna, opz['--contesta'] || [], opz['--riverifica'] === true);
       if (s.rejected) esciRespinto(s);
       console.log(fixedReplyText(id, s.reply, ferma || !!domanda, s.proveDelGiro));
       process.exit(0);
