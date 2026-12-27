@@ -187,5 +187,5 @@ private const val CARATTERI_GRANDI = 1.5f
 /** Le lettere di un testo allegato che bastano a riconoscerlo. */
 private const val LETTO_AD_ALTA_VOCE = 200
 
-/** Tanti argomenti, aperti tutti, scorrono qui dentro: la barra non copre la schermata. */
+/** Tanti argomenti, aperti tutti, scorrono qui dentro: la barra non copre la schermata. Cresce coi caratteri, o tre righe con la loro frase si taglierebbero. */
 private val ALTEZZA_IN_BARRA = 240.dp
