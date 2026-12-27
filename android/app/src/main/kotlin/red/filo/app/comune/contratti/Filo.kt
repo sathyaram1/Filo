@@ -84,8 +84,10 @@ val CosaNelFilo.testoIntero: String
         is CosaNelFilo.Nota -> testo
     }
 
-/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. */
-data class Disfa(val azione: String, val ricevuta: String)
+/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. [parola]: come si chiama il gesto, «Rimetti» per una cosa tolta. */
+data class Disfa(val azione: String, val ricevuta: String, val parola: String = "Annulla")
+
+const val RIMETTI = "Rimetti"
 
 /**
  * Una parola di una riga del filo che fa partire un'altra azione, o la stessa con altri [argomenti] (JSON). È un dato, e vale
