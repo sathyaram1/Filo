@@ -21,6 +21,7 @@
 .cd-posto[hidden] { display: none; }
 /* Lo spazio della casella: senza, coprirebbe l'ultima riga del file. */
 .cd-posto-casella { flex: 0 0 auto; height: var(--cd-casella-alta, 0px); }
+.cd-altezza-avvisi { position: fixed; left: 0; bottom: 0; width: 0; height: var(--filo-avvisi-barra, 0px); visibility: hidden; pointer-events: none; }
 
 /* ── il testo ── */
 .cd-host { display: flex; min-height: 0; }
