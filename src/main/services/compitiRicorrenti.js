@@ -436,7 +436,18 @@ async function scrivi({ detto, quale = null }) {
 
 // ── La chat di avvio dei bonus ──────────────────────────────────────────────
 // La trascrizione la tiene la pagina e viaggia intera: qui non resta, e non entra nel filo né nelle chat.
+const avvii = new Set();
 async function avvioBonus(turni) {
+  const stop = new AbortController();
+  const prima = Bonus.leggi().versione;
+  avvii.add(stop);
+  try { return await rispondiInAvvio(turni, stop.signal); } finally {
+    avvii.delete(stop);
+    if (!stop.signal.aborted && Bonus.leggi().versione !== prima) riconfronta();
+  }
+}
+async function rispondiInAvvio(turni, segnale) {
+  const cancellati = no('hai cancellato i dati mentre rispondevo');
   const fermo = chiusoInIncognito();
   if (fermo) return fermo;
   const detti = (Array.isArray(turni) ? turni : []).filter((t) => t && (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string' && t.content.trim()).map(({ role, content }) => ({ role, content }));
