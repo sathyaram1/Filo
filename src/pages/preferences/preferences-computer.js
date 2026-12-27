@@ -23,6 +23,7 @@
     switch (k) {
       case 'schermo.guarda': return $('schermoGuarda').checked;
       case 'schermo.fotoAllAssistente': return $('schermoFotoAssistente').checked;
+      case 'fogli.inFilo': return $('fogliInFilo').checked;
       case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
       case 'altreApp.enabled': return $('altreAppEnabled').checked;
       case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
@@ -39,6 +40,7 @@
     switch (k) {
       case 'schermo.guarda': return !!(s.schermo && s.schermo.guarda === true);
       case 'schermo.fotoAllAssistente': return !(s.schermo && s.schermo.fotoAllAssistente === false);
+      case 'fogli.inFilo': return !(s.fogli && s.fogli.inFilo === false);
       case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
       case 'altreApp.enabled': return !!(s.altreApp && s.altreApp.enabled === true);
       case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
@@ -54,6 +56,7 @@
   function riempi(settings, vuole) {
     if (vuole('schermo.guarda')) $('schermoGuarda').checked = !!(settings.schermo && settings.schermo.guarda === true);
     if (vuole('schermo.fotoAllAssistente')) $('schermoFotoAssistente').checked = !(settings.schermo && settings.schermo.fotoAllAssistente === false);
+    if (vuole('fogli.inFilo')) $('fogliInFilo').checked = !(settings.fogli && settings.fogli.inFilo === false);
     if (vuole('nomiSensati.scaricamenti')) $('nomiSensatiScaricamenti').checked = !!(settings.nomiSensati && settings.nomiSensati.scaricamenti === true);
     if (vuole('altreApp.enabled')) $('altreAppEnabled').checked = !!(settings.altreApp && settings.altreApp.enabled === true);
     if (vuole('aggiornamenti.automatici')) $('aggiornamentiAutomatici').checked = !(settings.aggiornamenti && settings.aggiornamenti.automatici === false);
@@ -76,6 +79,7 @@
   function ascolta() {
     $('schermoGuarda').addEventListener('change', persist);
     $('schermoFotoAssistente').addEventListener('change', persist);
+    $('fogliInFilo').addEventListener('change', persist);
     $('nomiSensatiScaricamenti').addEventListener('change', persist);
     $('altreAppEnabled').addEventListener('change', persist);
     $('aggiornamentiAutomatici').addEventListener('change', persist);
