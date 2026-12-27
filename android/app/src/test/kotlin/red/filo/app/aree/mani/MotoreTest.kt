@@ -160,12 +160,14 @@ class MotoreTest {
     }
 
     @Test
-    fun `un no non fa niente, e un sì troppo svelto non vale`() = scena {
-        val fine = compito { tocca(elemento("Invia")) }
-        val chiesta = stato
-        // La domanda è comparsa adesso: il dito era diretto all'app sotto.
-        val appena = Stato.Domanda("Chat Finta", domanda.richiesta, prova().currentTime)
-        assertFalse("una domanda che non è quella davanti", motore.rispondi(appena, true))
+    fun `un sì troppo svelto era per l'app sotto, e un no non fa niente`() = scena {
+        var fine: Risposta? = null
+        ambito.launch { motore.compito("Prova") { tocca(elemento("Invia")).also { fine = it } } }
+        passano(10)
+        val chiesta = domanda
+        assertFalse(motore.rispondi(chiesta, true))
+        passano(Motore.SVELTO)
+        assertFalse("una domanda che non è quella davanti", motore.rispondi(chiesta.copy(), true))
         assertTrue(motore.rispondi(chiesta, false))
         passano(1_000)
         assertEquals(Esito.RIFIUTATO, fine()!!.esito)
