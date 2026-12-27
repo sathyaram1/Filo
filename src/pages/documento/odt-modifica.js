@@ -130,6 +130,11 @@
         return;
       }
       const su = !p.su;
+      if (p.come === 'fm') {
+        for (const x of figli(p.el, 'param')) if (attr(x, 'field:name') === 'Checkbox_Checked') x.remove();
+        p.el.appendChild(nodo(d, 'field:param', { 'field:name': 'Checkbox_Checked', 'field:value': su }));
+        return;
+      }
       p.el.setAttributeNS(NS.loext, 'loext:checked', su ? 'true' : 'false');
       p.el.setAttributeNS(NS.loext, 'loext:showing-place-holder', 'false');
       p.el.textContent = attr(p.el, su ? 'loext:checked-state' : 'loext:unchecked-state') || (su ? '☒' : '☐');
