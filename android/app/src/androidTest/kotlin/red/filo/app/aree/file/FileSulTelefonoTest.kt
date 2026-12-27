@@ -139,9 +139,10 @@ class FileSulTelefonoTest {
         aspetta("l'annulla", 10_000) { siLegge(Trovafile.RINOMINATO) }
         takeScreenshot().writeToTestStorage("file-rinominato")
         schermo.onNodeWithText(Trovafile.RINOMINATO).performClick()
-        schermo.waitUntil("il nome di prima su disco", 10_000) { documento.exists() && !rinominato.exists() }
+        aspetta("il nome di prima su disco", 10_000) { documento.exists() && !rinominato.exists() }
 
         esegui("rm ${documento.path}")
-        schermo.waitUntil("sparito dai risultati", 15_000) { !siLegge(documento.name) && !siLegge(rinominato.name) }
+        dilloAdAndroid()
+        aspetta("sparito dai risultati", 15_000) { !siLegge(documento.name) && !siLegge(rinominato.name) }
     }
 }
