@@ -35,7 +35,8 @@
       const dopo = s.slice(m.index + m[0].length, m.index + m[0].length + 24).split(/[.;(]/)[0];
       fine = m.index + m[0].length;
       const v = Math.round(numero(m[1]) * UNITA[m[2][0].toLowerCase()]);
-      if (!TETTO.test(prima) && !TETTO.test(dopo)) continue;
+      const detto = TETTO.test(prima) || TETTO.test(dopo) || PER_FILE.test(dopo) || (DOPO_I_FORMATI.test(prima) && FORMATI.some(([, re]) => re.test(prima)));
+      if (!detto || ALTRO_DOPO.test(dopo)) continue;
       if (ALTRO.test(prima.split(/[.;]/).pop()) || !(v >= 5e3) || v > 5e9) continue;
       out.push(v);
     }
