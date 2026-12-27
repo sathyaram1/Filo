@@ -233,8 +233,10 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
             val nome = posti.nome(dove) ?: nomeProposto()
             val frase = "Salvato e riletto: " + contenuto.notifiche.tabella.quante(contenuto.notifiche.righe) +
                 contenuto.notifiche.al?.let { ", l'ultima ${del(giorno(it))} alle ${ora(it)}" }.orEmpty()
-            val evento = servizi.filo.aggiungi(CosaNelFilo.Azione("Dati salvati in «$nome»: ${contenuto.notifiche.tabella.quante(contenuto.notifiche.righe)}"))
+            // La copia è buona anche se il filo, per esempio a memoria piena, non se lo può scrivere.
+            val evento = runCatching { servizi.filo.aggiungi(CosaNelFilo.Azione("Dati salvati in «$nome»: ${contenuto.notifiche.tabella.quante(contenuto.notifiche.righe)}")) }.getOrNull()
             ricordi.edit(commit = true) {
+                remove(RISCRITTA)
                 putLong("quando", quando); putString("nome", nome); putString("dove", dove.toString())
                 putLong("notifiche", contenuto.notifiche.righe)
                 putString("impronta", contenuto.impronta)
