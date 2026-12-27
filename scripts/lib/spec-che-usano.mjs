@@ -223,13 +223,11 @@ export function specCheUsano(changed, sorgenti, { soglia = SOGLIA_AREA } = {}) {
     }
   }
   const specs = new Set();
-  const troppoLarghi = [];
+  const larghe = [];
   for (const f of new Set(Array.isArray(changed) ? changed : [])) {
-    const chi = usatoDa.get(f) || [];
-    if (chi.length > soglia) troppoLarghi.push({ file: f, spec: chi.length });
-    else for (const s of chi) specs.add(s);
+    for (const s of entroLaSoglia(f, usatoDa.get(f) || [], { soglia, larghe })) specs.add(s);
   }
-  return { specs: [...specs], troppoLarghi };
+  return { specs: [...specs], larghe };
 }
 
 /** I sorgenti JS tracciati in `root` dove un rimando può passare: i test, gli script e l'app. */
