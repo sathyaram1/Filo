@@ -210,7 +210,7 @@ class IlFiloTest {
         cresce(id, "Riga" + "\n- ancora".repeat(260) + "\n- fine", finita = true)
         aspetta("fine")
         schermo.waitForIdle()
-        assertEquals(ferma, dove("Com'è andata?"))
+        assertEquals(ferma, dove("Riga"))
     }
 
     @Test
