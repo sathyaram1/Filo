@@ -193,7 +193,6 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     /** [modo]: un altro modo di raggiungere una persona, scelto dal menu. */
     fun apri(voce: VoceDiRicerca, modo: Modo? = null) {
-        val postiSotto = servizi.navigazione.pila.value.size.takeIf { voce.apri is Apertura.Schermata }
         if (!(modo?.let { apri(it.intento) } ?: lancia(voce))) {
             Toast.makeText(servizi.contesto, NON_SI_APRE, Toast.LENGTH_LONG).show()
             tabella.aggiornaPresto(voce.fonte, tra = 0)
