@@ -32,8 +32,8 @@ test('diario, riga dopo l\'OK e esito per il modello usano lo stesso modulo, sen
   const handlers = sorgenteHandlers();
   assert.match(diario, /SN_RESTANO_APERTE/);
   assert.match(livelli, /SN_RESTANO_APERTE/);
-  for (const f of ['../../src/shared/esitoAzione.js', '../../src/shared/righeAttivita.js', '../../src/pages/dashboard/dashboard-attivita.js',
-    '../../src/shared/actionLevels.js']) {
+  for (const f of ['../../src/shared/esitoAzione.js', '../../src/shared/righeAttivita.js',
+    ...fileDelleAttivita().map((n) => `../../src/pages/dashboard/${n}`), ...fileDeiLivelli().map((n) => `../../src/shared/${n}`)]) {
     assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /restano aperte col testo|bloccata e l'ho lasciata/, f);
   }
   assert.match(handlers, /restanoAperte\.js'\)\.conto/);
