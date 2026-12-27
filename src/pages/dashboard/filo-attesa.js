@@ -1,5 +1,5 @@
 // Il filo dell'attesa (#578): il filo che corre a sinistra del blocco di attività, i suoi nodi e il gomitolo.
-// Disegna e intitola, non decide: cosa succede lo dice il blocco (dashboard-attivita.js). Niente DOM al caricamento.
+// Disegna e intitola, non decide: cosa succede lo dice il blocco (dashboard-attivita-blocco.js). Niente DOM al caricamento.
 // Regole e racconto: patterns/il-filo-dell-attesa.md; titoli provati in tests/unit/filoAttesa.test.mjs.
 (function (global) {
   'use strict';
