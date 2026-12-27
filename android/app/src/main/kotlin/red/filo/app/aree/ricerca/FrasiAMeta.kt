@@ -41,11 +41,6 @@ class FrasiAMeta(contesto: Context) {
             JSONObject().put("testo", it.contenuto.testo).put("allegati", allegatiInTesto(it.contenuto.allegati)).put("lettere", it.lettere)
         }).toString())
     }
-
-    private companion object {
-        /** Più di quante se ne lascino in mesi senza toccarle. */
-        const val QUANTE = 50
-    }
 }
 
 val Bozza.Contenuto.piena get() = testo.isNotBlank() || allegati.isNotEmpty()
