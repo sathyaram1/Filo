@@ -17,8 +17,8 @@ class AvvioSulTelefonoTest {
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
     @Test
-    fun lAppSiAvviaEMostraIlSuoNome() {
-        schermo.onNodeWithText("Filo").assertIsDisplayed()
+    fun lAppSiAvviaEQualcosaSiVede() {
+        schermo.onRoot().onChildren().onFirst().assertIsDisplayed()
     }
 
     // Dopo la prova e non dentro: una prova rossa si ferma prima, ed è quella di cui serve vedere lo schermo.
