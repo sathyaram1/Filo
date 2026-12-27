@@ -180,6 +180,31 @@ async function copiaGrande(buf) {
   return r ? Copie.conserva(r.dato, { tetto: TETTO_SFONDO }) : '';
 }
 
+// In chat una foto è una copia ridotta: per lo schermo si riprende intera, dal disco o da dove viene. Se non arriva resta
+// la copia di adesso. `v`: { src, … } come la mostra una pagina; quello che Filo ne sa ancora si aggiunge.
+async function perSfondo(v) {
+  const { id: _id, ...vista } = [...viste.values()].find((x) => x.src === v.src) || {};
+  const voce = { ...vista, ...v };
+  if (voce.sfondo || voce.generata) return voce;
+  const Web = require('./sfondiDalWeb');
+  const m = dip.schermo();
+  let src = '';
+  try {
+    if (voce.file) {
+      if (!path.isAbsolute(voce.file) || require('./documentRead').percorsoDiRete(voce.file)) return voce;
+      const r = await require('./immagineRidotta').conRiduttore((riduci) => riduci({ file: voce.file }, { lato: Math.max(m.larghezza, m.altezza), qualita: 0.88 }));
+      if (r) src = await copiaGrande(Buffer.from(r.dato.replace(/^data:[^,]*,/, ''), 'base64'));
+    } else if (voce.originale) {
+      for (const u of Web.piuGrandi(voce.originale, m)) {
+        const buf = await scaricaByte(u, Web.TETTO_SCARICA, Web.ATTESA_FOTO_MS).catch(() => null);
+        src = buf ? await copiaGrande(buf) : '';
+        if (src) break;
+      }
+    }
+  } catch (_) {}
+  return src ? { ...voce, src, sfondo: true } : voce;
+}
+
 // Le foto per lo sfondo (#3498): grandi almeno quanto lo schermo, con autore e licenza dove si sanno.
 // `prima(voce)` parte appena la prima è pronta. → come `cerca`, con `piccole` se c'erano solo immagini troppo piccole.
 async function cercaSfondi(query, { tavilyKey = '', quante = globalThis.SN_SFONDO_HOME.QUANTE, prima = null } = {}) {
