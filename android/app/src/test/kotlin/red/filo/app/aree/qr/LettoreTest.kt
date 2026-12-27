@@ -42,4 +42,22 @@ class LettoreTest {
         val scritte = codici().also { l -> for (y in 0 until 480) for (x in 0 until 640) if (y / 9 % 2 == 0 && (x * 7919 + y / 9 * 104729) / 13 % 3 == 0) l.punti[y * 640 + x] = 40 }
         assertFalse(Lettore.ceMaNonSiLegge(scritte))
     }
+
+    private fun Luce.coperta(x: ClosedFloatingPointRange<Double>, y: ClosedFloatingPointRange<Double>, quanto: Int) =
+        Luce(ByteArray(punti.size) { i -> if (i % larga / larga.toDouble() in x && i / larga / alta.toDouble() in y) quanto.toByte() else punti[i] }, larga, alta)
+
+    /** Foto condivise di 1600×1200, com'è una foto passata da WhatsApp. */
+    @Test
+    fun `di una foto col codice storto, sfocato o lontano Filo non tace`() {
+        val foto = Inquadratura("foto", "https://menu.ristorante.it/tavolo/12?lingua=it", lato = 220.0)
+        fun nonTace(nome: String, q: Inquadratura, danno: (Luce) -> Luce = { it }) {
+            val esiti = List(4) { i -> danno(q.vista(i, 1600, 1200)).let { l -> Lettore.aFondo(l).onEach { assertEquals(nome, q.testo, it.testo) }.isNotEmpty() || Lettore.ceMaNonSiLegge(l) } }
+            assertTrue("$nome: tace in ${esiti.count { !it }} foto su 4", esiti.count { it } >= 3)
+        }
+        nonTace("di sbieco, con una macchia", foto.copy(piega = 35.0)) { it.coperta(0.43..0.59, 0.41..0.61, 40) }
+        nonTace("girato, con un adesivo", foto.copy(gira = 12.0)) { it.coperta(0.5..0.66, 0.5..0.74, 230) }
+        nonTace("sfocato", foto.copy(sfocata = 4.0))
+        val lontani = List(4) { Lettore.aFondo(foto.copy(lato = 60.0).vista(it, 1600, 1200)).map { l -> l.testo } }
+        assertTrue("a occhio è nitido, e si legge: $lontani", lontani.count { it == listOf(foto.testo) } >= 3)
+    }
 }
