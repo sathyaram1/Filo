@@ -3,26 +3,13 @@
 // Regole: tests/unit/aggiornamentoRegole.test.mjs.
 'use strict';
 
+if (!globalThis.SN_VERSIONI_RITIRATE) require('../shared/versioniRitirate.js');
+const { confrontaVersioni, versionePulita, ordinate } = globalThis.SN_VERSIONI_RITIRATE;
+
 const MODI = ['avvio', 'chiusura'];
 const MODO_PREDEFINITO = 'avvio';
 // Dopo il secondo fallimento Filo non ritenta più da solo: restano l'avviso col link e il pulsante.
 const TENTATIVI_DA_SOLI = 2;
-
-function parti(v) {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v == null ? '' : v).trim());
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-}
-
-// -1, 0 o 1; null se una delle due non è una versione.
-function confrontaVersioni(a, b) {
-  const pa = parti(a);
-  const pb = parti(b);
-  if (!pa || !pb) return null;
-  for (let i = 0; i < 3; i++) {
-    if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
-  }
-  return 0;
-}
 
 // Il numero che electron-updater confronta viene da latest.yml, l'etichetta dalla release segnata «latest»: diversi,
 // la release è stata spostata o riscritta e non si scarica (#1119). Senza etichetta non si può dire, quindi no.
