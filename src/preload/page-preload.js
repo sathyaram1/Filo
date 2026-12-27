@@ -750,7 +750,12 @@ try {
       return false;
     });
   };
-  const disegno = require('./haDisegnato.js').haDisegnato(window);
+  // Quanti ms fa è stato dato: mentre il sito esegue il suo codice resta in fila, e se la scheda era vuota non è suo
+  // (#3423.1). `timeStamp` parte dalla nascita del documento che lo riceve, che in un riquadro è un'altra.
+  const daQuando = (e) => {
+    const p = e.currentTarget.performance;
+    return Math.max(0, p.now() - e.timeStamp);
+  };
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
