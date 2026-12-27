@@ -137,6 +137,11 @@ function windowsOf(scope) {
       .filter((w) => w && !w.isDestroyed?.() && scopeOfWindow(w) === String(scope || ''));
   } catch (_) { return []; }
 }
+// La finestra con le schede dove aprire un file di questo ambito: quella davanti, o la prima.
+function finestraDi(scope) {
+  const conSchede = windowsOf(scope).filter((w) => w._filoTabs);
+  return conSchede.find((w) => w.isFocused?.()) || conSchede[0] || null;
+}
 
 let loaded = false;
 
