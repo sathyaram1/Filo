@@ -64,7 +64,7 @@ internal class ModelloAnthropic(private val chiamata: Chiamata, private val serv
     }
 
     /** I messaggi, e quanto pesano i loro allegati. */
-    private suspend fun messaggi(da: List<Messaggio>): Pair<List<JSONObject>, Long> {
+    private suspend fun messaggi(da: List<Messaggio>): Pair<List<JSONObject>, Token> {
         val domande = da.filterIsInstance<Messaggio.DellUtente>()
         val preparate = servizi.argomenti.perIlModello(domande)
         val fatti = mutableListOf<Pair<String, MutableList<JSONObject>>>()
