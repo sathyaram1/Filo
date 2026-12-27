@@ -22,7 +22,7 @@
 
   // opts: { app, elementi: { [id]: { disegna(host), icona?(size), voci?() → [{ etichetta, fa }] } }, scorrimento() → el,
   //         appartiene?(target) → bool (riquadri dell'app aperti dal pannello), riquadroAperto?() → bool, suCambio?(api),
-  //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id) }
+  //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id), tieniAperto?: bool }
   // Un pannello per pagina, ma l'app può cambiare (`cambiaApp`, #2347): una foto scelta nell'Editor porta i suoi strumenti,
   // e l'app '' lo spegne (striscia e bordo compresi) finché non serve, come nella home senza una foto ingrandita.
   function crea(opts) {
