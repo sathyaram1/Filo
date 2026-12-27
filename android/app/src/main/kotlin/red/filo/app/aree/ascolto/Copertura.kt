@@ -150,7 +150,7 @@ class Copertura(regole: JSONObject) {
             if (!solo) via(innocui)
             for (rx in CODICI) rx.findAll(resto.toString()).forEach { copri(it.range, CODICE_COPERTO) }
             aParole.findAll(piatto).forEach { copri(it.range, CODICE_COPERTO) }
-            corti.findAll(piatto(resto.toString())).forEach { copri(it.groups[1]!!.range, CODICE_COPERTO) }
+            if (senzaCodice()) corti.findAll(piatto(resto.toString())).forEach { copri(it.groups[1]!!.range, CODICE_COPERTO) }
             for (v in fraVerbi.findAll(piatto(resto.toString()))) {
                 val parola = v.groups[1]!!
                 if (!annunci.matches(parola.value) && nonCodice.none(parola.value::startsWith)) copri(parola.range, CODICE_COPERTO)
