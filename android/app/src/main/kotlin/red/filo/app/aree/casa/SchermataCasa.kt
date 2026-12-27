@@ -84,6 +84,7 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Scorciatoia
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.mettiDaParte
 
 /** Ciò che la casa mostra in un momento. */
