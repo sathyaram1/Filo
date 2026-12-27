@@ -51,7 +51,9 @@
     speed: v('Velocità', 'timer', 'e', 'cambiare la velocità'),
     loop: v('Ripeti', 'repeat', 'r', 'ripetere in continuo', ['ripeti']),
     pip: v('Finestra mobile', 'pip', 'i', 'staccare in una finestra mobile'),
-    controls: v('Controlli', 'sliders', 'w', 'mostrare i controlli'),
+    // Solo dove il filmato ha un file suo, raggiungibile fuori dalla pagina (#3491).
+    lettore: v('Lettore di Filo', 'lettore', 'v', 'aprire nel lettore di Filo'),
+    controls: v('Controlli','sliders', 'w', 'mostrare i controlli'),
     // La f del logo (#3069.7): il fumetto resta solo ai feedback.
     help: v('Chiedi a Filo', 'filoLogo', 'h', 'chiedere a Filo', ['aiuto', 'chiedi a filo']),
     stopReading: v('Ferma lettura', 'stopReading', 'q', 'fermare la lettura'),
