@@ -344,6 +344,95 @@ class VerificaGiro1Test {
         println("X indietro: ${servizi.navigazione.pila.value} ${posti().keys}")
     }
 
+    private fun quiSiLegge(parola: String): String {
+        val nodo = schermo.onAllNodes(hasText(parola, substring = true), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull() ?: return "non disegnata"
+        val fondo = lista.fetchSemanticsNode().boundsInRoot.bottom
+        val y = nodo.positionInRoot.y
+        return "${if (y in 0f..fondo) "si vede" else "fuori"}: y $y alto ${nodo.size.height}, la lista finisce a $fondo"
+    }
+
+    private fun tocca(voce: red.filo.app.comune.contratti.VoceDiRicerca) = (voce.apri as Apertura.Schermata).let { schermo.runOnUiThread { servizi.navigazione.apri(it.nome, it.argomento) } }
+
+    @Test
+    fun `r4 una parola a metà di un gruppo normale - il risultato la fa vedere`() {
+        val righe = (1..64).map { if (it == 45) "Scuola: riunione per il campeggio" else "Calcetto: messaggio numero $it" }
+        aggiungi(CosaNelFilo.Gruppo("64 notifiche, fra cui Scuola", 64, righe))
+        riempi2(30)
+        tocca(runBlocking { servizi.aree.fonti.single { it.nome == "filo" }.cerca("campeggio") }.single())
+        aspetta("64 notifiche"); schermo.waitForIdle()
+        println("R4 gruppo 64: ${quiSiLegge("campeggio")}")
+        assertTrue(quiSiLegge("campeggio").startsWith("si vede"))
+    }
+
+    @Test
+    fun `r4 una parola in fondo a una risposta lunga - il risultato la fa vedere`() {
+        val righe = (1..12).map { b -> "## Parte $b\n" + (1..12).joinToString("\n") { "- voce $b.$it" } + "\n\n| A | B |\n|---|---|\n| ${if (b == 11) "campeggio" else "altro"} | x |" }
+        aggiungi(CosaNelFilo.Domanda("dimmi tutto"))
+        aggiungi(CosaNelFilo.Risposta(righe.joinToString("\n\n"), finita = true))
+        riempi2(30)
+        tocca(runBlocking { servizi.aree.fonti.single { it.nome == "filo" }.cerca("campeggio") }.single())
+        aspetta("dimmi tutto"); schermo.waitForIdle()
+        println("R4 risposta: ${quiSiLegge("campeggio")}")
+        assertTrue(quiSiLegge("campeggio").startsWith("si vede"))
+    }
+
+    private fun riempi2(quanti: Int) = repeat(quanti) { aggiungi(CosaNelFilo.Nota("dopo $it")) }
+
+    @Test
+    fun `r8 un gruppo aperto si riempie mentre si legge sotto - la vista non si sposta`() {
+        riempi(30) { CosaNelFilo.Nota("voce $it, una nota") }
+        val righe = (1..40).map { "messaggio numero $it" }
+        val g = aggiungi(CosaNelFilo.Gruppo("40 notifiche, fra cui Scuola", 40, righe))
+        repeat(40) { aggiungi(CosaNelFilo.Nota("voce ${it + 100}, dopo")) }
+        apri(g); aspetta("40 notifiche"); schermo.waitForIdle()
+        trascina(-700f); schermo.waitForIdle()
+        println("R8 prima:\n${tutto()}")
+        val prima = posti()
+        repeat(3) { n -> runBlocking { filo.aggiorna(g, CosaNelFilo.Gruppo("${41 + n} notifiche, fra cui Scuola", 41 + n, righe + (0..n).map { "nuova $it" })) }; schermo.waitForIdle() }
+        schermo.waitUntil(5_000) { siVede("43 notifiche") || runBlocking { true } }
+        Thread.sleep(300); schermo.waitForIdle()
+        println("R8 dopo:\n$prima\n${posti()}")
+        assertEquals(prima, posti())
+    }
+
+    @Test
+    fun `r6 sessanta eventi con la stessa parola`() {
+        riempi(60) { CosaNelFilo.Nota("la spesa numero $it") }
+        val n = runBlocking { servizi.aree.fonti.single { it.nome == "filo" }.cerca("spesa") }
+        println("R6: ${n.size} risultati, l'ultimo «${n.last().nome}»")
+        assertEquals(60, n.size)
+    }
+
+    @Test
+    fun `r7 indietro dal secondo risultato torna alla base`() {
+        riempi(300) { CosaNelFilo.Nota("voce $it, una nota") }
+        apri(20); aspetta("voce 20,")
+        apri(40); aspetta("voce 40,")
+        indietro(); schermo.waitForIdle()
+        assertEquals(1, servizi.navigazione.pila.value.size)
+    }
+
+    @Test
+    fun `x trascinata sulla barra, tasto casa, condividi`() {
+        aggiungi(CosaNelFilo.Nota("una nota da portare"))
+        apri(); aspetta("una nota da portare")
+        val barra = schermo.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot.center
+        val nodo = schermo.onNodeWithText("una nota da portare")
+        val b = nodo.fetchSemanticsNode().boundsInRoot
+        nodo.performTouchInput {
+            down(Offset(20f, 20f)); advanceEventTime(700)
+            moveTo(Offset(40f, 40f)); moveTo(barra - b.topLeft); up()
+        }
+        schermo.waitForIdle()
+        println("X trascinata: ${servizi.bozza.contenuto.value}")
+        assertEquals(1, servizi.bozza.contenuto.value.allegati.size)
+        menuDi("una nota da portare", "Condividi")
+        println("X condividi: ${shadowOf(schermo.activity).nextStartedActivity}")
+        val casa = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        schermo.runOnUiThread { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(schermo.activity, casa) }
+        aspettaCheSparisca("una nota da portare")
+    }
+
     private companion object {
         val SemanticsMatcherTesto = androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
     }
