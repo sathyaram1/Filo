@@ -5,6 +5,7 @@ import red.filo.app.comune.Navigazione
 import red.filo.app.comune.componenti.senzaSegni
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Filo
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.TabellaDiRicerca
