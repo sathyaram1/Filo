@@ -123,7 +123,7 @@ class FileSulTelefonoTest {
         schermo.waitUntil("il nome nuovo su disco", 10_000) { rinominato.exists() && !documento.exists() }
         schermo.waitUntil("l'annulla", 10_000) { siLegge(Trovafile.RINOMINATO) }
         takeScreenshot().writeToTestStorage("file-rinominato")
-        schermo.onNodeWithText(annulla).performClick()
+        schermo.onNodeWithText(Trovafile.RINOMINATO).performClick()
         schermo.waitUntil("il nome di prima su disco", 10_000) { documento.exists() && !rinominato.exists() }
 
         esegui("rm ${documento.path}")
