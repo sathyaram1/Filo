@@ -50,7 +50,7 @@ async function azioneRicorrente(action) {
   }
   let r;
   if (op === 'crea') r = await Compiti.crea(action);
-  else if (op === 'modifica') r = await Compiti.modifica(b.id, action);
+  else if (op === 'modifica') r = await Compiti.modifica(b.id, action._proposto);
   else if (op === 'lancia') r = await Compiti.lancia(b.id);
   else r = await Compiti.stato(b.id, op);
   if (!r.ok) return no(r.error);
