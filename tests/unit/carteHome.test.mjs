@@ -613,8 +613,8 @@ test('per il modello una voce del computer nascosta sta nel «+», e il suo post
 // #2781.2 — la griglia salvata dalla versione che dava un posto a tutte e cinque le voci, su un computer fisso.
 const IERI = {
   versione: 2, destra: ['editor', 'mazzi', 'suggerimenti', 'rapide'], tolte: [], riposti: [], sinistra: [], nascoste: [],
-  griglia: ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo', 'ora',
-    'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null, null],
+  griglia: ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo', 'ora',
+    'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null],
 };
 const FISSO = { tipo: 'colloca', voci: ['ora', 'rete', 'volume'], assenti: ['bluetooth', 'batteria'] };
 const piene = (g) => g.filter(Boolean);
