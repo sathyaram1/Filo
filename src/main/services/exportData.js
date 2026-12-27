@@ -779,6 +779,7 @@ function mergeImportedData(current, imported, opzioni = {}) {
     let next;
     if (regola === 'spesa') next = piuAlto(cur[k], imp[k]);
     else if (regola === 'sveglie') next = unisciSveglie(cur[k], imp[k], opzioni.prossimaSveglia, adesso);
+    else if (regola === 'ricorrenti') next = compitiRicorrenti().conBackup(cur[k], imp[k]);
     else if (unisci[regola]) {
       if (!Array.isArray(imp[k])) { stats.unchanged++; continue; }
       const r = unisci[regola](cur[k], imp[k], tetti[regola]);
