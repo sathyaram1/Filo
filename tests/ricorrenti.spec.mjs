@@ -284,7 +284,7 @@ test('il cerca bonus: la chat spiega perché, il profilo sta cifrato e non esce 
 
   await copione(app, 'bonus', [[s('cerca', { query: 'bonus figli Torino' })], [s('leggi', { url: INPS })], [
     s('bonus', { titolo: 'Assegno unico', cosa: 'Un assegno ogni mese per ogni figlio.', ente: 'INPS', fonte: INPS, requisiti: ['Avere figli minorenni'], isee_massimo: 40000, importo: 'da 57 a 199 € al mese', scadenza: '28 febbraio', serve: 'SPID' }),
-    s('bonus', { titolo: 'Bonus nido', cosa: 'Rimborsa la retta.', ente: 'INPS', fonte: INPS, cambiato: 'c’è anche il nido', requisiti: ['Avere figli sotto i tre anni', 'Residenza in Italia da due anni'] })]]);
+    s('bonus', { titolo: 'Bonus nido', cosa: 'Rimborsa la retta.', ente: 'INPS', fonte: INPS, requisiti: ['Avere figli sotto i tre anni', 'Residenza in Italia da due anni'] })]]);
   await copione(app, 'confronto', [[s('valuta', { bonus: 0, requisiti: [{ i: 0, esito: 'si', campo: 'famiglia' }] }), s('valuta', { bonus: 1, requisiti: [{ i: 0, esito: 'non_so' }, { i: 1, esito: 'non_so' }] })]]);
   await page.getByRole('button', { name: 'Comincia a cercare' }).click();
   await expect(page.locator('.ric-risultato')).toHaveCount(2, { timeout: 30_000 });
