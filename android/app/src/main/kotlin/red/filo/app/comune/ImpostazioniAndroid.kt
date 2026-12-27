@@ -30,4 +30,6 @@ class ImpostazioniAndroid(contesto: Context) : Impostazioni {
         impostazione.ammesso(valore).also { file.edit { putString(impostazione.chiave, impostazione.inTesto(it)) } }
 
     override fun azzera(impostazione: Impostazione<*>) = file.edit { remove(impostazione.chiave) }
+
+    override fun scritta(impostazione: Impostazione<*>) = file.contains(impostazione.chiave)
 }
