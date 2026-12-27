@@ -114,6 +114,8 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
 
     override fun cerca(testo: String): Trovate {
         if (testo.isBlank()) return Trovate()
+        // Detto una volta sotto la sua frase, non a chi la riscrive domani.
+        if (_avviso.value?.frase.let { it != null && it != testo }) _avviso.value = null
         val frase = leggiFrase(testo)
         if (!indice.acceso) return if (!frase.seNeParla) Trovate() else Trovate(seNeParla = true, sopra = listOf(RigaInPiu(SPENTA, seNonCEAltro = true, icona = { segno(SegnoDiFile.FOGLIO) }) { servizi.impostazioni.scrivi(File.ACCESO, true) }))
         val dove = indice.adessoCe
