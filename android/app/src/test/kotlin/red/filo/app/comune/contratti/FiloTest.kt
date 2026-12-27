@@ -73,11 +73,10 @@ abstract class FiloTest {
 
     @Test
     fun `Annulla disfa l'azione una volta sola, anche con due tocchi insieme`() = runTest {
-        val fatta = luce.esegui(org.json.JSONObject().put("stanza", "cucina")) as EsitoAzione.Fatta
-        val id = filo.aggiungi(CosaNelFilo.Azione(fatta.frase, Disfa(luce.nome, fatta.ricevuta!!))).id
+        val id = filo.aggiungi(CosaNelFilo.Azione("Fatto", Disfa(lenta.nome, "1"))).id
         val esiti = List(2) { async { filo.annulla(id) } }.awaitAll()
         assertEquals(listOf(EsitoAnnulla.ANNULLATA, EsitoAnnulla.NIENTE_DA_ANNULLARE), esiti)
-        assertFalse(luce.accesa)
+        assertEquals(1, disfatte)
         assertTrue((cose().single() as CosaNelFilo.Azione).annullata)
     }
 
