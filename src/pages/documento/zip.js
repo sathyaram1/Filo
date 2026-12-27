@@ -128,7 +128,7 @@
       pezzi.push(firma(0x04034b50), new Uint8Array(comuni.buffer), nome, e.dati);
       const coda = new DataView(new ArrayBuffer(14));
       coda.setUint32(10, pos, true);
-      centrali.push(firma(0x02014b50), new Uint8Array([20, 0]), new Uint8Array(comuni.buffer), new Uint8Array(coda.buffer).subarray(2), new Uint8Array(0), nome);
+      centrali.push(firma(0x02014b50), new Uint8Array([20, 0]), new Uint8Array(comuni.buffer), new Uint8Array(coda.buffer), nome);
       pos += 30 + nome.length + e.dati.length;
     }
     const lunghezza = centrali.reduce((n, x) => n + x.length, 0);
