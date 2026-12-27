@@ -93,7 +93,6 @@ class GestoTest {
         )
         for ((nome, fai) in mai) {
             val inutili = (1..20).sumOf { accensioni(fai(it)) }
-            println("$nome: $inutili inutili in 20 registrazioni")
             assertEquals(nome, 0, inutili)
         }
     }
