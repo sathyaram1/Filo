@@ -121,6 +121,22 @@ test('con la scelta spenta e mai accesa il sistema non si tocca; accesa e poi sp
   } finally { process.env.NODE_ENV = prima; }
 });
 
+// #3493 — un tipo tolto deve tornare al programma di prima: si rimettono tutti e si riprendono quelli scelti.
+test('cambiando i tipi scelti il sistema torna ai programmi di prima e poi riceve i nuovi; i .bat mai', async () => {
+  const prima = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'test';
+  try {
+    delete archivio[A.CHIAVE];
+    A.registro.length = 0;
+    await A.sincronizza({ editorCodice: { predefinito: true, md: true, json: true } });
+    await A.sincronizza({ editorCodice: { predefinito: true, md: false, json: true, txt: true } });
+    assert.deepEqual(A.registro.map((r) => r.acceso), [true, false, true]);
+    const { ext } = archivio[A.CHIAVE].tipi;
+    assert.ok(ext.includes('txt') && ext.includes('json') && ext.includes('js'));
+    assert.ok(!ext.includes('md') && !ext.includes('csv') && !ext.includes('bat') && !ext.includes('cmd'));
+  } finally { process.env.NODE_ENV = prima; }
+});
+
 test('i byte del file tornano uguali: BOM, a capo di Windows, latin1, UTF-16', () => {
   const casi = [
     Buffer.from('const a = 1;\nconst b = "è";\n', 'utf8'),
