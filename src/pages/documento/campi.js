@@ -136,6 +136,7 @@
       return c.da + valore.length;
     }
     function scriviControllo(P, c, valore) {
+      if (c.vuoto && !valore) return;
       const t = M.testo(P).slice(c.da, c.a);
       const p = M.conPosto(P).find((x) => x.k === 'testo' && x.da >= c.da && x.lun);
       if (c.intero) { doc.adattatore.scriviIntero(p, valore); doc.dimentica(P); return; }
