@@ -38,7 +38,7 @@ internal fun prepara(
             val suo = codice(allegato)
             // Una cosa di prima, rimessa nella barra: due volte non si paga.
             if (allegato in giaMandati) { avvisi += "L'utente chiede ancora di ciò che sta fra le righe con codice $suo."; continue }
-            val imbustato = if (allegato in entrano) runCatching { imbusta(allegato, suo, parte) }.getOrNull() else null
+            val imbustato = if (allegato in entrano) runCatching { imbusta(allegato, suo, parte, foto) }.getOrNull() else null
             if (imbustato == null) {
                 mancano += allegato
                 avvisi += "Qui l'utente aveva allegato ${allegato.cosE()} che non ricevi, perché ${if (siLegge(allegato)) "è troppo grande insieme al resto" else "non si legge"}: se serve per rispondere, dillo."
