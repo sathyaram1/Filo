@@ -264,9 +264,12 @@ internal class Indice(private val servizi: Servizi, private val adesso: () -> Lo
                 null
             }
         }
-        servizi.archivio.testiDeiFile().metti(RigaTestoDiFile(file.id, file.modificato, file.dimensione, testo))
-        aperti[file.id] = file.modificato to file.dimensione
-        if (testo == null) testi.remove(file.id) else tieni(file.id, Prime(testo, file.modificato, file.dimensione))
+        // Lasciato a metà da chi ha spento o nascosto, o da Android: non è «letto e senza testo».
+        if (!nonServePiu()) {
+            servizi.archivio.testiDeiFile().metti(RigaTestoDiFile(file.id, file.modificato, file.dimensione, testo))
+            aperti[file.id] = file.modificato to file.dimensione
+            if (testo == null) testi.remove(file.id) else tieni(file.id, Prime(testo, file.modificato, file.dimensione))
+        }
         ricordi.edit { remove(IN_CORSO); remove(VOLTE) }
     }
 
