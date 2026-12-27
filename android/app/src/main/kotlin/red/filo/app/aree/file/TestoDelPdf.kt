@@ -17,11 +17,11 @@ private const val PAGINE = 5
 private const val MODULI_ANNIDATI = 3
 
 /** Nullo se non c'è testo: è protetto, è una scansione, o ha caratteri che non dicono che lettere sono. */
-internal fun testoDelPdf(byte: ByteArray, lettere: Int): String? {
-    val pdf = DocumentoPdf(ByteBuffer.wrap(byte))
+internal fun testoDelPdf(byte: ByteArray, lettere: Int, freno: Freno): String? {
+    val pdf = DocumentoPdf(ByteBuffer.wrap(byte), freno)
     if (pdf.protetto) return null
     val fuori = Scritto(lettere)
-    val caratteri = HashMap<Any, Carattere>()
+    val caratteri = IdentityHashMap<Any, Carattere>()
     for ((pagina, risorse) in primePagine(pdf)) {
         if (fuori.pieno) break
         val contenuti = pdf.leggi(pagina["Contents"]).let { if (it is List<*>) it else listOf(pagina["Contents"]) }
