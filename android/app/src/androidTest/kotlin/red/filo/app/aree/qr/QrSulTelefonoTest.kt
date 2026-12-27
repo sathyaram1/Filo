@@ -56,7 +56,7 @@ class QrSulTelefonoTest {
     @After
     fun pulisci() = runBlocking {
         messe.forEach { app.contentResolver.delete(it, null, null) }
-        servizi.bozza.prendi()
+        servizi.bozza.prendiTutto()
         Qr.scrivi(servizi, Qr.SCHERMATE, false)
         Qr.scrivi(servizi, Qr.SCHERMATE, true)
         servizi.archivio.codici().ultimi(50).first().forEach { codici.togli(it) }
