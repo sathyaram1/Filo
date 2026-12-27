@@ -231,7 +231,7 @@ test('uscendo da Filo si aspetta l\'elenco delle ritirate anche se il resto ha g
       ritirate: () => new Promise((r) => setTimeout(() => { letto = true; r(['0.3.12']); }, 1500)),
     });
     finto.emit('update-downloaded', { version: '0.3.12', downloadedFile: `${o.cartella}/Filo-0.3.12.AppImage` });
-    // Dopo ogni «will-quit» di Filo c'è «quit»: qui electron-updater legge se installare.
+    // Su «quit» electron-updater legge se installare.
     elettron.on('quit', () => fs.writeFileSync(o.esito, JSON.stringify({ letto, installa: finto.autoInstallOnAppQuit })));
     const accesa = finto.autoInstallOnAppQuit;
     setTimeout(() => elettron.quit(), 50);
