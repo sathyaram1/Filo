@@ -211,10 +211,12 @@ test('nascosta non suona, non scarica, non apre altro e non lascia traccia', asy
   const page = await openTab(testServer.html(PULSANTE(ad), { pubblico: true }));
   const prima = (await stato(app)).schede;
   await page.click('#b');
-  await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(1);
+  await inGiudizio(app);
+  await expect.poll(async () => (await inQuarantena(app)).length, { timeout: 8000, message: 'la pagina nascosta ha fatto le sue mosse' }).toBe(1);
   await page.waitForTimeout(800);
   const muta = await app.evaluate(() => globalThis.__wcNascosto.isAudioMuted());
   expect(muta).toBe(true);
+  await rispondi(app);
   await expect(await carta(avvisi, RETE)).toBeVisible({ timeout: 8000 });
   await page.waitForTimeout(800);
   const s = await stato(app);
