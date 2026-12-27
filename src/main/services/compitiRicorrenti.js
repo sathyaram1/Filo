@@ -536,6 +536,8 @@ function campoBonus(campo, valore) {
 async function cominciaBonus() {
   const fermo = chiusoInIncognito();
   if (fermo) return fermo;
+  const chiusi = Bonus.illeggibile();
+  if (chiusi) return no(chiusi);
   const c = await uno(C().BONUS);
   await cambiaUno(C().BONUS, ({ tolto: _t, ...x }) => ({ ...x, stato: 'attivo' }));
   if (c.stato === 'spento') conta({ cosa: 'acceso', tipo: C().BONUS });
