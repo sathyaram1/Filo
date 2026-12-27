@@ -174,6 +174,13 @@
     return { ...s, elementi: resto };
   }
 
+  // `id` e `con` si danno il posto: due che stanno già dentro si scambiano, uno che viene da fuori prende il posto dell'altro.
+  function scambia(app, stato, id, con) {
+    const s = normalizza(app, stato);
+    if (!s || !noto(app, id) || id === con || !s.elementi.includes(con)) return null;
+    return { ...s, elementi: s.elementi.map((x) => (x === con ? id : x === id ? con : x)) };
+  }
+
   function togli(app, stato, id) {
     const s = normalizza(app, stato);
     if (!s || !s.elementi.includes(id)) return null;
