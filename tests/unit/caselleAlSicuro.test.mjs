@@ -145,7 +145,8 @@ test('l\'avviso di chiusura del main fa partire le caselle in sospeso, e il loro
 // Una pagina che salva da sé non si riscrive le uscite in casa: le chiede a SN_CASELLE, o al giro dopo una diverge.
 const PAGINE = [
   ['options', 'options'], ['options', 'altro'], ['preferences', 'preferences'], ['security', 'security'],
-  ['manage', 'manage'],
+  // La casella che salva da sé è quella della frase; l'uscita in casa si vieta a tutte le parti.
+  ['manage', 'manage', 'manageFrase'],
 ];
 const AL_VOLO = [['editor', 'editor'], ['spellcheck', 'spellcheck']];
 
