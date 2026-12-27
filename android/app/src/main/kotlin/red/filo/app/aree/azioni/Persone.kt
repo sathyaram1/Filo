@@ -72,7 +72,8 @@ internal fun List<Persona>.che(detto: String): List<Persona> {
     return filter { chiave(it.nome) == parole.joinToString(" ") }
         .ifEmpty { conParole { d, v -> d == v } }
         .ifEmpty { conParole { d, v -> d.length >= 3 && v.startsWith(d) } }
-        .ifEmpty { conParole { d, v -> d == v || d.length >= 4 && unaLetteraDiDifferenza(d, v) } }
+        // Una parola corta da sola somiglia a troppi nomi («ana» ad Ada e Anna): si perdona se c'è anche il cognome.
+        .ifEmpty { conParole { d, v -> d == v || d.length >= (if (parole.size > 1) 3 else 4) && unaLetteraDiDifferenza(d, v) } }
 }
 
 private val TITOLI = setOf("signor", "signora", "sig", "il", "la", "lo", "l")
