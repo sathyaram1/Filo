@@ -199,7 +199,6 @@ async function guarda(voci, { cosa, sfondo = false, gate, segnale, avanzamento, 
       // Le miniature una alla volta (una finestra sola), le domande al modello insieme.
       for (const g of gruppi) {
         const m = await miniature(g);
-        esito.mancate += g.length - m.length;
         risposte.push(m.length ? gate.text({
           action: globalThis.SN_CONST.ACTIONS.DESCRIBE_IMAGE, messages: P.cercaFoto({ cosa, sfondo, immagini: m.map((x) => x.dato) }), ...(segnale ? { signal: segnale } : {}),
         }).then((t) => { esito.guardate += m.length; return numeriDi(t, m.length).map((n) => m[n - 1].v); }, (e) => { esito.errore = e; return []; }) : []);
