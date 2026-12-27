@@ -11,6 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import red.filo.app.comune.archivio.QuanteGiuste
 import red.filo.app.comune.contratti.AppInstallata
 import red.filo.app.comune.contratti.Permesso
