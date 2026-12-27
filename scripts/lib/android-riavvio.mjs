@@ -31,7 +31,9 @@ export async function provaRiavvio({ adb, apk, pausa, log = console.log, attesa 
     await deve(['shell', `pm enable ${PACCHETTO}/${PACCHETTO}.aree.diventarecasa.CasaDelTelefono`], 'il tasto casa di Filo non si accende');
     await deve(['shell', `cmd role add-role-holder android.app.role.HOME ${PACCHETTO}`], 'Filo non prende il ruolo di casa');
     await deve(['shell', `locksettings set-pin ${PIN}`], 'il PIN non si mette');
-    await deve(['reboot'], 'il telefono non si riavvia');
+    // Come il tasto del telefono: `adb reboot` taglia la corrente prima che Android abbia scritto su disco il ruolo appena dato.
+    await adb(['shell', 'svc power reboot']);
+    await deve(['wait-for-disconnect'], 'il telefono non si riavvia');
     await deve(['wait-for-device'], 'il telefono non è tornato dopo il riavvio');
     await finche(async () => (await shell('getprop sys.boot_completed')) === '1', "l'accensione non è finita");
     if ((await shell('getprop sys.user.0.ce_available')) === 'true') throw new Error('Riavvio: i dati erano già aperti prima del codice, e la prova non vale.');
