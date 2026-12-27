@@ -102,12 +102,13 @@ private fun daZxing(testo: String): Contenuto? = when (val r = ResultParser.pars
     }
     // Un numero con * o # è un comando per la rete del telefono, non qualcuno da chiamare.
     is TelParsedResult -> r.number.comeNumero()?.let(Contenuto::Telefono)
-    is SMSParsedResult -> r.numbers.pieni().flatMap { it.split(',', ';') }.tutti { it.comeNumero() }?.let { Contenuto.Sms(it, listOfNotNull(r.subject, r.body).filter(String::isNotBlank).joinToString("\n").ifEmpty { null }) }
-    is EmailAddressParsedResult -> r.tos.pieni().tutti { it.comeIndirizzo() }?.let { a ->
-        val copia = r.cCs.pieni().ifEmpty { null }
-        val nascosti = r.bcCs.pieni().ifEmpty { null }
-        val inPiu = (copia.orEmpty() + nascosti.orEmpty()).map { it.comeIndirizzo() ?: return null }
-        Contenuto.Posta(a, inPiu.take(copia.orEmpty().size), inPiu.drop(copia.orEmpty().size), r.subject?.ifBlank { null }, r.body?.ifBlank { null })
+    is SMSParsedResult -> r.numbers.pieni().flatMap { it.split(',', ';') }.filter(String::isNotBlank).map { it.comeNumero() ?: return null }.ifEmpty { null }?.let { numeri ->
+        Contenuto.Sms(numeri, listOfNotNull(r.subject, r.body).filter(String::isNotBlank).joinToString("\n").ifEmpty { null })
+    }
+    is EmailAddressParsedResult -> {
+        // Se uno solo non è un indirizzo si copia tutto: mandarla agli altri senza dirlo sarebbe peggio.
+        val (a, copia, nascosti) = listOf(r.tos, r.cCs, r.bcCs).map { tutti -> tutti.pieni().onEach { if (!UN_INDIRIZZO.matches(it)) return null } }
+        if (a.isEmpty()) null else Contenuto.Posta(a, copia, nascosti, r.subject?.ifBlank { null }, r.body?.ifBlank { null })
     }
     is CalendarParsedResult -> r.startTimestamp.takeIf { it > 0 }?.let { impegno(r, testo) }
     // A ciò che è scritto senza schema la libreria mette http davanti: qui si legge com'era.
