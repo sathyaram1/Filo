@@ -189,7 +189,8 @@ module.exports = function register(on, ctx) {
   }));
   on(MSG.AIUTO_DOCUMENTI_FERMA, daScheda(async (_msg, _sender, wc) => ({ ok: AiutoDoc.ferma(wc) })));
   on(MSG.AIUTO_APRI_FILE, daScheda(async (msg, sender, wc) => AiutoDoc.apri(wc, msg.chiave, { chat: ctx.chatAiutoDi(sender), conversazione: true })));
-  on(MSG.AIUTO_MOSTRA_FILE, daScheda(async (msg, _sender, wc) => AiutoDoc.mostra(wc, msg.chiave)));
+  on(MSG.AIUTO_COPIA_PRONTA, daScheda(async (_msg, _sender, wc) => AiutoDoc.copiaPronta(wc)));
+  on(MSG.AIUTO_MOSTRA_FILE,daScheda(async (msg, _sender, wc) => AiutoDoc.mostra(wc, msg.chiave)));
   // Il trascinamento parte dove l'utente ha preso il bottone: lo strato, se l'Aiuto sta lì.
   on(MSG.AIUTO_TRASCINA_FILE, daScheda(async (msg, sender, wc) => AiutoDoc.trascina(wc, msg.chiave, sender.strato || wc)));
   on(MSG.DOCUMENTI_SCEGLI_CARTELLA, soloFilo(async (msg, sender) => {
