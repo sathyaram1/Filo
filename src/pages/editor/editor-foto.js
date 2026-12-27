@@ -5,25 +5,126 @@
 (function (global) {
   'use strict';
 
-  // Originale e passi per id, fuori dal DOM: un attributo finirebbe negli appunti insieme alla foto, coi pixel coperti.
+  // Originale, passi e `resa` (lo stato che si vede nella pagina) per id, fuori dal DOM: un attributo finirebbe negli
+  // appunti insieme alla foto, coi pixel coperti.
   const tenute = new Map();
+  const sessioni = new WeakMap();
   const nuovoId = () => `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-  const ID_OK = /^f[a-z0-9]{6,24}$/;
   const SRC_OK = /^(data:image\/|https?:)/i;
+  const M = () => global.SN_FOTO_MODIFICHE;
+  const statoDi = (storia) => JSON.stringify(M().corrente(storia));
 
-  // Dal documento salvato alla pagina: l'attributo da mettere sull'<img>, o niente.
+  // I byte dell'originale stanno nell'archivio di Filo, il documento ne tiene il nome: due copie di ogni foto dentro il
+  // documento riempirebbero lo spazio del salvataggio immediato (editor.js, COLLECTION_KEY).
+  const RIF = /^o:(f[a-z0-9]{6,24})$/;
+  const CHIAVE = 'filo.editor.foto';
+  const originali = new Map();
+  let elenco = Promise.resolve();
+  const archivio = () => (global.chrome && chrome.storage && chrome.storage.local) || null;
+  const inElenco = (fa) => { elenco = elenco.then(fa).catch((e) => console.warn('[Filo] originali delle foto:', e)); return elenco; };
+  function deposita(url) {
+    if (!/^data:/i.test(url)) return url;
+    const oid = nuovoId();
+    originali.set(oid, url);
+    inElenco(async () => {
+      const a = archivio();
+      await a.set({ [`${CHIAVE}.${oid}`]: url });
+      const r = await a.get(CHIAVE);
+      await a.set({ [CHIAVE]: { ...((r && r[CHIAVE]) || {}), [oid]: Date.now() } });
+    });
+    return `o:${oid}`;
+  }
+  async function byteOriginali(rif) {
+    const m = RIF.exec(rif);
+    if (!m) return rif;
+    if (!originali.has(m[1])) {
+      const k = `${CHIAVE}.${m[1]}`;
+      const r = await archivio().get(k);
+      if (!r || !SRC_OK.test(String(r[k] || ''))) throw new Error('originale non trovato');
+      originali.set(m[1], String(r[k]));
+    }
+    return originali.get(m[1]);
+  }
+  // Via gli originali che nessun documento, versione o cestino nomina più. Quelli di oggi restano: un'altra scheda
+  // dell'Editor può averne uno non ancora salvato.
+  const UN_GIORNO = 24 * 60 * 60 * 1000;
+  function pulisciOriginali(chiavi) {
+    return inElenco(async () => {
+      const a = archivio();
+      const r = await a.get([CHIAVE, ...chiavi]);
+      const mio = (r && r[CHIAVE]) || {};
+      const vecchi = Object.keys(mio).filter((oid) => Date.now() - mio[oid] > UN_GIORNO);
+      if (!vecchi.length) return;
+      const testo = [...chiavi.map((k) => JSON.stringify(r[k]) || ''), ...Object.keys(localStorage).map((k) => localStorage.getItem(k))].join('\n');
+      const via = vecchi.filter((oid) => !testo.includes(`o:${oid}`));
+      if (!via.length) return;
+      for (const oid of via) delete mio[oid];
+      await a.set({ [CHIAVE]: mio });
+      await a.remove(via.map((oid) => `${CHIAVE}.${oid}`));
+    });
+  }
+
+  // Dal documento salvato alla pagina: l'attributo da mettere sull'<img>, o niente. L'id è sempre nuovo: un documento
+  // duplicato o una versione di prima hanno gli stessi passi, ma da lì in poi vanno per conto loro.
   function daSalvata(attrs) {
     const f = attrs && attrs.foto;
-    const storia = f && SRC_OK.test(String(f.originale || '')) && global.SN_FOTO_MODIFICHE.storiaSalvata(f.storia);
+    const originale = String((f && f.originale) || '');
+    const storia = (SRC_OK.test(originale) || RIF.test(originale)) && M().storiaSalvata(f.storia);
     if (!storia) return '';
-    const id = ID_OK.test(String(f.id || '')) ? f.id : nuovoId();
-    if (!tenute.has(id)) tenute.set(id, { originale: String(f.originale), storia });
+    const id = nuovoId();
+    tenute.set(id, { originale, storia, resa: String(f.resa || '') });
     return id;
   }
+  // Una foto incollata due volte, o in due documenti, porta lo stesso id: chi si modifica lascia agli altri i passi di prima.
+  function separa(img) {
+    const id = img.dataset.foto;
+    for (const x of id ? document.querySelectorAll(`img[data-foto="${CSS.escape(id)}"]`) : []) {
+      if (x === img) continue;
+      const suo = nuovoId();
+      tenute.set(suo, { ...tenute.get(id) });
+      x.dataset.foto = suo;
+    }
+  }
+  function conPassi(img, storia) {
+    const t = tenute.get(img.dataset.foto || '');
+    if (!t || t.ultima === storia) return;
+    separa(img);
+    t.ultima = storia;
+    // Annullato tutto, i passi restano finché la pagina non mostra di nuovo la foto com'era.
+    t.storia = storia.passi.length > 1 || (t.resa && t.resa !== statoDi(storia)) ? storia : null;
+    if (t.storia) t.originale = deposita(t.originale);
+  }
+  function mostrata(img, storia) {
+    const t = tenute.get(img.dataset.foto || '');
+    if (!t) return;
+    t.resa = statoDi(storia);
+    if (storia.passi.length < 2) t.storia = null;
+  }
   function daSalvare(img) {
-    const id = img.dataset.foto || '';
-    const t = tenute.get(id);
-    return t && t.storia ? { id, originale: t.originale, storia: t.storia } : null;
+    const s = sessioni.get(img);
+    if (s && !s.chiusa()) conPassi(img, s.storia());
+    const t = tenute.get(img.dataset.foto || '');
+    return t && t.storia ? { originale: t.originale, storia: t.storia, resa: t.resa || '' } : null;
+  }
+  // Il documento lasciato subito dopo una copertura ha i passi ma ancora la foto di prima: riaprendolo la si rifà.
+  const inCorso = new WeakSet();
+  async function rimettiInPari(img, segnaCambio) {
+    const t = tenute.get(img.dataset.foto || '');
+    if (!t || !t.storia || inCorso.has(img) || sessioni.has(img) || t.resa === statoDi(t.storia)) return;
+    inCorso.add(img);
+    try {
+      const { storia } = t;
+      const stato = M().corrente(storia);
+      const src = await byteOriginali(t.originale);
+      const f = await global.SN_FOTO_RITOCCO.carica(src);
+      const pari = M().eOriginale(stato) && !(f.meta || {}).gps;
+      const r = pari ? null : await global.SN_FOTO_USCITA.esporta({ bitmap: f.bitmap, stato, blob: f.blob, meta: f.meta, tipo: f.tipo });
+      const voluto = pari ? src : await dataUrl(r.blob);
+      if (!img.isConnected || sessioni.has(img)) return;
+      img.src = voluto;
+      mostrata(img, storia);
+      segnaCambio();
+    } catch (e) { console.warn('[Filo] foto del documento da rifare:', e); } finally { inCorso.delete(img); }
   }
   const dataUrl = (blob) => new Promise((ok, no) => {
     const r = new FileReader();
