@@ -16,12 +16,16 @@ test.use({ hostInPiu: [RETE, NEGOZIO, RIQUADRO] });
 const su = (url, host) => url.replace(/\/\/[^/:]+/, `//${host}`);
 
 // `risposta`: quella di ogni giudizio, o null per un modello che non risponde. Le domande restano in `__domande`.
-const modello = (app, risposta, { ritardo = 0 } = {}) => app.evaluate(({ BrowserWindow }, o) => {
+// `fermo`: risponde solo quando la prova chiama `rispondi`. Con un tempo fisso, a macchina carica il giudizio finiva prima
+// che la prova avesse guardato la scheda nascosta.
+const modello = (app, risposta, { fermo = false } = {}) => app.evaluate(({ BrowserWindow }, o) => {
   globalThis.__domande = [];
+  const via = o.fermo ? new Promise((ok) => { globalThis.__rispondi = ok; }) : null;
+  if (o.fermo) globalThis.SN_SCHEDE_GIUDIZIO._perProve.attendi(10 * 60_000);
   globalThis.SN_SCHEDE_GIUDIZIO._perProve.usaModelloFinto(async (messaggi) => {
     globalThis.__domande.push(messaggi[1].content);
     if (o.risposta === null) await new Promise(() => {});
-    if (o.ritardo) await new Promise((ok) => setTimeout(ok, o.ritardo));
+    await via;
     return o.risposta;
   });
   // Tutto quello che la barra mostra da qui in poi, anche per un attimo.
