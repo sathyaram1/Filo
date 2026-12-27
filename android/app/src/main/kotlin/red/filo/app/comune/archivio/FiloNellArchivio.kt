@@ -9,6 +9,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Filo
+import red.filo.app.comune.contratti.chi
 
 /** Il filo vero, nella tabella degli eventi. [azioni]: chi sa disfare, cercato per nome quando serve. */
 class FiloNellArchivio(
