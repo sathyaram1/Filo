@@ -120,7 +120,7 @@ class SicurezzaTest {
         for (solo in listOf(Allegato.Testo(ServerFinto.CATTIVA), Allegato.Link(ServerFinto.CATTIVA))) servizi.bozza.allega(solo)
         delay(300)
         val ricordata = contesto.getSharedPreferences("bozza", Context.MODE_PRIVATE)
-        assertEquals("si legge che lì c'era qualcosa, come quando si manda", "prima (chiave tolta) dopo", ricordata.getString("testo", null))
+        assertEquals("si legge che lì c'era qualcosa, come quando si manda", "prima [chiave tolta] dopo", ricordata.getString("testo", null))
         assertEquals("né la chiave né un allegato vuoto al suo posto", "[]", ricordata.getString("allegati", null))
         servizi.bozza.prendi()
         detti.clear()
