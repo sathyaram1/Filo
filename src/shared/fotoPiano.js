@@ -511,7 +511,8 @@
     document.addEventListener('contextmenu', menu, true);
     document.addEventListener('dblclick', doppio, true);
     window.addEventListener('resize', aggiorna);
-    window.addEventListener('scroll', aggiorna, true);
+    // Uno scorrimento non chiude niente: il piano segue la foto dov'è finita.
+    window.addEventListener('scroll', aggiorna, { capture: true, passive: true });
 
     return {
       radice, disegna, finisciTesto, tasto,
