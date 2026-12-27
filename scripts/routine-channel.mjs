@@ -222,7 +222,7 @@ const RETRY_EVERY_MS = 2 * 60 * 1000;
  *
  * @returns {Promise<{ status: number, body: object, forseArrivata: boolean, durataMs: number }>}
  */
-export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl: passato, sleep = defaultSleep, entro = 0 } = {}) {
+export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl: passato, sleep = defaultSleep, entro = 0, illeggibili = false, avvisa } = {}) {
   if (serverVeroInProva({ fetchImpl: passato, url: BASE })) {
     return { status: 0, body: { ok: false, reason: 'network', code: IN_PROVA, detail: MOTIVO_IN_PROVA }, forseArrivata: false, durataMs: 0 };
   }
