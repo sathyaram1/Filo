@@ -175,7 +175,7 @@ class Motore internal constructor(
         turno.incrementAndGet()
         val giro = InCorso()
         try {
-            if (!insegna.mostra() && false) {
+            if (!insegna.mostra()) {
                 _stato.value = Stato.Fermo
                 return null
             }
