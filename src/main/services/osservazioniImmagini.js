@@ -51,7 +51,7 @@ function create(out, lista) {
     return `[Sfondo creato (${ids(lista)}). ${delloSfondo(out, lista)}${mancate}${una}]`;
   }
   if (lista.length) {
-    return `[Immagine creata (${ids(lista)}): mettila nella risposta col marcatore [[immagini: ${ids(lista)}]] su una riga sua. Non descriverla come se l'avessi vista: di' in una riga cosa hai chiesto di disegnare.]`;
+    return `[Immagine creata (${ids(lista)}): mettila nella risposta col marcatore [[immagini: ${ids(lista)}]] su una riga sua. Non descriverla come se l'avessi vista: di' in una riga cosa hai chiesto di disegnare.${mancate}]`;
   }
   if (out.senzaModello) {
     // Coi predefiniti il modello lo sceglie sopra i loro: la voce è fra «Cambia il modello di una funzione» (#1346).
