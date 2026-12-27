@@ -1414,7 +1414,8 @@ test('secaudit: il diff del server vuoto con base e punta è spiegato, e quello 
 test('secaudit.md: un diff vuoto e spiegato non si giudica, il resto sì, nella stessa frase (#1418, #4255)', () => {
   // Un modello piccolo si ferma alla prima regola che lo autorizza: la condizione sta lì, non in un paragrafo più sotto.
   const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
-  assert.match(t, /Un diff vuoto passa solo con `diffVuoto` e senza un diff del server/);
+  assert.match(t, /Un diff vuoto che `diffVuoto` spiega non si giudica: si giudica il resto/);
+  assert.match(t, /Un file vuoto senza spiegazione è un guasto/);
   assert.match(t, /`diffServerFile`[^.]*giudichi i due insieme, anche quando quello dell'app è vuoto/);
 });
 
