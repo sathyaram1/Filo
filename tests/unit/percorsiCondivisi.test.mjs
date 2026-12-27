@@ -280,6 +280,7 @@ test('IBAN, codice fiscale e telefoni con gli spazi non escono dagli elementi to
       { selector: '[data-cf="RSSMRA85M01H501Z"]', action: 'click' },
       { selector: '[aria-label="Chiama 333 123 456"]', action: 'click' },
       { selector: '[aria-label="carta 4111 1111 1111 1111"]', action: 'click' },
+      { selector: '[aria-label="Tessera RSSMRA 85M10 H501U"]', action: 'click' },
     ],
   });
   assert.equal(r.ok, true);
