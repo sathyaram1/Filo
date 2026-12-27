@@ -64,7 +64,7 @@ export function lanciPrevisti(gruppi, minuti, { android = false, androidPronto =
   while (resti.some(Boolean)) {
     lanci += 1;
     // Unit e prove Android girano a ogni lancio, al loro tetto; dal secondo l'SDK e le librerie ci sono già.
-    let min = MINUTI_UNIT[1] + (android ? MINUTI_ANDROID[lanci === 1 ? 1 : 0] : 0);
+    let min = MINUTI_UNIT[1] + (android ? MINUTI_ANDROID[lanci === 1 && !androidPronto ? 1 : 0] : 0);
     const tetto = apriTetto(minuti, { inizio: 0, ora: () => min * 60000 });
     resti.forEach((n, g) => {
       for (const lotto of aLotti(new Array(n).fill(g), tetto.specPerLotto)) {
