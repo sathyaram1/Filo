@@ -4,12 +4,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
-const base = mkdtempSync(join(tmpdir(), 'filo-video-visti-'));
+const base = cartellaTemporanea('filo-video-visti-');
 process.env.FILO_USER_DATA = base;
 require('../../src/shared/lettoreVideo.js');
 const Lettore = require('../../src/main/services/lettoreVideo.js');
