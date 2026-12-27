@@ -68,8 +68,9 @@ test('un primo lavoro riceve il passo di disegno pronto: il prompt porta a un fa
   assert.doesNotMatch(testo, /<!-- includi:/);
   assert.ok(testo.includes('Vorrei raddrizzare una foto'));
   assert.ok(testo.includes(CODICE), 'il codice della busta viaggia con la richiesta');
-  // L'allegato lungo è uscito in un file: il fascicolo dice dove, e lì c'è fino in fondo.
-  const esterno = Object.values(payload.fileEsterni || {}).find((f) => testo.includes(String(f)));
+  // L'allegato lungo è uscito in un file: il fascicolo dice dove, e lì c'è fino in fondo. La richiesta è scritta in
+  // JSON, che raddoppia le barre rovesciate di un percorso di Windows.
+  const esterno = Object.values(payload.fileEsterni || {}).find((f) => testo.includes(JSON.stringify(f)));
   assert.ok(esterno, 'il fascicolo nomina il file dell\'allegato lungo');
   assert.ok(readFileSync(esterno, 'utf8').includes('FINE DELLA SPEC'));
 });
