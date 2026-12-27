@@ -453,6 +453,9 @@
   }
 
   // ── gli strumenti ─────────────────────────────────────────────────────────
+  D.stampa = () => stampa();
+  D.originale = () => originale();
+  D.ingrandisci = () => { mettiZoom(D.stato.zoom === LARGO ? null : LARGO); D.colonna.aggiorna(); };
   async function stampa() {
     const r = await manda(MSG.DOCUMENTO_STAMPA);
     if (!r || (!r.ok && !r.annullata)) avviso('La stampa non è partita. Controlla che la stampante sia accesa e riprova.');
