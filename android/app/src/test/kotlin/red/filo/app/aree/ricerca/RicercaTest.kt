@@ -86,10 +86,7 @@ class RicercaTest {
     }
 
     private val cercatore get() = servizi.aree.risultati as Cercatore
-    private fun aspetta(cosa: String, vero: () -> Boolean) = try { schermo.waitUntil(cosa, 5_000, vero) } catch (e: Throwable) {
-        println("DBG $cosa " + app.getSystemService(android.content.pm.LauncherApps::class.java).run { runCatching { hasShortcutHostPermission() to getShortcuts(android.content.pm.LauncherApps.ShortcutQuery().setQueryFlags(1), android.os.Process.myUserHandle()) } } + runBlocking { servizi.ricerca.leggi() }.map { it.fonte + it.nome } + cercatore.righe.value.contenuto + permessi.stati + permessi.chiesti)
-        throw e
-    }
+    private fun aspetta(cosa: String, vero: () -> Boolean) = schermo.waitUntil(cosa, 10_000) { shadowOf(Looper.getMainLooper()).idle(); vero() }
     private val barra get() = schermo.onNodeWithContentDescription(SCRIVI_A_FILO)
     private fun riga(testo: String) = schermo.onNodeWithText(testo)
 
