@@ -144,7 +144,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
     if (risultati != null) {
         val chiuse by risultati.chiuse.collectAsState()
         val alPrimo = remember { chiuse }
-        LaunchedEffect(chiuse) { if (chiuse < alPrimo) gestoreFuoco.clearFocus() }
+        LaunchedEffect(chiuse) { if (chiuse != alPrimo) gestoreFuoco.clearFocus() }
     }
     // Una cosa arrivata nella barra: adesso si scrive cosa farne.
     var allegati by remember { mutableIntStateOf(scritto.allegati.size) }
