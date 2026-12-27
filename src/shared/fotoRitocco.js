@@ -437,7 +437,7 @@
       peso: () => (cache && cache.k === chiave(corrente()) && cache.r ? { byte: cache.r.blob.size, w: cache.r.w, h: cache.r.h, dentro: cache.r.dentro, leggibile: cache.r.leggibile } : null),
       misure: () => (foto ? M.areaRitaglio(foto.bitmap.width, foto.bitmap.height, corrente()) : null),
       esporta: () => (foto ? uscita() : Promise.reject(new Error('foto non pronta'))),
-      copia, salvaCopia, avvisaUscita, piano: () => piano,
+      copia, salvaCopia, avvisaUscita, preparaFuori, portaFuori, piano: () => piano,
       ridisegna: mostra,
       riprendi() {
         if (chiusa || attiva === api) return;
