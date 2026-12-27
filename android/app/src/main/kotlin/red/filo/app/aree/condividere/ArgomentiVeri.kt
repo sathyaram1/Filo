@@ -318,7 +318,7 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         prepara(
             domande.map { it.copy(allegati = it.allegati.map(::comeSiSa)) }, servizi.modello.limiti,
             codice = { codice(servizi.impostazioni, "${it.chi} ${it.intervallo}") },
-            siLegge = { it.chi !in errori && (!nostra(it.chi) || copia(it.chi).exists()) },
+            siLegge = ::siLegge,
             parte = ::parte,
             foto = { chi -> officina.aPezzi(copia(chi), servizi.modello.limiti) { File(tagliati, "${copia(chi).name}-${it.first}-${it.last}.jpg") } },
         )
