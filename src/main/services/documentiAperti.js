@@ -191,6 +191,8 @@ async function togli(id, { pri = false } = {}) {
 // ── le copie che escono ──────────────────────────────────────────────────────
 const nomePulito = (n) => (String(n || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 180) || 'Documento');
 
+// L'ultima copia salvata di ogni documento: «Mostra nella cartella» e «Apri in Word» la chiedono senza dire un percorso.
+const copie = new Map();
 /** La copia nella cartella che l'utente sceglie. Sull'originale no: non si cambia mai da qui. */
 async function salvaCopia(id, { nome, bytes, wc, pri }) {
   const v = await voceDi(id, pri);
