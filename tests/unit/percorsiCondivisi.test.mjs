@@ -287,6 +287,7 @@ test('IBAN, codice fiscale e telefoni con gli spazi non escono dagli elementi to
   const tutti = r.doc.steps.map((s) => s.selector).join(' | ');
   assert.ok(!tutti.includes('IT60X0542811101000000123456'), 'un IBAN è uscito nella raccolta pubblica');
   assert.ok(!tutti.includes('RSSMRA85M01H501Z'), 'un codice fiscale è uscito nella raccolta pubblica');
+  assert.ok(!/85M10|H501U/.test(tutti), 'un codice fiscale a gruppi è uscito nella raccolta pubblica');
   assert.ok(!tutti.includes('333 123 456'), 'un telefono è uscito nella raccolta pubblica');
   assert.ok(!tutti.includes('4111 1111 1111 1111'), 'un numero di carta è uscito nella raccolta pubblica');
   assert.match(tutti, /\[IBAN\]/);
