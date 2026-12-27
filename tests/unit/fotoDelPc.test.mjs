@@ -73,27 +73,28 @@ test('le candidate: prima quelle col nome giusto, e una data chiesta esclude le 
   assert.equal(estate.voci[0].file, micio);
 });
 
-// Il livello con cui parte la ricerca, dopo il giro che fa il main; la conferma di livello 2 è il riquadro col numero.
-async function livello(azione, { autonomia = 'default', privacy, richiesta = String(Math.random()) } = {}) {
-  globalThis.SN_STORAGE.getSettings = async () => ({ autonomia: { livello: autonomia }, ...(privacy ? { privacy: { livello: privacy } } : {}) });
+// La risposta che l'app dà all'azione così come la scrive il modello: 'si' parte da sola, il resto è il riquadro.
+async function parte(azione, livello) {
+  const impostazioni = { autonomia: { livello } };
+  globalThis.SN_STORAGE.getSettings = async () => impostazioni;
   const a = { type: 'CERCA_FOTO', cosa: 'il mio gatto', ...azione };
-  assert.equal(await prepara.CERCA_FOTO(a, { sender: null, richiesta }), null);
-  const SU = globalThis.SN_AUTONOMIA;
-  return { livello: AL.levelFor ? AL.levelFor(a, { autonomia }) : null, daSola: a._daSola, testo: AL.describe(a), a, SU };
+  assert.equal(await prepara.CERCA_FOTO(a, { sender: null, richiesta: String(Math.random()) }), null);
+  const ing = AL.ingressi(a, { richiesta: 'la foto del mio gatto', impostazioni });
+  return { risposta: decisioneAutonomia(ing, { impostazioni, dentroPerimetro: ing.dentroPerimetro }).risposta, testo: AL.describe(a) };
 }
 
-test('guardare le foto chiede a Conservativo e Normale, non in Automatico; fuori dalle cartelle dell\'utente e oltre il tetto chiede sempre', async () => {
-  for (const [nome, azione, opzioni, atteso] of [
-    ['conservativo', {}, { autonomia: 'conservativo' }, false],
-    ['normale', {}, { autonomia: 'default' }, false],
-    ['il modello si dà il permesso da solo', { _daSola: true, _perimetro: 'tutto' }, { autonomia: 'default' }, false],
-    ['automatico', {}, { autonomia: 'automatico' }, true],
-    ['automatico, in una cartella fuori da quella personale', { cartella: altrove }, { autonomia: 'automatico' }, false],
-    ['automatico, il seguito oltre il tetto', { da: 2 }, { autonomia: 'automatico' }, false],
+test('guardare le foto chiede a Conservativo e Normale, non in Automatico; in una cartella non sua e oltre il tetto chiede sempre', async () => {
+  writeFileSync(join(altrove, 'x.jpg'), 'x');
+  for (const [nome, azione, livello, daSola] of [
+    ['conservativo', {}, 'conservativo', false],
+    ['normale', {}, 'default', false],
+    ['normale, il modello si dà il permesso da solo', { _daSola: true, _perimetro: 'tutto' }, 'default', false],
+    ['automatico', {}, 'automatico', true],
+    ['automatico, in una cartella fuori da quella personale', { cartella: altrove }, 'automatico', false],
+    ['automatico, il seguito oltre il tetto', { da: 2 }, 'automatico', false],
   ]) {
-    writeFileSync(join(altrove, 'x.jpg'), 'x');
-    const r = await livello(azione, opzioni);
-    assert.equal(r.daSola, atteso, nome);
-    assert.match(r.testo, /\d/, `${nome}: il riquadro dice quante foto`);
+    const r = await parte(azione, livello);
+    assert.equal(r.risposta === 'si', daSola, `${nome}: ${r.risposta}`);
+    assert.match(r.testo, /rimpicciolit/, `${nome}: il riquadro dice cosa parte`);
   }
 });
