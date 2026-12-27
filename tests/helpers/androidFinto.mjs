@@ -125,7 +125,8 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
   const cambia = (cosa) => {
     Object.assign(scena, cosa);
     writeFileSync(join(casa, 'scena.json'), JSON.stringify({
-      rete: {}, chiede: [serve], tollera: [], provvisori: [], telefoni: '', zip, strumenti, pubblicati: Object.fromEntries(lib.map((l) => [`${l.deposito}/${l.via}`, l.contenuto])),
+      rete: {}, copia: {}, chiede: [serve], tollera: [], provvisori: [], telefoni: '', zip, strumenti,
+      pubblicati: Object.fromEntries(lib.flatMap((l) => [l.deposito, COPIA_DI_CENTRAL].map((d) => [`${d}/${l.via}`, l.contenuto]))), indirizzoCopia: COPIA_DI_CENTRAL,
       fileImpronte: join(repo, IMPRONTE), impronte: '', ...scena,
     }));
   };
