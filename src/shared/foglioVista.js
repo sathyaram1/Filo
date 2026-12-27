@@ -483,7 +483,7 @@
       if (!parole.length) return { righe: [], quante: 0, simili: false };
       const dove = solo >= 0 ? [solo] : fogli.map((_, i) => i);
       const strette = parole.map((p) => prove(p, esatte));
-      const primo = cercaCon(strette, dove, max);
+      const primo = cercaCon(parole, strette, dove, max);
       if (primo.quante || esatte) return { ...primo, simili: false };
       // Niente di uguale: si riprova con le parole del file che distano un errore di battitura.
       if (!vocabolario) {
