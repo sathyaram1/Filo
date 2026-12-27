@@ -212,7 +212,7 @@
       out.push({
         id: 'compila', nome: `Compila ${pronti.length} campi coi tuoi dati`,
         fa: () => { pronti.forEach((x) => D.stato.saputi.add(x.c.id)); D.scrittura.riempi(pronti, { cursore: false }); D.aggiorna(); D.vaiA(pronti[0].P, pronti[0].c.da, { cursore: false }); },
-        mostra: () => { fantasmi(pronti); return elenco(pronti.map((x) => [x.nome, x.valore])); },
+        mostra: () => { fantasmi(pronti); return elenco(pronti.map((x) => [x.nome.length < 4 ? x.chiave : x.nome, x.valore])); },
       });
     }
     const firma = D.campi.tutti().find(({ P, c }) => c.vuoto && D.campi.eFirma(P, c));
