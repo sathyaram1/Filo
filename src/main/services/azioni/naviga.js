@@ -47,7 +47,8 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
       const r = await require('../fileCodice').apriInSchede([action._fileDelComputer], winOf(sender), { avvisa: false });
       if (r.aperti.length) return { executed: true, kept: true, output: { opened: true, vistaCodice: true, file: action._fileDelComputer } };
       const e = r.errori[0] || {};
-      return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
+      // Troppo grande per il lettore, ma di un tipo che la scheda mostra: lì si guarda.
+      if (action._fileInScheda !== true) return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
     }
     url = require('../fileDelComputer').indirizzoDi(action._fileDelComputer);
   } else {
