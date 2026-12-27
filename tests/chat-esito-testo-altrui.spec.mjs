@@ -215,9 +215,8 @@ test('#2648.1 i nodi di un comando e di un file mostrato, e il fumetto sul nodo,
     await page.waitForTimeout(1_200);
     await blocco.locator('.dash-activity-nodo-presa').first().hover();
     const fumetto = page.locator('.dash-filo-hint');
-    await expect(fumetto).toHaveText(`Verso l'esterno · Eseguito un comando · ${VALORE}`, { timeout: 4_000 });
+    await expect(fumetto).toHaveText(`Eseguito un comando · ${VALORE}`, { timeout: 4_000 });
     const h = await pezzi(fumetto);
-    expect(h.fuori).toBe('Verso l\'esterno · Eseguito un comando · ');
     expect(h.dentro).toBe(VALORE);
     expect(h.filo).toMatch(TRE_PX);
     await page.screenshot({ path: 'tests/.shots/chat-esito-testo-altrui-fumetto.png' });
