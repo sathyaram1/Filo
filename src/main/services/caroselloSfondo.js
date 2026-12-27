@@ -53,8 +53,11 @@ async function mettiCopie(nuove, ogni) {
 }
 
 // Una in più nel giro. Lo sfondo di adesso ne fa parte: chi aggiunge un'immagine vuole alternarla a quella che vede.
-const aggiungi = (voci, { ogni } = {}) => inCoda(async () => {
+const aggiungi = async (voci, { ogni } = {}) => {
   const nuove = await copiate(voci);
+  return inCoda(() => aggiungiCopie(nuove, ogni));
+};
+async function aggiungiCopie(nuove, ogni) {
   if (!nuove.length) return { ok: false, frase: 'questa immagine non c\'è più sul computer' };
   const s = await leggi();
   const g = giroDi(s);
