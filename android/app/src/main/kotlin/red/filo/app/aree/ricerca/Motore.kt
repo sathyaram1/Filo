@@ -190,6 +190,9 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         val altri = tutti.drop(1).filter { it.legame < Legame.FILO }
         if (primo.legame == Legame.CORRETTA) return altri.isEmpty() && q.parole.maxOf { it.length } >= LETTERE_PER_FIDARSI
         if (altri.isEmpty()) return true
+        // Un'app scritta per intero è quella, anche se «Google Maps» si usa di più di «Google». Di una persona no: «Giulia» può
+        // essere una in rubrica senza cognome, e un'altra quella a cui si scrive.
+        if (primo.legame == Legame.NOME_INTERO && !primo.voce.tipo.diPersona && altri.none { it.legame == Legame.NOME_INTERO }) return true
         // Due persone con lo stesso nome: l'uso non basta, un messaggio alla Giulia sbagliata non si riprende.
         if (primo.voce.tipo.diPersona && altri.any { it.legame == primo.legame && it.voce.tipo.diPersona && normalizza(it.voce.nome) == normalizza(primo.voce.nome) }) return false
         // Una imparata con meno lettere pesa come un nome che comincia così: i suoi punti contano le lettere, non la distanza.
