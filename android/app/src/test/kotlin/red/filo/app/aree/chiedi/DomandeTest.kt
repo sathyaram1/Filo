@@ -67,8 +67,9 @@ class DomandeTest {
         fun uso(letti: Int) = mapOf("input_tokens" to 1_000, "cache_creation_input_tokens" to 0, "cache_read_input_tokens" to letti)
         assertEquals("centomila in tutto", 1_000 / 10L + 99_000 / 100L + 100 / 2L, costa(ModelloClaude.HAIKU, uso(99_000)))
         assertEquals("oltre", 1_000 / 2L + 100_000 / 20L + 250L, costa(ModelloClaude.HAIKU, uso(100_000)))
-        assertTrue("la prenotazione e il costo accanto ai modelli: 2,5 caratteri per token", tokenDi("a".repeat(300_000)) >= 120_000)
-        assertTrue("in cirillico di più", tokenDi("ж".repeat(1_000)) > tokenDi("a".repeat(1_000)))
+        assertTrue("il costo accanto ai modelli: 2,5 caratteri per token", tokenDi("a".repeat(300_000)).diSolito >= 120_000)
+        assertTrue("la prenotazione regge anche una tabella di numeri", tokenDi("a".repeat(300_000)).alMassimo >= 300_000 / 1.7 * 1.3)
+        assertTrue("in cirillico di più", tokenDi("ж".repeat(1_000)).diSolito > tokenDi("a".repeat(1_000)).diSolito)
     }
 
     @Test
