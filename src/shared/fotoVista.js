@@ -1,87 +1,219 @@
-// Una foto aperta in una pagina di Filo con i suoi strumenti sul bordo destro (#2347): la foto ingrandita della home e la
-// pagina delle foto. Tiene il pannello `foto` della pagina e una sessione per foto, che torna intera riaprendola.
-// Il ritocco sta in src/shared/fotoRitocco.js; l'Editor, che ha già il suo pannello, passa da src/pages/editor/editor-foto.js.
+// Il lettore delle foto (#2347, #3489): la foto a tutto spazio, la colonna degli strumenti a destra, in fondo il posto delle
+// proposte e della casella. Lo montano la pagina delle foto e la foto ingrandita della home; una sessione per foto, che
+// torna intera riaprendola. Il ritocco sta in fotoRitocco.js; l'Editor ha il suo foglio (src/pages/editor/editor-foto.js).
 
 (function (global) {
   'use strict';
 
   const TETTO_SESSIONI = 24;
+  const BORDO = 28;
+  const FONDO = 118;
+  const INGRANDIMENTO_MAX = 12;
 
-  function crea({ avviso = null, riquadroAperto = null } = {}) {
+  function nomeDa(src, nome) {
+    if (nome) return String(nome);
+    try {
+      const u = new URL(src);
+      if (u.protocol === 'data:' || u.protocol === 'blob:') return '';
+      return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '');
+    } catch (_) { return ''; }
+  }
+
+  // opts: { radice, avviso?, chiudi?() (la home: Esc e la × della colonna), sfoglia?(verso) → frecce, vero se ha cambiato foto,
+  //         voci?(voce) → [{ nome, icona, fa }] in più nel tasto destro di Copia, trascina?(evento, voce) }
+  function crea(opts) {
     const FR = global.SN_FOTO_RITOCCO;
-    const PD = global.SN_PANNELLO_DESTRO;
-    let pannello = null;
-    let corrente = null;
-    // Le modifiche di una foto chiusa e riaperta (o sfogliata con le frecce) non si perdono finché la pagina è aperta.
+    const { radice } = opts;
+    const LARGA = global.SN_FOTO_COLONNA.LARGHEZZA;
     const sessioni = new Map();
+    let corrente = null;
+    let forma = { w: 1, h: 1 };
+    let zoom = { k: 1, x: 0, y: 0 };
+    let mano = false;
 
-    const extra = () => ({
-      appartiene: FR.appartiene,
-      riquadroAperto: () => !!(corrente && corrente.sess.ritaglio()) || !!(riquadroAperto && riquadroAperto()),
+    radice.classList.add('fv-lettore');
+    const campo = document.createElement('div');
+    campo.className = 'fv-campo';
+    const img = document.createElement('img');
+    img.alt = '';
+    campo.appendChild(img);
+    const fondo = document.createElement('div');
+    fondo.className = 'fv-fondo';
+    radice.append(campo, fondo);
+
+    // ── dove sta la foto ──
+    function area() {
+      const r = radice.getBoundingClientRect();
+      return { x: r.left + BORDO, y: r.top + BORDO, w: Math.max(40, r.width - LARGA - BORDO * 2), h: Math.max(40, r.height - FONDO - BORDO * 2) };
+    }
+    function posiziona() {
+      const a = area();
+      const r = radice.getBoundingClientRect();
+      const k = Math.min(1, a.w / forma.w, a.h / forma.h) * zoom.k;
+      const w = Math.max(1, forma.w * k);
+      const h = Math.max(1, forma.h * k);
+      // Ingrandita, la foto si sposta finché un suo bordo tocca quello dello spazio, non oltre.
+      const lx = Math.max(0, (w - a.w) / 2);
+      const ly = Math.max(0, (h - a.h) / 2);
+      zoom.x = Math.max(-lx, Math.min(lx, zoom.x));
+      zoom.y = Math.max(-ly, Math.min(ly, zoom.y));
+      Object.assign(img.style, { width: `${w}px`, height: `${h}px`, left: `${a.x - r.left + (a.w - w) / 2 + zoom.x}px`, top: `${a.y - r.top + (a.h - h) / 2 + zoom.y}px` });
+    }
+    function misura(w, h) {
+      // Una foto che cambia forma (girata, ritagliata) si rivede intera.
+      if (Math.abs(w / h - forma.w / forma.h) > 0.001) zoom = { k: 1, x: 0, y: 0 };
+      forma = { w, h };
+      posiziona();
+    }
+    const ridisegna = () => { if (corrente) corrente.sess.ridisegna(); };
+    function ingrandisci(k, px, py) {
+      const n = Math.max(1, Math.min(INGRANDIMENTO_MAX, k));
+      const r = img.getBoundingClientRect();
+      const f = n / zoom.k;
+      // Il punto sotto il puntatore resta fermo.
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      zoom = { k: n, x: zoom.x + (px - cx) * (1 - f), y: zoom.y + (py - cy) * (1 - f) };
+      posiziona();
+      ridisegna();
+    }
+    campo.addEventListener('wheel', rotella, { passive: false });
+    radice.addEventListener('wheel', (e) => { if (e.target.closest && e.target.closest('.fr-piano')) rotella(e); }, { passive: false });
+    function rotella(e) {
+      if (!corrente) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        ingrandisci(zoom.k * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) / 180), e.clientX, e.clientY);
+      } else if (zoom.k > 1) {
+        e.preventDefault();
+        zoom.x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+        zoom.y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+        posiziona();
+        ridisegna();
+      }
+    }
+    img.addEventListener('dblclick', (e) => {
+      if (!corrente || corrente.sess.strumento()) return;
+      const intera = forma.w / (img.getBoundingClientRect().width || 1);
+      ingrandisci(zoom.k > 1 ? 1 : Math.max(2, intera), e.clientX, e.clientY);
     });
-    function accendi() {
-      if (!PD || !FR) return;
-      if (!pannello) pannello = PD.crea({ app: 'foto', elementi: FR.elementi(), scorrimento: () => null, ...extra() });
-      else if (pannello.app !== 'foto') pannello.cambiaApp('foto', FR.elementi(), extra());
+    // Spazio e trascina, come nei programmi di grafica: vale anche con uno strumento acceso.
+    const scrive = (t) => !!(t && t.closest && t.closest('input, textarea, select, button, [contenteditable]'));
+    const suMano = (si) => { mano = si; radice.classList.toggle('fv-mano', si); };
+    function spazio(e) {
+      if (e.key !== ' ' || !corrente || zoom.k <= 1) return;
+      if (e.type === 'keyup') { suMano(false); return; }
+      if (scrive(e.target)) return;
+      e.preventDefault();
+      if (!mano) suMano(true);
     }
-
-    function nomeDa(src, nome) {
-      if (nome) return String(nome);
-      try {
-        const u = new URL(src);
-        if (u.protocol === 'data:' || u.protocol === 'blob:') return '';
-        return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '');
-      } catch (_) { return ''; }
+    function presa(e) {
+      if (!mano || e.button !== 0 || !campo.contains(e.target) && !(e.target.closest && e.target.closest('.fr-piano'))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      radice.classList.add('fv-presa');
+      const [x0, y0] = [e.clientX - zoom.x, e.clientY - zoom.y];
+      const muovi = (ev) => { ev.stopPropagation(); zoom.x = ev.clientX - x0; zoom.y = ev.clientY - y0; posiziona(); ridisegna(); };
+      const fine = (ev) => {
+        ev.stopPropagation();
+        radice.classList.remove('fv-presa');
+        window.removeEventListener('pointermove', muovi, true);
+        window.removeEventListener('pointerup', fine, true);
+        window.removeEventListener('pointercancel', fine, true);
+      };
+      window.addEventListener('pointermove', muovi, true);
+      window.addEventListener('pointerup', fine, true);
+      window.addEventListener('pointercancel', fine, true);
     }
+    window.addEventListener('keydown', spazio, true);
+    window.addEventListener('keyup', spazio, true);
+    window.addEventListener('blur', () => suMano(false));
+    window.addEventListener('pointerdown', presa, true);
+    window.addEventListener('resize', () => { if (corrente) { posiziona(); ridisegna(); } });
+    img.addEventListener('dragstart', (e) => {
+      if (mano) { e.preventDefault(); return; }
+      if (opts.trascina && corrente) opts.trascina(e, corrente);
+    });
+    img.addEventListener('load', () => { if (corrente && !corrente.sess.pronta()) misura(img.naturalWidth || 1, img.naturalHeight || 1); });
+    // Le frecce passano alla foto dopo; con un segno scelto le prende lui (fotoRitocco.js, in cattura).
+    document.addEventListener('keydown', (e) => {
+      if (!corrente || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || scrive(e.target) && !(e.target.closest && e.target.closest('.fc-colonna'))) return;
+      const verso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (verso && zoom.k <= 1 && opts.sfoglia && opts.sfoglia(verso)) e.preventDefault();
+    });
 
-    // img: l'elemento che mostra la foto. La sua `src` diventa l'anteprima; l'indirizzo vero resta in data-originale.
-    function apri({ src, img, nome = '' }) {
-      if (!FR || !src || !img) return null;
-      accendi();
-      if (corrente && corrente.src !== src) corrente.sess.sospendi();
+    const colonna = global.SN_FOTO_COLONNA.crea({
+      host: radice,
+      chiudi: opts.chiudi,
+      voci: () => (opts.voci && corrente ? opts.voci(corrente) : []),
+      trascina: opts.trascina ? (e) => { if (corrente) opts.trascina(e, corrente); } : null,
+      cercaDati: () => (lettore.proposte ? lettore.proposte.cercaDati() : null),
+    });
+
+    // `src` è l'originale: quello che si vede può essere la versione modificata. `chiave` riconosce la stessa foto riaperta;
+    // il resto va alla sessione com'è (storia, conserva, uscita).
+    function apri({ src, nome = '', chiave = '', ...altro }) {
+      if (!src) return null;
+      const k = chiave || src;
+      if (corrente && corrente.k !== k) corrente.sess.sospendi();
+      zoom = { k: 1, x: 0, y: 0 };
       img.dataset.originale = src;
-      let voce = sessioni.get(src);
-      if (voce && voce.sess.chiusa()) { sessioni.delete(src); voce = null; }
+      let voce = sessioni.get(k);
+      if (voce && voce.sess.chiusa()) { sessioni.delete(k); voce = null; }
       if (voce) {
-        voce.img = img;
+        corrente = voce;
+        voce.metti(voce.url);
         voce.sess.riprendi();
       } else {
-        voce = { src, img, sess: null };
-        voce.sess = FR.sessione({
+        voce = { k, src, nome: nomeDa(src, nome), sess: null, url: '' };
+        const v = voce;
+        v.metti = (url) => {
+          v.url = url;
+          if (corrente === v && img.getAttribute('src') !== (url || src)) img.src = url || src;
+        };
+        corrente = v;
+        v.metti('');
+        v.sess = FR.sessione({
+          ...altro,
           src,
-          nome: nomeDa(src, nome),
-          avviso,
-          bersaglio: () => voce.img,
-          mostra: (url) => {
-            const img = voce.img;
-            if (!img || img.dataset.originale !== src) return;
-            const voluto = url || src;
-            if (img.getAttribute('src') !== voluto) img.src = voluto;
-          },
+          nome: v.nome,
+          avviso: opts.avviso || null,
+          ospite: radice,
+          bersaglio: () => img,
+          campo: () => campo,
+          area,
+          finestra: () => { const r = radice.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; },
+          misura: (w, h) => { if (corrente === v) misura(w, h); },
+          mostra: v.metti,
+          scoperti: () => (lettore.proposte ? lettore.proposte.scoperti() : null),
+          esci: () => { if (colonna.aperto()) { colonna.chiudi(); return true; } if (zoom.k > 1) { ingrandisci(1, 0, 0); return true; } if (opts.chiudi) { opts.chiudi(); return true; } return false; },
         });
-        sessioni.set(src, voce);
+        sessioni.set(k, v);
         while (sessioni.size > TETTO_SESSIONI) {
-          const [k, v] = sessioni.entries().next().value;
-          if (v === voce) break;
-          v.sess.chiudi();
-          sessioni.delete(k);
+          const [vecchia, s] = sessioni.entries().next().value;
+          if (s === v) break;
+          s.sess.chiudi();
+          sessioni.delete(vecchia);
         }
       }
-      corrente = voce;
-      return voce.sess;
+      return corrente.sess;
     }
 
     function chiudi() {
+      colonna.chiudi();
       if (corrente) corrente.sess.sospendi();
       corrente = null;
-      if (pannello && pannello.app) pannello.cambiaApp('');
+      img.removeAttribute('src');
+      delete img.dataset.originale;
     }
 
-    return {
-      apri, chiudi,
+    const lettore = {
+      img, campo, fondo, colonna, apri, chiudi,
+      proposte: null,
       sessione: () => (corrente ? corrente.sess : null),
-      pannello: () => pannello,
+      voce: () => corrente,
     };
+    return lettore;
   }
 
   global.SN_FOTO_VISTA = Object.freeze({ crea });
