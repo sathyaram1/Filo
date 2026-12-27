@@ -77,7 +77,33 @@
 
     const quanti = (v) => { let n = 0; for (const k of v) if (k != null && k !== '') n++; return n; };
 
-    // La riga dei titoli: la prima larga quanto la tabella, tutta di parole, tutte diverse. -1 se il foglio non ne ha.
+    const misurabile = (v) => typeof v === 'number' || (!!v && typeof v === 'object')
+      || (typeof v === 'string' && (!!T().nudo(v) || Number.isFinite(T().data(v, 'gma'))));
+
+    // Vero se la riga `q` sta sopra colonne di numeri e date come fanno i titoli, e le righe `sopra` no: sono la testata
+    // di una banca, non i primi dati di una tabella senza titoli.
+    function spicca(f, q, sopra) {
+      const simili = sopra.map(() => 0);
+      let tipizzate = 0;
+      f.righe[q].v.forEach((titolo, c) => {
+        if (titolo == null || titolo === '') return;
+        let pieni = 0;
+        let misure = 0;
+        for (let r = q + 1; r < f.righe.length && r < q + 60 && pieni < 30; r++) {
+          const v = grezzo(f, r, c);
+          if (v == null || v === '' || (typeof v === 'string' && T().vuoto(v))) continue;
+          pieni++;
+          if (misurabile(v)) misure++;
+        }
+        if (!pieni || misure < pieni * 0.8) return;
+        tipizzate++;
+        sopra.forEach((r, k) => { if (misurabile(grezzo(f, r, c))) simili[k]++; });
+      });
+      return tipizzate > 0 && simili.every((n) => n < tipizzate / 2);
+    }
+
+    // La riga dei titoli: la prima larga quanto la tabella e tutta di parole, che possono ripetersi («Valuta» due volte).
+    // Sopra può esserci una testata quasi altrettanto larga. -1 se il foglio non ne ha.
     function trovaTitoli(f) {
       const prime = [];
       const n = Math.min(f.righe.length, RIGHE_DEI_TITOLI * 2);
