@@ -416,6 +416,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
         const val SPENTA = "La ricerca nei file è spenta · Accendi"
         const val SOLO_QUELLE = "Cerco solo nelle foto che mi hai dato · Aggiungi"
         const val NESSUNA_APP = "Nessuna app del telefono apre questo file"
+        const val RINOMINATO = "Rinominato · Annulla"
         const val NON_CE_PIU = "Questo file non c'è più"
         const val NON_TORNA = "Non riesco a rimettere il nome di prima: il file non c'è più, o quel nome adesso è di un altro"
 
