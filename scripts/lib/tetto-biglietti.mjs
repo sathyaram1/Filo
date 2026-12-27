@@ -15,8 +15,8 @@ export function pausaDelBiglietto(body, restaMs, caso = Math.random()) {
   return ms <= restaMs ? ms : -1;
 }
 
-/** `chiedi()` finché il server non risponde altro che il tetto, o l'attesa finisce: l'ultima risposta. */
-export async function oltreIlTetto(chiedi, { sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), avvisa = (s) => console.error(s) } = {}) {
+/** `chiedi()` finché il server non risponde altro che il tetto, o l'attesa finisce (oltre `entro`, un istante in ms, non si aspetta): l'ultima risposta. */
+export async function oltreIlTetto(chiedi, { sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), avvisa = (s) => console.error(s), entro = Infinity } = {}) {
   let restaMs = ATTESA_TETTO_MS;
   for (;;) {
     const r = await chiedi();
