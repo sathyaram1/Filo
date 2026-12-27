@@ -209,7 +209,7 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
     }
 
     private fun leggiIndice() {
-        val l = LettorePdf(da)
+        val l = lettore(da)
         val ultimo = (da.limit() - 9 downTo maxOf(0, da.limit() - 65_536)).first { l.comincia(it, "startxref") }
         l.qui = ultimo + 9
         val daVedere = ArrayDeque(listOf(l.intero()))
