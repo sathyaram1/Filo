@@ -81,14 +81,15 @@ class Slitta(private val ambito: CoroutineScope, partenza: Int, private val alCa
     /** Il dito si è alzato a [velocita] pixel al secondo, positiva verso il basso. */
     fun lascia(velocita: Float) {
         val direzione = if (abs(velocita) > altezza * COLPETTO) -sign(velocita) else verso
-        verso = 0f
         val meta = when {
             // Una mano che trema muove di poco: non basta a cambiare schermata, un colpetto veloce sì.
-            abs(posizione - lato) < APPENA && abs(velocita) <= altezza * COLPETTO -> lato
-            direzione > 0 -> if (posizione < 0) 0 else 1
-            direzione < 0 -> if (posizione > 0) 0 else if (colFilo) -1 else 0
-            else -> lato
+            piano == 0 || abs(posizione - lato) < APPENA && abs(velocita) <= altezza * COLPETTO || direzione == 0f -> lato
+            direzione == sign(piano.toFloat()) -> piano
+            else -> 0
         }
+        verso = 0f
+        corsa = 0f
+        piano = 0
         spinta = -velocita / altezza
         if (meta == lato) ambito.launch { vaiA(lato) } else alCambio(meta)
     }
