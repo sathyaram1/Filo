@@ -95,7 +95,7 @@ class TagliaPdfTest {
     fun `ciò che non si sa tagliare lo si dice, invece di mandare un file rotto`() {
         val pagineInMeno = 4..9
         val inTondo = testo(PdfDiProva.antico()).replace("Kids[12 0 R", "Kids[ 4 0 R").toByteArray(Charsets.ISO_8859_1)
-        for ((byte, pagine) in listOf(PdfDiProva.antico() to pagineInMeno, protetto to 1..1, inTondo to 1..5, "%PDF-1.4 niente".toByteArray() to 1..1, "%PDF-<<<<[[[[".toByteArray() to 1..1)) {
+        for ((byte, pagine) in listOf(PdfDiProva.antico() to pagineInMeno, PdfDiProva.protetto() to 1..1, inTondo to 1..5, "%PDF-1.4 niente".toByteArray() to 1..1, "%PDF-<<<<[[[[".toByteArray() to 1..1)) {
             assertTrue(runCatching { taglia(byte, pagine) }.exceptionOrNull() is PdfIncomprensibile)
         }
     }
