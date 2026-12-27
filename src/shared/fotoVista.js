@@ -20,7 +20,7 @@
   }
 
   // opts: { radice, avviso?, chiudi?() (la home: Esc e la × della colonna), sfoglia?(verso) → frecce, vero se ha cambiato foto,
-  //         voci?(voce) → [{ nome, icona, fa }] in più nel tasto destro di Copia, trascina?(evento, voce) }
+  //         voci?(voce) → [{ nome, icona, fa }] in più nel tasto destro di Copia }
   function crea(opts) {
     const FR = global.SN_FOTO_RITOCCO;
     const { radice } = opts;
