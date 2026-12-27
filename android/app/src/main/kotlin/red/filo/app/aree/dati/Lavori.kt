@@ -265,10 +265,25 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
         return byte == scritti.byte && riletto.digest().contentEquals(scritti.impronta())
     }
 
-    fun leggi(dove: Uri) = lavora {
+    fun leggi(dove: Uri) = lavora(rimesse) {
+        try {
+            aspettaIlTurnoPerRimettere()
+            turno.withLock { _rimessa.value = letto(dove) }
+        } catch (e: CancellationException) {
+            _rimessa.value = Rimessa.Ferma
+            throw e
+        }
+    }
+
+    private fun aspettaIlTurnoPerRimettere() {
+        if (turno.isLocked) _rimessa.update { it as? Rimessa.InCorso ?: Rimessa.InCorso(Avanzamento("Aspetto che finisca l'altro lavoro", 0f)) }
+    }
+
+    private suspend fun letto(dove: Uri): Rimessa {
         _rimessa.value = Rimessa.InCorso(Avanzamento("Leggo il file", 0f))
+        rimessaDaParte = null
         val copia = File(posti.appoggio, "copia.zip")
-        _rimessa.value = try {
+        return try {
             appoggio.delete()
             copiaQui(dove, copia)
             val lettaOra = servizi.leggiCopia(copia, appoggio) { _rimessa.value = Rimessa.InCorso(it) }
@@ -276,7 +291,6 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
             val cEraGia = servizi.contenuto(eventoDellaCopia()).righe > 0
             Rimessa.DaConfermare(Anteprima(lettaOra.scritta, servizi.confronta(appoggio), servizi.daRimettere(lettaOra.impostazioni), cEraGia))
         } catch (e: CancellationException) {
-            _rimessa.value = Rimessa.Ferma
             throw e
         } catch (e: FileRifiutato) {
             Rimessa.Rifiutata(e.perche.frase)
