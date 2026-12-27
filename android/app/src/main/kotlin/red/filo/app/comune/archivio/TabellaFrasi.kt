@@ -20,7 +20,7 @@ data class RigaFrase(
     val allegati: String,
     val scritta: Long,
     val evento: Long?,
-    val perche: String,
+    val perche: ErroreModello,
 )
 
 @Dao
