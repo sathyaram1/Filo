@@ -264,7 +264,7 @@ internal class Frasi(private val installate: AppInstallate) {
         val ABBASSA = setOf("abbassa", "diminuisci", "riduci")
         val VOLUME = Regex(
             """(?:(alza|aumenta|abbassa|diminuisci|riduci|metti|imposta|porta) (?:il |la |le )?)?""" +
-                """(?:volume(?: (?:della |del |dei |delle |di )?(suoneria|sveglia|notifiche|musica|video|contenuti|media))?|(suoneria|musica|notifiche))""".let { "(?:" + SOLO_E_DEL + ")" } +
+                """(?:volume(?: (?:della |del |dei |delle |di )?(suoneria|sveglia|notifiche|musica|video|contenuti|media))?|(suoneria|musica|notifiche))""" +
                 """(?: (su|giu))?(?: (?:al |a |allo )?(?:livello )?(massimo|minimo|meta|zero|\d{1,3})( per 100|%| %)?)?""",
         )
 
