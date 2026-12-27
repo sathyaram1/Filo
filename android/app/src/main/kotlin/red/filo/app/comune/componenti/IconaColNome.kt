@@ -55,7 +55,7 @@ fun IconaColNome(nome: String, icona: Painter?, modifier: Modifier = Modifier, m
         }
         BasicText(
             nome,
-            style = Tema.testo.copy(fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.Center).sulloSfondo(),
+            style = Tema.testo.copy(fontSize = 13.sp, lineHeight = 1.23.em, textAlign = TextAlign.Center).sulloSfondo(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { tagliato = it.hasVisualOverflow },
