@@ -122,8 +122,8 @@ module.exports = function register(on, ctx) {
     // Il tipo si guarda sul nome, prima di chiedere niente al disco. Un foglio con le macro (.xlsm) si apre nel lettore,
     // che non le fa partire; fuori di lì no, perché il percorso può averlo scritto un modello.
     const Fogli = require('../fogli');
-    const lettore = await Fogli.daLettore(p);
-    if (!lettore && !apribile(p)) {
+    const foglio = await Fogli.inFilo(p);
+    if (!foglio && !apribile(p)) {
       return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti e immagini: questo file aprilo dalla sua cartella' };
     }
     if (!esiste(p)) return nonTrovato();
