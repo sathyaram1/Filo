@@ -7,8 +7,8 @@ import org.junit.Test
 
 class Giro3PdfRovinatoTest {
     /** Un PDF con l'indice sbagliato e in mezzo [pezzo], una riga per oggetto, molte volte. */
-    private fun conInMezzo(pezzo: (Int) -> String): ByteArray {
-        val tanti = (100..OGGETTI + 100).joinToString("", transform = pezzo)
+    private fun conInMezzo(quanti: Int, pezzo: (Int) -> String): ByteArray {
+        val tanti = (100..quanti + 100).joinToString("", transform = pezzo)
         return String(PdfDiProva.antico(), Charsets.ISO_8859_1).replace(Regex("startxref\n\\d+"), "startxref\n7").replace("xref\n0 25", tanti + "xref\n0 25").toByteArray(Charsets.ISO_8859_1)
     }
 
