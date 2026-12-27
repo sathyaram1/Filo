@@ -41,7 +41,7 @@ class RicercaFinta(iniziali: List<VoceDiRicerca> = emptyList()) : TabellaDiRicer
 
     override suspend fun impara(fonte: String, chiave: String, parola: Parola) {
         require(parola.origine != Origine.NOME) { "Le parole del nome le scrive la fonte" }
-        parole += Riga(fonte, chiave, parola)
+        synchronized(this) { parole += Riga(fonte, chiave, parola) }
     }
 
     override suspend fun dimentica(fonte: String, chiave: String, testo: String, origine: Origine) {
