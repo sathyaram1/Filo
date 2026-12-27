@@ -64,7 +64,7 @@
         for (let i = 0; i < val.length; i++) { tutto[i] += val[i]; blocco[i] += val[i]; }
         nTutto++;
         nBlocco++;
-        if (ultimo && ultimo.dopo.length <= DIVERSE) ultimo.dopo.push(r);
+        if (ultimo && ultimo.dopo.length <= SOTTO) ultimo.dopo.push(r);
         continue;
       }
       fuori.add(r);
