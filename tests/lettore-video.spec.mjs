@@ -29,6 +29,8 @@ async function lasciaSullaHome(app, file) {
   let home = null;
   await expect.poll(() => Boolean(home = app.windows().find((w) => w.url().startsWith('filo://newtab'))), { timeout: 10_000 }).toBe(true);
   await expect(home.locator('#input')).toBeVisible();
+  // Prima che la home abbia finito di caricarsi nessuno raccoglie il rilascio.
+  await home.waitForLoadState('load');
   const s = await home.context().newCDPSession(home);
   for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x: 120, y: 120, data: { items: [], files: [file], dragOperationsMask: 1 } });
 }
