@@ -91,7 +91,8 @@
     return fatto(b, c, b.size <= limite, scala >= SCALA_LEGGIBILE || Math.max(c.width, c.height) >= LATO_LEGGIBILE);
   }
 
-  const peso = (n) => global.SN_NUMERI.byte(n);
+  // A migliaia, come lo scrivono i siti (limiteFile.js): con due conti lo stesso file avrebbe due pesi sullo schermo.
+  const peso = (n) => (n >= 1e6 ? `${global.SN_NUMERI.cifra(n / 1e6, { max: 2 })} MB` : `${global.SN_NUMERI.cifra(n > 0 ? Math.max(1, n / 1000) : 0)} KB`);
 
   global.SN_FOTO_USCITA = Object.freeze({ esporta, comeBlob, peso });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
