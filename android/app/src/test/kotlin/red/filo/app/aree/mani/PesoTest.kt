@@ -68,7 +68,7 @@ class PesoTest {
     fun `chi riceve si legge dalla schermata, e se non si legge lo dice`() {
         val senza = pesa("Invia", letta(campo("Messaggio", "ciao", "messaggio"), tasto("Invia", "invia"))).richiesta!!
         assertNull(senza.aChi)
-        assertTrue(senza.nota!!, "Non riesco a leggere a chi va" in senza.nota!!)
+        assertTrue("${senza.nota}", "Non riesco a leggere a chi va" in senza.nota.orEmpty())
         val posta = pesa("Invia", letta(titolo("Scrivi"), campo("A", "giulia@esempio.it", "a"), campo("Oggetto", "Domani", "o"), campo("Testo", "ciao", "t"), tasto("Invia"))).richiesta!!
         assertEquals("a giulia@esempio.it", posta.aChi)
     }
