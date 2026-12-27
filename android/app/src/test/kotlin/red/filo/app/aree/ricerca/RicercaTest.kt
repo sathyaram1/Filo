@@ -60,7 +60,7 @@ class RicercaTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val telefono = TelefonoDiProva(app)
     private val servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca))
-    private val permessi get() = servizi.permessi as PermessiFinti
+    private val permessi get() = servizi.permessi
     private val filo get() = servizi.filo as FiloFinto
 
     @After
