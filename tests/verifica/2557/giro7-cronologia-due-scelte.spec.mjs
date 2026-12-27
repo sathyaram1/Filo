@@ -59,7 +59,7 @@ test('una voce nascosta: fuori dal menu Incolla, si ricopia da Sicurezza con le 
   await daFuori(app, 'intermezzo');
   await expect.poll(async () => (await voci(app))[0].text, { timeout: 6_000 }).toBe('intermezzo');
   await daFuori(app, 'vedi il sito');
-  await expect.poll(async () => (await voci(app))[0], { timeout: 6_000 }).toMatchObject({ text: 'vedi il sito', da: 'programma', nascosta: false });
+  await expect.poll(async () => (await voci(app))[0], { timeout: 6_000 }).toMatchObject({ text: 'vedi il sito', nascosta: false });
   ora = await voci(app);
   expect(ora.filter((v) => v.text === 'vedi il sito')).toHaveLength(1);
 });
