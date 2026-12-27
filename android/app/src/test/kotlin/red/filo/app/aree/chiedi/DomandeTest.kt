@@ -286,7 +286,7 @@ class DomandeTest {
         // Mentre la risposta arriva: la rete non è mai mancata, e nessuno dirà che è tornata.
         conBanco {
             val resto = CountDownLatch(1)
-            server.poi(pezzi(parole("Il latte ", "è in frigo."), aspetta = resto))
+            server.poi(pezzi(parole("Il latte ", "è in frigo."), aspetta = resto), pezzi(parole("è in frigo.")))
             chiedi("dov'è il latte")
             aspetta("le prime parole") { risposta() != null }
             togliERimetti { resto.countDown(); fermo() }
