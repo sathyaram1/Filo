@@ -49,7 +49,6 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.esegui
 import red.filo.app.comune.segui
-import red.filo.app.finti.PermessiFinti
 import red.filo.app.finti.ServiziFinti
 
 /** Ogni azione dall'inizio alla fine: cosa chiede ad Android, cosa scrive nel filo, cosa succede se l'app manca. */
