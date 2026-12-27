@@ -78,6 +78,7 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: () -> Unit): Modifier {
         .pointerInput(ambiente) {
             awaitEachGesture {
                 val giu = awaitFirstDown()
+                val menuDiPrima = ambiente.menu
                 premuto = true
                 val breve = try {
                     withTimeout(viewConfiguration.longPressTimeoutMillis) { Result.success(waitForUpOrCancellation()) }
