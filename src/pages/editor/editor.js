@@ -1624,13 +1624,14 @@
   // src (+ alt), così nessun handler sopravvive al round-trip. Src: data:, http(s), blob:.
   const IMG_SRC_OK = /^(data:image\/|https?:|blob:)/i;
   function imgToPM(el) {
-    // Mentre la foto si ritocca (#2347) si vede un'anteprima che muore con la pagina: si salva l'ultima versione finita.
-    const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
+    const src = (el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
     const a = el.closest('a[href]');
     const href = a ? String(a.getAttribute('href')).trim() : '';
-    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}), ...(LINK_OK.test(href) ? { href } : {}) } };
+    // L'originale e i passi di una foto modificata (#3489): solo nel documento salvato, mai nella pagina.
+    const foto = window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.daSalvare(el) : null;
+    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}), ...(LINK_OK.test(href) ? { href } : {}), ...(foto ? { foto } : {}) } };
   }
 
   // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: ogni indirizzo che
