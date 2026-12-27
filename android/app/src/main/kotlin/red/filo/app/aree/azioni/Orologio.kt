@@ -56,7 +56,7 @@ internal class MettiTimer(telefono: Telefono) : AzioneDelTelefono(telefono) {
         val adesso = telefono.adesso()
         val scritta = argomenti.scritta(telefono).takeIf { adesso - it > APPENA_SCRITTA } ?: adesso
         val fine = scritta + secondi * 1000L
-        if (fine <= adesso) return EsitoAzione.NonRiuscita("Il momento è passato: il t${detto(argomenti)} finiva alle ${fine.ora().inOre()}")
+        if (fine <= adesso) return EsitoAzione.NonRiuscita("Il momento è passato: il ${detto(argomenti)} finiva alle ${fine.ora().inOre()}")
         val intento = Intent(AlarmClock.ACTION_SET_TIMER)
             .putExtra(AlarmClock.EXTRA_LENGTH, ((fine - adesso) / 1000).toInt().coerceAtLeast(1))
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
