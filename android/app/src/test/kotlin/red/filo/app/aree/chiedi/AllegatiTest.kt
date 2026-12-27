@@ -51,18 +51,22 @@ class AllegatiTest {
 
     @Test
     fun `una domanda mandata mentre il file si copia lo aspetta e parte con lui`() = conBanco {
+        chiediMentreSiCopia("quante uova?", "appunti.txt", "la ricetta inventata")
+        assertEquals("Va bene.", risposta())
+        assertTrue("la ricetta inventata" in uscito())
+    }
+
+    private suspend fun Banco.chiediMentreSiCopia(domanda: String, nome: String, contenuto: String) {
         val via = CountDownLatch(1)
-        val uri = "content://altra.app/appunti.txt".toUri()
-        shadowOf(contesto.contentResolver).registerInputStreamSupplier(uri) { via.await(20, TimeUnit.SECONDS); "la ricetta inventata".byteInputStream() }
-        argomenti.accogli(uri, "text/plain")
-        chiedi("quante uova?")
+        val uri = "content://altra.app/$nome".toUri()
+        shadowOf(contesto.contentResolver).registerInputStreamSupplier(uri) { via.await(20, TimeUnit.SECONDS); contenuto.byteInputStream(Charsets.ISO_8859_1) }
+        argomenti.accogli(uri, null)
+        chiedi(domanda)
         aspetta("che la domanda sia nel filo") { cose().isNotEmpty() }
         delay(300)
         assertEquals(0, server.richieste.size)
         via.countDown()
         fermo()
-        assertEquals("Va bene.", risposta())
-        assertTrue("la ricetta inventata" in uscito())
     }
 
     @Test
