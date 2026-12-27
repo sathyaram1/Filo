@@ -65,7 +65,8 @@
       if (!r || !r.width) { radice.style.visibility = 'hidden'; return; }
       radice.style.visibility = '';
       let b = { x: r.left, y: r.top, w: r.width, h: r.height };
-      if (modo.tieni) {
+      const c = sess.stato();
+      if (modo.tieni && (c.ritaglio || c.rot || c.angolo)) {
         // L'originale ha la sua forma: sta dove sta la foto, senza spostare il resto della pagina.
         const f = sess.foto();
         const a = f.bitmap.width / f.bitmap.height;
