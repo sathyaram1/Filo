@@ -246,7 +246,7 @@ const _perProve = {
 };
 
 const api = {
-  LIMITI, VOLUTA, PUBBLICITA, ISTRUZIONI, COSA, indirizzoPerModello, gestoInParole, domanda, leggiRisposta, sitoDi,
+  LIMITI, VOLUTA, PUBBLICITA, ISTRUZIONI, COSA, indirizzoPerModello, eIndirizzoToccato, gestoInParole, domanda, leggiRisposta, sitoDi,
   noto, segnaVoluta, giudica, attivo, dimentica, configureFromSettings, usaModello, _perProve,
 };
 globalThis.SN_SCHEDE_GIUDIZIO = api;
