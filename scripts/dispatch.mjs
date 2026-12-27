@@ -312,7 +312,7 @@ if (isMainModule) {
       if (ferma) { console.error(ferma); process.exit(1); }
       const mot = opz['--motivi'] ? leggiMotivi(opz['--motivi']) : { ok: true, motivi: [] };
       if (!mot.ok) { console.error(mot.message); process.exit(1); }
-      const fuori = motiviFuoriPosto(verdict, mot.motivi) || tipoFuoriPosto(verdict, opz['--tipo']);
+      const fuori = motiviFuoriPosto(verdict, mot.motivi);
       if (fuori) { console.error(fuori); process.exit(1); }
       const s = await recordSecaudit(id, verdict, testo.testo, mot.motivi, verdict === 'fail' ? String(opz['--tipo']).trim() : '');
       if (s.rejected) esciRespinto(s);
