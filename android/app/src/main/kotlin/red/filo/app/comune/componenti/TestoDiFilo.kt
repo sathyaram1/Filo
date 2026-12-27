@@ -89,6 +89,7 @@ internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: Te
     BasicText(
         letto.colorato(Tema.accento, cresce),
         modifier
+            .mostraLaCercata(letto.testo, letto.tocchi) { posato }
             .onGloballyPositioned { dove = it.boundsInRoot() }
             .semantics {
                 if (letto.tocchi.isNotEmpty()) customActions = letto.tocchi.flatMap { tocco ->
