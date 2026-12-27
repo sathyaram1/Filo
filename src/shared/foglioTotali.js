@@ -79,22 +79,28 @@
     const pari = (a, b) => Math.abs(a - b) <= 0.011 + Math.abs(a) * 1e-9;
     const tornano = (val, somme) => val.some((n) => n) && val.every((n, i) => !n || pari(n, somme[i]));
 
-    // Le voci sotto ogni proposta, contate prima: un totale può stare in cima a ciò che somma.
-    const sotto = new Map();
-    let conta = { n: 0, somme: zeri() };
+    // I conti progressivi fino a ogni proposta: un totale può stare anche in cima a ciò che somma, e la differenza fra due
+    // punti dice quanto c'è in mezzo.
+    const fino = new Map();
+    let conta = { n: 0, somme: zeri(), poi: null };
     let ultimaConNumeri = -1;
     for (let r = primo; r < righe.length; r++) {
       if (!pieno(righe[r])) continue;
       const val = numeri(r);
       if (val.some((n) => n)) ultimaConNumeri = r;
-      if (nomi.has(r)) { sotto.set(r, conta); conta = { n: conta.n, somme: conta.somme.slice() }; sotto.get(r).fine = conta; continue; }
+      if (nomi.has(r)) {
+        fino.set(r, conta);
+        conta.poi = { n: conta.n, somme: conta.somme.slice(), poi: null };
+        conta = conta.poi;
+        continue;
+      }
       conta.n++;
       for (let i = 0; i < val.length; i++) conta.somme[i] += val[i];
     }
-    const tutteSotto = conta;
+    const infondo = conta;
     const sommaSotto = (r, val, almeno) => {
-      const da = sotto.get(r);
-      return [da.fine, tutteSotto].some((a) => a.n - da.n >= almeno && tornano(val, a.somme.map((s, i) => s - da.somme[i])));
+      const qui = fino.get(r);
+      return [qui.poi, infondo].some((a) => a.n - qui.n >= almeno && tornano(val, a.somme.map((s, i) => s - qui.somme[i])));
     };
 
     const tutto = zeri();
