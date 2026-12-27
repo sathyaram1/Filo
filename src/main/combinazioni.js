@@ -38,11 +38,13 @@ function nodoDi(frame) {
   try { return frame && !frame.detached ? frame.frameTreeNodeId : null; } catch (_) { return null; }
 }
 
-// Quello che la pagina dice di sé (COMBINAZIONI_STATO): dove sta il fuoco, se il puntatore è lì, la ricevuta.
-function daPagina(sender, msg) {
+// Quello che la pagina dice di sé (COMBINAZIONI_STATO): dove sta il fuoco, se il puntatore è lì, la ricevuta. Alla
+// ricevuta di Incolla si risponde con gli appunti: solo al documento a cui è andato il tasto, una volta, nella forma del
+// suo campo (#2557). Li legge il main, come per l'icona Incolla nello strato: il sito resta senza il permesso.
+async function daPagina(sender, msg) {
   const wc = sender && sender.wc;
   const nodo = nodoDi(sender && sender.frame);
-  if (!vivo(wc) || nodo == null || !msg) return false;
+  if (!vivo(wc) || nodo == null || !msg) return { ok: false };
   const s = stato(wc);
   if (msg.inizio === true && nodo === nodoDi(wc.mainFrame)) { s.fuoco.clear(); s.dentro = false; s.frame = null; }
   if (typeof msg.fuoco === 'string') { s.fuoco.set(nodo, msg.fuoco); s.sentita = true; }
