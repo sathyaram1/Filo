@@ -175,30 +175,7 @@ function bytesDaDataUrl(dataUrl) {
   } catch (_) { return null; }
 }
 
-// Dove mettere il file: in test si salva diretto (il dialogo nativo non è automatizzabile), altrimenti «Salva come…»
-// pre-compilato con la cartella Download e il nome dedotto. Non rigetta MAI: l'esito è nel valore.
-async function scegliDestinazione(wc, sender, winOf, filename) {
-  const path = require('node:path');
-  const fs = require('node:fs');
-  const { dialog, app, BrowserWindow } = require('electron');
-  const testDir = require('../../variabiliDiProva').variabileDiProva('FILO_DOWNLOAD_DIR');
-  if (testDir) {
-    try { fs.mkdirSync(testDir, { recursive: true }); } catch (_) {}
-    return { filePath: path.join(testDir, filename) };
-  }
-  try {
-    // Dopo la domanda sul programma la scheda può essere già chiusa; un «Riprova» dai Download non ha una scheda.
-    const win = (wc && !wc.isDestroyed() && BrowserWindow.fromWebContents(wc)) || (sender && winOf(sender))
-      || BrowserWindow.getFocusedWindow() || null;
-    const opts = { defaultPath: path.join(app.getPath('downloads'), filename) };
-    const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts);
-    // Annullato dall'utente: non è un errore, nessun toast.
-    if (res.canceled || !res.filePath) return { cancelled: true };
-    return { filePath: res.filePath };
-  } catch (e) {
-    return { error: e?.message || 'dialogo non disponibile' };
-  }
-}
+const { scegliDestinazione } = require('../destinazioneFile');
 
 module.exports = function register(on, ctx) {
   const { MSG, winOf, modelGate, controllaUscita: portaUscite, apriDaFilo, contattabilePrimaDelClic } = ctx;
