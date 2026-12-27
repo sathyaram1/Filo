@@ -136,7 +136,7 @@ class SchedeInGiudizio {
         g.url = meta;
       }
       const esito = await entro(Giudizio.giudica(
-        { pagina: g.pagina, titolo: g.titolo, gesto: g.gesto, url: g.url },
+        { pagina: g.pagina, titolo: g.titolo, gesto: g.gesto, url: g.url, scritte: g.scritte },
         { finestra: this.incognito ? this : null, wc: g.apritrice },
       ), Giudizio.LIMITI.ATTESA_MS);
       if (tab._giudizio !== g) return;
