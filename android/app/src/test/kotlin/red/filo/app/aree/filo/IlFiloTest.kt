@@ -608,6 +608,42 @@ class IlFiloTest {
     }
 }
 
+private object DomandeDiProva : Area {
+    override val nome = "domande_di_prova"
+    val finte = DomandeFinte()
+    override fun domande(servizi: Servizi) = finte
+}
+
+class ConLeDomande : FiloApp() {
+    override val elenco = listOf(Casa.senzaAvvio(), DomandeDiProva, IlFilo)
+}
+
+/** Con un'area che manda le domande, sotto i messaggi c'è ciò che dice lei. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = ConLeDomande::class, qualifiers = "w411dp-h891dp-mdpi")
+class IlFiloConLeDomandeTest {
+    @get:Rule
+    val schermo = createAndroidComposeRule<AttivitaPrincipale>()
+
+    @Test
+    fun `una conferma si dà dal filo, e una domanda a cui si sta rispondendo non aspetta la rete`() {
+        val servizi = (schermo.activity.application as FiloApp).servizi
+        val domanda = runBlocking {
+            servizi.filo.aggiungi(CosaNelFilo.Domanda("scrivi a Persona Inventata")).id.also {
+                servizi.archivio.frasi().aggiungi(RigaFrase(testo = "scrivi", allegati = "[]", scritta = 1, evento = it, perche = ErroreModello.RETE))
+            }
+        }
+        var dette = 0
+        schermo.runOnUiThread { servizi.navigazione.apri(Navigazione.FILO) }
+        schermo.waitUntil(5_000) { schermo.onAllNodes(hasText("scrivi a Persona Inventata")).fetchSemanticsNodes().isNotEmpty() }
+        schermo.onNodeWithText("parte appena c'è rete", substring = true).assertDoesNotExist()
+        DomandeDiProva.finte.stati.value = mapOf(domanda to SottoIlMessaggio("Mandare il messaggio?", risposte = listOf(VoceDiMenu("Sì") { dette++ }, VoceDiMenu("No") {})))
+        schermo.waitUntil(5_000) { schermo.onAllNodes(hasText("Mandare il messaggio?")).fetchSemanticsNodes().isNotEmpty() }
+        schermo.onNodeWithText("Sì").performClick()
+        assertEquals(1, dette)
+    }
+}
+
 /** Con Filo chiuso il tocco su una notifica passa da un'altra strada: la finestra nasce con quella richiesta. */
 @RunWith(AndroidJUnit4::class)
 @Config(application = ConIlFilo::class, qualifiers = "w411dp-h891dp-mdpi")
