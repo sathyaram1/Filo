@@ -155,6 +155,8 @@
       let ultimo = null;
       let dopoSpazio = true;
       for (const n of testi) {
+        // Dentro un campo di immissione il formato vuole solo testo.
+        if (['text-input', 'drop-down'].includes(n.parentElement.localName)) { dopoSpazio = false; continue; }
         const P = n.parentElement.closest('*|p, *|h');
         if (P !== ultimo) { ultimo = P; dopoSpazio = true; }
         const t = n.textContent;
