@@ -210,10 +210,23 @@ async function salvaCopia(id, { nome, bytes, wc, pri }) {
   } catch (e) { return { ok: false, motivo: motivoDaErrore(e) }; }
 }
 
-// Per trascinare un file fuori il sistema ne vuole uno vero: sta in una cartella sua, tolta alla prossima partenza.
+// Per trascinare un file fuori il sistema ne vuole uno vero: sta in una cartella sua, tolta alla chiusura di Filo.
 const pronte = new Map();
 const cartellaPronte = () => path.join(require('electron').app.getPath('temp'), `filo-copie-${process.pid}`);
+// Un Filo caduto lascia le sue: se ne vanno quando quel processo non c'è più.
+let pulite = false;
+async function pulisciCadute() {
+  if (pulite) return;
+  pulite = true;
+  const temp = require('electron').app.getPath('temp');
+  for (const n of await fs.promises.readdir(temp).catch(() => [])) {
+    const m = /^filo-copie-(\d+)$/.exec(n);
+    if (!m || Number(m[1]) === process.pid) continue;
+    try { process.kill(Number(m[1]), 0); } catch (e) { if (e.code === 'ESRCH') await fs.promises.rm(path.join(temp, n), { recursive: true, force: true }).catch(() => {}); }
+  }
+}
 async function preparaCopia(id, { nome, bytes }) {
+  pulisciCadute().catch(() => {});
   const chiave = crypto.randomBytes(16).toString('base64url');
   const dir = path.join(cartellaPronte(), chiave);
   await fs.promises.mkdir(dir, { recursive: true });
