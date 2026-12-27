@@ -705,7 +705,7 @@ for (const [nome, { cosa, visto }] of Object.entries(DOMANDE_DELLA_PAGINA)) {
       const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
       await page.click('#b');
       await inGiudizio(app);
-      await expect.poll(() => app.evaluate(() => globalThis.__wcNascosto._filoInGiudizio.quante()), { timeout: 8000, message: 'la pagina ha chiesto' }).toBeGreaterThan(0);
+      await expect.poll(() => nascosta(app, 'return t._giudizio.coda.length'), { timeout: 8000, message: 'la pagina ha chiesto' }).toBeGreaterThan(0);
       expect(await visto({ app, shell })).toBe(false);
       await rispondi(app);
       if (esito === 'voluta') await expect.poll(() => visto({ app, shell }), { timeout: 8000 }).toBe(true);
