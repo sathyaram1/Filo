@@ -258,6 +258,116 @@ test('tasto destro, correzione a parole, sospensione, eliminazione e ritorno; un
   await expect(c).toHaveCount(1);
 });
 
+test('un giro legge le pagine come le vede chiunque, porta tutte le novità di una pagina, e dice perché si è fermato', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await prepara(app);
+  const url = testServer.html(`<html><head><title>Concerti</title></head><body><main><h1>Concerti a Torino</h1><p>${'Il 3 marzo suona A, il 4 marzo suona B, il 5 marzo suona C. '.repeat(8)}</p><p id="c"></p></main>
+<script>document.getElementById('c').textContent = 'Biscotto: ' + (document.cookie || 'nessuno');</script></body></html>`, { pubblico: true });
+  // Il caso peggiore: accessi concessi alle letture della chat, un login su quel sito, e la pagina aperta in una scheda.
+  await app.evaluate(async ({ session }, origin) => {
+    await globalThis.SN_STORAGE.updateSettings({ letturaPagineAccessi: 'con' });
+    await session.defaultSession.cookies.set({ url: origin, name: 'login', value: 'UTENTE_LOGGATO' });
+    await globalThis.SN_COMPITI_RICORRENTI_MAIN.crea({ titolo: 'Concerti a Torino', testo: 'Cerca i concerti annunciati a Torino.', cadenza: 'settimana' });
+  }, testServer.originPubblico);
+  const scheda = await openTab(url);
+  await expect(scheda.locator('#c')).toContainText('UTENTE_LOGGATO');
+  const page = await openTab(PAGINA);
+  await compito(page, 'Concerti').click();
+  const nov = (titolo) => s('novita', { titolo, testo: 'Al palazzetto.', perche: 'Hai chiesto i concerti.', fonte: url });
+  await copione(app, 'giro', [[s('leggi', { url })], [nov('A suona il 3 marzo'), nov('B suona il 4 marzo'), nov('C suona il 5 marzo')]]);
+  await page.getByRole('button', { name: 'Lancia adesso' }).click();
+  await expect(page.locator('.ric-risultato')).toHaveCount(3, { timeout: 30_000 });
+  await fatto(page);
+  await expect(page.locator('.ric-risultati')).not.toContainText('Cosa è cambiato');
+  const letto = (await chiamate(app, 'giro')).at(-1).messages.filter((m) => m.role === 'tool').map((m) => m.content).join('\n');
+  expect(letto).toContain('Biscotto: nessuno');
+  expect(letto).not.toContain('UTENTE_LOGGATO');
+
+  // Troppi passaggi non è troppa spesa.
+  await copione(app, 'giro', Array.from({ length: 16 }, () => [s('cerca', { query: 'concerti' })]));
+  await page.getByRole('button', { name: 'Lancia adesso' }).click();
+  await expect(compito(page, 'Concerti')).toContainText('niente di nuovo, fermato dopo troppi passaggi', { timeout: 40_000 });
+
+  // Con la riflessione spenta la pagina non promette corse.
+  await expect(compito(page, 'Concerti')).toContainText('Prossima corsa');
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ riflessione: { ...(await globalThis.SN_STORAGE.getSettings()).riflessione, acceso: false } });
+    await globalThis.SN_COMPITI_RICORRENTI_MAIN.crea({ titolo: 'Treni', testo: 'Cerca gli scioperi.', cadenza: 'settimana' });
+  });
+  await expect(page.locator('#spenta')).toBeVisible();
+  await compito(page, 'Treni').click();
+  await expect(compito(page, 'Concerti')).not.toContainText('Prossima corsa');
+  await expect(page.locator('#scheda')).not.toContainText('parte da solo');
+  await page.screenshot({ path: `${SHOTS}/ricorrenti-spenta.png` });
+});
+
+test('i dati dei bonus: quello che è scritto conta anche senza Invio, cancellati non tornano, ed eliminare chiede prima', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await prepara(app);
+  const page = await openTab(`${PAGINA}#bonus`);
+  const casella = page.locator('#bonusDetto');
+
+  // Cancellati mentre Filo risponde: la risposta che arriva dopo non li riporta.
+  await copione(app, 'avvio', [[s('profilo', { comune: 'Torino' })], 'Segnato.', { dopo: 1500, poi: [s('profilo', { disabilita: 'un figlio' })] }, 'Anche questo.']);
+  await casella.fill('vivo a Torino');
+  await casella.press('Enter');
+  await expect(page.locator('.ric-dato')).toHaveCount(1);
+  await casella.fill('mio figlio ha una disabilità');
+  await casella.press('Enter');
+  await page.getByRole('button', { name: 'Cancella i miei dati' }).click();
+  await clickConfirm(page, 'ok');
+  await expect(page.locator('.ric-dato')).toHaveCount(0);
+  await page.waitForTimeout(2000);
+  await expect(page.locator('.ric-dato')).toHaveCount(0);
+  await expect(page.locator('.ric-chat [data-di]')).toHaveCount(0);
+  await expect(page.locator('.ric-errore')).toHaveCount(0);
+  expect(existsSync(join(await dati(app), 'profilo-bonus.bin'))).toBe(false);
+
+  // Eliminare con dei dati dentro li cancella: si chiede.
+  await app.evaluate(() => { globalThis.__ric.copioni.avvio.length = 0; });
+  await copione(app, 'avvio', [[s('profilo', { comune: 'Torino' })], 'Segnato.']);
+  await casella.fill('vivo a Torino');
+  await casella.press('Enter');
+  await expect(page.locator('.ric-dato')).toHaveCount(1);
+  await menuSu(app, page, compito(page, 'Bonus'), 'Elimina');
+  await expect.poll(() => confirmText(page)).toContain('Cancella per sempre anche i dati');
+  await clickConfirm(page, 'cancel');
+  await expect(page.locator('.ric-dato')).toHaveCount(1);
+
+  // Se Filo non riesce a leggerlo la ricerca non parte senza, e le parole restano; al secondo tentativo partono coi dati.
+  await copione(app, 'avvio', ['rotto', [s('profilo', { famiglia: 'due bambini piccoli' })], 'Segnato.']);
+  await casella.fill('due bambini piccoli');
+  await page.getByRole('button', { name: 'Comincia a cercare' }).click();
+  await expect(page.locator('.ric-errore')).toContainText('Non riuscito');
+  await expect(casella).toHaveValue('due bambini piccoli');
+  await expect(compito(page, 'Bonus')).toContainText('Da avviare');
+  await page.getByRole('button', { name: 'Comincia a cercare' }).click();
+  await expect(page.locator('.ric-dato', { hasText: 'due bambini piccoli' })).toHaveCount(1);
+  await expect(compito(page, 'Bonus')).toContainText(/Oggi: niente di nuovo/, { timeout: 30_000 });
+});
+
+test('chi usa un modello venduto solo da chi lo fa: i dati dei bonus vanno a un altro dei suoi, o Filo dice che nessuno va bene', async ({ app, openTab }) => {
+  await prepara(app);
+  const modelli = (quali) => app.evaluate(async (_e, quali) => {
+    const { models } = globalThis.SN_TEST_MODELS;
+    const A = globalThis.SN_CONST.ACTIONS;
+    await globalThis.SN_STORAGE.updateSettings({ models: quali === 'tutti' ? Object.fromEntries(Object.keys(models).map((k) => [k, 'claude'])) : { ...models, [A.COMPITO_RICORRENTE]: 'claude' } });
+  }, quali);
+  const page = await openTab(`${PAGINA}#bonus`);
+  const manda = async (x) => { await page.locator('#bonusDetto').fill(x); await page.locator('#bonusDetto').press('Enter'); };
+  await modelli('uno');
+  await copione(app, 'avvio', ['Dove vivi?']);
+  await manda('ciao');
+  await expect(page.locator('.ric-chat [data-di="assistant"]')).toHaveText('Dove vivi?');
+  const [c] = await chiamate(app, 'avvio');
+  expect(c.zdr).toBe(true);
+  expect(c.modelli.join()).not.toContain('anthropic/');
+  await modelli('tutti');
+  await manda('vivo a Torino');
+  await expect(page.locator('.ric-errore')).toContainText('Nessuno dei modelli impostati è venduto da chi si impegna a non conservare i dati');
+  expect(await chiamate(app, 'avvio')).toHaveLength(1);
+});
+
 test('il cerca bonus: la chat spiega perché, il profilo sta cifrato e non esce verso Filo né in un feedback, e cancellarlo toglie tutto', async ({ app, openTab }) => {
   test.setTimeout(150_000);
   await prepara(app);
