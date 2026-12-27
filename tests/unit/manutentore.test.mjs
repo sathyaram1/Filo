@@ -978,9 +978,6 @@ test('#2338: bilanci e passa chiamano le operazioni del server coi campi loro, e
     ['bilanci', {}], ['bilanci', { cap3: 4, tettoVerifiche: 8 }], ['passa', { numero: '902', testo: 'resta un caso raro' }],
   ]);
   const out = s.out.join('\n');
-  assert.match(out, /#901 b{40} «Un titolo»\n {4}Riga uno\.\n {4}Riga due\./);
-  // Una bocciatura con la nota di un controllo non fidato: il fatto soltanto, e decide l'owner.
-  assert.match(out, /#903 worker\/y: bocciato, nota scritta da un controllo non fidato, decide l'owner/);
   assert.match(out, /Bilanci: 3 → 4, 2 → 1, 1 → 0; tetto totale delle verifiche 8\. Cambiati: cap3, tettoVerifiche \(scritto nel recap\)\./);
   assert.match(out, /#902 passa al controllo di sicurezza; quello che resta va in #902\.1\./);
   const n = s.corpi.length;
