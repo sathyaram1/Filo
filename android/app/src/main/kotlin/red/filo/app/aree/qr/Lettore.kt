@@ -74,7 +74,7 @@ internal object Lettore {
         val interi = con(luce, ::HybridBinarizer) + con(piccola, ::HybridBinarizer) + con(luce, ::GlobalHistogramBinarizer)
         val trovati = interi.ifEmpty { con(luce, ::HybridBinarizer, contrario = true) + con(piccola, ::GlobalHistogramBinarizer) + listOf(true, false).flatMap { con(luce.stretta(it), ::HybridBinarizer) } }
             // Un codice piccolo in una schermata piena di scritte: da solo nel suo pezzo si trova.
-            .ifEmpty { pezzi(luce).flatMap { (p, x, y) -> con(p, ::HybridBinarizer, intero = luce, x = x, y = y) } }
+            .ifEmpty { pezzi(luce).flatMap { (p, x, y) -> con(p, ::HybridBinarizer, intero = luce, x = x, y = y) }.toList() }
         return trovati.sortedBy { it.dalCentro }.distinctBy { it.testo }
     }
 
