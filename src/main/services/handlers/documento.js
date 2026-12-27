@@ -49,6 +49,11 @@ module.exports = function registra(on, ctx) {
     if (!v || !v.da) return { ok: false };
     let nome = '';
     try { nome = new URL(v.da.url).hostname.replace(/^www\./, ''); } catch (_) { return { ok: false }; }
+    // La copia la mostra l'Aiuto di quella pagina: dove Filo è spento non comparirebbe.
+    try {
+      const i = await globalThis.SN_STORAGE.getSettings();
+      if ((i.featureFlags && i.featureFlags.help === false) || require('./filoSpento').vociCheSpengono(i.blocklist || [], [v.da.url]).length) return { ok: false };
+    } catch (_) {}
     return { ok: true, nome, titolo: v.da.titolo || '', aperta: !!D.schedaDi(v.da.url, s.win) };
   }));
   on(MSG.DOCUMENTO_RIMANDA, dallaPagina((m, s) => D.rimanda(m.id, { ...s, chiave: m.chiave, testo: m.testo })));
