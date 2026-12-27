@@ -184,7 +184,7 @@
       try {
         const r = await sendToMain({ type: ROUTINE_LOG_GET });
         if (!r || r.ok === false) { mgChannelSection.hidden = true; return; }
-        renderChannelLog(r.rejections, r.comparisons, r.postiLasciati, r.letture);
+        renderChannelLog(r.rejections, r.comparisons, r.letture);
       } catch (err) {
         console.error('[manage] caricamento registri canale fallito:', err);
         mgChannelSection.hidden = true;
