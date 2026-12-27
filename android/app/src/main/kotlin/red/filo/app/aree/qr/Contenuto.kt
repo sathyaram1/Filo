@@ -49,6 +49,7 @@ internal fun contenutoDi(testo: String): Contenuto {
         "url", "urlto" -> return Indirizzo.leggi(Regex("https?://.*", RegexOption.IGNORE_CASE).find(t)?.value ?: t.substringAfterLast(':'))?.let(::webODiUnApp) ?: Contenuto.Testo(testo)
         "otpauth", "otpauth-migration" -> return Contenuto.Segreto(t)
         "market" -> return Regex("[?&]id=([\\w.]+)").find(t)?.groupValues?.get(1).let { Contenuto.Negozio(it, if (it == null) t else "market://details?id=$it") }
+        "geo" -> return luogo(t) ?: Contenuto.Testo(testo)
         "satispay" -> return Contenuto.Pagamento(listOf(SATISPAY), t, null)
         in MONETE -> return Contenuto.Pagamento(emptyList(), t, null)
     }
