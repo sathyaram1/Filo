@@ -92,9 +92,9 @@ const piatto = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/
 async function candidate({ cartella = '', parole = [], dal = '', al = '' } = {}, luogo = null) {
   const d = luogo || await dove(cartella);
   const { siLegge } = require('./immagineRidotta');
-  const vuoto = { voci: [], nominate: 0, nuvola: 0, negate: [], ...d };
+  const vuoto = { voci: [], nominate: 0, nuvola: 0, negate: [], pieno: false, ...d };
   if (d.rete || d.manca || !d.cartelle.length) return vuoto;
-  const { trovati, negate } = await Indice.elenca(d.cartelle, siLegge);
+  const { trovati, negate, pieno } = await Indice.elenca(d.cartelle, siLegge);
   let nuvola = 0;
   let voci = [];
   for (const [file, st] of trovati) {
