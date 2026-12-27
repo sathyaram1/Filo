@@ -5,6 +5,7 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.Rientro
 
 internal val TETTO = Impostazione.intero("chiedi.tetto", 20, 1..1000, Rientro.IL_PIU_BASSO)
 internal val MODELLO = Impostazione.scelta("chiedi.modello", ModelloClaude.OPUS)
