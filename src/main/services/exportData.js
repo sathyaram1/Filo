@@ -200,21 +200,15 @@ function togliSegreti(dati, filo) {
   const G = guardiano();
   const daTogliere = [...segreti.values()].map((x) => G.segretoDi(x)).filter((x) => x.v.length >= x.min)
     .map((x) => x.v).sort((a, b) => b.length - a.length);
-<<<<<<< ORIG_HEAD
-  const trova = cercatori(daTogliere);
-  if (daTogliere.length) oscura(dati, trova);
-  if (!daTogliere.length || !filo || !filo.length) return { filo, proxy };
-  return { filo: Buffer.from(sostituisci(Buffer.isBuffer(filo) ? filo.toString('utf8') : String(filo), trova), 'utf8'), proxy };
-=======
-  if (daTogliere.length) oscura(dati, daTogliere);
   if (!daTogliere.length) return { filo, proxy };
+  const trova = cercatori(daTogliere);
+  oscura(dati, trova);
   const pulito = (blocco) => {
     const testo = blocco.toString('utf8');
-    const senza = sostituisci(testo, daTogliere);
+    const senza = sostituisci(testo, trova);
     return senza === testo ? blocco : Buffer.from(senza, 'utf8');
   };
   return { filo: filo.map(pulito), proxy };
->>>>>>> origin/main
 }
 
 // I pezzi dello ZIP a partire dallo storage Filo e, se c'è, dal filo (Buffer, testo o i blocchi di ilFilo.esporta).
