@@ -2,7 +2,7 @@
 // scorrimento. La logica sta in src/shared/foglioLettura.js e foglioVista.js; qui passano solo domande e risposte.
 'use strict';
 
-importScripts(...['Zip', 'Formati', 'Xlsx', 'Ods', 'Xls', 'Testo', 'Lettura', 'Tipi', 'Totali', 'Vista'].map((n) => `filo://shared/foglio${n}.js`));
+importScripts(...['Zip', 'Formati', 'Xlsx', 'Ods', 'Xls', 'Testo', 'Lettura', 'Tipi', 'Totali', 'Vista'].map((n) => `filo://shared/foglio${n}.js`), 'filo://shared/novita.js');
 
 let vista = null;
 
