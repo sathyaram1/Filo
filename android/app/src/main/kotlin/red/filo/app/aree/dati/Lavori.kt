@@ -185,7 +185,7 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
             turno.withLock {
                 val esito = salvato(dove)
                 withContext(NonCancellable) {
-                    riconta()
+                    runCatching { riconta() }
                     // Per ultimo: chi lo vede può già chiedere altro.
                     _salvataggio.value = esito
                     finito(SCHERMATA_SALVA, esito is Salvataggio.Fatto, if (esito is Salvataggio.Fatto) "Dati salvati" else "I dati non sono stati salvati")
