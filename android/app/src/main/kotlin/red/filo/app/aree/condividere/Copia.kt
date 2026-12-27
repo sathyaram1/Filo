@@ -1,6 +1,7 @@
 package red.filo.app.aree.condividere
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
