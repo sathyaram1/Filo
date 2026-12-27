@@ -329,6 +329,24 @@ async function salvaFoto(a, dataUrl, t) {
   } catch (_) { v.fail(); return { ok: false, frase: 'Non sono riuscito a salvare la foto nei Download.' }; }
 }
 
+// Il video, o il fotogramma copiato, trascinato fuori dalla scheda come da una cartella del sistema.
+async function trascina(a, { dataUrl = '', t = 0 }) {
+  let file = a.percorso;
+  try {
+    if (dataUrl) {
+      if (typeof dataUrl !== 'string' || dataUrl.length > FOTO_MAX || !FOTO.test(dataUrl)) return { ok: false };
+      const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'filo-foto-'));
+      file = path.join(dir, downloads().safeName(`${senzaEstensione(nomeDi(a.url, a.percorso)).slice(0, 90)} ${T(t).replace(/:/g, '.')}.png`));
+      await fsp.writeFile(file, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
+      // Chi riceve il file lo legge al rilascio: dopo un'ora non serve più a nessuno.
+      setTimeout(() => fs.rm(dir, { recursive: true, force: true }, () => {}), 3600 * 1000).unref();
+    }
+    if (!file) return { ok: false };
+    a.wc.startDrag({ file, icon: await require('./aiutoDocumenti').iconaDi(file) });
+    return { ok: true };
+  } catch (_) { return { ok: false, frase: 'Non sono riuscito a prendere il file: aprilo dalla sua cartella e trascinalo da lì.' }; }
+}
+
 // ── La chat ──────────────────────────────────────────────────────────────────
 
 const T = (s) => L().tempo(s);
