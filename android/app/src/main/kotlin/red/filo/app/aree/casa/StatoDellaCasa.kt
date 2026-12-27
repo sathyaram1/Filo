@@ -23,6 +23,7 @@ import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.EsitoApertura
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.RIMETTI
