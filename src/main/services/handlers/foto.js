@@ -101,6 +101,9 @@ module.exports = function register(on, ctx) {
     }
     if (op === 'presa') return { ok: require('../fotoParole').risposta(msg.gettone, msg.esito, sender.wc) };
     if (!dallaPagina(origin)) return { ok: false, code: 'forbidden' };
+    const mia = !id || !padroni.has(id) || padroni.get(id) === (sender.wc && sender.wc.id);
+    if (op === 'mia') return { ok: true, si: mia };
+    if (!mia && ['dati', 'conserva', 'scrivi', 'sostituisci'].includes(op)) return { ok: false, motivo: 'altrove' };
     if (op === 'dati') {
       const v = msg.gettone && tenute.get(String(msg.gettone));
       if (v) { v.dati = globalThis.SN_DATI_PERSONALI.pulisci(msg.dati); return { ok: true }; }
