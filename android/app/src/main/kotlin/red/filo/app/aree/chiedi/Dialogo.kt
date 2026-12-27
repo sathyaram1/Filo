@@ -400,7 +400,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         nonPartita()
     }
 
-    private suspend fun nonPartita() { runCatching { salva(dati.copy(fermo = Fermo.ALTRO, nota = "non è partita", fermaDal = attrezzi.adesso())) } }
+    private suspend fun nonPartita() { runCatching { salva(dati.copy(fermo = Fermo.ALTRO, nota = Dati.NON_PARTITA, fermaDal = attrezzi.adesso())) } }
 
     private suspend fun chiudiRisposta(com: String) {
         val id = dati.risposta ?: return
