@@ -550,7 +550,7 @@
   }
 
   global.SN_FOTO_RITOCCO = Object.freeze({
-    sessione, ascolta, avviso, ricorda, carica, daMenu,
+    sessione, ascolta, avviso, ricorda, carica, daMenu, diceDove,
     annullaCon(f) { annullaPagina = f; },
     ricordo: () => ({ ...ricordo }),
     attiva: () => attiva,
