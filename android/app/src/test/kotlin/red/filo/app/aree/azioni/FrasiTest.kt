@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.comune.PrimaLeFrasi
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parola
