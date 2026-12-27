@@ -115,11 +115,11 @@ class FileSulTelefonoTest {
             }
         }
         val trovafile = File.trovafile(servizi)
-        schermo.waitUntil("l'elenco dei file", 30_000) { trovafile.indice.adessoCe != null }
+        aspetta("l'elenco dei file", 30_000) { trovafile.indice.adessoCe != null }
 
         val arrivo = SystemClock.elapsedRealtime()
         arrivaUnPdf()
-        schermo.waitUntil("trovato dal testo", 30_000) { trovafile.tutti("consuntivo spese").second.file.isNotEmpty() }
+        aspetta("trovato dal testo", 30_000) { trovafile.tutti("consuntivo spese").second.file.isNotEmpty() }
         val attesa = SystemClock.elapsedRealtime() - arrivo
         Log.i("FiloProve", "un PDF nuovo si trova dal testo dopo $attesa ms")
         assertTrue("dopo $attesa ms", attesa < 15_000)
