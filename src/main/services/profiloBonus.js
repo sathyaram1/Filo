@@ -57,10 +57,11 @@ function salva(nuovo) {
   return nuovo;
 }
 // Sincrone di proposito: due modifiche insieme non si pestano.
-const cambia = (fn) => { const s = leggi(); return salva({ ...s, ...fn(s) }); };
+const cambia = (fn) => { const s = leggi(); return chiuso ? s : salva({ ...s, ...fn(s) }); };
 
 function impostaCampi(campi) {
   const s = leggi();
+  if (chiuso) return { profilo: s.profilo, errori: [ILLEGGIBILE] };
   const { profilo, errori } = C().profiloCon(s.profilo, campi);
   if (JSON.stringify(profilo) !== JSON.stringify(s.profilo)) salva(conVersione({ ...s, profilo }));
   return { profilo, errori };
