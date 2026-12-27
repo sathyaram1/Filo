@@ -135,7 +135,7 @@ class ComponentiTest {
     fun `ogni testo tagliato si legge intero, anche senza un menu dell'area`() {
         val lungo = DieciRighe
         mostra {
-            Column(Modifier.padding(top = 300.dp)) {
+            Column(Modifier.padding(top = 100.dp)) {
                 RigaDiTesto("Corta", sotto = lungo) {}
                 IconaColNome(lungo, icona = null) {}
                 MessaggioDelFilo(CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo(lungo)))) { fatti += "apre" }
