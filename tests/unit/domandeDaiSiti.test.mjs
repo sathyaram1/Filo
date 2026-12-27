@@ -450,6 +450,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   // La ricevuta di un documento lasciato, arrivata in ritardo, non vale per quello nuovo.
   const lasciata = schedaFinta(P);
   arriva(lasciata);
+  await mostra(lasciata);
   lasciata.mainFrame = { ...lasciata.mainFrame, processId: 7, routingId: 2 };
   clic(lasciata);
   const vecchio = { processId: 5, routingId: 1 };
