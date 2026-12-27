@@ -196,7 +196,8 @@
   }
 
   // ── La riga del mattino ──────────────────────────────────────────────────────
-  // Voci: { id, k: 'fatta' | 'proposta', testo, fonte, perche, argomento, titolo, cambi?, azione?, stato? }.
+  // Voci: { id, k: 'fatta' | 'proposta', testo, fonte, perche, argomento, titolo, cambi?, azione?, stato? }. Quelle dei compiti
+  // ricorrenti sono k 'trovato' con { compito, risultato, fonte: indirizzo, data?, quanti?, chiesto? }.
   function quando(ts) {
     const h = new Date(ts).getHours();
     return h >= 20 || h < INIZIO_GIORNO + 2 ? 'Stanotte' : 'Mentre non c’eri';
