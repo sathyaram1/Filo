@@ -73,7 +73,7 @@ async function servizi(app, giri) {
   });
 }
 
-test('«metti uno sfondo naturalistico»: lo sfondo cambia da solo, le alternative stanno sotto, un clic lo cambia e Annulla lo riporta', async ({ app }) => {
+test('«metti uno sfondo naturalistico»: lo sfondo cambia da solo, le alternative stanno sotto, un clic lo cambia e Annulla lo riporta', async ({ app, shell }) => {
   test.setTimeout(120_000);
   await servizi(app, [
     strumento('web', { azione: 'immagini', query: 'nature landscape', sfondo: 'metti' }), { text: 'Ho messo un prato.' },
