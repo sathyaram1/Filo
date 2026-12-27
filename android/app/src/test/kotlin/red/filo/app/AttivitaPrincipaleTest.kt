@@ -43,6 +43,19 @@ class AttivitaPrincipaleTest {
     }
 
     @Test
+    fun `uscire da Filo mette da parte la frase a metà, e dopo un riavvio c'è ancora`() {
+        fun riaperta() = bozzaRicordata(schermo.activity, CoroutineScope(Dispatchers.Default))
+        servizi.bozza.allega(Allegato.Link("https://esempio.it"))
+        schermo.onNode(hasSetTextAction()).performClick()
+        schermo.onNode(hasSetTextAction()).performTextInput("ricordami di chiamare la")
+        schermo.waitForIdle()
+        schermo.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        schermo.waitUntil(5_000) { riaperta().lasciate.value.isNotEmpty() }
+        assertTrue("la barra è vuota", riaperta().contenuto.value.vuoto)
+        assertEquals(Bozza.Contenuto("ricordami di chiamare la", listOf(Allegato.Link("https://esempio.it"))), riaperta().lasciate.value.single().contenuto)
+    }
+
+    @Test
     fun `all'avvio non si chiede niente, e ciò che vuole un permesso resta spento`() {
         schermo.waitForIdle()
         val attivita = schermo.activity
