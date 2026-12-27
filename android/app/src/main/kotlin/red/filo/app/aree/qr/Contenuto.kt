@@ -41,6 +41,8 @@ internal fun contenutoDi(testo: String): Contenuto {
     val schema = Regex("^([a-z][a-z0-9+.-]*):", RegexOption.IGNORE_CASE).find(t)?.groupValues?.get(1)?.lowercase()
     when (schema) {
         "http", "https" -> return Indirizzo.leggi(t)?.let(::webODiUnApp) ?: Contenuto.Testo(testo)
+        // «URL:…», «URLTO:titolo:…»: l'indirizzo com'è scritto, senza il titolo.
+        "url", "urlto" -> return Indirizzo.leggi(Regex("https?://.*", RegexOption.IGNORE_CASE).find(t)?.value ?: t.substringAfterLast(':'))?.let(::webODiUnApp) ?: Contenuto.Testo(testo)
         "otpauth", "otpauth-migration" -> return Contenuto.Segreto(t)
         "market" -> return Regex("[?&]id=([\\w.]+)").find(t)?.groupValues?.get(1).let { Contenuto.Negozio(it, if (it == null) t else "market://details?id=$it") }
         "satispay" -> return Contenuto.Pagamento(listOf(SATISPAY), t, null)
