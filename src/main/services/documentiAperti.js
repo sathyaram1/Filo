@@ -315,7 +315,7 @@ let segrete = null;
 function eSegreto(v) {
   const C = globalThis.SN_CAMPI_SEGRETI;
   segrete = segrete || C.crea({}, () => false, { etichette: C.etichette() }).PAROLE_SEGRETE;
-  return [v.nome, v.chiave].some((n) => { const t = String(n || '').replace(/\biban\b/gi, ' '); return segrete.test(t) || /\bpuk\b/i.test(t); });
+  return [v.nome, v.chiave].some((n) => { const t = String(n || '').replace(/\biban\b|carta (?:d.|di )identit\S*/gi, ' '); return segrete.test(t) || /\bpuk\b/i.test(t); });
 }
 async function ricordi(pri) {
   if (pri && nascosto.ricordi) return nascosto.ricordi;
