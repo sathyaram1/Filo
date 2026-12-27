@@ -176,10 +176,10 @@
       const Ps = s.vuota ? [s.A.P] : fra(s.A.P, s.B.P);
       const righe = String(t).replace(/\r\n?/g, '\n').split('\n');
       const r = storia.gesto(Ps, () => {
-        let q = s.vuota ? s.A : togliFra(s.A, s.B);
-        const nati = [];
-        const c = campi.a(q.P, q.a);
-        if (c && c.tipo !== 'cella') {
+        const da = s.vuota ? s.A : togliFra(s.A, s.B);
+        const c = campi.a(da.P, da.a);
+        if (c && c.tipo !== 'cella' && !chiuso(c)) {
+          const q = da;
           const i = c.vuoto ? 0 : Math.min(q.a - c.da, c.valore.length);
           const testo = righe.join(' ');
           const v = c.vuoto ? testo : c.valore.slice(0, i) + testo + c.valore.slice(i);
