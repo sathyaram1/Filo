@@ -146,7 +146,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
 
     // Cosa si legge attorno ai file.
 
-    private fun nonTrovo(frase: Frase) = "Non trovo ${frase.descritta()}${conLeParole(frase.parole)} fra i file del telefono"
+    fun nonTrovo(frase: Frase) = "Non trovo ${frase.descritta()}${conLeParole(frase.parole)} fra i file del telefono"
     private fun conLeParole(parole: List<String>) = if (parole.isEmpty()) "" else " con “${parole.joinToString(" ")}”"
 
     /** «Foto di sabato · non so cercare “bagno” dentro le foto». Una parola di tre lettere forse si sta ancora scrivendo. */
