@@ -58,7 +58,7 @@
       conserva: (storia) => { disco('conserva', { storia }); },
       uscita: ({ blob, originale, storia }) => {
         const k = JSON.stringify(corrente(storia));
-        if (k === gia || (originale && !gia)) return null;
+        if (k === gia || (originale && !gia)) return scritture;
         gia = originale ? '' : k;
         scritture = scritture.then(async () => {
           const byte = originale ? null : new Uint8Array(await blob.arrayBuffer());
