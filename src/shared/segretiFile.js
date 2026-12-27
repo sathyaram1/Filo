@@ -183,8 +183,12 @@
     if (!/\s-/.test(t)) return;
     uno(N.COPPIA_UTENTE, 1, (_m, v) => /[A-Za-z]/.test(v) && !NON_SEGRETO.test(v));
     for (const m of t.matchAll(N.RIGA_DI_COMANDO)) { const v = m.slice(1).find(Boolean); if (v && !NON_SEGRETO.test(v)) { const k = m.index + m[0].lastIndexOf(v); metti(k, k + v.length); } }
-    for (const m of t.matchAll(N.CON_UTENTE_RIGA)) {
-      for (const x of m[0].matchAll(N.OPZIONE_PASSWORD)) if (forte(x[2])) { const k = m.index + x.index + x[0].lastIndexOf(x[2]); metti(k, k + x[2].length); }
+    let o = 0;
+    for (const riga of t.split('\n')) {
+      if (riga.includes(' -') && N.CON_UTENTE.test(riga)) {
+        for (const x of riga.matchAll(N.OPZIONE_PASSWORD)) if (forte(x[2])) { const k = o + x.index + x[0].lastIndexOf(x[2]); metti(k, k + x[2].length); }
+      }
+      o += riga.length + 1;
     }
     for (const m of t.matchAll(N.SOLO_REDIS)) { const k = m.index + m[0].lastIndexOf(m[2]); metti(k, k + m[2].length); }
   }
