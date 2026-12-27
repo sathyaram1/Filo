@@ -43,4 +43,21 @@ class InTestoTest {
         val tutti = listOf(Allegato.Testo("con \"virgolette\"\ne a capo €"), Allegato.File("content://2", "a.pdf", "application/pdf"))
         assertEquals(tutti, allegatiDaTesto(allegatiInTesto(tutti)))
     }
+
+    /** Si salvano col nome che hanno nel codice: uno nuovo si aggiunge qui, uno che sparisce o cambia ferma la lettura. */
+    @Test
+    fun `i valori fissi salvati per nome hanno ancora quel nome`() {
+        fun nomi(valori: List<Enum<*>>) = valori.joinToString(" ") { it.name }
+        assertEquals("APP CONTATTO CHAT", nomi(TipoDiVoce.entries))
+        assertEquals("NOME UTENTE MODELLO", nomi(Origine.entries))
+        assertEquals("RETE CHIAVE CREDITI TETTO ALTRO", nomi(ErroreModello.entries))
+        assertEquals("RICERCA QUATTRO_APP RIGA", nomi(RigaScelta.Dove.entries))
+        assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA", nomi(RigaScelta.Gesto.entries))
+        assertEquals("SUONA SENZA_SUONO DA_PARTE", nomi(RigaNotifica.Esito.entries))
+        assertEquals("DOVEVA_SUONARE NON_DOVEVA_SUONARE", nomi(RigaNotifica.Giudizio.entries))
+        assertEquals(
+            "PERSONE CALENDARIO FOTOCAMERA MICROFONO FOTO_E_FILE AVVISI USO_DELLE_APP NOTIFICHE NON_DISTURBARE INSTALLARE CASA ASSISTENTE",
+            nomi(Permesso.entries),
+        )
+    }
 }
