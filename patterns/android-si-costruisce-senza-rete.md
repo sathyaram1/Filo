@@ -155,6 +155,7 @@ d'uso: in cloud quegli indirizzi sono chiusi.
   senza rete 90–100 s. SDK 0,5 GB, deposito 0,5 GB, cartella di Gradle intera
   1,4 GB. A deposito pieno 0,2 s; con le librerie già lì ma un progetto cambiato,
   15–25 s.
+- 27/12, da una cartella di Gradle vuota con Maven Central del tutto irraggiungibile: la copia porta tutto in 16 s, un giro.
 - Riscrittura delle impronte: 11–12 minuti, 41 lanci; 25 in una sera di molti rifiuti. Rifatta a libreria ferma dà
   le stesse 799 impronte.
 - L'emulatore su GitHub Actions parte in 43 s.
