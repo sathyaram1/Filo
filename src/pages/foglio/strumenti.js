@@ -132,8 +132,13 @@
       let della = null;
       let giro = 0;
 
-      const { piano } = global.SN_FOGLIO_VISTA;
-      const passano = () => { const f = piano(campo.value.trim()); return f ? valori.filter((x) => piano(x.t).includes(f)) : valori; };
+      const { piano, prove } = global.SN_FOGLIO_VISTA;
+      const passano = () => {
+        const f = campo.value.trim();
+        if (!f) return valori;
+        const modi = prove(f);
+        return valori.filter((x) => { const t = piano(x.t); return modi.some((p) => p(t)); });
+      };
       function disegna() {
         const voci = passano();
         const spunta = tutti.querySelector('input');
