@@ -966,10 +966,8 @@ test('#2823.1: il contesto del mattino e la chat sfogliano il deposito; la svegl
   assert.deepEqual(await corsa(['ordine']), { esito: 0, deposito: [false] });
 });
 
-test('#2338: l4, bilanci e passa chiamano le operazioni del server coi campi loro, e gli storti non partono', async (t) => {
+test('#2338: bilanci e passa chiamano le operazioni del server coi campi loro, e gli storti non partono', async (t) => {
   const s = serverFinto(t, {
-    'l4.elenco': [200, { ok: true, bocciature: [{ num: '#901', sha: 'b'.repeat(40), titolo: 'Un titolo', motivo: 'Riga uno.\nRiga due.' }], soloFatti: [{ num: '#903', branch: 'worker/y', nonFidato: true }] }],
-    'l4.salta': [200, { ok: true, numero: '901', esito: 'attesa_server' }],
     bilanci: (b) => [200, { ok: true, bilanci: Object.assign({ cap3: 3, cap2: 1, cap1: 0, tettoVerifiche: 6 }, b.dati), ...(Object.keys(b.dati || {}).length ? { cambi: Object.keys(b.dati) } : {}) }],
     passa: [200, { ok: true, numero: '902', figli: ['#902.1'] }],
   });
