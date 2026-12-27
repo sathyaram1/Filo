@@ -97,7 +97,10 @@ td .dc-toccato::after { left: -4pt; }
 .dc-cerca-riga { display: flex; align-items: center; gap: 4px; padding: 8px; }
 .dc-cerca input[type="text"] { flex: 1; min-width: 0; font: 14px var(--sn-font); padding: 7px 9px; border: 1px solid var(--sn-border); border-radius: 6px; background: var(--sn-hover); color: var(--sn-fg); outline: none; }
 .dc-cerca input[type="text"]:focus { border-color: var(--sn-accent); }
-.dc-conta { font-size: 12px; color: var(--sn-muted); font-variant-numeric: tabular-nums; min-width: 42px; text-align: center; }
+.dc-cerca-riga .dc-tasto { padding: 6px 10px; font-size: 13px; flex: none; }
+.dc-cerca-con { padding-top: 0; }
+.dc-torna { width: auto; margin: 0 6px; color: var(--sn-accent); }
+.dc-conta {font-size: 12px; color: var(--sn-muted); font-variant-numeric: tabular-nums; min-width: 42px; text-align: center; }
 .dc-capitoli { overflow: auto; padding: 0 6px 8px; }
 .dc-capitolo { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--sn-fg); font: 13px/1.35 var(--sn-font); padding: 6px 8px; border-radius: 6px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dc-capitolo:hover { background: var(--sn-hover); }
