@@ -182,7 +182,7 @@ internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, evento: Lon
         val ancora = lettura.ancora
         servizi.filo.intorno(ancora, PASSO, PASSO).flowOn(Dispatchers.Default).catch { rotto = true }.collect { nuovo ->
             rotto = false
-            lettura.arrivano(nuovo.eventi)
+            lettura.arrivano(nuovo)
             if (lettura.segue && lettura.daTenere == null && lettura.tratto == null) lettura.daTenere = puntoDiAdesso(nuovo.eventi)
             if (ancora != null && ancora == lettura.salto) mancante = nuovo.eventi.none { it.id == ancora }
             lettura.tratto = nuovo.riusando(lettura.tratto)
