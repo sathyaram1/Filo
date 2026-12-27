@@ -69,7 +69,8 @@ internal fun rtfInTesto(da: File, a: File) = da.inputStream().buffered().use { g
                         "u" -> if (n != null) { metti((n and 0xFFFF).toChar().toString()); if (!salta) daSaltare = ripieghi }
                         "uc" -> ripieghi = n ?: 1
                         "ansicpg" -> alfabeto = runCatching { Charset.forName("windows-$n") }.getOrDefault(alfabeto)
-                        "bin" -> repeat(n ?: 0) { leggi.read() }
+                        // Quanti byte saltare lo dice il file, e può dirne più di quanti ne ha: alla fine ci si ferma.
+                        "bin" -> leggi.skip((n ?: 0).toLong().coerceAtLeast(0))
                         in SEGNI_RTF -> metti(SEGNI_RTF.getValue(parola.toString()))
                         in SENZA_PAROLE -> salta = true
                     }
