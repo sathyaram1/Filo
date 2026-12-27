@@ -20,13 +20,17 @@ internal sealed interface Contenuto {
         enum class Chiusa { APERTA, WPA, WPA3, ALTRO }
     }
     data class Persona(
-        val nome: String, val telefoni: List<String>, val posta: List<String>, val azienda: String?, val ruolo: String?, val dove: String?, val siti: List<String>, val nota: String?,
+        val nome: String, val telefoni: List<String>, val posta: List<String>, val azienda: String?, val ruolo: String?, val dove: List<String>, val siti: List<String>, val nota: String?,
     ) : Contenuto
     data class Telefono(val numero: String) : Contenuto
-    data class Sms(val numero: String, val testo: String?) : Contenuto
-    data class Posta(val a: String, val oggetto: String?, val testo: String?) : Contenuto
-    data class Impegno(val titolo: String?, val inizio: Long, val fine: Long?, val tuttoIlGiorno: Boolean, val dove: String?, val nota: String?) : Contenuto
-    data class Luogo(val latitudine: Double, val longitudine: Double, val nome: String?) : Contenuto
+    data class Sms(val numeri: List<String>, val testo: String?) : Contenuto
+    data class Posta(val a: List<String>, val copia: List<String>, val nascosti: List<String>, val oggetto: String?, val testo: String?) : Contenuto
+
+    /** [oraDi]: l'orologio con cui è scritto, se il telefono non lo conosce e non ha potuto convertirlo. */
+    data class Impegno(val titolo: String?, val inizio: Long, val fine: Long?, val tuttoIlGiorno: Boolean, val dove: String?, val nota: String?, val oraDi: String? = null) : Contenuto
+
+    /** [punto]: latitudine e longitudine, nullo se c'è solo un indirizzo da cercare. */
+    data class Luogo(val punto: String?, val nome: String?) : Contenuto
 
     /** [pacchetti]: le app fatte per quel pagamento. [uri]: per le altre, ciò che Android sa a chi dare. [sito]: se è anche una pagina. */
     data class Pagamento(val pacchetti: List<String>, val uri: String?, val sito: Indirizzo?) : Contenuto
