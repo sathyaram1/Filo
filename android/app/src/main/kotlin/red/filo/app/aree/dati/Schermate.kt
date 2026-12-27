@@ -82,7 +82,10 @@ internal fun PaginaRimetti(stato: Rimessa, scegli: () -> Unit, aggiungi: () -> U
                 is Rimessa.InCorso -> Riga(stato.a.frase, quanto = stato.a.quanto)
                 is Rimessa.Rifiutata -> Riga("Scegli un altro file", stato.frase, comando = true, alTocco = scegli)
                 is Rimessa.NonRiuscita -> Riga("Riprova", stato.frase, comando = true, alTocco = aggiungi)
-                is Rimessa.Fatta -> Riga(stato.frase)
+                is Rimessa.Fatta -> Riga(
+                    stato.frase,
+                    when { stato.evento == null -> "Questa volta non si può annullare"; nonAnnullata -> "Non sono riuscito ad annullare. Riprova"; else -> null },
+                )
                 is Rimessa.DaConfermare -> if (stato.anteprima.niente) Riga("Hai già tutto") else Riga("Aggiungi", "Quello che c'è già resta com'è", comando = true, alTocco = aggiungi)
             }
         },
