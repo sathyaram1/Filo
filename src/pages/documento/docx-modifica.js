@@ -210,9 +210,8 @@
     const A = adattatore(doc);
     return Object.assign(doc, {
       modifica: global.SN_DOC_MODIFICA.crea(doc, A), casella, adattatore: A,
-      firma: (P, o) => firma(doc, P, null, o), eFirma, spostaFirma, aggiungiRisorsa: (n, d) => aggiungiRisorsa(doc, n, d),
-      esporta: () => esporta(doc), radice: doc.body, xmlRadice: doc.corpo.xml,
-      // La riga di puntini fatta con una tabulazione: chi compila ci scrive sopra.
+      firma: (P, o) => firma(doc, P, o), eFirma, spostaFirma, aggiungiRisorsa: (n, d) => aggiungiRisorsa(doc, n, d),
+      esporta: () => esporta(doc), xmlRadice: doc.corpo.xml,
     });
   }
 
