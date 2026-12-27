@@ -232,7 +232,7 @@ class CopiaTest {
         servizi.filo.aggiungi(CosaNelFilo.Nota("qui da prima"))
         val prima = tutto()
         val intero = copia.readBytes()
-        fun con(byte: ByteArray) = File(cartella, "storta.zip").apply { writeBytes(byte) }
+        fun con(byte: ByteArray) = nuovoFile().apply { writeBytes(byte) }
         fun zip(vararg nomi: String) = File(cartella, "altro.zip").also { f ->
             ZipOutputStream(f.outputStream()).use { z -> nomi.forEach { z.putNextEntry(ZipEntry(it)); z.write("{}".toByteArray()) } }
         }
