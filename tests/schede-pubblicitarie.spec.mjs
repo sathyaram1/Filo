@@ -111,6 +111,8 @@ test('la scheda voluta compare davanti e la pagina tiene il legame con la sua fi
     window.__msg=[];addEventListener('message',function(e){window.__msg.push(e.data)});
     document.getElementById('b').addEventListener('click',function(){window.__w=window.open(${JSON.stringify(paga)})})</script>`, { pubblico: true }));
   await page.click('#b');
+  await inGiudizio(app);
+  await rispondi(app);
   await expect.poll(() => stato(app), { timeout: 8000 }).toMatchObject({ davanti: paga, nascoste: 0, maiNascoste: 1 });
   expect((await domande(app))[0]).toContain('un clic su un pulsante: «Paga ora»');
   await expect.poll(() => page.evaluate(() => [window.__msg, window.__w && window.__w.closed]), { timeout: 5000 }).toEqual([['pagato'], false]);
