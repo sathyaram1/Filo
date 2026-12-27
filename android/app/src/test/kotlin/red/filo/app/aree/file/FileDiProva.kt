@@ -1,5 +1,6 @@
 package red.filo.app.aree.file
 
+import android.app.PendingIntent
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
