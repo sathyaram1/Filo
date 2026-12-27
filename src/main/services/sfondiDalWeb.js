@@ -83,7 +83,7 @@ async function raccogli(liste, { quante, misura, gia, scarica, copia, prima }) {
     const prendi = (c) => {
       usate.add(c.immagine);
       return (async () => {
-        const buf = await scarica(c.immagine).catch((e) => { errore = errore || e; return null; });
+        const buf = await scarica(c.immagine).catch((e) => { scarico = scarico || e; return null; });
         if (!buf) return null;
         arrivate++;
         const vera = lista.daMisurare ? { ...c, ...lista.daMisurare(buf) } : c;
