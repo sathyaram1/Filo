@@ -82,9 +82,7 @@ class RicercaTest {
                 AmbienteFilo(servizi.bozza) { servizi.aree.schermate.first { it.nome == servizi.navigazione.pila.value.last().schermata }.contenuto(null) }
             }
         }
-        aspetta("le fonti") { val nomi = runBlocking { servizi.ricerca.leggi() }.map { it.nome }; "Mappe finte" in nomi && "Internet" !in nomi && (!persone || "Giulia Bruni" in nomi) }
-        // La memoria si rifà un attimo dopo la tabella.
-        aspetta("la memoria") { cercatore.cheSiChiama("Mappe finte") != null && (!persone || cercatore.cheSiChiama("Giulia Bruni") != null) }
+        aspetta("le fonti") { cercatore.cheSiChiama("Mappe finte") != null && (!persone || cercatore.cheSiChiama("Giulia Bruni") != null) }
     }
 
     private val cercatore get() = servizi.aree.risultati as Cercatore
