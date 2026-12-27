@@ -67,6 +67,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.BarreDiAndroid
