@@ -159,7 +159,7 @@ private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
     PaginaSalva(
         contenuto, stato,
         scegli = { scelta.launch(lavori.nomeProposto()) },
-        ferma = lavori::ferma,
+        ferma = lavori::fermaSalvataggio,
         apri = fatto?.takeIf { siApre }?.let { { siApre = contesto.vai(conIlFile(Intent.ACTION_VIEW, it.dove)) } },
         condividi = { fatto?.let { contesto.vai(Intent.createChooser(conIlFile(Intent.ACTION_SEND, it.dove), null)) } },
         copiaNome = { fatto?.let { contesto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(it.nome, it.nome)) } },
