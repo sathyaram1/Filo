@@ -428,8 +428,13 @@
       if (e.target.closest('.fg-larga')) return;
       if (e.target.closest('.fg-angolo')) { host.focus({ preventScroll: true }); tutto(); return; }
       const t = e.target.closest('.fg-t');
-      if (t) d.suOrdina(Number(t.dataset.c));
+      if (!t) return;
+      if (e.ctrlKey || e.metaKey) { host.focus({ preventScroll: true }); colonnaIntera(Number(t.dataset.c)); } else d.suOrdina(Number(t.dataset.c));
     });
+    function colonnaIntera(c) {
+      const j = v.colonne.findIndex((x) => x.c === c);
+      if (j >= 0) scegli({ k: 0, K: v.righe - 1, j, J: j, colonna: true });
+    }
     testa.addEventListener('dragstart', (e) => {
       const t = e.target.closest && e.target.closest('.fg-t');
       if (!t) return;
