@@ -61,7 +61,7 @@ for (const [chi, db] of [['anonimo', anon], ['un account qualunque', altro]]) {
     await assertFails(deleteDoc(doc(db, D)));
   });
 }
-for (const v of [['v0.3.12'], ['0.3'], ['0.3.12', 'x'], [3], '0.3.12', Array.from({ length: 501 }, (_, i) => `0.0.${i}`)]) {
+for (const v of [['v0.3.12'], ['0.3'], ['0.3.12', 'x'], ['0.3.12 0.3.9'], [3], '0.3.12', Array.from({ length: 501 }, (_, i) => `0.0.${i}`)]) {
   await prova(`rifiutata la forma ${JSON.stringify(v).slice(0, 30)}`, () => assertFails(setDoc(doc(owner, D), buono(v))));
 }
 await prova('rifiutato un campo in più', () => assertFails(setDoc(doc(owner, D), { ...buono(['0.3.12']), nota: 'x' })));
