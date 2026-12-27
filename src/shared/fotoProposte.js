@@ -491,6 +491,7 @@
       if (a && a.pronta()) {
         prepara(a);
         if (!stato(a).limiteLetto) { stato(a).limiteLetto = true; leggiLimite(a); }
+        if (attesa && !stato(a).giro) { const t = attesa; attesa = ''; queueMicrotask(() => manda(t)); }
       }
       aggiorna();
     });
