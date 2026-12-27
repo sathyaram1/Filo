@@ -238,8 +238,16 @@
           for (const segno of ['"', "'", '`', ')', ']', '}', '(', '[', '{', ',', ':', '=', '>', '<', ';']) {
             if (!era.includes(segno) && !(era.includes('S') && ora.endsWith('?') && ora.includes(segno))) continue;
             if (segno === ';' && SENZA_PUNTO_E_VIRGOLA.has(lingua)) continue;
-            for (let k = testo.length; k >= 0; k--) {
-              if (scheletro(testo.slice(0, k) + segno + testo.slice(k)) !== era) continue;
+            // Di solito più di un posto torna: vale quello che lascia la riga più simile a com'era.
+            let k = -1;
+            let meglio = -1;
+            for (let p = testo.length; p >= 0; p--) {
+              const prova = testo.slice(0, p) + segno + testo.slice(p);
+              if (scheletro(prova) !== era) continue;
+              const quanto = inComune(prova, c.prima[i]);
+              if (quanto > meglio) { meglio = quanto; k = p; }
+            }
+            if (k >= 0) {
               return { riga, correzione: { da: inizio + k, a: inizio + k, con: segno, nome: `Rimetti ${NOMI_SEGNO[segno]} alla riga ${riga}` } };
             }
           }
