@@ -1,5 +1,6 @@
 package red.filo.app.comune
 
+import android.util.Log
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
