@@ -11,8 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Le notifiche arrivate. Il testo ci entra già [coperta] se porta un codice di accesso o viene da una banca: qui non passa
- * mai in chiaro. [esito] è quello di Filo (`suona`, `senza_suono`, `da_parte`), [giudizio] quello dell'utente
- * (`doveva_suonare`, `non_doveva_suonare`).
+ * mai in chiaro. [esito] è quello di Filo, [giudizio] quello dell'utente.
  */
 @Entity(tableName = "notifiche", indices = [Index("quando"), Index("chiave")])
 data class RigaNotifica(
