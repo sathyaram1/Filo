@@ -239,7 +239,7 @@ private fun StringBuilder.fraVirgolette(testo: String) {
 internal object DataInTesto {
     // I secondi nel fuso servono alle date di prima che i fusi fossero interi.
     private val forma = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSxxxxx")
-    private val fuso = ZoneId.systemDefault()
+    private val fuso: ZoneId get() = ZoneId.systemDefault()
 
     fun scrivi(quando: Long): String = forma.format(Instant.ofEpochMilli(quando).atZone(fuso))
     fun leggi(testo: String): Long = forma.parse(testo, Instant::from).toEpochMilli()
