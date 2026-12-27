@@ -32,3 +32,48 @@ function avviaAccanto() {
     });
   });
 }
+
+// Accanto a un video (#3491) un minuto scritto in una risposta si clicca, e il video ci va.
+const MINUTO = /(?<![\d:.,])(?:\d{1,2}:)?\d{1,3}:[0-5]\d(?![\d:])/g;
+function minutiCliccabili() {
+  const L = self.SN_LETTORE_VIDEO;
+  const vai = (e) => {
+    const m = e.target.closest?.('.dash-minuto');
+    if (!m || !e.isTrusted || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    send({ type: MSG.LETTORE_VIDEO_VAI, t: m.textContent }).catch(() => {});
+  };
+  bubblesEl.addEventListener('click', vai);
+  bubblesEl.addEventListener('keydown', vai);
+  async function segna() {
+    const testi = [];
+    for (const b of bubblesEl.querySelectorAll('.dash-bubble-md')) {
+      const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) {
+        const n = w.currentNode;
+        if (n.data.search(MINUTO) >= 0 && !n.parentElement.closest('.dash-minuto, a, button, pre, code')) testi.push(n);
+      }
+    }
+    if (!testi.length) return;
+    const r = await send({ type: MSG.LETTORE_VIDEO_VAI }).catch(() => null);
+    if (!r?.ok) return;
+    for (const n of testi) {
+      if (!n.isConnected) continue;
+      const pezzi = [];
+      let fin = 0;
+      for (const m of n.data.matchAll(MINUTO)) {
+        if (r.durata && L.secondi(m[0]) > r.durata) continue;
+        const s = document.createElement('span');
+        s.className = 'dash-minuto';
+        s.setAttribute('role', 'button');
+        s.tabIndex = 0;
+        s.textContent = m[0];
+        pezzi.push(n.data.slice(fin, m.index), s);
+        fin = m.index + m[0].length;
+      }
+      if (pezzi.length) n.replaceWith(...pezzi, n.data.slice(fin));
+    }
+  }
+  let timer = null;
+  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(segna, 150); }).observe(bubblesEl, { childList: true, subtree: true });
+}
