@@ -133,6 +133,7 @@ test('girato e salvato, il video esce col giro giusto, il lettore lo dice, e Ctr
   expect([b0 > r0 + 80, r1 > b1 + 80], `a sinistra ${r0}/${b0}, a destra ${r1}/${b1}`).toEqual([true, true]);
 
   await p.keyboard.press('Control+z');
+  for (let i = 0; i < 6; i += 1) { console.log('Z', i, await scritte(p), usciti()); await p.waitForTimeout(150); }
   await expect.poll(() => scritte(p), { timeout: 10_000 }).toContain('Tolto dai Download');
   await expect.poll(usciti, { timeout: 10_000 }).toEqual(['bandiera.mp4']);
   expect(existsSync(bandiera), 'l’originale non si tocca').toBe(true);
