@@ -434,7 +434,7 @@ class RegistroTest {
         registro = nuovo()
         registro.avvio()
         registro.finito()
-        assertEquals(listOf("Il codice è [codice coperto]" to null, null to Riservata.BANCA), tutte().map { it.testo to it.riservata })
+        assertEquals(listOf("Il codice è [codice coperto]" to null, null to Riservata.BANCA, null to Riservata.BANCA, coperta to null), tutte().map { it.testo to it.riservata })
     }
 
     @Test
