@@ -100,11 +100,22 @@ async function leggi(id) {
   const h = impronta(byte);
   if (v.impronta && v.impronta !== h) {
     try { fs.unlinkSync(fileStoria(id)); } catch (_) {}
-    Object.assign(v, { storia: null, copia: '', copiaStampa: null });
+    Object.assign(v, { storia: null, copia: '', copiaStampa: null, dati: null });
   }
   v.impronta = h;
+  // Di una cattura si sa già dove stanno i dati personali: solo tipo e riquadro, mai il dato.
+  v.dati = require('./catture').datiDi(h) || v.dati || null;
   if (!v.privata) salvaElenco();
-  return { ok: true, id, nome: path.basename(v.percorso), byte, tipo: TIPI[esteso(v.percorso)], storia: storiaDi(v), copia: copiaNostra(v) ? path.basename(v.copia) : '' };
+  return { ok: true, id, nome: path.basename(v.percorso), byte, tipo: TIPI[esteso(v.percorso)], storia: storiaDi(v), copia: copiaNostra(v) ? path.basename(v.copia) : '', dati: v.dati };
+}
+// Quello che ha trovato il modello si tiene con la foto: riaprirla non rifà la chiamata.
+function ricordaDati(id, dati) {
+  const v = voce(id);
+  if (!v) return false;
+  v.dati = globalThis.SN_DATI_PERSONALI.pulisci(dati);
+  v.datiCercati = true;
+  if (!v.privata) salvaElenco();
+  return true;
 }
 
 // Un nome che non c'è già: un file dell'utente con lo stesso nome non si sovrascrive.
