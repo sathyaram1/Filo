@@ -10,7 +10,6 @@ const Commons = require('./commons');
 const ATTESA_FOTO_MS = 30000;
 const TETTO_SCARICA = 30 * 1024 * 1024;
 const QUANTE_RISULTATI = 20;
-const UA = 'Mozilla/5.0 (compatible; Filo)';
 // Le larghezze che Wikimedia tiene già pronte: chiederne un'altra la fa ridisegnare, e può essere rifiutata.
 const LARGHEZZE = [1920, 3840];
 // «Immagine in vetrina» e «immagine di qualità» di Commons, scelte da chi cura il catalogo.
