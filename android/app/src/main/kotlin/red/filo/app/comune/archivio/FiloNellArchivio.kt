@@ -20,10 +20,12 @@ class FiloNellArchivio(
 
     override fun flusso(quanti: Int): Flow<List<Evento>> = tabella.ultimi(quanti).map { righe -> righe.map { it.evento() } }
 
-    override suspend fun aggiungi(cosa: CosaNelFilo): Evento {
-        val quando = adesso()
-        return Evento(tabella.aggiungi(cosa.riga(0, quando)), quando, cosa)
+    override suspend fun aggiungi(cosa: CosaNelFilo, quando: Long?): Evento {
+        val ora = quando ?: adesso()
+        return Evento(tabella.aggiungi(cosa.riga(0, ora)), ora, cosa)
     }
+
+    override suspend fun leggi(id: Long): Evento? = tabella.leggi(id)?.evento()
 
     override suspend fun aggiorna(id: Long, cosa: CosaNelFilo): Boolean =
         cosa.scritta().let { tabella.aggiorna(id, it.tipo, it.testo, it.dati) > 0 }
