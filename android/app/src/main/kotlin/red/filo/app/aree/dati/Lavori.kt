@@ -401,6 +401,9 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
 
     private companion object {
         const val IN_CORSO = "in_corso"
+
+        /** Vero da quando si riscrive il file dell'ultima copia a quando la nuova è riuscita. */
+        const val RISCRITTA = "riscritta"
         const val EVENTO = "evento"
         const val RIMESSA = "evento_rimessa"
         const val FRASE_RIMESSA = "frase_rimessa"
