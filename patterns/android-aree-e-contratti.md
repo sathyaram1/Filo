@@ -147,7 +147,8 @@ Le cose che non si vedono dal codice:
   del testo li sceglie la chiarezza della foto, non il tema.
 - **Gli allegati arrivano al modello solo da `servizi.argomenti.perIlModello`**: aspetta le
   copie, chiude in una busta ciò che hanno scritto altri e dice cosa resta fuori. Con
-  almeno un allegato le istruzioni contengono `REGOLA_DEGLI_ARGOMENTI`.
+  almeno un allegato le istruzioni contengono `REGOLA_DEGLI_ARGOMENTI`. Quanto si paga a
+  leggerli lo dice `servizi.argomenti.peso`, chiesto dopo: prima una copia può non essere finita.
 - **La copia di un allegato resta finché qualcuno la nomina**: la barra, il filo, le frasi in
   attesa o le preferenze di un'area qualunque. Chi mette da parte un allegato lo scrive in
   uno di questi posti con `allegatiInTesto`; in un file o in una tabella sua la copia
