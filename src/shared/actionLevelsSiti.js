@@ -133,7 +133,7 @@
     GENERA_IMMAGINE: {
       costo: 1,
       campo: null,
-      describe: (a) => ['Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
+      describe: (a) => [modoSfondo(a) ? 'Disegnare lo sfondo della home: ' : 'Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
     },
     // #949 — togliere una risposta ricordata non concede niente: il sito torna a chiedere.
     TOGLI_PERMESSO_SITO: {
