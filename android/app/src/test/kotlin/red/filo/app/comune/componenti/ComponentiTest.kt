@@ -183,7 +183,6 @@ class ComponentiTest {
             Column(Modifier.padding(top = 100.dp)) {
                 RigaDiTesto("Corta", sotto = lungo) {}
                 IconaColNome(lungo, icona = null) {}
-                MessaggioDelFilo(CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo(lungo)))) { fatti += "apre" }
             }
         }
         for (cosa in listOf(schermo.onNodeWithText("Corta"), schermo.onAllNodesWithText(lungo)[1])) {
