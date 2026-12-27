@@ -42,6 +42,20 @@ internal interface Officina {
 
 internal object OfficinaVera : Officina {
     override fun foto(da: File, a: File, limiti: LimitiDelModello) = preparaFoto(da, a, limiti)
+
+    override fun aPezzi(foto: File, limiti: LimitiDelModello, dove: (IntRange) -> File): List<File> {
+        val strisce = strisceDi(foto, limiti)
+        if (strisce.size == 1) return listOf(foto)
+        return strisce.map { righe ->
+            dove(righe).also { pezzo ->
+                if (pezzo.exists()) return@also
+                val inCorso = File("${pezzo.path}.${System.nanoTime()}.parte")
+                val scritto = righeDi(foto, righe).let { b -> inCorso.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }.also { b.recycle() } }
+                if (!scritto || !inCorso.renameTo(pezzo)) { inCorso.delete(); throw IOException("pezzo non scritto") }
+            }
+        }
+    }
+
     override fun pagine(pdf: File) = PagineDisegnate(pdf).use { it.quante }
     override fun ridisegna(da: File, pagine: IntRange?, a: File, fatte: (Int) -> Unit) = PagineDisegnate(da).use { aperto ->
         a.outputStream().buffered().use { ridisegnaPdf(aperto, pagine ?: 1..aperto.quante, it, fatte) }
