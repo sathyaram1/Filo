@@ -111,6 +111,8 @@ class CopiaTest {
         servizi.archivio.scelte().aggiungi(RigaScelta(quando = 5, dove = RigaScelta.Dove.QUATTRO_APP, scelta = RigaScelta.Gesto.ESCLUSA, cosa = "it.gioco"))
         servizi.archivio.uso().aggiungi(listOf(RigaUso(pacchetto = "it.mappe", quando = 1_790_000_100_000, durata = 60_000, cuffie = true), RigaUso(pacchetto = "it.posta", quando = 1_790_000_100_000)))
         servizi.archivio.spesa().aggiungi(RigaSpesa(quando = 7, modello = "finto", perche = "chiedi", ingresso = 1, uscita = 2, microdollari = 3))
+        servizi.archivio.ascolto().scrivi(RigaGiorno("2026-09-21", domanda.id, 1_790_000_000_000, "3 notifiche"))
+        servizi.archivio.ascolto().aggiungi(RigaBuco(da = 1_790_000_200_000, a = 1_790_000_900_000, causa = RigaBuco.Causa.CHIUSO))
         servizi.ricerca.impara("app", "it.mappe", Parola("strada", Origine.UTENTE))
         servizi.impostazioni.scrivi(SFONDO, "foto")
         servizi.impostazioni.scrivi(TETTO, 50)
