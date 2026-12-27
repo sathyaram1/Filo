@@ -23,6 +23,7 @@ test.beforeAll(() => {
     const giro = spawnSync(process.execPath, ['scripts/android.mjs', 'test', '--tests', '*Giro1Test'], { cwd: RADICE, encoding: 'utf8', maxBuffer: 1 << 28 });
     if (!existsSync(ESITI)) throw new Error(`Le prove Android non sono partite:\n${(giro.stdout + giro.stderr).slice(-4000)}`);
     esiti = readFileSync(ESITI, 'utf8');
+    writeFileSync(corsa, esiti);
   } finally {
     rmSync(COPIA, { force: true });
   }
