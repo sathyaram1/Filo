@@ -32,8 +32,11 @@ interface Area {
     fun avvia(servizi: Servizi) {}
 }
 
-/** Una pagina intera. [nome] unico in tutta l'app: è con quello che un'altra area la apre. */
-class Schermata(val nome: String, val contenuto: @Composable (argomento: String?) -> Unit)
+/**
+ * Una pagina intera. [nome] unico in tutta l'app: è con quello che un'altra area la apre. Sta da sé fra le barre di Android
+ * e sopra la tastiera; [finoAiBordi]: ci disegna sotto, per una foto o una pagina web, e fa posto lei a ciò che si tocca.
+ */
+class Schermata(val nome: String, val finoAiBordi: Boolean = false, val contenuto: @Composable (argomento: String?) -> Unit)
 
 /** Una riga della pagina di Filo. [valore]: ciò che si legge a destra, «Acceso» o «4,20 $ su 20 $». */
 class VoceDiPagina(
