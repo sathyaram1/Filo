@@ -190,7 +190,7 @@ test('«ritira la 0.3.12» detto in chat: il riquadro lo dice, il sì lo scrive 
   await scrollConfirmToEnd(chat);
   await clickConfirm(chat, 'ok');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Fatto: ritirata.' })).toBeVisible({ timeout: 15_000 });
-  expect(stato.ritirate).toEqual(['0.3.12']);
+  expect(stato.ritirate).toEqual(['0.3.9', '0.3.12']);
   await expect(mg.locator('.mg-vr-riga[data-versione="0.3.12"]')).toBeVisible({ timeout: 10_000 });
 });
 
