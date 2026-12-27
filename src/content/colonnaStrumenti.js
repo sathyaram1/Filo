@@ -132,7 +132,6 @@
     }
 
     disponi(disposizione);
-    aggiorna();
     return { colonna, altri, nodo: (id) => nodi.get(id) || null, disponi, aggiorna, apri, aperta: () => !altri.hidden };
   }
 
