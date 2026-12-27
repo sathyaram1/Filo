@@ -313,10 +313,17 @@
         si.checked = x.stato().posizione;
         if (visto === m) return;
         visto = m;
-        const voci = [m.data, m.macchina, m.gps ? [m.gps.lat, m.gps.lon].map((v) => Math.round(v * 1e5) / 1e5).join(', ') : '', m.ai ? 'Dichiara di essere fatta con l\'AI' : ''].filter(Boolean);
-        elenco.replaceChildren(...voci.map((v) => {
-          const r = nodo('div', 'fc-dato', v);
-          r.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); B().apri({ x: e.clientX, y: e.clientY, righe: [[{ nome: 'Copia', icona: 'copia', fa: () => navigator.clipboard.writeText(v).catch(() => {}) }]] }); });
+        const dove = m.gps ? puntoLetto(m.gps) : '';
+        // Due numeri non dicono che luogo è: lo dice la mappa, che si apre solo col clic.
+        const mappa = () => manda({ type: MSG().OPEN_URL, url: `https://www.openstreetmap.org/?mlat=${m.gps.lat.toFixed(5)}&mlon=${m.gps.lon.toFixed(5)}#map=16/${m.gps.lat.toFixed(5)}/${m.gps.lon.toFixed(5)}` });
+        elenco.replaceChildren(...[dataLetta(m.data), m.macchina, dove, m.ai ? 'Dichiara di essere fatta con l\'AI' : ''].filter(Boolean).map((v) => {
+          const r = nodo(v === dove ? 'button' : 'div', 'fc-dato', v);
+          if (v === dove) { r.type = 'button'; r.classList.add('fc-mappa'); r.dataset.tip = 'Vedi sulla mappa'; r.addEventListener('click', mappa); }
+          r.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            B().apri({ x: e.clientX, y: e.clientY, righe: [[...(v === dove ? [{ nome: 'Vedi sulla mappa', icona: 'dati', fa: mappa }] : []), { nome: 'Copia', icona: 'copia', fa: () => navigator.clipboard.writeText(v).catch(() => {}) }]] });
+          });
           return r;
         }));
       });
