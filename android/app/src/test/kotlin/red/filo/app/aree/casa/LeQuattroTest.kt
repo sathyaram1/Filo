@@ -55,6 +55,8 @@ class LeQuattroTest {
 
     @Test
     fun `cambiano solo a schermo spento, e chi riaccende la mattina trova quelle della mattina`() = runBlocking {
+        // La casa del telefono riceve sempre l'avviso che lo schermo si spegne: se non è arrivato, è rimasto acceso.
+        servizi.permessi.stati[Permesso.CASA] = StatoPermesso.DATO
         quattro.avvia()
         quattro.casaComparsa()
         val sera = adesso
