@@ -192,7 +192,7 @@ async function chiama(dati) {
 }
 
 // 'voluta', 'pubblicita' o null (nessun giudizio: la scheda compare come oggi). `wc`: la pagina che apre.
-async function giudica({ pagina, titolo, gesto, url }, { finestra = null, wc = null } = {}) {
+async function giudica({ pagina, titolo, gesto, url, scritte }, { finestra = null, wc = null } = {}) {
   const k = coppia(pagina, url);
   if (!k) return null;
   await ricordo.carica();
