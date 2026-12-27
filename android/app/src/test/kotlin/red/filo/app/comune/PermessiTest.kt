@@ -105,6 +105,22 @@ class PermessiTest {
     }
 
     @Test
+    fun `delle foto se ne possono dare solo alcune, e poi tutte`() {
+        val alcune = Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+        val nomi = arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, alcune)
+        @Suppress("DEPRECATION")
+        fun AttivitaPrincipale.solo(dati: List<String>) {
+            val domanda = shadowOf(this).lastRequestedPermission
+            shadowOf(app).grantPermissions(*dati.toTypedArray())
+            onRequestPermissionsResult(domanda.requestCode, nomi, IntArray(nomi.size) { if (nomi[it] in dati) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED })
+        }
+        assertEquals(StatoPermesso.NEGATO, chiedi(Permesso.FOTO) { it.rispondi(false, *nomi) })
+        assertEquals(StatoPermesso.IN_PARTE, chiedi(Permesso.FOTO) { it.solo(listOf(alcune)) })
+        assertEquals("aggiungerne altre non apre le impostazioni", StatoPermesso.IN_PARTE, chiedi(Permesso.FOTO) { it.solo(listOf(alcune)) })
+        assertEquals(StatoPermesso.DATO, chiedi(Permesso.FOTO) { it.solo(nomi.toList()) })
+    }
+
+    @Test
     fun `dopo due no Android tace, e Filo apre la pagina dell'app`() {
         val persone = Manifest.permission.READ_CONTACTS
         val gestore = shadowOf(app.packageManager)
