@@ -378,7 +378,7 @@ export async function ticket(passphrase, opts) {
   const sessione = sessioneCloud(opts && opts.env ? opts.env : process.env);
   // Uguale in tutti i tentativi: persa la prima risposta, il server ridà quel biglietto, non un altro (#3894).
   const richiesta = randomBytes(16).toString('hex');
-  const { status, body } = await call('routineTicket', { passphrase, richiesta, ...feedback, ...(sessione ? { sessione } : {}), ...creditiDi(opts) }, opts);
+  const { status, body } = await callDelBiglietto({ passphrase, richiesta, ...feedback, ...(sessione ? { sessione } : {}), ...creditiDi(opts) }, opts);
   return readTicketReply(status, body);
 }
 
