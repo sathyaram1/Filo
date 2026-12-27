@@ -521,7 +521,7 @@ class DomandeTest {
     fun `dopo una risposta arrivata fuori la casa propone gli avvisi, e il tocco chiede il permesso`() = conBanco {
         suspend fun riga() = proposte().find { it.testo == "Fatti avvisare quando la risposta è pronta" }
         val attivita = Robolectric.buildActivity(ComponentActivity::class.java)
-        (servizi.permessi as PermessiAndroid).collega(attivita.get())
+        servizi.permessi.collega(attivita.get())
         attivita.setup()
         chiediEAspetta("uno")
         assertNull(riga())
