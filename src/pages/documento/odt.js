@@ -156,9 +156,8 @@
         const la = figlio(lp, 'list-level-label-alignment');
         const sx = la ? tw(attr(la, 'fo:margin-left')) || 0 : (tw(attr(lp, 'text:space-before')) || 0) + (tw(attr(lp, 'text:min-label-width')) || 0);
         const pr = la ? tw(attr(la, 'fo:text-indent')) || 0 : -(tw(attr(lp, 'text:min-label-width')) || 0);
-        const mio = cat[cat.length - 1];
-        const mioP = mio && spazioDi(P) && figlio(mio, 'paragraph-properties');
-        if (!suoRientro || !(mioP && attr(mioP, 'fo:margin-left'))) { p.sx = sx; p.pr = pr; }
+        // Il rientro scritto sul paragrafo vince su quello dell'elenco, quello ereditato no.
+        if (attr(figlio(cat[cat.length - 1], 'paragraph-properties'), 'fo:margin-left') == null) { p.sx = sx; p.pr = pr; }
       }
       const h = P.localName === 'h' ? (parseInt(attr(P, 'text:outline-level') || '1', 10) || 1) - 1 : null;
       const titolo = cat.some((x) => /^(Title|Titolo)$/i.test(attr(x, 'style:name') || ''));
