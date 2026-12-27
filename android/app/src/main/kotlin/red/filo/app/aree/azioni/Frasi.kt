@@ -272,6 +272,9 @@ internal class Frasi(private val installate: AppInstallate) {
 
         val AVVISAMI = Regex("""(?:avvisami|avvertimi|ricordami|chiamami|svegliami|suona|suonami) (.+)""")
         val FRA = Regex("""(?:fra|tra) (.+)""")
+
+        /** «Alle 8 di sera di chiamare»: il primo «di» è l'ora. */
+        val DI_COSA = Regex(""" di (?!mattin|pomeriggio|sera|notte)""")
         val RICHIESTA = Regex("""^(?:mi )?(?:puoi|potresti|riesci a|vorrei|voglio|devi|dovresti|serve|servirebbe|ho bisogno di) """)
         val INFINITI = mapOf(
             "mettere" to "metti", "mettermi" to "metti", "impostare" to "imposta", "impostarmi" to "imposta", "svegliarmi" to "svegliami", "svegliare" to "svegliami",
