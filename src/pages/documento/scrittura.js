@@ -299,6 +299,27 @@
       }
       const { P, c } = l[i];
       metti({ P, a: c.da + (c.vuoto ? 0 : c.valore.length) });
+      if (su.campo) su.campo(P, c);
+      return true;
+    }
+
+    /** Come Word: Tab passa alla cella dopo e ne prende il contenuto; dall'ultima, a ciò che viene dopo la tabella. */
+    function vaiAllaCella(P, verso) {
+      const sopra = (n, quale) => { for (let e = n.parentNode; e && e.nodeType === 1; e = e.parentNode) if (quale.test(e.localName)) return e; return null; };
+      const cella = (Q) => sopra(Q, /^(tc|table-cell)$/);
+      const mia = cella(P);
+      if (!mia) return false;
+      const T = sopra(mia, /^(tbl|table)$/);
+      const l = doc.paragrafi().filter((Q) => foglio.elDi(Q));
+      const poi = verso > 0 ? l.slice(l.indexOf(P) + 1) : l.slice(0, l.indexOf(P)).reverse();
+      const Q = poi.find((x) => cella(x) !== mia && !mia.contains(x));
+      if (!Q) return verso > 0;
+      const sua = cella(Q);
+      if (!sua || !T.contains(sua)) { if (verso > 0) metti({ P: Q, a: 0 }); return verso > 0; }
+      const dentro = l.filter((x) => cella(x) === sua);
+      const fine = dentro[dentro.length - 1];
+      const lunga = M.lunghezza(fine);
+      metti({ P: dentro[0], a: 0 }, dentro.length > 1 || lunga ? { P: fine, a: lunga } : null);
       return true;
     }
     /** Il valore di un campo, scritto intero. `lista`: [{ P, c, valore }] in un passo solo. */
