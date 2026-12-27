@@ -39,6 +39,7 @@ const CASI = [
 const ATTESI = {
   'file|0': 'APRI_FILE CERCA_DOCUMENTI LEGGI_DOCUMENTO LEGGI_FILE',
   'file|1': 'RIMETTI_FILE SALVA_APPUNTO',
+  'file|1,2': 'CERCA_FOTO',
   'file|2': 'RINOMINA_FILE',
   'file|2,4': 'ELIMINA_FILE',
   'null|1,2,3': 'COMPITO_RICORRENTE',
