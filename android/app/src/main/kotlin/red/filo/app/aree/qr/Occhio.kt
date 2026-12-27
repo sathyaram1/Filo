@@ -139,12 +139,13 @@ internal class Occhio(
         servizi.ambito.launch(Dispatchers.Default) {
             if (codici.arrivano(trovati.map { it.testo }, Da.FOTOCAMERA)) sguardo.colpetto()
             // A fotocamera spenta si riguarda la stessa immagine con calma: accanto al primo codice ce n'è spesso un altro.
-            codici.accanto((trovati + Lettore.aFondo(immagine)).map { it.testo }.distinct())
+            if (codici.accanto((trovati + Lettore.aFondo(immagine)).map { it.testo }.distinct())) sguardo.colpetto()
         }
     }
 
     private companion object {
         const val DOPO_LA_CASA = 700L
+        const val COLPO_DEL_DITO = 200L
         const val ACCESA_AL_PIU = 2_000L
     }
 }
