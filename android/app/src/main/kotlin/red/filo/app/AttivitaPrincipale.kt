@@ -102,8 +102,15 @@ open class AttivitaPrincipale : ComponentActivity() {
         if (elencoDiRiserva == null) outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
     }
 
-    private companion object {
-        const val PILA = "pila"
+    companion object {
+        private const val PILA = "pila"
+        private const val SCHERMATA = "schermata"
+
+        /** L'argomento di una schermata aperta da un avviso. Fisso: a questa porta può bussare ogni app del telefono. */
+        const val DA_UN_AVVISO = "da_un_avviso"
+
+        /** Per il tocco su un avviso: apre quella schermata anche se nel frattempo si è tornati in casa. */
+        fun su(contesto: Context, schermata: String): Intent = Intent(contesto, AttivitaPrincipale::class.java).putExtra(SCHERMATA, schermata)
     }
 }
 
