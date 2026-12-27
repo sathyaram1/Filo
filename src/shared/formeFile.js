@@ -281,7 +281,7 @@
   }
 
   global.SN_FORME_FILE = Object.freeze({
-    forma, jsonLargo, righeTabella, celle, separatore, numero, haIntestazione, conti, scriviCella,
+    forma, jsonLargo, righeTabella, celle, separatore, numero, haIntestazione, manca, conti, scriviCella,
     livello, quando, sembraLog, riassuntoLog, guasto, segnoPerso,
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_FORME_FILE;
