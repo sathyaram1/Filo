@@ -183,7 +183,7 @@ async function stimaFunzione(action, { Defaults, risoluzione } = {}) {
   const eff = await require('./impostazioniEffettive').getEffectiveSettings();
   const ref = C.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
   if (!ref) return null;
-  return S.stima(action, S.voceDi(ref, (eff && eff.modelRegistry) || {}), await contesto({ Defaults }));
+  return S.stima(action, S.voceDi(ref, (eff && eff.modelRegistry) || {}), { ...await contesto({ Defaults }), ...(risoluzione ? { risoluzione } : {}) });
 }
 
 // Un cambio di modello chiesto in chat (#819), prima della conferma: deve poter partire come dalla griglia delle
