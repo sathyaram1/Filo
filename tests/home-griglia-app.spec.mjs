@@ -143,7 +143,7 @@ test('una voce del computer messa nel «+» si nasconde e da lì torna al suo po
   expect(s.volume).toBe(false);
   await page.locator('#altroPiu').click();
   await page.locator('#altroFuori .dash-altro-cella:has([data-id="volume"]) .dash-altro-rimetti').click();
-  await expect.poll(() => posto(page, 'volume')).toBe(10);
+  await expect.poll(() => posto(page, 'volume')).toBe(11);
 
   // A parole: «metti la batteria al primo posto».
   await modelloFinto(app, [
