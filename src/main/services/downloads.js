@@ -763,6 +763,7 @@ function completa(rec) {
 function annunciaArrivato(rec) {
   if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) { try { globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo: rec.filename }); } catch (_) {} }
   avvisaArrivato(rec);
+  if (rec._foglioDa) require('./fogli').apriArrivato(rec._foglioDa, rec.savePath).catch(() => {});
   if (nomeDaSolo) nominaDaSolo(rec);
 }
 
