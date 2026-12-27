@@ -88,11 +88,13 @@ internal fun ArgomentiInBarra(bozza: Bozza, allegati: List<Allegato>, modifier: 
 
 /** Gli argomenti di una domanda già nel filo, con la stessa forma. Uno appena tolto lascia al suo posto come rimetterlo. */
 @Composable
-internal fun ArgomentiNelFilo(allegati: List<Allegato>) {
+internal fun ArgomentiNelFilo(domanda: CosaNelFilo.Domanda) {
+    val allegati = domanda.allegati
     val ambiente = LocalAmbiente.current
     val stati by ambiente.bozza.stati.collectAsState()
-    var visti by remember { mutableStateOf(allegati) }
-    if (visti.none { it in allegati } || allegati.any { a -> visti.none { it.chi == a.chi } }) visti = allegati
+    var visti by remember(domanda.testo) { mutableStateOf(allegati) }
+    if (allegati.any { a -> visti.none { it.chi == a.chi } }) visti = allegati
+    if (visti.isEmpty() && domanda.testo.isBlank()) BasicText("Hai tolto ciò che avevi chiesto qui", style = Tema.testoTenue)
     visti.forEach { visto ->
         key(visto.chi) {
             val allegato = allegati.find { it.chi == visto.chi }
