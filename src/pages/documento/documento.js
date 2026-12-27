@@ -208,15 +208,29 @@
       nonCampi: [...D.stato.nonCampi], saputi: [...D.stato.saputi], perse: D.stato.perse, scritti: D.stato.scritti,
     };
   }
+  // Chiudere la scheda non dà eventi alla pagina: finché c'è da salvare il main aspetta, e avvisa con TAB_IN_VISTA.
+  let inVolo = 0;
+  let detto = false;
+  let costo = 0;
+  function sospeso() {
+    const ora = !!daSalvare || inVolo > 0;
+    if (ora === detto) return;
+    detto = ora;
+    manda(MSG.CASELLE_IN_SOSPESO, { inSospeso: ora });
+  }
   async function salvaOra() {
     clearTimeout(daSalvare);
     daSalvare = 0;
     if (!D.doc || !D.storia) return;
     const solo = soloPunto;
     soloPunto = true;
-    const r = await manda(MSG.DOCUMENTO_SALVA, { stato: ciòCheResta(), soloPunto: solo });
-    if (r && r.ok) { avvisato = false; return; }
-    if (solo) return;
+    inVolo += 1;
+    const da = performance.now();
+    const stato = ciòCheResta();
+    costo = performance.now() - da;
+    const r = await manda(MSG.DOCUMENTO_SALVA, { stato, soloPunto: solo });
+    inVolo -= 1;
+    if ((r && r.ok) || solo) { if (r && r.ok) avvisato = false; sospeso(); return; }
     soloPunto = false;
     if (!avvisato) avviso(r && r.motivo === 'spazio' ? 'Il disco è pieno: le ultime modifiche non sono salvate. Fai un po\' di spazio.' : 'Non riesco a salvare le ultime modifiche. Riprovo fra poco.', { durata: 9000 });
     avvisato = true;
