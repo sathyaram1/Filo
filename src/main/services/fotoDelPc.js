@@ -162,7 +162,9 @@ async function stimaCosto(quante) {
 }
 
 // `voci`: le candidate da guardare, già entro il tetto. `trovata(voce, riduci)` a ogni foto giusta, nell'ordine.
-// → { guardate, trovate, mancate, errore?, fermata? }: si ferma appena ne bastano, mai oltre l'elenco ricevuto.
+// Il primo giro è un gruppo solo: spesso basta. Trovata una foto col nome giusto si finiscono quelle col nome giusto;
+// trovata fra le altre si fa ancora un giro, per le alternative. Il resto delle foto dell'utente non parte per riempire.
+// → { guardate, trovate, mancate, delicate, passate, errore?, fermata? }: `passate` è quante dell'elenco sono fatte.
 async function guarda(voci, { cosa, sfondo = false, gate, segnale, avanzamento, trovata }) {
   const P = globalThis.SN_CONST.PROMPTS;
   const Delicate = require('./immaginiDelicate').perFilo();
