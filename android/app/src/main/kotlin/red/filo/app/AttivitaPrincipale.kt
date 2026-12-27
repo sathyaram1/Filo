@@ -51,7 +51,7 @@ class AttivitaPrincipale : ComponentActivity() {
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
         // Android può aver chiuso la finestra e tenuto l'app: senza, il tasto casa ritroverebbe la schermata di ieri.
         if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
-        setContent { AmbienteFilo(servizi.bozza, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
+        setContent { AmbienteFilo(servizi.bozza, servizi.argomenti) { SchermataInCima(servizi) } }
     }
 
     /** Se si rompe di nuovo il programma si chiude, e il prossimo avvio è di nuovo la riserva. */
