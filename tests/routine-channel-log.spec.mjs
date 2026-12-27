@@ -182,7 +182,7 @@ test('le letture di schede e testi compaiono coi numeri e la routine, solo le pi
   letture[0] = { ...letture[0], op: 'scheda', testi: false, schede: true, numeri: ['812'] };
   letture[1] = { ...letture[1], testi: false, schede: true, aperti: true, numeri: Array.from({ length: 50 }, (_, k) => String(k + 1)), quanti: 640 };
   const rej = [{ id: 'r', at: '2026-10-29T11:00:00.000Z', slug: 'manutentore', role: 'manutentore', reason: 'fuori_riservati', action: 'feedback.leggi' }];
-  await page.evaluate(({ r, l }) => window.__mgTest.renderChannelLog(r, [], null, l), { r: rej, l: letture });
+  await page.evaluate(({ r, l }) => window.__mgTest.renderChannelLog(r, [], l), { r: rej, l: letture });
 
   const list = page.locator('#mgChannelList');
   await expect(list.locator('.mg-log-row')).toHaveCount(11);
