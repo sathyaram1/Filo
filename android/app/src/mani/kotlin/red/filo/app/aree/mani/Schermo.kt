@@ -118,9 +118,21 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         for (f in g.figli) {
             // Le parole dentro una riga toccabile sono già il suo nome; i pulsanti lì dentro restano pulsanti.
             if (dentro != null && testoFermo(f) != null && f.figli.isEmpty()) continue
-            raccogli(f, suo, barra, if (Segno.SCORRE in g.segni) f else g.takeIf { it.figli.size <= RIGA && it.figli.count { x -> testoTutto(x) != null } > 1 } ?: riga)
+            raccogli(f, suo, barra, sua, codici)
         }
     }
+
+    /** Quante scritte ha dentro. Ciò che scorre è una schermata, non una riga: cambia da sé, e non parla dei pulsanti accanto. */
+    private fun scritte(g: Grezzo): Int =
+        if (Segno.SCORRE in g.segni) RIGA + 1 else (if (Segno.SCRIVE !in g.segni && (g.testo.pieno() ?: g.descrizione.pieno()) != null) 1 else 0) + g.figli.sumOf(::scritte)
+
+    private fun rigaDi(g: Grezzo, sopra: Grezzo?) = when (scritte(g)) {
+        0, 1 -> sopra
+        in 2..RIGA -> g
+        else -> null
+    }
+
+    private fun pezzi(g: Grezzo): Int = 1 + g.figli.sumOf(::pezzi)
 
     /** I codici si scrivono spesso una cifra per casella. */
     private fun segreto(g: Grezzo, nome: String?, prima: String?, riga: Grezzo?): Segreto? = when {
