@@ -422,8 +422,11 @@ async function guarda() {
   const base = { ora: adesso, cfg, fermoS, incognito: _dip.incognito(), fatti: s.fatti || [], ultimoUso: await ultimoUso(R().giornoDi(adesso)) };
   // La batteria si legge per ultima: è l'unica domanda che accende qualcosa.
   let d = R().decidi(base);
-  if (d.parte) d = R().decidi({ ...base, batteria: await _dip.batteria() });
-  if (!d.parte) return d;
+  // Con la giornata già riletta un compito che tocca oggi (nato stasera, o fermato prima) parte lo stesso.
+  const soloCompiti = (x) => !x.parte && x.perche === 'già fatta';
+  if (!d.parte && !(soloCompiti(d) && await require('./compitiRicorrenti').daFareOggi())) return d;
+  d = R().decidi({ ...base, batteria: await _dip.batteria() });
+  if (!d.parte && !soloCompiti(d)) return d;
   const stop = new AbortController();
   const veglia = setInterval(() => { try { if (_dip.fermo() < TORNATO_S || _dip.incognito()) stop.abort(); } catch (_) {} }, VEGLIA_MS);
   try { return { ...d, ...(await rifletti(d.giorno, stop.signal)) }; } finally { clearInterval(veglia); }
