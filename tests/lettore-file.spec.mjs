@@ -40,7 +40,7 @@ const bottoneForma = (page) => page.locator('#colonna [data-elemento="forma"]');
 
 test('ogni file si apre nella sua forma, e guardarlo, ordinarlo o battere un tasto per sbaglio non lo tocca', async ({ app }) => {
   const dir = cartellaTemporanea('filo-lettore-');
-  const casi = [['config.php', PHP, 'testo'], ['LEGGIMI.md', MD, 'pagina'], ['misure.csv', CSV, 'tabella'], ['dati.json', JSON_, 'voci'], ['backup.log', LOG, 'log']];
+  const casi = [['config.php', PHP, 'testo'], ['LEGGIMI.md', MD, 'markdown'], ['misure.csv', CSV, 'tabella'], ['dati.json', JSON_, 'voci'], ['backup.log', LOG, 'log']];
   for (const [nome, testo, attesa] of casi) {
     const file = join(dir, nome);
     writeFileSync(file, testo);
