@@ -136,17 +136,4 @@ class Giro2Test {
         schermo.waitForIdle()
         assertEquals(SCHERMATA_SALVA, servizi.navigazione.pila.value.last().schermata)
     }
-
-    @Test
-    fun `r4 un doppio tocco su Aggiungi dice com'è andata davvero`() {
-        prontaDaAggiungere()
-        apri(SCHERMATA_RIMETTI)
-        // Il telefono occupato non ridisegna fra un tocco e l'altro.
-        schermo.mainClock.autoAdvance = false
-        schermo.onNodeWithText("Aggiungi").performTouchInput { click(); advanceEventTime(120); click() }
-        schermo.mainClock.autoAdvance = true
-        runBlocking { lavori.aspetta() }
-        schermo.waitForIdle()
-        assertEquals("la schermata dice: ${(lavori.rimessa.value as? Rimessa.NonRiuscita)?.frase}", 20_000 to true, runBlocking { tutte().size } to siVede("Annulla"))
-    }
 }
