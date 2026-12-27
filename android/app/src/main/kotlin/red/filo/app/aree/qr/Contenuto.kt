@@ -116,6 +116,46 @@ private fun daZxing(testo: String): Contenuto? = when (val r = ResultParser.pars
     else -> null
 }
 
+/**
+ * `geo:41.9,12.5;u=35?q=Colosseo`. Android legge due cose dopo la `q`: il nome da dare a quel punto, anche nella forma
+ * `41.9,12.5(Colosseo)`, e con le coordinate a zero l'indirizzo da cercare.
+ */
+private fun luogo(testo: String): Contenuto? {
+    val (primo, secondo, dopo) = Regex("""geo:([-+0-9.]+),([-+0-9.]+)(?:[,;][^?]*)?(?:\?(.*))?""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).matchEntire(testo)?.destructured ?: return null
+    fun punto(a: String, b: String) = (a.toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: return null) to (b.toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: return null)
+    val punto = punto(primo, secondo) ?: return null
+    val cercato = dopo.split('&').firstOrNull { it.startsWith("q=", ignoreCase = true) }?.drop(2)?.replace('+', ' ')?.let(Uri::decode)?.trim()?.ifEmpty { null }
+    val (a, b, nome) = Regex("""([-+0-9.]+),\s*([-+0-9.]+)\s*(?:\((.*)\))?""", RegexOption.DOT_MATCHES_ALL).matchEntire(cercato.orEmpty())?.destructured
+        ?: return Contenuto.Luogo(punto.takeIf { it != 0.0 to 0.0 || cercato == null }?.inParole(), cercato)
+    return Contenuto.Luogo((punto(a, b) ?: punto).inParole(), nome.trim().ifEmpty { null })
+}
+
+private fun Pair<Double, Double>.inParole() = "$first,$second"
+
+private fun impegno(r: CalendarParsedResult, testo: String): Contenuto.Impegno {
+    var oraDi: String? = null
+    // La libreria legge l'ora scritta come se fosse quella del telefono, e di che Paese è non lo dice.
+    val evento = testo.substringAfter("BEGIN:VEVENT")
+    fun daLi(campo: String, quando: Long): Long {
+        val (dove, giorno) = Regex("""^$campo;(?:[^:\r\n]*;)?TZID=("[^"\r\n]*"|[^:;\r\n]*)[^:\r\n]*:(\d{8}T\d{6})(?!Z)""", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE)).find(evento)?.destructured ?: return quando
+        val zona = zonaDi(dove.trim('"', ' ')) ?: return quando.also { oraDi = dove.trim('"', ' ') }
+        return LocalDateTime.parse(giorno, DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")).atZone(zona).toInstant().toEpochMilli()
+    }
+    val inizio = daLi("DTSTART", r.startTimestamp)
+    val scritta = daLi("DTEND", r.endTimestamp)
+    // Senza un DTEND la fine viene dalla durata, che va contata dall'inizio giusto.
+    val fine = if (scritta == r.endTimestamp && !Regex("(?im)^DTEND[;:]").containsMatchIn(evento)) r.endTimestamp + (inizio - r.startTimestamp) else scritta
+    val nota = listOfNotNull(r.description?.ifBlank { null }, r.organizer?.ifBlank { null }?.let { "Organizza: $it" }, r.attendees.pieni().ifEmpty { null }?.joinToString(prefix = "Invitati: "))
+    return Contenuto.Impegno(r.summary?.ifBlank { null }, inizio, fine.takeIf { r.endTimestamp > 0 && it > inizio }, r.isStartAllDay, r.location?.ifBlank { null }, nota.joinToString("\n").ifEmpty { null }, oraDi)
+}
+
+/** «Europe/Rome», «/esempio.org/Europe/Rome», e «W. Europe Standard Time», che è il nome che le dà Windows. */
+private fun zonaDi(nome: String): ZoneId? {
+    val pezzi = nome.split('/').filter { it.isNotEmpty() }
+    val nomi = pezzi.indices.map { pezzi.drop(it).joinToString("/") } + listOfNotNull(TimeZone.getIDForWindowsID(nome, null))
+    return nomi.firstNotNullOfOrNull { n -> runCatching { ZoneId.of(n) }.getOrNull() }
+}
+
 private fun Array<String?>?.pieni(): List<String> = this?.mapNotNull { it?.trim()?.ifEmpty { null } } ?: emptyList()
 
 private fun String.comeNumero(): String? = trim().takeIf { Regex("\\+?[0-9 ()./-]{2,30}").matches(it) }
