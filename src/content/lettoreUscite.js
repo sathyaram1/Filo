@@ -35,9 +35,9 @@
       annulli.push(() => op('annulla-uscita', { id }).then((r) => { if (r && r.ok) avvisa('Tolto dai Download.'); else avvisa((r && r.frase) || 'Il file non si è tolto dai Download.'); }));
     };
 
-    // Un salvataggio, da quando si preme a come finisce. `coda`: cosa non ci entra, col suo rimedio.
+    // Un salvataggio, da quando si preme a come finisce. `coda`: cosa non ci entra, col suo rimedio; `rifai`: «Riprova».
     let giro = 0;
-    async function salva(quale, dati = {}, { coda = '', rimedio = '', rimedia = null } = {}) {
+    async function salva(quale, dati = {}, { coda = '', rimedio = '', rimedia = null, rifai = null } = {}) {
       giro += 1;
       const mio = giro;
       let mia = 0;
