@@ -520,6 +520,7 @@ function schedaFinta(P, { url = 'https://sito.example/' } = {}) {
     isDestroyed: () => false, getURL: () => url, mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
     on: (ev, fn) => { (ascolti[ev] ||= []).push(fn); }, once: (ev, fn) => { (ascolti[ev] ||= []).push(fn); },
     emetti: (ev, ...a) => { for (const fn of ascolti[ev] || []) fn(...a); },
+    schermo: 0xffffffff, capturePage: async () => fotoFinta(100, 100, wc.schermo),
   };
   P.seguiGesti(wc);
   return wc;
