@@ -144,6 +144,9 @@ riaccende da un file (`DA_RIACCENDERE`). «Cancella tutto» svuota la cartella d
 alla partenza, dalla prima riga di `FiloApp.attachBaseContext`: niente apre un file
 prima, e un'area non ha niente da aggiungere.
 
+Le parole del filo hanno un indice (`eventi_cercati`) che Room tiene pari da sé: non ci si
+scrive mai, e una cosa tolta ne esce nello stesso momento.
+
 Uno schema già uscito non si riscrive. Senza il suo passo l'app si ferma e i dati
 restano: `fallbackToDestructiveMigration` li cancellerebbe. Ciò che sta in una colonna
 come JSON (`InTesto.kt`) si legge per sempre: un campo nuovo ha un valore di partenza.
