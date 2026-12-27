@@ -127,7 +127,7 @@ async function cartellaDaGuardare(action, { sender }, tipo) {
 }
 
 async function preparaCercaFoto(action, opzioni) {
-  for (const k of ['_cartella', '_fuori', '_foto', '_costoFoto', '_daSola', '_giaGuardate']) delete action[k];
+  for (const k of ['_cartella', '_foto', '_costoFoto', '_daSola', '_giaGuardate']) delete action[k];
   const cosa = cosaCercata(action);
   const modo = S().modo(action);
   const vuoto = (extra) => ({ executed: false, kept: true, output: { cosa, immagini: [], ...(modo ? { sfondo: modo } : {}), ...extra } });
