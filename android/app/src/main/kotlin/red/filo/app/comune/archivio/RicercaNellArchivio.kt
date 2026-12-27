@@ -34,5 +34,8 @@ class RicercaNellArchivio(private val tabella: TabellaRicerca) : TabellaDiRicerc
         tabella.mettiParole(listOf(RigaParola(fonte, chiave, parola.testo, parola.origine.name)))
     }
 
-    override suspend fun dimentica(fonte: String, chiave: String, testo: String) = tabella.dimentica(fonte, chiave, testo, Origine.NOME.name)
+    override suspend fun dimentica(fonte: String, chiave: String, testo: String, origine: Origine) {
+        require(origine != Origine.NOME) { "Le parole del nome le toglie la fonte" }
+        tabella.dimentica(fonte, chiave, testo, origine.name)
+    }
 }
