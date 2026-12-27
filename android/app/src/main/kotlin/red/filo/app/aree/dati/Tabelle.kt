@@ -20,6 +20,8 @@ internal class Colonna(
     val siCompleta: Boolean = false,
     /** La tabella di cui porta l'id. */
     val puntaA: String? = null,
+    /** Lo stesso, per gli id scritti dentro un JSON: dove stanno, e di quale tabella sono. */
+    val dentroPuntaA: Map<String, String> = emptyMap(),
 )
 
 /**
