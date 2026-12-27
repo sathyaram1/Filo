@@ -73,6 +73,7 @@ private object OfficinaFinta : Officina {
     override fun pagine(pdf: File): Int {
         val scritto = pdf.readText().removePrefix("%PDF-").trim()
         if (scritto == "password") throw SecurityException()
+        if ("/Encrypt" in scritto) return 5
         return scritto.toIntOrNull() ?: throw IOException("rovinato")
     }
 
