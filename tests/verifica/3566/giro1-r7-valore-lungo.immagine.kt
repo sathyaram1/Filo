@@ -8,13 +8,13 @@ import red.filo.app.comune.componenti.RigaDiTesto
 
 private const val VALORE = "4,20 $ su 20 $, fino al 31 dicembre"
 
-// Caratteri ingranditi: la stessa riga col nome e senza, e ciò che cambia fra le due è il nome che si legge.
+// Caratteri ingranditi: due righe con nomi diversi e lo stesso valore. Se vengono identiche, il nome non si legge.
 @PreviewTest
 @Preview(name = "misura", widthDp = 411, fontScale = 2f)
 @Composable
-fun VistaColNome() = Foglio { RigaDiTesto("Speso", valore = VALORE) {} }
+fun VistaSpeso() = Foglio { RigaDiTesto("Speso", valore = VALORE) {} }
 
 @PreviewTest
 @Preview(name = "misura", widthDp = 411, fontScale = 2f)
 @Composable
-fun VistaSenzaNome() = Foglio { RigaDiTesto(" ", valore = VALORE) {} }
+fun VistaTetto() = Foglio { RigaDiTesto("Tetto", valore = VALORE) {} }
