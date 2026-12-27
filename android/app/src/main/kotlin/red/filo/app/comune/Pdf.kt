@@ -167,6 +167,8 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
 
     val protetto get() = "Encrypt" in coda
 
+    private fun lettore(da: ByteBuffer, qui: Int = 0) = LettorePdf(da, qui, freno)
+
     private fun radice() = runCatching { voci(coda["Root"]) }.getOrNull()
     private fun elenco(radice: Map<String, Any>?) = runCatching { voci(radice?.get("Pages")) }.getOrNull()
 
