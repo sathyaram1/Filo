@@ -48,7 +48,7 @@
   function formatiDalTesto(testo) {
     const s = String(testo || '').replace(/\s+/g, ' ');
     for (const frase of s.split(/(?<!\b(?:es|max|min))[.;!?](?=\s)|\n/i)) {
-      if (!PARLA_DI_FORMATI.test(frase) && !ALTRI_FORMATI.test(frase)) continue;
+      if (frase.length > 160 && !PARLA_DI_FORMATI.test(frase) && !ALTRI_FORMATI.test(frase)) continue;
       const si = FORMATI.filter(([, re]) => re.test(frase)).map(([id]) => id);
       if (si.length) return si;
     }
