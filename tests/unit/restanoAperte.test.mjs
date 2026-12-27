@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { fileDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
 
 const require = createRequire(import.meta.url);
 const R = require('../../src/shared/restanoAperte.js');
