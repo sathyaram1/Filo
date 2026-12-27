@@ -266,7 +266,6 @@
   let inRitardo = 0;
   function cambiato() {
     salva();
-    titolo();
     clearTimeout(inRitardo);
     inRitardo = setTimeout(() => D.segui.forEach((f) => f()), 250);
   }
