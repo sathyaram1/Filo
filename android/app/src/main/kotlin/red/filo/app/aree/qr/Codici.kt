@@ -130,7 +130,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         buildList {
             tutte.mapTo(this) { proposta(it, inBarra = it.foto != null && it.foto in allegati) }
             if (foto != null && foto in allegati) add(nonLetta(foto))
-            if (spento != null) add(rimetti(spento.first, spento.second))
+            if (spento != null) add(rimetti(spento))
             if (permesso != null) richiesta(permesso.first, permesso.second)?.let(::add)
             if (!maiLetto) dalleSchermate()?.let(::add)
         }
