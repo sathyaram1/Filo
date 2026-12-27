@@ -108,7 +108,7 @@
     let ridotto = false;
     let stretto = false;
     let aiutoSpinge = false;
-    const tiene = () => opzioni.bloccato && !stretto;
+    const tiene = () => bloccato() && !stretto;
     // Quanto, dal bordo destro, il puntatore attraversa (l'Aiuto accanto) per arrivare al pannello: il main lo sa.
     let transito = 0;
     function posa() {
