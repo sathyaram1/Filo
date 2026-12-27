@@ -1,8 +1,10 @@
 package red.filo.app.aree.condividere
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.os.Looper
 import android.view.View
