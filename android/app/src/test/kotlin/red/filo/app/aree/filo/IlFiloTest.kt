@@ -398,7 +398,7 @@ class IlFiloTest {
         aggiungi(CosaNelFilo.Gruppo("90 notifiche, fra cui Scuola", 90, messaggi))
         val parti = (1..12).map { p -> "## Parte $p\n" + "- una riga\n".repeat(12) + "\n| A | B |\n|---|---|\n| ${if (p == 8) "traghetto" else "altro"} | x |" }
         aggiungi(CosaNelFilo.Risposta(parti.joinToString("\n\n"), finita = true))
-        aggiungi(CosaNelFilo.Nota("Il codice:\n" + "riga\n".repeat(80) + "e il {{molo|dove attracca la nave}}"))
+        aggiungi(CosaNelFilo.Risposta("Il viaggio:\n" + "riga\n".repeat(80) + "e il {{molo|dove attracca la nave}}", finita = true))
         repeat(30) { aggiungi(CosaNelFilo.Nota("dopo $it")) }
         for ((frase, parola) in listOf("scuola campeggio" to "campeggio", "traghetto" to "traghetto", "attracca" to "molo")) {
             toccaIlRisultato(frase)
