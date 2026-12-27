@@ -194,6 +194,13 @@
     return { ...s, elementi: s.elementi.filter((x) => x !== id) };
   }
 
+  // Due elementi si danno il posto; uno che era dietro il «+» manda l'altro al suo posto là dietro.
+  function scambia(app, stato, a, b) {
+    const s = normalizza(app, stato);
+    if (!s || !noto(app, a) || !noto(app, b) || a === b || !(s.elementi.includes(a) || s.elementi.includes(b))) return null;
+    return { ...s, elementi: s.elementi.map((x) => (x === a ? b : x === b ? a : x)) };
+  }
+
   // La configurazione data sostituisce quella di prima dell'elemento: chi svuota la scorciatoia la toglie.
   function configura(app, stato, id, conf) {
     const s = normalizza(app, stato);
