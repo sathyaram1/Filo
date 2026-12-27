@@ -81,7 +81,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     await apriPiu(page);
     // Dal «+» lo riporto sulla ricerca: prende il suo posto, e la ricerca va nel primo posto libero.
     await fuori(page, 'impostazioni').dragTo(tasto(page, 'cerca'));
-    await expect.poll(() => inVista(page)).toEqual(['impostazioni', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'cerca', 'profilo']);
+    await expect.poll(() => inVista(page)).toEqual(['impostazioni', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'cerca', 'profilo']);
     await expect(fuori(page, 'impostazioni')).toHaveCount(0);
     await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   } finally {
