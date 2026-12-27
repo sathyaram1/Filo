@@ -233,6 +233,10 @@ class CopiaTest {
         val frase = servizi.archivio.frasi().tutte().first().single { it.evento != null }
         val eventi = servizi.filo.flusso().first()
         assertTrue((eventi.single { it.id == frase.evento }.cosa as CosaNelFilo.Domanda).testo.startsWith("dove ho lasciato"))
+        // Con gli id di prima, togliere una domanda di qui porterebbe via la risposta rimessa, e «Continua» scriverebbe in un'altra.
+        val risposta = eventi.single { it.cosa is CosaNelFilo.Risposta }
+        assertEquals(frase.evento, (risposta.cosa as CosaNelFilo.Risposta).domanda)
+        assertEquals(risposta.id, JSONObject(frase.dati).getLong("risposta"))
         // Con l'id di un altro evento, l'ascolto crederebbe il giorno tolto dal filo e ne nasconderebbe le notifiche.
         assertEquals(frase.evento, servizi.archivio.ascolto().giorni().single().evento)
         assertEquals("con gli id cambiati disferebbe la cosa sbagliata", null, eventi.map { it.cosa }.filterIsInstance<CosaNelFilo.Azione>().single { it.testo == "Tolta Bussola" }.disfa)
