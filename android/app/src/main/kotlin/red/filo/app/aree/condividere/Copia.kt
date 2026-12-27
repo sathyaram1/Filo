@@ -10,6 +10,7 @@ import java.io.InputStream
 import java.security.MessageDigest
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
+import red.filo.app.comune.DocumentoPdf
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.StatoArgomento
