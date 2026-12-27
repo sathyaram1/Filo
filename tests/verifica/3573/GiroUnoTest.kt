@@ -128,6 +128,16 @@ class GiroUnoTest {
         assertEquals("dopo", viste().last().testo)
     }
 
+    @Test
+    fun r9_il_ricontrollo_non_cancella_cio_che_era_gia_coperto() = runBlocking<Unit> {
+        arriva(app("Ritira il pacco alle 18:30 in via Roma, il codice è 482913"))
+        val prima = viste().single().testo
+        assertEquals("Ritira il pacco alle 18:30 in via Roma, il codice è [codice coperto]", prima)
+        servizi.contesto.getSharedPreferences("ascolto", Context.MODE_PRIVATE).edit().remove("regole").commit()
+        Registro(servizi, { ora }, { null }, { 0L }).run { avvio(); finito() }
+        assertEquals(prima, viste().single().testo)
+    }
+
     private companion object {
         const val ORA = 3_600_000L
     }
