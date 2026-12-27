@@ -430,6 +430,7 @@ test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel reg
     USA_COMPUTER: { gesto: 'leggi', _output: { letta: true, finestra: 'Posta', albero: '- pulsante «Invia»' } },
     LEGGI_DOCUMENTO: { _output: { text: 'bolletta', documentRead: 'a.pdf' } },
     CERCA_DOCUMENTI: { _output: { risultati: [{ nome: 'a.txt', squarcio: 'x' }] } },
+    CERCA_FOTO: { cosa: 'x', _output: { immagini: [{ id: 'f1', src: 'filo://icone/x.jpg', titolo: 'x.jpg', file: '/foto/x.jpg' }] } },
     CERCA_CHAT: { _output: { results: [], pagine: [{ url: 'https://x.example/', title: 'x' }] } },
     LEGGI_PAGINA: { url: 'https://x.example/', _output: { ok: true, url: 'https://x.example/', testo: 'pagina' } },
     TRASCRIVI_MEDIA: { url: 'https://x.example/a.mp3', _output: { trascritto: 'https://x.example/a.mp3', trascrizione: 'parlato' } },
