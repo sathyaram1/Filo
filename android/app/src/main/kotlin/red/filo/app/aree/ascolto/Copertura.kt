@@ -132,7 +132,7 @@ class Copertura(regole: JSONObject) {
 
         private fun senzaInnocui(): String {
             val t = StringBuilder(piatto)
-            for (rx in INNOCUI + unita) rx.findAll(t.toString()).forEach { m -> m.range.forEach { t.setCharAt(it, '\u0001') } }
+            for (rx in innocui + unita) rx.findAll(t.toString()).forEach { m -> m.range.forEach { t.setCharAt(it, '\u0001') } }
             return t.toString()
         }
 
