@@ -147,10 +147,30 @@
       return { P, a: c.da + i };
     }
 
+    /** Le righe entrano in `q`, ognuna un paragrafo. Dentro un gesto. → { q: dove finiscono, nati: [[da, P2]] } */
+    function righeIn(q0, righe, formato = null) {
+      let q = q0;
+      const nati = [];
+      righe.forEach((riga, k) => {
+        if (k) {
+          const P2 = M.dividi(q.P, q.a);
+          if (P2) { foglio.sostituisci([q.P], [q.P, P2]); nati.push([q.P, P2]); q = { P: P2, a: 0 }; } else q = { P: q.P, a: q.a + 1 };
+        }
+        if (riga) {
+          const a = M.sostituisci(q.P, q.a, q.a, riga);
+          if (formato) M.formato(q.P, q.a, a, formato);
+          q = { P: q.P, a };
+        }
+      });
+      return { q, nati };
+    }
+
     /** Il testo entra al posto della selezione. Un a capo nel testo è un paragrafo nuovo. */
     function inserisci(t, { unione = '' } = {}) {
       const s = selezione();
       if (!s || !t) return;
+      const elenco = s.A.P === s.B.P && campi.a(s.A.P, s.A.a);
+      if (chiuso(elenco) && s.B.a <= elenco.a) { scegli(s.A.P, elenco, t); return; }
       const formato = inAttesa;
       inAttesa = null;
       const Ps = s.vuota ? [s.A.P] : fra(s.A.P, s.B.P);
