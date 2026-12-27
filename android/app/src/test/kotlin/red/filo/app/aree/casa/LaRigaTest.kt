@@ -81,7 +81,7 @@ class LaRigaTest {
         aspetta(null)
         val nota = servizi.filo.eventi.single()
         assertEquals(RIMETTI, (nota.cosa as CosaNelFilo.Azione).disfa?.parola)
-        assertEquals(EsitoAnnulla.FATTO, servizi.filo.annulla(nota.id))
+        assertEquals(EsitoAnnulla.ANNULLATA, servizi.filo.annulla(nota.id))
         aspetta("Testo di ritiro 1")
         Unit
     }
