@@ -531,46 +531,44 @@ function provaSullaStoria({ root, punta, corsa, git, lancia, scrivi, mainSha }) 
       }
       if (n && n.ok && (n.novita.righe || !soloElenchi)) scrivi(testoNovita(n.novita));
     }
-    scrivi(contenuto
-      ? `▸ Unit sul ramo, che contiene già main ${mainSha.slice(0, 8)} (l'uscita completa resta in una cartella temporanea)`
-      : `▸ Unit sul risultato della fusione con main ${mainSha.slice(0, 8)} (l'uscita completa resta in una cartella temporanea)`);
-    let fusione = lancia(a.dir, base, 'fusione');
-    if (fusione.errore) return { errore: fusione.errore, mainSha };
-    // Un rosso si riprova prima di giudicarlo: i test a tempo cedono con la macchina carica, e un instabile non è
-    // colpa della fusione. Si rilanciano solo i loro file, sullo stesso albero.
-    let instabili = [];
-    const daRiprovare = [...new Set((fusione.ok ? [] : fusione.rossi).map(fileDellaChiave).filter(Boolean))];
-    if (daRiprovare.length) {
-      scrivi(`▸ Unit rossi ${sulla} (${fusione.rossi.length}): riprovo i loro file da soli`);
-      const ri = lancia(a.dir, base, 'riprova', { file: daRiprovare });
-      let ancora = ri.errore || ri.ok ? [] : fusione.rossi.filter((k) => ri.rossi.includes(k));
-      if (!ri.errore && (ri.ok || ancora.length)) {
-        let forse = fusione.rossi.filter((k) => !ancora.includes(k));
-        if (forse.length) {
-          // Verde da solo non vuol dire instabile: due test che si pestano i piedi solo girando insieme passano sempre
-          // da soli (verifica #929 giro 3). Instabile è solo ciò che torna verde rifacendo la suite intera.
-          scrivi(`▸ Verdi da soli (${forse.length}): rifaccio la suite intera ${sulla} per distinguere un instabile da due test che si rompono solo insieme`);
-          const di = lancia(a.dir, base, 'di-nuovo');
-          if (di.errore) return { errore: di.errore, mainSha };
-          const ripetuti = !di.ok && !di.rossi.length ? forse : forse.filter((k) => di.rossi.includes(k));
-          ancora = [...ancora, ...ripetuti];
-          forse = forse.filter((k) => !ripetuti.includes(k));
-        }
-        instabili = forse;
-        fusione = ancora.length ? { ...fusione, rossi: ancora } : { ...fusione, ok: true, rossi: [] };
+    const cE = (dir) => (f) => existsSync(join(dir, ...f.split('/')));
+    // Un file rosso che main ha tolto o rinominato non si può rifare da solo: la fusione si prova intera.
+    let prima = corsa && corsa.file && corsa.file.every(cE(a.dir)) ? corsa : null;
+    const dove = contenuto ? `sul ramo, che contiene già main ${mainSha.slice(0, 8)}` : `sul risultato della fusione con main ${mainSha.slice(0, 8)}`;
+    scrivi(`▸ Unit ${dove}${prima ? `, solo i file rossi (${prima.file.length}): ${prima.file.join(', ')}` : ' (l\'uscita completa resta in una cartella temporanea)'}`);
+    let fusione = null;
+    if (!prima) {
+      fusione = lancia(a.dir, base, 'fusione');
+      if (fusione.errore) return { errore: fusione.errore, mainSha };
+      const file = [...new Set((fusione.ok ? [] : fusione.rossi).map(fileDellaChiave))];
+      if (file.length && file.every((f) => isTestFile(f) && cE(a.dir)(f))) {
+        scrivi(`▸ Unit rossi ${sulla} (${fusione.rossi.length}): riprovo i loro file da soli`);
+        prima = { rossi: fusione.rossi, file };
       }
+    }
+    // I rossi della corsa intera si rifanno coi soli loro file: chi torna verde si nomina e non ferma, main lo riprova
+    // con la suite. Rifare la suite per distinguere un instabile da due test che si pestano i piedi costava mezz'ora (#4168).
+    let nonRipetuti = [];
+    if (prima) {
+      const ri = lancia(a.dir, base, 'riprova', { file: prima.file });
+      if (ri.errore) return { errore: ri.errore, mainSha };
+      fusione = ri;
+      nonRipetuti = prima.rossi.filter((k) => ri.ok || (ri.rossi.length && !ri.rossi.includes(k)));
     }
     let d = decidiEsito({ fusione });
     if (d.serveMain) {
-      scrivi(`▸ Unit rossi ${sulla} (${fusione.rossi.length}): li riprovo su main da solo`);
       const b = apriAlbero(git, base, 'main', mainSha);
       if (b.dir) alberi.push(b.dir);
       if (b.errore) return { errore: b.errore, mainSha };
-      const main = lancia(b.dir, base, 'main');
+      const rossi = prima && fusione.rossi.length ? prima.file.filter((f) => fusione.rossi.some((k) => fileDellaChiave(k) === f)) : prima?.file;
+      // Un file che su main non c'è è del ramo: lanciato lì sarebbe un rosso di main, e assolverebbe il ramo.
+      const suMain = rossi && rossi.length ? rossi.filter(cE(b.dir)) : null;
+      scrivi(`▸ Unit rossi ${sulla} (${fusione.rossi.length}): li riprovo su main da solo${suMain ? `, solo i loro file (${suMain.length})` : ''}`);
+      const main = suMain && !suMain.length ? { ok: true, rossi: [] } : lancia(b.dir, base, 'main', suMain ? { file: suMain } : {});
       if (main.errore) return { errore: main.errore, mainSha };
       d = decidiEsito({ fusione, main });
     }
-    return { ...d, mainSha, ...segno, ...(instabili.length ? { instabili } : {}), ...(d.esito === 'rosso_sulla_fusione' ? { coda: fusione.coda } : {}) };
+    return { ...d, mainSha, ...segno, ...(nonRipetuti.length ? { nonRipetuti } : {}), ...(d.esito === 'rosso_sulla_fusione' ? { coda: fusione.coda } : {}) };
   } finally {
     const collegamento = togliCollegamento(join(base, 'node_modules'));
     const rimasti = [...alberi.map((dir) => chiudiAlbero(git, dir)), collegamento].filter((r) => !r.ok);
