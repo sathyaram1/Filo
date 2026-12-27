@@ -65,6 +65,7 @@
         android:dataExtractionRules="@xml/regole_dati"
         android:fullBackupContent="false"
         android:label="@string/nome_app"
+        android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/TemaFilo"
         android:usesCleartextTraffic="true">
