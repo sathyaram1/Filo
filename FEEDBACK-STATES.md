@@ -48,7 +48,9 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 ### 3b. Il manutentore
 
-Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al posto dell'owner. Fermo su un guasto suo, lo accendono solo la decisione del mattino e l'owner. Il resto in `routines/roles/manutentore.md`.
+Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al posto dell'owner. Il resto in `routines/roles/manutentore.md`.
+
+**Fermo su un guasto suo** (#3706). Battito, segnali degli altri e sveglia non lo accendono. Lo accendono la riprova, dopo un'attesa che cresce a ogni guasto di fila; il canale tornato, se il guasto era del canale e un altro ruolo dopo ha ricevuto il lavoro e l'ha chiuso bene; la decisione del mattino; l'owner. Al terzo guasto di fila dello stesso gruppo la riprova si ferma fino al mattino. Una sessione chiusa bene azzera il conto, il rilascio tardivo di una accesa prima no. Un fermo lungo coi segnali non letti apre subito la domanda del controllo. Attese e soglie: `manutentoreFermo.js` e `manutentoreRegole.js` (filo-security).
 
 ### 3c. Priorità e fila
 
