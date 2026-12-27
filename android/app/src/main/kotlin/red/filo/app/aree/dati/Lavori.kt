@@ -147,6 +147,10 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
     /** Uscendo da [schermata] un esito già letto non deve ripresentarsi la volta dopo. */
     fun lascia(schermata: String) {
         aperte -= schermata
+        mettiVia(schermata)
+    }
+
+    private fun mettiVia(schermata: String) {
         if (schermata == SCHERMATA_SALVA) {
             val esito = _salvataggio.getAndUpdate { if (it is Salvataggio.InCorso) it else Salvataggio.Fermo }
             if (esito is Salvataggio.Fatto || esito is Salvataggio.NonRiuscito) salvataggioDaParte = esito
