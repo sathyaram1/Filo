@@ -42,21 +42,17 @@ data class Tratto(val eventi: List<Evento>, val dallInizio: Boolean, val finoAll
 sealed interface CosaNelFilo {
     data class Domanda(val testo: String, val allegati: List<Allegato> = emptyList()) : CosaNelFilo
 
-    /** Il testo cresce con [Filo.aggiorna]; [finita] dice che non ne arriva altro, anche quando si è interrotta. */
-    data class Risposta(val testo: String, val finita: Boolean, val errore: ErroreModello? = null) : CosaNelFilo
+    /**
+     * Il testo cresce con [Filo.aggiorna]; [finita] dice che non ne arriva altro, anche quando si è interrotta. [domanda]:
+     * l'evento a cui risponde. Lo dice chi la scrive: con due domande vicine l'ordine non basta a capirlo.
+     */
+    data class Risposta(val testo: String, val finita: Boolean, val errore: ErroreModello? = null, val domanda: Long? = null) : CosaNelFilo
 
-    /** [disfa]: come si annulla, se si può. Resta scritto: «Annulla» funziona anche dopo che Filo è stato chiuso. */
-    data class Azione(
-        val testo: String,
-        val disfa: Disfa? = null,
-        val annullata: Boolean = false,
-        /** Cosa fa il tocco sulla riga: riapre la cosa. */
-        val tocco: Seguito? = null,
-        /** Cos'altro si può fare: il primo si vede a destra se non c'è [disfa], gli altri nella pressione lunga. */
-        val seguiti: List<Seguito> = emptyList(),
-        /** Vero se [testo] è una domanda: allora i [seguiti] si vedono tutti, uno per riga. */
-        val daScegliere: Boolean = false,
-    ) : CosaNelFilo
+    /**
+     * [disfa]: come si annulla, se si può. Resta scritto: «Annulla» funziona anche dopo che Filo è stato chiuso. [domanda]:
+     * come per la risposta.
+     */
+    data class Azione(val testo: String, val disfa: Disfa? = null, val annullata: Boolean = false, val domanda: Long? = null) : CosaNelFilo
 
     /**
      * Le cose numerose stanno ripiegate: «64 notifiche, fra cui…». [riferimento]: con cosa l'area ritrova il contenuto.
