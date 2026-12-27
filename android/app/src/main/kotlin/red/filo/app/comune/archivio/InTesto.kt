@@ -29,21 +29,16 @@ private fun Allegato.inJson() = when (this) {
 private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("tipo")) {
     "testo" -> Allegato.Testo(o.getString("testo"))
     "link" -> Allegato.Link(o.getString("indirizzo"), o.testo("titolo"))
-    "immagine" -> Allegato.Immagine(o.getString("indirizzo"), o.getString("mime"))
-    "file" -> Allegato.File(o.getString("indirizzo"), o.getString("nome"), o.getString("mime"), if (o.isNull("dimensione")) null else o.getLong("dimensione"))
+    "immagine" -> Allegato.Immagine(o.getString("indirizzo"), o.getString("mime"), o.testo("nome"), o.optBoolean("senzaPosizione"))
+    "file" -> Allegato.File(
+        o.getString("indirizzo"), o.getString("nome"), o.getString("mime"), if (o.isNull("dimensione")) null else o.getLong("dimensione"),
+        o.intero("pagine"), o.intero("da"), o.intero("a"),
+    )
     else -> error("Allegato di un tipo sconosciuto: $tipo")
 }
 
-fun lasciateInTesto(lasciate: List<Bozza.Lasciata>): String =
-    JSONArray(lasciate.map { oggetto("quando" to it.quando, "testo" to it.contenuto.testo, "allegati" to JSONArray(it.contenuto.allegati.map { a -> a.inJson() })) }).toString()
-
-/** Una frase che non si legge più non si porta via le altre. */
-fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elenco { i ->
-    runCatching {
-        val o = getJSONObject(i)
-        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono()))
-    }.getOrNull()
-}.filterNotNull()
+/** Il pezzo che un argomento lascia scritto dentro `dati` e `allegati`: `JSONObject` ha la sua maniera di scrivere una «/». */
+internal fun comeSta(chi: String): String = oggetto("chi" to chi).toString().removeSurrounding("{\"chi\":", "}")
 
 fun allegatiInTesto(allegati: List<Allegato>): String = JSONArray(allegati.map { it.inJson() }).toString()
 fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).cheSiLeggono()
