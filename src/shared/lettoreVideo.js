@@ -161,7 +161,6 @@
   }
 
   // Un comando dato a parole in chat → { ok, comando } o { ok: false, frase }. Le parole sono quelle della descrizione
-  // dello strumento (actionTools.js); qui si guardano solo forma e numeri.
   // dello strumento (actionTools.js). Schermo intero e finestra mobile mancano: il browser li dà solo a un gesto nella
   // pagina, e Filo non ne fabbrica (tests/unit/gestoNonRegalato.test.mjs).
   const COMANDI = Object.freeze(['stato', 'riproduci', 'pausa', 'vai', 'ripeti', 'smetti', 'velocita', 'specchia', 'ruota', 'fotogramma', 'salva_pezzo', 'salva_copia', 'audio']);
