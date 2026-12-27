@@ -26,6 +26,8 @@ const _dip = {
   annuncia: () => {},
   esegui: (action, opzioni) => require('./autonomiaFonti').executeFiloAction(action, opzioni),
   adesso: () => Date.now(),
+  // Quanto si aspetta un altro cambio ai dati dei bonus prima di rifare il confronto.
+  attesaConfrontoMs: 1200,
 };
 function imposta(d) { Object.assign(_dip, d || {}); }
 
