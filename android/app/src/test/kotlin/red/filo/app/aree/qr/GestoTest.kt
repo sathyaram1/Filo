@@ -88,6 +88,9 @@ class GestoTest {
             "in tasca, camminando" to { s -> Nastro(s).tiene(60.0, 95.0, 0.4, 2.5, 1.9) },
             "in tasca, fermo in piedi" to { s -> Nastro(s).tiene(5.0, 120.0, 0.4, 2.0).tiene(30.0, 120.0, 0.05) },
             "a faccia in giù sul tavolo" to { s -> Nastro(s).tiene(2.0, 45.0, 0.09).porta(180.0).tiene(20.0, 180.0, 0.012) },
+            "leggo e ogni tanto cambio posizione, cinque minuti" to { s -> Nastro(s).also { n -> repeat(10) { n.tiene(28.0, trema = 0.09).porta(if (it % 2 == 0) 38.0 else 50.0, 0.8, 0.8) } } },
+            "cammino e mi fermo a leggere, cinque volte in cinque minuti" to { s -> Nastro(s).also { n -> repeat(5) { n.tiene(40.0, 48.0, 0.2, 1.6, 1.9).tiene(20.0, 48.0, 0.09) } } },
+            "lo prendo dal tavolo per guardarlo, dieci volte in dieci minuti" to { s -> Nastro(s).also { n -> repeat(10) { n.tiene(50.0, 0.0, 0.012).porta(45.0).tiene(8.0, 45.0, 0.09).porta(0.0) } } },
         )
         for ((nome, fai) in mai) {
             val inutili = (1..20).sumOf { accensioni(fai(it)) }
