@@ -71,7 +71,11 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("quando", "ora in cui è stata scritta", Forma.DATA),
             Colonna("tipo", "domanda, risposta, azione, gruppo o nota"),
             Colonna("testo", "ciò che si legge nel filo"),
-            Colonna("dati", "il resto: allegati, errori, come si annulla", Forma.JSON),
+            Colonna(
+                "dati", "il resto: allegati, errori, come si annulla", Forma.JSON,
+                // La domanda a cui una riga risponde, e la frase in attesa che un tocco fa al posto della domanda: è sempre la prima parola.
+                dentroPuntaA = mapOf("$.domanda" to EVENTI, "$.seguiti[0].frase" to FRASI),
+            ),
         ),
     ),
     Tabella(
