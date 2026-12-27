@@ -102,7 +102,7 @@ fun MessaggioDelFilo(
                     Scritta(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
                     if (cosa.annullata && accanto) BasicText("Annullata", style = Tema.testoTenue)
                     // Il respiro attorno alla parola esce nel margine: la parola finisce dove finisce «Annullata».
-                    if (siDisfa && accanto) ComandoAnnulla(annulla, Modifier.offset(x = 8.dp), alAnnulla)
+                    if (comando != null && accanto) ComandoAnnulla(comando,Modifier.offset(x = 8.dp), alAnnulla)
                 }
                 if (cosa.annullata && !accanto) BasicText("Annullata", style = Tema.testoTenue)
                 if (siDisfa && !accanto) ComandoAnnulla(annulla, Modifier.offset(x = (-8).dp).fillMaxWidth(), alAnnulla)
