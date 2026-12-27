@@ -560,8 +560,10 @@
     // ({ gettone }) portano fuori la foto;
     // `anticipo` ({ byte }) → { si }: la foto può andare a un modello senza chiederlo; `limite` → { maxByte, formati, host } | null;
     // `presa` ({ gettone, esito: si|quale|niente }) risponde al comando `foto` di PANNELLO_APP_COMANDO;
-    // dalla sola pagina delle foto: conserva (i passi), scrivi (la copia accanto), sostituisci, rimetti, vicina, mostra, dati.
+    // dalla sola pagina delle foto: conserva (i passi), scrivi (la copia accanto), sostituisci, rimetti, vicina, mostra, dati,
+    // mia ({ si }: nessun'altra scheda ha aperto lo stesso file dopo; se no scrivere è rifiutato con motivo 'altrove').
     FOTO_FILE: 'foto_file',
+    FOTO_FINISCI: 'foto_finisci',                   // spinta: la scheda si chiude, la foto finisca di scrivere la sua copia
     SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } → { ok } | { ok: false, frase }
     TOGGLE_FULLSCREEN: 'toggle_fullscreen',
     EXIT_FULLSCREEN: 'exit_fullscreen',             // idempotente (Esc)
