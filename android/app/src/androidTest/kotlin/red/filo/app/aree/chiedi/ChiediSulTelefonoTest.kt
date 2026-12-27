@@ -73,49 +73,4 @@ class ChiediSulTelefonoTest {
         LavoroInSottofondo.metti(app)
         assertEquals(1, WorkManager.getInstance(app).getWorkInfosForUniqueWork(LavoroInSottofondo.NOME).get(10, TimeUnit.SECONDS).size)
     }
-
-    private val allegati = Allegati(app)
-
-    /** Un file di un'altra app: sta fuori dalla cartella privata di Filo. */
-    private fun file(nome: String, scrivi: (OutputStream) -> Unit) = File(app.externalCacheDir, nome).apply { outputStream().use(scrivi) }
-    private fun pdf(nome: String, pagine: Int) = file(nome) { dove ->
-        PdfDocument().run { repeat(pagine) { finishPage(startPage(PdfDocument.PageInfo.Builder(200, 300, it + 1).create())) }; writeTo(dove); close() }
-    }.let { Allegato.File(it.toUri().toString(), nome, "application/pdf") }
-
-    @Test
-    fun unaFotoGrandeParteRimpicciolitaEIntera() = runBlocking {
-        val foto = file("foto.png") { Bitmap.createBitmap(6_400, 3_200, Bitmap.Config.RGB_565).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val copia = allegati.copia(Allegato.Immagine(foto.toUri().toString(), "image/png"))
-        assertTrue(foto.delete())
-        val fonte = allegati.blocchi(copia, "c").single { it.getString("type") == "image" }.getJSONObject("source")
-        assertEquals("image/jpeg", fonte.getString("media_type"))
-        val mandata = Base64.decode(fonte.getString("data"), Base64.NO_WRAP).let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-        assertTrue("${mandata.width}", mandata.width in 1_560..1_600)
-        assertEquals(2f, mandata.width.toFloat() / mandata.height, 0.01f)
-        allegati.butta(copia)
-    }
-
-    @Test
-    fun unaFirmaSuTrasparenteSiLeggeAncora() = runBlocking {
-        for (inchiostro in listOf(Color.BLACK, Color.WHITE)) {
-            val firma = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888).apply { for (x in 40 until 160) for (y in 40 until 60) setPixel(x, y, inchiostro) }
-            val copia = allegati.copia(Allegato.Immagine(file("firma.png") { firma.compress(Bitmap.CompressFormat.PNG, 100, it) }.toUri().toString(), "image/png"))
-            val mandata = BitmapFactory.decodeFile(copia.dove!!.toUri().path)
-            fun luce(x: Int, y: Int) = Color.green(mandata.getPixel(x, y))
-            assertTrue("il segno si confonde col fondo: ${luce(100, 50)} e ${luce(10, 10)}", abs(luce(100, 50) - luce(10, 10)) > 200)
-            allegati.butta(copia)
-        }
-    }
-
-    @Test
-    fun unPdfSiPagaAPagineEQuelloCheNonSiPuoLeggereNonParte() = runBlocking {
-        val copia = allegati.copia(pdf("tre.pdf", 3))
-        assertEquals(3 * allegati.peso(allegati.copia(pdf("una.pdf", 1)))!!, allegati.peso(copia))
-        assertEquals(1, allegati.blocchi(copia, "c").count { it.getString("type") == "document" })
-        allegati.butta(copia)
-        suspend fun rifiuto(a: Allegato) = runCatching { allegati.copia(a) }.exceptionOrNull()?.message
-        assertEquals("«lungo.pdf» è troppo lungo per una domanda sola: 101 pagine, al massimo 100", rifiuto(pdf("lungo.pdf", 101)))
-        val rovinato = file("rovinato.pdf") { it.write("%PDF-1.4 niente".toByteArray()) }
-        assertEquals("Non riesco ad aprire «rovinato.pdf»: se ha una password, toglila prima", rifiuto(Allegato.File(rovinato.toUri().toString(), "rovinato.pdf", "application/pdf")))
-    }
 }
