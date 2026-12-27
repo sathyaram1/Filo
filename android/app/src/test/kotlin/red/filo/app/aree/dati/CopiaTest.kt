@@ -34,6 +34,7 @@ import red.filo.app.comune.Componente
 import red.filo.app.comune.ComponentiAndroid
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.RigaBuco
+import red.filo.app.comune.archivio.RigaCodice
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.RigaGiorno
 import red.filo.app.comune.archivio.RigaNotifica
