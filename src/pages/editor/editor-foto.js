@@ -231,13 +231,16 @@
           },
           mostra: () => {},
           conserva: (storia) => {
-            t.storia = storia.passi.length > 1 ? storia : null;
+            conPassi(img, storia);
             opts.segnaCambio();
           },
           // Nel documento va la foto finita, coi suoi byte: un indirizzo provvisorio morirebbe con la pagina.
-          uscita: async ({ blob, originale }) => {
-            const voluto = originale && !(s.foto().meta || {}).gps ? t.originale : await dataUrl(blob);
+          uscita: async ({ blob, originale, storia }) => {
+            const mia = tenute.get(img.dataset.foto || '') || t;
+            const voluto = originale && !(s.foto().meta || {}).gps ? await byteOriginali(mia.originale) : await dataUrl(blob);
             if (!img.isConnected) return;
+            conPassi(img, storia);
+            mostrata(img, storia);
             if (img.getAttribute('src') !== voluto) {
               img.src = voluto;
               try { await img.decode(); } catch (_) {}
