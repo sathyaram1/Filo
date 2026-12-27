@@ -5,8 +5,11 @@ sealed interface Allegato {
     data class Testo(val testo: String) : Allegato
     data class Link(val indirizzo: String, val titolo: String? = null) : Allegato
 
-    /** [senzaPosizione]: diceva dov'era stata fatta, e adesso non lo dice più. */
-    data class Immagine(val indirizzo: String, val tipo: String, val nome: String? = null, val senzaPosizione: Boolean = false) : Allegato
+    /**
+     * [senzaPosizione]: diceva dov'era stata fatta, e adesso non lo dice più. [pezzi]: una schermata lunga il modello la
+     * guarda in più foto, una sotto l'altra, o le parole sarebbero troppo piccole.
+     */
+    data class Immagine(val indirizzo: String, val tipo: String, val nome: String? = null, val senzaPosizione: Boolean = false, val pezzi: Int = 1) : Allegato
 
     /** [da] e [a]: le pagine che si leggono, contate da 1, quando non sono tutte. */
     data class File(
