@@ -145,8 +145,8 @@
           const c = doc.commenti.get(p.id);
           if (!c) return null;
           const s = fermo(el('span', 'dc-commento'));
-          s.title = `${c.chi || 'Commento'}${quando(c.quando) ? `, ${quando(c.quando)}` : ''}: ${c.testo}`;
-          s.innerHTML = global.SN_ICONS && global.SN_ICONS.comment ? global.SN_ICONS.comment(12) : '';
+          s.dataset.commenti = p.id;
+          s.innerHTML = global.SN_ICONS ? global.SN_ICONS.discuss(12) : '';
           return s;
         }
         case 'ancora': { if (!p.nome || /^_GoBack$/.test(p.nome)) return null; const s = el('span', 'dc-ancora'); s.dataset.nome = p.nome; return fermo(s); }
