@@ -7,6 +7,7 @@ const path = require('node:path');
 const { isUtf8 } = require('node:buffer');
 const { randomUUID } = require('node:crypto');
 const storage = require('../shim/storage');
+const { stessoPercorso } = require('./stessoPercorso');
 
 const CHIAVE = 'sn_fogli_aperti';
 const URL_VISTA = 'filo://foglio/foglio.html';
