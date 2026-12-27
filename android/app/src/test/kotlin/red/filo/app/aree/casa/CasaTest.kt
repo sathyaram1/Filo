@@ -40,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.comune.Area
