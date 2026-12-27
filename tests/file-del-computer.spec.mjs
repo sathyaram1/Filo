@@ -936,8 +936,8 @@ test('da un file aperto, un foglio di calcolo o una sottocartella della stessa c
   mkdirSync(SHOTS, { recursive: true });
   await (await avvisi()).screenshot({ path: join(SHOTS, 'file-del-computer-foglio.png') });
   await carta.locator('.shell-notif-action', { hasText: 'Apri col suo programma' }).click();
-  await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'il Word va al suo programma' })
-    .toEqual([join(dir, 'lettera.docx')]);
+  await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'il foglio va al suo programma' })
+    .toEqual([join(dir, 'spese.xlsx')]);
 
   const cartella = await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m);
   expect(cartella.opts.actions, 'una cartella non ha un programma da offrire').toBeUndefined();
