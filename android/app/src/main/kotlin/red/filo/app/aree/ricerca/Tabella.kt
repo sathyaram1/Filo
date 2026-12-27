@@ -72,12 +72,15 @@ class Tabella(private val servizi: Servizi, private val telefono: AppDelTelefono
     }
 
     suspend fun aggiorna(fonte: String) {
-        val quale = servizi.aree.fonti.find { it.nome == fonte } ?: return
-        senzaFermarsi("la fonte $fonte") { quale.aggiorna(servizi.ricerca) }
+        senzaFermarsi("la fonte $fonte") { servizi.aree.fonti.find { it.nome == fonte }?.aggiorna(servizi.ricerca) }
         ricarica()
     }
 
-    fun aggiornaPresto(fonte: String, tra: Long = CALMA) = presto(fonte, tra) { aggiorna(fonte) }
+    /** All'avvio finiscono quasi insieme: la memoria si rifà una volta per tutte. */
+    fun aggiornaPresto(fonte: String, tra: Long = CALMA) = presto(fonte, tra) {
+        servizi.aree.fonti.find { it.nome == fonte }?.aggiorna(servizi.ricerca)
+        presto("tabella", 100) { ricarica() }
+    }
 
     suspend fun ricarica() = unoAllaVolta.withLock {
         val abitudini = Abitudini(servizi.archivio.scelte().di(Dove.RICERCA).first(), servizi.archivio.uso().da(adesso() - 30 * UN_GIORNO), adesso())
