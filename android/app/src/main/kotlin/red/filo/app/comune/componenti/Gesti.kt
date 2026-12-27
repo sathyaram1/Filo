@@ -131,7 +131,7 @@ fun Modifier.siMandaVia(chiave: Any?, gesto: String = "Manda via", alVia: () -> 
     val spinta = remember(chiave) { Animatable(0f) }
     val via by rememberUpdatedState(alVia)
     return this
-        .semantics { customActions = listOf(CustomAccessibilityAction("Manda via") { via(); true }) }
+        .semantics { customActions = listOf(CustomAccessibilityAction(gesto) { via(); true }) }
         .graphicsLayer {
             translationX = spinta.value
             alpha = 1f - (abs(spinta.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
