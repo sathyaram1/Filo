@@ -160,7 +160,7 @@ test('foto del telefono storta e pesante: le proposte la portano nel limite del 
   await expect(proposta(p, 'Riduci a 2 MB')).toBeVisible({ timeout: 10_000 });
   await expect(proposta(p, 'Raddrizza')).toBeVisible();
   await p.screenshot({ path: `${SHOTS}/foto-telefono-proposte.png` });
-  for (const n of ['Raddrizza', 'Schiarisci', 'Riduci a 2 MB']) {
+  for (const n of ['Raddrizza', 'Taglia i bordi', 'Schiarisci', 'Riduci a 2 MB']) {
     await proposta(p, n).click({ timeout: 10_000 });
     await expect(proposta(p, 'Annulla')).toHaveCount(1);
     await p.mouse.move(300, 300);
