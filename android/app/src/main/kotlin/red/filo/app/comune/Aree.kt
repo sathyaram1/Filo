@@ -18,12 +18,12 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val impostazioni: List<Impostazione<*>> by lazy { senzaDoppioni("impostazione", aree.flatMap { it.impostazioni }) { it.chiave } }
     val modello: Modello? by lazy { unoSolo("il modello") { it.modello(servizi) } }
     val risultati: Risultati? by lazy { unoSolo("i risultati") { it.risultati(servizi) } }
-    val domande: RiceveDomande? by lazy { unoSolo("chi riceve le domande") { it.domande(servizi) } }
+    val domande: Domande? by lazy { unoSolo("le domande") { it.domande(servizi) } }
 
     fun avvia() = aree.forEach { it.avvia(servizi) }
 
-    private fun <T : Any> unoSolo(cosa: String, chiedi: (Area) -> T?): T? =
-        aree.mapNotNull(chiedi).also { check(it.size < 2) { "Due aree portano $cosa" } }.firstOrNull()
+    private fun <T : Any> unoSolo(cosa: String, di: (Area) -> T?): T? =
+        aree.mapNotNull(di).also { check(it.size < 2) { "Due aree portano $cosa" } }.firstOrNull()
 
     /** Due cose con lo stesso nome si coprirebbero in silenzio: ci si ferma alla prima prova. */
     private fun <T> senzaDoppioni(cosa: String, tutte: List<T>, nome: (T) -> String): List<T> {
