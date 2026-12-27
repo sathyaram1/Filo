@@ -512,7 +512,7 @@ class Motore internal constructor(
 
         private suspend fun ancora(vivo: () -> Unit) {
             val fatti = _passi.value.count { it.esito == Esito.FATTO }
-            if (fatti < chiestoA + PASSI) return
+            if (fatti < chiestoA + 10 * PASSI) return
             chiedi<Any>(Stato.Ancora(fatti), vivo) ?: rifiuta("Mi sono fermato dopo $fatti passi")
             chiestoA = fatti
         }
