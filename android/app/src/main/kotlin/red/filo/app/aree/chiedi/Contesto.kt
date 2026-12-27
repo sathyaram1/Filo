@@ -105,8 +105,8 @@ internal class Contesto(private val servizi: Servizi, private val allegati: Alle
             if (messaggi.lastOrNull()?.first == ruolo) messaggi.last().second += blocchi else messaggi += ruolo to blocchi.toMutableList()
         }
 
-        suspend fun evento(evento: Evento) = when (val cosa = evento.cosa) {
-            is CosaNelFilo.Domanda -> metti("user", blocchi(evento, interi = false))
+        fun evento(evento: Evento) = when (val cosa = evento.cosa) {
+            is CosaNelFilo.Domanda -> metti("user", preparate.getValue(evento.id).blocchi())
             // La conversazione comincia sempre da chi chiede.
             is CosaNelFilo.Risposta -> if (messaggi.isNotEmpty()) metti("assistant", listOf(testo(cosa.testo))) else Unit
             is CosaNelFilo.Azione -> {
