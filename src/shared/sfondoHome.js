@@ -90,7 +90,11 @@
     return g.getTime();
   }
 
-  const RIF = /^filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif|bmp)$/;
+  // Quali immagini fanno da sfondo lo dice il token, per lo sfondo e per il carosello.
+  function eSfondo(v) {
+    if (!global.SN_THEME_TOKENS && typeof require === 'function') require('./themeTokens.js');
+    return global.SN_THEME_TOKENS.eImmagine(v);
+  }
   const riga = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
   // Il giro come si conserva: solo copie di Filo, una volta sola, coi campi che servono a dire cos'è.
   function giro(valore) {
