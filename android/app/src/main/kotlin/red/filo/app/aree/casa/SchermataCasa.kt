@@ -208,7 +208,7 @@ private fun InCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Slitta, 
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             // Il posto della riga c'è sempre: quando compare, le app e la barra non si muovono.
-            Box(Modifier.fillMaxWidth().heightIn(min = Tema.riga), contentAlignment = Alignment.BottomCenter) { Riga(casa, vista.riga) }
+            Box(Modifier.fillMaxWidth().heightIn(min = Tema.riga), contentAlignment = Alignment.BottomCenter) { Riga(casa, vista.riga, coperta = slitta.lato != 0) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
                 vista.quattro.forEachIndexed { posto, app -> Posto(casa, vista, posto, app, vie, volte, Modifier.weight(1f)) }
             }
