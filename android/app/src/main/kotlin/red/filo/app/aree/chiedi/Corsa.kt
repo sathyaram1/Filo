@@ -78,7 +78,21 @@ internal data class Dati(
     }.toString()
 
     companion object {
-        fun daTesto(testo: String): Dati {
+        /**
+         * Dove è arrivata quella di [riga]. Rientrata con dei dati salvati è ferma per un altro motivo da quello scritto qui: parte solo
+         * con un tocco, e la riga deve prometterlo.
+         */
+        fun di(riga: RigaFrase): Dati = daTesto(riga.dati).let {
+            when {
+                it.fermo.errore == riga.perche -> it
+                it.risposta != null -> it.copy(fermo = Fermo.TRONCA, nota = null)
+                else -> it.copy(fermo = Fermo.ALTRO, nota = NON_PARTITA)
+            }
+        }
+
+        const val NON_PARTITA = "non è partita"
+
+        private fun daTesto(testo: String): Dati {
             val o = JSONObject(testo)
             fun t(nome: String, da: JSONObject = o) = if (da.isNull(nome)) null else da.getString(nome)
             fun <T> elenco(nome: String, leggi: (JSONObject) -> T) = o.optJSONArray(nome)?.let { a -> List(a.length()) { leggi(a.getJSONObject(it)) } }.orEmpty()
