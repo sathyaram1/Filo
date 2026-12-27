@@ -31,7 +31,7 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
     private val finto = listOf(url.username, url.password).firstOrNull { it.isNotBlank() }?.pulito()?.taglia(LUNGO)
 
     /** Dove rimanda un sito che si sa che rimanda (`google.com/url?q=…`): in fondo, se i rimandi sono uno dentro l'altro. */
-    private val meta: Indirizzo? = RIMANDI.firstOrNull { it.riconosce(url) }?.porta(url)?.let(::Indirizzo)?.let { it.meta ?: it }?.takeIf { comprato(it.url) != comprato(url) }
+    private val meta: Indirizzo? = RIMANDI.firstOrNull { it.riconosce(url) }?.porta(url)?.let(::di)?.let { it.meta ?: it }?.takeIf { comprato(it.url) != comprato(url) }
 
     val avvisi: List<Avviso> = buildList {
         if (imita(host) || meta?.avvisi?.contains(Avviso.LETTERE) == true) add(Avviso.LETTERE)
