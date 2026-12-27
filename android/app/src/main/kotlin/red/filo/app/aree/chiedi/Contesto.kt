@@ -31,7 +31,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
     /** [detto]: ciò che Filo ha già risposto, se questa è una ripresa. [soloAccettati]: senza nemmeno gli allegati ancora in corso. */
     suspend fun prepara(domanda: Evento, dati: Dati, detto: String, soloAccettati: Boolean = false): Pronto {
         // Ciò che questa domanda ha già scritto nel filo ha la sua stessa ora: ci torna con [ripresa], non come storia.
-        val aperte = servizi.archivio.frasi().tutte().first().filter { it.evento != domanda.id }.associate { it.evento to Dati.daTesto(it.dati) }
+        val aperte = servizi.archivio.frasi().tutte().first().filter { it.evento != domanda.id }.associate { it.evento to Dati.di(it) }
         fun Evento.inDubbio() = (cosa as? CosaNelFilo.Domanda)?.allegati?.isNotEmpty() == true && aperte[id]?.accettata == false
         // Una domanda che non è passata non torna, e di una ferma prima che il servizio la leggesse non tornano gli allegati: se li
         // rifiuta, farebbe rifiutare anche questa.
