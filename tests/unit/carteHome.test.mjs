@@ -676,7 +676,7 @@ test('con una voce assente i posti si contano su quelli che si vedono, e la voce
 });
 
 // #2781.3 — l'utente ha messo le Impostazioni nell'ultimo posto prima del «+», con un vuoto prima.
-const IN_FONDO = { ...IERI, griglia: IERI.griglia.map((id, i) => (i === 5 ? null : i === C.CELLE - 1 ? 'impostazioni' : id)) };
+const IN_FONDO = { ...IERI, griglia: IERI.griglia.map((id, i) => (i === 6 ? null : i === C.CELLE - 1 ? 'impostazioni' : id)) };
 test('una voce assente fa scalare solo le app che la seguono fino al primo vuoto: un\'app messa dopo un vuoto resta lì', () => {
   const fisso = C.applica(IN_FONDO, FISSO).layout;
   const v = C.vista(fisso);
