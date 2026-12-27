@@ -55,6 +55,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.versoIlFilo
 import red.filo.app.finti.AzioneFinta
 
