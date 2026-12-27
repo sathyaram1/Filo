@@ -13,7 +13,8 @@ android {
 
     defaultConfig {
         applicationId = "red.filo.prova"
-        minSdk = libs.versions.sdkMinimo.get().toInt()
+        // Prima di Android 14 Filo le altre app non le usa.
+        minSdk = 34
         targetSdk = libs.versions.sdk.get().toInt()
         versionCode = 1
         versionName = "1"
