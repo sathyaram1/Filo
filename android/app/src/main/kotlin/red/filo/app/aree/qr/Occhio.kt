@@ -82,22 +82,32 @@ internal class Occhio(
 
     suspend fun veglia() = puoGuardare.collectLatest { puo ->
         if (!puo) return@collectLatest
-        // Prima si vede la casa, poi ci si prepara.
-        delay(DOPO_LA_CASA)
-        val permesso = servizi.permessi.stato(Permesso.FOTOCAMERA)
-        if (permesso == StatoPermesso.DATO) {
-            codici.permessoVisto()
-            runCatching { fotocamera.prepara() }.onFailure { if (it is CancellationException) throw it }
-            if (subito) {
-                subito = false
-                guarda()
+        // Il colpo del dito che si alza non è una mano che inquadra.
+        if (toccato) {
+            toccato = false
+            delay(COLPO_DEL_DITO)
+        }
+        coroutineScope {
+            var lavoro = launch { preparati() }
+            val attesa = Attesa(pausa)
+            // Il movimento si ascolta da subito e senza smettere: chi arriva in casa mentre porta il telefono sul codice, o corregge la mira mentre si guarda, non lo rifà.
+            corpo.scosse().collect { s ->
+                if (!attesa.arriva(s, adesso(), libera = !lavoro.isActive)) return@collect
+                if (servizi.permessi.stato(Permesso.FOTOCAMERA) != StatoPermesso.DATO) return@collect codici.serveIlPermesso { subito = true }
+                if (corpo.concede()) lavoro = launch { guarda() }
             }
         }
-        val gesto = Gesto()
-        corpo.scosse().collect { s ->
-            if (!gesto.arriva(s.t, s.x, s.y, s.z)) return@collect
-            if (servizi.permessi.stato(Permesso.FOTOCAMERA) != StatoPermesso.DATO) return@collect codici.serveIlPermesso { subito = true }
-            if (pausa.finita(adesso()) && corpo.concede()) guarda()
+    }
+
+    private suspend fun preparati() {
+        // Prima si vede la casa.
+        delay(DOPO_LA_CASA)
+        if (servizi.permessi.stato(Permesso.FOTOCAMERA) != StatoPermesso.DATO) return
+        codici.permessoVisto()
+        runCatching { fotocamera.prepara() }.onFailure { if (it is CancellationException) throw it }
+        if (subito) {
+            subito = false
+            guarda()
         }
     }
 
