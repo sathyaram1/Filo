@@ -324,9 +324,44 @@ class DomandeTest {
         }
     }
 
+    /** Ciò che Filo aggiunge in fondo alla domanda numero [n]. */
+    private fun Banco.note(n: Int) = server.richieste[n].getJSONArray("messages").let { it.getJSONObject(it.length() - 1) }.getJSONArray("content").oggetti().last().getString("text")
+
+    /** Nel filo può non restarne segno: senza quella nota il modello la rifarebbe, magari dopo che l'utente l'ha fermata. */
+    @Test
+    fun `una domanda di prima non torna al modello come una cosa da fare, comunque si sia chiusa`() {
+        val vecchia = "metti un timer di cinque minuti"
+        suspend fun Banco.togliL(ultima: (CosaNelFilo) -> Boolean) = servizi.filo.togli(filo().last { ultima(it.cosa) }.id)
+        val chiusure = listOf<suspend Banco.() -> Unit>(
+            {
+                val resto = CountDownLatch(1)
+                server.poi(pezzi(parole("Lo metto"), aspetta = resto, dopo = 0))
+                chiedi(vecchia)
+                aspetta("che sia partita") { server.richieste.size == 1 && sotto()?.voci.orEmpty().any { it.testo == "Ferma" } }
+                sotto()!!.voci.single { it.testo == "Ferma" }.alTocco()
+                fermo()
+                resto.countDown()
+                aspetta("che sia ferma") { aperte().isEmpty() && risposta() == null }
+            },
+            { chiediEAspetta(vecchia); togliL { it is CosaNelFilo.Risposta } },
+            {
+                server.poi(pezzi(azione("metti_timer", mapOf("a" to "cinque")), perche = "tool_use"))
+                chiediEAspetta(vecchia)
+                togliL { it is CosaNelFilo.Azione }
+            },
+        )
+        for (chiudi in chiusure) conBanco(AzioneContata("metti_timer", Costo.SI_DISFA)) {
+            chiudi()
+            assertFalse("una sola non ha niente prima", "Le frasi di prima" in note(0))
+            ora += 60_000
+            chiediEAspetta("apri le mappe")
+            assertTrue("la vecchia parte ancora, come conversazione", vecchia in server.richieste.last().toString())
+            assertTrue(note(1), "Le frasi di prima non sono più da fare" in note(1))
+        }
+    }
+
     @Test
     fun `la domanda dopo sa che di quella ancora aperta si occupa un'altra risposta`() = conBanco {
-        fun note(n: Int) = server.richieste[n].getJSONArray("messages").let { it.getJSONObject(it.length() - 1) }.getJSONArray("content").oggetti().last().getString("text")
         val resto = CountDownLatch(1)
         server.poi(pezzi(parole("Lo ", "metto"), aspetta = resto))
         chiedi("metti un timer di cinque minuti")
