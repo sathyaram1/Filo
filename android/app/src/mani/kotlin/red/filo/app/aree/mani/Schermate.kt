@@ -96,7 +96,7 @@ internal fun PaginaAccesa(righe: List<Portineria.Riga>, prima: String?, spegni: 
                     menu = Menu("Mai", "Queste app Filo non le apre e non le legge, e nessun sì può sbloccarle."),
                 ) { maiAperte = !maiAperte }
             }
-            if (maiAperte) items(fisse, key = { it.app.pacchetto }) { r -> RigaDiTesto(r.app.nome, sotto = r.giudizio.motivo, icona = Icone.immagine(r.app.icona, r.app.spenta), valore = Scelta.MAI.parola, alTocco = null) }
+            if (maiAperte) items(fisse, key = { it.app.pacchetto }) { r -> RigaDiTesto(r.app.nome, sotto = r.giudizio.motivo, icona = Icone.immagine(r.app.icona, r.app.spenta), valore = Scelta.MAI.parola, intera = true, alTocco = null) }
         }
     }
 }
