@@ -2997,6 +2997,7 @@
       if (m.speed) azioni.speed = { label: m.speed.label, valore: m.speed.valore, onClick: m.speed.onClick, ...comandi };
       if (m.loop) azioni.loop = { label: m.loop.label, acceso: !!contesto.media.loop, onClick: m.loop.onClick, ...comandi };
       if (m.pip) azioni.pip = { label: m.pip.label, acceso: !!m.pip.acceso, onClick: m.pip.onClick, azione: 'video-pip' };
+      if (m.lettore) azioni.lettore = { label: m.lettore.label, onClick: m.lettore.onClick, azione: 'lettore-video' };
       if (m.controls) azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
       suOggetto(azioni, 'transcribe', 'media', { label: m.transcribe.label, onClick: m.transcribe.onClick, azione: 'transcribe-media' });
       if (m.lettore) suOggetto(azioni, 'openTab', 'media', { label: m.lettore.label, onClick: m.lettore.onClick, azione: 'lettore-audio' });
