@@ -176,7 +176,7 @@ test('«ritira la 0.3.12» detto in chat: il riquadro lo dice, il sì lo scrive 
   expect(await entra(app, 'owner')).toBe(true);
   const mg = await openTab('filo://manage/manage.html');
   await apriScheda(mg, 'stats');
-  await expect(mg.locator('#mgVrMsg')).toHaveText('Nessuna versione ritirata.');
+  await expect(mg.locator('.mg-vr-riga')).toHaveCount(1);
   await shell.locator('.tab').first().click();
   await expect(chat.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   await modelloFinto(app, [
