@@ -246,10 +246,14 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         // Le lettere ritrovate tornando indietro erano già servite.
         val giaServita = tornata?.testo == contenuto.testo && contenuto.allegati.isEmpty()
         tornata = null
+        val cercata = aVuoto?.takeIf { it.startsWith(contenuto.testo) } ?: contenuto.testo.also(::chiudiAVuoto)
         aVuoto = null
         if (giaServita) return
-        aMeta.contenuto = contenuto
-        if (contenuto.testo.isNotBlank()) segnaAbbandonata(contenuto.testo)
+        val trovate = if (contenuto.allegati.isEmpty()) tabella.pronto.value?.motore?.cerca(contenuto.testo)?.risultati.orEmpty() else emptyList()
+        aMeta.lascia(contenuto, lettere = trovate.any { it.legame <= Legame.DENTRO })
+        // Svuotata la barra le righe si stavano già rifacendo, forse senza questa.
+        rifai()
+        if (cercata.isNotBlank()) segnaAbbandonata(cercata)
     }
 
     fun cercaFraLePersone() {
