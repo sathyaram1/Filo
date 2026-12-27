@@ -18,8 +18,7 @@ import kotlinx.coroutines.Dispatchers
     version = Archivio.VERSIONE,
     entities = [
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
-        RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
-        RigaBuco::class, RigaTempo::class, RigaGiorno::class,
+        RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class, RigaCercata::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
