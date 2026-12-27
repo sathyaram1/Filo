@@ -200,8 +200,11 @@ const cartellaLavoro = () => path.join(os.tmpdir(), 'filo-video');
 // Una copia rimasta da una chiusura brusca non resta sul disco: la prima di questa volta svuota la cartella.
 let ripulita = false;
 
-function prepara(a) {
+// `senzaImmagini`: la scheda ha letto il file e non ha immagini da mostrare. Un memo vocale va bene così; se no sono in un
+// formato che lei non decodifica.
+async function prepara(a, { senzaImmagini = false } = {}) {
   if (!a.percorso) return { ok: false, motivo: 'web' };
+  if (senzaImmagini && await require('./tracceVideo').soloAudio(a.percorso)) return { ok: true, soloAudio: true };
   if (!taglia()) return { ok: false, motivo: 'build' };
   if (a.copia && !a.copia.errore) return stato(a);
   const c = { percento: 0, scarica: false, pronta: false, iniziata: false, errore: '', file: '', dir: '', ferma: false, via() { c.ferma = true; if (!c.lavora) pulisci(); } };
