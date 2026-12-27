@@ -145,6 +145,8 @@
 
     // ── misure e disegno ──────────────────────────────────────────────────
     function dimensioni() {
+      // Dietro un'altra forma non si misura niente: si rifà quando il testo torna davanti, e lo fa `modo`.
+      if (!host.offsetParent) return;
       if (avvolto) {
         ta.style.width = '';
         ta.style.height = 'auto';
