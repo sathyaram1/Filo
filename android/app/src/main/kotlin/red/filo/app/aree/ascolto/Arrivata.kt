@@ -28,6 +28,8 @@ class Arrivata(
     val gruppo: String? = null,
     /** Quella che un'app mette sopra le sue: «5 messaggi da 2 chat». */
     val riepilogo: Boolean = false,
+    /** Il riepilogo vuoto che Android mette da sé sopra le notifiche sciolte di un'app: non l'ha mandato nessuno. */
+    val diAndroid: Boolean = false,
     val suonata: Boolean? = null,
     /** È l'app degli SMS del telefono: gli elenchi non possono conoscerle tutte. */
     val sms: Boolean = false,
