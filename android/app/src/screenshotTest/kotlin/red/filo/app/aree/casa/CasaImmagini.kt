@@ -81,7 +81,7 @@ fun CasaTutteLeApp() {
     val bozza = remember { Bozza() }
     AmbienteFilo(bozza) {
         Column(Modifier.fillMaxSize().background(Tema.sfondo)) {
-            Box(Modifier.weight(1f)) { TutteLeApp(elenco, rememberLazyListState(), { app, _ -> red.filo.app.comune.contratti.Menu(app.nome) }, { emptyList() }) {} }
+            Box(Modifier.weight(1f)) { TutteLeApp(elenco, rememberLazyListState(), { app, _ -> Menu(app.nome) }, { emptyList() }) {} }
             Barra(bozza, {}, Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 8.dp))
         }
     }
