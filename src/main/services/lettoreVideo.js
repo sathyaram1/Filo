@@ -420,9 +420,63 @@ async function trascina(a, { dataUrl = '', t = 0, ruota = 0 }) {
   } catch (_) { return { ok: false, frase: 'Non sono riuscito a prendere il file: aprilo dalla sua cartella e trascinalo da lì.' }; }
 }
 
+// Condividi: un file del computer si manda lui, il suo indirizzo altrove non apre niente. Un link chiesto a parole si copia;
+// dall'icona passa per la strada di tutte le pagine (SN_ACTIONS.shareMedia).
+async function condividiVideo(a) {
+  const C = require('./condividi');
+  if (a.percorso) {
+    const { esito: come } = C.condividiFile(a.percorso, { win: a.win, mostra: (p) => require('electron').shell.showItemInFolder(p) });
+    return { ok: true, frase: come === 'cartella' ? 'Il video è un file: te l’ho mostrato nella sua cartella, da lì lo alleghi o lo trascini.' : '' };
+  }
+  const Copia = require('./copiaUnica');
+  const voce = Copia.link(a.url, nomeDi(a.url, ''));
+  const { esito: come } = await C.copia(a.url, { scrivi: () => Copia.scrivi(voce) });
+  if (come !== 'appunti') return { ok: false, frase: 'Gli appunti non si sono lasciati scrivere: riprova.' };
+  if (!a.incognito) await require('./cronologiaAppunti').aggiungi({ type: 'text', text: a.url, html: voce.html }).catch(() => {});
+  return { ok: true, frase: 'L’indirizzo del video è negli appunti.' };
+}
+
+// ── Il link che non dà più il video ──────────────────────────────────────────
+
+const copiaTenuta = (sender, url) => downloads().list(downloads().scopeOfWindow(sender.win))
+  .find((r) => r.state === 'completed' && !r.missing && r.savePath && senzaPunto(r.url) === senzaPunto(url) && L().eVideo(r.savePath)) || null;
+
+// La pagina d'errore del sito al posto di un video. Vale per ciò che si è già visto qui, e per l'indirizzo di un file video
+// che il sito dice di non avere più: un altro no può essere una pagina che serve (un accesso).
+async function assente(sender) {
+  const url = indirizzoDellaScheda(sender);
+  const codice = Number(sender && sender.tab && sender.tab._lastStatus) || 0;
+  if (!/^https?:/i.test(url) || codice < 400 || aperti.has(sender.wc)) return { ok: false };
+  const visto = carica().has(`w:${doveDi(url)}`);
+  const tolto = codice === 404 || codice === 410;
+  if (!visto && !(tolto && L().eVideo(new URL(url).pathname))) return { ok: false };
+  if (!(await impostazioni()).attivo || await spentoSulSito(url)) return { ok: false };
+  const c = copiaTenuta(sender, url);
+  return { ok: true, nome: nomeDi(url, ''), tolto, tenuta: !!c };
+}
+function apriTenuta(sender) {
+  const c = copiaTenuta(sender, indirizzoDellaScheda(sender));
+  return c ? downloads().openFile(c.id, {}, downloads().scopeOfWindow(sender.win)) : { ok: false };
+}
+
+// «Apri nel lettore di Filo» chiede il video da solo, fuori dalla sua pagina: certi siti lì non lo danno. true, false, o
+// null se non si è capito.
+const ATTESA_PROVA_MS = 6000;
+async function siApreDaSolo(sender, url) {
+  const P = require('./perContoDellaScheda');
+  const basta = new AbortController();
+  const t = setTimeout(() => basta.abort(), ATTESA_PROVA_MS);
+  try {
+    const r = await P.perContoDellaScheda(sender, url, { ...P.opzioniPerByte({ kind: 'video' }), conReferer: false, signal: basta.signal });
+    const h = (n) => String(r.headers.get(n) || '');
+    const si = r.ok && /^video\//i.test(h('content-type')) && !/^\s*attachment/i.test(h('content-disposition'));
+    r.body?.cancel().catch(() => {});
+    return si;
+  } catch (_) { return null; } finally { clearTimeout(t); }
+}
+
 // ── La chat ──────────────────────────────────────────────────────────────────
 
-const T = (s) => L().tempo(s);
 // Quello che la chat sa del video aperto: dov'è, a che punto, il pezzo segnato. Il resto lo chiede coi suoi strumenti.
 function contesto(a, s) {
   const c = L().daRicordare(s);
