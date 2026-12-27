@@ -76,6 +76,41 @@ class MosseTest {
     }
 
     @Test
+    fun `un evento di un altro Paese finisce in calendario all'ora giusta, e se non la so dire lo dico`() {
+        app.leAppDiTutti()
+        val prima = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
+        try {
+            fun evento(dove: String) = "BEGIN:VEVENT\nSUMMARY:Riunione\nDTSTART;TZID=$dove:20260614T150000\nDTEND;TZID=$dove:20260614T160000\nEND:VEVENT"
+            // L'ultimo è il nome che allo stesso posto dà Windows.
+            for (dove in listOf("America/New_York", "\"/esempio.org/America/New_York\"", "Eastern Standard Time")) {
+                assertEquals(dove, "Metti in calendario: Riunione, 14 giugno 21:00", mosse.di(evento(dove)).frase)
+                val scheda = tocca(evento(dove)).second!!
+                val inizio = ZonedDateTime.of(2026, 6, 14, 21, 0, 0, 0, ZoneId.of("Europe/Rome")).toInstant().toEpochMilli()
+                assertEquals(dove, listOf(inizio, inizio + 3_600_000), listOf(CalendarContract.EXTRA_EVENT_BEGIN_TIME, CalendarContract.EXTRA_EVENT_END_TIME).map { scheda.getLongExtra(it, 0) })
+            }
+            assertEquals("Metti in calendario: Riunione, 14 giugno 15:00 · ora di Sede, non so convertirla", mosse.di(evento("Sede")).frase)
+        } finally {
+            TimeZone.setDefault(prima)
+        }
+    }
+
+    @Test
+    fun `un'email per più persone va a tutte, e di un contatto si salva tutto ciò che si legge`() {
+        app.leAppDiTutti()
+        val posta = "mailto:info@esempio.it,prenota@esempio.it?cc=capo@esempio.it"
+        assertEquals("Scrivi a info@esempio.it e ad altri 2", mosse.di(posta).frase)
+        assertTrue("chi è in copia si legge", "In copia: capo@esempio.it" in mosse.di(posta).intero)
+        val scritta = tocca(posta).second!!
+        assertEquals(listOf("info@esempio.it", "prenota@esempio.it") to listOf("capo@esempio.it"), scritta.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList() to scritta.getStringArrayExtra(Intent.EXTRA_CC)?.toList())
+
+        val scheda = tocca("BEGIN:VCARD\nVERSION:3.0\nFN:Bar Roma\nTEL:061111\nTEL:062222\nTEL:063333\nTEL:064444\nURL:https://barroma.it\nEND:VCARD").second!!
+        val righe = scheda.getParcelableArrayListExtra<ContentValues>(Insert.DATA).orEmpty().flatMap { r -> r.keySet().map { r.getAsString(it) } }
+        assertEquals("061111", scheda.getStringExtra(Insert.PHONE))
+        assertTrue("$righe", "064444" in righe && "https://barroma.it" in righe)
+    }
+
+    @Test
     fun `ciò che non si riconosce, o che sarebbe un comando, si copia e non si esegue`() {
         app.leAppDiTutti()
         val strani = listOf("MX-20418-B", "intent://x#Intent;scheme=tel;end", "javascript:alert(1)", "content://contacts/1", "file:///sdcard/a", "tel:*%2306%23", "tel:**21*061234567#", "TEL:*#06#")
