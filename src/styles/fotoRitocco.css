@@ -1,48 +1,62 @@
-/* Gli strumenti della foto nel pannello di destra e il riquadro di ritaglio sopra la foto (#2347). I tasti hanno la forma
-   di quelli degli strumenti dell'Editor: la stessa cosa ha la stessa forma in tutto Filo. */
+/* Le foto (#3489): la colonna stretta degli strumenti (fc-), il piano dei gesti sopra la foto (fr-) e il lettore a tutto
+   spazio (fv-). La stessa forma nella pagina delle foto, nella foto ingrandita della home e nell'Editor. */
 
-.pd-contenuto:has(> .fr-riga), .pd-contenuto:has(> .fr-cursore) { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.fr-riga { display: flex; gap: 4px; min-width: 0; }
-.fr-riga[hidden], .fr-tasto[hidden] { display: none; }
-.fr-chips, .fr-filtri { flex-wrap: wrap; }
-
-.fr-tasto {
-  flex: 1 1 0; min-width: 0; min-height: 32px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border: 1px solid var(--sn-border); border-radius: 8px;
-  background: var(--sn-bg); color: var(--sn-fg);
-  cursor: pointer; font: inherit; font-size: 13px; line-height: 1.1; padding: 0 6px; white-space: nowrap;
-  transition: border-color calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1)), background calc(150ms * var(--sn-motion, 1));
+/* ── il lettore ── */
+.fv-lettore { background: var(--sn-bg); color: var(--sn-fg); font-family: var(--sn-font); font-size: 13px; user-select: none; }
+.fv-campo { position: absolute; inset: 0; overflow: hidden; }
+.fv-campo > img {
+  position: absolute; max-width: none; max-height: none; margin: 0; border-radius: 0; cursor: default;
+  box-shadow: 0 1px 10px rgba(0, 0, 0, calc(0.16 * var(--sn-ombra, 1)));
 }
-.fr-tasto:hover:not(:disabled) { border-color: var(--sn-accent); color: var(--sn-accent); }
-.fr-tasto:active:not(:disabled) { background: var(--sn-hover); }
-.fr-tasto:disabled { opacity: 0.4; cursor: default; }
-.fr-tasto svg { display: block; flex: 0 0 auto; }
-.fr-tasto.fr-pieno { background: var(--sn-btn-bg); border-color: var(--sn-btn-bg); color: var(--sn-btn-fg); }
-.fr-tasto.fr-pieno:hover:not(:disabled) { color: var(--sn-btn-fg); border-color: var(--sn-accent); filter: brightness(1.08); }
-.fr-tasto.fr-vuoto { background: transparent; }
-.fr-chip, .fr-filtro { flex: 1 1 auto; min-height: 28px; font-size: 12px; }
-.fr-tasto.fr-scelto { border-color: var(--sn-accent); background: rgba(var(--sn-accent-rgb), 0.14); color: var(--sn-fg); }
+.fv-campo > img:not([src]) { visibility: hidden; }
+.fv-mano, .fv-mano * { cursor: grab !important; }
+.fv-mano.fv-presa, .fv-mano.fv-presa * { cursor: grabbing !important; }
+/* Lo spazio delle proposte e della casella è riservato: quando compaiono la foto non cambia misura. */
+.fv-fondo {
+  position: absolute; left: 24px; right: calc(24px + var(--fc-larghezza, 52px)); bottom: 14px; z-index: 35;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.fv-fondo > * { pointer-events: auto; }
 
-.fr-cursore { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
-.fr-cursore-testa { display: flex; justify-content: space-between; color: var(--sn-muted); }
-.fr-cursore-valore { font-variant-numeric: tabular-nums; }
-.fr-cursore input { width: 100%; margin: 0; accent-color: var(--sn-accent); cursor: pointer; }
-.fr-spento .fr-cursore, .fr-spento .fr-cursore input { cursor: default; opacity: 0.5; }
+/* ── la foto sotto le mani ── */
+.fr-coperta { opacity: 0; }
+.fr-piano { position: fixed; z-index: 30; touch-action: none; user-select: none; }
+.fr-piano:not(.fr-attivo) { pointer-events: none; }
+.fr-piano[hidden], .fr-tela[hidden], .fr-ritaglio[hidden] { display: none; }
+.fr-tela { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fr-segni { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fr-attivo { cursor: crosshair; }
+.fr-attivo[data-strumento="segna"], .fr-attivo[data-strumento="copri"], .fr-attivo[data-strumento="linea"] { cursor: crosshair; }
+.fr-presa { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: move; }
+.fr-presa.fr-piena { fill: transparent; stroke-width: 6; pointer-events: all; }
+.fr-in-gesto .fr-presa { pointer-events: none; }
+.fr-contorno { fill: none; stroke: transparent; stroke-width: 1.5; pointer-events: none; stroke-dasharray: 5 4; }
+.fr-oggetto:hover .fr-contorno, .fr-scelto .fr-contorno, .fr-acceso .fr-contorno { stroke: var(--sn-accent); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.fr-acceso .fr-contorno { stroke-width: 3; stroke-dasharray: none; }
+.fr-estremo { fill: #fff; stroke: var(--sn-accent); stroke-width: 2; pointer-events: all; cursor: pointer; }
+.fr-estremo:hover { fill: var(--sn-accent); }
+.fr-linea { stroke: var(--sn-accent); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 1px #fff); }
+/* La scritta mentre la si scrive è quella che resterà: stesso carattere del disegno (fotoDisegno.js), nessun campo attorno. */
+.fr-scritta {
+  position: absolute; box-sizing: content-box; padding: 0; margin: 0; border: none; background: transparent; resize: none; overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 600; white-space: pre; pointer-events: auto;
+  outline: 1.5px dashed var(--sn-accent); outline-offset: 3px; caret-color: var(--sn-accent);
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.9), 0 0 2px rgba(255, 255, 255, 0.9); user-select: text;
+}
 
-/* Il riquadro di ritaglio: posato sopra la foto mostrata, il fuori si scurisce, le maniglie agli angoli e ai lati. */
-.fr-ritaglio { position: fixed; z-index: 2147481000; touch-action: none; overflow: hidden; }
-.fr-ritaglio[hidden] { display: none; }
-.fr-riquadro {
-  position: absolute; box-sizing: border-box;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.35) inset;
-  cursor: move;
-  background-image:
-    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
-    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+/* Il ritaglio: fuori dal riquadro si scurisce, e lì (anche poco fuori dalla foto) si prende per girarla. */
+.fr-ritaglio { position: absolute; inset: 0; }
+.fr-ritaglio::before { content: ""; position: absolute; inset: -44px; cursor: grab; }
+.fr-ritaglio.fr-gira::before { cursor: grabbing; }
+.fr-scuro { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5); pointer-events: none; }
+.fr-riquadro { position: absolute; box-sizing: border-box; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3); cursor: move; }
+.fr-gira .fr-riquadro {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.55) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 1px, transparent 1px);
+  background-size: 12.5% 12.5%;
 }
 .fr-maniglia { position: absolute; width: 14px; height: 14px; background: #fff; border-radius: 3px; box-shadow: 0 0 2px rgba(0, 0, 0, 0.6); transform: translate(-50%, -50%); }
+.fr-maniglia::after { content: ""; position: absolute; inset: -8px; }
+.fr-maniglia:hover { background: var(--sn-accent); }
 .fr-m-n { left: 50%; top: 0; cursor: ns-resize; }
 .fr-m-s { left: 50%; top: 100%; cursor: ns-resize; }
 .fr-m-e { left: 100%; top: 50%; cursor: ew-resize; }
@@ -51,3 +65,90 @@
 .fr-m-so { left: 0; top: 100%; cursor: nesw-resize; }
 .fr-m-no { left: 0; top: 0; cursor: nwse-resize; }
 .fr-m-se { left: 100%; top: 100%; cursor: nwse-resize; }
+
+/* ── la colonna, gemella della barra di sinistra ── */
+.fc-colonna {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; box-sizing: border-box;
+  width: var(--fc-larghezza, 52px); padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: var(--sn-bg); color: var(--sn-fg); border-left: 1px solid var(--sn-border);
+}
+.fc-colonna[hidden], .fc-altro[hidden], .fc-sezione[hidden], .fc-riposti[hidden], .fc-cursore[hidden], .fc-interruttore[hidden] { display: none; }
+.fc-strumenti { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.fc-fondo { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.fc-tasto {
+  width: 36px; height: 36px; padding: 0; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 10px; background: transparent; color: var(--sn-muted); cursor: pointer;
+  transition: background calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1)), transform calc(120ms * var(--sn-motion, 1));
+}
+.fc-tasto svg { display: block; }
+.fc-tasto:hover:not(:disabled) { background: var(--sn-hover); color: var(--sn-accent); }
+.fc-tasto:active:not(:disabled) { transform: scale(0.93); }
+.fc-tasto:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: -2px; }
+.fc-tasto:disabled { opacity: 0.35; cursor: default; }
+.fc-tasto.fc-acceso { background: rgba(var(--sn-accent-rgb), 0.16); color: var(--sn-accent); }
+.fc-tasto.fc-mira { box-shadow: 0 0 0 2px var(--sn-accent); }
+.fc-in-volo { opacity: 0.3; }
+.fc-chiudi { margin-bottom: 8px; }
+.fc-fantasma {
+  position: fixed; z-index: 2147482100; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  border-radius: 10px; background: var(--sn-bg); color: var(--sn-accent); box-shadow: 0 3px 12px rgba(0, 0, 0, calc(0.25 * var(--sn-ombra, 1)));
+}
+
+/* Dietro il «+»: la colonna si allarga sopra la foto, che non si sposta. */
+.fc-altro {
+  position: fixed; top: 0; bottom: 0; right: var(--fc-larghezza, 52px); z-index: 40; width: 236px; box-sizing: border-box; padding: 12px;
+  overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
+  background: var(--sn-bg); color: var(--sn-fg); border-left: 1px solid var(--sn-border); font-family: var(--sn-font); font-size: 13px;
+  box-shadow: -4px 0 14px rgba(0, 0, 0, calc(0.12 * var(--sn-ombra, 1)));
+}
+.fc-riposti { display: flex; flex-wrap: wrap; gap: 4px; }
+.fc-sezione { display: flex; flex-direction: column; gap: 8px; }
+.fc-titolo { color: var(--sn-muted); font-size: 12px; cursor: grab; }
+.fc-titolo:hover { color: var(--sn-fg); }
+.fc-campo { display: grid; grid-template-columns: 1fr 72px 22px; align-items: center; gap: 6px; }
+.fc-campo input, .fc-numero {
+  box-sizing: border-box; width: 100%; height: 28px; padding: 0 8px; border: 1px solid var(--sn-border); border-radius: 7px;
+  background: var(--sn-hover); color: var(--sn-fg); font: inherit; text-align: right;
+}
+.fc-numero { width: 52px; height: 22px; }
+.fc-campo input:focus-visible, .fc-numero:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: -1px; }
+.fc-unita { color: var(--sn-muted); }
+.fc-scelte { display: flex; flex-wrap: wrap; gap: 4px; }
+.fc-scelta {
+  flex: 1 1 auto; min-height: 28px; padding: 0 8px; border: 1px solid var(--sn-border); border-radius: 7px; background: transparent; color: var(--sn-fg);
+  font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;
+  transition: border-color calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1));
+}
+.fc-scelta:hover { border-color: var(--sn-accent); color: var(--sn-accent); }
+.fc-scelta.fc-acceso { border-color: var(--sn-accent); background: rgba(var(--sn-accent-rgb), 0.14); }
+.fc-conto { font-variant-numeric: tabular-nums; }
+.fc-attento { display: block; margin-top: 2px; color: var(--sn-warn); font-size: 12px; line-height: 1.35; }
+.fc-cursore { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.fc-cursore-testa { display: flex; justify-content: space-between; min-height: 18px; }
+.fc-cursore output { color: var(--sn-muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity calc(120ms * var(--sn-motion, 1)); }
+.fc-cursore:hover output, .fc-cursore:focus-within output, .fc-mosso output { opacity: 1; }
+.fc-cursore input[type="range"] { width: 100%; margin: 0; accent-color: var(--sn-accent); cursor: pointer; }
+.fc-dati { display: flex; flex-direction: column; gap: 3px; user-select: text; }
+.fc-dato { line-height: 1.4; overflow-wrap: anywhere; }
+.fc-interruttore { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.fc-interruttore input { margin: 0; accent-color: var(--sn-accent); }
+
+/* ── il riquadro del tasto destro: icone, col nome in una riga fissa ── */
+.fc-box {
+  position: fixed; z-index: 2147482050; box-sizing: border-box; padding: 6px; display: flex; flex-direction: column; gap: 4px;
+  background: var(--sn-bg); color: var(--sn-fg); border: 1px solid var(--sn-border); border-radius: 12px; font-family: var(--sn-font); font-size: 12px;
+  box-shadow: var(--sn-shadow); user-select: none;
+}
+.fc-box-fila { display: flex; gap: 2px; }
+.fc-box button { border: none; background: transparent; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; transition: background calc(120ms * var(--sn-motion, 1)), color calc(120ms * var(--sn-motion, 1)); }
+.fc-box-fila button { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.fc-box button:hover, .fc-box button:focus-visible { background: var(--sn-hover); color: var(--sn-accent); outline: none; }
+.fc-box button.fc-acceso { background: rgba(var(--sn-accent-rgb), 0.16); color: var(--sn-accent); }
+.fc-box button:disabled { opacity: 0.35; cursor: default; }
+.fc-colore::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--fc-tinta); box-shadow: 0 0 0 1px var(--sn-border); }
+.fc-colore.fc-acceso::before { box-shadow: 0 0 0 2px var(--sn-bg), 0 0 0 4px var(--sn-accent); }
+.fc-box-nome { min-height: 16px; padding: 0 6px; text-align: center; color: var(--sn-muted); white-space: nowrap; }
+.fc-box-elenco { display: flex; flex-direction: column; max-height: 50vh; overflow-y: auto; min-width: 150px; }
+.fc-box-elenco button { padding: 6px 10px; text-align: left; font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) { .fc-tasto, .fc-scelta, .fc-box button { transition: none; } }
