@@ -53,8 +53,9 @@ internal suspend fun Servizi.leggiCopia(copia: File, appoggio: File, avanza: (Av
     throw e
 } catch (e: FileRifiutato) {
     throw e
-} catch (e: Exception) {
-    // Un campo del tipo sbagliato, una data storta, un JSON a metà: per chi l'ha scelto è lo stesso file rovinato.
+} catch (e: Throwable) {
+    // Un campo del tipo sbagliato, una data storta, un JSON a metà: per chi l'ha scelto è lo stesso file rovinato. Anche gli
+    // Error: mille parentesi una dentro l'altra finiscono la pila, e chiuderebbero l'app.
     throw FileRifiutato(if (spazioFinito(e)) Rifiuto.SENZA_POSTO else Rifiuto.ROVINATO, e)
 }
 
