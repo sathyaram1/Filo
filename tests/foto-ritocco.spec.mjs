@@ -168,7 +168,7 @@ test('foto del telefono storta e pesante: le proposte la portano nel limite del 
   }
   await ferma(p);
   expect(Math.abs((await stato(p)).angolo + 4), 'l\'inclinazione misurata').toBeLessThan(0.6);
-  const copia = join(dir, 'caldaia – modificata.jpg');
+  const copia = join(dir, 'caldaia - modificata.jpg');
   await expect.poll(() => (existsSync(copia) ? readFileSync(copia).length : Infinity), { timeout: 20_000 }).toBeLessThan(2e6);
   expect(META.leggi(readFileSync(copia)).gps, 'la copia non dice dove è stata scattata').toBeUndefined();
   expect(readFileSync(join(dir, 'caldaia.jpg')).equals(originale), 'l\'originale non cambia').toBe(true);
