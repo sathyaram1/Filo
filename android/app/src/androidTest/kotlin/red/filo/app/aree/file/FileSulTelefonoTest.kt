@@ -88,7 +88,7 @@ class FileSulTelefonoTest {
         dilloAdAndroid()
     }
 
-    /** Lo fa ogni app che scarica o cancella; la shell no, e l'elenco di Android resterebbe indietro. */
+    /** Lo fa ogni app che scarica o cancella; la shell no, e l'elenco di Android può restare indietro. */
     private fun dilloAdAndroid() = MediaScannerConnection.scanFile(app, arrayOf(documento.path), arrayOf("application/pdf"), null)
 
     /** Le schermate di una corsa in GitHub non si scaricano da ogni sessione: perché è rossa lo deve dire il messaggio. */

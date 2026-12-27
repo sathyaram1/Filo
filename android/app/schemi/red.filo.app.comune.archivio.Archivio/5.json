@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "7d5d2356c7a1e3ade26e1d42f530686b",
+    "identityHash": "d60f58125854fca0679c0222d0c31109",
     "entities": [
       {
         "tableName": "eventi",
@@ -735,8 +735,8 @@
         ]
       },
       {
-        "tableName": "codici_letti",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `quando` INTEGER NOT NULL, `giorno` TEXT NOT NULL, `da` TEXT NOT NULL, `testo` TEXT NOT NULL, `fatto` TEXT)",
+        "tableName": "testi_dei_file",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `modificato` INTEGER NOT NULL, `dimensione` INTEGER NOT NULL, `testo` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -745,98 +745,34 @@
             "notNull": true
           },
           {
-            "fieldPath": "quando",
-            "columnName": "quando",
+            "fieldPath": "modificato",
+            "columnName": "modificato",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "giorno",
-            "columnName": "giorno",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "da",
-            "columnName": "da",
-            "affinity": "TEXT",
+            "fieldPath": "dimensione",
+            "columnName": "dimensione",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "testo",
             "columnName": "testo",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "fatto",
-            "columnName": "fatto",
             "affinity": "TEXT"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_codici_letti_giorno",
-            "unique": false,
-            "columnNames": [
-              "giorno"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_codici_letti_giorno` ON `${TABLE_NAME}` (`giorno`)"
-          }
-        ]
-      },
-      {
-        "tableName": "giorni_qr",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`giorno` TEXT NOT NULL, `accensioni` INTEGER NOT NULL, `conQr` INTEGER NOT NULL, `millis` INTEGER NOT NULL, `evento` INTEGER, PRIMARY KEY(`giorno`))",
-        "fields": [
-          {
-            "fieldPath": "giorno",
-            "columnName": "giorno",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "accensioni",
-            "columnName": "accensioni",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "conQr",
-            "columnName": "conQr",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "millis",
-            "columnName": "millis",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "evento",
-            "columnName": "evento",
-            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "giorno"
+            "id"
           ]
         }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7d5d2356c7a1e3ade26e1d42f530686b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd60f58125854fca0679c0222d0c31109')"
     ]
   }
 }
