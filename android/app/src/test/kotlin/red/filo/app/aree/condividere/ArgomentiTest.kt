@@ -229,10 +229,10 @@ class ArgomentiTest {
 
     @Test
     fun `se tutto insieme è troppo resta fuori la cosa più vecchia, e il modello lo sa`() {
-        condividi("vecchio.pdf", "%PDF-400")
+        condividi("vecchio.pdf", "%PDF-100")
         finite()
         val vecchio = servizi.bozza.prendi().allegati
-        condividi("nuovo.pdf", "%PDF-500")
+        condividi("nuovo.pdf", "%PDF-150")
         finite()
         val nuovo = servizi.bozza.prendi().allegati
         val (prima, dopo, ancora) = perIlModello(DellUtente("uno", vecchio), DellUtente("due", nuovo), DellUtente("ancora due", nuovo))
