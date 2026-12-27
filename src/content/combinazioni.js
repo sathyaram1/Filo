@@ -44,8 +44,10 @@
     manda({ ...(inizio ? { inizio: true } : {}), fuoco: ultimoFuoco, ...(mouse.dentro ? { puntatore: true } : {}) });
   }
 
-  // Entrato in un riquadro incorporato il puntatore è suo: lo dice lui.
+  // Entrato in un riquadro incorporato il puntatore è suo: lo dice lui. Conta solo il mouse vero: chi fingesse un
+  // movimento si prenderebbe l'azione, e con «Incolla» gli appunti. Vale anche in src/preload/puntatore-nel-riquadro.js.
   function passa(e) {
+    if (!e.isTrusted) return;
     mouse.x = e.clientX;
     mouse.y = e.clientY;
     const suUnRiquadro = !!e.target && /^i?frame$/i.test(e.target.tagName || '');
