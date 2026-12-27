@@ -119,7 +119,7 @@ internal class Mosse(
     ): Mossa {
         val cosa = allegato?.let { CosaTrascinabile(breve, it) }
         val quale = intenti.firstOrNull(siApre)
-            ?: return Mossa(senza.first, senza.second, breve, intero, daCopiare, segreta = segreta, cosa = cosa) { copia(daCopiare, segreta); Fatto.COPIATO }
+            ?: return Mossa(senza.first, senza.second, breve, intero, daCopiare.takeIf { !segreta }, segreta = segreta, cosa = cosa) { copia(daCopiare, segreta); Fatto.COPIATO }
         return Mossa(frase, evidenza, breve, intero, daCopiare.takeIf { !segreta }, segreta = segreta, cosa = cosa) { if (apri(quale)) fatto else null }
     }
 
