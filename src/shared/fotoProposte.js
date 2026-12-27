@@ -232,7 +232,7 @@
       b.type = 'button';
       b.className = 'fp-proposta';
       b.dataset.id = p.id;
-      const fatta = st.fatta && st.fatta.id === p.id;
+      const fatta = p === st.fatta;
       b.textContent = fatta ? 'Annulla' : p.nome;
       b.classList.toggle('fp-fatta', !!fatta);
       b.classList.toggle('fp-attesa', !!p.attesa);
