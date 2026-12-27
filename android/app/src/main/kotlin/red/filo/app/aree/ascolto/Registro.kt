@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import red.filo.app.comune.Coperto
+import red.filo.app.comune.Copertura
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaBuco
 import red.filo.app.comune.archivio.RigaBuco.Causa
