@@ -86,8 +86,10 @@ fun bozzaRicordata(contesto: Context, ambito: CoroutineScope): Bozza {
     val allegati = runCatching { allegatiDaTesto(file.getString("allegati", null) ?: "[]") }.getOrDefault(emptyList())
     val lasciate = runCatching { lasciateDaTesto(file.getString("lasciate", null) ?: "[]") }.getOrDefault(emptyList())
     val bozza = Bozza(Bozza.Contenuto(testo, allegati), lasciate)
+    val letta = bozza.contenuto.value to bozza.lasciate.value
     ambito.launch {
-        combine(bozza.contenuto, bozza.lasciate, ::Pair).collect { (adesso, messeDaParte) ->
+        // Riscrivere ciò che si è appena letto può solo passare sopra a una lettera scritta nel frattempo.
+        combine(bozza.contenuto, bozza.lasciate, ::Pair).dropWhile { it == letta }.collect { (adesso, messeDaParte) ->
             file.edit {
                 putString("testo", adesso.testo)
                 putString("allegati", allegatiInTesto(adesso.allegati))
