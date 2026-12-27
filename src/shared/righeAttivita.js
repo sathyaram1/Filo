@@ -707,7 +707,7 @@
     LEGGI_PAGINA: 'Pagina non letta',
     ELEMENTI_PAGINA: 'Pagina non guardata', CLICCA: 'Non cliccato', SCRIVI_NELLA_PAGINA: 'Campo non scritto',
     TRASCRIVI_MEDIA: 'Audio non trascritto',
-    RITAGLIA_VIDEO: 'Clip non tagliate',
+    RITAGLIA_VIDEO: 'Clip non tagliate', COMANDA_VIDEO: 'Il video non ha risposto',
     VEDI_SCHERMO: 'Finestra non guardata',
     USA_COMPUTER: 'Gesto non fatto', LEGGI_COMPUTER: 'Computer non letto',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
