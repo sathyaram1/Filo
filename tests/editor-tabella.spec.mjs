@@ -45,7 +45,7 @@ test('la tabella incollata a metà di una frase resta in colonne, si cambia, si 
   expect(await page.evaluate(() => window.SN_AIUTO_APP.documento().testo)).toContain('B\t9,1\tPisa');
 
   await cella(page, 2, 0).click({ button: 'right' });
-  await menuDi(page).getByText('Togli la tabella').or(menuDi(page).getByLabel('Togli la tabella')).first().click();
+  await menuDi(page).scegli('Togli la tabella');
   await expect(page.locator('#doc table')).toHaveCount(0);
   await expect(page.locator('#doc')).toContainText('dopo');
   await page.keyboard.press('ControlOrMeta+z');
