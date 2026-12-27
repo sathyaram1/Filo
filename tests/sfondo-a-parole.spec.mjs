@@ -70,7 +70,8 @@ async function servizi(app, giri) {
         return { ...esito, text: globalThis.__guardate.length === viste.length ? '{"trovate":[1]}' : '{"trovate":[]}' };
       }
       if ((tools || []).length && globalThis.__scelta) return { ...esito, text: '', toolCalls: [{ id: 'p1', name: globalThis.__scelta.name, arguments: JSON.stringify(globalThis.__scelta.args) }] };
-      return { ...esito, text: '{}' };
+      // Il classificatore delle sole parole dell'utente: dopo una lettura tiene libera la famiglia che ha chiesto lui.
+      return { ...esito, text: JSON.stringify(messages).includes('Messaggio da classificare') ? '{"chiede":["file"]}' : '{}' };
     };
   });
 }
