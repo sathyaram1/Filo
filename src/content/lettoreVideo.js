@@ -932,6 +932,6 @@
         .then((esito) => op('esito', { id: msg.id, esito: { ...esito, stato: stato(), fermo: v.paused } }));
     });
 
-    global.SN_LETTORE_PAGINA = { menu, voci: vociDelVideo };
+    global.SN_LETTORE_PAGINA = { menu, voci: vociDelVideo, condividiVideo: uscite.manda };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : self);
