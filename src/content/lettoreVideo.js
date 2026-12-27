@@ -30,6 +30,11 @@
   const v = document.querySelector('video');
   if (!v) { avvio.lascia(); return; }
 
+  // I tasti si prendono adesso e non quando risponde il main: chi li prende per primo vince, e il Ctrl+Z di content.js
+  // porterebbe via dal video invece di annullare.
+  let suTasto = null;
+  window.addEventListener('keydown', (e) => { if (suTasto) suTasto(e); }, true);
+
   op('apri').then((r) => {
     if (!r || !r.ok || !r.attivo) { avvio.lascia(true); return; }
     try { monta(r); } catch (e) { console.error('[Filo video]', e); avvio.lascia(true); }
