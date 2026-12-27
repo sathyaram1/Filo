@@ -159,7 +159,7 @@ class RegistroTest {
         aggancia()
         val altri = listOf(
             "CONFERMA RIUNIONE DOMANI MATTINA", "Confermato: MARIO ROSSI alle 18:30", "https://esempio.it/authors/ada-inventata", "https://esempio.it/articolo/accessori-moto", "https://esempio.it/notizie/482913",
-            "Hai fatto 103210 passi questa settimana", "Chiama il 02 5551234", "La casa costa 250.000 euro", "Che bel panorama: https://esempio.it/foto/9f8e7d",
+            "Hai fatto 103210 passi questa settimana", "Chiama il 02 5551234", "La casa costa 250.000 euro", "Conferma appuntamento 14 marzo 2026 ore 9","Che bel panorama: https://esempio.it/foto/9f8e7d",
         )
         altri.forEach { arriva(app(it)) }
         val sms = listOf("Ing. Inventato" to "Il progetto è pronto, passi alle 15", "Ugo Inventato" to "Non mi fido di lui, vediamoci alle 8", "Rossella Inventata" to "La carta non c'è, facciamo una operazione da matti")
