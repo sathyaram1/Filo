@@ -6,11 +6,16 @@ Un compito (#3452) è un argomento della riflessione scritto a parole dall'utent
 gira dopo gli altri, nei giorni della sua cadenza, con un tetto di spesa suo.
 
 - **Il modello sceglie, il codice garantisce.** Una novità vale solo con una fonte
-  letta in quel giro; il già detto è nella memoria del compito. Un giro senza novità
-  non lascia righe. Quello che di giorno chiederebbe conferma non si fa.
+  letta in quel giro. Un giro senza novità non lascia righe. Quello che di giorno
+  chiederebbe conferma non si fa.
+- **Se è nuova lo dice il modello**, che ha il già detto numerato: `aggiorna` porta il
+  numero di quella cambiata, `cambiato` cosa. Il codice ferma la copia esatta e avvisa
+  una volta che di quella pagina si era già parlato: una pagina può avere tre novità.
 - **Il bonus ha due fasi.** La ricerca sa solo comune e regione; il confronto ha il
   profilo ma non il web, così una pagina non può farlo uscire. «Ti spetta» lo calcola
-  il codice, da tutti i requisiti.
+  il codice, da tutti i requisiti, e non oltre la scadenza. Una proroga prende il posto
+  della scheda di prima. Un giudizio vale finché il dato che lo prova è lo stesso: a un
+  dato cambiato si rifà subito il confronto, senza ricerca.
 - **Il profilo esce da un cancello solo**: `profiloBonus.js` cifrato, la pagina
   Ricorrenti, le chiamate `riservata` (ritenzione zero, senza ripiego). Un dato nuovo
   che ne deriva sta in quel file, e nella pagina sotto `data-riservato`, che le foto
