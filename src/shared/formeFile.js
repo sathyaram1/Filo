@@ -56,7 +56,6 @@
       }
       if (fine > da) out.push([da, fine]);
       da = fine + 1;
-      v = 0;
     }
     return out;
   }
