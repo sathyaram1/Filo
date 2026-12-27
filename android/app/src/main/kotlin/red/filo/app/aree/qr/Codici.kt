@@ -77,19 +77,30 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         letture.update { tutte -> tutte.filter { it.scade > ora } }
         if (da == Da.FOTOCAMERA && letture.value.any { it.da == da }) return@withLock false
         zitti.values.removeAll { it <= ora }
-        val nuovi = testi.filter { da != Da.FOTOCAMERA || it !in zitti }.map { scritto(it, da) }
-        if (nuovi.isEmpty()) return@withLock false
-        val lettura = Lettura(ora, da, ora + if (da == Da.FOTOCAMERA) DUE_MINUTI else UN_ORA, nuovi, foto)
-        // Dell'ultima schermata si vuole il codice; quelli di prima si ritrovano nel filo.
-        letture.update { tutte -> tutte.filter { it.da != da } + lettura }
-        true
+        nuova(testi.filter { da != Da.FOTOCAMERA || it !in zitti }, da, foto)
     }
 
-    /** Altri codici della stessa inquadratura, trovati un attimo dopo. */
-    suspend fun accanto(testi: List<String>) = unoAllaVolta.withLock {
-        val prima = letture.value.find { it.da == Da.FOTOCAMERA } ?: return@withLock
-        val altri = testi.filter { t -> t !in zitti && prima.codici.none { it.testo == t } }.map { scritto(it, Da.FOTOCAMERA) }
-        if (altri.isNotEmpty()) letture.update { tutte -> tutte.map { if (it.numero == prima.numero && it.da == prima.da) it.copy(codici = it.codici + altri) else it } }
+    private suspend fun nuova(testi: List<String>, da: Da, foto: String?): Boolean {
+        if (testi.isEmpty()) return false
+        val codici = testi.map { scritto(it, da) }
+        val ora = adesso()
+        val lettura = Lettura(ora, da, ora + if (da == Da.FOTOCAMERA) DUE_MINUTI else UN_ORA, codici, foto)
+        // Dell'ultima schermata si vuole il codice; quelli di prima si ritrovano nel filo.
+        letture.update { tutte -> tutte.filter { it.da != da } + lettura }
+        return true
+    }
+
+    /**
+     * Altri codici della stessa inquadratura, trovati un attimo dopo: in coda a quello che c'è già, o da soli se il primo era
+     * uno mandato via. → vero se la riga prima non c'era.
+     */
+    suspend fun accanto(testi: List<String>): Boolean = unoAllaVolta.withLock {
+        if (!servizi.impostazioni.leggi(Qr.INQUADRATI)) return@withLock false
+        val altri = testi.filter { it !in zitti }
+        val prima = letture.value.find { it.da == Da.FOTOCAMERA && it.scade > adesso() } ?: return@withLock nuova(altri, Da.FOTOCAMERA, null)
+        val inPiu = altri.filter { t -> prima.codici.none { it.testo == t } }.map { scritto(it, Da.FOTOCAMERA) }
+        if (inPiu.isNotEmpty()) letture.update { tutte -> tutte.map { if (it.numero == prima.numero && it.da == prima.da) it.copy(codici = it.codici + inPiu) else it } }
+        false
     }
 
     fun nonSiLegge(foto: String) { illeggibile.value = foto }
