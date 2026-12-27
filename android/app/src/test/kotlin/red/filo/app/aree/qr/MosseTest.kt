@@ -153,6 +153,8 @@ class MosseTest {
             Triple("https://münchen.de/", "münchen.de", "Apri münchen.de"),
             Triple("https://пример.рф/", "пример.рф", "Apri пример.рф"),
             Triple("http://192.168.1.1/", "192.168.1.1", "Apri 192.168.1.1"),
+            Triple("https://ristorante.it./menu", "ristorante.it", "Apri ristorante.it"),
+            Triple("www.ristorante.it.", "ristorante.it", "Apri ristorante.it"),
         )
         for ((testo, evidenza, frase) in casi) mosse.di(testo).let { assertEquals(frase to evidenza, it.frase to it.evidenza) }
         val lungo = mosse.di("https://" + "a.".repeat(60) + "verifica-pagamenti.com/")
