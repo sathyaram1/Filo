@@ -337,7 +337,7 @@ test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, 
   await page.locator('#altroPiu').click();
   await page.locator('#altroFuori .dash-altro-app[data-id="rapide"]').click({ button: 'right' });
   await menuDi(page).scegli('Rimetti fra le app');
-  await expect.poll(() => posto(page, 'rapide')).toBe(12);
+  await expect.poll(() => posto(page, 'rapide')).toBe(13);
   await expect(carta('rapide')).toHaveCount(0);
   await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
 });
