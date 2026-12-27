@@ -75,8 +75,14 @@
     },
     IMPOSTA_ESTETICA: {
       via: ['impostazioni', 'aspetto'],
-      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato.',
+      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato; chiesto a parole si fa subito, senza domande, con web(immagini), web(disegna) o file(foto) e il campo sfondo.',
       properties: { token: S(), valore: S() }, required: ['token', 'valore'],
+    },
+    // #3498 — il giro di immagini sullo sfondo: gli id sono quelli che danno web(immagini), web(disegna) e file(foto).
+    CAROSELLO: {
+      via: ['impostazioni', 'carosello'], risultato: true,
+      description: 'fa girare lo sfondo della home fra più immagini: id già trovati o una cartella (aggiungi: oltre a quelle che ci sono), ogni quanto, spegni.',
+      properties: { immagini: LISTA(), cartella: S(), aggiungi: B(), ogni: S({ enum: OGNI_GIRO }), spegni: B() }, required: [],
     },
     PULSANTE_PREFERENZE: {
       via: ['impostazioni', 'pulsante'],
