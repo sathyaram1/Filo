@@ -103,7 +103,7 @@ class Copertura(regole: JSONObject) {
             // «Il codice è …» seguito da qualcosa che non si riconosce: non si sa dove finisce, si copre tutto.
             for (d in dirette.findAll(piatto)) {
                 val poi = d.range.last + 1
-                if (poi < testo.length && buchi.none { poi in it.first }) intero = true
+                if (poi < testo.length && buchi.none { poi in it.first } && dopoAltro.none { piatto.startsWith(it, poi) }) intero = true
             }
         }
 
