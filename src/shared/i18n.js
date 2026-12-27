@@ -132,6 +132,7 @@
     streaming_generico: 'Non sono riuscito a salvare il video',
     clip_fase_scarico: 'Scarico il video',
     clip_fase_taglio: 'Taglio la clip',
+    copia_fase_lavoro: 'Preparo la copia',
     clip_senza_ffmpeg: 'Su questo computer Filo non sa ancora tagliare i video',
     clip_non_tagliata: 'Non sono riuscito a tagliare la clip',
     clip_oltre_la_fine: 'Il video dura %s e finisce prima dell\'inizio di questa clip',
