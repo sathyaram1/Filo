@@ -171,7 +171,7 @@ const leggeLaScheda = (app, id, url) => app.evaluate(async ({ BrowserWindow, ses
 }, { id, url });
 
 test('un XML con uno script e un file senza estensione con dentro HTML non leggono gli altri file della cartella', async ({ app }) => {
-  const { dir } = preparaReport();
+  const { file, dir } = preparaReport();
   writeFileSync(join(dir, 'fattura.xml'), `<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Fattura</title></head><body><p>Fattura 12</p>
 <script>document.documentElement.setAttribute('data-js', 'si');
