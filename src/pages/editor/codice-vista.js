@@ -245,6 +245,7 @@
 
     function disegna() {
       disegno = 0;
+      if (!host.offsetParent) return;
       if (avvolto) { disegnaAvvolto(); return; }
       const su = alto();
       const sc = vista.scrollTop - su;
