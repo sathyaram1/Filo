@@ -193,6 +193,7 @@
     // Vale la foto com'è adesso, gesti a metà compresi, e la sua copia è scritta.
     async function finisci() {
       lasciaStrumento();
+      subito();
       for (let i = 0; i < 3 && foto && !guasta && urlDi !== chiave(corrente()); i++) {
         clearTimeout(quiete);
         await posaFoto();
