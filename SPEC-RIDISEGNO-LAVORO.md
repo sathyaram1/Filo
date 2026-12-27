@@ -21,7 +21,7 @@ Misura di ottobre 2026, su 935 lavori: una pratica costa circa 2 $ anche se non 
 4. **Il correttore scrive il motivo**: senza, il biglietto non si chiude.
 5. **Già risolto su main.** Lo cerca il server prima di accendere, e la sessione come primo passo.
 6. **Spesa.** Si dosa sulla settimana, sul consumo dell'account: i rapporti dei biglietti ne contano circa il 60%.
-7. **Priorità 3.** Parte subito; aspetta solo un'altra 3 sugli stessi file che una routine ha in mano o può prendere.
+7. **Priorità 3.** Parte subito, anche sui file di un'altra 3 aperta.
 8. **Niente figli** (#N.M) per spezzare un lavoro: il contenitore è il pacchetto.
 
 ### 3.1 Cosa non entra in un pacchetto

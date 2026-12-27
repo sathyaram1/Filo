@@ -53,6 +53,9 @@
     return { ok: true, numeri };
   }
 
+  /** Un'attesa che il server scriveva da sé fra due 3 sugli stessi file: non ferma più, e chi legge la salta (#4062). */
+  const diIncrocio = (w) => !!w && typeof w === 'object' && w.da === 'incrocio';
+
   /** Le attese scritte su un feedback, ripulite: [{ id, num }] (id validi, senza doppioni). */
   function atteseDi(fb) {
     const raw = fb && fb[CAMPO];
@@ -60,6 +63,7 @@
     const out = [];
     const visti = new Set();
     for (const w of raw) {
+      if (diIncrocio(w)) continue;
       const id = String((w && typeof w === 'object' ? w.id : w) || '').trim();
       if (!ID_RE.test(id) || visti.has(id)) continue;
       visti.add(id);
@@ -412,7 +416,7 @@
 
   global.SN_FB_ATTESE = {
     CAMPO, MAX, STATO, ETICHETTA, eCompito, PROFONDITA_PACCHETTI, uniteDelCampo, uniteDellaFrase, assorbito,
-    normalizzaNumero, leggiNumeri, atteseDi, statoAttesa, lavoroSuMain, statiDelleAttese, aspettaAncora, atteseDellaScheda, etichetta, testoAttese, valida,
+    normalizzaNumero, leggiNumeri, diIncrocio, atteseDi, statoAttesa, lavoroSuMain, statiDelleAttese, aspettaAncora, atteseDellaScheda, etichetta, testoAttese, valida,
     daScrivereSu, conflittoDiScrittura, scriviSullaLettura, RILETTURE,
     prioritaDi, scattaEredita, ereditaPriorita, notaEredita,
   };

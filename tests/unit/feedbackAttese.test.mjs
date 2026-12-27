@@ -45,6 +45,13 @@ function archivio(attese = {}) {
   };
 }
 
+test('un\'attesa scritta dal server fra due emergenze non si conta e non passa in una scrittura nuova (#4062)', async () => {
+  const vecchia = { id: 'id12', num: '12', da: 'incrocio' };
+  assert.deepEqual(A.atteseDi({ waitsFor: [vecchia, { id: 'id13', num: '13' }] }), [{ id: 'id13', num: '13' }]);
+  const r = await A.valida({ id: 'id903', num: '903', numeri: ['12'], ...archivio({ id12: A.atteseDi({ waitsFor: [{ id: 'id903', num: '903', da: 'incrocio' }] }) }) });
+  assert.equal(r.ok, true, 'un cerchio che il server non conta non fa rifiutare l\'attesa');
+});
+
 test('valida: inesistenti, sé stesso (per numero e per id) e giri si rifiutano, con il motivo', async () => {
   const base = { id: 'id903', num: '903' };
   let r = await A.valida({ ...base, numeri: ['12', '999'], ...archivio() });
@@ -293,8 +300,7 @@ test('--aspetta da riga di comando: dice quelle che sostituisce e cosa succede d
     assert.deepEqual(r.attese.map((w) => w.num), ['676', '951'], 'il cancellato #951, già scritto, non si rifiuta');
     assert.deepEqual(r.tolte, [{ id: 'id663-2', num: '663.2' }]);
     const testo = owner.rispostaAttese('903', r);
-    assert.match(testo, /Tolta l’attesa su #663\.2, che c’era prima\. Il server non la rimetterà\./, 'chi toglie sa che l’incrocio non la rimette (#3719)');
-    assert.match(testo, /È nei Ricevuti: in coda lo mette l’owner/);
+    assert.match(testo, /Tolta l’attesa su #663\.2, che c’era prima\. È nei Ricevuti: in coda lo mette l’owner/);
     assert.doesNotMatch(testo, /entra in coda da solo/);
   } finally { rete.ripristina(); }
   rete = reteFinta(conAttesa('todo'));
@@ -304,7 +310,7 @@ test('--aspetta da riga di comando: dice quelle che sostituisce e cosa succede d
     assert.match(owner.rispostaAttese('903', r), /scriverei «aspetta #676» e toglierei quelle su #663\.2, #951, che c’erano prima/);
     const scritta = await owner.segnaAttese('id903', '676', { bearer: 'tok', sostituisci: true });
     assert.match(owner.rispostaAttese('903', scritta), /Tolte le attese su #663\.2, #951.*poi entra in coda da solo/);
-    assert.match(owner.rispostaAttese('903', await owner.segnaAttese('id903', '', { bearer: 'tok', sostituisci: true })), /non aspetta più niente \(tolte le attese su #663\.2, #951\)\. Il server non le rimetterà\.$/);
+    assert.match(owner.rispostaAttese('903', await owner.segnaAttese('id903', '', { bearer: 'tok', sostituisci: true })), /non aspetta più niente \(tolte le attese su #663\.2, #951\)\.$/);
   } finally { rete.ripristina(); }
 });
 

@@ -68,8 +68,7 @@ test('le attese dell\'ordine: quelle della copia locale delle schede vanno sugli
   const locale = [{ num: '812', attese: ['700'] }, { num: '900', attese: ['1'] }];
   assert.deepEqual(M.conAtteseLocali(server, locale), [{ num: '812', stato: 'todo', attese: ['700'] }, { num: '815', stato: 'review', attese: [] }]);
   assert.deepEqual(M.conAtteseLocali(server, null).map((f) => f.attese), [[], []], 'senza copia locale nessuna attesa inventata');
-  const b = M.bloccatiNellOrdine(['812'], M.conAtteseLocali(server, locale));
-  assert.deepEqual(b.map((x) => [x.num, x.chiusi]), [['812', ['700']]], '#700 non è fra gli aperti del server: non si scioglie');
+  assert.deepEqual(M.bloccatiNellOrdine(['812'], M.conAtteseLocali(server, locale)), [], '#700 non è fra gli aperti: l\'attesa la scioglie il server');
 });
 
 test('i rami lasciati fuori si dicono, e un ramo coi suoi feedback non ne perde nessuno in silenzio', () => {
@@ -130,17 +129,16 @@ test('il ramo di un worker prende il numero del suo feedback dall\'indice', () =
   assert.deepEqual(rami.map((r) => r.feedback), [['1680', '12'], ['5'], ['1488']], 'anche un id uuid, coi trattini');
 });
 
-test('un numero dell\'ordine che aspetta l\'owner, o un feedback chiuso senza fusione, non parte: si dice col rimedio', () => {
+test('un numero dell\'ordine che aspetta l\'owner non parte, si dice col rimedio; chi aspetta un chiuso senza fusione parte (#4062)', () => {
   const indice = [
     { num: '80', stato: 'design', attese: [] }, { num: '81', stato: 'aligned', attese: [] }, { num: '82', stato: 'unlabeled', attese: [] },
     { num: '71', stato: 'todo', attese: ['50'] }, { num: '90', stato: 'todo', attese: [] },
   ];
-  assert.deepEqual(M.bloccatiNellOrdine(['80', '81', '82', '71', '90', '999'], indice).map((b) => b.num), ['80', '81', '82', '71'],
+  assert.deepEqual(M.bloccatiNellOrdine(['80', '81', '82', '71', '90', '999'], indice).map((b) => b.num), ['80', '81', '82'],
     '#999 non è fra gli aperti: il server lo salta');
-  const [design, , , chiuso] = M.bloccatiNellOrdine(['80', '81', '82', '71'], indice);
+  const [design] = M.bloccatiNellOrdine(['80', '81', '82', '71'], indice);
   assert.match(M.rigaBloccato(design), /#80 è in design: aspetta l'owner, nessuna routine lo prende/);
-  assert.match(M.rigaBloccato(chiuso), /#71 aspetta #50, chiuso senza fusione: non si scioglie, e il server lo sposta in design; togli l'attesa o togli #71/);
-  assert.match(M.rigaOrdine(['71', '90'], indice), /#71 \(todo, non parte: aspetta #50 \(chiuso senza fusione: non si scioglie\)\)/);
+  assert.match(M.rigaOrdine(['71', '90'], indice), /#71 \(todo\), #90 \(todo\)/);
   assert.match(M.rigaOrdine(['80'], indice), /#80 \(design, non parte: aspetta l'owner\)/);
 });
 
@@ -1431,10 +1429,9 @@ test('un ordine con chi aspetta un feedback aperto fuori dall\'ordine si rifiuta
     { id: 'e', num: '950', stato: 'todo', attese: [], unisce: ['920', '921'] }, { id: 'f', num: '930', stato: 'todo', attese: ['600'] },
   ];
   assert.deepEqual(M.bloccatiNellOrdine(['812', '815', '920', '930'], indice), [
-    { num: '815', attesi: ['700'], chiusi: [], pacchetto: '' },
-    { num: '920', attesi: ['950'], chiusi: [], pacchetto: '950' },
-    { num: '930', attesi: [], chiusi: ['600'], pacchetto: '' },
-  ], '#930 aspetta #600, fuori dall\'indice: l\'indice tiene solo le attese che fermano, quindi è chiuso senza fusione');
+    { num: '815', attesi: ['700'], pacchetto: '' },
+    { num: '920', attesi: ['950'], pacchetto: '950' },
+  ], '#930 aspetta #600, fuori dall\'indice: l\'attesa la scioglie il server');
   assert.deepEqual(M.bloccatiNellOrdine(['700', '815'], indice), [], 'con l\'aspettato nell\'ordine il primo si sblocca da sé');
   assert.match(M.rigaBloccato({ num: '815', attesi: ['700'], pacchetto: '' }), /#815 aspetta #700, ancora aperto e fuori dall'ordine: metti anche lui, o togli #815/);
   assert.match(M.rigaBloccato({ num: '920', attesi: ['950'], pacchetto: '950' }), /#920 è unita nel pacchetto #950, che non è nell'ordine: al suo posto metti #950/);
