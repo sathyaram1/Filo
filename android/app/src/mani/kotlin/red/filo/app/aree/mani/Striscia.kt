@@ -124,7 +124,9 @@ private fun Conferma(stato: Stato.Domanda, pronto: Boolean, coperta: Boolean, co
     val scorre = rememberScrollState()
     // Il testo che parte si legge tutto prima di poter dire sì.
     var letto by remember(stato) { mutableStateOf(false) }
-    val inFondo = scorre.maxValue != Int.MAX_VALUE && scorre.value >= scorre.maxValue
+    // Prima della misura il testo non è né corto né lungo: il tasto aspetta, ma l'avviso non compare per sparire subito.
+    val misurato = scorre.maxValue != Int.MAX_VALUE
+    val inFondo = misurato && scorre.value >= scorre.maxValue
     LaunchedEffect(stato, inFondo) { if (inFondo) letto = true }
     BasicText(listOfNotNull(stato.app, r.aChi).joinToString(" · "), Modifier.padding(top = 8.dp, end = 12.dp).semantics { liveRegion = LiveRegionMode.Assertive }, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold))
     Column(Modifier.heightIn(max = ALTA).verticalScroll(scorre).padding(end = 12.dp, top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
