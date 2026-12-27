@@ -89,7 +89,8 @@ fun MessaggioDelFilo(
                 }
             }
             is CosaNelFilo.Gruppo -> {
-                BasicText(cosa.titolo, Modifier.heightIn(min = 32.dp), style = Tema.testo)
+                // Alto quanto basta al polpastrello: aprendosi, il titolo resta dov'era.
+                BasicText(cosa.titolo, Modifier.heightIn(min = Tema.polpastrello - RESPIRO * 2), style = Tema.testo)
                 if (aperto) {
                     cosa.righe.forEach { BasicText(it, style = Tema.testoTenue) }
                     val altre = cosa.quanti - cosa.righe.size
