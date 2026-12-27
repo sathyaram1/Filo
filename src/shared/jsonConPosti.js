@@ -130,6 +130,7 @@
       metti(e.dove, ']', 'la parentesi quadra');
       metti(e.fineUltimo, '}', 'la parentesi graffa');
       metti(e.fineUltimo, ']', 'la parentesi quadra');
+      for (const o of e.virgole) { metti(o, ']', 'la parentesi quadra'); metti(o, '}', 'la parentesi graffa'); }
       prove.push({ da: e.dove, a: e.dove + 1, con: '', cosa: `Togli «${t[e.dove]}» in più` });
     }
     for (const p of prove) {
