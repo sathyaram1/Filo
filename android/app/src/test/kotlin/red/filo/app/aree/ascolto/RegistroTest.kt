@@ -296,8 +296,10 @@ class RegistroTest {
         sparisce("chat Lia Inventata", REASON_CLICK)
         assertEquals("aprire la chat non cancella niente", listOf("primo", "terzo", "quarto"), viste().map { it.testo })
         assertEquals(setOf(Fine.APERTA), viste().map { it.fine }.toSet())
-        arriva(chat(d, e), chat(e))
-        assertEquals("il primo dei due, sparito senza che arrivasse altro", listOf("primo", "terzo", "quinto"), viste().map { it.testo })
+        val e = m(7, "quinto")
+        val f = m(8, "sesto")
+        arriva(chat(e, f), chat(f))
+        assertEquals("il primo dei due, sparito senza che arrivasse altro", listOf("primo", "terzo", "quarto", "sesto"), viste().map { it.testo })
         arriva(app("testo", chiave = "singola"), app("This message was deleted", chiave = "singola"))
         assertFalse("testo" in viste().map { it.testo })
     }
