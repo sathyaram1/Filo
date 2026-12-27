@@ -276,7 +276,7 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
     private fun ricostruisci() {
         listOf(posti, aperti, pacchi).forEach { it.clear() }
         coda = emptyMap()
-        val l = LettorePdf(da)
+        val l = lettore(da)
         var i = 0
         while (i < da.limit() - 3) {
             when {
