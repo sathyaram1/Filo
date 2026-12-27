@@ -96,6 +96,8 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("prima", "l'app chiusa appena prima", siCompleta = true),
             Colonna("cuffie", "vero se c'erano le cuffie", Forma.SI_NO, siCompleta = true),
             Colonna("fraLeQuattro", "vero se era fra le quattro app in casa", Forma.SI_NO, siCompleta = true),
+            Colonna("fraLeOtto", "vero se lo sarebbe stata con otto posti", Forma.SI_NO, siCompleta = true),
+            Colonna("daFilo", "vero se l'ha aperta Filo", Forma.SI_NO),
         ),
         conNomeApp = true,
     ),
