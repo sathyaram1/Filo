@@ -408,7 +408,7 @@ class Motore internal constructor(
                     prova(cercato?.impronta, gesto, cosa, vivo, { app = it }) { partito = it }
                 }
             }
-            if (partito == null && risposta.esito != Esito.FERMATO) segna(app, cosa, risposta)
+            if (partito == null && risposta.esito != Esito.FERMATO) segna(app, "Non fatto: ${cosa.replaceFirstChar(Char::lowercase)}", risposta)
             return risposta
         }
 
