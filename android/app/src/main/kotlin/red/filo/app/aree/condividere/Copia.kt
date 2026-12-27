@@ -28,7 +28,10 @@ private val INTERROTTO = errore("La copia si è interrotta. Tocca per riprovare.
 /** Ciò che sa fare solo un telefono: sul computer delle prove le foto e i PDF non si aprono. */
 internal interface Officina {
     /** Vedi [preparaFoto]. */
-    fun foto(da: File, a: File, limiti: LimitiDelModello): Boolean
+    fun foto(da: File, a: File, limiti: LimitiDelModello): FotoPronta
+
+    /** Le foto da mandare, dall'alto in basso: lei stessa, o le sue [strisce] scritte nei file che dà [dove]. */
+    fun aPezzi(foto: File, limiti: LimitiDelModello, dove: (IntRange) -> File): List<File>
 
     /** Lancia `SecurityException` se vuole una password. */
     fun pagine(pdf: File): Int
