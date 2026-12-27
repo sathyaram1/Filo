@@ -91,6 +91,31 @@ test('i cambi dicono la riga, e uno solo si rimette com\'era', () => {
   assert.deepEqual(C.cambi(a, a), []);
 });
 
+test('due testi troppo diversi danno un cambio solo, che rimesso ridà quello di prima', () => {
+  const mille = (x) => ['testa', ...Array.from({ length: 4000 }, (_, i) => `${x} ${i}`), 'coda'].join('\n');
+  const c = C.cambi(mille('a'), mille('b'));
+  assert.deepEqual([c.length, c[0].riga, c[0].prima.length, c[0].dopo.length], [1, 2, 4000, 4000]);
+  assert.equal(C.rimetti(mille('b'), c[0]), mille('a'));
+});
+
+test('un buco nei dati è lo stesso per la riga in cima e per il menu della colonna', () => {
+  const buchi = ['', '-', 'n/a', 'NaN', 'null', 'n.d.', '  '];
+  const t = `pianta;altezza\n${buchi.map((x, i) => `p${i};${x}`).join('\n')}\nq;2,5\nr;3,5`;
+  const altezze = F.righeTabella(t).slice(1).map((r) => F.celle(t, r, ';')[1].v);
+  assert.equal(F.conti(altezze, ';').mancanti, buchi.length);
+  assert.match(globalThis.SN_LETTORE_RIGA.dellaTabella(t, ';')[0].t, new RegExp(`${buchi.length} valori mancanti`));
+});
+
+// Il guasto era quadratico: una ricerca fino in fondo al file per ogni riga fermava la scheda mezzo minuto.
+test('una tabella da centomila righe senza virgolette si legge in un attimo', () => {
+  const t = Array.from({ length: 100_000 }, (_, i) => `${i};nome ${i};1,5;Trento;2026-01-01`).join('\n');
+  const da = performance.now();
+  const righe = F.righeTabella(t);
+  for (const r of righe) F.celle(t, r, ',');
+  assert.equal(righe.length, 100_000);
+  assert.ok(performance.now() - da < 2000, `${Math.round(performance.now() - da)} ms`);
+});
+
 test('il Markdown non lascia passare HTML né indirizzi che escono dal web', () => {
   const h = M.render('# Titolo\n<img src=x onerror=alert(1)> [x](javascript:alert(1)) [y](filo://preferences/) [z](misure.csv) [w](https://filo.it)\n\n- [ ] da fare\n- [x] fatto');
   assert.ok(!/<img|href="(?:javascript|filo)/i.test(h));
