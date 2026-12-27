@@ -105,7 +105,7 @@ fun MessaggioDelFilo(
                     if (comando != null && accanto) ComandoAnnulla(comando,Modifier.offset(x = 8.dp), alAnnulla)
                 }
                 if (cosa.annullata && !accanto) BasicText("Annullata", style = Tema.testoTenue)
-                if (siDisfa && !accanto) ComandoAnnulla(annulla, Modifier.offset(x = (-8).dp).fillMaxWidth(), alAnnulla)
+                if (comando != null && !accanto) ComandoAnnulla(comando,Modifier.offset(x = (-8).dp).fillMaxWidth(), alAnnulla)
             }
             is CosaNelFilo.Gruppo -> {
                 // Alto quanto basta al polpastrello: aprendosi, il titolo resta dov'era.
