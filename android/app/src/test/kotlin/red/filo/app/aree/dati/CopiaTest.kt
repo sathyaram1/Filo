@@ -288,9 +288,8 @@ class CopiaTest {
         salva()
         telefonoVuoto()
         leggi()
+        launch(Dispatchers.Unconfined) { lavori.rimessa.first { it is Rimessa.InCorso && it.a.quanto > 0 }; lavori.ferma() }
         lavori.aggiungi()
-        lavori.rimessa.first { it is Rimessa.InCorso && it.a.quanto > 0 }
-        lavori.ferma()
         lavori.aspetta()
         assertTrue(tutto().values.all { it.isEmpty() })
         aggiungi()
