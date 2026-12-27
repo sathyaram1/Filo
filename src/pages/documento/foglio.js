@@ -401,7 +401,8 @@
       }
       return o;
     }
-    const segniDiWord = () => (doc.xmlRadice || doc.xml).getElementsByTagNameNS('*', doc.formato === 'docx' ? 'lastRenderedPageBreak' : 'soft-page-break').length > 0;
+    const NOME_SALTO = doc.formato === 'docx' ? 'lastRenderedPageBreak' : 'soft-page-break';
+    const segniDiWord = () => (doc.xmlRadice || doc.xml).getElementsByTagNameNS('*', NOME_SALTO).length > 0;
 
     async function disegna({ primaDi = 2 } = {}) {
       marche = doc.marche();
