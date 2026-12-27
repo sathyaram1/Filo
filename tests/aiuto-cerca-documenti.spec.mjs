@@ -266,8 +266,9 @@ test('le porte dell’Aiuto: chiavi a caso valide solo nella loro scheda, mai un
     }, chiave);
     expect(riquadro.error).toBe('forbidden');
     expect(await app.evaluate(() => globalThis.__aperti)).toEqual([]);
+    expect(await fileNelLettore(app)).toEqual([]);
     expect((await dalMondo('127.0.0.1', { type: 'aiuto_apri_file', chiave })).ok).toBe(true);
-    expect(await app.evaluate(() => globalThis.__aperti)).toEqual([join(dir, 'fattura-luce.txt')]);
+    expect(await fileNelLettore(app)).toEqual([join(dir, 'fattura-luce.txt')]);
     // Senza webContents (una chiamata che non viene da una scheda) la porta non risponde.
     const senza = await app.evaluate((_e, m) => globalThis.SN_HANDLE_MESSAGE(m, { tab: { id: 9, url: 'http://sito-ostile.example/' }, url: 'http://sito-ostile.example/' }), { type: 'aiuto_cerca_documenti', cosa: 'fattura' });
     expect(senza.error).toBe('forbidden');
