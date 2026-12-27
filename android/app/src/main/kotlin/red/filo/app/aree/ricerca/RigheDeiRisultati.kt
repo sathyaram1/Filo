@@ -27,6 +27,7 @@ import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.VoceDiRicerca
 
 private const val TUTTE_LE_APP = "Tutte le app"
+private const val FRASI_VICINE = 3
 
 /** Cosa succede toccando le righe. [tutteLeApp] nullo: nessuna area porta l'elenco. */
 class Comandi(
