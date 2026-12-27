@@ -36,14 +36,21 @@ async function elenco() {
 }
 const salva = (files) => storage.set({ [CHIAVE]: { files: files.slice(0, MAX_ELENCO) } });
 
-/** Un foglio che il lettore apre: il tipo, e l'interruttore delle preferenze acceso. */
-async function daLettore(percorso) {
-  if (!L() || !L().eFoglio(percorso)) return false;
+/**
+ * Dove va un foglio, da qualunque strada arrivi: 'lettore'; con l'interruttore delle preferenze spento 'testo' per i CSV
+ * (la vista codice dell'Editor); '' se tocca al suo programma, o se non è un foglio.
+ */
+async function doveVa(percorso) {
+  if (!L() || !L().eFoglio(percorso)) return '';
+  let acceso = true;
   try {
     const s = await require('./impostazioniEffettive').getEffectiveSettings();
-    return !(s && s.fogli && s.fogli.inFilo === false);
-  } catch (_) { return true; }
+    acceso = !(s && s.fogli && s.fogli.inFilo === false);
+  } catch (_) {}
+  return acceso ? 'lettore' : L().diTesto(percorso) ? 'testo' : '';
 }
+/** Un foglio che `apriInSchede` sa aprire. */
+const inFilo = async (percorso) => !!(await doveVa(percorso));
 
 function motivoDaErrore(e) {
   const c = e && e.code;
