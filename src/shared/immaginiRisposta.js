@@ -329,6 +329,13 @@
     setTimeout(() => frecce(gal), 400);
   }
 
+  // Con la fila del suo carosello: ingrandita, le frecce passano alle altre foto.
+  function grande(img, ingrandisci) {
+    const gal = img.closest('.filo-galleria');
+    const fila = gal ? [...gal.querySelectorAll('.filo-galleria-img')].map((x) => x.currentSrc || x.src) : [];
+    ingrandisci(img.currentSrc || img.src, img, fila);
+  }
+
   // Le frecce compaiono solo dove si può ancora scorrere; la rotella verticale sopra il carosello lo fa scorrere di
   // lato finché c'è strada, poi torna alla pagina.
   function aggancia(root, { apriPagina, ingrandisci, sfondo } = {}) {
