@@ -215,7 +215,7 @@
     if (!s) { proposte.metti('spazio', null); return; }
     const testo = vista.valore();
     proposte.metti('spazio', {
-      nome: 'Togli lo spazio in fondo', hover: `La riga diventa: ${rigaDopo(testo, { ...s, con: '' })}`, impostazione: 'spazio', atteso: testo,
+      nome: 'Togli lo spazio in fondo', hover: `La riga diventa: ${rigaDopo(testo, { ...s, con: '' })}`, preferenza: 'spazio', atteso: testo,
       fa: () => { if (vista.valore() === testo) scriviPezzo(s.da, s.a, ''); },
     });
   }
