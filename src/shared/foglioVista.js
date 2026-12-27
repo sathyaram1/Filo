@@ -252,10 +252,10 @@
         righeNascoste, colNascoste: [...f.colNascoste].filter((c) => c < f.colonne).length, spente: spente.size, mostraNascoste: mostra,
         motivo: f.motivo || '',
         colonne: colonne.map((c) => {
-          const l = letturaDi(x, c, primo, coda, stato);
+          const l = letturaDi(x, c, primo, totali, stato);
           return {
             c, titolo: titoli >= 0 ? testo(f, titoli, c) : '', lettera: global.SN_FOGLIO_XLSX.nomeColonna(c), tipo: l.tipo, dubbio: l.dubbio || '',
-            larghezza: larghezza(x, c, titoli), filtrata: !!(stato.filtri && stato.filtri[c]), ordine: o && o.c === c ? o.verso : 0,
+            ...daMisurare(x, c, primo), delFile: f.larghezze[c] || 0, filtrata: !!(stato.filtri && stato.filtri[c]), ordine: o && o.c === c ? o.verso : 0,
           };
         }),
       };
