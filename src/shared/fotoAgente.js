@@ -234,8 +234,8 @@
     return tela;
   }
   // I dati personali che il modello vede nella foto, in frazioni di quella di partenza: { ok, dati } o la risposta d'errore.
-  async function cercaDati(foto, stato) {
-    const r = await domanda(global.SN_CONST.ACTIONS.PHOTO_DATA, { dataUrl: await comeDataUrl(soloVisibile(foto, stato)) });
+  async function cercaDati(foto, stato, riprova) {
+    const r = await domanda(global.SN_CONST.ACTIONS.PHOTO_DATA, { dataUrl: await comeDataUrl(soloVisibile(foto, stato)) }, riprova);
     if (!r.ok) return r;
     const j = leggiJson(r.text);
     if (!j || !Array.isArray(j.dati)) return { ok: false, error: 'risposta non leggibile' };
