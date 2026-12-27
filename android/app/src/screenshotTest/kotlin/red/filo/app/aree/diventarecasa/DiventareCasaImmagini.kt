@@ -71,18 +71,24 @@ fun UltimaChiusura() = Foglio {
 }
 
 /** Ogni frase che la riga può dire, com'è scritta davvero. */
+@Composable
+private fun Righe(vararg testi: String) = Foglio { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { testi.forEach { RigaDiTesto(it) {} } } }
+
 @PreviewTest
 @Aspetti
 @Composable
-fun LaRigaDelPrimoAvvioEDeiProblemi() = Foglio {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf(
-            "Incolla la chiave di Filo", Permesso.USO_DELLE_APP.motivo, "${Permesso.USO_DELLE_APP.guida} · Apri", "Fatto: ora vedo quali app usi", Permesso.NOTIFICHE.motivo,
-            "Forse Android tiene bloccata questa voce · Sblocca", "Tocca i tre puntini in alto a destra, poi «Consenti impostazioni con restrizioni» · Apri", Permesso.CASA.motivo, "Fatto: il tasto casa ora porta qui",
-            "Il telefono mi ha chiuso lunedì dalle 23:10 circa alle 7:00 · Evita", "Cerca «Gestione app in background» e togli il limite a Filo · Apri", "Alle 7:40 mi ero bloccato, ora funziono · Cosa è successo",
-        ).forEach { RigaDiTesto(it) {} }
-    }
-}
+fun LaRigaDelPrimoAvvio() = Righe(
+    "Incolla la chiave di Filo", Permesso.USO_DELLE_APP.motivo, "${Permesso.USO_DELLE_APP.guida} · Apri", "Fatto: ora vedo quali app usi", Permesso.NOTIFICHE.motivo,
+    "Forse Android tiene bloccata questa voce · Sblocca", "Tocca i tre puntini in alto a destra, poi «Consenti impostazioni con restrizioni» · Apri", Permesso.CASA.motivo,
+)
+
+@PreviewTest
+@Aspetti
+@Composable
+fun LaRigaDeiProblemi() = Righe(
+    "Fatto: il tasto casa ora porta qui", "Non vedo più le notifiche · Riattiva", "Il telefono mi ha chiuso lunedì dalle 23:10 circa alle 7:00 · Evita",
+    "Cerca «Gestione app in background» e togli il limite a Filo · Apri", "Alle 7:40 mi ero bloccato, ora funziono · Cosa è successo",
+)
 
 /** Un passo al suo posto: la casa funziona già, e la riga le sta sopra. */
 @PreviewTest
