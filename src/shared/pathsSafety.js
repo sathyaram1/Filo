@@ -647,6 +647,7 @@
     // Vale nei due sensi: un sito che non si condivide non si legge nemmeno, o un percorso
     // depositato sotto `localhost` tornerebbe a chiunque apra l'Aiuto su una pagina locale.
     sitoCondivisibile,
+    CF_RE,
     // Le due marcature le decide SN_ESTERNO, che è l'unico a sapere come è
     // fatta una busta. Qui sono due finestre su quella tabella, lette quando
     // servono: nessuna copia da tenere allineata a mano.
