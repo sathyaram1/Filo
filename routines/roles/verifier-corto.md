@@ -6,7 +6,7 @@ In questa classe un difetto si sistema dopo, e la verifica risponde a due domand
 2. **Nessun danno irreparabile?** Il lavoro non perde dati salvati, non toglie una conferma, non manda fuori ciò che non
    deve, non tocca crediti, aggiornamento o chi può fondere, e non apre un buco di sicurezza in ciò che aggiunge.
 
-In coda leggi le prove nuove (`git diff origin/main...HEAD -- tests`, e `functions/test` sul server): quelle contro
+In coda leggi le prove nuove (`git diff origin/main...HEAD -- tests ':!tests/verifica'`, e `functions/test` sul server): quelle contro
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md` sono un solo `[1i]`; una vecchia lasciata rossa da un
 cambio voluto è un `[2i]`.
 
