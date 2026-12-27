@@ -605,7 +605,8 @@
     TAB_IN_VISTA_GET: 'tab_in_vista_get',            // {} → { ok, inVista }
     TAB_IN_VISTA: 'tab_in_vista',                    // broadcast { inVista }
     // Una pagina filo:// ha caselle scritte e non ancora spedite (SN_CASELLE): chiudere la sua scheda aspetta che spedisca.
-    CASELLE_IN_SOSPESO: 'caselle_in_sospeso',        // { inSospeso } → { ok }
+    // Con `motivo: 'foto'` è la copia di una foto modificata che si sta ancora scrivendo.
+    CASELLE_IN_SOSPESO: 'caselle_in_sospeso',        // { inSospeso, motivo? } → { ok }
     // Incolla di Filo: gli appunti li legge il main, la pagina non riceve il permesso (#586); da fuori Filo solo lo
     // strato dei riquadri (#1056).
     APPUNTI_DI_FILO: 'appunti_di_filo',              // { campo, forma? } → { ok, testo, html, immagine (data URL) }: la forma di quel campo (#2557, SN_FORME)
