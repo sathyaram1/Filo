@@ -40,7 +40,6 @@ private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("ti
     else -> error("Allegato di un tipo sconosciuto: $tipo")
 }
 
-<<<<<<< origin/main
 fun lasciateInTesto(lasciate: List<Bozza.Lasciata>): String =
     JSONArray(lasciate.map { oggetto("quando" to it.quando, "testo" to it.contenuto.testo, "allegati" to JSONArray(it.contenuto.allegati.map { a -> a.inJson() })) }).toString()
 
