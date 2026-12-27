@@ -122,6 +122,23 @@ class AttivitaCondividiTest {
     }
 
     @Test
+    @Config(application = FiloApp::class)
+    fun `indietro torna all'app di prima anche quando Filo è la casa del telefono`() {
+        shadowOf(app.getSystemService(RoleManager::class.java)).addHeldRole("android.app.role.HOME")
+        assertEquals(StatoPermesso.DATO, servizi.permessi.stato(Permesso.CASA))
+        arriva(Intent.ACTION_SEND) { setType("text/plain").putExtra(Intent.EXTRA_TEXT, "ciao") }.use { finestra ->
+            lateinit var sua: AttivitaCondividi
+            finestra.onActivity { sua = it }
+            // Il primo mette da parte ciò che era nella barra, il secondo esce.
+            repeat(2) {
+                schermo.waitForIdle()
+                schermo.runOnUiThread { sua.onBackPressedDispatcher.onBackPressed() }
+            }
+            schermo.waitUntil(5_000) { sua.isFinishing }
+        }
+    }
+
+    @Test
     fun `ciò che si condivide dal filo l'altra app lo legge`() {
         // Chi dà i file ricorda le cartelle dell'app di un'altra prova: ricomincia da questa.
         val autorita = app.packageName + ArgomentiVeri.AUTORITA
