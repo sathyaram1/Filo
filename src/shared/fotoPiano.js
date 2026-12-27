@@ -270,13 +270,13 @@
       if (forma === 'testo') {
         const s = sess.stato();
         const a = punto(e);
-        segui(e, mosso, () => {
-          const mostra = !attesa && sess.vista() !== s;
+        let via = false;
+        const g = segui(e, mosso, (_, annullato) => {
           smettiAttesa();
-          if (mostra) return;
-          const segno = { ...comune, p: [allaFoto(s, [a[0], a[1] - unita(s, comune) * 3])], testo: '', q: null };
-          apriScritta(segno, true);
+          if (via || annullato) return;
+          apriScritta({ ...comune, p: [allaFoto(s, [a[0], a[1] - unita(s, comune) * 3])], testo: '', q: null }, true);
         });
+        g.annulla = () => { via = true; };
         return;
       }
       const punti = [];
