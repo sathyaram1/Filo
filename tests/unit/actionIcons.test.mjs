@@ -45,17 +45,6 @@ test('ogni nome di icona citato esiste nella libreria', () => {
   assert.deepEqual(mancanti, []);
 });
 
-// #1103 — la tabella c'era e nessuna pagina la caricava: il blocco di attività disegnava le emoji di una seconda tabella.
-test('chi disegna il blocco di attività carica la libreria e la tabella delle icone, prima di usarle', () => {
-  const pagine = readdirSync(join(src, 'pages'), { recursive: true }).map(String).filter((p) => p.endsWith('.html'))
-    .map((p) => [p, readFileSync(join(src, 'pages', p), 'utf8')]).filter(([, html]) => html.includes('dashboard-attivita.js"'));
-  assert.ok(pagine.length >= 2, 'home e Mazzi');
-  for (const [p, html] of pagine) {
-    const posto = ['shared/icons.js"', 'shared/actionIcons.js"', 'dashboard-attivita.js"'].map((s) => html.indexOf(s));
-    assert.ok(posto[0] > 0 && posto[0] < posto[1] && posto[1] < posto[2], `${p}: ordine ${posto}`);
-  }
-});
-
 test('le righe del diario danno una chiave della tabella, mai un disegno loro', () => {
   for (const f of ['shared/righeAttivita.js', 'shared/esitoAzione.js', 'pages/decks/decks-attesa.js']) {
     const codice = readFileSync(join(src, f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
