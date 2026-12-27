@@ -114,10 +114,15 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
         }
     }
 
-<<<<<<< origin/main
+    /** Come [prendi], per chi mette da parte e non manda: anche un argomento che non si può usare lascia la barra. */
+    fun prendiTutto(): Contenuto {
+        _tolti.value = emptyList()
+        return _contenuto.getAndUpdate { Contenuto() }
+    }
+
     /** Si esce da Filo: la barra torna vuota, e ciò che c'era scritto si ritrova fra le [lasciate]. */
     fun mettiDaParte() {
-        val com = prendi()
+        val com = prendiTutto()
         if (!com.vuoto) rimetti(Lasciata(adesso(), com))
     }
 
