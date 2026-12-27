@@ -84,6 +84,15 @@ function cambiaRiga(giorno, da, fn) {
   codaRiga = p.then(() => {}, () => {});
   return p;
 }
+// Le novità di un compito ricorrente (#3452). Una riga nata da un giro chiesto a mano prende l'ora della riflessione che ci
+// scrive dopo: resterebbe indietro nel filo, già letta.
+async function aggiungiVoci(giorno, da, nuove) {
+  await cambiaRiga(giorno, da, (r) => {
+    const mie = nuove.some((v) => !v.chiesto) && r.voci.every((v) => v.chiesto);
+    return { ...r, ts: mie ? new Date(_dip.adesso()).toISOString() : r.ts, da: da && da < r.da ? da : r.da, voci: [...r.voci, ...nuove] };
+  });
+  annuncia(nuove);
+}
 const annuncia = (voci) => { try { _dip.annuncia((voci || []).flatMap((v) => v.cambi || [])); } catch (_) {} };
 
 // ── Le fonti ────────────────────────────────────────────────────────────────
