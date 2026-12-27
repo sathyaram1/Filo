@@ -84,7 +84,10 @@ class FileNellaRicercaTest {
     private val diPrima = ProxySelector.getDefault()
 
     @Before
-    fun ascoltaLaRete() = ProxySelector.setDefault(rete)
+    fun prepara() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        ProxySelector.setDefault(rete)
+    }
 
     @After
     fun chiudi() {
