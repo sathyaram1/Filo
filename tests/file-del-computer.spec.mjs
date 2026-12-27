@@ -179,12 +179,14 @@ fetch('vicino.txt').then(function (r) { return r.text(); }).then(function (t) { 
   function () { document.documentElement.setAttribute('data-letto', 'NO'); });</script></body></html>`);
   writeFileSync(join(dir, 'pagina'), '<!doctype html><title>Senza estensione</title><script>fetch("vicino.txt").then((r) => r.text()).then((t) => { document.title = t; });</script>');
   await home(app);
-  const xml = join(dir, 'fattura.xml');
-  expect((await execAction(app, { type: 'NAVIGA', url: xml }, { parole: `aprimi ${xml}` })).executed).toBe(true);
+  // Chiesto da sé un XML si apre nel lettore, che non lo esegue: in una scheda ci porta una pagina della stessa cartella.
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
   let id = null;
-  await expect.poll(async () => (id = await schedaFile(app, 'fattura.xml')), { timeout: 10_000 }).toBeTruthy();
+  await expect.poll(async () => (id = await schedaFile(app, '2026-10-30-riquadro.html')), { timeout: 10_000 }).toBeTruthy();
   await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(i), id);
   const pagina = await paginaDellaScheda(app, id, (p) => p.url().startsWith('file:'));
+  await pagina.evaluate((u) => { location.href = u; }, pathToFileURL(join(dir, 'fattura.xml')).href);
+  await expect.poll(() => schedaFile(app, 'fattura.xml'), { timeout: 10_000 }).toBe(id);
   await expect(pagina.locator('html')).toHaveAttribute('data-js', 'si', { timeout: 10_000 });
   await expect(pagina.locator('html'), 'lo script del file XML non legge il file accanto').toHaveAttribute('data-letto', 'NO');
   mkdirSync(SHOTS, { recursive: true });
