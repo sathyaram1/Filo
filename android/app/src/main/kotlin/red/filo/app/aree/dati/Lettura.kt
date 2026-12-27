@@ -169,6 +169,14 @@ private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection
         if (cosa is CosaNelFilo.Risposta && !cosa.finita) o.put("dati", cosa.copy(finita = true).scritta().dati)
     }
 
+    private fun sistemaFrase(o: JSONObject) {
+        // Partono solo con un tocco: da sole, appena c'è la rete o la chiave, partirebbero anche dal telefono da cui viene la copia.
+        if (o.getString("perche") in PARTONO_DA_SOLE) o.put("perche", ErroreModello.ALTRO.name)
+        if (!o.has("dati")) return
+        // In un file cambiato a mano la domanda sopra il sì può dire una cosa e farne un'altra. Senza, il tocco la richiede al modello.
+        o.put("dati", JSONObject(o.get("dati").toString()).apply { remove("conferme"); if (optString("fermo") == "CONFERMA") remove("fermo") })
+    }
+
     private inline fun righe(file: String, cosa: (JSONObject) -> Unit): Long {
         var quante = 0L
         controllato(zip.getEntry(file) ?: rovinato()) { dentro ->
