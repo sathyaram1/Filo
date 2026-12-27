@@ -67,11 +67,16 @@ internal class Frasi(private val installate: AppInstallate) {
         }
     }
 
+    /** [chiaro]: è di certo un nome. Se no la parola in più può cambiare la frase («aggiungi», «annullalo»), e decide il modello. */
+    private class Nome(val testo: String, val chiaro: Boolean)
+
     /** Il nome scritto dopo: vuoto se non c'è, nullo se quelle parole dicono altro, e allora la frase non è capita. */
-    private fun nome(detto: String): String? {
+    private fun nome(detto: String): Nome? {
         val parole = detto.split(" ").filter { it.isNotEmpty() }
         val nome = parole.dropWhile { it in LEGAMI }
-        return if (parole.isNotEmpty() && nome.isEmpty() || nome.size > 3 || nome.any { it in NON_NOMI || it.any(Char::isDigit) }) null else nome.joinToString(" ")
+        if (parole.isNotEmpty() && nome.isEmpty() || nome.size > 3 || nome.any { it in NON_NOMI || it.any(Char::isDigit) }) return null
+        val introdotto = parole.size == 3 && parole[0] == "per" && parole[1] in ARTICOLI
+        return Nome(nome.joinToString(" "), chiaro = nome.isEmpty() || nome.size == 1 && (introdotto || nome[0] in NOMI_NOTI))
     }
 
     private fun conNome(nome: String) = if (nome.isEmpty()) emptyMap() else mapOf("nome" to nome)
