@@ -228,9 +228,10 @@ function argomenti(t) {
 async function giroUtente(giro) {
   const c = giro.compito;
   const gia = [...(c.risultati || [])];
+  const detto = { lette: giro.lette, gia, prima: gia.length, avvisate: new Set() };
   const esito = await cercaENota(giro, C().messaggi(c, { gia, oggi: oggi(), busta: imbusta }), C().strumenti(c), async (nome, args) => {
     if (nome !== 'novita') return 'Errore: strumento sconosciuto.';
-    const { novita, errore } = C().novitaDa(args, { lette: giro.lette, gia });
+    const { novita, errore } = C().novitaDa(args, detto);
     if (errore) return `Errore: ${errore}.`;
     const r = { id: id('n'), ...novita, trovato: new Date(_dip.adesso()).toISOString() };
     gia.push(r);
