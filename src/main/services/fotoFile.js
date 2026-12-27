@@ -64,7 +64,9 @@ function registra(percorso, { privata = false } = {}) {
   if (!adatta(p) || require('./datiFilo').dentro(p) || require('./documentRead').percorsoDiRete(p)) return null;
   const st = stampa(p);
   if (!st || st.byte > TETTO_BYTE) return null;
-  let v = voci().find((x) => stesso(x.percorso, p)) || voci().find((x) => stesso(x.copia, p) && copiaNostra(x) && fs.existsSync(x.percorso));
+  // In incognito la voce è un'altra: niente di ciò che si fa lì finisce in quella ricordata.
+  const mie = voci().filter((x) => !!x.privata === !!privata);
+  let v = mie.find((x) => stesso(x.percorso, p)) || mie.find((x) => stesso(x.copia, p) && copiaNostra(x) && fs.existsSync(x.percorso));
   if (!v) v = { id: randomUUID(), percorso: p, ...(privata ? { privata: true } : {}) };
   v.alle = Date.now();
   elenco = [v, ...voci().filter((x) => x !== v)];
