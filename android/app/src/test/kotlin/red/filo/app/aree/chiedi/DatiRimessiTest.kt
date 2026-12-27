@@ -12,7 +12,9 @@ import red.filo.app.aree.dati.Dati as AreaDati
 import red.filo.app.aree.dati.Rimessa
 import red.filo.app.aree.dati.Salvataggio
 import red.filo.app.aree.dati.lavoriSuiDati
+import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Costo
 
 /** Le domande di un telefono, salvate e rimesse su un altro che ne ha già di sue. */
 @RunWith(AndroidJUnit4::class)
