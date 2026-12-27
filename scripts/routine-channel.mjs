@@ -1346,7 +1346,9 @@ export async function deliver(t, intent, data, opts) {
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
   // Il contratto di QUESTA copia degli strumenti (#2905): un campo che non sa mandare il server lo chiede come strumenti vecchi.
-  const corpo = { ...(await conSpinteDichiarate(intent, bozze.data, opts)), contratto: globalThis.SN_CONSEGNA.CONTRATTO };
+  // Non sulla perizia: il server ne rifiuta ogni campo in più, perché lì passerebbe testo di un non fidato.
+  const corpo = await conSpinteDichiarate(intent, bozze.data, opts);
+  if (intent !== 'perizia') corpo.contratto = globalThis.SN_CONSEGNA.CONTRATTO;
   const richiesta = { ticket: t, intent, data: corpo, consegna };
   const limite = attesaDelLimite(o);
   let { status, body, forseArrivata, durataMs } = await callOltreIlLimite('routineDeliver', richiesta, { ...o, entro }, limite);
