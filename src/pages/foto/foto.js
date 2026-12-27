@@ -38,8 +38,7 @@
   async function sostituisci() {
     const s = lettore.sessione();
     if (!s) return;
-    s.lasciaStrumento();
-    try { await s.esporta(); await finito(); } catch (_) {}
+    await s.finisci();
     const r = await disco('sostituisci');
     if (!r || !r.ok) { FR.avviso('Non sono riuscito a sostituire l\'originale: è rimasto com\'era'); return; }
     await apri();
