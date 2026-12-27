@@ -102,7 +102,9 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
     private var letta: CopiaLetta? = null
     private val appoggio get() = File(posti.appoggio, "copia.db")
 
-    // Gli esiti finiti mentre nessuno guardava: li mostra l'avviso, e chi apre la schermata da un'altra parte trova il comando.
+    private val aperte = mutableSetOf<String>()
+
+    // Com'è finito l'ultimo, dopo che la sua schermata si è chiusa: ci torna solo il tocco sull'avviso.
     @Volatile
     private var salvataggioDaParte: Salvataggio? = null
 
