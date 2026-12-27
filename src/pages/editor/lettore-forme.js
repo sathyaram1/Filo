@@ -125,6 +125,8 @@
       ]);
     });
     foglio.addEventListener('click', (e) => {
+      const s = e.target.closest('.lf-coperto');
+      if (s) { e.preventDefault(); s.replaceWith(coperti[Number(s.dataset.coperto)]); return; }
       const a = linkDi(e);
       if (a) { segui(a); return; }
       const c = e.target.closest('input[data-spunta]');
