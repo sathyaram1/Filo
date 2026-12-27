@@ -67,16 +67,18 @@ private val VUOTE = DOMANDE + setOf("sono", "siamo", "della", "delle", "dello", 
  */
 class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = emptyMap(), private val nascoste: Set<String> = emptySet()) {
     private class Pronta(val voce: VoceDiRicerca, val punti: Double) {
-        private val perNome = voce.parole.filter { it.origine == Origine.NOME }.partition { it.testo == voce.nome || it.testo == voce.sottotitolo }
-        val nomi = (if (voce.tipo == TipoDiVoce.FILO) emptyList() else perNome.first.ifEmpty { null }?.map { Nome(it.testo) } ?: listOf(Nome(voce.nome)))
-        val comuni = if (voce.tipo == TipoDiVoce.FILO) emptyList() else perNome.second.map { Nome(it.testo) }
+        private val dellaFonte = voce.parole.filter { it.origine == Origine.NOME }.map { it.testo }
+        private val siChiama = voce.tipo != TipoDiVoce.FILO
+
+        /** Ciò che si legge nella riga è un nome vero; le altre parole della fonte sono modi di dire. */
+        val nomi = if (siChiama) (dellaFonte.filter { it == voce.nome || it == voce.sottotitolo } + voce.nome).distinct().map(::Nome) else emptyList()
+        val comuni = if (siChiama) dellaFonte.filter { it != voce.nome && it != voce.sottotitolo }.map(::Nome) else emptyList()
+        val testo = if (siChiama) emptyList() else dellaFonte.flatMap { normalizza(it).split(' ') }.distinct()
         val delModello = voce.parole.filter { it.origine == Origine.MODELLO }.map { Nome(it.testo) }
         val insegnate = voce.parole.filter { it.origine == Origine.UTENTE }.map { normalizza(it.testo) }
-        val testo = if (voce.tipo == TipoDiVoce.FILO) voce.parole.filter { it.origine == Origine.NOME }.flatMap { normalizza(it.testo).split(' ') }.distinct() else emptyList()
 
         /** Di una persona ogni nome è l'inizio: chi la cerca per cognome non sa quale dei due viene prima in rubrica. */
-        val diPersona = voce.tipo == TipoDiVoce.PERSONA || voce.tipo == TipoDiVoce.CHAT
-        val chi = Nome(voce.nome).intero
+        val diPersona = voce.tipo.diPersona
     }
 
     private val pronte = voci.map { v -> Pronta(v, puntiDiUso((uso[v.id] ?: 0.0) + if (v.tipo == TipoDiVoce.FILO) 0.0 else v.peso * PESO_IN_APERTURE)) }
