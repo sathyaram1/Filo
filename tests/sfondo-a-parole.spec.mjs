@@ -101,7 +101,8 @@ test('«metti uno sfondo naturalistico»: lo sfondo cambia da solo, le alternati
   await page.getByRole('button', { name: 'annulla', exact: true }).last().click();
   await expect.poll(() => sfondo(page), { timeout: 10_000 }).toBe(prima);
 
-  await imposta(app, { theme: 'dark' });
+  await dallaFinestra(shell, { theme: 'dark' });
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.snTheme)).toBe('dark');
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(SHOTS, 'sfondo-parole-scuro.png') });
   const richiesta = page.locator('.dash-bubble-user', { hasText: 'metti uno sfondo naturalistico' });
