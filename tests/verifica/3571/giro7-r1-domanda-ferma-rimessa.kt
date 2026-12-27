@@ -63,4 +63,23 @@ class Giro7R1Test {
         }
         assertEquals("Va bene.", risposta())
     }
+
+    @Test
+    fun `r1 togliere una domanda non si porta via la risposta di una rimessa`() = conBanco {
+        conAree(LeAreeDeiDati)
+        server.poi(pezzi(parole("Risposta del telefono vecchio.")))
+        chiediEAspetta("la prima del telefono vecchio")
+        salvaIDati()
+        conAree(LeAreeDeiDati, nuovo = true)
+        ora += 60_000
+        chiediEAspetta("la prima del telefono nuovo")
+        rimettiIDati()
+        assertTrue("Risposta del telefono vecchio." in risposte())
+        val schermo = StatoDelFilo(servizi)
+        delay(200)
+        schermo.togli(filo().single { (it.cosa as? CosaNelFilo.Domanda)?.testo == "la prima del telefono nuovo" }.id)
+        aspetta("che sia tolta") { cose().none { (it as? CosaNelFilo.Domanda)?.testo == "la prima del telefono nuovo" } }
+        delay(300)
+        assertTrue("con lei è andata la risposta di un'altra: ${cose()}", "Risposta del telefono vecchio." in risposte())
+    }
 }
