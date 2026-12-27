@@ -33,6 +33,7 @@ function delloSfondo(out, lista) {
 
 function dalWeb(a, out, lista) {
   if (!lista.length) {
+    if (out.guasto) return `[Immagini dal web: ${sistema(out.reason)}.${out.sfondo ? ' Lo sfondo non è cambiato.' : ''} Non è che non esistano: di' all'utente questo motivo in una riga, e non riprovare con altre parole.]`;
     if (out.sfondo) return `[Sfondo: nessuna immagine dal web (${sistema(out.error || out.reason || 'nessun risultato')}); lo sfondo non è cambiato. Riprova una volta con parole diverse, in inglese e più generiche, o dillo all'utente in una riga.]`;
     return `[Immagini dal web: nessuna da mostrare (${E().perCanaleSistema(out.error || out.reason || 'nessun risultato')}). Dillo all'utente in una riga; se serve, proponi di cercare la pagina con web(cerca).]`;
   }
