@@ -44,6 +44,8 @@ fun RigaDiTesto(
     /** Evidenziata: è quella che fa Invio. */
     accesa: Boolean = false,
     menu: Menu? = null,
+    /** Su quante righe va a capo prima di tagliarsi: di più dove il testo dice cosa fare. */
+    righe: Int = 2,
     /** Se si può mandare via spingendola di lato. */
     alVia: (() -> Unit)? = null,
     alTocco: () -> Unit,
