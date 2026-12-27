@@ -383,6 +383,14 @@ function testoDiffVuoto({ commitPropri = null, soloMedia = 0 } = {}, diffServer 
   return commitPropri === 0 ? `Il diff è vuoto davvero: ${perche}, quindi non porta nessuna modifica.` : `Il diff è vuoto davvero: ${perche}.`;
 }
 
+// Il server rifiuta il biglietto se non sa calcolare il suo diff: vuoto con base e punta vuol dire «niente da cambiare»
+// (#4255). Senza uno dei due la spiegazione non c'è, e per il controllo resta un guasto.
+function testoDiffServerVuoto(d) {
+  const sha = (v) => /^[0-9a-f]{40}$/i.test(String(v || ''));
+  if (!d || d.diff !== '' || !sha(d.base && d.base.sha) || !sha(d.head)) return '';
+  return 'Il diff del server (diffServerFile) è vuoto davvero: la parte del server non porta modifiche rispetto al suo main.';
+}
+
 // Il fatto sta nel payload, cosa farne nel ruolo (§ «Un ramo che non porta niente», _cornice-feedback.md).
 export const TESTO_RAMO_VUOTO = 'Il ramo non porta nessuna modifica rispetto a main: vale la sezione «Un ramo che non porta niente» delle tue istruzioni.';
 function conRamoVuoto(ctx) {
