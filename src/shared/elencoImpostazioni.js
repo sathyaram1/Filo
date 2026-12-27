@@ -292,6 +292,7 @@
         apiKeys: { nome: 'chiavi dei servizi', spiega: 'Le chiavi personali dei servizi.' },
         'apiKeys.openrouter': 'La chiave personale dei modelli.',
         'apiKeys.tavily': 'La chiave personale della ricerca sul web.',
+        'creaImmagini.quattroProposte': 'Uno sfondo da creare arriva in quattro proposte: costa quattro volte tanto.',
         ownKeyAllProviders: 'Con la chiave propria valgono anche i fornitori che Filo esclude.',
       }),
       ...fuori(MODELLI, {
