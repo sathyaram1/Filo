@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const Web = require(join(ROOT, 'src', 'main', 'services', 'sfondiDalWeb.js'));
+const { leggi } = require(join(ROOT, 'src', 'main', 'services', 'commons.js'));
 const misura = { larghezza: 1920, altezza: 1080 };
 
 test('si propone solo ciò che riempie lo schermo: niente piccole, verticali o panoramiche strette, e una foto già vista non torna', async () => {
