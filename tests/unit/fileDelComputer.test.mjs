@@ -115,15 +115,16 @@ test('testo e codice vanno al lettore, anche di un tipo ignoto; pagine, document
   const docx = join(dir, 'lettera.docx');
   writeFileSync(py, 'print(1)\n');
   writeFileSync(docx, 'PK');
-  const g = await F.giudica(py);
-  assert.equal(g.motivo, 'tipo');
-  assert.equal(F.diCodice(g), true);
-  assert.equal(F.diCodice(await F.giudica(docx)), false);
-  assert.equal(F.diCodice(await F.giudica(join(dir, 'manca.py'))), false, 'un file che non c\'è resta «non trovato»');
-  assert.equal(F.diCodice({ ok: true, percorso: py }), false, 'quello che la scheda mostra resta alla scheda');
+  writeFileSync(join(dir, 'ignoto.zzz'), 'è un testo\n'.repeat(9000));
+  writeFileSync(join(dir, 'binario.zzz'), Buffer.from([1, 2, 0, 3]));
+  for (const n of ['a.txt', 'a.log', 'a.csv', 'a.md', 'a.json', 'LICENZA', 'p.html', 'd.svg']) writeFileSync(join(dir, n), 'x\n');
+  const va = async (n) => F.perIlLettore(await F.giudica(join(dir, n)));
+  for (const n of ['conta.py', 'a.txt', 'a.log', 'a.csv', 'a.md', 'a.json', 'LICENZA', 'ignoto.zzz']) assert.equal(await va(n), true, n);
+  for (const n of ['lettera.docx', 'binario.zzz', 'p.html', 'd.svg', 'manca.py']) assert.equal(await va(n), false, n);
+  // Dove un altro programma può servire (Scaricamenti) il contenuto non si prova.
+  assert.equal(await F.nelLettore(join(dir, 'ignoto.zzz'), { prova: false }), false);
   const naviga = require('fs').readFileSync(require.resolve('../../src/main/services/azioni/naviga.js'), 'utf8');
   assert.match(naviga, /delete action\._fileCodice;/, 'il segno lo scrive solo la preparazione, mai il modello');
-  assert.match(naviga, /FileDelComputer\.diCodice\(g\)/);
 });
 
 // La concessione di una scheda: cosa legge la pagina del file aperto (sessione e CSP le prova tests/file-del-computer.spec.mjs).
