@@ -49,6 +49,7 @@
     if (!el || !docEl.contains(el) || (el !== docEl && el.closest(NON_QUI))) return false;
     const righe = leggi(html, { buono });
     if (!righe) return false;
+    if (righe === 'troppe') { avviso(`Più di ${CELLE_MAX.toLocaleString('it-IT', { useGrouping: true })} celle: le righe sono entrate come testo.`); return false; }
     // Il paragrafo dopo dà al cursore un posto dove continuare a scrivere.
     return document.execCommand('insertHTML', false, `${scrivi(righe)}<p><br></p>`);
   }
