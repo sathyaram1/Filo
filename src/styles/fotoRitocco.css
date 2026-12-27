@@ -31,7 +31,7 @@
 .fp-proposta:hover:not(:disabled), .fp-proposta:focus-visible { border-color: var(--sn-accent); color: var(--sn-accent); outline: none; }
 .fp-fatta { color: var(--sn-muted); }
 .fp-proposta:disabled { cursor: default; }
-.fp-attesa { animation: fp-respiro calc(1.6s * var(--sn-motion, 1)) ease-in-out infinite; }
+.fp-attesa { animation: fp-respiro calc(1.6s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
 @keyframes fp-respiro { 50% { opacity: 0.45; } }
 .fp-coperti, .fp-risposta { background: var(--sn-bg); color: var(--sn-fg); border: 1px solid var(--sn-border); border-radius: 12px; font-size: 13px; line-height: 1.45; }
 .fp-coperti { padding: 5px 12px; max-width: 100%; box-sizing: border-box; }
