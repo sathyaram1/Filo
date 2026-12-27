@@ -105,7 +105,7 @@ private fun SchermataInCima(servizi: Servizi) {
             }
         }
         // La casa la porta la sua area: finché non c'è, il nome dell'app.
-        posto.schermata == Navigazione.CASA -> SchermataIniziale()
+        posto.schermata == Navigazione.CASA -> SchermataIniziale { servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
         // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
         else -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
     }
