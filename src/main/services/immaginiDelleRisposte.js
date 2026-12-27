@@ -56,10 +56,6 @@ function giaViste() {
   return out;
 }
 
-const unaRiga = (s, max) => {
-  const t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
-  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
-};
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
 
 async function conTempo(ms, fn) {
