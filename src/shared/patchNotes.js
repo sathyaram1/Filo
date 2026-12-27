@@ -12,10 +12,16 @@
       version: '0.3.49', date: '2026-12-27',
       features: [
         { testo: 'Ctrl+L (Cmd+L su Mac) fa comparire in alto, sopra la pagina, la barra con l\'indirizzo già selezionato: con Ctrl+C lo copi, oppure ne scrivi un altro e premi Invio. Esc o un clic nella pagina la chiudono.', segnalazione: 1476 },
+        { testo: 'Se chiedi a Filo una cosa che c\'è già in una versione più nuova, te lo dice («Arriva con l\'aggiornamento») e ti dà il pulsante per aggiornare, invece di preparare una segnalazione.', segnalazione: 3487 },
+        { testo: 'Quando una tua segnalazione è risolta, il riquadro all\'avvio ti dice cosa puoi fare adesso, con «Provalo» e «Non mi convince» per rispondere subito.', segnalazione: 3487 },
+        { testo: 'Il riquadro delle novità dice al massimo cinque cose, quelle che puoi usare subito. Tutte le altre restano nella pagina Novità.', segnalazione: 3487 },
         { testo: 'Le schede pubblicitarie che un sito apre quando clicchi, per esempio su «Play», non compaiono più: Filo le riconosce e le chiude, con un avviso da cui le apri se le volevi. Pagamenti, documenti e link che clicchi si aprono come prima. Si spegne in Preferenze, Impostazioni avanzate.', segnalazione: 3254 },
         { testo: 'Se una versione di Filo si rivela difettosa e viene ritirata, Filo non la installa più, anche se l\'aveva già scaricata. Se è quella che hai, ti avvisa e prende la versione che la sostituisce appena c\'è.', segnalazione: 2120 },
         { testo: 'Nelle Preferenze, col tasto destro su una voce, «Torna alla partenza» la riporta al valore che ha chi non l\'ha mai toccata. In chat: «riporta il tema alla partenza».', segnalazione: 3072 },
         { testo: 'Filo salva password, indirizzi e carte e te li propone sotto il campo quando ci clicchi. Restano cifrati sul tuo computer, e il sito li riceve solo se li scegli. Li gestisci in Impostazioni, Password, dove importi anche quelli di Chrome.', segnalazione: 1762 },
+      ],
+      fixes: [
+        { testo: 'Se chiedi a Filo che versione è, risponde con quella che stai usando.', segnalazione: 3487 },
       ],
       fixes: [
         { testo: 'Se chiedi a Filo di trascrivere un audio da un indirizzo e il sito non lo manda, o lo manda pianissimo, Ferma chiude subito la richiesta. Se non premi niente, dopo mezzo minuto di silenzio Filo smette da solo e ti dice perché.', segnalazione: [1528, 3784] },
@@ -28,12 +34,8 @@
         { testo: 'Copi una volta e Filo incolla la forma giusta per il campo: le parole col loro collegamento in una mail o nell\'Editor, solo l\'indirizzo dove serve un indirizzo. Le altre forme sono col tasto destro sull\'icona Incolla.', segnalazione: 2557 },
         { testo: 'La cronologia degli appunti ora tiene 200 copie, anche quelle fatte negli altri programmi mentre Filo è aperto, e dice da dove vengono. Le password segnate dal tuo gestore di password restano fuori, e da Sicurezza la limiti a Filo o la spegni.', segnalazione: 2557 },
         { testo: 'Un clic sul volume, nella home, apre l\'app Volume nella colonna destra: un cursore per ogni programma e ogni scheda che suona, da dove esce l\'audio e quale microfono è in uso. Vale anche in chat: «abbassa Spotify», «metti YouTube sulle cuffie».', segnalazione: 2406 },
-        { testo: 'Se chiedi a Filo una cosa che c\'è già in una versione più nuova, te lo dice («Arriva con l\'aggiornamento») e ti dà il pulsante per aggiornare, invece di preparare una segnalazione.', segnalazione: 3487 },
-        { testo: 'Quando una tua segnalazione è risolta, il riquadro all\'avvio ti dice cosa puoi fare adesso, con «Provalo» e «Non mi convince» per rispondere subito.', segnalazione: 3487 },
-        { testo: 'Il riquadro delle novità dice al massimo cinque cose, quelle che puoi usare subito. Tutte le altre restano nella pagina Novità.', segnalazione: 3487 },
       ],
       fixes: [
-        { testo: 'Se chiedi a Filo che versione è, risponde con quella che stai usando.', segnalazione: 3487 },
         { testo: 'Se il motore di ricerca rifiuta una ricerca di Filo, Filo riprova da solo, e se non basta ti dice che la ricerca non è riuscita. Prima poteva risponderti che sul web non c\'era niente.', segnalazione: 3130 },
         { testo: 'Un comando che cancella, se lo scrivi tu nella home, chiede di nuovo solo un OK. Se lo incolli vuole ancora la parola «conferma».', segnalazione: 1909 },
         { testo: 'Se chiedi a Filo «quanto mi resta questa settimana?» risponde con la percentuale e il giorno in cui si azzera. Nelle Opzioni il costo di ogni modello è scritto in dollari: i crediti non ci sono più.', segnalazione: 3239 },
