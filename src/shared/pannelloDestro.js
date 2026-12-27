@@ -608,7 +608,7 @@
       cambiaApp,
       apri, chiudi, commuta, aggiungi, togli, configura, rispostaInAttesa, posa,
       aperto: () => aperto,
-      bloccato: () => opzioni.bloccato,
+      bloccato,
       espanso: () => espanso,
       elementi: () => stato.elementi.slice(),
       config: (id) => ({ ...(stato.config[id] || {}) }),
