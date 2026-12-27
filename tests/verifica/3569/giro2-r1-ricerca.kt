@@ -244,6 +244,21 @@ class VerificaGiro2Test {
     }
 
     @Test
+    fun `r1 aperta una persona con una frase scritta e tornati col tasto casa, la frase si ritrova`() {
+        accendi()
+        scrivi(lunga)
+        riga("Giulia Bruni").performClick()
+        aspetta("aperta") { scelte().any { it.scelta == Gesto.APERTA } }
+        esci()
+        schermo.runOnUiThread { servizi.navigazione.allaBase() }
+        rientra()
+        barra.performClick()
+        assestati()
+        println("FRASI CASA ${cercatore.righe.value.frasi.map { it.testo }} BARRA «${servizi.bozza.contenuto.value.testo}»")
+        riga(lunga).assertIsDisplayed()
+    }
+
+    @Test
     fun `stress frasi strane e tante`() {
         accendi()
         barra.performClick()
