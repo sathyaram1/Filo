@@ -55,7 +55,9 @@ internal object Accesso {
     /** Legge com'è adesso, e se il permesso non c'è più rimette tutto spento: si riaccende solo dalla pagina di Filo. */
     fun guarda(servizi: Servizi) {
         val c = servizi.contesto
-        if (inViaggio) return
+        // Mentre l'utente è nella pagina di Android il pezzo resta acceso, o la riga gli sparirebbe da sotto il dito.
+        if (inViaggio && !dato(c)) return
+        inViaggio = false
         val si = consentito(servizi) && dato(c)
         if (!si) restituisci(servizi)
         _come.value = if (si) Come.ACCESO else if (protezioneAvanzata(c)) Come.VIETATO else Come.SPENTO
