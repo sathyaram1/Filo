@@ -45,7 +45,7 @@ internal class MettiTimer(telefono: Telefono) : AzioneDelTelefono(telefono) {
     override val costo = Costo.DURA
 
     private fun secondi(a: JSONObject) = ((a.numero("ore") ?: 0.0) * 3600 + (a.numero("minuti") ?: 0.0) * 60 + (a.numero("secondi") ?: 0.0)).roundToInt()
-    private fun detto(a: JSONObject) = "imer di ${durataDetta(secondi(a))}" + a.testo("nome")?.let { ", $it" }.orEmpty()
+    private fun detto(a: JSONObject) = "timer di ${durataDetta(secondi(a))}" + a.testo("nome")?.let { ", $it" }.orEmpty()
 
     override suspend fun anteprima(argomenti: JSONObject) = if (secondi(argomenti) <= 0) null else Anteprima("T${detto(argomenti)}", "Avvia", argomenti)
 
