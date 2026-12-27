@@ -36,6 +36,9 @@ interface Area {
     /** Le righe sopra la barra mentre si scrive: le porta un'area sola. */
     fun risultati(servizi: Servizi): Risultati? = null
 
+    /** Chi cerca fra le cose troppo numerose per la tabella: lo porta un'area sola. */
+    fun trovatore(servizi: Servizi): Trovatore? = null
+
     /** Dove va una frase mandata a Filo: lo porta un'area sola. */
     fun domande(servizi: Servizi): Domande? = null
 
