@@ -33,7 +33,6 @@ interface Area {
     /** Il modello che risponde: lo porta un'area sola. */
     fun modello(servizi: Servizi): Modello? = null
 
-<<<<<<< origin/main
     /** Le righe sopra la barra mentre si scrive: le porta un'area sola. */
     fun risultati(servizi: Servizi): Risultati? = null
 
