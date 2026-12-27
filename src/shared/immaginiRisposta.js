@@ -269,10 +269,22 @@
 
   function fumetto(v) {
     const righe = [];
+    if (v.file) return v.file;
     if (v.titolo) righe.push(v.titolo);
-    if (v.generata) righe.push('Immagine creata con l’AI su tua richiesta');
+    if (v.autore || v.licenza) righe.push([v.autore, v.licenza].filter(Boolean).join(' · '));
+    if (v.generata) righe.push(v.sfondo ? 'Creata da Filo' : 'Immagine creata con l’AI su tua richiesta');
     else if (v.sito) righe.push(`Da ${v.sito}`);
     return righe.join('\n');
+  }
+  const DATI = Object.freeze(['titolo', 'autore', 'licenza', 'sito', 'file']);
+  // Le immagini per lo sfondo portano addosso chi sono: da qui passano al carosello. Il contrario lo fa `voceDi`.
+  const datiSfondo = (v) => ` data-sfondo="1"${DATI.map((k) => (v[k] ? ` data-voce-${k}="${esc(v[k])}"` : '')).join('')}`;
+  function voceDi(img) {
+    const src = srcSicuro(img && img.getAttribute('src'));
+    if (!src) return null;
+    const out = { src, ...(img.dataset.generata ? { generata: true } : {}) };
+    for (const k of DATI) { const t = img.getAttribute(`data-voce-${k}`); if (t) out[k] = t; }
+    return out;
   }
 
   // Una galleria: un'immagine sola, o un carosello che scorre di lato.
