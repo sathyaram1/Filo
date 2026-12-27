@@ -409,10 +409,11 @@ test('CERCA_CHAT con pagine: solo titoli classe 3, con un riassunto classe 5; a 
 });
 
 // Sentinella (#1508): un tipo che le uscite trattano come testo di altri porta una fonte anche nello stato del compito.
-test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una fonte nel registro', () => {
+// E viceversa (#3784): una fonte di classe 3 o più senza il suo ramo lascerebbe uscire i segreti che porta.
+test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel registro, e ogni fonte ha il suo ramo', () => {
   require(join(ROOT, 'src', 'shared', 'urlExfil.js'));
   const X = globalThis.SN_URL_EXFIL;
-  const src = readFileSync(join(ROOT, 'src', 'shared', 'urlExfil.js'), 'utf8');
+  const src = readFileSync(join(ROOT, 'src', 'shared', 'contestoAzioni.js'), 'utf8');
   const corpo = src.slice(src.indexOf('function contestoDaAzioni('), src.indexOf('\n  }\n', src.indexOf('function contestoDaAzioni(')));
   // I rami del giro sui tipi: quelli che accendono `nonFidato`.
   const rami = corpo.split(/\bif \(type === /).slice(1);
@@ -442,11 +443,24 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
     VOLUME: { _output: { ok: true, cosa: 'volume', programma: 'Lofi radio', muto: true, trovati: ['Lofi radio'] } },
     ESPANDI_FILO: { _output: { espanso: true, righe: 1, testo: '- 20:24 pagina di x.example: «x»', esterno: true } },
     LEGGI_ESITO: { id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito', fonte: { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina' } } },
+    RINOMINA_FILE: { _proposte: [{ prima: 'scan1.pdf', nome: 'Bolletta luce.pdf' }] },
+    ELEMENTI_PAGINA: { _output: { paginaAgita: true, ok: true, url: 'https://x.example/', testo: 'pagina' } },
+    CLICCA: { elemento: 3, _output: { paginaAgita: true, ok: true, url: 'https://x.example/', testo: 'pagina' } },
+    SCRIVI_NELLA_PAGINA: { elemento: 3, testo: 'Roma', _output: { paginaAgita: true, scritto: true, valore: 'Milano', url: 'https://x.example/' } },
   };
-  for (const t of tipi) {
+  // Porta solo testo dell'utente (classe 2): non è di altri.
+  const nostre = { LEGGI_FILE: { fileId: 'f1', _output: { text: 'appunti' } } };
+  for (const [t, voce] of Object.entries(AL.REGISTRY)) {
+    if (typeof voce.fonte !== 'function') continue;
+    if (nostre[t]) assert.ok(AL.fonteDi({ type: t, ...nostre[t] }).classe < 3, `${t} porta testo di altri: gli serve un ramo e un esempio`);
+    else assert.ok(esempi[t], `${t} ha una fonte: gli servono un ramo in contestoDaAzioni e un esempio qui`);
+  }
+  for (const t of Object.keys(esempi)) {
     assert.ok(esempi[t], `manca l'esempio di ${t} in questa sentinella`);
     const a = { type: t, ...esempi[t] };
-    assert.equal(X.contestoDaAzioni([a]).nonFidato, true, t);
+    const letto = X.contestoDaAzioni([a]);
+    assert.equal(letto.nonFidato, true, t);
+    assert.ok(letto.esterni.length, `${t}: il testo di altri non è fra gli esterni`);
     const f = AL.fonteDi(a);
     assert.ok(f && f.classe >= 3, `${t}: le uscite lo trattano da testo di altri, il compito deve leggerlo sporco a Normale`);
   }

@@ -25,25 +25,22 @@ require('../../../shared/feedbackThread.js');
 // sempre, e senza i siti con la protezione dai collegamenti esterni rispondono 403.
 // #436: i byte vanno su disco mentre arrivano, mai tutti in memoria; i ricevuti diventano l'avanzamento.
 // Risolve { partPath, filename, totalBytes, receivedBytes } o rigetta con un errore leggibile.
-const INATTIVITA_MS = 30000;
 
 // `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto). `contesto`:
-// quello della scheda già letto (contestoDi), che «Riprova» riusa.
-async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
+// quello della scheda già letto (contestoDi), che «Riprova» riusa. `signal` ferma subito, anche se il sito tace
+// (`shouldStop` si guarda a ogni pezzo); `totaleMs`: solo per chi fa aspettare qualcuno, un salvataggio dura quanto serve.
+async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null, signal = null, totaleMs = 0 }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
-  // Un file da un'ora è legittimo, mezzo minuto di silenzio assoluto no.
-  const ac = new AbortController();
-  let fermo = null;
-  const riarma = () => { clearTimeout(fermo); fermo = setTimeout(() => ac.abort(), INATTIVITA_MS); };
-  riarma();
+  const sorveglianza = require('../scaricoSorvegliato').sorveglia({ signal, totaleMs });
+  const interrotto = () => (sorveglianza.motivo() === 'fermato' ? 'annullato' : sorveglianza.motivo() && 'timeout');
   try {
     let res;
     try {
-      res = await perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: ac.signal });
+      res = await sorveglianza.entro(perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: sorveglianza.signal }));
     } catch (e) {
-      throw new Error(ac.signal.aborted ? 'timeout' : (e && e.message) || 'richiesta fallita');
+      throw new Error(interrotto() || (e && e.message) || 'richiesta fallita');
     }
     if (!res.ok) {
       try { await res.body?.cancel?.(); } catch (_) {}
@@ -64,7 +61,7 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
     let received = 0;
     const conta = new Transform({
       transform(chunk, _enc, cb) {
-        riarma();
+        sorveglianza.vivo();
         received += chunk.length;
         try { if (onProgress) onProgress(received, total); } catch (_) {}
         // "Annulla" nella barra: si chiude la connessione invece di continuare a consumare rete e disco.
@@ -73,16 +70,16 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
       },
     });
     try {
-      await pipeline(Readable.fromWeb(res.body), conta, fs.createWriteStream(partPath));
+      await pipeline(Readable.fromWeb(res.body), conta, fs.createWriteStream(partPath), { signal: sorveglianza.signal });
     } catch (e) {
-      throw new Error(ac.signal.aborted ? 'timeout' : (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'));
+      throw new Error(interrotto() || (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'));
     }
     // Un Content-Length dichiarato e non raggiunto è una risposta troncata, non un file valido.
     if (total && received < total) throw new Error('download interrotto');
     if (!received) throw new Error('file vuoto');
     return { partPath, filename, totalBytes: total || received, receivedBytes: received };
   } finally {
-    clearTimeout(fermo);
+    sorveglianza.chiudi();
   }
 }
 

@@ -7,12 +7,14 @@ import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { passiFinti } from '../helpers/passiFinti.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const I = require('../../src/main/services/iconeSiti.js');
 const IS = require('../../src/main/services/iconaScheda.js');
 const { iconaPer } = IS;
+const { rimandi } = passiFinti();
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 const DATO = `data:image/png;base64,${PNG.toString('base64')}`;
@@ -222,6 +224,18 @@ test('voci salvate e siti suggeriti leggono la home con la stessa regola', async
   const sorgente = (f) => readFileSync(join(ROOT, 'src/main/services', f), 'utf8');
   assert.match(sorgente('iconeVecchie.js'), /IconaScheda\.iconaDallaHome\(/);
   assert.match(sorgente('iconeSiti.js'), /dallaHome = IconaScheda\.iconaDallaHome/);
+});
+
+// #3784: il sito che si suggerisce è la pagina per conto di cui si chiede. Un NAS tiene l'icona, un sito non porta in casa.
+test('il NAS fra i siti suggeriti ha la sua icona; un sito che rimanda in casa non ci arriva', async () => {
+  const nas = sessione({ 'http://192.168.1.20/favicon.ico': PNG });
+  assert.equal(await I.crea().cercaIconaSito('http://192.168.1.20/', { ses: nas }), DATO);
+  const fuori = sessione({ 'http://192.168.1.20/favicon.ico': PNG });
+  rimandi.set('https://furbo.it/favicon.ico', 'http://192.168.1.20/favicon.ico');
+  rimandi.set('https://furbo.it/', 'http://192.168.1.20/');
+  assert.equal(await I.crea().cercaIconaSito('https://furbo.it/', { ses: fuori }), '');
+  assert.deepEqual(fuori.chiesti, []);
+  rimandi.clear();
 });
 
 // Un'icona di un altro sito parte senza: la regola sta in tests/unit/iconaScheda.test.mjs (#1272.4).

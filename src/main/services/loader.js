@@ -164,10 +164,12 @@ require(path.join(SHARED, 'preferences.js'));
 require(path.join(SHARED, 'calendarEvent.js')); // evento proposto in chat → .ics per il calendario del computer
 require(path.join(SHARED, 'cmdClassify.js')); // #2493 — carica da sé le sue parti (cmdBase, cmdGit…), nel loro ordine
 require(path.join(SHARED, 'targetClassify.js')); // #780 — il livello di un gesto sulle altre applicazioni, dal bersaglio
+require(path.join(SHARED, 'indirizziIp.js')); // #1528 — come si legge un IPv6: PRIMA di urlNav, che lo usa
 require(path.join(SHARED, 'urlNav.js'));  // #398 — testo→indirizzo (normalizeUrl/looksLikeAddress), condiviso main+dashboard
 require(path.join(SHARED, 'guardianoStatico.js')); // #810 — forme dei segreti: prima della porta delle uscite
 require(path.join(SHARED, 'campiSegreti.js')); // #810.7 — campi che non vanno al modello: il main li cerca anche nei riquadri
 require(path.join(SHARED, 'indirizziDelComando.js')); // #2293 — gli indirizzi di un comando: prima della porta delle uscite
+require(path.join(SHARED, 'contestoAzioni.js')); // #3784 — cosa le azioni hanno portato nel contesto: PRIMA di urlExfil, che lo usa
 require(path.join(SHARED, 'urlExfil.js'));
 require(path.join(SHARED, 'scritturaAltraApp.js')); // #783 — da dove viene il testo che Filo scrive in un'altra applicazione
 require(path.join(SHARED, 'riservatiNelTesto.js')); // #1589.8 — le password scritte a mano: correttore e pavimento

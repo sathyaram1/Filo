@@ -830,6 +830,9 @@ function annotaAzione(ctx, azione) {
     annotaLink(ctx, out.url);
     annotaLink(ctx, out.pageRead);
     annotaLink(ctx, out.testo, { ripete: true });
+  } else if (globalThis.SN_CONTESTO_AZIONI.paginaAgita(tipo)) {
+    annotaLink(ctx, out.url);
+    annotaLink(ctx, globalThis.SN_CONTESTO_AZIONI.testoDelSito(azione, out), { ripete: true });
   } else if (tipo === 'LEGGI_DOCUMENTO' && out.ok) {
     annotaLink(ctx, out.text, { ripete: true });
   } else if (tipo === 'VEDI_SCHERMO' && !out.filo) {
@@ -850,12 +853,15 @@ function annotaRicerca(ctx, url, parole) {
 }
 
 // Il nome del sito l'ha scritto l'utente: «ikea» nelle sue parole vale per www.ikea.com e per la sua home, senza
-// sottodomini (un sottodominio è il primo posto dove mettere dati).
+// sottodomini (un sottodominio è il primo posto dove mettere dati), a meno che il dominio intero l'abbia scritto lui.
 function homeNominata(url, parole) {
   const { u } = analizzaUrl(url);
   if (!u || u.username || u.password || u.port || u.search || u.hash.length > 1) return false;
   if (!/^\/(?:[a-z]{2}(?:[-_][a-z]{2})?\/){0,2}$/i.test(u.pathname)) return false;
-  const pezzi = u.hostname.toLowerCase().replace(/^www\./, '').split('.');
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const scritti = String(parole || '').toLowerCase().match(/[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) || [];
+  if (scritti.some((d) => d.replace(/^www\./, '') === host)) return true;
+  const pezzi = host.split('.');
   if (pezzi.length < 2 || pezzi.length > 3 || (pezzi.length === 3 && !/^(?:co|com|gov|org|net|ac)$/.test(pezzi[1]))) return false;
   const nome = pezzi[0];
   if (nome.length < 3) return false;

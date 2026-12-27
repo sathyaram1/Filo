@@ -42,9 +42,10 @@
   const comandoFinestra = (a) => String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim().toLowerCase();
   const elenco = (voci) => ({ elenco: voci.map(String) });
   // #575 — quello che il motore riporta da una pagina l'ha scritto il sito: fonte d'autore ignoto, come una pagina letta.
-  const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
-    ? { ...PAGINA_AGITA } : null);
   const PAGINA_AGITA = Object.freeze({ classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' });
+  // Cosa è del sito lo decide contestoAzioni.js, come per la porta delle uscite; senza il modulo, ogni testo lo è.
+  const testoAgito = (a, out) => (global.SN_CONTESTO_AZIONI ? global.SN_CONTESTO_AZIONI.testoDelSito(a, out) : out.testo || out.valore || out.voci);
+  const fonteAgita = (a, out) => (out && out.paginaAgita && testoAgito(a, out) ? { ...PAGINA_AGITA } : null);
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
     const x = s || {};
@@ -496,13 +497,30 @@
     const m = B.mossaDaChat(a);
     return m.tipo === 'aggiungi' && m.percorso ? m.percorso : '';
   }
+  function sitoDellaBarra(a) {
+    const B = barraSiti();
+    return B && B.sitoDaMettere ? B.sitoDaMettere(a) : '';
+  }
+  // Il riquadro di un sito che la porta delle uscite ha segnato, o null: l'indirizzo si legge intero.
+  function rischioDelSito(a) {
+    const link = a && (a._nonCompare || a._exfil) ? sitoDellaBarra(a) : '';
+    if (!link) return null;
+    const perche = a._exfilReason ? ` che ${a._exfilReason}` : '';
+    if (a._nonCompare) {
+      return [`Mettere fra le app della home un sito${perche ? `${perche}, scritto` : ' scritto'} a memoria da Filo:\n`, cit(link, true), `\n\n${RISCHIO_INVENTATO}`];
+    }
+    return [`Mettere fra le app della home un sito il cui indirizzo${a._exfilReason ? ` ${a._exfilReason}` : ' porta tuoi dati'}:\n`, cit(link, true),
+      '\n\nPotrebbe inviare tuoi dati a un sito esterno: il sito riceve subito una richiesta. Mettilo solo se l\'hai chiesto tu.'];
+  }
   // Il programma si mostra col percorso intero: è quello che partirà al clic.
   function descriviBarraSiti(a, fatto) {
     const op = opBarraSiti(a);
     const corto = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > 80 ? `${x.slice(0, 79)}…` : x; };
     const percorso = programmaDellaBarra(a);
     const detto = a && (a.elemento ?? a.voce);
-    const sito = corto(a && (a.indirizzo ?? a.url ?? detto));
+    // Detto «youtube.com», la riga dice quello: `indirizzo` lo completa il main per la porta delle uscite.
+    const completo = a && (a.indirizzo ?? a.url);
+    const sito = corto(detto && completo && sitoDellaBarra({ operazione: 'aggiungi', elemento: detto }) === completo ? detto : (completo ?? detto));
     const voce = corto(detto ?? (a && a.indirizzo));
     const frase = (parti) => (fatto ? piatto(parti) : parti);
     if (op === 'elenca') return fatto ? 'Letti i collegamenti della home' : 'Leggere i collegamenti della home';
@@ -1924,13 +1942,16 @@
     },
     // #1803, #2711 — i collegamenti fra le app della home. Un sito si toglie con un gesto: costo 1. Un programma messo dalla
     // chat parte poi a un clic: costo 3, così lo conferma chi l'ha chiesto e mai solo un testo letto in una pagina.
+    // Un sito messo dalla chat si sente chiedere subito l'icona: il suo indirizzo pesa come in SALVA_PER_DOPO.
     BARRA_SITI: {
       costo: (a) => {
         if (opBarraSiti(a) === 'elenca') return 0;
-        return programmaDellaBarra(a) ? 3 : 1;
+        if (programmaDellaBarra(a)) return 3;
+        return sitoDellaBarra(a) ? costoIndirizzo(a, 1) : 1;
       },
-      campo: (a) => (programmaDellaBarra(a) ? 'file' : null),
-      describe: (a) => descriviBarraSiti(a, false),
+      campo: (a) => (programmaDellaBarra(a) ? 'file' : sitoDellaBarra(a) ? 'web' : null),
+      uscita: (a) => { const url = sitoDellaBarra(a); return restaSulComputer(url) ? '' : url; },
+      describe: (a) => rischioDelSito(a) || descriviBarraSiti(a, false),
       describeDone: (a) => conNelPiu(descriviBarraSiti(a, true), a),
     },
     // ── estetica del CONTENUTO della pagina via chat (#185) ───────────────────
@@ -2340,6 +2361,7 @@
       campo: 'web',
       // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
+      fonte: fonteAgita,
       describe: (a) => {
         const b = (a && a._bersaglio) || {};
         return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
