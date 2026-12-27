@@ -954,6 +954,11 @@ test('da un file aperto, un foglio di calcolo o una sottocartella della stessa c
   await expect.poll(async () => { arrivati.push(...await mandati()); return arrivati.map((a) => a.text).join('\n'); }, { timeout: 8000 })
     .toMatch(/File del computer bloccato per sicurezza: .*conti\.docx/);
   expect(arrivati.at(-1).opts.actions).toBeUndefined();
+
+  await attiva(app, id);
+  await clic('#word');
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .some((t) => /^filo:\/\/documento\//.test(t.url || '') && t.title === 'lettera.docx')), { timeout: 10_000, message: 'il Word si apre nella sua pagina' }).toBe(true);
   expect(await app.evaluate(() => globalThis.__aperti)).toHaveLength(1);
 });
 
