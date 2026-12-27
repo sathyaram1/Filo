@@ -2,8 +2,10 @@
 // Firestore e identità sono un HTTP locale; cosa fa l'aggiornamento lo tiene tests/unit/versioniRitirate.test.mjs.
 
 import { createServer } from 'node:http';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
