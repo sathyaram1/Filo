@@ -22,7 +22,7 @@ import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.perLaRiga
 import red.filo.app.finti.ServiziFinti
 
-/** I sensori vanno avanti da soli, come su un telefono: chi inquadra si muove quando vuole, non quando Filo ha cominciato ad ascoltare. */
+/** I sensori vanno avanti da soli, come su un telefono: chi inquadra si muove quando vuole, non quando Filo ha cominciato ad ascoltare. L'orologio si passa a mano: quello di Robolectric sta fermo, e la pausa non finirebbe mai. */
 @RunWith(AndroidJUnit4::class)
 @Config(application = SenzaAree::class)
 class Giro1R2 {
