@@ -30,6 +30,8 @@
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'rifiutoModello.enabled': return $('rifiutoModello').checked;
       case 'creaImmagini.enabled': return $('creaImmagini').checked;
+      case 'creaImmagini.quattroProposte': return $('sfondoQuattro').checked;
+      case 'caroselloSfondo.ogni': return $('sfondoHomeOgni').value;
       case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
       case 'contatori.attivi': return $('contatoriAttivi').checked;
       case 'strumentiSviluppo.enabled': return $('strumentiSviluppo').checked;
