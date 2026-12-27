@@ -40,8 +40,8 @@ const TETTO_PARTE_FISSA = 9040;
 // c'era già e sei parole, nella parte in cache.
 // +230 per la cronologia degli appunti (#1257): due righe e tre parametri nuovi, nella parte in cache.
 // +40 per la raccolta di tutti i commenti di una pagina (#3063): un parametro e otto parole, nella parte in cache.
-// +200 per i compiti ricorrenti (#3452): una riga e tre parametri nuovi, nella parte in cache.
-const TETTO_STRUMENTI = 11010;
+// +250 per i compiti ricorrenti (#3452): una riga e tre parametri nuovi, nella parte in cache.
+const TETTO_STRUMENTI = 11060;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
