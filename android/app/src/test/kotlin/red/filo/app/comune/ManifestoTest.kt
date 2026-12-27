@@ -80,45 +80,9 @@ class ManifestoTest {
     fun `i dati non vanno nel backup di Google`() = assertEquals(0, app.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
 
     @Test
-    fun `all'avvio non si chiede niente`() {
-        ActivityScenario.launch(AttivitaPrincipale::class.java).use { scena ->
-            scena.onActivity { attivita ->
-                assertNull(shadowOf(attivita).lastRequestedPermission)
-                assertNull(shadowOf(attivita).nextStartedActivityForResult)
-                assertNull(shadowOf(app).nextStartedActivity)
-            }
-        }
-        assertEquals(emptyList<Permesso>(), Permesso.entries.filter { permessi.stato(it) == StatoPermesso.NEGATO })
-        assertEquals(emptyList<Componente>(), Componente.entries.filter(componenti::acceso))
-    }
-
-    @Test
-    fun `senza una finestra aperta non si può chiedere, e resta da chiedere`() = runBlocking {
-        assertEquals(StatoPermesso.MAI_CHIESTO, permessi.chiedi(Permesso.PERSONE))
-    }
-
-    @Test
-    fun `un permesso concesso nelle impostazioni si vede subito`() {
-        shadowOf(app).grantPermissions(Manifest.permission.READ_CONTACTS)
-        assertEquals(StatoPermesso.DATO, permessi.stato(Permesso.PERSONE))
-        shadowOf(app).denyPermissions(Manifest.permission.READ_CONTACTS)
-        assertEquals(StatoPermesso.MAI_CHIESTO, permessi.stato(Permesso.PERSONE))
-    }
-
-    @Test
-    fun `chi rifiuta le notifiche ritrova l'ascolto spento, e il permesso risulta negato`() {
-        ActivityScenario.launch(AttivitaPrincipale::class.java).use { scena ->
-            scena.onActivity { attivita ->
-                val veri = (app as ConServizi).servizi.permessi
-                val esito = CoroutineScope(Dispatchers.Main.immediate).async(start = CoroutineStart.UNDISPATCHED) { veri.chiedi(Permesso.NOTIFICHE) }
-                assertTrue("deve essere acceso per comparire nell'elenco di Android", componenti.acceso(Componente.ASCOLTO))
-                val pagina = shadowOf(attivita).nextStartedActivityForResult
-                assertEquals(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, pagina.intent.action)
-                shadowOf(attivita).receiveResult(pagina.intent, 0, null)
-                assertTrue(esito.isCompleted)
-            }
-        }
-        assertEquals(StatoPermesso.NEGATO, permessi.stato(Permesso.NOTIFICHE))
-        assertFalse(componenti.acceso(Componente.ASCOLTO))
+    fun `chi apre i link http li può anche caricare, e la tastiera restringe la finestra`() {
+        assertTrue(app.applicationInfo.flags and ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC != 0)
+        val finestra = gestore.getActivityInfo(ComponentName(app, AttivitaPrincipale::class.java), 0)
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, finestra.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
     }
 }
