@@ -1162,6 +1162,8 @@
     move: [move, clic('espande', '*')],
     options: [options, clic('sesto', '*')],
     repeat: [repeat, clic('striscia', '')],
+    specchia: [specchia, clic('opposti', 'p1 p2 .')],
+    ruota: [ruota, clic('sesto', 'p . .')],
     timer: [timer, clic('lancetteTimer', '. p . . .')],
     history: [history, clic('lancetteInv', '. . p')],
     pencil: [pencil, clic('scrittura', '*')],
