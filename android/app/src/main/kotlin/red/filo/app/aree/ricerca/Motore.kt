@@ -133,7 +133,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         val intere = q.parole.all { it in nome.parole }
         val quale = nome.cominciano(q.parole)
         return when {
-            quale == 0 || (quale > 0 && diPersona) -> Legame.INIZIO to if (intere) 70.0 else 60.0
+            quale == 0 || (quale > 0 && diPersona) -> Legame.INIZIO to if (intere) 75.0 else 60.0
             q.attaccato.length > 1 && nome.attaccato.startsWith(q.attaccato) -> Legame.INIZIO to 60.0
             quale > 0 -> Legame.INTERNA to if (intere) 50.0 else 40.0
             q.parole.size > 1 || q.intero.length < 2 -> null
