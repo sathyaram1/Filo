@@ -22,6 +22,13 @@ internal fun Preparata.blocchi(): List<JSONObject> = pezzi.map {
     }
 }
 
+/** Quanto pesano gli [allegati] che partono davvero: uno richiesto due volte parte una volta sola. */
+internal suspend fun Argomenti.pesoDi(allegati: List<List<Allegato>>, preparate: List<Preparata>): Long =
+    allegati.zip(preparate).flatMap { (suoi, preparata) ->
+        val mancano = preparata.mancano.mapTo(HashSet()) { it.chi }
+        suoi.filter { it.chi !in mancano }
+    }.distinct().sumOf { peso(it) }
+
 private fun dati(che: String, tipo: String, file: File) =
     JSONObject().put("type", che).put("source", JSONObject().put("type", "base64").put("media_type", tipo).put("data", InBase64(file)))
 
