@@ -13,6 +13,9 @@ interface AppDelTelefono {
 
     fun apri(app: AppInstallata): EsitoApertura
 
+    /** L'ha appena aperta un'area con una strada sua, come la ricerca. */
+    fun segnaAperta(pacchetto: String)
+
     /** Le scorciatoie dell'app. Android le dà solo a chi è la casa del telefono: a tutti gli altri una lista vuota. */
     suspend fun scorciatoie(app: AppInstallata): List<Scorciatoia>
 
