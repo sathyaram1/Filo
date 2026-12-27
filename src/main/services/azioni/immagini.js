@@ -18,7 +18,7 @@ const ALTRE_CREATE = 3;
 function perLoSfondo(modo) {
   let messo = null;
   return {
-    prima: modo === 'metti' ? async (v) => { messo = await Sfondo().metti(v.src).catch((e) => ({ ok: false, frase: (e && e.message) || String(e) })); } : null,
+    prima: modo === 'metti' ? async (v) => { messo = await Sfondo().metti(v.src, v).catch((e) => ({ ok: false, frase: (e && e.message) || String(e) })); } : null,
     async esito(immagini, ogni) {
       if (!modo) return {};
       if (modo === 'metti') return { sfondo: modo, messo: !!(messo && messo.ok), ...(messo && !messo.ok ? { nonMesso: messo.frase } : {}) };
