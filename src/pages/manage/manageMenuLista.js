@@ -56,7 +56,7 @@
         if (v.acceso) opt.classList.add('sn-selected');
         if (v.titolo) opt.title = v.titolo;
         // ✓ sulla voce attiva; spazio allineato sulle altre.
-        opt.textContent = v.radio ? `${v.acceso ? '✓ ' : ' '}${v.testo}` : v.testo;
+        opt.textContent = v.radio ? `${v.acceso ? '✓ ' : '\u2003'}${v.testo}` : v.testo;
         // Un'azione dopo una scelta fra valori sta in un gruppo suo.
         if (!v.radio && menu.lastElementChild && menu.lastElementChild.getAttribute('role') === 'menuitemradio') opt.style.borderTop = '1px solid var(--sn-border, rgba(0,0,0,.08))';
         opt.addEventListener('click', () => { closeSortMenu(); v.azione(); });
