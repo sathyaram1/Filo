@@ -148,9 +148,10 @@ test('cattura: dall\'avviso agli strumenti, i dati si coprono con un clic e negl
 
 test('privacy: la foto di un documento va a un modello da sola solo con «Tutto in anticipo»; con gli altri livelli aspetta il clic', async ({ app, openTab }) => {
   test.setTimeout(120_000);
-  await modello(app, {});
+  await modello(app, { dati: [null, null, { dati: [{ tipo: 'nome', x1: 100, y1: 100, x2: 300, y2: 140 }] }] });
   const banco = await openTab('filo://foto/foto.html');
-  const b64 = await banco.evaluate(() => {
+  // Ogni foto è diversa: di una uguale la risposta è già da parte, e non si contano richieste.
+  const verbale = (di) => banco.evaluate((di) => {
     const c = document.createElement('canvas'); c.width = 1200; c.height = 900;
     const x = c.getContext('2d');
     x.fillStyle = '#f4f2ea'; x.fillRect(0, 0, 1200, 900);
