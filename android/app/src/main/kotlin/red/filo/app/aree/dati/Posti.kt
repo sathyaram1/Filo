@@ -11,7 +11,7 @@ import java.io.File
 import java.io.InputStream
 
 /** I file dove li tiene l'utente: memoria, scheda, chiavetta, disco in rete. Ci si arriva solo da dove ha scelto lui. */
-internal class Posti(private val contesto: Context) {
+internal open class Posti(private val contesto: Context) {
     private val documenti get() = contesto.contentResolver
 
     /** Vuoto e riscritto da capo: chi ha scelto un file che c'era già ha detto sì a sostituirlo. */
