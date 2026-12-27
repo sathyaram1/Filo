@@ -25,13 +25,15 @@ async function salva(correnti, giro, sfondo) {
   await applySettingsUpdate(pezzo, { scelta: true });
 }
 
+// Quelle mostrate piccole in chat entrano grandi quanto lo schermo, e ognuna porta con sé chi è.
 async function copiate(voci) {
-  const out = [];
-  for (const v of Array.isArray(voci) ? voci : []) {
-    const src = v ? await Sfondo.aCopia(v.src) : '';
-    if (src) out.push({ ...v, src });
-  }
-  return out;
+  const { perSfondo } = require('./immaginiDelleRisposte');
+  const pronte = await Promise.all((Array.isArray(voci) ? voci : []).filter((v) => v && v.src).map(async (v) => {
+    const piena = await perSfondo(v);
+    const src = await Sfondo.aCopia(piena.src);
+    return src ? { ...await Sfondo.chi(src), ...piena, src } : null;
+  }));
+  return pronte.filter(Boolean);
 }
 
 const esito = async () => { const s = await leggi(); const g = giroDi(s); return { ok: true, immagini: g.immagini, ogni: g.ogni, inMoto: S().inMoto(s) }; };
