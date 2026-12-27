@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -26,17 +25,15 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.VoceDiMenu
-import red.filo.app.comune.contratti.nomeBreve
 
 /**
  * Un messaggio del filo, di qualunque tipo: chi ha parlato si capisce dal lato, la domanda a destra e il resto a sinistra.
- * [stato]: una riga tenue sotto, come «parte appena c'è rete». Il tocco apre da sé un gruppo, o un allegato tagliato. Un
+ * [stato]: una riga tenue sotto, come «parte appena c'è rete». Il tocco apre da sé un gruppo, e un argomento. Un
  * gruppo `soloQui` non si trascina e non ha «Chiedi a Filo», qualunque [menu] gli si dia.
  * [alSeguito]: chi fa partire le parole di un'azione, con `Servizi.segui`; senza, non si vedono.
  */
@@ -58,7 +55,6 @@ fun MessaggioDelFilo(
     val menuIntero = if (nelMenu.isEmpty()) menu else (menu ?: Menu(azione!!.testo)).let { it.copy(voci = it.voci + nelMenu) }
     val tocco = azione?.tocco?.takeIf { alSeguito != null && !azione.annullata }
     var aperto by rememberSaveable { mutableStateOf(false) }
-    var tagliato by remember { mutableStateOf(false) }
     val ambiente = LocalAmbiente.current
     val gruppo = cosa as? CosaNelFilo.Gruppo
     val domanda = cosa is CosaNelFilo.Domanda
@@ -70,7 +66,7 @@ fun MessaggioDelFilo(
             .premibile(if (gruppo?.soloQui == true) menuIntero?.copy(cosa = null) else menuIntero) {
                 when {
                     gruppo?.schermata != null -> ambiente.naviga(gruppo.schermata, gruppo.riferimento)
-                    gruppo != null || tagliato -> aperto = !aperto
+                    gruppo != null -> aperto = !aperto
                     tocco != null -> alSeguito?.invoke(tocco)
                     else -> alTocco()
                 }
@@ -82,15 +78,7 @@ fun MessaggioDelFilo(
     ) {
         when (cosa) {
             is CosaNelFilo.Domanda -> {
-                cosa.allegati.forEach {
-                    BasicText(
-                        it.nomeBreve,
-                        style = Tema.testoTenue.copy(textAlign = TextAlign.End),
-                        maxLines = if (aperto) Int.MAX_VALUE else 1,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = { posato -> if (posato.hasVisualOverflow) tagliato = true },
-                    )
-                }
+                ArgomentiNelFilo(cosa)
                 if (cosa.testo.isNotBlank()) BasicText(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
             }
             is CosaNelFilo.Risposta -> {

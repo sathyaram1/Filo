@@ -22,6 +22,9 @@ interface Filo {
     /** Rimette un evento tolto, al posto che aveva. */
     suspend fun rimetti(evento: Evento)
 
+    /** Le domande che hanno quell'argomento, riconosciuto dal suo [chi]: per aggiornarlo, per toglierlo, per sapere se la copia serve ancora. */
+    suspend fun conArgomento(chi: String): List<Evento>
+
     /** Disfa l'azione scritta in quell'evento, una volta sola. */
     suspend fun annulla(id: Long): EsitoAnnulla
 }

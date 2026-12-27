@@ -51,7 +51,9 @@ import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.EsitoApertura
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.chi
 import red.filo.app.finti.AppFinte
 import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.appFinta
@@ -164,6 +166,20 @@ class CasaTest {
         aspetta("Il filo di prova")
         indietro()
         nonSiVede("Il filo di prova")
+    }
+
+    @Test
+    fun `un allegato che non si può usare resta nella barra senza coprire la risposta, e uscendo la libera`() {
+        val rotto = Allegato.File("content://altra.app/gita.mp4", "gita.mp4", "video/mp4")
+        servizi.bozza.allega(rotto)
+        servizi.bozza.segna(rotto.chi, StatoArgomento("Il video non lo so leggere", StatoArgomento.Tipo.ERRORE))
+        barra.performTextInput("dove siamo stati?")
+        schermo.onNodeWithContentDescription("Invia").performClick()
+        aspetta("Il filo di prova")
+        assertEquals(listOf(rotto), servizi.bozza.contenuto.value.allegati)
+        servizi.bozza.mettiDaParte()
+        assertTrue("la barra è vuota", servizi.bozza.contenuto.value.vuoto)
+        assertEquals(listOf(rotto), servizi.bozza.lasciate.value.first().contenuto.allegati)
     }
 
     @Test

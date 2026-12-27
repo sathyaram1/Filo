@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.contratti.AppDelTelefono
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Filo
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.Modello
@@ -22,6 +23,7 @@ interface Servizi {
     val filo: Filo
     val ricerca: TabellaDiRicerca
     val modello: Modello
+    val argomenti: Argomenti
     val permessi: Permessi
     val impostazioni: Impostazioni
     val componenti: Componenti

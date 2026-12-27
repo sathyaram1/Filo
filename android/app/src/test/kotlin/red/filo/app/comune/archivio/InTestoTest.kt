@@ -27,7 +27,9 @@ class InTestoTest {
         val scritte = mapOf(
             CosaScritta("domanda", "Che dice?", """{"allegati":[{"tipo":"testo","testo":"ciao"},{"tipo":"link","indirizzo":"https://esempio.it"},{"tipo":"immagine","indirizzo":"content://1","mime":"image/png"},{"tipo":"file","indirizzo":"content://2","nome":"a.pdf","mime":"application/pdf","dimensione":12}]}""") to
                 CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo("ciao"), Allegato.Link("https://esempio.it"), Allegato.Immagine("content://1", "image/png"), Allegato.File("content://2", "a.pdf", "application/pdf", 12))),
-            CosaScritta("risposta", "Sono", """{"finita":true,"errore":"RETE"}""") to CosaNelFilo.Risposta("Sono", true, ErroreModello.RETE),
+            CosaScritta("domanda", "E qui?", """{"allegati":[{"tipo":"immagine","indirizzo":"file:///1","mime":"image/jpeg","nome":"IMG_1.jpg","senzaPosizione":true},{"tipo":"file","indirizzo":"file:///2","nome":"a.pdf","mime":"application/pdf","dimensione":12,"pagine":900,"da":1,"a":600}]}""") to
+                CosaNelFilo.Domanda("E qui?", listOf(Allegato.Immagine("file:///1", "image/jpeg", "IMG_1.jpg", senzaPosizione = true), Allegato.File("file:///2", "a.pdf", "application/pdf", 12, 900, 1, 600))),
+            CosaScritta("risposta", "Sono","""{"finita":true,"errore":"RETE"}""") to CosaNelFilo.Risposta("Sono", true, ErroreModello.RETE),
             CosaScritta("azione", "Luce accesa", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false}""") to CosaNelFilo.Azione("Luce accesa", Disfa("accendi_luce", "cucina")),
             CosaScritta("azione", "Quale luce?", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false,"parola":"Spegni","dopo":"Era accesa","tocco":{"testo":"Apri","azione":"a","argomenti":"{}","resta":true},"seguiti":[{"testo":"Sala","azione":"accendi_luce","argomenti":"{\"stanza\":\"sala\"}","resta":false,"frase":7}],"daScegliere":true}""") to
                 CosaNelFilo.Azione("Quale luce?", Disfa("accendi_luce", "cucina", "Spegni", "Era accesa"), false, Seguito("Apri", "a", "{}", resta = true), listOf(Seguito("Sala", "accendi_luce", """{"stanza":"sala"}""", frase = 7)), true),
@@ -50,7 +52,7 @@ class InTestoTest {
         assertEquals(Apertura.Intento("intent:#Intent;end"), aperturaDaTesto("""{"tipo":"intento","uri":"intent:#Intent;end"}"""))
         assertEquals(Apertura.Scorciatoia("finta.chat", "1"), aperturaDaTesto("""{"tipo":"scorciatoia","pacchetto":"finta.chat","id":"1"}"""))
         assertEquals(Apertura.Schermata("dati"),aperturaDaTesto("""{"tipo":"schermata","nome":"dati"}"""))
-        val tutti = listOf(Allegato.Testo("con \"virgolette\"\ne a capo €"), Allegato.File("content://2", "a.pdf", "application/pdf"))
+        val tutti = listOf(Allegato.Testo("con \"virgolette\"\ne a capo €"), Allegato.File("content://2", "a.pdf", "application/pdf"), Allegato.Immagine("file:///3", "image/jpeg", pezzi = 5))
         assertEquals(tutti, allegatiDaTesto(allegatiInTesto(tutti)))
     }
 

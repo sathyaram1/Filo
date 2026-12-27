@@ -9,6 +9,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Filo
+import red.filo.app.comune.contratti.chi
 
 /** Il filo vero, nella tabella degli eventi. [azioni]: chi sa disfare, cercato per nome quando serve. */
 class FiloNellArchivio(
@@ -36,6 +37,8 @@ class FiloNellArchivio(
         if (tabella.leggi(evento.id) == null) tabella.aggiungi(evento.cosa.riga(evento.id, evento.quando))
     }
 
+    override suspend fun conArgomento(chi: String): List<Evento> = tabella.domandeCon(comeSta(chi)).map { it.evento() }.filter { it.haArgomento(chi) }
+
     override suspend fun annulla(id: Long): EsitoAnnulla = unoAllaVolta.withLock {
         annulla(tabella.leggi(id)?.evento()?.cosa, azioni()) { aggiorna(id, it) }
     }
@@ -44,7 +47,9 @@ class FiloNellArchivio(
     private fun RigaEvento.evento() = Evento(id, quando, CosaScritta(tipo, testo, dati).letta())
 }
 
-/** La regola di «Annulla», la stessa per il filo vero e per quello finto. */
+internal fun Evento.haArgomento(chi: String) = (cosa as? CosaNelFilo.Domanda)?.allegati?.any { it.chi == chi } == true
+
+/** La regola di «Annulla»,la stessa per il filo vero e per quello finto. */
 suspend fun annulla(cosa: CosaNelFilo?, azioni: List<Azione>, scrivi: suspend (CosaNelFilo.Azione) -> Unit): EsitoAnnulla {
     val fatta = cosa as? CosaNelFilo.Azione
     val disfa = fatta?.disfa?.takeUnless { fatta.annullata } ?: return EsitoAnnulla.NIENTE_DA_ANNULLARE

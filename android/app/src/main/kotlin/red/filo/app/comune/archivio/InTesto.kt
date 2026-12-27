@@ -17,20 +17,26 @@ import red.filo.app.comune.contratti.Seguito
 private fun oggetto(vararg campi: Pair<String, Any?>) = JSONObject().apply { campi.forEach { (nome, valore) -> if (valore != null) put(nome, valore) } }
 private fun JSONObject.testo(nome: String) = if (isNull(nome)) null else getString(nome)
 private fun JSONObject.numero(nome: String) = if (isNull(nome)) null else getLong(nome)
+private fun JSONObject.intero(nome: String) = if (isNull(nome)) null else getInt(nome)
 private fun <T> JSONArray.elenco(leggi: JSONArray.(Int) -> T) = List(length()) { leggi(it) }
 
 private fun Allegato.inJson() = when (this) {
     is Allegato.Testo -> oggetto("tipo" to "testo", "testo" to testo)
     is Allegato.Link -> oggetto("tipo" to "link", "indirizzo" to indirizzo, "titolo" to titolo)
-    is Allegato.Immagine -> oggetto("tipo" to "immagine", "indirizzo" to indirizzo, "mime" to tipo)
-    is Allegato.File -> oggetto("tipo" to "file", "indirizzo" to indirizzo, "nome" to nome, "mime" to tipo, "dimensione" to dimensione)
+    is Allegato.Immagine -> oggetto(
+        "tipo" to "immagine", "indirizzo" to indirizzo, "mime" to tipo, "nome" to nome, "senzaPosizione" to senzaPosizione.takeIf { it }, "pezzi" to pezzi.takeIf { it > 1 },
+    )
+    is Allegato.File -> oggetto("tipo" to "file", "indirizzo" to indirizzo, "nome" to nome, "mime" to tipo, "dimensione" to dimensione, "pagine" to pagine, "da" to da, "a" to a)
 }
 
 private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("tipo")) {
     "testo" -> Allegato.Testo(o.getString("testo"))
     "link" -> Allegato.Link(o.getString("indirizzo"), o.testo("titolo"))
-    "immagine" -> Allegato.Immagine(o.getString("indirizzo"), o.getString("mime"))
-    "file" -> Allegato.File(o.getString("indirizzo"), o.getString("nome"), o.getString("mime"), if (o.isNull("dimensione")) null else o.getLong("dimensione"))
+    "immagine" -> Allegato.Immagine(o.getString("indirizzo"), o.getString("mime"), o.testo("nome"), o.optBoolean("senzaPosizione"), o.intero("pezzi") ?: 1)
+    "file" -> Allegato.File(
+        o.getString("indirizzo"), o.getString("nome"), o.getString("mime"), if (o.isNull("dimensione")) null else o.getLong("dimensione"),
+        o.intero("pagine"), o.intero("da"), o.intero("a"),
+    )
     else -> error("Allegato di un tipo sconosciuto: $tipo")
 }
 
@@ -44,6 +50,9 @@ fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elen
         Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono()))
     }.getOrNull()
 }.filterNotNull()
+
+/** Il pezzo che un argomento lascia scritto dentro `dati` e `allegati`: `JSONObject` ha la sua maniera di scrivere una «/». */
+internal fun comeSta(chi: String): String = oggetto("chi" to chi).toString().removeSurrounding("{\"chi\":", "}")
 
 fun allegatiInTesto(allegati: List<Allegato>): String = JSONArray(allegati.map { it.inJson() }).toString()
 fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).cheSiLeggono()

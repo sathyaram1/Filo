@@ -77,6 +77,16 @@ abstract class FiloTest {
     }
 
     @Test
+    fun `le domande con un argomento si ritrovano dal suo indirizzo, e solo loro`() = runTest {
+        val foto = Allegato.Immagine("file:///dati/allegati/1", "image/jpeg")
+        val si = filo.aggiungi(CosaNelFilo.Domanda("Cos'è?", listOf(Allegato.Testo("a \"b\" /c"), foto)))
+        filo.aggiungi(CosaNelFilo.Domanda("E questa?", listOf(foto.copy(indirizzo = foto.indirizzo + "2"))))
+        filo.aggiungi(CosaNelFilo.Risposta(foto.indirizzo, finita = true))
+        assertEquals(listOf(si), filo.conArgomento(foto.chi))
+        assertEquals(listOf(si), filo.conArgomento("a \"b\" /c"))
+    }
+
+    @Test
     fun `Annulla disfa l'azione una volta sola, anche con due tocchi insieme`() = runTest {
         val id = filo.aggiungi(CosaNelFilo.Azione("Fatto", Disfa(lenta.nome, "1"))).id
         val esiti = List(2) { async { filo.annulla(id) } }.awaitAll()

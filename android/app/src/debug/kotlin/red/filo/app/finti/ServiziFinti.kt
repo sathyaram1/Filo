@@ -12,6 +12,7 @@ import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.comeSempre
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Filo
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.TabellaDiRicerca
@@ -32,6 +33,7 @@ class ServiziFinti(
     override val filo: Filo = FiloFinto(azioni = { this.aree.azioni })
     override val ricerca: TabellaDiRicerca = RicercaFinta()
     override val modello: Modello by lazy { modello ?: this.aree.modello ?: ModelloFinto.cheRisponde("Va bene.") }
+    override val argomenti: Argomenti by lazy { this.aree.argomenti ?: ArgomentiFinti() }
     override val componenti = ComponentiFinti()
     override val permessi = PermessiFinti(componenti = componenti)
     override val impostazioni = ImpostazioniFinte()

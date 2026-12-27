@@ -24,6 +24,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `risultati` | le righe sopra la barra mentre si scrive: le porta la ricerca, le mostra chi ha una barra |
 | `domande` | dove va una frase mandata a Filo, e il menu di «Chiedi a Filo»: lo porta un'area sola |
 | `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: `PrimaLeFrasi` la prova davanti a ogni domanda |
+| `argomenti` | chi apre, tiene e prepara per il modello ciò che si allega a una domanda: lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
@@ -94,6 +95,13 @@ Le cose che non si vedono dal codice:
 - **Dopo una domanda il filo lo apre chi l'ha mandata**: chi porta `domande` non naviga.
 - **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
   del testo li sceglie la chiarezza della foto, non il tema.
+- **Gli allegati arrivano al modello solo da `servizi.argomenti.perIlModello`**: aspetta le
+  copie, chiude in una busta ciò che hanno scritto altri e dice cosa resta fuori. Con
+  almeno un allegato le istruzioni contengono `REGOLA_DEGLI_ARGOMENTI`.
+- **La copia di un allegato resta finché qualcuno la nomina**: la barra, il filo, le frasi in
+  attesa o le preferenze di un'area qualunque. Chi mette da parte un allegato lo scrive in
+  uno di questi posti con `allegatiInTesto`; in un file o in una tabella sua la copia
+  sparirebbe dopo un minuto.
 - **`impostazioni.scrivi` dà il valore rimasto.** Un numero oltre i limiti si ferma al
   limite: se è diverso da quello chiesto, va detto all'utente.
 - **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
