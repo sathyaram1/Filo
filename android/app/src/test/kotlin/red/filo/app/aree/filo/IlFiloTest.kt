@@ -304,8 +304,6 @@ class IlFiloTest {
         schermo.onNode(hasSetTextAction()).performTextInput("bussola")
         schermo.waitForIdle()
         assertTrue(!siVede("Qui resta quello"))
-        indietro()
-        schermo.waitForIdle()
         schermo.runOnUiThread { servizi.bozza.scrivi("") }
         aspetta("Qui resta quello")
     }
