@@ -195,7 +195,7 @@ fun ElencoIntero() = AmbienteFilo(remember { Bozza() }) {
 fun RinominaUnFile() = Bozza(Bozza.Contenuto("documento(3)")).let { bozza ->
     AmbienteFilo(bozza) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) { PaginaRinomina("documento(3).pdf", Anteprima(foto = false), bozza, "È troppo lungo: 312 lettere. Ci stanno in 250") {} }
+            Box(Modifier.weight(1f)) { PaginaRinomina("documento(3).pdf", Anteprima(foto = false), bozza, "È troppo lungo: 312 lettere, e una con l'accento vale due. Ci stanno in 250") {} }
             Tastiera()
         }
     }
