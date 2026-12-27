@@ -467,6 +467,7 @@ export function righeStato(st) {
     `Sveglia chiesta: ${s.sveglia && s.sveglia.ms ? new Date(s.sveglia.ms).toISOString() : 'nessuna'}. Mattino: ${unaRiga(JSON.stringify(s.mattino ?? null))}.`,
     `Ultimo guasto: ${s.ultimoGuasto ? `${new Date(s.ultimoGuasto.ms).toISOString()}${s.ultimoGuasto.testo ? ` ${unaRiga(s.ultimoGuasto.testo).slice(0, 300)}` : ''}` : 'nessuno'}.`,
     ...righePause(s.pause, s.voci),
+    ...righeMancate(s.mancate),
     ...righeAvvii(s.avvii),
     ...righeBiglietti(s.biglietti),
     `Segnali non letti (${segnali.length}):`,
