@@ -112,7 +112,7 @@ test('Ctrl+F apre Cerca a fianco, il tasto destro aggiunge Sostituisci; Â«TuttoÂ
   await expect(page.locator('#fianco [data-sr="count"]')).toHaveText(/\/3$/);
   await expect(page.locator('.cd-colori .cd-segno')).toHaveCount(3);
   await page.locator('#colonna [data-elemento="search-replace"]').click({ button: 'right' });
-  await page.getByText('Sostituisci', { exact: true }).click();
+  await menuDi(page).scegli('Sostituisci');
   await page.locator('#fianco [data-sr="repl"]').fill('valore');
   await page.locator('#fianco [data-sr="all"]').click();
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe('let valore = 1;\nvalore = valore + 1;\n');
