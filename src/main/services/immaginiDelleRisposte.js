@@ -9,8 +9,9 @@ const path = require('node:path');
 const { safeFetch } = require('./safe-fetch');
 const { tipoImmagine } = require('./iconaScheda');
 const Copie = require('./copieIcone');
+const Commons = require('./commons');
 
-const COMMONS_URL = 'https://commons.wikimedia.org/w/api.php';
+const { unaRiga, UA } = Commons;
 const ATTESA_RICERCA_MS = 8000;
 const ATTESA_IMMAGINE_MS = 10000;
 const MAX_QUERY = 300;
