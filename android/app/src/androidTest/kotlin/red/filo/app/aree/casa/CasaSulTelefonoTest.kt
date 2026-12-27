@@ -103,6 +103,32 @@ class CasaSulTelefonoTest {
         assertEquals(Navigazione.CASA, servizi.navigazione.pila.value.last().schermata)
     }
 
+    @Test
+    fun colFiloOLElencoApertiLeQuattroAppNonSiVedonoSotto() {
+        val filo = object : Area {
+            override val nome = "finta"
+            override fun schermate(servizi: Servizi) = listOf(Schermata(Navigazione.FILO) { BasicText("Il filo di prova", Modifier.fillMaxSize()) })
+        }
+        // Con un'app sola, che sta in cima, dove c'erano le quattro l'elenco è vuoto come il filo.
+        val finti = ServiziFinti(schermo.activity.application, listOf(filo), app = AppFinte(listOf(appFinta("Abaco"))))
+        val casa = StatoDellaCasa(finti)
+        val vista = VistaDellaCasa(listOf("Telefono", "Messaggi", "Fotocamera", "Internet").map { appFinta(it) }, NellaRiga("Una frase nella riga"), finti.app.tutte.value)
+        schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(finti.bozza, sfondo = null) { DisegnoCasa(casa, vista, sfondoScuro = true) } } }
+        val zona = schermo.onNodeWithText("Una frase nella riga").fetchSemanticsNode().boundsInRoot.let { riga -> Rect(riga.left, riga.top, riga.right, schermo.onNodeWithText("Telefono").fetchSemanticsNode().boundsInRoot.bottom) }
+        fun colori(): Set<Color> {
+            schermo.waitForIdle()
+            val foto = schermo.onRoot().captureToImage().toPixelMap()
+            return buildSet { for (x in zona.left.toInt() until zona.right.toInt() step 2) for (y in zona.top.toInt() until zona.bottom.toInt() step 2) add(foto[x, y]) }
+        }
+        assertTrue("in casa si vedono", colori().size > 1)
+        for ((piano, segno) in listOf(Navigazione.FILO to "Il filo di prova", Navigazione.TUTTE_LE_APP to "Abaco")) {
+            schermo.runOnUiThread { finti.navigazione.allaBase(); finti.navigazione.apri(piano) }
+            schermo.waitUntil(10_000) { schermo.onNodeWithText(segno).isDisplayed() }
+            assertEquals("sotto $piano", 1, colori().size)
+        }
+        takeScreenshot().writeToTestStorage("elenco-sopra-la-casa")
+    }
+
     /** Aspetta che il comando sia finito, e dà ciò che ha stampato. */
     private fun shell(comando: String) = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(comando)
         .let { ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().use { r -> r.readText() } }
