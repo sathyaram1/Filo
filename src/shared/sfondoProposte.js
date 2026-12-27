@@ -27,16 +27,22 @@
     regola.textContent = src.map((x) => `.filo-galleria-img[data-sfondo][src="${x}"] { outline-color: var(--sn-accent); }`).join('\n');
   }
 
+  // Una foto della chat è piccola: prenderla intera può durare qualche secondo.
+  const attesa = (img) => { if (!img.dataset.sfondo && !img.dataset.generata) avvisa('Prendo la foto a tutto schermo…'); };
+
   async function metti(img) {
     const src = img.getAttribute('src') || '';
-    const r = await chiedi({ type: MSG.SFONDO_HOME_IMPOSTA, rif: src }, 'Non sono riuscito a cambiare lo sfondo: riprova.');
-    if (!r) return;
+    attesa(img);
+    const r = await chiedi({ type: MSG.SFONDO_HOME_IMPOSTA, voce: R.voceDi(img) }, 'Non sono riuscito a cambiare lo sfondo: riprova.');
+    if (!r || !r.rif) return;
     if (r.rif !== src) gemelle.set(r.rif, src);
     segna(r.rif);
+    if (!img.dataset.sfondo) avvisa('È lo sfondo della home.');
   }
 
   async function aggiungi(img) {
     const voce = R.voceDi(img);
+    attesa(img);
     const r = voce && await chiedi({ type: MSG.SFONDO_CAROSELLO, fai: 'aggiungi', voce }, 'Non sono riuscito ad aggiungerla al carosello: riprova.');
     if (!r) return;
     avvisa(r.inMoto
