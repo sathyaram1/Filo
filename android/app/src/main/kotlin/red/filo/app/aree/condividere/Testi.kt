@@ -19,7 +19,7 @@ internal fun inUtf8(da: File, a: File) {
 
 private fun copia(da: File, a: File, come: Charset, severo: Boolean) {
     val azione = if (severo) CodingErrorAction.REPORT else CodingErrorAction.REPLACE
-    da.inputStream().reader(come.newDecoder().onMalformedInput(azione).onUnmappableCharacter(azione)).use { leggi ->
+    InputStreamReader(da.inputStream(), come.newDecoder().onMalformedInput(azione).onUnmappableCharacter(azione)).use { leggi ->
         a.outputStream().bufferedWriter().use { scrivi ->
             val pezzo = CharArray(32_768)
             var primo = true
