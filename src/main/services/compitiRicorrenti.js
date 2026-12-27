@@ -528,7 +528,7 @@ async function perPagina() {
       // La giornata di Filo comincia dopo mezzanotte: col giorno del calendario un giro delle due sarebbe «domani».
       ultimo: c.ultimo ? { ...c.ultimo, giorno: R().giornoDi(Date.parse(c.ultimo.ts)), costo: s.una(c.ultimo.usd) } : null,
       risultati: bonus
-        ? d.risultati.filter((r) => !r.tolto).map(({ verdetti: _v, versione: _w, detto: _d, ...r }) => { const z = Bonus.certezzaDi({ ...r, verdetti: _v, versione: _w }, d); return { ...r, certezza: z.esito, frase: C().fraseCertezza(z) }; })
+        ? d.risultati.filter((r) => !r.tolto).map(({ verdetti: _v, versione: _w, detto: _d, ...r }) => { const z = Bonus.certezzaDi({ ...r, verdetti: _v }, d, oggi()); return { ...r, certezza: z.esito, frase: C().fraseCertezza(z) }; })
         : C().visibili(c),
       ...(bonus ? { profilo: d.profilo, custodito: Bonus.custodito() } : {}),
     };
