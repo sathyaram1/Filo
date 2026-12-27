@@ -114,7 +114,7 @@ private fun CosaAggiunge(a: Anteprima) {
     if (a.novita.completate > 0) Riga(if (a.novita.completate == 1L) "Si completa 1 voce che hai già" else "Si completano ${a.novita.completate.scritto()} voci che hai già", "Con le etichette e gli orari che qui mancano")
     if (a.impostazioni.tettoPiuBasso) Riga("Il tetto di spesa resta il più basso dei due")
     if (a.cEraGia && a.novita.nuove > 0) Riga("Se avevi tolto qualcosa dopo questa copia, torna")
-    if (a.impostazioni.sconosciute > 0) Riga("${quanteImpostazioni(a.impostazioni.sconosciute)} di una parte di Filo che qui non c'è", "Restano fuori")
+    if (a.impostazioni.sconosciute > 0) Riga("${quanteImpostazioni(a.impostazioni.sconosciute)} di una parte di Filo che qui non c'è", if (a.impostazioni.sconosciute == 1) "Resta fuori" else "Restano fuori")
     val daRiaccendere = when (a.impostazioni.daRiaccendere) { 0 -> ""; 1 -> " e una voce che manda dati fuori dal telefono"; else -> " e ${a.impostazioni.daRiaccendere} voci che mandano dati fuori dal telefono" }
     Riga("Da rimettere a mano", "La chiave, i permessi del telefono$daRiaccendere")
 }
