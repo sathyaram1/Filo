@@ -535,7 +535,7 @@ class Motore internal constructor(
                     daAssestare = true
                     ultima = null
                     if (!aspettaChe(pacchetto, vivo)) partito = Risposta(Esito.NON_RIUSCITO, "${portiere.nome(pacchetto)} non è comparsa")
-                    partito!!
+                    partito
                 }
             }
             if (risposta.esito != Esito.FERMATO) segna(portiere.nome(pacchetto), if (risposta.esito == Esito.FATTO) "Aperta" else "Non aperta", risposta)
