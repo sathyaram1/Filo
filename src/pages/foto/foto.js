@@ -98,10 +98,13 @@
   }
 
   // La stessa foto aperta anche in un'altra scheda: tornando qui si rilegge com'è adesso.
+  let rileggendo = false;
   async function rileggi() {
-    if (!id || document.hidden || !lettore.sessione()) return;
+    if (!id || rileggendo || !lettore.sessione()) return;
+    rileggendo = true;
     const r = await disco('mia');
-    if (r && r.ok && !r.si) apri();
+    if (r && r.ok && !r.si) await apri();
+    rileggendo = false;
   }
   window.addEventListener('focus', rileggi);
   try { chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.TAB_IN_VISTA && m.inVista) rileggi(); }); } catch (_) {}
