@@ -166,6 +166,7 @@ async function apri(sender) {
 }
 
 function salva(a, stato) {
+  a.durata = L().daRicordare(stato).durata || a.durata || 0;
   if (a.incognito) return { ok: true };
   ricorda(a.id, a.url, stato);
   return { ok: true };
