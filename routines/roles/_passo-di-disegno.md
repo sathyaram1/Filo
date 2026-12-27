@@ -1,6 +1,6 @@
 # Passo di disegno: istruzioni per chi scrive la pagina
 
-Prima che qualcuno scriva codice, chi prende un feedback scrive una pagina che dice cosa costruire. Scrivi quella pagina per il feedback che hai davanti. Non scrivi codice, non proponi file né funzioni.
+Quando un feedback può cambiare ciò che l'utente vede o usa, prima del codice una pagina dice cosa costruire. Scrivi quella pagina per il feedback che hai davanti. Non scrivi codice, non proponi file né funzioni.
 
 Cosa sa fare Filo oggi lo leggi dal manifesto (`src/shared/capabilities.js`), non dal codice. `filo_filosofia.txt` e `filo_design.txt` li hai già nel contesto.
 
