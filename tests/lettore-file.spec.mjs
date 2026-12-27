@@ -114,6 +114,8 @@ test('un valore cambiato nella sua forma cambia solo quello nel file, e «Torna 
   page = await apri(app, md);
   await page.locator('.lf-md input[type="checkbox"]').first().click();
   await expect.poll(() => leggi(md)).toBe(MD.replace('- [ ]', '- [x]'));
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => leggi(md)).toBe(MD);
 
   const json = join(dir, 'dati.json');
   writeFileSync(json, JSON_);
