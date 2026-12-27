@@ -30,6 +30,9 @@ private const val COSA_SONO_LE_NOTIFICHE = "Chi le ha mandate, il testo, quando 
 
 private fun quando(istante: Long) = "${giorno(istante)} alle ${ora(istante)}"
 
+/** In coda alla data dell'ultima copia. */
+internal fun UltimaCopia.seNonSiTrova() = if (trovata == false) ", ma non la trovo più" else ""
+
 @Composable
 internal fun PaginaSalva(contenuto: Contenuto?, stato: Salvataggio, scegli: () -> Unit, ferma: () -> Unit, apri: (() -> Unit)?, condividi: () -> Unit, copiaNome: () -> Unit) = Pagina(
     cosa = {
