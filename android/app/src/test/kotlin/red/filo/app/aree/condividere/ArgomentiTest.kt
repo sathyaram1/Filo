@@ -199,7 +199,7 @@ class ArgomentiTest {
     }
 
     @Test
-    fun `la stessa cosa due volte si vede una volta,e tolta si rimette col suo file`() {
+    fun `la stessa cosa due volte si vede una volta, e tolta si rimette col suo file`() {
         condividi("a.txt", "uguale")
         finite()
         condividi("b.txt", "uguale")
