@@ -359,6 +359,17 @@ const privacyMassima = async (app) => {
   await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { mode: 'privacy' } } }));
   await expect.poll(() => app.evaluate(() => globalThis.__filoCookies.currentMode(false)), { timeout: 5000 }).toBe('privacy');
 };
+const guardaSeCopre = (app) => app.evaluate(({ BrowserWindow }) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  globalThis.__coperta = [];
+  setInterval(() => {
+    for (const t of tm.inGiudizio) {
+      const b = t.view.getBounds();
+      if (t.view.getVisible() && b.width > 0 && b.height > 0) globalThis.__coperta.push(t.view.webContents.getURL());
+    }
+  }, 20);
+});
+const coperta = (app) => app.evaluate(() => [...new Set(globalThis.__coperta)]);
 const APERTURE = {
   'una finestra che resta della pagina': (u) => `window.open('${u}')`,
   'una finestra senza legame': (u) => `window.open('${u}','_blank','noopener')`,
