@@ -269,6 +269,11 @@
       return { t: testo(x.f, r, c).slice(0, MISURATO), b: !!(s && s[c] != null && stileDi(s[c]).b) };
     };
     function daMisurare(x, c, primo) {
+      const k = `${c}:${primo}`;
+      if (!x.misure.has(k)) x.misure.set(k, trovaDaMisurare(x, c, primo));
+      return x.misure.get(k);
+    }
+    function trovaDaMisurare(x, c, primo) {
       const { f } = x;
       const trovati = [];
       const guarda = (r) => { const t = testo(f, r, c); if (t) trovati.push([spanna(t.slice(0, MISURATO)), r]); };
