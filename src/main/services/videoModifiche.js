@@ -42,13 +42,22 @@ function filtri(m, formato) {
   return f;
 }
 
-const codifica = (m) => (m.qualita === 'leggera'
-  ? ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', '1200k', '-maxrate', '1500k', '-bufsize', '3000k', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k']
-  : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', m.qualita === 'massima' ? '16' : '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k']);
+// La banda del file di partenza in kbit al secondo, 0 se non si sa.
+const bandaDi = (peso, durata) => (peso > 0 && durata > 0 ? (peso * 8) / durata / 1000 : 0);
+
+function codifica(m, banda) {
+  if (m.qualita !== 'leggera') return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', m.qualita === 'massima' ? '16' : '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k'];
+  // Un margine sotto la partenza: ricodificando, la banda chiesta si supera di poco. Più veloce, gli stessi byte in meno tempo.
+  const tetto = banda > 0 ? Math.min(LEGGERA_KBPS, banda * 0.92 * (m.velocita || 1)) : LEGGERA_KBPS;
+  const audio = Math.round(Math.min(96, Math.max(32, tetto / 4)));
+  const video = Math.round(Math.max(40, tetto - audio));
+  return ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', `${video}k`, '-maxrate', `${Math.round(video * 1.25)}k`, '-bufsize', `${Math.round(video * 2.5)}k`,
+    '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', `${audio}k`];
+}
 
 // Si ricodifica sempre: un taglio senza ricodifica parte dal fotogramma chiave prima, cioè fino a secondi prima del momento.
-// Senza `da` e `a` è il video intero.
-function argomentiTaglio({ ingresso, uscita, da = null, a = null, formato, modifiche = {} }) {
+// Senza `da` e `a` è il video intero. `banda`: quella del file di partenza (bandaDi).
+function argomentiTaglio({ ingresso, uscita, da = null, a = null, formato, modifiche = {}, banda = 0 }) {
   const m = pulisci(modifiche);
   const pezzo = Number.isFinite(da) && Number.isFinite(a);
   const vf = filtri(m, formato);
