@@ -26,7 +26,7 @@ internal fun elencoCheScorre(vararg figli: Grezzo) = Grezzo("android.widget.List
 internal fun schermata(vararg figli: Grezzo) = Grezzo("android.widget.FrameLayout", fondo = 2000, figli = figli.toList())
 
 /** La chat di quasi tutte le prove: con Giulia, e «arrivo alle 9» già nel campo. */
-internal fun chat(scritto: String? = "arrivo alle 9", conChi: String = "Giulia Bruni") = schermata(titolo(conChi), campo("Messaggio", scritto, "messaggio"), tasto("Invia", "invia"))
+internal fun chat(scritto: String? = "arrivo alle 9", conChi: String = "Giulia Bruni", ultimo: String = "a che ora?") = schermata(titolo(conChi), elencoCheScorre(testo(ultimo)), campo("Messaggio", scritto, "messaggio"), tasto("Invia", "invia"))
 
 /** Un telefono con dentro ciò che gli si dice. [letture] e [fatti]: cosa gli è stato chiesto davvero. */
 internal class TelefonoFinto(var davanti: String = CHAT, var schermata: Grezzo) : Telefono {
