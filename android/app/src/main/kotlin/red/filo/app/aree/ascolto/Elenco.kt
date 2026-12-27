@@ -85,7 +85,7 @@ internal fun Elenco(servizi: Servizi, data: LocalDate, righe: List<RigaNotifica>
     nuove.forEach { if (it.id !in nuoveViste) nuoveViste += it.id }
 
     Column(Modifier.fillMaxSize()) {
-        MessaggioDelFilo(CosaNelFilo.Nota("${data.inTesta()} ·" + quanteNotifiche(righe.size)))
+        MessaggioDelFilo(CosaNelFilo.Nota("${data.inTesta()} · " +quanteNotifiche(righe.size)))
         LazyColumn(Modifier.weight(1f)) {
             forma.forEach { pezzo ->
                 when (pezzo) {
