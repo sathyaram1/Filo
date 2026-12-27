@@ -84,7 +84,7 @@
     // #3498 — il giro di immagini sullo sfondo: gli id sono quelli che danno web(immagini), web(disegna) e file(foto).
     CAROSELLO: {
       via: ['impostazioni', 'carosello'], risultato: true,
-      description: 'fa girare lo sfondo della home fra più immagini: id già trovati o una cartella (aggiungi: oltre a quelle che ci sono), ogni quanto, spegni.',
+      description: 'lo sfondo della home gira fra più immagini: id già trovati o una cartella.',
       properties: { immagini: LISTA(), cartella: S(), aggiungi: B(), ogni: S({ enum: OGNI_GIRO }), spegni: B() }, required: [],
     },
     PULSANTE_PREFERENZE: {
