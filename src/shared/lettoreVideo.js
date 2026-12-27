@@ -180,8 +180,18 @@
     return { ok: true, comando: out };
   }
 
+  // Il peso previsto in byte, 0 se non si sa: «leggera» ha una banda fissa, gli altri seguono il peso di partenza.
+  const LEGGERA_KBPS = 1300;
+  function pesoStimato({ secondi: s = 0, durata = 0, peso = 0, qualita = 'normale', velocita = 1 }) {
+    const dura = (Number(s) || 0) / (Number(velocita) || 1);
+    if (!(dura > 0)) return 0;
+    if (qualita === 'leggera') return Math.round(dura * LEGGERA_KBPS * 125);
+    if (!(durata > 0) || !(peso > 0)) return 0;
+    return Math.round(peso * (dura / durata) * (qualita === 'massima' ? 1.6 : 1));
+  }
+
   global.SN_LETTORE_VIDEO = Object.freeze({
-    ESTENSIONI, DEL_BROWSER, VELOCITA, PAUSE_RIPETI, PROPOSTE, STRUMENTI, COMANDI, DI_SERIE, PEZZI_MAX,
+    pesoStimato, ESTENSIONI, DEL_BROWSER, VELOCITA, PAUSE_RIPETI, PROPOSTE, STRUMENTI, COMANDI, DI_SERIE, PEZZI_MAX,
     estensione, eVideo, daProvare, tempo, secondi, riprendiDa, trattoRipetuto, proposteVere, disposizione, sposta, pezzoValido, daRicordare, comando,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
