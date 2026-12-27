@@ -14,7 +14,7 @@ import red.filo.app.comune.componenti.AmbienteFilo
 private fun il(anno: Int, mese: Int, giorno: Int) = LocalDate.of(anno, mese, giorno).atTime(21, 14).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 private val Pieno = Contenuto(
-    TABELLE.zip(listOf(312L, 112_480L, 9_804L, 41L, 1_204L, 1L, 230L)).map { (tabella, righe) -> Conto(tabella, righe, righe * 160, il(2025, 4, 14), il(2025, 12, 12), "$righe") },
+    TABELLE.zip(listOf(312L, 112_480L, 9_804L, 41L, 1_204L, 1L, 230L, 242L, 3L)).map { (tabella, righe) -> Conto(tabella, righe, righe * 160, il(2025, 4, 14), il(2025, 12, 12), "$righe") },
     List(8) { "prova.$it" to "1" },
 )
 private fun copia(trovata: Boolean) = UltimaCopia(il(2025, 12, 1), "Filo 2025-12-01 21.14.zip", Uri.EMPTY, 112_140, "vecchia", trovata)
