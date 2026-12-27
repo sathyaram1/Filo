@@ -43,7 +43,7 @@ for (const [cosa, testo, c, atteso] of [
 test('un importo si trova comunque lo si scriva, e solo quello', async () => {
   const v = await apri('Data;Descrizione;Importo\n04/01/2025;Stipendio;1.621,17\n05/01/2025;Affitto;-16,21\n', 'movimenti.csv');
   v.vista(0, {});
-  const trova = (parola) => v.cerca(parola).trovate.map((t) => t.r);
+  const trova = (parola) => v.cerca(parola).righe.map((t) => t.r);
   for (const parola of ['1621,17', '1.621,17', '1621.17']) assert.deepEqual(trova(parola), [1], parola);
 });
 
