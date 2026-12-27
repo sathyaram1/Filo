@@ -211,7 +211,7 @@
       anteprima = null;
       const prima = storia;
       storia = M.aggiungi(storia, s, nomePasso);
-      if (storia !== prima) { conserva(); try { opts.passo && opts.passo(); } catch (_) {} }
+      if (storia !== prima) { conserva(); try { opts.passo && opts.passo(0); } catch (_) {} }
       cambiato();
       return storia !== prima;
     }
