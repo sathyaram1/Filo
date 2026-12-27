@@ -197,7 +197,20 @@ test('l\'interruttore: spenta non entra niente e le voci di prima restano; solo 
   assert.equal((await copiato('da fuori', { via: 'paste' })).tenuta, false);
   await copiato('copiata in Filo', { da: 'filo' });
   assert.deepEqual(await testi(), ['copiata in Filo', 'di prima']);
-  await impostazione('tutti');
+  await impostazione({});
+});
+
+test('una voce nascosta torna in vista se la si ricopia, e rimetterla negli appunti dalla Sicurezza la lascia nascosta', async () => {
+  const viste = async () => A.inVista(await A.leggi()).map((v) => v.text);
+  for (const via of ['guardia', 'paste', '']) {
+    await A.svuota();
+    await copiato('segreta', { da: 'filo' });
+    await A.nascondi((await A.leggi()).map(A.chiaveDi), 5);
+    await copiato('segreta', { via: 'cronologia', da: 'filo' });
+    assert.deepEqual(await viste(), []);
+    await copiato('segreta', { via, da: 'filo' });
+    assert.deepEqual(await viste(), ['segreta'], via);
+  }
 });
 
 test('la formattazione di una voce entra pulita, e solo se dice più del testo', async () => {
