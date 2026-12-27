@@ -246,7 +246,7 @@
       id: 'file-della-pagina', nome: 'Il sito di un’immagine o di un video',
       base: [], indirizzo: 'il sito che ospita il file',
       quando: 'funzione',
-      occasione: 'quando salvi, copi, fai descrivere o controlli l’origine di un’immagine o di un video della pagina',
+      occasione: 'quando salvi, copi, fai descrivere o controlli l’origine di un’immagine o di un video della pagina, e quando il lettore video ne mostra le figurine o il peso',
       riceve: 'la richiesta del file, con i soli cookie che quel sito concederebbe alla pagina e al massimo l’indirizzo del sito della pagina, dalla rete della scheda',
       frase: 'Filo lo chiede al sito che lo ospita',
       dove: ['src/main/services/handlers/misc.js', 'src/content/actions.js', 'src/content/trascriviMediaPagina.js', 'src/main/services/perContoDellaScheda.js', 'src/main/services/riprovaConPagina.js'], prova: ["credenziali: 'include'", 'fetch(src)', 'useSessionCookies', 'opzioniPerByte('],
