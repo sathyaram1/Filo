@@ -109,10 +109,7 @@
       let letto = S.testoAlModello(oscuro, LETTI_MAX);
       let r = null;
       for (let k = 0; k < 3; k++) {
-        const messages = [
-          { role: 'system', content: SISTEMA },
-          { role: 'user', content: `Nome: ${d.nome()}${d.lingua() ? `\nTipo: ${d.lingua()}` : ''}\n${S.avvisoTaglio(letto)}\n${E.imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: letto.testo })}` },
-        ];
+        const messages = global.SN_PROMPT_SPIEGA_FILE({ nome: d.nome(), lingua: d.lingua(), avviso: S.avvisoTaglio(letto), testo: letto.testo });
         r = await d.chiedi({ messages });
         if (r && r.ok) break;
         const corto = S.rilettoDopoRifiuto(oscuro, letto, r, JSON.stringify(messages).length);
