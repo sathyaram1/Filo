@@ -9,6 +9,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
+import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.testoIntero
 
 // Come le cose dei contratti stanno in una colonna. Ciò che è già scritto sui telefoni si deve leggere per sempre: un campo
