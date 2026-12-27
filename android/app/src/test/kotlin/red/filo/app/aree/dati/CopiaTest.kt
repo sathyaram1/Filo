@@ -307,8 +307,6 @@ class CopiaTest {
 
     private inline fun misurata(cosa: () -> Unit): Long { val da = System.nanoTime(); cosa(); return (System.nanoTime() - da) / 1_000_000 }
 
-    private suspend fun Archivio.openHelperPieno(quante: Int) = androidx.room.withTransaction(this) { repeat(quante) { notifiche().aggiungi(notifica(it)) } }
-
     /** Chi aggiunge una tabella all'archivio e non la dice in Tabelle.kt la perderebbe a ogni copia. */
     @Test
     fun `ogni tabella dell'archivio esce, rientra e si cancella`() {
