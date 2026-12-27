@@ -104,7 +104,7 @@
           return;
         }
         if (!tokenDaSalvare.has(name)) tokenInCorso.delete(name);
-        renderTokenRow(name); // canonicizza al valore effettivo
+        renderTokenRow(name); // canonicalizza al valore effettivo
       });
       row.appendChild(input);
 
