@@ -123,6 +123,9 @@ internal fun SchermataArgomento(servizi: Servizi, argomento: String?) {
                 ).takeIf { nellaBarra != null && tutte > 1 }
             }
             val file = argomenti.copia(allegato.chi)
+            val testo by produceState<PagineDiTesto?>(null, file, allegato.dimensione) {
+                if (allegato.tipo != PDF) value = withContext(Dispatchers.IO) { runCatching { PagineDiTesto(file) }.getOrNull() }
+            }
             Elenco(testa) {
                 if (nellaBarra != null) {
                     items(pezzi.size) { i -> RigaDiTesto(if (pezzi[i] == 1..tutte) "Tutte le pagine" else pezzi[i].inFrase(), accesa = pezzi[i] == lette) { leggi(pezzi[i]) } }
