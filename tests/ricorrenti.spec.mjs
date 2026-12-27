@@ -301,6 +301,40 @@ test('un giro legge le pagine come le vede chiunque, porta tutte le novità di u
   await page.screenshot({ path: `${SHOTS}/ricorrenti-spenta.png` });
 });
 
+test('con venti compiti il clic sull’ultimo ne mostra la scheda, le cadenze si cambiano da tastiera, e chi chiede i bonus nella casella arriva al cerca bonus', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await prepara(app);
+  await app.evaluate(async () => { for (let i = 1; i <= 20; i++) await globalThis.SN_COMPITI_RICORRENTI_MAIN.crea({ titolo: `Compito numero ${i}`, testo: 'Cerca.', cadenza: 'giorno' }); });
+  const page = await openTab(PAGINA);
+  const titolo = page.locator('#scheda h2');
+  await compito(page, 'Compito numero 20').click();
+  await expect(titolo).toHaveText('Compito numero 20');
+  await expect(titolo).toBeInViewport();
+  await page.screenshot({ path: `${SHOTS}/ricorrenti-tanti.png` });
+
+  await page.locator('.ric-cadenze input').first().focus();
+  for (const [nome, id] of [['Ogni settimana', 'settimana'], ['Ogni mese', 'mese']]) {
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await compiti(app)).find((c) => c.titolo === 'Compito numero 20').cadenza).toBe(id);
+    await expect(page.locator('.ric-cadenze label', { hasText: nome }).locator('input')).toBeFocused();
+  }
+
+  // Stretta, la scheda sta sotto l'elenco.
+  await page.setViewportSize({ width: 700, height: 700 });
+  await compito(page, 'Compito numero 15').click();
+  await expect(titolo).toHaveText('Compito numero 15');
+  await expect(titolo).toBeInViewport();
+
+  // Le parole passano nella casella dei bonus e aspettano: prima si legge cosa ne fa Filo.
+  await copione(app, 'scrittura', [[s('cerca_bonus', {})]]);
+  await page.locator('#detto').fill('dimmi i bonus che mi spettano: ISEE 12.300 e un figlio disabile');
+  await page.locator('#detto').press('Enter');
+  await expect(page.locator('#bonusDetto')).toHaveValue('dimmi i bonus che mi spettano: ISEE 12.300 e un figlio disabile');
+  await expect(page.locator('#detto')).toHaveValue('');
+  expect(await chiamate(app, 'avvio')).toHaveLength(0);
+  expect((await compiti(app)).filter((c) => c.tipo === 'utente')).toHaveLength(20);
+});
+
 test('i dati dei bonus: quello che è scritto conta anche senza Invio, cancellati non tornano, ed eliminare chiede prima', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   await prepara(app);
