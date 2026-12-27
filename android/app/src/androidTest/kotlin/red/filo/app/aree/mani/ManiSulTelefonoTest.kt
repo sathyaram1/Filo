@@ -68,7 +68,14 @@ class ManiSulTelefonoTest {
     private fun tocca(testo: String) {
         // Una risposta nasce grigia, contro i tocchi troppo svelti: lo dice il tasto, non la scritta che ci sta dentro.
         finche("si può toccare «$testo»") { nodo(testo)?.let { n -> generateSequence(n) { it.parent }.all { it.isEnabled } } == true }
-        val dove = Rect().also(nodo(testo)!!::getBoundsInScreen)
+        // Se copre l'elemento la striscia passa in basso: un dito vero arriva quando è già ferma.
+        var dove = Rect()
+        finche("«$testo» sta fermo") {
+            val prima = Rect(dove)
+            Thread.sleep(400)
+            dove = Rect().also { nodo(testo)?.getBoundsInScreen(it) }
+            !dove.isEmpty && dove == prima
+        }
         shell("input tap ${dove.centerX()} ${dove.centerY()}")
     }
 
