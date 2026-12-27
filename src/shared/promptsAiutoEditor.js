@@ -43,8 +43,8 @@
           : '');
     },
 
-    // #1435 — il file di codice aperto nella vista codice dell'Editor: l'Aiuto lo legge e lo cambia con sostituzioni
-    // esatte, che la pagina applica come una modifica annullabile (src/pages/editor/codice.js).
+    // Il file di testo o di codice aperto nel lettore: si cambia con sostituzioni esatte, che la pagina applica come una
+    // modifica annullabile (src/pages/editor/codice.js). Le password arrivano già tolte (src/shared/segretiFile.js).
     fileCodiceAiuto: (documento) => {
       const nome = String(documento.titolo || '').slice(0, 300);
       const lingua = String(documento.lingua || '').slice(0, 40);
