@@ -420,6 +420,9 @@ class RegistroTest {
     @Test
     fun `quando le regole cambiano si ricopre anche ciò che era già scritto`() = runBlocking<Unit> {
         aggancia()
+        // L'app degli SMS scelta sul telefono: gli elenchi non la conoscono, e il ricontrollo deve saperlo da ciò che è arrivato.
+        arriva(app("ciao", titolo = "Ugo Inventato", pacchetto = "finta.sms", app = "Messaggi", sms = true))
+        servizi.archivio.notifiche().togli(tutte().single().id)
         val giorno = ora.giorno().toString()
         val vecchia = RigaNotifica(chiave = "v", pacchetto = "finta.negozio", app = "Negozio Finto", canale = null, conversazione = null, mittente = null, titolo = "Avviso", testo = "Il codice è 482913", coperta = false, quando = ora, giorno = giorno)
         servizi.archivio.notifiche().aggiungi(vecchia)
