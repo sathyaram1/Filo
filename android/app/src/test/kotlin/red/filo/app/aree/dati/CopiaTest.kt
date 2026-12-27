@@ -137,7 +137,15 @@ class CopiaTest {
         for (chiave in listOf(CHIAVE_INVENTATA, CHIAVE_DI_UN_ALTRO)) assertFalse("nel file c'è $chiave", chiave in dentro)
         assertTrue(CHIAVE_TOLTA in dentro && "ci sei alle 2?" in dentro)
 
+        val (esito, conti) = dalComputer(copia)
+        assertEquals(conti, 0, esito)
+        assertTrue(conti, Regex("notifiche +3 +dal 20").containsMatchIn(conti) && Regex("impostazioni +2").containsMatchIn(conti))
+        assertEquals(1, dalComputer(nuovoFile().apply { writeBytes(copia.readBytes().copyOf(1_000)) }).first)
+
+        val componenti = ComponentiAndroid(contesto)
+        listOf(Componente.CASA, Componente.ASCOLTO).forEach(componenti::accendi)
         telefonoVuoto()
+        assertEquals("non riprende a raccogliere, e il tasto casa resta", listOf(Componente.CASA), Componente.entries.filter(componenti::acceso))
         assertTrue(tutto().values.all { it.isEmpty() })
         assertEquals(listOf("carta", 20, ""), listOf(SFONDO, TETTO, CHIAVE).map { servizi.impostazioni.leggi(it) })
 
