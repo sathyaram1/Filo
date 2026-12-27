@@ -72,7 +72,7 @@ fun ElencoDelGiorno(servizi: Servizi, giorno: String) {
 @Composable
 internal fun Elenco(servizi: Servizi, data: LocalDate, righe: List<RigaNotifica>, buchi: List<RigaBuco>, aperti: List<String> = emptyList()) {
     val registro = remember(servizi) { Ascolto.registro(servizi) }
-    // La forma è quella di quando si è aperto: ciò che arriva intanto va in cima, e niente si sposta sotto il dito.
+    // La forma è quella di quando si è aperto: ciò che arriva intanto va in fondo, e niente si sposta sotto il dito.
     val forma = remember(data) { elencoDelGiorno(righe, buchi) }
     val viste = remember(forma) { forma.flatMapTo(mutableSetOf()) { p -> if (p is PezzoDelGiorno.Di) p.righe.map { it.id } else emptyList() } }
     val bucoVisto = remember(forma) { forma.mapNotNullTo(mutableSetOf()) { (it as? PezzoDelGiorno.Buco)?.buco?.id } }
