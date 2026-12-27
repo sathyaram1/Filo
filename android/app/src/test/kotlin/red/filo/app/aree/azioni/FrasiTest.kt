@@ -186,5 +186,7 @@ class FrasiTest {
         chiede(Messaggio.DellUtente("avvisami fra venti minuti")).toList()
         chiede(Messaggio.DellUtente("chi era Volta?")).toList()
         assertEquals(3, vero.richieste.size)
+        vero.limiti = LimitiDelModello(pagine = 100)
+        assertEquals("quanto ci sta lo dice il modello vero", 100, modello.limiti.pagine)
     }
 }
