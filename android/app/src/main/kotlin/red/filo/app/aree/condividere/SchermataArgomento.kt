@@ -112,7 +112,7 @@ internal fun SchermataArgomento(servizi: Servizi, argomento: String?) {
             if (strisce > 1) Elenco(testa) { items(strisce) { StrisciaDellaFoto(file, it, strisce) } }
             else Column(Modifier.fillMaxSize()) {
                 testa()
-                Foto(file, allegato, Modifier.weight(1f))
+                key(file) { Foto(file, finite, Modifier.weight(1f)) }
             }
         }
         is Allegato.File -> {
