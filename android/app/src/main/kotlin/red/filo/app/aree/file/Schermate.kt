@@ -123,12 +123,15 @@ internal fun SchermataRinomina(servizi: Servizi, trovafile: Trovafile, argomento
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Spacer(Modifier.weight(1f))
-        RigaDiTesto(file.nome, icona = Miniature.di(file), nomeDiFile = true, alTocco = null)
-        no?.let { BasicText(it, Modifier.padding(horizontal = Tema.margine, vertical = 8.dp), style = Tema.testoTenue.copy(color = Tema.accento)) }
-        Barra(bozza, ::rinomina, Modifier.padding(Tema.margine), invito = "Nome nuovo")
-    }
+    PaginaRinomina(file.nome, Miniature.di(file), bozza, no, ::rinomina)
+}
+
+@Composable
+internal fun PaginaRinomina(nome: String, icona: Painter, bozza: Bozza, no: String?, alInvio: () -> Unit) = Column(Modifier.fillMaxSize()) {
+    Spacer(Modifier.weight(1f))
+    RigaDiTesto(nome, icona = icona, nomeDiFile = true, alTocco = null)
+    no?.let { BasicText(it, Modifier.padding(horizontal = Tema.margine, vertical = 8.dp), style = Tema.testoTenue.copy(color = Tema.accento)) }
+    Barra(bozza, alInvio, Modifier.padding(Tema.margine), invito = "Nome nuovo")
 }
 
 private const val NON_LASCIA = "Android non mi lascia cambiare questo nome"
