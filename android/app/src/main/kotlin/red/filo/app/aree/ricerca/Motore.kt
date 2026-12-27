@@ -85,6 +85,9 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
 
         /** Di una persona ogni nome è l'inizio: chi la cerca per cognome non sa quale dei due viene prima in rubrica. */
         val diPersona = voce.tipo.diPersona
+
+        /** «Fotocamera» dentro un'app non vale quanto la Fotocamera: decine di app hanno scorciatoie con gli stessi nomi. */
+        val daUnApp = voce.tipo == TipoDiVoce.APP && voce.apri is Apertura.Scorciatoia
     }
 
     // Un evento del filo si ordina per quanto è recente, e quello lo dice già il suo peso.
