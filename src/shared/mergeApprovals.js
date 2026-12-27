@@ -1,33 +1,6 @@
-// L'AVVISO DELLE FUSIONI IN ATTESA — superficie dell'owner, un pezzo solo.
-//
-// PERCHÉ ESISTE
-//   Il controllo deterministico di sicurezza del server blocca le fusioni che
-//   toccano le aree protette: le guardie, gli automatismi, le regole del
-//   database, le chiavi, l'aggiunta di dipendenze. È giusto per il lavoro delle
-//   automazioni — codice scritto da un'IA a partire da testo di sconosciuti.
-//
-//   Il lavoro LOCALE dell'owner però ci cade dentro quasi sempre, perché in
-//   locale si lavora proprio su quelle cose. Il blocco non è un rifiuto secco:
-//   il server apre una richiesta che aspetta il sì dell'owner, QUI. Da #908 il
-//   lavoro locale di una pratica provata non la apre: fonde e registra i blocchi.
-//
-// DOVE VIVE (contratto 2026-09-13)
-//   Solo in Gestione, mai sulla home. Una richiesta con la sua pratica si apre
-//   dal quadrato rosso della scheda, che sta in cima ai Ricevuti; una senza
-//   (il lavoro locale di `npm run finish`) sta in cima ad Automazioni.
-//   Dal #489 le stesse card si disegnano anche nella pagina da browser (site/approvazioni): è la via
-//   d'uscita per il giorno in cui Filo non parte, non un secondo posto da guardare.
-//
-//   Il modulo resta separato dalla pagina perché tiene insieme le rese — le
-//   card da decidere e la traccia delle decisioni passate (Log) — e la parte
-//   PURA che gli unit test coprono.
-//
-//   Le frasi che spiegano COSA è stato bloccato NON stanno qui: le manda il
-//   server, che è l'unico posto dove la tabella dei controlli vive. Questo file
-//   le mostra e basta — e se una voce arrivasse senza frase, mostra il nome
-//   grezzo invece di nascondere il blocco.
-//
-// Stile: src/styles/mergeApprovals.css.
+// Le fusioni ferme al cancello (L5) che aspettano l'owner, e la traccia di quelle decise. In Gestione e, per il giorno
+// in cui Filo non parte, nella pagina da browser (site/approvazioni). Le frasi che dicono cosa ha fermato le scrive il
+// server (`frasi`, #3433); una richiesta di prima mostra i suoi `blocks`. Stile: src/styles/mergeApprovals.css.
 
 (function (global) {
   'use strict';
