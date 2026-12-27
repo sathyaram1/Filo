@@ -116,7 +116,8 @@ private fun RigaDelTrovatore(comandi: Comandi, riga: RigaInPiu) {
     if (riga.alTocco == null) {
         BasicText(riga.testo, Modifier.fillMaxWidth().padding(horizontal = Tema.margine, vertical = 8.dp), style = Tema.testoTenue.sulloSfondo())
     } else {
-        RigaDiTesto(riga.testo, sotto = riga.dettaglio, icona = riga.icona?.invoke(), menu = riga.menu, alVia = riga.alVia) { comandi.segui(riga) }
+        // Dice cosa succede a chi la tocca: tagliata, un sì sarebbe al buio.
+        RigaDiTesto(riga.testo, sotto = riga.dettaglio, icona = riga.icona?.invoke(), intera = true, menu = riga.menu, alVia = riga.alVia) { comandi.segui(riga) }
     }
 }
 
