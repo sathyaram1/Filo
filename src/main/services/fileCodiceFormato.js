@@ -25,27 +25,62 @@ function decodifica(buf) {
     if (corpo.subarray(0, 64 * 1024).includes(0)) return { ok: false, motivo: 'binario' };
     if (!utf8Valido(corpo)) codifica = 'latin1';
   }
-  const grezzo = corpo.toString(codifica);
-  const crlf = (grezzo.match(/\r\n/g) || []).length;
-  const lf = (grezzo.match(/\n/g) || []).length - crlf;
-  const eol = crlf > lf ? '\r\n' : '\n';
-  return { ok: true, testo: grezzo.replace(/\r\n/g, '\n'), formato: { codifica, bom, eol } };
+  const grezzo = codifica === 'latin1' ? daWindows(corpo.toString('latin1')) : corpo.toString(codifica);
+  const conta = { '\n': 0, '\r\n': 0, '\r': 0 };
+  for (const [x] of grezzo.matchAll(A_CAPO)) conta[x] += 1;
+  const eol = conta['\r\n'] > conta['\n'] ? '\r\n' : (conta['\r'] && !conta['\n'] && !conta['\r\n'] ? '\r' : '\n');
+  const misti = Object.values(conta).filter(Boolean).length > 1;
+  return { ok: true, testo: grezzo.replace(A_CAPO, '\n'), formato: { codifica, bom, eol, ...(misti ? { misti } : {}) } };
 }
+const A_CAPO = /\r\n|\r|\n/g;
+
+// I ventisette segni che Windows mette dove latin1 non ha niente (€, le virgolette curve): un CSV di Excel li ha.
+const WINDOWS = { 0x80: '€', 0x82: '‚', 0x83: 'ƒ', 0x84: '„', 0x85: '…', 0x86: '†', 0x87: '‡', 0x88: 'ˆ', 0x89: '‰', 0x8a: 'Š', 0x8b: '‹', 0x8c: 'Œ', 0x8e: 'Ž',
+  0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x95: '•', 0x96: '–', 0x97: '—', 0x98: '˜', 0x99: '™', 0x9a: 'š', 0x9b: '›', 0x9c: 'œ', 0x9e: 'ž', 0x9f: 'Ÿ' };
+const VERSO_WINDOWS = new Map(Object.entries(WINDOWS).map(([n, c]) => [c, String.fromCharCode(Number(n))]));
+const daWindows = (s) => s.replace(/[\x80-\x9f]/g, (c) => WINDOWS[c.charCodeAt(0)] || c);
+const versoWindows = (s) => s.replace(/[^\x00-\xff]/g, (c) => VERSO_WINDOWS.get(c) || c);
 
 function rappresentabileInLatin1(testo) {
   for (let i = 0; i < testo.length; i++) if (testo.charCodeAt(i) > 0xff) return false;
   return true;
 }
 
-// Il Buffer da scrivere, e il formato usato: un carattere che latin1 non sa scrivere (€, un'emoji) porta il file in
-// UTF-8 invece di perderlo.
-function codifica(testo, formato = {}) {
+// Un file con a capo di due specie: le righe rimaste uguali in testa e in coda tengono il loro, quelle in mezzo
+// prendono il più usato. `prima` è il file com'è sul disco.
+function conGliACapoDiPrima(testo, prima, eol) {
+  const pezzi = (s) => { const out = []; let da = 0; for (const m of s.matchAll(A_CAPO)) { out.push([s.slice(da, m.index), m[0]]); da = m.index + m[0].length; } out.push([s.slice(da), '']); return out; };
+  const vecchie = pezzi(prima);
+  const nuove = testo.split('\n');
+  let testa = 0;
+  while (testa < nuove.length - 1 && testa < vecchie.length - 1 && nuove[testa] === vecchie[testa][0]) testa++;
+  let coda = 0;
+  while (coda < nuove.length - testa - 1 && coda < vecchie.length - testa - 1
+    && nuove[nuove.length - 1 - coda] === vecchie[vecchie.length - 1 - coda][0]) coda++;
+  return nuove.map((r, i) => {
+    if (i === nuove.length - 1) return r;
+    if (i < testa) return r + vecchie[i][1];
+    const daFondo = nuove.length - 1 - i;
+    return r + (daFondo < coda ? vecchie[vecchie.length - 1 - daFondo][1] : eol);
+  }).join('');
+}
+
+// Il Buffer da scrivere, e il formato usato: un carattere che la codifica non sa scrivere (un'emoji) porta il file in
+// UTF-8 invece di perderlo. `prima`: i byte sul disco, per un file con a capo misti.
+function codifica(testo, formato = {}, prima = null) {
   const f = { codifica: 'utf8', bom: false, eol: '\n', ...(formato && typeof formato === 'object' ? formato : {}) };
   if (!['utf8', 'latin1', 'utf16le'].includes(f.codifica)) f.codifica = 'utf8';
-  if (f.eol !== '\r\n') f.eol = '\n';
+  if (f.eol !== '\r\n' && f.eol !== '\r') f.eol = '\n';
   let t = String(testo == null ? '' : testo).replace(/\r\n/g, '\n');
-  if (f.eol === '\r\n') t = t.replace(/\n/g, '\r\n');
-  if (f.codifica === 'latin1' && !rappresentabileInLatin1(t)) { f.codifica = 'utf8'; f.bom = false; }
+  if (f.misti && prima) {
+    const corpo = f.bom ? prima.subarray(f.codifica === 'utf8' ? 3 : 2) : prima;
+    const grezzo = corpo.toString(f.codifica);
+    t = conGliACapoDiPrima(t, f.codifica === 'latin1' ? daWindows(grezzo) : grezzo, f.eol);
+  } else if (f.eol !== '\n') t = t.replace(/\n/g, f.eol);
+  if (f.codifica === 'latin1') {
+    const w = versoWindows(t);
+    if (rappresentabileInLatin1(w)) t = w; else { f.codifica = 'utf8'; f.bom = false; }
+  }
   const corpo = Buffer.from(t, f.codifica);
   let out = corpo;
   if (f.bom && f.codifica === 'utf8') out = Buffer.concat([BOM_UTF8, corpo]);
