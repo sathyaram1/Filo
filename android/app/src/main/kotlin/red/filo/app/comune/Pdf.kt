@@ -145,7 +145,7 @@ internal class LettorePdf(private val da: ByteBuffer, var qui: Int = 0, private 
 }
 
 /** Gli oggetti di un PDF, letti quando servono. */
-internal class DocumentoPdf(private val da: ByteBuffer) {
+internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno()) {
     private sealed interface Posto {
         class Qui(val dove: Int) : Posto
         class Dentro(val flusso: Int, val quale: Int) : Posto
