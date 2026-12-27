@@ -411,7 +411,7 @@
     // «Seleziona tutto», dalla scorciatoia o dal menu, il browser lo annuncia sul foglio intero: da solo prenderebbe anche
     // le testate, dove il cursore non può stare, e non selezionerebbe niente.
     let premuto = false;
-    addEventListener('mousedown', () => { premuto = true; }, true);
+    addEventListener('mousedown', (e) => { premuto = !e.button; }, true);
     for (const n of ['mouseup', 'dragend', 'blur']) addEventListener(n, () => { premuto = false; }, true);
     document.addEventListener('selectstart', (e) => {
       if (premuto || ![host, document.body, document.documentElement, document].includes(e.target) || document.querySelector('.dc-velo')) return;
