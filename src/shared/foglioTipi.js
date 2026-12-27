@@ -146,6 +146,9 @@
           : 'In questi numeri non si capisce se il segno divide le migliaia o i decimali: Filo li lascia come testo.',
       };
     }
+    // Chi guarda una colonna quasi tutta di numeri si aspetta la somma: se non c'è, deve sapere perché.
+    if (!codici && numeri + nativi >= pieni * 0.5) return { tipo: 'testo', dubbio: 'Fra questi numeri ci sono anche delle parole: Filo li lascia come testo.' };
+    if (date + dateNative >= pieni * 0.5) return { tipo: 'testo', dubbio: 'Fra queste date ci sono anche delle parole: Filo le lascia come testo.' };
     return { tipo: 'testo' };
   }
 
