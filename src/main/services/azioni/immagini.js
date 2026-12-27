@@ -43,7 +43,7 @@ async function azioneImmaginiWeb(action) {
       : await ImmaginiChat.cerca(query, { tavilyKey });
     return {
       executed: r.ok, kept: true,
-      output: { cerca: query, immagini: r.immagini, provider: r.provider || '', ...(r.reason ? { reason: r.reason } : {}), ...await giro.esito(r.immagini, action.ogni) },
+      output: { cerca: query, immagini: r.immagini, provider: r.provider || '', ...(r.reason ? { reason: r.reason } : {}), ...(r.guasto ? { guasto: true } : {}), ...await giro.esito(r.immagini, action.ogni) },
     };
   } catch (e) {
     return { executed: false, kept: true, output: { cerca: query, immagini: [], ...(modo ? { sfondo: modo } : {}), error: (e && e.message) || String(e) } };
