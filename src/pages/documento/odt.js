@@ -244,14 +244,42 @@
       }
     }
 
+    // Un campo col valore dentro il suo elemento. Senza valore restano gli spazi larghi, come fa Word: si deve poter vedere.
+    const LARGHI = '\u2002'.repeat(5);
+    const scelteDi = (l) => { const s = [...new Set(l.map((x) => (x || '').trim()).filter(Boolean))]; return s.length ? { scelte: s } : {}; };
+    const suoTesto = (n) => [...n.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim();
+    const param = (n, nome) => figli(n, 'param').filter((p) => attr(p, 'field:name') === nome).map((p) => attr(p, 'field:value') || '');
+    function campoDi(n) {
+      switch (n.localName) {
+        case 'placeholder': {
+          if ((attr(n, 'text:placeholder-type') || 'text') !== 'text') return null;
+          const era = n.getAttribute('filo-era');
+          return { testo: n.textContent, vuoto: era == null, nome: (era ?? n.textContent).replace(/^\s*<|>\s*$/g, '') };
+        }
+        case 'text-input': { const nome = attr(n, 'text:description') || ''; const t = n.textContent; return { testo: t, vuoto: !t.trim() || t.trim() === nome.trim(), nome }; }
+        case 'drop-down': {
+          const voci = figli(n, 'label');
+          return { testo: suoTesto(n), vuoto: !voci.some((x) => attr(x, 'text:current-selected') === 'true'), nome: attr(n, 'text:name') || '', ...scelteDi(voci.map((x) => attr(x, 'text:value'))) };
+        }
+        case 'fieldmark': {
+          if (!/FORMDROPDOWN$/.test(attr(n, 'field:type') || '')) return null;
+          const voci = param(n, 'Dropdown_ListEntry');
+          const i = param(n, 'Dropdown_Selected')[0];
+          return { testo: (voci[i || 0] || '').trim(), vuoto: i == null, ...scelteDi(voci) };
+        }
+        default: return null;
+      }
+    }
+
     function pezzi(P) {
       const { r: rBase } = stileDi(P);
       const sp = spazioDi(P);
       const out = [];
       let rev = aperteQui.get(P) || null;
+      let modulo = null;
       const giro = (padre, inf) => {
         const stileCss = css.cssR(inf.r, rBase);
-        const comune = (el) => ({ el, css: stileCss, r: inf.r, link: inf.link, rev: rev || undefined, fermo: false });
+        const comune = (el) => ({ el, css: stileCss, r: inf.r, link: inf.link, rev: rev || undefined, fermo: false, ...inf.campo, ...(modulo ? { modulo } : {}) });
         const uno = (k, el, altro) => out.push({ ...comune(el), k, lun: 1, ...altro });
         for (let n = padre.firstChild; n; n = n.nextSibling) {
           if (n.nodeType === 3) {
