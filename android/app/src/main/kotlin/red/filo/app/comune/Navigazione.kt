@@ -22,10 +22,18 @@ class Navigazione {
         _mosse.update { it + 1 }
     }
 
-    /** Aprire quella che si ha già davanti non la impila due volte. */
+    /**
+     * Aprire quella che si ha già davanti non la impila due volte. Il filo è uno solo: un altro punto prende il posto di
+     * quello di prima, e «indietro» ne esce invece di ripassare per ogni ricerca.
+     */
     fun apri(schermata: String, argomento: String? = null) = muovi { pila ->
         val posto = Posto(schermata, argomento)
-        if (posto == BASE) listOf(BASE) else if (pila.last() == posto) pila else pila + posto
+        when {
+            posto == BASE -> listOf(BASE)
+            pila.last() == posto -> pila
+            schermata == FILO -> pila.dropLastWhile { it.schermata == FILO } + posto
+            else -> pila + posto
+        }
     }
 
     fun indietro() = muovi { if (it.size > 1) it.dropLast(1) else it }
