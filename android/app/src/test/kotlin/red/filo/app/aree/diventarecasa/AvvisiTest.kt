@@ -118,7 +118,7 @@ class AvvisiTest {
         for (dato in listOf(Permesso.USO_DELLE_APP, Permesso.NOTIFICHE, Permesso.CASA)) servizi.permessi.stati[dato] = StatoPermesso.DATO
         val minuto = 60_000L
         var ora = Segno(1_767_000_000_000, 100 * minuto, 7)
-        fun passano(minuti: Long, avvio: Int = 7) { ora = Segno(ora.quando + minuti * minuto, ora.acceso + minuti * minuto, avvio) }
+        fun passano(minuti: Long, avvio: Int = ora.avvio) { ora = Segno(ora.quando + minuti * minuto, ora.acceso + minuti * minuto, avvio) }
         suspend fun riparte(uscita: Uscita?) = Battito(servizi, { ora }, { uscita }).let { battito ->
             withTimeoutOrNull(200) { battito.batti() }
             battito.buco()
