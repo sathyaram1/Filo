@@ -177,7 +177,7 @@ function righeDiPrezzo(data) {
 
 // La stima di un uso di `action` col primo modello della catena che la funzione usa adesso (scelte dell'utente comprese):
 // la stessa cifra della pagina Modelli, per un'opzione che la mostra altrove. null se la funzione non ha un modello.
-async function stimaFunzione(action, { Defaults } = {}) {
+async function stimaFunzione(action, { Defaults, risoluzione } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const C = globalThis.SN_CONST;
   const eff = await require('./impostazioniEffettive').getEffectiveSettings();
