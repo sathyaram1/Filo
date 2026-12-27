@@ -232,7 +232,7 @@ internal class Motore(private val qui: DomandeAFilo) {
         qui.cassa.chiudiQuelleDiPrima()
         val ora = attrezzi.adesso()
         val righe = frasi.tutte().first()
-        val risposte = righe.mapNotNull { Dati.daTesto(it.dati).risposta }
+        val risposte = righe.mapNotNull { Dati.di(it).risposta }
         for (evento in servizi.filo.flusso(200).first()) {
             val cosa = evento.cosa as? CosaNelFilo.Risposta ?: continue
             if (cosa.finita) continue
