@@ -22,8 +22,8 @@ object DiventareCasa : Area {
     override val nome = "diventarecasa"
 
     override fun vociDiPagina(servizi: Servizi) = vociDiCasa(servizi)
-    override fun proposte(servizi: Servizi) = listOf(Avvisi(servizi))
-    override fun fonti(servizi: Servizi) = listOf(PaginaFraIRisultati)
+    override fun proposte(servizi: Servizi): List<FonteDiProposte> = listOf(Avvisi(servizi))
+    override fun fonti(servizi: Servizi): List<FonteDiRicerca> = listOf(PaginaFraIRisultati)
     override fun schermate(servizi: Servizi) = listOf(
         Schermata(Navigazione.PAGINA_DI_FILO) { PaginaDiFilo(servizi) },
         Schermata(Avvisi.CHIUSURA) { UltimaChiusura(servizi) },
