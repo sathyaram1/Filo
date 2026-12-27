@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,11 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import red.filo.app.comune.contratti.Menu
 
@@ -51,11 +56,27 @@ fun IconaColNome(nome: String, icona: Painter?, modifier: Modifier = Modifier, m
         }
         BasicText(
             nome,
-            style = Tema.testo.copy(fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.Center),
-            // Coi caratteri ingranditi in una riga sola resterebbero tre lettere.
-            maxLines = if (LocalDensity.current.fontScale > 1.2f) 2 else 1,
+            style = Tema.testo.copy(fontSize = 13.sp, lineHeight = 1.23.em, textAlign = TextAlign.Center).sulloSfondo(),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { tagliato = it.hasVisualOverflow },
+            autoSize = ParolaIntera,
         )
     }
+}
+
+/** Coi caratteri grandi «Telefono» si spezzava prima dell'ultima «o»: si stringe quanto basta alla parola più lunga, mai sotto la misura normale. */
+private object ParolaIntera : TextAutoSize {
+    private const val PIENO = 13
+
+    // In pixel, perché da Android 14 i caratteri ingranditi non crescono in proporzione.
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        val pieno = PIENO.sp.toPx()
+        val larga = performLayout(constraints, text, PIENO.sp).multiParagraph.intrinsics.minIntrinsicWidth
+        if (larga <= constraints.maxWidth) return PIENO.sp
+        return (pieno * constraints.maxWidth / larga * 0.97f).coerceAtLeast(minOf(PIENO.dp.toPx(), pieno)).toSp()
+    }
+
+    override fun equals(other: Any?) = other === this
+    override fun hashCode() = 1
 }

@@ -116,6 +116,7 @@ class RicercaTest {
         scrivi("wha")
         riga("WhatsApp").performClick()
         assertEquals("com.whatsapp", partito?.component?.packageName)
+        assertEquals("la casa lo sa, per le quattro app", listOf("aperta com.whatsapp"), servizi.app.chieste)
         assertEquals("aprendo, le lettere sono servite", "", servizi.bozza.contenuto.value.testo)
         aspettaScelta(Gesto.APERTA)
         esci()

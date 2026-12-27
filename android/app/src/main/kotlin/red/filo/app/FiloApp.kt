@@ -8,6 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import red.filo.app.aree.AREE
+import red.filo.app.comune.AppAndroid
 import red.filo.app.comune.Area
 import red.filo.app.comune.Aree
 import red.filo.app.comune.ComponentiAndroid
@@ -50,6 +51,7 @@ class ServiziVeri(override val contesto: Context, elenco: List<Area>) : Servizi 
     override val impostazioni by lazy { ImpostazioniAndroid(contesto) }
     override val navigazione = Navigazione()
     override val bozza by lazy { bozzaRicordata(contesto, ambito) }
+    override val app by lazy { AppAndroid(contesto, ambito) }
 }
 
 /** Finché nessuna area porta il modello, è come non avere la chiave: tutto il resto funziona. */

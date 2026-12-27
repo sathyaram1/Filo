@@ -57,11 +57,13 @@ private val Comandi = Comandi(tutteLeApp = {}, icona = { v -> if (v.tipo in list
 
 private class Fermi(private val righe: Righe) : Risultati {
     override val aperti = MutableStateFlow(true)
+    override val chiuse = MutableStateFlow(0)
 
     @Composable
     override fun Righe(modifier: Modifier) = Elenco(righe, Comandi, modifier)
     override fun invio() {}
     override fun fuoco(dentro: Boolean) {}
+    override fun mettiDaParte() {}
 }
 
 /** La casa con ciò che si è scritto. Alla tastiera si fa solo il posto: la disegna Android. */

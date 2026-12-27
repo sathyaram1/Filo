@@ -2,6 +2,7 @@ package red.filo.app.comune.archivio
 
 import org.json.JSONArray
 import org.json.JSONObject
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.CosaNelFilo
@@ -14,6 +15,7 @@ import red.filo.app.comune.contratti.Icona
 
 private fun oggetto(vararg campi: Pair<String, Any?>) = JSONObject().apply { campi.forEach { (nome, valore) -> if (valore != null) put(nome, valore) } }
 private fun JSONObject.testo(nome: String) = if (isNull(nome)) null else getString(nome)
+private fun JSONObject.numero(nome: String) = if (isNull(nome)) null else getLong(nome)
 private fun <T> JSONArray.elenco(leggi: JSONArray.(Int) -> T) = List(length()) { leggi(it) }
 
 private fun Allegato.inJson() = when (this) {
@@ -31,20 +33,34 @@ private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("ti
     else -> error("Allegato di un tipo sconosciuto: $tipo")
 }
 
+fun lasciateInTesto(lasciate: List<Bozza.Lasciata>): String =
+    JSONArray(lasciate.map { oggetto("quando" to it.quando, "testo" to it.contenuto.testo, "allegati" to JSONArray(it.contenuto.allegati.map { a -> a.inJson() })) }).toString()
+
+/** Una frase che non si legge più non si porta via le altre. */
+fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elenco { i ->
+    runCatching {
+        val o = getJSONObject(i)
+        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono()))
+    }.getOrNull()
+}.filterNotNull()
+
 fun allegatiInTesto(allegati: List<Allegato>): String = JSONArray(allegati.map { it.inJson() }).toString()
-fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).elenco { allegato(getJSONObject(it)) }
+fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).cheSiLeggono()
+
+/** Un allegato che non si legge più non si porta via gli altri, né la frase a cui era attaccato. */
+private fun JSONArray.cheSiLeggono(): List<Allegato> = elenco { runCatching { allegato(getJSONObject(it)) }.getOrNull() }.filterNotNull()
 
 internal fun Icona.inTesto(): String = when (this) {
-    is Icona.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita)
+    is Icona.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita, "profilo" to profilo)
     is Icona.Immagine -> oggetto("tipo" to "immagine", "indirizzo" to indirizzo)
 }.toString()
 
 internal fun iconaDaTesto(testo: String): Icona = JSONObject(testo).let {
-    if (it.getString("tipo") == "app") Icona.App(it.getString("pacchetto"), it.testo("attivita")) else Icona.Immagine(it.getString("indirizzo"))
+    if (it.getString("tipo") == "app") Icona.App(it.getString("pacchetto"), it.testo("attivita"), it.numero("profilo")) else Icona.Immagine(it.getString("indirizzo"))
 }
 
 internal fun Apertura.inTesto(): String = when (this) {
-    is Apertura.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita)
+    is Apertura.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita, "profilo" to profilo)
     is Apertura.Intento -> oggetto("tipo" to "intento", "uri" to uri)
     is Apertura.Scorciatoia -> oggetto("tipo" to "scorciatoia", "pacchetto" to pacchetto, "id" to id)
     is Apertura.Schermata -> oggetto("tipo" to "schermata", "nome" to nome, "argomento" to argomento)
@@ -52,7 +68,7 @@ internal fun Apertura.inTesto(): String = when (this) {
 
 internal fun aperturaDaTesto(testo: String): Apertura = JSONObject(testo).let {
     when (val tipo = it.getString("tipo")) {
-        "app" -> Apertura.App(it.getString("pacchetto"), it.getString("attivita"))
+        "app" -> Apertura.App(it.getString("pacchetto"), it.getString("attivita"), it.numero("profilo"))
         "intento" -> Apertura.Intento(it.getString("uri"))
         "scorciatoia" -> Apertura.Scorciatoia(it.getString("pacchetto"), it.getString("id"))
         "schermata" -> Apertura.Schermata(it.getString("nome"), it.testo("argomento"))
@@ -66,7 +82,7 @@ internal data class CosaScritta(val tipo: String, val testo: String, val dati: S
 internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
     is CosaNelFilo.Domanda -> CosaScritta("domanda", testo, oggetto("allegati" to JSONArray(allegati.map { it.inJson() })).toString())
     is CosaNelFilo.Risposta -> CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name).toString())
-    is CosaNelFilo.Azione -> CosaScritta("azione", testo, oggetto("azione" to disfa?.azione, "ricevuta" to disfa?.ricevuta, "annullata" to annullata).toString())
+    is CosaNelFilo.Azione -> CosaScritta("azione", testo, oggetto("azione" to disfa?.azione, "ricevuta" to disfa?.ricevuta, "parola" to disfa?.parola, "annullata" to annullata).toString())
     is CosaNelFilo.Gruppo -> CosaScritta("gruppo", titolo, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento).toString())
     is CosaNelFilo.Nota -> CosaScritta("nota", testo, "{}")
 }
@@ -76,7 +92,10 @@ internal fun CosaScritta.letta(): CosaNelFilo {
     return when (tipo) {
         "domanda" -> CosaNelFilo.Domanda(testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
         "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf))
-        "azione" -> CosaNelFilo.Azione(testo, o.testo("azione")?.let { Disfa(it, o.getString("ricevuta")) }, o.getBoolean("annullata"))
+        "azione" -> {
+            val disfa = o.testo("azione")?.let { azione -> Disfa(azione, o.getString("ricevuta")).let { d -> o.testo("parola")?.let { d.copy(parola = it) } ?: d } }
+            CosaNelFilo.Azione(testo, disfa, o.getBoolean("annullata"))
+        }
         "gruppo" -> CosaNelFilo.Gruppo(testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"))
         "nota" -> CosaNelFilo.Nota(testo)
         else -> error("Evento di un tipo sconosciuto: $tipo")

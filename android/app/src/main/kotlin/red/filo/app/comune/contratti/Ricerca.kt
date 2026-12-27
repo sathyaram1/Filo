@@ -56,13 +56,14 @@ data class Parola(val testo: String, val origine: Origine)
 enum class Origine { NOME, UTENTE, MODELLO }
 
 sealed interface Icona {
-    data class App(val pacchetto: String, val attivita: String? = null) : Icona
+    /** [profilo]: come in `AppInstallata`. L'icona di un'app di lavoro porta il segno di Android. */
+    data class App(val pacchetto: String, val attivita: String? = null, val profilo: Long? = null) : Icona
     data class Immagine(val indirizzo: String) : Icona
 }
 
 /** Come si apre una voce. È un dato e non una funzione: sta in tabella, e vale dopo un riavvio. */
 sealed interface Apertura {
-    data class App(val pacchetto: String, val attivita: String) : Apertura
+    data class App(val pacchetto: String, val attivita: String, val profilo: Long? = null) : Apertura
 
     /** Un Intent scritto con `Intent.toUri(URI_INTENT_SCHEME)`. */
     data class Intento(val uri: String) : Apertura

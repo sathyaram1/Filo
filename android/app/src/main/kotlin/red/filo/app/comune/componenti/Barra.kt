@@ -39,6 +39,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -71,13 +76,14 @@ fun Barra(
     /** Si vede solo da vuota: quando si scrive la pressione lunga è quella del testo, per scegliere e incollare. */
     menu: Menu? = null,
     alFuoco: (Boolean) -> Unit = {},
+    /** Per aprire la tastiera da fuori: una cosa appena incollata, una frase ripresa. */
+    fuoco: FocusRequester = remember { FocusRequester() },
     aRiposo: @Composable () -> Unit = {},
 ) {
     val contenuto by bozza.contenuto.collectAsState()
     var valore by remember { mutableStateOf(contenuto.testo.colCursoreInFondo()) }
     // Si confronta con la bozza di adesso, non con quella disegnata: una lettera appena battuta verrebbe tolta.
     LaunchedEffect(contenuto.testo) { bozza.contenuto.value.testo.let { if (it != valore.text) valore = it.colCursoreInFondo() } }
-    val fuoco = remember { FocusRequester() }
     var scrive by remember { mutableStateOf(false) }
     val ambiente = LocalAmbiente.current
     var dove by remember { mutableStateOf(Rect.Zero) }
@@ -99,6 +105,11 @@ fun Barra(
                     { valore = it; bozza.scrivi(it.text) },
                     Modifier.fillMaxWidth().focusRequester(fuoco).onFocusChanged { scrive = it.isFocused; alFuoco(it.isFocused) }
                         .onGloballyPositioned { dove = it.boundsInRoot() }
+                        // Cancellando ancora, a testo finito, se ne va l'ultima cosa allegata.
+                        .onPreviewKeyEvent { tasto ->
+                            val ultimo = contenuto.allegati.lastOrNull().takeIf { tasto.key == Key.Backspace && tasto.type == KeyEventType.KeyDown && valore.text.isEmpty() }
+                            ultimo?.let(bozza::togli) != null
+                        }
                         .semantics {
                             contentDescription = SCRIVI_A_FILO
                             menu?.let { customActions = listOf(CustomAccessibilityAction("Apri il menu") { ambiente.apri(it, dove); true }) }

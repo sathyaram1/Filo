@@ -44,6 +44,8 @@ fun RigaDiTesto(
     /** Evidenziata: è quella che fa Invio. */
     accesa: Boolean = false,
     menu: Menu? = null,
+    /** Su quante righe va a capo prima di tagliarsi: di più dove il testo dice cosa fare. */
+    righe: Int = 2,
     /** Se si può mandare via spingendola di lato. */
     alVia: (() -> Unit)? = null,
     alTocco: () -> Unit,
@@ -63,8 +65,8 @@ fun RigaDiTesto(
     ) {
         if (icona != null) Image(icona, contentDescription = null, Modifier.size(32.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(testo, style = Tema.testo, maxLines = 2, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
-            if (sotto != null) BasicText(sotto, style = Tema.testoTenue, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { sottoTagliato = it.hasVisualOverflow })
+            BasicText(testo, style = Tema.testo.sulloSfondo(), maxLines = righe, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
+            if (sotto != null) BasicText(sotto, style = Tema.testoTenue.sulloSfondo(),maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { sottoTagliato = it.hasVisualOverflow })
         }
         if (valore != null) BasicText(valore, Modifier.alPiuMeta(), style = Tema.testoTenue.copy(textAlign = TextAlign.End))
     }

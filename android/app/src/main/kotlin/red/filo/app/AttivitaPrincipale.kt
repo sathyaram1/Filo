@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import red.filo.app.comune.Navigazione
@@ -24,6 +26,7 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
+import red.filo.app.comune.mettiDaParte
 
 /** L'unica finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. */
 class AttivitaPrincipale : ComponentActivity() {
@@ -35,13 +38,24 @@ class AttivitaPrincipale : ComponentActivity() {
         super.onCreate(savedInstanceState)
         servizi.permessi.collega(this)
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
-        setContent { AmbienteFilo(servizi.bozza) { SchermataInCima(servizi) } }
+        setContent { AmbienteFilo(servizi.bozza, sfondo = null) { SchermataInCima(servizi) } }
     }
 
     /** Il tasto casa, premuto con Filo già davanti. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
+        if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
+        servizi.mettiDaParte()
+        servizi.navigazione.allaBase()
+    }
+
+    /**
+     * Un'altra app, una chiamata, lo schermo spento. Il telefono che gira no: lì si sta ancora scrivendo. Chi porta i
+     * risultati lo fa da sé: sa quando davanti c'è solo un permesso chiesto da lui, e la frase deve restare.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && servizi.aree.risultati == null) servizi.mettiDaParte()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -59,14 +73,18 @@ private fun SchermataInCima(servizi: Servizi) {
     val pila by servizi.navigazione.pila.collectAsState()
     val mosse by servizi.navigazione.mosse.collectAsState()
     val ricordate = rememberSaveableStateHolder()
-    val posto = pila.last()
-    val schermata = servizi.aree.schermate.find { it.nome == posto.schermata }
+    val schermate = servizi.aree.schermate
+    // I lati della casa li disegna la casa, che resta la stessa mentre si aprono e si chiudono. Il filo, se nessuno lo porta, non c'è.
+    val posto = pila.last().let { if (it.schermata == Navigazione.TUTTE_LE_APP || it.schermata == Navigazione.FILO && schermate.any { s -> s.nome == Navigazione.FILO }) Navigazione.BASE else it }
+    val schermata = schermate.find { it.nome == posto.schermata && it.nome != Navigazione.FILO }
     val ambiente = LocalAmbiente.current
     LaunchedEffect(mosse) { ambiente.chiudiMenu() }
     BackHandler(enabled = pila.size > 1) { servizi.navigazione.indietro() }
     when {
-        schermata != null -> ricordate.SaveableStateProvider("${pila.size} $posto") {
-            Box(if (schermata.finoAiBordi) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) { schermata.contenuto(posto.argomento) }
+        schermata != null -> ricordate.SaveableStateProvider(if (posto == Navigazione.BASE) "$posto" else "${pila.size} $posto") {
+            Box(Modifier.fillMaxSize().background(if (schermata.sfondoDelTelefono) Color.Transparent else Tema.sfondo).then(if (schermata.finoAiBordi) Modifier else Modifier.safeDrawingPadding())) {
+                schermata.contenuto(posto.argomento)
+            }
         }
         // La casa la porta la sua area: finché non c'è, il nome dell'app.
         posto.schermata == Navigazione.CASA -> SchermataIniziale()
@@ -77,7 +95,7 @@ private fun SchermataInCima(servizi: Servizi) {
 
 @Composable
 private fun SchermataIniziale() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Tema.sfondo), contentAlignment = Alignment.Center) {
         BasicText(stringResource(R.string.nome_app), style = Tema.testo.copy(fontSize = 40.sp))
     }
 }

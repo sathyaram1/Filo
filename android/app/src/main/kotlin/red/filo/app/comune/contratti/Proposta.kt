@@ -18,12 +18,17 @@ data class Proposta(
     val perche: String,
     val ordine: Ordine,
     val scade: Long? = null,
+    /** Per un passo del primo avvio: quale. */
+    val passo: Passo? = null,
     val alTocco: suspend () -> Unit,
 ) {
+    /** I passi del primo avvio, nell'ordine in cui la riga li propone. */
+    enum class Passo { CHIAVE, USO_DELLE_APP, NOTIFICHE, CASA }
+
     /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). */
     enum class Ordine { FILO_NON_RISPONDE, SCADE, PER_TE, PRIMO_AVVIO }
 }
 
 /** In che ordine le vuole la riga: le scadute fuori, e a parità di posto prima quella che scade prima. */
 fun List<Proposta>.perLaRiga(adesso: Long): List<Proposta> =
-    filter { it.scade == null || it.scade > adesso }.sortedWith(compareBy({ it.ordine }, { it.scade ?: Long.MAX_VALUE }))
+    filter { it.scade == null || it.scade > adesso }.sortedWith(compareBy({ it.ordine }, { it.scade ?: Long.MAX_VALUE }, { it.passo?.ordinal ?: Int.MAX_VALUE }))

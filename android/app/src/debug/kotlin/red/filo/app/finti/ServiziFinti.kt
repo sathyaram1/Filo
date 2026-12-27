@@ -25,6 +25,7 @@ class ServiziFinti(
     aree: List<Area> = emptyList(),
     override val ambito: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     modello: Modello? = null,
+    override val app: AppFinte = AppFinte(),
 ) : Servizi {
     override val aree = Aree(aree, this)
     override val archivio: Archivio by lazy { Room.inMemoryDatabaseBuilder(contesto, Archivio::class.java).comeSempre().build() }

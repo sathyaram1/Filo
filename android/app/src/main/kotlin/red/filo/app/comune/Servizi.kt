@@ -3,6 +3,7 @@ package red.filo.app.comune
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import red.filo.app.comune.archivio.Archivio
+import red.filo.app.comune.contratti.AppDelTelefono
 import red.filo.app.comune.contratti.Filo
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.Modello
@@ -26,7 +27,11 @@ interface Servizi {
     val componenti: Componenti
     val navigazione: Navigazione
     val bozza: Bozza
+    val app: AppDelTelefono
 }
+
+/** Si va altrove con una frase a metà. La tiene chi porta i risultati, che è chi la fa ritrovare; senza, la bozza. */
+fun Servizi.mettiDaParte() = aree.risultati?.mettiDaParte() ?: bozza.mettiDaParte()
 
 /** I servizi da dovunque arrivi il sistema: un'attività, un servizio, un lavoro in sottofondo. */
 val Context.servizi: Servizi get() = (applicationContext as ConServizi).servizi

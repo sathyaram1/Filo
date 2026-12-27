@@ -23,6 +23,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -93,12 +94,12 @@ class Ambiente(private val bozza: Bozza) {
 
 val LocalAmbiente = staticCompositionLocalOf<Ambiente> { error("Fuori da AmbienteFilo") }
 
-/** Attorno a ogni schermata: tiene il menu aperto e ciò che si sta trascinando sopra tutto il resto. */
+/** Attorno a ogni schermata: tiene il menu aperto e ciò che si sta trascinando sopra tutto il resto. [sfondo] nullo: dietro si vede la finestra. */
 @Composable
-fun AmbienteFilo(bozza: Bozza, contenuto: @Composable () -> Unit) {
+fun AmbienteFilo(bozza: Bozza, sfondo: Color? = Tema.sfondo, contenuto: @Composable () -> Unit) {
     val ambiente = remember(bozza) { Ambiente(bozza) }
     CompositionLocalProvider(LocalAmbiente provides ambiente) {
-        Box(Modifier.fillMaxSize().background(Tema.sfondo)) {
+        Box(Modifier.fillMaxSize().background(sfondo ?: Color.Transparent)) {
             contenuto()
             ambiente.menu?.let { aperto ->
                 BackHandler(onBack = ambiente::chiudiMenu)

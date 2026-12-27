@@ -71,9 +71,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     private val _righe = MutableStateFlow(Righe())
     val righe: StateFlow<Righe> = _righe.asStateFlow()
 
-    /** Cresce quando la barra deve lasciare la tastiera. */
     private val _chiuse = MutableStateFlow(0)
-    val chiuse: StateFlow<Int> = _chiuse.asStateFlow()
+    override val chiuse: StateFlow<Int> = _chiuse.asStateFlow()
 
     /** Una cosa aperta dalla ricerca: tornando indietro si ritrovano le stesse lettere. */
     private class Aperta(val testo: String, val voce: VoceDiRicerca, val quando: Long, val mosse: Int, val postiSotto: Int?)
@@ -171,6 +170,12 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             tabella.aggiornaPresto(voce.fonte, tra = 0)
             return
         }
+        // Anche da qui la casa impara quali app mettere fra le quattro.
+        when (val come = voce.apri) {
+            is Apertura.App -> servizi.app.segnaAperta(come.pacchetto)
+            is Apertura.Scorciatoia -> servizi.app.segnaAperta(come.pacchetto)
+            else -> Unit
+        }
         val sbagliata = tornata?.takeIf { it.voce.id != voce.id }
         val testo = bozza.prendi().testo
         aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() }
@@ -214,8 +219,10 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         aperta = null
         chiudiAVuoto(contenuto.testo)
         _chiuse.update { it + 1 }
+        val domande = servizi.aree.domande
+        // La risposta arriva lì.
+        if (domande != null && servizi.aree.schermate.any { it.nome == Navigazione.FILO }) servizi.navigazione.apri(Navigazione.FILO)
         servizi.ambito.launch {
-            val domande = servizi.aree.domande
             if (domande != null) {
                 domande.manda(contenuto)
             } else {
@@ -240,7 +247,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     }
 
     /** Uscendo: ciò che si stava scrivendo non si perde, e la barra torna vuota. */
-    fun mettiDaParte() {
+    override fun mettiDaParte() {
         val contenuto = bozza.prendi()
         if (!contenuto.piena) return
         // Le lettere ritrovate tornando indietro erano già servite.

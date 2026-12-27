@@ -21,6 +21,12 @@ interface Risultati {
     fun invio()
 
     fun fuoco(dentro: Boolean)
+
+    /** Cresce quando la barra deve lasciare la tastiera. Chi toglie [Righe] appena la barra è vuota la guarda lui. */
+    val chiuse: StateFlow<Int>
+
+    /** Si va altrove con una frase a metà: la barra torna vuota, e la frase si ritrova fra le [Righe]. Si chiama con `Servizi.mettiDaParte`. */
+    fun mettiDaParte()
 }
 
 /** Chi manda a Filo ciò che si è scritto: lo porta un'area sola. */

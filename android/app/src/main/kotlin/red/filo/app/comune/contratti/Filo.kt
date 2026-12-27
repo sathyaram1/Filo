@@ -39,8 +39,10 @@ sealed interface CosaNelFilo {
     data class Nota(val testo: String) : CosaNelFilo
 }
 
-/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. */
-data class Disfa(val azione: String, val ricevuta: String)
+/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. [parola]: come si chiama il gesto, «Rimetti» per una cosa tolta. */
+data class Disfa(val azione: String, val ricevuta: String, val parola: String = "Annulla")
+
+const val RIMETTI = "Rimetti"
 
 enum class EsitoAnnulla {
     ANNULLATA,

@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.CosaNelFilo
@@ -46,6 +47,14 @@ class InTestoTest {
         assertEquals(Apertura.Schermata("dati"),aperturaDaTesto("""{"tipo":"schermata","nome":"dati"}"""))
         val tutti = listOf(Allegato.Testo("con \"virgolette\"\ne a capo €"), Allegato.File("content://2", "a.pdf", "application/pdf"))
         assertEquals(tutti, allegatiDaTesto(allegatiInTesto(tutti)))
+    }
+
+    @Test
+    fun `le frasi lasciate a metà già scritte si leggono ancora, e un allegato che non si legge più non se le porta via`() {
+        val scritte = """[{"quando":7,"testo":"ricordami","allegati":[{"tipo":"cosa_di_domani"},{"tipo":"testo","testo":"ciao"}]},{"rotta":true},{"quando":5,"testo":"il latte","allegati":[]}]"""
+        val lette = lasciateDaTesto(scritte)
+        assertEquals(listOf(Bozza.Lasciata(7, Bozza.Contenuto("ricordami", listOf(Allegato.Testo("ciao")))), Bozza.Lasciata(5, Bozza.Contenuto("il latte"))), lette)
+        assertEquals(lette, lasciateDaTesto(lasciateInTesto(lette)))
     }
 
     /** Si salvano col nome che hanno nel codice: uno nuovo si aggiunge qui, uno che sparisce o cambia ferma la lettura. */
