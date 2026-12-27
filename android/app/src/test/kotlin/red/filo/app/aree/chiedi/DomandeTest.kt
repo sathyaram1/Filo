@@ -264,16 +264,31 @@ class DomandeTest {
     }
 
     @Test
-    fun `una domanda in attesa tolta e rimessa quando la rete è già tornata parte`() = conBanco {
-        server.rete = false
-        chiediEAspetta("ricordami il latte")
-        val domanda = filo().single()
-        servizi.filo.togli(domanda.id)
-        tornaLaRete()
-        delay(300)
-        assertEquals(0, server.richieste.size)
-        servizi.filo.rimetti(domanda)
-        aspetta("che parta") { risposta() == "Va bene." }
+    fun `una domanda tolta dal filo e rimessa parte, se la rete c'è`() {
+        suspend fun Banco.togliERimetti(intanto: suspend () -> Unit) {
+            val schermo = StatoDelFilo(servizi)
+            aspetta("che il filo si legga") { schermo.eventi.value.orEmpty().isNotEmpty() }
+            val id = filo().first { it.cosa is CosaNelFilo.Domanda }.id
+            schermo.togli(id)
+            aspetta("che sia tolta") { cose().isEmpty() && aperte().isEmpty() }
+            intanto()
+            delay(300)
+            schermo.rimetti(id)
+            aspetta("che parta") { risposta() == "Va bene." && aperte().isEmpty() }
+        }
+        conBanco {
+            server.rete = false
+            chiediEAspetta("ricordami il latte")
+            togliERimetti { tornaLaRete(); delay(300); assertEquals(0, server.richieste.size) }
+        }
+        // Mentre la risposta arriva: la rete non è mai mancata, e nessuno dirà che è tornata.
+        conBanco {
+            val resto = CountDownLatch(1)
+            server.poi(pezzi(parole("Il latte ", "è in frigo."), aspetta = resto))
+            chiedi("dov'è il latte")
+            aspetta("le prime parole") { risposta() != null }
+            togliERimetti { resto.countDown(); fermo() }
+        }
     }
 
     @Test
