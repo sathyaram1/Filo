@@ -219,9 +219,14 @@ async function azioneCarosello(action) {
   const chiudi = (r, extra = {}) => ({ executed: r.ok === true, kept: true, output: { carosello: { ...conta(r), ...extra } } });
   if (action.spegni === true) return chiudi(await C.spegni(), { spento: true });
   if (action._daLeggere) {
-    const { voci, trovate } = await C.dallaCartella(action._daLeggere);
-    const r = await (action.aggiungi === true ? C.aggiungi(voci, { ogni }) : C.metti(voci, { ogni }));
-    return chiudi(r, trovate > voci.length ? { trovate, massimo: S().MAX_CAROSELLO } : {});
+    const { voci, trovate, saltate } = await C.dallaCartella(action._daLeggere);
+    const resto = { ...(trovate > voci.length && voci.length >= S().MAX_CAROSELLO ? { trovate, massimo: S().MAX_CAROSELLO } : {}), ...(saltate ? { saltate } : {}) };
+    const servono = action.aggiungi === true ? 1 : 2;
+    if (voci.length < servono) {
+      const quante = voci.length ? 'una foto sola, e per un carosello ne servono almeno due' : 'nessuna foto da usare';
+      return { executed: false, kept: true, output: { carosello: { errore: `in quella cartella, sottocartelle comprese, c'è ${quante}`, ...resto } } };
+    }
+    return chiudi(await (action.aggiungi === true ? C.aggiungi(voci, { ogni }) : C.metti(voci, { ogni })), resto);
   }
   const ids = Array.isArray(action.immagini) ? action.immagini : String(action.immagini || '').split(/[\s,;]+/);
   const viste = ImmaginiChat.giaViste();
