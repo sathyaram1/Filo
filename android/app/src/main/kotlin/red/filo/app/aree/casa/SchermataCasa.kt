@@ -236,8 +236,12 @@ private fun Posto(casa: StatoDellaCasa, vista: VistaDellaCasa, posto: Int, app: 
     }
 }
 
+/** La più lunga ci sta intera coi caratteri al doppio su uno schermo stretto: sopra c'è solo lo sfondo, e cresce verso l'alto. */
+private const val RIGHE_DELLA_RIGA = 8
+
+/** [coperta]: ci sta sopra un altro piano, e lì il bordo torna all'«indietro» di Android. */
 @Composable
-private fun Riga(casa: StatoDellaCasa, adesso: NellaRiga?) {
+private fun Riga(casa: StatoDellaCasa, adesso: NellaRiga?, coperta: Boolean) {
     val ambito = casa.servizi.ambito
     // Finché il dito è lì sopra il testo non cambia: il tocco fa la cosa che si è letta.
     var tenuta by remember { mutableStateOf(false) }
