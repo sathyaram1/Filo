@@ -89,6 +89,7 @@
     menu_media_loop_off: 'Non ripetere',
     menu_media_pip: 'Apri in finestra mobile',
     menu_media_pip_exit: 'Chiudi la finestra mobile',
+    menu_media_lettore: 'Apri nel lettore di Filo',
     menu_media_show_controls: 'Mostra i controlli',
     menu_media_hide_controls: 'Nascondi i controlli',
     menu_copy_video_link: 'Copia URL video',
