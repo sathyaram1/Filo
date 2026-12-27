@@ -416,7 +416,8 @@
     async function portaFuori(e) {
       e.preventDefault();
       const MSG = global.SN_MSG && global.SN_MSG.MSG;
-      const r = await preparaFuori() && await chrome.runtime.sendMessage({ type: MSG.FOTO_FILE, op: 'trascina' }).catch(() => null);
+      const gettone = await preparaFuori();
+      const r = gettone && await chrome.runtime.sendMessage({ type: MSG.FOTO_FILE, op: 'trascina', gettone }).catch(() => null);
       if (r && r.ok) avvisaUscita('Portata fuori'); else avviso('Non sono riuscito a prendere la foto: riprova, o salvane una copia col tasto destro');
     }
 
