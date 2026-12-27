@@ -165,10 +165,10 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
     ) { illeggibile.value = null }
 
     /** Chi spegne dal menu lo vede scritto, con la strada per tornare indietro sotto lo stesso dito. */
-    private fun rimetti(evento: Long, frase: String) = Proposta(
-        "qr_spento_$evento", "qr", "$frase · Rimetti", "Si riaccende anche dalla pagina di Filo.", Ordine.ADESSO, adesso() + UN_AVVISO, alVia = { spento.value = null },
+    private fun rimetti(s: Spento) = Proposta(
+        "qr_spento_${s.evento}", "qr", "${s.frase} · Rimetti", "Si riaccende anche dalla pagina di Filo.", Ordine.ADESSO, s.scade, alVia = { spento.value = null },
     ) {
-        servizi.filo.annulla(evento)
+        servizi.filo.annulla(s.evento)
         spento.value = null
     }
 
