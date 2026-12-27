@@ -273,6 +273,7 @@
   }
   function fraseCertezza(c) {
     if (!c || c.esito === 'no') return '';
+    if (c.esito === 'scaduto') return 'Scaduto: le domande sono chiuse.';
     return c.esito === 'spetta' ? 'Ti spetta: tutti i requisiti risultano da quello che mi hai detto.' : `Potrebbe spettarti, manca da verificare: ${c.mancano.join('; ')}.`;
   }
 
