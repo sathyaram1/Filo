@@ -33,17 +33,16 @@ internal data class Peso(val pagine: Int = 0, val byte: Long = 0, val token: Lon
 }
 
 internal fun peso(allegato: Allegato, limiti: LimitiDelModello): Peso = when (allegato) {
-    is Allegato.Testo -> Peso(token = allegato.testo.length.toLong() / LETTERE_PER_TOKEN)
+    is Allegato.Testo -> Peso(token = allegato.testo.toByteArray().size.toLong() / BYTE_PER_TOKEN)
     is Allegato.Link -> Peso(token = 100)
     // Già rimpicciolita, un JPEG di quella misura di rado arriva a tanto.
-    is Allegato.Immagine -> Peso(byte = 2_000_000, token = limiti.tokenFoto)
+    is Allegato.Immagine -> Peso(byte = 2_000_000L * allegato.pezzi, token = limiti.tokenFoto * allegato.pezzi)
     is Allegato.File -> {
         val byte = allegato.dimensione ?: 0
         val tutte = allegato.pagine
         val lette = tutte?.let { (allegato.a ?: it) - (allegato.da ?: 1) + 1 } ?: 1
         val parte = if (tutte == null) byte else byte * lette / tutte
-        if (allegato.tipo == PDF) Peso(lette, parte, lette * TOKEN_PER_PAGINA)
-        else Peso(byte = parte, token = if (tutte == null) byte / LETTERE_PER_TOKEN else lette.toLong() * LETTERE_PER_PAGINA / LETTERE_PER_TOKEN)
+        if (allegato.tipo == PDF) Peso(lette, parte, lette * TOKEN_PER_PAGINA) else Peso(byte = parte, token = parte / BYTE_PER_TOKEN)
     }
 }
 
