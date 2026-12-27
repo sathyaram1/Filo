@@ -72,8 +72,9 @@ class AscoltoSulTelefonoTest {
         finche("agganciato") { registro.agganciato }
         finche("quella che c'era già") { registrate().any { it.testo == "GiaQui" } }
 
-        manda("dopo", "Scaricato10")
-        manda("dopo", "Scaricato20")
+        // Coi due punti: «Scaricato20» da solo ha la forma di un codice, e Filo lo coprirebbe.
+        manda("dopo", "Scaricato:10")
+        manda("dopo", "Scaricato:20")
         manda("codice", "codice:482913")
         finche("le due nuove") { registrate().size == 3 }
         finche("aggiornata") { registrate().any { it.testo == "Scaricato20" } }
