@@ -118,4 +118,4 @@ async function oscuraTutto(valore, { thread = nelThread } = {}) {
   return P.oscuraTutto(valore, (s) => (mappa.has(s) ? mappa.get(s) : s));
 }
 
-module.exports = { oscuraTutto, prepara, TEMPO_MAX_MS };
+module.exports = { oscuraTutto, tratti, prepara, TEMPO_MAX_MS };
