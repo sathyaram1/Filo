@@ -37,6 +37,28 @@ async function apri(app, file) {
 }
 const forma = (page) => page.evaluate(() => window.__filoCodice.mostrata() || 'testo');
 const bottoneForma = (page) => page.locator('#colonna [data-elemento="forma"]');
+const casella = (page) => page.locator('.sn-sidebar-casella .sn-sidebar-input textarea');
+
+// Un modello finto che risponde sempre `testo`, e tiene ciò che ha ricevuto dopo il cancello di Filo.
+const modello = (app, testo) => app.evaluate(async (_e, text) => {
+  const models = Object.fromEntries(Object.values(globalThis.SN_CONST.ACTIONS).map((k) => [k, 'deepseek-flash']));
+  await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, models, modelRegistry: globalThis.SN_TEST_MODELS.registry });
+  globalThis.__visti = [];
+  const finto = async ({ attempts, messages }) => {
+    globalThis.__visti.push(JSON.stringify(messages));
+    return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text };
+  };
+  globalThis.SN_PROVIDERS.completeWithFallback = finto;
+  globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
+}, testo);
+const partito = async (app) => (await app.evaluate(() => globalThis.__visti)).join('\n');
+const nomiDelMenu = async (page, dove) => {
+  await dove.click({ button: 'right' });
+  const menu = menuDi(page);
+  await menu.locator('.sn-menu').first().waitFor();
+  const nomi = await menu.valuta(() => [...document.querySelectorAll('.sn-menu .sn-menu-row-btn, .sn-menu .sn-menu-item')].filter((x) => !x.hidden).map((x) => x.getAttribute('aria-label') || x.textContent.trim()));
+  return { menu, nomi };
+};
 
 test('ogni file si apre nella sua forma, e guardarlo, ordinarlo o battere un tasto per sbaglio non lo tocca', async ({ app }) => {
   const dir = cartellaTemporanea('filo-lettore-');
