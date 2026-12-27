@@ -33,6 +33,16 @@ class AttivitaPrincipaleTest {
     }
 
     @Test
+    fun `l'elenco di tutte le app aperto per nome resta aperto, e indietro torna alla casa`() {
+        schermo.runOnUiThread { servizi.navigazione.apri(Navigazione.TUTTE_LE_APP) }
+        schermo.waitForIdle()
+        assertEquals(Navigazione.TUTTE_LE_APP, servizi.navigazione.pila.value.last().schermata)
+        schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
+        schermo.waitForIdle()
+        assertEquals(listOf(Navigazione.CASA), servizi.navigazione.pila.value.map { it.schermata })
+    }
+
+    @Test
     fun `all'avvio non si chiede niente, e ciò che vuole un permesso resta spento`() {
         schermo.waitForIdle()
         val attivita = schermo.activity
