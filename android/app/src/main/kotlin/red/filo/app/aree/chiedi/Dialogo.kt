@@ -2,7 +2,6 @@ package red.filo.app.aree.chiedi
 
 import java.net.URI
 import kotlin.math.max
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
