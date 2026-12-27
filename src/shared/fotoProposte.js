@@ -162,10 +162,10 @@
       const tipo = M().tipoUscita(s.foto().tipo, a);
       const p = s.peso();
       const byte = p ? p.byte : M().eOriginale(a) ? s.foto().blob.size : 0;
-      if (!byte) return st.ultimoLimite || null;
       const ammesso = !l.formati.length || l.formati.includes(tipo);
-      const troppo = l.maxByte > 0 && byte > l.maxByte;
-      if (ammesso && !troppo) return (st.ultimoLimite = null);
+      // Finché il peso nuovo si calcola vale quello di prima: la proposta non va e viene a ogni gesto.
+      if (byte) st.troppo = l.maxByte > 0 && byte > l.maxByte;
+      if (ammesso && !st.troppo) return null;
       // Una PNG non ha una qualità da abbassare: rimpicciolirla toglierebbe leggibilità dove un JPG non ne perde.
       const jpg = !l.formati.length || l.formati.includes('image/jpeg');
       const formato = ammesso && (tipo !== 'image/png' || !jpg) ? '' : jpg ? 'image/jpeg' : l.formati[0];
