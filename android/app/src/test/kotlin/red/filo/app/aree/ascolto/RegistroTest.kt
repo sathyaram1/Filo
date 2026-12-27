@@ -42,6 +42,10 @@ class RegistroTest {
 
     private fun nuovo() = Registro(servizi, { ora }, { fermata }, { acceso })
 
+    /** L'app vera nasce prima di ogni prova e scrive nella stessa memoria: deve aver finito di avviarsi. */
+    @Before
+    fun aspettaLApp() = runBlocking { Ascolto.registro(servizi.contesto.servizi).finito() }
+
     @After
     fun chiudi() = servizi.archivio.close()
 
