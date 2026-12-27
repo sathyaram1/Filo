@@ -237,7 +237,8 @@ async function servi(partizione, req) {
   // Un file che non c'è fa fallire il caricamento, non una pagina bianca: la scheda mostra «File non trovato» (#1905.3).
   try {
     // Audio e video a pezzi: con la risposta intera Chromium non trova la sorgente e il lettore resta fermo a zero.
-    r = await require('./rispostaAPezzi').risposta(req, percorso);
+    // Un contenitore che Chromium non conosce va detto video lo stesso, o la scheda lo scarica invece di aprirlo.
+    r = await require('./rispostaAPezzi').risposta(req, percorso, eVideo(percorso) && !/\.(webm|ogv)$/i.test(percorso) ? { tipo: 'video/mp4' } : {});
     if (!r) r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true });
   } catch (_) {
     return Response.error();
