@@ -84,7 +84,7 @@ internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: Te
         is Tocco.Link -> { runCatching { pagine.openUri(tocco.indirizzo) }; Unit }
         is Tocco.Spiegazione -> ambiente.apri(Menu(tocco.termine, tocco.testo), posto(tocco))
     }
-    fun menuDelLink(tocco: Tocco) = (tocco as? Tocco.Link)?.let { menuAdesso?.invoke("Questo link", it.indirizzo) }
+    fun menuDelLink(tocco: Tocco) = (tocco as? Tocco.Link)?.let { menuAdesso?.invoke("Questo link", Allegato.Link(it.indirizzo, letto.testo.substring(it.da, it.a))) }
     BasicText(
         letto.colorato(Tema.accento, cresce),
         modifier
