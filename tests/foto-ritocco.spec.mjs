@@ -158,13 +158,16 @@ test('privacy: la foto di un documento va a un modello da sola solo con «Tutto 
     for (let i = 0; i < 18; i++) x.fillText('Verbale di consegna, il sottoscritto dichiara di aver ricevuto', 80, 80 + i * 44);
     return c.toDataURL('image/png').split(',')[1];
   });
-  const file = join(cartella(), 'verbale.png');
-  writeFileSync(file, Buffer.from(b64, 'base64'));
+  const dir = cartella();
+  const apri = async (livello) => {
+    await livelloPrivacy(app, livello);
+    writeFileSync(join(dir, `${livello}.png`), Buffer.from(b64, 'base64'));
+    return apriFoto(app, join(dir, `${livello}.png`));
+  };
   const cercati = () => app.evaluate(() => globalThis.__cercati);
   let p;
   for (const livello of ['sempre', 'delicate']) {
-    await livelloPrivacy(app, livello);
-    p = await apriFoto(app, file);
+    p = await apri(livello);
     await expect(proposta(p, 'Cerca dati da coprire')).toBeVisible({ timeout: 15_000 });
     await p.waitForTimeout(1000);
     expect(await cercati(), `«${livello}»: niente parte senza il clic`).toBe(0);
