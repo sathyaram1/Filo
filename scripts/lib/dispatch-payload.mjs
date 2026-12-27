@@ -384,6 +384,16 @@ function testoDiffVuoto({ commitPropri = null, soloMedia = 0 } = {}, diffServer 
   return commitPropri === 0 ? `Il diff è vuoto davvero: ${perche}, quindi non porta nessuna modifica.` : `Il diff è vuoto davvero: ${perche}.`;
 }
 
+// Un confronto fallito il server lo rifiuta prima: un diff vuoto con base e punta vuol dire ramo del server uguale a main
+// (#4249). Senza base o punta il file vuoto resta, e per il ruolo è un guasto.
+function parteServer(d, appVuota) {
+  if (!d || typeof d !== 'object') return {};
+  const dove = { diffServerBase: d.base || null, diffServerHead: String(d.head || '') };
+  if (d.diff !== '' || !(d.base && d.base.sha) || !d.head) return { diffServer: String(d.diff || ''), ...dove };
+  const resta = appVuota ? '' : ' Resta da giudicare il diff dell\'app (diffFile).';
+  return { diffServerVuoto: `Il server ha confrontato il ramo di filo-security con main e non c'è nessuna differenza: non c'è un diff del server da leggere.${resta}`, ...dove };
+}
+
 // Il fatto sta nel payload, cosa farne nel ruolo (§ «Un ramo che non porta niente», _cornice-feedback.md).
 export const TESTO_RAMO_VUOTO = 'Il ramo non porta nessuna modifica rispetto a main: vale la sezione «Un ramo che non porta niente» delle tue istruzioni.';
 function conRamoVuoto(ctx) {
