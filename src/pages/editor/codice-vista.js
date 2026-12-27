@@ -412,7 +412,8 @@
         const el = colori.children[r];
         y = el ? el.offsetTop : (inizi[r] / Math.max(1, ta.value.length)) * ta.offsetHeight;
       }
-      vista.scrollTop = Math.max(0, alto() + y - vista.clientHeight / 3);
+      if (inCima) vista.scrollTop = r ? Math.ceil(alto() + y + (avvolto ? BORDO : 0)) : 0;
+      else vista.scrollTop = Math.max(0, alto() + y - vista.clientHeight / 3);
     }
 
     function posizione() {
