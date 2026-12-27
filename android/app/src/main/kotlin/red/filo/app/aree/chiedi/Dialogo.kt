@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
+import red.filo.app.comune.PRIMA_DEL_TOCCO
 import red.filo.app.comune.Regola
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.contratti.Azione
