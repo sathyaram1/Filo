@@ -131,5 +131,5 @@ private fun millis(quanti: Long) = if (quanti < 1000) "$quanti ms" else String.f
 
 fun tempi(tutti: List<RigaTempo>, cosa: RigaTempo.Cosa): String = listOf(true to "acceso", false to "spento").joinToString("\n") { (acceso, nome) ->
     val t = tutti.find { it.cosa == cosa && it.schermoAcceso == acceso && it.quante > 0 }
-    "$nome: " + if (t == null) NON_SI_SA else "media ${millis((t.somma.toDouble() / t.quante).roundToLong())}, al peggio ${millis(t.massimo)}, su ${t.quante}"
+    "$nome: " + if (t == null) NON_SI_SA else "${millis((t.somma.toDouble() / t.quante).roundToLong())} in media, al peggio ${millis(t.massimo)}, su ${t.quante}"
 }
