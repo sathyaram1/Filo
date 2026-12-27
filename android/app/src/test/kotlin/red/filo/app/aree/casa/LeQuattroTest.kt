@@ -18,8 +18,12 @@ import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.AppFinte
 import red.filo.app.finti.ServiziFinti
 
-/** Le quattro app dentro un telefono finto: l'ora, lo schermo e ciò che Android ricorda li decide la prova. */
+/**
+ * Le quattro app dentro un telefono finto: l'ora, lo schermo e ciò che Android ricorda li decide la prova. Senza le aree vere:
+ * la loro casa scriverebbe negli stessi ricordi.
+ */
 @RunWith(AndroidJUnit4::class)
+@Config(application = SenzaAree::class)
 class LeQuattroTest {
     private val contesto = ApplicationProvider.getApplicationContext<Context>()
     private val ricordo = contesto.getSharedPreferences("casa", Context.MODE_PRIVATE)
