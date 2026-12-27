@@ -192,7 +192,7 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
         // Finché non è letto vale niente: un oggetto che rimanda a sé stesso non gira in tondo.
         aperti[numero] = null
         val letto = when (val posto = posti[numero]) {
-            is Posto.Qui -> runCatching { LettorePdf(da, posto.dove).numerato(::lunghezza) }.getOrNull()?.takeIf { it.first == numero }?.second
+            is Posto.Qui -> runCatching { lettore(da, posto.dove).numerato(::lunghezza) }.getOrNull()?.takeIf { it.first == numero }?.second
             is Posto.Dentro -> pacco(posto.flusso).getOrNull(posto.quale)
             null -> null
         }
