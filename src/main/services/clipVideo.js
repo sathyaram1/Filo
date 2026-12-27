@@ -8,8 +8,10 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const Y = require('./ytdlp');
+require('../../shared/lettoreVideo.js');
 
-const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
+const L = globalThis.SN_LETTORE_VIDEO;
+const t= (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
 
 // Tetti larghi, detti col numero: trenta momenti e venti minuti l'uno stanno oltre ogni Short, Reel o TikTok.
 const MAX_CLIP = 30;
