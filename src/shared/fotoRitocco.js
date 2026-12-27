@@ -96,6 +96,7 @@
   //         finestra?() → il rettangolo da cui la foto non deve uscire (il foglio che scorre); ospite? → dove sta il piano;
   //         campo?() → lo spazio attorno, che gira la foto col ritaglio aperto; area?() → dove sta l'originale tenendo premuto;
   //         conserva?(storia) → i passi, a ogni cambio; uscita?({ blob, w, h, originale, storia }) → la copia pronta;
+  //         passo?(delta) → 0 un passo nuovo, altrimenti di quanti si è tornati o avanzati;
   //         tocca?(verso) → false se Ctrl+Z spetta ad altro (il testo dell'Editor); esci?() → Esc senza niente di acceso;
   //         scoperti?() → { nomi, copri } dei dati personali che si leggono ancora; copiata?() }
   function sessione(opts) {
