@@ -378,7 +378,7 @@ test('quello che al livello di autonomia vuole un sì aspetta nella riga: «Fall
   await casa.screenshot({ path: `${SHOTS}/riflessione-proposte-risposte.png` });
 });
 
-test('finiti i crediti lo dice una volta sola, e la riga porta a dove si ricaricano', async ({ app }) => {
+test('raggiunto il limite lo dice una volta sola, e la riga porta a Uso di Filo', async ({ app }) => {
   await prepara(app, ['crediti', 'crediti']);
   await visita(app, 'Enel Energia, la tua fornitura');
   await aVuoto(app, 'bollette');
