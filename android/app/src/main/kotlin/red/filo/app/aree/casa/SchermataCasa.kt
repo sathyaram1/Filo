@@ -137,7 +137,14 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
     val perScrivere = remember { booleanArrayOf(false) }
     LaunchedEffect(tasti) { if (perScrivere[0]) perScrivere[0] = false else if (lato >= 0) gestoreFuoco.clearFocus() }
     // Chi va all'elenco con una parola scritta a metà ha cambiato strada: i risultati lo coprirebbero.
-    LaunchedEffect(lato) { if (lato == 1) servizi.bozza.mettiDaParte() }
+    LaunchedEffect(lato) { if (lato == 1) servizi.mettiDaParte() }
+    // Mandata una domanda si va al filo, e i risultati che toglierebbero la tastiera non ci sono già più.
+    val risultati = servizi.aree.risultati
+    if (risultati != null) {
+        val chiuse by risultati.chiuse.collectAsState()
+        val alPrimo = remember { chiuse }
+        LaunchedEffect(chiuse) { if (chiuse != alPrimo) gestoreFuoco.clearFocus() }
+    }
     // Una cosa arrivata nella barra: adesso si scrive cosa farne.
     var allegati by remember { mutableIntStateOf(scritto.allegati.size) }
     LaunchedEffect(scritto.allegati.size) {
