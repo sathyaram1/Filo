@@ -238,8 +238,8 @@ test('un adattatore Bluetooth staccato non lascia il suo posto vuoto, e riattacc
   await expect(cella(page, 'bluetooth')).toHaveCount(0);
   await expect.poll(async () => (await posti(page)).slice(8, 13)).toEqual(['ora', 'rete', 'volume', 'batteria', null]);
   // Sposto il profilo dove stava il Bluetooth: i posti sono quelli che si vedono.
-  await trascina(page, cella(page, 'profilo').locator('button'), celle(page).nth(9));
-  await expect.poll(() => posto(page, 'profilo')).toBe(9);
+  await trascina(page, cella(page, 'profilo').locator('button'), celle(page).nth(10));
+  await expect.poll(() => posto(page, 'profilo')).toBe(10);
   await leggi(PIENO);
   await expect(cella(page, 'bluetooth')).toHaveCount(1);
   await expect.poll(async () => (await posti(page)).slice(6, 12)).toEqual(['volume', 'ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
