@@ -35,7 +35,7 @@ async function scegli(testo) {
 
 // Perché non c'è uno sfondo nuovo, in una frase per l'utente.
 function frasePer(azione, o) {
-  if (o.carosello && o.carosello.errore) return maiuscola(o.carosello.errore);
+  if (o.carosello && o.carosello.errore) return `${maiuscola(o.carosello.errore)} ${maiuscola(o.carosello.saltate)}`.trim();
   if (o.nonMesso) return maiuscola(o.nonMesso);
   if (o.cartellaMancante) return `La cartella «${riga(o.cartellaMancante)}» non c'è.`;
   if (o.error || o.reason) return maiuscola(o.error || o.reason);
