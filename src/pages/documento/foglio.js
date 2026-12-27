@@ -431,6 +431,7 @@
       };
       for (const b of doc.blocchi) {
         if (interrotto) return;
+        qui += 1;
         const s = doc.sezioni[b.sez] || doc.sezioni[0];
         if (b.tipo === 'pagina') { rompi = conWord; continue; }
         if (!g) g = nuovaPagina(s);
