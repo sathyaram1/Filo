@@ -61,7 +61,9 @@
       const ns = [...new Set(Ps.map(gruppoDi))].filter((n) => n >= 0);
       const prima = ns.map((n) => { originale(n); return scatto(n); });
       ns.forEach(marca);
-      const r = fa() || {};
+      aperti = new Set(ns);
+      let r;
+      try { r = fa() || {}; } finally { aperti = new Set(); }
       for (const [da, P2] of r.nati || []) {
         const u = unitaDi(P2);
         if (nDi.has(u)) continue;
