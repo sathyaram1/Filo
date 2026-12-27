@@ -148,7 +148,7 @@ test('file e foto si leggono su ogni Android: prima il permesso vecchio, dal 13 
 test('un indirizzo letto da un QR ha gli stessi avvisi che avrebbe sul PC', () => {
   const kotlin = leggi('android/app/src/main/kotlin/red/filo/app/aree/qr/Elenchi.kt');
   const elenco = (nome) => [...kotlin.split(`val ${nome}`)[1].split('\n)')[0].split('/**')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
-  const { ACCORCIATORI } = require('../../src/main/services/safebrowse/rimandi.js');
+  const { ACCORCIATORI, RIMANDI, TRACCIATORI, tipo } = require('../../src/main/services/safebrowse/rimandi.js');
   const { BRANDS } = require('../../src/main/services/safebrowse/brands.js');
   const { MAP } = require('../../src/main/services/safebrowse/confusables.js');
   assert.deepEqual(elenco('ACCORCIATORI'), [...ACCORCIATORI].sort());
