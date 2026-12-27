@@ -460,7 +460,7 @@
 
   // «mi metti, se riesci, il tema scuro?»: il verbo e la sua cosa, divisi dalla cortesia, sono un comando solo, e si
   // leggono come senza («mi metti il tema scuro»).
-  const VERBO_SENZA_COSA_RE = new RegExp(`^(?:(?:${APERTURE}|${CORTESE}) )*(?:${VERBI_DI_COMANDO.join('|')}|[a-z]+eresti|${INFINITO_NUDO})(?: (?:${APERTURE}))*$`);
+  const VERBO_SENZA_COSA_RE = new RegExp(`^(?:(?:${APERTURE}|${CORTESE}) )*(?:${VERBI_DI_COMANDO.join('|')}|(?<=(?:mi|ci) )[a-z]+i|[a-z]+eresti|${INFINITO_NUDO})(?: (?:${APERTURE}))*$`);
   const PREGO_IN_TESTA_RE = /^(?:(?:per (?:favore|piacere|cortesia)|perfavore|ti prego) )+/;
   const COSA_RE = new RegExp(`^(?!(?:${APERTURE})(?![a-z]))(?!${INFINITO_NUDO})`);
   function unisciVerboECosa(frase, cortesia) {
