@@ -469,6 +469,8 @@
       subito();
       if (foto && urlDi !== chiave(corrente())) { clearTimeout(quiete); posaFoto(); }
       if (piano) piano.nascondi();
+      const img = opts.bersaglio && opts.bersaglio();
+      if (img) img.removeAttribute('data-foto-attesa');
       if (attiva === api) { attiva = null; annuncia(); }
     }
     function chiudi() {
