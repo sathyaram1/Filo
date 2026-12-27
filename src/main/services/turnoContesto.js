@@ -6,8 +6,7 @@ const PageRead = require('./pageRead');
 const GiroAzioni = require('./giroAzioni');
 const ContestoFilo = require('./contestoFilo');
 const RicordiFilo = require('./ricordiFilo');
-const { SN_CONST } = globalThis;
-const { ACTIONS } = SN_CONST;
+const { ACTIONS } = globalThis.SN_CONST;
 const RispostaA = globalThis.SN_RISPOSTA_A;        // #1620 — la risposta di Filo che un messaggio cita
 const Fx = globalThis.SN_FX;
 const FiloState = globalThis.SN_FILO_STATE;
@@ -18,8 +17,9 @@ const { ricordaLettoInChat } = require('./porteUscita');
 const { fontiDellaChat, segnaFonteLetta, segnaFonte, LETTURE_DI_UNA_NUOVA } = require('./autonomiaFonti');
 const PerimetroCompiti = require('./perimetroCompiti');
 const {
-  notaDeiGettoni, observationsForPrompt, interruptedActionsForPrompt, toolResultText, editorFileSummariesList,
+  notaDeiGettoni, observationsForPrompt, interruptedActionsForPrompt, toolResultText,
 } = require('./osservazioniPerModello');
+const { fileDellEditor, primoModello } = require('./contestoDellaChat');
 const EsitiAPagine = require('./esitiAPagine');
 const {
   noteProvenienzaImmagini, ricordaOrigineInChat, origineGiaLettaInChat, memoriaPerModello, baseDellaChat,
@@ -103,9 +103,7 @@ async function preparaContesto(T) {
     T.tettiChat = globalThis.SN_FILO_CONTESTO.tetti(settingsChat.contestoFilo, Defaults.get().contestoFilo);
     try { modelloChat = String(modelForAction(settingsChat, ACTIONS.FILO_CHAT) || ''); } catch (_) {}
     try {
-      const primo = SN_CONST.parseModelRefs(modelloChat)[0];
-      const voce = primo ? globalThis.SN_STIMA_COSTO.voceDi(primo, settingsChat.modelRegistry || {}) : null;
-      modelloPrimo = voce ? voce.model : '';
+      modelloPrimo = primoModello(modelloChat, settingsChat);
       const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
       tettoRispostaChat = (LR && LR.perAzione(ACTIONS.FILO_CHAT, settingsChat.lunghezzaRisposte, Defaults.get().lunghezzaRisposte)) || 0;
     } catch (_) {}
@@ -151,9 +149,7 @@ async function preparaContesto(T) {
   // #379.5 — i file dell'editor entrano nel contesto come RIASSUNTI (uno per
   // file), non come testo integrale: economico e sempre presente. Filo, se serve,
   // chiede il contenuto completo di un file con l'azione LEGGI_FILE.
-  const fileList = await comando.passo(() => editorFileSummariesList(), []);
-  let fileSummaries = '';
-  try { fileSummaries = globalThis.SN_EDITOR_SUMMARY ? globalThis.SN_EDITOR_SUMMARY.renderForPrompt(fileList) : ''; } catch (_) {}
+  const { files, filesList } = await comando.passo(() => fileDellEditor(), { files: '', filesList: [] });
   // Finché l'intervista è aperta il prompt riceve l'elenco di ciò che resta da scoprire.
   // Per l'utente resta una chat normale: nessuna schermata a passi, nessun modulo.
   const onboardingText = onbActive ? Onboarding.renderChecklistForPrompt(onbBefore) : '';
@@ -314,7 +310,7 @@ async function preparaContesto(T) {
   Object.assign(T, {
     cambiP, cleanHistory, filo, settingsChat, modelloChat, modelloPrimo, tettoRispostaChat,
     testoDellEsito, conFileNelTetto, esitiNelTetto, componiFilo, nascostiDi, ricordiP, accoglienza, memoriaNascosta,
-    profilo, preferenze, espansioni, sezioniDelTurno, attesePrimaDelModello, schedeViste, fileList, fileSummaries, onboardingText,
+    profilo, preferenze, espansioni, sezioniDelTurno, attesePrimaDelModello, schedeViste, files, filesList, onboardingText,
     threadMessages, azioniViste, lettureGettoni, paroleUtente, provenienza, fontiLette, compito, registraNelCompito,
     conversazioneScheda, richiesta, domandaDiAdesso, resiCoda, indiceDomanda, giaLetta, gettoniLetti, origineImmagini,
   });

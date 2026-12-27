@@ -6,13 +6,13 @@ import { tastoDestro, aspettaMenu, schede, apriEAspetta, fotoDelMenu } from './h
 
 function nelMenu(app, fn, arg) {
   return app.evaluate(({ BrowserWindow }, { codice, arg }) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     return m ? m.webContents.executeJavaScript(`(${codice})(${JSON.stringify(arg)})`) : null;
   }, { codice: fn.toString(), arg });
 }
 function tasto(app, keyCode) {
   return app.evaluate(({ BrowserWindow }, k) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     m.webContents.sendInputEvent({ type: 'keyDown', keyCode: k });
     m.webContents.sendInputEvent({ type: 'char', keyCode: k });
     m.webContents.sendInputEvent({ type: 'keyUp', keyCode: k });

@@ -7,6 +7,10 @@
 
 // Il passo «moduli_caricati» dei contatori d'avvio: da qui alla fine del codice in cima al file, prima di whenReady.
 const inizioModuli = Date.now();
+// Node carica `Response` al primo uso. Se la prima richiesta filo:// cade mentre un altro suo modulo è a metà (una prova che
+// interroga il main lo interrompe lì), il caricamento fallisce e resta fallito: ogni pagina di Filo in errore. Prima di tutto.
+void new Response('');
+
 const { app, BrowserWindow, nativeTheme, session } = require('electron');
 const path = require('node:path');
 
@@ -34,6 +38,8 @@ if (!app.requestSingleInstanceLock()) {
 // Dopo userData, prima di ogni altro require: un modulo caricato prima non passa dalla cache (#2118).
 const cacheCodice = require('./cacheCodice');
 cacheCodice.accendi(app);
+const codiceInsieme = require('./codiceInsieme');
+codiceInsieme.accendi(app);
 // I contatori del banco (#3182), prima di ogni ipcMain.handle; spenti senza FILO_BANCO.
 require('./misure').installa(require('electron'));
 
@@ -344,6 +350,8 @@ app.whenReady().then(async () => {
     // Il thread che toglie i dati privati prima di ogni chiamata a un modello si scalda subito, fuori dal processo
     // principale: la prima chiamata, anche nei primi secondi, non aspetta che compili le regole (#3078).
     try { require('./services/pavimentoIsolato').prepara().catch(() => {}); } catch (_) {}
+    // Le stesse regole servono anche qui: ad avvio finito, così la prima chiamata non le trova da costruire.
+    setTimeout(() => { try { globalThis.SN_PAVIMENTO.prepara(); } catch (e) { console.error('[Filo] pavimento:', e?.message || e); } }, 2500);
   } catch (_) {}
 
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
@@ -389,14 +397,14 @@ app.whenReady().then(async () => {
   mainWindow = createMainWindow();
   // Nelle prove, quando è nata la finestra e quando la prima scheda ha potuto partire (tests/seconda-apertura.spec.mjs).
   if (process.env.NODE_ENV === 'test') {
-    globalThis.__filoAvvio = { finestra: Date.now(), pronti: null, msModuli, cacheCodice: cacheCodice.accesa() };
+    globalThis.__filoAvvio = { finestra: Date.now(), pronti: null, msModuli, cacheCodice: cacheCodice.accesa(), codiceInsieme: codiceInsieme.stato() };
     pronti.then(() => { globalThis.__filoAvvio.pronti = Date.now(); });
   }
 
   // Dopo la prima scheda: niente di questo cambia come si apre.
   pronti.then(() => {
     // Qualche secondo dopo, per prendere anche i moduli che l'avvio carica in ritardo.
-    setTimeout(() => cacheCodice.scrivi(), 5000).unref?.();
+    setTimeout(() => { cacheCodice.scrivi(); codiceInsieme.scrivi(); }, 5000).unref?.();
     // I cookie dei tracker rimasti da una chiusura brusca (quella normale li toglie uscendo).
     try { require('./services/cookies').wipeTrackerCookies(s).catch(() => {}); } catch (_) {}
     // #711 — l'elenco ufficiale dei firmatari C2PA: rilegge la copia su disco e la rinfresca quando è vecchia.
@@ -404,6 +412,11 @@ app.whenReady().then(async () => {
     // Appunti → editor: sposta una-tantum i vecchi appunti dell'archivio in un
     // file "Appunti" dell'editor (fine dell'archivio separato). Idempotente.
     try { require('./services/editorFiles').migrateNotesToEditor().catch(() => {}); } catch (_) {}
+    // Prima che l'utente scriva il primo messaggio, quando le schede si sono già caricate.
+    setTimeout(() => {
+      const schede = mainWindow && !mainWindow.isDestroyed() && mainWindow._filoTabs;
+      require('./services/contestoDellaChat').prepara(schede ? { win: mainWindow, tab: schede.tabs.find((t) => t.id === schede.activeId) || null } : null);
+    }, 3000).unref?.();
     // #2373 — una registrazione rimasta a metà da una chiusura brusca va nei Download.
     setTimeout(() => { require('./registrazione').recupera().catch(() => {}); }, 4000).unref?.();
     // #1072.3 — i dischi di rete già collegati all'avvio sono dell'utente, salvo quelli che Filo ricorda come suoi.

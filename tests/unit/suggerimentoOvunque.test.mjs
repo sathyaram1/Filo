@@ -17,7 +17,7 @@ require(join(ROOT, 'src', 'shared', 'suggerimento.js'));
 const S = globalThis.SN_SUGGERIMENTO;
 const T = globalThis.SN_THEME_TOKENS;
 
-const CARICA = /require\(path\.join\(SHARED(?:_DIR)?, 'suggerimento\.js'\)\)|safe\(path\.join\(SHARED, 'suggerimento\.js'\)(?:, 'SN_SUGGERIMENTO')?\)/;
+const CARICA = /require\(path\.join\(SHARED(?:_DIR)?, 'suggerimento\.js'\)\)/;
 
 test('i tre preload che portano i content script caricano il fumetto', () => {
   for (const f of ['internal-preload.js', 'page-preload.js', 'riquadri-preload.js']) {
@@ -26,7 +26,7 @@ test('i tre preload che portano i content script caricano il fumetto', () => {
 });
 
 test('le pagine filo:// nelle schede hanno il preload interno, lo strato del menu carica il modulo da sé', () => {
-  assert.match(leggi('src', 'main', 'tabs', 'apertura.js'), /preload: isInternal \? INTERNAL_PRELOAD :/);
+  assert.match(leggi('src', 'main', 'tabs', 'apertura.js'), /preload: isInternal \? percorsoDelPreload\(PRELOAD_INTERNO\) :/);
   assert.match(leggi('src', 'pages', 'menu', 'menu.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
   assert.match(leggi('src', 'pages', 'registra', 'registra.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
   assert.match(leggi('src', 'pages', 'riquadri', 'striscia.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);

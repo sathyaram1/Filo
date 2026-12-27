@@ -5,13 +5,69 @@
 (function (global) {
   'use strict';
 
+  // Le regole si costruiscono alla prima lettura: 40-70 ms che l'avvio di Filo e ogni pagina pagavano senza usarle.
+  const NOMI_PUBBLICI = ['SEGNAPOSTO', 'trova', 'oscura', 'oscuraRicordata', 'interiFraVirgolette', 'puoDireUnRiservato',
+    'SPIEGA', 'NOMI_DEL_PIN', 'numeroDAltro', 'rispostaSotto', 'NOME_DEL_TITOLO', 'titoloDeiPassi', 'requisitoDiTabella'];
+  let regole = null;
+  const leggi = () => (regole || (regole = costruisci()));
+  const pavimento = {};
+  for (const nome of NOMI_PUBBLICI) {
+    Object.defineProperty(pavimento, nome, {
+      configurable: true,
+      enumerable: true,
+      get: () => leggi()[nome],
+      set: (value) => { Object.defineProperty(pavimento, nome, { value, writable: true, configurable: true, enumerable: true }); },
+    });
+  }
+  // Ogni stringa di un messaggio (anche annidata), tranne le foto: lo stesso oggetto se non c'è niente da togliere.
+  // `perTesto` al posto di oscura: il cancello raccoglie le stringhe e le fa oscurare nel suo thread (pavimentoIsolato.js),
+  // e per scorrere i messaggi non costruisce le regole nel processo principale.
+  function oscuraTutto(valore, perTesto = (s) => leggi().oscura(s)) {
+    const giro = (v, n) => {
+      if (typeof v === 'string') return perTesto(v);
+      if (n > 12 || !v || typeof v !== 'object') return v;
+      let cambiato = false;
+      const o = Array.isArray(v) ? [] : {};
+      for (const k of Object.keys(v)) {
+        const x = giro(v[k], n + 1);
+        if (x !== v[k]) cambiato = true;
+        o[k] = x;
+      }
+      return cambiato ? o : v;
+    };
+    return giro(valore, 0);
+  }
+  pavimento.oscuraTutto = oscuraTutto;
+  // I moduli di cui è fatto arrivano invece subito: chi carica il pavimento conta di trovarli.
+  if (typeof require === 'function') {
+    if (!global.SN_GUARDIANO_STATICO) require('./guardianoStatico.js');
+    if (!global.SN_SPIEGA_PASSWORD) require('./spiegaPassword.js');
+    if (!global.SN_ETICHETTE_SEGRETE) require('./etichetteSegrete.js');
+    if (!global.SN_ETICHETTE_MAIUSCOLE) require('./etichetteMaiuscole.js');
+    if (!global.SN_URL_EXFIL) require('./urlExfil.js');
+    if (!global.SN_CAMPI_SEGRETI) require('./campiSegreti.js');
+    if (!global.SN_NOMI_DI_CHIAVE) require('./nomiDiChiave.js');
+  }
+  // Senza costruire le regole: il cancello (pavimentoIsolato.js) chiama queste due a ogni messaggio nel processo principale.
+  pavimento.paroleDaRiconoscere = (v) => global.SN_ETICHETTE_MAIUSCOLE.paroleDaRiconoscere(v == null ? '' : String(v));
+  // Un nome nuovo cambia cosa esce: i testi ricordati che lo hanno accanto a un codice si rileggono. Gli altri no, o le
+  // parole di una funzione qualunque farebbero rileggere le istruzioni della chat a messaggio partito.
+  pavimento.imparaNomiComuni = (parole) => {
+    const nuove = global.SN_ETICHETTE_MAIUSCOLE.impara(parole);
+    if (nuove.length && regole) regole.scordaRicordati(new Set(nuove));
+  };
+  // Fuori dall'elenco: chi le vuole già pronte (main.js, ad avvio finito) non deve scegliere un nome a caso.
+  Object.defineProperty(pavimento, 'prepara', { value: () => { leggi(); } });
+  global.SN_PAVIMENTO = pavimento;
+  if (typeof module !== 'undefined' && module.exports) module.exports = pavimento;
+
+  function costruisci() {
   const SEGNAPOSTO = '[dato riservato]';
   // Le forme del guardiano che contano qui: l'IBAN no, si spiega, si copia e si chiede come un indirizzo. La password
   // nemmeno: il guardiano la cerca fra le parole vicine all'etichetta (indirizzi di campo, codice), qui conta il suo posto.
   const REGOLE_GUARDIANO = new Set(['chiave', 'codice', 'carta']);
   // Le parole che annunciano il valore («Le mot de passe est …», «Der PIN wird …») sono l'elenco del guardiano, lo stesso
   // del controllo delle uscite (#1403.33). Il «to» polacco sta accanto al nome che lo regge.
-  if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') require('./guardianoStatico.js');
   const VERBO = `(?:${global.SN_GUARDIANO_STATICO.ANNUNCI.join('|')})`;
   // Le lunghezze di PIN e CVV sono quelle del guardiano, che le usa anche per i numeri accanto in elenco.
   const CIFRE_PIN = global.SN_GUARDIANO_STATICO.cifre('codice');
@@ -21,7 +77,6 @@
   const SOLO_SEGNI_IN_TESTA = new RegExp(`^[\\s${PALLINI}*>–-]*$`);
   const VOCE_IN_TESTA = new RegExp(`^(?:\\d{1,2}[.)]|[${PALLINI}*-])\\s+`);
   // Quando le parole dopo l'etichetta spiegano la password invece di esserla (spiegaPassword.js).
-  if (!global.SN_SPIEGA_PASSWORD && typeof require === 'function') require('./spiegaPassword.js');
   const { NON_VALORE, INIZIO_SPIEGAZIONE, MISURA, TEMPO, NUMERO, DESCRIVE, spiegazione, descrive } = global.SN_SPIEGA_PASSWORD;
 
   // Il CVV al posto del valore, come la password: anche dopo una parentesi o nella cella; dopo altre parole («CVV code:»)
@@ -29,7 +84,6 @@
   // Come per la password il trattino o la freccia fra spazi («CVV — 123», #2681.2), anche scritta coi tasti («->», «=>»).
   const TRATTINO = '(?:-{1,2}>|=>|>>|[⇒➜]|[-–—→](?=[ \\t]))';
   // Le etichette della password e i nomi del CVV sono testo in un file loro: le pagine chiedono quelli, non il pavimento.
-  if (!global.SN_ETICHETTE_SEGRETE && typeof require === 'function') require('./etichetteSegrete.js');
   const {
     LETTERE, CVV_ALTRE_LINGUE, ALTRE_LINGUE, NOMI, ETICHETTA, ETICHETTA_NUDA,
   } = global.SN_ETICHETTE_SEGRETE;
@@ -205,16 +259,13 @@
     + '|courses?|exams?|lessons?|events?|subscriptions?|memberships?|class|classes|projects?|products?|items?|articles?|models?|books?|editions?|collections?|exhibitions?'
     + '|reservations?|bookings?|shipments?|appointments?|assignments?|promotions?|discounts?)$');
   // Le stesse con le maiuscole («Codice Abbonamento», «Event code:»), dove il nome lo conosce il dizionario (#1834).
-  if (!global.SN_ETICHETTE_MAIUSCOLE && typeof require === 'function') require('./etichetteMaiuscole.js');
   const MAIUSCOLE = global.SN_ETICHETTE_MAIUSCOLE;
   // «Codice Identificativo» in italiano e in inglese è un identificativo, come con la minuscola.
   const etichettaMaiuscola = MAIUSCOLE.lettore([ETICHETTA_IT, ETICHETTA_EN],
     (w) => POSSESSIVO_SOLO.test(w) || (RESTA_ALTRE.test(w) && !/^identif/.test(w)));
-  // Un nome nuovo cambia cosa esce: i testi ricordati con le regole di prima si rileggono.
-  function imparaNomiComuni(parole) {
-    if (!MAIUSCOLE.impara(parole)) return;
-    RICORDATI.clear();
-    ricordoUsato = 0;
+  const dimentica = (k, v) => { RICORDATI.delete(k); ricordoUsato -= k.length + (v === k ? 0 : v.length); };
+  function scordaRicordati(nuove) {
+    for (const [k, v] of RICORDATI) if (MAIUSCOLE.paroleDaRiconoscere(k).some((p) => nuove.has(p))) dimentica(k, v);
   }
   // Le stesse due regole nelle lingue dei nomi del codice (#1403.13): «Le code de suivi est …», «El código del pedido es …»,
   // «Kod rabatowy to …», «Der Code der Bestellung ist …». «Code» solo col complemento, perché da solo è anche inglese.
@@ -764,7 +815,6 @@
   // Le etichette (etichetteSegrete.js): anche la password del wifi del router, il codice di accesso e le altre lingue.
   // Cinese, giapponese e thai non staccano le parole: dove finisce il valore e le parole che lo annunciano senza i due
   // punti le tiene campiSegreti.js.
-  if (!global.SN_CAMPI_SEGRETI && typeof require === 'function') require('./campiSegreti.js');
   const NON_LATINI = global.SN_CAMPI_SEGRETI.crea({}, () => false);
   const FINE_VALORE = new RegExp(`[${NON_LATINI.FINE_VALORE}]`);
   // Dopo il verbo attaccato anche i due punti o la virgola («口令是：Mima2024!»): non sono parte del valore.
@@ -1232,7 +1282,6 @@
   // La regola è sul nome della chiave, come negli indirizzi: un nome di password (anche incollato, «PGPASSWORD») o di
   // segreto (secret, token, «api_key», «Chiave API») annuncia il valore. Per i segreti conta solo un valore con la forma
   // di una credenziale (vedi formaDiSegreto): «max_tokens: 4096» e «token_type: bearer» restano.
-  if (!global.SN_NOMI_DI_CHIAVE && typeof require === 'function') require('./nomiDiChiave.js');
   const { PAROLA_CHIAVE, tipoDiNome, composto: nomeComposto, descrive: nomeCheDescrive } = global.SN_NOMI_DI_CHIAVE;
   const CHIAVE =/(?<![\w$.?&-])(["']?)([A-Za-z_][\w.-]{0,60})\1[ \t]*(=>|:(?!:)|=(?![=>~]))[ \t]*(?:"([^"\n]{1,256})"|'([^'\n]{1,256})'|([^\s,;"'`<>(){}[\]]{1,256}))/gd;
   const ELEMENTO = /<([A-Za-z_][\w.:-]{0,60})>([^<\n]{1,256})<\/\1>/gd;
@@ -1890,8 +1939,7 @@
     if (peso <= RICORDO_TETTO) {
       for (const [k, v] of RICORDATI) {
         if (ricordoUsato + peso <= RICORDO_TETTO) break;
-        RICORDATI.delete(k);
-        ricordoUsato -= k.length + (v === k ? 0 : v.length);
+        dimentica(k, v);
       }
       RICORDATI.set(s, t);
       ricordoUsato += peso;
@@ -1932,24 +1980,6 @@
     return t;
   }
 
-  // Ogni stringa di un messaggio (anche annidata), tranne le foto: lo stesso oggetto se non c'è niente da togliere.
-  // `perTesto` al posto di oscura: il cancello raccoglie le stringhe e le fa oscurare nel suo thread (pavimentoIsolato.js).
-  function oscuraTutto(valore, perTesto = oscura) {
-    const giro = (v, n) => {
-      if (typeof v === 'string') return perTesto(v);
-      if (n > 12 || !v || typeof v !== 'object') return v;
-      let cambiato = false;
-      const o = Array.isArray(v) ? [] : {};
-      for (const k of Object.keys(v)) {
-        const x = giro(v[k], n + 1);
-        if (x !== v[k]) cambiato = true;
-        o[k] = x;
-      }
-      return cambiato ? o : v;
-    };
-    return giro(valore, 0);
-  }
-
   // rispostaSotto: il messaggio che risponde a chi chiede il codice, anche per il correttore (riservatiNelTesto.js).
   // NOMI_DEL_PIN per i segreti detti dall'utente che non devono uscire in un indirizzo (urlExfil.js); SPIEGA, le
   // parole che spiegano la password, per il correttore, con titoloDeiPassi e requisitoDiTabella. puoDireUnRiservato per la sua prova. numeroDAltro: fra il nome del codice e un numero un'altra frase parla d'altro,
@@ -1959,9 +1989,9 @@
     numero: NUMERO, interruttore: INTERRUTTORE, proprieta: PROPRIETA, codice: CODICE_SORGENTE, chiave: PAROLA_CHIAVE_SOLA,
     tipo: NOME_DI_TIPO, titoloDiRequisito: global.SN_SPIEGA_PASSWORD.titoloDiRequisito,
   };
-  global.SN_PAVIMENTO = {
-    SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, NOMI_DEL_PIN,
-    paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella,
+  return {
+    SEGNAPOSTO, trova, oscura, oscuraRicordata, scordaRicordati, interiFraVirgolette, puoDireUnRiservato, SPIEGA, NOMI_DEL_PIN,
+    numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella,
   };
-  if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
+  }
 })(typeof globalThis !== 'undefined' ? globalThis : self);

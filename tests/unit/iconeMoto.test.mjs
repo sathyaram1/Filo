@@ -121,7 +121,7 @@ test('dove si caricano le icone si carica anche il motore', () => {
   const senza = [];
   for (const f of sorgenti(join(ROOT, 'src'), ['.html'])) {
     const t = readFileSync(f, 'utf8');
-    if (t.includes('shared/icons.js') && !/shared\/icons\.js"><\/script>\s*<script src="filo:\/\/shared\/iconeMoto\.js"/.test(t)) senza.push(corto(f));
+    if (t.includes('shared/icons.js') && !/shared\/icons\.js"( defer)?><\/script>\s*<script src="filo:\/\/shared\/iconeMoto\.js"\1>/.test(t)) senza.push(corto(f));
   }
   for (const f of ['internal-preload.js', 'page-preload.js', 'riquadri-preload.js']) {
     const t = readFileSync(join(ROOT, 'src', 'preload', f), 'utf8');

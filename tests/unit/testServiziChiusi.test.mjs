@@ -98,7 +98,7 @@ test('chiusa tutta la rete, il fetch del main resta su questa macchina, anche so
 
 function sessioneFinta() {
   const ses = { listener: null, registrazioni: 0 };
-  ses.webRequest = { onBeforeRequest: (fn) => { ses.registrazioni += 1; ses.listener = fn; }, onCompleted: () => {}, onErrorOccurred: () => {} };
+  ses.webRequest = { onBeforeRequest: (...a) => { ses.registrazioni += 1; ses.listener = a.at(-1); }, onCompleted: () => {}, onErrorOccurred: () => {} };
   ses.chiedi = (url) => new Promise((r) => ses.listener({ url }, r));
   return ses;
 }

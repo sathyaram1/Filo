@@ -25,15 +25,11 @@
   const isActive = (r) => r && ACTIVE.has(r.state);
 
   const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel } = window.SN_SCARICAMENTI_AVANZAMENTO;
+  // Uno per tutte le righe: `toLocaleString` con le opzioni ne costruisce uno nuovo a ogni data.
+  const DATA_E_ORA = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   function formatDate(iso) {
     if (!iso) return '';
-    try {
-      const d = new Date(iso);
-      return d.toLocaleString('it-IT', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit',
-      });
-    } catch (_) { return ''; }
+    try { return DATA_E_ORA.format(new Date(iso)); } catch (_) { return ''; }
   }
 
   // Un errore letto qui si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461): mai il testo.
@@ -69,7 +65,7 @@
 
   // Una sola implementazione delle azioni, condivisa da bottoni e menu.
   async function reload() {
-    applica(await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_LIST }));
+    applica(await window.SN_PRIMA_RICHIESTA() || await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_LIST }));
   }
 
   // Il file di uno scaricamento concluso può sparire dopo (spostato, rinominato,
@@ -391,6 +387,21 @@
     return row;
   }
 
+  // All'apertura prima le righe che riempiono la finestra, poi tutte: centinaia insieme ritardavano la prima (#3182).
+  let prima = true;
+  function lePrime(righe) {
+    if (!prima) return righe;
+    prima = false;
+    const quante = Math.max(20, Math.ceil(innerHeight / 40));
+    if (righe.length <= quante) return righe;
+    let fatto = false;
+    const resto = () => { if (!fatto) { fatto = true; render(); } };
+    requestAnimationFrame(() => setTimeout(resto, 0));
+    // Aperta dietro, la pagina non ha fotogrammi: l'elenco si completa lo stesso.
+    setTimeout(resto, 300);
+    return righe.slice(0, quante);
+  }
+
   function render() {
     const q = ($('search').value || '').trim().toLowerCase();
     const list = $('list');
@@ -420,8 +431,9 @@
     }
     $('empty').hidden = true;
 
-    if (window.SN_RIGHE_VIVE) window.SN_RIGHE_VIVE.riconcilia(list, filtered.map(renderItem), ':scope > .dl-actions');
-    else list.replaceChildren(...filtered.map(renderItem));
+    const righe = lePrime(filtered).map(renderItem);
+    if (window.SN_RIGHE_VIVE) window.SN_RIGHE_VIVE.riconcilia(list, righe, ':scope > .dl-actions');
+    else list.replaceChildren(...righe);
   }
 
   let liveTimer = null;
@@ -442,13 +454,15 @@
     if (daRinominare) {
       try { history.replaceState(null, '', location.pathname); } catch (_) {}
       const r = items.find((x) => x.id === daRinominare);
-      if (r) daiNome(r);
+      if (r) { render(); daiNome(r); }
     }
     // «Mostra negli Scaricamenti» dal pannello (#2097): la riga di quel file in vista, col fuoco.
     const daMostrare = q.get('mostra');
     if (daMostrare) {
       try { history.replaceState(null, '', location.pathname); } catch (_) {}
       const r = items.find((x) => x.id === daMostrare);
+      // All'apertura ci sono solo le prime righe (lePrime): la sua può mancare ancora.
+      if (r && !rigaDi(r)) render();
       const el = r && rigaDi(r);
       if (el) {
         el.scrollIntoView({ block: 'center' });

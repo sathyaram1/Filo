@@ -17,6 +17,9 @@ const GuardiaAppunti = require('../services/guardiaAppunti');
 const ErroreSenzaRete = require('./erroreSenzaRete');
 const MenuDiRiserva = require('../menuDiRiserva');
 const TestoPagina = require('./testoPagina');
+const TastieraDiPrima = require('./tastieraDiPrima');
+const { contaLeDomande } = require('./riposo');
+const InviiDellaPagina = require('./inviiDellaPagina');
 const AzioniContate = require('../services/azioniContate');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
@@ -128,6 +131,8 @@ class EventiSchede {
     installZoom(wc);
     this._registraPermessoRichieste(tab);
     try { wc.once('destroyed', () => this.visite.chiusa(wc)); } catch (_) {}
+    contaLeDomande(wc);
+    InviiDellaPagina.segui(wc);
     this._seguiPercorso(tab, wc);
     const update = (patch) => {
       Object.assign(tab, patch);
@@ -204,10 +209,16 @@ class EventiSchede {
       this.barraIndirizzo.clicFuori();
     });
     this._sbGuardiaTastiera(tab, wc);
-    // Una scheda di dietro che si carica si prende la tastiera da sola (#871.5): torna a quella davanti.
-    wc.on('focus', () => setImmediate(() => {
-      if (tab.id !== this.activeId && tab.view.webContents === wc && this._viva(tab)) this._tastieraAllaSchedaAttiva();
-    }));
+    // Una scheda di dietro che si carica si prende la tastiera da sola (#871.5): torna a chi l'aveva.
+    wc.on('focus', () => {
+      if (tab.id === this.activeId) return;
+      const prima = TastieraDiPrima.chiLAveva(wc);
+      setImmediate(() => {
+        if (tab.id === this.activeId || tab.view.webContents !== wc || !this._viva(tab) || !wc.isFocused()) return;
+        const dietro = this.tabs.some((t) => t.id !== this.activeId && t.view?.webContents === prima);
+        if (dietro || !TastieraDiPrima.ridai(prima, wc)) this._tastieraAllaSchedaAttiva();
+      });
+    });
     this._sbSeguiPuntatore(tab, wc);
     this.riquadri.segui(wc);
     wc.on('did-frame-navigate', (_e, _url, _codice, _testo, _principale, processId, routingId) => EscAiPezziDiFilo.dimentica(wc, processId, routingId));
@@ -482,6 +493,7 @@ class EventiSchede {
         RisposteInAttesa.dimentica(tab);
         try { this.barra.aggiornaNav(); } catch (_) {}
       }
+      if (wc._filoRiposa || wc._filoSpento) return;
       const NE = globalThis.SN_NET_ERROR;
       const reason = (details && details.reason) || '';
       // clean-exit è una chiusura nostra, non un crash.
@@ -515,7 +527,10 @@ class EventiSchede {
     });
 
     // I riquadri si guardano da quando nascono: uno che non finisce mai di caricarsi mostra già il modulo (#813.1).
-    wc.on('did-start-navigation', (details) => this._sbInizioNavigazione(tab, wc, details));
+    wc.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) this._sveglio(tab, wc);
+      this._sbInizioNavigazione(tab, wc, details);
+    });
     wc.on('did-redirect-navigation', (_e, url, _inPagina, principale) => this._sbReindirizzata(tab, url, principale));
     wc.on('did-navigate-in-page', (_e, url, principale) => { if (principale === true && tab.view.webContents === wc) this._sbInPagina(tab, url); });
     wc.on('did-start-navigation', (details) => this._catInizioNavigazione(tab, wc, details));
@@ -575,6 +590,8 @@ class EventiSchede {
       if (tab.view && tab.view.webContents === wc) {
         this.anteprime.caricata(tab);
         this.codaRiapertura.caricata(tab);
+        tab._caricataAlle = Date.now();
+        this._riposaDopoIlCarico(tab);
         if (tab._sessioneVista) { const vista = tab._sessioneVista; tab._sessioneVista = null; vista(); }
         Strade.misura('caricata', tab);
       }
@@ -588,6 +605,7 @@ class EventiSchede {
       try { qui = wc.getURL() || ''; } catch (_) {}
       const title = /^file:/i.test(qui) ? FileDelComputer.titoloDelFile(grezzo, qui) : grezzo;
       if (title && tab.view && tab.view.webContents === wc) tab._titoloInAttesa = false;
+      this._titoloDaDietro(tab, wc, title);
       update({ title: title || tab.title });
       this.visite.titolo(wc, title);
     });
@@ -614,6 +632,8 @@ class EventiSchede {
       // Una pagina senza titolo non lo cambia mai: vale quello del documento nuovo, cioè l'indirizzo, come negli altri browser.
       tab.contentExtract = '';
       tab._letturaTesto = null;
+      tab._caricataAlle = 0;
+      if (origineDi(url) !== origineDi(urlPrima)) tab._titoloVivo = false;
       if (/^https?:\/\//i.test(url || '')) {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
@@ -664,6 +684,9 @@ class EventiSchede {
       const cachedIdentity = this._identityColorCache.get(hostOf(url)) || null;
       tab._identitaNota = !!cachedIdentity;
       tab._moduli = null;
+      tab._toccati = null;
+      tab._tradotta = null;
+      tab._filoStyleKeys = [];
       this._bozzaDopoNavigazione(tab, urlPrima, url);
       this._dopoInvio(tab, url, httpResponseCode);
       tab._improntePrima = [...(tab._impronte ? tab._impronte.values() : [])].flat().slice(-50);
@@ -705,6 +728,7 @@ class EventiSchede {
       if (isMainFrame) return;
       if (tab._inviiRiquadri || tab._respintiRiquadri) this._rispostaDelRiquadro(tab, nodoDi(pid, rid), frameUrl, Number(code) || 0);
       const k = `${pid}:${rid}`;
+      tab._toccati?.delete(k);
       const imp = tab._impronte && tab._impronte.get(k);
       if (imp) { tab._improntePrima = [...(tab._improntePrima || []), ...imp].slice(-50); tab._impronte.delete(k); }
       if (!tab._moduli || !tab._moduli.delete(k)) return;

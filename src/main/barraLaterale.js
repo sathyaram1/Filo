@@ -69,6 +69,7 @@ const PAGINE_DAL_MENU = {
   preferenze: 'filo://preferences/preferences.html',
   regola: 'filo://preferences/preferences.html#sec-barra',
 };
+const VOCE_PAGINA = '@action:barra:pagina:';
 
 // Staccata: subito a sinistra del suo bordo, all'altezza del puntatore, c'è ancora uno schermo dove il puntatore va.
 function staccataDalBordo(xBordo, y, schermi) {
@@ -986,7 +987,7 @@ class BarraLaterale {
     if (!MENU_DELLA_SHELL.has(comando) || !this.vista) return;
     const b = this.vista.getBounds();
     const anchor = { x: b.x + PANNELLO + 6, y: b.y + numero(dati && dati.y, 0, 10000) };
-    try { this.win.webContents.send('shell:trigger-button', { command: comando, anchor }); } catch (_) {}
+    try { require('./processoDellaBarra').premi(this.win, { command: comando, anchor }); } catch (_) {}
   }
 
   // Tasto destro su un'icona della barra: la sua azione, e la strada fra la barra e il suo «Altro…».
@@ -1068,6 +1069,11 @@ class BarraLaterale {
     showPopupMenu(this.win, [{ type: 'griglia', ...riposo }, ...voci], x, y, (scelta) => {
       const s = testo(scelta);
       if (s.startsWith('@action:')) { try { scegli(s.slice(8)); } catch (_) {} }
+    }, {
+      sotto: (v) => {
+        const url = v.startsWith(VOCE_PAGINA) && PAGINE_DAL_MENU[v.slice(VOCE_PAGINA.length)];
+        if (url) this.tabs.preparaSottoIlPuntatore(url);
+      },
     });
   }
 
@@ -1396,7 +1402,7 @@ class BarraLaterale {
     collegaScorciatoie(wc, this.win);
     wc.on('ipc-message', (_e, canale, dati) => this._messaggio(canale, dati));
     wc.on('render-process-gone', () => this._butta({ rinasci: true }));
-    wc.loadURL('filo://shell/barra.html' + (this._incognito() ? '?incognito=1' : ''));
+    require('./processoDellaBarra').dopoLaBarra(this.win, wc, 'filo://shell/barra.html' + (this._incognito() ? '?incognito=1' : ''));
     return vista;
   }
 

@@ -29,6 +29,17 @@ test('la prima lettura, che compila le regole, non ferma il processo principale'
   assert.ok(fermo.max < 100, `il processo è rimasto fermo ${Math.round(fermo.max)} ms`);
 });
 
+test('un testo preparato prima che il messaggio parta non si rilegge quando parte, anche con nomi da chiedere al dizionario', async () => {
+  const contesto = 'La riunione è alle dieci. Codice Abbonamento del trasporto: vedi il foglio. Ricorda di comprare il pane per domenica.\n'.repeat(300);
+  const crono = async (f) => { const t = performance.now(); await f(); return performance.now() - t; };
+  await Isolato.prepara();
+  const prima = await crono(() => Isolato.prepara([contesto]));
+  // Intanto un'altra funzione manda le sue istruzioni, con parole mai viste accanto a un codice.
+  await Isolato.oscuraTutto([{ role: 'user', content: 'Codice Gazebo della serra: chiedi al Giardiniere.' }]);
+  const dopo = await crono(() => Isolato.oscuraTutto([{ role: 'system', content: contesto }]));
+  assert.ok(dopo < prima / 3, `preparato in ${Math.round(prima)} ms, il messaggio ne aspetta altri ${Math.round(dopo)}`);
+});
+
 test('toglie quello che toglie il pavimento letto sul posto, e lascia gli stessi oggetti dove non toglie niente', async () => {
   const m = messaggi();
   const foto = Buffer.from('byte di una foto');

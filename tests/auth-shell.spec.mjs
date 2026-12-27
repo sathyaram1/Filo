@@ -44,7 +44,7 @@ test('"Accedi con Google" dal menu account avvia il login in una scheda di Filo 
   let clicked = false;
   const popupDeadline = Date.now() + 5_000;
   while (Date.now() < popupDeadline && !clicked) {
-    const popup = app.windows().find((w) => w.url().startsWith('data:text/html'));
+    const popup = app.windows().find((w) => w.url().startsWith('filo://shell/menu.html'));
     if (popup) {
       const item = popup.locator('.item', { hasText: 'Accedi con Google' });
       try {

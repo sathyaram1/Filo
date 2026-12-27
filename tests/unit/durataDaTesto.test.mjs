@@ -104,6 +104,7 @@ const DURATE = {
   'correttore.pausaRagionatoMs': ['un secondo e mezzo', (p) => p.correttore.pausaRagionatoMs, 1500],
   'tabPreview.ritardoMs': ['mezzo secondo', (p) => p.tabPreview.ritardoMs, 500],
   'ctrlTab.elencoMs': ['mezzo secondo', (p) => p.ctrlTab.elencoMs, 500],
+  'schedeFerme.minuti': ['un\'ora e mezza', (p) => p.schedeFerme.minuti, 90],
   'dictation.silenceSec': ['tre secondi', (p) => p.dictation.silenceSec, 3],
   'dictation.cancelSec': ['due secondi', (p) => p.dictation.cancelSec, 2],
   'contestoFilo.giorni': ['due settimane', (p) => p.contestoFilo.giorni, 14],

@@ -545,4 +545,11 @@ function crea({ webFrame, riserva = () => {}, finestra = globalThis.window, nome
   };
 }
 
-module.exports = { crea, copiaDelClic, tastoDestroInAttesa, sorgenteSonda, VICINO_PX, ATTESA_MS, RIGIOCO_MS };
+/** L'ora del tasto Menu (o Maiusc+F10) premuto prima che menu.js sia caricato: la legge lui, o il menu nasce senza fuoco. */
+function annotaTastoMenu(finestra = globalThis.window) {
+  finestra.addEventListener('keydown', (e) => {
+    if (e.isTrusted && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) globalThis.__snTastoMenuAlle = Date.now();
+  }, true);
+}
+
+module.exports = { crea, copiaDelClic, tastoDestroInAttesa, annotaTastoMenu, sorgenteSonda, VICINO_PX, ATTESA_MS, RIGIOCO_MS };

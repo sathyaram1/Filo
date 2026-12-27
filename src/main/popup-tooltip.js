@@ -19,6 +19,8 @@ let posto = null;
 function xDentro(x, largo, madre) {
   return Math.max(madre.x, Math.min(x, madre.x + madre.width - largo));
 }
+// Fra la richiesta e la misura il fumetto non è ancora visibile, ma è di chi l'ha chiesto.
+let chiesto = false;
 
 function ensureWin(parentWin) {
   if (tipWin && !tipWin.isDestroyed()) return tipWin;
@@ -49,9 +51,13 @@ function ensureWin(parentWin) {
   // puntatore l'ha lasciata (resterebbero aperti il fumetto e le larghezze ferme dopo una chiusura, #428).
   tipWin.setIgnoreMouseEvents(true);
   tipReady = false;
-  // Un indirizzo che non condivide l'inizio con nessun'altra finestra: da data: era preso per il menu, da filo://shell/
-  // per la finestra principale (#1722). La regola per le prove: tests/unit/proveRiconosconoFinestre.test.mjs.
-  tipWin.loadURL('filo://src/renderer/fumetto.html');
+  // Da filo://shell per stare nel processo della barra. Le prove lo riconoscono dall'indirizzo intero, non dall'inizio
+  // (#1722): tests/unit/proveRiconosconoFinestre.test.mjs.
+  const questa = tipWin;
+  require('./processoDellaBarra').conLaBarra(parentWin, tipWin.webContents, 'filo://shell/fumetto.html', {
+    libero: () => tipWin === questa && !chiesto && !questa.isVisible(),
+    rifai: () => { questa.destroy(); tipWin = null; if (!parentWin.isDestroyed()) ensureWin(parentWin); },
+  });
   tipWin.webContents.once('did-finish-load', () => {
     tipReady = true;
     if (pendingShow) {
@@ -61,7 +67,6 @@ function ensureWin(parentWin) {
     }
   });
   // Col processo morto il fumetto non comparirebbe più: si butta, e il prossimo ne fa uno nuovo.
-  const questa = tipWin;
   questa.webContents.on('render-process-gone', () => {
     if (tipWin === questa) { tipWin = null; tipReady = false; }
     if (!questa.isDestroyed()) questa.destroy();
@@ -99,6 +104,7 @@ function doShow(parentWin, text, x, y) {
 
 function showTooltip(parentWin, text, x, y) {
   const mio = ++giro;
+  chiesto = true;
   quandoSparita(parentWin, () => {
     // Nascosto o sostituito mentre aspettava la carta: non compare più.
     if (mio !== giro || !parentWin || parentWin.isDestroyed()) return;
@@ -113,6 +119,7 @@ function showTooltip(parentWin, text, x, y) {
 
 function hideTooltip() {
   giro++;
+  chiesto = false;
   if (tipWin && !tipWin.isDestroyed() && tipWin.isVisible()) tipWin.hide();
   pendingShow = null;
 }
@@ -120,7 +127,10 @@ function hideTooltip() {
 // La finestra madre è pronta: il fumetto nasce adesso, così il primo passaggio dopo l'avvio non aspetta un processo
 // nuovo e compare come i successivi (#871.4, la regola del menu: #1090).
 function preparaSuggerimento(parentWin) {
-  if (parentWin && !parentWin.isDestroyed()) ensureWin(parentWin);
+  // Un suggerimento chiesto prima lo fa nascere subito.
+  return Promise.resolve().then(() => require('./processoDellaBarra').quandoCalma(parentWin)).then(() => {
+    if (parentWin && !parentWin.isDestroyed()) ensureWin(parentWin);
+  }).catch(() => {});
 }
 
 module.exports = { showTooltip, hideTooltip, preparaSuggerimento, xDentro };

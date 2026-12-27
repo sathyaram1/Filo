@@ -16,11 +16,11 @@ export const CARTELLA_ESITI = join(ROOT, 'tests', '.banco');
 export const TETTO_MINUTI = 60;
 
 const USO = `Uso: npm run banco -- [scenario …] [--commit <rev> | --app <cartella>] [--contro <rev | cartella>]
-       [--ripetizioni min,max] [--uscita <file.json>] [--tetto-minuti N] [--registro]`;
+       [--ripetizioni min,max] [--uscita <file.json>] [--tetto-minuti N] [--registro] [--parte i/n]`;
 
 /** Le opzioni. PURA. */
 export function leggiArgomenti(argv) {
-  const out = { scenari: [], ripetizioni: '', commit: '', app: '', contro: '', uscita: '', tettoMinuti: TETTO_MINUTI, registro: false };
+  const out = { scenari: [], ripetizioni: '', commit: '', app: '', contro: '', uscita: '', tettoMinuti: TETTO_MINUTI, registro: false, parte: '' };
   const a = Array.isArray(argv) ? argv.map(String) : [];
   const valore = (i, nome) => {
     if (a[i + 1] === undefined || a[i + 1].startsWith('--')) throw new Error(`${nome} vuole un valore`);
@@ -41,6 +41,10 @@ export function leggiArgomenti(argv) {
         const n = Number(valore(i, x)); i += 1;
         if (!(n > 0)) throw new Error('--tetto-minuti vuole un numero sopra zero');
         out.tettoMinuti = n;
+      } else if (x === '--parte') {
+        out.parte = valore(i, x); i += 1;
+        const m = /^(\d+)\/(\d+)$/.exec(out.parte);
+        if (!m || !(+m[1] >= 1 && +m[1] <= +m[2])) throw new Error('--parte vuole «i/n», con i da 1 a n');
       } else if (x.startsWith('--')) throw new Error(`Opzione non capita: ${x}`);
       else out.scenari.push(x);
     }
@@ -96,6 +100,7 @@ function corri(opt, app, contro, uscitaGrezza) {
     BANCO_USCITA: uscitaGrezza,
     BANCO_SCENARI: opt.scenari.join(','),
     BANCO_RIPETIZIONI: opt.ripetizioni,
+    BANCO_PARTE: opt.parte,
     BANCO_TETTO_MS: String(Math.round(opt.tettoMinuti * 60_000)),
   };
   return new Promise((ok) => {
@@ -125,7 +130,12 @@ async function main() {
       if (opt.commit) { const a = alberoDel(opt.commit); temporanei.push(a); app = a.cartella; }
       if (opt.contro) {
         if (eCartella(opt.contro)) contro = resolve(opt.contro);
-        else { const a = alberoDel(opt.contro); temporanei.push(a); contro = a.cartella; }
+        else {
+          // Alla pari anche per cartella: su Windows lo stesso commit partiva 190 ms dopo da qui che da un worktree nuovo.
+          const { sha, modificato } = commitDi(app);
+          if (!opt.commit && !opt.app && sha && !modificato) { const b = alberoDel(sha); temporanei.push(b); app = b.cartella; }
+          const a = alberoDel(opt.contro); temporanei.push(a); contro = a.cartella;
+        }
       }
     } catch (e) {
       console.error(`Un commit chiesto non si apre in un worktree: ${String(e.stderr || e.message).trim().split('\n')[0]}`);

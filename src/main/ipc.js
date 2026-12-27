@@ -69,7 +69,7 @@ const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'shell:popup-menu', 'shell:tooltip-show', 'shell:tooltip-hide', 'shell:puntatore', 'shell:feedback-draw-state',
   'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori', 'shell:rettangoli-schede',
   'avvisi:stato', 'avvisi:davanti', 'avvisi:sistema', 'barra:dalla-shell', 'barra:commuta', 'barra:chiudi',
-  'barra:menu-maniglia', 'anteprima:mostra', 'anteprima:prepara', 'anteprima:nascondi',
+  'barra:menu-maniglia', 'anteprima:mostra', 'scheda:sopra', 'anteprima:prepara', 'anteprima:nascondi',
   'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito', 'window:open-normal', 'window:quit',
 ]));
 const RIFIUTO = Object.freeze({ ok: false, code: 'forbidden', error: 'forbidden' });
@@ -221,6 +221,23 @@ function registerIpcHandlers() {
   require('./services/contatoriTempi').ascolta(() => globalThis.SN_CONTATORI_TEMPI_MAIN, ipcMain);
   require('./services/contatoriTempi').seguiNavigazioni(() => globalThis.SN_CONTATORI_TEMPI_MAIN, app);
 
+  // Il codice di Filo che il preload fa arrivare dopo il primo disegno: a pezzi, o tutto se qualcosa lo chiede prima.
+  const { pezziDelResto } = require('./preloadPacchetto');
+  ipcMain.on('filo:resto-del-preload', (event, ingresso, da) => {
+    // Senza risposta la pagina resterebbe ferma ad aspettarla.
+    try {
+      const tutti = pezziDelResto(String(ingresso));
+      event.returnValue = { quanti: tutti.length, pezzi: tutti.slice(Number(da) || 0) };
+    } catch (e) {
+      console.error('[Filo] resto del preload', e);
+      event.returnValue = null;
+    }
+  });
+  ipcMain.handle('filo:resto-del-preload', (_event, ingresso, quale) => {
+    const tutti = pezziDelResto(String(ingresso));
+    return { quanti: tutti.length, pezzo: tutti[Number(quale) || 0] };
+  });
+
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
   ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
     event.returnValue = {
@@ -337,10 +354,10 @@ function registerIpcHandlers() {
   });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
-  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto, su) => {
+  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto, su, disegnato) => {
     const p = punto && typeof punto === 'object'
       ? { x: Number(punto.x), y: Number(punto.y), pulsante: Number(punto.pulsante), ctrl: punto.ctrl === true } : null;
-    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p, su);
+    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p, su, disegnato !== false);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
     // Lo stesso gesto dei permessi: il clic che Filo dà da sé (il «Salta» delle pubblicità) non è dell'utente.
@@ -1040,11 +1057,13 @@ function registerIpcHandlers() {
     };
   });
 
-  // `prepara`: il nome del menu di cui preparare la voce più usata (#1129); solo dalla barra, che lo nomina.
+  // `prepara`: il nome del menu di cui preparare le pagine (#1129), la voce più usata all'apertura (Impostazioni) e poi
+  // quella su cui ci si ferma; solo dalla barra, che lo nomina.
   ipcMain.handle('shell:popup-menu', (event, { entries, x, y, prepara } = {}) => {
     const win = winFor(event);
     if (!win?._filoTabs) return { ok: false };
-    const menu = prepara === 'impostazioni' && finestraDellaBarra(event.sender) ? prepara : '';
+    const daPreparare = ['impostazioni', 'app'].includes(prepara) && !!finestraDellaBarra(event.sender);
+    const menu = daPreparare && prepara === 'impostazioni' ? prepara : '';
     showPopupMenu(win, entries, x, y, (value) => {
       if (menu && typeof value === 'string' && /^filo:/i.test(value)) {
         VociMenuUsate.servizio().conta(menu, globalThis.SN_URL_NAV.canonicalizeFiloUrl(value), { incognito: !!win._filoIncognito });
@@ -1058,7 +1077,7 @@ function registerIpcHandlers() {
         // La voce di un menu si sceglie solo col clic o col tasto dell'utente.
         win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo', gesto: true } } : {});
       }
-    });
+    }, daPreparare ? { sotto: (url) => win._filoTabs.preparaSottoIlPuntatore(url) } : {});
     if (menu) win._filoTabs.preparaDalMenu(menu, entries);
     return { ok: true };
   });
@@ -1123,6 +1142,8 @@ function registerIpcHandlers() {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.mostra(win, dati);
   });
+  // Fermarsi su una scheda di solito precede il clic: quella a riposo comincia a ricaricarsi da qui.
+  ipcMain.on('scheda:sopra', (event, id) => { finestraDellaBarra(event.sender)?._filoTabs?.svegliaPer(id); });
   ipcMain.on('anteprima:prepara', (event) => {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.prepara(win);

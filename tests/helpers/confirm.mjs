@@ -114,7 +114,11 @@ export function nelMondoDiFilo(app, host, code) {
       const t = (w._filoTabs?.tabs || []).find((x) => {
         try { return new URL(x.view.webContents.getURL()).hostname === host; } catch (_) { return false; }
       });
-      if (t) return t.view.webContents.executeJavaScriptInIsolatedWorld(mondo, [{ code }]);
+      if (!t) continue;
+      const nelMondo = (c) => t.view.webContents.executeJavaScriptInIsolatedWorld(mondo, [{ code: c }]);
+      // Il codice di Filo arriva nella pagina dopo il primo disegno: chi lo chiama da fuori lo aspetta.
+      for (let i = 0; i < 80 && !(await nelMondo("document.documentElement.dataset.filoReady === '1'")); i++) await new Promise((r) => setTimeout(r, 50));
+      return nelMondo(code);
     }
     throw new Error(`nelMondoDiFilo: nessuna scheda su ${host}`);
   }, { host, code, mondo: MONDO_CONTENT_SCRIPT });

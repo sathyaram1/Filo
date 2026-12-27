@@ -60,6 +60,9 @@
     // Chi usa la home sta per mandare un turno anche senza scrivere (un suggerimento, «Riprova», «Continua»), e una
     // bozza lasciata lì parte con un Invio anche dopo una pausa lunga: finché è così il lettore resta sveglio (#1097.1).
     for (const t of ['pointermove', 'pointerdown', 'keydown', 'wheel']) document.addEventListener(t, () => scrive(), { passive: true, capture: true });
+    // Il primo carattere di un messaggio lo dice sempre, anche a passo consumato: da lì il main prepara il contesto che
+    // la chat manderà (src/main/services/contestoDellaChat.js).
+    document.addEventListener('beforeinput', () => { if (deps.bozza && !deps.bozza()) scrive({ entra: true }); }, { passive: true, capture: true });
     // A tempo è un riscaldamento, non un gesto: con l'utente via da minuti il main non legge (#1302).
     setInterval(() => { if (deps.bozza && deps.bozza() && document.hasFocus()) scrive({ riscalda: true }); }, 60 * 1000);
     // Tornati alla finestra (Alt+Tab) con una bozza, il prossimo gesto è un Invio: il lettore parte adesso (#1302).

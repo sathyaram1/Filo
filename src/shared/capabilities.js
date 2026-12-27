@@ -188,6 +188,18 @@
       doesNot: 'Non tocca le finestre in incognito, la scheda attiva, le schede bloccate (non le sposta nemmeno il riordino per colore), le schede con audio in riproduzione, i siti che hai chiesto di tenere sempre aperti (sottodomini compresi), le schede con del testo scritto o incollato e non ancora inviato (in un modulo, un commento, un editor, anche mandato e respinto dal sito o ricevuto e ancora nel suo campo, come un’anteprima; una ricerca e un accesso non contano; nel dubbio la scheda resta aperta), le schede con una bozza lasciata seguendo un collegamento finché resti sullo stesso sito, quelle con un questionario a metà (almeno due scelte fatte a mano fra pallini, spunte e tendine, non ancora inviate; i filtri dei negozi non contano), né le pagine di lavoro interne di Filo (Editor, {se:bacheca}Bacheca, {/se}{se:mazzi}Mazzi, {/se}Quaderno delle memorie). Se chiudi tu un sito tenuto aperto, Filo non lo riapre. Delle pagine della rete di casa (router, NAS, stampanti) al modello non arrivano titolo, indirizzo e testo; delle pagine su cui il tuo livello di privacy chiede prima arriva solo il tipo, per esempio «posta».',
     },
     {
+      id: 'schede-ferme', title: 'Le schede ferme liberano la memoria', category: 'navigation',
+      desc: 'Una scheda che non guardi da un po’ libera la memoria del computer: resta fra le altre con titolo e icona, e quando la apri ne vedi subito l’immagine e intanto si ricarica, tornando al punto in cui eri, anche in un video in pausa, con Indietro e Avanti. Le schede riaperte con Filo e mai guardate lo fanno appena finito di caricarsi. Fermandoti col mouse su una scheda comincia già a ricaricarsi, senza far partire audio o video.',
+      invoke: 'Automatico, dopo 30 minuti senza guardarla. Si spegne o si cambia il tempo in Preferenze → avanzate → Schede ferme, o chiedendolo a Filo.',
+      doesNot: 'Non tocca le ultime tre schede usate, quelle bloccate o tenute sempre aperte, quelle che suonano, che ti mandano notifiche o cambiano titolo da sole (la posta, le chat), quelle con del testo scritto e non inviato, quelle dove hai spuntato una casella, scelto un’opzione, una taglia o un colore, o disegnato qualcosa (una firma), finché non mandi il modulo o cambi pagina, quelle che hai tradotto o a cui hai fatto cambiare aspetto da Filo, quelle che stanno caricando un file o hanno modifiche non salvate, la pagina che risponde a un modulo appena inviato, quelle con un riquadro di Filo aperto sopra, quelle che usano microfono, fotocamera, posizione o schermo, e le pagine di Filo. Non chiude nessuna scheda: quello lo fa l’archiviazione.',
+    },
+    {
+      id: 'pagine-pronte', title: 'Le pagine di Filo si aprono prima', category: 'navigation',
+      desc: 'Filo tiene pronta una pagina vuota e nascosta: quando apri Impostazioni, Download, Cronologia o un’altra pagina di Filo, parte da lì invece che da zero. Nei menu App e Impostazioni la pagina della voce su cui ti fermi si prepara mentre la guardi, e al clic è già lì.',
+      invoke: 'Automatico. Si spegne in Preferenze → avanzate → Pagine di Filo pronte a partire, o chiedendolo a Filo.',
+      doesNot: 'Non vale per i siti. Una pagina preparata e non aperta si butta appena chiudi il menu.',
+    },
+    {
       id: 'restore-tabs', title: 'Ritrovi le schede della volta prima', category: 'navigation',
       desc: 'Quando riapri Filo ritrovi le schede che avevi lasciato, con davanti quella che stavi guardando. Quella si carica per prima e da sola; le altre dopo, due alla volta, a partire da quelle accanto, e finché aspettano portano il nome del sito. Se apri una scheda che non si è ancora caricata, passa davanti alle altre e si carica subito. Una pagina che avevi letto fino a metà riparte dal punto in cui eri, e la pulizia della riapertura sa fin dove avevi letto nella pagina e nel suo video o audio più lungo (il video riparte invece dall’inizio, o da dove lo rimette il sito). I video delle schede riaperte non partono da soli.',
       invoke: 'Automatico a ogni apertura di Filo.',
@@ -1224,6 +1236,7 @@
   // Sentinella: tests/unit/capacitaStrumenti.test.mjs (ogni voce ne ha uno, e lo strumento esiste).
   const SOLO_A_MANO = 'filo_su_di_se(capacita)';
   const STRUMENTO = Object.freeze({
+    'schede-ferme': 'impostazioni(imposta)', 'pagine-pronte': 'impostazioni(imposta)',
     'new-tab': 'scheda(apri)', 'close-tab': 'scheda(chiudi)', 'reopen-closed-tab': 'scheda(riapri)', 'lock-tab': 'scheda(blocca)', 'observe-tab': 'scheda(osserva)',
     'open-from-country': 'scheda(paese)',
     'agisci-nella-pagina': 'scheda(clicca)', 'use-other-apps': 'computer(usa)',

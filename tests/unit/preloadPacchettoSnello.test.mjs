@@ -12,7 +12,7 @@ import vm from 'node:vm';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
-const { componi, snellisci, PACCHETTI } = require('../../src/main/preloadPacchetto.js');
+const { componi, snellisci, POSTO_DEL_RESTO, PACCHETTI } = require('../../src/main/preloadPacchetto.js');
 
 const pacchetti = Object.keys(PACCHETTI).map((ingresso) => ({ ingresso, ...componi({ ingresso }) }));
 
@@ -69,10 +69,10 @@ test('un String.raw con lettere accentate o simboli finisce solo in una RegExp',
 });
 
 test('i pacchetti sono in solo ASCII e senza righe di commento, quindi un byte per carattere', () => {
-  for (const { ingresso, codice } of pacchetti) {
-    assert.ok(!/[^\u0000-\u007f]/.test(codice), `${ingresso}: un carattere solo oltre l'ASCII raddoppia la memoria di tutto il pacchetto`);
-    const commenti = codice.split('\n').filter((r) => /^\s*\/\//.test(r) && !/^\/\/ (src\/|Generato )/.test(r));
-    assert.deepEqual(commenti, [], ingresso);
+  for (const { ingresso, ...p } of pacchetti) for (const parte of ['codice', 'resto']) {
+    assert.ok(!/[^\u0000-\u007f]/.test(p[parte]), `${ingresso} (${parte}): un carattere solo oltre l'ASCII raddoppia la memoria di tutto il pacchetto`);
+    const commenti = p[parte].split('\n').filter((r) => /^\s*\/\//.test(r) && !/^\/\/( (src\/|Generato )|--- pezzo ---$)/.test(r));
+    assert.deepEqual(commenti, [], `${ingresso} (${parte})`);
   }
 });
 
@@ -92,12 +92,13 @@ test('una riga di commento a blocco seguita da codice, e un «*/» più in là, 
 });
 
 test('il controllo dei siti pericolosi resta nel main, e l\'esame dei link nelle pagine si carica senza', () => {
-  for (const { ingresso, codice, moduli } of pacchetti) {
+  for (const { ingresso, codice, resto, moduli } of pacchetti) {
     assert.deepEqual(moduli.filter((f) => /src\/(main\/services\/safebrowse|vendor\/siti-piu-visitati)\//.test(f)), [], ingresso);
     // Lo stesso mondo della sandbox: un renderer, e nessun modulo oltre ai suoi.
     const errori = [];
-    const soloLink = codice.replace(/\)\(MODULI, TESTI, richiestaDellaSandbox\)\([^\n]*\);\n/, ")(MODULI, TESTI, richiestaDellaSandbox)('/src/shared/linkSospetto.js');\n");
-    assert.notEqual(soloLink, codice);
+    const nucleo = codice.replace(/\)\(MODULI, TESTI, richiestaDellaSandbox, RESTO\)\([^\n]*\);\n/, ")(MODULI, TESTI, richiestaDellaSandbox, RESTO)('/src/shared/linkSospetto.js');\n");
+    assert.notEqual(nucleo, codice);
+    const soloLink = `${POSTO_DEL_RESTO}\n;${resto}\n;${nucleo}`;
     const mondo = { process: { type: 'renderer' }, URL, URLSearchParams, console: { error: (...a) => errori.push(a.join(' ')) }, require: (x) => { throw new Error(`niente ${x}`); } };
     vm.runInNewContext(soloLink, mondo);
     assert.deepEqual(errori, [], ingresso);

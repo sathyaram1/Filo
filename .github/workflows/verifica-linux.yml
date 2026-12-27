@@ -56,6 +56,12 @@ on:
       - '.node-version'
       # Il preload delle pagine web che il pacchetto si porta dentro, e chi lo scrive.
       - 'src/main/preloadPacchetto.js'
+      # Gli altri pezzi che si scrivono prima di fare il pacchetto (#3975).
+      - 'src/preload/mondo-esente.js'
+      - 'src/main/codiceInsieme.js'
+      - 'src/main/fileDiretti.js'
+      - 'src/main/scriptInsieme.js'
+      - 'scripts/compila-codice.js'
 
 permissions:
   contents: read

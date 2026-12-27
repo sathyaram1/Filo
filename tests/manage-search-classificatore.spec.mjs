@@ -194,6 +194,8 @@ for (const guasto of ['guasto', 'rete']) {
     });
     const page = await openTab(URL);
     await page.waitForFunction(() => window.filo && window.__mgTest);
+    // Da un istante fisso dell'avvio: una pagina pronta prima troverebbe il thread ancora a metà, senza che niente sia più lento.
+    await app.evaluate(() => new Promise((ok) => { setTimeout(ok, Math.max(0, 3000 - process.uptime() * 1000)); }));
     const t0 = Date.now();
     await cerca(page, 'il tasto chiudi');
     await expect(page.locator('.mg-item--result')).toHaveCount(2, { timeout: 10000 });

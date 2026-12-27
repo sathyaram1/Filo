@@ -73,26 +73,35 @@ function nelThread(testi, comuni = []) {
 }
 
 // Acceso dopo l'avvio (main.js), così la prima chiamata a un modello non aspetta che le regole si compilino.
-// Risponde quando il thread ha finito di scaldarsi: i messaggi li legge solo dopo.
-function prepara() {
-  return nelThread([]);
+// Risponde quando il thread ha finito di scaldarsi: i messaggi li legge solo dopo. `testi`: letti e basta, perché V8
+// compila per davvero le regole solo su un testo lungo quanto quello di una chiamata. Coi suoi nomi comuni: imparati dal
+// messaggio, farebbero rileggere da capo il testo appena preparato.
+async function prepara(testi = []) {
+  return nelThread(testi, testi.length ? await nomiComuniDi(testi) : []);
 }
 
 const pavimento = () => globalThis.SN_PAVIMENTO || require(MODULO);
 
-// Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
 // Le parole accanto a un codice si chiedono prima al dizionario (nomiComuni.js): le impara anche il pavimento di qui,
-// che risponde se il thread manca. `thread` lo cambiano solo le prove.
+// che risponde se il thread manca.
+async function nomiComuniDi(testi) {
+  const P = pavimento();
+  const parole = [...new Set(testi.flatMap((s) => P.paroleDaRiconoscere(s)))];
+  let comuni = [];
+  if (parole.length) try { comuni = await require('./nomiComuni').comuni(parole); } catch (_) { comuni = []; }
+  P.imparaNomiComuni(comuni);
+  return comuni;
+}
+
+// Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
+// `thread` lo cambiano solo le prove.
 async function oscuraTutto(valore, { thread = nelThread } = {}) {
   const P = pavimento();
   const testi = new Set();
   P.oscuraTutto(valore, (s) => { if (s) testi.add(s); return s; });
   if (!testi.size) return valore;
   const elenco = [...testi];
-  const parole = [...new Set(elenco.flatMap((s) => P.paroleDaRiconoscere(s)))];
-  let comuni = [];
-  if (parole.length) try { comuni = await require('./nomiComuni').comuni(parole); } catch (_) { comuni = []; }
-  P.imparaNomiComuni(comuni);
+  const comuni = await nomiComuniDi(elenco);
   let fuori = null;
   try { fuori = await thread(elenco, comuni); } catch (_) { fuori = null; }
   const buona = Array.isArray(fuori) && fuori.length === elenco.length && fuori.every((x) => x === null || typeof x === 'string');

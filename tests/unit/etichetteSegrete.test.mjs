@@ -44,3 +44,23 @@ test('il pavimento usa gli stessi nomi: quello che un campo chiama segreto, il t
     console.log(JSON.stringify(testi.map((t) => P.trova(t).some((x) => x.valore === 'Mima2024!'))));`);
   assert.deepEqual(r, [true, true, true, true]);
 });
+
+test('il pavimento si costruisce alla prima lettura, con dentro tutto quello che promette', () => {
+  const r = corri(`for (const m of ['guardianoStatico', 'spiegaPassword', 'etichetteSegrete', 'etichetteMaiuscole', 'urlExfil', 'campiSegreti', 'nomiDiChiave']) require('./src/shared/' + m + '.js');
+    const O = RegExp; let quante = 0; globalThis.RegExp = new Proxy(O, { construct(t, a) { quante++; return Reflect.construct(t, a); } });
+    const P = require('./src/shared/pavimento.js');
+    // Quello che il cancello fa nel processo principale a ogni messaggio, col thread che risponde.
+    const parole = P.paroleDaRiconoscere('Codice Abbonamento: 482913'); P.imparaNomiComuni(parole); P.oscuraTutto({ a: ['x'] }, (s) => s);
+    const caricato = quante;
+    const vuoti = Object.keys(P).filter((k) => P[k] == null);
+    console.log(JSON.stringify({ stesso: P === SN_PAVIMENTO, parole: parole.length > 0, caricato, dopo: quante > 50, vuoti, tolta: !P.oscura('La password è Gatto2024!').includes('Gatto2024') }))`);
+  assert.deepEqual(r, { stesso: true, parole: true, caricato: 0, dopo: true, vuoti: [], tolta: true });
+});
+
+test('un nome che il dizionario impara dopo cambia anche i testi già letti', () => {
+  const r = corri(`const P = require('./src/shared/pavimento.js');
+    const t = 'Codice Gazebo: 482913\\n' + 'Una riga qualunque del testo.\\n'.repeat(100);
+    const prima = P.oscuraRicordata(t); P.imparaNomiComuni(['gazebo']);
+    console.log(JSON.stringify([prima.includes('482913'), P.oscuraRicordata(t).includes('482913')]))`);
+  assert.deepEqual(r, [false, true]);
+});

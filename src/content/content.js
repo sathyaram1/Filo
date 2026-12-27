@@ -126,6 +126,7 @@
 
   async function init() {
     chiediRiquadriPerTesto();
+    const presto = scrittoPresto();
     settings = await fetchSettings();
     applyTheme(settings.theme);
     applyThemeTokens(settings.themeTokens);
@@ -154,7 +155,7 @@
     }
     // Il testo da inviare invece si guarda in ogni frame: editor, commenti e
     // moduli di contatto stanno spesso in un riquadro (#824).
-    try { startFormTracker(); } catch (_) {}
+    try { startFormTracker(presto); } catch (_) {}
 
     // Lo si CHIEDE invece di aspettare l'annuncio, che parte solo al cambio: una pagina
     // arrivata dopo offrirebbe «Schermo intero» mentre ci si è già dentro (#514).
@@ -458,13 +459,33 @@
     for (const tipo of ['timeupdate', 'pause', 'seeked', 'ended']) {
       window.addEventListener(tipo, onMedia, { passive: true, capture: true });
     }
+    // Un salto fatto prima che questo script arrivasse non si ripete, se poi il video resta fermo.
+    onMedia({ type: 'seeked' });
   }
 
   // Testo scritto dall'utente e non ancora inviato: finché ce n'è la pulizia non chiude la scheda
   // (#824). Conta il testo nato da un gesto (o scritto da Filo per lui), seguito per contenuto; il sito
   // l'ha ricevuto quando una richiesta riuscita lo porta (src/main/tabs.js). Contano anche le scelte di un questionario
   // (scelteModulo.js). Porte: tests/tab-auto-archive.spec.mjs e tests/pulizia-quanto-proteggere.spec.mjs.
-  function startFormTracker() {
+  // Chi scrive appena la pagina si vede lo fa mentre le impostazioni si leggono ancora: senza, quel testo non è di nessuno.
+  function scrittoPresto() {
+    const presi = [];
+    const TIPI = ['beforeinput', 'input', 'change', 'click', 'paste', 'drop'];
+    const prendi = (e) => {
+      const t = (e.composedPath && e.composedPath()[0]) || e.target;
+      const prima = /^(beforeinput|paste|drop)$/.test(e.type) && t ? (typeof t.value === 'string' ? t.value : t.textContent || '') : null;
+      const pulsante = e.type === 'click' ? globalThis.SN_SCELTE_MODULO?.fotografa(t) : null;
+      presi.push({ type: e.type, isTrusted: e.isTrusted, inputType: e.inputType, target: t, prima, pulsante });
+    };
+    for (const tipo of TIPI) window.addEventListener(tipo, prendi, { capture: true, passive: true });
+    return () => {
+      for (const tipo of TIPI) window.removeEventListener(tipo, prendi, true);
+      return presi.splice(0);
+    };
+  }
+
+  function startFormTracker(presto) {
+    const giaScritto = presto();
     if (/^filo:\/\/(options|preferences)\//i.test(location.href)) return;
     const PAGINA_DI_FILO = /^filo:/i.test(location.href);
     // Area in cui l'utente ha scritto → testo che mostrava prima che ci scrivesse.
@@ -497,6 +518,9 @@
     // Pallini, spunte e tendine di un questionario (#824.5): le pagine di Filo salvano da sole.
     const scelte = !PAGINA_DI_FILO && globalThis.SN_SCELTE_MODULO
       ? globalThis.SN_SCELTE_MODULO.crea({ diFilo: (el) => diFilo(el), cambiato: () => aggiorna() }) : null;
+    const tocchi = scelte && globalThis.SN_SCELTE_MODULO.creaTocchi({
+      diFilo: (el) => diFilo(el), gesto: (e) => gesto(e), manda: (cosa) => invia({ type: MSG.TAB_ACTIVITY, ...cosa }),
+    });
     // Un modulo di scelte mandato da uno script della pagina: lo spegne la prima richiesta riuscita che segue.
     const inviiDiScelte = [];
     const TIPI_DI_TESTO = /^(text|search|email|url|tel|password|number)$/;
@@ -827,7 +851,7 @@
       const campo = campoDa(e);
       if (!campo) { scrittoInOpaco(e); return; }
       const area = areaDi(campo);
-      if (!aree.has(area)) basi.set(area, testo(area));
+      if (!aree.has(area)) basi.set(area, typeof e.prima === 'string' ? e.prima : testo(area));
     }
     function onFormInput(e) {
       if (!gesto(e)) return;
@@ -848,7 +872,7 @@
       if (!campo) return;
       const area = areaDi(campo);
       scrittoIl.set(area, Date.now());
-      scritto(area, testo(area), campo);
+      scritto(area, typeof e.prima === 'string' ? e.prima : testo(area), campo);
       setTimeout(() => {
         if (aree.has(area) && !lunghe.has(area)) digitati.set(area, essenziale(testo(area)));
         aggiorna();
@@ -998,6 +1022,7 @@
       const o = { passive: true, capture: true };
       segnaScrittureDiFilo(win);
       try {
+        if (tocchi) tocchi.osserva(win);
         win.addEventListener('pointerdown', onTocco, o);
         win.addEventListener('click', onClic, o);
         win.addEventListener('keydown', onTasto, o);
@@ -1057,6 +1082,12 @@
     if (aree.size) { aggiorna(); mandaImpronte(); }
 
     osserva(window);
+    for (const e of giaScritto) {
+      if (e.type === 'beforeinput') onPrima(e);
+      else if (e.type === 'paste' || e.type === 'drop') onIncolla(e);
+      else if (e.type !== 'click') { onFormInput(e); if (e.type === 'change') onScelta(e); }
+      if (tocchi) tocchi.rigioca(e);
+    }
     // Pagina tornata dalla cache di navigazione: per il main è un documento nuovo.
     window.addEventListener('pageshow', (e) => {
       if (!e.persisted) return;
@@ -3136,9 +3167,13 @@
       if (voci.length) chrome.runtime.sendMessage({ type: MSG.BARRA_ETICHETTE, voci }).catch?.(() => {});
     } catch (_) {}
   }
-  // La traduzione comincia e finisce anche senza che la barra lo chieda (dal tasto, dalla chat): l'icona segue lei.
+  // La traduzione comincia e finisce anche senza che la barra lo chieda (dal tasto, dalla chat): l'icona segue lei, e la
+  // scheda tradotta non va a riposo (src/main/tabs/riposo.js).
+  let tradotta = false;
   try {
     TranslatePage?.suTraduzione?.(() => {
+      const ora = !!TranslatePage.hasTranslation();
+      if (ora !== tradotta) try { chrome.runtime.sendMessage({ type: MSG.TAB_ACTIVITY, tradotta: tradotta = ora }).catch?.(() => {}); } catch (_) {}
       rispondiEtichetteBarra(['translate']);
       if (Menu?.isOpen?.()) MenuIcons.aggiorna?.();
     });

@@ -69,7 +69,7 @@ async function dallaScheda(webContents) {
   try {
     if (schedaPassword(webContents)) return '';
     return daCattura(await entro(webContents.capturePage(), 3000));
-  } catch (_) { return ''; }
+  } catch (_) { return ''; } finally { require('./fotoUsate').fotoUsata(); }
 }
 
 async function conPaginaIsolata(lavoro) {

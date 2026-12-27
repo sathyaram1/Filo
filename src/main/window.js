@@ -8,6 +8,7 @@ const { TabManager } = require('./tabs');
 const { collegaScorciatoie } = require('./shortcuts');
 const { registerFiloProtocolForSession } = require('./protocol');
 const SfondoDelTema = require('./sfondoDelTema');
+const ProcessoDellaBarra = require('./processoDellaBarra');
 
 const SHELL_HEIGHT = 88;
 
@@ -107,6 +108,7 @@ function scaricamentiTrattengono(win) {
 }
 
 function wireWindowCommon(win, tabs) {
+  ProcessoDellaBarra.rinasce(win);
   // Le impostazioni di sicurezza vanno applicate PRIMA del primo tab: policy
   // WebRTC e blocco dei popup devono valere già sul newtab.
   try {
@@ -138,7 +140,13 @@ function wireWindowCommon(win, tabs) {
     tabs.chiudiSessione();
   });
 
-  win.on('resize', () => tabs.layout());
+  // Su Linux l'avviso arriva coi numeri vecchi e la finestra cambia un attimo dopo: la pagina resterebbe alla misura di prima.
+  let disposta = '';
+  let ricontrollo = null;
+  const disponi = () => { disposta = win.getContentSize().join(); tabs.layout(); };
+  const seCambiata = () => { if (!win.isDestroyed() && win.getContentSize().join() !== disposta) disponi(); };
+  win.on('resize', () => { disponi(); clearTimeout(ricontrollo); ricontrollo = setTimeout(seCambiata, 150); });
+  win.on('move', () => { if (disposta) seCambiata(); });
   // Se si chiude la finestra che stava suonando, il turno passa a un'altra:
   // senza questo avviso il rumore morirebbe con la finestra, scadenza viva.
   win.on('closed', () => {
@@ -174,15 +182,17 @@ function wireWindowCommon(win, tabs) {
   // Spiega, Traduci, Salva per dopo e Aiuto anche col fuoco sulla barra.
   collegaScorciatoie(win.webContents, win);
 
-  // Il menu a comparsa nasce con la barra pronta: il primo clic lo trova carico (#1090). Il setTimeout fa partire prima il ripristino delle schede.
+  // Il menu a comparsa nasce subito dopo la prima scheda: il primo clic lo trova carico (#1090).
   win.webContents.once('did-finish-load', () => {
     // I valori di Chromium per gli hint dettagliati (#1616.3), prima che una pagina di accesso li chieda.
     try { require('./services/clientHints').leggiValoriNativi(win.webContents); } catch (_) {}
-    setTimeout(() => {
+    require('./tabs/primaScheda').dopoLaPrimaScheda(win).then(() => {
+      if (win.isDestroyed()) return;
       try { require('./popup-menu').preparaMenu(win); } catch (_) {}
       // Il fumetto, uno per l'app, nasce con la prima barra pronta: il primo suggerimento è come i successivi (#871.4).
-      try { require('./popup-tooltip').preparaSuggerimento(win); } catch (_) {}
-    }, 0);
+      // Poi la carta delle schede: nata al primo passaggio sulla barra, rubava 5 ms al clic che lo seguiva.
+      try { require('./popup-tooltip').preparaSuggerimento(win).then(() => require('./popup-anteprima').preparaPrima(win)).catch(() => {}); } catch (_) {}
+    });
   });
 
   // Indietro e avanti senza tastiera (#685). Le due strade non si sovrappongono
@@ -259,6 +269,7 @@ function createMainWindow() {
   // di millisecondi in cui la finestra esiste già.
   hideForTests(win, { main: true });
 
+  ProcessoDellaBarra.insieme(win.webContents);
   win.loadURL('filo://shell/shell.html');
 
   const tabs = new TabManager(win, null, { shellHeight: SHELL_HEIGHT });
@@ -273,18 +284,23 @@ function createMainWindow() {
   try { contatori()?.seguiFinestra(win); } catch (_) {}
   win.on('session-end', () => { try { contatori()?.fineChiusura({ sistema: true }); } catch (_) {} });
 
-  win.webContents.once('did-finish-load', async () => {
-    // I passi dell'avvio (#1466) solo per la prima finestra del processo, come il tempo di avvio.
-    const passo = (nome, t0) => { if (avvio) { try { contatori()?.passoAvvio(nome, Date.now() - t0); } catch (_) {} } };
-    passo('finestra_creata', tCrea);
+  // I passi dell'avvio (#1466) solo per la prima finestra del processo, come il tempo di avvio.
+  const passo = (nome, t0) => { if (avvio) { try { contatori()?.passoAvvio(nome, Date.now() - t0); } catch (_) {} } };
+  const barra = new Promise((r) => { win.webContents.once('did-finish-load', () => { passo('finestra_creata', tCrea); r(); }); });
+  // Le schede nascono mentre la barra si carica: lei, pronta, chiede l'elenco com'è (tabs:snapshot).
+  tabs.codaRiapertura.aspetta(barra);
+  (async () => {
     await avvioPronto;
     if (win.isDestroyed()) return;
     const tSessione = Date.now();
     let restored = false;
     try { restored = await tabs.restoreSession(); } catch (_) { restored = false; }
     if (!restored) tabs.openTab('filo://newtab/');
-    pronta({ ripristinata: restored });
     passo('sessione_ripristinata', tSessione);
+    // Non prima della barra: senza, la finestra comparirebbe con la fila delle schede vuota.
+    await barra;
+    if (win.isDestroyed()) return;
+    pronta({ ripristinata: restored });
     revealWindow(win);
     if (avvio) {
       avvio.visto();
@@ -294,7 +310,7 @@ function createMainWindow() {
       if (wc && !wc.isDestroyed() && wc.isLoading()) avvio.scheda(wc);
       else avvio.fine();
     }
-  });
+  })().catch((e) => console.warn('[Filo] schede dell\'avvio:', e?.message || e));
 
   return win;
 }

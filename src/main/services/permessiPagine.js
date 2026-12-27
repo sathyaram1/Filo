@@ -501,8 +501,11 @@ function gestoPer(wc, chiede) {
 // `punto`: dove è caduto il clic, nel frame che lo riferisce, col pulsante. Il gesto che apre il menu di Filo resta
 // dell'utente ma non apre finestre alla pagina: la pubblicità aperta alla pressione portava via il menu (#3086).
 // `su`: su cosa è caduto (preload/gesto-su.js), per giudicare la scheda che la pagina apre con questo gesto (#3254).
-function gestoDellaPagina(wc, frame, tasto, punto = null, su = null) {
+function gestoDellaPagina(wc, frame, tasto, punto = null, su = null, disegnato = true) {
   try {
+    // Per qualche centesimo di secondo Chromium dà già i clic al documento nuovo con quello di prima ancora a schermo:
+    // chi non ha disegnato niente non può dire che erano suoi.
+    if (!disegnato && wc && wc._filoSenzaRicevuta) return false;
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
     ricevutaDellaPagina(wc, frame);

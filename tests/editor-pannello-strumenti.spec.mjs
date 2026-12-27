@@ -55,6 +55,24 @@ test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia apert
   await expect.poll(() => pannelloAperto(ed)).toBe(false);
 });
 
+test('aperto dalla striscia, il pannello resta mentre si legge il menu di uno strumento e mentre le sue impostazioni sono aperte', async ({ openTab }) => {
+  const ed = await apriEditor(openTab);
+  await apriDallaStriscia(ed);
+  await strumento(ed, 'word-count').locator('.pd-contenuto').click({ button: 'right' });
+  const menu = menuDi(ed);
+  await menu.principale.waitFor({ state: 'visible' });
+  // Più del tempo d'uscita del pannello (400 ms): chi legge il menu ci mette di più.
+  await ed.waitForTimeout(1200);
+  expect(await pannelloAperto(ed), 'il menu aperto dal pannello lo chiude').toBe(true);
+  await menu.scegli('Impostazioni di');
+  await expect(ed.locator('#cfgSave')).toBeVisible();
+  await ed.waitForTimeout(1200);
+  expect(await pannelloAperto(ed), 'le impostazioni aperte dal pannello lo chiudono').toBe(true);
+  await ed.click('#cfgCancel');
+  await ed.mouse.move(200, 300, { steps: 5 });
+  await expect.poll(() => pannelloAperto(ed)).toBe(false);
+});
+
 test('aperto dalla striscia, Annulla nelle impostazioni del Conteggio lascia aperto il pannello e il conteggio com\'era', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');

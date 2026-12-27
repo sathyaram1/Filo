@@ -696,7 +696,7 @@ test('F5 — un altro comando della finestra chiesto dalla home apre il suo menu
   // Il menu delle Impostazioni è aperto davvero (un popup della finestra), e la home sotto non si è mossa.
   await expect.poll(async () => {
     for (const w of app.windows()) {
-      if (!w.url().startsWith('data:text/html')) continue;
+      if (!w.url().startsWith('filo://shell/menu.html')) continue;
       const testo = await w.locator('.menu').innerText({ timeout: 500 }).catch(() => '');
       if (testo.includes('Preferenze')) return true;
     }

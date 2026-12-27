@@ -9,6 +9,9 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { riduciAIcona, rialza } from './helpers/riduzione.mjs';
+import { fileURLToPath } from 'node:url';
+
+const CONTESTO = fileURLToPath(new URL('../src/main/services/contestoDellaChat.js', import.meta.url));
 
 async function newtab(app) {
   const scadenza = Date.now() + 10_000;
@@ -442,6 +445,12 @@ test('con l\'utente fermo davanti alla home, staccando il caricatore la voce cam
 
 test('dopo una pausa del lettore, se la lettura nuova tarda, la chat non riceve lo stato di prima come letto adesso', async ({ app, openTab, testServer }) => {
   await finto(app, { ...PIENO, batteria: { livello: 80, inCarica: true, collegata: true } });
+  // Il contesto che Filo prepara poco dopo l'avvio risveglia il lettore: finisce prima, o cadrebbe dentro la pausa.
+  await app.evaluate(async (_e, m) => {
+    const contesto = process.mainModule.require(m);
+    await contesto.prepara(null);
+    contesto.prepara = async () => {};
+  }, CONTESTO);
   // La home va dietro un sito e il lettore si ferma; intanto il caricatore si stacca e il computer risponde lento.
   await openTab(testServer.html('<h1>un sito qualunque</h1>'));
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN.ferma());

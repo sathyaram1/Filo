@@ -33,6 +33,7 @@ const VociMenuUsate = require('./services/vociMenuUsate');
 const { VisiteSchede } = require('./tabs/visite');
 const VisiteInAttesa = require('./tabs/visiteInAttesa');
 const { CodaRiapertura, perVicinanza } = require('./tabs/codaRiapertura');
+const { ProcessoPronto } = require('./tabs/processoPronto');
 const CartaAnteprima = require('./popup-anteprima');
 const { AvvisoSito } = require('./avvisoSito');
 const { AvvisoSchermoPieno, partiDellAvviso } = require('./avvisoSchermoPieno');
@@ -58,6 +59,7 @@ const { FinestreDellaPagina } = require('./tabs/finestreDellaPagina');
 const { GuardieSchede } = require('./tabs/guardie');
 const { SessioneSchede } = require('./tabs/sessione');
 const { SchedeInGiudizio } = require('./tabs/schedeInGiudizio');
+const { RiposoSchede } = require('./tabs/riposo');
 
 // #514 — la sessione è condivisa fra finestre e schede, ma "l'ultimo tasto era
 // l'Esc" è della singola scheda: il gestore dei permessi deve poter risalire.
@@ -218,7 +220,7 @@ class TabManager {
     // Ctrl+Tab per uso recente (#2376): il giro fatto tenendo Ctrl, e come lo vuole l'utente.
     this._giroRecenti = SchedeRecenti.giro();
     this._ctrlTab = null;
-    this._readSettings().then((s) => this.impostaCtrlTab(s && s.ctrlTab)).catch(() => {});
+    this._readSettings().then((s) => { this.impostaCtrlTab(s && s.ctrlTab); this.impostaRiposo(s && s.schedeFerme); this.processoPronto?.imposta(s && s.processoPronto); }).catch(() => {});
     // Ctrl lasciato fuori da Filo non arriva mai: il giro finisce dove era arrivato, come Alt+Tab. Un clic nella fila
     // delle schede o nella pagina durante il giro è una scelta fatta col puntatore: il giro si chiude senza cambiare.
     try {
@@ -230,11 +232,12 @@ class TabManager {
     this.preparata = new RiservaNuovaScheda(this, { url: null, rinasce: false, variabile: 'FILO_PREPARA_IMPOSTAZIONI' });
     this._giroPreparata = 0;
     VociMenuUsate.servizio().carica().catch(() => {});
-    this.codaRiapertura = new CodaRiapertura({ carica: (tab) => this._caricaRinviata(tab) });
+    this.codaRiapertura = new CodaRiapertura({ carica: (tab) => this._caricaRinviata(tab), riposera: (tab) => this._riposera(tab) });
+    this.processoPronto = new ProcessoPronto(this);
     if (window && typeof window.once === 'function') {
       window.once('closed', () => {
         this.visite.scriviTutte();
-        this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
+        this.chiudiSessione(); this.anteprime.chiudi(); this.processoPronto.spegni(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi(); this._fineRiposo();
         for (const t of this.tabs) FileDelComputer.revoca(t._fileConcesso);
         for (const t of [...this.inGiudizio]) this._buttaInGiudizio(t);
       });
@@ -435,7 +438,7 @@ function aggancia(Classe, ...moduli) {
     }
   }
 }
-aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede, SchedeInGiudizio);
+aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede, SchedeInGiudizio, RiposoSchede);
 
 // Installa i blocchi estratti come metodi di TabManager (mixin). Le definizioni
 // vivono in moduli separati per leggibilità; qui li agganciamo al prototype così
@@ -472,6 +475,8 @@ function schedeConTestoDi(d) {
   }
   return out;
 }
+const InviiDellaPagina = require('./tabs/inviiDellaPagina');
+Cookies.osservaRichieste(InviiDellaPagina.parte, InviiDellaPagina.finita);
 const inViaggio = new Map();
 const chiaveRichiesta = (d) => `${d.webContentsId || 'sw'}:${d.id}`;
 Cookies.osservaRichieste((d) => {

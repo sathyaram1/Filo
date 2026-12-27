@@ -167,6 +167,9 @@ export async function menuDelloStratoAperto(app) {
   return w ? menuDi(w) : null;
 }
 
+// Dove e cosa guardare per chi misura da dentro la pagina quando il menu si vede (tests/banco/risposta.mjs).
+export const MENU_NELLO_STRATO = { in: 'filo://menu/', selettore: '.sn-menu' };
+
 // La pagina dello strato che ha un menu aperto, o null: con `quandoConta(app, strato, …)` e `menuDi(strato)`.
 export async function stratoAperto(app) {
   for (const w of app.windows().filter((x) => x.url().startsWith('filo://menu/'))) {

@@ -7,29 +7,18 @@ const { ACTIONS, PROMPTS } = globalThis.SN_CONST;
 const Fx = globalThis.SN_FX;
 const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliDelModello } = require('./broadcast');
-const { getEffectiveSettings, buildAttemptChain } = require('./impostazioniEffettive');
-const { ricordaLettoInChat, shellDeiComandi } = require('./porteUscita');
+const { sezioniDelContesto, nomeDelModello } = require('./contestoDellaChat');
+const { ricordaLettoInChat } = require('./porteUscita');
 const { segnaFonteLetta } = require('./autonomiaFonti');
 const { parteFissaChat } = require('./chiamateModello');
-const NovitaInArrivo = require('./novitaInArrivo');
 
 // #868 — quanto si aspettano i pezzi vecchi del filo: oltre, il turno parte senza (l'attesa è attrito).
 const ATTESA_RICORDI_MS = 2500;
 
-// La shell vera e le regole del livello, solo a modalità terminale accesa (#2986): il livello lo calcola sempre il main,
-// le regole servono al modello per scegliere la forma. La shell è quella che eseguirà i comandi, chiesta a chi la dà a
-// loro (#2986.1): un ripiego lì vale anche per il prompt.
-async function terminaleDelPrompt(settings) {
-  if (!settings || !settings.terminal || !settings.terminal.enabled) return null;
-  const shell = await shellDeiComandi();
-  const C = globalThis.SN_CMD_CLASSIFY;
-  return { shell, regole: C && C.regoleInBreve ? C.regoleInBreve(shell) : '' };
-}
-
 async function componiRichiesta(T) {
   const {
     userMessage, internal, chatId, onbActive, onbBefore, imageList, cambiP, settingsChat, modelloChat, modelloPrimo, componiFilo,
-    nascostiDi, ricordiP, memoriaNascosta, profilo, preferenze, espansioni, sezioniDelTurno, fileList, fileSummaries,
+    nascostiDi, ricordiP, memoriaNascosta, profilo, preferenze, espansioni, sezioniDelTurno, files, filesList,
     onboardingText, threadMessages, azioniViste, lettureGettoni, fontiLette, indiceDomanda, giaLetta, gettoniLetti,
     origineImmagini, push, onToolCall, comando, ripresa,
   } = T;
@@ -46,26 +35,13 @@ async function componiRichiesta(T) {
   // SPEC-CONTESTO § La richiesta: il CONTESTO dell'utente si fotografa e resta com'era fino al prossimo taglio del
   // tratto; quello che cambia dopo arriva nella domanda. Il sistema lo sa solo il main process (la pagina non ha
   // `process`): senza, il modello indovina Windows e su un Mac propone PowerShell e percorsi `C:\`.
-  let nomeModello = modelloPrimo || modelloChat;
-  try {
-    const ch = buildAttemptChain(settingsChat || await getEffectiveSettings(), modelloChat, ACTIONS.FILO_CHAT);
-    if (ch[0] && ch[0].model) nomeModello = ch[0].model;
-  } catch (_) {}
-  const TV = globalThis.SN_TRATTO_VIVO;
   const incognitoTurno = require('../shim/storage').inIncognito();
-  // Il diario del filo compattato (SPEC-CONTESTO § Tre livelli) sta nel CONTESTO, dopo la memoria.
-  const sezioniCon = async () => {
-    let diario = '';
-    try { diario = memoriaNascosta ? '' : await Compattazione.sezione(incognitoTurno); } catch (e) { console.warn('[Filo] diario del filo non letto:', e?.message || e); }
-    let terminale = null;
-    try { terminale = await terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
-    return TV.sezioniUtente({
-      sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
-      profilo, preferenze, espansioni, cambi,
-      statoSezioni: memoriaNascosta ? sezioniDelTurno.filter((s) => s.chiave !== 'SUGGERIMENTI DELLA HOME') : sezioniDelTurno, files: fileSummaries, filesList: fileList, filo: diario,
-      terminale, versione: await NovitaInArrivo.perIlContesto(),
-    });
-  };
+  const TV = globalThis.SN_TRATTO_VIVO;
+  const nomeModello = await comando.passo(() => nomeDelModello({ settings: settingsChat, modelloChat, modelloPrimo }), modelloPrimo || modelloChat);
+  const sezioniCon = () => sezioniDelContesto({
+    settings: settingsChat, nomeModello, memoriaNascosta, incognito: incognitoTurno, capacita, cambi,
+    memoria: { profilo, preferenze, espansioni }, statoSezioni: sezioniDelTurno, files, filesList,
+  });
   let sezioniUtente = await comando.passo(sezioniCon, []);
   // L'ultima attesa della preparazione, prima della fotografia: da lì in poi il turno va avanti intero o è un comando.
   const ricordi = await comando.passo(() => comando.ricordi(ricordiP, ATTESA_RICORDI_MS), []);
@@ -105,6 +81,8 @@ async function componiRichiesta(T) {
     memoriaNascosta,
     ...(T.filo ? { filoTratto: T.filo.messaggi, indiceDomanda, chatCorrente: chatId, chatNuova: T.filo.nuova } : {}),
   };
+  // Il filtro dei dati privati legge le istruzioni mentre i ricordi si cercano: la richiesta, uguale, lo trova già fatto.
+  if (!comando.preso()) require('./pavimentoIsolato').prepara([PROMPTS.filoChatDiSistema(payloadBase.parteUtente)]).catch(() => null);
   // SPEC-CONTESTO § La compattazione: prima di ogni richiesta, anche a metà di un giro di strumenti. Oltre la soglia (o
   // fermo oltre la durata della cache, a tratto grande) il pezzo più vecchio del tratto diventa righe delle ore e la parte
   // dell'utente si rifotografa; oltre il listino, dopo, escono gli esiti dei turni passati; se non basta la richiesta parte

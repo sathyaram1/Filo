@@ -216,7 +216,7 @@ test('ci si arriva dal recap all\'avvio, dal menu Impostazioni e dalle Preferenz
   await chiudiNovita();
   await expect.poll(inPrimoPiano).not.toBe(NOVITA);
   await shell.evaluate(() => document.getElementById('nav-settings').click());
-  const popup = await aspettaFinestra(app, (w) => w.url().startsWith('data:text/html') && !w.isClosed(), 'il menu Impostazioni non si è aperto');
+  const popup = await aspettaFinestra(app, (w) => w.url().startsWith('filo://shell/menu.html') && !w.isClosed(), 'il menu Impostazioni non si è aperto');
   await popup.locator('.item', { hasText: 'Novità' }).click();
   await expect.poll(inPrimoPiano, { message: 'il menu Impostazioni non ha aperto la pagina Novità' }).toBe(NOVITA);
 

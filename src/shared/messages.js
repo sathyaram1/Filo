@@ -632,6 +632,7 @@
     // §2.1 — segnali di attività della tab riportati dal content script, per la
     // decisione di auto-archiviazione. Throttled. { scrollPct?, mediaPct?, formDirty?, impronte? } L'ultima interazione
     // non passa da qui: la dice il gesto vero dei preload (src/preload/presenza.js).
+    // Per il riposo: { toccato } un modulo scelto a mano, { invioToccato, altriToccati } mandato da uno script della pagina.
     TAB_ACTIVITY: 'tab_activity',
     // Main → ogni frame: «rimanda adesso se hai testo da inviare» (la pulizia sta
     // per decidere, #824). { impronte: del documento di prima } → TAB_ACTIVITY con formDirty.

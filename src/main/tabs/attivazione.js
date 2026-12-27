@@ -17,6 +17,7 @@ require('../../shared/tasti');
 const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
 const ZoomPerSito = require('./zoomPerSito');
+const FotoAlRitorno = require('./fotoAlRitorno');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
 class AttivazioneSchede {
@@ -29,6 +30,8 @@ class AttivazioneSchede {
     if (cambiata && prima && !this._restoring) GuardiaAppunti.lasciata(this.win, prima);
     if (cambiata) this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
     this.anteprime.mostrata(tab);
+    // Le schede ferme si contano da quando si lasciano, non da quando si erano aperte.
+    if (cambiata && prima && !this._restoring) prima._lasciataAlle = Date.now();
     this.activeId = id;
     if (this._editorSotto === id) this._editorSotto = null;
     if (cambiata && !this._restoring) this._nelFilo('schedaDavanti', tab);
@@ -52,6 +55,12 @@ class AttivazioneSchede {
     if (Number.isFinite(vista)) TempiRisposta.misura('cambio', tab.view.webContents, now - vista, { incognito: this.incognito });
     // Dopo layout(): la pagina si carica con le misure della scheda davanti.
     if (tab._rinviata && !this.codaRiapertura.subito(tab)) this._caricaRinviata(tab);
+    if (cambiata) { this._togliFoto?.(); this._togliFoto = null; }
+    // Anche svegliata dal puntatore un attimo prima: finché carica, al suo posto c'è il bianco.
+    if (cambiata && (tab._riposa || (tab._risvegliata && tab.loading))) this._togliFoto = FotoAlRitorno.mostra(this.win, tab, this.anteprime.get(id));
+    if (tab._riposa) this.sveglia(tab);
+    tab._vistaDavanti = true;
+    this.codaRiapertura.lascia(tab);
     this._tastieraAllaSchedaAttiva();
     if (tab._listaTimer) this._seguiLista(tab, { ora: true });
     if (cambiata) this._avvisaSchermoPieno();
@@ -82,6 +91,11 @@ class AttivazioneSchede {
       const k = frame ? chiaveFrame(frame) : '';
       if (activity.formDirty) tab._moduli.add(k); else tab._moduli.delete(k);
       tab.formDirty = tab._moduli.size > 0;
+    }
+    if (typeof activity.toccato === 'boolean' || activity.invioToccato) this._moduloToccato(tab, frame ? chiaveFrame(frame) : '', activity);
+    if (typeof activity.tradotta === 'boolean') {
+      tab._tradotta ||= new Set();
+      tab._tradotta[activity.tradotta ? 'add' : 'delete'](frame ? chiaveFrame(frame) : '');
     }
     if (activity.invioPagina === true) {
       tab._invioPagina = Date.now();

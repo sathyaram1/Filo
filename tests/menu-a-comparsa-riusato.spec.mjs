@@ -8,24 +8,27 @@ import { menuAperto } from './helpers/barra.mjs';
 // Il tetto chiesto dal feedback fra il clic e il menu in vista, a finestra già nata.
 const SUBITO_MS = 100;
 
-// La finestra del menu della finestra principale: figlia, col documento che parla con popupApi.
+// La finestra del menu della finestra principale: figlia, con la pagina del menu.
 const infoMenu = (app) => app.evaluate(({ BrowserWindow }) => {
   const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
   const m = win && win.getChildWindows().find((c) => {
-    try { return !c.isDestroyed() && decodeURIComponent(c.webContents.getURL()).includes('popupApi'); } catch (_) { return false; }
+    try { return !c.isDestroyed() && c.webContents.getURL().startsWith('filo://shell/menu.html'); } catch (_) { return false; }
   });
   return m ? { id: m.id, visibile: m.isVisible(), carica: !m.webContents.isLoading(), finestre: BrowserWindow.getAllWindows().length } : null;
 });
 
 // Da qui in poi il main annota quando il menu compare e se il suo documento si ricarica.
 async function osserva(app) {
-  await app.evaluate(({ BrowserWindow }) => {
+  await app.evaluate(({ app, BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-    const m = win.getChildWindows().find((c) => decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+    const eIlMenu = (c) => !c.isDestroyed() && c.webContents.getURL().startsWith('filo://shell/menu.html');
+    const m = win.getChildWindows().find(eIlMenu);
     const o = { caricamenti: 0, comparso: 0 };
     globalThis.__menu1090 = o;
     m.webContents.on('did-start-loading', () => { o.caricamenti++; });
     m.on('show', () => { o.comparso = Date.now(); });
+    // Può ancora passare nel processo della barra, e lì è una finestra nuova.
+    app.on('browser-window-created', (_e, c) => c.on('show', () => { if (eIlMenu(c)) { o.comparso = Date.now(); o.rinato = true; } }));
   });
 }
 
@@ -35,7 +38,7 @@ const comparsoAlle = (app) => app.evaluate(() => globalThis.__menu1090.comparso)
 async function tasto(app, keyCode) {
   await app.evaluate(({ BrowserWindow }, k) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-    const m = win.getChildWindows().find((c) => decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+    const m = win.getChildWindows().find((c) => c.webContents.getURL().startsWith('filo://shell/menu.html'));
     m.webContents.sendInputEvent({ type: 'keyDown', keyCode: k });
     m.webContents.sendInputEvent({ type: 'keyUp', keyCode: k });
   }, keyCode);
@@ -176,7 +179,7 @@ test('chiuso e subito riaperto, il menu resta in vista e la scelta funziona', as
   // Esc e, nell'istante in cui la finestra si nasconde, di nuovo Impostazioni.
   const esito = await app.evaluate(async ({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-    const m = win.getChildWindows().find((c) => decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+    const m = win.getChildWindows().find((c) => c.webContents.getURL().startsWith('filo://shell/menu.html'));
     const nascosto = new Promise((r) => m.once('hide', r));
     m.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
     m.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
@@ -218,10 +221,10 @@ test('se il processo del menu muore, il clic dopo e quello in corso lo fanno com
   const nuovo = async (vecchio) => { const m = await infoMenu(app); return !!m && m.id !== vecchio && m.carica; };
   const crolla = (subito) => app.evaluate(({ BrowserWindow }, s) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-    const m = win.getChildWindows().find((c) => decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+    const m = win.getChildWindows().find((c) => c.webContents.getURL().startsWith('filo://shell/menu.html'));
     process.kill(m.webContents.getOSProcessId(), 'SIGKILL');
     // Il clic arriva mentre il processo muore: l'apertura in corso non si perde.
-    if (s) win.webContents.send('shell:trigger-button', { command: 'apps' });
+    if (s) process.mainModule.require(`${process.cwd()}/src/main/processoDellaBarra.js`).premi(win, { command: 'apps' });
   }, subito);
 
   // Morto a menu chiuso: il clic successivo lo mostra, in una finestra nuova.
@@ -230,7 +233,7 @@ test('se il processo del menu muore, il clic dopo e quello in corso lo fanno com
   await crolla(false);
   await expect.poll(async () => (await infoMenu(app))?.id ?? null, { timeout: 5000 }).not.toBe(primo.id);
   await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).webContents.send('shell:trigger-button', { command: 'settings' });
+    process.mainModule.require(`${process.cwd()}/src/main/processoDellaBarra.js`).premi(BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito), { command: 'settings' });
   });
   await expect.poll(async () => (await infoMenu(app))?.visibile, { timeout: 8000 }).toBe(true);
   await expect((await menuAperto(app)).locator('.menu')).toContainText('Preferenze');

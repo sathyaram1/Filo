@@ -51,6 +51,7 @@ if (process.env.FILO_RISERVA_NUOVA_SCHEDA !== '1') process.env.FILO_RISERVA_NUOV
 // Lo stesso per la voce del menu Impostazioni preparata a menu aperto (#1129): tests/riserva-menu-impostazioni.spec.mjs
 // la riaccende con `envInPiu`.
 if (process.env.FILO_PREPARA_IMPOSTAZIONI !== '1') process.env.FILO_PREPARA_IMPOSTAZIONI = '0';
+if (process.env.FILO_PROCESSO_PRONTO !== '1') process.env.FILO_PROCESSO_PRONTO = '0';
 
 export default defineConfig({
   testDir: './tests',

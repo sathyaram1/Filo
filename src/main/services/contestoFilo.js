@@ -144,6 +144,7 @@ function dimenticaRicordi(righe) {
   const CA = globalThis.SN_CHAT_ARCHIVE;
   // Subito, e non alla prossima richiesta della chat: la compattazione da ferma legge fotografia e preamboli da qui.
   for (const f of Object.values(fotografie)) if (f) for (const k of ['testo', 'perCompattare']) f[k] = CA.redigiMemoria(f[k], testi);
+  anticipata = null;
   for (const [k, memo] of preamboli) {
     if (memo.stato) memo.stato.testo = CA.redigiMemoria(memo.stato.testo, testi);
     const e = memo.eventi;
@@ -172,6 +173,39 @@ const firmaInCoda = (m) => `${m.role}|${m.ts || ''}|${String(m.text == null ? ''
 // L'intervista rifatta (`soloQuesta`) ha le sue, fotografia e ancora: su quelle di tutte le chat farebbe ripartire il
 // loro tratto dal suo primo messaggio.
 const fotografie = { normale: null, incognito: null, intervista: null };
+// Il testo composto prima che il messaggio parta (contestoDellaChat.js): la fotografia nuova nasce da lui, e quello che
+// intanto è cambiato va col messaggio, come dopo ogni fotografia. Mai per l'incognito.
+let anticipata = null;
+const ANTICIPATA_MS = 10 * 60 * 1000;
+// Composto con la memoria letta un attimo prima che una riga fosse cancellata per sempre (#3267): non si manda.
+function haRicordiCancellati(testo, sezioni) {
+  if (!righeCancellate.size) return false;
+  const CA = globalThis.SN_CHAT_ARCHIVE;
+  return [...righeCancellate].some((r) => CA.riguardaMemoria(testo, [r]) && !sezioni.some((s) => CA.riguardaMemoria(s.testo, [r])));
+}
+function anticipataPer(sezioni, ora) {
+  const a = anticipata;
+  if (!a || ora - a.ora > ANTICIPATA_MS || new Date(ora).toDateString() !== new Date(a.ora).toDateString()) return null;
+  if (haRicordiCancellati(a.testo, sezioni)) return null;
+  const d = TV().confronta(a.viste, sezioni);
+  return d.rifai ? null : { testo: a.testo, perCompattare: a.perCompattare, viste: d.viste, cambiate: d.cambiate };
+}
+function componiAdesso(sezioni, ora) {
+  const ts = new Date(ora).toISOString();
+  return {
+    testo: TV().parteUtente(sezioni, { ts }),
+    // Chi compatta usa memoria e diario: le sezioni col testo di altri (i titoli delle schede aperte) non gli servono, e
+    // da lì una riga scritta da un sito diventerebbe memoria senza che il pezzo risulti sospetto (#3462).
+    perCompattare: TV().parteUtente(sezioni.filter((s) => !s.daFuori), { ts }),
+    viste: TV().confronta(new Map(), sezioni).viste,
+    cambiate: [],
+  };
+}
+function anticipa({ sezioni, ora = Date.now() }) {
+  const a = anticipataPer(sezioni, ora);
+  if (!a || a.cambiate.length) anticipata = { ora, ...componiAdesso(sezioni, ora) };
+  return anticipata.testo;
+}
 const latoDi = (incognito, soloQuesta) => (incognito ? 'incognito' : soloQuesta ? 'intervista' : 'normale');
 // Un numero solo per tutti i lati: le note di un messaggio dicono per quale fotografia valgono, e un messaggio si rende
 // da più lati.
@@ -201,19 +235,12 @@ function fotografa({ incognito = false, soloQuesta = false, sezioni, ancora = nu
       return { testo: f.testo, epoca: f.epoca, cambiate: TV().rendiCambiate(d.cambiate), nuova: false, daFuori: daFuoriDi(d.viste) };
     }
   }
-  const ts = new Date(ora).toISOString();
-  const nuova = {
-    epoca: ++ultimaEpoca,
-    testo: TV().parteUtente(sezioni, { ts }),
-    // Chi compatta usa memoria e diario: le sezioni col testo di altri (i titoli delle schede aperte) non gli servono, e
-    // da lì una riga scritta da un sito diventerebbe memoria senza che il pezzo risulti sospetto (#3462).
-    perCompattare: TV().parteUtente(sezioni.filter((s) => !s.daFuori), { ts }),
-    viste: TV().confronta(new Map(), sezioni).viste,
-    ancora,
-    usata: ora,
-  };
+  const pronta = lato === 'normale' ? anticipataPer(sezioni, ora) : null;
+  const base = pronta && (segna || !pronta.cambiate.length) ? pronta : componiAdesso(sezioni, ora);
+  const nuova = { epoca: ++ultimaEpoca, testo: base.testo, perCompattare: base.perCompattare, viste: base.viste, ancora, usata: ora };
   fotografie[lato] = nuova;
-  return { testo: nuova.testo, epoca: nuova.epoca, cambiate: '', nuova: true, daFuori: daFuoriDi(nuova.viste) };
+  if (lato === 'normale') anticipata = null;
+  return { testo: nuova.testo, epoca: nuova.epoca, cambiate: TV().rendiCambiate(base.cambiate), nuova: true, daFuori: daFuoriDi(nuova.viste) };
 }
 
 // Il testo di altri che il CONTESTO ha mostrato, una fonte per sezione: testo di sconosciuti per le uscite (#2293, #2305).
@@ -241,6 +268,7 @@ function dimentica(chat) {
     giri.clear();
     code.clear();
     for (const l of Object.keys(fotografie)) fotografie[l] = null;
+    anticipata = null;
     return;
   }
   for (const mappa of [esiti, preamboli, giri, code]) for (const k of [...mappa.keys()]) if (k.startsWith(`${chat}|`)) mappa.delete(k);
@@ -770,6 +798,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
 function azzeraAncore() {
   for (const l of Object.keys(ancore)) ancore[l] = null;
   for (const l of Object.keys(fotografie)) fotografie[l] = null;
+  anticipata = null;
 }
 
 // ── Per la compattazione (src/main/services/compattazioneFilo.js) ──────────
@@ -829,7 +858,7 @@ function riparti(incognito = false) {
 }
 
 module.exports = {
-  ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, fotografa, conFotoInMemoria, dimentica, dimenticaRicordi, dimenticaIncognito, messaggiDelFilo, messaggiDi, componi,
+  anticipa, ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, fotografa, conFotoInMemoria, dimentica, dimenticaRicordi, dimenticaIncognito, messaggiDelFilo, messaggiDi, componi,
   senzaDomanda, codaDellaScheda, esitiDellaScheda, azzeraAncore, esitiPerCompattare, preamboloPerCompattare, caratteriPreambolo, ultimaFotografia, riparti, vociDiPagine, eventiDa, eventiDavanti, diIncognito, durataMs,
 };
 globalThis.SN_CONTESTO_FILO = module.exports;

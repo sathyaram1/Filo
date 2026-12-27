@@ -8,6 +8,7 @@ const { session } = require('electron');
 const R = require('./cookieIncorporatiRegole');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
+const { SENZA_FILE_DIRETTI } = require('../fileDiretti');
 require('../../shared/authPopup');
 
 // «Qualche minuto» dopo l'ultima scheda che ospitava il riquadro: chi riapre l'articolo un attimo dopo non perde
@@ -571,7 +572,7 @@ function aggancia(ses) {
   if (!ses || agganciata === ses) return;
   agganciata = ses;
   try {
-    ses.webRequest.onHeadersReceived((d, callback) => {
+    ses.webRequest.onHeadersReceived(SENZA_FILE_DIRETTI, (d, callback) => {
       let risposta = {};
       try { risposta = esitoIntestazioni(d) || {}; } catch (_) {}
       callback(risposta);

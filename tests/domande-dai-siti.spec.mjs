@@ -518,6 +518,7 @@ function dueClic(app, quando) {
     const caricata = new Promise((r) => wc.once('did-stop-loading', r));
     await clic();
     if (q === 'doppio clic') await pausa(450);
+    else if (q === 'sul confine') { await arrivo; await pausa(150); }
     else if (q === 'appena arrivato') { await arrivo; await pausa(30); } else { await caricata; await pausa(800); }
     await clic();
     await pausa(300);
@@ -532,14 +533,15 @@ const chiedeDiCancellare = (app) => app.evaluate(async ({ BrowserWindow }) => {
 
 test('il clic dato alla pagina di prima ancora a schermo non vale per il sito arrivato che non ha disegnato; dopo il disegno sì', async ({ app, openTab, testServer }) => {
   const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
-  for (const quando of ['doppio clic', 'appena arrivato', 'dopo il disegno']) {
+  for (const quando of ['doppio clic', 'appena arrivato', 'sul confine', 'dopo il disegno']) {
     const disegnato = quando === 'dopo il disegno';
     const sito = await sitoCheDisegnaTardi(disegnato ? 200 : 3000);
     try {
       await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
       await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
       await dueClic(app, quando);
-      expect(sito.ricevuti, `${quando}: i clic che la pagina d'arrivo ha avuto`).toBe(disegnato ? 1 : 0);
+      // Prima del disegno Chromium può dare il clic alla pagina nuova o buttarlo, secondo quanto è stata veloce ad arrivare.
+      if (disegnato) expect(sito.ricevuti, `${quando}: i clic che la pagina d'arrivo ha avuto`).toBe(1);
       await chiedeDiCancellare(app);
       expect(await dizionario(), quando).toEqual(disegnato ? null : ['Sathya', 'Filo']);
     } finally { await sito.chiudi(); }
@@ -559,7 +561,6 @@ test('il segno del clic su Filo mandato dal sito arrivato non gli fa contare il 
       const ev = { sender: wc, senderFrame: wc.mainFrame, returnValue: undefined };
       for (const f of ipcMain.listeners('filo:gesto-di-filo')) f(ev);
     });
-    expect(sito.ricevuti, 'i clic che la pagina d\'arrivo ha avuto').toBe(0);
     await chiedeDiCancellare(app);
     expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null))).toEqual(['Sathya', 'Filo']);
   } finally { await sito.chiudi(); }

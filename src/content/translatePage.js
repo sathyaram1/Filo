@@ -46,8 +46,9 @@
   function segnaTraduzione(si) {
     if (pageTranslating === si) return;
     pageTranslating = si;
-    queueMicrotask(() => { try { allaTraduzione?.(); } catch (_) {} });
+    avvisaTraduzione();
   }
+  function avvisaTraduzione() { queueMicrotask(() => { try { allaTraduzione?.(); } catch (_) {} }); }
   let pageHasTranslation = false;
   // Distinguere «completa» da «a metà» è ciò che permette al menu di offrire «Riprendi»
   // invece di far ricominciare da capo (#408). Vale solo se pageHasTranslation.
@@ -1148,6 +1149,7 @@
     // Si torna indietro solo da ciò che teniamo in memoria: un attributo del documento lo può scrivere
     // anche la pagina, e rimetterlo in pagina come HTML farebbe girare il suo codice (#2298).
     pageHasTranslation = false;
+    avvisaTraduzione();
     pageComplete = false;
     missingCount = 0;
     totalCount = 0;

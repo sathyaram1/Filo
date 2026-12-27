@@ -81,7 +81,7 @@ namespace FiloWlan {
       return Encoding.UTF8.GetString(b);
     }
 
-    // #3234 — le frequenze di ogni rete, un punto d'accesso alla volta (WLAN_BSS_ENTRY, 360 byte: l'SSID in testa, il
+    // #3234: le frequenze di ogni rete, un punto d'accesso alla volta (WLAN_BSS_ENTRY, 360 byte: l'SSID in testa, il
     // BSSID a 40, il segnale a 60, i kHz a 92); quelli del punto a cui si è collegati vanno in e.Mhz e e.Segnale.
     static void Frequenze(IntPtr h, Guid id, List<Vista> viste, byte[] mio, EsitoWlan e) {
       IntPtr elenco;
@@ -99,7 +99,7 @@ namespace FiloWlan {
       WlanFreeMemory(elenco);
     }
 
-    // #2395, #2400 — l'ultima scansione di Windows (WLAN_AVAILABLE_NETWORK, 628 byte: il profilo in testa, l'SSID a 512,
+    // #2395, #2400: l'ultima scansione di Windows (WLAN_AVAILABLE_NETWORK, 628 byte: il profilo in testa, l'SSID a 512,
     // il segnale a 604, la protezione a 608 e 612; 2: anche i profili delle reti nascoste). null se Windows non lo dice, col codice in e.Visto.
     static List<Vista> Vede(IntPtr h, Guid id, EsitoWlan e) {
       IntPtr elenco;
@@ -242,7 +242,7 @@ const CS_WLAN_COMANDI = String.raw`
       return e;
     }
 
-    // #2400 — una rete mai usata: un profilo nuovo col nome della rete (la password nel profilo, non su una riga di
+    // #2400: una rete mai usata: un profilo nuovo col nome della rete (la password nel profilo, non su una riga di
     // comando), e il collegamento. Se non si collega il profilo si toglie: una password sbagliata non resta salvata.
     public static EsitoWlan Nuova(string ssid, string parola, string sicurezza, int attesaMs) {
       EsitoWlan e = new EsitoWlan();
@@ -281,7 +281,7 @@ const CS_WLAN_COMANDI = String.raw`
       return e;
     }
 
-    // #2096 — il profilo si toglie da ogni interfaccia che lo conosce; Confermato se almeno una l'ha tolto.
+    // #2096: il profilo si toglie da ogni interfaccia che lo conosce; Confermato se almeno una l'ha tolto.
     public static EsitoWlan Dimentica(string profilo) {
       EsitoWlan e = new EsitoWlan();
       IntPtr h;
@@ -360,7 +360,7 @@ nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { dice errore nessuna-rad
 if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then dice acceso 1; else dice acceso 0; fi
 dice blocco reti
 nmcli -t -f TYPE,UUID,ACTIVE,NAME connection show 2>&1 | grezzo
-# #2395, #2400 — le reti che l'ultima scansione vede (nome, segnale, protezione, frequenza, se è quella in uso) e l'SSID
+# #2395, #2400: le reti che l'ultima scansione vede (nome, segnale, protezione, frequenza, se è quella in uso) e l'SSID
 # di ogni connessione salvata.
 if V=$(nmcli -t -f SSID,SIGNAL,SECURITY,FREQ,ACTIVE device wifi list --rescan no 2>/dev/null); then
   dice blocco vicine

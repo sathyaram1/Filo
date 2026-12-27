@@ -9,6 +9,7 @@ const { pathToFileURL } = require('node:url');
 const { dentro } = require('./services/dentroCartella');
 const { cartellaDelGioco } = require('./giochi');
 const misure = require('./misure');
+const fileDiretti = require('./fileDiretti');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
@@ -17,8 +18,8 @@ const ASSETS = path.join(ROOT, 'assets');
 // CSP applicata ai soli documenti HTML serviti via filo:// (vedi filoHandler).
 const FILO_PAGE_CSP = [
   "default-src 'self' filo:",
-  "script-src 'self' filo:",
-  "style-src 'self' filo: 'unsafe-inline'",
+  `script-src 'self' filo: ${fileDiretti.SCHEMA}:`,
+  `style-src 'self' filo: ${fileDiretti.SCHEMA}: 'unsafe-inline'`,
   "img-src 'self' filo: data: blob: https:",
   "media-src 'self' filo: data: blob: https:",
   "font-src 'self' filo: data:",
@@ -44,6 +45,7 @@ function registerProtocolSchemes() {
         codeCache: true,
       },
     },
+    fileDiretti.privilegi,
   ]);
 }
 
@@ -105,7 +107,7 @@ async function leggi(file) {
 // Risolutore della richiesta filo:// → Response. Estratto come funzione pura
 // così possiamo registrarlo sia sulla sessione di default sia sulle sessioni
 // effimere delle finestre incognito (vedi registerFiloProtocolForSession).
-async function filoHandler(request) {
+async function filoHandler(request, { diretti = false } = {}) {
   try {
     const url = new URL(request.url);
     const host = url.hostname; // shell | newtab | dashboard | history | ...
@@ -119,6 +121,9 @@ async function filoHandler(request) {
     if (spostato) return new Response(null, { status: 302, headers: { Location: spostato } });
     // Le icone che Filo tiene per pagine salvate e schede archiviate (#1273) stanno nella cartella dati, non nel pacchetto.
     if (host === 'icone') return require('./services/copieIcone').risposta(rel);
+
+    // Il menu a comparsa si scrive da codice: non è un file.
+    if (host === 'shell' && rel === 'menu.html') return require('./popup-menu').risposta();
 
     let fsPath;
     if (host === 'shell') {
@@ -174,6 +179,14 @@ async function filoHandler(request) {
     if (/text\/html/i.test(ct)) {
       const headers = new Headers(res.headers);
       headers.set('Content-Security-Policy', FILO_PAGE_CSP);
+      if (diretti) {
+        headers.delete('content-length');
+        const riscritta = fileDiretti.riscrivi(await res.text(), url.href, misure.richiesta);
+        const { html: conDentro, impronte } = fileDiretti.incorpora(riscritta, url.href);
+        const html = fileDiretti.unisci(conDentro, url.href);
+        if (impronte.length) headers.set('Content-Security-Policy', FILO_PAGE_CSP.replace("script-src 'self'", `script-src 'self' ${impronte.join(' ')}`));
+        return new Response(html, { status: res.status, statusText: res.statusText, headers });
+      }
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
     // Gli stili di Filo li carica anche una pagina web che non dichiara la codifica: senza charset il browser li legge
@@ -190,14 +203,16 @@ async function filoHandler(request) {
 }
 
 async function registerFiloProtocol() {
-  protocol.handle('filo', filoHandler);
+  const diretti = fileDiretti.registra(protocol);
+  protocol.handle('filo', (richiesta) => filoHandler(richiesta, { diretti }));
 }
 
 // protocol.handle() globale copre solo la sessione di default: senza questa,
 // nella partizione effimera dell'incognito le pagine filo:// non caricano.
 function registerFiloProtocolForSession(sess) {
   try {
-    sess.protocol.handle('filo', filoHandler);
+    const diretti = fileDiretti.registra(sess.protocol);
+    sess.protocol.handle('filo', (richiesta) => filoHandler(richiesta, { diretti }));
   } catch (err) {
     // Lancia se 'filo' è già registrato su quella sessione: allora è già servito.
     console.warn('[Filo protocol] per-session register:', err.message || err);
@@ -206,5 +221,5 @@ function registerFiloProtocolForSession(sess) {
 
 module.exports = {
   registerProtocolSchemes, registerFiloProtocol, registerFiloProtocolForSession,
-  filoHandler, relIsUnsafe, FILO_PAGE_CSP, ROOT, INDIRIZZI_SPOSTATI,
+  filoHandler, relIsUnsafe, FILO_PAGE_CSP, ROOT, INDIRIZZI_SPOSTATI, CARTELLE_IN_PAUSA,
 };

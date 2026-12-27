@@ -109,7 +109,10 @@ function finestra(parent) {
     if (s.win === win) { s.win = null; s.pronta = false; }
     if (!win.isDestroyed()) win.destroy();
   });
-  win.loadURL('filo://shell/anteprima.html');
+  require('./processoDellaBarra').conLaBarra(parent, wc, 'filo://shell/anteprima.html', {
+    libero: () => s.win === win && !s.voluta && !win.isVisible(),
+    rifai: () => { win.destroy(); finestra(parent); },
+  });
   return s;
 }
 
@@ -199,6 +202,13 @@ function precarica(parent, id, dato) {
 
 // Il puntatore è entrato nella barra: la carta nasce adesso, così alla prima comparsa è già carica.
 function prepara(parent) {
+  finestra(parent);
+}
+
+// All'avvio, a schede ferme: nel processo della barra una carta in più costa poco. In incognito quel processo non si
+// divide, e a carta spenta non serve: lì nasce solo quando la si chiede.
+function preparaPrima(parent) {
+  if (!parent || parent.isDestroyed() || parent._filoIncognito || !parent._filoTabs?.anteprime?.accese) return;
   finestra(parent);
 }
 
@@ -339,4 +349,4 @@ function indirizzoDi(url) {
   try { return new URL(u).hostname.replace(/^www\./i, ''); } catch (_) { return ''; }
 }
 
-module.exports = { precarica, prepara, dimentica, svuota, mostra, nascondi, quandoSparita, portaCopia, posaCopia };
+module.exports = { precarica, prepara, preparaPrima, dimentica, svuota, mostra, nascondi, quandoSparita, portaCopia, posaCopia };

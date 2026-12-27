@@ -153,11 +153,11 @@
     return [...out];
   }
 
-  // → true se c'era una parola nuova.
+  // → le parole nuove.
   function impara(parole) {
-    const prima = nomiComuni.size;
-    for (const p of parole || []) nomiComuni.add(String(p));
-    return nomiComuni.size !== prima;
+    const nuove = [...new Set((parole || []).map(String))].filter((p) => !nomiComuni.has(p));
+    for (const p of nuove) nomiComuni.add(p);
+    return nuove;
   }
 
   global.SN_ETICHETTE_MAIUSCOLE = { lettore, lettoreLungo, paroleDaRiconoscere, impara, SERVIZI };

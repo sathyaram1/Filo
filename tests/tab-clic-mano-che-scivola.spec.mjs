@@ -107,7 +107,7 @@ test('dopo un trascinamento annullato con Esc sopra la vicina, il clic sulla sch
 function clicNelBordoDelMenu(app, px, py) {
   return app.evaluate(({ BrowserWindow }, [x, y]) => {
     const madre = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     const cm = madre.getContentBounds();
     const cb = m.getContentBounds();
     const lx = Math.round(cm.x + x - cb.x);
@@ -125,7 +125,7 @@ function clicNelBordoDelMenu(app, px, py) {
 function bordoSopraLaPagina(app) {
   return app.evaluate(async ({ BrowserWindow }) => {
     const madre = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     const r = JSON.parse(await m.webContents.executeJavaScript('JSON.stringify(document.querySelector(".menu").getBoundingClientRect())'));
     const cm = madre.getContentBounds();
     const cb = m.getContentBounds();

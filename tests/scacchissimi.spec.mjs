@@ -23,7 +23,7 @@ async function finestraCon(app, prefisso) {
 
 async function apriDalMenuApp(shell, app, voce) {
   await shell.evaluate(() => document.getElementById('nav-apps')?.click());
-  const popup = await finestraCon(app, 'data:text/html');
+  const popup = await finestraCon(app, 'filo://shell/menu.html');
   const item = popup.locator('.item', { hasText: voce });
   await expect(item).toBeVisible();
   await expect(item.locator('.ico svg')).toHaveCount(1);

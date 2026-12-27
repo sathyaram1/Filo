@@ -17,6 +17,8 @@
     + 'Nemmeno le vostre conversazioni di prima sono qui, e ci sono anche loro: se ti chiede di una cosa detta o fatta altre volte, cercala con filo(cerca) invece di dirgli che non c\'è; se non te lo chiede, non cercarla. ';
 
   return {
+    // Tutto il testo di sistema di un turno. Uno solo: il turno lo manda al filtro dei dati privati prima della richiesta.
+    filoChatDiSistema: (parteUtente) => `${PROMPTS.filoChatStatic()}${parteUtente || ''}`,
     // Parte VARIABILE della chat, sempre dopo `filoChatStatic`, o il blocco di istruzioni si
     // ripaga a ogni messaggio. Anche l'onboarding (#524) sta qui: vale solo nei primi minuti.
     // #1398: rifatta o ripresa, l'intervista è di un utente noto; dirgli «è appena arrivato» lasciava al modello

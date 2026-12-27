@@ -5,9 +5,11 @@
 const { BrowserWindow, nativeTheme } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const { hideForTests } = require('./test-window-mode');
 const { collegaScorciatoie } = require('./shortcuts');
 
+const INDIRIZZO = 'filo://shell/menu.html';
 const stati = new WeakMap();
 // Un menu solo in tutta l'app: aprirne uno in un'altra finestra chiude questo.
 let inVista = null;
@@ -267,6 +269,8 @@ function finestraDi(parent) {
     height: 120,
     webPreferences: {
       contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
       preload: path.join(__dirname, '..', 'preload', 'popup-preload.js'),
       // Da nascosta risponde come da visibile: la prima comparsa non aspetta un processo messo in secondo piano.
       backgroundThrottling: false,
@@ -315,7 +319,11 @@ function finestraDi(parent) {
     s.attesa = null;
     chiudi(s);
   });
-  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(buildHTML([], false)));
+  // Da filo://shell per stare nel processo della barra: un processo suo costava circa 90 MB.
+  require('./processoDellaBarra').conLaBarra(parent, wc, INDIRIZZO, {
+    libero: () => s.win === win && !s.aperto && !win.isVisible(),
+    rifai: () => { win.destroy(); finestraDi(parent); },
+  });
   return s;
 }
 
@@ -336,6 +344,8 @@ function dalMenu(s, canale, a, b, c) {
     // Prima si chiude: chi sceglie può riaprire subito il menu (il secondo livello di una voce a due zone).
     chiudi(s, { resta: c === true });
     if (scelta) { try { scelta(typeof a === 'string' ? a : ''); } catch (_) {} }
+  } else if (canale === 'popup-menu:sotto') {
+    if (s.aperto && b === s.giro && s.sotto) try { s.sotto(typeof a === 'string' ? a : ''); } catch (_) {}
   } else if (canale === 'popup-menu:close') {
     if (s.aperto && a === s.giro) chiudi(s);
   } else if (canale === 'popup-menu:fuori') {
@@ -375,6 +385,7 @@ function chiudi(s, { resta = false } = {}) {
   if (!s.aperto) return;
   s.aperto = false;
   s.scelta = null;
+  s.sotto = null;
   const ric = s.ricerca;
   s.ricerca = null;
   if (ric && !ric.fatta) contaRicerca(s, 'vuota');
@@ -400,9 +411,10 @@ function chiudi(s, { resta = false } = {}) {
 }
 
 function sfocato(s, win) {
-  if (!s.aperto || s.win !== win) return;
+  // Ripresa, o ridata da poco: gliel'aveva tolta una pagina che si caricava, non l'utente (tabs/tastieraDiPrima.js).
+  if (!s.aperto || s.win !== win || win.isFocused()) return;
   const giro = s.giro;
-  const resta = GRAZIA_BLUR_MS - (Date.now() - s.mostratoAlle);
+  const resta = GRAZIA_BLUR_MS - (Date.now() - Math.max(s.mostratoAlle, win._filoRidataAlle || 0));
   if (resta <= 0) { chiudi(s); return; }
   setTimeout(() => {
     if (s.aperto && s.giro === giro && !win.isDestroyed() && win.isVisible() && !win.isFocused()) chiudi(s);
@@ -433,7 +445,8 @@ function postiDelleVoci(entries) {
 }
 
 // ── Mostra il menu ────────────────────────────────────────────────────────
-function showPopupMenu(parentWin, entries, x, y, onSelect) {
+// `sotto`: riceve il valore della voce su cui ci si ferma, prima della scelta.
+function showPopupMenu(parentWin, entries, x, y, onSelect, { sotto = null } = {}) {
   if (!parentWin || parentWin.isDestroyed()) return;
   const voci = (Array.isArray(entries) ? entries : []).filter((e) => e && typeof e === 'object');
   // Senza voci non c'è niente da mostrare: la pagina risponderebbe col vuoto e il menu resterebbe «aperto» senza comparire.
@@ -446,7 +459,7 @@ function showPopupMenu(parentWin, entries, x, y, onSelect) {
     if (gruppi[k]) showPopupMenu(parentWin, gruppi[k], x, y, onSelect);
     else scelta(a);
   } : scelta;
-  apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, ripresa: false });
+  apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, sotto, ripresa: false });
 }
 
 // Le icone e il loro motore entrano nella finestra del menu solo con «resta un attimo» acceso: è l'unico momento in cui
@@ -455,6 +468,8 @@ let sorgenteMoto = null;
 function caricaMoto(s) {
   const win = s.win;
   if (s.conMoto === win) return;
+  // La pagina del menu può aspettare la barra delle schede: prima che arrivi, il motore finirebbe nel documento vuoto.
+  if (!s.pronta) { win.webContents.once('did-finish-load', () => { if (s.win === win) caricaMoto(s); }); return; }
   s.conMoto = win;
   sorgenteMoto = sorgenteMoto || ['icons', 'iconeMoto'].map((f) => fs.readFileSync(path.join(__dirname, '..', 'shared', `${f}.js`), 'utf8')).join('\n;\n') + '\n;0';
   win.webContents.executeJavaScript(sorgenteMoto).catch((e) => console.error('[Filo] menu della finestra, icone ferme:', e && e.message));
@@ -471,6 +486,7 @@ function apri(parentWin, r) {
   s.giro++;
   s.aperto = true;
   s.scelta = r.scelta;
+  s.sotto = r.sotto || null;
   s.mostratoAlle = Date.now();
   inVista = s;
   if (r.ripresa && r.ricerca) s.ricerca = r.ricerca;
@@ -558,12 +574,19 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   };
   // La voce scelta dal puntatore (colMouse) se ne va con lui; quella scelta da tastiera resta.
   let colMouse = false;
+  // Passare sopra una voce non è fermarcisi: scorrendo il menu si farebbero nascere tutte le sue pagine.
+  let sosta = null;
+  const fermo = (b) => {
+    clearTimeout(sosta);
+    if (b && api && api.sotto && b.dataset.v) sosta = setTimeout(() => api.sotto(b.dataset.v, giro), 60);
+  };
   const segna = (n, daMouse = false) => {
     const v = voci();
     if (!v.length) return;
     i = n < 0 ? -1 : n % v.length;
     colMouse = daMouse && i >= 0;
     v.forEach((b, k) => b.classList.toggle('attiva', k === i));
+    fermo(i >= 0 ? v[i] : null);
     if (i >= 0) { v[i].focus(); nome(v[i]); }
     else if (document.activeElement) document.activeElement.blur();
   };
@@ -936,5 +959,14 @@ function buildHTML(entries, isDark, margin = MARGIN) {
     `<body>${voci}<script>${SCRIPT_MENU()}</script></body></html>`;
 }
 
-module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti,
+// Il documento all'indirizzo INDIRIZZO (protocol.js): gira solo il suo script, riconosciuto dall'impronta.
+function risposta() {
+  const impronta = createHash('sha256').update(SCRIPT_MENU(), 'utf8').digest('base64');
+  return new Response(buildHTML([], false), { headers: {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${impronta}'`,
+  } });
+}
+
+module.exports = { risposta, showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti,
   posizioneDelMenu: posizione };

@@ -439,10 +439,12 @@
     // Anche il menu a icone aperto dai suoi strumenti (#2555): sceglierci una voce non chiude il pannello.
     const suoi = (t) => !!(t && t.nodeType === 1 && (t === striscia || pannello.contains(t) || (menuEl && menuEl.contains(t))
       || (menuIcone && !!t.closest && !!t.closest('.sn-menu')) || (opts.appartiene && opts.appartiene(t))));
-    // L'unica regola per l'uscita del puntatore: non chiude chi ci sta lavorando (dentro, un trascinamento, un menu, la
-    // tastiera in un suo campo); il tasto, la chat e il lucchetto lo tengono finché si clicca fuori.
+    // L'unica regola per l'uscita del puntatore: non chiude chi ci sta lavorando (dentro, un trascinamento, un menu, un
+    // riquadro, la tastiera in un suo campo); il tasto, la chat e il lucchetto lo tengono finché si clicca fuori. Il menu
+    // a icone sta in uno strato sopra la pagina: aprirlo, per lei, è il puntatore che esce.
     const scriveQui = () => siScrive(document.activeElement) && suoi(document.activeElement);
-    const restaAperto = () => dentro || tiene() || motivo === 'tasto' || motivo === 'chat' || !!trascina || !!menuEl || scriveQui();
+    const restaAperto = () => dentro || tiene() || motivo === 'tasto' || motivo === 'chat' || !!trascina || !!menuEl
+      || menuIcone || !!opts.riquadroAperto?.() || scriveQui();
     function programmaUscita() {
       if (timerUscita || restaAperto()) return;
       timerUscita = setTimeout(() => {

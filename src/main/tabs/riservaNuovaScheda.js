@@ -67,7 +67,9 @@ class RiservaNuovaScheda {
     const m = this.m;
     if (this.spenta || this.vista || !m.win || m.win.isDestroyed()) return;
     const url = this.url;
-    const vista = m._makeView(url, m._partitionFor(url));
+    // Quella del menu ha solo il tempo della mira: parte dal processo già nato, se c'è.
+    const nata = this.rinasce ? null : m.processoPronto?.prendi(m._sessionePer(m._partitionFor(url)));
+    const vista = nata || m._makeView(url, m._partitionFor(url));
     const wc = vista.webContents;
     this.vista = vista;
     this.id = randomUUID();

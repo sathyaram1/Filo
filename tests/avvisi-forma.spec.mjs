@@ -141,6 +141,25 @@ test('nella home un avviso senza carta: angolo, poi volo in cima alla colonna; a
   await expect(shell.locator('.shell-notif:not([data-closing="1"])')).toHaveCount(0);
 });
 
+test('un avviso breve appena aperto Filo si vede per il suo tempo, anche se il riquadro degli avvisi deve ancora caricarsi', async ({ app, shell }) => {
+  await app.evaluate(({ app: a }) => {
+    const v = globalThis.__visto = { da: 0, a: 0 };
+    a.on('web-contents-created', (_e, wc) => wc.on('dom-ready', () => {
+      if (!wc.getURL().startsWith('filo://shell/avvisi.html')) return;
+      const giro = () => wc.executeJavaScript('!!document.querySelector(".shell-notif.show")').then((c) => {
+        if (c) { v.da ||= Date.now(); v.a = Date.now(); }
+        setTimeout(giro, 30);
+      }, () => {});
+      giro();
+    }));
+  });
+  await shell.evaluate(() => window.filoNotify('Breve, appena aperto Filo', { durationSec: 1, alChiudere() { window.__uscito = true; } }));
+  await expect.poll(() => shell.evaluate(() => window.__uscito === true), { timeout: 15_000 }).toBe(true);
+  const v = await app.evaluate(() => globalThis.__visto);
+  expect(v.da, 'l\'avviso non è mai comparso').toBeGreaterThan(0);
+  expect(v.a - v.da).toBeGreaterThan(700);
+});
+
 test('nella home il volo aspetta finché il puntatore sta sull\'avviso', async ({ app, shell, avvisi }) => {
   const home = await homePage(app);
   await shell.evaluate(() => window.filoNotify('Aspetta che lo legga', { durationSec: 1 }));

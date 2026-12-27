@@ -14,7 +14,7 @@ mkdirSync(SHOTS, { recursive: true });
 
 function nelMenuDellaShell(app, fn) {
   return app.evaluate(({ BrowserWindow }, codice) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     if (!m) return null;
     const b = m.getBounds();
     return m.webContents.executeJavaScript(`(${codice})()`).then((r) => ({ ...r, finestra: [b.x, b.y, b.width, b.height] }));
@@ -22,7 +22,7 @@ function nelMenuDellaShell(app, fn) {
 }
 function freccia(app) {
   return app.evaluate(({ BrowserWindow }) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     for (const type of ['keyDown', 'keyUp']) m.webContents.sendInputEvent({ type, keyCode: 'Right' });
   });
 }

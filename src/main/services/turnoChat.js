@@ -25,6 +25,7 @@ const {
 } = require('./turniInCorso');
 const FamiglieChieste = require('./famiglieChieste');
 const ComandoSubito = require('./comandoSubito');
+const { annulla: annullaPreparazione } = require('./contestoDellaChat');
 const { preparaContesto } = require('./turnoContesto');
 const { componiRichiesta } = require('./turnoRichiesta');
 const { misuraFinestra, finestreDeiModelli } = require('./turnoFinestra');
@@ -33,6 +34,7 @@ const { chiudiTurno } = require('./turnoChiusura');
 
 async function handleFiloChat(richiesta) {
   const reqId = richiesta && richiesta.reasoningReqId;
+  annullaPreparazione();
   // I contatori del turno (#1463): l'esito lo scrive il turno quando lo sa; un turno senza esito (il congedo
   // dell'intervista, che non chiama il modello) non si conta.
   const conto = contaSe('turnoChat', ACTIONS.FILO_CHAT) || TURNO_MUTO;

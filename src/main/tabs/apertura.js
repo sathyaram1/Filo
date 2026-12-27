@@ -6,7 +6,6 @@ const {
   titoloInAttesa, urlDellaPagina
 } = require('./comuni');
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
-const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const Cookies = require('../services/cookies');
 const { installSafebrowse, avviataDa } = require('./tabSafebrowse');
@@ -27,7 +26,6 @@ const VociMenuUsate = require('../services/vociMenuUsate');
 const Arrivo = require('./arrivoPagina');
 const FingerprintWorker = require('../services/fingerprintWorker');
 const SfondoDelTema = require('../sfondoDelTema');
-const CacheCodice = require('../cacheCodice');
 
 // Le pagine web girano nella sandbox di Chromium: il loro preload è page-preload.js impacchettato in un file (#834).
 const { percorsoDelPreload } = require('../preloadPacchetto');
@@ -47,7 +45,7 @@ function filoSingletonKey(url) {
   if (u.hostname === 'newtab') return null;
   return u.hostname + u.pathname;
 }
-const INTERNAL_PRELOAD = path.join(__dirname, '..', '..', 'preload', 'internal-preload.js');
+const PRELOAD_INTERNO = 'src/preload/internal-preload.js';
 function idInUso(id) {
   for (const w of BrowserWindow.getAllWindows()) {
     const tm = w && !w.isDestroyed?.() && w._filoTabs;
@@ -55,6 +53,13 @@ function idInUso(id) {
   }
   return false;
 }
+
+// Le pagine che si possono caricare senza che nessuno le guardi: non segnano niente come visto e non aprono documenti.
+const SENZA_EFFETTI = new Set([
+  'filo://downloads/downloads.html', 'filo://preferences/preferences.html', 'filo://options/options.html',
+  'filo://options/altro.html', 'filo://security/security.html', 'filo://transparency/transparency.html',
+  'filo://history/history.html',
+]);
 
 class AperturaSchede {
 
@@ -98,7 +103,7 @@ class AperturaSchede {
     const view = new WebContentsView(opts.webContents ? { webContents: opts.webContents, webPreferences } : { webPreferences });
     // Una vista che si chiude è già fuori dalla lista delle schede mentre spedisce le ultime caselle (#1775): il segno
     // la tiene di Filo fino all'ultimo messaggio (origine.js, vistaInterna).
-    view.webContents._filoVistaInterna = webPreferences.preload === INTERNAL_PRELOAD;
+    view.webContents._filoVistaInterna = webPreferences.preload === percorsoDelPreload(PRELOAD_INTERNO);
     // Qui e nella finestrella di accesso (finestreDellaPagina.js) una vista diventa una pagina dei siti: gli strumenti per
     // sviluppatori si aprono solo su queste (#981).
     view.webContents._filoPaginaWeb = !view.webContents._filoVistaInterna;
@@ -122,15 +127,15 @@ class AperturaSchede {
   _preferenzeWeb(url, partition, opts = {}) {
     const isInternal = url.startsWith('filo://');
     const webPreferences = {
-      preload: isInternal ? INTERNAL_PRELOAD : percorsoDelPreload(),
+      preload: isInternal ? percorsoDelPreload(PRELOAD_INTERNO) : percorsoDelPreload(),
       // Per le pagine interne (filo://) usiamo contextIsolation:false così
       // possiamo overwritare window.chrome direttamente — i file portati
       // dall'estensione si aspettano chrome.* in scope globale. Le pagine
       // web esterne mantengono l'isolation (codice non fidato).
       contextIsolation: !isInternal,
-      // Un buco nell'isolamento di una pagina web troverebbe un processo chiuso, non Node (#834). Le pagine interne
-      // si decidono a parte: il loro preload richiede ancora i moduli da disco.
-      sandbox: !isInternal,
+      // Un buco nell'isolamento di una pagina web troverebbe un processo chiuso, non Node (#834). Vale anche per le
+      // pagine interne: lì Node si pagava 15-20 ms a ogni apertura.
+      sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
       // #405 — i riquadri incorporati (video, mappe, commenti, moduli) sono
@@ -145,7 +150,7 @@ class AperturaSchede {
       // sandbox nemmeno quel mondo ha Node.
       // Il costo si paga solo dove serve: nei sottoframe page-preload.js
       // carica i content script alla PRIMA interazione, non al caricamento.
-      ...(isInternal ? { additionalArguments: CacheCodice.perLePagine() } : { nodeIntegrationInSubFrames: true }),
+      ...(isInternal ? {} : { nodeIntegrationInSubFrames: true }),
       ...(partition ? { partition } : {}),
     };
     // #145 — le schede ripristinate non devono far ripartire i media da sole. Lo blocca il
@@ -234,7 +239,9 @@ class AperturaSchede {
       ? this._prendiPronta(url, this._sessionePer(partition))
       : null;
     const id = pronta ? pronta.id : (idRimessa && !idInUso(idRimessa) ? idRimessa : randomUUID());
-    const view = pronta ? pronta.vista : this._makeView(url, partition, { suppressAutoplay, webContents: adotta && adotta.webContents });
+    // Una pagina di Filo aperta davanti nasce in un processo già avviato.
+    const nata = !pronta && isInternal && activate && !adotta && !suppressAutoplay ? this.processoPronto?.prendi(this._sessionePer(partition)) : null;
+    const view = pronta ? pronta.vista : nata || this._makeView(url, partition, { suppressAutoplay, webContents: adotta && adotta.webContents });
     if (isInternal && activate && !adotta && !bloccata) {
       TempiRisposta.misura('apertura', view.webContents, url, { riserva: !!pronta, schedaNuova: true, incognito: this.incognito });
     }
@@ -328,6 +335,7 @@ class AperturaSchede {
     else if (activate) {
       this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
       this.activeId = id;
+      tab._vistaDavanti = true;
       // Davanti senza passare da activate(): la home già pronta non naviga, e chi c'era se ne va adesso (#1468).
       Strade.misura('inVista', this, tab, url, { incognito: this.incognito });
       tab.activateSeq = this._nextActivationSeq();
@@ -382,6 +390,7 @@ class AperturaSchede {
     if (inGiudizio) { this._giudicaScheda(tab); return id; }
     this._broadcast();
     this.riserva.prepara(pronta && pronta.daRiserva === this.riserva ? { fra: 0 } : undefined);
+    if (!this._restoring) this.processoPronto?.avvio();
     return id;
   }
 
@@ -403,10 +412,26 @@ class AperturaSchede {
     const candidati = pagine.map((e) => canonicalizeFiloUrl(e.url));
     const i = pagine.findIndex((e) => e.predefinita === true);
     const url = VociMenuUsate.servizio().piuUsata(menu, candidati, i >= 0 ? candidati[i] : '');
-    if (!url || !filoSingletonKey(url) || this.tabs.some((t) => filoSingletonKey(t.url) === filoSingletonKey(url))) {
+    if (!url || !this._daPreparare(url)) {
       this.preparata.scarta(this.preparata.url);
       return false;
     }
+    return this._preparaFinoAllaChiusura(url);
+  }
+
+  // Chi si ferma su una voce sta per sceglierla: la sua pagina comincia da lì, al posto di quella preparata prima.
+  preparaSottoIlPuntatore(valore) {
+    if (this.preparata.spenta || this.processoPronto?.voluto === false || !this.win || this.win.isDestroyed() || typeof valore !== 'string') return false;
+    const url = canonicalizeFiloUrl(valore);
+    return SENZA_EFFETTI.has(url) && this._daPreparare(url) && this._preparaFinoAllaChiusura(url);
+  }
+
+  _daPreparare(url) {
+    const chiave = filoSingletonKey(url);
+    return !!chiave && !this.tabs.some((t) => filoSingletonKey(t.url) === chiave);
+  }
+
+  _preparaFinoAllaChiusura(url) {
     if (!this.preparata.preparaSubito(url)) return false;
     // Chi sceglie la voce la prende subito dopo la chiusura, nello stesso giro: la si butta al giro dopo, e solo se
     // nessun'altra apertura del menu l'ha fatta sua intanto.

@@ -3,7 +3,7 @@
 // sulla voce → pagina caricata davanti, con e senza preparazione) le stampa la prima prova.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuAperto, scegliNelMenu } from './helpers/barra.mjs';
+import { barraPage, comandaBarra, menuAperto, pannelloFermo, scegliNelMenu } from './helpers/barra.mjs';
 
 test.use({ envInPiu: { FILO_PREPARA_IMPOSTAZIONI: '1' } });
 
@@ -54,7 +54,7 @@ async function chiudiMenu(app, menu) {
   await menu.keyboard.press('Escape');
   await expect.poll(async () => !!(await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    return w.getChildWindows().some((c) => c.isVisible() && decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+    return w.getChildWindows().some((c) => c.isVisible() && c.webContents.getURL().startsWith('filo://shell/menu.html'));
   })), { timeout: 3000 }).toBe(false);
 }
 
@@ -256,4 +256,58 @@ test('in incognito la pagina si prepara nella sessione della finestra e la scelt
   await expect.poll(async () => (await finestra()).attiva, { timeout: 5000 }).toEqual({ url: PREFERENZE, wcId: p.id });
   const conti = await app.evaluate(async () => (await globalThis.__filoStorage.get('filo_voci_menu_usate')).filo_voci_menu_usate ?? null);
   expect(conti, 'una scelta in incognito non si conta').toBeNull();
+});
+
+test('nel menu App la pagina della voce su cui ci si ferma si prepara prima del clic; un\'altra voce o il menu chiuso la buttano', async ({ app, shell }) => {
+  const DOWNLOAD = 'filo://downloads/downloads.html';
+  await osserva(app);
+  const vive = () => app.evaluate(({ webContents }, u) => webContents.getAllWebContents().filter((x) => !x.isDestroyed() && x.getURL().startsWith(u)).length, DOWNLOAD);
+  const apri = async () => {
+    await shell.evaluate(() => document.getElementById('nav-apps').click());
+    const menu = await menuAperto(app);
+    await expect(menu.locator('.menu')).toContainText('Download');
+    return menu;
+  };
+  const sopra = (menu, nome) => menu.locator('button.item', { hasText: nome }).hover();
+
+  const menu = await apri();
+  await sopra(menu, 'Editor');
+  await new Promise((r) => setTimeout(r, 400));
+  expect((await stato(app)).preparata, 'l\'editor apre documenti: non si prepara').toBeNull();
+  await sopra(menu, 'Download');
+  await aspettaPreparata(app, DOWNLOAD);
+  await chiudiMenu(app, menu);
+  await expect.poll(vive, { timeout: 5000, message: 'la pagina non scelta è rimasta viva' }).toBe(0);
+
+  const di_nuovo = await apri();
+  await sopra(di_nuovo, 'Download');
+  await aspettaPreparata(app, DOWNLOAD);
+  const m = await scegliEMisura(app, di_nuovo, 'Download', DOWNLOAD);
+  expect(m.visibile).toBe(true);
+  expect(m.ms, 'preparata, la pagina è davanti subito').toBeLessThan(150);
+  expect(await vive()).toBe(1);
+  console.log(`[menu App] clic su Download → pagina caricata davanti: ${m.ms} ms`);
+});
+
+test('nel tasto destro della barra laterale la Cronologia si prepara fermandocisi sopra, e chiuso il menu se ne va', async ({ app }) => {
+  const CRONOLOGIA = 'filo://history/history.html';
+  await osserva(app);
+  const barra = await barraPage(app);
+  const apri = async () => {
+    await comandaBarra(app, 'clic');
+    await pannelloFermo(barra);
+    await barra.locator('#fisse .ico[data-comando="history"]').click({ button: 'right' });
+    return menuAperto(app);
+  };
+  const voce = (menu) => menu.locator('button[data-v="@action:barra:pagina:ai"]');
+  let menu = await apri();
+  await voce(menu).hover();
+  await aspettaPreparata(app, CRONOLOGIA);
+  await chiudiMenu(app, menu);
+  await expect.poll(async () => (await stato(app)).preparata, { timeout: 5000 }).toBeNull();
+  menu = await apri();
+  await voce(menu).hover();
+  await aspettaPreparata(app, CRONOLOGIA);
+  await scegliNelMenu(menu, 'Cronologia AI');
+  await expect.poll(async () => (await stato(app)).schede.filter((u) => u.startsWith(CRONOLOGIA)).length, { timeout: 5000 }).toBe(1);
 });

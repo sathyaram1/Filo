@@ -12,6 +12,7 @@ import { clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { mazziFinti } from './helpers/mazziFinti.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { paginaDellaScheda } from './helpers/schede.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -424,13 +425,11 @@ test('riavviato Filo, la chat del mazzo è ancora lì e il + funziona', async ()
   const openDecks = async (app, hash = '') => {
     const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
-    const before = new Set(app.windows());
-    await shell.evaluate((u) => window.filoShell.tabs.open(u), `filo://decks/decks.html${hash}`);
+    // Al riavvio il mazzo di prima può essere già tornato, e Filo riusa la sua scheda: conta quella che dice lui.
+    const aperta = await shell.evaluate((u) => window.filoShell.tabs.open(u), `filo://decks/decks.html${hash}`);
     let page = null;
-    await expect.poll(() => {
-      page = app.windows().find((w) => !before.has(w) && w.url().startsWith('filo://decks/')) || null;
-      return Boolean(page);
-    }).toBe(true);
+    await expect.poll(async () => Boolean(page = await paginaDellaScheda(app, aperta.id, (w) => w.url().startsWith('filo://decks/'))),
+      { timeout: 15_000 }).toBe(true);
     await page.waitForLoadState('domcontentloaded');
     return page;
   };

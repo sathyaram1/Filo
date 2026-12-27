@@ -57,7 +57,7 @@ const SOLO_BLOCCO = `<!doctype html><html><head><script>
 </body></html>`;
 
 const riservaAperta = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-  .some((x) => !x.isDestroyed() && x.isVisible() && x.webContents.getURL().startsWith('data:text/html')));
+  .some((x) => !x.isDestroyed() && x.isVisible() && x.webContents.getURL().startsWith('filo://shell/menu.html')));
 const sitiScelti = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuDelSito.siti);
 
 async function primaVoce(page) {

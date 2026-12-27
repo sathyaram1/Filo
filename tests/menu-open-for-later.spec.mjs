@@ -15,7 +15,7 @@ async function openAppMenu(app, shell) {
   await shell.evaluate(() => document.getElementById('nav-apps')?.click());
   const deadline = Date.now() + 5000;
   while (Date.now() < deadline) {
-    const w = app.windows().find((p) => p.url().startsWith('data:text/html'));
+    const w = app.windows().find((p) => p.url().startsWith('filo://shell/menu.html'));
     if (w) { await w.waitForLoadState('domcontentloaded'); return w; }
     await new Promise((r) => setTimeout(r, 80));
   }

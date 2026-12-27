@@ -30,7 +30,7 @@
   }
 
   async function leggi() {
-    const r = await chrome.runtime.sendMessage({ type: MSG.GET_HISTORY });
+    const r = await window.SN_PRIMA_RICHIESTA() || await chrome.runtime.sendMessage({ type: MSG.GET_HISTORY });
     items = r?.items || [];
     dettagli.clear();
     buildFilterOptions();

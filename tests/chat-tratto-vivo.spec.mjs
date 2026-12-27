@@ -92,8 +92,8 @@ test('fra due messaggi: il cambio dalle Preferenze e l\'avviso arrivano davanti 
 test('una conversazione ripresa dalla Cronologia e quella della home, alternate: la richiesta di un turno resta il prefisso di quella dopo', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   // Un tetto in token basso fa sì che la conversazione di stamattina cominci prima del taglio, come succede col tetto di
-  // serie a chi ha letto qualche pagina lunga negli ultimi giorni.
-  await preparaModello(app, [{ text: 'Risposta uno.' }, { text: 'Risposta due.' }, { text: 'Risposta tre.' }], { contestoFilo: { token: 4000 } });
+  // serie a chi ha letto qualche pagina lunga negli ultimi giorni. Non al minimo: lì ogni turno fa un taglio suo.
+  await preparaModello(app, [{ text: 'Risposta uno.' }, { text: 'Risposta due.' }, { text: 'Risposta tre.' }], { contestoFilo: { token: 24000 } });
   const ids = await app.evaluate(async () => {
     const Chats = globalThis.SN_FILO_CHATS;
     const ora = Date.now();
@@ -101,7 +101,7 @@ test('una conversazione ripresa dalla Cronologia e quella della home, alternate:
     const A = 'a1a1a1a1-0000-4000-8000-000000000001';
     const B = 'b2b2b2b2-0000-4000-8000-000000000002';
     for (let i = 0; i < 12; i++) {
-      await Chats.append(A, { role: 'user', text: `Parte ${i} della tesi: ${'parole della tesi '.repeat(90)}`, ts: fa(300 - i * 2) });
+      await Chats.append(A, { role: 'user', text: `Parte ${i} della tesi: ${'parole della tesi '.repeat(400)}`, ts: fa(300 - i * 2) });
       await Chats.append(A, { role: 'filo', text: `Letta la parte ${i}.`, ts: fa(299 - i * 2) });
     }
     await Chats.append(B, { role: 'user', text: 'che tempo fa domani?', ts: fa(20) });

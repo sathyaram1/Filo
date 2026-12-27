@@ -20,11 +20,18 @@ export const NUMERI = Object.freeze([
   // Senza minimo: un'attività lunga in più dove non ce n'erano (il clic che blocca la pagina per 100 ms) deve vedersi.
   { chiave: 'lunghe', famiglia: 'conteggi', esatto: false, unita: '', nome: 'attività sopra i 50 ms' },
   { chiave: 'tempoMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'dal gesto al frame' },
+  // Preso dentro Filo (tests/banco/risposta.mjs): il tempo qui sopra comprende Playwright che clicca e interroga l'app.
+  { chiave: 'rispostaMs', famiglia: 'tempi', esatto: false, minimo: 4, unita: 'ms', nome: 'risposta, dall\'evento al frame' },
+  // Presi dentro la pagina dai passi «Misurato»: il tempo intero di quei gesti è il ritmo di chi scrive o scorre.
+  { chiave: 'tastoMs', famiglia: 'tempi', esatto: false, minimo: 2, unita: 'ms', nome: 'dal tasto al frame' },
+  { chiave: 'tastoLentoMs', famiglia: 'tempi', esatto: false, minimo: 4, unita: 'ms', nome: 'dal tasto al frame, i più lenti' },
+  { chiave: 'frameLentoMs', famiglia: 'tempi', esatto: false, minimo: 4, unita: 'ms', nome: 'fra due frame, i più lenti' },
   { chiave: 'scriptMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'CPU degli script nelle pagine' },
   { chiave: 'mainCpuMs', famiglia: 'tempi', esatto: false, minimo: 10, unita: 'ms', nome: 'CPU del main' },
   { chiave: 'heapPagineKB', famiglia: 'memoria', esatto: false, minimo: 256, minimoRel: 0.01, unita: 'KB', nome: 'heap JS delle pagine' },
   { chiave: 'heapMainKB', famiglia: 'memoria', esatto: false, minimo: 256, minimoRel: 0.03, unita: 'KB', nome: 'heap JS del main' },
   { chiave: 'memoriaKB', famiglia: 'memoria', esatto: false, minimo: 4096, minimoRel: 0.003, unita: 'KB', nome: 'memoria dei processi' },
+  { chiave: 'memoriaPrivataKB', famiglia: 'memoria', esatto: false, minimo: 4096, minimoRel: 0.003, unita: 'KB', nome: 'memoria che è solo di Filo' },
   { chiave: 'processi', famiglia: 'memoria', esatto: true, unita: '', nome: 'processi' },
 ]);
 const PER_CHIAVE = new Map(NUMERI.map((n) => [n.chiave, n]));
@@ -57,6 +64,9 @@ export function erroriScenari(dati, passi) {
     else if (visti.has(s.nome)) errori.push(`${dove}: nome ripetuto`);
     visti.add(s.nome);
     if (!Array.isArray(s.gesto) || s.gesto.length === 0) errori.push(`${dove}: «gesto» vuole almeno un passo`);
+    if (s.ambiente !== undefined && !(s.ambiente && typeof s.ambiente === 'object' && Object.entries(s.ambiente).every(([k, v]) => /^FILO_[A-Z_]+$/.test(k) && typeof v === 'string'))) {
+      errori.push(`${dove}: «ambiente» vuole variabili FILO_* con un testo`);
+    }
     for (const campo of ['prima', 'gesto']) {
       if (s[campo] === undefined) continue;
       if (!Array.isArray(s[campo])) { errori.push(`${dove}: «${campo}» vuole un elenco di passi`); continue; }
@@ -80,6 +90,30 @@ export function scegliScenari(dati, nomi) {
   const ignoti = chiesti.filter((n) => !tutti.some((s) => s.nome === n));
   if (ignoti.length) return { errore: `Scenario sconosciuto: ${ignoti.join(', ')}. Noti: ${tutti.map((s) => s.nome).join(', ')}` };
   return { scenari: tutti.filter((s) => chiesti.includes(s.nome)) };
+}
+
+/**
+ * La parte «i/n» degli scenari, per dividerli su più macchine: uno ogni n, così i vicini nell'elenco (i più lunghi, la
+ * Gestione) finiscono su macchine diverse. PURA.
+ */
+export function parteDegliScenari(scenari, parte) {
+  const m = /^(\d+)\/(\d+)$/.exec(String(parte || ''));
+  if (!m) return scenari;
+  return scenari.filter((_, i) => i % Number(m[2]) === Number(m[1]) - 1);
+}
+
+/** Gli esiti di più macchine, parti della stessa corsa, in uno solo nell'ordine dell'elenco. PURA. */
+export function unisciEsiti(esiti, ordine = []) {
+  const validi = (esiti || []).filter((e) => e && e.scenari);
+  if (!validi.length) return null;
+  const tutti = Object.assign({}, ...validi.map((e) => e.scenari));
+  const nomi = [...ordine.filter((n) => n in tutti), ...Object.keys(tutti).filter((n) => !ordine.includes(n))];
+  return {
+    ...validi[0],
+    durataMs: Math.max(...validi.map((e) => e.durataMs || 0)),
+    scenari: Object.fromEntries(nomi.map((n) => [n, tutti[n]])),
+    guasti: Object.assign({}, ...validi.map((e) => e.guasti || {})),
+  };
 }
 
 /** I messaggi divisi fra quelli del gesto e quelli a tempo (`delTempo`: canali o canale/tipo). PURA. */
@@ -125,8 +159,9 @@ const tutti = (valori) => valori.every((x) => x === valori[0]);
  * Un numero di uno scenario da due passate dello stesso commit (A e B, una lista di valori per ripetizione).
  * `fascia` è relativa: due volte l'errore della mediana, o la distanza fra le mediane delle passate se è più larga.
  */
-export function riassumiNumero(chiave, a, b) {
-  const def = numero(chiave);
+export function riassumiNumero(chiave, a, b, { subito = false } = {}) {
+  // Un gesto fatto apposta mentre Filo lavora ha conteggi che dipendono dall'attimo: si confrontano con la fascia.
+  const def = subito ? { ...numero(chiave), esatto: false } : numero(chiave);
   const va = (a || []).filter(Number.isFinite);
   const vb = (b || []).filter(Number.isFinite);
   const insieme = [...va, ...vb];
@@ -147,11 +182,11 @@ export function riassumiNumero(chiave, a, b) {
 const arrotonda = (x, cifre = 0) => { const k = 10 ** cifre; return Math.round(x * k) / k; };
 
 /** Lo scenario intero da due passate: `ripetizioniA`/`B` sono liste di { chiave: valore }. PURA. */
-export function riassumiScenario(ripetizioniA, ripetizioniB) {
+export function riassumiScenario(ripetizioniA, ripetizioniB, opzioni) {
   const numeri = {};
   const instabili = [];
   for (const { chiave } of NUMERI) {
-    const r = riassumiNumero(chiave, (ripetizioniA || []).map((x) => x[chiave]), (ripetizioniB || []).map((x) => x[chiave]));
+    const r = riassumiNumero(chiave, (ripetizioniA || []).map((x) => x[chiave]), (ripetizioniB || []).map((x) => x[chiave]), opzioni);
     if (!r) continue;
     numeri[chiave] = r;
     if (r.instabile) instabili.push(chiave);

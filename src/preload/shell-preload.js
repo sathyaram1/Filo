@@ -147,6 +147,7 @@ contextBridge.exposeInMainWorld('filoShell', {
   anteprima: {
     prepara: () => ipcRenderer.send('anteprima:prepara'),
     mostra: (dati) => ipcRenderer.send('anteprima:mostra', dati),
+    sopra: (id) => ipcRenderer.send('scheda:sopra', id),
     nascondi: (dati) => ipcRenderer.send('anteprima:nascondi', { clic: !!(dati && dati.clic === true) }),
   },
   // §2.3 — toast informativo (es. dopo il riordino automatico delle schede).
@@ -155,6 +156,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     ipcRenderer.on('shell:toast', wrapped);
     return () => ipcRenderer.removeListener('shell:toast', wrapped);
   },
+  // La foto da tenere sotto una scheda che si ricarica: { src, area }, o null per toglierla.
+  onFotoScheda: (fn) => ipcRenderer.on('shell:foto-scheda', (_event, dati) => { try { fn(dati); } catch (_) {} }),
   // #1619 — un tono suonato dalla chat («fammi sentire la suoneria»): la shell ha SN_SOUNDS, come le notifiche.
   onSuona: (fn) => {
     const wrapped = (_event, info) => { try { fn(info); } catch (_) {} };

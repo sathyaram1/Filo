@@ -147,6 +147,9 @@
         riflessioneSpesa: 'riflessione.spesaMax',
         tabPreviewRitardo: 'tabPreview.ritardoMs',
         ctrlTabElenco: 'ctrlTab.elencoMs',
+        schedeFermeAttivo: 'schedeFerme.attivo',
+        schedeFermeMinuti: 'schedeFerme.minuti',
+        processoProntoAttivo: 'processoPronto.attivo',
       },
       gruppi: {
         tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',

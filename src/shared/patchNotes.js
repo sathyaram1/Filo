@@ -10,9 +10,19 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.50', date: '2026-12-27',
+      features: [
+        { testo: 'Le schede che non guardi da mezz\'ora liberano la memoria del computer e si ricaricano quando le apri, al punto in cui eri. Quelle che suonano, che ti mandano notifiche, che hai tradotto o dove hai scritto o scelto qualcosa restano com\'erano. Si cambia in Preferenze, Impostazioni avanzate, «Schede ferme».', segnalazione: 3975 },
+      ],
       fixes: [
         'Nel filo che racconta il lavoro di Filo in chat, «Verso l\'esterno» compare solo sui comandi che si collegano fuori dal computer. Prima compariva su tutti i comandi riusciti.',
         { testo: 'Nella chat di Filo e in quella dei Mazzi le azioni che Filo fa mentre risponde hanno le icone disegnate di Filo: prima erano emoji del sistema, diverse fra Windows, Mac e Linux.', segnalazione: 1103 },
+        { testo: 'Filo si apre prima e le sue pagine (scheda nuova, Impostazioni, Download, Cronologia) compaiono più in fretta, soprattutto con molte schede aperte.', segnalazione: 3975 },
+        { testo: 'Dai menu della barra laterale Download, Cronologia e Preferenze si aprono subito.', segnalazione: 3975 },
+        { testo: 'Filo occupa meno memoria. Sui computer che ne hanno poca, all\'avvio riapre le schede un po\' alla volta.', segnalazione: 3975 },
+        { testo: 'In chat la risposta parte prima, soprattutto al primo messaggio.', segnalazione: 3975 },
+        { testo: 'Un avviso che arriva appena aperto Filo resta a schermo il suo tempo: prima poteva sparire senza farsi vedere.', segnalazione: 3975 },
+        { testo: 'La ricerca nella home mostra i risultati mentre scrivi, senza aspettare che ti fermi.', segnalazione: 3975 },
+        { testo: 'Nell\'editor il pannello degli strumenti resta aperto mentre leggi il menu del tasto destro di uno strumento: prima spariva dopo mezzo secondo.', segnalazione: 3975 },
       ],
     },
     {

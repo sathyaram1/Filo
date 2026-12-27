@@ -35,7 +35,7 @@ const cookies = {
   },
 };
 const ascolti = {};
-const defaultSession = { cookies, webRequest: new Proxy({}, { get: (_t, k) => (fn) => { ascolti[k] = fn; } }), on() {} };
+const defaultSession = { cookies, webRequest: new Proxy({}, { get: (_t, k) => (...a) => { ascolti[k] = a.at(-1); } }), on() {} };
 const electronFinto = {
   app: { getPath: () => userData, on() {}, isReady: () => false, whenReady: () => new Promise(() => {}) },
   session: { defaultSession, fromPartition: () => defaultSession },

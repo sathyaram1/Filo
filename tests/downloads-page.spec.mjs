@@ -106,6 +106,21 @@ test('«Copia link» dal tasto destro mette negli appunti l\'indirizzo del file 
   }
 });
 
+test('aperta su un file, la pagina porta alla sua riga anche quando è in fondo a un elenco lungo', async ({ app, openTab }) => {
+  await app.evaluate(() => {
+    const cache = process.mainModule.require('node:module')._cache;
+    const DL = cache[Object.keys(cache).find((k) => /[\\/]main[\\/]services[\\/]downloads\.js$/.test(k))].exports;
+    DL.importa(Array.from({ length: 80 }, (_, i) => {
+      const alle = new Date(Date.now() - i * 60_000).toISOString();
+      return { id: `v${i}`, filename: `file-${i}.pdf`, url: `https://esempio.example/file-${i}.pdf`, state: 'completed', savePath: '', startedAt: alle, endedAt: alle, totalBytes: 10, receivedBytes: 10 };
+    }));
+  });
+  const dl = await openTab('filo://downloads/downloads.html?mostra=v70');
+  const riga = dl.locator('.dl-item', { has: dl.getByText('file-70.pdf', { exact: true }) });
+  await expect(riga).toBeFocused({ timeout: 10_000 });
+  await expect(riga).toBeInViewport({ ratio: 1 });
+});
+
 test('una pagina web esterna non può leggere gli scaricamenti dalla pagina interna', async ({ app, shell, openTab, testServer }) => {
   // La pagina filo://downloads legge la lista dal canale interno DOWNLOADS_LIST,
   // che resta negato alle origini web (i percorsi su disco non trapelano).

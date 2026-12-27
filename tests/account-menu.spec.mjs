@@ -46,7 +46,7 @@ test.afterAll(async () => {
   app = null; shell = null; userData = null;
 });
 
-// Chiudi eventuali popup-menu nativi (BrowserWindow data:text/html) lasciati
+// Chiudi eventuali popup-menu nativi (BrowserWindow filo://shell/menu.html) lasciati
 // aperti da un test precedente, così openMenuText non li scambia per il popup
 // del test corrente.
 test.beforeEach(async () => {
@@ -54,7 +54,7 @@ test.beforeEach(async () => {
     for (const w of BrowserWindow.getAllWindows()) {
       let url = '';
       try { url = w.webContents.getURL(); } catch (_) {}
-      if (url.startsWith('data:text/html')) { try { w.destroy(); } catch (_) {} }
+      if (url.startsWith('filo://shell/menu.html')) { try { w.destroy(); } catch (_) {} }
     }
   });
 });
@@ -124,7 +124,7 @@ test.describe('incognito spostato nel menu account', () => {
     await shell.evaluate((id) => document.getElementById(id).click(), btnId);
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
-      const popup = app.windows().find((w) => w.url().startsWith('data:text/html'));
+      const popup = app.windows().find((w) => w.url().startsWith('filo://shell/menu.html'));
       if (popup) {
         try {
           await popup.waitForSelector('.menu', { timeout: 1000 });

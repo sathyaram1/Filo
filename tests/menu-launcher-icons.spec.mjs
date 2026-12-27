@@ -11,7 +11,7 @@ async function openLauncherPopup(shell, app) {
   await shell.evaluate(() => document.getElementById('nav-apps')?.click());
   const deadline = Date.now() + 5000;
   while (Date.now() < deadline) {
-    const win = app.windows().find((w) => w.url().startsWith('data:text/html'));
+    const win = app.windows().find((w) => w.url().startsWith('filo://shell/menu.html'));
     if (win) {
       await win.waitForSelector('.item, .row', { timeout: 2000 }).catch(() => {});
       return win;

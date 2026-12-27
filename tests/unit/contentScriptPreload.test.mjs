@@ -140,6 +140,17 @@ test('ogni script elencato esiste: il caricamento ne ingoia l\'assenza', () => {
   }
 });
 
+// cookies.js gira prima degli altri script: un modulo che gli serve, messo solo nell'elenco grande, lo ferma su ogni sito.
+test('il rifiuto dei cookie in anticipo carica tutto quello che nell\'elenco sta PRIMA di cookies.js', () => {
+  const anticipo = elencoScript(corpoFunzione(pageSrc, 'startCookies'));
+  const servono = corpoFunzione(pageSrc, 'loadScripts').split('\n')
+    .filter((r) => /PRIMA di cookies\.js/.test(r)).flatMap(elencoScript);
+  assert.ok(servono.includes('src/content/cookieRiconosci.js'), 'l\'elenco dei moduli di cookies.js non si legge più');
+  assert.deepEqual(servono.filter((f) => !anticipo.includes(f)), []);
+  assert.deepEqual(anticipo, web.filter((f) => anticipo.includes(f)), 'stesso ordine dell\'elenco grande');
+  assert.equal(anticipo.at(-1), 'src/content/cookies.js');
+});
+
 test('i fogli di stile dei content script sono gli stessi nei due preload', () => {
   const stiliWeb = elencoStili(pageSrc);
   const stiliInterne = elencoStili(corpoFunzione(internalSrc, 'injectContentScriptStyles'));
@@ -164,7 +175,7 @@ const PAGINE_SENZA_INTERNAL_PRELOAD = new Set(['menu', 'riquadri']);
 function globaliDelPreloadInterno() {
   const out = new Map();
   const corpo = corpoFunzione(internalSrc, 'loadContentScripts');
-  for (const m of corpo.matchAll(/safe\(path\.join\((\w+)((?:,\s*'[^']*')+)\)(?:,\s*'(\w+)')?\)/g)) {
+  for (const m of corpo.matchAll(/safe\(\(\) => require\(path\.join\((\w+)((?:,\s*'[^']*')+)\)\)(?:,\s*'(\w+)')?\)/g)) {
     const pezzi = [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]);
     out.set(posix.normalize(posix.join(BASI[m[1]], ...pezzi)), m[3] || '');
   }

@@ -17,7 +17,7 @@ const CANALI_WEB = Object.freeze(new Set([
   'filo:gesto-trascinamento',
   'filo:dizionario-sbagliate', 'filo:dizionario-proposte', 'filo:dizionario-non-indirizzi', 'filo:menu-di-riserva', 'filo:finestra-davanti',
   'filo:chiudi-pagina', 'filo:cmd-freccia', 'filo:trascina-bordo', 'filo:conferma', 'filo:conferma-ritira',
-  'filo:documento-riscritto', 'filo:esc-usato', 'filo:pezzi-aperti',
+  'filo:documento-riscritto', 'filo:esc-usato', 'filo:pezzi-aperti', 'filo:resto-del-preload',
   'filo:volume-lettore', 'filo:volume-uscite', 'filo:volume-legge', 'filo:volume-fatto',
 ]));
 
