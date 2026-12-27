@@ -111,7 +111,7 @@ internal class MettiSveglia(telefono: Telefono) : AzioneDelTelefono(telefono) {
         val detta = "sveglia ${momento.toLocalDate().detto(oggi)}, ${alle(ora)}"
         if (momento <= adesso) {
             return EsitoAzione.NonRiuscita(
-                "Il momento è passato: s$detta",
+                "Il momento è passato: $detta",
                 listOf(argomenti.seguito("Metti la prossima", "giorno" to null, SCRITTA to telefono.adesso())),
             )
         }
