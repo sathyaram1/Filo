@@ -524,6 +524,8 @@
     // #2272 — le immagini stanno nella risposta: qui resta solo la traccia del passo.
     if (type === 'IMMAGINI_WEB') return stepTrace(`🖼 Cerco immagini: ${global.SN_ACTION_LEVELS.ricercaImmaginiDi(a)}`.trim());
     if (type === 'GENERA_IMMAGINE') return stepTrace('🖌 Disegno un\'immagine');
+    if (type === 'CERCA_FOTO') return stepTrace('🖼 Cerco fra le tue foto');
+    if (type === 'CAROSELLO') return stepTrace('🖼 Sistemo il carosello dello sfondo');
     if (type === 'LEGGI_TRASPARENZA') {
       // Traccia del passo intermedio: Filo rilegge le scelte dell'owner messe
       // per iscritto prima di rispondere sul perché di un modello o di un dato.
