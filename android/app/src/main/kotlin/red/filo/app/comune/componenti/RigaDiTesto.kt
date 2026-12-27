@@ -56,6 +56,8 @@ fun RigaDiTesto(
     menu: Menu? = null,
     /** Su quante righe va a capo prima di tagliarsi: di più dove il testo dice cosa fare. */
     righe: Int = 2,
+    /** Il pezzo di [testo] che si deve vedere per primo. */
+    evidenza: String? = null,
     /** Se si può mandare via spingendola di lato. */
     alVia: (() -> Unit)? = null,
     /** Nullo se non fa niente: allora non sembra toccabile. */
