@@ -238,7 +238,7 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   expect((await stato(q)).coperture).toHaveLength(2);
   await strumento(q, 'copia').click({ button: 'right' });
   await voce(q, 'Sostituisci l\'originale').click();
-  await expect.poll(() => readFileSync(join(dir, 'razzo.jpg')).equals(prima), { timeout: 15_000 }).toBe(false);
+  await expect.poll(() => !existsSync(join(dir, 'razzo.jpg')) || readFileSync(join(dir, 'razzo.jpg')).equals(prima), { timeout: 15_000 }).toBe(false);
   await q.locator('.sn-msg-rimedio').click();
   await expect.poll(() => existsSync(join(dir, 'razzo.jpg')) && readFileSync(join(dir, 'razzo.jpg')).equals(prima), { timeout: 15_000 }).toBe(true);
 });
