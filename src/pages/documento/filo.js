@@ -379,6 +379,7 @@
     app: 'documento',
     casella: true,
     segnaposto: 'Chiedi al documento…',
+    pronta: async () => { try { await (D && D.finito); } catch (_) {} },
     documento,
     applica,
     nonFatto: () => mancati,
