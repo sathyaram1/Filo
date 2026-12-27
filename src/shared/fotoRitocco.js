@@ -340,6 +340,31 @@
       }
     }
 
+    // Trascinata fuori la foto è un file vero (il campo di un sito, il desktop, la chat): lo prepara il main, prima che il
+    // gesto cominci, perché un trascinamento non aspetta.
+    let fuori = null;
+    function preparaFuori() {
+      if (!foto) return Promise.resolve(false);
+      const k = chiave(corrente());
+      if (fuori && fuori.k === k) return fuori.p;
+      const MSG = global.SN_MSG && global.SN_MSG.MSG;
+      const p = uscita().then(async (r) => {
+        const e = await chrome.runtime.sendMessage({
+          type: MSG.FOTO_FILE, op: 'prepara', byte: new Uint8Array(await r.blob.arrayBuffer()),
+          nome: M.eOriginale(corrente()) && nome ? nome : M.nomeCopia(nome, r.blob.type, corrente()),
+        });
+        return !!(e && e.ok);
+      }).catch(() => false).then((ok) => { if (!ok && fuori && fuori.k === k) fuori = null; return ok; });
+      fuori = { k, p };
+      return p;
+    }
+    async function portaFuori(e) {
+      e.preventDefault();
+      const MSG = global.SN_MSG && global.SN_MSG.MSG;
+      const r = await preparaFuori() && await chrome.runtime.sendMessage({ type: MSG.FOTO_FILE, op: 'trascina' }).catch(() => null);
+      if (r && r.ok) avvisaUscita('Portata fuori'); else avviso('Non sono riuscito a prendere la foto: riprova, o salvane una copia col tasto destro');
+    }
+
     // ── i tasti finché la foto è aperta: Ctrl+Z non deve finire al foglio sotto ──
     const inCampo = (t) => !!(t && t.closest && t.closest('input:not([type="range"]), textarea, select'));
     function tasti(e) {
