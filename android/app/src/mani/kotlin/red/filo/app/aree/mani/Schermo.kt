@@ -90,7 +90,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
 
     private fun frasi() = letti.filter { it.ruolo == Ruolo.TESTO || it.ruolo == Ruolo.TITOLO }.mapNotNull { it.nome }
 
-    private fun raccogli(g: Grezzo, elenco: Letto?, inBarra: Boolean, riga: Grezzo?) {
+    private fun raccogli(g: Grezzo, elenco: Letto?, inBarra: Boolean, riga: Grezzo?, inCodici: Boolean) {
         val barra = inBarra || g.classe.orEmpty().let { "Toolbar" in it || "ActionBar" in it }
         val premibile = Segno.TOCCA in g.segni || Segno.LUNGO in g.segni || Segno.SPUNTABILE in g.segni
         val campo = Segno.SCRIVE in g.segni || Segno.PASSWORD in g.segni
