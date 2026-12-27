@@ -299,8 +299,23 @@
             case 'a': giro(n, { ...inf, link: attr(n, 'xlink:href') || '' }); break;
             case 'content-control':
               if (attr(n, 'loext:checkbox') === 'true') uno('casella', n, { su: attr(n, 'loext:checked') === 'true', come: 'lo' });
-              else giro(n, { ...inf });
+              else {
+                const l = attr(n, 'loext:dropdown') === 'true' || attr(n, 'loext:combobox') === 'true' ? scelteDi(figli(n, 'list-item').map((x) => attr(x, 'loext:display-text') || attr(x, 'loext:value'))) : {};
+                giro(n, { ...inf, campo: { controllo: n, vuoto: attr(n, 'loext:showing-place-holder') === 'true', ...l, libera: attr(n, 'loext:combobox') === 'true', nome: attr(n, 'loext:alias') || '' } });
+              }
               break;
+            case 'fieldmark':
+              if (/FORMCHECKBOX$/.test(attr(n, 'field:type') || '')) { uno('casella', n, { su: param(n, 'Checkbox_Checked')[0] === 'true', come: 'fm' }); break; }
+            // falls through
+            case 'placeholder': case 'text-input': case 'drop-down': {
+              const c = campoDi(n);
+              const t = c ? c.testo || LARGHI : '';
+              if (c) out.push({ ...comune(n), k: 'testo', lun: t.length, ...c, testo: t, intero: true, controllo: n });
+              else if (n.textContent) uno('opaco', n, { testo: n.textContent });
+              break;
+            }
+            case 'fieldmark-start': modulo = /FORMTEXT$/.test(attr(n, 'field:type') || '') ? n : null; break;
+            case 'fieldmark-end': modulo = null; break;
             case 'tab': uno('tab', n); break;
             case 'line-break': uno('acapo', n); break;
             case 'soft-page-break': out.push({ k: 'pagina-word', el: n, lun: 0 }); break;
