@@ -523,7 +523,7 @@
     if (global.SN_FOTO_PIANO) piano = global.SN_FOTO_PIANO.crea(api);
     if (attiva) attiva.sospendi();
     attiva = api;
-    api.caricata = carica(opts.src).then(async (r) => {
+    api.caricata = Promise.resolve(opts.src).then(carica).then(async (r) => {
       if (chiusa) return false;
       foto = r;
       // Anche la foto non toccata esce senza la posizione: quella a schermo è quella che il tasto destro copia.
