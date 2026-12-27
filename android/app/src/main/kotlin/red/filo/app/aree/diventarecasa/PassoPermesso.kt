@@ -81,39 +81,10 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
 
 internal fun schedaDiFilo(contesto: Context) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${contesto.packageName}".toUri())
 
-/**
- * Android recente tiene grigie alcune voci per le app installate da un file, finché non si toccano i tre puntini della loro
- * scheda. Quei tre puntini compaiono solo dopo un primo tentativo: per questo se ne parla dopo, e mai prima.
- */
-internal class Restrizioni(private val contesto: Context) {
-    enum class Stato { LIBERA, FORSE, BLOCCATA }
-
-    fun stato(permesso: Permesso): Stato {
-        val da = when (permesso) {
-            Permesso.NOTIFICHE -> 33
-            Permesso.USO_DELLE_APP -> 35
-            else -> return Stato.LIBERA
-        }
-        if (Build.VERSION.SDK_INT < da) return Stato.LIBERA
-        return when (scritta()) {
-            AppOpsManager.MODE_ERRORED, AppOpsManager.MODE_IGNORED -> Stato.BLOCCATA
-            AppOpsManager.MODE_ALLOWED -> Stato.LIBERA
-            else -> if (daUnFile()) Stato.FORSE else Stato.LIBERA
-        }
+/** Da quale Android questa voce resta grigia per un'app arrivata da un file. */
+private val Permesso.bloccatoDa
+    get() = when (this) {
+        Permesso.NOTIFICHE -> 33
+        Permesso.USO_DELLE_APP -> 35
+        else -> Int.MAX_VALUE
     }
-
-    fun avviso(permesso: Permesso) = if (stato(permesso) == Stato.FORSE) "Forse Android tiene bloccata questa voce" else "Android tiene bloccata questa voce"
-
-    /** Dove il blocco sta scritto. Molti telefoni non lo lasciano leggere a un'app: allora decide da dove è arrivata Filo. */
-    @Suppress("DEPRECATION")
-    private fun scritta(): Int? = runCatching {
-        contesto.getSystemService(AppOpsManager::class.java).checkOpNoThrow("android:access_restricted_settings", Process.myUid(), contesto.packageName)
-    }.getOrNull()
-
-    private fun daUnFile(): Boolean = Build.VERSION.SDK_INT >= 33 && runCatching {
-        val da = contesto.packageManager.getInstallSourceInfo(contesto.packageName)
-        da.packageSource == PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE || da.packageSource == PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE ||
-            // Aggiornata da sé: la prima volta era un file, e il blocco è rimasto.
-            da.installingPackageName == contesto.packageName
-    }.getOrDefault(false)
-}
