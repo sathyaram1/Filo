@@ -72,8 +72,10 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
                 if (righe.proponiPersone) item("persone") { CercaFraLePersone(comandi) }
                 items(righe.esito?.risultati.orEmpty(), { it.voce.id }) { RigaDiUnaVoce(comandi, it.voce, accesa = it === accesa, nascosta = it.nascosta) }
             } else {
-                righe.frase?.let { frase -> item("frase") { FraseLasciata(comandi, frase.testo.trim().ifEmpty { "Allegati: ${frase.allegati.size}" }) } }
+                // Le frasi più vecchie dopo le ultime cose usate, o a forza di lasciarne le spingerebbero via.
+                items(righe.frasi.take(FRASI_VICINE)) { FraseLasciata(comandi, it) }
                 items(righe.ultime, { it.id }) { RigaDiUnaVoce(comandi, it) }
+                items(righe.frasi.drop(FRASI_VICINE)) { FraseLasciata(comandi, it) }
             }
         }
         if (scritto) {
