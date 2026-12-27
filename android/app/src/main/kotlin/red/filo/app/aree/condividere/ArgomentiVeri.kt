@@ -249,6 +249,15 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
                 sua.tolti += chi
                 servizi.filo.aggiorna(evento.id, sua.com())
             }
+            // La stessa domanda, se aspetta la rete, è scritta anche fra le frasi che partiranno.
+            val frasi = servizi.archivio.frasi()
+            frasi.tutte().first().forEach { riga ->
+                val suoi = runCatching { allegatiDaTesto(riga.allegati) }.getOrDefault(emptyList())
+                if (suoi.none { it.chi == chi }) return@forEach
+                val sua = frasiSfrondate.getOrPut(riga.id) { FraseSfrondata(riga, suoi, frasi) }
+                sua.tolti += chi
+                sua.scrivi()
+            }
         }
         if (nostra(chi)) {
             delay(attese.ripensarci)
