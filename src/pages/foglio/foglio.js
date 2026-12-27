@@ -263,8 +263,7 @@
     }, { tieni: true });
   }
   function allarga(c, px) {
-    indietro.push({ i, stato: stato(), larghezze: tenuto().larghezze });
-    avanti = [];
+    segna();
     const l = { ...tenuto().larghezze };
     if (px) l[c] = px; else delete l[c];
     tenuto().larghezze = l;
