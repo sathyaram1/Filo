@@ -273,10 +273,23 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
         errori.push({ clip: i + 1, frase: `La ${nome} comincia a ${tempo(p.da)}, ma il video dura ${tempo(durata)}.` });
         continue;
       }
-      const a = durata ? Math.min(p.a, durata) : p.a;
-      v.nota(t('clip_fase_taglio'), { azzera: true });
+      const a = intero ? durata : durata ? Math.min(p.a, durata) : p.a;
+      v.nota(faseDelLavoro, { azzera: true });
       const temporaneo = path.join(lavoro, `clip-${i + 1}.mp4`);
-      const e = await eseguiFfmpeg(ffmpeg, argomentiTaglio({ ingresso: r.uscito.p, uscita: temporaneo, da: p.da, a, formato: verso }), { fermato: v.cancelled });
+      const lungo = (a - p.da) / (cambi.velocita || 1);
+      let detto = -1;
+      const avanza = (s) => {
+        const quota = lungo > 0 ? Math.min(99, Math.floor((s / lungo) * 100)) : 0;
+        if (quota > detto) { detto = quota; if (quota) v.nota(`${faseDelLavoro} · ${quota}%`); }
+      };
+      const giro = intero ? M.argomentiGiro({ ingresso: r.uscito.p, uscita: temporaneo, modifiche: cambi, rapporto }) : null;
+      let e = giro ? await eseguiFfmpeg(ffmpeg, giro, { fermato: v.cancelled }) : null;
+      // Un ffmpeg vecchio non sa scrivere il giro nel file: allora si gira ogni immagine.
+      if (!e || (e.codice !== 0 && !v.cancelled())) {
+        e = await eseguiFfmpeg(ffmpeg, M.argomentiTaglio({
+          ingresso: r.uscito.p, uscita: temporaneo, formato: verso, modifiche: cambi, ...(intero ? {} : { da: p.da, a }),
+        }), { fermato: v.cancelled, avanza });
+      }
       if (v.cancelled()) { errori.push({ clip: i + 1, frase: `Hai annullato la ${nome}.` }); continue; }
       let peso = 0;
       try { peso = fs.statSync(temporaneo).size; } catch (_) {}
