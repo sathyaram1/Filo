@@ -6,7 +6,8 @@ interface Permessi {
 
     /**
      * Chiede e aspetta la risposta. Chi chiama ha già mostrato il [Permesso.motivo] nella riga che è stata toccata. Dove
-     * Android vuole un interruttore in una sua pagina la apre, e dice quale riga toccare con [Permesso.guida].
+     * Android vuole un interruttore in una sua pagina la apre, e dice quale riga toccare con [Permesso.guida]. Il componente
+     * legato al permesso lo accende da sé, e dopo un no lo rispegne.
      */
     suspend fun chiedi(permesso: Permesso): StatoPermesso
 }
