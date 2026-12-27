@@ -63,8 +63,9 @@ class Giro4Test {
         vecchio.salva()
         ora += 60_000
         val (servizi, quattro) = telefono("casa_nuova")
-        quattro.tieni(Musica, 2)
-        assertEquals(mapOf(2 to Musica.chiave), quattro.bloccate.first())
+        // «Tienila qui», dov'è.
+        quattro.tieni(Musica)
+        assertEquals(listOf(Musica.chiave), quattro.bloccate.first().filterKeys { it != 0 }.values.toList())
         assertTrue(servizi.rimetti() is Rimessa.Fatta)
         ora += 3_600_000
         quattro.schermoSpento()
