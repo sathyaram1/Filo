@@ -25,6 +25,7 @@ class CosaCiStaTest {
             b("%PDF-1.7\n") to Tipo.PDF, b("\u00FF\u00D8\u00FF\u00E0") to Tipo.FOTO, b("\u0089PNG\r\n") to Tipo.FOTO,
             b("RIFF\u0010\u0000\u0000\u0000WEBP") to Tipo.FOTO, b("\u0000\u0000\u0000\u0018ftypheic") to Tipo.FOTO,
             b("\u0000\u0000\u0000\u0018ftypisom") to Tipo.VIDEO, b("ID3\u0004") to Tipo.AUDIO,
+            b("II*\u0000\u0008\u0000\u0000\u0000") to Tipo.FOTO_GREZZA, b("MM\u0000*\u0000\u0000\u0000\u0008") to Tipo.FOTO_GREZZA, b("{\\rtf1\\ansi ciao}") to Tipo.RTF,
             b("PK\u0003\u0004\u0014\u0000foto/1.jpg") to Tipo.ARCHIVIO, b("PK\u0003\u0004\u0014\u0000[Content_Types].xml") to Tipo.DOCUMENTO,
             "Perché no? 😀\n".toByteArray() to Tipo.TESTO, b("perch\u00E9 no\r\n") to Tipo.TESTO, b("\u00FF\u00FEc\u0000") to Tipo.TESTO,
             b("ab\u0000\u0001") to Tipo.SCONOSCIUTO, b("") to Tipo.VUOTO,
