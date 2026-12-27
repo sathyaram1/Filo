@@ -82,17 +82,18 @@
   }
 
   // ── Cosa è già stato detto ───────────────────────────────────────────────────
-  // La stessa pagina scritta in due modi: i parametri delle campagne, l'àncora e il www non ne fanno una nuova.
+  // La stessa pagina scritta in due modi: la regola è di urlNav.js, e qui i parametri delle campagne non ne fanno una nuova.
   function chiaveUrl(url) {
     let u;
     try { u = new URL(String(url || '').trim()); } catch (_) { return ''; }
-    if (!/^https?:$/.test(u.protocol)) return '';
     for (const k of [...u.searchParams.keys()]) if (/^(utm_|fbclid|gclid|mc_|ref$)/i.test(k)) u.searchParams.delete(k);
     u.searchParams.sort();
-    return `${u.host.replace(/^www\./, '').toLowerCase()}${u.pathname.replace(/\/+$/, '')}${u.search}`;
+    return global.SN_URL_NAV.chiaveIndirizzo(u.href);
   }
-  // Una novità vale se la sua fonte è una pagina letta in questo giro e non l'ha già detta. → { novita } o { errore }.
-  function novitaDa(x, { lette, gia }) {
+  // Una novità vale se la sua fonte è una pagina letta in questo giro. Se è nuova lo dice il modello, che ha davanti il già
+  // detto numerato: il codice ferma la copia esatta, e una volta fa notare che di quella pagina aveva già parlato. `prima`:
+  // quante voci di `gia` vengono dai giri passati. → { novita, su } o { errore }; `su` è la voce che aggiorna, se c'è.
+  function novitaDa(x, { lette, gia, prima = null, avvisate = new Set() }) {
     const o = oggetto(x) ? x : {};
     const chiave = chiaveUrl(o.fonte);
     const titolo = riga(o.titolo);
@@ -100,17 +101,30 @@
     if (titolo.length > MISURE.novita) return { errore: `titolo troppo lungo: al più ${MISURE.novita} caratteri` };
     if (Math.max(riga(o.perche).length, testoDi(o.testo).length) > MISURE.spiegazione) return { errore: `testo troppo lungo: al più ${MISURE.spiegazione} caratteri` };
     if (!chiave || !(lette && lette.has(chiave))) return { errore: 'la fonte deve essere l\'indirizzo di una pagina che hai letto adesso: leggila e riprova' };
+    const detti = Array.isArray(gia) ? gia : [];
     const cambiato = riga(o.cambiato);
-    const uguali = (Array.isArray(gia) ? gia : []).filter((r) => chiaveUrl(r.fonte) === chiave);
-    const stesso = (r) => riga(r.titolo).toLowerCase() === titolo.toLowerCase() && riga(r.cambiato).toLowerCase() === cambiato.toLowerCase();
-    if (uguali.some(stesso)) return { errore: 'questa l\'hai già detta: non si ripete' };
-    if (uguali.length && !cambiato) {
-      return { errore: `da questa pagina hai già detto «${uguali[uguali.length - 1].titolo}». Se è davvero una cosa nuova scrivi in «cambiato» cosa è cambiato da allora, altrimenti lasciala` };
+    const qui = (r) => chiaveUrl(r.fonte) === chiave;
+    const omonimi = detti.filter((r) => qui(r) && riga(r.titolo).toLowerCase() === titolo.toLowerCase());
+    const n = Math.round(Number(o.aggiorna)) || 0;
+    const su = n ? detti[n - 1] : cambiato ? omonimi[omonimi.length - 1] : null;
+    if (n && !su) return { errore: `aggiorna: fra quelle già dette non c'è una numero ${n}` };
+    if (su) {
+      if (!cambiato) return { errore: 'scrivi in «cambiato» cosa è cambiato da allora' };
+      if (detti.some((r) => qui(r) && riga(r.cambiato).toLowerCase() === cambiato.toLowerCase())) return { errore: 'questa l\'hai già detta: non si ripete' };
+    } else {
+      if (omonimi.length) return { errore: `questa l'hai già detta, è la ${detti.indexOf(omonimi[0]) + 1}: non si ripete. Se da allora è cambiato qualcosa metti il suo numero in «aggiorna» e cosa in «cambiato»` };
+      const dette = detti.slice(0, prima == null ? detti.length : prima).filter(qui);
+      const questa = `${chiave} ${titolo.toLowerCase()}`;
+      if (dette.length && !avvisate.has(questa)) {
+        avvisate.add(questa);
+        return { errore: `non ancora segnata. Da questa pagina avevi già detto: ${dette.map((r) => `${detti.indexOf(r) + 1}. «${r.titolo}»`).join('; ')}. Se è un'altra cosa ripeti la chiamata com'è; se aggiorna una di quelle metti il suo numero in «aggiorna» e cosa è cambiato in «cambiato»; se è la stessa lasciala` };
+      }
     }
     return {
+      su: su || null,
       novita: {
         titolo, testo: testoDi(o.testo), perche: riga(o.perche), fonte: String(o.fonte).trim(),
-        ...(riga(o.data) ? { data: riga(o.data) } : {}), ...(cambiato ? { cambiato } : {}),
+        ...(riga(o.data) ? { data: riga(o.data) } : {}), ...(su ? { cambiato } : {}),
       },
     };
   }
