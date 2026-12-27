@@ -912,8 +912,16 @@
         const r = await presto(salvaPezzo({ pezzo: pezzo || s.pezzo, formato: c.valore || 'originale', daChat: true }));
         return r && r.ok ? { ok: true, frase: r.inCorso ? 'Il pezzo si sta preparando: finirà nei Download.' : `Salvato nei Download: ${r.file}` } : { ok: false, frase: (r && r.frase) || 'Il pezzo non è uscito.' };
       } else if (c.cosa === 'salva_copia') {
+        const chiede = copiaChiede(soloAudio ? {} : uscite.daScrivere());
+        const resta = soloAudio ? '' : fuoriDallaCopia();
         const r = await presto(salvaCopia({ daChat: true }));
-        return r && r.ok ? { ok: true, frase: r.inCorso ? 'La copia si sta preparando: finirà nei Download.' : 'La copia è nei Download.' } : { ok: false, frase: (r && r.frase) || 'La copia non è uscita.' };
+        if (!r || !r.ok) return { ok: false, frase: (r && r.frase) || 'La copia non è uscita.' };
+        const frase = r.inCorso ? (chiede ? 'Si è aperta la finestra che chiede dove salvarla: la copia non c’è ancora.' : 'La copia si sta preparando: finirà nei Download.')
+          : r.file ? `La copia è nei Download: ${r.file}` : r.frase;
+        return { ok: true, frase: resta ? `${frase} · ${resta}.` : frase };
+      } else if (c.cosa === 'condividi') {
+        const r = await uscite.manda(true);
+        return r.ok ? { ok: true, frase: r.frase || 'Si è aperta la finestra per condividerlo.' } : { ok: false, frase: r.frase };
       }
       return { ok: true };
     }
