@@ -79,4 +79,4 @@ function cancella() {
   Disco.togliTemporanei(file()).catch(() => {});
 }
 
-module.exports = { leggi, custodito, cambia, impostaCampi, conProve, certezzaDi, cancella, NOME_FILE, _dip, _dimentica: () => { stato = null; } };
+module.exports = { leggi, illeggibile, custodito, cambia, impostaCampi, conProve, certezzaDi, cancella, NOME_FILE, _dip, _dimentica: () => { stato = null; } };
