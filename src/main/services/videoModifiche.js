@@ -13,6 +13,11 @@ const LEGGERA_KBPS = globalThis.SN_LETTORE_VIDEO.LEGGERA_KBPS;
 const LEGGERA ="scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))'";
 const QUALITA = Object.freeze(['normale', 'massima', 'leggera']);
 
+// Davanti a ogni `-i`. ffmpeg riconosce il formato dal contenuto: un elenco (DASH, concat) chiamato .avi gli farebbe aprire
+// i file che nomina, anche su un altro computer. Si leggono solo i contenitori, quelli dei file TAGLIABILI (SN_LETTORE_VIDEO).
+const SOLO_IL_FILE = Object.freeze(['-protocol_whitelist', 'file',
+  '-format_whitelist', 'mov,mp4,avi,matroska,webm,asf,flv,mpeg,mpegts,mpegvideo,m4v,ogg']);
+
 function pulisci(m) {
   const c = m && typeof m === 'object' ? m : {};
   const out = {};
