@@ -174,6 +174,7 @@
       const b = doc.bloccoDi(P);
       e.style.cssText = b.css;
       e._blocco = b;
+      e._dx = null;
       e.replaceChildren();
       const pezzi = doc.modifica ? doc.modifica.conPosto(P) : doc.pezzi(P);
       const commentati = new Set();
