@@ -212,7 +212,7 @@ class RegistroTest {
         assertEquals(casi.map { it.second }, tutte().map { it.riservata })
         assertEquals("", scritto().filter { it.isLetterOrDigit() })
         assertEquals("Notifica della banca, ore 9:00", tutte().first().inUnaRiga(false))
-        assertEquals("i nomi non escono nemmeno nella riga del giorno", "7 notifiche", giorno().single().titolo)
+        assertEquals("i nomi non escono nemmeno nella riga del giorno", "8 notifiche", giorno().single().titolo)
         arriva(app("Ci vediamo in via Roma, ho finito dal medico", titolo = "Ugo Inventato", pacchetto = "finta.sms", app = "Messaggi", sms = true))
         assertEquals("Ci vediamo in via Roma, ho finito dal medico", tutte().last().testo)
     }
