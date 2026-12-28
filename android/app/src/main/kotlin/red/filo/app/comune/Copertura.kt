@@ -324,6 +324,13 @@ class Copertura(regole: JSONObject) {
         /** Un telefono col prefisso staccato: «02 5551234», «+39 333 …». */
         private val PREFISSO = Regex("(?<![\\p{L}\\p{N}])(?:\\+|0)\\d{1,4}[\\s./\\-]{1,2}\\d{3,8}(?:[\\s.\\-]\\d{2,4})*+")
 
+        /** «333 1234567», «333 123 4567»: dieci cifre, più di quante ne abbia un codice. */
+        private val CELLULARE = Regex("${PRIMA}3\\d\\d[\\s./\\-]?\\d{3}[\\s.\\-]?\\d{3,4}$DOPO")
+
+        /** Quante scritte più in là può stare un codice da quella che lo nomina. */
+        private const val ACCANTO = 2
+        private val DA_SOLO = Regex("\\S{3,24}|\\p{Nd}[\\p{Nd}\\s\\-–.]{2,22}")
+
         /** «482913», «482 913», «482-913», senza altre cifre attaccate. */
         private val SEI_CIFRE = Regex("$PRIMA(?<!\\p{Nd}[.,:/\\-])(?:\\p{Nd}{6,8}|(?<!\\p{Nd}\\s)\\p{Nd}{3}[ \\-]\\p{Nd}{3}(?![ \\-]\\p{Nd}))$DOPO(?![.,:/\\-]\\p{Nd})")
 
