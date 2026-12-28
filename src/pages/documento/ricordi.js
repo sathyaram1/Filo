@@ -23,7 +23,6 @@
   // Una firma non è un dato. Segreti e numeri di carta li ferma chi salva (services/documentiAperti.js).
   const MAI = /\b(firma|firmato|signature)\b/;
   const OGGI = /^(?:data|in data|data odierna|addi|li|lo|date)$/;
-  const CARTA = /^(?:\d[ -]?){13,19}$/;
 
   const comune = (t) => { const s = STESSI.find(([, r]) => r.test(t)); return s ? s[0] : t; };
 
