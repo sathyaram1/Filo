@@ -63,6 +63,9 @@
     }
   }
 
+  // Senza il giudizio sui link nessuna pagina si prepara: la scelta non avrebbe effetto.
+  function mostraPaginaPronta() { $('precaricoPaginaRiga').style.display = $('precaricoVisibili').checked ? 'flex' : 'none'; }
+
   function riempi(settings, vuole) {
     if (vuole('osserva.attesaMs')) $('osservaAttesa').value = String(opzioniOsserva(settings.osserva).attesaMs);
     if (vuole('osserva.turniOra')) $('osservaTurniOra').value = String(opzioniOsserva(settings.osserva).turniOra);
