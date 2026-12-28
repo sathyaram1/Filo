@@ -411,7 +411,8 @@ async function nelLettore(percorso, { prova = true } = {}) {
 const perIlLettore = async (g) => !!(g && g.percorso && (g.ok || g.motivo === 'tipo')) && nelLettore(g.percorso);
 
 // Da una porta che oggi dà il file al suo programma (Scaricamenti, i bottoni dei file trovati): vero se è finito nel
-// lettore, falso se resta a lei. Aprire qui non esegue niente, nemmeno uno script scaricato.
+// lettore, falso se resta a lei (un foglio o un CSV, che apre fogli.js). Aprire qui non esegue niente, nemmeno uno
+// script scaricato.
 async function apriNelLettore(percorso, win, opz) {
   if (!win || win.isDestroyed?.() || !win._filoTabs || !percorso) return false;
   if (require('./documentRead').percorsoDiRete(percorso) || require('./datiFilo').dentro(percorso)) return false;
