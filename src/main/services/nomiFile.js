@@ -112,8 +112,7 @@ async function testoDocumento(percorso) {
     const titolo = titoloDi(v['meta.xml']);
     return [titolo, corpo].filter(Boolean).join('\n');
   }
-  const cerca = {
-    '.docx': (n) => n === 'word/document.xml',
+  const cerca = scritto ? (n) => n === 'word/document.xml' : {
     '.pptx': (n) => /^ppt\/slides\/slide[1-3]\.xml$/.test(n),
     '.xlsx': (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml',
   }[ext];
