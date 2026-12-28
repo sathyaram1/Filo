@@ -26,7 +26,7 @@
   // Leggono senza stare fra le letture che il giro lancia insieme (SN_ACTION_LEVELS.LETTURE): guardare una pagina.
   const INGRESSI_IN_PIU = Object.freeze(['ELEMENTI_PAGINA']);
 
-  const tipoDi = (t) => String(t || '').trim().toUpperCase();
+  const tipoDi = (a) => String((a && typeof a === 'object' ? a.type : a) || '').trim().toUpperCase();
 
   // ingresso (leggere resta libero), motore, proposta (costo 0: resta in chat, il registro lo dice per QUESTA azione), o
   // uscita con la sua famiglia. Un'uscita fuori dagli strumenti della chat ha una famiglia che nessuno dichiara: un potere
