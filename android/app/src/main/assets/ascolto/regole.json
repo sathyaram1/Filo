@@ -106,6 +106,10 @@
       "valid", "valevole", "scad", "expire", "stat", "inviat", "sent", "been", "in arrivo", "necessari", "required", "richiest", "personal", "ready", "pront", "cambiat", "changed", "about", "only", "solo per", "confidential", "riservat",
       "segret", "secret", "questo", "questa", "this", "ecco", "qual", "here", "what"
     ],
+    "dopoLaPassword": [
+      "e", "o", "ma", "per", "se", "non", "and", "or", "for", "to", "di nuovo", "again", "dimenticata", "dimenticate", "forgotten", "obbligatoria", "obbligatorio", "errata", "sbagliata", "wrong", "incorrect", "salvate", "saved",
+      "attuale", "current", "nuova", "new", "manager", "sicura", "debole", "weak", "strong", "reset", "protected", "protetto", "protetta"
+    ],
     "cifreAParole": [
       "zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove",
       "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"
