@@ -154,7 +154,7 @@
       ultimo = null;
       const lista = verso < 0 ? [...p.voci].reverse() : p.voci;
       const toccati = [];
-      for (const v of lista) toccati.push(...rimetti(v.n, verso < 0 ? v.prima : v.dopo));
+      for (const v of lista) toccati.push(...(verso < 0 ? rimetti(v.n, v.prima, v.vPrima) : rimetti(v.n, v.dopo, v.vDopo)));
       foglio.rinumera();
       avvisa(p.voci.map((v) => v.n));
       return { cursore: verso < 0 ? p.pre : p.poi, toccati, ns: p.voci.map((v) => v.n) };
