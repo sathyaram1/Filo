@@ -76,6 +76,7 @@ internal class Letto(val grezzo: Grezzo, val ruolo: Ruolo, val nome: String?, va
 internal class Lettura(val app: String, radice: Grezzo, private val regole: Regole, private val velo: Velo, tagliato: Boolean = false) {
     val letti = mutableListOf<Letto>()
     val altezza = radice.fondo
+    private val tutte = scritte(radice)
 
     init {
         raccogli(radice, null, false, null, false)
