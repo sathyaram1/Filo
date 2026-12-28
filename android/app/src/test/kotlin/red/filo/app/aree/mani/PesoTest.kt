@@ -202,7 +202,7 @@ class PesoTest {
     @Test
     fun `salute, incontri e app di lavoro partono da mai e si possono cambiare, le fisse no`() {
         fun giudizio(app: String, nome: String, lavoro: Boolean = false, scelte: Map<String, Scelta> = emptyMap(), altre: Set<String> = emptySet()) = regole.giudica(app, nome, "red.filo.app", lavoro, scelte, altre)
-        for ((app, nome, lavoro) in listOf(Triple("it.asl.finta", "ASL Finta", false), Triple("com.tinder", "Tinder", false), Triple("finta.gestionale", "Gestionale", true))) {
+        for ((app, nome, lavoro) in listOf(Triple("it.asl.finta", "ASL Finta", false), Triple("com.fitbit.FitbitMobile", "Fitbit", false), Triple("com.tinder", "Tinder", false), Triple("finta.gestionale", "Gestionale", true))) {
             assertEquals(nome, Scelta.MAI, giudizio(app, nome, lavoro).scelta)
             val aperta = giudizio(app, nome, lavoro, mapOf(app to Scelta.USA))
             assertEquals(nome, Scelta.USA to false, aperta.scelta to aperta.fissa)
