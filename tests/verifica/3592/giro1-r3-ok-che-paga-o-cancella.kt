@@ -23,7 +23,7 @@ class Giro1R3 {
     private fun che(vararg figli: Grezzo) = Grezzo("android.widget.LinearLayout", "$CHAT:id/riga", segni = setOf(Segno.TOCCA), figli = figli.toList())
 
     @Test
-    fun `r3 il sì di una finestra che cancella cancella, comunque si chiamino i suoi tasti`() {
+    fun `r3 il sì di una finestra che cancella vuole la conferma forte, comunque si chiamino i suoi tasti`() {
         val casi = listOf(
             pesa("OK", testo("Eliminare la conversazione con Giulia?"), tasto("OK")),
             pesa("Conferma", testo("Eliminare 3 foto?"), tasto("Esci"), tasto("Conferma")),
