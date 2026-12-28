@@ -128,7 +128,6 @@
     fila.appendChild(s);
 
     box.append(riga, fila);
-    bolla.appendChild(box);
     return box;
   }
 
