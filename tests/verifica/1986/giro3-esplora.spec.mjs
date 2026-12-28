@@ -1,6 +1,7 @@
 // #1986 giro 3 (riallineamento), esplorazione: le novità di main sulla scheda che ha preso la pagina pronta.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
+import { impostazioni } from '../../helpers/cassaforte.mjs';
 
 test.use({ envInPiu: { FILO_PAGINA_PRONTA: '1' } });
 
