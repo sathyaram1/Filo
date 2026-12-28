@@ -42,7 +42,7 @@ class SondaFileTest {
     }
 
     private fun conFile(prova: suspend Banco.() -> Unit) = conBanco(File.let { manda }, apre) {
-        file.metti("referto_segreto.pdf", LocalDate.now())
+        file.metti("referto_segreto.pdf", LocalDate.now(), byte = "%PDF-3 pagine".toByteArray())
         spegni()
         inPiu = listOf(File)
         accendi()
