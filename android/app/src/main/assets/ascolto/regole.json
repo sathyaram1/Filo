@@ -64,7 +64,8 @@
       "nomi": [
         "asl~", "ats", "ausl~", "ulss~", "asst~", "aulss~", "=cup", "~prenotacup~", "cupweb", "cuponline", "cup online", "cup regione", "cup regionale", "cup asl", "~ospedale~", "~policlinico~", "fascicolo~", "sanita~", "sanitar~",
         "medico", "dottor~", "dott", "poliambulator~", "laboratorio analisi", "farmacia~", "dentista", "clinica~", "psicolog~", "hospital", "clinic", "nhs", "pharmacy", "~santagostino~", "~tuotempo~", "~synlab~",
-        "~unobravo~", "~doctolib~", "~miodottore~", "~humanitas~"
+        "~unobravo~", "~doctolib~", "~miodottore~", "~humanitas~",
+        "il mio ciclo", "calendario del ciclo", "diario del ciclo", "~fitbit~", "~withings~", "~headspace~"
       ],
       "frasi": [
         "referto", "referti", "esito del tampone", "esito degli esami", "esito dell'esame", "esami del sangue", "esame del sangue", "visita medica", "visita specialistica",
