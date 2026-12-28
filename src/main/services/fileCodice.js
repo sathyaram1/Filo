@@ -217,7 +217,7 @@ async function apriQui(percorsi, win, { avvisa = true, comeTesto = false }) {
   const aperti = [];
   const errori = [];
   for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
-    const r = await registra(p);
+    const r = await registra(p, { comeTesto });
     if (!r.ok) { errori.push({ motivo: r.motivo, nome: r.nome, frase: frase(r) }); continue; }
     aperti.push(r.id);
     const tabs = win && !win.isDestroyed() && win._filoTabs;
