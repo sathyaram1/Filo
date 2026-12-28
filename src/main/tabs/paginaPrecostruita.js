@@ -292,6 +292,8 @@ async function scambia(v) {
   tab._misuraStoria = tab._misuraStoria && tab._misuraStoria.wc === da ? { ...tab._misuraStoria, wc } : null;
   Object.assign(tab, { _vistaNuova: null, _arrivoStorico: null, _passoStoria: false, _mediaInCorso: 0, audible: false });
   Permessi.passaScheda(da, wc);
+  // Le parole scritte in questo sito restano coperte anche per chi giudica le schede aperte da qui (#3254).
+  if (da._filoScritto) wc._filoScritto = da._filoScritto;
   for (const nome of da.eventNames()) if (typeof nome === 'string' && DELLA_SCHEDA.test(nome)) da.removeAllListeners(nome);
   const prima = new Map(EVENTI.map((nome) => [nome, new Set(wc.rawListeners(nome))]));
   tm._wireEvents(tab);
