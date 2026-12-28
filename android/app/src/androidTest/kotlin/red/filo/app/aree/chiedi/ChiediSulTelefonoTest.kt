@@ -30,7 +30,7 @@ class ChiediSulTelefonoTest {
 
     @Test
     fun laChiaveCifrataDalTelefonoSiRileggeEUnaRovinataValeComeAssente() {
-        val chiave = "sk-ant-api03-ChiaveInventataPerLeProve_0001"
+        val chiave = "sk-ant-api03-" + "ChiaveInventataPerLeProve_0001"
         val chiusa = CifraDelTelefono.chiudi(chiave)
         assertFalse("ChiaveInventata" in chiusa)
         assertEquals(chiave, CifraDelTelefono.apri(chiusa))
