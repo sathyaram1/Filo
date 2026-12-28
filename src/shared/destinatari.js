@@ -129,7 +129,7 @@
     const come = !d.nascosti ? 'e si vedono fra loro'
       : inVista ? `${d.nascosti} in copia nascosta, ${inVista} in vista` : 'in copia nascosta: non si vedono fra loro';
     const oltre = d.indirizzi.length - NEL_RIQUADRO;
-    return [`\n\nVa a ${d.quanti} persone, ${come}:\n`, { elenco: d.indirizzi.slice(0, NEL_RIQUADRO) }, ...(oltre > 0 ? [`\ne altre ${oltre}.`] : [])];
+    return [`\n\nVa a ${d.quanti} destinatari, ${come}:\n`, { elenco: d.indirizzi.slice(0, NEL_RIQUADRO) }, ...(oltre > 0 ? [`\ne altri ${oltre}.`] : [])];
   }
 
   global.SN_DESTINATARI = { SOGLIA, PERCHE, genereCampo, daCampi, nellaPagina, delComando, molti, uguali, parti };
