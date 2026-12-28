@@ -21,8 +21,8 @@ async function sito(intanto) {
 }
 
 // Clic sul collegamento, poi una pressione `dopo` ms dopo l'arrivo, tenuta `tieni` ms. Torna i punti non bianchi a schermo.
-function dueGesti(app, { dopo, tieni, poi, invio = false }) {
-  return app.evaluate(async ({ BrowserWindow }, { dopo, tieni, poi, invio }) => {
+function dueGesti(app, { dopo, tieni, poi }) {
+  return app.evaluate(async ({ BrowserWindow }, { dopo, tieni, poi }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
     const pausa = (n) => new Promise((r) => setTimeout(r, n));
