@@ -95,6 +95,7 @@ object Mani : Area {
         val motore = collegato.value ?: return
         val app = portineria(servizi).nome(pacchetto)
         servizi.ambito.launch {
+            motore.libera()
             motore.compito("Cosa vede in $app") {
                 val aperta = apri(pacchetto)
                 val letta = if (aperta.esito == Esito.FATTO) leggi() else aperta
