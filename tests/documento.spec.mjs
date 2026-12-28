@@ -111,6 +111,10 @@ async function compilaCorreggiRiapri(app, nome, fai, campi) {
   await page.keyboard.press('End');
   await page.keyboard.type(' 2027');
   await chiudi(app);
+  // Chiuso, il file cambia cartella e nome: ciò che ci era stato scritto lo segue.
+  const spostato = join(cartellaTemporanea('filo-documento-'), `spostato-${nome}`);
+  renameSync(percorso, spostato);
+  percorso = spostato;
   page = await apri(app, percorso);
   await expect(riga(0)).toHaveText('Domanda di iscrizione 2027');
   await expect(riga(1)).toContainText(/Anna Bianchi_* nato a Pisa/);
