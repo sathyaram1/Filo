@@ -253,6 +253,7 @@ require(path.join(SHARED, 'autonomia.js'));
 require(path.join(SHARED, 'consiglioAutonomia.js'));  // #811 — il consiglio a chi conferma tutto al volo: rifà la regola di autonomia.js
 require(path.join(SHARED, 'traduzioneDellaPagina.js'));  // #504 — le risposte della pagina sulla traduzione: chat, Aiuto e pagina
 require(path.join(SHARED, 'agirePagina.js'));  // #575 — acquisti, invii, accessi e credenziali nelle pagine: prima del registro
+require(path.join(SHARED, 'destinatari.js'));  // #2187 — a quante persone va un invio: prima del registro
 require(path.join(SHARED, 'riquadroAltraApp.js'));  // #781 — costo e riquadro di computer(usa): prima del registro
 // Il registro delle azioni, un pezzo per area (#3521): prima di chi li unisce, nell'ordine in cui si servono.
 require(path.join(SHARED, 'actionLevelsComuni.js'));
