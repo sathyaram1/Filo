@@ -48,7 +48,6 @@ internal fun Permesso.diAndroid(): List<String> = when (this) {
     Permesso.FOTO_E_FILE -> if (Build.VERSION.SDK_INT < 30) listOf(Manifest.permission.READ_EXTERNAL_STORAGE) else emptyList()
     Permesso.AVVISI -> if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
     else -> emptyList()
->>>>>>> ORIG_HEAD
 }
 
 /** Quello che resta dato quando si scelgono solo alcune foto: da solo non è il permesso intero. */
