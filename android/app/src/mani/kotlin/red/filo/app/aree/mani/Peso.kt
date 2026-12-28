@@ -41,7 +41,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
 
     private fun scrivi(testo: String, l: Letto): Pesato {
         val segreto = l.segreto
-        if (segreto != null) return Pesato(Peso.MAI, perche = "Qui va ${segreto.nome}: la scrivi tu")
+        if (segreto != null) return Pesato(Peso.MAI, perche = segreto.scriviTu)
         if (velo.copre(testo)) return Pesato(Peso.MAI, perche = "Nel testo c'è una carta, un IBAN o un codice: lo scrivi tu")
         val campo = l.elemento.nome?.let { "nel campo «$it»" } ?: "in un campo senza nome"
         val sparisce = l.elemento.valore?.takeIf { it != testo }
