@@ -150,14 +150,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
                     // La rete c'era: può essere stata un'antenna persa, e vale la pena riprovare subito.
                     causa == Causa.RETE && arrivata.cominciata && caduta++ < 1 -> attrezzi.dormi(1_000)
                     causa in RIFIUTATA && !arrivata.cominciata && pronto.sospetti -> { soloAccettati = true; daCapo = true }
-                    causa == Causa.ALTRO && !arrivata.cominciata && qui.ricercaSulWeb -> { qui.ricercaSulWeb = false; senzaRicerca = true; daCapo = true }
-                    // Verso il tetto può starci ancora una risposta più corta, con meno ricerche.
-                    causa == Causa.TETTO && pronto.ricerche != null -> daCapo = true
-                    else -> {
-                        // Il guasto non era la ricerca: le domande dopo la possono ancora usare.
-                        if (senzaRicerca && causa == Causa.ALTRO && !arrivata.cominciata) qui.ricercaSulWeb = true
-                        return stop(causa)
-                    }
+                    else -> return stop(causa)
                 }
                 dici(null)
                 if (daCapo) pronto = prepara(soloAccettati)
