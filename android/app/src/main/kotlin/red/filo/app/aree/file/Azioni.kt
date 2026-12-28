@@ -34,6 +34,8 @@ internal class TrovaFile(private val servizi: Servizi, private val trovafile: ()
     override val costo = Costo.IN_CHAT
     override val senzaRete = true
 
+    override fun cosaSuccede(argomenti: JSONObject) = "Cercare «${argomenti.optString("frase").trim()}» fra i file del telefono"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione = withContext(Dispatchers.Default) {
         if (!trovafile().indice.acceso) return@withContext EsitoAzione.NonRiuscita("La ricerca nei file è spenta: si accende nella pagina di Filo, da «${File.VOCE}»")
         val testo = argomenti.optString("frase").trim()
