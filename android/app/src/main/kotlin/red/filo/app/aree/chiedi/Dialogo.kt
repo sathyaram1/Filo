@@ -321,7 +321,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         val cosa = domanda.cosa as CosaNelFilo.Domanda
         if (testo.isNotBlank() || dati.accettata || dati.fatti.isNotEmpty()) return false
         val intesa = senzaModello(cosa.testo, cosa.allegati, servizi.aree::capisci) ?: return false
-        scegli(intesa.azione.nome, intesa.argomenti, resta = "", poiRisponde = false)
+        scegli(intesa.azione.nome, intesa.argomenti, resta = "", diAltriQui, poiRisponde = false)
         return dati.fatti.isNotEmpty() || dati.conferme.isNotEmpty()
     }
 
