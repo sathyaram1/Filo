@@ -165,6 +165,30 @@ class MotoreTest {
     }
 
     @Test
+    fun `un messaggio corto non risulta arrivato perché stava già in un altro`() {
+        for (ultimo in listOf("guarda su Facebook", "ok")) scena(chat(scritto = "ok", ultimo = ultimo)) {
+            telefono.alFare = { telefono.schermata = chat(scritto = null, ultimo = ultimo) }
+            val fine = compito { tocca(elemento("Invia")) }
+            rispondi(true)
+            assertEquals(ultimo, "Premuto, non so se è arrivato", fine()!!.perche)
+        }
+    }
+
+    @Test
+    fun `un orologio che va avanti non ferma un tocco, e la domanda non ricopia la schermata`() {
+        fun lettore(secondi: Int) = schermata(titolo("Ascolto"), testo("1:0$secondi"), tasto("Pausa", "pausa"))
+        fun inRiga(secondi: Int) = schermata(titolo("Ascolto"), testo("Puntata 12"), Grezzo("android.widget.LinearLayout", figli = listOf(testo("1:0$secondi"), tasto("Pausa", "pausa"))))
+        for (dove in listOf(::lettore, ::inRiga)) scena(dove(1)) {
+            val fine = compito { tocca(elemento("Pausa")) }
+            assertFalse("Ascolto" in domanda.richiesta.aChi.orEmpty())
+            telefono.schermata = dove(4)
+            rispondi(true)
+            assertEquals(Esito.FATTO, fine()!!.esito)
+            assertEquals(listOf("Tocca Pausa"), telefono.fatti)
+        }
+    }
+
+    @Test
     fun `un sì troppo svelto era per l'app sotto, e un no non fa niente`() = scena {
         var fine: Risposta? = null
         ambito.launch { motore.compito("Prova") { tocca(elemento("Invia")).also { fine = it } } }
