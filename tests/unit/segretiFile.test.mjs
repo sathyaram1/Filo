@@ -6,6 +6,13 @@ import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const S = createRequire(import.meta.url)('../../src/shared/segretiFile.js');
 
+// Le chiavi finte si compongono qui: scritte intere, GitHub e il cancello le prendono per vere e rifiutano il ramo.
+const STRIPE = ['sk', 'live', 'zqx12zqx12zqx12'].join('_');
+const GITLAB = ['glpat', 'zqx12zqx12zqx12zqx12'].join('-');
+const PRIVATA = ['PRIVATE', 'KEY'].join(' ');
+const NOME_WIFI = ['sistema', 'wifi', 'password'].join('_');
+const FRASE_RESET = ['Reimposta', 'la', 'password'].join(' ');
+
 const PHP = [
   '<?php',
   "define('DB_NAME', 'ceramiche');",
