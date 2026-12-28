@@ -49,6 +49,7 @@
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo(s.ricercaFilo).pausaMs;
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'precarico.visibili': return window.SN_PRECARICO.visibiliAcceso(s);
+      case 'precarico.paginaPronta': return window.SN_PRECARICO.modoPagina(s);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
       case 'creaImmagini.enabled': return !(s.creaImmagini && s.creaImmagini.enabled === false);
