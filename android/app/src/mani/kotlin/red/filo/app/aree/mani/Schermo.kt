@@ -213,7 +213,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
                 l.acceso, Segno.SPENTO !in l.grezzo.segni, l.segreto, l.elenco?.let(numeri::get),
             )
         }
-        return Schermo(app, coperti.last().testo, letti.map { it.elemento }, tagliato)
+        return Schermo(app, titolo?.let(velo::su), letti.map { it.elemento }, tagliato)
     }
 
     companion object {
