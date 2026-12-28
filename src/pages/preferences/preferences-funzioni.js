@@ -27,6 +27,7 @@
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo({ pausaMs: $('ricercaFiloPausa').value }).pausaMs;
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'precarico.visibili': return $('precaricoVisibili').checked;
+      case 'precarico.paginaPronta': return $('precaricoPagina').value;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'rifiutoModello.enabled': return $('rifiutoModello').checked;
       case 'creaImmagini.enabled': return $('creaImmagini').checked;
