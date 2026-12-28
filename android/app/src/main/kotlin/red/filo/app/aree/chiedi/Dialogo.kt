@@ -278,13 +278,21 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         }.also { salva(dati) }
     }
 
-    private fun azione(nome: String) = servizi.aree.azioni.find { it.nome == nome }
+    private fun azione(nome: String) = azioni.find { it.nome == nome }
+
+    /** Una ricerca chiede solo se la frase porta fuori qualcosa: con un sì a ognuna, dopo la prima, si direbbe di sì senza leggere. */
+    private fun regolaDi(azione: Azione, argomenti: JSONObject, diAltriQui: Boolean): Regola {
+        if (azione.nome != CERCA_SUL_WEB) return regola(azione, diAltriQui, dati.diAltri)
+        val esiti = dati.fatti.filter { it.nome != CERCA_SUL_WEB }.mapNotNull { it.esito }
+        val chiede = segnata && davanti?.portaFuori(argomenti.optString("frase"), esiti) != false
+        return if (chiede) Regola.CHIEDE_PER_INTERO else Regola.FA
+    }
 
     /** → niente, se aspetta un sì. */
-    private suspend fun scegli(nome: String, argomenti: JSONObject, resta: String, poiRisponde: Boolean = true): Fatto? {
+    private suspend fun scegli(nome: String, argomenti: JSONObject, resta: String, diAltriQui: Boolean, poiRisponde: Boolean = true): Fatto? {
         fun no(perche: String) = Fatto(nome, argomenti.toString(), perche)
         val azione = azione(nome) ?: return no("Questa azione non c'è: dillo all'utente.")
-        prima.find { it.nome == nome && it.argomenti == argomenti.toString() }?.let {
+        (if (azione.costo == Costo.IN_CHAT) dati.fatti else prima).find { it.nome == nome && it.argomenti == argomenti.toString() }?.let {
             return it.copy(esito = it.esito ?: "Era cominciata e non si sa se è riuscita: non rifarla, e dillo all'utente.")
         }
         manca(azione, argomenti)?.let { return no("Non eseguita, manca: $it.") }
