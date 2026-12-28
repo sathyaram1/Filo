@@ -103,7 +103,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
     val dialogo: List<Letto>? = frasi.takeIf { piccola && premibili.any { regole.rinuncia(it.nome) || regole.rimanda(it.nome) } }?.ifEmpty { null }
     private val detto = dialogo?.joinToString(" ") { it.nome!! }
     val dialogoVietato = regole.vietato(detto)
-    val verboDelDialogo: Verbo? = Verbo.CANCELLA.takeIf { dialogo.orEmpty().any { regole.verbo(it.nome, etichetta = false) == it2(it) } } ?: regole.verbo(detto, etichetta = false)
+    val verboDelDialogo: Verbo? = Verbo.CANCELLA.takeIf { dialogo.orEmpty().any { regole.disdice(it.nome) } } ?: regole.verbo(detto, etichetta = false)
 
     /** Dove si paga anche «Continua» paga. */
     private val siPaga: Boolean = letti.any { it.segreto == Segreto.CARTA } || regole.verbo(titolo, etichetta = false) == Verbo.PAGA ||
