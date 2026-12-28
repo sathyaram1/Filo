@@ -1,5 +1,5 @@
 {
-  "versione": 2,
+  "versione": 3,
   "spiegazione": "Cosa Filo copre prima di scrivere una notifica. Tutto in minuscolo e senza accenti. Chi cambia una regola alza la versione: le notifiche già scritte si ricontrollano al prossimo avvio. Le legge aree/ascolto/Copertura.kt. Una voce è una parola intera; «~» in testa o in fondo: lì può essere attaccata ad altro; «=» in testa: il nome è tutto lì; «#»: una cifra, anche con la valuta davanti. Le «frasi», «linkSe» e «dopoIlCodice» valgono anche come inizio di parola. «pezziDelNome» si cerca dentro il nome dell'app e il suo identificativo, «nomi» nel nome dell'app e in chi manda un SMS o una mail.",
   "riservate": {
     "BANCA": {
