@@ -1116,6 +1116,19 @@
     return `<div class="dk-msg dk-msg-bot${testo ? ' sn-con-azioni-msg' : ''}" data-msg-i="${m._i}">${parts.join('')}</div>`;
   }
 
+  // La riga sotto un rifiuto (#2187) ha i suoi gesti: si monta nel posto lasciato dall'HTML della bolla.
+  function montaRifiuto(el, m) {
+    const posto = m && m.rifiuto && el ? el.querySelector('[data-rifiuto]') : null;
+    if (!posto) return;
+    window.SN_RIGA_RIFIUTO.metti(posto, m.rifiuto, {
+      classe: 'dk-retry',
+      apri: async (u, d) => {
+        const r = await send({ type: MSG.OPEN_URL, url: u.url, parole: [d.parole], via: 'rifiuto_modello' });
+        if (r && r.aperto === false && r.frase) toastErrore(r.frase);
+      },
+    });
+  }
+
   // `stickBottom` = "porta comunque la vista in fondo" (nuovo turno dell'utente:
   // vuole vedere il messaggio appena inviato). Negli altri casi si segue il fondo
   // SOLO se l'utente era già in fondo: durante la generazione renderChat gira in
