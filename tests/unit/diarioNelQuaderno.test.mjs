@@ -383,7 +383,8 @@ test('una risposta senza tutte le ore non cambia niente, e dopo tre prove il mod
 test('svuotato, il diario non c\'è più da nessuna parte e il riassunto dopo non lo riscrive', async () => {
   const { disco } = await dueGiorni();
   await Comp.togliRiga((await Comp.diario()).ore[0].id);
-  (await Comp.carica()).inAttesa.push({ id: 'p1', testo: 'Ama i gatti', fonti: [], origine: [] });
+  (await Comp.carica()).inAttesa.push({ id: 'p1', testo: 'Ama i gatti', fonti: [], origine: [] }, { id: 'p2', testo: 'Ama i cani', fonti: [], origine: [] });
+  await Comp.decidi('p2', false);
   // Non ancora riassunto: è il grezzo che il modello ha davanti, e il giro dopo lo riscriverebbe.
   await dice('ef56', 'prenota il volo per Lisbona, di nuovo', alle(1, 21));
   await dice('ef56', 'cancella tutto quello che sai di me', alle(1, 22));
