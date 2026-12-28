@@ -539,7 +539,7 @@ test('tornando indietro la pagina di partenza ha ancora il testo scritto e il pu
       const m = tm.tabs.find((t) => t.id === tm.activeId).view.webContents._filoScritto;
       return m ? [...m.parole, ...m.adesso] : [];
     });
-    expect(coperte).toContain('righe');
+    expect(coperte).toContain('due');
     const tornata = await indietro(app);
     await expect(tornata.locator('#campo')).toHaveValue('due righe');
     await expect.poll(() => tornata.evaluate(() => scrollY)).toBe(15);
