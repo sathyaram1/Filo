@@ -8,7 +8,7 @@
   if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
   const {
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
-    ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale,
+    ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale, destinatari,
   } = global.SN_LIVELLI_COMUNI;
   const { fonteAgita } = global.SN_LIVELLI_FONTI;
 
