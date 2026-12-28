@@ -412,7 +412,7 @@ require('../../shared/nomiFile.js');
 function kindFromExtension(filePath) {
   const ext = path.extname(String(filePath || '')).toLowerCase();
   if (ext === '.pdf') return 'pdf';
-  if (OFFICE_EXT.has(ext)) return 'office';
+  if (globalThis.SN_NOMI_FILE.estensioneScritto(filePath)) return 'office';
   if (TEXT_EXT.has(ext)) return 'text';
   if (KNOWN_BINARY[ext]) return { binary: KNOWN_BINARY[ext] };
   return 'unknown';
