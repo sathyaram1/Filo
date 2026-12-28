@@ -302,7 +302,7 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
       } catch (err) {
         const frase = SV.frase(Y.motivoErrore(err && err.message) === 'spazio' ? 'spazio' : 'generico');
         v.fail(frase, { riprovabile: false });
-        errori.push({ clip: i + 1, frase: `La ${nome} non si è salvata: ${frase}.` });
+        errori.push({ clip: i + 1, perche: frase, frase: `La ${nome} non si è salvata: ${frase}.` });
       }
     }
     return {
