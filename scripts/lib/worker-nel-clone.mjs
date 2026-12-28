@@ -86,7 +86,8 @@ export function cloneDelBiglietto(root, ticket, { toolsDir = pinnedDir() } = {})
 
 /**
  * Nel clone, a ramo posizionato e biglietto preso: pacchetti collegati a quelli della cartella della sessione, o
- * installati se il `ruolo` li usa, e le righe che aprono le istruzioni del worker. '' fuori da un clone di worker.
+ * installati se il `ruolo` li usa (chi legge e basta non li riceve), e le righe che aprono le istruzioni del worker.
+ * '' fuori da un clone di worker.
  */
 export function preparaIntestazione(root, {
   allinea = allineaPacchetti, strumenti = '', delGiro = pinnedDir(), ruolo = '', avvisa = avvisoDelGiro,
