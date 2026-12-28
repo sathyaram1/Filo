@@ -327,6 +327,7 @@ async function scriviRicordi(lista, pri) {
   await fs.promises.writeFile(`${fileRicordi()}.nuovo`, JSON.stringify(lista), { mode: 0o600 });
   await fs.promises.rename(`${fileRicordi()}.nuovo`, fileRicordi());
 }
+const NUMERO_CARTA = /^(?:\d[ -]?){13,19}$/;
 /** Vale l'ultimo valore scritto. `volte`: in quanti documenti diversi è stato scritto uguale. */
 function ricorda(id, voci, pri) {
   return inFila(async () => {
