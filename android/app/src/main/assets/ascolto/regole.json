@@ -52,7 +52,8 @@
     },
     "SALUTE": {
       "app": [
-        "com.google.android.apps.healthdata", "com.sec.android.app.shealth", "org.iggymedia.periodtracker", "com.clue.android", "com.biowink.clue",
+        "com.google.android.apps.healthdata", "com.sec.android.app.shealth", "org.iggymedia.periodtracker", "com.flo", "com.clue", "com.biowink.clue",
+        "com.google.android.apps.fitness", "com.fitbit", "com.huawei.health", "com.xiaomi.wearable", "com.withings", "com.headspace", "com.calm",
         "it.miodottore", "com.docplanner", "pl.znanylekarz", "com.doctolib", "fr.doctolib", "com.babylon", "com.mysugr", "com.dexcom", "com.freestylelibre",
         "com.medisafe", "eu.smartpatient", "com.unobravo", "com.serenis", "com.betterhelp", "com.talkspace"
       ],
