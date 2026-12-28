@@ -891,6 +891,7 @@
 
     // ── I comandi dati in chat ─────────────────────────────────────────────
     const presto = (p) => Promise.race([p, new Promise((ok) => setTimeout(() => ok({ ok: true, inCorso: true }), 3000))]);
+    // Le frasi le legge il modello come parole di Filo: il nome del video o di un file che ne nasce non ci sta.
     async function esegui(c) {
       if (guasto) return { ok: false, frase: 'Questo video non si vede: il lettore non ha niente da comandare.' };
       if (soloAudio && ['fotogramma', 'salva_pezzo', 'specchia', 'ruota'].includes(c.cosa)) return { ok: false, frase: 'Questo file ha solo l’audio: non ci sono immagini.' };
