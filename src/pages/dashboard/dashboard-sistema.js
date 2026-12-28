@@ -871,7 +871,7 @@
     disegna();
     // Un rifiuto non è muto: la frase del main, e dove si rimedia.
     if (!r.ok) {
-      try { global.SN_POPUP?.showToast?.([r.frase || NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
+      try { global.SN_POPUP?.showToast?.([r.frase || P().NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
     }
     return r;
   }
