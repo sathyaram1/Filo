@@ -24,6 +24,8 @@ nel report, salvo quello nato da come hai risolto un conflitto, che sistemi lì.
 3. In sottofondo `npm run test:unit` e gli spec delle aree in conflitto.
 4. Nel report: dove erano i conflitti, se hai toccato la logica, e gli unit rossi dopo il rebase (o che non ce ne sono).
 
+<!-- includi: _libreria-nuova.md -->
+
 ## Consegna
 
 ```bash

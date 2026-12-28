@@ -34,11 +34,14 @@ tua: rilascia. `node scripts/domanda.mjs smista mostra` la ristampa.
 
 3. **Il registro risponde**: un principio non contestato copre davvero il caso. Copre sempre quale lavoro fare prima
    (D-149), se conviene farlo (D-224) e la sola ottimizzazione (D-339, da rileggere prima). Mai per un «da fare».
+   Nemmeno la richiesta di aggiungere una libreria di altri: la D-468 dice che decide l'owner, non cosa, e nemmeno
+   il manutentore può dare quel sì: la pubblichi sempre, con `--tocca sicurezza`, al passo 5 («Decide l'owner»).
    `node scripts/domanda.mjs smista automatica --scelta N --principio D-<k> --testo "<perché lo copre>"`
 
 4. **Spetta al manutentore**: `primaIlManutentore.perche` è pieno e `vietata` vuoto, o un principio la riguarda senza
    chiuderla. Nel dubbio sul registro si va qui, non dall'owner. Fa eccezione una scelta che cambia davvero dati degli
-   utenti, sicurezza, gusto, prodotto o denaro dell'owner: passo 5, dicendolo con `--tocca`.
+   utenti, sicurezza (anche una libreria di altri da aggiungere: D-468), gusto, prodotto o denaro dell'owner: passo 5,
+   dicendolo con `--tocca`.
    `node scripts/domanda.mjs smista manutentore --testo "<perché il principio non basta, o cosa chiede il rilievo>" [--principio D-<k>]`
 
 5. **Decide l'owner**: riscrivila corta per lui, in un file fuori dal repo.

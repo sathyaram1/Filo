@@ -37,6 +37,8 @@ chiesto.** I criteri della verifica:
 
 <!-- includi: _consegna-con-prova.md -->
 
+<!-- includi: _libreria-nuova.md -->
+
 ## Consegna
 
 Il report dice cosa hai applicato della risposta e cosa hai lasciato com'era. Con `ripresa.ruolo` «resolver»
