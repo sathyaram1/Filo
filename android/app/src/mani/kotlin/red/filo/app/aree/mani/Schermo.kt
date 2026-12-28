@@ -209,7 +209,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         letti.forEachIndexed { i, l ->
             val (nome, valore) = coperti[i * 2] to coperti[i * 2 + 1]
             l.elemento = Elemento(
-                i + 1, l.ruolo, if (l in innocui) l.nome else nome.testo, valore.testo, nome.coperto || valore.coperto || l.segreto != null,
+                i + 1, l.ruolo, nome.testo, valore.testo, nome.coperto || valore.coperto || l.segreto != null,
                 l.acceso, Segno.SPENTO !in l.grezzo.segni, l.segreto, l.elenco?.let(numeri::get),
             )
         }
