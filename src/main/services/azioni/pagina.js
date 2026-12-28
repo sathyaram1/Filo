@@ -113,7 +113,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
       return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc } };
     }
   }
-  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null });
+  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: action._bersaglio.destinatari || null });
   return null;
 }
 
