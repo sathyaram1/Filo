@@ -134,6 +134,10 @@ Le cose che non si vedono dal codice:
   e in `anteprima` (o in `cosaSuccede`, se basta una frase) la domanda di conferma. Lì si
   legge tutto, a chi e quale testo per intero: la conferma non aggiunge altro. La
   `descrizione` di un parametro invece è per il modello, e non si mostra.
+- **Sul web cerca Filo, non il modello** (`aree/chiedi/Ricerca.kt`): lo strumento di ricerca del
+  servizio non sta mai nella chiamata con la conversazione, perché lì la frase esce prima che
+  Filo la veda, e un testo di altri potrebbe metterci cose dell'utente. Il modello chiede la
+  frase, Filo la controlla, e chi cerca riceve solo quella.
 - **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
   cosa è la cosa premuta, e la stessa risposta la rende trascinabile sulla barra.
 - **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni. Ciò che
