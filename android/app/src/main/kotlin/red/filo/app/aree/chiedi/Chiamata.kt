@@ -54,7 +54,7 @@ internal fun corpo(modello: ModelloClaude, riserva: Riserva, istruzioni: String,
     .put("model", modello.id)
     .put("max_tokens", riserva.massimoUscita)
     .put("stream", true)
-    .put("output_config", JSONObject().put("effort", "medium"))
+    .put("output_config", JSONObject().put("effort", sforzo))
     .apply { if (istruzioni.isNotBlank()) put("system", JSONArray().put(testo(istruzioni).daRicordare())) }
     .apply { if (strumenti.isNotEmpty()) put("tools", JSONArray(strumenti)) }
     .put("messages", JSONArray(messaggi))
