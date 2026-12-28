@@ -173,6 +173,8 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'themeTokens.js'), 'SN_THEME_TOKENS');
   safe(path.join(SHARED, 'suggerimento.js'), 'SN_SUGGERIMENTO'); // #2095 — il fumetto di Filo al posto del title nativo: DOPO themeTokens
   safe(path.join(SHARED, 'confirmUi.js'), 'SN_CONFIRM_UI');
+  safe(path.join(SHARED, 'rifiutoModello.js'), 'SN_RIFIUTO_MODELLO'); // #2187 — un rifiuto nell'Aiuto: DOPO urlNav, PRIMA di sidebar.js
+  safe(path.join(SHARED, 'rigaRifiuto.js'), 'SN_RIGA_RIFIUTO');
   safe(path.join(SHARED, 'chatErrors.js'), 'SN_CHAT_ERRORS'); // #360 — errori tecnici → frasi per l'utente
   safe(path.join(SHARED, 'icons.js'), 'SN_ICONS_UTIL');
   safe(path.join(SHARED, 'iconeMoto.js'), 'SN_MOTO');
