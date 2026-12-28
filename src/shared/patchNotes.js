@@ -12,6 +12,7 @@
       version: '0.3.54', date: '2026-12-28',
       features: [
         { testo: 'Apri una foto e hai accanto gli strumenti per mandarla: copri i dati, metti una freccia con due parole, ritaglia, ruota. Filo propone da sé di raddrizzarla, schiarirla, coprire email e IBAN o stare nel limite del sito, e nella casella sotto la foto glielo chiedi a parole. L\'originale non cambia.', segnalazione: 3489 },
+        { testo: 'Ora puoi chiedere a Filo uno sfondo a parole: lo cerca, lo crea o lo prende dalle tue foto.', segnalazione: 3498 },
       ],
       fixes: [
         { testo: 'Un messaggio o un commento già inviato non ricompare più nella casella del sito. Uno mai arrivato lo ritrovi, anche se il sito ti manda alla pagina di accesso o se chiudi il riquadro e lo riapri. Negli editor col testo formattato torna solo nella conversazione in cui l\'hai scritto.', segnalazione: 2378 },

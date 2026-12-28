@@ -1054,9 +1054,15 @@
     },
     {
       id: 'sfondo-home', title: 'Immagine di sfondo della home', category: 'settings',
-      desc: 'Una foto o un’immagine qualunque dietro la home, con la carta di Filo sopra, velata quanto basta perché il testo si legga: quanto si vede l’immagine si regola (0,6 di serie). L’immagine resta una copia sul computer, entra nel backup e si toglie in un clic. Chiedendolo a Filo con un’immagine incollata o trascinata in chat («mettila come sfondo») la mette subito, e sotto la risposta compare il controllo per regolare quanto si vede; «togli lo sfondo» torna alla carta.',
-      invoke: 'Preferenze → Sfondo della home (anche trascinandoci sopra un’immagine), oppure chiedendolo a Filo in chat con l’immagine allegata.',
-      doesNot: 'Non cambia lo sfondo delle altre pagine di Filo né dei siti. Non cerca un’immagine sul web: va scelta o allegata. Non sceglie le icone e i disegni SVG.',
+      desc: 'Una foto o un’immagine qualunque dietro la home, con la carta di Filo sopra, velata quanto basta perché il testo si legga: quanto si vede l’immagine si regola (0,6 di serie). L’immagine resta una copia sul computer, entra nel backup e si toglie in un clic. Chiedendolo a Filo con un’immagine incollata o trascinata in chat («mettila come sfondo») la mette subito, e sotto la risposta compare il controllo per regolare quanto si vede; «togli lo sfondo» torna alla carta. Senza un’immagine basta dirlo a parole («metti uno sfondo di montagna»): Filo la cerca sul web, la crea se è una cosa di fantasia o se lo chiedi, o la prende dalle tue foto se è una cosa tua. La prima diventa subito lo sfondo e sotto la risposta ce ne sono altre: un clic la cambia, col tasto destro si aggiunge al carosello. Vale per ogni immagine mostrata in chat: dal tasto destro o dicendo «metti la terza», e Filo la riprende grande quanto lo schermo. Le foto cercate sono grandi almeno quanto lo schermo, da Wikimedia Commons quando si può; quelle create sono a 2K e nella forma dello schermo, una per volta (quattro con «Crea subito 4 proposte», in Preferenze, Impostazioni avanzate; quattro è anche il massimo per richiesta). Il carosello alterna più immagini, fino a 60, o quelle di una cartella e delle sue sottocartelle: ogni giorno di serie, da ogni 30 minuti a ogni settimana.',
+      invoke: 'In chat: «metti uno sfondo di…», «crea uno sfondo con…», «metti come sfondo la foto del mio gatto», «metti un carosello di paesaggi», «cambialo ogni giorno». In Preferenze → Sfondo della home: descrivendolo nel campo, scegliendo un file o trascinandoci sopra un’immagine; lì stanno anche le immagini del carosello, e ognuna si toglie.',
+      doesNot: 'Non cambia lo sfondo delle altre pagine di Filo né dei siti. Non mette icone e disegni SVG. Il carosello gira solo mentre Filo è aperto e si ferma se metti un’altra immagine.',
+    },
+    {
+      id: 'cerca-foto', title: 'Trova una foto fra le tue', category: 'assistant',
+      desc: 'Chiedi a Filo una foto che hai sul computer («trovami la foto del mio gatto») e la mostra nella risposta. Prima restringe da solo coi nomi dei file, le cartelle e le date, poi fa guardare le candidate, rimpicciolite, al modello che descrive le immagini, e si ferma poco dopo aver trovato quella giusta. Con l’autonomia su Automatico parte subito; a Normale e Conservativo, o se il tuo livello di privacy chiede sempre, prima ti dice quante foto manderebbe e quanto costa. Dopo 300 foto si ferma e chiede se continuare.',
+      invoke: 'Chiedilo a Filo in chat: «trovami una foto delle vacanze a Lisbona», «cerca nella cartella D:\\Foto la foto del compleanno».',
+      doesNot: 'Non tiene un indice delle foto e non le guarda in sottofondo: ogni ricerca è a richiesta. Guarda in Immagini, Desktop, Download e nelle cartelle che gli indichi, non in quelle di un altro computer della rete. Salta le foto che stanno solo nel cloud e gli screenshot di pagine delicate, e lo dice.',
     },
     {
       id: 'aspetto-su-misura', title: 'Aspetto su misura: colori, font, animazioni, ombre, schede', category: 'settings',
@@ -1291,7 +1297,7 @@
     'data-wipe-all': 'scheda(apri)', 'pagine-delicate': 'impostazioni(imposta)', 'auto-feedback': 'impostazioni(imposta)',
     'contatori-anonimi': 'impostazioni(imposta)', 'filo-shortcuts': 'impostazioni(imposta)', theme: 'impostazioni(imposta)',
     'strumenti-sviluppatori': 'impostazioni(imposta)',
-    'aspetto-su-misura': 'impostazioni(aspetto)', 'movimento-icone': 'impostazioni(aspetto)', 'sfondo-home': 'impostazioni(aspetto)', onboarding: 'impostazioni(pulsante)', credits: 'scheda(apri)',
+    'aspetto-su-misura': 'impostazioni(aspetto)', 'movimento-icone': 'impostazioni(aspetto)', 'sfondo-home': 'web(immagini)', 'cerca-foto': 'file(foto)', onboarding: 'impostazioni(pulsante)', credits: 'scheda(apri)',
     'gestione-da-chat': 'impostazioni(gestione_imposta)', invites: 'scheda(apri)', 'modalita-leggera': 'scheda(apri)',
     // Dietro un cancello: valgono quando il cancello si apre.
     'deck-builder': 'scheda(apri)', 'red-team': 'scheda(apri)', board: 'scheda(apri)', scacchissimi: 'scheda(apri)',

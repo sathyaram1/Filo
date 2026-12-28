@@ -564,7 +564,9 @@
     // mia ({ si }: nessun'altra scheda ha aperto lo stesso file dopo; se no scrivere è rifiutato con motivo 'altrove').
     FOTO_FILE: 'foto_file',
     FOTO_FINISCI: 'foto_finisci',                   // spinta: la scheda si chiude, la foto finisca di scrivere la sua copia
-    SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } → { ok } | { ok: false, frase }
+    SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } o { voce } (un'immagine che Filo mostra già: src e chi è) → { ok, rif } | { ok, superata } | { ok: false, frase }
+    SFONDO_CAROSELLO: 'sfondo_carosello',           // solo pagine di Filo (#3498): { fai: aggiungi|togli|spegni, voce, src } → { ok, immagini, ogni, inMoto } | { ok: false, frase }
+    SFONDO_A_PAROLE: 'sfondo_a_parole',             // solo pagine di Filo (#3498): { testo } o { azione } confermata → { ok, immagini, avviso } | { conferma, azione } | { ok: false, frase, immagini }
     TOGGLE_FULLSCREEN: 'toggle_fullscreen',
     EXIT_FULLSCREEN: 'exit_fullscreen',             // idempotente (Esc)
     FULLSCREEN_CHANGED: 'fullscreen_changed',       // broadcast → { fullscreen: bool }

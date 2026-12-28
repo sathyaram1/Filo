@@ -15,6 +15,8 @@ const START_LABELS = {
   CERCA_WEB: 'Cerco sul web…',
   IMMAGINI_WEB: 'Cerco le immagini…',
   GENERA_IMMAGINE: 'Disegno l\'immagine…',
+  CERCA_FOTO: 'Guardo fra le tue foto…',
+  CAROSELLO: 'Sistemo il carosello dello sfondo…',
   LEGGI_FILE: 'Leggo un file…',
   LEGGI_DOCUMENTO: 'Leggo il documento…',
   LEGGI_PAGINA: 'Leggo una pagina…',

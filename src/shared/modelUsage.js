@@ -67,7 +67,7 @@
     user('translate-page', 'Traduci la pagina', 'Pagine web', A.TRANSLATE_PAGE),
     user('edit-text', 'Riscrivi il testo selezionato', 'Pagine web', A.EDIT_TEXT),
     user('describe-image', 'Descrivi un\'immagine', 'Pagine web', A.DESCRIBE_IMAGE,
-      'Lo stesso modello legge le finestre che Filo guarda quando glielo chiedi in chat.'),
+      'Lo stesso modello legge le finestre che Filo guarda quando glielo chiedi in chat, e sceglie fra le tue foto quando ne cerchi una.'),
     user('transcribe-image', 'Leggi il testo di un\'immagine', 'Pagine web', A.TRANSCRIBE_IMAGE),
     user('photo-data', 'Foto — trova i dati personali da coprire', 'Pagine web', A.PHOTO_DATA,
       'Parte da sola solo col livello di privacy «Tutto in anticipo» e se nella foto ci sono scritte; con gli altri livelli aspetta il tuo clic. Senza un modello suo usa quello che legge il testo delle immagini. Una foto è una chiamata: con cento foto al mese moltiplica per cento la stima qui accanto; la risposta arriva in 2-5 secondi.'),

@@ -5,7 +5,7 @@
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  const { cit, RISCHIO_INVENTATO, costoIndirizzo, restaSulComputer, piatto } = global.SN_LIVELLI_COMUNI;
+  const { cit, RISCHIO_INVENTATO, costoIndirizzo, restaSulComputer, piatto, cartellaFotoFuori } = global.SN_LIVELLI_COMUNI;
 
   // Dove va un'icona chiesta a parole: la barra, il suo «Altro…», la fila del tasto destro di un contesto (#1434).
   function doveDellIcona(a) {
@@ -228,6 +228,19 @@
       campo: null,
       describe: (a) => descriviPannello(a, false),
       describeDone: (a) => descriviPannello(a, true),
+    },
+    // Le immagini del giro restano sul computer: costo 1, 2 se la cartella sta fuori da quella personale (#3498).
+    CAROSELLO: {
+      costo: (a) => (cartellaFotoFuori(a) ? 2 : 1),
+      campo: null,
+      describe: (a) => {
+        if (a && a.spegni === true) return 'Fermare il carosello dello sfondo';
+        const fuori = cartellaFotoFuori(a);
+        const c = String((a && (a._cartella || a.cartella)) || '').trim();
+        const dove = c ? [' con le foto della cartella ', cit(c, true)] : [];
+        return [a && a.aggiungi === true ? 'Aggiungere immagini al carosello dello sfondo' : 'Far girare le immagini sullo sfondo della home', ...dove,
+          ...(fuori ? [`\nPerché te lo chiedo: ${fuori}`] : [])];
+      },
     },
   };
 

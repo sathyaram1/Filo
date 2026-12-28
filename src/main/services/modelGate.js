@@ -333,13 +333,13 @@
       } catch (e) { m.fine(false); maiPartita(opts.action, e); throw e; }
     }
 
-    async function completeMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onFallback, modalities, proporzioni } = {}, m) {
+    async function completeMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onFallback, modalities, proporzioni, risoluzione } = {}, m) {
       const { s, chain } = await chainFor({ action, settings, attempts, messages });
       let r;
       try {
         const daMandare = await senzaSegreti(messages, action);
         r = await providers().completeWithFallback({
-          attempts: chain, messages: daMandare, cache: pianoCache(action, daMandare, s), tools, toolChoice, signal, onFallback, onTentativoFallito: m.errore, modalities, proporzioni,
+          attempts: chain, messages: daMandare, cache: pianoCache(action, daMandare, s), tools, toolChoice, signal, onFallback, onTentativoFallito: m.errore, modalities, proporzioni, risoluzione,
         });
       } catch (e) {
         throw conLaFunzione(e, s, action);

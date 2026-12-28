@@ -120,6 +120,8 @@
     SCACCHISSIMI_PARTITA: 'scacchissimi_partita',
     // La barra dei siti della nuova scheda (#1803): array di voci; forma e mosse in src/shared/barraSiti.js.
     FILO_BARRA_SITI: 'filo_barra_siti',
+    // Quando il carosello dello sfondo (#3498) ha cambiato immagine l'ultima volta: { src, ultimo }.
+    SFONDO_CAROSELLO: 'sfondo_carosello',
     // Stato sessione corrente dashboard: ultima interazione, contatori, ecc.
     FILO_SESSION: 'filo_session',
     // True quando la micro-intervista di benvenuto è FINITA (#524), non quando è cominciata:
@@ -1124,7 +1126,10 @@
     // riga della cronologia appunti. Spenta, l'immagine resta qui e il file prende data e ora.
     descriviImmagini: { enabled: true },
     // #3497 — disegnare un'immagine chiesta in chat. Spenta, la descrizione non parte e Filo dice dove si riaccende.
-    creaImmagini: { enabled: true },
+    // #3498 — uno sfondo creato è uno solo: con `quattroProposte` ne nascono 4 insieme, al quadruplo del costo.
+    creaImmagini: { enabled: true, quattroProposte: false },
+    // #3498 — il giro delle immagini di sfondo della home: forma e regole in src/shared/sfondoHome.js.
+    caroselloSfondo: { immagini: [], ogni: 'giorno' },
     // #3489 — le proposte sopra una foto aperta: ognuna si spegne da sola, anche con «Non proporlo più».
     foto: { proponiDati: true, proponiLimite: true, proponiRaddrizza: true, proponiBordi: true, proponiSchiarisci: true },
     // #2923 — sotto un rifiuto del modello, la riga che lo attribuisce al modello e il bottone per cercare o aprire da sé.

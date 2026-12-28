@@ -18,8 +18,9 @@
   // Klein in coda è anche ciò che resta con «solo modelli a pesi aperti»: li serve lo stesso fornitore.
   const CATENA = 'flux-veloce, flux-klein';
 
-  // In chat un'immagine si crea a 1K.
+  // In chat un'immagine si crea a 1K; quella che fa da sfondo riempie lo schermo e si chiede a 2K (#3498).
   const RISOLUZIONE = '1K';
+  const RISOLUZIONE_SFONDO = '2K';
   const PROPORZIONI = Object.freeze(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3']);
 
   // Cosa accettano i modelli di partenza, per non aspettare il catalogo prima della prima immagine: quando è letto vale lui.
@@ -28,8 +29,11 @@
     [KLEIN]: Object.freeze({ resolution: ['1K', '2K'], output_format: ['jpeg', 'png'], aspect_ratio: PROPORZIONI }),
   });
 
-  // Secondi misurati a 1K (21/12/2026). Un modello mai misurato non ha un'attesa: non si inventa.
-  const ATTESE = Object.freeze({ [FLUX]: Object.freeze([5, 8]), [KLEIN]: Object.freeze([5, 8]) });
+  // Secondi misurati (21/12/2026). Un modello mai misurato non ha un'attesa: non si inventa.
+  const ATTESE = Object.freeze({
+    [RISOLUZIONE]: Object.freeze({ [FLUX]: Object.freeze([5, 8]), [KLEIN]: Object.freeze([5, 8]) }),
+    [RISOLUZIONE_SFONDO]: Object.freeze({ [FLUX]: Object.freeze([7, 15]), [KLEIN]: Object.freeze([7, 15]) }),
+  });
 
   const idDi = (model) => String(model == null ? '' : model).trim().toLowerCase();
 
@@ -48,8 +52,15 @@
   const QUALITA_DI_SERIE = Object.freeze({ [FLUX]: 'low' });
   const qualitaPer = (model, quality) => quality || QUALITA_DI_SERIE[idDi(model)] || '';
 
-  function attesa(model) {
-    const a = ATTESE[idDi(model)];
+  // La proporzione che riempie meglio uno schermo largo `w` e alto `h`, fra quelle che i modelli sanno fare.
+  function proporzioneDi(w, h) {
+    const schermo = Math.log((Number(w) || 16) / (Number(h) || 9));
+    const lontana = (p) => { const [a, b] = p.split(':').map(Number); return Math.abs(Math.log(a / b) - schermo); };
+    return [...PROPORZIONI].sort((a, b) => lontana(a) - lontana(b))[0];
+  }
+
+  function attesa(model, risoluzione = RISOLUZIONE) {
+    const a = (ATTESE[risoluzione] || {})[idDi(model)];
     return a ? `${a[0]}-${a[1]} s` : '';
   }
 
@@ -64,9 +75,9 @@
     return Object.keys(out).length ? out : null;
   }
   // Senza una qualità chiesta il produttore usa la più alta: si stima quella, o la cifra sarebbe bassa.
-  function prezzoImmagine(prezzi, quality) {
+  function prezzoImmagine(prezzi, quality, risoluzione = RISOLUZIONE) {
     if (!prezzi) return null;
-    const ris = RISOLUZIONE.toLowerCase();
+    const ris = risoluzione.toLowerCase();
     const q = quality && quality !== 'auto' ? `${quality}_${ris}` : '';
     if (q && prezzi[q] != null) return prezzi[q];
     if (prezzi[ris] != null) return prezzi[ris];
@@ -77,11 +88,12 @@
 
   // I parametri che partono: solo quelli che il modello dichiara (`accetta`, dal catalogo o da PARAMETRI), perché uno
   // in più è un rifiuto. Un catalogo dà { type, values } per parametro, PARAMETRI la lista.
-  function parametri(accetta, { quality = '', proporzioni = '' } = {}) {
+  function parametri(accetta, { quality = '', proporzioni = '', risoluzione = RISOLUZIONE } = {}) {
     const a = accetta || {};
     const valori = (k) => (Array.isArray(a[k]) ? a[k] : (a[k] && Array.isArray(a[k].values) ? a[k].values : []));
     const out = {};
-    if (valori('resolution').includes(RISOLUZIONE)) out.resolution = RISOLUZIONE;
+    const ris = [risoluzione, RISOLUZIONE].find((x) => valori('resolution').includes(x));
+    if (ris) out.resolution = ris;
     if (quality && valori('quality').includes(quality)) out.quality = quality;
     if (proporzioni && valori('aspect_ratio').includes(proporzioni)) out.aspect_ratio = proporzioni;
     if (valori('output_format').includes('jpeg')) out.output_format = 'jpeg';
@@ -89,6 +101,7 @@
   }
 
   global.SN_IMMAGINI_MODELLI = {
-    FUNZIONE, REGISTRO, CATENA, RISOLUZIONE, PROPORZIONI, PARAMETRI, conPartenza, qualitaPer, attesa, prezziDaRighe, prezzoImmagine, parametri,
+    FUNZIONE, REGISTRO, CATENA, RISOLUZIONE, RISOLUZIONE_SFONDO, PROPORZIONI, PARAMETRI, conPartenza, qualitaPer, proporzioneDi, attesa,
+    prezziDaRighe, prezzoImmagine, parametri,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -218,10 +218,22 @@ async function azioneImpostaPreferenza(action, { sender }) {
   return { executed: true, kept: true, output: { etichetta: built.label, ...fatto, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
 }
 
+// Un'immagine che Filo ha mostrato in una risposta (#3498), per id: la copia la conosce il main.
+async function sfondoGiaMostrato(id) {
+  const Immagini = require('../immaginiDelleRisposte');
+  const vista = Immagini.giaViste().get(id);
+  if (!vista) return { executed: false, kept: false, output: { error: 'quell\'immagine non ce l\'ho più in mano: un clic sulla sua miniatura la mette, o la cerco di nuovo' } };
+  const piena = await Immagini.perSfondo(vista);
+  const r = await require('../sfondoHome').metti(piena.src, piena);
+  return r.ok ? { executed: true, kept: true } : { executed: false, kept: false, output: { error: r.frase } };
+}
+
 // L'immagine di sfondo della home (#2649): il modello dice quale immagine dell'utente in questa conversazione (1 la
-// prima), i byte li prende il main dalla conversazione, mai dal modello.
+// prima) o l'id di una già mostrata; i byte li prende il main dalla conversazione, mai dal modello.
 async function impostaSfondoDallaChat(valore, chatId) {
   const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
+  const id = String(valore ?? '').trim().toLowerCase();
+  if (globalThis.SN_ACTION_LEVELS.eIdImmagine(id)) return sfondoGiaMostrato(id);
   const quale = { allegati: [String(valore ?? '').trim()] };
   if (!AS.richiesti(quale).immagini.length) {
     return { executed: false, kept: false, output: { error: 'il valore è il numero di un\'immagine che l\'utente ha allegato in questa conversazione (1 la prima). Se non ne ha allegate, la incolla o la trascina nel campo della chat, oppure la sceglie nelle Preferenze, alla voce «Sfondo della home»' } };

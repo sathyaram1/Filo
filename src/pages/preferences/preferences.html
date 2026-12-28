@@ -54,6 +54,9 @@
   <script src="filo://shared/appPermesse.js"></script>
   <script src="filo://shared/precarico.js"></script>
   <script src="filo://shared/immaginiChat.js"></script>
+  <script src="filo://shared/immaginiRisposta.js"></script>
+  <script src="filo://shared/sfondoHome.js"></script>
+  <script src="filo://shared/sfondoProposte.js"></script>
   <script src="filo://shared/stimaCosto.js"></script>
   <link rel="stylesheet" href="preferences.css" />
 </head>
@@ -85,7 +88,21 @@
         <span id="sfondoHomeHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
       </div>
       <input type="file" id="sfondoHomeFile" accept="image/*" hidden />
+      <form id="sfondoHomeRichiesta" class="sfondo-home-riga sfondo-home-richiesta">
+        <input type="text" id="sfondoHomeParole" autocomplete="off" aria-label="Descrivi lo sfondo che vuoi" placeholder="Descrivi lo sfondo che vuoi: un lago all'alba, la foto del mio gatto…" />
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeMetti" type="submit">Metti</button>
+      </form>
+      <p id="sfondoHomeStato" class="sfondo-home-stato" role="status" hidden></p>
       <p id="sfondoHomeErrore" class="sfondo-home-errore" role="alert" hidden></p>
+      <div id="sfondoHomeProposte" class="sfondo-home-proposte"></div>
+      <div id="sfondoHomeGiro" class="sfondo-home-giro" hidden>
+        <div id="sfondoHomeImmagini" class="sfondo-home-immagini" role="group" aria-label="Immagini del carosello"></div>
+        <div class="sfondo-home-riga">
+          <label for="sfondoHomeOgni">Cambia ogni</label>
+          <select id="sfondoHomeOgni"></select>
+          <span id="sfondoHomeFermo" class="sn-muted"></span>
+        </div>
+      </div>
     </section>
 
     <section>
@@ -554,6 +571,12 @@
           <label title="Se chiedi a Filo di disegnare qualcosa («disegnami un gatto»), la descrizione va a chi produce il modello, che può conservarla, e l'immagine torna nella risposta. Conta nel tuo limite settimanale come una risposta della chat. Il modello lo cambi in Opzioni, Modelli. Spento, Filo non crea immagini; le foto dal web restano.">
             <input type="checkbox" id="creaImmagini" />
             <span>Crea immagini in chat <span id="creaImmaginiStima">(costo al mese —)</span></span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Quando chiedi uno sfondo da disegnare Filo ne crea uno solo, e altri se glieli chiedi. Acceso, ne crea subito quattro diversi: scegli senza aspettare ancora, ma ognuno si paga. Il conto è su dieci sfondi al mese.">
+            <input type="checkbox" id="sfondoQuattro" />
+            <span>Crea subito 4 proposte di sfondo <span id="sfondoQuattroStima">(costo al mese —)</span></span>
           </label>
         </div>
         <!-- #1985 (D-284) — stima: 100 pagine al giorno, 1,5 giudizi a pagina da ~1.400 token in e ~600 out, Haiku 5.5 a
@@ -1170,6 +1193,7 @@
   <script src="preferences-altreApp.js"></script>
   <script src="preferences-in-prova.js"></script>
   <script src="preferences-coloreSchede.js"></script>
+  <script src="preferences-immagini.js"></script>
   <script src="preferences-sfondo.js"></script>
   <script src="preferences-testoCampi.js"></script>
   <script src="preferences-aspetto.js"></script>

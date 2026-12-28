@@ -12,7 +12,7 @@
     scheda: 'aprire, chiudere o usare schede e pagine',
     home: 'cambiare la home e la barra laterale',
     promemoria: 'mettere, spostare o togliere timer, sveglie ed eventi in calendario',
-    file: 'mostrare, rinominare, eliminare o rimettere file e scrivere appunti',
+    file: 'mostrare, rinominare, eliminare o rimettere file, guardare fra le tue foto e scrivere appunti',
     computer: 'usare il computer: comandi, volume, rete, schermo',
     web: 'disegnare immagini',
     memoria: 'scrivere o correggere quello che Filo ricorda di te',
@@ -26,17 +26,19 @@
   // Leggono senza stare fra le letture che il giro lancia insieme (SN_ACTION_LEVELS.LETTURE): guardare una pagina.
   const INGRESSI_IN_PIU = Object.freeze(['ELEMENTI_PAGINA']);
 
-  const tipoDi = (t) => String(t || '').trim().toUpperCase();
+  const tipoDi = (a) => String((a && typeof a === 'object' ? a.type : a) || '').trim().toUpperCase();
 
   // ingresso (leggere resta libero), motore, proposta (costo 0: resta in chat, il registro lo dice per QUESTA azione), o
   // uscita con la sua famiglia. Un'uscita fuori dagli strumenti della chat ha una famiglia che nessuno dichiara: un potere
-  // nuovo non entra nel perimetro per dimenticanza.
-  function classeDi(type, { costo = null } = {}) {
-    const t = tipoDi(type);
+  // nuovo non entra nel perimetro per dimenticanza. Chi ha l'azione la passa intera: il solo tipo non dice se cambia qualcosa.
+  function classeDi(azione, { costo = null } = {}) {
+    const t = tipoDi(azione);
     const L = global.SN_ACTION_LEVELS;
     if (DEL_MOTORE.includes(t)) return { classe: 'motore' };
-    if (INGRESSI_IN_PIU.includes(t) || (L && typeof L.diSolaLettura === 'function' && L.diSolaLettura(t))) return { classe: 'ingresso' };
+    if (INGRESSI_IN_PIU.includes(t) || (L && typeof L.diSolaLettura === 'function' && L.diSolaLettura(azione))) return { classe: 'ingresso' };
     if (costo === 0) return { classe: 'proposta' };
+    // Quando non è una lettura cambia lo sfondo o il carosello (#3498): la stessa uscita di IMPOSTA_ESTETICA.
+    if (t === 'IMMAGINI_WEB') return { classe: 'uscita', famiglia: 'impostazioni' };
     const T = global.SN_ACTION_TOOLS;
     const via = T && T.TOOLS && T.TOOLS[t] && T.TOOLS[t].via;
     const famiglia = via && Object.prototype.hasOwnProperty.call(FAMIGLIE, via[0]) ? via[0] : `altro:${t || '?'}`;
@@ -174,8 +176,8 @@
 
   // Il verdetto del perimetro su un'azione. Finché il compito non ha letto testo di altri l'unica autorità è l'utente:
   // il perimetro non morde ancora. Le letture restano sempre libere.
-  function verdetto(c, type, { costo = null } = {}) {
-    const k = classeDi(type, { costo });
+  function verdetto(c, azione, { costo = null } = {}) {
+    const k = classeDi(azione, { costo });
     if (k.classe !== 'uscita') return { dentro: true, classe: k.classe };
     if (!c || !c.contaminato) return { dentro: true, classe: 'uscita', famiglia: k.famiglia };
     return { dentro: usciteVive(c).includes(k.famiglia), classe: 'uscita', famiglia: k.famiglia };

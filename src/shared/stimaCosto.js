@@ -253,9 +253,11 @@
 
   // Una al giorno: nessuno le ha ancora contate, e il conto al mese serve a confrontare due modelli.
   const IMMAGINI_AL_MESE = 30;
+  // Gli sfondi creati si chiedono più di rado delle immagini in chat (#3498).
+  const SFONDI_AL_MESE = 10;
 
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta }
+  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta, risoluzione? }
   // entry: la voce del registro dei modelli ({ provider, model }).
   // → { ok: true, usd, pagaFilo, unita, fonte, breve, perUso, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
@@ -286,7 +288,7 @@
       const C = global.SN_CONST;
       if (funzione(action).tipo === 'generazione' && IM && ((prezzo && prezzo.immagini) || (C && C.imageProducerRule && C.imageProducerRule(model)))) {
         // Si paga a immagine: il prezzo a token del catalogo è quello della variante più economica, e mentirebbe.
-        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality));
+        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality), c.risoluzione);
         if (usd == null) return nonNota('modello', 'Il prezzo per immagine di questo modello non è arrivato da OpenRouter: Filo non stima il costo senza.');
         fonte = 'immagine';
       } else {
@@ -312,7 +314,7 @@
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
     };
     if (fonte !== 'immagine') return s;
-    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model);
+    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model, c.risoluzione);
     return {
       ...s,
       attesa,
@@ -390,7 +392,7 @@
   }
 
   global.SN_STIMA_COSTO = {
-    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE,
+    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE, SFONDI_AL_MESE,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
     stima, soglia, avviso, voceDi, valuta, confronto, alMese, quanto, cifraDollari,
   };
