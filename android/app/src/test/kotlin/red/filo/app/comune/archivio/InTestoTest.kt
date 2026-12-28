@@ -87,11 +87,7 @@ class InTestoTest {
         assertEquals("FOTOCAMERA SCHERMATA FOTO", nomi(RigaCodice.Da.entries))
         assertEquals("APERTO PREPARATO COPIATO", nomi(RigaCodice.Fatto.entries))
         assertEquals(
-<<<<<<< origin/main
             "PERSONE CALENDARIO FOTOCAMERA MICROFONO FOTO_E_FILE FOTO AVVISI USO_DELLE_APP NOTIFICHE NON_DISTURBARE INSTALLARE CASA ASSISTENTE",
-=======
-            "PERSONE CALENDARIO FOTOCAMERA MICROFONO FOTO FOTO_E_FILE AVVISI USO_DELLE_APP NOTIFICHE NON_DISTURBARE INSTALLARE CASA ASSISTENTE",
->>>>>>> ORIG_HEAD
             nomi(Permesso.entries),
         )
     }
