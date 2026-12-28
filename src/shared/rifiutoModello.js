@@ -8,7 +8,7 @@
   // I segni che il prompt chiede in fondo a un rifiuto (PRINCIPI in prompts.js): [[limite: motivo]] è un limite di Filo,
   // [[rifiuto: motivo]] del modello. Non si mostrano mai; un segno rimasto aperto in fondo è una risposta tagliata.
   // Con loro [[chiesto]] e [[discusso]] (#2371.1): se davanti a una mancanza l'utente voleva la cosa o ne ragionava.
-  const SEGNO = /[ \t]*\[\[\s*(?:(?:rifiuto|limite)\s*(?::(?:(?!\]\])[\s\S])*)?|chiesto|discusso)\]\][ \t]*/gi;
+  const SEGNO = /[ \t]*\[\[\s*(?:(?:rifiuto|limite)\s*(?::(?:(?!\]\])[\s\S])*)?|(?:chiesto|discusso)\s*)\]\][ \t]*/gi;
   const UN_RIFIUTO = /\[\[\s*(rifiuto|limite)\s*(?::((?:(?!\]\])[\s\S])*))?(?:\]\]|\]?$)/i;
   const RICHIESTA = /\[\[\s*(chiesto|discusso)\s*\]\]/gi;
   const NOMI = ['rifiuto', 'limite', 'chiesto', 'discusso'];
