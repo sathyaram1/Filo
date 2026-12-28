@@ -31,7 +31,7 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
     fun perIlModello(azioni: List<Azione>): List<JSONObject> = strumenti(azioni).onEach { azione ->
         azione.getJSONObject("input_schema").getJSONObject("properties")
             .put(RESTA, JSONObject().put("type", "string").put("description", "Cosa ti resta da dire o da fare dopo questa azione. Vuoto se niente."))
-    } + listOfNotNull(ricerca(riserva).takeIf { ricercaSulWeb })
+    }
 
     fun inDisparte(cosa: suspend () -> Unit) { servizi.ambito.launch { cosa() } }
 
