@@ -156,7 +156,7 @@ async function stato(id) {
   if (!v) return { ok: false, motivo: 'ignoto' };
   try {
     const st = await fs.promises.stat(v.percorso);
-    return { ok: true, mtimeMs: st.mtimeMs, byte: st.size };
+    return { ok: true, mtimeMs: st.mtimeMs, byte: st.size, chiestoTesto: chiestoTesto(v) };
   } catch (e) { return { ok: false, motivo: motivoDaErrore(e) }; }
 }
 
