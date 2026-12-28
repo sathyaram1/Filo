@@ -102,7 +102,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
         val campi = dove.letti.filter { it.ruolo == Ruolo.CAMPO }
         val aChi = campi.filter { regole.eDestinatario(it.nome) }
         if (aChi.isNotEmpty()) return aChi.mapNotNull { it.elemento.valore }.joinToString(", ").ifEmpty { null }
-        return dove.schermo.titolo?.takeIf { campi.size == 1 && (regole.eMessaggio(campi[0].nome) || regole.eMessaggio(campi[0].grezzo.id?.substringAfter(":id/"))) }
+        return dove.schermo.titolo?.takeIf { campi.size == 1 && dove.eMessaggio(campi[0]) }
     }
 
     /** Quello accanto a «Totale», o l'unico della schermata. Fra due non si indovina. */
