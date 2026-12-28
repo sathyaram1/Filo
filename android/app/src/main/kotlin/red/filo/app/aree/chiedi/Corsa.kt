@@ -72,6 +72,7 @@ internal data class Dati(
         put("accettata", accettata)
         put("fatti", JSONArray(fatti.map { JSONObject().put("nome", it.nome).put("argomenti", it.argomenti).put("esito", it.esito).put("riuscita", it.riuscita).put("aspetta", it.aspetta) }))
         put("conferme", JSONArray(conferme.map { JSONObject().put("nome", it.nome).put("argomenti", it.argomenti).put("scritta", it.scritta).put("perche", it.perche).put("resta", it.resta) }))
+        put("accordate", JSONArray(accordate))
         put("fermaDal", fermaDal)
         put("daDire", daDire)
         put("aCapo", aCapo)
