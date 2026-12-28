@@ -42,7 +42,8 @@ internal data class Riserva(val massimoUscita: Int, val ricerche: Int = 0) {
 }
 
 /** La seconda è per quando manca poco al tetto: una risposta più corta, prima di fermarsi. */
-internal val RISERVE = listOf(Riserva(16_000, 5), Riserva(4_000, 1))
+internal val RISERVE = listOf(Riserva(16_000), Riserva(4_000))
+internal val RISERVE_PER_CERCARE = listOf(Riserva(4_000, ricerche = 3), Riserva(2_000, ricerche = 1))
 private val LA_PIU_ECONOMICA = ModelloClaude.entries.minOf { RISERVE.last().micro(it, ingresso = 0) }
 
 /**
