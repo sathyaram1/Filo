@@ -236,6 +236,12 @@ class Motore internal constructor(
         lavoro?.cancel()
     }
 
+    /** Chiude il compito di prima perché ne è stato chiesto un altro, e aspetta che lasci il posto. */
+    suspend fun libera() {
+        ferma("Comincio un'altra cosa")
+        withTimeoutOrNull(APERTURA) { while (occupato.get()) delay(RIPROVA) }
+    }
+
     /** La striscia spinta via: da fermo chiude il compito, a compito finito la toglie. */
     fun mandaVia() = when (stato.value) {
         is Stato.Pausa -> ferma()
