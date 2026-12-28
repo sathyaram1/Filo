@@ -212,11 +212,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         val arrivata = Arrivata(testo)
         val partita = System.nanoTime()
         var daMisurare = testo.isEmpty() && dati.fatti.isEmpty()
-        qui.chiamata.manda(modello, "chiedi", pronto.ingresso, pronto.ricerche) { r ->
-            pronto.ricerche = r.ricerche
-            val strumenti = pronto.strumenti ?: qui.strumenti(r).also { pronto.strumenti = it }
-            corpo(modello, r, ISTRUZIONI, strumenti, pronto.messaggi)
-        }.collect { arrivo ->
+        qui.chiamata.manda(modello, "chiedi", pronto.ingresso) { r -> corpo(modello, r, ISTRUZIONI, qui.perIlModello(azioni), pronto.messaggi) }.collect { arrivo ->
             if (arrivo !is Arrivo.Guasto && !arrivata.cominciata) {
                 arrivata.cominciata = true
                 if (!dati.accettata) salva(dati.copy(accettata = true))
