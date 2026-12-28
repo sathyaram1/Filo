@@ -47,6 +47,7 @@ class QrSulTelefonoTest {
 
     @Before
     fun prepara() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(app.packageName, "android.permission.READ_MEDIA_VIDEO")
         permetti("android.permission.READ_MEDIA_IMAGES", Permesso.FOTO)
         permetti("android.permission.CAMERA", Permesso.FOTOCAMERA)
     }
