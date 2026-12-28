@@ -124,10 +124,14 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         } catch (e: NonSiManda) {
             return Stop(Fermo.LUNGA, e.frase)
         }
+        for (accordata in dati.accordate) {
+            esegui(azione(CERCA_SUL_WEB)!!, JSONObject(accordata), poiRisponde = true)
+            guastoCercando?.let { return stop(it) }
+            salva(dati.copy(accordate = dati.accordate - accordata))
+        }
         var pronto = prepara()
         var occupato = 0
         var caduta = 0
-        var senzaRicerca = false
         var soloAccettati = false
         repeat(GIRI) {
             val arrivata = chiama(modello, pronto)
