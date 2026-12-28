@@ -126,8 +126,9 @@
       if (M.unibili(A.P, B.P) && M.unisci(A.P, B.P) >= 0) foglio.sostituisci([B.P], []); else fuori([B.P]);
       fuori([A.P]);
       foglio.rinumera();
-      return A;
+      return { P: A.P, a };
     }
+    const inCampo = (q) => { const c = campi.a(q.P, q.a); return !!c && c.tipo !== 'cella'; };
     // Un elenco chiuso ha solo le sue voci: se ne scrive una intera, o nessuna.
     const chiuso = (c) => !!(c && c.scelte && !c.libera);
     let battuta = { id: '', t: '', ora: 0 };
