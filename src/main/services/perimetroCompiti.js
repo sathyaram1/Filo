@@ -70,7 +70,7 @@ function diQuestaFinestra(c) {
 // La traccia di un'uscita fatta, con la frase del diario: la pagina Sicurezza dice cosa il compito ha fatto davvero.
 function uscitaFatta(c, action) {
   if (!c || !action) return;
-  const k = P().classeDi(action.type);
+  const k = P().classeDi(action);
   if (k.classe !== 'uscita') return;
   let cosa = '';
   try { cosa = String(globalThis.SN_ACTION_LEVELS.describeDone(action) || '').split('\n')[0]; } catch (_) {}
