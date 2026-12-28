@@ -1847,8 +1847,7 @@ function apriScaricato(rec, opts) {
   }
   // Un testo o uno script si legge nel lettore (#3493): lì aprirlo non lo esegue, e la domanda non serve.
   if (!(opts && (opts.confirmed || opts.fuori))) {
-    return require('./fileDelComputer').apriNelLettore(rec.savePath, finestraDi(scopeOf(rec)), { prova: false }).catch(() => false)
-      .then((si) => (si ? { ok: true, lettore: true } : apriScaricato(rec, { ...opts, fuori: true })));
+    return nelLettore(rec, { prova: false }).then((si) => (si ? { ok: true, lettore: true } : apriScaricato(rec, { ...opts, fuori: true })));
   }
   // #588 — l'UNICA porta verso shell.openPath: aprire un programma è eseguirlo,
   // e qui non si passa senza una seconda risposta. Il gate sta nel main perché
