@@ -115,6 +115,11 @@ export function preparaIntestazione(root, {
     `Dove il prompt con cui sei partito e queste istruzioni dicono cose diverse, valgono queste.${copia}`,
     'Il «primo piano» che il prompt chiede vale per il tuo lancio, non per i tuoi comandi: quelli lunghi vanno in sottofondo.',
   ];
+  if (soloLegge) {
+    righe.push('', '**Nel clone non si esegue niente del ramo**: né npm, né i suoi script, né le prove. Si legge, e si lanciano solo gli',
+      'strumenti che queste istruzioni nominano col percorso intero.');
+    return righe.join('\n');
+  }
   if (!p.ok) righe.push('', `Pacchetti non pronti (${p.why}): prima di provare, \`cd "${dir}" && ${COMANDO_PACCHETTI}\` in sottofondo.`);
   else if (p.daInstallare) {
     righe.push('', `I pacchetti del progetto qui non sono installati: al tuo ruolo di solito non servono. Se ti servono,`,
