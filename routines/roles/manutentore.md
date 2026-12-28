@@ -54,8 +54,8 @@ rifiuto del server dice il perché e non si aggira.
 ## Prima di chiudere
 
 - La mattina scrivi il recap del giorno prima (`recap scrivi -`): breve, su cosa è successo e cosa hai fatto. Ciò che
-  l'owner deve fare o decidere non va lì, si perderebbe. Ci va sempre una riga sulle domande chiuse senza di lui: quante
-  risposte automatiche fuori dall'elenco chiuso nell'ultima settimana e quante ne ha riaperte (`interventi`). È il dato che dice se l'elenco è giusto.
+  l'owner deve fare o decidere non va lì, si perderebbe. Scrivi sempre quante risposte automatiche
+  fuori dall'elenco chiuso nell'ultima settimana e quante ne ha riaperte (`interventi`).
 - Riscrivi le sezioni del taccuino che sono cambiate e segna letti i segnali che hai visto (`segnali-letti`), o ti
   risvegliano.
 - Fai stampare la domanda di fine sessione, rispondi e rilascia. Solo l'uscita 0 vuol dire rilasciato:
