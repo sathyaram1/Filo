@@ -1,0 +1,135 @@
+// La riga sotto un rifiuto (#2923, #2187), una per tutte le chat (home, Aiuto ed Editor, Mazzi): di chi è il limite,
+// l'uscita quando è del modello, «Segnala» per ultimo. Cosa dire e cosa mandare lo decide rifiutoModello.js; la
+// segnalazione passa dalla conferma di sempre. Stile in theme.css (.filo-rifiuto); prove tests/rifiuto-modello.spec.mjs.
+
+(function (global) {
+  'use strict';
+
+  const MEMORIA = 'filo_rifiuti_segnalati';
+  const MAX_MEMORIA = 200;
+  const LIMITE_DI_FILO = 'Questo è un {{limite di Filo|Filo non aiuta a fare un danno diretto a una persona: truffe, molestie, diffamazione, inganni.\u0020'
+    + 'E non procura mezzi fatti per un danno grave ad altri: armi, esplosivi, strumenti per spiare. Vale con qualunque modello.}}.';
+  const LIMITE_DEL_MODELLO = 'Il limite è del modello in uso, non di Filo.';
+  const PAGINA_DI_FILO = (() => { try { return global.location.protocol === 'filo:'; } catch (_) { return false; } })();
+
+  const R = () => global.SN_RIFIUTO_MODELLO;
+  const MSG = () => global.SN_MSG.MSG;
+  const manda = (m) => Promise.resolve(global.chrome.runtime.sendMessage(m)).catch(() => null);
+
+  // Quali righe hanno già mandato la segnalazione: un'impronta, mai il testo, e mai nella memoria di un sito.
+  function impronta(d) {
+    let h = 5381;
+    for (const c of `${d.di || ''}|${d.motivo || ''}|${d.parole}`) h = ((h * 33) ^ c.codePointAt(0)) >>> 0;
+    return h.toString(36);
+  }
+  function segnalati() {
+    if (!PAGINA_DI_FILO) return [];
+    try { const l = JSON.parse(global.localStorage.getItem(MEMORIA) || '[]'); return Array.isArray(l) ? l.map(String) : []; } catch (_) { return []; }
+  }
+  function ricorda(d) {
+    if (!PAGINA_DI_FILO) return;
+    try { global.localStorage.setItem(MEMORIA, JSON.stringify([...segnalati(), impronta(d)].slice(-MAX_MEMORIA))); } catch (_) {}
+  }
+
+  async function avvisa(text) {
+    const Ui = global.SN_CONFIRM_UI;
+    if (Ui && Ui.notify) await Ui.notify({ title: 'Segnalazione non inviata', text }).catch(() => {});
+  }
+
+  // → true se la segnalazione è partita, false se l'utente ha detto no o non è andata (e allora lo dice).
+  async function segnala(d) {
+    const Ui = global.SN_CONFIRM_UI;
+    const action = R().segnalazione(d);
+    const GUASTO = 'Non sono riuscito a mandarla. Riprova fra poco.';
+    let r = await manda({ type: MSG().FILO_RUN_ACTION, action });
+    if (r && r.needsConfirm && Ui) {
+      const opts = { title: 'Filo chiede conferma', text: r.describe || '', parti: r.parti, avviso: r.avviso || '' };
+      const si = await (r.needsConfirm >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts)).catch(() => false);
+      if (!si) { manda({ type: MSG().FILO_CONFIRM_RIFIUTATA, action }); return false; }
+      const conferma = { type: MSG().FILO_CONFIRM_ACTION, action, assistente: true };
+      r = await manda(conferma);
+      const riletta = r && !r.executed && r.output && r.output.rilettura;
+      if (riletta && Ui.dopoRilettura) {
+        if (!(await Ui.dopoRilettura(riletta))) return false;
+        r = await manda({ ...conferma, senzaRilettura: true });
+      }
+    }
+    if (r && r.executed) return true;
+    await avvisa((r && r.output && r.output.frase) || GUASTO);
+    return false;
+  }
+
+  function bottone(classe, testo, titolo) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `${classe} filo-rifiuto-btn`;
+    b.textContent = testo;
+    b.title = titolo;
+    return b;
+  }
+
+  // `classe` dei bottoni, `apri(uscita, dato, bottone)` e `gesto(evento)` (il clic è dell'utente) li dà la chat.
+  function metti(bolla, dato, { classe = '', apri = null, gesto = () => true } = {}) {
+    const d = R() ? R().perIlDisco(dato) : null;
+    if (!bolla || !d || bolla.querySelector('.filo-rifiuto')) return null;
+    const box = document.createElement('div');
+    box.className = 'filo-rifiuto';
+    box.dataset.limite = d.di === 'filo' ? 'filo' : 'modello';
+    const riga = document.createElement('div');
+    riga.className = 'filo-rifiuto-riga';
+    if (d.di === 'filo') riga.innerHTML = global.SN_MARKDOWN.render(LIMITE_DI_FILO);
+    else riga.textContent = LIMITE_DEL_MODELLO;
+    const fila = document.createElement('div');
+    fila.className = 'filo-rifiuto-tasti';
+
+    const u = d.di === 'filo' || typeof apri !== 'function' ? null : R().uscita(d.parole);
+    if (u) {
+      const b = bottone(classe, u.etichetta, u.titolo);
+      b.dataset.uscita = u.tipo;
+      // Un doppio clic apre una scheda sola; chiusa quella, il bottone riapre.
+      b.addEventListener('click', async (e) => {
+        if (!gesto(e) || b.disabled) return;
+        b.disabled = true;
+        try { await apri(u, d, b); } catch (_) {}
+        setTimeout(() => { b.disabled = false; }, 1500);
+      });
+      fila.appendChild(b);
+    }
+
+    const s = bottone(classe, 'Segnala', 'Di\' a chi fa Filo che questo no è sbagliato: prima leggi cosa parte');
+    s.dataset.segnala = '1';
+    const fatta = () => { s.textContent = 'Segnalato'; s.title = 'La ritrovi fra le tue segnalazioni'; s.disabled = true; };
+    if (segnalati().includes(impronta(d))) fatta();
+    s.addEventListener('click', async (e) => {
+      if (!gesto(e) || s.disabled) return;
+      s.disabled = true;
+      let partita = false;
+      try { partita = await segnala(d); } catch (_) {}
+      if (partita) { ricorda(d); fatta(); } else s.disabled = false;
+    });
+    fila.appendChild(s);
+
+    box.append(riga, fila);
+    bolla.appendChild(box);
+    return box;
+  }
+
+  // «Non mostrare più questa riga»: lo stesso interruttore di Preferenze, e le righe a schermo se ne vanno subito.
+  async function nonMostrarePiu() {
+    const r = await manda({ type: MSG().UPDATE_SETTINGS, settings: { rifiutoModello: { enabled: false } } });
+    if (r && r.ok !== false) for (const el of document.querySelectorAll('.filo-rifiuto')) el.remove();
+  }
+  function voci(target) {
+    const el = target && target.nodeType === 1 ? target : target && target.parentElement;
+    const box = el && el.closest ? el.closest('.filo-rifiuto') : null;
+    if (!box) return [];
+    const I = global.SN_ICONS || {};
+    return [{ type: 'item', icon: typeof I.eyeOff === 'function' ? I.eyeOff(16) : '', label: 'Non mostrare più questa riga', elemento: box, onClick: nonMostrarePiu }];
+  }
+  if (PAGINA_DI_FILO) {
+    global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
+    global.SN_VOCI_PAGINA.push(voci);
+  }
+
+  global.SN_RIGA_RIFIUTO = { metti };
+})(typeof globalThis !== 'undefined' ? globalThis : self);
