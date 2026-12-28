@@ -30,9 +30,9 @@
 
   // ingresso (leggere resta libero), motore, proposta (costo 0: resta in chat, il registro lo dice per QUESTA azione), o
   // uscita con la sua famiglia. Un'uscita fuori dagli strumenti della chat ha una famiglia che nessuno dichiara: un potere
-  // nuovo non entra nel perimetro per dimenticanza.
-  function classeDi(type, { costo = null } = {}) {
-    const t = tipoDi(type);
+  // nuovo non entra nel perimetro per dimenticanza. Chi ha l'azione la passa intera: il solo tipo non dice se cambia qualcosa.
+  function classeDi(azione, { costo = null } = {}) {
+    const t = tipoDi(azione);
     const L = global.SN_ACTION_LEVELS;
     if (DEL_MOTORE.includes(t)) return { classe: 'motore' };
     if (INGRESSI_IN_PIU.includes(t) || (L && typeof L.diSolaLettura === 'function' && L.diSolaLettura(t))) return { classe: 'ingresso' };
