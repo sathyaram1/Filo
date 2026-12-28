@@ -63,6 +63,7 @@ internal fun JSONObject.daRicordare(): JSONObject = put("cache_control", JSONObj
 
 internal fun strumenti(azioni: List<Azione>): List<JSONObject> = azioni.sortedBy { it.nome }.map { it.perIlModello() }
 
+/** La esegue Anthropic, senza che la frase si possa guardare prima: sta solo nella chiamata di [CercaSulWeb], mai in quella che ha davanti la conversazione. */
 internal fun ricerca(riserva: Riserva): JSONObject = JSONObject().put("type", "web_search_20260318").put("name", RICERCA_SUL_WEB)
     .put("max_uses", riserva.ricerche).put("allowed_callers", JSONArray().put("direct"))
 
