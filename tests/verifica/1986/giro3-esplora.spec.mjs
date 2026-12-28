@@ -62,13 +62,7 @@ test('le Preferenze: la scelta sta nella pagina e si cambia anche a parole', asy
   const page = await openTab('filo://preferences/preferences.html');
   await page.waitForSelector('#precaricoPagina', { state: 'attached' });
   expect(await page.locator('#precaricoPagina').inputValue()).toBe('spina');
-  const r = await app.evaluate(async () => {
-    const P = globalThis.SN_PREFERENCES;
-    const voce = P && (P.resolve || P.risolvi || P.build);
-    return { chiavi: Object.keys(P || {}), prova: typeof voce === 'function' ? voce.call(P, 'pagina già aperta sotto il mouse', 'niente attesa') : null };
-  });
-  console.log(JSON.stringify(r).slice(0, 1500));
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ precarico: { paginaPronta: 'sempre' } }));
+  await impostazioni(app, await app.evaluate(() => globalThis.SN_PREF.buildPreferencePartial('pagina già aperta sotto il mouse', 'niente attesa').partial));
   await expect.poll(() => page.locator('#precaricoPagina').inputValue(), { timeout: 8000 }).toBe('sempre');
   await page.evaluate(() => { const s = document.getElementById('precaricoPagina'); s.closest('details')?.setAttribute('open', ''); s.value = 'mai'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).precarico.paginaPronta), { timeout: 8000 }).toBe('mai');
