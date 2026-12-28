@@ -14,13 +14,10 @@ import red.filo.app.comune.contratti.tokenDi
 
 /** L'unica strada verso Anthropic: senza chiave o senza posto nel tetto non parte niente, e ogni chiamata lascia il suo conto. */
 internal class Chiamata(private val anthropic: Anthropic, private val chiave: Chiave, private val cassa: Cassa) {
-    /**
-     * [ingresso]: i token da leggere, stimati. [corpo] riceve quanto può scrivere e cercare. [ricerche]: quante ne erano
-     * state promesse, se la conversazione continua: gli strumenti non possono cambiare a metà.
-     */
-    fun manda(modello: ModelloClaude, perche: String, ingresso: Long, ricerche: Int? = null, corpo: (Riserva) -> JSONObject): Flow<Arrivo> = flow {
+    /** [ingresso]: i token da leggere, stimati. [corpo] riceve quanto può scrivere e cercare: la prima delle [riserve] che sta nel tetto. */
+    fun manda(modello: ModelloClaude, perche: String, ingresso: Long, riserve: List<Riserva> = RISERVE, corpo: (Riserva) -> JSONObject): Flow<Arrivo> = flow {
         val segreta = chiave.leggi() ?: return@flow emit(Arrivo.Guasto(Causa.CHIAVE))
-        val (riserva, posto) = RISERVE.map { it.copy(ricerche = ricerche ?: it.ricerche) }.firstNotNullOfOrNull { r -> cassa.prenota(modello, perche, r.micro(modello, ingresso))?.let { r to it } }
+        val (riserva, posto) = riserve.firstNotNullOfOrNull { r -> cassa.prenota(modello, perche, r.micro(modello, ingresso))?.let { r to it } }
             ?: return@flow emit(Arrivo.Guasto(Causa.TETTO))
         var uso = Uso(scritti = ingresso)
         var letti = 0L
