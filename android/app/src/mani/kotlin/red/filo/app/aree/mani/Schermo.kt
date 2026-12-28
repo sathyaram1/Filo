@@ -87,6 +87,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
     /** Il testo in alto: in una chat è con chi si parla, e spesso si tocca per aprire la sua scheda. */
     val titolo: String? = letti.takeWhile { it.ruolo != Ruolo.CAMPO && it.ruolo != Ruolo.ELENCO }.firstNotNullOfOrNull { l ->
         when {
+            l.siPreme && l.grezzo.classe.orEmpty().endsWith("Button") -> null
             l.siPreme -> titoloIn(l.grezzo, ::siChiamaTitolo) ?: if (l.inBarra) titoloIn(l.grezzo) { diceQualcosa(it.testo) } else null
             l.ruolo == Ruolo.TITOLO || siChiamaTitolo(l.grezzo) || l.inBarra && diceQualcosa(l.nome) -> l.nome
             else -> null
