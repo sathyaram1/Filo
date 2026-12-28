@@ -32,7 +32,7 @@ async function semina(app, chat) {
   }, { chat, ora: Date.now() });
 }
 
-// `giri`: le risposte del modello della chat. `corsia`: { intenzione, famiglie, ritardoMs, ricordi }, o null per la corsia
+// `giri`: le risposte del modello della chat. `corsia`: { intenzione, famiglie, ritardoMs, ricordi, cose, parole }, o null per la corsia
 // spenta: allora le famiglie le dice il modello linguistico finto, che legge solo il messaggio che gli arriva.
 async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
   await app.evaluate(async (_e, { giri, corsia, vettoriMs }) => {
@@ -63,6 +63,8 @@ async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
         if (nome === 'i_nessuna') p = corsia.intenzione ? 0.02 : 0.95;
         else if (nome === `i_${corsia.intenzione}`) p = 0.98;
         else if (nome === 'r_ricordi') p = corsia.ricordi ?? 0.02;
+        else if (nome === 'r_parole') p = corsia.parole ? 0.99 : 0.02;
+        else if (nome.startsWith('r_almeno_')) p = Number(nome.slice(9)) <= (corsia.cose ?? 1) ? 0.99 : 0.01;
         else if (nome.startsWith('f_')) p = (corsia.famiglie || []).includes(nome.slice(2)) ? 0.98 : 0.02;
         answers[nome] = { type: 'noul', noul: p };
       }
@@ -150,6 +152,27 @@ test('corsia spenta: il timer chiesto dal modello della chat parte senza conferm
   expect(v.famiglie[0], 'al modello che dice le famiglie arriva solo il messaggio').not.toMatch(/Milan|bottarga/);
 });
 
+// #3760 — due frasi che la regola sulle parole legge al contrario: a decidere è il classificatore.
+test('quante cose hai chiesto lo dice la corsia: la seconda non resta indietro, e un comando solo non costa una chiamata in più', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  const unTimer = { toolCalls: [chiama('t1', 'TIMER', { secondi: 600 })] };
+  await prepara(app, { giri: [unTimer, { text: 'E YouTube non riesco ad aprirlo.' }], corsia: { famiglie: ['promemoria'], cose: 2 } });
+  await chiedi(page, 'set a timer for 10 minutes and open youtube');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'E YouTube non riesco' })).toBeVisible({ timeout: 15_000 });
+  const v = await visto(app);
+  expect(v.chat).toHaveLength(2);
+  expect(v.chat[1]).toContain('Queste azioni sono già riuscite');
+
+  await prepara(app, { giri: [unTimer, { text: 'giro di troppo' }], corsia: { famiglie: ['promemoria'], cose: 1 } });
+  await chiedi(page, 'timer 10 minuti pasta e fagioli');
+  await expect.poll(() => timer(app), { timeout: 15_000 }).toBe(2);
+  await finito(page);
+  await expect(page.locator('#sendBtn')).toBeVisible();
+  expect((await visto(app)).chat).toHaveLength(1);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'giro di troppo' })).toHaveCount(0);
+});
+
 test('meno di otto scambi vecchi e nessun classificatore: i «10 minuti» della bottarga non tornano in mente', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
@@ -228,7 +251,7 @@ test('un comando che non chiude il turno riparte con la preparazione intera, sen
   const page = await home(app);
   await semina(app, [...VECCHIE, { id: 'recente', oreFa: 3, scambi: [['come si chiama il mio gatto?', 'Briciola.']] }]);
   // La ricerca lenta tiene ferma la preparazione: la corsia arriva prima che il modello sia chiamato.
-  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'] }, vettoriMs: 2500 });
+  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'], cose: 2, parole: true }, vettoriMs: 2500 });
   await chiedi(page, 'metti un timer di 10 minuti, e come si chiama il mio gatto?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'il gatto è Briciola' })).toBeVisible({ timeout: 15_000 });
   expect(await timer(app)).toBe(1);

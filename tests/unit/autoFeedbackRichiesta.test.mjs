@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
@@ -69,7 +70,7 @@ test('domandaOltreAlComando: «spiegami», «non l\'ho capito», la domanda senz
     'metti il tema scuro; ho letto quel feedback più volte e non l\'ho capito',
     'metti il tema scuro e mi spieghi quel feedback?',
   ];
-  const no = ['metti il tema scuro, ok?', 'metti il tema scuro e chiudi youtube?', 'metti il tema come prima',
+  const no = ['metti il tema scuro, ok?', 'metti il tema come prima',
     'cerca come si cucina il riso', 'apri il sito, per favore', 'imposta il timer: 5 minuti'];
   for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
@@ -191,9 +192,8 @@ test('domandaOltreAlComando: ogni parte che non è comando né cortesia richiama
   ];
   const no = [
     'metti il tema scuro. grazie!', 'metti il tema scuro e basta', 'ciao, metti il tema scuro per favore',
-    'metti il tema scuro e la barra a sinistra', 'metti il volume al 30, la luminosità al 50', 'tema scuro',
-    'scrivi a Marco: arrivo tardi, non aspettarmi', 'Filo, quando puoi, metti il tema scuro',
-    'e chiudi le schede di youtube e di gmail', 'cerca romeo e giulietta', 'imposta una sveglia alle 7 e una alle 8',
+    'tema scuro', 'scrivi a Marco: arrivo tardi, non aspettarmi', 'Filo, quando puoi, metti il tema scuro',
+    'e chiudi le schede di youtube e di gmail', 'cerca romeo e giulietta',
   ];
   for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
@@ -235,18 +235,23 @@ test('domandaOltreAlComando: una richiesta a parole attaccata al comando richiam
 
 test('domandaOltreAlComando: il seguito del comando non costa una chiamata in più', () => {
   const no = [
-    'metti il tema scuro e la barra a sinistra', 'metti il tema scuro e chiudi la scheda', 'metti il tema scuro e la barra a sinistra?',
-    'apri youtube e gmail', 'apri youtube, gmail e spotify', 'apri youtube e gmail in una nuova scheda', 'vai su youtube e poi su gmail',
-    'chiudi le schede di youtube e gmail', 'chiudi youtube e tutte le altre', 'metti il volume al 30 e luminosità al 50',
-    'metti il volume al 30, barra a sinistra', 'metti la sveglia alle 7 e domani alle 8', 'ingrandisci la pagina, ancora di più',
     'metti il tema scuro, se è possibile', 'metti il tema scuro, se puoi', 'metti il tema scuro e basta così', 'metti il tema scuro, per ora',
-    'metti il tema scuro, giusto?', 'apri youtube e traduci la pagina', 'traduci la pagina in inglese e metti il tema scuro',
-    'riassumi il feedback', 'dammi un parere sul feedback', 'puoi aiutarmi a mettere il tema scuro?', 'spiega il testo selezionato',
-    'cerca frutta e consigli', 'cerca il senato e il consiglio dei ministri', 'chiudi la scheda e riapri youtube',
-    'metti il tema scuro e anche la barra a sinistra', 'fammi vedere le schede chiuse e il volume', 'per favore, metti il tema scuro',
-    'metti il tema scuro! 😀', 'metti la sveglia alle 7 e martedì', 'apri corriere.it e repubblica.it', 'spegni wifi e bluetooth',
+    'metti il tema scuro, giusto?', 'riassumi il feedback', 'dammi un parere sul feedback', 'puoi aiutarmi a mettere il tema scuro?',
+    'spiega il testo selezionato', 'cerca frutta e consigli', 'cerca il senato e il consiglio dei ministri', 'per favore, metti il tema scuro',
+    'metti il tema scuro! 😀', 'metti la sveglia alle 7 e martedì',
   ];
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
+});
+
+// #3760: con meno azioni delle cose chieste il turno non si chiude, e una cosa sola detta con una coda non costa niente.
+// Gli stessi casi li misura il classificatore: scripts/banco-corsia.mjs.
+test('quante cose chiede il messaggio: la regola sulle parole sui casi etichettati', () => {
+  const casi = JSON.parse(readFileSync(new URL('../../scripts/lib/casi-cose-chieste.json', import.meta.url), 'utf8'));
+  const sbagliati = new Set();
+  for (const [elenco, atteso] of [[casi.manca, true], [casi.basta, false]]) {
+    for (const [m, azioni] of elenco) if (AF.domandaOltreAlComando(m, { azioni }) !== atteso) sbagliati.add(m);
+  }
+  assert.deepEqual([...sbagliati].sort(), [...casi.regolaSbaglia].sort());
 });
 
 // Le stesse forme di un comando o di un complemento, ma niente che un'azione secca possa servire (#2371.2, giro 1).
@@ -272,9 +277,9 @@ test('domandaOltreAlComando: tante azioni quante le parti le servono tutte, una 
     assert.equal(AF.domandaOltreAlComando(t, { azioni }), false, t);
   }
   assert.equal(AF.domandaOltreAlComando('metti il tema scuro, la barra a sinistra e scrivi una lettera', { azioni: 2 }), true);
-  for (const t of ['spegni il wifi e il bluetooth', 'chiudi le schede di amazon, ebay e zalando', 'svegliami alle 7 e mezza',
+  for (const t of ['chiudi le schede di amazon, ebay e zalando', 'svegliami alle 7 e mezza',
     'aggiungi al calendario cena con Marta e Luca domani alle 20', 'manda una mail a Marco e Luca: ci vediamo domani, portate il vino',
-    'metti la home più semplice, senza notizie', 'metti un timer di 10 minuti per la pasta', 'metti il tema scuro e scarica il file']) {
+    'metti la home più semplice, senza notizie', 'metti un timer di 10 minuti per la pasta']) {
     assert.equal(AF.domandaOltreAlComando(t), false, t);
   }
 });
@@ -288,10 +293,30 @@ test('domandaOltreAlComando: un comando detto con cortesia, con e senza una doma
   ];
   const no = [
     'se è possibile metti il tema scuro', 'se puoi metti il tema scuro, grazie', 'metti il tema scuro se puoi', 'metti il tema scuro, se è possibile',
-    'metti, se è possibile, il tema scuro', 'metti il tema scuro, è possibile?', 'se è possibile metti il tema scuro e chiudi youtube',
+    'metti, se è possibile, il tema scuro', 'metti il tema scuro, è possibile?',
   ];
   for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
+  const due = 'se è possibile metti il tema scuro e chiudi youtube';
+  assert.deepEqual([1, 2].map((azioni) => AF.domandaOltreAlComando(due, { azioni })), [true, false], due);
+});
+
+// #3760: la cortesia fra il verbo e la sua cosa non cambia quante cose chiede il messaggio.
+test('domandaOltreAlComando: la cortesia in mezzo al comando si legge come se non ci fosse', () => {
+  const una = [
+    'mi metti, se riesci, il tema scuro?', 'puoi mettere, per favore, il tema scuro?', 'mi metteresti, se riesci, il tema scuro?', 'mi alzi, per favore, il volume?',
+    'metti pure, se puoi, il tema scuro', 'filo, mi metti, per favore, grazie, il tema scuro?', 'metti per favore, il tema scuro', 'metti, per favore il tema scuro',
+    'apri, per favore, youtube', 'mi chiudi, per favore, questa scheda?', 'puoi chiudere, per favore, le schede di youtube e gmail?', 'puoi impostare, se riesci, una sveglia alle 7 e un quarto?',
+  ];
+  const due = [
+    'mi metti, se riesci, il tema scuro e chiudi la scheda?', 'puoi mettere, per favore, il tema scuro e abbassare il volume?', 'apri, per favore, youtube e gmail',
+    'ricarica, per favore, e metti il tema scuro',
+  ];
+  const conDomanda = ['mi metti, se riesci, il tema scuro e la ricetta della carbonara?', 'puoi mettere, per favore, il tema scuro e dirmi che ore sono?', 'annulla, per favore, che ore sono'];
+  const con = (t) => [1, 2].map((azioni) => AF.domandaOltreAlComando(t, { azioni }));
+  for (const t of una) assert.deepEqual(con(t), [false, false], t);
+  for (const t of due) assert.deepEqual(con(t), [true, false], t);
+  for (const t of conDomanda) assert.deepEqual(con(t), [true, true], t);
 });
 
 test('un messaggio enorme non blocca le regole', () => {
@@ -304,6 +329,11 @@ test('un messaggio enorme non blocca le regole', () => {
     AF.domandaOltreAlComando(`metti il tema scuro e traduci${' la'.repeat(20000)}`);
     AF.domandaOltreAlComando('metti il tema scuro e '.repeat(5000));
     AF.domandaOltreAlComando(`${'ok poi '.repeat(20000)}x`);
+    AF.domandaOltreAlComando(`svegliami alle 7${' e 7'.repeat(20000)}`);
+    AF.domandaOltreAlComando(`sfondo blu e ${'piu '.repeat(20000)}x`);
+    AF.domandaOltreAlComando(`metti il tema scuro, ${'che perche '.repeat(10000)}x`);
+    AF.domandaOltreAlComando(`${'metti, per favore, '.repeat(5000)}il tema scuro`);
+    AF.domandaOltreAlComando(`metti${', per favore'.repeat(10000)}, il tema scuro`);
     AF.chiedeInformazione('ok ok '.repeat(20000));
     AF.chiedeAzione('grazie mille grazie '.repeat(5000));
   }, { tetto: 100 });
