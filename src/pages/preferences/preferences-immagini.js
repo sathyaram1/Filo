@@ -1,4 +1,4 @@
-// Preferenze → le immagini create con l'AI (#3497, #3498): costo e attesa accanto alle caselle, dal modello di adesso.
+// Preferenze → le immagini create con l'AI (#3497, #3498) e i dati nelle foto (#3489): costo e attesa accanto alle caselle, dal modello di adesso.
 (function () {
   'use strict';
 
