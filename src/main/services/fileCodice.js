@@ -85,7 +85,7 @@ async function leggi(id) {
     if (st.size > Formato.MAX_BYTE) return { ok: false, motivo: 'grande', byte: st.size, nome: v.nome, percorso: v.percorso };
     const d = Formato.decodifica(await fs.promises.readFile(v.percorso));
     if (!d.ok) return { ok: false, motivo: d.motivo, nome: v.nome, percorso: v.percorso };
-    return { ok: true, id: v.id, nome: v.nome, percorso: v.percorso, testo: d.testo, formato: d.formato, mtimeMs: st.mtimeMs, byte: st.size };
+    return { ok: true, id: v.id, nome: v.nome, percorso: v.percorso, testo: d.testo, formato: d.formato, mtimeMs: st.mtimeMs, byte: st.size, comeTesto: v.comeTesto === true };
   } catch (e) {
     return { ok: false, motivo: motivoDaErrore(e), nome: v.nome, percorso: v.percorso };
   }
