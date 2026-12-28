@@ -63,6 +63,8 @@ room { schemaDirectory(schemiArchivio.asFile.path) }
 afterEvaluate {
     tasks.withType<PreviewScreenshotUpdateTask>().configureEach {
         testEngineInput.referenceImageDir.set(layout.buildDirectory.dir("immagini"))
+        // Le viste restano in memoria fino all'ultima, e coi 512 MB di partenza le ultime non si disegnano più.
+        maxHeapSize = "1536m"
     }
 }
 
