@@ -1,5 +1,5 @@
 // #3423.1 giro 5, rilievo 1: la pressione sulla pagina bianca è rifiutata, ma quello che la segue (il rilascio, il
-// collegamento sotto il clic o sotto l'Invio) vale se arriva quando i quattro secondi dell'attesa sono finiti.
+// collegamento sotto il clic) vale se arriva quando i quattro secondi dell'attesa sono finiti.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
 
