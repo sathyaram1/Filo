@@ -168,8 +168,9 @@
       for (const [k, xmls] of Object.entries(mappa)) {
         const n = Number(k);
         const prima = scatto(n);
+        const vPrima = gruppi[n].valori;
         toccati.push(...rimetti(n, xmls));
-        voci.push({ n, prima, dopo: scatto(n) });
+        voci.push({ n, prima, dopo: scatto(n), vPrima });
       }
       if (!voci.length) return toccati;
       passi.length = i;
