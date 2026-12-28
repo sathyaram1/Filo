@@ -129,7 +129,11 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
     /** Chiudere un account, svuotare un cestino, togliere un accesso, un controllo «non sono un robot»: Filo non li tocca. */
     fun vietato(testo: String?): Boolean = testo != null && parole(testo) in vietate
 
-    fun segreto(testo: String?): Segreto? = testo?.let(::parole)?.let { t -> Segreto.entries.find { t in campi.getValue(it) } }
+    /** Le parole che nominano una password sono anche quelle delle notifiche: «frase di recupero», «chiave privata». */
+    fun segreto(testo: String?): Segreto? {
+        val t = parole(testo ?: return null)
+        return if (copertura.nominaPassword(testo) || copertura.nominaPassword(t)) Segreto.PASSWORD else Segreto.entries.find { t in campi.getValue(it) }
+    }
 
     fun eDestinatario(nome: String?): Boolean = nome != null && parole(nome).trim() in destinatario
     fun eMessaggio(nome: String?): Boolean = nome != null && parole(nome) in messaggio
