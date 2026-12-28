@@ -512,8 +512,8 @@ class Motore internal constructor(
             val testi = prima.letti.filter { it.ruolo == Ruolo.CAMPO }.mapNotNull { it.valore?.trim() }
             return testi.isNotEmpty() && try {
                 delay(RIPROVA)
-                val dopo = schermata(vivo).letti
-                testi.any { t -> dopo.any { it.ruolo != Ruolo.CAMPO && t in it.nome.orEmpty() } && dopo.none { it.ruolo == Ruolo.CAMPO && it.valore?.trim() == t } }
+                val dopo = schermata(vivo)
+                testi.any { t -> quante(dopo, t) > quante(prima, t) && dopo.letti.none { it.ruolo == Ruolo.CAMPO && it.valore?.trim() == t } }
             } catch (_: DaCapo) {
                 false
             } catch (_: Bloccata) {
