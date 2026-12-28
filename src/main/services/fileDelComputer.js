@@ -392,6 +392,11 @@ async function sembraTesto(percorso) {
   } catch (_) { return false; } finally { if (fh) await fh.close().catch(() => {}); }
 }
 
+// Un foglio di calcolo o un CSV che Filo apre, nel lettore o come testo (#3495, fogli.js).
+async function diFoglio(g) {
+  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso) && require('./fogli').inFilo(g.percorso);
+}
+
 // Il lettore dei file di testo e di codice (#3493), una regola per ogni strada: i tipi che conosce; un tipo ignoto se
 // dentro è testo (`prova`), purché non abbia un programma suo. Una pagina HTML e un SVG restano pagina e immagine.
 async function nelLettore(percorso, { prova = true } = {}) {
