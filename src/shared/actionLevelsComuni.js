@@ -109,6 +109,12 @@
     return traduzione().alOriginale(action && action.originale);
   }
 
+  // A quante persone va un invio (#2187): la regola sta in destinatari.js, letta anche dal motore delle pagine.
+  function destinatari() {
+    if (!global.SN_DESTINATARI && typeof require === 'function') require('./destinatari.js');
+    return global.SN_DESTINATARI;
+  }
+
   // Gli esiti in cui la pagina è cambiata davvero: chiudono il turno da soli e contano come uso.
   function traduzioneFatta(stato) {
     const S = traduzione();
