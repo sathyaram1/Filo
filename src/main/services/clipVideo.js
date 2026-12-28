@@ -255,7 +255,7 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
       const p = n.pezzi[i];
       const v = voci[i];
       const nome = `clip ${i + 1}${p.titolo ? ` «${p.titolo}»` : ''}`;
-      if (v.cancelled()) { errori.push({ clip: i + 1, frase: `Hai annullato la ${nome}.` }); continue; }
+      if (v.cancelled()) { errori.push({ clip: i + 1, perche: 'Salvataggio annullato', frase: `Hai annullato la ${nome}.` }); continue; }
       if (durata && p.da >= durata) {
         const frase = t('clip_oltre_la_fine', tempo(durata));
         v.fail(frase, { riprovabile: false });
