@@ -216,6 +216,7 @@
         return Math.max(costo, costoIndirizzo(a, costo));
       },
       campo: 'terminale',
+      destinatari: chiRiceve,
       parola: (a, ctx) => cancellaColComando(a) && !battutoAMano(ctx),
       dove: (a) => (cancellaColComando(a) || dettaglioComando(a).costo >= 4 ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave
