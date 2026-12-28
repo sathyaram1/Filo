@@ -308,7 +308,9 @@
   async function guardaDisco() {
     if (!vista || document.hidden || salvando || fallito) return;
     const st = await manda({ type: MSG.CODICE_STATO, id: file.id });
-    if (!st || !st.ok || st.mtimeMs === mtimeNoto) return;
+    if (!st || !st.ok) return;
+    if (testoChiesto(st) && mostrata) presenta('', { riga: Math.max(1, rigaOra()) });
+    if (st.mtimeMs === mtimeNoto) return;
     // Con modifiche non ancora salvate vincono quelle: il salvataggio in arrivo tiene da parte l'altra versione.
     if (vista.valore() !== salvato) return;
     const r = await manda({ type: MSG.CODICE_LEGGI, id: file.id });
