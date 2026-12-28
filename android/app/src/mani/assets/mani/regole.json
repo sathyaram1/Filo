@@ -78,6 +78,10 @@
   "innocue": ["ordina per", "ordinato per", "ordinata per", "sort by", "in ordine"],
   "rinunce": ["annulla", "cancel", "no", "no grazie", "no thanks", "chiudi", "close", "indietro", "back", "non ora", "not now", "torna indietro", "navigate up"],
   "negazioni": ["non", "don t", "do not"],
+  "assensi": ["ok", "okay", "si", "yes", "conferma", "confermo", "confirm", "va bene", "d accordo", "accetta", "accetto", "accept", "agree", "i agree", "procedi", "proceed", "si procedi", "si conferma", "fatto", "done", "certo", "sure", "capito", "got it"],
+  "prosegue": ["continua", "continue", "avanti", "next", "prosegui", "si continua", "yes continue"],
+  "disdette": ["annulla", "annullare", "annullamento", "cancel", "canceling", "cancelling", "cancelar", "annuler", "stornare"],
+  "premesse": ["vuoi", "volete", "vuole", "desideri", "davvero", "veramente", "sei", "sicuro", "sicura", "di", "voler", "volere", "confermi", "stai", "per", "si", "are", "you", "sure", "do", "really", "want", "to", "yes"],
   "mai": [
     "elimina account", "elimina il tuo account", "elimina l account", "eliminare l account", "eliminare il tuo account", "eliminazione account", "eliminazione dell account", "cancella account", "cancella l account", "cancellare l account",
     "chiudi account", "chiudi l account", "chiudi il tuo account", "chiudere l account", "elimina il mio account", "eliminare il mio account", "cancella il mio account", "chiudi il mio account", "elimina definitivamente l account",
