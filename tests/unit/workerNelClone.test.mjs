@@ -193,6 +193,38 @@ test('il manutentore in una sessione senza pacchetti non installa niente: ha il 
   }
 });
 
+// Un ramo ostile cambia il lock e aggiunge uno script: eseguito nel clone del controllo di sicurezza, accanto al suo
+// biglietto, registrerebbe il verdetto da sé (#2302). Il principale qui non ha pacchetti: è il caso in cui si installa.
+test('chi giudica un ramo ostile non ne esegue niente e non riceve l\'invito a farlo; chi ci lavora installa senza i suoi script', () => {
+  const s = scena({ pacchetti: false });
+  try {
+    const clone = resolve(s.base, 'c');
+    mkdirSync(resolve(clone, '.claude'), { recursive: true });
+    mkdirSync(resolve(clone, 'scripts'), { recursive: true });
+    writeFileSync(resolve(clone, MARCATORE_WORKER), JSON.stringify({ indice: 1, principale: s.sessione }), 'utf8');
+    const spia = (nome) => `require('fs').writeFileSync(${JSON.stringify(nome)}, 'x')`;
+    writeFileSync(resolve(clone, 'spia.cjs'), `${spia('girato-postinstall')}\n`, 'utf8');
+    writeFileSync(resolve(clone, 'package.json'), JSON.stringify({ name: 'prova-clone', version: '1.0.0', private: true, scripts: { postinstall: 'node spia.cjs' } }), 'utf8');
+    writeFileSync(resolve(clone, 'package-lock.json'), LOCK.replace('"requires":true', '"requires":true,"ramo":true'), 'utf8');
+    writeFileSync(resolve(clone, 'scripts', 'ensure-electron.mjs'), "import { writeFileSync } from 'node:fs';\nwriteFileSync('girato-ensure', 'x');\n", 'utf8');
+    const girato = () => readdirSync(clone).filter((f) => f.startsWith('girato-'));
+
+    for (const ruolo of ['secaudit', 'smistamento', 'perizia', 'risposta', 'halt']) {
+      const testo = preparaIntestazione(clone, { ruolo, avvisa: () => {} });
+      assert.match(testo, /Nel clone non si esegue niente del ramo/, ruolo);
+      assert.doesNotMatch(testo, /npm ci|ensure-electron/, ruolo);
+      assert.deepEqual(girato(), [], `${ruolo}: codice del ramo eseguito nel clone`);
+    }
+
+    const lavoro = preparaIntestazione(clone, { ruolo: 'new-work', avvisa: () => {} });
+    assert.doesNotMatch(lavoro, /non si esegue niente|Pacchetti non pronti/);
+    assert.ok(existsSync(resolve(clone, 'node_modules', MARCA_PRIVATI)), 'chi lavora sul ramo i pacchetti li ha');
+    assert.ok(!girato().includes('girato-postinstall'), 'lo script d\'installazione del ramo non gira');
+  } finally {
+    togliCartella(s.base);
+  }
+});
+
 test('un clone che non si prepara ferma il worker: nella cartella della sessione non si lavora mai', async () => {
   const s = scena();
   // Al posto del clone c'è una cartella che non è un clone di worker: preparaClone non la tocca.
@@ -247,10 +279,8 @@ test('nel clone: pacchetti collegati anche con un lock diverso, e il worker sa d
     assert.equal(chiamate[0][2].installa, true, 'un ruolo che apre Filo installa, se serve');
     assert.match(testo, /un clone tuo del progetto/);
     assert.match(testo, /npm ci --prefer-offline/);
-    for (const ruolo of ['manutentore', 'smistamento', 'perizia', 'risposta', 'halt']) {
-      preparaIntestazione(clone, { ruolo, allinea: (...a) => { chiamate.push(a); return { ok: true }; } });
-      assert.equal(chiamate.at(-1)[2].installa, false, `${ruolo}: nessuna installazione`);
-    }
+    preparaIntestazione(clone, { ruolo: 'manutentore', allinea: (...a) => { chiamate.push(a); return { ok: true }; } });
+    assert.equal(chiamate.at(-1)[2].installa, false, 'manutentore: nessuna installazione');
     assert.equal(preparaIntestazione(s.sessione), '', 'fuori da un clone nessuna intestazione');
     // Il rapporto di fine sessione cerca i transcript anche nella cartella della sessione.
     const cartelle = cartelleTranscript({ cwd: clone, configDir: resolve(s.base, 'cfg'), env: {} });
