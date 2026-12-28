@@ -21,7 +21,6 @@
 
   function crea({ doc, foglio, storia, stato }) {
     const M = doc.modifica;
-    const misura = document.createElement('canvas').getContext('2d');
 
     // I pezzi di testo che nel file com'era sono «vuoti»: → [{ da, a, D }]
     function vuotiIn(testo, P) {
