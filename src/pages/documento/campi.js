@@ -120,11 +120,19 @@
       if (c.tipo !== 'punti' || !valore) return c.D;
       const e = foglio.elDi(P);
       const nodo = e && [...e.children].find((x) => x._campo && x._campo.id === c.id);
-      misura.font = nodo ? getComputedStyle(nodo).font : '12px serif';
-      const tutto = misura.measureText(c.D).width;
-      const v = misura.measureText(valore).width;
-      const k = Math.max(0, Math.round(c.D.length * (1 - v / tutto)));
+      const [tutto, v] = nodo ? larghezze(nodo, [c.D, valore]) : [c.D.length, valore.length];
+      const k = Math.max(0, Math.floor(c.D.length * (1 - v / tutto) + 0.01));
       return c.D.slice(c.D.length - k);
+    }
+    // Misurate sul foglio: il carattere vero può essere un sostituto del nome scritto nel documento.
+    function larghezze(nodo, testi) {
+      const n = nodo.cloneNode(false);
+      n.style.cssText += ';position:absolute;visibility:hidden;white-space:pre';
+      nodo.after(n);
+      const r = document.createRange();
+      const l = testi.map((t) => { n.textContent = t; r.selectNodeContents(n); return r.getBoundingClientRect().width; });
+      n.remove();
+      return l[0] ? l : testi.map((t) => t.length);
     }
     /** Il campo prende un valore, cambiando solo i caratteri che servono. Dentro un gesto. → dove finisce il valore. */
     function scrivi(P, c, valore) {
