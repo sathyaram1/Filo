@@ -30,7 +30,7 @@
       case 'menuIcone.ordineUso': return $('menuIconeOrdineUso').checked;
       case 'menuIcone.anteprima': return $('menuIconeAnteprimaAccesa').checked;
       case 'menuIcone.anteprimaMs': return opzioniMenuIcone({ anteprimaMs: $('menuIconeAnteprima').value }).anteprimaMs;
-      case 'tastieraSchermo.disposizione':return opzioniTastiera({ disposizione: $('tastieraDisposizione').value }).disposizione;
+      case 'tastieraSchermo.disposizione': return opzioniTastiera({ disposizione: $('tastieraDisposizione').value }).disposizione;
       case 'tastieraSchermo.tasto': return opzioniTastiera({ tasto: $('tastieraTasto').value }).tasto;
       case 'tastieraSchermo.opacita': return opzioniTastiera({ opacita: $('tastieraOpacita').value }).opacita;
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione($('menuRigheSelezione').value);
