@@ -533,6 +533,13 @@ test('tornando indietro la pagina di partenza ha ancora il testo scritto e il pu
     await page.evaluate(() => scrollTo(0, 15));
     await clic(page);
     await expect((await davanti(app, '/tre')).locator('#arrivato')).toBeVisible();
+    // Le parole scritte nel sito passano con la scheda: chi giudica le schede aperte da qui non le manda al modello (#3254).
+    const coperte = await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const m = tm.tabs.find((t) => t.id === tm.activeId).view.webContents._filoScritto;
+      return m ? [...m.parole, ...m.adesso] : [];
+    });
+    expect(coperte).toContain('righe');
     const tornata = await indietro(app);
     await expect(tornata.locator('#campo')).toHaveValue('due righe');
     await expect.poll(() => tornata.evaluate(() => scrollY)).toBe(15);
