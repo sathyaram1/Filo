@@ -154,6 +154,12 @@ test('contratto con testata, commento e tabella: seleziono tutto, leggo il comme
   await page.keyboard.type(',50');
   await expect(page.locator('td')).toHaveText(['Canone', '750,50']);
 
+  // Una parola in grassetto scritta sopra da capo resta in grassetto.
+  await page.getByText('Mario', { exact: true }).dblclick();
+  await page.keyboard.type('Carlo');
+  await expect(page.locator('.dc-p').last()).toHaveText('Il committente Carlo accetta. Fine');
+  await expect(page.getByText('Carlo', { exact: true })).toHaveCSS('font-weight', '700');
+
   await page.keyboard.press('ControlOrMeta+a');
   expect(await page.evaluate(() => String(getSelection()))).toMatch(/^Contratto[\s\S]*Fine\s*$/);
   await page.keyboard.press('Delete');
