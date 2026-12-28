@@ -279,7 +279,7 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
           ingresso: r.uscito.p, uscita: temporaneo, formato: verso, modifiche: cambi, banda, ...(intero ? {} : { da: p.da, a }),
         }), { fermato: v.cancelled, avanza });
       }
-      if (v.cancelled()) { errori.push({ clip: i + 1, frase: `Hai annullato la ${nome}.` }); continue; }
+      if (v.cancelled()) { errori.push({ clip: i + 1, perche: 'Salvataggio annullato', frase: `Hai annullato la ${nome}.` }); continue; }
       let peso = 0;
       try { peso = fs.statSync(temporaneo).size; } catch (_) {}
       if (e.codice !== 0 || !peso) {
