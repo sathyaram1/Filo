@@ -207,7 +207,7 @@ class PesoTest {
             val aperta = giudizio(app, nome, lavoro, mapOf(app to Scelta.USA))
             assertEquals(nome, Scelta.USA to false, aperta.scelta to aperta.fissa)
         }
-        for ((app, nome) in listOf("finta.banca" to "Banca Finta", "com.paypal.android.p2pmobile" to "PayPal", "com.x8bit.bitwarden" to "Bitwarden", "com.android.settings" to "Impostazioni", "com.android.vending" to "Play Store", "red.filo.app" to "Filo")) {
+        for ((app, nome) in listOf("finta.banca" to "Banca Finta", "com.paypal.android.p2pmobile" to "PayPal", "io.metamask" to "MetaMask", "com.ledger.live" to "Ledger Live", "com.bybit.app" to "Bybit", "com.okinc.okex.gp" to "OKX", "com.robinhood.android" to "Robinhood", "com.x8bit.bitwarden" to "Bitwarden", "com.android.settings" to "Impostazioni", "com.android.vending" to "Play Store", "red.filo.app" to "Filo")) {
             val g = giudizio(app, nome, scelte = mapOf(app to Scelta.USA))
             assertEquals(nome, Scelta.MAI to true, g.scelta to g.fissa)
         }
