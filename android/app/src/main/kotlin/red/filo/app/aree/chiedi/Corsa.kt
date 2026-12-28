@@ -50,6 +50,8 @@ internal data class Dati(
     val accettata: Boolean = false,
     val fatti: List<Fatto> = emptyList(),
     val conferme: List<Conferma> = emptyList(),
+    /** Gli argomenti delle ricerche che hanno avuto il sì e non sono ancora finite: riprendendo si fanno per prime. */
+    val accordate: List<String> = emptyList(),
     /** Da quando è ferma: con [Fermo.CONFERMA], da quando si vede la prima delle [conferme]. */
     val fermaDal: Long = 0,
     /** Dopo le conferme il modello deve ancora dire qualcosa. */
