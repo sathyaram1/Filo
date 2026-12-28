@@ -4,6 +4,8 @@
 
 (function (global) {
   'use strict';
+  // Una pagina di Filo lo carica due volte, dal preload e dal suo HTML: la voce del menu resta una.
+  if (global.SN_RIGA_RIFIUTO) return;
 
   const MEMORIA = 'filo_rifiuti_segnalati';
   const MAX_MEMORIA = 200;
