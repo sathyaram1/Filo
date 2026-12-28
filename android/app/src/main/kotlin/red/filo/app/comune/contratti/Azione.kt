@@ -20,6 +20,9 @@ interface Azione {
      */
     val portaFuori: Boolean get() = false
 
+    /** Il suo esito riporta al modello parole scritte da altri: da lì in poi vale come un testo di altri. */
+    val portaDentro: Boolean get() = false
+
     /** L'istante per cui vale, se ce l'ha: a momento passato non si esegue. */
     fun momento(argomenti: JSONObject): Long? = null
 
