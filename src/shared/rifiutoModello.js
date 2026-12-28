@@ -1,19 +1,21 @@
-// Il rifiuto del modello (#2923): riconosce la risposta in cui il modello non fa una cosa per un limite suo, e prepara
-// la riga che lo dice e l'uscita (cercare o aprire da sé). PURA: non apre niente, il clic è dell'utente.
+// Il rifiuto (#2923, #2187): legge il segno con cui il modello dice che non fa una cosa e di chi è il limite, suo o di
+// Filo, e prepara l'uscita e la segnalazione. PURA: la riga sotto la risposta la disegna rigaRifiuto.js.
 // Prove: tests/unit/rifiutoModello.test.mjs, tests/rifiuto-modello.spec.mjs.
 
 (function (global) {
   'use strict';
 
-  // Il segno che il prompt chiede al modello in fondo a un rifiuto (prompts.js, filoChatStatic): non si mostra mai.
-  // Con lui [[chiesto]] e [[discusso]] (#2371.1): se davanti a una mancanza l'utente voleva la cosa o ne ragionava.
-  const SEGNO = /[ \t]*\[\[\s*(?:rifiuto|chiesto|discusso)\s*\]\][ \t]*/gi;
-  const UN_SEGNO = /\[\[\s*(?:rifiuto|chiesto|discusso)\s*\]\]/i;
+  // I segni che il prompt chiede in fondo a un rifiuto (PRINCIPI in prompts.js): [[limite: motivo]] è un limite di Filo,
+  // [[rifiuto: motivo]] del modello. Non si mostrano mai; un segno rimasto aperto in fondo è una risposta tagliata.
+  // Con loro [[chiesto]] e [[discusso]] (#2371.1): se davanti a una mancanza l'utente voleva la cosa o ne ragionava.
+  const SEGNO = /[ \t]*\[\[\s*(?:(?:rifiuto|limite)\s*(?::(?:(?!\]\])[\s\S])*)?|chiesto|discusso)\]\][ \t]*/gi;
+  const UN_RIFIUTO = /\[\[\s*(rifiuto|limite)\s*(?::((?:(?!\]\])[\s\S])*))?(?:\]\]|\]?$)/i;
   const RICHIESTA = /\[\[\s*(chiesto|discusso)\s*\]\]/gi;
-  const RIGA = 'Questo limite viene dal modello in uso, non da una regola di Filo.';
+  const NOMI = ['rifiuto', 'limite', 'chiesto', 'discusso'];
+  const DI = Object.freeze({ limite: 'filo', rifiuto: 'modello' });
 
-  // Senza il segno, un rifiuto si riconosce da un «non posso» insieme al suo motivo di regola: un «non posso» da solo è
-  // quasi sempre una cosa che Filo non sa fare, e quella resta una segnalazione (autoFeedback.js).
+  // Senza il segno la riga non c'è: di chi è il limite lo dice solo il modello. Le parole («non posso» col suo motivo di
+  // regola) servono a non far partire da sola la segnalazione di una mancanza su un rifiuto, che può parlare di una persona.
   const NEGA = new RegExp([
     '\\bnon (?:ti |vi )?(?:posso|possiamo|potrei|riesco a|sono in grado di|mi e (?:possibile|consentito|permesso)|mi sento di|e qualcosa che posso)\\b',
     '\\bpreferisco non\\b', '\\bevito di\\b',
