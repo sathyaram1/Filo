@@ -50,7 +50,7 @@ internal class Chiamata(private val anthropic: Anthropic, private val chiave: Ch
 }
 
 /** Il corpo di una richiesta. L'ordine conta: ciò che non cambia sta davanti, e la memoria di Anthropic lo fa pagare un decimo. */
-internal fun corpo(modello: ModelloClaude, riserva: Riserva, istruzioni: String, strumenti: List<JSONObject>, messaggi: List<JSONObject>): JSONObject = JSONObject()
+internal fun corpo(modello: ModelloClaude, riserva: Riserva, istruzioni: String, strumenti: List<JSONObject>, messaggi: List<JSONObject>, sforzo: String = "medium"): JSONObject = JSONObject()
     .put("model", modello.id)
     .put("max_tokens", riserva.massimoUscita)
     .put("stream", true)
