@@ -116,7 +116,7 @@
   }
 
   const molti = (d) => !!d && (d.quanti == null || d.quanti > SOGLIA);
-  const PERCHE = `Te lo chiedo a ogni livello di autonomia, perché va a più di ${SOGLIA} persone insieme.`;
+  const PERCHE = `Te lo chiedo a ogni livello di autonomia, perché può andare a più di ${SOGLIA} destinatari insieme.`;
   // Al sì vale l'elenco mostrato: uno diverso è un altro invio.
   const uguali = (a, b) => JSON.stringify((a && a.indirizzi) || []) === JSON.stringify((b && b.indirizzi) || []);
 
