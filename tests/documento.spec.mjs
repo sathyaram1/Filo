@@ -137,8 +137,9 @@ test('contratto con testata, commento e tabella: seleziono tutto, leggo il comme
   const cella = (t) => `<w:tc><w:p>${T(t)}</w:p></w:tc>`;
   const page = await apri(app, nuovoFile('contratto.docx', docx(['Contratto',
     `<w:p><w:commentRangeStart w:id="0"/>${T('Consegna entro trenta giorni')}<w:commentRangeEnd w:id="0"/><w:r><w:commentReference w:id="0"/></w:r></w:p>`,
-    `<w:tbl><w:tblGrid><w:gridCol w:w="4000"/><w:gridCol w:w="4000"/></w:tblGrid><w:tr>${cella('Canone')}${cella('750')}</w:tr></w:tbl>`, 'Fine',
-  ], { testata: 'Studio Bianchi', commento: 'Meglio sessanta' })));
+    `<w:tbl><w:tblGrid><w:gridCol w:w="4000"/><w:gridCol w:w="4000"/></w:tblGrid><w:tr>${cella('Canone')}${cella('750')}</w:tr></w:tbl>`,
+    `<w:p>${T('Il committente ')}<w:r><w:rPr><w:b/></w:rPr><w:t>Mario</w:t></w:r>${T(' accetta. Fine')}</w:p>`,
+  ],{ testata: 'Studio Bianchi', commento: 'Meglio sessanta' })));
 
   await page.getByText('Consegna entro trenta giorni').hover();
   await expect(page.getByText('Meglio sessanta')).toBeVisible();
