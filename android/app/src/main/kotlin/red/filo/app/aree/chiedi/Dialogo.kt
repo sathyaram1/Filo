@@ -381,9 +381,11 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
             }
             azione == null -> non("Questa azione non c'è più.", "Non l'ho fatto, adesso non lo so più fare: $inBreve")
             azione.passata(argomenti, domanda.quando, attrezzi.adesso()) -> non("Quel momento è già passato.", "Non l'ho fatto, il momento è già passato: $inBreve")
+            // Può durare, e la rete può mancare: la fa la corsa che riprende, che si vede e si ferma come le altre.
+            azione.nome == CERCA_SUL_WEB -> dati = dati.copy(accordate = dati.accordate + chiesta.argomenti, daDire = true)
             else -> {
                 esegui(azione, argomenti, poiRisponde = false)
-                if (chiesta.resta.isNotEmpty() || azione.costo == Costo.IN_CHAT) dati = dati.copy(daDire = true)
+                if (chiesta.resta.isNotEmpty()) dati = dati.copy(daDire = true)
             }
         }
         when {
