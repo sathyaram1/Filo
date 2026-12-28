@@ -108,7 +108,30 @@ class Copertura(regole: JSONObject) {
         return fatti.take(testi.size) to fatti.drop(testi.size)
     }
 
-    private inner class Campo(grezzo: String, val nome: Boolean, ripasso: Boolean) {
+    /** Una scritta di una schermata. [tasto]: si preme e dice cosa fa, quindi non è un codice anche se è tutta maiuscola. */
+    class Scritta(val testo: String, val tasto: Boolean = false)
+
+    /**
+     * Le scritte di una schermata, in ordine. Una schermata parla di tante cose insieme, e «accedi» o «conferma» ci sono quasi
+     * sempre: un codice è solo quello della scritta che lo nomina, o che le sta accanto da solo.
+     */
+    fun copriSchermata(scritte: List<Scritta?>): List<Coperto> {
+        val campi = scritte.map { s -> s?.let { Campo(it.testo, nome = false, ripasso = false, schermata = true, tasto = it.tasto) } }
+        val pieni = campi.filterNotNull()
+        pieni.forEachIndexed { i, c ->
+            if (c.intero) return@forEachIndexed
+            val accanto = c.daSolo && pieni.subList(maxOf(0, i - ACCANTO), minOf(pieni.size, i + ACCANTO + 1)).any { it.nomina }
+            val nominato = c.nomina || accanto
+            c.copri(nominato || c.vicina, nominato, c.parlaDiAccount)
+            if (!c.trovato && c.passwordSeguita()) c.intero = true
+        }
+        return campi.map { it?.fatto() ?: Coperto(null) }
+    }
+
+    /** Se [testo] nomina una password, una frase di recupero, una chiave: il segreto può essere fatto di parole qualunque. */
+    fun nominaPassword(testo: String): Boolean = password.containsMatchIn(piatto(pulito(testo)))
+
+    private inner class Campo(grezzo: String, val nome: Boolean, ripasso: Boolean, private val schermata: Boolean = false, private val tasto: Boolean = false) {
         // Android accorcia i testi molto prima: uno così lungo non si esamina, e non si scrive.
         var intero = grezzo.length > MASSIMO
         val testo = if (intero) "" else pulito(grezzo).let { if (it.length > MASSIMO) "".also { intero = true } else it }
