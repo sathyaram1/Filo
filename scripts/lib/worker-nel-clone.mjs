@@ -52,9 +52,12 @@ export function preparaPerIlGiro(root, giro, { prepara = preparaClone, avvisa = 
   return prepara(root, giro.indice, { strumentiDa: giro.toolsDir, basePin: giro.toolsDir, soloCollegati: true, installa: false, avvisa });
 }
 
-// Ruoli che non aprono Filo e non lanciano prove: non pagano un'installazione, e se un pacchetto serve se lo installano.
-export const RUOLI_SENZA_PACCHETTI = Object.freeze(['manutentore', 'smistamento', 'perizia', 'risposta', 'halt']);
-const COMANDO_PACCHETTI = `npm ${ARGOMENTI_NPM_CI.join(' ')} && node scripts/ensure-electron.mjs`;
+// Leggono e basta. Il ramo può averlo dettato un feedback ostile, e nel clone c'è il biglietto: codice del ramo eseguito
+// qui consegnerebbe un esito a nome di chi lo giudica (#2302). Quindi niente installazione, nemmeno suggerita.
+export const RUOLI_SOLA_LETTURA = Object.freeze(['secaudit', 'smistamento', 'perizia', 'risposta', 'halt']);
+// Non apre Filo e non lancia prove: non paga un'installazione, e se un pacchetto gli serve se lo installa.
+const RUOLI_SENZA_PACCHETTI = Object.freeze(['manutentore']);
+const COMANDO_PACCHETTI = `npm ${ARGOMENTI_NPM_CI_CLONE.join(' ')}&& node scripts/ensure-electron.mjs`;
 
 /** Lo stesso comando, dalla copia degli strumenti del clone. Restituisce l'exit del figlio. */
 export function rilancia(strumenti, script, args, { env = process.env, spawn = spawnSync } = {}) {
