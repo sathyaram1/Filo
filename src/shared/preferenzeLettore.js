@@ -22,7 +22,7 @@
       aiuto: 'i file .md si aprono impaginati; spenta, come testo',
       keys: ['markdown come pagina', 'markdown impaginato', 'forma del markdown', 'lettore.markdown'] },
     { k: 'lettore.tabella', id: 'lettoreTabella', detto: 'CSV aperto come tabella', si: 'sì', no: 'no, come testo',
-      aiuto: 'i file .csv e .tsv si aprono in tabella; spenta, come testo',
+      aiuto: 'i file .csv e .tsv aperti dall\'Editor si vedono in tabella; spenta, come testo',
       keys: ['csv come tabella', 'forma del csv', 'csv in tabella', 'lettore.tabella'] },
     { k: 'lettore.voci', id: 'lettoreVoci', detto: 'JSON aperto a voci', si: 'sì', no: 'no, come testo',
       aiuto: 'i file .json si aprono a voci che si aprono e si chiudono; spenta, come testo',
