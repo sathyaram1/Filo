@@ -382,6 +382,14 @@
     return true;
   }
   const rigaOra = () => (forma ? forma.riga() : vista.primaInVista());
+  // «Mostra come testo» scelto di nuovo: vince sulla tabella voluta la volta prima, una volta per richiesta.
+  function testoChiesto(r) {
+    file.comeTesto = !!r.chiestoTesto;
+    const s = leggiScelte();
+    if (!r.chiestoTesto || s.testoChiesto === r.chiestoTesto) return false;
+    tieni({ testoChiesto: r.chiestoTesto, comeTesto: s.comeTesto || undefined });
+    return true;
+  }
   function cambiaForma() {
     const dove = Math.max(1, rigaOra());
     const verso = mostrata ? '' : tipo;
