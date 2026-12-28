@@ -20,8 +20,8 @@
     ['iban', /^(?:iban|codice iban|coordinate bancarie iban)$/],
   ];
   const SOLITI = new Set([...STESSI.map(([n]) => n), 'nome', 'cognome', 'provincia', 'cittadinanza', 'nazionalita', 'professione', 'ragione sociale', 'pec', 'carta d identita', 'documento d identita']);
-  // Segreti e soldi non si ricordano, e una firma non è un dato.
-  const MAI = /\b(password|pin|puk|cvv|cvc|otp|codice (?:di )?sicurezza|carta di credito|numero (?:della )?carta|firma|firmato|signature)\b/;
+  // Una firma non è un dato. Segreti e numeri di carta li ferma chi salva (services/documentiAperti.js).
+  const MAI = /\b(firma|firmato|signature)\b/;
   const OGGI = /^(?:data|in data|data odierna|addi|li|lo|date)$/;
   const CARTA = /^(?:\d[ -]?){13,19}$/;
 
