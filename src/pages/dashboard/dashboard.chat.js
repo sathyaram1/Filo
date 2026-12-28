@@ -432,37 +432,16 @@ function notaFermata(frase, vicino) {
   else bubblesEl.appendChild(nota);
 }
 
-// #2923 — sotto un rifiuto del modello: la riga che dice di chi è il limite e il bottone che l'utente preme da sé.
-// L'indirizzo nasce dalle sue parole (src/shared/rifiutoModello.js), e si apre come scritto da lui nella barra.
+// #2923 — la riga sotto un rifiuto (src/shared/rigaRifiuto.js). L'indirizzo nasce dalle parole dell'utente, e si apre
+// come scritto da lui nella barra.
 function uscitaDelRifiuto(bolla, dato) {
-  const R = self.SN_RIFIUTO_MODELLO;
-  const u = R && dato ? R.uscita(dato.parole) : null;
-  if (!bolla || !u || bolla.querySelector('.dash-rifiuto')) return;
-  const box = document.createElement('div');
-  box.className = 'dash-rifiuto';
-  const riga = document.createElement('div');
-  riga.className = 'dash-rifiuto-riga';
-  riga.textContent = R.RIGA;
-  const fila = document.createElement('div');
-  fila.className = 'dash-bubble-actions';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'dash-action-btn dash-rifiuto-btn';
-  btn.dataset.uscita = u.tipo;
-  btn.textContent = u.etichetta;
-  btn.title = u.titolo;
-  // Un doppio clic apre una scheda sola; chiusa quella, il bottone riapre.
-  btn.addEventListener('click', async () => {
-    if (btn.disabled) return;
-    btn.disabled = true;
-    let r = null;
-    try { r = await send({ type: MSG.OPEN_URL, url: u.url, parole: [dato.parole], via: 'rifiuto_modello' }); } catch (_) {}
-    if (r && r.aperto === false && r.frase) notaFermata(r.frase, btn);
-    setTimeout(() => { btn.disabled = false; }, 1500);
+  window.SN_RIGA_RIFIUTO.metti(bolla, dato, {
+    classe: 'dash-action-btn',
+    apri: async (u, d, btn) => {
+      const r = await send({ type: MSG.OPEN_URL, url: u.url, parole: [d.parole], via: 'rifiuto_modello' });
+      if (r && r.aperto === false && r.frase) notaFermata(r.frase, btn);
+    },
   });
-  fila.appendChild(btn);
-  box.append(riga, fila);
-  bolla.appendChild(box);
 }
 
 // #3487 — sotto «Arriva con l'aggiornamento»: il tasto che aggiorna. Se serve lo dice il main ogni volta: una chat riaperta
