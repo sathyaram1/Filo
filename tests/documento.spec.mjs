@@ -68,9 +68,9 @@ const CAMPI_ODT = [
   '<text:p>Provincia: <text:placeholder text:placeholder-type="text">&lt;la provincia&gt;</text:placeholder></text:p>'];
 
 async function compilaCorreggiRiapri(app, nome, fai, campi) {
-  const righe = [...RIGHE, ...campi];
+  const righe = [...RIGHE, ...campi, 'Email: ........................................'];
   const originale = fai(righe);
-  const percorso = nuovoFile(nome, originale);
+  let percorso = nuovoFile(nome, originale);
   let page = await apri(app, percorso);
   const riga = (i) => page.locator('.dc-p').nth(i);
 
