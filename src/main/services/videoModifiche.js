@@ -109,8 +109,8 @@ function argomentiLavoro({ ingresso, uscita, rapporto = '' }) {
   const videoOk = /^(h264|vp9|av1)\b/i.test(video) && /yuvj?420p\b/i.test(video) && !/420p10|High 10/i.test(video);
   const audioOk = /^(aac|mp3|opus|flac)\b/i.test(audio);
   return [
-    '-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-progress', 'pipe:1', '-protocol_whitelist', 'file', '-i', ingresso,
-    '-map', '0:v:0', '-map', '0:a:0?',
+    '-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-progress', 'pipe:1', ...SOLO_IL_FILE, '-i', ingresso,
+    '-map', '0:v:0','-map', '0:a:0?',
     ...(videoOk ? ['-c:v', 'copy'] : ['-vf', "scale='if(gt(iw,ih),min(1920,iw),-2)':'if(gt(iw,ih),-2,min(1920,ih))',crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-g', '60', '-pix_fmt', 'yuv420p']),
     ...(audioOk ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '160k', '-ac', '2']),
     '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', uscita,
