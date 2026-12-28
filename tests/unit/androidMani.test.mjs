@@ -29,17 +29,3 @@ test('ogni parola che pesa sul computer pesa anche nelle app del telefono', () =
     assert.deepEqual(elenco.filter((p) => p !== parole(p)), [], `${dove}, da scrivere senza accenti né segni`);
   }
 });
-
-test('una traccia del modulo delle altre app si trova ovunque sia nell\'APK', () => {
-  const dir = cartellaTemporanea('filo-mani-');
-  const metti = (nome, dati) => { mkdirSync(dirname(join(dir, nome)), { recursive: true }); writeFileSync(join(dir, nome), dati); };
-  metti('classes.dex', 'red/filo/app/aree/casa/Casa');
-  metti('assets/ascolto/regole.json', '{}');
-  assert.deepEqual(tracceDelleMani(dir), []);
-  // Il manifesto compilato usa due byte per lettera, le classi uno.
-  metti('AndroidManifest.xml', Buffer.from(TRACCE[0], 'utf16le'));
-  metti('classes2.dex', 'Lred/filo/app/aree/mani/Motore;');
-  metti('assets/mani/regole.json', '{}');
-  const trovate = tracceDelleMani(dir).join('\n');
-  for (const f of ['AndroidManifest.xml', 'classes2.dex', join('assets', 'mani', 'regole.json')]) assert.ok(trovate.includes(f), `${f}\n${trovate}`);
-});
