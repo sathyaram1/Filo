@@ -73,7 +73,8 @@
       ? ['\n\nCon OK Filo potrà usare questa applicazione anche le prossime volte; i gesti che cambiano qualcosa te li chiede '
         + 'comunque. Lo cambi in Preferenze, alla voce Altre applicazioni.']
       : [];
-    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), ...perche, ...prima];
+    if (!global.SN_DESTINATARI && typeof require === 'function') require('./destinatari.js');
+    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), ...global.SN_DESTINATARI.parti(x.destinatari), ...perche, ...prima];
   }
   // `x.da` (#783): da dove viene il testo, [{ testo, nome? }] scritto dal main con le provenienze della porta delle uscite.
   // I nomi (applicazione, finestra, file) li ha scritti altri: stanno in una citazione, come applicazione e finestra.
