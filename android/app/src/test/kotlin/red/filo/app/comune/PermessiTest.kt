@@ -123,11 +123,14 @@ class PermessiTest {
 
     @Test
     fun `chi apre tutti i file apre anche le foto, ma non quelle a cui ha detto no`() {
-        ShadowEnvironment.setIsExternalStorageManager(true)
+        fun tuttiIFile(aperti: Boolean) = shadowOf(app.getSystemService(AppOpsManager::class.java))
+            .setMode("android:manage_external_storage", Process.myUid(), app.packageName, if (aperti) AppOpsManager.MODE_ALLOWED else AppOpsManager.MODE_ERRORED)
+        tuttiIFile(true)
         assertEquals("non si chiede due volte", StatoPermesso.DATO, chiedi(Permesso.FOTO) { assertNull(shadowOf(it).lastRequestedPermission) })
-        ShadowEnvironment.setIsExternalStorageManager(false)
+        tuttiIFile(false)
         chiedi(Permesso.FOTO) { it.rispondi(false, Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) }
-        ShadowEnvironment.setIsExternalStorageManager(true)
+        tuttiIFile(true)
+        assertEquals(StatoPermesso.DATO, permessi.stato(Permesso.FOTO_E_FILE))
         assertEquals(StatoPermesso.NEGATO, permessi.stato(Permesso.FOTO))
     }
 
