@@ -374,7 +374,11 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
             nelFilo(frase)
         }
         when {
-            !si -> non("L'utente ha detto no: non riproporlo.", "Non l'ho fatto: $inBreve")
+            !si -> {
+                non("L'utente ha detto no: non riproporlo.", "Non l'ho fatto: $inBreve")
+                // Senza cercare, la domanda vuole ancora una risposta.
+                if (azione?.costo == Costo.IN_CHAT) dati = dati.copy(daDire = true)
+            }
             azione == null -> non("Questa azione non c'è più.", "Non l'ho fatto, adesso non lo so più fare: $inBreve")
             azione.passata(argomenti, domanda.quando, attrezzi.adesso()) -> non("Quel momento è già passato.", "Non l'ho fatto, il momento è già passato: $inBreve")
             else -> {
