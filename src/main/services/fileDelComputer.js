@@ -416,7 +416,7 @@ const perIlLettore = async (g) => !!(g && g.percorso && (g.ok || g.motivo === 't
 async function apriNelLettore(percorso, win, opz) {
   if (!win || win.isDestroyed?.() || !win._filoTabs || !percorso) return false;
   if (require('./documentRead').percorsoDiRete(percorso) || require('./datiFilo').dentro(percorso)) return false;
-  if (!(await nelLettore(percorso, opz))) return false;
+  if (await require('./fogli').inFilo(percorso) || !(await nelLettore(percorso, opz))) return false;
   return (await require('./fileCodice').apriInSchede([percorso], win, { avvisa: false })).aperti.length > 0;
 }
 
