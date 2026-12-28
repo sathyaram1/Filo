@@ -128,7 +128,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             combine(bozza.contenuto, giro) { c, _ -> c }.collectLatest { c ->
                 val righe = righe(c)
                 // Insieme, o le righe si sposterebbero sotto il dito quando arrivano le seconde.
-                _righe.value = if (righe.esito == null) righe else Righe(c, righe.esito.con(chiediAlleFonti(c.testo)), righe.proponiPersone)
+                _righe.value = if (righe.esito == null) righe else Righe(c, righe.esito.con(chiediAlleFonti(c.testo)), righe.proponiPersone, trovate = righe.trovate)
             }
         }
         servizi.ambito.launch(Dispatchers.Main) { bozza.contenuto.collect(::cambiato) }
@@ -161,13 +161,31 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     private val Allegato.nomeDelFile get() = (this as? Allegato.File)?.nome ?: (this as? Allegato.Immagine)?.nome
 
+    /** Chi ha troppe cose per la tabella le cerca da sé: il filo. Una lettera sola le troverebbe quasi tutte. */
+    private suspend fun chiediAlleFonti(testo: String): List<VoceDiRicerca> {
+        val nascoste = tabella.pronto.value?.abitudini?.nascoste.orEmpty()
+        val trovate = if (testo.trim().length < 2 || testo.length > TESTO_LUNGO) emptyList() else servizi.aree.fonti.flatMap { fonte ->
+            try {
+                fonte.cerca(testo)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Ricerca", "Non cercato in ${fonte.nome}", e)
+                emptyList()
+            }
+        }.filter { it.id !in nascoste }
+        dalleFonti = testo to trovate
+        return trovate
+    }
+
     private fun ultime(pronto: Pronto) = pronto.voci.filter { it.id !in pronto.abitudini.nascoste }
         .mapNotNull { v -> pronto.abitudini.ultimaVolta(v)?.let { v to it } }.sortedByDescending { it.second }.take(ULTIME).map { it.first }
 
     private fun cambiato(c: Bozza.Contenuto) {
         // Un risultato lasciato sulla barra è l'argomento della domanda; le lettere servivano solo a trovarlo.
         if (c.testo.isNotBlank() && c.allegati.isNotEmpty()) {
-            val trovati = tabella.pronto.value?.motore?.cerca(c.testo)?.risultati.orEmpty().filter { it.legame != Legame.NELLA_FRASE }.map { it.voce }
+            val altrove = dalleFonti.takeIf { it.first == c.testo }?.second.orEmpty()
+            val trovati = tabella.pronto.value?.motore?.cerca(c.testo)?.con(altrove)?.risultati.orEmpty().filter { it.legame != Legame.NELLA_FRASE }.map { it.voce }
             if ((trovati + trovatore?.cerca(c.testo)?.voci.orEmpty()).any { eAllegata(it, c.allegati) }) return bozza.scrivi("")
         }
         if (c.testo.isBlank()) {
@@ -216,7 +234,6 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     /** [modo]: un altro modo di raggiungere una persona, scelto dal menu. */
     fun apri(voce: VoceDiRicerca, modo: Modo? = null) {
-        val postiSotto = servizi.navigazione.pila.value.size.takeIf { voce.apri is Apertura.Schermata }
         val trovatore = delTrovatore(voce)
         if (trovatore != null) {
             if (!trovatore.apri(voce)) return
@@ -231,6 +248,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             is Apertura.Scorciatoia -> servizi.app.segnaAperta(come.pacchetto)
             else -> Unit
         }
+        // Contati dopo: da un punto del filo a un altro la pila non cresce.
+        val postiSotto = (servizi.navigazione.pila.value.size - 1).takeIf { voce.apri is Apertura.Schermata }
         val sbagliata = tornata?.voce?.takeIf { it.id != voce.id }
         val conLeLettere = tornata?.testo.takeIf { sbagliata != null }
         val testo = bozza.prendi().testo

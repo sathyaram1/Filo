@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "56b152efbf686c5b1c0954664197617c",
+    "identityHash": "8b52c6c8d9ce853ff81703ecae8be00e",
     "entities": [
       {
         "tableName": "eventi",
@@ -700,44 +700,44 @@
         }
       },
       {
-        "tableName": "testi_dei_file",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `modificato` INTEGER NOT NULL, `dimensione` INTEGER NOT NULL, `testo` TEXT, PRIMARY KEY(`id`))",
+        "tableName": "eventi_cercati",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`eventi`)",
         "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "modificato",
-            "columnName": "modificato",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "dimensione",
-            "columnName": "dimensione",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
           {
             "fieldPath": "testo",
             "columnName": "testo",
-            "affinity": "TEXT"
+            "affinity": "TEXT",
+            "notNull": true
           }
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
+          "columnNames": []
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "unicode61",
+          "tokenizerArgs": [
+            "remove_diacritics=2"
+          ],
+          "contentTable": "eventi",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_BEFORE_UPDATE BEFORE UPDATE ON `eventi` BEGIN DELETE FROM `eventi_cercati` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_BEFORE_DELETE BEFORE DELETE ON `eventi` BEGIN DELETE FROM `eventi_cercati` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_AFTER_UPDATE AFTER UPDATE ON `eventi` BEGIN INSERT INTO `eventi_cercati`(`docid`, `testo`) VALUES (NEW.`rowid`, NEW.`testo`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_eventi_cercati_AFTER_INSERT AFTER INSERT ON `eventi` BEGIN INSERT INTO `eventi_cercati`(`docid`, `testo`) VALUES (NEW.`rowid`, NEW.`testo`); END"
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '56b152efbf686c5b1c0954664197617c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8b52c6c8d9ce853ff81703ecae8be00e')"
     ]
   }
 }

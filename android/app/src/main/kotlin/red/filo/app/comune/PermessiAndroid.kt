@@ -34,6 +34,18 @@ import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 
+<<<<<<< origin/main
+/** Il nome che ha per Android, se si dà con un sì e non in una sua pagina. «Cancella tutto» restituisce questi. */
+internal fun Permesso.diAndroid(): String? = when (this) {
+    Permesso.PERSONE -> Manifest.permission.READ_CONTACTS
+    Permesso.CALENDARIO -> Manifest.permission.READ_CALENDAR
+    Permesso.FOTOCAMERA -> Manifest.permission.CAMERA
+    Permesso.MICROFONO -> Manifest.permission.RECORD_AUDIO
+    Permesso.FOTO_E_FILE -> Manifest.permission.READ_EXTERNAL_STORAGE.takeIf { Build.VERSION.SDK_INT < 30 }
+    Permesso.FOTO -> if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
+    Permesso.AVVISI -> Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= 33 }
+    else -> null
+=======
 /** I nomi che ha per Android, se si dà con un sì e non in una sua pagina: si chiedono insieme. «Cancella tutto» restituisce questi. */
 internal fun Permesso.diAndroid(): List<String> = when (this) {
     Permesso.PERSONE -> listOf(Manifest.permission.READ_CONTACTS)
@@ -48,6 +60,7 @@ internal fun Permesso.diAndroid(): List<String> = when (this) {
     Permesso.FOTO_E_FILE -> if (Build.VERSION.SDK_INT < 30) listOf(Manifest.permission.READ_EXTERNAL_STORAGE) else emptyList()
     Permesso.AVVISI -> if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
     else -> emptyList()
+>>>>>>> ORIG_HEAD
 }
 
 /** Quello che resta dato quando si scelgono solo alcune foto: da solo non è il permesso intero. */
@@ -144,7 +157,13 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     private fun haDaAndroid(nome: String) = ContextCompat.checkSelfPermission(contesto, nome) == PackageManager.PERMISSION_GRANTED
 
     private fun dato(permesso: Permesso): Boolean {
+<<<<<<< origin/main
+        // Chi ha già aperto tutti i file ha aperto anche le foto.
+        if (permesso == Permesso.FOTO && dato(Permesso.FOTO_E_FILE)) return true
+        permesso.diAndroid()?.let { return ContextCompat.checkSelfPermission(contesto, it) == PackageManager.PERMISSION_GRANTED }
+=======
         permesso.diAndroid().ifEmpty { null }?.let { nomi -> return (nomi - SOLO_ALCUNE).all(::haDaAndroid) }
+>>>>>>> ORIG_HEAD
         return when (permesso) {
             Permesso.AVVISI -> NotificationManagerCompat.from(contesto).areNotificationsEnabled()
             // Finché la memoria non è montata, Android qui lancia invece di dire di no.

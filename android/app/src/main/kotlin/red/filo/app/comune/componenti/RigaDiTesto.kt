@@ -59,8 +59,13 @@ fun RigaDiTesto(
     menu: Menu? = null,
     /** Su quante righe va a capo prima di tagliarsi: di più dove il testo dice cosa fare. */
     righe: Int = 2,
+<<<<<<< origin/main
+    /** Il pezzo di [testo] che si deve vedere per primo. */
+    evidenza: String? = null,
+=======
     /** Il nome di un file: se è lungo si taglia nel mezzo, e l'estensione si legge. Quello intero lo porta il [menu]. */
     nomeDiFile: Boolean = false,
+>>>>>>> ORIG_HEAD
     /** Se si può mandare via spingendola di lato. */
     alVia: (() -> Unit)? = null,
     /** Nullo se non fa niente: allora non sembra toccabile. */
@@ -87,8 +92,12 @@ fun RigaDiTesto(
     ) {
         if (icona != null) Image(icona, contentDescription = null, Modifier.size(32.dp))
         Column(Modifier.weight(1f)) {
+<<<<<<< origin/main
+            BasicText(testo.con(evidenza), style = (if (comando) Tema.testoComando else Tema.testo).sulloSfondo(), maxLines = if (intera) Int.MAX_VALUE else righe, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
+=======
             if (nomeDiFile) SenzaIlMezzo(testo, Tema.testo.sulloSfondo(), righe)
             else BasicText(testo, style = (if (comando) Tema.testoComando else Tema.testo).sulloSfondo(), maxLines = if (intera) Int.MAX_VALUE else righe, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
+>>>>>>> ORIG_HEAD
             if (sotto != null) BasicText(sotto, style = Tema.testoTenue.sulloSfondo(), maxLines = if (intera) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, onTextLayout = { sottoTagliato = it.hasVisualOverflow })
         }
         if (valore != null) BasicText(valore, Modifier.alPiuMeta(), style = Tema.testoTenue.copy(textAlign = TextAlign.End))

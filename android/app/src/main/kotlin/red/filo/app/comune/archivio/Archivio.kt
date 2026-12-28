@@ -19,7 +19,12 @@ import kotlinx.coroutines.Dispatchers
     entities = [
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
-        RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaTestoDiFile::class,
+        RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
+<<<<<<< origin/main
+        RigaCodice::class, RigaGiornoQr::class,
+=======
+        RigaTestoDiFile::class,
+>>>>>>> ORIG_HEAD
     ],
 )
 abstract class Archivio : RoomDatabase() {
@@ -31,10 +36,14 @@ abstract class Archivio : RoomDatabase() {
     abstract fun frasi(): TabellaFrasi
     abstract fun spesa(): TabellaSpesa
     abstract fun ascolto(): TabellaAscolto
+<<<<<<< origin/main
+    abstract fun codici(): TabellaCodici
+=======
     abstract fun testiDeiFile(): TabellaTestiDeiFile
+>>>>>>> ORIG_HEAD
 
     companion object {
-        const val VERSIONE = 4
+        const val VERSIONE = 5
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -56,8 +65,19 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("CREATE TABLE IF NOT EXISTS tempi_ascolto (cosa TEXT NOT NULL, schermoAcceso INTEGER NOT NULL, quante INTEGER NOT NULL, somma INTEGER NOT NULL, massimo INTEGER NOT NULL, PRIMARY KEY(cosa, schermoAcceso))")
                 execSQL("CREATE TABLE IF NOT EXISTS giorni_notifiche (giorno TEXT NOT NULL, evento INTEGER NOT NULL, quando INTEGER NOT NULL, titolo TEXT NOT NULL, PRIMARY KEY(giorno))")
             },
+            // L'indice delle parole del filo. Ciò che lo tiene pari con gli eventi (i trigger) lo rimette Room dopo ogni passo.
             passo(3) {
+                execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `eventi_cercati` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`eventi`)")
+                execSQL("INSERT INTO `eventi_cercati`(`eventi_cercati`) VALUES('rebuild')")
+            },
+            passo(4) {
+<<<<<<< origin/main
+                execSQL("CREATE TABLE IF NOT EXISTS codici_letti (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quando INTEGER NOT NULL, giorno TEXT NOT NULL, da TEXT NOT NULL, testo TEXT NOT NULL, fatto TEXT)")
+                execSQL("CREATE INDEX IF NOT EXISTS index_codici_letti_giorno ON codici_letti (giorno)")
+                execSQL("CREATE TABLE IF NOT EXISTS giorni_qr (giorno TEXT NOT NULL, accensioni INTEGER NOT NULL, conQr INTEGER NOT NULL, millis INTEGER NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
+=======
                 execSQL("CREATE TABLE IF NOT EXISTS testi_dei_file (id INTEGER NOT NULL, modificato INTEGER NOT NULL, dimensione INTEGER NOT NULL, testo TEXT, PRIMARY KEY(id))")
+>>>>>>> ORIG_HEAD
             },
         )
 

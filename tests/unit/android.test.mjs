@@ -152,10 +152,47 @@ test('nel file dei dati non resta nessuna chiave che il Filo per computer sa ric
   assert.ok(telefono.includes(intestazione), intestazione);
 });
 
+<<<<<<< origin/main
+test('file e foto si leggono su ogni Android: prima il permesso vecchio, dal 13 quello delle immagini', () => {
+  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
+  assert.match(manifesto, /android\.permission\.READ_MEDIA_IMAGES"/);
+});
+
+test('un indirizzo letto da un QR ha gli stessi avvisi che avrebbe sul PC', () => {
+  const kotlin = leggi('android/app/src/main/kotlin/red/filo/app/aree/qr/Elenchi.kt');
+  const elenco = (nome) => [...kotlin.split(`val ${nome}`)[1].split('\n)')[0].split('/**')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+  const { ACCORCIATORI, RIMANDI, TRACCIATORI, tipo } = require('../../src/main/services/safebrowse/rimandi.js');
+  const { BRANDS } = require('../../src/main/services/safebrowse/brands.js');
+  const { MAP } = require('../../src/main/services/safebrowse/confusables.js');
+  assert.deepEqual(elenco('ACCORCIATORI'), [...ACCORCIATORI].sort());
+  assert.deepEqual(elenco('MARCHI'), [...new Set(BRANDS.map((b) => b.token))].sort());
+  const locali = leggi('src/shared/linkSospetto.js').match(/TLD_LOCALI = new Set\(\[([^\]]+)\]/)[1];
+  assert.deepEqual(elenco('PAESI_CON_ALTRE_LETTERE'), [...locali.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort());
+  // In un indirizzo già letto dal browser queste non ci possono essere.
+  const nelNome = [...MAP].filter(([da]) => !/[|$@\uff00-\uffef]/.test(da)).map((c) => c.join('').normalize('NFC')).sort();
+  assert.deepEqual(elenco('SEMBRANO').join('').split(' ').sort(), nelNome);
+  const rimandi = (nome) => [...kotlin.split(`val ${nome}`)[1].split('\n)')[0].matchAll(/Rimando\("""(.+?)""", """(.+?)"""((?:, "\w+")*)\)/g)].map(([, host, path, p]) => [host, path, ...p.matchAll(/\w+/g)].flat());
+  const nostri = (elenco) => elenco.map((r) => [r.host.source, r.path.source, ...r.param || []].map((s) => s.replaceAll('\\/', '/')));
+  assert.deepEqual(rimandi('RIMANDI'), nostri(RIMANDI));
+  assert.deepEqual(rimandi('TRACCIATORI'), nostri(TRACCIATORI));
+
+  // Elenchi uguali non bastano: gli stessi indirizzi devono avere lo stesso giudizio. Quello del telefono lo controlla `MosseTest`.
+  const { imitano, sinceri, rimandi: portano, nascosti, qualunque } = JSON.parse(leggi('android/app/src/test/resources/indirizzi.json'));
+  const { imitazione } = require('../../src/main/services/safebrowse/engine.js');
+  for (const h of imitano) assert.equal(imitazione(`https://${h}/`)?.somiglia, true, h);
+  for (const h of sinceri) assert.equal(imitazione(`https://${h}/`), null, h);
+  for (const [u, dove] of Object.entries(portano)) assert.equal(new URL(tipo(u)?.destinazione || 'https://nessuna').hostname, dove, u);
+  for (const u of nascosti) assert.equal(tipo(u)?.tipo, 'accorciato', u);
+  for (const u of qualunque) assert.equal(tipo(u), null, u);
+  const provati = [...Object.keys(portano), ...nascosti].map((u) => new URL(u));
+  for (const r of [...RIMANDI, ...TRACCIATORI]) assert.ok(provati.some((u) => r.host.test(u.hostname) && r.path.test(u.pathname)), `nessuna prova per ${r.host}`);
+=======
 test('sui telefoni prima di Android 13 foto e file si leggono con il loro permesso, su Android 10 come su quelli prima', () => {
   const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
   assert.ok(manifesto.includes('android:requestLegacyExternalStorage="true"'));
+>>>>>>> ORIG_HEAD
 });
 
 test('il nome fra le voci di un testo selezionato è quello del menu di Filo', () => {
