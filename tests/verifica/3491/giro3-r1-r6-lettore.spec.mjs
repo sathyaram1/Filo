@@ -1,4 +1,4 @@
-// Giro 2: voci del tasto destro su un video del computer, salvataggio appena aperto, copia tenuta a sito giù, figurina
+// Giro 3 (gli stessi rilievi del giro 2, ancora aperti): voci del tasto destro su un video del computer, salvataggio appena aperto, copia tenuta a sito giù, figurina
 // di un video ruotato, stato dato alla chat, frase sulle cose rimaste fuori.
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
