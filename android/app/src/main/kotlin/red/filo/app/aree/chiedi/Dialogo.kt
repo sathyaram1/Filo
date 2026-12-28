@@ -297,7 +297,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         }
         manca(azione, argomenti)?.let { return no("Non eseguita, manca: $it.") }
         if (azione.passata(argomenti, domanda.quando, attrezzi.adesso())) return no("Non eseguita: quel momento è già passato. Dillo all'utente.")
-        val regola = regola(azione, diAltriQui, dati.diAltri)
+        val regola = regolaDi(azione, argomenti, diAltriQui)
         val tardi = azione.soloSubito && attrezzi.adesso() - domanda.quando > Contesto.IN_RITARDO
         return when {
             regola == Regola.MAI -> no("Non eseguita: dopo un testo scritto da altri questa azione non si può fare. Dillo all'utente.")
