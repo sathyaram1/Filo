@@ -270,7 +270,7 @@ async function azioneComandaVideo(action, { sender }) {
   if (!c.ok) return no(c.frase);
   const r = await Lettore.comanda(a, c.comando);
   if (!r.ok) return no(r.frase || 'il lettore non ci è riuscito');
-  return { executed: true, kept: true, output: Lettore.perLaChat(a, c.comando, r) };
+  return { executed: true, kept: true, output: Lettore.perLaChat(c.comando, r) };
 }
 
 async function azioneMostraScheda(action, { sender, schedeViste }) {
