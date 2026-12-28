@@ -490,6 +490,9 @@
       return out;
     }
 
+    // Senza nemmeno un paragrafo non ci sarebbe dove scrivere.
+    if (!paragrafi().length) corpo.append(xml.createElementNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0', 'text:p'));
+
     const rileggi = () => {
       sezioni.length = 0;
       sezionePer.clear();
