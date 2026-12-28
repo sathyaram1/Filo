@@ -98,6 +98,9 @@ internal class ServerFinto : AutoCloseable {
                 scritti.chunked(7).map { evento("content_block_delta").put("delta", JSONObject().put("type", "input_json_delta").put("partial_json", it)) } + evento("content_block_stop")
         }
 
+        /** Il modello vuole cercare [frase]: cerca Filo, e la richiesta dopo è quella di chi legge le pagine ([ricerca], [trovato]). */
+        fun vuoleCercare(frase: String, id: String = "toolu_cerca") = azione(CERCA_SUL_WEB, mapOf("frase" to frase), id = id)
+
         fun ricerca(cosa: String) = listOf(
             evento("content_block_start").put("content_block", JSONObject().put("type", "server_tool_use").put("id", "srv").put("name", "web_search").put("input", JSONObject())),
             evento("content_block_delta").put("delta", JSONObject().put("type", "input_json_delta").put("partial_json", JSONObject().put("query", cosa).toString())),
