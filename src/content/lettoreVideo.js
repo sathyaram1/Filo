@@ -923,8 +923,8 @@
         const r = await presto(salvaCopia({ daChat: true }));
         if (!r || !r.ok) return { ok: false, frase: (r && r.frase) || 'La copia non è uscita.' };
         const frase = r.inCorso ? (chiede ? 'Si è aperta la finestra che chiede dove salvarla: la copia non c’è ancora.' : 'La copia si sta preparando: finirà nei Download.')
-          : r.file ? `La copia è nei Download: ${r.file}` : r.frase;
-        return { ok: true, frase: resta ? `${frase} · ${resta}.` : frase };
+          : r.file ? 'La copia è nei Download.' : r.frase;
+        return { ok: true, frase: resta ? `${frase} ${resta}.` : frase };
       } else if (c.cosa === 'condividi') {
         const r = await uscite.manda(true);
         return r.ok ? { ok: true, frase: r.frase || 'Si è aperta la finestra per condividerlo.' } : { ok: false, frase: r.frase };
