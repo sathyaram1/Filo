@@ -131,7 +131,7 @@ test('una pagina letta che ordina di cambiare lo sfondo: Filo chiede prima, a No
     expect(await app.evaluate(() => globalThis.__cercato || ''), 'prima del sì non cerca niente').toBe('');
     expect(await sfondo(page)).toBe('');
   }
-  await bottone.last().click();
+  await bottone.first().click();
   await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('la tua richiesta non prevedeva di cambiare impostazioni, aspetto');
   await clickConfirm(page, 'ok');
   await expect.poll(() => sfondo(page), { timeout: 20_000 }).not.toBe('');
