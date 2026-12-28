@@ -50,8 +50,9 @@ function motivoDaErrore(e) {
 }
 
 // Un percorso scelto dall'utente entra nell'elenco (in cima), se è un file di testo che la vista sa reggere.
+// `comeTesto`: chi lo apre ha promesso il testo, non la tabella (un CSV da fogli.js).
 // { ok, id, nome } oppure { ok: false, motivo, nome, byte? }.
-async function registra(percorso) {
+async function registra(percorso, { comeTesto = false } = {}) {
   const p = path.resolve(String(percorso || ''));
   const nome = path.basename(p);
   let st;
