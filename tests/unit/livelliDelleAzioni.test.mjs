@@ -34,6 +34,7 @@ const CASI = [
   { operazione: 'crea' },
   { operazione: 'elimina' },
   { _daSola: true },
+  { cosa: 'fotogramma' },
 ];
 
 // «campo|costi visti sui casi»: le azioni.
