@@ -160,6 +160,7 @@
     out.push(...destinatari().parti(chiRiceve(a)));
     return out;
   }
+  const chiRiceve = (a) => destinatari().delComando(String((a && (a.comando ?? a.command ?? a.cmd)) || ''));
   function cancellaColComando(a) {
     const C = global.SN_CMD_CLASSIFY;
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
