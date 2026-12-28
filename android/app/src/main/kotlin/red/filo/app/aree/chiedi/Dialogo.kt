@@ -166,16 +166,12 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
                     accorcia()
                     return Stop(Fermo.TRONCA)
                 }
-                "pause_turn" -> {
-                    pronto.messaggi += messaggio("assistant", fine.contenuto.oggetti())
-                    // Ciò che ha trovato cercando si ripaga alla chiamata dopo: senza, la prenotazione starebbe sotto il vero.
-                    pronto.ingresso = fine.uso.ingresso + fine.uso.uscita
-                }
                 "tool_use" -> {
                     val esiti = agisci(fine)
                     if (dati.conferme.isNotEmpty()) return Stop(Fermo.CONFERMA)
                     if (!dati.daDire) return null
                     salva(dati.copy(aCapo = testo.isNotBlank(), daDire = false))
+                    guastoCercando?.let { return stop(it) }
                     pronto.messaggi += messaggio("assistant", fine.contenuto.oggetti())
                     pronto.messaggi += messaggio("user", esiti)
                     pronto.ingresso = fine.uso.ingresso + fine.uso.uscita + esiti.sumOf { tokenDi(it.toString()).alMassimo }
