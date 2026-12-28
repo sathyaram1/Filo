@@ -136,6 +136,33 @@ for (const [pagina, cosa] of [['/ancora', 'un «Avanti» fatto da un link'], ['/
   });
 }
 
+test('una mail a molti da un sito di posta: una conferma sola che dice quanti e chi, e con un destinatario in più dopo il sì non parte', async ({ app }) => {
+  const s = await server();
+  try {
+    await home(app);
+    await livelloAutonomia(app, 'automatico');
+    const url = `${s.base}/posta`;
+    const letta = await aperta(app, url);
+    const invia = numero(letta, /\[(\d+) pulsante\] Invia/);
+    const r = await esegui(app, { type: 'CLICCA', url, elemento: invia });
+    expect(s.ricevuti, 'niente parte senza il sì').toEqual([]);
+    expect(r.needsConfirm).toBeTruthy();
+    expect(r.describe).toContain('8 destinatari, 7 in copia nascosta, 1 in vista');
+    expect(r.describe).toContain('genitore7@posta.example');
+    expect(r.describe, 'né chi scrive né un indirizzo nel testo').not.toMatch(/segreteria@|scuola@/);
+
+    await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) campo «Destinatari in Ccn»/), testo: 'altro@posta.example' });
+    expect((await esegui(app, { type: 'CLICCA', url, elemento: invia }, { confirmed: true })).executed, 'il sì era per otto').toBe(false);
+    expect(s.ricevuti).toEqual([]);
+    expect((await esegui(app, { type: 'CLICCA', url, elemento: invia })).describe).toContain('9 destinatari');
+    expect((await esegui(app, { type: 'CLICCA', url, elemento: invia }, { confirmed: true })).executed).toBe(true);
+    await expect.poll(() => s.ricevuti.map((x) => x.corpo), { timeout: 10_000 }).toEqual(['partita']);
+  } finally {
+    await livelloAutonomia(app, 'default');
+    s.chiudi();
+  }
+});
+
 test('con un nome scritto e non mandato, un link verso un\'altra pagina porta lì senza che lo script della pagina veda il clic', async ({ app }) => {
   const s = await server();
   try {
