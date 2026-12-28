@@ -99,6 +99,7 @@ internal data class Dati(
         private fun daTesto(testo: String): Dati {
             val o = JSONObject(testo)
             fun t(nome: String, da: JSONObject = o) = if (da.isNull(nome)) null else da.getString(nome)
+            fun testi(nome: String) = o.optJSONArray(nome)?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
             fun <T> elenco(nome: String, leggi: (JSONObject) -> T) = o.optJSONArray(nome)?.let { a -> List(a.length()) { leggi(a.getJSONObject(it)) } }.orEmpty()
             return Dati(
                 modello = t("modello"),
