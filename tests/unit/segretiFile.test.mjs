@@ -51,7 +51,7 @@ test('le password scritte nei modi comuni si trovano intere', () => {
     ['Authorization: Bearer zqx.DEF-123', ['zqx.DEF-123']],
     [`STRIPE_SECRET_KEY=${STRIPE}`, [STRIPE]],
     [`gitlab ${GITLAB} fine`, [GITLAB]],
-    ["SECRET_KEY = 'django-insecure-a(b'", ['django-insecure-a(b']],
+    [`SECRET_KEY = '${DJANGO}'`, [DJANGO]],
     ['"secretKey": "zqxg"', ['zqxg']],
     ['mysql -u root -pzqxh9 && docker login -u marta -p zqxi99', ['zqxh9', 'zqxi99']],
     ['<add key="DbPassword" value="zqxl"/>', ['zqxl']],
