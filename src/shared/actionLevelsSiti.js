@@ -32,8 +32,8 @@
     if (b.genere === 'accesso') {
       return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
     }
-    if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nIl sito riceve quello che c\'è nel modulo.'];
-    return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
+    if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
+    return cosa ?['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
   }
 
   // Le location curate combaciano con ProxyTab.LOCATIONS; ogni altro alpha-2 valido ripiega
