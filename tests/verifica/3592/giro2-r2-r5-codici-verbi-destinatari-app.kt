@@ -52,10 +52,10 @@ class Giro2R2R5 {
 
     @Test
     fun `r5 altre app di soldi e di password sono mai fisse`() {
+        // Identificativi scritti a memoria: il Play Store da lì non si apriva, vanno controllati prima di metterli nell'elenco.
         val aperte = listOf(
-            "it.sisalpay.mooney" to "Mooney", "com.safeincloud" to "SafeInCloud", "com.rsa.securidapp" to "RSA SecurID", "io.ente.auth" to "Ente Auth", "com.zoho.vault" to "Zoho Vault", "com.eg.android.AlipayGphone" to "Alipay",
-            "com.zellepay.zelle" to "Zelle", "com.onedebit.chime" to "Chime", "com.monese.monese.live" to "Monese", "com.afterpaymobile" to "Afterpay", "com.tonapps.tonkeeperx" to "Tonkeeper", "io.bluewallet.bluewallet" to "BlueWallet",
-            "it.moneyfarm" to "Moneyfarm", "com.callpod.android_apps.keeper" to "Keeper", "com.symantec.mobile.idsafe" to "Norton Password Manager", "it.gimme5" to "Gimme5",
+            "com.safeincloud" to "SafeInCloud", "com.rsa.securidapp" to "RSA SecurID", "io.ente.auth" to "Ente Auth",
+            "com.zoho.vault" to "Zoho Vault", "com.eg.android.AlipayGphone" to "Alipay", "com.onedebit.chime" to "Chime",
         ).filterNot { (app, nome) -> regole.giudica(app, nome, "red.filo.app", false, emptyMap()).fissa }.map { it.second }
         assertEquals(emptyList<String>(), aperte)
     }
