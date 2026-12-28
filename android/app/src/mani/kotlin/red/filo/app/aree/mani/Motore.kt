@@ -446,7 +446,7 @@ class Motore internal constructor(
             else -> l.siPreme
         }
 
-        private suspend fun prova(cercato: Impronta?, gesto: Gesto, cosa: String, vivo: () -> Unit, inApp: (String) -> Unit, partito: (Risposta) -> Unit): Risposta {
+        private suspend fun prova(cercato: Impronta?, solo: Impronta?, gesto: Gesto, cosa: String, vivo: () -> Unit, inApp: (String) -> Unit, partito: (Risposta) -> Unit): Risposta {
             var approvata: Richiesta? = null
             var domande = 0
             val fine = adesso() + ASSESTA
