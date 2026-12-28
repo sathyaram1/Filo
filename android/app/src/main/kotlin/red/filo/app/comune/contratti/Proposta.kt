@@ -34,7 +34,7 @@ data class Proposta(
     enum class Passo { CHIAVE, USO_DELLE_APP, NOTIFICHE, CASA }
 
     /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). [ADESSO]: la risposta a un gesto che si sta facendo. */
-    enum class Ordine { ADESSO, FILO_NON_RISPONDE, SCADE, PER_TE, PRIMO_AVVIO }
+    enum class Ordine { ADESSO, FILO_NON_RISPONDE, SCADE, PER_TE, AGGIORNAMENTO, PRIMO_AVVIO }
 }
 
 /**

@@ -37,7 +37,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import red.filo.app.comune.Bozza
+import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.allegatiDaTesto
+import red.filo.app.comune.archivio.allegatiInTesto
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 
@@ -64,8 +68,11 @@ internal class Anteprima(
     val impostazioni: ImpostazioniRimesse,
     /** Se sul telefono c'è già qualcosa: solo allora una cosa del file può essere stata tolta apposta. */
     val cEraGia: Boolean,
+    /** Quelle a metà che qui non ci sono. */
+    val frasi: List<Bozza.Contenuto>,
+    val piuNuova: Boolean,
 ) {
-    val niente get() = novita.nuove == 0L && novita.completate == 0L && impostazioni.cambi.isEmpty()
+    val niente get() = novita.nuove == 0L && novita.completate == 0L && impostazioni.cambi.isEmpty() && frasi.isEmpty()
 }
 
 /**
@@ -313,7 +320,7 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
             val lettaOra = servizi.leggiCopia(copia, appoggio) { _rimessa.value = Rimessa.InCorso(it) }
             letta = lettaOra
             val cEraGia = servizi.contenuto(eventoDellaCopia()).righe > 0
-            Rimessa.DaConfermare(Anteprima(lettaOra.scritta, servizi.confronta(appoggio), servizi.daRimettere(lettaOra.impostazioni), cEraGia))
+            Rimessa.DaConfermare(Anteprima(lettaOra.scritta, servizi.confronta(appoggio), servizi.daRimettere(lettaOra.impostazioni), cEraGia, servizi.nuove(lettaOra.frasi), lettaOra.piuNuova))
         } catch (e: CancellationException) {
             throw e
         } catch (e: FileRifiutato) {
@@ -375,17 +382,19 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
         // I dati sono entrati: da qui un guasto può togliere «Annulla», non far dire che sono come prima.
         letta = null
         val cambi = servizi.daRimettere(copia.impostazioni).cambi
-        val frase = fraseDellaRimessa(novita, cambi.size)
-        val evento = runCatching { annullabile(frase, cambi) }.onFailure { Log.w("Filo", "Rimessa senza Annulla", it) }.getOrNull()
+        val aMeta = servizi.nuove(copia.frasi)
+        val frase = fraseDellaRimessa(novita, aMeta.size, cambi.size)
+        val evento = runCatching { annullabile(frase, cambi, aMeta) }.onFailure { Log.w("Filo", "Rimessa senza Annulla", it) }.getOrNull()
         if (evento == null) runCatching { servizi.filo.aggiungi(CosaNelFilo.Azione(frase)) }
         return Rimessa.Fatta(frase, evento)
     }
 
-    /** Mette le impostazioni e tiene ciò che serve a tornare indietro. → l'evento che porta «Annulla». */
-    private suspend fun annullabile(frase: String, cambi: List<Cambio>): Long {
+    /** Mette le impostazioni e le frasi a metà, e tiene ciò che serve a tornare indietro. → l'evento che porta «Annulla». */
+    private suspend fun annullabile(frase: String, cambi: List<Cambio>, aMeta: List<Bozza.Contenuto>): Long {
         servizi.rimetti(cambi)
+        FrasiAMeta(servizi.contesto).aggiungi(aMeta)
         val ricevuta = adesso().toString()
-        tieniPerAnnullare(appoggio, posti.giornale) { scriviCambi(it, ricevuta, cambi) }
+        tieniPerAnnullare(appoggio, posti.giornale) { scriviCambi(it, ricevuta, cambi); scriviFrasi(it, aMeta) }
         // Il giornale è uno: l'«Annulla» della rimessa di prima non saprebbe più cosa togliere.
         val prima = ricordi.getLong(RIMESSA, -1)
         if (prima >= 0) servizi.filo.aggiorna(prima, CosaNelFilo.Azione(ricordi.getString(FRASE_RIMESSA, null).orEmpty()))
@@ -400,8 +409,10 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
             val giornale = posti.giornale
             if (!giornale.exists()) return@withLock false
             val cambi = leggiCambi(giornale, ricevuta) ?: return@withLock false
+            val aMeta = leggiFrasi(giornale)
             servizi.togliRimesse(giornale)
             servizi.disfa(cambi)
+            aMeta.forEach(FrasiAMeta(servizi.contesto)::togli)
             giornale.delete()
             ricordi.edit(commit = true) { remove(RIMESSA) }
             conta()
@@ -437,14 +448,17 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
     }
 }
 
-private fun fraseDellaRimessa(novita: Novita, impostazioni: Int): String {
+/** Le frasi della copia che qui non ci sono. */
+private fun Servizi.nuove(dallaCopia: List<Bozza.Contenuto>) = dallaCopia.distinct() - frasiSenzaChiavi(contesto, senzaChiavi()).toSet()
+
+private fun fraseDellaRimessa(novita: Novita, frasi: Int, impostazioni: Int): String {
     val notifiche = novita.notifiche.nuove
-    val resto = novita.ilResto() + listOfNotNull(quanteImpostazioni(impostazioni).takeIf { impostazioni > 0 })
+    val resto = novita.ilResto() + ilRestoFuori(frasi, impostazioni)
     return when {
         notifiche > 0 -> (if (notifiche == 1L) "Aggiunta 1 notifica" else "Aggiunte ${notifiche.scritto()} notifiche") +
             // Resta scritta nel filo: «oggi» domani sarebbe falso.
             (if (novita.dal != null && novita.al != null) ", ${fraGiorni(novita.dal, novita.al, vicino = false)}" else "")
-        resto.isNotEmpty() -> (if (novita.nuove + impostazioni == 1L) "Aggiunta " else "Aggiunte ") + elenco(resto)
+        resto.isNotEmpty() -> (if (novita.nuove + frasi + impostazioni == 1L) "Aggiunta " else "Aggiunte ") + elenco(resto)
         novita.completate == 1L -> "Completata 1 voce che avevi già"
         else -> "Completate ${novita.completate.scritto()} voci che avevi già"
     }
@@ -460,6 +474,26 @@ private fun scriviCambi(db: SQLiteConnection, ricevuta: String, cambi: List<Camb
         }
         riga(ricevuta, null, null, null)
         cambi.forEach { riga(ricevuta, it.chiave, it.prima, it.dopo) }
+    }
+}
+
+private fun scriviFrasi(db: SQLiteConnection, frasi: List<Bozza.Contenuto>) {
+    db.execSQL("CREATE TABLE frasi_rimesse (testo TEXT, allegati TEXT)")
+    db.prepare("INSERT INTO frasi_rimesse VALUES (?, ?)").use { s ->
+        frasi.forEach { s.reset(); s.bindText(1, it.testo); s.bindText(2, allegatiInTesto(it.allegati)); s.step() }
+    }
+}
+
+private fun leggiFrasi(giornale: File): List<Bozza.Contenuto> {
+    val db = BundledSQLiteDriver().open(giornale.path)
+    try {
+        // Un giornale scritto da una versione di prima non ce l'ha.
+        db.execSQL("CREATE TABLE IF NOT EXISTS frasi_rimesse (testo TEXT, allegati TEXT)")
+        return db.prepare("SELECT testo, allegati FROM frasi_rimesse").use { s ->
+            buildList { while (s.step()) add(Bozza.Contenuto(s.getText(0), allegatiDaTesto(s.getText(1)))) }
+        }
+    } finally {
+        db.close()
     }
 }
 

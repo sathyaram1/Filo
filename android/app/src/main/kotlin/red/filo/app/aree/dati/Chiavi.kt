@@ -69,8 +69,8 @@ internal class SenzaChiavi(private val segrete: List<String>) {
 /** Più corta di così una parola segreta sta anche dentro altre parole, e toglierla rovinerebbe il testo. */
 private const val CHIAVE_PIU_CORTA = 8
 
-internal fun Servizi.senzaChiavi() = SenzaChiavi(
-    aree.impostazioni.filter { it.segreta }.map { inTesto(it) }.filter { it.length >= CHIAVE_PIU_CORTA }.sortedByDescending { it.length },
-)
+internal fun Servizi.senzaChiavi() = senzaChiavi(aree.impostazioni.filter { it.segreta }.map { inTesto(it) })
+
+internal fun senzaChiavi(segrete: List<String>) = SenzaChiavi(segrete.filter { it.length >= CHIAVE_PIU_CORTA }.sortedByDescending { it.length })
 
 internal fun <T : Any> Servizi.inTesto(impostazione: Impostazione<T>): String = impostazione.inTesto(impostazioni.leggi(impostazione))

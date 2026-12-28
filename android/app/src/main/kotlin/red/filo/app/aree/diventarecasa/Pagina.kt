@@ -122,7 +122,7 @@ private fun Voce(servizi: Servizi, voce: VoceDiPagina) {
     val valore by remember(voce) { voce.valore.catch { emit("—") } }.collectAsState(null)
     var dove by remember { mutableStateOf(Rect.Zero) }
     fun fai() { servizi.ambito.launch { voce.alTocco() } }
-    RigaDiTesto(voce.testo, Modifier.onGloballyPositioned { dove = it.boundsInRoot() }, valore = valore, menu = Menu(voce.testo, voce.spiegazione, voce.menu())) {
+    RigaDiTesto(voce.testo, Modifier.onGloballyPositioned { dove = it.boundsInRoot() }, valore = valore, menu = Menu(voce.testo, listOfNotNull(voce.spiegazione, voce.stato()).joinToString(" "), voce.menu())) {
         when (val prima = voce.prima()) {
             null -> fai()
             else -> ambiente.apri(Menu(voce.testo, prima, listOf(VoceDiMenu("Apri", ::fai))), dove)

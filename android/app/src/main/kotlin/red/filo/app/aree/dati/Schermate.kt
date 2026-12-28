@@ -99,7 +99,7 @@ internal fun PaginaRimetti(stato: Rimessa, scegli: () -> Unit, aggiungi: () -> U
 
 @Composable
 private fun CosaAggiunge(a: Anteprima) {
-    Riga("Copia ${del(giorno(a.scritta))} alle ${ora(a.scritta)}")
+    Riga("Copia ${del(giorno(a.scritta))} alle ${ora(a.scritta)}", if (a.piuNuova) "Viene da un Filo più recente: ciò che questo non conosce resta fuori" else null)
     val notifiche = a.novita.notifiche
     val gia = when (notifiche.gia) { 0L -> null; 1L -> "1 la hai già"; else -> "${notifiche.gia.scritto()} le hai già" }
     val periodo = a.novita.dal?.let { fraGiorni(it, a.novita.al ?: it) }
@@ -108,8 +108,7 @@ private fun CosaAggiunge(a: Anteprima) {
         listOfNotNull(periodo, gia).joinToString(" · ").ifEmpty { null },
         spiega("Notifiche", COSA_SONO_LE_NOTIFICHE),
     )
-    val cambi = a.impostazioni.cambi.size
-    val resto = a.novita.ilResto() + listOfNotNull(quanteImpostazioni(cambi).takeIf { cambi > 0 })
+    val resto = a.novita.ilResto() + ilRestoFuori(a.frasi.size, a.impostazioni.cambi.size)
     if (resto.isNotEmpty()) Riga("E poi", elenco(resto), spiega("Il resto", "Un'impostazione che hai cambiato su questo telefono resta come l'hai messa. Le frasi in attesa partono solo se le tocchi."))
     if (a.novita.completate > 0) Riga(if (a.novita.completate == 1L) "Si completa 1 voce che hai già" else "Si completano ${a.novita.completate.scritto()} voci che hai già", "Con le etichette e gli orari che qui mancano")
     if (a.impostazioni.tettoPiuBasso) Riga("Il tetto di spesa resta il più basso dei due")

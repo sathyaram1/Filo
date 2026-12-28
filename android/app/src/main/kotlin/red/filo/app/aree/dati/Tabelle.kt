@@ -48,6 +48,10 @@ internal class Tabella(
 ) {
     val file = "$nome.jsonl"
     fun quante(numero: Long) = if (numero == 1L) "1 $una" else "${numero.scritto()} $tante"
+
+    /** [soloDove], con le colonne di quell'archivio: in uno di prima ciò che esclude una riga può non esserci ancora. */
+    fun escono(vere: List<ColonnaVera>) =
+        if (colonne.any { c -> vere.none { it.nome == c.nome } && Regex("\\b${c.nome}\\b") in soloDove }) "1" else soloDove
 }
 
 private const val ID = "numero della riga in questa tabella"
