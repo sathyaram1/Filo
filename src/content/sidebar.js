@@ -2604,6 +2604,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         ripiegoDetto = false;
       }
       const parsed = parseAssistantOutput(res.text, res.finishReason);
+      // Il segno di un rifiuto non si mostra né torna al modello; scritto fuori dall'involucro si legge lo stesso.
+      const Rifiuto = global.SN_RIFIUTO_MODELLO;
+      const uscita = Rifiuto ? [parsed.display, res.text].map((t) => Rifiuto.leggi(t, { parole: catena.scritto }).uscita).find(Boolean) : null;
+      if (Rifiuto && parsed.display) parsed.display = Rifiuto.nascondi(parsed.display);
       // Una ricerca chiesta dal modello è un turno a metà: il seguito lo dice il turno dopo.
       if (session) {
         session.esito = parsed.status === 'done' && !['web_search', 'documenti', 'commenti'].includes(parsed.kind) ? 'fatto' : null;
