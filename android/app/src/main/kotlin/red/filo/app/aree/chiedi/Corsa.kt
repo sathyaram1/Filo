@@ -111,6 +111,7 @@ internal data class Dati(
                 accettata = o.optBoolean("accettata"),
                 fatti = elenco("fatti") { Fatto(it.getString("nome"), it.getString("argomenti"), t("esito", it), it.optBoolean("riuscita"), it.optBoolean("aspetta")) },
                 conferme = elenco("conferme") { Conferma(it.getString("nome"), it.getString("argomenti"), it.getString("scritta"), it.getString("perche"), it.getString("resta")) },
+                accordate = testi("accordate"),
                 fermaDal = o.optLong("fermaDal"),
                 daDire = o.optBoolean("daDire"),
                 aCapo = o.optBoolean("aCapo"),
