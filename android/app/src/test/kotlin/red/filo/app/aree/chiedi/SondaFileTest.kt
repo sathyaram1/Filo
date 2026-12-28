@@ -36,8 +36,7 @@ class SondaFileTest {
             "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO", "android.permission.READ_EXTERNAL_STORAGE",
             "android.permission.MANAGE_EXTERNAL_STORAGE",
         )
-        org.robolectric.shadows.ShadowEnvironment.setIsExternalStorageLegacy(true)
-        org.robolectric.shadows.ShadowEnvironment.setExternalStorageManager(true)
+        org.robolectric.shadows.ShadowEnvironment.setIsExternalStorageManager(true)
     }
 
     private fun conFile(prova: suspend Banco.() -> Unit) = conBanco(File.let { manda }, apre) {
