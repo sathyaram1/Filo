@@ -191,7 +191,7 @@
     /** Ciò che si conserva. */
     function salva() {
       const g = {};
-      for (const n of cambiati()) g[n] = { prima: gruppi[n].prima, testo: gruppi[n].testo, dopo: scatto(n) };
+      for (const n of cambiati()) g[n] = { prima: gruppi[n].prima, testo: gruppi[n].testo, dopo: scatto(n), valori: gruppi[n].valori };
       return { gruppi: g, passi: passi.map((p) => ({ voci: p.voci, pre: p.pre, poi: p.poi })), i };
     }
     // Un pezzo di XML che cita immagini o collegamenti del file vale solo in quel file: gli indirizzi stanno altrove.
