@@ -13,6 +13,7 @@ import kotlinx.coroutines.ensureActive
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.StatoArgomento
+import red.filo.app.comune.pulito
 
 /** Un file che non si può prendere: [stato] è ciò che si legge sotto il suo nome. */
 internal class NonPreso(val stato: StatoArgomento) : Exception(stato.frase)
@@ -203,13 +204,8 @@ private fun nomeEMisura(archivi: ContentResolver, da: Uri): Pair<String?, Long?>
             nome to misura?.takeIf { it > 0 }
         }
     }.getOrNull()
-    return (scritto?.first ?: da.lastPathSegment?.substringAfterLast('/')?.takeIf { '.' in it })?.let(::nomePulito) to scritto?.second
+    return (scritto?.first ?: da.lastPathSegment?.substringAfterLast('/')?.takeIf { '.' in it })?.pulito()?.ifEmpty { null } to scritto?.second
 }
-
-/** Il nome lo ha scritto un altro: senza a capo, e senza i segni invisibili che fanno leggere «fdp.exe» al contrario. */
-internal fun nomePulito(nome: String): String? = nome.replace(INVISIBILI, " ").trim().takeIf { it.isNotEmpty() }
-
-private val INVISIBILI = Regex("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+")
 
 private fun troppo(byte: Long) = errore("Pesa ${pesoInFrase(byte)}, ne prendo fino a ${pesoInFrase(MASSIMO)}.")
 

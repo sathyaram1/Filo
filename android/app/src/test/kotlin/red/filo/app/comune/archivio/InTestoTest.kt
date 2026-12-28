@@ -84,8 +84,10 @@ class InTestoTest {
         assertEquals("BANCA PAGAMENTI SALUTE", nomi(RigaNotifica.Riservata.entries))
         assertEquals("SPENTO PERMESSO TELEFONO_SPENTO CHIUSO NON_SI_SA", nomi(RigaBuco.Causa.entries))
         assertEquals("ARRIVO TOLTA", nomi(RigaTempo.Cosa.entries))
+        assertEquals("FOTOCAMERA SCHERMATA FOTO", nomi(RigaCodice.Da.entries))
+        assertEquals("APERTO PREPARATO COPIATO", nomi(RigaCodice.Fatto.entries))
         assertEquals(
-            "PERSONE CALENDARIO FOTOCAMERA MICROFONO FOTO_E_FILE AVVISI USO_DELLE_APP NOTIFICHE NON_DISTURBARE INSTALLARE CASA ASSISTENTE",
+            "PERSONE CALENDARIO FOTOCAMERA MICROFONO FOTO_E_FILE FOTO AVVISI USO_DELLE_APP NOTIFICHE NON_DISTURBARE INSTALLARE CASA ASSISTENTE",
             nomi(Permesso.entries),
         )
     }

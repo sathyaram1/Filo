@@ -98,6 +98,17 @@
       },
     },
     {
+      scrive: ['fogli.inFilo'],
+      aiuto: 'true | false (fogli di calcolo e CSV si aprono come tabella in Filo; spento, col loro programma e i CSV come testo)',
+      costo: 1,
+      keys: ['fogli_in_filo', 'apri i fogli di calcolo in filo', 'fogli di calcolo in filo', 'fogli di calcolo', 'lettore dei fogli', 'fogli.infilo'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { fogli: { inFilo: b } }, label: `Fogli di calcolo aperti in Filo → ${b ? 'sì' : 'no'}` };
+      },
+    },
+    {
       scrive: ['altreApp.enabled'],
       aiuto: 'true | false (accesa scarica e installa il componente con cui Filo legge e usa le altre applicazioni; spenta lo toglie)',
       keys: ['altre_applicazioni', 'filo può usare le altre applicazioni', 'filo puo usare le altre applicazioni', 'altre applicazioni',

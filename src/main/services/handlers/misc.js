@@ -511,6 +511,7 @@ module.exports = function register(on, ctx) {
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
     const scarica = () => {
       try {
+        require('../fogli').soloSalvare(url);
         wc.downloadURL(url);
         return { ok: true };
       } catch (e) {

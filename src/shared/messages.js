@@ -1393,6 +1393,13 @@
     CODICE_TOGLI: 'codice_togli',                 // { id } → { ok, voce }: esce dall'elenco, il file resta sul disco
     CODICE_RIMETTI: 'codice_rimetti',             // { voce } → { ok }: l'«Annulla» del togli
     CODICE_MOSTRA_NELLA_CARTELLA: 'codice_mostra_nella_cartella', // { id } → { ok }
+    // Il lettore dei fogli di calcolo (#3495), solo da filo://foglio/ e solo per i file del suo elenco (services/fogli.js).
+    FOGLIO_LEGGI: 'foglio_leggi',                 // { id } → { ok, nome, percorso, mtimeMs, vista, diTesto, dati | testo } | { ok: false, motivo }
+    FOGLIO_STATO: 'foglio_stato',                 // { id } → { ok, mtimeMs } | { ok: false, motivo }
+    FOGLIO_TIENI_VISTA: 'foglio_tieni_vista',     // { id, vista } → { ok }: filtri, ordine e punto, per la prossima apertura
+    FOGLIO_COL_PROGRAMMA: 'foglio_col_programma', // { id } → { ok } | { ok: false, motivo }
+    FOGLIO_NELLA_CARTELLA: 'foglio_nella_cartella', // { id } → { ok }
+    FOGLIO_COME_TESTO: 'foglio_come_testo',       // { id } → { ok }: un CSV nella vista codice dell'Editor
     // I documenti dell'Editor dal più recente, per la sua carta nella home. Solo pagine filo://.
     EDITOR_RECENTI: 'editor_recenti',            // {} → { ok, totale, file: [{ id, titolo, modificato }] }
     EDITOR_DOCUMENTI_CAMBIATI: 'editor_documenti_cambiati', // broadcast {}: la collezione è cambiata, si rilegge

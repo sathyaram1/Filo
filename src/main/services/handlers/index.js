@@ -43,6 +43,7 @@ const DOMINI = [
   () => require('./altreApp'), // #779 — il componente che fa agire Filo sulle altre applicazioni
   () => require('./sfondoHome'), // #2649 — l'immagine di sfondo della home scelta nelle Preferenze
   () => require('./fileCodice'), // #1435 — i file del computer aperti nella vista codice dell'Editor
+  () => require('./foglio'), // #3495 — i fogli di calcolo aperti nel lettore
   () => require('./foto'), // #2347 — la foto da ritoccare aperta dal tasto destro, dietro un gettone
   () => require('./riflessione'), // #3450 — la barra della home nel filo, e le risposte alla riga della riflessione
   () => require('./compitiRicorrenti'), // #3452 — la pagina Ricorrenti e la chat di avvio del cerca bonus

@@ -51,7 +51,7 @@ export function pdf(pagine) {
   return Buffer.from(out, 'latin1');
 }
 
-function zip(voci) {
+export function zip(voci) {
   const locali = [];
   const centrali = [];
   let pos = 0;

@@ -28,6 +28,9 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,6 +59,8 @@ fun RigaDiTesto(
     menu: Menu? = null,
     /** Su quante righe va a capo prima di tagliarsi: di più dove il testo dice cosa fare. */
     righe: Int = 2,
+    /** Il pezzo di [testo] che si deve vedere per primo. */
+    evidenza: String? = null,
     /** Se si può mandare via spingendola di lato. */
     alVia: (() -> Unit)? = null,
     /** Nullo se non fa niente: allora non sembra toccabile. */
@@ -82,7 +87,7 @@ fun RigaDiTesto(
     ) {
         if (icona != null) Image(icona, contentDescription = null, Modifier.size(32.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(testo, style = (if (comando) Tema.testoComando else Tema.testo).sulloSfondo(), maxLines = if (intera) Int.MAX_VALUE else righe, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
+            BasicText(testo.con(evidenza), style = (if (comando) Tema.testoComando else Tema.testo).sulloSfondo(), maxLines = if (intera) Int.MAX_VALUE else righe, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
             if (sotto != null) BasicText(sotto, style = Tema.testoTenue.sulloSfondo(), maxLines = if (intera) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, onTextLayout = { sottoTagliato = it.hasVisualOverflow })
         }
         if (valore != null) BasicText(valore, Modifier.alPiuMeta(), style = Tema.testoTenue.copy(textAlign = TextAlign.End))
@@ -94,6 +99,13 @@ private const val VELO_COMANDO = 0.08f
 
 private fun Modifier.riempita(quanto: Float, colore: Color) = drawBehind { drawRect(colore, size = Size(size.width * quanto, size.height)) }
     .semantics { progressBarRangeInfo = ProgressBarRangeInfo(quanto, 0f..1f) }
+
+/** In grassetto l'ultima volta che c'è: ciò che si evidenzia sta dopo il verbo, e il verbo può contenerlo. */
+private fun String.con(evidenza: String?) = buildAnnotatedString {
+    append(this@con)
+    val dove = if (evidenza.isNullOrEmpty()) -1 else lastIndexOf(evidenza)
+    if (dove >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), dove, dove + evidenza!!.length)
+}
 
 /** Un valore lungo va a capo nella sua metà: preso tutto lo spazio, la riga direbbe quanto ma non di che cosa. */
 private fun Modifier.alPiuMeta() = layout { cosa, spazio ->

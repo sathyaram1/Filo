@@ -8,6 +8,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const storage = require('../shim/storage');
 const Formato = require('./fileCodiceFormato');
+const { stessoPercorso } = require('./stessoPercorso');
 
 const CHIAVE = 'sn_editor_file_disco';
 const URL_VISTA = 'filo://editor/codice.html';
@@ -20,9 +21,6 @@ function inFila(lavoro) {
   coda = giro.catch(() => {});
   return giro;
 }
-
-const stessoPercorso = (a, b) => (process.platform === 'win32' || process.platform === 'darwin'
-  ? String(a).toLowerCase() === String(b).toLowerCase() : a === b);
 
 async function elencoGrezzo() {
   const out = await storage.get([CHIAVE]);
