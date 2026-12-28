@@ -1880,12 +1880,8 @@ function colProgramma(rec, opts) {
     const r = electron().shell.openPath(rec.savePath);
     // openPath ritorna una stringa d'errore (non vuota) se non riesce.
     if (r && typeof r.then === 'function') {
-      return r.then(async (msg) => {
-        if (!msg) return { ok: true };
-        // Nessun programma lo apre: se dentro è testo, si legge nel lettore.
-        const letto = await require('./fileDelComputer').apriNelLettore(rec.savePath, finestraDi(scopeOf(rec))).catch(() => false);
-        return letto ? { ok: true, lettore: true } : { ok: false, error: msg };
-      });
+      // Se nessun programma lo apre e dentro è testo, si legge nel lettore.
+      return r.then(async (msg) => (!msg ? { ok: true } : await nelLettore(rec) ? { ok: true, lettore: true } : { ok: false, error: msg }));
     }
     return { ok: true };
   } catch (e) { return { ok: false, error: e?.message || 'apertura fallita' }; }
