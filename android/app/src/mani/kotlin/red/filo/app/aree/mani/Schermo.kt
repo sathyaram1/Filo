@@ -130,9 +130,8 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
     private fun diceQualcosa(t: String?) = t != null && (t.any(Char::isLetter) || t.count(Char::isDigit) > 4)
 
     /** Il primo testo dentro qualcosa che si tocca. Un pulsante a icona non ne ha, e il suo nome non è un titolo. */
-    private fun titoloIn(g: Grezzo, quale: (Grezzo) -> Boolean): String? = g.figli.firstNotNullOfOrNull { f ->
-        if (f.segni.any { it in FA_QUALCOSA }) null else f.testo.pieno()?.takeIf { quale(f) } ?: titoloIn(f, quale)
-    }
+    private fun titoloIn(g: Grezzo, quale: (Grezzo) -> Boolean): String? = g.testo.pieno()?.takeIf { quale(g) }
+        ?: g.figli.firstNotNullOfOrNull { f -> if (f.segni.any { it in FA_QUALCOSA }) null else titoloIn(f, quale) }
 
     private fun raccogli(g: Grezzo, elenco: Letto?, inBarra: Boolean, riga: Grezzo?, inCodici: Boolean) {
         val barra = inBarra || g.classe.orEmpty().let { "Toolbar" in it || "ActionBar" in it }
