@@ -123,7 +123,7 @@
   // I pezzi per la conferma: quanti sono, se si vedono fra loro, chi sono. Una persona sola non si conta.
   function parti(d) {
     if (!d) return [];
-    if (d.quanti == null) return ['\n\nDa qui non si vede a quante persone va: possono essere molte.'];
+    if (d.quanti == null) return ['\n\nDa qui non si vede quanti sono i destinatari: possono essere molti.'];
     if (d.quanti < 2) return [];
     const inVista = d.quanti - d.nascosti;
     const come = !d.nascosti ? 'e si vedono fra loro'
