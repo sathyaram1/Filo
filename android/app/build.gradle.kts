@@ -36,6 +36,24 @@ android {
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
 }
 
+// Google vieta nel Play Store un'app che agisce da sola nelle altre: tutto ciò che lo fa sta in src/mani, e con
+// -PfiloSenzaMani resta fuori, permesso compreso. La costruzione senza ha una cartella sua, o le due si pesterebbero i piedi.
+val senzaMani = providers.gradleProperty("filoSenzaMani").isPresent
+if (senzaMani) layout.buildDirectory = layout.projectDirectory.dir("build/senza-mani")
+android.sourceSets.named("main") {
+    if (senzaMani) {
+        kotlin.directories += "src/senzaMani/kotlin"
+    } else {
+        kotlin.directories += "src/mani/kotlin"
+        res.directories += "src/mani/res"
+        assets.directories += "src/mani/assets"
+    }
+}
+if (!senzaMani) androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/mani/AndroidManifest.xml") }
+
+// Le prove sul telefono finto usano un'app finta: deve esserci già.
+tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach { dependsOn(":prova:installDebug") }
+
 // Ogni versione dell'archivio lascia qui il suo schema, che va nel repo: la prova dell'aggiornamento parte da quei file.
 val schemiArchivio = layout.projectDirectory.dir("schemi")
 room { schemaDirectory(schemiArchivio.asFile.path) }
@@ -79,7 +97,7 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
 // vanno detti: fra gli ingressi della prova non ci sono. Il doLast serve: di un task senza azioni Gradle non guarda gli
 // ingressi, e un file che manca non lo direbbe.
 val scaldaCache = tasks.register("scaldaCache") {
-    dependsOn("assembleDebug", "assembleDebugAndroidTest", preparaRobolectric)
+    dependsOn("assembleDebug", "assembleDebugAndroidTest", ":prova:assembleDebug", preparaRobolectric)
     inputs.files(provider {
         listOf("testDebugUnitTest", "connectedDebugAndroidTest", "updateDebugScreenshotTest").map { tasks.getByName(it).inputs.files }
     })

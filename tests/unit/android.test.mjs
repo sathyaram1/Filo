@@ -201,13 +201,16 @@ test('il nome fra le voci di un testo selezionato è quello del menu di Filo', (
 });
 
 test('le aree: ogni cartella è nell\'elenco, e nessuna nomina un\'altra', () => {
-  const base = 'android/app/src/main/kotlin/red/filo/app/aree';
-  const cartelle = readdirSync(join(ROOT, base), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
-  const elenco = [...leggi(`${base}/Elenco.kt`).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]).sort();
-  assert.deepEqual(elenco, cartelle);
-  for (const area of cartelle) {
+  const basi = { main: 'Elenco.kt', mani: 'Separabili.kt' };
+  const dove = (parte) => `android/app/src/${parte}/kotlin/red/filo/app/aree`;
+  const aree = Object.entries(basi).flatMap(([parte, elenco]) => {
+    const cartelle = readdirSync(join(ROOT, dove(parte)), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+    assert.deepEqual([...leggi(`${dove(parte)}/${elenco}`).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]).sort(), cartelle);
+    return cartelle.map((area) => ({ area, base: dove(parte) }));
+  });
+  for (const { area, base } of aree) {
     for (const f of readdirSync(join(ROOT, base, area), { recursive: true }).filter((n) => n.endsWith('.kt'))) {
-      const altre = [...leggi(join(base, area, f)).matchAll(/red\.filo\.app\.aree\.(\w+)/g)].map((m) => m[1]).filter((n) => n !== area && cartelle.includes(n));
+      const altre = [...leggi(join(base, area, f)).matchAll(/red\.filo\.app\.aree\.(\w+)/g)].map((m) => m[1]).filter((n) => n !== area && aree.some((a) => a.area === n));
       assert.deepEqual(altre, [], `${area}/${f}: ciò che serve a due aree sta in comune/`);
     }
   }
