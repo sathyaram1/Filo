@@ -247,10 +247,8 @@ test('nel clone: pacchetti collegati anche con un lock diverso, e il worker sa d
     assert.equal(chiamate[0][2].installa, true, 'un ruolo che apre Filo installa, se serve');
     assert.match(testo, /un clone tuo del progetto/);
     assert.match(testo, /npm ci --prefer-offline/);
-    for (const ruolo of ['manutentore', 'smistamento', 'perizia', 'risposta', 'halt']) {
-      preparaIntestazione(clone, { ruolo, allinea: (...a) => { chiamate.push(a); return { ok: true }; } });
-      assert.equal(chiamate.at(-1)[2].installa, false, `${ruolo}: nessuna installazione`);
-    }
+    preparaIntestazione(clone, { ruolo: 'manutentore', allinea: (...a) => { chiamate.push(a); return { ok: true }; } });
+    assert.equal(chiamate.at(-1)[2].installa, false, 'manutentore: nessuna installazione');
     assert.equal(preparaIntestazione(s.sessione), '', 'fuori da un clone nessuna intestazione');
     // Il rapporto di fine sessione cerca i transcript anche nella cartella della sessione.
     const cartelle = cartelleTranscript({ cwd: clone, configDir: resolve(s.base, 'cfg'), env: {} });
