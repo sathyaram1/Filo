@@ -217,7 +217,7 @@
         }
         if (n < 0 || !gruppi[n]) { perse.push({ prima: v.testo || '', dopo: testoXml(v.dopo) }); continue; }
         presi.add(n);
-        try { rimetti(n, v.dopo); rimesse += 1; } catch (_) { perse.push({ prima: v.testo || '', dopo: testoXml(v.dopo) }); }
+        try { rimetti(n, v.dopo, v.valori); rimesse += 1; } catch (_) { perse.push({ prima: v.testo || '', dopo: testoXml(v.dopo) }); }
       }
       if (stesso && Array.isArray(s.passi)) { passi.push(...s.passi); i = Math.min(passi.length, s.i == null ? passi.length : s.i); }
       if (rimesse) foglio.rinumera();
