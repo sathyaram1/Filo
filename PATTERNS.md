@@ -40,6 +40,7 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[Un avviso prende la forma di dove sei](patterns/un-avviso-prende-la-forma-di-dove-sei.md)** — La sceglie `SN_FORMA_AVVISO`; `new Notification` solo in `avvisoSistema.js`.
 - **[La shell non disegna sopra la pagina: ci vuole una vista in cima](patterns/la-shell-non-disegna-sopra-la-pagina.md)** — Una `WebContentsView`; le animazioni nel content script.
 - **[I riquadri di Filo su un sito stanno sopra la scheda](patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md)** — Nel documento del sito solo se lo strato manca.
+- **[Una pagina pronta prima del clic nasce in una vista di Filo](patterns/una-pagina-pronta-prima-del-clic-nasce-in-una-vista-di-filo.md)** — Lo scambio lo fa il clic sul link, mai l'indirizzo.
 - **[Spiegazione e Aiuto sono la chat della home accanto alla pagina](patterns/spiegazione-e-aiuto-sono-la-chat-della-home-accanto-alla-pagina.md)** — Una chat sola fa tutto; da un sito, solo con un gesto vero.
 - **[Una pagina divisa in parti: la pagina possiede lo stato, le parti lo chiedono](patterns/una-pagina-divisa-in-parti-la-pagina-possiede-lo-stato.md)** — Ogni parte sta fra gli `<script>` della pagina.
 - **[Le carte della home hanno un contratto unico](patterns/le-carte-della-home-hanno-un-contratto-unico.md)** — Una carta nuova entra nel catalogo condiviso, non in un `if`.
