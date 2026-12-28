@@ -21,7 +21,7 @@
       const u = unitaDi(P);
       if (nDi.has(u)) continue;
       nDi.set(u, gruppi.length);
-      gruppi.push({ ora: [u], P0: P, prima: null, testo: null });
+      gruppi.push({ ora: [u], P0: P, prima: null, testo: null, valori: {} });
     }
     const gruppoDi = (P) => { const n = nDi.get(unitaDi(P)); return n == null ? -1 : n; };
     const segnaposto = new Map();
