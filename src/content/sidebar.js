@@ -2517,6 +2517,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
       if (collapsed && inCasella()) expand({ ai: false });
+      if (!seguito) catena.scritto = scritto;
     }
     if (testoCampo !== null) {
       const tetto = global.SN_CONST.VALUTA_MAX_CARATTERI;
