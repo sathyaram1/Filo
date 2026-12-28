@@ -230,6 +230,7 @@
       originale: (n) => { const g = originale(n); return { xml: [g.prima], testo: g.testo }; },
       testoOra: (n) => gruppi[n].ora.map(testoDi).join('\n'),
       paragrafi: (n) => gruppi[n].ora.flatMap(paragrafiDi),
+      valori: (n) => gruppi[n].valori, scriviValore,
       quanti: () => gruppi.length,
       annulla: () => vai(-1), ripeti: () => vai(1), puoiAnnullare: () => i > 0, puoiRipetere: () => i < passi.length,
       spezza: () => { ultimo = null; },
