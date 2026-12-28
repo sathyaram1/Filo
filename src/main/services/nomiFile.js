@@ -120,7 +120,7 @@ async function testoDocumento(percorso) {
   const v = vociZip(buf, (n) => cerca(n) || n === 'docProps/core.xml');
   const titolo = titoloDi(v['docProps/core.xml']);
   let corpo = '';
-  if (ext === '.docx') corpo = testoDaXml(v['word/document.xml'] || '', /<\/w:p>/g);
+  if (scritto) corpo = testoDaXml(v['word/document.xml'] || '', /<\/w:p>/g);
   if (ext === '.pptx') {
     corpo = Object.keys(v).filter((n) => n.startsWith('ppt/slides/')).sort()
       .map((n) => testoDaXml(v[n], /<\/a:p>/g)).join('\n');
