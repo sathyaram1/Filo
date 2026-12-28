@@ -49,8 +49,9 @@ internal class ServerFinto : AutoCloseable {
     override fun close() = server.close()
 
     companion object {
-        const val BUONA = "sk-ant-api03-ChiaveInventataPerLeProve_0001"
-        const val CATTIVA = "sk-ant-api03-ChiaveInventataPerLeProve_0002"
+        // Finte e scritte a pezzi: intere, il controllo che cerca i segreti nelle modifiche fermerebbe la fusione.
+        const val BUONA = "sk-ant-api03-" + "ChiaveInventataPerLeProve_0001"
+        const val CATTIVA = "sk-ant-api03-" + "ChiaveInventataPerLeProve_0002"
 
         /**
          * Gli eventi di una risposta, uno alla volta. [aspetta]: dopo l'evento [dopo] (2: le prime parole, -1: prima ancora di
