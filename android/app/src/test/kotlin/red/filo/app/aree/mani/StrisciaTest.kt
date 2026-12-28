@@ -147,4 +147,30 @@ class StrisciaTest {
         assertFalse("$gruppo", "segreto" in "$gruppo" || "Giulia" in "$gruppo")
         assertEquals(1, Mani.registri.value.single { it.id == gruppo.riferimento }.passi.size)
     }
+
+    @Test
+    fun `Cosa vede qui Filo, chiesto mentre un altro compito è in pausa, prende il suo posto`() {
+        val servizi = ServiziFinti(app)
+        servizi.impostazioni.scrivi(Portineria.SCELTE, """{"$CHAT":"USA","finta.altra":"USA"}""")
+        val telefono = TelefonoFinto(schermata = chat())
+        val ambito = CoroutineScope(Dispatchers.Default + Job())
+        val motore = Mani.motore(servizi, telefono, InsegnaFinta(), ambito)
+        Mani.collegato.value = motore
+        try {
+            runBlocking {
+                ambito.launch { motore.compito("Prova") { leggi(); awaitCancellation() } }
+                withTimeout(10_000) { motore.stato.first { it == Stato.Lavora(CHAT) } }
+                telefono.succede(Interruzione.TOCCO)
+                assertTrue(motore.stato.value is Stato.Pausa)
+                Mani.visto.value = null
+                Mani.guarda(servizi, "finta.altra")
+                assertEquals("finta.altra", withTimeout(10_000) { Mani.visto.first { it != null } }!!.app)
+            }
+        } finally {
+            motore.ferma()
+            Mani.collegato.value = null
+            Mani.visto.value = null
+            ambito.cancel()
+        }
+    }
 }
