@@ -34,6 +34,7 @@ import red.filo.app.comune.Componente
 import red.filo.app.comune.ComponentiAndroid
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.RigaBuco
+import red.filo.app.comune.archivio.RigaCodice
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.RigaGiorno
 import red.filo.app.comune.archivio.RigaNotifica
@@ -115,6 +116,9 @@ class CopiaTest {
         servizi.archivio.spesa().aggiungi(RigaSpesa(quando = 7, modello = "finto", perche = "chiedi", ingresso = 1, uscita = 2, microdollari = 3))
         servizi.archivio.ascolto().scrivi(RigaGiorno("2026-09-21", domanda.id, 1_790_000_000_000, "3 notifiche"))
         servizi.archivio.ascolto().aggiungi(RigaBuco(da = 1_790_000_200_000, a = 1_790_000_900_000, causa = RigaBuco.Causa.CHIUSO))
+        servizi.archivio.codici().aggiungi(RigaCodice(quando = 1_790_000_300_000, giorno = "2026-09-21", da = RigaCodice.Da.FOTOCAMERA, testo = "https://menu.esempio.it", fatto = RigaCodice.Fatto.APERTO))
+        servizi.archivio.codici().conta("2026-09-21", 1, 900)
+        servizi.archivio.codici().scriviEvento("2026-09-21", domanda.id)
         servizi.ricerca.impara("app", "it.mappe", Parola("strada", Origine.UTENTE))
         servizi.impostazioni.scrivi(SFONDO, "foto")
         servizi.impostazioni.scrivi(TETTO, 50)

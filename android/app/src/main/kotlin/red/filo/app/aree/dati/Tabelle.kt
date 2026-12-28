@@ -1,6 +1,7 @@
 package red.filo.app.aree.dati
 
 import red.filo.app.comune.archivio.RigaBuco
+import red.filo.app.comune.archivio.RigaCodice
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.contratti.ErroreModello
@@ -183,6 +184,29 @@ internal val TABELLE: List<Tabella> = listOf(
         momento = "da",
         // Uno ancora aperto è di questo telefono: su un altro sembrerebbe che anche lì Filo non veda le notifiche.
         soloDove = "a IS NOT NULL",
+    ),
+    Tabella(
+        "codici_letti", "codice QR letto", "codici QR letti", "I codici QR letti. Le password delle reti non ci sono.", listOf("quando", "da"),
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("quando", "ora in cui è stato letto", Forma.DATA),
+            Colonna("giorno", "il giorno, dov'era il telefono"),
+            Colonna("da", "da dove: FOTOCAMERA, SCHERMATA, FOTO", ammessi = RigaCodice.Da.entries.map { it.name }),
+            Colonna("testo", "ciò che c'era scritto"),
+            Colonna("fatto", "cosa ne ha fatto il tocco: APERTO, PREPARATO, COPIATO, vuota se niente", ammessi = RigaCodice.Fatto.entries.map { it.name }, siCompleta = true),
+        ),
+    ),
+    Tabella(
+        "giorni_qr", "giorno di codici QR", "giorni di codici QR", "Quanto è stata accesa la fotocamera ogni giorno, e la riga del filo coi codici di quel giorno.",
+        listOf("giorno"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("giorno", "il giorno"),
+            Colonna("accensioni", "quante volte si è accesa la fotocamera"),
+            Colonna("conQr", "quante di quelle hanno trovato un codice"),
+            Colonna("millis", "per quanti millesimi di secondo è rimasta accesa"),
+            Colonna("evento", "l'id della sua riga in eventi", puntaA = EVENTI),
+        ),
+        momento = null,
     ),
 )
 

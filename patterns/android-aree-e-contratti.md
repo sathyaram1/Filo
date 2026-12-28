@@ -93,6 +93,11 @@ Le cose che non si vedono dal codice:
 - **`Menu.inFondo`** è per ciò che va dopo «Chiedi a Filo», come «Togli dal filo».
 - **Un testo scritto da altri fa nascere una proposta, mai un'azione**: `alTocco` è
   l'unica strada.
+- **Una proposta `ADESSO` passa davanti a tutto**, anche a un problema di Filo: è solo per la
+  risposta a un gesto che si sta facendo, e deve avere una scadenza o sparire col gesto. Con
+  `alVia` i rifiuti li conta l'area: mandare via un codice non vuol dire non volerne altri.
+  Quella che parla di una cosa messa nella barra dice `nellaBarra`: passa davanti alle altre
+  dello stesso ordine, e i risultati non la coprono.
 - **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
   cosa è la cosa premuta, e la stessa risposta la rende trascinabile sulla barra.
 - **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni. Ciò che
@@ -169,7 +174,8 @@ Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.
 Sono dichiarati tutti nel manifesto, che le aree non toccano. I componenti (tasto casa,
 ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nascono
 spenti. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
-che ne dice il motivo, mai all'avvio.
+che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
+apre tutti i file del telefono.
 
 Chi accende un componente dipende da una cosa sola:
 
