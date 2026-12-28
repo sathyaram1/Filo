@@ -179,6 +179,13 @@
       const Ps = s.vuota ? [s.A.P] : fra(s.A.P, s.B.P);
       const righe = String(t).replace(/\r\n?/g, '\n').split('\n');
       const r = storia.gesto(Ps, () => {
+        if (!s.vuota && !inCampo(s.A)) {
+          const fine = togliFra(s.A, s.B, righe[0]);
+          if (formato && righe[0]) M.formato(s.A.P, s.A.a, fine.a, formato);
+          const { q, nati } = righeIn(fine, ['', ...righe.slice(1)], formato);
+          fuori([...Ps.filter((P) => P.isConnected), q.P]);
+          return { q, nati };
+        }
         const da = s.vuota ? s.A : togliFra(s.A, s.B);
         const c = campi.a(da.P, da.a);
         if (c && c.tipo !== 'cella' && !chiuso(c)) {
