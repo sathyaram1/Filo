@@ -12,6 +12,7 @@
       version: '0.3.53', date: '2026-12-28',
       features: [
         { testo: 'I fogli di calcolo e i CSV si aprono in Filo come tabella: clic su un titolo per ordinare, filtro per valore, ricerca in tutti i fogli del file, e di quello che scegli vedi subito somma e media. Il file originale non cambia. Si spegne in Preferenze, Impostazioni avanzate, Funzioni.', segnalazione: 3495 },
+        { testo: 'Un clic sulla batteria nella home apre la sua app: fino a che ora dura con quello che stai facendo, cosa la consuma adesso (con un tasto per chiudere un programma che non usi più, sospendere una scheda o abbassare lo schermo), la modalità e la salute. Puoi anche chiederlo a Filo: «quanto mi dura?», «metti il risparmio».', segnalazione: 2407 },
       ],
     },
     {

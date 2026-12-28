@@ -58,6 +58,7 @@ const { FinestreDellaPagina } = require('./tabs/finestreDellaPagina');
 const { GuardieSchede } = require('./tabs/guardie');
 const { SessioneSchede } = require('./tabs/sessione');
 const { SchedeInGiudizio } = require('./tabs/schedeInGiudizio');
+const { SospensioneSchede } = require('./tabs/sospensione');
 
 // #514 — la sessione è condivisa fra finestre e schede, ma "l'ultimo tasto era
 // l'Esc" è della singola scheda: il gestore dei permessi deve poter risalire.
@@ -435,7 +436,7 @@ function aggancia(Classe, ...moduli) {
     }
   }
 }
-aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede, SchedeInGiudizio);
+aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede, SchedeInGiudizio, SospensioneSchede);
 
 // Installa i blocchi estratti come metodi di TabManager (mixin). Le definizioni
 // vivono in moduli separati per leggibilità; qui li agganciamo al prototype così

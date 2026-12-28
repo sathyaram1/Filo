@@ -236,6 +236,18 @@
         return { partial: { aggiornamenti: { ogniOre: h } }, label: `Cerca versioni nuove → ${h === 1 ? 'ogni ora' : `ogni ${h} ore`}` };
       },
     },
+    {
+      scrive: ['batteriaSuggerimenti'],
+      aiuto: 'true | false (nell\'app Batteria della home un modello guarda cosa consuma, l\'ora e il livello, e quando vale la pena propone come far durare di più la batteria: circa 0,01 $ al mese; spenta, durata e consumi restano e il suggerimento no)',
+      costo: 1,
+      keys: ['suggerimenti_batteria', 'suggerimenti della batteria', 'suggerimento della batteria', 'consigli della batteria',
+        'consigli sulla batteria', 'batteriasuggerimenti'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { batteriaSuggerimenti: b }, label: `Suggerimenti dell'app Batteria → ${b ? 'attivi' : 'spenti'}` };
+      },
+    },
   ];
 
   const VOCI_SHELL = [

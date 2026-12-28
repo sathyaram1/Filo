@@ -338,6 +338,8 @@
     RIFLESSIONE: 'riflessione',
     // Un compito che l'utente fa rifare a Filo ogni tanto (#3452): cerca sul web, legge, riporta solo il nuovo.
     COMPITO_RICORRENTE: 'compito_ricorrente',
+    // Il suggerimento dell'app Batteria (#2407): fra le mosse che allungano la durata sceglie se e quale proporre.
+    BATTERIA_CONSIGLIO: 'battery_advice',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
@@ -1110,6 +1112,8 @@
     aiutoCommenti: { enabled: true },
     // #3063 — cosa legge Filo quando gli si chiedono tutti i commenti di una pagina: SN_CONST.COMMENTI_TUTTI.
     commentiTutti: { modo: 'riassunto' },
+    // #2407 — nell'app Batteria della home un modello propone la mossa che allunga la durata: spento, non parte niente.
+    batteriaSuggerimenti: true,
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
     // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le traduce da sole quando l'utente le apre.
     traduzionePagina: { nascoste: 'subito' },

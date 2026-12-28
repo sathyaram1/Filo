@@ -245,6 +245,7 @@
       valore: (v) => (Number(v) === 1 ? '1 riga' : `${numero(v)} righe`),
       livello: 1,
     },
+    batteriaSuggerimenti: { nome: 'suggerimenti dell\'app Batteria', valore: ATTIVI, livello: 1 },
     'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'commentiTutti.modo': {
       nome: 'raccolta di tutti i commenti di una pagina',

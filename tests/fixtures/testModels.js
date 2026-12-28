@@ -192,6 +192,7 @@
     // Nell'app vuoto vuol dire «quello della chat»: qui lo stesso, scritto.
     [A.RIFLESSIONE]: 'deepseek, gemma',
     [A.COMPITO_RICORRENTE]: 'deepseek, gemma',
+    [A.BATTERIA_CONSIGLIO]: 'deepseek-flash, gemma-lite',
     [A.EMBED_COOKIE_CHECK]: 'gemma, glm',
     [A.IMAGE_GEN]: 'pittore',
     [A.PRECARICO_LINK]: 'claude, deepseek-flash',

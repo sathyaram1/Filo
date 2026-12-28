@@ -16,6 +16,7 @@
     ANNULLA_CAMBIO: ['_fraseCambio'],
     BLUETOOTH: ['_nomeSistema', '_nomeMostrato'],
     WIFI: ['_nomeSistema'],
+    BATTERIA: ['_nomeSistema'],
     APRI_SALVATA: ['_titolo'],
     TOGLI_SALVATA: ['_titolo'],
     RIAPRI_SCHEDA: ['_titolo'],

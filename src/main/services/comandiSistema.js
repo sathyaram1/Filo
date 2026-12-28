@@ -300,6 +300,7 @@ namespace FiloCuffie {
 // Le reti Wi-Fi (#2400): CS_WLAN, gli script e le letture stanno in wifiSistema.js.
 const Wifi = require('./wifiSistema');
 const { CS_WLAN } = Wifi;
+const BatteriaSistema = require('./batteriaSistema');
 
 // Compilare costa secondi: dentro il lettore della home, che resta acceso, una classe si compila una volta sola. Due
 // sorgenti diversi vogliono quindi due nomi (CS_WLAN_ELENCO).
@@ -637,9 +638,11 @@ if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticat
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
   // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js.
   const uscita = require('./uscitaAudio').script({ PS_INIZIO, SH_INIZIO, psCompila });
+  // #2407 — consumi, modalità di alimentazione e salute della batteria: batteriaSistema.js.
+  const batteria = BatteriaSistema.script({ PS_INIZIO, SH_INIZIO, psCompila });
   // #2406 — uscite, microfoni e programmi che suonano: audioSistema.js.
   const suoni = Audio.script({ PS_INIZIO, SH_INIZIO, psCompila });
-  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p], suoni[p]);
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p], batteria[p], suoni[p]);
 }
 
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
@@ -657,6 +660,7 @@ const AMBIENTE = {
   'bt-cerca': [],
   'bt-abbina': ['INDIRIZZO', 'LE'],
   'bt-uscita': ['INDIRIZZO', 'NOME'],
+  ...BatteriaSistema.AMBIENTE,
   ...Audio.AMBIENTE,
 };
 
@@ -751,7 +755,8 @@ function parametri(comando, p, piattaforma) {
     fuori.RETE = q.rete;
     fuori.SICUREZZA = q.sicurezza;
     if (q.sicurezza !== 'aperta') fuori.PAROLA = q.password;
-  } else if (Audio.AMBIENTE[comando]) Object.assign(fuori, Audio.parametri(comando, q, piattaforma, { nomeValido }));
+  } else if (BatteriaSistema.AMBIENTE[comando]) Object.assign(fuori, BatteriaSistema.parametri(comando, q, piattaforma, nomeValido));
+  else if (Audio.AMBIENTE[comando]) Object.assign(fuori, Audio.parametri(comando, q, piattaforma, { nomeValido }));
   const ammessi = AMBIENTE[comando];
   for (const k of Object.keys(fuori)) if (!ammessi.includes(k)) throw new Error(`parametro ${k} non previsto`);
   return fuori;
@@ -974,7 +979,8 @@ const TEMPI_MS = {
   volume: 30000, radio: 30000, 'bt-elenco': 40000, 'bt-collega': 60000, 'wifi-elenco': 30000, 'wifi-collega': 60000, 'wifi-nuova': 60000,
   'bt-dimentica': 60000, 'wifi-dimentica': 60000,
   // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
-  'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000, ...Audio.TEMPI_MS,
+  'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000,
+  ...BatteriaSistema.TEMPI_MS, ...Audio.TEMPI_MS,
 };
 
 // Un PowerShell nuovo ha preso da solo fino a 45 secondi (#2394.2): il tempo di un comando non deve finire prima che
@@ -983,7 +989,8 @@ const AVVIO_POWERSHELL_MS = 60 * 1000;
 
 // I comandi che su Windows esegue il PowerShell del lettore della home. Fuori: gli elenchi (hanno la loro strada), la
 // ricerca dei dispositivi nuovi, che per un minuto terrebbe fermi gli altri, e l'abbinamento, che parla mentre gira.
-const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica', ...Object.keys(Audio.AMBIENTE)]);
+const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica',
+  ...Object.keys(BatteriaSistema.AMBIENTE), ...Object.keys(Audio.AMBIENTE)]);
 
 let computerFinto = null;
 let coda = Promise.resolve();
@@ -1315,7 +1322,15 @@ async function precaricabile(cosa, piattaforma = process.platform) {
   return cosa === 'wifi' && piattaforma === 'win32' && require('./retiWifi').lettaPrima();
 }
 
+// #2407 — la batteria ha la sua porta (batteria.js): qui solo la fila, che su Windows è quella del lettore.
+const COMPUTER_BATTERIA = BatteriaSistema.computer(eseguiScript);
+const batteriaInFila = Object.fromEntries(Object.entries(COMPUTER_BATTERIA)
+  .map(([k, fn]) => [k, (...a) => (process.platform === 'win32' && k !== 'davanti' ? inFila(() => fn(...a)) : fn(...a))]));
+
 function comanda(richiesta) {
+  if (richiesta && String(richiesta.cosa || '').toLowerCase() === 'batteria') {
+    return require('./batteria').comanda(richiesta, { computer: batteriaInFila, nelFilo });
+  }
   const q = normalizzaRichiesta(richiesta);
   if (q.errore) {
     const { password, ...detta } = richiesta && typeof richiesta === 'object' ? richiesta : {};
@@ -1347,6 +1362,7 @@ function comanda(richiesta) {
 // n'è uno solo (`gia`: è già come lo si chiede; per il Bluetooth anche `indirizzo`, che la conferma fissa), { esito }
 // (l'errore con l'elenco) se nessuno o più d'uno, {} se l'elenco non si legge.
 async function risolviNome(richiesta) {
+  if (richiesta && String(richiesta.cosa || '').toLowerCase() === 'batteria') return require('./batteria').risolvi(richiesta, { computer: batteriaInFila });
   const q = normalizzaRichiesta(richiesta);
   if (q.errore || !q.nome || (q.cosa !== 'wifi' && q.cosa !== 'bluetooth')) return {};
   // #2396 — da abbinare è uno dei nuovi in vista, non degli abbinati.
@@ -1386,7 +1402,7 @@ const _perProve = {
   usaPiattaformaPannelli(p) { piattaformaPannelli = p || null; },
 };
 
-const api = { comanda, normalizzaRichiesta, risolviNome, uriImpostazioni, pannelliImpostazioni, normalizzaIndirizzo, _perProve };
+const api = { comanda, normalizzaRichiesta, risolviNome, uriImpostazioni, pannelliImpostazioni, normalizzaIndirizzo, computerBatteria: batteriaInFila, _perProve };
 globalThis.SN_COMANDI_SISTEMA = api;
 
 module.exports = {

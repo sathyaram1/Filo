@@ -1857,7 +1857,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'MODIFICA_SVEGLIA' && res.output && Array.isArray(res.output.updated)) {
     return require('./esitoSveglie').esitoPerModello(action, res.output, nomiSalvati);
   }
-  if ((type === 'VOLUME' || type === 'BLUETOOTH' || type === 'WIFI') && res.output) return esitoSistemaPerModello(res.output);
+  if (['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA'].includes(type) && res.output) return esitoSistemaPerModello(res.output);
   if (type === 'ORDINA_DESKTOP' && res.output) return require('./iconeDesktop').esitoPerModello(res.output);
   if ((type === 'INSTALLA_AGGIORNAMENTO' || type === 'ACCOUNT' || type === 'PROGRAMMA_PREDEFINITO') && res.output && res.output.frase) {
     return `${res.output.frase}\nDillo all'utente in una riga, con parole tue; non ripetere l'azione.`;

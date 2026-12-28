@@ -96,6 +96,7 @@
     VOLUME: 'volume',
     BLUETOOTH: 'bluetooth',
     WIFI: 'wifi',
+    BATTERIA: 'battery',
     ORDINA_DESKTOP: 'desktopIcons',
     BLOCCA_PC: 'lock',
     PROGRAMMA_PREDEFINITO: 'options',

@@ -98,6 +98,7 @@
     VOLUME: () => 'cambiato il volume',
     BLUETOOTH: () => 'comandato il Bluetooth',
     WIFI: () => 'comandato il Wi-Fi',
+    BATTERIA: () => 'controllato la batteria',
     ORDINA_DESKTOP: (n) => (n > 1 ? `sistemato le icone del desktop ${n} volte` : 'sistemato le icone del desktop'),
     BLOCCA_PC: () => 'bloccato il computer',
     PROGRAMMA_PREDEFINITO: () => 'aperto le App predefinite',

@@ -111,6 +111,7 @@
         traduzioneNascoste: 'traduzionePagina.nascoste',
         letturaPagineAccessi: 'letturaPagineAccessi',
         commentiTutti: 'commentiTutti.modo',
+        batteriaSuggerimenti: 'batteriaSuggerimenti',
         bluetoothSondaggio: 'bluetoothSondaggio',
         bluetoothSondaggioFuori: 'bluetoothSondaggioFuori',
         bluetoothAccesi: 'bluetoothAccesi',
