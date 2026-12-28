@@ -26,6 +26,7 @@ import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
 import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
 import red.filo.app.aree.chiedi.ServerFinto.Companion.ricerca
 import red.filo.app.aree.chiedi.ServerFinto.Companion.trovato
+import red.filo.app.aree.chiedi.ServerFinto.Companion.vuoleCercare
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Parametro.Tipo
