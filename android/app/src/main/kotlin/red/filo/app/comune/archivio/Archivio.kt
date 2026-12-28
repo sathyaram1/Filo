@@ -67,9 +67,9 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("CREATE TABLE IF NOT EXISTS codici_letti (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quando INTEGER NOT NULL, giorno TEXT NOT NULL, da TEXT NOT NULL, testo TEXT NOT NULL, fatto TEXT)")
                 execSQL("CREATE INDEX IF NOT EXISTS index_codici_letti_giorno ON codici_letti (giorno)")
                 execSQL("CREATE TABLE IF NOT EXISTS giorni_qr (giorno TEXT NOT NULL, accensioni INTEGER NOT NULL, conQr INTEGER NOT NULL, millis INTEGER NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
-=======
+            },
+            passo(5) {
                 execSQL("CREATE TABLE IF NOT EXISTS testi_dei_file (id INTEGER NOT NULL, modificato INTEGER NOT NULL, dimensione INTEGER NOT NULL, testo TEXT, PRIMARY KEY(id))")
->>>>>>> ORIG_HEAD
             },
         )
 
