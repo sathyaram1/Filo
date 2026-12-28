@@ -21,14 +21,20 @@ async function sito(intanto) {
 }
 
 // Clic sul collegamento, poi una pressione `dopo` ms dopo l'arrivo, tenuta `tieni` ms. Torna i punti non bianchi a schermo.
-function dueGesti(app, { dopo, tieni, poi }) {
-  return app.evaluate(async ({ BrowserWindow }, { dopo, tieni, poi }) => {
+function dueGesti(app, { dopo, tieni, poi, come = 'left' }) {
+  return app.evaluate(async ({ BrowserWindow }, { dopo, tieni, poi, come }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
     const pausa = (n) => new Promise((r) => setTimeout(r, n));
-    const clic = async (t) => {
-      wc.sendInputEvent({ type: 'mouseDown', x: 80, y: 80, button: 'left', clickCount: 1 }); await pausa(t);
-      wc.sendInputEvent({ type: 'mouseUp', x: 80, y: 80, button: 'left', clickCount: 1 });
+    const clic = async (t, button = 'left') => {
+      wc.sendInputEvent({ type: 'mouseDown', x: 80, y: 80, button, clickCount: 1 }); await pausa(t);
+      wc.sendInputEvent({ type: 'mouseUp', x: 80, y: 80, button, clickCount: 1 });
+    };
+    // Un tasto tenuto: la pressione, poi le ripetizioni che manda la tastiera.
+    const tenuto = async (t) => {
+      wc.focus();
+      for (let i = 0; i * 33 < t; i++) { wc.sendInputEvent({ type: 'keyDown', keyCode: 'Return', modifiers: i ? ['isAutoRepeat'] : [] }); await pausa(33); }
+      wc.sendInputEvent({ type: 'keyUp', keyCode: 'Return' });
     };
     const arrivo = new Promise((r) => wc.once('did-navigate', r));
     await clic(15);
