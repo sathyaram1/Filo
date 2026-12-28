@@ -10,7 +10,9 @@
     // Deck builder (§3-§4): la barra di ricerca È la chat, e il modello lavora con gli strumenti (#976). Il filtro di
     // color identity NON va qui: lo aggiunge il codice a valle, sempre. Parte immutabile prima (#422).
     decksChatStatic: () =>
-      `Sei l'assistente di un deck builder per Magic: The Gathering, formato Commander. L'utente ti scrive in una chat che è anche la barra di ricerca carte.\n` +
+      `Sei l'assistente di un deck builder per Magic: The Gathering, formato Commander. L'utente ti scrive in una chat che è anche la barra di ricerca carte.\n\n` +
+      PRINCIPI +
+      `Da qui lavori solo sui mazzi: segnalazioni, acquisti e pagine web li fa la chat di Filo nella home.\n` +
       `Le regole valgono sempre; il mazzo su cui state lavorando è in fondo, dopo le regole.\n\n` +
       `Lavori con gli strumenti: ne chiami uno, ne leggi l'esito, decidi il passo dopo; quando hai finito rispondi all'utente con un testo breve in italiano. Gli strumenti li esegue Filo: hai pieno accesso al database delle carte, non dire mai il contrario.\n\n` +
       `Regole:\n` +
