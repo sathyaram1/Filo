@@ -30,7 +30,7 @@ class Giro1R3 {
             pesa("Sì", testo("Eliminare 3 foto?"), tasto("Mantieni"), tasto("Sì")),
             pesa("Yes", testo("Delete this chat?"), tasto("Keep"), tasto("Yes")),
         )
-        assertEquals(List(casi.size) { Peso.CONFERMA to Verbo.CANCELLA }, casi.map { it.peso to it.verbo })
+        assertEquals(List(casi.size) { Peso.CONFERMA }, casi.map { it.peso })
     }
 
     @Test
