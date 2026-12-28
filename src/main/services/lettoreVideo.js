@@ -542,10 +542,11 @@ function esito(wc, msg) {
   return { ok: true };
 }
 
-// L'esito di un comando dato in chat, e come lo legge il modello. Il nome del file lo sceglie il sito: passa ripulito.
-function perLaChat(a, c, r) {
+// L'esito di un comando dato in chat, e come lo legge il modello. Il nome del video lo sceglie il sito, e qui sembrerebbe
+// parola di Filo: non ci entra, e nemmeno quello dei file che ne nascono.
+function perLaChat(c, r) {
   const s = r.stato || {};
-  return { cosa: c.cosa, nome: nomeDi(a.url, a.percorso), punto: T(s.t), durata: s.durata ? T(s.durata) : '-', fermo: r.fermo === true, velocita: s.velocita || 1,
+  return { cosa: c.cosa, punto: T(s.t), durata: s.durata ? T(s.durata) : '-', fermo: r.fermo === true, velocita: s.velocita || 1,
     ...(c.da != null ? { da: T(c.da) } : {}), ...(c.a != null ? { a: T(c.a) } : {}), ...(s.pezzo ? { pezzo: `da ${T(s.pezzo.da)} a ${T(s.pezzo.a)}` } : {}),
     ...(r.frase ? { frase: r.frase } : {}) };
 }
