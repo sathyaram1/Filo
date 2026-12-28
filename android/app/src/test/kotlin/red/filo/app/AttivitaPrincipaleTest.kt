@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.cancel
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -43,6 +44,7 @@ import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.ferma
 import red.filo.app.finti.ServiziFinti
 
 /** L'app com'è, con le aree vere: qui si prova solo ciò che resta vero qualunque area si riempia. */
@@ -52,7 +54,11 @@ class AttivitaPrincipaleTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
-    private val servizi get() = (schermo.activity.application as FiloApp).servizi
+    private val app get() = schermo.activity.application as FiloApp
+    private val servizi get() = app.servizi
+
+    @After
+    fun chiudi() = app.ferma()
 
     @Test
     fun `l'app si apre sulla casa, e qualcosa si vede`() {

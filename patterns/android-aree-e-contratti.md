@@ -137,6 +137,9 @@ Le cose che non si vedono dal codice:
   salta, chi lo mostra non mette copia né condivisione, nemmeno fra i risultati della
   ricerca (`VoceDiRicerca.soloQui`). Con `schermata` il tocco apre
   quella pagina, e l'elenco lungo resta alla sua area invece che nel filo.
+- **Mandare via una proposta si conta fra i rifiuti**, e dopo due quel tipo tace. Se un no
+  vuol dire altro (un permesso non ancora dato, una funzione da spegnere) lo decide la
+  proposta con `alVia` e un `menu` suo. Un tipo che cambia a ogni volta non si somma mai a quello di prima.
 - **«Togli dal filo» su un gruppo toglie anche il contenuto**: l'area che l'ha scritto se
   ne accorge da `filo.flusso()`, e lo rimette se l'evento torna.
 
@@ -180,7 +183,8 @@ Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.
 
 Sono dichiarati tutti nel manifesto, che le aree non toccano. I componenti (tasto casa,
 ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nascono
-spenti. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
+spenti; `EsitoInstallazione` no, perché lo chiama solo Android quando Filo si aggiorna, e la
+prova dell'aggiornamento lo cerca per nome. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
 che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
 apre tutti i file del telefono.
 
@@ -234,6 +238,16 @@ Due chiusure improvvise in un minuto e al terzo avvio c'è un elenco di app
 (`aree/diventarecasa/Riserva.kt`). Lì `servizi` non si tocca, e `avvia` delle aree non
 parte. Un'area che lancia un errore da `avvia` o da una lista (`schermate`, `fonti`…)
 porta a quell'elenco: un errore che si può prevedere si gestisce dentro l'area.
+
+Sotto l'elenco ci sono le uscite (`aree/aggiornamenti/UsciteDiRiserva.kt`): una versione
+corretta, o quella di prima. Usano solo viste e file, perché il resto può non aprirsi. La
+copia di quella di prima si fa quando la nuova è pronta, mai se la casa di riserva è accesa.
+
+Chi torna alla versione di prima salva i dati nello stesso formato di «Salva i dati in un
+file» (`scriviCopiaDiRiserva`, `aree/dati/Copia.kt`): formato e lettore sono uno solo,
+o il file non rientra. L'archivio si legge dal suo file, com'è rimasto: nessun passo di
+aggiornamento parte da lì. Ciò che l'utente ha scritto e sta fuori dall'archivio (le frasi
+a metà) va nella copia con lui.
 
 ## Le librerie, e perché queste
 

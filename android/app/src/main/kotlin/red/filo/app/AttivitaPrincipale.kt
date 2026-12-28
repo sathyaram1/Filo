@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import red.filo.app.aree.aggiornamenti.UsciteDiRiserva
+import red.filo.app.aree.dati.scriviCopiaDiRiserva
 import red.filo.app.aree.diventarecasa.ElencoDiRiserva
 import red.filo.app.aree.diventarecasa.mostraLaRiserva
 import red.filo.app.comune.Navigazione
@@ -54,7 +56,7 @@ open class AttivitaPrincipale : ComponentActivity() {
         enableEdgeToEdge()
         if (app.riserva.accesa) {
             super.onCreate(null)
-            elencoDiRiserva = mostraLaRiserva(::riprova)
+            elencoDiRiserva = mostraLaRiserva(::riprova) { UsciteDiRiserva(this, ::scriviCopiaDiRiserva) { elencoDiRiserva } }
             return
         }
         super.onCreate(savedInstanceState)
@@ -79,7 +81,11 @@ open class AttivitaPrincipale : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val casa = intent.hasCategory(Intent.CATEGORY_HOME)
-        elencoDiRiserva?.let { return if (casa) it.inCima() else Unit }
+        elencoDiRiserva?.let {
+            if (!casa) return
+            if (it.parent == null) setContentView(it)
+            return it.inCima()
+        }
         if (!casa) return apriDaUnAvviso(intent)
         servizi.mettiDaParte()
         servizi.navigazione.allaBase()

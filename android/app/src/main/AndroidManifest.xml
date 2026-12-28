@@ -103,6 +103,15 @@
             </intent-filter>
         </service>
 
+        <!-- Acceso da subito, a differenza degli altri: non mostra niente, e gli scrive solo Android. -->
+        <receiver
+            android:name=".aree.aggiornamenti.EsitoInstallazione"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Solo i tipi che Filo sa leggere: comparire e poi dire di no è peggio che non esserci. Le immagini una per una,
              perché Android non apre un TIFF; un gruppo «image/*» trova Filo lo stesso. -->
         <activity

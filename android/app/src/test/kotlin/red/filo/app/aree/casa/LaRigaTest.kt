@@ -23,6 +23,7 @@ import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Proposta.Ordine
 import red.filo.app.comune.contratti.Proposta.Passo
 import red.filo.app.comune.contratti.RIMETTI
+import red.filo.app.comune.contratti.perLaRiga
 import red.filo.app.finti.ServiziFinti
 
 private const val ORA = 1_000_000_000L
@@ -86,5 +87,22 @@ class LaRigaTest {
         assertEquals(EsitoAnnulla.ANNULLATA, servizi.filo.annulla(nota.id))
         aspetta("Testo di ritiro 1")
         Unit
+    }
+
+    @Test
+    fun `un no a cui pensa la proposta non si conta, e un aggiornamento passa dopo ciò che è per te`() = runBlocking {
+        val servizi = ServiziFinti(ApplicationProvider.getApplicationContext(), listOf(area))
+        val riga = LaRiga(servizi, servizi.contesto.getSharedPreferences("casa", Context.MODE_PRIVATE)) { ORA }
+        var detti = 0
+        val nuova = proposta("versione", Ordine.AGGIORNAMENTO)
+        val permesso = proposta("permesso", Ordine.AGGIORNAMENTO).copy(alVia = { detti++ })
+        dette.value = listOf(uso, nuova, perTe)
+        assertEquals(listOf(perTe, nuova, uso), listOf(uso, nuova, perTe).perLaRiga(ORA))
+
+        riga.mandaVia(NellaRiga(permesso.testo, permesso))
+        assertEquals(1, detti)
+        assertEquals(emptyList<RigaScelta>(), servizi.archivio.scelte().di(RigaScelta.Dove.RIGA).first())
+        riga.mandaVia(NellaRiga(nuova.testo, nuova))
+        assertEquals(listOf("versione"), servizi.archivio.scelte().di(RigaScelta.Dove.RIGA).first().map { it.cosa })
     }
 }

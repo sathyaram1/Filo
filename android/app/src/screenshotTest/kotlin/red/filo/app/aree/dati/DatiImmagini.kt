@@ -16,6 +16,7 @@ private fun il(anno: Int, mese: Int, giorno: Int) = LocalDate.of(anno, mese, gio
 private val Pieno = Contenuto(
     TABELLE.zip(listOf(312L, 112_480L, 9_804L, 41L, 1_204L, 1L, 230L, 242L, 3L)).map { (tabella, righe) -> Conto(tabella, righe, righe * 160, il(2025, 4, 14), il(2025, 12, 12), "$righe") },
     List(8) { "prova.$it" to "1" },
+    listOf(Bozza.Contenuto("faccio tardi")),
 )
 private fun copia(trovata: Boolean) = UltimaCopia(il(2025, 12, 1), "Filo 2025-12-01 21.14.zip", Uri.EMPTY, 112_140, "vecchia", trovata)
 
@@ -43,17 +44,25 @@ fun SalvaFatto() = Salva(Pieno, Salvataggio.Fatto("Filo 2025-12-12 21.14.zip", U
 @PreviewTest @AspettiInteri @Composable
 fun SalvaSenzaPosto() = Salva(Pieno, Salvataggio.NonRiuscito("Servono circa 85 MB, qui ne hai 40 MB. Scegli un altro posto."))
 
-@PreviewTest @AspettiInteri @Composable
-fun RimettiPrima() = Rimetti(
+@Composable
+private fun DaConfermare(piuNuova: Boolean) = Rimetti(
     Rimessa.DaConfermare(
         Anteprima(
             il(2025, 12, 12),
             Novita(TABELLE.associateWith { if (it.nome == NOTIFICHE) Quante(111_900, 580) else Quante(41, 3) }, 12, il(2025, 4, 14), il(2025, 12, 12)),
             ImpostazioniRimesse(listOf(Cambio("a", null, "b")), daRiaccendere = 1, tettoPiuBasso = true, sconosciute = 0),
             cEraGia = true,
+            frasi = listOf(Bozza.Contenuto("faccio tardi")),
+            piuNuova = piuNuova,
         ),
     ),
 )
+
+@PreviewTest @AspettiInteri @Composable
+fun RimettiPrima() = DaConfermare(piuNuova = false)
+
+@PreviewTest @AspettiInteri @Composable
+fun RimettiDaUnFiloPiuRecente() = DaConfermare(piuNuova = true)
 
 @PreviewTest @AspettiInteri @Composable
 fun RimettiRifiutata() = Rimetti(Rimessa.Rifiutata(Rifiuto.ROVINATO.frase))

@@ -4,7 +4,8 @@
 
 **Regola.** `.github/workflows/android.yml` pubblica l'app nel tag fisso `android`, segnato anteprima e mai «latest». I
 nomi dei campi di `filo-android.json` sono un contratto: se ne aggiungono, non si cambiano. Le novità si scrivono in
-`android/novita.txt`; il numero di versione non si alza a mano.
+`android/novita.txt`; il numero di versione non si alza a mano. `scritte` porta le novità di ogni versione: un telefono ne
+salta diverse, e mostra quelle che non ha.
 
 **La firma non cambia mai.** La crea l'owner una volta (`npm run android:chiave`) e sta nel segreto
 `FILO_ANDROID_FIRMA`. La copia non entra mai in una cartella di Filo. I comandi che la toccano si chiamano

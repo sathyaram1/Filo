@@ -26,6 +26,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import red.filo.app.comune.Bozza
+import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
@@ -46,6 +47,7 @@ import red.filo.app.comune.contratti.Trovate
 import red.filo.app.comune.contratti.VoceDiRicerca
 import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.normalizza
+import red.filo.app.comune.piena
 
 /**
  * Ciò che c'è sopra la barra per questo [contenuto]. Con la barra vuota ci sono [ultime] e [frasi], altrimenti [esito] e le

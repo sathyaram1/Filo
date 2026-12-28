@@ -74,6 +74,8 @@ class VoceDiPagina(
     /** Quella della pressione lunga. */
     val spiegazione: String,
     val valore: Flow<String?> = flowOf(null),
+    /** Ciò che di quella cambia, come l'ora dell'ultimo controllo: si legge dopo la spiegazione. */
+    val stato: () -> String? = { null },
     /** Cosa toccare nella pagina di Android che il tocco apre: si legge prima di uscire da Filo. Nullo: il tocco fa e basta. */
     val prima: () -> String? = { null },
     /** Le altre voci della pressione lunga, sotto la spiegazione. */
@@ -83,5 +85,5 @@ class VoceDiPagina(
     val alTocco: suspend () -> Unit,
 ) {
     /** L'ordine della pagina (punto 6.11 della pagina di disegno). */
-    enum class Posto { CASA, MODELLO, COSA_VEDE_FILO, COPIA_DEI_DATI, CANCELLA_TUTTO, ASPETTO }
+    enum class Posto { CASA, MODELLO, COSA_VEDE_FILO, COPIA_DEI_DATI, CANCELLA_TUTTO, AGGIORNAMENTI, ASPETTO }
 }
