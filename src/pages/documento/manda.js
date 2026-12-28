@@ -41,7 +41,7 @@
     }
 
     // ── il nome della copia ───────────────────────────────────────────────
-    const tronco = () => D.nome.replace(/\.(docx|docm|dotx|odt|ott)$/i, '');
+    const tronco = () => D.nome.slice(0, D.nome.length - sua.length);
     function proposto() {
       const t = tronco();
       if (!D.modificato()) return t;
