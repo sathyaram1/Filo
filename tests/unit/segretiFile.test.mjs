@@ -64,7 +64,7 @@ test('le password scritte nei modi comuni si trovano intere', () => {
 test('ciò che non è una password resta leggibile', () => {
   for (const testo of [
     'max_tokens: 4096', 'password_min_length: 12', 'if (password === "abc") {', 'connect(password=pwd, x)', 'function f(token: string) {}',
-    "SISTEMA_WIFI_PASSWORD: 'sistema_wifi_password',", "resetPassword: 'Reimposta la password'", 'password: form.password,', 'PWD=/home/marta',
+    `${NOME_WIFI.toUpperCase()}: '${NOME_WIFI}',`, `resetPassword: '${FRASE_RESET}'`, 'password: form.password,', 'PWD=/home/marta',
     'compass: north', 'pass,fail\n12,3\n14,0\n', 'token;pos\ncasa;N\nx;N\n', 'La password va cambiata ogni mese: chiedi a Marco', 'sort_key: nome',
     'TOKEN=${T}', "['password', 'token']",
   ]) assert.deepEqual(valori(testo), [], testo);
