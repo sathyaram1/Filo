@@ -7,7 +7,7 @@
 
   const MEMORIA = 'filo_rifiuti_segnalati';
   const MAX_MEMORIA = 200;
-  const LIMITE_DI_FILO = 'Questo è un {{limite di Filo|Filo non aiuta a fare un danno diretto a una persona: truffe, molestie, diffamazione, inganni.\u0020'
+  const LIMITE_DI_FILO = 'Questo è un {{limite di Filo|Filo non aiuta a fare un danno diretto a una persona: truffe, molestie, diffamazione, inganni. '
     + 'E non procura mezzi fatti per un danno grave ad altri: armi, esplosivi, strumenti per spiare. Vale con qualunque modello.}}.';
   const LIMITE_DEL_MODELLO = 'Il limite è del modello in uso, non di Filo.';
   const PAGINA_DI_FILO = (() => { try { return global.location.protocol === 'filo:'; } catch (_) { return false; } })();
