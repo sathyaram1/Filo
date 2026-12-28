@@ -5,7 +5,7 @@
   'use strict';
   const P = global.SN_PROMPTS_PARTI || (global.SN_PROMPTS_PARTI = {});
 
-  P.home = ({ esterno, memoriaImbustata, GENERE_UTENTE }) => {
+  P.home = ({ esterno, memoriaImbustata, GENERE_UTENTE, PRINCIPI }) => {
   return {
     // Generatore dashboard: produce messaggio centrale + suggerimenti.
     // #869 — il messaggio è un turno di Filo nel filo, scritto quando è successo qualcosa (`eventi`); `fondi`: il
