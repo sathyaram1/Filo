@@ -35,7 +35,7 @@ internal data class Speso(val micro: Long, val stimato: Boolean, val tetto: Int)
 }
 
 /** Quanto può costare al massimo la prossima chiamata: si prenota prima di partire. */
-internal data class Riserva(val massimoUscita: Int, val ricerche: Int) {
+internal data class Riserva(val massimoUscita: Int, val ricerche: Int = 0) {
     /** Una ricerca costa anche i risultati che il modello poi legge: qui 15.000 token l'una, più di quanti ne arrivano di solito. */
     fun micro(modello: ModelloClaude, ingresso: Long): Long =
         modello.costo(Uso(scritti = ingresso + ricerche * 15_000L, uscita = massimoUscita.toLong(), ricerche = ricerche.toLong()))
