@@ -86,6 +86,8 @@ async function compilaCorreggiRiapri(app, nome, fai, campi) {
   await page.keyboard.press('Tab');
   await page.keyboard.type('Pisa');
   await expect(riga(4)).toHaveText('Provincia: Pisa');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('anna.verdi@posta.it');
 
   await riga(2).click();
   await page.keyboard.press('End');
