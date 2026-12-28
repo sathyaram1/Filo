@@ -54,7 +54,9 @@ class NellaCasaTest {
     fun spegni() = servizi.spegni()
 
     private fun aspetta(testo: String) = schermo.waitUntil(testo, 5_000) { schermo.onNodeWithText(testo).isDisplayed() }
-    private fun inquadra(testo: String) = runBlocking { codici.arrivano(listOf(testo), Da.FOTOCAMERA) }
+
+    /** Come la fotocamera, che riguarda appena la riga di prima è andata: esce dallo schermo un attimo prima che il suo codice sia tolto. */
+    private fun inquadra(testo: String) = schermo.waitUntil("$testo inquadrato", 5_000) { runBlocking { codici.arrivano(listOf(testo), Da.FOTOCAMERA) } }
 
     @Test
     fun `mandare via un codice non è un no ai codici, il terzo si vede ancora`() {
