@@ -209,7 +209,9 @@ test('dalla casella: la chat manda il video al punto, e un minuto nella risposta
   const chat = await chatAccanto(app);
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Eccoli' })).toBeVisible({ timeout: 30_000 });
   expect(await app.evaluate(() => globalThis.__visto)).toContain('saggio.mp4');
-  expect(String(await app.evaluate(() => globalThis.__esiti))).toContain('eseguito sul video');
+  const esiti = String(await app.evaluate(() => globalThis.__esiti));
+  expect(esiti).toContain('eseguito sul video');
+  expect(esiti, 'il nome lo sceglie il sito: non è una parola di Filo').not.toContain('saggio');
   await expect.poll(async () => Math.round((await video(p)).t)).toBe(90);
   await chat.screenshot({ path: join(SHOTS, 'lettore-video-chat.png') });
   await chat.locator('.dash-minuto', { hasText: '2:10' }).click();
