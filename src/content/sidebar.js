@@ -2846,6 +2846,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
       const displayText = parsed.display || (parsed.highlight ? '→ passo evidenziato sulla pagina' : (daMostrare.length ? 'Eccolo:' : (interrotta ? '…' : '(risposta vuota)')));
       assistantEl = appendChatMessage('assistant', displayText, { nelFilo: !!parsed.display, catena });
+      mettiRigaRifiuto(assistantEl, uscita);
       // Quanta parte di un documento troppo lungo ha letto, sotto la risposta (#1475).
       if (letto && letto.tagliato && letto.nota) appendActionLog(letto.nota, catena);
       if (interrotta) appendActionLog(interrotta, catena);
