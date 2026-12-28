@@ -221,13 +221,16 @@ async function fileDellaChiave(wc, chiave) {
 // dell'Aiuto che ha trovato il documento (`opz.chat`): se ne va con lei.
 async function apri(wc, chiave, opz = {}) {
   const p = await fileDellaChiave(wc, chiave);
-  const r = p === null ? diRete : await apriFile(p);
+  const r = p === null ? diRete : await apriFile(p, wc);
   const chiesto = percorsoDi(wc, chiave);
   if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
   return r;
 }
-async function apriFile(p) {
+async function apriFile(p, wc) {
   if (!p || !esiste(p)) return nonCe;
+  const Fogli = require('./fogli');
+  const win = require('electron').BrowserWindow.getAllWindows().find((w) => ((w._filoTabs && w._filoTabs.tabs) || []).some((t) => t.view && t.view.webContents === wc));
+  if (win && await Fogli.inFilo(p) && await Fogli.apriInSchede([p], win)) return { ok: true };
   try {
     const errore = await require('electron').shell.openPath(p);
     return errore ? { ok: false, frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };

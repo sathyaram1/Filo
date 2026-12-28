@@ -8,7 +8,7 @@ const percorsoDelFile = (f) => {
   try { return (window.filo && window.filo.percorsoDelFile) ? window.filo.percorsoDelFile(f) : ''; } catch (_) { return ''; }
 };
 // Il tasto destro su un file della barra di scrittura: il nome sensato prima di mandarlo, o toglierlo.
-function menuFileInArrivo(e, { percorso, togli, suRinominato }) {
+function menuFileInArrivo(e, { percorso, apri, togli, suRinominato }) {
   e.preventDefault();
   const ancora = e.currentTarget;
   const r = ancora.getBoundingClientRect();
@@ -17,8 +17,8 @@ function menuFileInArrivo(e, { percorso, togli, suRinominato }) {
   const nome = nomeDaPercorso(percorso);
   Promise.resolve(Rinomina ? Rinomina.disponibile() : false).then((disp) => {
     if (!Rinomina) return;
-    const voci = [];
-    if (disp && Rinomina.tipoSupportato(nome)) {
+    const voci = apri ? [['Apri', apri]] : [];
+    if (disp &&Rinomina.tipoSupportato(nome)) {
       voci.push([Rinomina.VOCE, () => Rinomina.apri({ ancora, percorso, nome, suRinominato, suRimesso: suRinominato })]);
     }
     if (Rinomina.nomeDiPrima(percorso)) {
@@ -109,8 +109,18 @@ function renderImagePreviews() {
     rm.title = 'Togli';
     const togli = () => { pendingFiles = pendingFiles.filter((x) => x !== f); renderImagePreviews(); };
     rm.addEventListener('click', togli);
+    // Un foglio di calcolo si guarda come tabella: il clic lo apre, e resta allegato alla domanda (#3495).
+    const apri = window.SN_FOGLIO_LETTURA.eFoglio(f.percorso) ? () => send({ type: MSG.FILE_APRI, percorso: f.percorso }).then((r) => {
+      if (r && r.frase) window.SN_POPUP?.showToast?.(r.frase);
+    }).catch(() => {}) : null;
+    if (apri) {
+      chip.style.cursor = 'pointer';
+      chip.addEventListener('click', (e) => { if (e.target !== rm) apri(); });
+      chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === chip) { e.preventDefault(); apri(); } });
+    }
     conMenuFile(chip, () => ({
       percorso: f.percorso,
+      apri,
       togli,
       suRinominato: (r) => { if (r && r.a) { f.percorso = r.a; f.nome = r.nome || nomeDaPercorso(r.a); } renderImagePreviews(); },
     }));

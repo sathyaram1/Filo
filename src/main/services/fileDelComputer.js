@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+require('../../shared/foglioLettura.js');
 
 const PARTIZIONE = 'file-del-computer';
 
@@ -16,8 +17,9 @@ const VISIBILI = new Set([
 ]);
 // Dal sistema («Apri con», doppio clic) testo e codice vanno nell'Editor, che li modifica (#1435); il resto in una scheda.
 const DAL_SISTEMA_NELL_EDITOR = new Set(['txt', 'log', 'json', 'xml']);
-// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): tutti si aprono in una scheda.
-const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp']);
+// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, i fogli nel loro lettore.
+const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp',
+  ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
 // a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
@@ -126,7 +128,7 @@ function scrittoDallUtente(percorso, parole) {
 // non legge le cartelle aperte da un'altra. `PARTIZIONE` da sola non concede niente.
 const concessioni = new Map();
 let progressivo = 0;
-const chiave = (p) => (process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p);
+const { comeSulDisco: chiave } = require('./stessoPercorso');
 const { dentro } = require('./dentroCartella');
 
 // La cartella di casa (o una che la contiene) e la radice di un disco non si concedono intere: lì ci sono chiavi,
@@ -337,10 +339,18 @@ function avvisaNonAperto(win, g) {
   try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato', actions } }); } catch (_) {}
 }
 
+// Il collegamento di una pagina locale a un file che la scheda non mostra: un foglio cliccato si apre, il resto (o senza
+// un clic) dice perché.
+async function apriOAvvisa(win, m, gesto) {
+  if (gesto && await diFoglio({ ok: false, ...m })) await require('./fogli').apriInSchede([m.percorso], win, { avvisa: true });
+  else avvisaNonAperto(win, m);
+}
+
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
 async function apriDaUnClic(win, url) {
   const g = await giudica(url);
+  if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
   if (diCodice(g)) {
     const r = await require('./fileCodice').apriInSchede([g.percorso], win);
     return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
@@ -362,10 +372,15 @@ function daSistemaInScheda(percorso) {
 async function apriDalSistema(percorsi, win) {
   for (const p of Array.isArray(percorsi) ? percorsi : []) {
     try {
-      if (daSistemaInScheda(p)) await apriDaUnClic(win, indirizzoDi(p));
+      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA?.eFoglio(p)) await apriDaUnClic(win, indirizzoDi(p));
       else await require('./fileCodice').apriInSchede([p], win);
     } catch (e) { console.warn('[Filo] file dal sistema non aperto:', e?.message || e); }
   }
+}
+
+// Un foglio di calcolo o un CSV che Filo apre, nel lettore o come testo (#3495, fogli.js).
+async function diFoglio(g) {
+  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso) && require('./fogli').inFilo(g.percorso);
 }
 
 // Un file che la scheda non mostra ma è codice: il suo posto è la vista codice dell'Editor (#1435, fileCodice.js).
@@ -374,5 +389,5 @@ function diCodice(g) {
   return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso && L && L.riconosci(g.percorso).codice);
 }
 
-module.exports = { PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diCodice, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
+module.exports = { PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diCodice, diFoglio, apriOAvvisa, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

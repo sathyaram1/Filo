@@ -453,7 +453,7 @@ class FinestreDellaPagina {
   // `pagina`: la pagina web che l'ha chiesto, che l'avviso nomina al posto del percorso.
   _avvisaFermato(tab, url, pagina = '') {
     const m = this._daUnFile(tab, url) ? FileDelComputer.motivoDaLink(tab._fileConcesso, url) : null;
-    if (m) FileDelComputer.avvisaNonAperto(this.win, m);
+    if (m) FileDelComputer.apriOAvvisa(this.win, m, Permessi.gestoDellUtente(tab.view.webContents));
     else avvisaIndirizzoFermato(url, this.win, pagina);
     return !!m;
   }

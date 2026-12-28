@@ -54,6 +54,7 @@
         terminalEnabled: 'terminal.enabled',
         schermoGuarda: 'schermo.guarda',
         schermoFotoAssistente: 'schermo.fotoAllAssistente',
+        fogliInFilo: 'fogli.inFilo',
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
         altreAppEnabled: 'altreApp.enabled',

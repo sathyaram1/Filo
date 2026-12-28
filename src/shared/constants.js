@@ -1100,6 +1100,9 @@
     strumentiSviluppo: { enabled: false },
     // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
     editorCodice: { predefinito: false },
+    // #3495 — i fogli di calcolo e i CSV si aprono nel lettore di Filo; spento, un foglio va al suo programma e un CSV
+    // si vede come testo.
+    fogli: { inFilo: true },
     // #1450 — `righeSelezione`: su un testo selezionato il menu si apre accanto alla selezione se il lato libero sta
     // entro queste righe dal puntatore, se no al puntatore; 0 lo apre sempre al puntatore.
     menuNelloStrato: { righeSelezione: 2 },
