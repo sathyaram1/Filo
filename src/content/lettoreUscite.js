@@ -104,7 +104,7 @@
         return { ok: false, frase: 'La copia non è uscita.' };
       }
       if (r.annunciato && !coda) avvisa(`Salvato: ${r.percorso.split(/[\\/]/).pop()}`);
-      return { ok: true, frase: r.percorso ? `La copia è qui: ${r.percorso}` : 'La copia è salvata.' };
+      return { ok: true, frase: r.percorso ? 'La copia è salvata nella cartella scelta nella finestra.' : 'La copia è salvata.' };
     }
 
     async function condividi(daChat = false) {
