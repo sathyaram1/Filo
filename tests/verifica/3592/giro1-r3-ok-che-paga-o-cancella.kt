@@ -34,7 +34,7 @@ class Giro1R3 {
     }
 
     @Test
-    fun `r3 un tasto accanto a un prezzo paga`() {
+    fun `r3 un tasto che conferma un importo vuole la conferma forte`() {
         val casi = listOf(
             pesa("Conferma", testo("Stai pagando 23,90 € a Esselunga"), tasto("Conferma")),
             pesa("Conferma", titolo("Il tuo ordine"), che(testo("Totale"), testo("23,90 €")), tasto("Conferma")),
