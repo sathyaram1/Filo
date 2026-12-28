@@ -1352,9 +1352,6 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   // #2187 — sotto un rifiuto, la stessa riga della chat della home (src/shared/rigaRifiuto.js).
   async function mettiRigaRifiuto(el, uscita) {
     if (!el || !uscita || !global.SN_RIGA_RIFIUTO) return;
-    let accesa = true;
-    try { accesa = (await chrome.storage.local.get('settings')).settings?.rifiutoModello?.enabled !== false; } catch (_) {}
-    if (!accesa || !el.isConnected) return;
     const parole = paroleUtente();
     global.SN_RIGA_RIFIUTO.metti(el, uscita, {
       classe: 'sn-sidebar-choice',
