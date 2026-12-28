@@ -202,9 +202,9 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         ((if (Segno.SCRIVE in g.segni) emptyList() else listOfNotNull(g.testo.pieno() ?: g.descrizione.pieno())) + g.figli.mapNotNull(::testoTutto)).joinToString(" ").ifBlank { null }
 
     private fun esce(tagliato: Boolean): Schermo {
-        // Un pulsante che dice cosa fa («INVIA») ha la forma di un codice, e non lo è.
-        val innocui = letti.filter { it.siPreme && (regole.verbo(it.nome, etichetta = true) != null || regole.rinuncia(it.nome)) && it.nome!!.none(Char::isDigit) }.toSet()
-        val coperti = velo.su(letti.flatMap { listOf(it.nome.takeIf { _ -> it !in innocui }, it.valore) } + titolo)
+        // «CONTINUA» su un pulsante ha la forma di un codice, e non lo è.
+        fun tasto(l: Letto) = (l.ruolo == Ruolo.PULSANTE || l.ruolo == Ruolo.SPUNTA) && l.nome.orEmpty().trim().split(' ').size <= NOME
+        val coperti = velo.su(letti.flatMap { l -> listOf(l.nome?.let { Scritta(it, tasto(l)) }, l.valore?.let(::Scritta)) })
         val numeri = letti.withIndex().associate { (i, l) -> l to i + 1 }
         letti.forEachIndexed { i, l ->
             val (nome, valore) = coperti[i * 2] to coperti[i * 2 + 1]
