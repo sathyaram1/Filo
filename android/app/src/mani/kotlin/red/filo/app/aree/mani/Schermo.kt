@@ -108,14 +108,17 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
 
     /** Dove si paga anche «Continua» paga. */
     private val siPaga: Boolean = letti.any { it.segreto == Segreto.CARTA } || regole.verbo(titolo, etichetta = false) == Verbo.PAGA ||
-        frasi.any { IMPORTO.containsMatchIn(it.nome!!) } && frasi.any { regole.eTotale(it.nome) }
+        conImporto(frasi) && frasi.any { regole.eTotale(it.nome) }
 
+    /** Un importo può stare in una riga che si tocca, e un tasto accanto a lui di solito lo paga. */
     fun paga(l: Letto): Boolean {
         if (siPaga) return true
-        val scritte = letti.filter { it.ruolo == Ruolo.TESTO || it.ruolo == Ruolo.TITOLO || it.ruolo == Ruolo.VOCE }.mapNotNull { it.nome }
-        if (l.ruolo != Ruolo.PULSANTE || scritte.none(IMPORTO::containsMatchIn)) return false
-        return piccola || regole.assenso(l.nome) || scritte.any(regole::eTotale)
+        val scritte = letti.filter { it in frasi || it.ruolo == Ruolo.VOCE }
+        return l.ruolo == Ruolo.PULSANTE && conImporto(scritte) && (piccola || regole.assenso(l.nome) || scritte.any { regole.eTotale(it.nome) })
     }
+
+    /** Insieme: la cifra e la valuta stanno a volte in due scritte. */
+    private fun conImporto(quali: List<Letto>) = IMPORTO.containsMatchIn(quali.joinToString(" ") { it.nome.orEmpty() })
 
     val schermo: Schermo = esce(tagliato)
 
