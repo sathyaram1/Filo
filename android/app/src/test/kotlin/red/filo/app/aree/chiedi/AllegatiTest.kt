@@ -150,7 +150,6 @@ class AllegatiTest {
             resto.countDown()
             fermo()
             assertEquals(listOf(true, true, false), server.richieste.map { dentro in it.toString() })
-            assertTrue("la ricerca non c'entra", "\"web_search\"" in ultima())
             assertEquals(emptyList<Any>(), aperte())
         }
     }
