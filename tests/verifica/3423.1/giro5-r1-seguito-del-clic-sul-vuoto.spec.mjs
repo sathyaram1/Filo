@@ -58,6 +58,8 @@ const FINTO = '<a href="/aperta" target="_blank" style="position:fixed;inset:0;o
 for (const [titolo, intanto, gesto] of [
   ['r1 premuto prima dei quattro secondi e rilasciato dopo, a schermo ancora bianco, non cancella il dizionario', '<body><div id="root"></div>', { dopo: 3800, tieni: 350, poi: 400 }],
   ['r1 il collegamento invisibile sotto il clic non si apre se il sito lavora dentro il rilascio', `<body style="margin:0">${FINTO}${LAVORA('mouseup')}`, { dopo: 1200, tieni: 15, poi: 5000 }],
+  ['r1 il menu del tasto destro premuto sul vuoto non conta se il sito lavora dentro la pressione', `<body>${LAVORA('mousedown')}`, { dopo: 1200, tieni: 15, poi: 4500, come: 'right' }],
+  ['r1 un Invio tenuto dal vuoto fin oltre i quattro secondi non conta', '<body><div id="root"></div>', { dopo: 3500, tieni: 800, poi: 300, come: 'invio' }],
 ]) {
   test(titolo, async ({ app, openTab, testServer }) => {
     test.setTimeout(120000);
