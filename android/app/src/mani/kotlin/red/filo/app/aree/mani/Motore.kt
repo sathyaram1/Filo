@@ -501,7 +501,13 @@ class Motore internal constructor(
             }
         }
 
-        /** «Mandato» si dice solo se il testo ora si legge fuori dal campo. Se intanto ci si ferma, non si sa. */
+        /** In quante scritte fuori dai campi si legge [testo], a parole intere. */
+        private fun quante(dove: Lettura, testo: String): Int {
+            val intero = Regex("(?<![\\p{L}\\p{N}])${Regex.escape(testo)}(?![\\p{L}\\p{N}])")
+            return dove.letti.count { it.ruolo != Ruolo.CAMPO && intero.containsMatchIn(it.nome.orEmpty()) }
+        }
+
+        /** «Mandato» si dice solo se il testo ora si legge fuori dal campo una volta più di prima. Se intanto ci si ferma, non si sa. */
         private suspend fun seSiVede(prima: Lettura, vivo: () -> Unit): Boolean {
             val testi = prima.letti.filter { it.ruolo == Ruolo.CAMPO }.mapNotNull { it.valore?.trim() }
             return testi.isNotEmpty() && try {
