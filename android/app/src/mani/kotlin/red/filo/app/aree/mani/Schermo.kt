@@ -186,7 +186,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
 
     private fun segreto(g: Grezzo, nome: String?, prima: String?, inCodici: Boolean): Segreto? = when {
         Segno.PASSWORD in g.segni || Segno.RISERVATO in g.segni -> Segreto.PASSWORD
-        else -> listOf(g.suggerimento, g.etichetta, g.descrizione, nome, prima, g.id?.substringAfter(":id/")).firstNotNullOfOrNull(regole::segreto)
+        else -> listOf(g.suggerimento, g.etichetta, g.descrizione, nome, prima, idDi(g)).firstNotNullOfOrNull(regole::segreto)
             ?: Segreto.CODICE.takeIf { inCodici && g.lungo in 1..2 }
     }
 
