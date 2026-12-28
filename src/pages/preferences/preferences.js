@@ -290,9 +290,6 @@
     Scorciatoie.riallinea(settings);
   }
 
-  // Senza il giudizio sui link nessuna pagina si prepara: la scelta non avrebbe effetto.
-  function mostraPaginaPronta() { $('precaricoPaginaRiga').style.display = $('precaricoVisibili').checked ? 'flex' : 'none'; }
-
   document.addEventListener('DOMContentLoaded', () => {
     InProva.disegna();
     Siti.preparaTendine();
