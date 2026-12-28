@@ -186,7 +186,8 @@ test('un indirizzo letto da un QR ha gli stessi avvisi che avrebbe sul PC', () =
   for (const u of qualunque) assert.equal(tipo(u), null, u);
   const provati = [...Object.keys(portano), ...nascosti].map((u) => new URL(u));
   for (const r of [...RIMANDI, ...TRACCIATORI]) assert.ok(provati.some((u) => r.host.test(u.hostname) && r.path.test(u.pathname)), `nessuna prova per ${r.host}`);
-=======
+});
+
 test('sui telefoni prima di Android 13 foto e file si leggono con il loro permesso, su Android 10 come su quelli prima', () => {
   const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
