@@ -164,7 +164,7 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
   const no = (frase, extra = {}) => ({ executed: false, kept: true, output: { errore: 'clip', frase, ...extra } });
   const scritto = String(url || '').trim();
   const locale = scritto ? await videoDelComputer(scritto) : null;
-  if (locale && locale.frase) return no(locale.frase);
+  if (locale && locale.frase) return no(locale.frase, { sulFile: true });
   if (!locale && !/^https?:\/\//i.test(scritto)) return no(scritto ? `«${scritto.slice(0, 200)}» non è l'indirizzo di un video.` : 'Manca l\'indirizzo del video da tagliare.');
   const indirizzo = locale ? locale.url : scritto;
   const n = intero ? { pezzi: [{ da: 0, a: 0, titolo: String(titolo || '').slice(0, 120) }] } : normalizza(pezzi);
