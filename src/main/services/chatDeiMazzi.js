@@ -260,7 +260,9 @@ module.exports = function creaChatDeiMazzi(ctx) {
       if (st.clearChat) {
         return { ok: true, reply: 'Svuoto la chat di questo mazzo? Il mazzo resta com\'è.', cardIds: [], cards: {}, query: '', clearChat: true, attivita: attivita() };
       }
-      const testo = finale ? String(finale.text || '').trim() : '';
+      // Un rifiuto (#2187) porta sotto la stessa riga della chat della home: qui si legge il segno, la pagina la disegna.
+      const letta = globalThis.SN_RIFIUTO_MODELLO.leggi(finale ? finale.text : '', { parole: await rigaAccesa() ? text : '' });
+      const testo = letta.testo.trim();
       // Una ricerca rifiutata che il modello non ha corretto non resta muta, e la bolla tiene Riprova.
       if (st.ricercaFallita && !st.lista) {
         st.retryable = true;
