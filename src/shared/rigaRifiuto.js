@@ -91,6 +91,7 @@
   function disegna(d, { classe = '', apri = null, gesto = () => true }, nascosta) {
     const box = document.createElement('div');
     box.className = 'filo-rifiuto';
+    box.hidden = nascosta;
     box.dataset.limite = d.di === 'filo' ? 'filo' : 'modello';
     const riga = document.createElement('div');
     riga.className = 'filo-rifiuto-riga';
