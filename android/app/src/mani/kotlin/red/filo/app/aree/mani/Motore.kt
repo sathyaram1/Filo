@@ -475,7 +475,7 @@ class Motore internal constructor(
                     // Il sì valeva per ciò che si leggeva: se è cambiato si richiede.
                     if (domande++ == DOMANDE) return Risposta(Esito.CAMBIATO, "La schermata continua a cambiare")
                     chiedi<Any>(Stato.Domanda(nome, pesato.richiesta!!, adesso()), vivo) ?: rifiuta("Non l'ho fatto")
-                    approvata = pesato.richiesta
+                    approvata = pesato.richiesta.daApprovare()
                     continue
                 }
                 val pesante = pesato.peso == Peso.CONFERMA
