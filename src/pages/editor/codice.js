@@ -825,7 +825,7 @@
     file.comando = scelte.comando || L.comando(linguaAttiva(), r.percorso, piattaforma());
     file.comandoAMano = !scelte.comando || scelte.comandoAMano === true;
     tipo = F.forma(file.nome, testo, linguaAttiva());
-    const daForma = tipo && !scelte.comeTesto && opzioni()[tipo] !== false;
+    const daForma = tipo && !(scelte.comeTesto ?? file.comeTesto) && opzioni()[tipo] !== false;
     // Un testo che si vedrà a tabella o a pagina non si impagina intanto: con centomila righe sono secondi.
     area.hidden = daForma && tipo !== 'log';
     vista = V.crea(area, {
