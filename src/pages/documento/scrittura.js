@@ -107,16 +107,17 @@
     /** Paragrafi da `P1` a `P2` nell'ordine del documento. */
     function fra(P1, P2) { const l = doc.paragrafi(); return l.slice(l.indexOf(P1), l.indexOf(P2) + 1); }
 
-    function togliFra(A, B) {
+    /** `testo`: ciò che prende il posto e la forma del tolto; dentro un campo non entra. → dove riprende chi scrive. */
+    function togliFra(A, B, testo = '') {
       if (A.P === B.P) {
         const c = campi.a(A.P, A.a);
         if (c && c.tipo !== 'cella' && B.a <= c.a && A.a >= c.da) return togliInCampo(A.P, c, A.a, B.a);
-        M.sostituisci(A.P, A.a, B.a, '');
+        const a = M.sostituisci(A.P, A.a, B.a, testo);
         fuori([A.P]);
-        return A;
+        return { P: A.P, a };
       }
       const l = fra(A.P, B.P);
-      M.sostituisci(A.P, A.a, M.lunghezza(A.P), '');
+      const a = M.sostituisci(A.P, A.a, M.lunghezza(A.P), testo);
       M.sostituisci(B.P, 0, B.a, '');
       for (const P of l.slice(1, -1)) {
         M.sostituisci(P, 0, M.lunghezza(P), '');
