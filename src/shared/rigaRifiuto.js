@@ -134,7 +134,7 @@
   // «Non mostrare più questa riga»: lo stesso interruttore di Preferenze, e le righe a schermo se ne vanno subito.
   async function nonMostrarePiu() {
     const r = await manda({ type: MSG().UPDATE_SETTINGS, settings: { rifiutoModello: { enabled: false } } });
-    if (r && r.ok !== false) for (const el of document.querySelectorAll('.filo-rifiuto')) el.remove();
+    if (r && r.ok !== false) { accesa = false; togliTutte(); }
   }
   function voci(target) {
     const el = target && target.nodeType === 1 ? target : target && target.parentElement;
