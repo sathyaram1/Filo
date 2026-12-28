@@ -89,7 +89,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
             Verbo.PAGA -> Richiesta(true, frase, verbo.tasto + (importo?.let { " $it" } ?: ""), dialogo ?: dove.schermo.titolo, importo, null, note(senzaNome, "Non riesco a leggere quanto si paga".takeIf { importo == null }), perche)
             Verbo.CHIAMA -> Richiesta(true, frase, verbo.tasto, null, intorno(l) ?: dove.schermo.titolo, null, note(senzaNome, "Non riesco a leggere chi si chiama".takeIf { intorno(l) == null && dove.schermo.titolo == null }), perche)
             Verbo.CANCELLA -> Richiesta(true, frase, verbo.tasto, dialogo, intorno(l) ?: dove.schermo.titolo, null, note(senzaNome, "Non riesco a leggere cosa sparisce".takeIf { dialogo == null && intorno(l) == null && dove.schermo.titolo == null }), perche)
-            null -> Richiesta(true, frase, "Tocca lo stesso", testo, intorno(l) ?: dove.schermo.titolo, null, senzaNome, perche)
+            null -> Richiesta(true, frase, "Tocca lo stesso", testo ?: dialogo, (intorno(l) ?: dove.schermo.titolo).takeIf { it != dialogo }, null, senzaNome ?: "«$nome» da solo non dice cosa fa".takeIf { assenso }, perche)
         }
     }
 
