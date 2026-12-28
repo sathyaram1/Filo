@@ -8,6 +8,9 @@
     const { MSG, manda, doc, storia, campi, foglio } = D;
     const M = doc.modifica;
     let formato = D.formato;
+    // La copia tiene l'estensione dell'originale: un modello chiamato .docx resta un modello dentro, e Word lo rifiuta.
+    const sua = global.SN_NOMI_FILE.estensioneScritto(D.nome);
+    const TIPI = { pdf: '.pdf', [D.formato]: sua && /^\.o/.test(sua) === (D.formato === 'odt') ? sua : `.${D.formato}` };
 
     // ── cosa è cambiato, in parole ────────────────────────────────────────
     const compilati = () => campi.tutti().filter(({ P, c }) => !c.vuoto && storia.cambiato(storia.gruppoDi(P)));
