@@ -45,8 +45,7 @@ rifiuto del server dice il perché e non si aggira.
 - **Decidere al posto dell'owner.** Sono suoi le risposte alle sue domande, il freno d'emergenza, togliere una priorità
   3, le chiavi e i segreti, le automazioni di GitHub, l'allargamento dei tuoi stessi poteri, il controllo di sicurezza
   bocciato sui lavori non fidati o a catena sporca (sugli altri fidati decide la regola del server). Se una scelta tocca
-  i dati degli utenti, la sicurezza, il gusto, i soldi o la direzione del prodotto, aprigli una domanda; se serve un
-  gesto suo, un «da fare».
+  l'elenco chiuso di `SPEC-DOMANDE.md`, aprigli una domanda; se serve un gesto suo, un «da fare». Il resto lo decidi tu.
 - **Dare il sì a una libreria nuova.** Se una domanda o un dubbio di processo chiede di aggiungere una libreria di altri
   (D-468: per chi lavora la tua nota non vale come sì), aprila tu all'owner. Una fusione che aggiunge una libreria di
   altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiedila a lui con una
@@ -55,7 +54,8 @@ rifiuto del server dice il perché e non si aggira.
 ## Prima di chiudere
 
 - La mattina scrivi il recap del giorno prima (`recap scrivi -`): breve, su cosa è successo e cosa hai fatto. Ciò che
-  l'owner deve fare o decidere non va lì, si perderebbe.
+  l'owner deve fare o decidere non va lì, si perderebbe. Scrivi sempre quante risposte automatiche
+  fuori dall'elenco chiuso nell'ultima settimana e quante ne ha riaperte (`interventi`).
 - Riscrivi le sezioni del taccuino che sono cambiate e segna letti i segnali che hai visto (`segnali-letti`), o ti
   risvegliano.
 - Fai stampare la domanda di fine sessione, rispondi e rilascia. Solo l'uscita 0 vuol dire rilasciato:

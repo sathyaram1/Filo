@@ -46,7 +46,11 @@
   // I campi del compito che smista (§3.5), per lo strumento e per il server. Il `testo` del guasto apre un feedback,
   // quello delle altre operazioni sta nel turno della domanda.
   const TETTI_SMISTAMENTO = Object.freeze({ chiave: 300, titolo: 200, resoconto: 1000, testo: 20000 });
-  function tettoTestoSmistamento(op) { return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno; }
+  // Il perché di `consiglio` (una risposta fuori dall'elenco del § 3.1, #3412) è la riga sola che legge l'owner.
+  function tettoTestoSmistamento(op) {
+    if (op === 'consiglio') return FORMA_OWNER.caratteriRiga;
+    return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno;
+  }
 
   // Cosa resta all'owner anche con un principio già scritto o su un rilievo (#3478, D-339): il resto passa dal
   // manutentore. Lo dichiara chi smista, e il valore è da elenco perché lo legge anche il manutentore.
@@ -796,7 +800,7 @@
     FORME_DESIGN, TESTI_DESIGN, testoDelDesign,
     PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, CHIAVI_MANOPOLA, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
     TOCCA_OWNER, NIENTE_MANUTENTORE, TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
-    validaAzione, validaDomanda, validaProposta, bozzaCaricata, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
+    validaAzione, validaDomanda, validaProposta, bozzaCaricata, controllaTestoOwner, controllaFormaOwner, righeDi, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
     AZIONI_CHE_RIPRENDONO, riprendeIlLavoro, DEL_COMPITO, vietataAlCompito, mittenteRisposta, rigaDiscuti, testoDiscuti, ETICHETTA_PAROLA, ETICHETTA_PAROLA_RE,
     STATI_CHE_ASPETTANO, ATTESE_CON_DOMANDA, domandeBloccantiDi, domandaCheAspetta,
   };

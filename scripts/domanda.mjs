@@ -47,13 +47,14 @@ const USO = [
   'Col biglietto del compito che gestisce una domanda appena nata (la domanda la dice il biglietto):',
   '  smista mostra                         rilegge la domanda, il feedback da cui viene e il registro',
   '  smista guasto --chiave "<strumento>: <prima riga del rifiuto>" --titolo "…" --testo "…" | - --resoconto "…"',
-  '                                        è un guasto: feedback del difetto aperto o riusato, il lavoro fermo lo aspetta;',
+  '                                        è un guasto, o un «da fare» che può fare un agente: feedback aperto o riusato, il lavoro fermo lo aspetta;',
   '                                        se ce ne sono di aperti nelle ultime 24 ore prima li elenca, e si rilancia con',
   '                                        --visti N,M (nessuno copre la causa) o come qui sotto',
   '  smista guasto --di N --resoconto "…"  la causa la copre già il feedback N: il lavoro fermo aspetta quello',
   '  smista doppione --di D-k --testo "…" | -   chiede la stessa scelta di D-k, ancora viva: si chiude lì',
   '  smista ricevuti --richiesta fiducia|permesso --testo "…" | -   serve l\'owner: il lavoro va nei Ricevuti',
   '  smista automatica --scelta N --principio D-k --testo "…" | -   risponde il principio di D-k con l\'opzione N',
+  '  smista consiglio --testo "…" | - [--scelta N]   fuori dall\'elenco chiuso (SPEC-DOMANDE § 3.1): vale il consiglio; --scelta solo se manca',
   '  smista manutentore --testo "…" | - [--principio D-k]   c\'è già un principio sul tema, o è un rilievo: risponde il',
   '                                        manutentore. --principio lo nomina quando il server non ne ha trovato uno',
   `  smista pubblica <file.json | -> [--tocca ${Object.keys(D.TOCCA_OWNER).join(',')}]`,
@@ -71,12 +72,14 @@ const DELLO_SMISTAMENTO = Object.freeze({
   doppione: { ammesse: ['di', 'testo'], servono: ['di', 'testo'] },
   ricevuti: { ammesse: ['richiesta', 'testo'], servono: ['richiesta', 'testo'] },
   automatica: { ammesse: ['scelta', 'principio', 'testo'], servono: ['scelta', 'principio', 'testo'] },
+  consiglio: { ammesse: ['scelta', 'testo'], servono: ['testo'] },
   manutentore: { ammesse: ['testo', 'principio'], servono: ['testo'] },
   pubblica: { ammesse: ['tocca'], servono: [] },
 });
 const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
 // I tetti dei campi del compito sono quelli del server (D.TETTI_SMISTAMENTO): oltre si rifiuta col numero; il testo lungo va da stdin.
 const tettoSmista = (op, k) => (k === 'testo' ? D.tettoTestoSmistamento(op) : D.TETTI_SMISTAMENTO[k]);
+const nonUnaRiga = (op, testo) => op === 'consiglio' && typeof testo === 'string' && D.righeDi(testo) > 1;
 export const MAX_PAROLE_REGISTRO = 200;
 // I testi delle domande non fidate li stampa solo chi lo chiede (#2983); la seconda forma è per il registro, dove il
 // testo è anche il principio.
@@ -213,7 +216,8 @@ function argomentiDelloSmistamento(resto) {
     if (typeof out[k] === 'string' && out[k] !== '-' && out[k].length > max) return { errore: `--${k} è lungo ${out[k].length} caratteri, il massimo è ${max}.` };
   }
   if (op === 'ricevuti' && !RICHIESTE.includes(out.richiesta)) return { errore: `--richiesta è ${RICHIESTE.join(' o ')}: la fiducia da dare al lavoro, o un permesso (anche una chiave) che solo l'owner scrive.` };
-  if (op === 'automatica') {
+  if (nonUnaRiga(op, out.testo)) return { errore: '--testo di smista consiglio è una riga sola per l\'owner: togli gli a capo.' };
+  if (out.scelta !== undefined) {
     const n = Number(out.scelta);
     if (!Number.isInteger(n) || n < 1) return { errore: `--scelta vuole il numero dell'opzione (da 1), non "${String(out.scelta).slice(0, 20)}".` };
     out.scelta = n - 1;
@@ -382,7 +386,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbi
   righe.push(visibile(x.titolo || '(senza titolo)'));
   righe.push(`creata il ${quando(x.creataIl)} · modificata il ${quando(x.modificataIl)}${x.gruppo ? ` · gruppo «${visibile(x.gruppo)}»` : ''}`);
   if (x.origine && x.origine.tipo) righe.push(`origine: ${visibile(x.origine.tipo)} ${visibile(x.origine.id || '')}`.trimEnd());
-  if (x.stato === 'in_smistamento') righe.push('la sta smistando un agente: arriva all\'owner riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora viva o se un principio la copre');
+  if (x.stato === 'in_smistamento') righe.push('la sta smistando un agente: arriva all\'owner riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora viva, se un principio la copre o se è fuori dall\'elenco chiuso');
   if (x.smistamento === 'fallito') righe.push('non riscritta: il compito che la smista non ci è riuscito, ed è uscita come l\'aveva scritta chi chiedeva');
   if (x.legata) righe.push(`${x.blocca ? 'ferma' : 'non ferma'} il lavoro di ${visibile(riferimenti?.[x.legata]?.num || x.legata)}`);
   if (Array.isArray(x.collegamenti) && x.collegamenti.length) {
@@ -431,7 +435,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbi
     const cosa = e.azione ? (D.etichettaAzione(e.azione, riferimenti) || visibile(e.azione.tipo || '')) : 'risposta a parole';
     righe.push('', `Esito: ${cosa} · ${e.ok ? 'applicato' : `non applicato${e.errore ? ` (${visibile(e.errore)})` : ''}`}`
       + `${e.compito ? ` · compito ${visibile(e.compito.stato || '')}` : ''}`
-      + `${e.automatica ? ' · risposta automatica' : ''}${e.smistata ? ` · smistata: ${visibile(e.smistata)}` : ''}`);
+      + `${e.automatica ? ` · risposta automatica${e.fuoriElenco ? ' fuori dall\'elenco chiuso' : ''}` : ''}${e.smistata ? ` · smistata: ${visibile(e.smistata)}` : ''}`);
   }
   if (x.principio) righe.push('', 'Principio', rientro(x.principio));
   if (x.notePerAgenti) righe.push('', 'Note per gli agenti', rientro(x.notePerAgenti));
@@ -850,6 +854,7 @@ export async function esegui(argv, io = {}) {
       if (typeof data.testo === 'string' && data.testo.length > tettoSmista(a.op, 'testo')) {
         errore(`RIFIUTATO: il testo è lungo ${data.testo.length} caratteri, il massimo è ${tettoSmista(a.op, 'testo')}. Non ho mandato niente.`); return 1;
       }
+      if (nonUnaRiga(a.op, data.testo)) { errore('RIFIUTATO: il testo di smista consiglio è una riga sola per l\'owner. Non ho mandato niente.'); return 1; }
       const r = await smistamento(t, data);
       if (r.outcome === 'ok') { scrivi(a.op === 'mostra' ? formattaFascicoloSmistamento(r.reply) : testoDelloSmistamento(a.op, r.reply || {})); return 0; }
       if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
