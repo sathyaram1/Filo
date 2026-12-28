@@ -6,7 +6,7 @@
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
   if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
-  const { cit, costoIndirizzo, questoComputer, restaSulComputer } = global.SN_LIVELLI_COMUNI;
+  const { cit, costoIndirizzo, questoComputer, restaSulComputer, destinatari } = global.SN_LIVELLI_COMUNI;
   const { NOMI_SCARICATI, chiaveDiFile } = global.SN_LIVELLI_FONTI;
 
   // Un comando che si collega a un altro computer porta nel compito testo di autore ignoto, non un file del computer.
