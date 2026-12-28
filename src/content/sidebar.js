@@ -1353,7 +1353,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   async function mettiRigaRifiuto(el, uscita) {
     if (!el || !uscita || !global.SN_RIGA_RIFIUTO) return;
     const parole = paroleUtente();
-    global.SN_RIGA_RIFIUTO.metti(el, uscita, {
+    await global.SN_RIGA_RIFIUTO.metti(el, uscita, {
       classe: 'sn-sidebar-choice',
       gesto: gestoVero,
       apri: async (u) => {
