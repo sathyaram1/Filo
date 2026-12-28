@@ -181,7 +181,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
 
         private fun nonPiuDavanti(allegato: Allegato) = "Un allegato che non hai più davanti: ${allegato.nomeBreve.take(200)}"
 
-        private fun ora(quando: Long): String =
+        fun ora(quando: Long): String =
             DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, 'ore' HH:mm", Locale.ITALIAN).format(Instant.ofEpochMilli(quando).atZone(ZoneId.systemDefault()))
     }
 }
