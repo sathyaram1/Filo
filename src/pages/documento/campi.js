@@ -79,10 +79,16 @@
       const solo = storia.paragrafi(n).length === 1;
       const base = !storia.cambiato(n) ? testo : solo ? storia.originale(n).testo : null;
       const vuoti = base == null ? [] : vuotiIn(base, P);
-      const pari = vuoti.length ? allinea(base, vuoti, testo) : null;
+      const scritto = (k) => storia.valori(n)[chiave(P, n, k)] || '';
+      const pari = vuoti.length ? allinea(base, vuoti, testo, scritto) : null;
       const libero = (da, a) => !out.some((c) => c.da < a && c.a > da);
       if (pari) pari.forEach((c, k) => { if (libero(c.da, c.a)) metti(`${n}:${k}`, { tipo: 'punti', ...c, vuoto: VUOTO.test(c.valore) }); });
-      else if (testo !== base) vuotiIn(testo, P).forEach((v, k) => { if (libero(v.da, v.a)) metti(`${n}:t${k}`, { tipo: 'punti', da: v.da, a: v.a, D: v.D, valore: '', vuoto: true }); });
+      else if (testo !== base) vuotiIn(testo, P).forEach((v, k) => {
+        // Qui il valore è già testo del paragrafo: i punti con cui finisce non sono più spazio da riempire.
+        const s = scritto(`t${k}`);
+        const da = s && v.D.startsWith(s) ? v.da + s.length : v.da;
+        if (da < v.a && libero(da, v.a)) metti(`${n}:t${k}`, { tipo: 'punti', da, a: v.a, D: v.D.slice(da - v.da), valore: '', vuoto: true });
+      });
       if (!out.length && (base == null || VUOTO.test(base)) && solo && etichettaDellaCella(P)) metti(`${n}:c`, { tipo: 'cella', da: 0, a: testo.length, D: '', valore: testo, vuoto: VUOTO.test(testo) });
       return out.sort((x, y) => x.da - y.da);
     }
