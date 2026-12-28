@@ -5,7 +5,7 @@
   'use strict';
   const P = global.SN_PROMPTS_PARTI || (global.SN_PROMPTS_PARTI = {});
 
-  P.mazzi = ({ PROMPTS, STILE_RISPOSTE }) => {
+  P.mazzi = ({ PROMPTS, STILE_RISPOSTE, PRINCIPI }) => {
   return {
     // Deck builder (§3-§4): la barra di ricerca È la chat, e il modello lavora con gli strumenti (#976). Il filtro di
     // color identity NON va qui: lo aggiunge il codice a valle, sempre. Parte immutabile prima (#422).
