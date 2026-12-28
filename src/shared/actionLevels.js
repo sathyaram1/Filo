@@ -95,7 +95,7 @@
   // con questi argomenti), o nessuna delle due. Un'uscita che non si sa leggere si tiene per esterna.
   function natura(a) {
     const t = String((a && a.type) || '').toUpperCase();
-    if (diSolaLettura(t) && !(t === 'IMMAGINI_WEB' && modoSfondo(a))) return 'lettura';
+    if (diSolaLettura(a)) return 'lettura';
     const u = REGISTRY[t] && REGISTRY[t].uscita;
     if (typeof u !== 'function') return '';
     try { return String(u(a) || '').trim() ? 'esterno' : ''; } catch (_) { return 'esterno'; }
