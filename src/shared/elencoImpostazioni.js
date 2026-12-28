@@ -175,6 +175,13 @@
       'traduzionePagina.nascoste': scelta('Quando si traducono le parti chiuse di una pagina.', Object.values(C.NASCOSTE_TRADUZIONE)),
       'descriviImmagini.enabled': siNo('Filo descrive gli screenshot e le immagini copiate.'),
       'rifiutoModello.enabled': siNo('Sotto un rifiuto del modello compare il bottone per provarne un altro.'),
+      'foto.proponiLimite': siNo('Sotto una foto aperta Filo propone di ridurla al limite di peso del sito.'),
+      'foto.proponiRaddrizza': siNo('Sotto una foto che pende Filo propone di raddrizzarla.'),
+      'foto.proponiBordi': siNo('Sotto una foto con una cornice di un colore solo Filo propone di tagliarla.'),
+      'foto.proponiSchiarisci': siNo('Sotto una foto scura Filo propone di schiarirla.'),
+      ...protette(USCITA, {
+        'foto.proponiDati': 'Filo cerca i dati personali nelle foto e propone di coprirli; alcune foto le legge un modello.',
+      }),
       'testoDeiCampi.attivo': siNo('Il testo scritto in un sito torna se la pagina si ricarica o si chiude.'),
       'testoDeiCampi.giorni': scelta('Per quanti giorni Filo tiene quel testo.', global.SN_TESTO_CAMPI.GIORNI),
       'propostaEmail.attiva': siNo('Nel campo email di un sito Filo propone quella dell\'account.'),
