@@ -142,6 +142,7 @@ function finestraDi(scope) {
   const conSchede = windowsOf(scope).filter((w) => w._filoTabs);
   return conSchede.find((w) => w.isFocused?.()) || conSchede[0] || null;
 }
+const nelLettore = (rec, opz) => require('./fileDelComputer').apriNelLettore(rec.savePath, finestraDi(scopeOf(rec)), opz).catch(() => false);
 
 let loaded = false;
 
