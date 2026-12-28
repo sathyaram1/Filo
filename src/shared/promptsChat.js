@@ -5,7 +5,7 @@
   'use strict';
   const P = global.SN_PROMPTS_PARTI || (global.SN_PROMPTS_PARTI = {});
 
-  P.chat = ({ INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, SEGNALAZIONE_SENZA_PERSONA, STILE_SCRITTURA, CONTI_IN_CHAT }) => {
+  P.chat = ({ INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, SEGNALAZIONE_SENZA_PERSONA, STILE_SCRITTURA, CONTI_IN_CHAT, PRINCIPI }) => {
   // Le colonne della home nella mappa dell'assistente le scrive il catalogo delle carte (#2363), letto alla chiamata.
   function mappaDelleColonne() {
     if (!global.SN_CARTE_HOME && typeof require === 'function') require('./carteHome.js');
