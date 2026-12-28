@@ -117,18 +117,32 @@
   }
 
   // Una risposta finita: `parole` è il messaggio che l'utente ha scritto lui ('' se il turno non nasce da lui).
-  // Torna { testo, rifiuto, uscita }: il testo senza il segno, se era un rifiuto, e cosa mettere sotto ({ parole }).
+  // Torna { testo, rifiuto, uscita }: il testo senza il segno, se era un rifiuto, e cosa serve alla riga sotto.
   function leggi(testo, { parole = '' } = {}) {
-    const rifiuto = eRifiuto(testo);
-    const pulite = String(parole == null ? '' : parole).replace(/\s+/g, ' ').trim().slice(0, MAX_PAROLE);
-    return { testo: nascondi(testo), rifiuto, uscita: rifiuto && pulite ? { parole: pulite } : null };
+    const d = dichiarato(testo);
+    return { testo: nascondi(testo), rifiuto: eRifiuto(testo), uscita: d ? perIlDisco({ ...d, parole }) : null };
   }
 
-  // Quello che l'archivio conserva: solo le parole, l'indirizzo lo ricalcola chi disegna.
+  // Quello che si conserva: le parole dell'utente, di chi è il limite e il motivo. L'indirizzo lo ricalcola chi disegna.
+  // Una riga di prima, con le sole parole, è di un limite del modello.
   function perIlDisco(v) {
-    const p = v && typeof v.parole === 'string' ? v.parole.replace(/\s+/g, ' ').trim().slice(0, MAX_PAROLE) : '';
-    return p ? { parole: p } : null;
+    const parole = v && typeof v.parole === 'string' ? pulito(v.parole, MAX_PAROLE) : '';
+    if (!parole) return null;
+    const motivo = typeof v.motivo === 'string' ? pulito(v.motivo, MAX_MOTIVO) : '';
+    return { parole, ...(v.di === 'filo' ? { di: 'filo' } : {}), ...(motivo ? { motivo } : {}) };
   }
 
-  global.SN_RIFIUTO_MODELLO = { RIGA, nascondi, eRifiuto, richiesta, uscita, leggi, perIlDisco, indirizzoScritto };
+  // La segnalazione di un no che l'utente trova sbagliato. Ci entra il motivo scritto dal modello, in generale, e non le
+  // parole dell'utente, che possono nominare una persona.
+  function segnalazione(v) {
+    const d = perIlDisco(v) || {};
+    const chi = d.di === 'filo' ? 'per un limite di Filo' : 'per una regola del modello in uso, non di Filo';
+    return {
+      type: 'INVIA_FEEDBACK',
+      titolo: d.di === 'filo' ? 'Un no di Filo che mi sembra sbagliato' : 'Un no del modello che mi sembra sbagliato',
+      testo: `In chat ho ricevuto un no ${chi}, e secondo me è un errore.\n\n${d.motivo ? `Cosa era stato chiesto e perché no: ${d.motivo}` : 'Il motivo del no non è stato scritto.'}`,
+    };
+  }
+
+  global.SN_RIFIUTO_MODELLO = { nascondi, eRifiuto, richiesta, uscita, leggi, perIlDisco, segnalazione, indirizzoScritto };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
