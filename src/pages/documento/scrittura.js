@@ -411,7 +411,7 @@
       metti({ P, a: i }, { P, a: prima.length - j }, { scorri: false });
       if (nuovo) inserisci(nuovo); else if (prima.length - j > i) applicaTaglio({ P, a: i }, { P, a: prima.length - j });
     }
-    host.addEventListener('compositionstart', () => { compone = true; const s = selezione(); if (s && !s.vuota) { compone = false; applicaTaglio(s.A, s.B); compone = true; } });
+    host.addEventListener('compositionstart', () => { compone = true; const s = selezione(); if (s && !s.vuota && (s.A.P !== s.B.P || inCampo(s.A))) { compone = false; applicaTaglio(s.A, s.B); compone = true; } });
     host.addEventListener('compositionend', () => { compone = false; const s = getSelection(); allinea(s.anchorNode && foglio.pDi(s.anchorNode)); });
     host.addEventListener('input', () => { if (compone) return; const s = getSelection(); allinea(s.anchorNode && foglio.pDi(s.anchorNode)); });
 
