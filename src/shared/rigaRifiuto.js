@@ -48,7 +48,7 @@
       const opts = { title: 'Filo chiede conferma', text: r.describe || '', parti: r.parti, avviso: r.avviso || '' };
       const si = await (r.needsConfirm >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts)).catch(() => false);
       if (!si) { manda({ type: MSG().FILO_CONFIRM_RIFIUTATA, action }); return false; }
-      const conferma = { type: MSG().FILO_CONFIRM_ACTION, action, assistente: true };
+      const conferma = { type: MSG().FILO_CONFIRM_ACTION, action, ...(PAGINA_DI_FILO ? {} : { assistente: true }) };
       r = await manda(conferma);
       const riletta = r && !r.executed && r.output && r.output.rilettura;
       if (riletta && Ui.dopoRilettura) {
