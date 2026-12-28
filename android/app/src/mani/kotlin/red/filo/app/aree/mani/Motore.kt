@@ -457,7 +457,7 @@ class Motore internal constructor(
                 val scelta = portiere.giudizio(letta.app).scelta
                 if (scelta != Scelta.USA && !(scelta == Scelta.GUARDA && gesto is Gesto.Scorri)) return Risposta(Esito.SOLO_GUARDARE, "Hai scelto che $nome si può solo guardare")
                 val trovato = cercato?.let { c ->
-                    letta.letti.find { it.impronta == c } ?: run {
+                    letta.letti.find { it.impronta == c } ?: letta.letti.filter { it.impronta.senzaOre() == solo }.singleOrNull() ?: run {
                         if (letta.letti.any { it.impronta.stessoPosto(c) }) return Risposta(Esito.CAMBIATO, "Intanto è cambiato: non l'ho toccato")
                         if (adesso() > fine) return Risposta(Esito.NON_TROVATO, "Non c'è più")
                         null
