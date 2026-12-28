@@ -92,7 +92,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         unoAllaVolta.withLock {
             if (!dato(permesso) && finestra == null) return@withLock stato(permesso)
             permesso.componente?.let(componenti::accendi)
-            if (dato(permesso)) return@withLock StatoPermesso.DATO
+            if (stato(permesso) == StatoPermesso.DATO) return@withLock StatoPermesso.DATO
             val giaChiesto = stato(permesso) == StatoPermesso.NEGATO
             val nomi = permesso.diAndroid()
             val nome = nomi.firstOrNull()
