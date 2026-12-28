@@ -189,6 +189,7 @@ class PesoTest {
         val attesi = mapOf(
             campo(null, null, "x", Segno.PASSWORD) to Segreto.PASSWORD, campo("Codice di verifica", "1", "x") to Segreto.CODICE, campo("Numero di carta", "1", "x") to Segreto.CARTA,
             campo("CVV", "123", "x") to Segreto.CARTA, campo("IBAN", "IT60", "x") to Segreto.IBAN, campo("Messaggio", "ciao", "x") to null,
+            campo("Frase di recupero", "gatto sole", "x") to Segreto.PASSWORD, campo("Chiave privata", "ab", "x") to Segreto.PASSWORD, campo(null, "ab", "seed_phrase") to Segreto.PASSWORD, campo("Psw", "ab", "x") to Segreto.PASSWORD,
         )
         for ((c, segreto) in attesi) with(letta(c).schermo.elementi.single()) {
             assertEquals("$nome", segreto, this.segreto)
