@@ -8,7 +8,9 @@
         "it.popso", "it.bper", "com.bper", "it.credem", "com.credem", "it.sella", "com.sella", "com.mediolanum", "it.widiba", "it.mps", "it.crelan",
         "it.hype", "de.number26", "com.revolut", "com.transferwise", "com.bunq", "it.buddybank", "it.isybank", "com.illimity", "it.phoenixspa",
         "it.tinaba", "com.flowe", "com.db", "com.americanexpress", "com.starlingbank", "co.uk.getmondo", "com.coinbase", "com.binance", "piuk.blockchain",
-        "com.traderepublic", "de.traderepublic", "com.etoro", "com.scalable"
+        "com.traderepublic", "de.traderepublic", "com.etoro", "com.scalable", "de.dkb", "com.trading212", "com.xtb", "com.plus500", "com.freetrade", "atws.app", "com.robinhood",
+        "io.metamask", "com.ledger.live", "io.trezor", "com.bybit", "com.okinc.okex", "com.okx", "com.kraken", "co.mona.android", "com.bitpanda", "at.bitpanda", "com.bitget", "com.kubi.kucoin", "com.gateio",
+        "com.bitfinex", "net.bitstamp", "app.phantom", "exodusmovement.exodus", "io.atomicwallet", "com.nexowallet", "com.uphold", "com.youngplatform"
       ],
       "pezziDelNome": ["bank", "banca", "banco", "bancario", "credito cooperativo", "credit union", "unicredit", "revolut", "fineco"],
       "nomi": [
