@@ -28,10 +28,7 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
     val motore = Motore(this)
     val proposte: FonteDiProposte = Proposte(this)
 
-    /** Chi amministra la chiave può averla spenta: allora si risponde senza, invece di non rispondere. */
-    @Volatile var ricercaSulWeb = true
-
-    fun strumenti(riserva: Riserva): List<JSONObject> = strumenti(servizi.aree.azioni).onEach { azione ->
+    fun perIlModello(azioni: List<Azione>): List<JSONObject> = strumenti(azioni).onEach { azione ->
         azione.getJSONObject("input_schema").getJSONObject("properties")
             .put(RESTA, JSONObject().put("type", "string").put("description", "Cosa ti resta da dire o da fare dopo questa azione. Vuoto se niente."))
     } + listOfNotNull(ricerca(riserva).takeIf { ricercaSulWeb })
