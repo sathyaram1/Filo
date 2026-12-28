@@ -95,7 +95,8 @@ export function preparaIntestazione(root, {
   const m = marcatoreWorker(root);
   if (!m) return '';
   const dir = resolve(root);
-  const p = allinea(dir, m.principale, { soloCollegati: true, installa: !RUOLI_SENZA_PACCHETTI.includes(ruolo), avvisa });
+  const soloLegge = RUOLI_SOLA_LETTURA.includes(ruolo);
+  const p = soloLegge ? null : allinea(dir, m.principale, { soloCollegati: true, installa: !RUOLI_SENZA_PACCHETTI.includes(ruolo), avvisa });
   // Il prompt del lancio nomina la copia di chi guida il giro, queste istruzioni quella del worker: senza dire chi vince
   // il worker perdeva turni a capirlo (#2236).
   const copia = strumenti && resolve(strumenti) !== resolve(delGiro)
