@@ -77,6 +77,10 @@ async function voceDi(id) {
   return files.find((f) => f.id === String(id || '')) || null;
 }
 
+// Quando è stato chiesto il testo, '' se l'ultima apertura non lo chiedeva: la pagina riconosce così una richiesta nuova,
+// che vince sulla tabella scelta prima, da una già servita.
+const chiestoTesto = (v) => (v.comeTesto === true ? String(v.apertoAlle || '') : '');
+
 async function leggi(id) {
   const v = await voceDi(id);
   if (!v) return { ok: false, motivo: 'ignoto' };
