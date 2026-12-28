@@ -199,11 +199,7 @@ interface TabellaNuova {
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
         RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
-<<<<<<< origin/main
-        RigaCodice::class, RigaGiornoQr::class, RigaNuova::class,
-=======
-        RigaTestoDiFile::class, RigaNuova::class,
->>>>>>> ORIG_HEAD
+        RigaCodice::class, RigaGiornoQr::class, RigaTestoDiFile::class, RigaNuova::class,
     ],
 )
 abstract class ArchivioDiDomani : RoomDatabase() {
