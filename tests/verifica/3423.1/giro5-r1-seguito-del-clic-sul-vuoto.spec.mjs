@@ -49,7 +49,7 @@ function dueGesti(app, { dopo, tieni, poi, come = 'left' }) {
     await pausa(poi);
     await wc.executeJavaScriptInIsolatedWorld(999, [{ code: "chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)" }]);
     return colorati;
-  }, { dopo, tieni, poi });
+  }, { dopo, tieni, poi, come });
 }
 
 const LAVORA = (evento) => `<script>addEventListener("${evento}",()=>{const f=performance.now()+3500;while(performance.now()<f);},true)</script>`;
