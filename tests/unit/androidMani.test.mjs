@@ -1,10 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
-import { TRACCE, tracceDelleMani } from '../../scripts/lib/android-senza-mani.mjs';
 import '../../src/shared/targetClassify.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
