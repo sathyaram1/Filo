@@ -271,7 +271,8 @@ function stessoBersaglio(mostrato, attuale) {
     || (mostrato.chiFuoco || null) !== (attuale.chiFuoco || null)
     || chiave(mostrato.ruolo) !== chiave(attuale.ruolo) || chiave(mostrato.nome) !== chiave(attuale.nome)
     // Un incolla vale per gli appunti che il riquadro ha mostrato (#783).
-    || (mostrato.appunti ?? null) !== (attuale.appunti ?? null)) {
+    || (mostrato.appunti ?? null) !== (attuale.appunti ?? null)
+    || !globalThis.SN_DESTINATARI.uguali(mostrato.destinatari, attuale.destinatari)) {
     return { ok: false, perche: 'cambiato' };
   }
   if ((PESO[attuale.livello] || 4) > (PESO[mostrato.livello] || 4)) return { ok: false, perche: 'salito' };
