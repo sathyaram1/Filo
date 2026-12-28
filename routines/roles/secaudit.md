@@ -49,8 +49,10 @@ stesso giudizio (se lo credi sbagliato, scrivilo nella nota). Con `soloFile` giu
      `codice_dinamico`, `autorizzazione`, `xss`, `ssrf`, `percorsi`, `parti_estranee`, `istruzioni_a_chi_controlla`,
      `altro`.
 
-   Cosa succede dopo un fail lo decide il server: un lavoro fidato a catena pulita torna in correzione, ogni altro aspetta
-   l'owner.
+   Cosa succede dopo un fail lo decide il server dai motivi. Un lavoro fidato a catena pulita torna in correzione, o
+   aspetta l'owner se il motivo può essere un attacco e il lavoro non l'ha chiesto lui; col solo `allargamento_manutentore`
+   uno chiesto da lui prosegue verso la fusione. Ogni altro lavoro aspetta l'owner. Un problema da correggere va quindi
+   sempre dichiarato fra i motivi: scritto solo nella nota, può fondersi com'è.
 2. La nota la leggono l'owner e chi corregge, e il server la cifra. Su pass poche righe: cosa hai controllato, cosa hai
    trovato, senza nomi di file. Su fail tutto: cosa e dove, lo scenario concreto del danno, cosa lo smentirebbe.
 3. Il verdetto vale per il commit che hai letto: se il comando si ferma per file non committati, guardali, e se cambiano il
