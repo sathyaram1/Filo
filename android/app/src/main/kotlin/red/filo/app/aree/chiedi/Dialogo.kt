@@ -110,6 +110,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     private suspend fun prepara(soloAccettati: Boolean = false): Contesto.Pronto = qui.contesto.prepara(domanda, dati, testo, soloAccettati).also {
         // Prima che parta: una ripresa può non averlo più davanti, ma ciò che ha già scritto sì.
         if (it.diAltri && !dati.diAltri) salva(dati.copy(diAltri = true))
+        davanti = it.davanti
     }
 
     private class Stop(val fermo: Fermo, val nota: String? = null)
