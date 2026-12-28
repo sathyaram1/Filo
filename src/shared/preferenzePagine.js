@@ -314,7 +314,7 @@
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
-        return { partial: { rifiutoModello: { enabled: b } }, label: `Bottone sotto i rifiuti del modello → ${b ? 'attivo' : 'spento'}` };
+        return { partial: { rifiutoModello: { enabled: b } }, label: `Riga sotto i rifiuti → ${b ? 'attiva' : 'spenta'}` };
       },
     },
     // #3489 — ogni proposta sotto una foto aperta si spegne e si riaccende da sola.
