@@ -35,8 +35,10 @@
     const t = tipoDi(azione);
     const L = global.SN_ACTION_LEVELS;
     if (DEL_MOTORE.includes(t)) return { classe: 'motore' };
-    if (INGRESSI_IN_PIU.includes(t) || (L && typeof L.diSolaLettura === 'function' && L.diSolaLettura(t))) return { classe: 'ingresso' };
+    if (INGRESSI_IN_PIU.includes(t) || (L && typeof L.diSolaLettura === 'function' && L.diSolaLettura(azione))) return { classe: 'ingresso' };
     if (costo === 0) return { classe: 'proposta' };
+    // Quando non è una lettura cambia lo sfondo o il carosello (#3498): la stessa uscita di IMPOSTA_ESTETICA.
+    if (t === 'IMMAGINI_WEB') return { classe: 'uscita', famiglia: 'impostazioni' };
     const T = global.SN_ACTION_TOOLS;
     const via = T && T.TOOLS && T.TOOLS[t] && T.TOOLS[t].via;
     const famiglia = via && Object.prototype.hasOwnProperty.call(FAMIGLIE, via[0]) ? via[0] : `altro:${t || '?'}`;
