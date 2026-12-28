@@ -1104,6 +1104,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'disposizioneIcone.js')); } catch (e) { console.error('[Filo CS] disposizioneIcone', e); } // dove sta ogni icona globale: PRIMA di menuIcons
   try { require(path.join(SHARED_DIR, 'gestiContati.js')); } catch (e) { console.error('[Filo CS] gestiContati', e); } // #1471 — segno dei trascinamenti e nome letto su un'icona: PRIMA di menu.js
   try { require(path.join(SHARED_DIR, 'campoTesto.js')); } catch (e) { console.error('[Filo CS] campoTesto', e); } // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
+  try { require(path.join(SHARED_DIR, 'testoScritto.js')); } catch (e) { console.error('[Filo CS] testoScritto', e); } // #2378.4 — PRIMA di editorDelSito.js, testoDeiCampi.js e content.js
   suRichiesta(['SN_SCHEDE_IN_CHAT'], () => { try { require(path.join(SHARED_DIR, 'schedeInChat.js')); } catch (e) { console.error('[Filo CS] schedeInChat', e); } }); // #2085 — gettoni delle schede nell'Aiuto
   try { require(path.join(SHARED_DIR, 'schedaTrascinata.js')); } catch (e) { console.error('[Filo CS] schedaTrascinata', e); } // #2084 — la scheda lasciata qui: PRIMA di content.js e sidebar.js
   try { require(path.join(SHARED_DIR, 'testoDiAltri.js')); } catch (e) { console.error('[Filo CS] testoDiAltri', e); } // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
@@ -1179,6 +1180,7 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'campoCoperto.js')); } catch (e) { console.error('[Filo CS] campoCoperto', e); } // #1819 — PRIMA di propostaEmail.js
   try { require(path.join(CONTENT_DIR, 'propostaEmail.js')); } catch (e) { console.error('[Filo CS] propostaEmail', e); } // #1124 — anche nei riquadri: il campo può stare lì
   try { require(path.join(SHARED_DIR, 'testoDeiCampi.js')); } catch (e) { console.error('[Filo CS] testoDeiCampi shared', e); } // #2378 — firma e abbinamento dei campi
+  try { require(path.join(CONTENT_DIR, 'firmaDeiCampi.js')); } catch (e) { console.error('[Filo CS] firmaDeiCampi', e); } // #2378 — PRIMA di testoDeiCampi.js
   try { require(path.join(CONTENT_DIR, 'testoDeiCampi.js')); } catch (e) { console.error('[Filo CS] testoDeiCampi', e); } // #2378 — anche nei riquadri: il campo può stare lì
   suRichiesta(['SN_FEEDBACK', 'SN_FEEDBACK_CLIENT_ID_HASH', 'SN_FEEDBACK_ATTACH', 'SN_FB_DIAGNOSI', 'SN_FEEDBACK_UI'], () => {
     try { require(path.join(SHARED_DIR, 'feedback.js')); } catch (e) { console.error('[Filo CS] feedback shared', e); }

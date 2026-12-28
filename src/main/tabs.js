@@ -5,6 +5,8 @@
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
 const Cookies = require('./services/cookies');
 const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('./services/testoInviato');
+const TestoPartito = require('./services/testoPartito');
+const TestoDeiCampi = require('./services/testoDeiCampi');
 const { installSafebrowse, avviataDa } = require('./tabs/tabSafebrowse');
 const { installCategorie } = require('./tabs/tabCategorie');
 const { installGeoBlock } = require('./tabs/tabGeoBlock');
@@ -461,9 +463,10 @@ function schedeConTestoDi(d) {
     const schede = (w._filoTabs && w._filoTabs.tabs) || [];
     for (const t of schede) {
       try {
-        if (!d.webContentsId) { if (t.formDirty && Cookies.registrableOf(t.url) === sitoPagina) out.push({ tab: t, w }); continue; }
+        const conTesto = () => t.formDirty || TestoDeiCampi.tiene(t.view.webContents.id);
+        if (!d.webContentsId) { if (Cookies.registrableOf(t.url) === sitoPagina && conTesto()) out.push({ tab: t, w }); continue; }
         if (t.view.webContents.id !== d.webContentsId) continue;
-        if (t.formDirty) out.push({ tab: t, w });
+        if (conTesto()) out.push({ tab: t, w });
         // Il modulo che apre il risultato in una scheda nuova: la sua prima pagina risponde a quella di partenza (#824.6).
         const da = d.resourceType === 'mainFrame' && t._apertaDa;
         const partenza = da && !/^https?:/i.test(t.view.webContents.getURL() || '') ? schede.find((x) => x.id === da) : null;
@@ -481,21 +484,30 @@ Cookies.osservaRichieste((d) => {
   if (!sito) return;
   let da = '';
   try { da = (d.frame && d.frame.url) || ''; } catch (_) {}
-  const schede = schedeConTestoDi(d).filter((s) => Cookies.registrableOf(s.apertura ? s.tab.url : (da || d.referrer || s.tab.url)) === sito);
-  if (!schede.length) return;
-  if (inViaggio.size >= 200) inViaggio.delete(inViaggio.keys().next().value);
+  const tutte = schedeConTestoDi(d);
+  const delSito = tutte.filter((s) => Cookies.registrableOf(s.apertura ? s.tab.url : (da || d.referrer || s.tab.url)) === sito);
   // Una richiesta che legge soltanto (una ricerca senza modulo) non tiene niente: la pagina lo sa dal gesto (#824.1).
   const lettura = /^(GET|HEAD)$/i.test(String(d.method || 'GET'));
-  inViaggio.set(chiaveRichiesta(d), { schede, sito, url: d.url, corpo: corpoDa(d.uploadData), lettura });
+  // I commenti di molti siti li tiene il servizio di un altro: la scheda non lo sa, il testo conservato sì (#3727).
+  const altrove = !delSito.length && !lettura && !!d.webContentsId && d.resourceType !== 'mainFrame';
+  const schede = altrove ? tutte : delSito;
+  if (!schede.length) return;
+  if (inViaggio.size >= 200) inViaggio.delete(inViaggio.keys().next().value);
+  inViaggio.set(chiaveRichiesta(d), { schede, sito, url: d.url, corpo: corpoDa(d.uploadData), lettura, altrove, partita: Date.now() });
 }, (d, riuscita) => {
   const k = d ? chiaveRichiesta(d) : '';
   const r = inViaggio.get(k);
   if (!r) return;
   inViaggio.delete(k);
-  if (riuscita && d.statusCode >= 200 && d.statusCode < 400) for (const s of r.schede) accodaRicevuta({ ...s, sito: r.sito, url: r.url, corpo: r.corpo, lettura: r.lettura });
+  const { schede, altrove, ...com } = r;
   // Respinta: il testo che la pagina ha già tolto dalla casella torna da proteggere (#1808). Le pagine e i riquadri
   // li segue già la navigazione; una richiesta annullata dalla pagina non è un no del sito.
-  else if (d.resourceType !== 'mainFrame' && d.resourceType !== 'subFrame' && d.error !== 'net::ERR_ABORTED') for (const s of r.schede) accodaRicevuta({ ...s, sito: r.sito, url: r.url, corpo: r.corpo, respinto: true });
+  const arrivata = riuscita && d.statusCode >= 200 && d.statusCode < 400;
+  if (!arrivata && (d.resourceType === 'mainFrame' || d.resourceType === 'subFrame' || d.error === 'net::ERR_ABORTED')) return;
+  for (const s of schede) {
+    if (altrove) TestoPartito.richiesta(s.tab.view.webContents.id, { ...com, altrove, respinto: !arrivata });
+    else accodaRicevuta({ ...s, ...com, respinto: !arrivata });
+  }
 });
 
 // #398 — normalizeUrl e isLocalHost stanno in src/shared/urlNav.js: la stessa

@@ -7,7 +7,13 @@ export const quanti = (app) => app.evaluate(async () => {
   return (await T.stato()).campi;
 });
 
-export const EDITOR = (attr = 'id="box" aria-label="Scrivi un commento"', stile = '') => `<div contenteditable="true" ${attr} style="width:420px;min-height:40px;border:1px solid #999;${stile}"></div>`;
+export const elenco = (app) => app.evaluate(async () => {
+  const rq = process.mainModule.require;
+  const T = rq(rq('node:path').join(process.cwd(), 'src/main/services/testoDeiCampi.js'));
+  return (await T.elenco()).testi.map((t) => t.valore);
+});
+
+export const EDITOR =(attr = 'id="box" aria-label="Scrivi un commento"', stile = '') => `<div contenteditable="true" ${attr} style="width:420px;min-height:40px;border:1px solid #999;${stile}"></div>`;
 
 // Un commento o una chat: Invio o «Invia» mandano, «Annulla» chiude. `bozza`: ms dopo cui il sito rimette la sua (-1
 // mai); `modo`: 'sostituisce' | 'aggiunge'; `lento`: ms prima che il sito confermi; `dopo`: 'svuota' | 'rimonta' |
@@ -38,7 +44,7 @@ export const pagina = ({ bozza = -1, lento = 0, dopo = 'svuota', modo = 'sostitu
       const li = document.createElement('li'); li.textContent = t; document.getElementById('mandati').append(li);
       if (${indirizzo}) history.pushState({}, '', location.pathname + '?c=12');
       if (${JSON.stringify(dopo)} === 'niente') return;
-      if (${JSON.stringify(dopo)} === 'pagina') { location.href = location.pathname + '?pubblicato=1'; return; }
+      if (${JSON.stringify(dopo)} === 'pagina') { fetch(location.pathname, { method: 'POST', body: t }).then(() => { location.href = location.pathname + '?pubblicato=1'; }); return; }
       if (${JSON.stringify(dopo)} === 'svuota') ed().textContent = '';
       else if (${JSON.stringify(dopo)} === 'rimonta') monta();
       else qui.replaceChildren();

@@ -37,6 +37,7 @@ const DIFFERENZE = {
     'src/content/campiDelModulo.js': 'quale dato salvato chiede un campo di un sito: le pagine di Filo non ne ricevono',
     'src/content/credenziali.js': 'un accesso appena fatto su un sito, da proporre di salvare: sulle pagine di Filo non si propone',
     'src/shared/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
+    'src/content/firmaDeiCampi.js': 'come si riconosce un campo, per il testo che non si perde: si conserva solo su http e https',
     'src/content/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
     'src/content/riquadriSopraLaScheda.js': 'i riquadri nello strato sopra la scheda: sulle pagine di Filo restano nella pagina',
     'src/shared/precarico.js': 'il precarico dei link (#1985): solo le pagine dei siti, quelle di Filo sono già sul computer',

@@ -117,6 +117,70 @@
     const mie = terne(c);
     return mie.filter((t) => ci.has(t)).length >= mie.length / 2;
   }
+  // --- Un campo sta ancora dove stava? (#2378.4, #3727) ---------------------------------------------------------------
+  // `livelli` è il testo sopra il campo, un pezzo per riquadro dal più interno, con uno STACCO fra una scritta e l'altra.
+  // Contano le scritte sparite, e dove: sotto un titolo rimasto («Nessun commento», «sta scrivendo») il posto è lo stesso;
+  // in cima, sopra le scritte uguali per tutti, era il nome di chi ascolta.
+  const STACCO = '¶';
+  // Davanti a una scritta della testata del sito: se cambia conta, se resta non dice dove si è.
+  const TESTATA = '^';
+  const RESTA_SOPRA = 8;
+  // Un nome in cima che cambia pesa meno di tanta pagina rimasta uguale: due conversazioni non hanno in comune un paragrafo.
+  const RESTA_TANTO = 80;
+  // L'ora di un messaggio cambia da sé.
+  const TEMPO = /^(un|una|uno|a|an|il|y|vor|hace|h[áa]|circa|about|fa|ago|just|now|adesso|ora|ore|ieri|oggi|domani|today|yesterday|heute|gestern|hoy|ayer|hier|ontem|hoje|s|m|h|d|g|gg|w|am|pm|sec\p{L}*|min\p{L}*|hours?|hrs?|horas?|heures?|stunden?|std|giorn[oi]|days?|d[íi]as?|jours?|tag(en?)?|sett\p{L}*|weeks?|semanas?|semaines?|wochen?|mes[ei]|months?|mois|monate?n?|ann[oi]|years?|(lun|mar|mercole|giove|vener)d[iì]|sabato|domenica|(mon|tues|wednes|thurs|fri|satur|sun)day)$/u;
+  function scritteDi(livello) {
+    const pezzi = String(livello || '').split(STACCO);
+    // Un livello tenuto è tagliato in cima, spesso in mezzo a una parola.
+    if (pezzi.length > 1 && String(livello).length === TESTO_FIRMA) pezzi.shift();
+    return pezzi.map((p) => ({ t: inFila(p), testata: p.trim().startsWith(TESTATA) })).filter((p) => p.t.length && !p.t.every((w) => TEMPO.test(w)))
+      .map((p) => ({ ...p, n: p.t.join('').length, t: p.t.join(' ') }));
+  }
+  const inScritte = (x) => (x && Array.isArray(x.livelli) ? x.livelli : []).map(scritteDi).filter((l) => l.length);
+  // La lista delle conversazioni a fianco: scritte corte, e fra queste una che sta anche nella conversazione aperta. È
+  // uguale per tutte, e non dice quale.
+  function senzaElenchi(livelli) {
+    const interni = new Set();
+    return livelli.filter((l, i) => {
+      const elenco = i > 0 && l.length > 1 && l.reduce((n, p) => n + p.n, 0) / l.length < 25 && l.some((p) => p.n > 2 && interni.has(p.t));
+      for (const p of l) interni.add(p.t);
+      return !elenco;
+    });
+  }
+  const terneDi = (parole) => parole.slice(0, -2).map((_, i) => parole.slice(i, i + 3).join(' '));
+  function stessoPosto(a, b) {
+    const tutteA = inScritte(a);
+    const tutteB = inScritte(b);
+    // Anche una firma tenuta prima che i riquadri si contassero.
+    if (!tutteA.length) return true;
+    if (!tutteB.length) return false;
+    // Dalla più in alto alla più vicina.
+    const prima = senzaElenchi(tutteA).reverse().flat();
+    const ora = senzaElenchi(tutteB).reverse().flat();
+    const quante = new Map();
+    for (const p of ora) quante.set(p.t, (quante.get(p.t) || 0) + 1);
+    const terne = new Set(terneDi(ora.flatMap((p) => p.t.split(' '))));
+    const resta = (p) => {
+      if (quante.get(p.t) > 0) { quante.set(p.t, quante.get(p.t) - 1); return true; }
+      const mie = terneDi(p.t.split(' '));
+      return mie.length > 0 && mie.filter((x) => terne.has(x)).length >= mie.length / 2;
+    };
+    let sopra = 0;
+    let rimaste = 0;
+    let persa = false;
+    for (const p of prima) {
+      if (!resta(p)) { persa = true; continue; }
+      if (p.testata) continue;
+      rimaste += p.n;
+      if (!persa) sopra += p.n;
+    }
+    return !persa || sopra >= RESTA_SOPRA || (rimaste >= RESTA_TANTO && rimaste * 3 >= prima.reduce((n, p) => n + p.n, 0) * 2);
+  }
+  // La scritta più vicina al campo è quella di prima: due risposte aperte una alla volta hanno sopra quasi le stesse cose.
+  function stessoVicino(a, b) {
+    const [x, y] = [a, b].map((f) => (inScritte(f)[0] || []).at(-1)?.t);
+    return x === y;
+  }
   // Lo stesso contesto senza guardare numeri e segni: i blocchi di un documento hanno sopra tutti la stessa cosa.
   const stesseParole = (a, b) => inFila(a).join(' ') === inFila(b).join(' ');
 
@@ -129,8 +193,9 @@
   const scheletro = (s) => String(s == null ? '' : s).replace(/(?<!\d)\d{1,3}(?!\d)/g, '#');
   const numeroLungo = (s) => /\d{4,}/.test(String(s == null ? '' : s));
 
-  // { tag: 'input'|'textarea'|'editor', tipo, id, nome, etichetta, ordine, contesto, sola }; null se non descrive un
-  // campo di testo. Senza `sola` e senza contesto è un testo tenuto prima che esistessero.
+  // { tag: 'input'|'textarea'|'editor', tipo, id, nome, etichetta, ordine, contesto, sola, livelli }; null se non descrive
+  // un campo di testo. Senza `sola` e senza contesto è un testo tenuto prima che esistessero. `livelli`, di un editor, è
+  // il contesto diviso per riquadro, dal più interno.
   function firmaPulita(f) {
     if (!f || typeof f !== 'object') return null;
     const tag = String(f.tag || '').toLowerCase();
@@ -141,6 +206,7 @@
       tag, tipo, id: corto(f.id), nome: corto(f.nome), etichetta: corto(f.etichetta), ordine: intero(f.ordine),
       contesto: contestoPulito(f.contesto),
       ...(typeof f.sola === 'string' ? { sola: SOLA.filter((l) => f.sola.includes(l)).join('') } : {}),
+      ...(tag === EDITOR && Array.isArray(f.livelli) ? { livelli: f.livelli.slice(0, 16).map(contestoPulito).filter(Boolean) } : {}),
     };
   }
 
@@ -148,6 +214,8 @@
   // del vecchio.
   function stessaFirma(a, b) {
     if (!a || !b || a.tag !== b.tag || a.tipo !== b.tipo || a.id !== b.id || a.nome !== b.nome || a.etichetta !== b.etichetta) return false;
+    // Lo stesso editor, che il sito riusa per più conversazioni: il testo dell'una non prende il posto di quello dell'altra.
+    if (a.livelli && b.livelli && !stessoPosto(a, b)) return false;
     if (SOLA.some((l) => solaDi(a).includes(l) && solaDi(b).includes(l))) return true;
     return a.ordine === b.ordine && (a.contesto || '') === (b.contesto || '');
   }
@@ -209,9 +277,10 @@
     const f = s.firma;
     const posto = f.ordine === p.firma.ordine ? 1 : 0;
     const cs = f.contesto || '';
+    if (f.tag === EDITOR && !stessoPosto(f, p.firma)) return -1;
     if (!cs && typeof f.sola !== 'string') return posto;
     if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) {
-      if (f.tag !== EDITOR || !cs) return 2 + posto;
+      if (f.tag !== EDITOR || !cs || (f.livelli && f.livelli.length)) return 2 + posto;
       const ora = p.firma.contesto || '';
       return cs === ora || somiglia(cs, ora) || ritrova(cs, p.firma.sopra) ? 2 + posto : -1;
     }
@@ -303,7 +372,7 @@
   global.SN_TESTO_CAMPI = {
     GIORNI, GIORNI_DI_SERIE, VALORE_MAX, CAMPI_PER_PAGINA, TOTALE_MAX, TIPI, CONTESTO_LETTERE, EDITOR, SITI_SENZA_EDITOR,
     opzioni, chiavePagina, firmaPulita, stessaFirma, contestoPulito, solaFra, abbina, pota, aggiorna, pesoTotale,
-    editorAmmesso, dopoIlSito, gemelli, ritrova, stesseParole,
+    editorAmmesso, dopoIlSito, gemelli, ritrova, stesseParole, stessoPosto, stessoVicino, STACCO, TESTATA,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_TESTO_CAMPI;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

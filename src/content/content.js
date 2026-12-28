@@ -506,10 +506,7 @@
       const tag = t.tagName.toUpperCase();
       if (tag === 'TEXTAREA') return t;
       if (tag === 'INPUT') return TIPI_DI_TESTO.test(String(t.type || 'text').toLowerCase()) ? t : null;
-      if (!t.isContentEditable) return null;
-      // Col documento tutto modificabile (designMode) il testo dell'utente è il corpo: sopra stanno gli strati di Filo.
-      while (t.parentElement && t.parentElement.isContentEditable && t !== t.ownerDocument.body) t = t.parentElement;
-      return t;
+      return globalThis.SN_CAMPO_TESTO.radiceModificabile(t);
     }
     // Una ricerca non è una bozza: si riscrive in un attimo, e quella dal vivo ha già
     // dato i risultati senza un invio da riconoscere. Senza la regola, nel dubbio è un messaggio.
@@ -549,11 +546,7 @@
       if (area.isContentEditable) return area.textContent || '';
       return area.innerText || area.textContent || '';
     }
-    // Gli editor ricchi lasciano spazi a larghezza zero anche quando sono vuoti.
-    const pulito = (s) => String(s).replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g, '');
-    // Solo lettere e cifre minuscole, come il main riduce il testo delle richieste: il sito pu\u00F2
-    // averlo mandato in Markdown, in HTML o con le maiuscole sue.
-    const essenziale = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+    const { compatto: pulito, essenziale, porta } = globalThis.SN_TESTO_SCRITTO;
     // Casella a pi\u00F9 righe \u2192 il suo testo all'ultima richiesta riuscita che lo portava al sito.
     const ricevuti = new WeakMap();
     // Campo di una riga \u2192 il suo testo dopo l'ultima scrittura dell'utente: se la pagina lo cambia
@@ -646,12 +639,6 @@
     }
     // Ricevuto = una richiesta riuscita ne porta ogni riga. Una casella a più righe protegge finché il
     // testo è lì (un'anteprima lo porta come un salvataggio); tolta dalla pagina, non lascia un orfano.
-    function porta(inviato, t, righe) {
-      const tutto = essenziale(t);
-      if (tutto && inviato.includes(tutto)) return true;
-      const r = righe.map(essenziale).filter(Boolean);
-      return r.length > 0 && r.every((x) => inviato.includes(x));
-    }
     // Un campo di una riga ancora pieno protegge come una casella anche dopo una richiesta riuscita: il sito l'ha
     // ricevuto, non per forza tenuto (#824.1, scelta B dell'owner). Restano fuori l'accesso e la ricerca chiesta a mano.
     function partito(inviato, lettura) {
@@ -2544,9 +2531,7 @@
       if (!isEditable(campo) || Extract.campoSegreto?.(campo)) return null;
       const tipo = String(campo.getAttribute('type') || '').toLowerCase();
       if (campo.tagName === 'INPUT' && !['', 'text', 'search'].includes(tipo)) return null;
-    } else {
-      for (let el = target.nodeType === 1 ? target : target.parentElement; el && el.isContentEditable; el = el.parentElement) campo = el;
-    }
+    } else campo = globalThis.SN_CAMPO_TESTO.radiceModificabile(target);
     if (campo) campo = self.SN_CAMPO_VALUTATO.da(campo);
     // Il testo vero si legge al clic: qui basta sapere che non è vuoto, senza misurare ogni riga del campo.
     return campo && String(campo.value ?? campo.textContent ?? '').trim() ? campo : null;
@@ -2849,10 +2834,8 @@
   // Il campo dove si scrive con la formattazione (il foglio dell'Editor, un campo ricco di un sito): lì la fila mette
   // grassetto e corsivo. Un campo «solo testo» non ne ha, e resta una casella.
   function campoRicco(target) {
-    let el = target && (target.nodeType === 1 ? target : target.parentElement);
-    if (!el || !el.isContentEditable) return null;
-    while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
-    return String(el.getAttribute('contenteditable') || '').toLowerCase() === 'plaintext-only' ? null : el;
+    const el = globalThis.SN_CAMPO_TESTO.radiceModificabile(target);
+    return !el || String(el.getAttribute('contenteditable') || '').toLowerCase() === 'plaintext-only' ? null : el;
   }
 
   // Un comando di formattazione sulla selezione catturata al tasto destro: il clic sulla fila non sposta il fuoco, il

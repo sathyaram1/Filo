@@ -343,6 +343,8 @@ test('chiusa e riscritta la stessa risposta, alla ricarica torna l\'ultima', asy
   await page.evaluate(() => { localStorage.ora = 'un minuto fa'; for (const o of document.querySelectorAll('.ora')) o.textContent = localStorage.ora; });
   await page.waitForTimeout(2500);
   await page.locator('.rispondi').nth(2).click();
+  await expect.poll(() => risposta(page, 2).inputValue(), { timeout: 4000 }).toBe('prima bozza');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('seconda bozza');
   await page.waitForTimeout(1500);
   await ricarica(page);
