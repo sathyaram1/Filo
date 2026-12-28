@@ -20,7 +20,9 @@
         "~compass~", "~findomestic~", "agos", "agosducato", "~cofidis~", "~hsbc~", "~barclays~", "~santander~", "bnp~", "~credit agricole~", "~creditagri~", "~cariparma~", "~friuladria~",
         "~carispezia~", "~sparkasse~", "~popso~", "popolare di sondrio", "~carige~", "~fideuram~", "bpm", "infobpm", "~youapp~", "bps", "~cassa di risparmio~", "~cassa risp~", "cr asti", "crasti",
         "~cassa rurale~", "~cassarurale~", "~raiffeisen~", "~moneyfarm~", "~degiro~", "~trade republic~", "~traderepublic~", "~etoro~", "~kraken~", "~coinbase~", "~binance~", "~bitpanda~", "crypto.com",
-        "=curve", "=chase", "=monzo", "=starling", "~wells fargo~", "~capital one~", "natwest", "lloyds", "vivid money", "=flowe", "~qonto~", "~younited~", "=telepass", "telepass pay"
+        "=curve", "=chase", "=monzo", "=starling", "~wells fargo~", "~capital one~", "natwest", "lloyds", "vivid money", "=flowe", "~qonto~", "~younited~", "=telepass", "telepass pay",
+        "=dkb", "trading 212", "=xtb", "~plus500~", "~freetrade~", "interactive brokers", "=ibkr", "~robinhood~", "~metamask~", "ledger live", "~trezor~", "~bybit~", "=okx", "~bitget~", "~kucoin~", "gate.io", "~bitfinex~", "~bitstamp~",
+        "=phantom", "=exodus", "=nexo", "=uphold", "young platform"
       ],
       "frasi": [
         "la tua carta", "sua carta", "vostra carta", "carta di credito", "carta di debito", "carta n.", "carta nr", "carta numero", "carta #", "carta *", "carta che termina", "carta che finisce",
