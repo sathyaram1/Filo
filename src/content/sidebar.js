@@ -2794,7 +2794,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'page_action') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display, { catena });
+          mettiRigaRifiuto(appendChatMessage('assistant', parsed.display, { catena }), uscita);
           ricorda({ role: 'assistant', content: parsed.display });
         }
         const ok = await runPageAction(parsed.page);
