@@ -390,7 +390,8 @@ test('svuotato, il diario non c\'è più da nessuna parte e il riassunto dopo no
   await dice('ef56', 'cancella tutto quello che sai di me', alle(1, 22));
   const via = await Comp.svuota({ chat: 'ef56' });
   for (const t of [COSE.relatore, COSE.Lisbona, COSE.Pepe, 'Ama i gatti']) assert.ok(via.includes(t), t);
-  assert.doesNotMatch(disco(), /relatore|Lisbona|Pepe|gatti/);
+  assert.equal(await Comp.rimettiProposta('p2'), false, 'la proposta scartata prima non torna con «Rimetti»');
+  assert.doesNotMatch(disco(), /relatore|Lisbona|Pepe|gatti|cani/);
   assert.deepEqual(await Comp.diario(), { ore: [], giorni: [], nascoste: [] });
   assert.equal(String(await Comp.sezione(false) || '').includes('Lisbona'), false);
   await dice('ef56', 'porto Pepe dal veterinario', alle(0, 0, 1));
