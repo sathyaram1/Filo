@@ -188,6 +188,6 @@ private fun Elemento.descritto(): String {
         Ruolo.SPUNTA -> if (acceso == true) "Interruttore, acceso" else "Interruttore, spento"
         Ruolo.ELENCO -> "Elenco che scorre"
     }
-    val dentro = if (segreto != null) "Ci va ${segreto.nome}: non lo leggo" else valore?.let { "C'è scritto «$it»" } ?: "Una parte è coperta".takeIf { coperto }
+    val dentro = segreto?.nonLeggo ?: valore?.let { "C'è scritto «$it»" } ?: "Una parte è coperta".takeIf { coperto }
     return listOfNotNull(cosa, "Adesso non si può toccare".takeIf { !attivo }, dentro).joinToString(". ")
 }
