@@ -60,7 +60,7 @@
   // Le parti si chiamano fra loro attraverso PROMPTS, che ricevono prima che sia pieno: vale dentro le funzioni, mai
   // mentre la parte si compone.
   const PROMPTS = {};
-  const pezzi = { ...dipendenze, STILE_SCRITTURA, STILE_RISPOSTE, CONTI_IN_CHAT, PROMPTS };
+  const pezzi = { ...dipendenze, STILE_SCRITTURA, STILE_RISPOSTE, CONTI_IN_CHAT, PRINCIPI, PROMPTS };
   for (const nome of Object.keys(PARTI)) Object.assign(PROMPTS, parteDi(nome)(pezzi));
   return PROMPTS;
   }
