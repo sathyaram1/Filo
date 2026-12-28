@@ -326,18 +326,32 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     }
 
     /**
-     * Prima di cominciare si scrive che è cominciata: se l'app muore qui, nessuno la rifà. Una volta partita arriva in fondo.
-     * [poiRisponde]: una non riuscita la racconta la risposta. Nel filo ci va lo stesso se ha delle parole da toccare.
+     * Prima di cominciare si scrive che è cominciata: se l'app muore qui, nessuno la rifà. Una volta partita arriva in fondo. Ciò che
+     * resta in chat non cambia niente, e invece si ferma e si rifà. [poiRisponde]: come è andata lo racconta la risposta. Nel filo ci
+     * va lo stesso se ha delle parole da toccare.
      */
-    private suspend fun esegui(azione: Azione, argomenti: JSONObject, poiRisponde: Boolean): Fatto = withContext(NonCancellable) {
+    private suspend fun esegui(azione: Azione, argomenti: JSONObject, poiRisponde: Boolean): Fatto {
         val cominciata = Fatto(azione.nome, argomenti.toString(), esito = null)
-        salva(dati.copy(fatti = dati.fatti + cominciata))
-        val esito = withTimeoutOrNull(60_000) { azione.fai(argomenti, domanda.quando) } ?: EsitoAzione.NonRiuscita("Non so se è riuscita: controlla tu")
+        if (azione.nome == CERCA_SUL_WEB) dici("cerco sul web: ${argomenti.optString("frase").trim()}")
+        if (azione.costo == Costo.IN_CHAT) return finisci(azione, cominciata, fai(azione, argomenti), poiRisponde)
+        return withContext(NonCancellable) {
+            salva(dati.copy(fatti = dati.fatti + cominciata))
+            finisci(azione, cominciata, fai(azione, argomenti), poiRisponde)
+        }
+    }
+
+    private suspend fun fai(azione: Azione, argomenti: JSONObject) =
+        withTimeoutOrNull(60_000) { azione.fai(argomenti, domanda.quando) } ?: EsitoAzione.NonRiuscita("Non so se è riuscita: controlla tu")
+
+    private suspend fun finisci(azione: Azione, cominciata: Fatto, esito: EsitoAzione, poiRisponde: Boolean): Fatto = withContext(NonCancellable) {
         val fatto = cominciata.copy(esito = esito.frase, riuscita = esito is EsitoAzione.Fatta, aspetta = (esito as? EsitoAzione.NonRiuscita)?.aspetta == true)
-        if (azione.costo == Costo.IN_CHAT) dati = dati.copy(haLetto = true)
-        salva(dati.copy(fatti = dati.fatti.dropLast(1) + fatto))
+        // Non è una risposta: riprendendo si cerca di nuovo.
+        if (guastoCercando != null && azione.nome == CERCA_SUL_WEB) return@withContext fatto
+        if (azione.portaDentro && fatto.riuscita) dati = dati.copy(haLetto = true)
+        salva(dati.copy(fatti = dati.fatti - cominciata + fatto))
+        dici(null)
         val siVede = when (esito) {
-            is EsitoAzione.Fatta -> azione.costo != Costo.IN_CHAT
+            is EsitoAzione.Fatta -> !poiRisponde || azione.costo != Costo.IN_CHAT
             is EsitoAzione.NonRiuscita -> !poiRisponde || esito.seguiti.isNotEmpty()
         }
         if (siVede) filo.aggiungi(esito.nelFilo(azione.nome, domanda.id, segnata), domanda.quando)
