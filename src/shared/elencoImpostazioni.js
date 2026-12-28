@@ -206,7 +206,7 @@
       'lettore.spazio': siNo('Filo propone di togliere lo spazio in fondo a un valore incollato.'),
       'lettore.segui': siNo('Un log aperto resta sull\'ultima riga mentre cresce.'),
       'lettore.markdown': siNo('I Markdown si aprono come pagina.'),
-      'lettore.tabella': siNo('I CSV si aprono come tabella.'),
+      'lettore.tabella': siNo('I CSV aperti dall\'Editor si vedono come tabella.'),
       'lettore.voci': siNo('I JSON si aprono a voci.'),
       'lettore.log': siNo('I log si aprono dal fondo, in sola lettura.'),
     } },
