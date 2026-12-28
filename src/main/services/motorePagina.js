@@ -21,7 +21,7 @@ const ATTESA_NAVIGAZIONE_MS = 15000;
 let sorgenteRegole = null;
 function regole() {
   if (sorgenteRegole == null) {
-    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js', 'campoTesto.js']
+    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js', 'campoTesto.js', 'destinatari.js']
       .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'shared', f), 'utf8')).join('\n;');
   }
   return sorgenteRegole;
