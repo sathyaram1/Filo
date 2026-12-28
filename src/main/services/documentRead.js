@@ -403,7 +403,7 @@ function dettaglioNonTrovato(ambigui, tipo) {
 // I documenti di testo di Word e LibreOffice (#947): la ricerca nei documenti li trova, e chi li trova deve poterli
 // leggere. Fogli e presentazioni no: dei fogli si leggerebbero le scritte senza i numeri, delle presentazioni le prime
 // diapositive, e un testo a metà che sembra intero è peggio di un rifiuto spiegato.
-const OFFICE_EXT = new Set(['.docx', '.odt']);
+require('../../shared/nomiFile.js');
 
 /**
  * Che tipo di file è, dalla sola estensione. PURA.
