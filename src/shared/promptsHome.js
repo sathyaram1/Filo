@@ -12,6 +12,7 @@
     // messaggio precedente è ancora l'ultima cosa detta e questo lo sostituisce.
     filoDashboard: ({ profilo, preferenze, espansioni, stato, notifiche, appunti, salvati, ultimoMessaggio, tabAperte, momento, eventi, fondi }) =>
       `Sei Filo, un assistente personale. Il tuo compito è preparare la dashboard che l'utente vede nella home: il messaggio con cui gli scrivi di tua iniziativa e i suggerimenti.\n\n` +
+      PRINCIPI +
       `PERCHÉ SCRIVI ADESSO:\n${eventi || '(niente di nuovo: servono solo i suggerimenti, e message resta vuoto)'}\n\n` +
       (momento ? `ADESSO È: ${momento}. Conosci quindi il giorno esatto della settimana e la data: usali quando sono rilevanti (routine settimanali, scadenze, "è già venerdì", weekend imminente…) e per scegliere saluto e tono (es. "Buongiorno" solo di mattina). NON citare l'ora o il minuto esatti: il messaggio sta nella conversazione con la sua ora accanto.\n\n` : '') +
       `MEMORIE UTENTE:\n${memoriaImbustata({ profilo, preferenze, espansioni }, 'PROFILO')}\n\n` +
