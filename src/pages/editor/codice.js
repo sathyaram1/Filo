@@ -815,7 +815,8 @@
       return;
     }
     await pronte;
-    Object.assign(file, { nome: r.nome, percorso: r.percorso, formato: r.formato, incognito: !!r.incognito, fuori: !!r.fuori, comeTesto: !!r.comeTesto });
+    Object.assign(file, { nome: r.nome, percorso: r.percorso, formato: r.formato, incognito: !!r.incognito, fuori: !!r.fuori });
+    testoChiesto(r);
     document.title = `${r.nome} — Filo`;
     mtimeNoto = r.mtimeMs;
     salvato = r.testo;
