@@ -20,10 +20,13 @@
   let n = 0;
   async function stima() {
     const mia = ++n;
-    const [chat, sfondo] = await Promise.all([chiedi(), chiedi({ sfondo: true })]);
+    const [chat, sfondo, dati] = await Promise.all([chiedi(), chiedi({ sfondo: true }), chiedi({ action: window.SN_CONST.ACTIONS.PHOTO_DATA })]);
     if (mia !== n) return;
-    const mese = S.alMese(chat, S.IMMAGINI_AL_MESE);
-    scrivi('creaImmaginiStima', mese ? `(${mese} con una al giorno${chat.attesa ? `, ognuna in ${chat.attesa}` : ''})` : senza(chat));
+    for (const [id, s, attesa] of [['creaImmaginiStima', chat, ''], ['fotoDatiStima', dati, '2-5 secondi']]) {
+      const mese = S.alMese(s, S.IMMAGINI_AL_MESE);
+      const quando = (s && s.attesa) || attesa;
+      scrivi(id, mese ? `(${mese} con una al giorno${quando ? `, ognuna in ${quando}` : ''})` : senza(s));
+    }
     const quattro = S.alMese(sfondo, S.SFONDI_AL_MESE * 4);
     const una = S.alMese(sfondo, S.SFONDI_AL_MESE);
     scrivi('sfondoQuattroStima', quattro ? `(${quattro} con ${S.SFONDI_AL_MESE} sfondi, invece di ${una})` : senza(sfondo));
