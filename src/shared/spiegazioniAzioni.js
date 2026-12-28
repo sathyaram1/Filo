@@ -106,6 +106,7 @@
     only: 'Tiene in vista soltanto questo.',
     replace: 'Mette questo al posto di quello che c\'è.',
     insertEmail: 'Scrive nel campo l\'email proposta.',
+    fill: 'Scrive nel campo una voce salvata: una password, un indirizzo o una carta.',
     hideBox: 'Toglie questo riquadro dalla pagina, anche le prossime volte che apri il sito.',
     ads: 'Consente o blocca la pubblicità soltanto su questo sito.',
     blockSite: 'Impedisce a questo sito di aprirsi.',
