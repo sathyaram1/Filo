@@ -34,20 +34,29 @@
       .replace(/[\u2018\u2019\u02bc]/g, '\'').toLowerCase().replace(/\s+/g, ' ');
   }
 
-  const HA_SEGNO = /\[\[\s*rifiuto\s*\]\]/i;
-
-  // Mentre la risposta scorre il segno arriva a pezzi: «[[chies» in coda si vedrebbe per un attimo.
+  // Mentre la risposta scorre il segno arriva a pezzi: «[[chies» o «[[limite: chiedev» in coda si vedrebbe per un attimo.
   function senzaSegnoAMeta(t) {
-    const m = /[ \t]*\[\[\s*([a-z]+)\s*\]?$/i.exec(t.slice(-40));
-    if (!m || !['rifiuto', 'chiesto', 'discusso'].some((s) => s.startsWith(m[1].toLowerCase()))) return t;
-    return t.slice(0, t.length - m[0].length);
+    const da = t.lastIndexOf('[[');
+    if (da < 0) return t;
+    const m = /^\[\[\s*([a-z]+)\s*(:(?:(?!\]\])[\s\S])*|\]?)$/i.exec(t.slice(da));
+    const nome = m ? m[1].toLowerCase() : '';
+    if (!m || !(m[2].startsWith(':') ? !!DI[nome] : NOMI.some((s) => s.startsWith(nome)))) return t;
+    return t.slice(0, da).replace(/[ \t]+$/, '');
   }
 
   // Un testo senza il segno resta identico: le posizioni di fonti e immagini contano i caratteri.
   function nascondi(testo) {
     const t = senzaSegnoAMeta(String(testo == null ? '' : testo));
-    if (!UN_SEGNO.test(t)) return t;
-    return t.replace(SEGNO, ' ').replace(/[ \t]+(\n|$)/g, '$1').replace(/^[ \t]+/, '').replace(/\s+$/, '');
+    const senza = t.replace(SEGNO, ' ');
+    return senza === t ? t : senza.replace(/[ \t]+(\n|$)/g, '$1').replace(/^[ \t]+/, '').replace(/\s+$/, '');
+  }
+
+  const pulito = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+
+  // Di chi è il limite e perché, detto dal modello: { di: 'filo'|'modello', motivo }, o null.
+  function dichiarato(testo) {
+    const m = UN_RIFIUTO.exec(String(testo == null ? '' : testo));
+    return m ? { di: DI[m[1].toLowerCase()], motivo: pulito(m[2], MAX_MOTIVO) } : null;
   }
 
   // 'chiesto', 'discusso' o '' se il modello non l'ha scritto o si contraddice: decidono le regole di autoFeedback.js.
