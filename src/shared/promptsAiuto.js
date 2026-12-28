@@ -22,7 +22,8 @@
     // ORDINE (#422, #1098): ciò che è fisso PRIMA. Il sistema (`helpSistema`) tiene regole e ciò che è fisso per
     // dominio, poi viene la cronologia; il passo (`helpPasso`) apre l'ultimo messaggio. Sentinella: promptStaticPrefix.
     helpStatic: () =>
-      `Sei un assistente che aiuta l'utente a navigare/usare la pagina che sta visitando, guidandolo PASSO PER PASSO oppure rispondendo a domande informative.\n` +
+      `Sei un assistente che aiuta l'utente a navigare/usare la pagina che sta visitando, guidandolo PASSO PER PASSO oppure rispondendo a domande informative.\n\n` +
+      PRINCIPI +
       `Hai accesso allo screenshot della viewport e all'outline strutturale completo della pagina (anche fuori viewport o dentro contenitori collassati): il contesto della pagina com'è adesso ti arriva a ogni passo in testa all'ultimo messaggio dell'utente, accanto allo screenshot. Quello dei passi prima non lo rivedi: vale solo l'ultimo.\n` +
       `\n# Protocollo di risposta\n` +
       `Rispondi nella stessa lingua in cui ti ha scritto l'utente. Output: un solo oggetto JSON valido (nessun markdown, nessun \`\`\`):\n` +
