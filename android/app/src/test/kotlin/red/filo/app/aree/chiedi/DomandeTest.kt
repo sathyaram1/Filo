@@ -439,7 +439,7 @@ class DomandeTest {
     @Test
     fun `due domande insieme non superano il tetto, e raggiunto non parte niente nemmeno in sottofondo`() = conBanco {
         servizi.impostazioni.scrivi(TETTO, 1)
-        servizi.archivio.spesa().aggiungi(RigaSpesa(quando = ora - 60_000, modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 150_000))
+        servizi.archivio.spesa().aggiungi(RigaSpesa(quando = ora - 60_000, modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 600_000))
         val resto = CountDownLatch(1)
         server.poi(pezzi(parole("Prima ", "risposta"), aspetta = resto))
         chiedi("uno")
