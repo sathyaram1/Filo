@@ -157,7 +157,7 @@ test('contratto con testata, commento e tabella: seleziono tutto, leggo il comme
   // Una parola in grassetto scritta sopra da capo resta in grassetto.
   await page.getByText('Mario', { exact: true }).dblclick();
   await page.keyboard.type('Carlo');
-  await expect(page.locator('.dc-p').last()).toHaveText('Il committente Carlo accetta. Fine');
+  await expect(page.locator('.dc-corpo .dc-p').last()).toHaveText('Il committente Carlo accetta. Fine');
   await expect(page.getByText('Carlo', { exact: true })).toHaveCSS('font-weight', '700');
 
   await page.keyboard.press('ControlOrMeta+a');
