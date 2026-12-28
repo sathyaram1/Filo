@@ -81,7 +81,8 @@
       }
       for (const n of ns) gruppi[n].ora = gruppi[n].ora.filter((u) => u.isConnected);
       ns.forEach(smarca);
-      const voci = ns.map((n, k) => ({ n, prima: prima[k], dopo: scatto(n) })).filter((v) => v.prima.join('') !== v.dopo.join(''));
+      const voci = ns.map((n, k) => ({ n, prima: prima[k], dopo: scatto(n), vPrima: vPrima[k], vDopo: gruppi[n].valori }))
+        .filter((v) => v.vPrima !== v.vDopo || v.prima.join('') !== v.dopo.join(''));
       if (!voci.length) return r;
       voci.forEach((v) => confronta(v.n));
       const ora = Date.now();
