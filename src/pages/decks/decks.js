@@ -1103,6 +1103,7 @@
       if (isLast) parts.push('<button class="dk-retry" data-continua="1" title="Continua la risposta da dove si è interrotta">Continua</button>');
     }
     // Sopra la lista: con decine di righe, sotto non lo vedrebbe nessuno.
+    if (m.rifiuto) parts.push('<div data-rifiuto="1"></div>');
     if (via) parts.push(via);
     if (m.retryable) parts.push(retry);
     if (m.clearChat) {
