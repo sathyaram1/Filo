@@ -89,6 +89,7 @@
       const u = passi[i - 1];
       if (unione && u && u === ultimo && u.unione === unione && ora - u.ora < UNISCI_MS && u.voci.length === 1 && voci.length === 1 && u.voci[0].n === voci[0].n) {
         u.voci[0].dopo = voci[0].dopo;
+        u.voci[0].vDopo = voci[0].vDopo;
         u.ora = ora;
         u.poi = dopo ? dopo(r) : null;
       } else {
