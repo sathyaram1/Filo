@@ -108,6 +108,39 @@ test('esplora scheda aperta dietro: visibilità e clic dopo il passaggio', async
   }
 });
 
+test('esplora2 porte dopo i quattro secondi: menu, Invio tenuto, tema scuro', async ({ app, openTab, testServer }) => {
+  test.setTimeout(240000);
+  const porte = {
+    'tasto destro, sito che lavora': { intanto: `${T}${LAVORA('mousedown')}`, bottone: 'right', dopo: 1200, poi: 4500 },
+    'Invio tenuto': { intanto: T, tasto: true, dopo: 3600, poi: 1200 },
+    'schema chiaro/scuro, sistema scuro, vuoto': { testa: '<meta name="color-scheme" content="light dark">', intanto: T, dopo: 1200, poi: 500, scuro: true },
+    'nessuno schema, sistema scuro, vuoto': { intanto: T, dopo: 1200, poi: 500, scuro: true },
+  };
+  for (const [nome, o] of Object.entries(porte)) for (let k = 0; k < 3; k++) {
+    const s = await sito({ ...o, dopo: 12000, apri: o.tasto ? 'keydown' : 'mousedown' });
+    try {
+      await app.evaluate(({ nativeTheme }, scuro) => { nativeTheme.themeSource = scuro ? 'dark' : 'system'; globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya']); }, Boolean(o.scuro));
+      await testServer.openReady(openTab, `<a href="${s.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      const colorati = await app.evaluate(async ({ BrowserWindow }, { dopo, poi, bottone = 'left', tasto }) => {
+        const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+        const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+        const pausa = (n) => new Promise((r) => setTimeout(r, n));
+        const clic = async (button) => { for (const type of ['mouseDown', 'mouseUp']) { wc.sendInputEvent({ type, x: 80, y: 80, button, clickCount: 1 }); await pausa(15); } };
+        const arrivo = new Promise((r) => wc.once('did-navigate', r));
+        await clic('left'); await arrivo; await pausa(dopo);
+        const b = (await wc.capturePage()).toBitmap();
+        let n = 0; for (let i = 0; i < b.length; i += 4) if (Math.min(b[i], b[i + 1], b[i + 2]) < 250) n++;
+        if (tasto) { wc.focus(); for (let i = 0; i < 25; i++) { wc.sendInputEvent({ type: 'keyDown', keyCode: 'Return', modifiers: i ? ['isAutoRepeat'] : [] }); await pausa(33); } wc.sendInputEvent({ type: 'keyUp', keyCode: 'Return' }); } else await clic(bottone);
+        await pausa(poi);
+        await wc.executeJavaScriptInIsolatedWorld(999, [{ code: "chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)" }]);
+        return n;
+      }, o);
+      const diz = await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
+      console.log(`@@ ${nome}: colorati=${colorati} aperte=${s.aperte} dizionario=${JSON.stringify(diz)} eventi=${s.ricevuti.slice(0, 4)}..${s.ricevuti.length}`);
+    } finally { await s.chiudi(); }
+  }
+});
+
 test('esplora indietro e avanti, clic subito', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   for (const ms of [150, 300, 600]) for (let k = 0; k < 3; k++) {
