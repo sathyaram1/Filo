@@ -43,6 +43,12 @@
     const diverso = (n) => { const s = gruppi[n].ora.filter((u) => u.isConnected).map((u) => X.inTesto(u)); return s.length !== 1 || s[0] !== gruppi[n].prima; };
     function confronta(n) { const g = gruppi[n]; const s = scatto(n); g.diverso = s.length !== 1 || s[0] !== g.prima; }
 
+    // Il valore scritto in uno spazio di puntini: dal solo testo non si capisce dove finisce, se contiene un punto.
+    function scriviValore(n, chiave, v) {
+      const { [chiave]: gia = '', ...altri } = gruppi[n].valori;
+      if (gia !== v) gruppi[n].valori = v ? { ...altri, [chiave]: v } : altri;
+    }
+
     // Un gruppo che resta vuoto tiene il posto con un commento, che nella copia non esce.
     function marca(n) {
       if (segnaposto.has(n)) return;
