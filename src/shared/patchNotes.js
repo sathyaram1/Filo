@@ -11,7 +11,7 @@
     {
       version: '0.3.55', date: '2026-12-28',
       features: [
-        { testo: 'I file di testo e di codice si aprono nella forma in cui si leggono: Markdown impaginato, CSV in tabella, JSON a voci, log dall\'ultima riga. In fondo chiedi al file cosa dice o cosa cambiare, «Cosa è cambiato» elenca ogni modifica e «Torna com\'era» rimette l\'originale. Ci arrivi anche dai Download e trascinando il file sulle schede.', segnalazione: 3493 },
+        { testo: 'I file di testo e di codice si aprono nella forma in cui si leggono: Markdown impaginato, JSON a voci, log dall\'ultima riga; un CSV aperto dall\'Editor è una tabella che si modifica. In fondo chiedi al file cosa dice o cosa cambiare, «Cosa è cambiato» elenca ogni modifica e «Torna com\'era» rimette l\'originale. Ci arrivi anche dai Download e trascinando il file sulle schede.', segnalazione: 3493 },
         { testo: 'Le righe copiate da una tabella e incollate nell\'Editor restano una tabella, con le sue colonne.', segnalazione: 3493 },
       ],
       fixes: [
