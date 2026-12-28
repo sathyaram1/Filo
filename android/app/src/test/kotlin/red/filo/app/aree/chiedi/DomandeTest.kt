@@ -553,11 +553,17 @@ class DomandeTest {
     @Test
     fun `cerca sul web, dice cosa cerca e in fondo mette le fonti`() = conBanco {
         val resto = CountDownLatch(1)
-        server.poi(pezzi(ricerca("orari museo inventato"), trovato("https://www.museo.esempio.it/orari"), citando("Apre alle nove.", "https://www.museo.esempio.it/orari"), aspetta = resto, dopo = 3))
+        server.poi(
+            pezzi(vuoleCercare("orari museo inventato"), perche = "tool_use"),
+            pezzi(ricerca("orari museo inventato"), trovato("https://www.museo.esempio.it/orari"), citando("Dalle nove alle sei.", "https://www.museo.esempio.it/orari"), aspetta = resto, dopo = 3, ricerche = 1),
+            pezzi(parole("Apre alle nove.")),
+        )
         chiedi("quando apre il museo")
         aspetta("che dica cosa cerca") { sotto()?.testo == "cerco sul web: orari museo inventato" }
         resto.countDown()
         fermo()
+        assertTrue("il modello legge ciò che dicono le pagine, e dove", server.richieste.last().toString().let { "Dalle nove alle sei." in it && "museo.esempio.it" in it })
+        assertEquals("si pagano le tre chiamate e la ricerca", 3 * (1_000 * 4L + 20 * 20L) + 10_000, speso())
         assertEquals("Apre alle nove.\n\nFonti: [museo.esempio.it](https://www.museo.esempio.it/orari)", risposta())
         val scritta = cose().last() as CosaNelFilo.Risposta
         assertEquals("solo queste si aprono al primo tocco", true to listOf("https://www.museo.esempio.it/orari"), scritta.haLetto to scritta.fonti)
