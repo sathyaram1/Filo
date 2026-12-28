@@ -93,8 +93,8 @@
       return out.sort((x, y) => x.da - y.da);
     }
     // Il testo di adesso, messo a fronte di quello del file: ciò che sta fra due parti ferme è il valore scritto.
-    function allinea(base, vuoti, testo) {
-      if (testo === base) return vuoti.map((v) => ({ ...v, valore: '' }));
+    function allinea(base, vuoti, testo, scritto) {
+      if (testo === base) return vuoti.map((v, k) => ({ ...v, valore: valoreDi(v.D, v.D, scritto(k)) }));
       let r = '^';
       let q = 0;
       for (const v of vuoti) { r += `${protetto(base.slice(q, v.da))}([\\s\\S]*?${v.D === '\t' ? '\\t' : ''})`; q = v.a; }
