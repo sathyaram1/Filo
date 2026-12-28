@@ -171,6 +171,9 @@ async function azioneClicca(action, ctx) {
     if (visto && visto.genere === 'acquisto' && action._scontrino && action._scontrino.importo !== visto.importo) {
       return errore('l\'importo è cambiato dopo la tua conferma: non ho cliccato. Rileggi la pagina e richiedi', { cambiata: true });
     }
+    if (visto && !globalThis.SN_DESTINATARI.uguali(visto.destinatari, b && b.destinatari)) {
+      return errore('i destinatari sono cambiati dopo la tua conferma: non ho inviato. Rileggi la pagina e richiedi', { cambiata: true });
+    }
   }
   try { require('../segretiLetti').primaDiLeggere(s.wc); } catch (_) {}
   const r = await Motore.clicca(s.wc, rif, { costoMax });
