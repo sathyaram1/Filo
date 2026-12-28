@@ -1,4 +1,4 @@
-// Giro 2: il bottone di un video trovato in chat lo apre nel lettore.
+// Giro 3 (stesso rilievo del giro 2): il bottone di un video trovato in chat lo apre nel lettore.
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
