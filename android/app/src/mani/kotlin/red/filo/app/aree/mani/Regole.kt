@@ -98,7 +98,18 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
         var t = parole(testo ?: return null)
         for (f in innocue) t = t.replace(" $f ", "  ")
         val ambigue = if (etichetta) emptySet() else soloEtichetta.voci
-        return Verbo.entries.find { v -> verbi.getValue(v).trova(t, ambigue) } ?: Verbo.PAGA.takeIf { ordineConcluso(t) }
+        return if (disdice(t, ambigue)) Verbo.CANCELLA else pesante(t, ambigue)
+    }
+
+    /** L'identificativo di un pulsante: «cancel_button» è una rinuncia, non una disdetta. */
+    fun verboDellId(id: String?): Verbo? = id?.let { pesante(parole(it), soloEtichetta.voci) }
+
+    private fun pesante(t: String, ambigue: Set<String>) = Verbo.entries.find { v -> verbi.getValue(v).trova(t, ambigue) } ?: Verbo.PAGA.takeIf { ordineConcluso(t) }
+
+    /** «Annulla abbonamento», «Vuoi eliminare l'acquisto?»: conta il verbo che comincia, non la cosa di cui parla. */
+    private fun disdice(testo: String, ambigue: Set<String>): Boolean {
+        val p = testo.trim().split(' ').dropWhile { it in premesse }
+        return p.size > 1 && p[0] in disdette || verbi.getValue(Verbo.CANCELLA).comincia(p.joinToString(" ", " ", " "), ambigue)
     }
 
     /** «Procedi con l'ordine», «place this order»: un nome vicino a un verbo che conclude, in qualunque giro di frase. */
