@@ -27,10 +27,6 @@ test('trova password e chiavi nelle forme dei file di impostazioni, e lascia sta
   assert.deepEqual(valori(pem), ['MIIabc', 'DEF']);
 });
 
-// Le chiavi finte si compongono qui: scritte intere, GitHub le prende per vere e rifiuta il ramo.
-const STRIPE = ['sk', 'live', 'zqx12zqx12zqx12'].join('_');
-const GITLAB = ['glpat', 'zqx12zqx12zqx12zqx12'].join('-');
-
 test('le password scritte nei modi comuni si trovano intere', () => {
   for (const [testo, attesi] of [
     ['MAIL_PASSWORD=zqxa efgh ijkl mnop\nPORT=1', ['zqxa efgh ijkl mnop']],
