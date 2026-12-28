@@ -114,7 +114,7 @@ internal data class Dati(
                 fermaDal = o.optLong("fermaDal"),
                 daDire = o.optBoolean("daDire"),
                 aCapo = o.optBoolean("aCapo"),
-                fonti = o.optJSONArray("fonti")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty(),
+                fonti = testi("fonti"),
                 mese = t("mese"),
                 tetto = o.optInt("tetto"),
             )
