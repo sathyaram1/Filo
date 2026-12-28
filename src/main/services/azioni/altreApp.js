@@ -37,6 +37,7 @@ const no = (output) => ({ executed: false, kept: false, output });
 function sintesi(finestra, nodo, gesto, c, fuoco = null, nodi = []) {
   const { livello, motivo } = c;
   const chi = nodo || fuoco;
+  const destinatari = U.destinatariDi(nodi, motivo);
   return {
     idFinestra: finestra.id,
     applicazione: finestra.applicazione || '',
