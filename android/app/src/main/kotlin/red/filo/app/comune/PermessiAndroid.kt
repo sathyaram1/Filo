@@ -83,6 +83,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         dato(permesso) -> StatoPermesso.DATO
         SOLO_ALCUNE in permesso.diAndroid() && haDaAndroid(SOLO_ALCUNE) -> StatoPermesso.IN_PARTE
         chiesti.getBoolean(permesso.name, false) -> StatoPermesso.NEGATO
+        // Chi ha già aperto tutti i file ha aperto anche le foto, se su quelle non ha risposto altro.
+        permesso == Permesso.FOTO && dato(Permesso.FOTO_E_FILE) -> StatoPermesso.DATO
         else -> StatoPermesso.MAI_CHIESTO
     }
 
