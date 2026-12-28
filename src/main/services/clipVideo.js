@@ -287,7 +287,7 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
         const motivo = e.avvio ? Y.motivoProgramma(e.avvio) : '';
         const frase = motivo === 'bloccato' || motivo === 'spazio' ? SV.frase(motivo) : t('clip_non_tagliata');
         v.fail(frase, { riprovabile: false });
-        errori.push({ clip: i + 1, frase: `La ${nome} non si è tagliata: ${frase}.` });
+        errori.push({ clip: i + 1, perche: frase, frase: `La ${nome} non si è tagliata: ${frase}.` });
         continue;
       }
       try {
