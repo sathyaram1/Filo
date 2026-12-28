@@ -226,17 +226,10 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
                     dici(null)
                     aggiungi(arrivo.testo)
                 }
-                is Arrivo.Cerca -> {
-                    daMisurare = false
-                    if (testo.isNotBlank()) dati = dati.copy(aCapo = true)
-                    dici("cerco sul web: ${arrivo.cosa}")
-                }
-                // Prima di qualunque azione, e deve reggere anche se l'app si chiude adesso.
-                is Arrivo.HaLetto -> if (!dati.haLetto) salva(dati.copy(haLetto = true))
-                is Arrivo.Fonte -> if (arrivo.indirizzo !in dati.fonti) dati = dati.copy(fonti = dati.fonti + arrivo.indirizzo)
                 is Arrivo.Fine -> arrivata.fine = arrivo
                 is Arrivo.Guasto -> arrivata.guasto = arrivo
-                is Arrivo.Letta -> Unit
+                // Cercando si arriva solo dentro [CercaSulWeb].
+                is Arrivo.Letta, is Arrivo.Cerca, is Arrivo.Fonte -> Unit
             }
         }
         dici(null)
