@@ -66,7 +66,7 @@ async function registra(percorso, { comeTesto = false } = {}) {
   return inFila(async () => {
     const files = await elencoGrezzo();
     const gia = files.find((f) => stessoPercorso(f.percorso, p));
-    const voce = { id: gia ? gia.id : randomUUID(), percorso: p, nome, apertoAlle: new Date().toISOString() };
+    const voce = { id: gia ? gia.id : randomUUID(), percorso: p, nome, apertoAlle: new Date().toISOString(), ...(comeTesto ? { comeTesto } : {}) };
     await salvaElenco([voce, ...files.filter((f) => f.id !== voce.id)]);
     return { ok: true, id: voce.id, nome };
   });
