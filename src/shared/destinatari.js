@@ -120,7 +120,7 @@
   // Al sì vale l'elenco mostrato: uno diverso è un altro invio.
   const uguali = (a, b) => JSON.stringify((a && a.indirizzi) || []) === JSON.stringify((b && b.indirizzi) || []);
 
-  // I pezzi per la conferma: quanti sono, se si vedono fra loro, chi sono. Una persona sola non si conta.
+  // I pezzi per la conferma: quanti sono, se si vedono fra loro, chi sono. Uno solo non si conta.
   function parti(d) {
     if (!d) return [];
     if (d.quanti == null) return ['\n\nDa qui non si vede quanti sono i destinatari: possono essere molti.'];
