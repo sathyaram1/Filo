@@ -4,8 +4,6 @@
 (function (global) {
   'use strict';
 
-  const TIPI = { docx: '.docx', odt: '.odt', pdf: '.pdf' };
-
   function crea(D) {
     const { MSG, manda, doc, storia, campi, foglio } = D;
     const M = doc.modifica;
