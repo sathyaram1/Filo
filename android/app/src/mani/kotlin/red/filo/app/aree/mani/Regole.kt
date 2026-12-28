@@ -107,6 +107,8 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
     private fun pesante(t: String, ambigue: Set<String>) = Verbo.entries.find { v -> verbi.getValue(v).trova(t, ambigue) } ?: Verbo.PAGA.takeIf { ordineConcluso(t) }
 
     /** «Annulla abbonamento», «Vuoi eliminare l'acquisto?»: conta il verbo che comincia, non la cosa di cui parla. */
+    fun disdice(frase: String?): Boolean = frase != null && disdice(parole(frase), soloEtichetta.voci)
+
     private fun disdice(testo: String, ambigue: Set<String>): Boolean {
         val p = testo.trim().split(' ').dropWhile { it in premesse }
         return p.size > 1 && p[0] in disdette || verbi.getValue(Verbo.CANCELLA).comincia(p.joinToString(" ", " ", " "), ambigue)
