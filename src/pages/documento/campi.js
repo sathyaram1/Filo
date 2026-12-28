@@ -148,6 +148,11 @@
       const togli = testo.length - i - j;
       if (metti) M.sostituisci(P, da, da, metti, i === 0);
       if (togli > 0) M.sostituisci(P, da + metti.length, da + metti.length + togli, '');
+      if (c.tipo === 'punti' && c.D !== '\t') {
+        const k = c.id.slice(c.id.indexOf(':') + 1);
+        const v = k.startsWith('t') ? /[._…]*$/.exec(M.testo(P).slice(0, c.da + valore.length))[0] : valore;
+        storia.scriviValore(c.n, chiave(P, c.n, k), v);
+      }
       return c.da + valore.length;
     }
     function scriviControllo(P, c, valore) {
