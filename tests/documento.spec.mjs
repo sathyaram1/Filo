@@ -103,6 +103,7 @@ async function compilaCorreggiRiapri(app, nome, fai, campi) {
   expect(copia.text).toMatch(/Il sottoscritto Anna Bianchi_* nato a Pisa/);
   expect(copia.text).toContain('Consegna entro trenta giorni <b>lavorativi</b>');
   expect(copia.text).toContain('Regione: Toscana');
+  expect(copia.text).toContain('Email: anna.verdi@posta.it.');
   expect(readFileSync(percorso).equals(originale)).toBe(true);
 
   // L'ultima lettera e la scheda chiusa subito dopo: la pagina non ha ancora salvato, e chi chiude la deve aspettare.
