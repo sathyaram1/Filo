@@ -194,10 +194,7 @@ private class Lettura(private val manda: (Arrivo) -> Unit) {
     private fun inizia(quale: Int, blocco: JSONObject) {
         blocchi[quale] = blocco
         pezzi[quale] = StringBuilder()
-        if (blocco.optString("type") == "text" && blocco.optString("text").isNotEmpty()) manda(Arrivo.Testo(blocco.getString("text")))
-        // La lista è il risultato; un oggetto è l'errore di una ricerca, e lì di altri non si è letto niente.
-        if (blocco.optString("type") == "web_search_tool_result" && (blocco.optJSONArray("content")?.length() ?: 0) > 0) manda(Arrivo.HaLetto)
-    }
+        if (blocco.optString("type") == "text" && blocco.optString("text").isNotEmpty()) manda(Arrivo.Testo(blocco.getString("text")))    }
 
     private fun cresce(quale: Int, d: JSONObject) {
         val blocco = blocchi.getValue(quale)
