@@ -338,6 +338,7 @@
         return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
       },
       campo: 'web',
+      destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
       fonte: fonteAgita,
       describe: descriviClic,
       describeDone: (a) => {
