@@ -218,6 +218,10 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
 
         /** Quante scritte può avere una riga perché ciò che ha intorno un pulsante parli di lui. */
         private const val RIGA = 12
+        private const val CORTA = 4
+
+        /** Più parole di così su un pulsante sono un contenuto che si tocca, non il nome del pulsante. */
+        private const val NOME = 4
 
         private fun String?.pieno() = this?.trim()?.ifEmpty { null }
     }
