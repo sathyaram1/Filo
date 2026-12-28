@@ -1,17 +1,25 @@
 // #2187 — l'elenco fisso: un invio a molti destinatari e una credenziale che si scrive, esce o cambia si fermano a ogni
 // livello di autonomia, qualunque strada prendano (pagina, altra applicazione, terminale).
 
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import Module from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const f of ['constants.js', 'contenutoEsterno.js', 'esitoAzione.js', 'cmdClassify.js', 'urlNav.js', 'urlExfil.js', 'autonomia.js', 'agirePagina.js', 'actionLevels.js', 'actionTools.js']) {
-  require(join(ROOT, 'src/shared', f));
-}
+const userData = cartellaTemporanea('filo-elenco-fisso-');
+process.env.FILO_USER_DATA = userData;
+after(() => togliCartella(userData));
+const carica = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request === 'electron') return { app: { getPath: () => userData, isPackaged: false, on() {}, whenReady: () => new Promise(() => {}) }, session: {}, ipcMain: { on() {}, handle() {} }, BrowserWindow: { getAllWindows: () => [] } };
+  return carica.call(this, request, parent, isMain);
+};
+require(join(ROOT, 'src/main/services/loader.js'));
 const U = require(join(ROOT, 'src/main/services/altreApp/usoComputer.js'));
 const { nodoNormale } = require(join(ROOT, 'src/main/services/altreApp/computerDriver.js'));
 const { decisioneAutonomia } = require(join(ROOT, 'src/main/services/autonomiaFonti.js'));
