@@ -9,7 +9,6 @@ const storage = require('../shim/storage');
 
 const CHIAVE = 'sn_documenti_aperti';
 const URL_VISTA = 'filo://documento/documento.html';
-const TIPI = new Set(['.docx', '.docm', '.dotx', '.odt', '.ott']);
 const MAX_ELENCO = 500;
 // Un .docx di sole foto arriva a qualche decina di MB: oltre questo non è un documento da leggere, e lo si dice.
 const MAX_BYTE = 200 * 1024 * 1024;
