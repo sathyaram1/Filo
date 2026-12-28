@@ -65,15 +65,14 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
             regole.telefona(dove.app) -> Verbo.CHIAMA
             rinuncia -> null
             l.ruolo == Ruolo.CAMPO -> null
-            else -> regole.verbo(l.nome, etichetta = true) ?: regole.verbo(l.grezzo.id?.substringAfter(":id/").takeIf { l.ruolo == Ruolo.PULSANTE }, etichetta = false)
-                ?: regole.verbo(dove.dialogo, etichetta = false) ?: Verbo.PAGA.takeIf { dove.siPaga }
+            else -> suo ?: regole.verboDellId(l.grezzo.id?.substringAfter(":id/").takeIf { l.ruolo == Ruolo.PULSANTE }) ?: dove.verboDelDialogo ?: Verbo.PAGA.takeIf { dove.paga(l) }
         }
         val gesto = if (aLungo) "Tengo premuto" else "Tocco"
-        if (verbo == null && !muto) return Pesato(Peso.CHIEDE, Richiesta(false, "$gesto «$nome»", "Va bene", aChi = intorno(l), perche = "Un tocco può cambiare qualcosa nell'app."))
-        return Pesato(Peso.CONFERMA, forte(l, dove, verbo, gesto, muto), verbo = verbo)
+        if (verbo == null && !muto && !assenso) return Pesato(Peso.CHIEDE, Richiesta(false, "$gesto «$nome»", "Va bene", aChi = intorno(l), perche = "Un tocco può cambiare qualcosa nell'app."))
+        return Pesato(Peso.CONFERMA, forte(l, dove, verbo, gesto, muto, assenso), verbo = verbo)
     }
 
-    private fun forte(l: Letto, dove: Lettura, verbo: Verbo?, gesto: String, muto: Boolean): Richiesta {
+    private fun forte(l: Letto, dove: Lettura, verbo: Verbo?, gesto: String, muto: Boolean, assenso: Boolean): Richiesta {
         val testo = dove.letti.filter { it.ruolo == Ruolo.CAMPO && it.valore != null && !regole.eDestinatario(it.nome) }.mapNotNull { it.elemento.valore }.joinToString("\n").ifEmpty { null }
         val chi = destinatario(dove)
         val importo = importo(dove)
