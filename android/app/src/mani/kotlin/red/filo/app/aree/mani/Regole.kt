@@ -162,6 +162,7 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
         private val conSpazi = voci.map { it to " ${parole(it).trim()} " }
 
         fun trova(testo: String, tranne: Set<String> = emptySet()) = conSpazi.any { (voce, cercata) -> voce !in tranne && cercata in testo }
+        fun comincia(testo: String, tranne: Set<String>) = conSpazi.any { (voce, cercata) -> voce !in tranne && testo.startsWith(cercata) }
         operator fun contains(testo: String) = trova(testo)
     }
 }
