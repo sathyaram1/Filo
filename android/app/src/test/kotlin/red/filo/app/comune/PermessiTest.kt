@@ -121,6 +121,16 @@ class PermessiTest {
     }
 
     @Test
+    fun `chi apre tutti i file apre anche le foto, ma non quelle a cui ha detto no`() {
+        ShadowEnvironment.setIsExternalStorageManager(true)
+        assertEquals("non si chiede due volte", StatoPermesso.DATO, chiedi(Permesso.FOTO) { assertNull(shadowOf(it).lastRequestedPermission) })
+        ShadowEnvironment.setIsExternalStorageManager(false)
+        chiedi(Permesso.FOTO) { it.rispondi(false, Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) }
+        ShadowEnvironment.setIsExternalStorageManager(true)
+        assertEquals(StatoPermesso.NEGATO, permessi.stato(Permesso.FOTO))
+    }
+
+    @Test
     fun `dopo due no Android tace, e Filo apre la pagina dell'app`() {
         val persone = Manifest.permission.READ_CONTACTS
         val gestore = shadowOf(app.packageManager)
