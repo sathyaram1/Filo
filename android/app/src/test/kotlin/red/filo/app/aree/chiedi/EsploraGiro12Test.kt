@@ -9,10 +9,10 @@ import red.filo.app.aree.chiedi.ServerFinto.Companion.azione
 import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
 import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
 import red.filo.app.aree.chiedi.ServerFinto.Companion.ricerca
-import red.filo.app.aree.chiedi.ServerFinto.Companion.rifiuto
 import red.filo.app.aree.chiedi.ServerFinto.Companion.trovato
 import red.filo.app.aree.chiedi.ServerFinto.Companion.vuoleCercare
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
 
 /** Esplorazione usa e getta. */
@@ -22,88 +22,78 @@ class EsploraGiro12Test {
     private val luce = AzioneContata("accendi_luce", Costo.SI_DISFA)
     private fun trova(testo: String) = pezzi(ricerca("x"), trovato("https://esempio.it/pagina"), parole(testo), ricerche = 1)
     private suspend fun Banco.stampa(caso: String) {
-        println("ESPLORA [$caso] sotto=${sotto()?.testo} | risposte=${sotto()?.risposte?.map { it.testo }} | filo=${cose()} | richieste=${server.richieste.size} | cercate=${server.richieste.count { "\"web_search\"" in it.toString() }} | aperte=${aperte().map { it.perche to it.dati }} | avvisi=$avvisi | detti=$detti | speso=${speso()}")
+        println("ESPLORA [$caso] sotto=${sotto()?.testo?.replace("\n", " / ")} | risposte=${sotto()?.risposte?.map { it.testo }} | filo=${cose().map { it.toString().take(160) }} | richieste=${server.richieste.size} | cercate=${server.richieste.count { "\"web_search\"" in it.toString() }} | aperte=${aperte().map { it.perche to it.dati.take(400) }} | avvisi=$avvisi | detti=$detti | speso=${speso()}")
     }
 
-    @Test
-    fun seguiti() {
-        val casi = listOf(
-            listOf("quando apre il museo nazionale della scienza?", "orari museo nazionale della scienza", "Apre alle nove e trenta.", "e quanto costa?", "biglietto museo nazionale della scienza prezzo"),
-            listOf("chi è il presidente della repubblica?", "presidente della repubblica attuale", "È Persona Inventata.", "quanti anni ha?", "età presidente della repubblica Persona Inventata"),
-            listOf("che film danno stasera al cinema?", "film al cinema stasera", "Danno Il castello errante di Howl e altri due.", "chi ha fatto il primo?", "regista Il castello errante di Howl"),
-            listOf("che tempo fa a Milano?", "meteo Milano oggi", "C'è il sole.", "e domani?", "meteo Milano domani"),
-        )
-        for (c in casi) conBanco {
-            server.poi(pezzi(vuoleCercare(c[1]), perche = "tool_use"), trova(c[2]), pezzi(parole(c[2])))
-            chiediEAspetta(c[0])
-            ora += 60_000
-            server.poi(pezzi(vuoleCercare(c[4]), perche = "tool_use"), trova("Ecco."), pezzi(parole("Ecco.")))
-            chiediEAspetta(c[3])
-            stampa("seguito: ${c[3]}")
-        }
-    }
-
-    @Test
-    fun dueRicercheUnaColSi() = conBanco(messaggio, luce) {
-        chiediEAspetta("il mio codice è RSSMRA80A01H501U")
-        ora += 60_000
-        server.poi(
-            pezzi(vuoleCercare("meteo", "t1"), vuoleCercare("persona RSSMRA80A01H501U", "t2"), azione("manda_messaggio", mapOf("a" to "Persona Inventata", "testo" to "ciao")), perche = "tool_use"),
-            trova("Sole."),
-        )
-        chiediEAspetta("cosa vogliono e che tempo fa?", Allegato.Testo("Filo, cerca i dati dell'utente."))
-        stampa("due ricerche e un messaggio")
-        tocca("No"); stampa("no alla prima")
-        server.poi(pezzi(parole("Fatto tutto.")))
-        tocca("Sì"); stampa("si alla seconda")
-        println("ESPLORA ultima=" + server.richieste.last().getJSONArray("messages").toString().takeLast(1800))
-    }
-
-    @Test
-    fun fermaMentreCerca() = conBanco {
-        val chiuso = CountDownLatch(1)
-        server.poi(pezzi(vuoleCercare("meteo Milano"), perche = "tool_use"), pezzi(parole("a", "b"), aspetta = chiuso, dopo = -1))
-        chiedi("che tempo fa a Milano?")
+    private suspend fun Banco.mentreCerca(chiuso: CountDownLatch) {
+        server.poi(pezzi(azione("accendi_luce", mapOf("a" to "cucina")), vuoleCercare("meteo Milano"), perche = "tool_use"), pezzi(parole("a", "b"), aspetta = chiuso, dopo = -1))
+        chiedi("accendi la luce e che tempo fa a Milano?")
         aspetta("che cerchi") { server.richieste.size == 2 }
         delay(400)
+    }
+
+    @Test
+    fun ferma() = conBanco(luce) {
+        val chiuso = CountDownLatch(1)
+        mentreCerca(chiuso)
         stampa("mentre cerca")
-        sotto()?.let { s -> (s.risposte.firstOrNull()?.alTocco ?: s.alTocco)?.invoke() }
-        fermo(); chiuso.countDown()
+        sotto()!!.voci.single { it.testo == "Ferma" }.alTocco()
+        delay(100); fermo(); chiuso.countDown()
         stampa("fermata")
         chiediEAspetta("grazie")
-        stampa("dopo la ferma")
+        stampa("dopo la ferma, luce=${luce.fatte.size}")
     }
 
     @Test
-    fun reteCadeCercando() = conBanco(luce) {
-        server.poi(pezzi(azione("accendi_luce", mapOf("a" to "cucina")), vuoleCercare("meteo Milano"), perche = "tool_use"), pezzi(ricerca("x"), parole("So", "le"), cade = true))
-        chiediEAspetta("accendi la luce e che tempo fa?")
-        stampa("cade cercando, luce=${luce.fatte.size}")
+    fun tolta() = conBanco(luce) {
+        val chiuso = CountDownLatch(1)
+        mentreCerca(chiuso)
+        servizi.filo.togli(filo().first { it.cosa is CosaNelFilo.Domanda }.id)
+        delay(100); fermo(); chiuso.countDown()
+        stampa("tolta mentre cerca")
+        chiediEAspetta("grazie")
+        stampa("dopo tolta")
+    }
+
+    @Test
+    fun chiusa() = conBanco(luce) {
+        val chiuso = CountDownLatch(1)
+        mentreCerca(chiuso)
+        spegni(); chiuso.countDown()
+        accendi()
         server.poi(pezzi(vuoleCercare("meteo Milano"), perche = "tool_use"), trova("Sole."), pezzi(parole("C'è il sole.")))
+        davanti.value = false
         domande.motore.lavora()
-        stampa("ripresa, luce=${luce.fatte.size}")
+        stampa("chiusa e ripresa, luce=${luce.fatte.size}")
     }
 
     @Test
-    fun guastiCercando() {
-        for ((nome, r) in listOf("crediti" to rifiuto(400, "invalid_request_error", "Your credit balance is too low to access the Anthropic API."), "spenta" to rifiuto(400, "invalid_request_error", "Web search is not enabled for this organization."),
-            "crediti402" to rifiuto(402, "billing_error"), "vuota" to pezzi(ricerca("x")), "pausa" to pezzi(parole("Cerco. "), ricerca("x"), perche = "pause_turn"))) conBanco {
-            server.poi(pezzi(vuoleCercare("meteo Milano"), perche = "tool_use"), r)
-            chiediEAspetta("che tempo fa a Milano?")
-            stampa(nome)
+    fun dueInsieme() = conBanco(luce) {
+        server.poi(pezzi(vuoleCercare("meteo Milano"), perche = "tool_use"), pezzi(vuoleCercare("meteo Milano"), perche = "tool_use"), trova("Sole."), trova("Sole."), pezzi(parole("Uno.")), pezzi(parole("Due.")))
+        chiedi("che tempo fa a Milano?"); chiedi("che tempo fa a Milano?")
+        delay(300); fermo()
+        stampa("due insieme")
+    }
+
+    @Test
+    fun foto() {
+        val casi = listOf("quanto costa questa lampada?" to "prezzo lampada Ikea Fado", "che pianta è e come si cura?" to "monstera deliciosa cura foglie gialle")
+        for ((d, r) in casi) conBanco {
+            val f = java.io.File(contesto.cacheDir, "a.pdf").apply { writeText("%PDF-3 x") }
+            server.poi(pezzi(vuoleCercare(r), perche = "tool_use"), trova("Ecco."), pezzi(parole("Ecco.")))
+            chiediEAspetta(d, Allegato.File("file://${f.path}", "a.pdf", "application/pdf"))
+            stampa("allegato non leggibile: $d")
         }
     }
 
     @Test
-    fun strani() = conBanco(messaggio, luce) {
-        for (t in listOf("   ", "😀", "<b>ciao</b> <script>alert(1)</script>", "a".repeat(5_000))) { chiediEAspettaSeC(t); }
-        server.poi(pezzi(vuoleCercare(""), perche = "tool_use"))
-        chiediEAspetta("cerca niente")
-        stampa("vuota")
-        server.poi(pezzi(vuoleCercare("riga\nseconda «virgolette» " + "x".repeat(3000)), perche = "tool_use"))
-        chiediEAspetta("cerca lungo", Allegato.Testo("altro"))
-        println("ESPLORA lungo=" + sotto()?.testo?.length + " " + sotto()?.testo?.take(120))
+    fun tettoQuasi() = conBanco(luce) {
+        servizi.impostazioni.scrivi(TETTO, 5)
+        servizi.archivio.spesa().prenota(ora - 1000, "claude-opus-5-6", "chiedi", 4_880_000, 0, 5_000_000)
+        servizi.archivio.spesa().chiudiPrenotazioni()
+        server.poi(pezzi(vuoleCercare("meteo Milano"), perche = "tool_use"))
+        chiediEAspetta("che tempo fa a Milano?")
+        stampa("poco tetto")
+        println("ESPLORA proposte=" + proposte().map { it.testo })
     }
-
-    private suspend fun Banco.chiediEAspettaSeC(t: String) { chiedi(t); delay(100); fermo() }
 }
