@@ -23,6 +23,12 @@
     return { base: s.slice(0, i), ext: s.slice(i) };
   }
 
+  // L'estensione di un documento di testo di Word o LibreOffice, minuscola; '' per tutto il resto.
+  function estensioneScritto(nome) {
+    const e = /\.[a-z]+$/i.exec(String(nome == null ? '' : nome));
+    return e && SCRITTI.has(e[0].toLowerCase()) ? e[0].toLowerCase() : '';
+  }
+
   // 'pdf' | 'immagine' | 'documento' | 'testo' | null (Filo non sa leggerlo).
   function tipoDi(nome) {
     const s = String(nome == null ? '' : nome);
