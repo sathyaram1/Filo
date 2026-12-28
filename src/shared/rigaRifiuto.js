@@ -69,9 +69,26 @@
   }
 
   // `classe` dei bottoni, `apri(uscita, dato, bottone)` e `gesto(evento)` (il clic è dell'utente) li dà la chat.
-  function metti(bolla, dato, { classe = '', apri = null, gesto = () => true } = {}) {
+  async function metti(bolla, dato, opzioni = {}) {
     const d = R() ? R().perIlDisco(dato) : null;
-    if (!bolla || !d || bolla.querySelector('.filo-rifiuto')) return null;
+    if (!bolla || !d || bolla.querySelector('.filo-rifiuto')) return;
+    // La scelta si conosce già dalla riga di prima: aspettarla ogni volta farebbe saltare una chat riaperta.
+    if (accesa !== false) bolla.appendChild(disegna(d, opzioni, accesa === null));
+    await leggiScelta();
+    if (accesa === false) togliTutte();
+    else for (const el of bolla.querySelectorAll('.filo-rifiuto[hidden]')) el.hidden = false;
+  }
+
+  let accesa = null;
+  async function leggiScelta() {
+    try {
+      const s = (await global.chrome.storage.local.get('settings')).settings;
+      accesa = !(s && s.rifiutoModello && s.rifiutoModello.enabled === false);
+    } catch (_) { accesa = accesa !== false; }
+  }
+  function togliTutte() { for (const el of document.querySelectorAll('.filo-rifiuto')) el.remove(); }
+
+  function disegna(d, { classe = '', apri = null, gesto = () => true }, nascosta) {
     const box = document.createElement('div');
     box.className = 'filo-rifiuto';
     box.dataset.limite = d.di === 'filo' ? 'filo' : 'modello';
