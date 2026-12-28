@@ -24,6 +24,7 @@ import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
 import red.filo.app.aree.chiedi.ServerFinto.Companion.ricerca
 import red.filo.app.aree.chiedi.ServerFinto.Companion.rifiuto
 import red.filo.app.aree.chiedi.ServerFinto.Companion.trovato
+import red.filo.app.aree.chiedi.ServerFinto.Companion.vuoleCercare
 import org.json.JSONObject
 import red.filo.app.aree.filo.StatoDelFilo
 import red.filo.app.comune.Intesa
