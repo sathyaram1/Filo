@@ -15,7 +15,10 @@ internal enum class Peso { PARTE, CHIEDE, CONFERMA, MAI }
  * che parte o si scrive; [aChi]: destinatario, importo, o la riga di cui si parla; [nota]: ciò che Filo non sa. Il sì vale
  * solo se rileggendo ne esce una uguale.
  */
-data class Richiesta(val forte: Boolean, val frase: String, val tasto: String, val testo: String? = null, val aChi: String? = null, val sparisce: String? = null, val nota: String? = null, val perche: String)
+data class Richiesta(val forte: Boolean, val frase: String, val tasto: String, val testo: String? = null, val aChi: String? = null, val sparisce: String? = null, val nota: String? = null, val perche: String) {
+    /** Ciò che deve restare uguale perché il sì valga. In una domanda leggera un orologio che va avanti non la cambia. */
+    internal fun daApprovare() = if (forte) this else copy(aChi = Impronta.senzaOre(aChi))
+}
 
 /** Il peso di un gesto e la domanda che ne nasce. [perche]: quando è [Peso.MAI]. */
 internal class Pesato(val peso: Peso, val richiesta: Richiesta? = null, val perche: String? = null, val verbo: Verbo? = null)
