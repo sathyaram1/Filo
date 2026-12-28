@@ -10,7 +10,9 @@
   const MAX_BASE = 120;
 
   const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
-  const DOCUMENTI = new Set(['.docx', '.odt', '.pptx', '.odp', '.xlsx', '.ods']);
+  // I documenti di testo di Word e LibreOffice: chi li apre, li legge, li cerca o ne fa una copia usa questo elenco.
+  const SCRITTI = new Set(['.docx', '.docm', '.dotx', '.odt', '.ott']);
+  const DOCUMENTI = new Set([...SCRITTI, '.pptx', '.odp', '.xlsx', '.ods']);
   // I file di configurazione (.ini, .env, .conf…) restano fuori: un programma li cerca per nome.
   const TESTO = new Set(['.txt', '.md', '.markdown', '.csv', '.tsv', '.log', '.json', '.xml', '.srt', '.vtt', '.tex']);
 
