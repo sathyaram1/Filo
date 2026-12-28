@@ -111,7 +111,7 @@ class AllegatiTest {
             assertFalse("è partito di nuovo", dentro in ultima())
         }
         conBanco {
-            repeat(2) { server.poi(rifiuto(400, "invalid_request_error")) }
+            server.poi(rifiuto(400, "invalid_request_error"))
             chiediEAspetta("quanto prendo?", testo(dentro))
             assertEquals("Non ci sono riuscito, forse per «appunti.txt» · Cambia la domanda", sotto()!!.testo)
             dopo()
