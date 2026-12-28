@@ -321,7 +321,12 @@ async function esce(a, { pezzo = null, formato = 'originale', modifiche = {}, in
     url: a.percorso ? FD().indirizzoDi(a.percorso) : a.url, pezzi: pezzo ? [{ ...pezzo, titolo }] : [], intero, titolo, formato, modifiche,
     webContents: a.wc, scope: scopeDi(a), suVoce: (v) => { id = v.id; a.inUscita = id; },
   });
-  if (!r.executed) return { ok: false, annullato: !!(r.output && r.output.annullato), frase: (r.output && (r.output.frase || (r.output.errori || []).map((e) => e.frase).join(' '))) || 'Non sono riuscito a salvare il pezzo.' };
+  if (!r.executed) {
+    // La frase può arrivare al modello (perLaChat): qui senza il nome del video, che è di chi l'ha fatto.
+    const o = r.output || {};
+    const perche = o.sulFile ? 'Il file del video non si apre più: forse è stato spostato o cancellato' : ((o.errori || [])[0] || {}).perche;
+    return { ok: false, annullato: !!o.annullato, frase: perche ? `${perche}.` : o.frase || 'Non sono riuscito a salvare il pezzo.' };
+  }
   if (id) segnaUscita(a, id);
   return { ok: true, id, file: r.output.clip[0].file };
 }
