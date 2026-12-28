@@ -100,9 +100,8 @@ function eseguiFfmpeg(ffmpeg, argomenti, { fermato = () => false, avanza = null 
   });
 }
 
-// ffmpeg apre solo file: un video del computer che fosse un elenco di riproduzione non lo porta in rete.
 async function rapportoDi(ffmpeg, file) {
-  return (await eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-protocol_whitelist', 'file', '-i', file])).errore;
+  return (await eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', ...require('./videoModifiche').SOLO_IL_FILE, '-i', file])).errore;
 }
 
 // ffmpeg pronto da usare, il primo che serve lo fa scendere (`avanza`: i byte). '' se qui non si può avere.
