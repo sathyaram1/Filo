@@ -277,11 +277,14 @@
       if (!tab.length || e.closest('.dc-riquadro')) return;
       const b = e._blocco;
       if (!b) return;
+      if (e._dx != null) { e.style.marginRight = e._dx; e._dx = null; }
       const r0 = e.getBoundingClientRect();
       if (!r0.width) return;
       const k = scala * PX;
       const inizio = r0.left / k - b.sx;
-      const largo = r0.width / k + b.sx;
+      let largo = r0.width / k + b.sx;
+      const pagina = e.closest('.dc-pagina');
+      const limite = !pagina || pagina._sez.colonne > 1 || e.closest('td') ? 0 : pagina.getBoundingClientRect().right / k - inizio;
       for (const t of tab) {
         t.style.width = '0';
         t.dataset.guida = '';
