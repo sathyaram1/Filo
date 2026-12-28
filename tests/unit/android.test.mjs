@@ -152,7 +152,6 @@ test('nel file dei dati non resta nessuna chiave che il Filo per computer sa ric
   assert.ok(telefono.includes(intestazione), intestazione);
 });
 
-<<<<<<< origin/main
 test('file e foto si leggono su ogni Android: prima il permesso vecchio, dal 13 quello delle immagini', () => {
   const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
