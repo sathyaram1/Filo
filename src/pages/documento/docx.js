@@ -390,6 +390,8 @@
     // ── sezioni, testate, note, commenti ────────────────────────────────────
     const body = figlio(corpo.xml.documentElement, 'body');
     if (!body) throw Object.assign(new Error('docx'), { motivo: 'illeggibile' });
+    // Senza nemmeno un paragrafo non ci sarebbe dove scrivere.
+    if (!body.getElementsByTagNameNS(body.namespaceURI, 'p').length) body.insertBefore(X.crea(body, 'p'), figlio(body, 'sectPr'));
     trovaAttorno(body);
     const prSezioni = [...body.getElementsByTagNameNS('*', 'sectPr')].filter((s) => s.parentNode === body || s.parentNode.localName === 'pPr');
     if (!prSezioni.length) prSezioni.push(null);
