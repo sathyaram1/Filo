@@ -1172,6 +1172,7 @@
       t.innerHTML = html;
       const el = t.content.firstElementChild;
       if (old) lista.scambia(old.el, el); else chunkFor(i).appendChild(el);
+      montaRifiuto(el, msgs[i]);
       return { html, el };
     });
     for (const d of chatDom.slice(htmls.length)) d.el.remove();
