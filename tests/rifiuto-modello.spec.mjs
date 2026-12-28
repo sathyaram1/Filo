@@ -106,7 +106,8 @@ test('un limite di Filo: niente ricerca, «Segnala» manda il motivo dopo la con
   await casa.reload();
   const riaperta = casa.locator('.dash-bubble-filo', { hasText: 'Non la scrivo' });
   await expect(tasti(riaperta)).toHaveText('Segnalato', { timeout: 15_000 });
-  await riga(riaperta).click({ button: 'right' });
+  // Sulla frase, non al centro: lì c'è il termine in corsivo, che ha il suo menu.
+  await riga(riaperta).click({ button: 'right', position: { x: 12, y: 6 } });
   await menuDi(casa).scegli('Non mostrare più questa riga');
   await expect(casa.locator('.filo-rifiuto')).toHaveCount(0);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).rifiutoModello.enabled)).toBe(false);
