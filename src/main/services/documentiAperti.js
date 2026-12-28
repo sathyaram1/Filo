@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const storage = require('../shim/storage');
+require('../../shared/nomiFile.js');
 
 const CHIAVE = 'sn_documenti_aperti';
 const URL_VISTA = 'filo://documento/documento.html';
