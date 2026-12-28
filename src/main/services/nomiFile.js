@@ -105,7 +105,8 @@ async function testoDocumento(percorso) {
     const m = /<dc:title>([^<]*)<\/dc:title>/.exec(core || '');
     return m ? testoDaXml(m[1], /$^/) : '';
   };
-  if (ext === '.odt' || ext === '.ods' || ext === '.odp') {
+  const scritto = N().estensioneScritto(percorso);
+  if (/^\.o/.test(scritto || ext)) {
     const v = vociZip(buf, (n) => n === 'content.xml' || n === 'meta.xml');
     const corpo = testoDaXml(v['content.xml'] || '', /<\/text:(p|h)>|<\/table:table-row>/g);
     const titolo = titoloDi(v['meta.xml']);
