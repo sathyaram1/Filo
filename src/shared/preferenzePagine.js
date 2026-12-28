@@ -307,7 +307,7 @@
     },
     {
       scrive: ['rifiutoModello.enabled'],
-      aiuto: 'true | false (quando il modello della chat rifiuta una cosa per un limite suo, sotto la risposta compaiono la riga che dice che il limite è del modello e non di Filo e il bottone per cercare su Google le parole dell\'utente o aprire l\'indirizzo che ha scritto)',
+      aiuto: 'true | false (la riga sotto un rifiuto, in ogni chat: dice se il limite è di Filo o del modello in uso, offre «Segnala» e, se è del modello, il bottone per cercare su Google le parole dell\'utente o aprire l\'indirizzo che ha scritto)',
       costo: 1,
       keys: ['rifiuto_modello', 'bottone sotto i rifiuti', 'uscita dai rifiuti', 'rifiuti del modello', 'cerca su google sotto i rifiuti',
         'rifiutomodello', 'rifiutomodello.enabled'],
