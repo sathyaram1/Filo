@@ -325,7 +325,7 @@
     'creaImmagini.quattroProposte': { nome: 'quattro proposte per uno sfondo creato', valore: sino('attive', 'spente'), livello: 1 },
     'caroselloSfondo.immagini': { nome: 'immagini del carosello dello sfondo', valore: (v) => { const k = Array.isArray(v) ? v.length : 0; return k ? `${k} ${k === 1 ? 'immagine' : 'immagini'}` : 'nessuna'; }, livello: 1 },
     'caroselloSfondo.ogni': { nome: 'ogni quanto cambia lo sfondo del carosello', valore: (v) => `ogni ${global.SN_SFONDO_HOME ? global.SN_SFONDO_HOME.nomeOgni(v) : v}`, livello: 1 },
-    'rifiutoModello.enabled': { nome: 'bottone sotto i rifiuti del modello', valore: ATTIVA, livello: 1 },
+    'rifiutoModello.enabled': { nome: 'riga sotto i rifiuti', valore: ATTIVA, livello: 1 },
     'foto.proponiDati': { nome: 'proposta «Copri i dati personali» sulle foto', valore: ATTIVA, livello: 1 },
     'foto.proponiLimite': { nome: 'proposta «Riduci al limite del sito» sulle foto', valore: ATTIVA, livello: 1 },
     'foto.proponiRaddrizza': { nome: 'proposta «Raddrizza» sulle foto', valore: ATTIVA, livello: 1 },
