@@ -265,6 +265,8 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     /** Fa ciò che può partire, mette da parte ciò che vuole un sì, e dà gli esiti per il modello. */
     private suspend fun agisci(fine: Arrivo.Fine): List<JSONObject> {
         val chieste = fine.contenuto.oggetti().filter { it.optString("type") == "tool_use" }
+        // Le ha scelte tutte insieme: ciò che trova una ricerca non era ancora davanti quando ha scelto quella dopo.
+        val diAltriQui = diAltriQui
         return chieste.map { blocco ->
             val argomenti = JSONObject((blocco.optJSONObject("input") ?: JSONObject()).toString())
             val resta = argomenti.optString(RESTA).trim()
