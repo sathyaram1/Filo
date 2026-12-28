@@ -176,7 +176,8 @@ class Copertura(regole: JSONObject) {
             for (l in link) if (annunciato || chiaviDeiLink.containsMatchIn(piatto.substring(l)) || account && opaco(testo.substring(l))) copri(l, LINK_COPERTO) else via(l)
             // Il numero di chi manda un SMS sta anche nel titolo: lì si riconosce dal prefisso.
             if ((nome || testo.startsWith('+')) && TELEFONO.matches(testo.trim())) return
-            val solo = !nome && testo.trim().let { it.length <= 24 && SOLO_CODICE.matches(it) }
+            // In una schermata un numero da solo è quasi sempre una quantità, un anno o un telefono.
+            val solo = !nome && !schermata && testo.trim().let { it.length <= 24 && SOLO_CODICE.matches(it) }
             if (!annunciato && !solo) {
                 // Nessuno ne parla, ma sei cifre in fila sono la forma dei codici: quelle innocue si riconoscono, il resto si copre.
                 if (nome) return
