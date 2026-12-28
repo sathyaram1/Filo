@@ -194,7 +194,8 @@ class Copertura(regole: JSONObject) {
                 val parola = v.groups[1]!!
                 if (!annunci.matches(parola.value) && nonCodice.none(parola.value::startsWith)) copri(parola.range, CODICE_COPERTO)
             }
-            maiuscole(nominato)
+            // «CODICE SCONTO» è scritto grande, non è un codice.
+            if (!schermata || !tasto && (testo.any(Char::isLowerCase) || testo.trim().none(Char::isWhitespace))) maiuscole(nominato)
             // «Il codice è …» seguito da qualcosa che non si riconosce: non si sa dove finisce, si copre tutto. Lo stesso per «… è il tuo codice».
             for (d in dirette.findAll(piatto)) {
                 val poi = d.range.last + 1
