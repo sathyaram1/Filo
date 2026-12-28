@@ -86,7 +86,11 @@
     'CERCA_WEB', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'CERCA_CHAT', 'CERCA_DOCUMENTI', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_IMPOSTAZIONI', 'LEGGI_GESTIONE', 'LEGGI_TRASPARENZA', 'CAPACITA_DETTAGLIO',
     'LEGGI_MEMORIA', 'VEDI_SCHERMO', 'CERCA_SALVATE', 'SCHEDE_CHIUSE', 'ESPANDI_FILO', 'LEGGI_ESITO', 'IMMAGINI_WEB',
   ]);
-  const diSolaLettura = (type) => LETTURE.includes(String(type || '').toUpperCase());
+  // Si chiede dell'azione intera: cercare immagini per metterle come sfondo o nel carosello cambia la home (#3498).
+  function diSolaLettura(a) {
+    const t = String((a && typeof a === 'object' ? a.type : a) || '').trim().toUpperCase();
+    return LETTURE.includes(t) && !(t === 'IMMAGINI_WEB' && !['', 'alternative'].includes(modoSfondo(a)));
+  }
   // Il segno del nodo nel filo dell'attesa (#1374): una lettura, un'azione che porta fuori qualcosa (la sua `uscita`
   // con questi argomenti), o nessuna delle due. Un'uscita che non si sa leggere si tiene per esterna.
   function natura(a) {
