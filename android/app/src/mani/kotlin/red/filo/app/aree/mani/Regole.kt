@@ -31,7 +31,6 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
         PASSWORD("Tiene password e codici"),
         SICUREZZA("Comanda la sicurezza e i permessi del telefono"),
         INSTALLAZIONE("Installa le app"),
-        SALUTE("È un'app di salute", fisso = false),
         INCONTRI("È un'app di incontri", fisso = false),
         TELEFONO("", fisso = false),
     }
