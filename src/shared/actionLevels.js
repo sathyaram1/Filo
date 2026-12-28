@@ -142,6 +142,9 @@
     // Un'azione che vuole la parola «conferma» a ogni livello, senza abbassare una difesa (#1295).
     let parola = false;
     try { parola = !!valore(entry.parola, action, ctx); } catch (_) { parola = true; }
+    // Un invio a molti (#2187): chi conosce l'azione dice a chi va, e un elenco che non si legge vale per molti.
+    let molti = false;
+    try { molti = destinatari().molti(valore(entry.destinatari, action, ctx)); } catch (_) { molti = true; }
     let dove = '';
     try { dove = String(valore(entry.dove, action, ctx) || ''); } catch (_) { dove = ''; }
     let dentroPerimetro = true;
