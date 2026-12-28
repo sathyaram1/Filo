@@ -15,7 +15,12 @@ data class Giudizio(val scelta: Scelta?, val fissa: Boolean = false, val motivo:
 enum class Verbo(val tasto: String) { PAGA("Paga"), CANCELLA("Cancella"), PUBBLICA("Pubblica"), MANDA("Manda"), CHIAMA("Chiama") }
 
 /** Ciò che non si legge e non si scrive, in nessuna app. */
-enum class Segreto(val nome: String) { PASSWORD("la password"), CODICE("il codice"), CARTA("i dati della carta"), IBAN("l'IBAN") }
+enum class Segreto(private val nome: String, private val va: String, private val lo: String) {
+    PASSWORD("la password", "va", "la"), CODICE("il codice", "va", "lo"), CARTA("i dati della carta", "vanno", "li"), IBAN("l'IBAN", "va", "lo");
+
+    val scriviTu get() = "Qui $va $nome: $lo scrivi tu"
+    val nonLeggo get() = "Ci $va $nome: non $lo leggo"
+}
 
 /**
  * Le regole di sicurezza: le app chiuse, le parole che pesano, i campi segreti. Decide il codice e non il modello, perché
