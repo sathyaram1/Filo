@@ -53,9 +53,12 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
 
     private fun tocca(l: Letto, dove: Lettura, aLungo: Boolean): Pesato {
         val segreto = l.segreto
-        if (segreto != null) return Pesato(Peso.MAI, perche = "Qui va ${segreto.nome}: la scrivi tu")
+        if (segreto != null) return Pesato(Peso.MAI, perche = segreto.scriviTu)
         val rinuncia = regole.rinuncia(l.nome)
-        if (regole.vietato(l.nome) || !rinuncia && regole.vietato(dove.dialogo)) return Pesato(Peso.MAI, perche = "«${l.elemento.nome ?: "Questo pulsante"}» lo tocchi tu: Filo non chiude account, non toglie accessi e non svuota cestini")
+        val suo = regole.verbo(l.nome, etichetta = true)
+        val assenso = regole.assenso(l.nome)
+        // Il testo di una finestra vieta solo il tasto che la conferma: se no chi l'ha scritto deciderebbe cosa si può toccare.
+        if (regole.vietato(l.nome) || dove.dialogoVietato && (regole.rimanda(l.nome) || suo == Verbo.CANCELLA)) return Pesato(Peso.MAI, perche = "«${l.elemento.nome ?: "Questo pulsante"}» lo tocchi tu: Filo non chiude account, non toglie accessi e non svuota cestini")
         val nome = l.elemento.nome
         val muto = nome == null || nome.none(Char::isLetter) || l.elemento.coperto
         val verbo = when {
