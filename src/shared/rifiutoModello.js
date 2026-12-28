@@ -68,7 +68,7 @@
 
   function eRifiuto(testo) {
     const t = String(testo == null ? '' : testo);
-    if (HA_SEGNO.test(t)) return true;
+    if (dichiarato(t)) return true;
     const n = norma(t);
     return NEGA.test(n) && MOTIVO.test(n);
   }
