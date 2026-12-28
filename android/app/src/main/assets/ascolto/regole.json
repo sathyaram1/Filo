@@ -81,7 +81,7 @@
     "me.bluemail.mail", "com.readdle.spark", "com.easilydo.mail"
   ],
   "codici": {
-    "spiegazione": "Ogni parola sta in un elenco solo. «password»: il segreto può essere una parola qualunque, e se non si trova si copre tutto il testo. «segreti»: danno il nome al codice, e ciò che segue «è» o i due punti si copre. «altri»: fanno soltanto cercare un codice. «primaDelCodice» e «dopoIlCodice» valgono attaccate a un numero, o quando si parla già di un accesso.",
+    "spiegazione": "Ogni parola sta in un elenco solo. «password»: il segreto può essere una parola qualunque, e se non si trova si copre tutto il testo. «segreti»: danno il nome al codice, e ciò che segue «è» o i due punti si copre. «altri»: fanno soltanto cercare un codice. «primaDelCodice» e «dopoIlCodice» valgono attaccate a un numero, o quando si parla già di un accesso. «dopoLaPassword»: in una schermata, ciò che la segue senza dirla.",
     "password": [
       "password", "passwords", "passwd", "pwd", "psw", "pw", "passphrase", "parola d'ordine", "parola chiave", "contrasena", "mot de passe", "passwort", "kennwort",
       "frase di recupero", "frase segreta", "recovery phrase", "seed phrase", "secret phrase", "chiave privata", "private key", "chiave api", "api key",
