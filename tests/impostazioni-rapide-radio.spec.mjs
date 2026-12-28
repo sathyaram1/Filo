@@ -109,6 +109,16 @@ test('un comando rifiutato dal sistema lo dice e lascia lo stato com\'era', asyn
   await pastiglia(page, 'wifi').click();
   await expect(page.getByText('Windows non lascia a Filo accendere e spegnere le radio.', { exact: false }).first()).toBeVisible({ timeout: 5_000 });
   await expect(pastiglia(page, 'wifi')).toHaveAttribute('aria-pressed', 'true');
+
+  // #3111 — anche un comando che si rompe nel main, e torna senza una frase, lo dice.
+  await app.evaluate(() => {
+    const C = globalThis.SN_COMANDI_SISTEMA;
+    const vera = C.comanda;
+    C.comanda = async () => { C.comanda = vera; throw new Error('rotto per prova'); };
+  });
+  await pastiglia(page, 'bluetooth').click();
+  await expect(page.getByText('Filo non ha risposto: riprova.').first()).toBeVisible({ timeout: 5_000 });
+  await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'true');
 });
 
 // #1696.1 — dopo una pausa, finché Filo non ha riletto le radio, l'interruttore Wi-Fi dice quello che dicono la voce e il
