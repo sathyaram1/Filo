@@ -259,7 +259,7 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
       if (durata && p.da >= durata) {
         const frase = t('clip_oltre_la_fine', tempo(durata));
         v.fail(frase, { riprovabile: false });
-        errori.push({ clip: i + 1, frase: `La ${nome} comincia a ${tempo(p.da)}, ma il video dura ${tempo(durata)}.` });
+        errori.push({ clip: i + 1, perche: frase, frase: `La ${nome} comincia a ${tempo(p.da)}, ma il video dura ${tempo(durata)}.` });
         continue;
       }
       const a = intero ? durata : durata ? Math.min(p.a, durata) : p.a;
