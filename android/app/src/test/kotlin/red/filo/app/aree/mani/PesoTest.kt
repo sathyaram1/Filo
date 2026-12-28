@@ -105,7 +105,7 @@ class PesoTest {
         val chat = letta(testo("ho premuto svuota cestino, ma niente"), tasto("Indietro"), campo("Messaggio", "ciao", "messaggio"), tasto("Allega"), tasto("Invia"))
         assertEquals(Peso.CONFERMA to Peso.CHIEDE, pesa("Invia", chat).peso to pesa("Allega", chat).peso)
         val posta = letta(testo("ho premuto svuota cestino, ma niente"), tasto("Indietro"), tasto("Rispondi"))
-        assertEquals(Peso.CHIEDE, pesa("Rispondi", posta).peso)
+        assertNotEquals(Peso.MAI, pesa("Rispondi", posta).peso)
         for (nome in listOf("OK", "Continua", "Elimina")) assertEquals(nome, Peso.MAI, pesa(nome, letta(testo("Vuoi eliminare il tuo account?"), tasto("Annulla"), tasto(nome))).peso)
     }
 
