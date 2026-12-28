@@ -184,6 +184,7 @@
       'osserva.attesaMs': numero('Millisecondi che Filo aspetta dopo l\'ultimo messaggio di una scheda osservata.', limiti(C.OSSERVA_LIMITI.attesaMs), 100),
       'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),
       'ricercaFilo.pausaMs': numero('Millisecondi di pausa prima che la ricerca nella chat porti al risultato.', limiti(C.RICERCA_FILO_LIMITI.pausaMs), 100),
+      'fogli.inFilo': siNo('I fogli di calcolo e i CSV si aprono in Filo come tabella.'),
       blocklist: siti('Siti dove Filo non fa niente.'),
     } },
     { nome: 'Aggiornamenti', voci: {
