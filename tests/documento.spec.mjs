@@ -2,7 +2,7 @@
 
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
