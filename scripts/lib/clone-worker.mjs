@@ -170,7 +170,7 @@ function npmCiDavvero(cartella) {
   if (!ci.ok) return { ok: false, why: `npm ci ${ci.why}` };
   const el = resolve(cartella, 'scripts', 'ensure-electron.mjs');
   if (!existsSync(el)) return { ok: true, why: '' };
-  // Senza il binario di Electron i pacchetti servono lo stesso (smistamento, unit): lo dice, non ferma il worker.
+  // Senza il binario di Electron i pacchetti servono lo stesso (gli unit): lo dice, non ferma il worker.
   const r = esegui(process.execPath, [el], cartella, process.env);
   return r.ok ? { ok: true, why: '' } : { ok: true, why: '', electron: `ensure-electron ${r.why}` };
 }
