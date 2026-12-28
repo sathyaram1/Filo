@@ -120,6 +120,12 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
 
     fun rinuncia(nome: String?): Boolean = parole(nome ?: return false).let { p -> p.trim() in rinunce || negazioni.any { p.startsWith(" $it ") } }
 
+    /** «OK», «Sì», «Conferma»: da soli non dicono cosa fanno. */
+    fun assenso(nome: String?): Boolean = nome != null && parole(nome).trim() in assensi
+
+    /** Il suo significato sta in ciò che ha sopra. */
+    fun rimanda(nome: String?): Boolean = nome != null && (assenso(nome) || parole(nome).trim() in prosegue)
+
     /** Chiudere un account, svuotare un cestino, togliere un accesso, un controllo «non sono un robot»: Filo non li tocca. */
     fun vietato(testo: String?): Boolean = testo != null && parole(testo) in vietate
 
