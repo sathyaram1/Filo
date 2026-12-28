@@ -160,6 +160,7 @@ class AzioniVereTest {
             "ora" to "07:00", "fino_alle" to "05:20", "giorno" to null, "ripeti" to null, "gruppo" to null,
         )
         val siVedonoAltrimenti = setOf("inizio", "fine", "ora", "fino_alle")
+        val suUnFile = setOf("nascondi_file", "rinomina_file")
         val tutte = ServiziFinti(app, AREE)
         try {
             for (azione in tutte.aree.azioni) {
