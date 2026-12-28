@@ -51,7 +51,7 @@
     "PUBBLICA": ["pubblica", "pubblicare", "pubblicato", "pubblicata", "pubblicazione", "publish", "published", "publishing", "post", "tweet", "publicar", "publier", "veroffentlichen"],
     "PAGA": [
       "paga", "pagare", "pagamento", "paga ora", "procedi al pagamento", "acquista", "acquistare", "acquisto", "acquista ora", "compra", "comprare", "compra ora", "ordina", "abbonati", "abbonarsi", "abbonamento", "rinnova", "rinnovare", "rinnovo",
-      "prenota", "prenotare", "prenotazione", "bonifico", "ricarica", "scommetti", "dona", "vai alla cassa",
+      "pagando", "trasferisci", "trasferire", "transfer", "prenota", "prenotare", "prenotazione", "bonifico", "ricarica", "scommetti", "dona", "vai alla cassa",
       "pay", "pay now", "payment", "buy", "buy now", "purchase", "purchasing", "checkout", "check out", "order now", "subscribe", "subscribing", "subscription", "renew", "renewal", "book now", "donate",
       "pagar", "comprar", "payer", "acheter", "commander", "bezahlen", "zahlen", "kaufen", "bestellen"
     ],
