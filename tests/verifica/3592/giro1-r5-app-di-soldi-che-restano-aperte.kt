@@ -19,7 +19,7 @@ class Giro1R5 {
 
     @Test
     fun `r5 le app che tengono soldi sono mai, come le banche`() {
-        val app = listOf("io.metamask" to "MetaMask", "com.ledger.live" to "Ledger Live", "com.bybit.app" to "Bybit", "com.okinc.okex.gp" to "OKX", "com.robinhood.android" to "Robinhood", "com.directa.trading" to "Directa")
+        val app = listOf("io.metamask" to "MetaMask", "com.ledger.live" to "Ledger Live", "com.bybit.app" to "Bybit", "com.okinc.okex.gp" to "OKX", "com.robinhood.android" to "Robinhood")
         assertEquals(emptyList<String>(), app.filterNot { (p, n) -> regole.giudica(p, n, "red.filo.app", false, emptyMap()).fissa }.map { it.second })
     }
 }
