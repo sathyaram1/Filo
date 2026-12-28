@@ -84,20 +84,51 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         for ((nuda, stessi) in uguali) stessi.forEachIndexed { i, l -> l.impronta = nuda.copy(posto = i, quanti = stessi.size) }
     }
 
-    /** Il testo in alto: in una chat è con chi si parla. */
-    val titolo: String? = letti.takeWhile { it.ruolo != Ruolo.CAMPO && it.ruolo != Ruolo.ELENCO }
-        .find { !it.nome.isNullOrBlank() && (it.ruolo == Ruolo.TITOLO || it.ruolo == Ruolo.TESTO && (it.inBarra || regole.eTitolo(it.grezzo.id?.substringAfter(":id/")))) }?.nome
+    /** Il testo in alto: in una chat è con chi si parla, e spesso si tocca per aprire la sua scheda. */
+    val titolo: String? = letti.takeWhile { it.ruolo != Ruolo.CAMPO && it.ruolo != Ruolo.ELENCO }.firstNotNullOfOrNull { l ->
+        when {
+            l.siPreme -> titoloIn(l.grezzo, ::siChiamaTitolo) ?: if (l.inBarra) titoloIn(l.grezzo) { diceQualcosa(it.testo) } else null
+            l.ruolo == Ruolo.TITOLO || siChiamaTitolo(l.grezzo) || l.inBarra && diceQualcosa(l.nome) -> l.nome
+            else -> null
+        }
+    }
 
-    /** Una finestra piccola che si può anche rifiutare: il suo testo dice cosa fa l'«OK». */
-    val dialogo: String? = letti.filter { it.siPreme }.takeIf { p -> p.size in 2..4 && p.any { regole.rinuncia(it.nome) } }?.let { frasi().joinToString(" ") }
+    private val premibili = letti.filter { it.siPreme }
+    private val frasi = letti.filter { (it.ruolo == Ruolo.TESTO || it.ruolo == Ruolo.TITOLO) && it.nome != null }
+
+    /** Pochi tasti e nessun messaggio da scrivere: ciò che c'è scritto parla di loro. In una chat l'ha scritto un altro. */
+    private val piccola = premibili.size <= 4 && letti.none(::eMessaggio)
+
+    /** Una finestra che chiede: il suo testo dice cosa fa l'«OK». */
+    val dialogo: List<Letto>? = frasi.takeIf { piccola && premibili.any { regole.rinuncia(it.nome) || regole.rimanda(it.nome) } }?.ifEmpty { null }
+    private val detto = dialogo?.joinToString(" ") { it.nome!! }
+    val dialogoVietato = regole.vietato(detto)
+    val verboDelDialogo: Verbo? = Verbo.CANCELLA.takeIf { dialogo.orEmpty().any { regole.verbo(it.nome, etichetta = false) == it2(it) } } ?: regole.verbo(detto, etichetta = false)
 
     /** Dove si paga anche «Continua» paga. */
-    val siPaga: Boolean = letti.any { it.segreto == Segreto.CARTA } || regole.verbo(titolo, etichetta = false) == Verbo.PAGA ||
-        IMPORTO.containsMatchIn(frasi().joinToString(" ")) && frasi().any(regole::eTotale)
+    private val siPaga: Boolean = letti.any { it.segreto == Segreto.CARTA } || regole.verbo(titolo, etichetta = false) == Verbo.PAGA ||
+        frasi.any { IMPORTO.containsMatchIn(it.nome!!) } && frasi.any { regole.eTotale(it.nome) }
+
+    fun paga(l: Letto): Boolean {
+        if (siPaga) return true
+        val scritte = letti.filter { it.ruolo == Ruolo.TESTO || it.ruolo == Ruolo.TITOLO || it.ruolo == Ruolo.VOCE }.mapNotNull { it.nome }
+        if (l.ruolo != Ruolo.PULSANTE || scritte.none(IMPORTO::containsMatchIn)) return false
+        return piccola || regole.assenso(l.nome) || scritte.any(regole::eTotale)
+    }
 
     val schermo: Schermo = esce(tagliato)
 
-    private fun frasi() = letti.filter { it.ruolo == Ruolo.TESTO || it.ruolo == Ruolo.TITOLO }.mapNotNull { it.nome }
+    fun eMessaggio(l: Letto) = l.ruolo == Ruolo.CAMPO && (regole.eMessaggio(l.nome) || regole.eMessaggio(idDi(l.grezzo)))
+    private fun idDi(g: Grezzo) = g.id?.substringAfter(":id/")
+    private fun siChiamaTitolo(g: Grezzo) = Segno.TITOLO in g.segni || regole.eTitolo(idDi(g))
+
+    /** Un nome o un numero di telefono, non il conto dei messaggi da leggere. */
+    private fun diceQualcosa(t: String?) = t != null && (t.any(Char::isLetter) || t.count(Char::isDigit) > 4)
+
+    /** Il primo testo dentro qualcosa che si tocca. Un pulsante a icona non ne ha, e il suo nome non è un titolo. */
+    private fun titoloIn(g: Grezzo, quale: (Grezzo) -> Boolean): String? = g.figli.firstNotNullOfOrNull { f ->
+        if (f.segni.any { it in FA_QUALCOSA }) null else f.testo.pieno()?.takeIf { quale(f) } ?: titoloIn(f, quale)
+    }
 
     private fun raccogli(g: Grezzo, elenco: Letto?, inBarra: Boolean, riga: Grezzo?, inCodici: Boolean) {
         val barra = inBarra || g.classe.orEmpty().let { "Toolbar" in it || "ActionBar" in it }
