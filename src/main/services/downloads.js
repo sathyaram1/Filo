@@ -1858,12 +1858,12 @@ function apriScaricato(rec, opts) {
   // Aperto col sì alla domanda di prima: un «no» non arriva fin qui (si chiude, o si apre la cartella).
   if (rec.exe && opts && opts.confirmed && chiedeConferma(cliccatoDi(rec), rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
   if (globalThis.SN_FOGLIO_LETTURA?.eFoglio(rec.savePath)) {
-    return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec)), () => colProgramma(rec));
+    return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec, opts)), () => colProgramma(rec, opts));
   }
-  return colProgramma(rec);
+  return colProgramma(rec, opts);
 }
 
-function colProgramma(rec) {
+function colProgramma(rec, opts) {
   try {
     // Una foto si apre nel lettore di Filo, come da ogni altra strada (#3489); se non la sa aprire, dal suo programma.
     if (!rec.exe && opts && opts.inScheda && opts.inScheda(rec.savePath)) return { ok: true };
