@@ -112,7 +112,7 @@ test('un comando rifiutato dal sistema lo dice e lascia lo stato com\'era', asyn
 
   // #3111 — anche un comando che si rompe nel main, e torna senza una frase, lo dice.
   await app.evaluate(() => {
-    const C = globalThis.SN_COMANDI_SISTEMA;
+    const C = process.mainModule.require(`${process.cwd()}/src/main/services/comandiSistema.js`);
     const vera = C.comanda;
     C.comanda = async () => { C.comanda = vera; throw new Error('rotto per prova'); };
   });
