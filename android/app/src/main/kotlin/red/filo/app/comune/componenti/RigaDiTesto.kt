@@ -59,13 +59,10 @@ fun RigaDiTesto(
     menu: Menu? = null,
     /** Su quante righe va a capo prima di tagliarsi: di più dove il testo dice cosa fare. */
     righe: Int = 2,
-<<<<<<< origin/main
     /** Il pezzo di [testo] che si deve vedere per primo. */
     evidenza: String? = null,
-=======
     /** Il nome di un file: se è lungo si taglia nel mezzo, e l'estensione si legge. Quello intero lo porta il [menu]. */
     nomeDiFile: Boolean = false,
->>>>>>> ORIG_HEAD
     /** Se si può mandare via spingendola di lato. */
     alVia: (() -> Unit)? = null,
     /** Nullo se non fa niente: allora non sembra toccabile. */
