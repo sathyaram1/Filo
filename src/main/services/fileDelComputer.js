@@ -420,5 +420,5 @@ async function apriNelLettore(percorso, win, opz) {
   return (await require('./fileCodice').apriInSchede([percorso], win, { avvisa: false })).aperti.length > 0;
 }
 
-module.exports = { PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diFoglio, nelLettore, perIlLettore, apriNelLettore, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
+module.exports = { PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diFoglio, nelLettore, perIlLettore, apriNelLettore, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, apriOAvvisa, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };
