@@ -61,7 +61,7 @@
   /** Cosa imparare da ciò che l'utente ha scritto di suo pugno. */
   const imparati = (nominati) => nominati.filter((x) => x.chiave && !OGGI.test(x.chiave) && !x.c.vuoto && !x.c.saputo)
     .map((x) => ({ chiave: x.chiave, nome: x.nome.slice(-90), valore: x.c.valore.replace(/\s+/g, ' ').trim() }))
-    .filter((x) => x.valore.length > 1 && x.valore.length <= 200 && !CARTA.test(x.valore));
+    .filter((x) => x.valore.length > 1 && x.valore.length <= 200);
 
   global.SN_DOC_RICORDI = Object.freeze({ nomina, proposti, imparati, piano });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
