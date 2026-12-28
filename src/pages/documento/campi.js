@@ -102,11 +102,13 @@
       if (!m) return null;
       return vuoti.map((v, k) => {
         const [da, a] = m.indices[k + 1];
-        return { da, a, D: v.D, valore: valoreDi(testo.slice(da, a), v.D) };
+        return { da, a, D: v.D, valore: valoreDi(testo.slice(da, a), v.D, scritto(k)) };
       });
     }
-    function valoreDi(s, D) {
+    const chiave = (P, n, k) => `${storia.paragrafi(n).indexOf(P)}:${k}`;
+    function valoreDi(s, D, scritto) {
       if (D === '\t') return s.replace(/\t$/, '');
+      if (scritto && s.startsWith(scritto) && D.endsWith(s.slice(scritto.length))) return scritto;
       let k = 0;
       while (k < s.length && k < D.length && s[s.length - 1 - k] === D[D.length - 1 - k]) k += 1;
       return s.slice(0, s.length - k);
