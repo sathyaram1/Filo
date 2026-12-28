@@ -56,6 +56,7 @@ function sintesi(finestra, nodo, gesto, c, fuoco = null, nodi = []) {
     ...(finestra.posizione ? { posizione: finestra.posizione } : {}),
     // Da dove viene il testo che porta fuori (#783): il riquadro lo nomina.
     ...(c.da ? { da: c.da } : {}),
+    ...(destinatari ? { destinatari } : {}),
   };
 }
 
