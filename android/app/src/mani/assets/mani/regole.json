@@ -1,5 +1,5 @@
 {
-  "spiegazione": "Quali app Filo non apre, e quanto pesa un gesto. Tutto in minuscolo e senza accenti, a parole intere. Le legge aree/mani/Regole.kt. Banche, pagamenti e salute stanno in assets/ascolto/regole.json, dove servono anche alle notifiche. «app»: l'identificativo, o come comincia; «pezzi»: parole del nome mostrato. I verbi comprendono quelli del PC (src/shared/targetClassify.js): lo controlla tests/unit/androidMani.test.mjs.",
+  "spiegazione": "Quali app Filo non apre, e quanto pesa un gesto. Tutto in minuscolo e senza accenti, a parole intere. Le legge aree/mani/Regole.kt. Banche, pagamenti e salute stanno in assets/ascolto/regole.json, dove servono anche alle notifiche. «app»: l'identificativo, o come comincia; «pezzi»: parole del nome mostrato. «assensi» e «prosegue»: tasti che da soli non dicono cosa fanno, i primi vogliono sempre la conferma. «disdette»: con altre parole dietro vogliono dire cancellare. «premesse»: ciò che in una domanda sta prima del verbo. In «campi» le parole che indicano una password sono quelle del PC: le altre stanno nelle regole delle notifiche. I verbi comprendono quelli del PC (src/shared/targetClassify.js): lo controlla tests/unit/androidMani.test.mjs.",
   "app": {
     "PASSWORD": {
       "app": [
