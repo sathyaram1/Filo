@@ -300,6 +300,14 @@
           if (fine) g.setEndBefore(fine); else g.setEndAfter(e.lastChild);
           const lw = g.getBoundingClientRect().width / k;
           w -= f.tipo === 'center' ? lw / 2 : lw;
+          // Un allineamento oltre il margine tiene il testo sulla sua riga, anche fuori dal margine, come fa Word.
+          const serve = Math.min(limite, x + w + lw + 1);
+          if (serve > largo) {
+            if (e._dx == null) e._dx = e.style.marginRight;
+            e.style.marginRight = `calc(${e.style.marginRight || '0pt'} - ${serve - largo}pt)`;
+            largo = serve;
+          }
+          w = Math.min(w, largo - x - lw - 0.5);
         }
         w = Math.max(2, Math.min(w, largo - x - 0.5));
         t.style.width = `${w}pt`;
