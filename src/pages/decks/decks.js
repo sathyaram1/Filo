@@ -1205,6 +1205,7 @@
     t.innerHTML = html;
     const el = t.content.firstElementChild;
     lista.scambia(d.el, el);
+    montaRifiuto(el, m);
     d.el = el;
     d.html = html;
     montaAttese();
