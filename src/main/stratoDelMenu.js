@@ -314,7 +314,10 @@ class StratoDelMenu {
     const tema = { tema: (impostazioni && impostazioni.theme) || 'system', tokens: (impostazioni && impostazioni.themeTokens) || {} };
     const C = globalThis.SN_CONST;
     const righeSelezione = C && C.righeSelezione ? C.righeSelezione(impostazioni && impostazioni.menuNelloStrato && impostazioni.menuNelloStrato.righeSelezione) : 0;
-    if (!this.mostra(r.wc, c.punto, { menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, ...tema, righeSelezione, combinazioni: (impostazioni && impostazioni.combinazioni) || {} })) {
+    if (!this.mostra(r.wc, c.punto, {
+      menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, forme: (cronologia && cronologia.forme) || [],
+      ...tema, righeSelezione, combinazioni: (impostazioni && impostazioni.combinazioni) || {},
+    })) {
       this.menu = null;
       this._rifiuta(m);
       return;
@@ -460,7 +463,7 @@ class StratoDelMenu {
       if (!tolta) return;
       m.tolte.delete(d.chiave);
       m.cronologia = [...m.cronologia, tolta];
-      await comeFilo(this.win, vista, { type: M.RESTORE_CLIPBOARD_ENTRY, entry: tolta, posto: d.posto });
+      await comeFilo(this.win, vista, { type: M.PUT_BACK_CLIPBOARD_ENTRY, entry: tolta, posto: d.posto });
       return;
     }
     if (canale === 'strato:svuota') {

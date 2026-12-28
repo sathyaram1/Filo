@@ -23,7 +23,35 @@
     if (!global.SN_TASTI && typeof require === 'function') require('./tasti.js');
     return global.SN_TASTI;
   }
-  function scorciatoiaFiloDetta(v) {
+  function combinazioniDiFilo() {
+    tastiDiFilo();
+    if (!global.SN_COMBINAZIONI && typeof require === 'function') require('./combinazioni.js');
+    return global.SN_COMBINAZIONI;
+  }
+  // La combinazione di un'icona del tasto destro (#2556): «Copia: Ctrl+Shift+C», «Condividi: G poi I», «Copia: nessuna».
+  function combinazioneDetta(v, attuali) {
+    const C = combinazioniDiFilo();
+    const testo = String(v == null ? '' : v).trim();
+    const sep = testo.search(/[:=→]/);
+    if (!C || sep <= 0 || testo.length > 200) return null;
+    const id = C.risolvi(testo.slice(0, sep));
+    if (!id) {
+      return {
+        rifiuto: `non trovo «${testo.slice(0, sep).trim().slice(0, 40)}» fra le icone del tasto destro`,
+        perModello: `Le azioni sono ${Object.keys(global.SN_DISPOSIZIONE_ICONE.VERBI).map((k) => C.nome(k)).join(', ')}.`,
+      };
+    }
+    const tasti = testo.slice(sep + 1).replace(/^>/, '').trim();
+    if (/^(?:nessun[ao]?|niente|vuot[ao]|togli(?:la|erla)?|rimuovi|via|no|off)$/.test(pianoChiave(tasti))) {
+      return { partial: { combinazioni: { [id]: '' } }, label: `Combinazione di «${C.nome(id)}» → nessuna` };
+    }
+    const d = C.daScritta(tasti);
+    if (!d) return null;
+    const no = d.rifiuto || C.rifiuto(id, d.valore, attuali && attuali.combinazioni);
+    if (no) return { rifiuto: C.testoRifiuto(no) };
+    return { partial: { combinazioni: { [id]: d.valore } }, label: `Combinazione di «${C.nome(id)}» → ${C.etichetta(d.valore)}` };
+  }
+  function scorciatoiaFiloDetta(v, attuali) {
     const T = tastiDiFilo();
     const testo = String(v == null ? '' : v).trim();
     if (!T || !testo || testo.length > 200) return null;
@@ -43,9 +71,11 @@
     if (sep <= 0) return null;
     const id = azioneFiloDetta(testo.slice(0, sep));
     if (!id) {
+      // «Scorciatoia di Copia»: la persona non sa che le icone del tasto destro si chiamano combinazioni (#2556).
+      if (combinazioniDiFilo().risolvi(testo.slice(0, sep))) return combinazioneDetta(testo, attuali);
       return {
         rifiuto: 'non capisco di quale azione cambiare la scorciatoia',
-        perModello: `Le azioni sono ${T.AZIONI_FILO.map((a) => `«${a.nome}»`).join(', ')}: scrivi "<azione>: <combinazione>".`,
+        perModello: `Le azioni sono ${T.AZIONI_FILO.map((a) => `«${a.nome}»`).join(', ')}: scrivi "<azione>: <combinazione>". Le icone del tasto destro con combinazione_tasto_destro.`,
       };
     }
     const combo = testo.slice(sep + 1).replace(/^>/, '').trim();
@@ -166,6 +196,17 @@
         'scorciatoia di spiega', 'scorciatoia di traduci', 'scorciatoia di salva per dopo', 'scorciatoia di aiuto'],
       costo: 1,
       build: scorciatoiaFiloDetta,
+    },
+    {
+      scrive: ['combinazioni.*'],
+      costo: 1,
+      aiuto: () => {
+        const T = tastiDiFilo();
+        const esempio = T ? T.etichettaFilo('Ctrl+Shift+U', 'win32') : '';
+        return `"<azione>: <tasti>" (i tasti di un'icona del tasto destro, sull'elemento sotto il puntatore: es. "Condividi: ${esempio}" o la sequenza "Condividi: G poi I"); "<azione>: nessuna" la toglie`;
+      },
+      keys: ['combinazione_tasto_destro', 'combinazione di tasti', 'combinazioni di tasti', 'combinazione', 'combinazioni', 'tasti di un\'icona', 'scorciatoia del tasto destro'],
+      build: combinazioneDetta,
     },
   ];
 

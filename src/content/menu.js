@@ -951,14 +951,40 @@
     if (btnEl) btnEl.setAttribute('aria-label', s);
   }
 
-  // Sotto-menu cronologia incolla. Si ancora alla freccetta.
-  // `handlers` può essere una funzione (retrocompat: solo onPick) o un oggetto
-  // { onPick, onRemove, onRestore, onClear }.
-  function openSubmenu(anchorEl, entries, handlers) {
-    const onPick = typeof handlers === 'function' ? handlers : (handlers && handlers.onPick);
-    const onRemove = handlers && typeof handlers === 'object' ? handlers.onRemove : null;
-    const onRestore = handlers && typeof handlers === 'object' ? handlers.onRestore : null;
-    const onClear = handlers && typeof handlers === 'object' ? handlers.onClear : null;
+  // «Incolla come» (#2557): le altre forme che gli appunti hanno adesso, sopra la cronologia.
+  function righeIncollaCome(forme, onForma) {
+    const F = global.SN_FORME;
+    const note = F && onForma ? (Array.isArray(forme) ? forme : []).filter((f) => F.nome(f)) : [];
+    if (!note.length) return null;
+    const gruppo = document.createElement('div');
+    gruppo.className = 'sn-menu-come';
+    for (const f of note) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-menu-item';
+      b.dataset.snForma = f;
+      keepPageFocus(b);
+      const lbl = document.createElement('span');
+      lbl.className = 'sn-menu-label';
+      lbl.textContent = F.nome(f);
+      b.appendChild(lbl);
+      b.addEventListener('click', () => {
+        sceltaNelMenu(b);
+        close();
+        try { onForma(f); } catch (e) { console.error(e); }
+      });
+      gruppo.appendChild(b);
+    }
+    const sep = document.createElement('div');
+    sep.className = 'sn-menu-sep';
+    gruppo.appendChild(sep);
+    return gruppo;
+  }
+
+  // Il menu dell'icona Incolla: le altre forme e la cronologia. `handlers`: { onPick, onRemove, onRestore, onClear, forme,
+  // onForma, coda }.
+  function openSubmenu(anchorEl, entries, handlers = {}) {
+    const { onPick, onRemove, onRestore, onClear } = handlers;
     if (!activeMenu) return;
     if (activeMenu.subRoot) staccaSub();
     const sub = document.createElement('div');

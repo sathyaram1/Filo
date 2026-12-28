@@ -142,6 +142,7 @@
       if (c) {
         apriCronologia(b, Array.isArray(c.history) ? c.history : [], {
           onPick: (e) => { usa(); c.onPick(e); }, onRemove: c.onRemove, onRestore: c.onRestore, onClear: c.onClear, coda: coda.nodi,
+          forme: c.forme, onForma: typeof c.onForma === 'function' ? (f) => { usa(); c.onForma(f); } : null,
         });
       } else {
         const varianti = (Array.isArray(it.varianti) ? it.varianti : []).filter((x) => x && typeof x.onClick === 'function')

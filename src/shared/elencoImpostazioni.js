@@ -115,6 +115,9 @@
       'menuIcone.colonne': numero('Quante icone stanno in una riga del tasto destro.', limiti(C.MENU_ICONE_LIMITI.colonne)),
       'menuIcone.nome': scelta('Quando si vede la riga col nome dell\'icona.', C.MENU_ICONE_NOME),
       'menuIcone.chiusura': scelta('Se dopo il clic il tasto destro si chiude subito o mostra prima la conferma.', C.MENU_ICONE_CHIUSURA),
+      'menuIcone.ordineUso': siNo('Le icone del tasto destro usate di più si avvicinano al puntatore.'),
+      'menuIcone.anteprima': siNo('Passando su un\'icona del tasto destro la pagina mostra cosa farebbe.'),
+      'menuIcone.anteprimaMs': numero('Millisecondi su un\'icona del tasto destro prima dell\'anteprima.', limiti(C.MENU_ICONE_LIMITI.anteprimaMs), MS),
       'menuNelloStrato.righeSelezione': numero('Quante righe separano il tasto destro dal testo selezionato.', limiti(C.RIGHE_SELEZIONE_LIMITI)),
       'menuDelSito.siti': siti('Siti dove il tasto destro apre il menu del sito e non quello di Filo.'),
       'tastieraSchermo.disposizione': scelta('In che ordine sono i tasti della tastiera su schermo.', TASTIERA.DISPOSIZIONI),
@@ -127,6 +130,7 @@
         'doppioTocco.lettere': 'Cosa apre ogni lettera toccata due volte nella home.',
         'doppioCtrl.lettere': 'Quale azione ha ogni lettera del doppio Ctrl.',
         scorciatoie: { nome: 'scorciatoie delle azioni di Filo', spiega: 'I tasti di ogni azione di Filo.' },
+        combinazioni: { nome: 'combinazioni di tasti delle icone del tasto destro', spiega: 'I tasti che usano un\'icona del tasto destro sull\'elemento sotto il puntatore.' },
       }),
     } },
     { nome: 'Avvisi e suoni', voci: {
@@ -418,7 +422,7 @@
 
   // Cosa vale quando non c'è scritto niente, dove «niente» direbbe il falso.
   const VUOTE = Object.freeze({
-    themeTokens: 'quelli di serie', scorciatoie: 'quelle di serie', bluetoothAccesiPer: 'come per gli altri dispositivi',
+    themeTokens: 'quelli di serie', scorciatoie: 'quelle di serie', combinazioni: 'nessuna',bluetoothAccesiPer: 'come per gli altri dispositivi',
     'autonomia.manopole': 'come dice il livello', 'autonomia.fonti': 'come dice il livello',
     'altreApp.applicazioni': 'chiede la prima volta', models: 'i modelli predefiniti',
     contestoFilo: 'come i predefiniti', lunghezzaRisposte: 'come i predefiniti',

@@ -533,14 +533,22 @@ module.exports = function register(on, ctx) {
     await Tolti().daTenere(e);
     const scritta = await Appunti().cambia((voci) => {
       if (voci.some((x) => chiaveAppunto(x) === chiave)) return null;
-      const posto = Math.max(0, Math.min(voci.length, Math.floor(Number(msg.posto)) || 0));
+      const dopo = Appunti().inVista(voci)[Math.max(0, Math.floor(Number(msg.posto)) || 0)];
+      const posto = dopo ? voci.indexOf(dopo) : voci.length;
       return [...voci.slice(0, posto), { ...e, ts: Number(e.ts) || Date.now() }, ...voci.slice(posto)];
     });
     if (scritta) clipboardChanged();
     return { ok: true };
   });
 
-  // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256).
+  // Una voce nascosta torna in vista, al suo posto nel tempo (#1257).
+  on(MSG.RESTORE_CLIPBOARD_ENTRY, soloFilo(async (msg) => {
+    if (msg.entry && await Appunti().nascondi([chiaveAppunto(msg.entry)], 0)) clipboardChanged();
+    return { ok: true };
+  }));
+
+  // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256). Le nascoste se ne vanno
+  // solo con `ancheNascoste`: il menu non le mostra e non le conta, quindi non le tocca (#1257).
   on(MSG.CLEAR_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
     const tutte = await Appunti().leggi();

@@ -81,7 +81,7 @@ test('restoreCard rimette una carta tolta al suo posto con copie e tag; rientrat
   assert.equal(D.restoreCard(senza, null, 0).restored, false);
 });
 
-// ── importCards (§11): merge bulk usato dall'import testuale/chat ───────────
+// ── importCards: merge bulk usato dall'import testuale/chat ───────────
 
 test('importCards: carte nuove si aggiungono con tags vuoti', () => {
   const d = D.newDeck();

@@ -544,9 +544,9 @@
         const nome = String(o.percorso || '').split(/[\\/]/).pop();
         return { text: nome ? `Dati esportati · ${nome}` : 'Dati esportati' };
       }
-      if (p === 'azzera_usi_icone') return { icon: '↺', text: 'Conti d\'uso delle icone azzerati' };
-      if (p === 'rimetti_usi_icone') return { icon: '↺', text: 'Conti d\'uso delle icone rimessi' };
-      if (p === 'importa_dati') return { icon: '📦', text: 'Scelta del file da importare aperta in Sicurezza' };
+      if (p === 'azzera_usi_icone') return { text: 'Conti d\'uso delle icone azzerati' };
+      if (p === 'rimetti_usi_icone') return { text: 'Conti d\'uso delle icone rimessi' };
+      if (p === 'importa_dati') return { text: 'Scelta del file da importare aperta in Sicurezza' };
       if (p === 'ripristina_tutto') {
         const n = Number(o.ripristinate) || 0;
         return { text: n ? `Impostazioni di serie · ${n === 1 ? '1 cambiata' : `${n} cambiate`}` : 'Impostazioni di serie' };
@@ -597,8 +597,8 @@
       const nome = D && D.esiste && D.esiste(id) ? D.nome(id) : suo(id);
       const zona = D && D.zonaDellAzione ? D.zonaDellAzione(a) : '';
       const blocco = D && D.bloccoDellAzione ? D.bloccoDellAzione(a) : null;
-      if (blocco !== null) return aPezzi('📌', [blocco ? 'Icona bloccata · ' : 'Icona sbloccata · ', nome]);
-      const dove = zona ? `${D.nomeZona(zona).in} ${D.nomeZona(zona).nome}` : '';
+      if (blocco !== null) return aPezzi([blocco ? 'Icona bloccata · ' : 'Icona sbloccata · ', nome]);
+      const dove = zona ? `${D.nomeZona(zona).in}${D.nomeZona(zona).nome}` : '';
       return aPezzi(['Icona spostata · ', nome, dove ? ` ${dove}` : '']);
     },
     PANNELLO_APP: (a) => {

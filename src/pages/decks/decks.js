@@ -1486,7 +1486,7 @@
     // Il verso lo decide il mazzo che l'utente vede al clic; la modifica parte da quello salvato per ultimo.
     if (inDeck(cardId)) { await removeFromDeck(cardId); return; }
     const saved = await saveDeck((d) => (cardId === d.commander ? d : Decks.addCard(d, cardId, { qty }).deck));
-    // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
+    // Parere per la carta appena aggiunta: in background, pronto al prossimo hover.
     if (saved) requestOpinions([cardId], { refresh: true }).catch(() => {});
   }
 

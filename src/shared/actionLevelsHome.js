@@ -209,6 +209,8 @@
         const id = String((a && (a.icona ?? a.id)) || '').trim();
         // Un nome che Filo non conosce l'ha scritto il modello: nel riquadro.
         const nome = D && D.esiste(id) ? `«${D.nome(id)}»` : (id ? cit(id) : 'un\'icona');
+        const b = D ? D.bloccoDellAzione(a) : null;
+        if (b !== null) return [b ? 'Bloccare ' : 'Sbloccare ', nome, ' nel tasto destro'];
         const d = doveDellIcona(a);
         return ['Spostare ', nome, d ? ` ${d}` : ''];
       },
@@ -216,7 +218,9 @@
         const D = global.SN_DISPOSIZIONE_ICONE;
         const id = String((a && (a.icona ?? a.id)) || '').trim();
         const nome = D && D.esiste(id) ? D.nome(id) : id;
-        return `«${nome}» ora sta ${doveDellIcona(a) || 'al suo nuovo posto'}`;
+        const b = D ? D.bloccoDellAzione(a) : null;
+        if (b !== null) return b ? `«${nome}» resta dov'è: l'uso non la sposta più` : `«${nome}» torna a spostarsi con l'uso`;
+        return `«${nome}» ora sta${doveDellIcona(a) || 'al suo nuovo posto'}`;
       },
     },
     // ── il pannello di destra delle app di Filo a parole (#1433) ──────────────
