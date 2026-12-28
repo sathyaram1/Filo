@@ -251,6 +251,7 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
     const daPulito = st.stato === 'contaminato' ? A.decide({ ...ingressi, stato: 'pulito', guardiano: true }) : d.risposta;
     if (ing.segreto) perche = A.fraseSegreto(ing.segreto);
     else if (daPulito !== d.risposta) perche = A.frasePerche(st.fonte);
+    else if (d.regola === 'molti') perche = globalThis.SN_DESTINATARI.PERCHE;
     // Una difesa abbassata vuole sempre la parola: il motivo lo dice già l'`avviso` del box, una volta sola.
     else if (d.regola === 'perimetro') perche = ing.perchePerimetro || 'Te lo chiedo perché non me l\'hai chiesto tu: è una mia proposta.';
   }
