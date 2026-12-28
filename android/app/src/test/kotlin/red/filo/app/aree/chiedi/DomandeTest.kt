@@ -103,21 +103,21 @@ class DomandeTest {
     }
 
     @Test
-    fun `con una chiave che non ha la ricerca sul web Filo risponde lo stesso, e un altro rifiuto non la spegne`() {
-        fun Banco.cerca() = server.richieste.map { "\"web_search\"" in it.toString() }
+    fun `con una chiave che non ha la ricerca sul web Filo risponde lo stesso, e senza crediti la domanda resta da riprovare`() {
         conBanco {
-            server.poi(rifiuto(400, "invalid_request_error"))
+            server.poi(pezzi(vuoleCercare("uno"), perche = "tool_use"), rifiuto(400, "invalid_request_error"))
             chiediEAspetta("uno")
             assertEquals("Va bene.", risposta())
-            chiediEAspetta("due")
-            assertEquals("la domanda dopo non ci riprova", listOf(true, false, false), cerca())
+            assertTrue("e il modello sa che non ha cercato", "Non sono riuscito a cercare sul web" in server.richieste.last().toString())
         }
         conBanco {
-            server.poi(rifiuto(400, "invalid_request_error"), rifiuto(400, "invalid_request_error"))
+            server.poi(pezzi(vuoleCercare("uno"), perche = "tool_use"), rifiuto(402, "billing_error"))
             chiediEAspetta("uno")
-            assertEquals("Non sono riuscito a rispondere · Riprova", sotto()!!.testo)
-            chiediEAspetta("due")
-            assertEquals("la colpa non era della ricerca", listOf(true, false, true), cerca())
+            assertEquals("Filo ha finito i crediti · Riprova", sotto()!!.testo)
+            server.poi(pezzi(vuoleCercare("uno"), perche = "tool_use"), pezzi(parole("Trovato.")))
+            tocca("Riprova")
+            assertEquals("riprovando cerca davvero", "Va bene.", risposta())
+            assertTrue("Trovato." in server.richieste.last().toString())
         }
     }
 
