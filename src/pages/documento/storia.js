@@ -66,6 +66,7 @@
     function gesto(Ps, fa, { cursore = null, dopo = null, unione = '' } = {}) {
       const ns = [...new Set(Ps.map(gruppoDi))].filter((n) => n >= 0);
       const prima = ns.map((n) => { originale(n); return scatto(n); });
+      const vPrima = ns.map((n) => gruppi[n].valori);
       ns.forEach(marca);
       aperti = new Set(ns);
       let r;
