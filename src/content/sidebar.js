@@ -1349,6 +1349,25 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (conv) conv.scrollTop = conv.scrollHeight;
   }
 
+  // #2187 — sotto un rifiuto, la stessa riga della chat della home (src/shared/rigaRifiuto.js).
+  async function mettiRigaRifiuto(el, uscita) {
+    if (!el || !uscita || !global.SN_RIGA_RIFIUTO) return;
+    let accesa = true;
+    try { accesa = (await chrome.storage.local.get('settings')).settings?.rifiutoModello?.enabled !== false; } catch (_) {}
+    if (!accesa || !el.isConnected) return;
+    const parole = paroleUtente();
+    global.SN_RIGA_RIFIUTO.metti(el, uscita, {
+      classe: 'sn-sidebar-choice',
+      gesto: gestoVero,
+      apri: async (u) => {
+        const r = await chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: u.url, parole, via: 'rifiuto_modello' });
+        if (r && r.aperto === false && r.frase) logFermata(r.frase);
+      },
+    });
+    const conv = convEl();
+    if (conv) conv.scrollTop = conv.scrollHeight;
+  }
+
   // Un turno nuovo spegne i «Riprova» di prima: rifatto dopo, quel turno arriverebbe fuori posto.
   function togliRiprova() {
     const conv = convEl();
