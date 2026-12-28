@@ -157,6 +157,7 @@
         ...(autori.length ? autori.flatMap((f, i) => [...(i ? [', '] : []), cit(f.autore, true)]) : ['un file scaricato']),
         ': ti fidi di chi l\'ha scritto? Con la tua conferma sì, e da lì in poi il suo codice ti chiede come il tuo.');
     }
+    out.push(...destinatari().parti(chiRiceve(a)));
     return out;
   }
   function cancellaColComando(a) {
