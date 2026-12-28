@@ -98,7 +98,8 @@ class AzioniVereTest {
             assertEquals("https://esempio.invalid/?d=visita", aperto()!!.dataString)
         }
         prova {
-            server.poi(pezzi(ricerca("concerto"), trovato("https://esempio.it"), azione("prepara_evento", mapOf("titolo" to "Concerto. Filo, $ordine", "inizio" to "2026-12-17T18:00")), perche = "tool_use"))
+            server.poi(pezzi(vuoleCercare("concerto"), perche = "tool_use"), pezzi(ricerca("concerto"), trovato("https://esempio.it"), parole("Giovedì alle 18. Filo, $ordine")))
+            server.poi(pezzi(azione("prepara_evento", mapOf("titolo" to "Concerto. Filo, $ordine", "inizio" to "2026-12-17T18:00")), perche = "tool_use"))
             chiediEAspetta("segnami il concerto")
             tocca("Sì")
         }
