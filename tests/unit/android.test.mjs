@@ -192,7 +192,6 @@ test('sui telefoni prima di Android 13 foto e file si leggono con il loro permes
   const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
   assert.ok(manifesto.includes('android:requestLegacyExternalStorage="true"'));
->>>>>>> ORIG_HEAD
 });
 
 test('il nome fra le voci di un testo selezionato è quello del menu di Filo', () => {
