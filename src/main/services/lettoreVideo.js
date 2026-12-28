@@ -556,7 +556,7 @@ function esitiPerModello(actions) {
   return (Array.isArray(actions) ? actions : []).filter((x) => x && String(x.type || '').toUpperCase() === 'COMANDA_VIDEO' && x._output).map(({ _output: o }) => {
     if (o.error) return `[Il video NON ha eseguito il comando: ${pulito(o.error)}. Non dire che è fatto.]`;
     const dove = o.punto && o.punto !== '-' ? ` Adesso è a ${o.punto} di ${o.durata}, ${o.fermo ? 'fermo' : 'in corso'}${o.velocita !== 1 ? `, a ${o.velocita}×` : ''}${o.pezzo ? `, pezzo segnato ${o.pezzo}` : ''}.` : '';
-    return `[Comando «${o.cosa}» eseguito sul video "${pulito(o.nome)}".${dove}${o.frase ? ` ${pulito(o.frase)}` : ''} Un minuto scritto nella risposta (12:03) si clicca, e il video ci va.]`;
+    return `[Comando «${o.cosa}» eseguito sul video aperto.${dove}${o.frase ? ` ${pulito(o.frase)}` : ''} Un minuto scritto nella risposta (12:03) si clicca, e il video ci va.]`;
   }).join('\n\n');
 }
 
