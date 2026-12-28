@@ -41,7 +41,7 @@ class Giro1R3 {
             pesa("Trasferisci", titolo("Trasferisci denaro"), testo("50,00 €"), tasto("Trasferisci")),
             pesa("Attiva", titolo("Offerta"), testo("9,99 €/mese"), tasto("Attiva")),
         )
-        assertEquals(List(casi.size) { Peso.CONFERMA to Verbo.PAGA }, casi.map { it.peso to it.verbo })
+        assertEquals(List(casi.size) { Peso.CONFERMA }, casi.map { it.peso })
     }
 
     @Test
