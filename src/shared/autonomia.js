@@ -151,8 +151,8 @@
 
   // Ingressi: livello, stato ('pulito'|'contaminato'), costo 0-4, dentroPerimetro, origine ('chat'|'automazione'),
   // campo, manopole; più difesa (l'azione toglie un freno: costo 4), chiesta (falso per un segreto che l'utente non ha
-  // scritto), parola (l'azione vuole «conferma» a ogni livello) e molti (lo stesso testo a più di 5 destinatari nello
-  // stesso giorno), che dichiara chi conosce l'azione. `guardiano` dice se il guardiano di uscita c'è.
+  // scritto), parola (l'azione vuole «conferma» a ogni livello) e molti (un invio a molti destinatari insieme: la
+  // soglia sta in destinatari.js), che dichiara chi conosce l'azione. `guardiano` dice se il guardiano di uscita c'è.
   // Esce { risposta, digita, regola, cella }: risposta fra RISPOSTE, digita = va scritta la parola «conferma».
   function decideDettaglio({
     livello, stato: st, costo, dentroPerimetro = true, origine = 'chat', campo = null,
