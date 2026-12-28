@@ -913,25 +913,13 @@
   }
 
   /**
-   * Il tuo sì può farlo fidato dall'owner (#3139)? Lo dice il server col segno; un fidato nato prima del segno e
-   * aperto da una routine si offre lo stesso: di chi è la fiducia lo decide il server al sì, qui non si ricalcola. PURA.
-   */
-  function daAdottare(fb) {
-    if (!isFidato(fb) || fb.fidatoDallOwner === true) return false;
-    return fb.fidatoDallOwner === false || fb.mittenteClasse === 'routine';
-  }
-
-  /**
    * L'owner può segnare fidato questo feedback ADESSO (#1148)? PURA. Non su uno già fidato né su una pratica chiusa
    * (vale per il lavoro che verrà). `segnalato`: il motivo per guardarlo prima; da Gestione l'owner lo segna lo stesso.
    */
   function fiduciaCheck(fb) {
     if (!fb) return { ok: false, motivo: 'feedback non trovato' };
-    // Fidato ma non da te (l'ha aperto il manutentore): il tuo sì lo fa fidato dall'owner (#3139), `adotta`.
-    const adotta = daAdottare(fb);
-    if (isFidato(fb) && !adotta) return { ok: false, motivo: 'è già fidato' };
+    if (isFidato(fb)) return { ok: false, motivo: 'è già fidato' };
     if (String(fb.statusPublic || 'open') === 'closed') return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
-    if (adotta) return { ok: true, adotta: true };
     const status = normalizeStatus(fb).status;
     const segnalato = /^(attack|spam|suspicious_file|attack_confirmed|spam_confirmed)$/.test(status)
       ? `è segnalato come ${/^spam/.test(status) ? 'spam' : /^attack/.test(status) ? 'attacco' : 'file sospetto'}`

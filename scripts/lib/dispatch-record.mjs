@@ -778,7 +778,7 @@ export async function recordPulizia(id) {
   sealTransition(r.state, 'pulizia');
   return { ...r.state, files: r.files, sha: controllo.sha, dopo: !!controllo.dopo };
 }
-export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo = '') {
+export async function recordSecaudit(id, verdict, testo = '', motivi = []) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
   // Un pass senza nota si ferma QUI, prima del server (che comunque lo
@@ -806,7 +806,7 @@ export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo 
   // Il server prima dello stato locale: vedi il commento in recordVerifier.
   // La nota (L4) va nel payload: il server la cifra in `livelli.l4`, anche su
   // pass, così il pentagono in dashboard ha qualcosa da mostrare.
-  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato, motivi, tipo }));
+  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato, motivi }));
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `verdetto non accettato (${motivoRifiuto(sent)})` };
   }

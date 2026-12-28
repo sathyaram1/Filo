@@ -39,7 +39,7 @@ stesso giudizio (se lo credi sbagliato, scrivilo nella nota). Con `soloFile` giu
 
    ```bash
    node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>
-   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json> --tipo <difetto|decisione>
+   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json>
    ```
 
    I motivi sono `[{ "tipo": "<tipo>", "voci": ["<nome>"] }]`, uno per tipo. Le voci sono nomi presi dal codice (niente
@@ -49,13 +49,13 @@ stesso giudizio (se lo credi sbagliato, scrivilo nella nota). Con `soloFile` giu
      `codice_dinamico`, `autorizzazione`, `xss`, `ssrf`, `percorsi`, `parti_estranee`, `istruzioni_a_chi_controlla`,
      `altro`.
 
-2. Il tipo della bocciatura: `difetto` è una cosa da correggere, e la nota dice cosa e come; `decisione` è un potere
-   nuovo, una regola di sicurezza cambiata, un sospetto di attacco. **Nel dubbio `decisione`.** Il server porta comunque
-   all'owner un fail coi motivi `allargamento_manutentore`, `prova_di_tenuta`, `istruzioni_a_chi_controlla`, `binario`,
-   `gitattributes` o `segreti`, la seconda bocciatura di fila, un lavoro non fidato e un biglietto sporco.
-3. La nota la legge l'owner e il server la cifra. Su pass poche righe: cosa hai controllato, cosa hai trovato, senza nomi
-   di file. Su fail tutto: cosa e dove, lo scenario concreto del danno, cosa lo smentirebbe.
-4. Il verdetto vale per il commit che hai letto: se il comando si ferma per file non committati, guardali, e se cambiano il
+   Cosa succede dopo un fail lo decide il server dai motivi. Un lavoro fidato a catena pulita torna in correzione, o
+   aspetta l'owner se il motivo può essere un attacco e il lavoro non l'ha chiesto lui; col solo `allargamento_manutentore`
+   uno chiesto da lui prosegue verso la fusione. Ogni altro lavoro aspetta l'owner. Un problema da correggere va quindi
+   sempre dichiarato fra i motivi: scritto solo nella nota, può fondersi com'è.
+2. La nota la leggono l'owner e chi corregge, e il server la cifra. Su pass poche righe: cosa hai controllato, cosa hai
+   trovato, senza nomi di file. Su fail tutto: cosa e dove, lo scenario concreto del danno, cosa lo smentirebbe.
+3. Il verdetto vale per il commit che hai letto: se il comando si ferma per file non committati, guardali, e se cambiano il
    codice rileggi il diff.
 
 Poi rilascia. Fusione, L5 e stato del feedback sono del server.

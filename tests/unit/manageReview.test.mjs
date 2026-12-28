@@ -2047,20 +2047,6 @@ test('#3850: i segni che davano una decisione al manutentore non contano più: u
   assert.equal(MR.fusioniSenzaFeedback(fusioni.pending, []).length, 1, 'senza scheda si vede fra le fusioni in Automazioni');
 });
 
-test('#3139: un fidato aperto dal manutentore si può segnare fidato dall’owner; uno già suo no', () => {
-  const delManutentore = { fiducia: 'fidato', fidatoDallOwner: false, statusPublic: 'open', status: 'todo' };
-  assert.deepEqual(MR.fiduciaCheck(delManutentore), { ok: true, adotta: true });
-  assert.equal(MR.fiduciaCheck(Object.assign({}, delManutentore, { fidatoDallOwner: true })).ok, false);
-  assert.equal(MR.fiduciaCheck(Object.assign({}, delManutentore, { fidatoDallOwner: undefined })).ok, false);
-  assert.equal(MR.fiduciaTogliCheck(delManutentore).ok, true, 'e si può sempre togliere');
-  // Nato prima del segno: aperto da una routine si offre; uno dell'owner o di una sua sessione resta «già fidato».
-  const vecchio = { fiducia: 'fidato', statusPublic: 'open', status: 'todo', clientId: 'routine:manutentore', mittenteClasse: 'routine', fiduciaDa: { by: 'server', at: 1 } };
-  assert.deepEqual(MR.fiduciaCheck(vecchio), { ok: true, adotta: true });
-  for (const mittenteClasse of ['owner', 'sessione_locale', undefined]) {
-    assert.equal(MR.fiduciaCheck(Object.assign({}, vecchio, { mittenteClasse })).ok, false, String(mittenteClasse));
-  }
-});
-
 // #1517: un documento estraneo col numero della pratica non riceve la richiesta (e il suo via libera) nel dettaglio.
 test('richiestaDiQuesto: con l’id della pratica il numero non basta', () => {
   const vero = { _id: 'vero', seq: 5, subSeq: 0 };

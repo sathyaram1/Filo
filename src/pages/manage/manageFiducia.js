@@ -21,7 +21,6 @@
       fb.fiducia = esito.fiducia === 'fidato' || esito.fiducia === 'non_fidato' ? esito.fiducia : (fidato ? 'fidato' : 'non_fidato');
       RAD.invalida();
       fb.fiduciaDa = { by: 'owner', at: Date.now() };
-      fb.fidatoDallOwner = fidato && fb.fiducia === 'fidato';
       if (esito.rimessoInCoda) Object.assign(fb, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
       // Dai Ricevuti fidato vuol dire in coda, nello stesso gesto (#2617, #3225).
       if (esito.inCoda) Object.assign(fb, { status: 'todo', statusReason: '' });
@@ -31,10 +30,8 @@
     // Al posto di «Fondi senza chiedermelo» e di «È mio»: vale PRIMA del lavoro. Lo scrive il server, mai la pagina;
     // non pulisce un ramo né le note già scritte da una sessione sporca (SPEC-DOMANDE.md §1.5).
     const TITOLO_FIDUCIA = 'L’hai letto e ti fidi: i giudici non servono più, il lavoro passa davanti a pari priorità, e un lavoro scritto solo da sessioni pulite si fonde senza chiederti il via libera.';
-    const TITOLO_ADOTTA = 'È fidato perché l’ha aperto il manutentore. Se lo segni tu, anche i controlli e le fusioni che toccano le sue guardie li decide la regola del server, senza chiederti niente.';
     function titoloFiducia(fb) {
       const c = MR.fiduciaCheck(fb);
-      if (c.adotta) return TITOLO_ADOTTA;
       if (c.segnalato) return `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.`;
       // Dai Ricevuti il server lo mette anche in coda (#3225).
       return MR.schedaDiStato(fb, opzSezioni()) === 'inbox' ? `${TITOLO_FIDUCIA} Dai Ricevuti lo mette anche nella ${TAB_LABELS.queue}.` : TITOLO_FIDUCIA;
@@ -46,8 +43,7 @@
     }
     function reflectFiducia(fb) {
       if (!mgFiduciaBtn) return;
-      // Fidato dal manutentore: il tasto offre il sì dell'owner; la fiducia si toglie dal tasto destro.
-      const on = MR.isFidato(fb) && !MR.fiduciaCheck(fb).adotta;
+      const on = MR.isFidato(fb);
       const c = on ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb);
       // Dove c'è «Fidato e in coda» quel tasto è il suo «Segna fidato» (#3225): un tasto solo per lo stesso gesto.
       mgFiduciaBtn.hidden = !pagina.isAdmin || !c.ok || (!on && !!MR.fidatoEInCoda(fb, opzSezioni()));
