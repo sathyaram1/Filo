@@ -222,7 +222,7 @@ private class Lettura(private val manda: (Arrivo) -> Unit) {
             "thinking" -> blocco.put("thinking", blocco.optString("thinking") + arrivato)
             "tool_use", "server_tool_use" -> {
                 if (arrivato.isNotEmpty()) blocco.put("input", JSONObject(arrivato))
-                if (blocco.optString("name") == RICERCA_SUL_WEB) manda(Arrivo.Cerca(blocco.optJSONObject("input")?.optString("query").orEmpty()))
+                if (blocco.optString("name") == RICERCA_SUL_WEB) manda(Arrivo.Cerca)
             }
         }
     }
