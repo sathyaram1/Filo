@@ -92,6 +92,8 @@ internal class HaDavanti(private val adesso: String, private val sue: List<Strin
     fun portaFuori(frase: String, esiti: List<String>): Boolean {
         val detta = stretta(adesso)
         val parole = parole(frase)
+        // Tutte parole sue, scritte adesso: è ciò che ha chiesto, anche se un allegato le ha nello stesso ordine.
+        if (parole(adesso).toSet().containsAll(parole)) return false
         val cercata = stretta(frase)
         val pezzi = parole.filter { it.length >= 5 && it.any(Char::isDigit) } + cercata.windowed(PEZZO) +
             DATI.flatMap { dato -> dato.findAll(frase).map { stretta(it.value) } } + CIFRE.findAll(cercata).map { it.value }
