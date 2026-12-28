@@ -14,7 +14,7 @@ const MAX_ELENCO = 500;
 const MAX_BYTE = 200 * 1024 * 1024;
 const MAX_FIRME = 8;
 
-const eDocumento = (p) => TIPI.has(path.extname(String(p || '')).toLowerCase());
+const eDocumento = (p) => !!globalThis.SN_NOMI_FILE.estensioneScritto(p);
 const urlDi = (id) => `${URL_VISTA}?f=${encodeURIComponent(id)}`;
 const idDi = (url) => { try { const u = new URL(String(url || '')); return u.protocol === 'filo:' && u.hostname === 'documento' ? u.searchParams.get('f') || '' : ''; } catch (_) { return ''; } };
 const idValido = (id) => /^[0-9a-f-]{36}$/.test(String(id || ''));
