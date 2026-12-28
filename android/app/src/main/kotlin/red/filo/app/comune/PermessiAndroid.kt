@@ -34,18 +34,6 @@ import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 
-<<<<<<< origin/main
-/** Il nome che ha per Android, se si dà con un sì e non in una sua pagina. «Cancella tutto» restituisce questi. */
-internal fun Permesso.diAndroid(): String? = when (this) {
-    Permesso.PERSONE -> Manifest.permission.READ_CONTACTS
-    Permesso.CALENDARIO -> Manifest.permission.READ_CALENDAR
-    Permesso.FOTOCAMERA -> Manifest.permission.CAMERA
-    Permesso.MICROFONO -> Manifest.permission.RECORD_AUDIO
-    Permesso.FOTO_E_FILE -> Manifest.permission.READ_EXTERNAL_STORAGE.takeIf { Build.VERSION.SDK_INT < 30 }
-    Permesso.FOTO -> if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
-    Permesso.AVVISI -> Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= 33 }
-    else -> null
-=======
 /** I nomi che ha per Android, se si dà con un sì e non in una sua pagina: si chiedono insieme. «Cancella tutto» restituisce questi. */
 internal fun Permesso.diAndroid(): List<String> = when (this) {
     Permesso.PERSONE -> listOf(Manifest.permission.READ_CONTACTS)
