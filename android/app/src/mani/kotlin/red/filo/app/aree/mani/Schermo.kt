@@ -170,9 +170,9 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         }
     }
 
-    /** Sopra il campo di una chat c'è l'ultimo messaggio, non il nome del campo. */
+    /** Sopra il campo di una chat c'è l'elenco, e la sua ultima scritta è un messaggio: non è il nome del campo. */
     private fun messaggioArrivato(sopra: Letto, g: Grezzo, elenco: Letto?) =
-        listOf(g.suggerimento, g.etichetta, g.descrizione).any(regole::eMessaggio) || sopra.elenco != elenco && regole.eMessaggio(idDi(g))
+        sopra.elenco != elenco && listOf(g.suggerimento, g.etichetta, g.descrizione, idDi(g)).any(regole::eMessaggio)
 
     /** Quante scritte ha dentro. Ciò che scorre è una schermata, non una riga: cambia da sé, e non parla dei pulsanti accanto. */
     private fun scritte(g: Grezzo): Int =
