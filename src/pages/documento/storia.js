@@ -115,9 +115,10 @@
     const avvisa = (ns) => { if (suCambio) suCambio(ns); };
 
     // ── rimettere un gruppo com'era in una fotografia ────────────────────────
-    function rimetti(n, xmls) {
+    function rimetti(n, xmls, valori) {
       const g = gruppi[n];
       originale(n);
+      g.valori = valori || {};
       const vecchi = g.ora.flatMap(paragrafiDi);
       if (g.ora.length) marca(n);
       const posto = segnaposto.get(n);
