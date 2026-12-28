@@ -384,7 +384,7 @@
     const dove = Math.max(1, rigaOra());
     const verso = mostrata ? '' : tipo;
     if (!presenta(verso, { riga: dove })) { avviso('Questo file adesso non è valido: le voci tornano quando è a posto.'); return; }
-    tieni({ comeTesto: verso ? undefined : true });
+    tieni({ comeTesto: verso ? (file.comeTesto ? false : undefined) : true });
   }
   function mostraNellaForma(da, a) { if (forma) forma.mostra(da, a); }
   function vaiARiga(n) {
