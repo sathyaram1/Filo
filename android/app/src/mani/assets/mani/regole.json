@@ -28,10 +28,6 @@
       ],
       "pezzi": ["play store", "galaxy store", "appgallery", "app store", "f-droid", "aurora store", "aptoide", "apkpure", "uptodown", "installazione app", "programma di installazione", "package installer"]
     },
-    "SALUTE": {
-      "app": ["com.google.android.apps.fitness", "com.google.android.apps.healthdata", "com.sec.android.app.shealth", "com.fitbit", "com.huawei.health", "com.xiaomi.wearable", "com.withings", "com.flo", "org.iggymedia.periodtracker", "com.clue", "com.headspace", "com.calm"],
-      "pezzi": ["salute", "health", "asl", "ats", "ausl", "ulss", "fascicolo sanitario", "medico", "farmacia", "ospedale", "referti", "diabete", "ciclo", "mestruale", "terapia", "psicologo"]
-    },
     "INCONTRI": {
       "app": [
         "com.tinder", "com.bumble", "co.hinge.app", "com.okcupid", "com.badoo", "com.grindrapp", "com.pof", "com.match", "com.meetic", "com.ftw_and_co.happn", "com.happn", "com.ftwandco.happn", "com.once", "com.feeld", "com.jackd", "com.planetromeo",
