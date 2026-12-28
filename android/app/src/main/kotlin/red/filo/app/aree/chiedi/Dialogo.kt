@@ -272,7 +272,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
             val resta = argomenti.optString(RESTA).trim()
             argomenti.remove(RESTA)
             val nome = blocco.getString("name")
-            val esito = scegli(nome, argomenti, resta)
+            val esito = scegli(nome, argomenti, resta, diAltriQui)
             if (esito != null && (!esito.riuscita || resta.isNotEmpty() || azione(nome)?.costo == Costo.IN_CHAT)) dati = dati.copy(daDire = true)
             esito(blocco.getString("id"), inBusta(esito?.perIlModello ?: "Aspetta il sì dell'utente.", qui.contesto.codice("esito")), esito?.riuscita ?: true)
         }.also { salva(dati) }
