@@ -168,7 +168,31 @@ test('contratto con testata, commento e tabella: seleziono tutto, leggo il comme
   await expect(page.locator('td')).toHaveText(['Canone', '750,50']);
 });
 
-test('la firma disegnata si trova nella copia da mandare', async ({ app }) => {
+test('corretta una riga di un contratto ricevuto, il correttore manda a un modello quella e non il resto', async ({ app }) => {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      models: { [C.ACTIONS.SPELLCHECK_SEMANTIC]: 'deepseek-flash', [C.ACTIONS.SPELLCHECK_CONTEXT]: 'deepseek-flash' },
+      featureFlags: { spellcheck: true, spellcheckContext: true }, correttore: { modelloErrori: true },
+    });
+    globalThis.__mandato = [];
+    const finto = async ({ messages }) => { globalThis.__mandato.push(JSON.stringify(messages)); return { text: 'NIENTE', model: 'finto', provider: 'openrouter', costEur: 0, usage: {} }; };
+    globalThis.SN_PROVIDERS.completeWithFallback = finto;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
+  });
+  const page = await apri(app, nuovoFile('contratto.docx', docx(['Il compenso riservatissimo resta fra le parti.', 'La consegna avviene entro trenta giorni', 'Penale segretissima di mille euro.'])));
+  await page.locator('.dc-p').nth(1).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' lavorativi, salvo accordi diversi presi per tempo. ');
+  const mandato = () => app.evaluate(() => globalThis.__mandato.join('\n'));
+  await expect.poll(mandato, { timeout: 20_000 }).toContain('salvo accordi diversi');
+  // Il controllo ragionato arriva dopo quello rapido, quando chi scrive si ferma.
+  await expect.poll(() => app.evaluate(() => globalThis.__mandato.length), { timeout: 20_000 }).toBeGreaterThan(1);
+  expect(await mandato()).not.toMatch(/riservatissimo|segretissima/);
+});
+
+test('la firma disegnata si trova nella copia da mandare',async ({ app }) => {
   const page = await apri(app, nuovoFile('modulo.docx', docx(['Domanda', 'Firma ______________________'])));
   await firma(page);
   const copia = await apri(app, await salvaCopia(app, page), page);
