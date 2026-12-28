@@ -8,7 +8,7 @@
 
   P.aiuto = ({
     PROMPTS, esterno, SEZIONE_SICUREZZA_AIUTO, SEGNALAZIONE_SENZA_PERSONA, VALUTA_MAX_CARATTERI, memoriaImbustata, STILE_RISPOSTE,
-    CONTI_IN_CHAT,
+    CONTI_IN_CHAT, PRINCIPI,
   }) => {
   function filoContesto() {
     if (!global.SN_FILO_CONTESTO && typeof require === 'function') require('./filoContesto.js');
