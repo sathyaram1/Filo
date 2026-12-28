@@ -200,6 +200,7 @@ class RegistroTest {
             app("Hai speso 42 euro da Bar Finto", pacchetto = "it.bancafinta.app", app = "Banca Finta") to Riservata.BANCA,
             app("Pagamento inviato a Ugo Inventato", pacchetto = "finta.wallet", app = "Wallet Finto") to Riservata.PAGAMENTI,
             app("Il referto di Ada è pronto", pacchetto = "finta.referti", app = "Referti Finti") to Riservata.SALUTE,
+            app("Hai dormito 5 ore e 12 minuti", pacchetto = "com.fitbit.FitbitMobile", app = "Fitbit") to Riservata.SALUTE,
             app("Prelievo di 200 euro in via Roma", titolo = "InfoBanca", pacchetto = "finta.sms", app = "Messaggi", sms = true) to Riservata.BANCA,
             app("Addebito di 12 euro sulla tua carta", titolo = "+39 333 0000000", pacchetto = "finta.sms", app = "Messaggi", sms = true) to Riservata.BANCA,
             app("Il suo referto è disponibile", titolo = "ASL Finta", pacchetto = "finta.sms", app = "Messaggi", sms = true) to Riservata.SALUTE,
