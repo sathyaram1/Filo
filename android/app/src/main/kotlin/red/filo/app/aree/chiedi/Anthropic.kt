@@ -38,10 +38,9 @@ internal sealed interface Arrivo {
     /** Cosa è costato leggere la domanda: arriva prima delle parole. */
     data class Letta(val uso: Uso) : Arrivo
     data class Testo(val testo: String) : Arrivo
-    data class Cerca(val cosa: String) : Arrivo
 
-    /** Ha davanti pagine di altri. */
-    data object HaLetto : Arrivo
+    /** Ha fatto una ricerca sul web, che si paga. */
+    data object Cerca : Arrivo
     data class Fonte(val indirizzo: String) : Arrivo
 
     /** [contenuto]: i blocchi interi e com'erano, da ridare se la conversazione continua con l'esito di un'azione. */
