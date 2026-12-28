@@ -309,7 +309,7 @@
       scrive: ['rifiutoModello.enabled'],
       aiuto: 'true | false (la riga sotto un rifiuto, in ogni chat: dice se il limite è di Filo o del modello in uso, offre «Segnala» e, se è del modello, il bottone per cercare su Google le parole dell\'utente o aprire l\'indirizzo che ha scritto)',
       costo: 1,
-      keys: ['rifiuto_modello', 'bottone sotto i rifiuti', 'uscita dai rifiuti', 'rifiuti del modello', 'cerca su google sotto i rifiuti',
+      keys: ['rifiuto_modello', 'riga sotto i rifiuti', 'riga sotto un rifiuto', 'bottone sotto i rifiuti', 'uscita dai rifiuti', 'rifiuti del modello', 'cerca su google sotto i rifiuti',
         'rifiutomodello', 'rifiutomodello.enabled'],
       build(v) {
         const b = parsePrefBool(v);
