@@ -66,7 +66,7 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
         }
         val motivo = when {
             lavoro -> "La gestisce la tua azienda"
-            riservata == Riservata.SALUTE -> Gruppo.SALUTE.motivo
+            riservata == Riservata.SALUTE -> "È un'app di salute"
             else -> gruppo?.motivo?.ifEmpty { null }
         }
         return Giudizio(scelte[pacchetto] ?: Scelta.MAI.takeIf { motivo != null }, motivo = motivo)
