@@ -220,7 +220,7 @@
         const nome = D && D.esiste(id) ? D.nome(id) : id;
         const b = D ? D.bloccoDellAzione(a) : null;
         if (b !== null) return b ? `«${nome}» resta dov'è: l'uso non la sposta più` : `«${nome}» torna a spostarsi con l'uso`;
-        return `«${nome}» ora sta${doveDellIcona(a) || 'al suo nuovo posto'}`;
+        return `«${nome}» ora sta ${doveDellIcona(a) || 'al suo nuovo posto'}`;
       },
     },
     // ── il pannello di destra delle app di Filo a parole (#1433) ──────────────
