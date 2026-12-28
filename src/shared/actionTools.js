@@ -305,9 +305,9 @@
         const P = global.SN_PANNELLI_APP;
         const cat = P ? P.catalogo('editor') : null;
         const ids = cat ? cat.elementi.map((e) => e.id).join(', ') : '';
-        return 'il pannello a destra dell\'Editor: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento' + (ids ? ` (${ids})` : '') + '.';
+        return 'il pannello a destra dell\'Editor: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento' + (ids ? ` (${ids})` : '') + '. operazione foto: modifica la foto aperta, o l\'ultima della chat, con la richiesta dell\'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).';
       },
-      properties: { operazione: S(), elemento: S() }, required: ['operazione'],
+      properties: { operazione: S(), elemento: S(), richiesta: S() }, required: ['operazione'],
     },
 
     // ── promemoria ──

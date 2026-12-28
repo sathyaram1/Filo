@@ -1902,16 +1902,9 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .dash-bubble-rif .dash-file-chip:focus-visible { background: rgba(var(--sn-accent-rgb), 0.3); }
 .dash-bubble-rif .dash-rif-anteprima { left: auto; right: 0; }
 
-.dash-lightbox {
-  position: fixed; inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-  display: none; align-items: center; justify-content: center;
-  cursor: zoom-out; z-index: 1000;
-}
-.dash-lightbox.open { display: flex; }
-/* Con gli strumenti della foto bloccati aperti (#2347) la foto si fa da parte: nessun pezzo resta sotto il pannello. */
-.dash-lightbox { padding-right: var(--pd-spinta, 0px); box-sizing: border-box; }
-.dash-lightbox img { max-width: calc(95vw - var(--pd-spinta, 0px)); max-height: 95vh; border-radius: 8px; }
+/* La foto ingrandita: il resto lo disegna il lettore (fotoRitocco.css). */
+.dash-lightbox { position: fixed; inset: 0; display: none; z-index: 1000; }
+.dash-lightbox.open { display: block; }
 
 /* Le scelte a livelli nell'intervista, autonomia (#1188) e privacy (#1589): i livelli come pillole con le tacche di
    una carica; sotto, la frase del livello su cui si passa (o di quello scelto). */

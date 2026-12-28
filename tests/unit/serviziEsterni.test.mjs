@@ -32,6 +32,7 @@ const DATI_DI_TERZI = { cartella: 'src/vendor/', perche: 'regole e licenze impac
 const NON_DI_RETE = [
   { host: /^www\.w3\.org$/, perche: 'nome di spazio di SVG e XHTML' },
   { host: /^ns\.adobe\.com$/, perche: 'nome di spazio dei metadati XMP' },
+  { host: /^(cv\.)?iptc\.org$/, perche: 'nomi della dichiarazione d’origine scritta nei metadati di una foto (#3489)' },
   { host: /^(localhost|127\.0\.0\.1|\[::1\])$/, perche: 'il computer stesso' },
   { host: /\*/, perche: 'filtro di indirizzi di Electron' },
 ];
@@ -134,15 +135,14 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/dashboard/dashboard.chat.js', funzione: 'rendiMessaggi', testo: 'img.src = src;', perche: 'le foto mandate in chat, data: filtrati prima' },
   { file: 'src/pages/dashboard/dashboard.invio.js', funzione: 'bollaUtente', testo: 'img.src = src;', perche: 'le immagini del messaggio appena scritto, data: incollati o trascinati' },
   { file: 'src/pages/dashboard/dashboard.casella.js', funzione: 'renderImagePreviews', testo: 'img.src = dataUrl;', perche: 'le immagini incollate in attesa di partire, data:' },
-  { file: 'src/pages/dashboard/dashboard.casella.js', funzione: 'openLightbox', testo: ".src = src;", perche: 'l’ingrandimento di un’immagine della chat già a schermo' },
   { file: 'src/pages/security/security-appunti.js', funzione: 'renderClipboard', testo: 'thumb.src = entry.dataUrl;', perche: 'la cronologia degli appunti: le immagini copiate, data:' },
   { file: 'src/pages/manage/manageImmagini.js', funzione: 'caricaImmagine', testo: 'img.src = dataUrl;', perche: 'l’allegato decifrato dal main, data:' },
   { file: 'src/shared/immaginiRisposta.js', funzione: 'html', testo: '<img class="filo-galleria-img" src="', perche: 'la copia locale di un’immagine della risposta (filo://icone/ o data:): srcSicuro non lascia passare altro' },
   { file: 'src/pages/manage/manageImmagini.js', funzione: 'openLightbox', testo: 'mgLightboxImg.src = src;', perche: 'l’ingrandimento di un’anteprima già a schermo' },
   { file: 'src/shared/immaginiChat.js', funzione: 'apri', testo: 'img.src = url;', perche: 'un’immagine della chat che il sistema non apre da solo (svg): un blob: fatto lì sopra dai suoi byte' },
-  { file: 'src/pages/editor/editor-foto.js', funzione: 'mostra', testo: "if (img.getAttribute('src') !== voluto) img.src = voluto;", servizio: 'immagini-nei-documenti' },
-  { file: 'src/shared/fotoVista.js', funzione: 'mostra', testo: "if (img.getAttribute('src') !== voluto) img.src = voluto;", perche: 'la foto aperta: l’anteprima ritoccata (blob:) o l’indirizzo che la pagina le aveva già dato (la foto della chat, filo://icone/ o data:; il blob: della pagina delle foto)' },
-  { file: 'src/pages/foto/foto.js', funzione: 'carica', testo: 'img.src = url;', perche: 'la foto da ritoccare: un blob: dei byte che il main consegna col gettone (o il loro data:)' },
+  { file: 'src/pages/editor/editor-foto.js', funzione: 'uscita', testo: 'img.src = voluto;', servizio: 'immagini-nei-documenti' },
+  { file: 'src/pages/editor/editor-foto.js', funzione: 'rimettiInPari', testo: 'img.src = voluto;', servizio: 'immagini-nei-documenti' },
+  { file: 'src/shared/fotoVista.js', funzione: 'apri', testo: 'img.src = url || src;', perche: 'la foto aperta: l’anteprima ritoccata (blob:) o l’indirizzo che la pagina le aveva già dato (la foto della chat, filo://icone/ o data:; il blob: della pagina delle foto)' },
   { file: 'src/shared/fotoRitocco.js', funzione: 'daImmagine', testo: 'im.src = url;', perche: 'un blob: fatto lì sopra dai byte della foto, per gli SVG che non diventano bitmap' },
   { file: 'src/shared/confirmUi.js', funzione: 'allegatiIn', testo: 'img.src = v.anteprima;', perche: 'la miniatura di un allegato di segnalazione, un data:image controllato sopra' },
 ];

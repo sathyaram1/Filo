@@ -435,6 +435,7 @@ module.exports = function register(on, ctx) {
 
   on(MSG.PUSH_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, msg.entry)) return vietato;
+    if (msg.cattura && msg.entry && msg.entry.type === 'image') require('../catture').segna(msg.entry.dataUrl, msg.cattura.dati);
     return inCronologia(msg.entry, sender, msg.via);
   });
 

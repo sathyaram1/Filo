@@ -1,44 +1,80 @@
-// Il ritocco di una foto aperta (#2347): la sessione (sorgente, storia, anteprima, ritaglio sopra la foto, copia e
-// salvataggio) e gli strumenti dell'app `foto` del pannello di destra. Le mosse sono dati in src/shared/fotoModifiche.js.
-// Chi apre una foto dà dove mostrarla; l'originale non si tocca mai.
+// La sessione di una foto aperta (#2347, #3489): sorgente, storia, strumento acceso, anteprima dal vivo e copia che esce.
+// Disegna fotoDisegno.js, i gesti sulla foto stanno in fotoPiano.js, la colonna in fotoColonna.js.
+// L'originale non si tocca mai, e la foto che la pagina mostra è già quella che uscirebbe.
 
 (function (global) {
   'use strict';
 
   const F = () => global.SN_FOTO_MODIFICHE;
-  // L'anteprima non serve più fitta dello schermo; la copia esce sempre alla misura vera.
-  const TETTO_ANTEPRIMA = 2400;
+  // L'anteprima di un gesto non serve più fitta dello schermo; la copia esce sempre alla misura vera.
+  const TETTO_ANTEPRIMA = 2000;
+  // Fermi per questo tempo, la copia si prepara: in mezzo a un gesto toglierebbe fluidità al cursore.
+  const QUIETE_MS = 220;
+  const STRUMENTI = Object.freeze(['ritaglia', 'segna', 'copri', 'linea']);
+  const RICORDO = 'filo_foto_strumenti';
+  const FRASE_ILLEGGIBILE = 'Non riesco a leggere questa foto: gli strumenti restano spenti. Se viene da un iPhone, salvala prima in JPG';
 
-  const svg = (inner, n = 16) => (global.SN_ICONS_UTIL && global.SN_ICONS_UTIL.wrap ? global.SN_ICONS_UTIL.wrap(inner, { size: n }) : '');
-  const daLibreria = (nome, n = 16) => (global.SN_ICONS && global.SN_ICONS[nome] ? global.SN_ICONS[nome](n) : '');
-  const DISEGNI = {
-    ruotaSx: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
-    ruotaDx: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
-    specchiaH: '<path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 3v2M12 9v2M12 15v2M12 21v-1"/>',
-    specchiaV: '<path d="m7 3 5 5 5-5H7"/><path d="m7 21 5-5 5 5H7"/><path d="M3 12h2M9 12h2M15 12h2M21 12h-1"/>',
-    ritaglia: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
-    luce: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-    colore: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
-  };
-  function icona(nome, n = 16) {
-    if (DISEGNI[nome]) return svg(DISEGNI[nome], n);
-    return daLibreria({ filtri: 'filter', modifiche: 'undo', esporta: 'download', indietro: 'undo', avanti: 'redo', ripristina: 'retry', copia: 'copy' }[nome] || nome, n);
+  // ── chi ascolta: la colonna e le proposte restano gli stessi nodi, la sessione cambia sotto di loro ──
+  let attiva = null;
+  const ascoltatori = new Set();
+  let annuncio = 0;
+  // Con una foto in mano Ctrl+Z è suo: senza questo segno il content script tornerebbe alla pagina di prima (content.js).
+  const segnaTasti = () => { if (attiva) document.documentElement.dataset.filoFoto = 'aperta'; else delete document.documentElement.dataset.filoFoto; };
+  function annunciaOra() { annuncio = 0; segnaTasti(); for (const f of [...ascoltatori]) { try { f(attiva); } catch (e) { console.warn('[Filo] foto', e); } } }
+  function annuncia() { if (!annuncio) { annuncio = 1; queueMicrotask(annunciaOra); } }
+  function ascolta(f) { ascoltatori.add(f); return () => ascoltatori.delete(f); }
+
+  // Le foto con una versione ancora da finire: chiudendo la scheda il main le aspetta (tabs/chiusuraConCaselle.js), o sul
+  // disco resterebbe la copia senza l'ultima copertura.
+  const incompiute = new Set();
+  let detto = false;
+  function incompiuta(finisci, si) {
+    if (si) incompiute.add(finisci); else incompiute.delete(finisci);
+    if (detto === incompiute.size > 0) return;
+    detto = !detto;
+    const MSG = global.SN_MSG && global.SN_MSG.MSG;
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CASELLE_IN_SOSPESO, inSospeso: detto, motivo: 'foto' })).catch(() => {}); } catch (_) {}
+  }
+  try {
+    chrome.runtime.onMessage.addListener((m) => { if (m && m.type === global.SN_MSG.MSG.FOTO_FINISCI) for (const f of [...incompiute]) f(); });
+  } catch (_) {}
+
+  // Il menu del tasto destro prende la foto da ciò che si vede: prima si fa finire (content/content.js).
+  document.addEventListener('filo-foto-finisci', () => { if (attiva) attiva.finisci(); });
+
+  // Su Mac Cmd+Z lo vede prima la barra dei menu, che chiede qui (main/menu.js): vero se era per una foto.
+  let annullaPagina = null;
+  const inCampo = (t) => !!(t && t.closest && t.closest('input:not([type="range"]), textarea, select'));
+  function daMenu(verso) {
+    if (inCampo(document.activeElement)) return false;
+    return !!(annullaPagina && annullaPagina(verso)) || !!(attiva && attiva.daTasto(verso));
   }
 
-  // Ogni pagina ha il suo avviso (opts.avviso); senza, il riquadro comune delle pagine di Filo.
   let avvisoPagina = null;
-  const avviso = (t) => {
+  const avviso = (t, opzioni) => {
     try {
-      if (avvisoPagina) avvisoPagina(t);
-      else if (global.SN_POPUP && global.SN_POPUP.showToast) global.SN_POPUP.showToast(t);
+      if (avvisoPagina) avvisoPagina(t, opzioni);
+      else if (global.SN_POPUP && global.SN_POPUP.showToast) global.SN_POPUP.showToast(t, opzioni);
     } catch (_) {}
   };
 
-  // ── chi ascolta: gli strumenti del pannello restano gli stessi nodi, la sessione cambia sotto di loro ──
-  let attiva = null;
-  const ascoltatori = new Set();
-  function annuncia() { for (const f of ascoltatori) { try { f(attiva); } catch (_) {} } }
-  function ascolta(f) { ascoltatori.add(f); return () => ascoltatori.delete(f); }
+  // L'ultima forma, il colore e lo spessore usati valgono per la foto dopo, in qualunque pagina.
+  const ricordo = { forma: 'freccia', colore: '#e5352b', spessore: 'medio', tinta: '#111111' };
+  function ricorda(parti, scrivi = true) {
+    const M = F();
+    if (M.FORME.some((f) => f.id === parti.forma)) ricordo.forma = parti.forma;
+    if (/^#[0-9a-f]{6}$/i.test(parti.colore || '')) ricordo.colore = parti.colore.toLowerCase();
+    if (/^#[0-9a-f]{6}$/i.test(parti.tinta || '')) ricordo.tinta = parti.tinta.toLowerCase();
+    if (M.SPESSORI.some((s) => s.id === parti.spessore)) ricordo.spessore = parti.spessore;
+    if (scrivi) { try { Promise.resolve(chrome.storage.local.set({ [RICORDO]: { ...ricordo } })).catch(() => {}); } catch (_) {} }
+    annuncia();
+  }
+  let ricordoLetto = false;
+  function leggiRicordo() {
+    if (ricordoLetto) return;
+    ricordoLetto = true;
+    try { Promise.resolve(chrome.storage.local.get(RICORDO)).then((r) => ricorda((r && r[RICORDO]) || {}, false)).catch(() => {}); } catch (_) {}
+  }
 
   // La pagina legge da sé solo le copie locali (data:, blob:, filo:); una foto del web (incollata nell'Editor) la scarica
   // il main, che il sito non respinge come farebbe con la pagina.
@@ -54,6 +90,8 @@
     if (!r || !r.ok || !r.dataUrl) throw new Error('foto non leggibile');
     return (await fetch(r.dataUrl)).blob();
   }
+  // Il file dice dove è stata scattata: com'è non deve uscire.
+  const diceDove = ({ meta }) => !!(meta && (meta.gps || meta.gpsNascosta));
   // Un SVG non diventa una bitmap da solo: passa da un <img>, che il canvas disegna allo stesso modo.
   async function daImmagine(blob) {
     const url = URL.createObjectURL(blob);
@@ -64,175 +102,299 @@
       return { width: im.naturalWidth || 300, height: im.naturalHeight || 150, im };
     } finally { setTimeout(() => URL.revokeObjectURL(url), 60000); }
   }
-  async function caricaBitmap(src) {
-    const blob = await byteDi(src);
-    if (!/^image\//i.test(blob.type || '') && blob.type) throw new Error('non è una foto');
+  async function carica(src) {
+    let blob = await byteDi(src);
+    if (blob.type && !/^image\//i.test(blob.type)) throw new Error('non è una foto');
+    const byte = new Uint8Array(await blob.arrayBuffer());
+    const meta = (global.SN_FOTO_METADATI && global.SN_FOTO_METADATI.leggi(byte)) || {};
+    // Il tipo scritto nei byte vince su quello dichiarato: un JPG chiamato .png deve restare un JPG.
+    if (meta.tipo && meta.tipo !== blob.type) blob = new Blob([byte], { type: meta.tipo });
     let bitmap = null;
-    try { bitmap = await createImageBitmap(blob); } catch (_) {
-      const d = await daImmagine(blob);
-      bitmap = d.im;
-      bitmap.width = d.width;
-      bitmap.height = d.height;
+    try { bitmap = await createImageBitmap(blob); } catch (_) { bitmap = await daImmagine(blob); }
+    const lato = Math.max(bitmap.width, bitmap.height);
+    let base = bitmap;
+    if (lato > TETTO_ANTEPRIMA && !bitmap.im) {
+      const k = TETTO_ANTEPRIMA / lato;
+      base = await createImageBitmap(bitmap, { resizeWidth: Math.round(bitmap.width * k), resizeHeight: Math.round(bitmap.height * k), resizeQuality: 'medium' });
     }
-    return { bitmap, tipo: blob.type || 'image/png' };
+    return { blob, bitmap, base, meta, tipo: blob.type || 'image/png' };
   }
 
-  // La foto girata, specchiata, regolata e (se chiesto) ritagliata, su un canvas. `maxLato` la rimpicciolisce.
-  function rendi(bitmap, s, { maxLato = 0, senzaRitaglio = false } = {}) {
-    const M = F();
-    const p = M.normalizza(s);
-    const o = M.misureOrientate(bitmap.width, bitmap.height, p);
-    const scala = maxLato ? Math.min(1, maxLato / Math.max(o.w, o.h)) : 1;
-    const ow = Math.max(1, Math.round(o.w * scala));
-    const oh = Math.max(1, Math.round(o.h * scala));
-    const tela = document.createElement('canvas');
-    tela.width = ow; tela.height = oh;
-    const ctx = tela.getContext('2d');
-    const posa = () => {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.translate(ow / 2, oh / 2);
-      ctx.scale(p.specchioH ? -1 : 1, p.specchioV ? -1 : 1);
-      ctx.rotate((p.rot * Math.PI) / 180);
-      const dw = bitmap.width * scala;
-      const dh = bitmap.height * scala;
-      ctx.drawImage(bitmap, -dw / 2, -dh / 2, dw, dh);
-    };
-    ctx.filter = M.filtroCanvas(p);
-    posa();
-    ctx.filter = 'none';
-    const vel = M.velaturaCalore(p);
-    if (vel) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = 'soft-light';
-      ctx.fillStyle = vel.colore;
-      ctx.fillRect(0, 0, ow, oh);
-      // La velatura non colora il trasparente: la forma resta quella della foto.
-      ctx.globalCompositeOperation = 'destination-in';
-      posa();
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    if (senzaRitaglio || !p.ritaglio) return tela;
-    const r = p.ritaglio;
-    const x = Math.round(r.x * ow);
-    const y = Math.round(r.y * oh);
-    const w = Math.max(1, Math.min(ow - x, Math.round(r.w * ow)));
-    const h = Math.max(1, Math.min(oh - y, Math.round(r.h * oh)));
-    const fuori = document.createElement('canvas');
-    fuori.width = w; fuori.height = h;
-    fuori.getContext('2d').drawImage(tela, x, y, w, h, 0, 0, w, h);
-    return fuori;
-  }
-
-  const comeBlob = (tela, tipo) => new Promise((ok, no) => tela.toBlob((b) => (b ? ok(b) : no(new Error('foto non creata'))), tipo, 0.92));
-  const comeDataUrl = (blob) => new Promise((ok, no) => {
-    const fr = new FileReader();
-    fr.onload = () => ok(String(fr.result || ''));
-    fr.onerror = () => no(fr.error);
-    fr.readAsDataURL(blob);
-  });
-
-  // opts: { src, nome?, mostra(url, { ritaglio }) → la pagina mette l'anteprima dove si vede la foto,
-  //         bersaglio() → l'elemento che mostra la foto (il ritaglio gli si posa sopra),
-  //         salvaQui?(dataUrl, { originale }) → la foto modificata torna al suo posto (l'Editor), a ogni passo finito }
+  // opts: { src (o la sua promessa), nome?, storia? (salvata),
+  //         mostra(url) → la pagina mette quella foto dove la si vede ('' = la foto com'era),
+  //         bersaglio() → l'<img> che la mostra; misura?(w, h) → la forma che la foto sta per avere;
+  //         finestra?() → il rettangolo da cui la foto non deve uscire (il foglio che scorre); ospite? → dove sta il piano;
+  //         campo?() → lo spazio attorno, che gira la foto col ritaglio aperto; area?() → dove sta l'originale tenendo premuto;
+  //         conserva?(storia) → i passi, a ogni cambio; uscita?({ blob, w, h, originale, storia }) → la copia pronta;
+  //         passo?(delta) → 0 un passo nuovo, altrimenti di quanti si è tornati o avanzati;
+  //         tocca?(verso) → false se Ctrl+Z spetta ad altro (il testo dell'Editor); esci?() → Esc senza niente di acceso;
+  //         scoperti?() → { nomi, copri } dei dati personali che si leggono ancora; copiata?() }
   function sessione(opts) {
     const M = F();
-    let storia = M.storia(M.iniziale());
+    let storia = M.storiaSalvata(opts.storia) || M.storia(M.iniziale());
     let prova = null;
-    let bitmap = null;
-    let tipo = 'image/png';
+    let anteprima = null;
+    let bozza = null;
+    let strumento = '';
+    let scelto = null;
+    let tieni = false;
+    let foto = null;
     let chiusa = false;
-    let urlAnteprima = '';
     let rendering = 0;
-    let ritaglio = null;
-    let overlay = null;
-    let salvaTimer = null;
+    let quiete = null;
+    let salva = null;
+    let cache = null;
+    let coda = Promise.resolve();
+    let url = '';
+    let urlDi = '';
+    let pulita = '';
+    let guasta = false;
+    let api = null;
+    let piano = null;
     const nome = String(opts.nome || '');
-    if (typeof opts.avviso === 'function') avvisoPagina = opts.avviso;
+    avvisoPagina = typeof opts.avviso === 'function' ? opts.avviso : null;
+    leggiRicordo();
 
-    const stato = () => prova || M.corrente(storia);
+    const chiave = (s) => JSON.stringify(s);
+    const corrente = () => M.corrente(storia);
+    const intera = () => !!bozza;
+    function vista() {
+      if (tieni) return M.iniziale();
+      if (anteprima) return anteprima;
+      if (bozza) return M.normalizza({ ...corrente(), angolo: bozza.angolo });
+      return prova || corrente();
+    }
 
+    // ── disegnare: la tela dal vivo durante un gesto, la foto vera appena è pronta ──
     function mostra() {
-      if (chiusa || !bitmap || rendering) return;
-      rendering = requestAnimationFrame(async () => {
-        rendering = 0;
-        if (chiusa) return;
-        // Senza modifiche si vede la foto vera, non una sua copia ridisegnata: '' vuol dire «rimetti l'originale».
-        if (!ritaglio && M.eOriginale(stato())) {
-          try { opts.mostra && opts.mostra('', { ritaglio: false }); } catch (_) {}
-          return;
-        }
-        const lato = Math.min(TETTO_ANTEPRIMA, Math.round(Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1)));
-        const tela = rendi(bitmap, stato(), { maxLato: lato, senzaRitaglio: !!ritaglio });
-        let blob = null;
-        try { blob = await comeBlob(tela, 'image/png'); } catch (_) { return; }
-        if (chiusa) return;
-        const prima = urlAnteprima;
-        urlAnteprima = URL.createObjectURL(blob);
-        try { opts.mostra && opts.mostra(urlAnteprima, { ritaglio: !!ritaglio }); } catch (_) {}
-        if (prima) setTimeout(() => URL.revokeObjectURL(prima), 2000);
-        if (ritaglio) requestAnimationFrame(posaOverlay);
-      });
+      if (chiusa || !foto || rendering) return;
+      rendering = requestAnimationFrame(disegna);
     }
-
-    // L'Editor tiene la foto modificata nel documento: si riscrive a gesto finito, non a ogni tacca di un cursore.
-    function salvaAlPosto() {
-      if (!opts.salvaQui || chiusa) return;
-      clearTimeout(salvaTimer);
-      salvaTimer = setTimeout(async () => {
-        if (chiusa && !opts.salvaQui) return;
-        try {
-          const blob = await esporta();
-          opts.salvaQui(await comeDataUrl(blob), { originale: M.eOriginale(M.corrente(storia)) });
-        } catch (_) {}
-      }, 120);
+    function disegna() {
+      rendering = 0;
+      if (chiusa || !foto || attiva !== api) return;
+      const s = vista();
+      const ferma = !tieni && !prova && !anteprima && !intera();
+      const k = chiave(corrente());
+      const o = intera() ? M.misureOrientate(foto.bitmap.width, foto.bitmap.height, s) : M.areaRitaglio(foto.bitmap.width, foto.bitmap.height, s);
+      if (!tieni) { try { opts.misura && opts.misura(o.w, o.h); } catch (_) {} }
+      if (piano) piano.disegna(s, { viva: !(ferma && urlDi === k), intera: intera(), tieni, w: o.w, h: o.h });
+      if (ferma && urlDi !== k) prepara();
     }
-
-    function cambiato({ salva = true } = {}) {
+    function prepara() {
+      clearTimeout(quiete);
+      quiete = setTimeout(posaFoto, QUIETE_MS);
+    }
+    // Finché la foto a schermo non è quella di adesso, chi la legge da lì (il menu del tasto destro) aspetta.
+    function segnaAttesa() {
+      const manca = !!foto && !guasta && urlDi !== chiave(corrente());
+      const img = opts.bersaglio && opts.bersaglio();
+      if (img && attiva === api) img.toggleAttribute('data-foto-attesa', manca || !!bozza);
+      if (opts.uscita) incompiuta(finisci, (manca && !(chiusa && !posa)) || (!!bozza && !chiusa));
+    }
+    // Vale la foto com'è adesso, gesti a metà compresi, e la sua copia è scritta.
+    async function finisci() {
+      lasciaStrumento();
+      subito();
+      for (let i = 0; i < 3 && foto && !guasta && urlDi !== chiave(corrente()); i++) {
+        clearTimeout(quiete);
+        await posaFoto();
+      }
+    }
+    let posa = null;
+    function posaFoto() {
+      if (chiusa || !foto) return Promise.resolve();
+      const k = chiave(corrente());
+      if (posa && posa.k === k) return posa.p;
+      const voce = { k };
+      voce.p = posaAdesso(corrente(), k, storia).finally(() => { if (posa === voce) posa = null; segnaAttesa(); });
+      posa = voce;
+      return voce.p;
+    }
+    async function posaAdesso(s, k, st) {
+      let r = null;
+      try { r = await uscita(); } catch (_) {
+        if (!guasta) avviso('Non sono riuscito a preparare la foto: annulla l\'ultima modifica e riprova');
+        guasta = true;
+        return;
+      }
+      guasta = false;
+      if (chiave(corrente()) !== k) return;
+      const originale = M.eOriginale(s);
+      const vecchia = url;
+      url = originale && (pulita || !diceDove(foto)) ? pulita : URL.createObjectURL(r.blob);
+      // La scrittura parte prima di mostrare: in una scheda che si chiude la foto non si decodifica più.
+      const scritta = Promise.resolve(opts.uscita && opts.uscita({ ...r, originale, storia: st })).catch(() => {});
+      try { opts.mostra && opts.mostra(url); } catch (_) {}
+      const img = opts.bersaglio && opts.bersaglio();
+      try { if (img && img.decode) await Promise.race([img.decode(), new Promise((ok) => setTimeout(ok, 1500))]); } catch (_) {}
+      if (vecchia && vecchia !== pulita) setTimeout(() => URL.revokeObjectURL(vecchia), 4000);
+      await scritta;
+      if (chiusa || chiave(corrente()) !== k) return;
+      urlDi = k;
       mostra();
-      if (salva) salvaAlPosto();
-      if (attiva === api) annuncia();
+      annuncia();
+    }
+    // La copia di adesso, una volta sola per stato e una alla volta: due foto da 12 megapixel insieme si fermano a vicenda.
+    function uscita() {
+      const s = corrente();
+      const k = chiave(s);
+      if (cache && cache.k === k && !cache.rotta) return cache.p;
+      const voce = { k, r: null, rotta: false };
+      voce.p = coda.catch(() => {}).then(() => global.SN_FOTO_USCITA.esporta({ bitmap: foto.bitmap, stato: s, blob: foto.blob, meta: foto.meta, tipo: foto.tipo }));
+      voce.p.then((r) => { voce.r = r; if (cache === voce) annuncia(); }, () => { voce.rotta = true; });
+      coda = voce.p;
+      cache = voce;
+      return voce.p;
     }
 
-    function metti(s) {
+    // ── la storia ──
+    function conserva() {
+      if (!opts.conserva) return;
+      clearTimeout(salva);
+      // Prima della copia: chi chiude aspetta lei (incompiuta), e i passi devono essere già scritti.
+      salva = setTimeout(subito, QUIETE_MS - 80);
+    }
+    function subito() {
+      if (!salva) return;
+      clearTimeout(salva);
+      salva = null;
+      try { opts.conserva(storia); } catch (_) {}
+    }
+    function cambiato() { mostra(); segnaAttesa(); if (attiva === api) annuncia(); }
+    // Le frecce della tastiera spostano un segno e lo posano dopo una pausa: chi legge lo stato lo vuole già posato.
+    const posato = () => { if (piano) piano.posaSpinta(); return corrente(); };
+    function metti(s, nomePasso = '') {
       prova = null;
+      anteprima = null;
       const prima = storia;
-      storia = M.aggiungi(storia, s);
-      cambiato({ salva: storia !== prima });
+      storia = M.aggiungi(storia, s, nomePasso);
+      if (storia !== prima) { conserva(); try { opts.passo && opts.passo(0); } catch (_) {} }
+      cambiato();
+      return storia !== prima;
     }
-    function provaStato(s) { prova = M.normalizza(s); cambiato({ salva: false }); }
-    function indietro() { prova = null; if (!M.puoIndietro(storia)) return; storia = M.indietro(storia); cambiato(); }
-    function avanti() { prova = null; if (!M.puoAvanti(storia)) return; storia = M.avanti(storia); cambiato(); }
-    function ripristina() { if (ritaglio) annullaRitaglio(); metti(M.iniziale()); }
+    const provaStato = (s) => { prova = s ? M.normalizza(s) : null; mostra(); };
+    const mostraAnteprima = (s) => { anteprima = s && !bozza ? M.normalizza(s) : null; mostra(); };
+    function muovi(st) {
+      prova = null;
+      anteprima = null;
+      if (bozza) { bozza = null; strumento = ''; }
+      const mosso = st.i !== storia.i;
+      const delta = st.i - storia.i;
+      storia = st;
+      if (scelto && !corrente()[scelto.campo].some((x) => x.id === scelto.id)) scelto = null;
+      if (mosso) { conserva(); try { opts.passo && opts.passo(delta); } catch (_) {} }
+      cambiato();
+      return mosso;
+    }
+    const indietro = () => { posato(); return muovi(M.indietro(storia)); };
+    const avanti = () => { posato(); return muovi(M.avanti(storia)); };
+    const vai = (i) => { posato(); return muovi(M.vai(storia, i)); };
+    function ripristina() { lasciaStrumento(); return metti(M.iniziale()); }
 
-    async function esporta() {
-      if (!bitmap) throw new Error('foto non pronta');
-      const t = M.tipoUscita(tipo);
-      return comeBlob(rendi(bitmap, M.corrente(storia)), t);
+    // ── gli strumenti sulla foto ──
+    function usa(id) {
+      const n = STRUMENTI.includes(id) ? id : '';
+      if (n === strumento) return;
+      if (piano) piano.finisciTesto();
+      const conBozza = n === 'ritaglia' || n === 'linea';
+      if (bozza && !conBozza) chiudiBozza();
+      if (conBozza && !bozza) bozza = { ritaglio: corrente().ritaglio || { x: 0, y: 0, w: 1, h: 1 }, angolo: corrente().angolo, prop: 0 };
+      strumento = n;
+      scelto = null;
+      cambiato();
+    }
+    function chiudiBozza() {
+      const b = bozza;
+      bozza = null;
+      metti({ ...corrente(), ritaglio: b.ritaglio, angolo: b.angolo });
+    }
+    // Lasciare uno strumento non perde niente: il ritaglio in corso vale com'è, e Ctrl+Z lo toglie.
+    function lasciaStrumento() {
+      if (piano) piano.finisciTesto();
+      if (bozza) chiudiBozza();
+      strumento = '';
+      scelto = null;
+      cambiato();
+    }
+    function bozzaRitaglio(parti) {
+      if (!bozza) return;
+      bozza = { ...bozza, ...parti };
+      if (bozza.prop && !parti.ritaglio) bozza.ritaglio = M.conProporzione(bozza.ritaglio, bozza.prop, aspetto(), 'centro');
+      mostra();
+      if (parti.prop !== undefined) annuncia();
+    }
+    function aspetto() { const o = M.misureOrientate(foto ? foto.bitmap.width : 1, foto ? foto.bitmap.height : 1, corrente()); return o.w / o.h; }
+    function scegli(v) {
+      const n = v && corrente()[v.campo] && corrente()[v.campo].some((x) => x.id === v.id) ? { campo: v.campo, id: v.id } : null;
+      if (chiave(n) === chiave(scelto)) return;
+      scelto = n;
+      cambiato();
+    }
+    // Girare col ritaglio aperto: prima vale il ritaglio, poi si riapre sul risultato.
+    function trasforma(fa, nomePasso) {
+      const riapri = !!bozza;
+      if (bozza) { chiudiBozza(); strumento = ''; }
+      metti(fa(corrente()), nomePasso);
+      if (riapri) usa('ritaglia');
     }
 
+    // ── l'uscita ──
+    async function comePng(r) {
+      if (r.blob.type === 'image/png') return r.blob;
+      const b = await createImageBitmap(r.blob);
+      const c = document.createElement('canvas');
+      c.width = b.width; c.height = b.height;
+      c.getContext('2d').drawImage(b, 0, 0);
+      return global.SN_FOTO_USCITA.comeBlob(c, 'image/png');
+    }
     async function copia() {
+      if (!foto) return false;
+      lasciaStrumento();
       try {
-        const png = await comeBlob(rendi(bitmap, M.corrente(storia)), 'image/png');
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-        avviso('Foto copiata');
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': uscita().then(comePng) })]);
+        avvisaUscita('Copiata');
         return true;
       } catch (_) {
         avviso('Non sono riuscito a copiare la foto: riprova');
         return false;
       }
     }
-
+    // Cosa è uscito, detto nel momento in cui esce.
+    function avvisaUscita(verbo) {
+      const s = corrente();
+      const r = cache && cache.r;
+      const inAppunti = verbo === 'Copiata';
+      const peso = r ? global.SN_FOTO_USCITA.peso(r.blob.size) : '';
+      const fatti = [];
+      // Negli appunti va un'immagine senza compressione: il peso promesso ce l'ha solo il file.
+      if (peso && !inAppunti) fatti.push(peso);
+      const dati = s.coperture.filter((c) => c.tipo).length;
+      const zone = s.coperture.length - dati;
+      if (dati) fatti.push(dati === 1 ? '1 dato coperto' : `${dati} dati coperti`);
+      if (zone) fatti.push(zone === 1 ? '1 zona coperta' : `${zone} zone coperte`);
+      if (foto.meta && foto.meta.gps) fatti.push(s.posizione ? 'con la posizione' : 'senza posizione');
+      let testo = fatti.length ? `${verbo}: ${fatti.join(', ')}` : verbo;
+      if (inAppunti && s.uscita.maxByte && peso) testo += `. Il file da ${peso} si prende trascinando la foto`;
+      const scoperti = opts.scoperti ? opts.scoperti() : null;
+      if (scoperti && scoperti.nomi) {
+        avviso(`${testo}. Si leggono ancora ${scoperti.nomi}`, { azione: { etichetta: 'Copri e ricopia', fa: async () => { scoperti.copri(); await copia(); } } });
+      } else avviso(testo);
+    }
     async function salvaCopia() {
+      if (!foto) return '';
+      lasciaStrumento();
       try {
-        const blob = await esporta();
-        const url = URL.createObjectURL(blob);
+        const { blob } = await uscita();
+        const u = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = M.nomeCopia(nome, blob.type);
+        a.href = u;
+        a.download = M.nomeCopia(nome, blob.type, corrente());
         document.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        setTimeout(() => URL.revokeObjectURL(u), 60000);
+        avvisaUscita('Salvata');
         return a.download;
       } catch (_) {
         avviso('Non sono riuscito a salvare la copia: riprova');
@@ -240,330 +402,157 @@
       }
     }
 
-    // ── il ritaglio: la foto intera girata, e sopra un riquadro con le maniglie ──
-    function aspetto() {
-      const o = M.misureOrientate(bitmap ? bitmap.width : 1, bitmap ? bitmap.height : 1, stato());
-      return o.w / o.h;
+    // Trascinata fuori la foto è un file vero (il campo di un sito, il desktop, la chat): lo prepara il main, prima che il
+    // gesto cominci, perché un trascinamento non aspetta.
+    let fuori = null;
+    function preparaFuori() {
+      if (!foto) return Promise.resolve(false);
+      const k = chiave(posato());
+      if (fuori && fuori.k === k) return fuori.p;
+      const MSG = global.SN_MSG && global.SN_MSG.MSG;
+      const p = uscita().then(async (r) => {
+        const e = await chrome.runtime.sendMessage({
+          type: MSG.FOTO_FILE, op: 'prepara', byte: new Uint8Array(await r.blob.arrayBuffer()),
+          nome: M.eOriginale(corrente()) && nome ? nome : M.nomeCopia(nome, r.blob.type, corrente()),
+        });
+        return (e && e.ok && e.gettone) || '';
+      }).catch(() => '').then((ok) => { if (!ok && fuori && fuori.k === k) fuori = null; return ok; });
+      fuori = { k, p };
+      return p;
     }
-    function avviaRitaglio() {
-      if (ritaglio || !bitmap) return;
-      ritaglio = { r: stato().ritaglio || { x: 0, y: 0, w: 1, h: 1 }, prop: 'libera' };
-      creaOverlay();
-      cambiato({ salva: false });
-    }
-    function proporzione(id) {
-      if (!ritaglio) avviaRitaglio();
-      if (!ritaglio) return;
-      const p = M.PROPORZIONI.find((x) => x.id === id) || M.PROPORZIONI[0];
-      ritaglio.prop = p.id;
-      if (p.r) ritaglio.r = M.conProporzione(ritaglio.r, p.r, aspetto(), 'centro');
-      posaOverlay();
-      if (attiva === api) annuncia();
-    }
-    function confermaRitaglio() {
-      if (!ritaglio) return;
-      const r = ritaglio.r;
-      togliOverlay();
-      ritaglio = null;
-      metti(M.ritaglia(M.corrente(storia), r));
-    }
-    function annullaRitaglio() {
-      if (!ritaglio) return;
-      togliOverlay();
-      ritaglio = null;
-      cambiato({ salva: false });
-    }
-    function togliRitaglio() { if (ritaglio) annullaRitaglio(); metti(M.ritaglia(M.corrente(storia), null)); }
-
-    function creaOverlay() {
-      overlay = document.createElement('div');
-      overlay.className = 'fr-ritaglio';
-      overlay.innerHTML = '<div class="fr-riquadro" data-maniglia="sposta">'
-        + ['n', 's', 'e', 'o', 'ne', 'no', 'se', 'so'].map((m) => `<span class="fr-maniglia fr-m-${m}" data-maniglia="${m}"></span>`).join('')
-        + '</div>';
-      overlay.addEventListener('pointerdown', inizia);
-      overlay.addEventListener('dblclick', (e) => { e.preventDefault(); confermaRitaglio(); });
-      document.body.appendChild(overlay);
-      document.addEventListener('keydown', tastiRitaglio, true);
-      window.addEventListener('resize', posaOverlay);
-      posaOverlay();
-    }
-    function togliOverlay() {
-      document.removeEventListener('keydown', tastiRitaglio, true);
-      window.removeEventListener('resize', posaOverlay);
-      if (overlay) overlay.remove();
-      overlay = null;
-    }
-    function tastiRitaglio(e) {
-      if (!ritaglio) return;
-      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); confermaRitaglio(); }
-      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); annullaRitaglio(); }
-    }
-    function posaOverlay() {
-      if (!overlay || !ritaglio) return;
-      const b = opts.bersaglio && opts.bersaglio();
-      const box = b ? b.getBoundingClientRect() : null;
-      if (!box || !box.width) { overlay.hidden = true; return; }
-      overlay.hidden = false;
-      Object.assign(overlay.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
-      const q = overlay.firstChild;
-      const r = ritaglio.r;
-      Object.assign(q.style, { left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` });
-    }
-    function inizia(e) {
-      const m = e.target && e.target.dataset && e.target.dataset.maniglia;
-      if (!m || e.button !== 0 || !ritaglio) return;
+    async function portaFuori(e) {
       e.preventDefault();
-      e.stopPropagation();
-      const box = overlay.getBoundingClientRect();
-      const r0 = { ...ritaglio.r };
-      const x0 = e.clientX;
-      const y0 = e.clientY;
-      const p = M.PROPORZIONI.find((x) => x.id === ritaglio.prop);
-      try { overlay.setPointerCapture(e.pointerId); } catch (_) {}
-      const muovi = (ev) => {
-        if (!ritaglio) return;
-        ritaglio.r = M.trascinaRitaglio(r0, m, (ev.clientX - x0) / box.width, (ev.clientY - y0) / box.height, p ? p.r : 0, aspetto());
-        posaOverlay();
-      };
-      const fine = () => {
-        overlay && overlay.removeEventListener('pointermove', muovi);
-        overlay && overlay.removeEventListener('pointerup', fine);
-        overlay && overlay.removeEventListener('pointercancel', fine);
-      };
-      overlay.addEventListener('pointermove', muovi);
-      overlay.addEventListener('pointerup', fine);
-      overlay.addEventListener('pointercancel', fine);
+      const MSG = global.SN_MSG && global.SN_MSG.MSG;
+      const gettone = await preparaFuori();
+      const r = gettone && await chrome.runtime.sendMessage({ type: MSG.FOTO_FILE, op: 'trascina', gettone }).catch(() => null);
+      if (r && r.ok) avvisaUscita('Portata fuori'); else avviso('Non sono riuscito a prendere la foto: riprova, o salvane una copia col tasto destro');
     }
 
-    // Annulla e Ripeti con la tastiera finché la foto è aperta: Ctrl+Z (Cmd+Z su Mac) non deve finire al foglio sotto.
+    // ── i tasti finché la foto è aperta: Ctrl+Z non deve finire al foglio sotto ──
+    function daTasto(verso) {
+      // Col ritaglio aperto Ctrl+Z lascia perdere quello che si stava facendo, non il passo prima.
+      if (verso === 'indietro' && bozza) { bozza = null; strumento = ''; cambiato(); return true; }
+      if (opts.tocca && opts.tocca(verso) === false) return false;
+      if (verso === 'indietro') indietro(); else avanti();
+      return true;
+    }
+    // Su Mac Cmd+C arriva dalla barra dei menu, senza tasto.
+    function copiato(e) {
+      if (attiva !== api || e.defaultPrevented || !foto || inCampo(e.target) || !global.getSelection().isCollapsed) return;
+      e.preventDefault();
+      copia();
+    }
     function tasti(e) {
-      if (attiva !== api || e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const t = e.target;
-      if (t && t.closest && t.closest('input:not([type="range"]), textarea')) return;
-      const k = String(e.key || '').toLowerCase();
-      if (k === 'z' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); indietro(); }
-      else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); e.stopPropagation(); avanti(); }
+      if (attiva !== api || e.defaultPrevented || !foto || inCampo(e.target)) return;
+      const k = String(e.key || '');
+      const fatto = () => { e.preventDefault(); e.stopPropagation(); };
+      if (e.altKey) return;
+      if (e.ctrlKey || e.metaKey) {
+        const l = k.toLowerCase();
+        const verso = l === 'z' && !e.shiftKey ? 'indietro' : ((l === 'z' && e.shiftKey) || l === 'y') ? 'avanti' : '';
+        if (verso) {
+          if (daTasto(verso)) fatto();
+        } else if (l === 'c' && !e.shiftKey && global.getSelection().isCollapsed) { fatto(); copia(); }
+        return;
+      }
+      if (k === 'Escape') {
+        if (strumento) { fatto(); lasciaStrumento(); }
+        else if (scelto) { fatto(); scegli(null); }
+        else if (opts.esci && opts.esci()) fatto();
+      } else if (k === 'Enter' && bozza) { fatto(); lasciaStrumento(); }
+      else if (piano && piano.tasto(k, e)) fatto();
     }
     document.addEventListener('keydown', tasti, true);
+    document.addEventListener('copy', copiato, true);
+    const uscendo = () => subito();
+    window.addEventListener('pagehide', uscendo);
 
-    function chiudi() {
+    // Rinuncia a mostrare e ai tasti senza perdere la storia: la riprende quando la foto torna scelta.
+    function sospendi() {
       if (chiusa) return;
-      if (ritaglio) annullaRitaglio();
-      chiusa = true;
-      document.removeEventListener('keydown', tasti, true);
-      if (rendering) cancelAnimationFrame(rendering);
-      if (urlAnteprima) setTimeout(() => URL.revokeObjectURL(urlAnteprima), 2000);
+      lasciaStrumento();
+      anteprima = null;
+      tieni = false;
+      subito();
+      if (foto && urlDi !== chiave(corrente())) { clearTimeout(quiete); posaFoto(); }
+      if (piano) piano.nascondi();
+      const img = opts.bersaglio && opts.bersaglio();
+      if (img) img.removeAttribute('data-foto-attesa');
       if (attiva === api) { attiva = null; annuncia(); }
     }
+    function chiudi() {
+      if (chiusa) return;
+      sospendi();
+      chiusa = true;
+      segnaAttesa();
+      document.removeEventListener('keydown', tasti, true);
+      document.removeEventListener('copy', copiato, true);
+      window.removeEventListener('pagehide', uscendo);
+      clearTimeout(quiete);
+      if (rendering) cancelAnimationFrame(rendering);
+      if (piano) piano.via();
+    }
 
-    const api = {
-      nome,
-      stato, metti, prova: provaStato, indietro, avanti, ripristina,
+    api = {
+      nome, opts,
+      stato: posato, vista, finisci, daTasto, metti, prova: provaStato, anteprima: mostraAnteprima, indietro, avanti, vai, ripristina, trasforma,
+      storia: () => storia,
       puoIndietro: () => M.puoIndietro(storia),
       puoAvanti: () => M.puoAvanti(storia),
-      modificata: () => !M.eOriginale(M.corrente(storia)),
-      pronta: () => !!bitmap,
-      misure: () => (bitmap ? M.misureOrientate(bitmap.width, bitmap.height, stato()) : null),
-      ritaglio: () => (ritaglio ? { ...ritaglio.r, prop: ritaglio.prop } : null),
-      avviaRitaglio, proporzione, confermaRitaglio, annullaRitaglio, togliRitaglio,
-      esporta, copia, salvaCopia,
-      // La sessione torna davanti (l'Editor che riseleziona la stessa foto): ridisegna e riprende i tasti.
+      modificata: () => !M.eOriginale(corrente()),
+      pronta: () => !!foto,
+      foto: () => foto,
+      strumento: () => strumento,
+      usa, lasciaStrumento, scegli,
+      scelto: () => (scelto ? { ...scelto } : null),
+      ritaglio: () => (bozza ? { ...bozza.ritaglio, prop: bozza.prop, angolo: bozza.angolo } : null),
+      bozzaRitaglio, aspetto,
+      tieni(v) { if (tieni !== !!v) { tieni = !!v; mostra(); } },
+      // Ferma: la foto a schermo è quella vera, e la copia è quella di adesso.
+      ferma: () => urlDi === chiave(corrente()) && !prova && !anteprima && !bozza,
+      peso: () => (cache && cache.k === chiave(corrente()) && cache.r ? { byte: cache.r.blob.size, w: cache.r.w, h: cache.r.h, dentro: cache.r.dentro, leggibile: cache.r.leggibile } : null),
+      misure: () => (foto ? M.areaRitaglio(foto.bitmap.width, foto.bitmap.height, corrente()) : null),
+      esporta: () => (foto ? (posato(), uscita()) : Promise.reject(new Error('foto non pronta'))),
+      copia, salvaCopia, avvisaUscita, preparaFuori, portaFuori, piano: () => piano,
+      ridisegna: mostra,
       riprendi() {
-        if (chiusa) return;
+        if (chiusa || attiva === api) return;
+        if (attiva) attiva.sospendi();
         attiva = api;
+        avvisoPagina = typeof opts.avviso === 'function' ? opts.avviso : null;
         annuncia();
         mostra();
       },
-      chiudi,
+      sospendi, chiudi,
       chiusa: () => chiusa,
-      // Rinuncia a mostrare e ai tasti senza perdere la storia: l'Editor la riprende quando la foto torna scelta.
-      sospendi() {
-        if (ritaglio) annullaRitaglio();
-        if (attiva === api) { attiva = null; annuncia(); }
-      },
       caricata: null,
     };
+    if (global.SN_FOTO_PIANO) piano = global.SN_FOTO_PIANO.crea(api);
+    if (attiva) attiva.sospendi();
     attiva = api;
-    api.caricata = caricaBitmap(opts.src).then((r) => {
+    api.caricata = Promise.resolve(opts.src).then(carica).then(async (r) => {
       if (chiusa) return false;
-      bitmap = r.bitmap;
-      tipo = r.tipo;
-      cambiato({ salva: false });
+      foto = r;
+      // Anche la foto non toccata esce senza la posizione: quella a schermo è quella che il tasto destro copia.
+      if (diceDove(r)) {
+        const byte = global.SN_FOTO_METADATI.riscrivi(new Uint8Array(await r.blob.arrayBuffer()), { ai: r.meta.ai || '', gps: null, data: r.meta.data || '', orientamento: r.meta.orientamento || 1 });
+        if (byte) pulita = URL.createObjectURL(new Blob([byte], { type: r.tipo }));
+      }
+      if (!diceDove(r) && M.eOriginale(corrente())) urlDi = chiave(corrente());
+      cambiato();
       return true;
     }).catch(() => {
-      if (!chiusa) avviso('Non riesco a leggere questa foto: gli strumenti restano spenti. Riaprila per riprovare');
+      if (!chiusa) avviso(FRASE_ILLEGGIBILE);
       return false;
     });
     annuncia();
     return api;
   }
 
-  // ── gli strumenti del pannello ───────────────────────────────────────────
-  function bottone(nomeIcona, titolo, fa, { testo = '', classe = '' } = {}) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `fr-tasto ${classe}`.trim();
-    b.title = titolo;
-    b.setAttribute('aria-label', titolo);
-    b.innerHTML = `${nomeIcona ? icona(nomeIcona, 16) : ''}${testo ? '<span></span>' : ''}`;
-    if (testo) b.querySelector('span').textContent = testo;
-    b.addEventListener('click', () => { if (attiva) fa(attiva); });
-    return b;
-  }
-  function riga(classe = '') {
-    const d = document.createElement('div');
-    d.className = `fr-riga ${classe}`.trim();
-    return d;
-  }
-  // Ogni strumento si ridisegna da solo quando la sessione o il suo stato cambiano: spento senza una foto pronta.
-  function vivo(host, aggiorna) {
-    let visto = false;
-    let smetti = null;
-    const fai = () => {
-      // Il pannello ha tolto il nodo (strumento levato, app cambiata): smette di ascoltare.
-      if (host.isConnected) visto = true;
-      else if (visto) { if (smetti) smetti(); return; }
-      const s = attiva && attiva.pronta() ? attiva : null;
-      host.classList.toggle('fr-spento', !s);
-      for (const el of host.querySelectorAll('button, input')) el.disabled = !s;
-      if (s) aggiorna(s);
-    };
-    smetti = ascolta(fai);
-    fai();
-  }
-
-  function cursore(etichetta, campo) {
-    const M = F();
-    const w = document.createElement('label');
-    w.className = 'fr-cursore';
-    w.innerHTML = '<span class="fr-cursore-testa"><span class="fr-cursore-nome"></span><output class="fr-cursore-valore"></output></span><input type="range" min="-100" max="100" step="1" value="0">';
-    w.querySelector('.fr-cursore-nome').textContent = etichetta;
-    const input = w.querySelector('input');
-    const out = w.querySelector('output');
-    input.setAttribute('aria-label', etichetta);
-    input.title = `${etichetta}: doppio clic per tornare a zero`;
-    const scrivi = (v) => { out.textContent = v > 0 ? `+${v}` : String(v); };
-    input.addEventListener('input', () => { if (attiva) attiva.prova(M.regola(attiva.stato(), campo, Number(input.value))); scrivi(Number(input.value)); });
-    input.addEventListener('change', () => { if (attiva) attiva.metti(M.regola(attiva.stato(), campo, Number(input.value))); });
-    input.addEventListener('dblclick', () => { if (attiva) attiva.metti(M.regola(attiva.stato(), campo, 0)); });
-    return {
-      el: w,
-      aggiorna: (s) => {
-        const v = s.stato()[campo];
-        if (document.activeElement !== input || !input.matches(':active')) input.value = String(v);
-        scrivi(v);
-      },
-    };
-  }
-
-  function disegnaOrienta(host) {
-    const M = F();
-    const r = riga('fr-quattro');
-    r.append(
-      bottone('ruotaSx', 'Ruota a sinistra', (s) => s.metti(M.ruota(s.stato(), -1))),
-      bottone('ruotaDx', 'Ruota a destra', (s) => s.metti(M.ruota(s.stato(), 1))),
-      bottone('specchiaH', 'Specchia in orizzontale', (s) => s.metti(M.capovolgi(s.stato(), 'h'))),
-      bottone('specchiaV', 'Specchia in verticale', (s) => s.metti(M.capovolgi(s.stato(), 'v'))),
-    );
-    host.appendChild(r);
-    vivo(host, () => {});
-  }
-
-  function disegnaRitaglia(host) {
-    const M = F();
-    const fermo = riga();
-    const avvia = bottone('ritaglia', 'Ritaglia la foto', (s) => s.avviaRitaglio(), { testo: 'Ritaglia', classe: 'fr-largo' });
-    const togli = bottone('', 'Torna alla foto intera', (s) => s.togliRitaglio(), { testo: 'Foto intera', classe: 'fr-largo fr-vuoto' });
-    fermo.append(avvia, togli);
-    const scelte = riga('fr-chips');
-    const chips = M.PROPORZIONI.map((p) => {
-      const c = bottone('', `Proporzione ${p.nome}`, (s) => s.proporzione(p.id), { testo: p.nome, classe: 'fr-chip' });
-      c.dataset.prop = p.id;
-      return c;
-    });
-    scelte.append(...chips);
-    const fine = riga();
-    fine.append(
-      bottone('', 'Applica il ritaglio (Invio)', (s) => s.confermaRitaglio(), { testo: 'Applica', classe: 'fr-largo fr-pieno' }),
-      bottone('', 'Lascia com\'era (Esc)', (s) => s.annullaRitaglio(), { testo: 'Annulla', classe: 'fr-largo fr-vuoto' }),
-    );
-    host.append(fermo, scelte, fine);
-    vivo(host, (s) => {
-      const r = s.ritaglio();
-      fermo.hidden = !!r;
-      scelte.hidden = !r;
-      fine.hidden = !r;
-      togli.hidden = !s.stato().ritaglio;
-      for (const c of chips) c.classList.toggle('fr-scelto', !!r && r.prop === c.dataset.prop);
-    });
-  }
-
-  function disegnaCursori(host, coppie) {
-    const cs = coppie.map(([e, c]) => cursore(e, c));
-    for (const c of cs) host.appendChild(c.el);
-    vivo(host, (s) => { for (const c of cs) c.aggiorna(s); });
-  }
-
-  function disegnaFiltri(host) {
-    const M = F();
-    const r = riga('fr-filtri');
-    const voci = M.FILTRI.map((f) => {
-      const b = bottone('', f.id === 'nessuno' ? 'Senza filtro' : `Filtro ${f.nome.toLowerCase()}`, (s) => s.metti(M.filtra(s.stato(), f.id)), { testo: f.nome, classe: 'fr-filtro' });
-      b.dataset.filtro = f.id;
-      r.appendChild(b);
-      return b;
-    });
-    host.appendChild(r);
-    vivo(host, (s) => { const id = s.stato().filtro; for (const b of voci) b.classList.toggle('fr-scelto', b.dataset.filtro === id); });
-  }
-
-  function disegnaModifiche(host) {
-    const r = riga('fr-tre');
-    const ind = bottone('indietro', 'Annulla l\'ultima modifica', (s) => s.indietro());
-    const ava = bottone('avanti', 'Rifai', (s) => s.avanti());
-    const rip = bottone('ripristina', 'Torna alla foto originale (si annulla con Indietro)', (s) => s.ripristina(), { testo: 'Originale', classe: 'fr-largo' });
-    r.append(ind, ava, rip);
-    host.appendChild(r);
-    vivo(host, (s) => {
-      ind.disabled = !s.puoIndietro();
-      ava.disabled = !s.puoAvanti();
-      rip.disabled = !s.modificata();
-    });
-  }
-
-  function disegnaEsporta(host) {
-    const r = riga();
-    r.append(
-      bottone('copia', 'Copia la foto modificata', (s) => s.copia(), { testo: 'Copia', classe: 'fr-largo' }),
-      bottone('esporta', 'Salva una copia: l\'originale resta com\'è', (s) => s.salvaCopia(), { testo: 'Salva copia', classe: 'fr-largo fr-pieno' }),
-    );
-    host.appendChild(r);
-    vivo(host, () => {});
-  }
-
-  const ICONE_ELEMENTI = { orienta: 'ruotaDx', ritaglia: 'ritaglia', luce: 'luce', colore: 'colore', filtri: 'filtri', modifiche: 'modifiche', esporta: 'esporta' };
-  function elementi() {
-    const M = F();
-    const zero = (campi) => () => (attiva ? [{ etichetta: 'Riporta a zero', fa: () => { let s = attiva.stato(); for (const c of campi) s = M.regola(s, c, 0); attiva.metti(s); } }] : []);
-    const defs = {
-      orienta: { disegna: disegnaOrienta },
-      ritaglia: { disegna: disegnaRitaglia, voci: () => (attiva && attiva.stato().ritaglio ? [{ etichetta: 'Torna alla foto intera', fa: () => attiva.togliRitaglio() }] : []) },
-      luce: { disegna: (h) => disegnaCursori(h, [['Luminosità', 'luce'], ['Contrasto', 'contrasto']]), voci: zero(['luce', 'contrasto']) },
-      colore: { disegna: (h) => disegnaCursori(h, [['Saturazione', 'saturazione'], ['Calore', 'calore']]), voci: zero(['saturazione', 'calore']) },
-      filtri: { disegna: disegnaFiltri, voci: () => (attiva ? [{ etichetta: 'Togli il filtro', fa: () => attiva.metti(M.filtra(attiva.stato(), 'nessuno')) }] : []) },
-      modifiche: { disegna: disegnaModifiche },
-      esporta: { disegna: disegnaEsporta },
-    };
-    for (const id of Object.keys(defs)) defs[id].icona = (n) => icona(ICONE_ELEMENTI[id], n);
-    return defs;
-  }
-
-  // Ciò che appartiene al ritocco anche fuori dal pannello: il riquadro di ritaglio non chiude il pannello né la foto.
-  const appartiene = (t) => !!(t && t.closest && t.closest('.fr-ritaglio'));
-
   global.SN_FOTO_RITOCCO = Object.freeze({
-    sessione, elementi, appartiene, icona, rendi,
+    sessione, ascolta, avviso, ricorda, carica, daMenu, diceDove,
+    annullaCon(f) { annullaPagina = f; },
+    ricordo: () => ({ ...ricordo }),
     attiva: () => attiva,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

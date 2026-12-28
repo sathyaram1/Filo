@@ -237,6 +237,17 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
       { type: 'image_url', image_url: { url: payload.dataUrl } },
     ] }];
   }
+  if (action === ACTIONS.PHOTO_DATA || action === ACTIONS.PHOTO_EDIT) {
+    // Dentro la foto può esserci qualunque scritta: le istruzioni stanno nel sistema, la foto è solo materiale.
+    if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(String(payload.dataUrl || ''))) throw new Error('foto non leggibile');
+    return [
+      { role: 'system', content: action === ACTIONS.PHOTO_DATA ? PROMPTS.fotoDati() : PROMPTS.fotoStrumenti() },
+      { role: 'user', content: [
+        { type: 'text', text: action === ACTIONS.PHOTO_DATA ? 'La foto da controllare.' : PROMPTS.fotoRichiesta(payload) },
+        { type: 'image_url', image_url: { url: payload.dataUrl } },
+      ] },
+    ];
+  }
 
   // I due controlli del correttore (#1446): il rapido trova gli errori, il ragionato i suggerimenti e i fatti. Le regole
   // nel messaggio di sistema, che va in cache (#1580); il testo che cambia in quello dell'utente.
@@ -540,7 +551,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     throw Object.assign(new Error(`modello sconosciuto: ${String(modelloScelto).slice(0, 120)}`), { code: 'MODELLO_SCONOSCIUTO', action });
   }
   if (scelta) settings = { ...settings, modelRegistry: scelta.registro };
-  const configurata = modelloDi || action;
+  const configurata = modelloDi || (SN_CONST.CON_RIPIEGO_IMMAGINI.includes(action) ? SN_CONST.funzioneDelModello(settings, action) : action);
   const model = scelta ? scelta.ref : modelForAction(settings, configurata);
   // Nome CONCRETO del modello primario, non il nickname: l'assistente deve poter dire che
   // modello è (#158). Un problema di configurazione invece ferma tutto subito.

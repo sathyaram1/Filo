@@ -1624,13 +1624,14 @@
   // src (+ alt), così nessun handler sopravvive al round-trip. Src: data:, http(s), blob:.
   const IMG_SRC_OK = /^(data:image\/|https?:|blob:)/i;
   function imgToPM(el) {
-    // Mentre la foto si ritocca (#2347) si vede un'anteprima che muore con la pagina: si salva l'ultima versione finita.
-    const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
+    const src = (el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
     const a = el.closest('a[href]');
     const href = a ? String(a.getAttribute('href')).trim() : '';
-    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}), ...(LINK_OK.test(href) ? { href } : {}) } };
+    // L'originale e i passi di una foto modificata (#3489): solo nel documento salvato, mai nella pagina.
+    const foto = window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.daSalvare(el) : null;
+    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}), ...(LINK_OK.test(href) ? { href } : {}), ...(foto ? { foto } : {}) } };
   }
 
   // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: ogni indirizzo che
@@ -1735,7 +1736,8 @@
       if (n.type === 'hardBreak') return '<br>';
       if (n.type === 'image' && n.attrs && IMG_SRC_OK.test(String(n.attrs.src || '').trim())) {
         const alt = n.attrs.alt ? ` alt="${escapeHtml(n.attrs.alt)}"` : '';
-        const img = `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}>`;
+        const foto = window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.daSalvata(n.attrs) : '';
+        const img = `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}${foto ? ` data-foto="${escapeHtml(foto)}"` : ''}>`;
         const href = String(n.attrs.href || '').trim();
         return LINK_OK.test(href) ? `<a href="${escapeHtml(href)}">${img}</a>` : img;
       }
@@ -1873,8 +1875,8 @@
     bold:      { glyph: '<b>B</b>', title: conTasto('Grassetto', 'Ctrl+B'), act: () => exec('bold') },
     italic:    { glyph: '<i>I</i>', title: conTasto('Corsivo', 'Ctrl+I'), act: () => exec('italic') },
     underline: { glyph: '<u>U</u>', title: conTasto('Sottolineato', 'Ctrl+U'), act: () => exec('underline') },
-    undo:      { glyph: ICONS.back ? ICONS.back(16) : '↶', title: 'Indietro (annulla)', act: () => exec('undo') },
-    redo:      { glyph: ICONS.forward ? ICONS.forward(16) : '↷', title: 'Avanti (ripeti)', act: () => exec('redo') },
+    undo:      { glyph: ICONS.back ? ICONS.back(16) : '↶', title: 'Indietro (annulla)', act: () => { if (!fotoScelta || !fotoScelta.annulla('indietro')) exec('undo'); } },
+    redo:      { glyph: ICONS.forward ? ICONS.forward(16) : '↷', title: 'Avanti (ripeti)', act: () => { if (!fotoScelta || !fotoScelta.annulla('avanti')) exec('redo'); } },
   };
   function renderSimpleFormat(host, type) {
     const pad = document.createElement('div');
@@ -4334,13 +4336,14 @@
     scorrimento: () => docWrap,
     ...PANNELLO_EDITOR,
   }) : null;
-  // Una foto del documento scelta con un clic porta i suoi strumenti nel pannello (#2347).
+  // Una foto del documento scelta con un clic porta i suoi strumenti al posto del pannello (#2347).
   fotoScelta = pannello && window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.init({
-    docEl, pannello,
+    docEl, docWrap, pannello,
     editor: { elementi: ELEMENTI, extra: PANNELLO_EDITOR },
     segnaCambio: () => markDirty(),
-    avviso: (t) => showEditorToast(t),
+    avviso: (t, o) => showEditorToast(t, o && o.azione ? { label: o.azione.etichetta, onClick: o.azione.fa } : null),
     nome: () => (doc && doc.meta && doc.meta.title) || '',
+    archivi: [COLLECTION_KEY, VERSIONS_KEY],
   }) : null;
 
   // L'Aiuto in questa pagina è la chat del documento (#1433): lo legge intero, e ne cambia la formattazione con le

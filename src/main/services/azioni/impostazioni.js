@@ -389,6 +389,13 @@ async function azionePannelloApp(action, { sender }) {
   const davanti = lista.find((t) => t.id === tabs?.activeId) || null;
   const scheda = [daChi, davanti].find((t) => t && t.pannelloApp) || null;
   const app = scheda ? scheda.pannelloApp.app : (P && P.catalogo(String(action.app || '')) ? String(action.app) : 'editor');
+  if (op === 'foto') {
+    const richiesta = String(action.richiesta ?? '').trim();
+    if (!richiesta || !tabs?.barra?.destro) return { executed: false, kept: false, output: { error: 'manca la richiesta' } };
+    const esito = await require('../fotoParole').chiedi({ tabs, daChi, davanti, richiesta });
+    if (esito === 'si') return { executed: true, kept: false, output: { foto: 'al lavoro' } };
+    return { executed: false, kept: false, output: { foto: esito === 'quale' ? 'nel documento ce n\'è più d\'una: l\'utente deve cliccare quella da modificare' : 'nessuna foto aperta: l\'utente deve aprirne una' } };
+  }
   if (op === 'aggiungi' || op === 'togli') {
     const id = P ? P.risolvi(app, action.elemento ?? action.id) : null;
     if (!id) return { executed: false, kept: false, output: { elemento: 'sconosciuto', disponibili: P ? P.catalogo(app).elementi.map((e) => e.nome) : [] } };

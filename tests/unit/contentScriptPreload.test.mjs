@@ -55,6 +55,8 @@ const FUORI_DALLO_STRATO = {
   'src/content/pageColor.js': 'il colore della scheda: lo strato parla come la pagina ma non la descrive',
   'tests/fixtures/testModels.js': 'modelli di prova delle pagine interne',
   'src/shared/trascinoInterno.js': 'l’Aiuto nello strato serve un sito: lì un riferimento trascinato entra come testo',
+  'src/shared/datiPersonali.js': 'i dati di una cattura li cerca la pagina catturata: lo strato non fotografa niente',
+  'src/shared/pathsSafety.js': 'la forma del codice fiscale serve a datiPersonali.js, che lo strato non carica',
   'src/shared/menuDescritto.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
   'src/content/menuNelloStrato.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
 };

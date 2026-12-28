@@ -1035,7 +1035,8 @@ service cloud.firestore {
         'decks-autotag', 'decks-search-filter', 'safebrowse-judge', 'geoblock-classify', 'embed-cookie-check',
         'feedback-title', 'manage-search', 'manage-search-classify', 'provider-test', 'feedback-l0', 'feedback-l0-immagini', 'bluetooth-device', 'wifi-network',
         'image-gen', 'categoria-siti', 'categoria-pagina', 'chat-pura', 'scacchissimi', 'filo-chat-corsia',
-        'prefetch-link-judge', 'commenti-riassunto', 'riflessione', 'page-tab-judge', 'compito-ricorrente', 'battery-advice'
+        'prefetch-link-judge', 'commenti-riassunto', 'riflessione', 'page-tab-judge', 'compito-ricorrente', 'battery-advice',
+        'photo-data', 'photo-edit'
       ];
     }
     function chiuse(m, chiavi, tetto, valori) {

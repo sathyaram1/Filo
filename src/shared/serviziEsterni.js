@@ -465,6 +465,14 @@
       dove: ['src/shared/urlNav.js'],
     },
     {
+      id: 'mappa-foto', nome: 'La mappa di OpenStreetMap',
+      base: ['https://www.openstreetmap.org/'],
+      occasione: 'quando clicchi la posizione fra i dati dello scatto di una foto',
+      riceve: 'le coordinate scritte nella foto',
+      frase: 'si apre la mappa di OpenStreetMap',
+      dove: ['src/shared/fotoColonna.js'],
+    },
+    {
       id: 'pagina-accesso-google', nome: 'La pagina di accesso di Google',
       base: ['https://accounts.google.com/o/oauth2/v2/auth', 'https://accounts.google.com/ServiceLogin', 'https://www.youtube.com/'],
       occasione: 'quando fai il login, o colleghi YouTube, Gmail e Drive dal menu del profilo: in una scheda, o nel browser di sistema se Google rifiuta la scheda',

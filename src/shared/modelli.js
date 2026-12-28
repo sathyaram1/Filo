@@ -16,6 +16,8 @@
     [ACTIONS.HELP]: 'Aiuto',
     [ACTIONS.DESCRIBE_IMAGE]: 'Descrivi immagine',
     [ACTIONS.TRANSCRIBE_IMAGE]: 'Trascrivi immagine (OCR)',
+    [ACTIONS.PHOTO_DATA]: 'Dati personali in una foto',
+    [ACTIONS.PHOTO_EDIT]: 'Foto modificata a parole',
     [ACTIONS.TRANSCRIBE_AUDIO]: 'Dettatura',
     [ACTIONS.DICTATION_CLEANUP]: 'Dettatura ripulita',
     [ACTIONS.TTS]: 'Lettura ad alta voce',
@@ -88,6 +90,9 @@
     [ACTIONS.HELP]: '',
     [ACTIONS.DESCRIBE_IMAGE]: '',
     [ACTIONS.TRANSCRIBE_IMAGE]: '',
+    // Vuoti, quello che legge le immagini: CON_RIPIEGO_IMMAGINI.
+    [ACTIONS.PHOTO_DATA]: '',
+    [ACTIONS.PHOTO_EDIT]: '',
     [ACTIONS.TRANSCRIBE_AUDIO]: '',
     [ACTIONS.DICTATION_CLEANUP]: '',
     [ACTIONS.SPELLCHECK_SEMANTIC]: '',
@@ -850,7 +855,10 @@
   // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
   // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
   const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE, ACTIONS.COMPITO_RICORRENTE];
+  // Le foto hanno bisogno di un modello che vede: quello della chat può non farlo, quello che trascrive le immagini sì.
+  const CON_RIPIEGO_IMMAGINI = [ACTIONS.PHOTO_DATA, ACTIONS.PHOTO_EDIT];
   function funzioneDelModello(cfg, action) {
+    if (CON_RIPIEGO_IMMAGINI.includes(action)) return canServeAction(cfg, action) ? action : ACTIONS.TRANSCRIBE_IMAGE;
     if (!CON_RIPIEGO_CHAT.includes(action)) return action;
     return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;
   }
@@ -890,7 +898,7 @@
     applyOpenWeightsPolicy, openWeightsImpact, resolveModel, DEPRECATED_MODELS, parseModelRefs, isRawModelId,
     missingModelRefs, formatModelRefsForMessage, usableModelRefs, REASONING_LEVELS, normalizeReasoning, PROVIDER_SORTS,
     normalizeProviderSort, misuraValePer, ordinamentoEffettivo, ordinamentoPerUtente, registroSenzaOrdinamento,
-    buildModelAttempts, DEFAULT_PROVIDER, PROVIDER_ORDER, modelProvidersWithKey, canServeAction, CON_RIPIEGO_CHAT,
+    buildModelAttempts, DEFAULT_PROVIDER, PROVIDER_ORDER, modelProvidersWithKey, canServeAction, CON_RIPIEGO_CHAT, CON_RIPIEGO_IMMAGINI,
     funzioneDelModello, whyCannotServe, DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, PRODUCER_ONLY_MODELS, producerOnlyRule,
     servedPolicyViolation, NARROW_MODEL_PRODUCERS, narrowModelRule, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId, isOpenWeightsEntry,

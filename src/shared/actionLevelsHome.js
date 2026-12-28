@@ -28,6 +28,7 @@
     if (op === 'aggiungi') return fatto ? `${nome} ora sta nel pannello degli strumenti` : `Mettere ${nome} nel pannello degli strumenti`;
     if (op === 'togli') return fatto ? `${nome} non sta più nel pannello degli strumenti` : `Togliere ${nome} dal pannello degli strumenti`;
     const frasi = {
+      foto: ['Modificare la foto', 'Sto modificando la foto: i passi compaiono lì, e ognuno si annulla'],
       apri: ['Aprire il pannello degli strumenti', 'Il pannello degli strumenti è aperto'],
       chiudi: ['Chiudere il pannello degli strumenti', 'Il pannello degli strumenti è chiuso'],
       blocca: ['Tenere aperto il pannello degli strumenti', 'Il pannello degli strumenti resta aperto e spinge la pagina'],

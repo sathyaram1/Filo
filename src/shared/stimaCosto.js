@@ -18,6 +18,8 @@
     testo: { prompt: 3000, completion: 500 },
     breve: { prompt: 1500, completion: 150 },
     immagine: { prompt: 3000, completion: 500 },
+    // La foto, gli strumenti e cosa c'è già sopra; il modello ragiona sulle posizioni prima di rispondere.
+    foto: { prompt: 5000, completion: 1200 },
     vettori: { prompt: 2000, completion: 0 },
     // Un'immagine creata: i modelli che disegnano la contano come circa 1.300 token d'uscita al prezzo delle immagini.
     generazione: { prompt: 400, completion: 100, immagini: 1300 },
@@ -75,6 +77,8 @@
     [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
+    [A.PHOTO_DATA]: ['immagine', U('foto', 'foto')],
+    [A.PHOTO_EDIT]: ['foto', U('passo', 'passi')],
     [A.FILE_NAME]: ['immagine', U('file', 'file')],
     [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],

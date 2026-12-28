@@ -11,26 +11,39 @@
   let limitiDelCampo = null;
   let salvaERiscrivi = null;
 
-  // La stima viene dal modello che disegna adesso e da chi paga: si rifà a ogni cambio delle impostazioni, e vince l'ultima chiesta.
+  // Le proposte sulle foto (#3489): una spunta per chiave.
+  const SPUNTE_FOTO = Object.entries(window.SN_VOCI_IMPOSTAZIONI.PAGINE.preferences.campi).filter(([, k]) => /^foto\./.test(k));
+  const fotoAccesa = (s, k) => !(s.foto && s.foto[k.slice(5)] === false);
+
+  // La stima viene dal modello in uso adesso e da chi paga: si rifà a ogni cambio delle impostazioni, e vince l'ultima chiesta.
   let stimaImmaginiN = 0;
   async function stimaImmagini() {
     const n = ++stimaImmaginiN;
     const S = window.SN_STIMA_COSTO;
-    let s = null;
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.IMAGE_GEN });
-      s = r && r.ok ? r.stima : null;
-    } catch (_) {}
-    if (n !== stimaImmaginiN) return;
-    const mese = S.alMese(s, S.IMMAGINI_AL_MESE);
-    const testo = mese
-      ? `(${mese} con una al giorno${s.attesa ? `, ognuna in ${s.attesa}` : ''})`
-      : `(costo al mese —${s && s.breve ? `: ${s.breve}` : ''})`;
-    if ($('creaImmaginiStima').textContent !== testo) $('creaImmaginiStima').textContent = testo;
+    const A = window.SN_CONST.ACTIONS;
+    for (const [id, action, attesa] of [['creaImmaginiStima', A.IMAGE_GEN, ''], ['fotoDatiStima', A.PHOTO_DATA, '2-5 secondi']]) {
+      let s = null;
+      try {
+        const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action });
+        s = r && r.ok ? r.stima : null;
+      } catch (_) {}
+      if (n !== stimaImmaginiN) return;
+      const mese = S.alMese(s, S.IMMAGINI_AL_MESE);
+      const quando = (s && s.attesa) || attesa;
+      const testo = mese
+        ? `(${mese} con una al giorno${quando ? `, ognuna in ${quando}` : ''})`
+        : `(costo al mese —${s && s.breve ? `: ${s.breve}` : ''})`;
+      if ($(id).textContent !== testo) $(id).textContent = testo;
+    }
   }
 
   function valoreDelCampo(k) {
     switch (k) {
+      case 'foto.proponiDati': return $('fotoDati').checked;
+      case 'foto.proponiLimite': return $('fotoLimite').checked;
+      case 'foto.proponiRaddrizza': return $('fotoRaddrizza').checked;
+      case 'foto.proponiBordi': return $('fotoBordi').checked;
+      case 'foto.proponiSchiarisci': return $('fotoSchiarisci').checked;
       case 'osserva.attesaMs': return opzioniOsserva({ attesaMs: $('osservaAttesa').value }).attesaMs;
       case 'osserva.turniOra': return opzioniOsserva({ turniOra: $('osservaTurniOra').value }).turniOra;
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo({ pausaMs: $('ricercaFiloPausa').value }).pausaMs;
@@ -48,6 +61,7 @@
   }
 
   function valoreSalvato(s, k) {
+    if (/^foto\./.test(k)) return fotoAccesa(s, k);
     switch (k) {
       case 'osserva.attesaMs': return opzioniOsserva(s.osserva).attesaMs;
       case 'osserva.turniOra': return opzioniOsserva(s.osserva).turniOra;
@@ -73,6 +87,7 @@
     if (vuole('precarico.visibili')) $('precaricoVisibili').checked = window.SN_PRECARICO.visibiliAcceso(settings);
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
     if (vuole('rifiutoModello.enabled')) $('rifiutoModello').checked = !(settings.rifiutoModello && settings.rifiutoModello.enabled === false);
+    for (const [id, k] of SPUNTE_FOTO) if (vuole(k)) $(id).checked = fotoAccesa(settings, k);
     if (vuole('creaImmagini.enabled')) $('creaImmagini').checked = !(settings.creaImmagini && settings.creaImmagini.enabled === false);
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
     if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
@@ -85,6 +100,7 @@
     $('precaricoVisibili').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
     $('rifiutoModello').addEventListener('change', persist);
+    for (const [id] of SPUNTE_FOTO) $(id).addEventListener('change', persist);
     $('creaImmagini').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
     $('editorCodicePredefinito').addEventListener('change', persist);
