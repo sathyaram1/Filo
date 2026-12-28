@@ -1393,6 +1393,7 @@
       if (window.SN_CHAT_ERRORS?.rimedioPagina?.(rimedio)) bot.rimedio = rimedio;
     } else {
       bot.reply = r.reply || '';
+      if (r.rifiuto) bot.rifiuto = r.rifiuto;
       // La lista della risposta vale più di quella vista arrivare: un altro strumento può averla rimpiazzata.
       for (const k of ['title', 'uncheckedIds', ...(bot.sortMio ? [] : ['sort'])]) delete bot[k];
       bot.cardIds = r.cardIds || [];
