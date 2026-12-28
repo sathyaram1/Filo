@@ -85,6 +85,13 @@
 
     /** Il testo fra `a` e `b` diventa `t` (può essere vuoto; un a capo resta dentro il paragrafo). → posizione dopo. */
     function sostituisci(P, a, b, t, avanti = false) {
+      // Il testo nuovo prende la forma del primo carattere che sostituisce: entra lì, e solo dopo se ne va il vecchio.
+      if (b > a && t && conPosto(P).some((p) => scrivibile(p) && !p.vuoto && p.da <= a && p.da + p.lun > a)) {
+        const fine = sostituisci(P, a, a, t, true);
+        togli(P, fine, fine + b - a);
+        doc.dimentica(P);
+        return fine;
+      }
       if (b > a) togli(P, a, b);
       let n = a;
       for (const pezzo of String(t || '').split(/(\t|\n)/)) {
