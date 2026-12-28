@@ -23,7 +23,7 @@ test('trova password e chiavi nelle forme dei file di impostazioni, e lascia sta
   assert.deepEqual(valori('utente: marta\npassword: segreto99\nurl: mysql://root:p4ss@localhost/x'), ['segreto99', 'p4ss']);
   assert.deepEqual(valori('{ "user": "a", "password": "Zeta!44", "n": 1 }'), ['Zeta!44']);
   assert.deepEqual(valori('const token = process.env.TOKEN;\nlet password = null;\npassword = getPassword()'), []);
-  const pem = '-----BEGIN PRIVATE KEY-----\nMIIabc\nDEF\n-----END PRIVATE KEY-----';
+  const pem = `-----BEGIN ${PRIVATA}-----\nMIIabc\nDEF\n-----END ${PRIVATA}-----`;
   assert.deepEqual(valori(pem), ['MIIabc', 'DEF']);
 });
 
