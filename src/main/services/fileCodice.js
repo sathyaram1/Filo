@@ -213,7 +213,7 @@ function apriInSchede(percorsi, win, opz = {}) {
   const giro = () => apriQui(percorsi, win, opz);
   return win && win._filoIncognito ? storage.runIncognito(giro) : giro();
 }
-async function apriQui(percorsi, win, { avvisa = true }) {
+async function apriQui(percorsi, win, { avvisa = true, comeTesto = false }) {
   const aperti = [];
   const errori = [];
   for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
