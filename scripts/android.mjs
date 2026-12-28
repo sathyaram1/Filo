@@ -1,4 +1,4 @@
-// I quattro comandi del progetto Android (android/). I nomi degli script npm sono un contratto col cancello: non cambiano.
+// I comandi del progetto Android (android/). I nomi degli script npm sono un contratto col cancello: non cambiano.
 // Solo prepara va in rete: riempie un deposito di librerie, e Gradle gira sempre offline leggendo da lì.
 // Regole in scripts/lib/android.mjs e android-deposito.mjs; il perché in patterns/android-si-costruisce-senza-rete.md.
 
@@ -9,12 +9,14 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as pausa } from 'node:timers/promises';
 import {
-  CARTELLA, PAUSA_MASSIMA_S, cartellaGradle, cartellaSdk, completaImpronte, fileSotto, improntaDelProgetto, installato, leggiGradle, leggiTelefoni, leggiVersioni,
-  pacchettiSdk, pausaDopo, perche, senzaTelefono,
+  CARTELLA, PAUSA_MASSIMA_S, cartellaGradle, cartellaSdk, completaImpronte, fileSotto, installato, leggiGradle, leggiTelefoni, leggiVersioni,
+  pacchettiSdk, pausaDopo, perche, segnoDiPronta, senzaTelefono,
 } from './lib/android.mjs';
 import {
-  aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
+  PER_SISTEMA, aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
 } from './lib/android-deposito.mjs';
+import { provaRiavvio } from './lib/android-riavvio.mjs';
+import { TRACCE, tracceDelleMani } from './lib/android-senza-mani.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROGETTO = join(ROOT, CARTELLA);
@@ -30,7 +32,7 @@ const tempoFinito = () => Date.now() >= FINE;
 // Un lancio di Gradle scopre uno strato di dipendenze: oggi ne servono una quarantina.
 const GIRI_DI_SCOPERTA = 200;
 const USO = `Uso: npm run android:prepara [-- --aggiorna-verifica]
-     npm run android:test | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
+     npm run android:test | android:immagini | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
 
 // Non oltre la 22: dalla 23 sdkmanager è un programma nativo, che scarica da altri indirizzi e manda dati d'uso.
 const STRUMENTI = {
@@ -77,7 +79,10 @@ const lanciatore = (voluto = gradleVoluto()) => join(cartellaDiGradle(voluto), '
 
 /** Gradle dal suo jar: la stessa strada su ogni sistema, senza gradlew. Senza demone: non resta acceso niente. */
 function gradle({ java, sdk, casa = cartellaGradle() }, args, opzioni = {}) {
-  return lancia(java, ['-jar', lanciatore(), '--no-daemon', '--console=plain', ...args], { ...opzioni, env: { ...process.env, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa } });
+  // Nel contenitore delle routine la lingua non è impostata, e Java non sa scrivere un file che si chiama come una prova
+  // con un accento nel nome. Su Mac e Windows quei nomi non passano da qui.
+  const lingua = process.platform === 'linux' ? { LC_ALL: 'C.UTF-8' } : {};
+  return lancia(java, ['-jar', lanciatore(), '--no-daemon', '--console=plain', ...args], { ...opzioni, env: { ...process.env, ...lingua, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa } });
 }
 
 const VIETATO = 'un indirizzo è vietato da qui, e riprovare non serve: va aperto nelle impostazioni di rete dell\'ambiente.';
@@ -167,7 +172,7 @@ async function preparaSdk(qui, versioni) {
 
 const DEPOSITO = join(cartellaGradle(), 'filo-android', 'deposito');
 const iPrevisti = () => (existsSync(VERIFICA) ? previsti(readFileSync(VERIFICA, 'utf8')) : []);
-const fileDelSegno = () => join(cartellaGradle(), 'filo-android', `${improntaDelProgetto(PROGETTO)}.json`);
+const fileDelSegno = () => segnoDiPronta(PROGETTO);
 
 /** Pronta: la prova senza rete è riuscita con questo progetto (il segno), e Gradle e ogni libreria prevista ci sono ancora. */
 function cachePronta() {
@@ -277,8 +282,11 @@ async function aggiornaVerifica(chi, versioni) {
     // Le vecchie restano al loro posto fino all'ultimo: dura minuti, e ucciso a metà il progetto resterebbe senza.
     const senzaControllo = ['--dependency-verification', 'off'];
     await riempiDaZero(qui, nuovo, senzaControllo);
-    const aapt2 = readdirSync(join(nuovo, 'com', 'android', 'tools', 'build', 'aapt2')).find((v) => v.startsWith(`${versioni.agp}-`));
-    const extra = [`-Paapt2PerOgniSistema=${aapt2}`];
+    const compilati = PER_SISTEMA.flatMap(([gruppo, nome]) => {
+      const dir = join(nuovo, ...gruppo.split('.'), nome);
+      return (existsSync(dir) ? readdirSync(dir) : []).filter((v) => nome !== 'aapt2' || v.startsWith(`${versioni.agp}-`)).map((v) => `${gruppo}:${nome}:${v}`);
+    });
+    const extra = [`-PperOgniSistema=${compilati.join(',')}`];
     await riempiDaZero(qui, nuovo, [...senzaControllo, ...extra]);
     rmSync(VERIFICA, { force: true });
     // Da capo, a deposito pieno: ciò che apre adesso è tutto ciò che serve. Prima, con dei pezzi mancanti, provava anche
@@ -335,11 +343,52 @@ async function offline(qui, versioni, args) {
   if (!r.ok) throw new Fermo(cachePronta() ? 'Gradle si è fermato: il perché è qui sopra.' : 'Gradle si è fermato, e le librerie per questo progetto non sono pronte. Prima lancia: npm run android:prepara');
 }
 
+/** Come `offline`, con un compito che disegna le immagini: quelle di prima si tolgono, o una vista tolta resterebbe lì. */
+async function conImmagini(qui, versioni, compiti) {
+  const dir = join(PROGETTO, 'app', 'build', 'immagini');
+  rmSync(dir, { recursive: true, force: true });
+  await offline(qui, versioni, compiti);
+  const png = fileSotto(dir).filter((f) => f.endsWith('.png'));
+  if (!png.length) throw new Fermo(`Nessuna immagine in ${dir}: le viste di app/src/screenshotTest vogliono @PreviewTest.`);
+  console.log(`✓ ${png.length} ${png.length === 1 ? 'immagine' : 'immagini'} da guardare in ${dir}`);
+}
+
+/** Le tracce, nell'app appena costruita, del modulo che usa le altre app. `dove`: la sua cartella sotto app/build. */
+async function tracceNellApp({ jar }, dove = '') {
+  const temp = mkdtempSync(join(PROGETTO, 'app', 'build', 'mani-'));
+  try {
+    const apk = join(PROGETTO, 'app', 'build', dove, 'outputs', 'apk', 'debug', 'app-debug.apk');
+    const r = await lancia(jar, ['xf', apk], { cwd: temp });
+    if (!r.ok) throw new Fermo(`Non riesco ad aprire ${apk}: ${coda(r.uscita, 30)}`);
+    return tracceDelleMani(temp);
+  } finally {
+    rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
+/** L'app costruita senza il modulo che usa le altre app non ne ha traccia. Quella che ce l'ha dice se la ricerca sa trovarlo. */
+function senzaMani({ con, senza }) {
+  const nonViste = TRACCE.filter((t) => !con.some((v) => v.startsWith(`${t} in `)));
+  if (nonViste.length) throw new Fermo(`Nell'app intera non trovo ${nonViste.join(', ')}: la ricerca delle tracce non vale più (scripts/lib/android-senza-mani.mjs).`);
+  if (senza.length) throw new Fermo(`L'app costruita con -PfiloSenzaMani tiene tracce del modulo che usa le altre app:\n${senza.join('\n')}`);
+  console.log('✓ Senza il modulo che usa le altre app non ne resta traccia');
+}
+
 const COMANDI = {
   prepara,
   // --rerun: un verde preso dalla cache non è una prova eseguita adesso. La prova sul telefono si compila anche lei: dove
-  // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra.
-  test: (qui, versioni, args) => offline(qui, versioni, ['--continue', 'assembleDebugAndroidTest', 'testDebugUnitTest', '--rerun', ...args]),
+  // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra. Le prove per
+  // ultime: le opzioni in coda, come --tests, valgono per loro.
+  async test(qui, versioni, args) {
+    // Chi sceglie quali prove correre non aspetta le due costruzioni da confrontare.
+    const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'mani'));
+    if (confronta) await offline(qui, versioni, ['-PfiloSenzaMani', ':app:assembleDebug']);
+    // Letta subito: la costruzione che segue svuota questa cartella.
+    const senza = confronta ? await tracceNellApp(qui, 'senza-mani') : [];
+    await conImmagini(qui, versioni, ['--continue', ...(confronta ? [':app:assembleDebug'] : []), 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]);
+    if (confronta) senzaMani({ con: await tracceNellApp(qui), senza });
+  },
+  immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
   async costruisci(qui, versioni, args) {
     await offline(qui, versioni, ['assembleDebug', ...args]);
     console.log(`✓ ${join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')}`);
@@ -348,13 +397,19 @@ const COMANDI = {
     const adb = join(qui.sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
     if (!existsSync(adb)) throw new Fermo(`Manca adb in ${qui.sdk}. Prima lancia: npm run android:prepara`);
     // adb lascia acceso un server suo: nato nella cartella del lavoro, la terrebbe occupata anche dopo.
-    const no = senzaTelefono(leggiTelefoni((await lancia(adb, ['devices'], { cwd: qui.sdk })).uscita));
+    const devices = (await lancia(adb, ['devices'], { cwd: qui.sdk })).uscita;
+    const no = senzaTelefono(leggiTelefoni(devices));
     if (no) throw new Fermo(no);
     const foto = join(PROGETTO, 'app', 'build', 'outputs', 'connected_android_test_additional_output');
     rmSync(foto, { recursive: true, force: true });
     await offline(qui, versioni, ['connectedDebugAndroidTest', '--rerun', ...args]);
     const png = fileSotto(foto).filter((f) => f.endsWith('.png'));
     console.log(png.length ? `✓ Screenshot: ${png.map((f) => join(foto, f)).join(', ')}` : '✓ Prove verdi, ma nessuno screenshot è tornato dal telefono.');
+    const collegati = [...String(devices).matchAll(/^(\S+)\tdevice\s*$/gm)].map((m) => m[1]);
+    // Chi sceglie quali prove correre non aspetta un riavvio; a un telefono vero non si mette un PIN.
+    if (args.length || collegati.length !== 1 || !collegati[0].startsWith('emulator-')) return;
+    const apk = join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+    await provaRiavvio({ adb: (a) => lancia(adb, a, { cwd: qui.sdk }), apk, pausa }).catch((e) => { throw new Fermo(e.message); });
   },
 };
 

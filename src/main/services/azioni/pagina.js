@@ -116,6 +116,14 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   return null;
 }
 
+const sitoDi = (url) => globalThis.SN_CONTESTO_AZIONI.hostDi(url);
+// Prima della porta delle uscite, che gira prima di `prepara`: il sito del campo, per sapere se il testo ci torna.
+async function sitoDelCampo(action, ctx) {
+  delete action._hostArrivo;
+  const s = await schedaPerAgire(action, ctx);
+  if (!s.errore) action._hostArrivo = sitoDi(s.url);
+}
+
 const errore = (testo, extra = {}) => ({ executed: false, kept: true, output: { paginaAgita: true, errore: testo, ...extra } });
 const DETTI = {
   rif: 'quel numero non indica più niente: la pagina è cambiata o il numero è sbagliato. Rileggila con scheda(guarda)',
@@ -126,7 +134,8 @@ const DETTI = {
   voce: 'la tendina non ha quella voce',
   media: 'il video non è partito',
 };
-const fallito = (r) => errore(DETTI[r && r.errore] || 'non riuscito', r && r.voci ? { voci: r.voci } : {});
+// Le voci di una tendina le scrive il sito: l'esito dice quale, come una lettura.
+const fallito = (r, url = '') => errore(DETTI[r && r.errore] || 'non riuscito', r && r.voci ? { voci: r.voci, url } : {});
 
 const VERSI = Object.freeze({ giu: 'giu', 'giù': 'giu', su: 'su', inizio: 'inizio', fine: 'fine' });
 
@@ -175,6 +184,8 @@ async function azioneScrivi(action, ctx) {
   if (!rif) return errore('manca il numero del campo: lo dà scheda(guarda)');
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return errore(s.errore);
+  // La porta ha giudicato il testo per quel sito: se intanto la scheda è altrove, lì non si scrive.
+  if (action._hostArrivo && action._hostArrivo !== sitoDi(s.url)) return errore('la scheda è passata a un altro sito: rileggila con scheda(guarda) e riprova', { cambiata: true });
   const b = action._bersaglio || null;
   let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
   // Al sì vale quello che la domanda ha mostrato, come per il clic.
@@ -190,7 +201,7 @@ async function azioneScrivi(action, ctx) {
     try { s.tm.activate(s.tab.id); } catch (_) {}
     return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: r.etichetta || '', mostrata: true } };
   }
-  if (!r.ok) return fallito(r);
+  if (!r.ok) return fallito(r, s.url);
   return { executed: true, kept: true, output: { paginaAgita: true, scritto: true, valore: r.valore, url: s.url } };
 }
 
@@ -203,5 +214,6 @@ module.exports = {
   ELEMENTI_PAGINA: azioneGuarda,
   CLICCA: azioneClicca,
   SCRIVI_NELLA_PAGINA: azioneScrivi,
+  primaDellUscita: { SCRIVI_NELLA_PAGINA: sitoDelCampo },
   prepara: PREPARA,
 };

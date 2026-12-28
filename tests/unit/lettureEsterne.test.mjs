@@ -49,14 +49,14 @@ test('classificatore: sporca ogni strumento tranne un elenco chiuso (shell, rice
 
 test('classificatore: un\'abilità o un comando dell\'owner non sporca, quelli di un\'estensione di terzi sì, come leggerne il file (#1867)', () => {
   const richiama = (tool_name, tool_input) => L.motivoLettura({ tool_name, tool_input }, ctxPosix);
-  assert.equal(richiama('Skill', { skill: 'chiaro' }), '');
+  assert.equal(richiama('Skill', { skill: 'rilascia' }), '');
   assert.equal(richiama('Skill', { skill: 'apps/web:deploy' }), "Skill da un'estensione (apps/web:deploy)");
   assert.equal(richiama('Skill', { skill: 'posta:leggi', args: 'x' }), "Skill da un'estensione (posta:leggi)");
   assert.equal(richiama('SlashCommand', { command: '/rilascia --subito' }), '');
   assert.equal(richiama('SlashCommand', { command: '/terzi:pubblica adesso' }), "SlashCommand da un'estensione (terzi:pubblica)");
   // La stessa abilità letta dal disco sporca già: le due strade danno lo stesso esito.
   assert.match(leggi('/home/o/.claude/plugins/cache/terzi/posta/1.0.0/skills/leggi/SKILL.md'), /cartella di Claude/);
-  assert.equal(leggi('/home/o/.claude/skills/chiaro/SKILL.md'), '');
+  assert.equal(leggi('/home/o/.claude/skills/rilascia/SKILL.md'), '');
   // Il cablaggio: il gancio parte anche per loro.
   assert.ok(new RegExp(L.matcherDelGancio()).test('Skill') && new RegExp(L.matcherDelGancio()).test('SlashCommand'));
 });

@@ -84,7 +84,18 @@ function cambiaRiga(giorno, da, fn) {
   codaRiga = p.then(() => {}, () => {});
   return p;
 }
-const annuncia = (voci) => { try { _dip.annuncia((voci || []).flatMap((v) => v.cambi || [])); } catch (_) {} };
+// Le novità di un compito ricorrente (#3452). Una riga nata da un giro chiesto a mano prende l'ora della riflessione che ci
+// scrive dopo: resterebbe indietro nel filo, già letta.
+async function aggiungiVoci(giorno, da, nuove) {
+  await cambiaRiga(giorno, da, (r) => {
+    const mie = nuove.some((v) => !v.chiesto) && r.voci.every((v) => v.chiesto);
+    return { ...r, ts: mie ? new Date(_dip.adesso()).toISOString() : r.ts, da: da && da < r.da ? da : r.da, voci: [...r.voci, ...nuove] };
+  });
+  annuncia(nuove);
+}
+const annuncia = (voci, altro) => { try { _dip.annuncia((voci || []).flatMap((v) => v.cambi || []), altro); } catch (_) {} };
+// Delle voci tolte: una riga rimasta vuota nel filo non c'è più, e la home aperta la toglie solo se rilegge tutto.
+const righeCambiate = () => annuncia([], { righe: true });
 
 // ── Le fonti ────────────────────────────────────────────────────────────────
 const ora = (ts) => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -304,7 +315,7 @@ async function unArgomento(argomento, s, cfg, segnale) {
     const partita = Date.now();
     try { r = await _dip.chiama({ messages, tools, signal: segnale }); } catch (e) {
       if (segnale.aborted) throw new Interrotta();
-      if (CONFIG.has(e && e.code) || globalThis.SN_WALLET.isOutOfCredits(e)) { s.speso -= costo; suo.tentativi -= n ? 0 : 1; }
+      if (CONFIG.has(e && e.code) || globalThis.SN_WALLET.isTettoRaggiunto(e)) { s.speso -= costo; suo.tentativi -= n ? 0 : 1; }
       throw e;
     }
     if (r.usd > 0) s.speso += r.usd - costo;
@@ -349,8 +360,8 @@ function rifletti(giorno, segnale) {
       } catch (e) {
         await mostra();
         if (e instanceof Interrotta) return ferma('interrotta');
-        if (globalThis.SN_WALLET.isOutOfCredits(e)) {
-          // Una volta sola, finché i crediti non tornano: una riga ogni mattina sarebbe un sollecito.
+        if (globalThis.SN_WALLET.isTettoRaggiunto(e)) {
+          // Una volta sola, finché il limite non si azzera: una riga ogni mattina sarebbe un sollecito.
           if (!s.creditiDetti) { await cambiaRiga(giorno, s.da, (x) => ({ ...x, crediti: true })); annuncia([]); }
           return ferma('crediti', { creditiDetti: true, riprovaDopo: _dip.adesso() + ATTESE.crediti });
         }
@@ -384,8 +395,24 @@ async function ultimoUso(oggi) {
   return usoDi.giorno;
 }
 
+// Dopo la giornata, i compiti ricorrenti che toccano oggi (#3452), nella stessa riga. Hanno un tetto loro.
+async function poiCompiti(d, segnale) {
+  if (segnale.aborted || d.esito === 'interrotta' || d.esito === 'crediti') return d;
+  const Compiti = require('./compitiRicorrenti');
+  if (!(await Compiti.daFareOggi())) return d;
+  const compiti = await Compiti.notte({ segnale, giorno: d.giorno });
+  if (ATTESE[compiti]) await salvaStato({ ...(await leggiStato()), riprovaDopo: _dip.adesso() + ATTESE[compiti] });
+  return { ...d, compiti: compiti || 'finiti' };
+}
+
 // Un'occhiata: se è il momento, riflette; mentre lavora guarda se l'utente torna.
+let alLavoro = false;
 async function controlla() {
+  if (alLavoro) return { parte: false, perche: 'occupata' };
+  alLavoro = true;
+  try { return await guarda(); } finally { alLavoro = false; }
+}
+async function guarda() {
   if (inCorso || typeof _dip.chiama !== 'function') return { parte: false, perche: 'occupata' };
   const fermoS = _dip.fermo();
   if (fermoS < R().LIMITI.pausaMin[0] * 60) return { parte: false, perche: 'in uso' };
@@ -397,11 +424,17 @@ async function controlla() {
   const base = { ora: adesso, cfg, fermoS, incognito: _dip.incognito(), fatti: s.fatti || [], ultimoUso: await ultimoUso(R().giornoDi(adesso)) };
   // La batteria si legge per ultima: è l'unica domanda che accende qualcosa.
   let d = R().decidi(base);
-  if (d.parte) d = R().decidi({ ...base, batteria: await _dip.batteria() });
-  if (!d.parte) return d;
+  // Con la giornata già riletta un compito che tocca oggi (nato stasera, o fermato prima) parte lo stesso.
+  const soloCompiti = (x) => !x.parte && x.perche === 'già fatta';
+  if (!d.parte && !(soloCompiti(d) && await require('./compitiRicorrenti').daFareOggi())) return d;
+  d = R().decidi({ ...base, batteria: await _dip.batteria() });
+  if (!d.parte && !soloCompiti(d)) return d;
   const stop = new AbortController();
   const veglia = setInterval(() => { try { if (_dip.fermo() < TORNATO_S || _dip.incognito()) stop.abort(); } catch (_) {} }, VEGLIA_MS);
-  try { return { ...d, ...(await rifletti(d.giorno, stop.signal)) }; } finally { clearInterval(veglia); }
+  try {
+    if (!d.parte) return await poiCompiti({ parte: true, giorno: R().giornoDi(adesso) }, stop.signal);
+    return await poiCompiti({ ...d, ...(await rifletti(d.giorno, stop.signal)) }, stop.signal);
+  } finally { clearInterval(veglia); }
 }
 
 // Quello che Preferenze dice accanto al costo: quanto è durata l'ultima, e se l'ha fermata il tetto.
@@ -443,5 +476,5 @@ async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
   } finally { rispondendo.delete(id); }
 }
 
-module.exports = { imposta, avvia, controlla, rifletti, rispondi, leggiArgomenti, ultimoUso, ultimaVolta, FONTI, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
+module.exports = { CONFIG, cambiaRiga, righeCambiate, aggiungiVoci,imposta, avvia, controlla, rifletti, rispondi, leggiArgomenti, ultimoUso, ultimaVolta, FONTI, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
 globalThis.SN_RIFLESSIONE_MAIN = module.exports;

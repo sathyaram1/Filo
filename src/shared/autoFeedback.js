@@ -652,6 +652,14 @@
     };
   }
 
+  // La risposta dice di non saper fare la cosa chiesta, anche quando il manifesto ha una voce che ci somiglia (#3487).
+  // `segnale` pesa come in analyzeReply: dove di là nasce una segnalazione, di qua si guarda prima la versione nuova.
+  function ammetteMancanza(textReply, userMessage, { segnale = '' } = {}) {
+    if (segnale === 'discusso') return false;
+    const r = normalize(textReply);
+    return (segnale === 'chiesto' || chiedeAzione(userMessage) || chiedeInformazione(userMessage)) && NOT_CAPABLE_PHRASES.some((p) => r.includes(p));
+  }
+
   // Ritorna { kind, capabilityId?, capabilityTitle?, categoria?, genericDesc }, kind fra 'capability-gap', 'complaint' e
   // 'capability-uncommandable'. `userMessage` serve ai segnali, mai a finire nel feedback.
   // `segnale`: cosa ha capito il modello che ha letto la conversazione, 'chiesto' o 'discusso' (SN_RIFIUTO_MODELLO.
@@ -847,33 +855,11 @@
     return null;
   }
 
-  // Bonus giornaliero crediti, PURO: il delta se il setting è ON e il bonus non è già stato
-  // dato oggi, così un secondo refill nello stesso giorno non ripaga.
-  function calcAutoFeedbackBonus(state, today, autoFeedbackEnabled) {
-    if (!autoFeedbackEnabled) return 0;
-    const last = String(state.lastAutoFeedbackBonusDate || '');
-    if (last === today) return 0; // già dato oggi
-    return 10; // AUTO_FEEDBACK_DAILY_BONUS
-  }
-
-  // Muta lo stato (saldo e data) e ritorna { state, bonusAdded }.
-  function applyAutoFeedbackBonus(state, today, autoFeedbackEnabled) {
-    const bonus = calcAutoFeedbackBonus(state, today, autoFeedbackEnabled);
-    if (bonus <= 0) return { state, bonusAdded: 0 };
-    state.balance += bonus;
-    state.lastAutoFeedbackBonusDate = today;
-    if (Array.isArray(state.rewards)) {
-      state.rewards.push({ ts: Date.now(), kind: 'auto_feedback_bonus', credits: bonus });
-    }
-    return { state, bonusAdded: bonus };
-  }
-
   global.SN_AUTO_FEEDBACK = {
     analyzeReply,
+    ammetteMancanza,
     compose,
     composeProposal,
-    calcAutoFeedbackBonus,
-    applyAutoFeedbackBonus,
     // Esposti per i test
     _NOT_CAPABLE_PHRASES: NOT_CAPABLE_PHRASES,
     _COMPLAINT_PHRASES: COMPLAINT_PHRASES,

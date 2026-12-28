@@ -28,6 +28,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 // Il preflight riuscito installa il gancio dell'orchestratore cieco nelle impostazioni utente: mai in quelle vere.
 process.env.CLAUDE_CONFIG_DIR = cartellaTemporanea('filo-claude-utente-');
@@ -214,7 +215,6 @@ test('dalla copia, git continua a parlare col PROGETTO', async () => {
   // La copia non è un deposito git. Uno strumento che dalla copia interroga git
   // per ritrovare le credenziali dell'owner non troverebbe niente, e direbbe
   // "nessuna credenziale" invece di "sto guardando nel posto sbagliato".
-  const { spawn } = await import('node:child_process');
   const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
   const finto = cartellaTemporanea('filo-progetto-');
   const dove = resolve(tmpdir(), `filo-strumenti-git-${process.pid}`);
@@ -231,7 +231,7 @@ test('dalla copia, git continua a parlare col PROGETTO', async () => {
     writeFileSync(resolve(dove, '.filo-repo-root'), `${finto}\n`, 'utf8');
 
     const out = await new Promise((fine) => {
-      const p = spawn(process.execPath, [
+      const p = figlioDiProva([
         '--input-type=module', '-e',
         `import { findAdminRefreshToken } from ${JSON.stringify(`file:///${resolve(dove, 'scripts', 'lib', 'firestore-auth.mjs').split('\\').join('/')}`)};
          console.log(String(findAdminRefreshToken()));`,

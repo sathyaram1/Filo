@@ -1,4 +1,4 @@
-// Chat del banco di lavoro di un mazzo (docs/DECK-BUILDER-SPEC.md §3.2): cosa di una bolla si conserva e come si
+// Chat del banco di lavoro di un mazzo: cosa di una bolla si conserva e come si
 // rilegge. Logica pura: l'I/O sta in src/main/services/deckChats.js. Prove: tests/unit/deckChat.test.mjs.
 
 (function (global) {
@@ -10,7 +10,7 @@
 
   function str(v) { return typeof v === 'string' ? v : ''; }
 
-  // Ordinamenti di una lista della chat; il primo è il default (§3.4), e non si salva.
+  // Ordinamenti di una lista della chat; il primo è il default, e non si salva.
   const SORTS = ['cmc', 'name', 'price'];
 
   function idList(v) {
@@ -101,7 +101,7 @@
   }
 
   // Solo DATI: lo stato di vista (lista aperta, ragionamento aperto, «già aggiunte» che si ricava dal mazzo di
-  // adesso) non si conserva, così alla riapertura le liste vecchie sono chiuse e l'ultima aperta (§3.3). Il turno
+  // adesso) non si conserva, così alla riapertura le liste vecchie sono chiuse e l'ultima aperta. Il turno
   // (`turn`) è l'identità di una risposta: chi la completa, la riprova o ne salva i nomi la ritrova da lì. Una
   // risposta in volo senza turno non ha nessuno che la aspetti: è interrotta.
   function cleanMessage(m) {

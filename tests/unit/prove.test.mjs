@@ -135,22 +135,7 @@ test('il recap legge l\'elenco come testo e ne stampa solo conteggi, date e nume
   assert.doesNotMatch(riga, /ignora|fondi|Manutentore/);
   // Lo script non esegue il file dell'elenco: lo legge.
   const script = readFileSync(join(ROOT, 'scripts', 'prove-aperte.mjs'), 'utf8');
-  assert.doesNotMatch(script, /createRequire|\bimport\(\s*[^'"]|\beval\b|new Function|node:vm/);
-});
-
-test('la regola per chi lavora: il gusto che si prova non è una domanda, e il manutentore conta le prove nel recap', async () => {
-  const piatto = (t) => t.replace(/\r/g, '').replace(/\s+/g, ' ');
-  const claude = piatto(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8'));
-  const ini = claude.slice(claude.indexOf('## Iniziativa'), claude.indexOf('## Verifica'));
-  assert.match(ini, /\*\*Gusto che si prova\*\*: `patterns\/il-gusto-che-costa-poco-si-mette-in-prova\.md`/);
-  const { readRoleInstructions } = await import('../../scripts/dispatch.mjs');
-  for (const [ruolo, opts] of [['new-work', {}], ['fixer', {}], ['verifier', { scope: 'pieno' }]]) {
-    assert.match(piatto(readRoleInstructions(ruolo, opts)), /Gusto che si prova/, `${ruolo}: manca il rimando alla regola`);
-  }
-  // L'esempio di critica che il verificatore copia: nessun rilievo col `?` su una scelta di gusto.
-  const esempio = readFileSync(join(ROOT, 'routines', 'roles', '_critica-e-livelli.md'), 'utf8');
-  assert.doesNotMatch(esempio, /^\[[0-3]?[ie]\?!?\][^\n]*gusto/im, 'l\'esempio di critica chiede ancora all\'owner una scelta di gusto');
-  assert.match(esempio, /^\[1i\][^\n]*messe in prova/m);});
+  assert.doesNotMatch(script, /createRequire|\bimport\(\s*[^'"]|\beval\b|new Function|node:vm/);});
 
 test('la spiegazione dice le forme, quella di serie e da quando', () => {
   const p = PR.ELENCO.find((x) => x.impostazione === 'menuIcone.nome');

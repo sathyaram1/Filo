@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nome_app" translatable="false">Filo</string>
+    <!-- Il nome che Android mostra accanto a «Copia» e «Traduci»: lo legge dal manifesto. -->
+    <string name="chiedi_a_filo" translatable="false">Chiedi a Filo</string>
 </resources>

@@ -48,6 +48,7 @@ const TABELLA = {
   tentativi: (k) => ({ dove: [coda(k)], manda: (x) => ({ type: 'REDTEAM_LIMITI', [coda(k)]: x }) }),
   bacheca: () => ({ dove: ['openToAll'], manda: (x) => ({ type: 'IN_PAUSA_SET', nome: 'bacheca', openToAll: x }) }),
   mazzi: () => ({ dove: ['openToAll'], manda: (x) => ({ type: 'IN_PAUSA_SET', nome: 'mazzi', openToAll: x }) }),
+  versioni: () => ({ dove: ['ritirate'], manda: () => ({ type: 'VERSIONI_RITIRATE_SET', versione: '0.3.12', ritirata: true }) }),
   supporto: (k) => ({ dove: ['models', coda(k)], manda: (x) => ({ type: 'SUPPORT_MODELS_UPDATE', models: { [coda(k)]: x } }) }),
   chiusura: (k) => ({
     dove: ['slots', globalThis.SN_ROUTINE_CHIUSURA.SLOT.indexOf(coda(k)), 'testo'],
@@ -76,7 +77,7 @@ function coppia(v) {
     case 'num': { const [a, b] = v.regole ? [3, 7] : [v.min, v.max]; return [a, b]; }
     case 'bool': return [false, true];
     case 'scelta': return [v.opzioni.at(-1)[0], v.opzioni.at(-2)[0]];
-    case 'elenco': return v.chiave === 'ordineManutentore' ? [['811'], ['812', '815']] : [['prima.it'], ['prima.it', 'dopo.it']];
+    case 'elenco': return { ordineManutentore: [['811'], ['812', '815']], versioniRitirate: [['0.3.11'], ['0.3.12', '0.3.11']] }[v.chiave] || [['prima.it'], ['prima.it', 'dopo.it']];
     case 'data': return [Date.UTC(2026, 11, 1, 18), Date.UTC(2026, 11, 2, 8)];
     case 'chiavi': return [[{ rinnovoGiorno: 1, importoUsd: 10 }], [{ rinnovoGiorno: 5, importoUsd: 100 }]];
     default: return ['primo/modello', 'secondo/modello'];
@@ -113,7 +114,7 @@ test('ogni voce legge il suo campo, non quello accanto, e manda il messaggio del
     assert.equal(G.valoreIn(v, { ...r, letto: false }), undefined, `${v.chiave}: una copia di ripiego è «non letto»`);
     // Si scrive partendo dallo stato di prima: le altre voci di una mappa intera ci restano.
     const prima = rispostaDi(v.gruppo, null);
-    assert.deepEqual(v.scrivi(suo, prima), cella(v).manda(suo, prima), `${v.chiave}: messaggio scritto`);
+    assert.deepEqual(v.scrivi(suo, prima, altro), cella(v).manda(suo, prima), `${v.chiave}: messaggio scritto`);
   }
 });
 
@@ -128,20 +129,21 @@ const pannello = (id) => pannelli.find((p) => p.id === id).html;
 const CONTROLLI = {
   stats: {
     mgRtOpenToggle: 'aperto.redteam', 'mgRtTetto-perUserDay': 'redteam.perUserDay', 'mgRtTetto-globalDay': 'redteam.globalDay',
-    'mgIpToggle-bacheca': 'aperto.bacheca', 'mgIpToggle-mazzi': 'aperto.mazzi',
+    'mgIpToggle-bacheca': 'aperto.bacheca', 'mgIpToggle-mazzi': 'aperto.mazzi', mgVrNumero: 'versioniRitirate',
   },
   crediti: {
     mgCrRiservaA: 'riservaA', mgCrRinnovoA: 'rinnovoA', mgCrTettoB: 'tettoB', mgCrRinnovoB: 'rinnovoB', mgCrTaratura: 'usdPer100', mgCrProvaFino: 'provaFino',
   },
   automation: {
     mgRoutinesToggle: 'routinesEnabled', mgAutoToggle: 'enabled', mgAutoApproveFidato: 'autoApprove.fidato', mgAutoApproveNonFidato: 'autoApprove.non_fidato',
-    mgLavoriServer: 'lavoriServer', mgManutentoreAcceso: 'manutentoreAcceso', mgCostiTetto: 'costiTettoGiorno', mgGoogleSoglia: 'googleSogliaGiorno', mgTreAttesa: 'treAttesaMinuti', mgFilaAccesa: 'filaAccesa',
+    mgLavoriServer: 'lavoriServer', mgManutentoreAcceso: 'manutentoreAcceso', mgCostiTetto: 'costiTettoGiorno', mgGoogleSoglia: 'googleSogliaGiorno', mgFilaAccesa: 'filaAccesa',
     mgFilaTetto: 'filaTetto', mgFilaSoglia: 'filaSogliaIncagliatoOre', mgFilaEsclusi: 'filaEsclusi', mgRiservati: 'riservati', mgRiservatiTetto: 'riservatiTetto',
     mgMaxSessions: 'maxSessions', mgPriorityAccount: 'priorityAccount', mgAccountA: 'accountA', mgAccountB: 'accountB', mgCap3: 'cap3', mgCap2: 'cap2',
     mgCap1: 'cap1', mgTettoVerifiche: 'tettoVerifiche', mgFixInstructions: 'fixInstructions', mgJudgeTimeout: 'judgeTimeoutSecondi', mgJudgeBudget: 'tettoUsd', mgJudgeChars: 'maxCaratteri',
     mgChiusuraTesto: 'domandaFine.tutti', mgOrdineNumeri: 'ordineManutentore',
   },
   utenti: {},
+  partenze: {},
   predefiniti: {
     providerSort: 'providerSort', contestoGiorni: 'contesto.giorni', contestoToken: 'contesto.token', contestoSoglia: 'contesto.soglia', contestoEsito: 'contesto.esito',
     contestoBudget: 'contesto.budget', contestoMemoria: 'contesto.memoria', contestoIndice: 'contesto.indice', contestoCache: 'contesto.cache',
@@ -153,6 +155,7 @@ const OGGETTO = 'crea un oggetto (un codice, un compito, una chiave), non è un\
 const CONTROLLI_FUORI = {
   mgParola: SEGRETO, mgChiaveNome: OGGETTO, mgChiavePotere: OGGETTO, mgChiaveDescr: OGGETTO, mgSmKeyOpenrouter: SEGRETO, mgChiusuraSlotNuovo: 'il nome di un compito ricorrente: la sua domanda si scrive col compito',
   ownerInviteCount: OGGETTO, apiKey: SEGRETO, apiKeyTavily: SEGRETO, apiKeySafebrowse: SEGRETO,
+  pzCerca: 'cerca fra le partenze, che la chat cambia con impostazioni(per_tutti): tests/unit/partenzeChat.test.mjs',
 };
 // Le schede dove i campi filtrano, cercano, rispondono o creano, e non tengono un valore di Filo.
 const SCHEDE_FUORI = ['list', 'domande', 'fbstats', 'compiti', 'ricorrenti', 'log', 'contatori'];
@@ -210,18 +213,21 @@ const CANALI_FUORI = {
   PAROLA_OWNER_SALVA: SEGRETO, PAROLA_OWNER_TOGLI: SEGRETO, ROUTINE_CHIAVE_IMPOSTA: SEGRETO, ROUTINE_CHIAVE_CREA: OGGETTO, ROUTINE_CHIAVE_REVOCA: OGGETTO, WALLET_OWNER_INVITES: OGGETTO,
   WALLET_OWNER_LIMITE_PERSONALE: 'il limite di una persona sola, scelta nell\'elenco', WALLET_OWNER_APPLICA_MANOPOLE: 'riprova quello che il salvataggio non è riuscito ad applicare',
   ROUTINE_CREDITI_RESET: 'segna un azzeramento appena fatto su claude.ai, non un valore', MODELLI_CAMBI_ANNULLA: 'l\'annullo del registro della pagina: la chat ha il suo',
+  AUTOMATION_PAUSE_TOGLI: 'toglie una pausa in corso, che nasce e scade da sola: non un valore',
   UPDATE_SETTINGS: 'le misure del «Prova», una preferenza di questo computer',
+  PARTENZE_CAMBIA: 'la chat ha la sua azione, PARTENZA_PER_TUTTI, che passa dalla stessa scrittura',
+  PARTENZE_ANNULLA: 'l\'annullo del registro della pagina: in chat si dice il valore di prima',
   MANUTENTORE_INDICAZIONI_SCARTA: 'butta un\'indicazione del manutentore', MANUTENTORE_TACCUINO_RIMETTI: 'rimette una pagina del taccuino',
 };
 // Il lavoro sui feedback, sulle domande e sui compiti: cambia un oggetto dell'elenco, non un'impostazione.
 const DEL_LAVORO = /^(FEEDBACK|FIDUCIA|DOMAND[AE]|MERGE_APPROVALS?|AMBITO|DISCUTIAMONE|COMPITO|RICORRENTE)_/;
-const LEGGE = /_(GET|ELENCO|STATO|STATUS|LIST|OVERVIEW|DETAIL|SERVED_BY|ANONIMI|INSTALLAZIONI|SOMME|TEMPI|CAMBIATA|CHANGED|SIGNIN|CLASSIFY)$|^(AI_REQUEST|GET_UPDATE_RECAP|OPEN_URL|TAB_IN_VISTA|TEST_DEFAULT_MODEL|FILO_STIMA_SOGLIA|STIMA_COSTO_MODELLI|HOST_VELOCITA|WALLET_STATE|MSG)$/;
+const LEGGE = /_(GET|ELENCO|STATO|STATUS|LIST|OVERVIEW|DETAIL|SERVED_BY|ANONIMI|INSTALLAZIONI|SOMME|TEMPI|REGISTRO|CAMBIATA|CHANGED|SIGNIN|CLASSIFY)$|^(AI_REQUEST|GET_UPDATE_RECAP|OPEN_URL|TAB_IN_VISTA|TEST_DEFAULT_MODEL|FILO_STIMA_SOGLIA|STIMA_COSTO_MODELLI|HOST_VELOCITA|WALLET_STATE|MSG)$/;
 test('sentinella: ogni canale con cui Gestione scrive lo manda anche la chat, o dice perché no', () => {
   const src = readdirSync(join(ROOT, 'src/pages/manage')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(ROOT, 'src/pages/manage', f), 'utf8')).join('\n');
   const perValore = new Map(Object.entries(MSG).map(([k, v]) => [v, k]));
   const usati = new Set([...src.matchAll(/\bMSG\.([A-Z_]+)/g)].map((m) => m[1]));
   for (const [, v] of src.matchAll(/'([a-z_]+)'/g)) if (perValore.has(v) && /_/.test(v)) usati.add(perValore.get(v));
-  const dallaChat = new Set(G.voci().map((v) => v.scrivi(coppia(v)[1], rispostaDi(v.gruppo, null)).type));
+  const dallaChat = new Set(G.voci().map((v) => v.scrivi(coppia(v)[1], rispostaDi(v.gruppo, null), coppia(v)[0]).type));
   for (const m of usati) assert.ok(dallaChat.has(m) || CANALI_FUORI[m] || DEL_LAVORO.test(m) || LEGGE.test(m), `Gestione scrive con ${m} e la chat no`);
   for (const m of [...dallaChat, ...Object.keys(CANALI_FUORI)]) assert.ok(usati.has(m), `${m}: Gestione non lo usa più`);
 });

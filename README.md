@@ -7,9 +7,8 @@
 **Un'app la impari. Filo impara come lo usi.**
 
 > **Filo è in alpha.** Funziona, ma è giovane: qualcosa si romperà e molto
-> cambierà in fretta. Si scarica da [filo.red](https://filo.red). Per avere
-> crediti per l'AI, o per qualsiasi altra domanda:
-> [hello@filo.red](mailto:hello@filo.red).
+> cambierà in fretta. Si scarica da [filo.red](https://filo.red). Per qualsiasi
+> domanda: [hello@filo.red](mailto:hello@filo.red).
 >
 > Quali protezioni sono già attive e quali in arrivo lo dice
 > [`SECURITY.md`](SECURITY.md).
@@ -97,8 +96,8 @@ npm run test:importanti # i cammini principali su un avvio solo, rossi sopra i 4
 npm run finish:check   # in locale: unit test + prove importanti + spec delle aree toccate dal ramo
 ```
 
-Le prove importanti decidono la pubblicazione: ogni sei ore esce il commit più
-nuovo di main che le ha verdi. La suite completa gira solo in GitHub. Come
+Le prove importanti decidono la pubblicazione: ogni notte esce il commit più
+nuovo di main che le ha verdi, e una priorità 3 esce appena le passa. La suite completa gira solo in GitHub. Come
 girano le due corse e cosa succede a un rosso lo racconta
 [`docs/sviluppo.md`](docs/sviluppo.md); le regole per chi lavora stanno in
 `CLAUDE.md`, § Verifica.

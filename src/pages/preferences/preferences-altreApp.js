@@ -76,6 +76,12 @@
       try { await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: pezzo }); } catch (_) {}
     });
     riga.appendChild(sel);
+    // Una riga per applicazione: il ritorno è di quella sola, e la partenza è chiedere.
+    global.SN_MENU_IMPOSTAZIONI.segna(riga, `altreApp.applicazioni.${nome}`, () => {
+      if (sel.value === 'chiede') return;
+      sel.value = 'chiede';
+      sel.dispatchEvent(new Event('change'));
+    }, `Cosa può fare Filo in ${nome}`);
     const n = { riga, sel };
     nodi.set(nome, n);
     return n;

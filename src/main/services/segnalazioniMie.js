@@ -37,7 +37,8 @@
   }
 
   /** La voce da scrivere, qualunque cosa arrivi. PURA. */
-  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId } = {}) {
+  // `daFilo`: l'ha scritta Filo in chat per l'utente. `versione`: quella in cui la risolta è uscita.
+  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId, daFilo, versione } = {}) {
     const quando = new Date(creataIl || Date.now());
     return {
       id: String(id || ''),
@@ -49,6 +50,8 @@
       titolo: String(titolo || ''),
       feedbackId: String(feedbackId || ''),
       risposta: '',
+      ...(daFilo === true ? { daFilo: true } : {}),
+      ...(versione ? { versione: String(versione) } : {}),
     };
   }
 
@@ -70,6 +73,7 @@
     } else if (evento === 'risolta' || evento === 'chiusa') {
       patch.stato = evento;
       if (dati.risposta) patch.risposta = String(dati.risposta);
+      if (dati.versione) patch.versione = String(dati.versione);
     } else {
       return null;
     }

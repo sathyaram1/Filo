@@ -877,6 +877,7 @@
   }
 
   let attesaCambi = null;
+  let righeDaRifare = false;
   let attesaPagine = null;
   function init(deps) {
     d = deps;
@@ -930,11 +931,13 @@
         if (m && m.type === MSG.DATI_IMPORTATI) { ripassaPagine({ importate: true }).catch(() => {}); return; }
         if (!m || m.type !== MSG.CAMBI_AGGIORNATI) return;
         clearTimeout(attesaCambi);
+        righeDaRifare = righeDaRifare || !!m.righe;
         attesaCambi = setTimeout(() => {
           allinea().catch(() => {});
           rileggiCambi().catch(() => {});
           // I crediti sono tornati e la giornata è stata riletta: la riga che lo negava non c'è più nel filo.
-          if (d.bubblesEl.querySelector('.dash-riflessione[data-crediti]')) ripassaPagine().catch(() => {});
+          if (righeDaRifare || d.bubblesEl.querySelector('.dash-riflessione[data-crediti]')) ripassaPagine().catch(() => {});
+          righeDaRifare = false;
         }, 120);
       });
     } catch (_) {}

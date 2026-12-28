@@ -9,7 +9,7 @@
 //   riceve un JSON { role, payload, claim, instructions } e DIVENTA
 //   quel ruolo.
 //
-// CONTRATTO (era in ROUTINES.md, abolito col ridisegno docs/SPEC-RIDISEGNO-MAX.md;
+// CONTRATTO (era in ROUTINES.md, abolito col ridisegno;
 // è documentazione dello script, quindi vive qui):
 //   - Il lavoro arriva SOLO col biglietto: `routine-channel.mjs work` consegna
 //     la busta { role, id, num, branch, payload } e dispatch la VALIDA
@@ -35,9 +35,9 @@
 //   - INTERRUTTORE MASTER (`config/routines.enabled`): lo guarda il preflight
 //     (prima del setup) e lo applica il server (niente biglietti nuovi da
 //     spento). Un biglietto già emesso si porta a termine: il feedback in
-//     corso finisce e viene consegnato, mai troncato (SPEC §6).
+//     corso finisce e viene consegnato, mai troncato.
 //
-// INTEGRITÀ DEL RAMO (2026-08-07, docs/ROUTINE-BRANCH-INTEGRITY.md)
+// INTEGRITÀ DEL RAMO (2026-08-07)
 //   dispatch non si limita a DIRE su quale branch lavorare: ci mette lui
 //   l'istanza (prepareBranch), con nomi unici per tentativo, fail-closed, e
 //   ripristinando il branch all'ultimo punto fermo se l'istanza precedente è
@@ -52,7 +52,7 @@
 //   node scripts/dispatch.mjs --record-lettura <id> [--ticket <b>]
 //   node scripts/dispatch.mjs --record-pulizia <id> [--ticket <b>]
 //   node scripts/dispatch.mjs --record-fixed <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--contesta <prova> "<perché>"]… [--ticket <b>]
-//   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json> --tipo <difetto|decisione>] [--ticket <b>]
+//   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json>] [--ticket <b>]
 //   node scripts/dispatch.mjs --clear-state <id>
 //
 //   Nei --record-* le opzioni valgono in ogni posizione (leggiOpzioniRegistrazione). Il biglietto
@@ -62,7 +62,7 @@
 //   locale senza biglietto, mai davanti a un argomento storpiato.
 //
 //   Exit 0 → JSON su stdout (c'è lavoro). Exit 2 → niente da fare. Exit 1 → errore.
-//   Exit 3 → GUASTO: non si può lavorare in sicurezza (vedi docs/ROUTINE-BRANCH-INTEGRITY.md §E).
+//   Exit 3 → GUASTO: non si può lavorare in sicurezza.
 //   Exit 4 (--record-*) → RIFIUTATO dal server: leggere il motivo, non aggirare.
 //   `--preflight`: 0 = si lavora, e l'output CONTIENE le istruzioni
 //   dell'orchestratore (routines/roles/orchestrator.md: in cloud nessuno legge
@@ -83,7 +83,7 @@ import { startBeat, stopBeat } from './lib/routine-beat.mjs';
 import { absolutizeOutput, absolutizeRecipe, pinnedOrigin, pinTools } from './lib/tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile } from './lib/lockfile-del-commit.mjs';
 import { leggiTestoLivello } from './lib/livelli.mjs';
-import { leggiMotivi, motiviFuoriPosto, tipoFuoriPosto } from './lib/motiviSecaudit.mjs';
+import { leggiMotivi, motiviFuoriPosto } from './lib/motiviSecaudit.mjs';
 import { scriviRispostaVerifica } from './lib/consegna-file.mjs';
 import { sembraOpzioneNelReport } from './lib/argomenti.mjs';
 import { cartellaCloneServer } from './lib/git-server.mjs';
@@ -101,6 +101,7 @@ export * from './lib/dispatch-stato.mjs';
 export * from './lib/dispatch-payload.mjs';
 export * from './lib/dispatch-git.mjs';
 export * from './lib/dispatch-record.mjs';
+export * from './lib/dispatch-disegno.mjs';
 export * from './lib/dispatch-run.mjs';
 
 // ─── CLI ──────────────────────────────────────────────────────────────────────
@@ -301,7 +302,7 @@ if (isMainModule) {
       // Qui non c'è altro da dire: un argomento in più veniva ignorato in
       // silenzio e il verdetto partiva lo stesso (feedback #565).
       if (avanzo.length) {
-        console.error(`Argomento non capito: ${avanzo[0]} — non ho registrato niente. Qui ci vanno solo l'identificativo, pass|fail, --nota <file.md> e su fail --motivi <file.json> e --tipo difetto|decisione.`);
+        console.error(`Argomento non capito: ${avanzo[0]} — non ho registrato niente. Qui ci vanno solo l'identificativo, pass|fail, --nota <file.md> e su fail --motivi <file.json>.`);
         process.exit(1);
       }
       const testo = opz['--nota'] ? leggiTestoLivello(opz['--nota'], 'nota') : { ok: true, testo: '' };
@@ -311,9 +312,9 @@ if (isMainModule) {
       if (ferma) { console.error(ferma); process.exit(1); }
       const mot = opz['--motivi'] ? leggiMotivi(opz['--motivi']) : { ok: true, motivi: [] };
       if (!mot.ok) { console.error(mot.message); process.exit(1); }
-      const fuori = motiviFuoriPosto(verdict, mot.motivi) || tipoFuoriPosto(verdict, opz['--tipo']);
+      const fuori = motiviFuoriPosto(verdict, mot.motivi);
       if (fuori) { console.error(fuori); process.exit(1); }
-      const s = await recordSecaudit(id, verdict, testo.testo, mot.motivi, verdict === 'fail' ? String(opz['--tipo']).trim() : '');
+      const s = await recordSecaudit(id, verdict, testo.testo, mot.motivi);
       if (s.rejected) esciRespinto(s);
       console.log(`stato ${id}: secaudit=${s.secauditVerdict}`);
       process.exit(0);
@@ -328,8 +329,8 @@ if (isMainModule) {
       // Electron ~102MB, scrot). Se il giro deve fermarsi, deve scoprirlo prima
       // di aver pagato il setup.
       //
-      // Su "si può lavorare" l'output CONSEGNA le istruzioni dell'orchestratore
-      // (docs/SPEC-RIDISEGNO-MAX.md §8): in cloud nessuno legge file di istruzioni
+      // Su "si può lavorare" l'output CONSEGNA le istruzioni dell'orchestratore:
+      // in cloud nessuno legge file di istruzioni
       // da sé — orchestratore ← preflight, worker ← dispatch. Il prompt salvato
       // della routine resta di due righe e non si tocca più quando si
       // ritoccano i ruoli.

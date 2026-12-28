@@ -2,4 +2,7 @@
 <resources>
     <color name="sfondo">#1D1A16</color>
     <color name="testo">#F1E7D6</color>
+    <color name="testo_tenue">#AA9C84</color>
+    <color name="pieno">#2A241D</color>
+    <color name="bordo">#3B332A</color>
 </resources>

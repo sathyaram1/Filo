@@ -375,13 +375,14 @@ const controllaUscita = ContatoriSicurezza.contaUscite(VerdettiUscite.chiudiAGua
 // Trascrivere un indirizzo (#519) o tagliarne le clip (#3076) lo scarica come leggerlo: stessa regola d'uscita.
 const comeLettura = (tipo) => tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO';
 // Un link salvato per dopo dalla chat si riapre con un clic e intanto il sito si sente chiedere l'icona (#845.1).
-const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO';
+// Così un sito messo fra le app della home.
+const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO' || tipo === 'BARRA_SITI';
 async function giudicaUscita(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
   const Exfil = globalThis.SN_URL_EXFIL;
   const tipo = String((action && action.type) || '').toUpperCase();
   if (!Exfil || !Exfil.verboUscita(tipo)) return { blocca: false, exfil: false };
   const daPagina = daPaginaNonDiFilo(sender);
-  const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
+  const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? Exfil.indirizzoInUscita(action) : '';
   // La porta viene prima della preparazione del comando: la shell che lo eseguirà la chiede qui, o lo dividerebbe a caso.
   const letto = tipo === 'ESEGUI_COMANDO'
     ? globalThis.SN_INDIRIZZI_COMANDO.leggi({ ...action, _perimetro: { win: process.platform === 'win32', shell: await shellDeiComandi() } }) : null;
@@ -483,7 +484,7 @@ const chiamataPerModello = (type) => (globalThis.SN_ACTION_TOOLS ? globalThis.SN
 
 // Cosa sente il modello quando l'indirizzo che ha scritto non compare da nessuna parte (#553).
 function rifiutoNonCompare(type) {
-  const verbo = { LEGGI_PAGINA: 'letto', TRASCRIVI_MEDIA: 'trascritto', RITAGLIA_VIDEO: 'scaricato', SALVA_PER_DOPO: 'salvato' }[type] || 'aperto';
+  const verbo = { LEGGI_PAGINA: 'letto', TRASCRIVI_MEDIA: 'trascritto', RITAGLIA_VIDEO: 'scaricato', SALVA_PER_DOPO: 'salvato', BARRA_SITI: 'messo nella home' }[type] || 'aperto';
   return `Azione ${chiamataPerModello(type)} NON fatta: l'indirizzo l'hai scritto tu e non compare da nessuna parte (nelle parole dell'utente, `
     + 'nei risultati, nelle pagine lette o nei loro link, nelle schede, nella cronologia). Non l\'ho ' + verbo + '. Trovalo: '
     + 'cercalo con web(cerca) o segui un link di una pagina letta, e usa l\'indirizzo esatto. Per un sito comune puoi '
@@ -661,7 +662,7 @@ async function primaVoltaDelTerminale() {
 // Volume (#2406): il modello scriverebbe un nome nella riga e ne comanderebbe un altro, o resterebbe fuori dal filo.
 function richiestaDiSistema(type, action) {
   const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, idProgramma, idUscita, idMicrofono, intanto, ...resto } = action || {};
-  return { ...resto, cosa: type === 'VOLUME' ? 'volume' : type === 'WIFI' ? 'wifi' : 'bluetooth' };
+  return { ...resto, cosa: { VOLUME: 'volume', WIFI: 'wifi', BATTERIA: 'batteria' }[type] || 'bluetooth' };
 }
 
 // Parte la rete o il dispositivo che la conferma ha nominato: il nome vero, non le parole del modello, e per il
@@ -670,6 +671,7 @@ function richiestaDaEseguire(type, action) {
   const r = richiestaDiSistema(type, action);
   const nome = action && action._nomeSistema;
   if (nome && type === 'WIFI') return { ...r, rete: nome };
+  if (nome && type === 'BATTERIA') return { cosa: r.cosa, [(action._richiestaSistema || {}).chiudi ? 'chiudi' : 'sospendi']: nome };
   if (nome && type === 'BLUETOOTH') {
     const ind = action._indirizzoSistema;
     return { ...r, dispositivo: nome, ...(typeof ind === 'string' && ind ? { indirizzo: ind } : {}) };

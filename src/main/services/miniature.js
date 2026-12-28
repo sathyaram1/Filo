@@ -2,6 +2,8 @@
 // Il processo principale non decodifica immagini che non ha prodotto lui: le catture le ha in mano come bitmap,
 // i dati vecchi e i backup li rimpicciolisce una finestra nascosta e isolata. Prove: tests/save-thumb-size.spec.mjs.
 
+const { schedaPassword } = require('./handlers/origine');
+
 const LARGHEZZA = 320;
 // Il file dei dati si riscrive intero a ogni modifica: una miniatura oltre questa soglia la paga ogni scrittura.
 const MAX_BYTE = 60 * 1024;
@@ -64,7 +66,10 @@ function entro(promessa, ms) {
 
 // Una scheda che non risponde (pagina bloccata) non deve tenere fermo il salvataggio.
 async function dallaScheda(webContents) {
-  try { return daCattura(await entro(webContents.capturePage(), 3000)); } catch (_) { return ''; }
+  try {
+    if (schedaPassword(webContents)) return '';
+    return daCattura(await entro(webContents.capturePage(), 3000));
+  } catch (_) { return ''; }
 }
 
 async function conPaginaIsolata(lavoro) {

@@ -1,6 +1,6 @@
-// #830.3: senza chiave propria, un modello che i crediti di Filo non pagano non mostra un costo in crediti: dove si
-// sceglie (Opzioni, tendina, conferma in chat) dice che coi crediti non si usa e che serve una chiave. Il tasto
-// «Apri Crediti» dice qualcosa di vero anche a chi una chiave non ce l'ha.
+// #830.3: senza chiave propria, un modello che la chiave di Filo non usa non mostra un costo: dove si sceglie (Opzioni,
+// tendina, conferma in chat) dice che serve una chiave. Il tasto «Apri Uso di Filo» dice qualcosa di vero anche a chi
+// una chiave non ce l'ha.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,34 +30,33 @@ const REG = {
   zefiroAperto: { provider: 'openrouter', model: 'acme/zefiro-9b', weights: 'open' },
 };
 const ctx = (extra = {}) => ({
-  modo: 'crediti', creditiPerDollaro: 100, listino: S.listinoDaCatalogo(CATALOGO), registro: {}, saldo: 4300, soglia: 5,
+  pagaFilo: true, listino: S.listinoDaCatalogo(CATALOGO), registro: {}, soglia: 5,
   predefiniti: { [A.FILO_CHAT]: REG.deepseek }, ...extra,
 });
 
-test('Opzioni: coi crediti e senza chiave, accanto a gpt-5 niente «≈ N crediti» ma «non coi crediti»', () => {
+test('Opzioni: senza chiave propria, accanto a gpt-5 niente cifra ma «solo con la tua chiave»', () => {
   const v = S.valuta(A.FILO_CHAT, 'gpt5', REG, ctx());
   assert.equal(v.ok, false);
   assert.equal(v.breve, 'solo con la tua chiave');
   assert.match(v.testo, /Con la chiave di Filo questo modello non si usa/);
   assert.match(v.testo, /chiave OpenRouter/);
-  assert.ok(!/crediti per messaggio/.test(v.testo));
-  // Un modello che i crediti pagano tiene la sua cifra.
-  assert.match(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve, /credit/);
-  assert.ok(!/solo con la tua chiave/.test(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve));
+  assert.ok(!/per messaggio/.test(v.testo));
+  // Un modello che la chiave di Filo usa tiene la sua cifra.
+  assert.match(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve, /^≈ [\d,]+ \$$/);
 });
 
-test('con la chiave propria (dollari) gpt-5 ha il suo costo', () => {
-  const v = S.valuta(A.FILO_CHAT, 'gpt5', REG, ctx({ modo: 'dollari', creditiPerDollaro: null }));
+test('con la chiave propria gpt-5 ha il suo costo', () => {
+  const v = S.valuta(A.FILO_CHAT, 'gpt5', REG, ctx({ pagaFilo: false }));
   assert.equal(v.ok, true);
-  assert.equal(v.modo, 'dollari');
+  assert.equal(v.pagaFilo, false);
 });
 
-test('conferma in chat: «usa openai/gpt-5 per la chat» non promette crediti per messaggio, dice che serve una chiave', () => {
+test('conferma in chat: «usa openai/gpt-5 per la chat» non dà un costo per messaggio, dice che serve una chiave', () => {
   const frase = fraseCosto(A.FILO_CHAT, ['openai/gpt-5'], REG, ctx());
-  assert.ok(!/crediti per messaggio/i.test(frase), frase);
+  assert.ok(!/per messaggio/i.test(frase), frase);
   assert.match(frase, /Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
   const catena = fraseCosto(A.FILO_CHAT, ['openai/gpt-5', 'deepseek'], REG, ctx());
-  assert.match(catena, /^Il primo modello: solo con la tua chiave; il secondo modello: circa [\d.,]+ crediti per messaggio/);
+  assert.match(catena, /^Il primo modello: solo con la tua chiave; il secondo modello: circa [\d.,]+ \$ per messaggio/);
 });
 
 // I pesi dichiarati da una riga contano solo se il registro condiviso li conferma, come per la chiamata.
@@ -86,7 +85,7 @@ test('#1694.1 — i pesi confermati dal registro condiviso: una regola sola per 
   assert.equal('weights' in letto.b, false);
 });
 
-test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudicano i crediti allo stesso modo', async () => {
+test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudicano cosa paga Filo allo stesso modo', async () => {
   const { contesto } = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
   const Parte = require(join(ROOT, 'src', 'main', 'services', 'modelloParte.js'));
   const condiviso = { libeccio: { provider: 'openrouter', model: 'acme/libeccio-7b', weights: 'open' } };
@@ -106,7 +105,7 @@ test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudic
     { fonte: 'own', predefiniti: false, nonPagati: [] },
     { fonte: 'personal', predefiniti: false, nonPagati: ['gpt5', 'dichiaratoDaSolo'] },
     { fonte: 'factory', predefiniti: false, nonPagati: ['gpt5', 'dichiaratoDaSolo'] },
-    // Nei Modelli predefiniti si sceglie per chi paga coi crediti, anche se l'owner ha la sua chiave.
+    // Nei Modelli predefiniti si sceglie per chi usa la chiave di Filo, anche se l'owner ha la sua chiave.
     { fonte: 'own', predefiniti: true, nonPagati: ['gpt5', 'dichiaratoDaSolo'] },
   ];
   try {
@@ -117,14 +116,14 @@ test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudic
       const cifra = [];
       const avviso = [];
       for (const nick of Object.keys(personale)) {
-        if (S.valuta(A.FILO_CHAT, nick, personale, ctx).motivo === 'crediti') cifra.push(nick);
+        if (S.valuta(A.FILO_CHAT, nick, personale, ctx).motivo === 'politica') cifra.push(nick);
         const voce = { provider: 'openrouter', model: personale[nick].model, weights: C.pesiDichiaratiPer(letto[nick], personale[nick].model) || undefined };
         const v = await Parte.verdetto(voce, { action: A.FILO_CHAT, eff, filoPays, pesi: false, hostSempre: false });
         if (v.motivo === 'crediti') avviso.push(nick);
       }
       assert.deepEqual(cifra, caso.nonPagati, `cifra, ${caso.fonte}${caso.predefiniti ? ' nei predefiniti' : ''}`);
       assert.deepEqual(avviso, cifra, `avviso e cifra, ${caso.fonte}${caso.predefiniti ? ' nei predefiniti' : ''}`);
-      assert.equal(ctx.modo, caso.nonPagati.length ? 'crediti' : 'dollari');
+      assert.equal(ctx.pagaFilo, caso.nonPagati.length > 0);
     }
   } finally {
     globalThis.SN_STORAGE = orig.storage; globalThis.SN_WALLET_MAIN = orig.wm; global.fetch = orig.fetch;

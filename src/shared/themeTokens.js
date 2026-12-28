@@ -341,6 +341,13 @@
       dashCss: ['--dash-sfondo-opacita'],
       default: '0.6',
     },
+    'home.sfondo.dissolvenza': {
+      label: 'Durata del passaggio da uno sfondo della home all\'altro',
+      type: 'time',
+      css: '--sn-home-sfondo-dissolvenza',
+      dashCss: ['--dash-sfondo-dissolvenza'],
+      default: '1200ms',
+    },
     // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
     'correttore.segnaposti.scala': {
       label: 'Grandezza del valore che il correttore propone sopra un segnaposto, rispetto al testo',
@@ -429,6 +436,7 @@
   const FACTOR_MAX = 3;
   // Un'immagine è solo una copia di Filo (filo://icone, src/main/services/copieIcone.js): finisce dentro url("…").
   const RE_IMMAGINE = /^filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif|bmp)$/;
+  const eImmagine = (v) => typeof v === 'string' && RE_IMMAGINE.test(v);
   // Le parole con cui la chat chiede il valore di serie (#949): le leggono l'azione e la frase della conferma.
   const chiedeIlPredefinito = (v) => /^(predefinit[oa]|default|di serie|originale|ripristina(lo|la)?)$/i.test(String(v ?? '').trim());
 
@@ -469,7 +477,7 @@
       case 'scelta': return t.scelte.some((s) => s.valore === v);
       case 'time': return durataMs(v) >= 0;
       case 'factor': return RE_FACTOR.test(v) && Number(v) <= FACTOR_MAX;
-      case 'immagine': return RE_IMMAGINE.test(v);
+      case 'immagine': return eImmagine(v);
       case 'pixel': {
         const m = v.match(/^(\d{1,4})px$/);
         return Boolean(m) && Number(m[1]) >= t.min && Number(m[1]) <= t.max;
@@ -733,6 +741,7 @@
     names,
     get,
     validate,
+    eImmagine,
     normalize,
     errorMessage,
     durataMs,

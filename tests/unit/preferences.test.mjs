@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { fileDellaPagina } from '../helpers/sorgentePreferenze.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -469,12 +470,8 @@ test('#1589: il livello di privacy a parole, anche relativo a quello di adesso',
   assert.equal(P.buildPreferencePartial('livello_privacy', 'boh', { attuali: at }), null);
 });
 
-test('l\'avviso dei crediti dalla chat (#818): soglie dentro i limiti, fuori è un rifiuto col numero, e si spegne', () => {
-  assert.deepEqual(build('avvisa quando i crediti durano', '3,5').partial, { avvisoCrediti: { giorni: 3.5 } });
-  assert.deepEqual(build('soglia_percento_crediti', '20%').partial, { avvisoCrediti: { percento: 20 } });
-  assert.deepEqual(build('soglia_giorni_crediti', 'predefinito').partial, { avvisoCrediti: { giorni: 2 } });
-  assert.match(build('soglia_percento_crediti', '250').rifiuto, /250 è fuori dai limiti: da 0 a 100/);
-  assert.deepEqual(build('avviso_crediti', 'spento').partial, { avvisoCrediti: { attivo: false } });
+test('la spiegazione anticipata si spegne dalla chat; le soglie dell\'avviso dei crediti non esistono più (#3239)', () => {
+  assert.equal(build('soglia_giorni_crediti', '3')?.partial?.avvisoCrediti, undefined);
   assert.deepEqual(build('spiegazione_anticipata', 'no').partial, { spiegaAnticipata: { enabled: false } });
 });
 
@@ -495,7 +492,7 @@ test('#1290 — le sezioni chiuse da tradurre, a parole: «solo quando apro» le
 
 test('#1290 — i due valori delle sezioni chiuse stanno in un posto solo: chi legge la scelta lo chiede a lui', () => {
   const leggi = (p) => readFileSync(join(__dirname, '..', '..', p), 'utf8');
-  for (const p of ['src/content/extractContext.js', 'src/content/translatePage.js', 'src/pages/preferences/preferences.js']) {
+  for (const p of ['src/content/extractContext.js', 'src/content/translatePage.js', ...fileDellaPagina()]) {
     assert.doesNotMatch(leggi(p), /['"](subito|apertura)['"]/, `${p} riscrive a mano un valore delle sezioni chiuse`);
   }
   // #1290.2 — anche la tendina delle Preferenze e la frase con cui Filo annuncia il cambio.

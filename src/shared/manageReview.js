@@ -913,25 +913,13 @@
   }
 
   /**
-   * Il tuo sì può farlo fidato dall'owner (#3139)? Lo dice il server col segno; un fidato nato prima del segno e
-   * aperto da una routine si offre lo stesso: di chi è la fiducia lo decide il server al sì, qui non si ricalcola. PURA.
-   */
-  function daAdottare(fb) {
-    if (!isFidato(fb) || fb.fidatoDallOwner === true) return false;
-    return fb.fidatoDallOwner === false || fb.mittenteClasse === 'routine';
-  }
-
-  /**
    * L'owner può segnare fidato questo feedback ADESSO (#1148)? PURA. Non su uno già fidato né su una pratica chiusa
    * (vale per il lavoro che verrà). `segnalato`: il motivo per guardarlo prima; da Gestione l'owner lo segna lo stesso.
    */
   function fiduciaCheck(fb) {
     if (!fb) return { ok: false, motivo: 'feedback non trovato' };
-    // Fidato ma non da te (l'ha aperto il manutentore): il tuo sì lo fa fidato dall'owner (#3139), `adotta`.
-    const adotta = daAdottare(fb);
-    if (isFidato(fb) && !adotta) return { ok: false, motivo: 'è già fidato' };
+    if (isFidato(fb)) return { ok: false, motivo: 'è già fidato' };
     if (String(fb.statusPublic || 'open') === 'closed') return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
-    if (adotta) return { ok: true, adotta: true };
     const status = normalizeStatus(fb).status;
     const segnalato = /^(attack|spam|suspicious_file|attack_confirmed|spam_confirmed)$/.test(status)
       ? `è segnalato come ${/^spam/.test(status) ? 'spam' : /^attack/.test(status) ? 'attacco' : 'file sospetto'}`
@@ -2160,8 +2148,7 @@
     locale:   { forma: 'rombo', livello: 'l3', classe: 'locale', testo: L3_LOCALE },
     fidato:   { forma: 'rombo', livello: 'l3', classe: 'locale', testo: L3_FIDATO },
     chiede_fiducia: { forma: 'rombo', livello: 'l3', classe: 'locale', testo: L3_CHIEDE_FIDUCIA },
-    // Lo scrive l'attesa delle routine (functions/src/routine/waits.js), non i giudici (#1425); `origine_bloccata`,
-    // che nomina l'origine, sta in segnoFermata.
+    // Non nasce più (#4062): resta per chi è già fermo così. `origine_bloccata`, che nomina l'origine, sta in segnoFermata.
     attesa_chiusa: { forma: 'rombo', livello: 'l3', classe: 'design', testo: 'Aspettava un feedback che si è chiuso senza fusione: decidi tu se rifarlo o archiviarlo' },
   };
 
@@ -2308,7 +2295,7 @@
     { id: 'feedback', nome: 'Feedback', schede: ['inbox', 'waiting', 'queue', 'resolved', 'archived', 'fbstats', 'stats'] },
     { id: 'routine', nome: 'Routine', schede: ['automation', 'compiti', 'ricorrenti', 'crediti', 'log'] },
     { id: 'utenti', nome: 'Utenti', schede: ['utenti', 'contatori'] },
-    { id: 'predefinite', nome: 'Impostazioni predefinite', schede: ['predefiniti'] },
+    { id: 'predefinite', nome: 'Impostazioni predefinite', schede: ['predefiniti', 'partenze'] },
   ]);
 
   function sezioneDiScheda(tab) {

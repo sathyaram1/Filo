@@ -6,7 +6,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import Module from 'node:module';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
@@ -23,13 +23,16 @@ Module._load = function (request, parent, isMain) {
   if (/impostazioniEffettive$/.test(request)) {
     return { applySettingsUpdate: async (p) => { settings = { ...settings, ...p }; return settings; } };
   }
+  if (/registroCambi$/.test(request)) return { lista: async () => cambi };
   return caricaOriginale.call(this, request, parent, isMain);
 };
+let cambi = [];
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'messages.js'));
 require(join(ROOT, 'src', 'shared', 'themeTokens.js'));
+require(join(ROOT, 'src', 'shared', 'sfondoHome.js'));
 globalThis.SN_STORAGE = { getSettings: async () => settings };
 const Copie = require(join(ROOT, 'src', 'main', 'services', 'copieIcone.js'));
 const { MSG } = globalThis.SN_MSG;
@@ -55,12 +58,19 @@ test('dalle Preferenze l\'immagine diventa una copia e il token la nomina; da un
   assert.ok(existsSync(fileDi(r.rif)));
 });
 
-test('la pulizia all\'avvio lascia l\'immagine finché il token la nomina, poi la toglie', async () => {
+test('la pulizia all\'avvio lascia l\'immagine finché la nominano il token, il carosello o un cambio da annullare', async () => {
   const rif = settings.themeTokens['home.sfondo'];
   await new Promise((ok) => setTimeout(ok, Copie.GRAZIA_MS + 50));
   await Copie.pulisci();
   assert.ok(existsSync(fileDi(rif)), 'l\'immagine in uso resta');
-  settings = { ...settings, themeTokens: {} };
+  settings = { ...settings, themeTokens: {}, caroselloSfondo: { immagini: [{ src: rif }] } };
+  await Copie.pulisci();
+  assert.ok(existsSync(fileDi(rif)), 'un\'immagine del carosello resta');
+  settings = { ...settings, caroselloSfondo: { immagini: [] } };
+  cambi = [{ cambi: [{ chiave: 'themeTokens.home.sfondo', prima: rif, dopo: '' }] }];
+  await Copie.pulisci();
+  assert.ok(existsSync(fileDi(rif)), 'Annulla deve poterla rimettere');
+  cambi = [];
   await Copie.pulisci();
   assert.ok(!existsSync(fileDi(rif)), 'tolta dalla home, la copia se ne va');
 });
@@ -88,4 +98,16 @@ test('nel backup l\'immagine viaggia intera e all\'importazione torna una copia'
   assert.equal(importate.themeTokens['home.sfondo'], r.rif);
   const rotte = await Sfondo.daImportare({ themeTokens: { 'home.sfondo': 'data:image/png;base64,AAAA', accent: '#123456' } });
   assert.deepEqual(rotte.themeTokens, { accent: '#123456' });
+});
+
+test('nel backup il carosello viaggia con le immagini intere, e su un altro computer tornano copie', async () => {
+  const rif = await Sfondo.aCopia(PNG);
+  const giro = { immagini: [{ src: rif, autore: 'Anna', licenza: 'CC BY 4.0' }], ogni: '1h' };
+  const esportate = await Sfondo.perEsportare({ themeTokens: {}, caroselloSfondo: giro });
+  assert.equal(esportate.caroselloSfondo.immagini[0].src, PNG);
+  const viaggiate = JSON.parse(JSON.stringify(esportate));
+  rmSync(fileDi(rif));
+  const importate = (await Sfondo.daImportare(viaggiate)).caroselloSfondo;
+  assert.ok(existsSync(fileDi(importate.immagini[0].src)), 'la copia è sul disco del computer nuovo');
+  assert.deepEqual([importate.immagini[0].src, importate.immagini[0].autore, importate.ogni], [rif, 'Anna', '1h']);
 });

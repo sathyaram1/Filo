@@ -22,6 +22,7 @@ const {
   RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta, observationsForPrompt, maybeProposeFeedbackAction,
   maybeAutoFeedback,
 } = require('./osservazioniPerModello');
+const NovitaInArrivo = require('./novitaInArrivo');
 const { fileNominatiDallaRisposta, segnaSalvateNominate } = require('./nominatiDallaRisposta');
 const { compattaDaFermo } = require('./chiamateModello');
 const { appendToChatArchive, closeAndTriageChat } = require('./archivioChat');
@@ -55,6 +56,14 @@ async function giudicaCollegamenti(T, testo, fontiDelTesto = []) {
     return { senzaVerdetto: true };
   }
 }
+// Le azioni di cui la risposta mostra le immagini: quelle del turno e, dopo un OK, quella confermata, che sta nel
+// messaggio prima (#3498). Senza, le foto trovate dopo il sì non comparirebbero da nessuna parte.
+function conLeConfermate({ dopoOk, threadHistory, renderedActions }) {
+  if (!dopoOk) return renderedActions;
+  const prima = (Array.isArray(threadHistory) ? threadHistory : []).filter((m) => m && m.role !== 'user').pop();
+  const confermate = (prima && Array.isArray(prima.actions) ? prima.actions : []).filter((a) => a && a._confirmed);
+  return [...confermate, ...renderedActions];
+}
 // Turno finito prima del suo ultimo giro (fermato, o un guasto): nell'archivio restano le azioni successe davvero e la
 // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso. `conIlGiro`:
 // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
@@ -64,7 +73,7 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
   // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
   const scritta = aMeta ? APezzi.unisci([...risposta, senzaNote(T, aMeta, { diretta: true })], { diretta: true }) : APezzi.unisci(risposta);
-  const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(scritta), renderedActions, require('./immaginiDelleRisposte').giaViste());
+  const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(scritta), conLeConfermate(T), require('./immaginiDelleRisposte').giaViste());
   const giaScritta = citate.text;
   const verdetti = await giudicaCollegamenti(T, giaScritta, citate.fonti);
   if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
@@ -194,7 +203,7 @@ async function chiudiTurno(T) {
   // #1596 — le pagine lette e rimaste fuori dalla finestra: lo sa l'utente, e lo sa il modello ai turni dopo.
   textReply = unisciTesti([textReply, globalThis.SN_FILO_CONTESTO.frasePagineLasciate(pagineLasciate()), ...fileOltreIlTetto()]);
   // #1373 — dopo l'OK il modello riprende sempre: a lavoro finito non ha niente da aggiungere, e il silenzio è la risposta.
-  const mutoDopoOk = dopoOk && !String(textReply || '').trim() && !rawActions.length;
+  let mutoDopoOk = dopoOk && !String(textReply || '').trim() && !rawActions.length;
   // #2383 — i marcatori di fonte si controllano qui, prima che la risposta si salvi o si mostri: resta l'etichetta solo
   // per un indirizzo letto in questo turno, con la frase cercata nella pagina intera.
   // #2272 — lo stesso per le immagini: restano solo quelle che Filo ha trovato o creato, in questo turno o in uno di
@@ -209,10 +218,11 @@ async function chiudiTurno(T) {
   // Se l'utente aveva chiesto la cosa che manca o ne ragionava, lo dice il modello col suo segno (#2371.1).
   const segnale = Rifiuto.richiesta(textReply);
   textReply = rifiuto.testo;
-  const citate = Immagini.controllaConFonti(textReply, renderedActions, require('./immaginiDelleRisposte').giaViste());
+  const citate = Immagini.controllaConFonti(textReply, conLeConfermate(T), require('./immaginiDelleRisposte').giaViste());
   const fonti = citate.fonti;
   const immagini = citate.immagini;
-  textReply = citate.text || (rawActions.length || mutoDopoOk ? '' : '(vuoto)');
+  textReply = citate.text || (rawActions.length || mutoDopoOk || immagini.length ? '' : '(vuoto)');
+  if (immagini.length) mutoDopoOk = false;
   if (notaRisposta) notaRisposta = Fonti.nascondi(notaRisposta).trim();
   // L'esito che la persona ha davanti (#1463): lo stesso «Continua» che la scheda mette sotto, o la frase che lo sostituisce.
   const esitoTurno = senzaRisposta ? senzaRisposta.motivo : nonDisponibile ? 'non_disponibile' : textReply === '(vuoto)' ? 'vuoto' : 'risposta';
@@ -220,7 +230,14 @@ async function chiudiTurno(T) {
   // segnalazione entra tra le azioni di QUESTO turno, così l'utente la trova già
   // scritta nella stessa bolla invece di doverla chiedere.
   // Un rifiuto del modello non è una mancanza di Filo: niente da segnalare (#2923).
-  let proposal = internal || sitoOsservato || rifiuto.rifiuto
+  // #3487 — una cosa già in una versione uscita si dice, col tasto per aggiornare, e non si segnala.
+  const segnalazioneFermata = renderedActions.map((x) => x && x._output && x._output.inArrivo).find(Boolean) || null;
+  const inArrivo = internal || sitoOsservato || rifiuto.rifiuto || nonDisponibile || senzaRisposta ? null : await NovitaInArrivo.perLaRisposta({
+    testo: textReply === '(vuoto)' ? '' : textReply, richiesta: userMessage, fermata: segnalazioneFermata,
+    mancanza: globalThis.SN_AUTO_FEEDBACK.ammetteMancanza(textReply, userMessage, { segnale }),
+  }).catch(() => null);
+  if (inArrivo) textReply = inArrivo.testo;
+  let proposal = internal || sitoOsservato || rifiuto.rifiuto || inArrivo
     ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
     : await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
@@ -289,6 +306,7 @@ async function chiudiTurno(T) {
         ...(fonti.length ? { fonti } : {}),
         ...(immagini.length ? { immagini } : {}),
         ...(rifiuto.uscita ? { uscitaRifiuto: rifiuto.uscita } : {}),
+        ...(inArrivo ? { inArrivo: { versione: inArrivo.versione } } : {}),
       },
       { onboarding: onbActive },
     );
@@ -362,7 +380,7 @@ async function chiudiTurno(T) {
   // un'azione fermata perché portava fuori un segreto (#810): il «non ho potuto» è voluto.
   const fermata = renderedActions.some((x) => x && x._output && x._output.blocked === 'segreto');
   // Il testo di «Riprova» ripete parole del modello (#3497): non è una lamentela dell'utente.
-  if (!fermata && !sitoOsservato && !rifiuto.rifiuto) maybeAutoFeedback({ textReply, rawActions, userMessage: internal && daModello ? '' : userMessage, segnale, sender, proposed: !!proposal, chatId }).catch(() => {});
+  if (!fermata && !sitoOsservato && !rifiuto.rifiuto) maybeAutoFeedback({ textReply, rawActions, userMessage: internal && daModello ? '' : userMessage, segnale, sender, proposed: !!proposal || !!inArrivo, chatId }).catch(() => {});
   volo.esito = esitoTurno;
   return {
     text: textReply, actions: renderedActions, model: r.model, provider: r.provider, costEur,
@@ -379,6 +397,7 @@ async function chiudiTurno(T) {
     ...(linkDaConfermare.length ? { linkDaConfermare } : {}),
     ...(keyFallback ? { keyFallback } : {}),
     ...(rifiuto.uscita ? { uscitaRifiuto: rifiuto.uscita } : {}),
+    ...(inArrivo ? { inArrivo: { versione: inArrivo.versione } } : {}),
     // Il client lo usa per dire subito che sta preparando la home invece di
     // lasciare la chat muta finché non arriva FILO_ONBOARDING_DONE.
     ...(onboardingClosed ? { onboardingClosed: true } : {}),

@@ -1,4 +1,4 @@
-// Pannello destro a tre stati del Builder (task 6, docs/DECK-BUILDER-SPEC.md §5):
+// Pannello destro a tre stati del Builder (task 6):
 // statistiche a riposo, preview UNIFICATA su hover (apertura ~200ms,
 // aggiornamento sul posto riga→riga, ritorno alle statistiche dopo ~1s di
 // linger) e carosello di triage al click (indicatore posizione, navigazione
@@ -136,7 +136,7 @@ test('hover su una riga apre la preview, riga→riga aggiorna sul posto, il ling
   await expect(page.locator('#previewCtx')).toContainText('già nel mazzo');
   await expect(page.locator('#previewModule')).toContainText('Instant');
   await expect(page.locator('#detailTitle')).toHaveText('Anteprima');
-  // La geometria non cambia mai (§5): la colonna resta la stessa.
+  // La geometria non cambia mai: la colonna resta la stessa.
   const wBefore = await page.locator('#colDetail').evaluate((el) => el.getBoundingClientRect().width);
 
   // Passaggio riga→riga: il contenuto si AGGIORNA (immagine del drago),
@@ -227,7 +227,7 @@ test('click su una riga del mazzo apre il carosello: tastiera per navigare, rimu
   await expect(page.locator('.dk-group[data-group="Istantanei"] .dk-row', { hasText: 'Lightning Bolt' })).toHaveCount(1);
   await expect(page.locator('#carouselToggle')).toHaveAttribute('data-in', '1');
 
-  // L'hover NON scalza il carosello pinnato (§5).
+  // L'hover NON scalza il carosello pinnato.
   await page.locator('#deckList .dk-row', { hasText: 'Shivan Dragon' }).hover();
   await page.waitForTimeout(400);
   await expect(page.locator('#stateCarousel')).toBeVisible();
@@ -262,7 +262,7 @@ test('dai risultati della chat: click apre il carosello su quella lista e Invio 
   await expect(page.locator('#carouselToggle')).toHaveAttribute('data-in', '0');
 
   // Invio AGGIUNGE: la riga appare nel gruppo giusto della colonna centrale
-  // (Creature) — il mazzo cresce sotto gli occhi (§5.3).
+  // (Creature) — il mazzo cresce sotto gli occhi.
   await page.keyboard.press('Enter');
   await expect(page.locator('.dk-group[data-group="Creature"] .dk-row', { hasText: 'Goblin Guide' })).toHaveCount(1);
   await expect(page.locator('#carouselToggle')).toHaveAttribute('data-in', '1');

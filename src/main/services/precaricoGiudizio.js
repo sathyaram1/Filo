@@ -4,6 +4,7 @@
 
 if (!globalThis.SN_ESTERNO) require('../../shared/contenutoEsterno.js');
 if (!globalThis.SN_PRECARICO) require('../../shared/precarico.js');
+const { memoria, inutileRiprovare, PAUSA_GUASTO_MS } = require('./giudiziRicordati');
 
 const L = globalThis.SN_PRECARICO.LIMITI;
 const LIMITI = Object.freeze({
@@ -14,8 +15,7 @@ const LIMITI = Object.freeze({
   RICORDATI: 30000,
   // Un modello che non risponde non tiene ferma la pagina.
   ATTESA_MS: 20000,
-  // Senza modello configurato, o senza crediti, ogni chiamata fallirebbe uguale: si riprova dopo questa pausa.
-  PAUSA_GUASTO_MS: 10 * 60 * 1000,
+  PAUSA_GUASTO_MS,
 });
 const CHIAVE = 'sn_precarico_giudizi';
 const PAGINA = 'p';
@@ -86,48 +86,24 @@ function leggiRisposta(testo, n) {
 
 // ── stato: il ricordo dei giudizi e il modello ─────────────────────────────
 let chiamaModello = null;
-let ricordo = null;
-let caricamento = null;
-let salvataggio = null;
+// Un giudizio riletto si rimette in coda: i primi della Map sono i più vecchi.
+const ricordo = memoria({ chiave: CHIAVE, campo: 'giudizi', massimo: LIMITI.RICORDATI });
 let fermoFino = 0;
 const inVolo = new Map(); // chiave → promessa del giudizio
 // Gli indirizzi detti azione con almeno un testo: un'azione resta tale con qualunque testo la accompagni (D-284).
-let azioniUrl = new Set();
+let azioniUrl = null;
 const urlDi = (k) => String(k).split('\n')[0];
 
 async function carica() {
-  if (ricordo) return ricordo;
-  if (!caricamento) {
-    caricamento = (async () => {
-      let r = null;
-      try { r = await globalThis.SN_STORAGE.getRaw(CHIAVE, null); } catch (_) {}
-      ricordo = new Map(r && typeof r === 'object' && r.giudizi && typeof r.giudizi === 'object' ? Object.entries(r.giudizi) : []);
-      azioniUrl = new Set([...ricordo].filter(([, e]) => e === AZIONE).map(([k]) => urlDi(k)));
-      return ricordo;
-    })();
-  }
-  return caricamento;
-}
-
-function salva() {
-  if (salvataggio) return;
-  salvataggio = setTimeout(async () => {
-    salvataggio = null;
-    // La Map tiene l'ordine d'inserimento, e un giudizio riletto si rimette in coda: i primi sono i più vecchi.
-    while (ricordo.size > LIMITI.RICORDATI) ricordo.delete(ricordo.keys().next().value);
-    try { await globalThis.SN_STORAGE.setRaw(CHIAVE, { giudizi: Object.fromEntries(ricordo) }); } catch (_) {}
-  }, 1000);
-  if (salvataggio.unref) salvataggio.unref();
+  const voci = await ricordo.carica();
+  if (!azioniUrl) azioniUrl = new Set([...voci].filter(([, e]) => e === AZIONE).map(([k]) => urlDi(k)));
+  return voci;
 }
 
 function ricorda(k, esito) {
-  ricordo.delete(k);
-  ricordo.set(k, esito);
+  ricordo.metti(k, esito);
   if (esito === AZIONE) azioniUrl.add(urlDi(k));
 }
-
-const configurazione = (e) => /^(NO_MODEL_FOR_ACTION|NO_OPEN_WEIGHTS_MODEL|NO_API_KEY)$/.test(String(e && e.code || ''))
-  || [401, 402, 403, 404].includes(Number(e && e.status));
 
 async function chiama(lotto) {
   if (!chiamaModello) throw Object.assign(new Error('nessun modello'), { code: 'NO_MODEL_FOR_ACTION' });
@@ -143,14 +119,14 @@ async function chiama(lotto) {
 // (`puoChiedere` ha detto no: lo chiede solo chi deve davvero chiamare il modello, i giudizi ricordati non contano).
 async function giudica(links, { puoChiedere = () => true } = {}) {
   const lista = giudicabili(links);
-  await carica();
+  const voci = await carica();
   const esiti = new Map();
   const daChiedere = [];
   const attese = [];
   for (const l of lista) {
     const k = chiave(l.url, l.testo);
     if (esiti.has(k)) continue;
-    if (ricordo.has(k)) { const e = ricordo.get(k); ricorda(k, e); esiti.set(k, e); continue; }
+    if (voci.has(k)) { const e = voci.get(k); ricorda(k, e); esiti.set(k, e); continue; }
     if (inVolo.has(k)) { attese.push(inVolo.get(k).then((e) => esiti.set(k, e))); continue; }
     if (daChiedere.length < LIMITI.PER_CHIAMATA) { esiti.set(k, null); daChiedere.push({ ...l, k }); }
   }
@@ -161,15 +137,15 @@ async function giudica(links, { puoChiedere = () => true } = {}) {
     const giro = chiama(daChiedere).then((azioni) => {
       if (!azioni) return null;
       daChiedere.forEach((l, i) => ricorda(l.k, azioni.has(i + 1) ? AZIONE : PAGINA));
-      salva();
+      ricordo.salva();
       return azioni;
     }, (e) => {
-      if (configurazione(e)) fermoFino = Date.now() + LIMITI.PAUSA_GUASTO_MS;
+      if (inutileRiprovare(e)) fermoFino = Date.now() + LIMITI.PAUSA_GUASTO_MS;
       return null;
     });
-    for (const l of daChiedere) inVolo.set(l.k, giro.then(() => ricordo.get(l.k) || null));
+    for (const l of daChiedere) inVolo.set(l.k, giro.then(() => voci.get(l.k) || null));
     const azioni = await giro;
-    for (const l of daChiedere) { inVolo.delete(l.k); esiti.set(l.k, ricordo.get(l.k) || null); }
+    for (const l of daChiedere) { inVolo.delete(l.k); esiti.set(l.k, voci.get(l.k) || null); }
     if (!azioni) motivo = 'modello';
   }
   await Promise.all(attese);
@@ -194,17 +170,11 @@ async function azioniNote(vale) {
 async function dimentica(pagine) {
   const sito = pagine && pagine.sito ? String(pagine.sito) : '';
   const E = globalThis.SN_FILO_EVENTI;
-  if (sito && E && typeof E.delSito === 'function') {
-    await carica();
-    for (const k of [...ricordo.keys()]) if (E.delSito(urlDi(k), sito)) ricordo.delete(k);
-    for (const u of [...azioniUrl]) if (E.delSito(u, sito)) azioniUrl.delete(u);
-  } else {
-    ricordo = new Map();
-    azioniUrl = new Set();
-    caricamento = Promise.resolve(ricordo);
-  }
+  const suo = sito && E && typeof E.delSito === 'function' ? (u) => E.delSito(u, sito) : null;
+  await carica();
+  for (const u of [...azioniUrl]) if (!suo || suo(u)) azioniUrl.delete(u);
   inVolo.clear();
-  try { await globalThis.SN_STORAGE.setRaw(CHIAVE, { giudizi: Object.fromEntries(ricordo) }); } catch (_) {}
+  await ricordo.togli(suo && ((k) => suo(urlDi(k))));
 }
 
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
@@ -213,7 +183,7 @@ let modelloVero;
 const _perProve = {
   usaModelloFinto(fn) { if (modelloVero === undefined) modelloVero = chiamaModello; chiamaModello = fn; fermoFino = 0; },
   ripristina() { if (modelloVero !== undefined) { chiamaModello = modelloVero; modelloVero = undefined; } fermoFino = 0; },
-  azzera() { ricordo = null; caricamento = null; fermoFino = 0; inVolo.clear(); azioniUrl = new Set(); },
+  azzera() { ricordo.azzera(); fermoFino = 0; inVolo.clear(); azioniUrl = null; },
 };
 
 const api = { LIMITI, ISTRUZIONI, chiave, giudicabili, domanda, leggiRisposta, giudica, azioniNote, dimentica, usaModello, _perProve };

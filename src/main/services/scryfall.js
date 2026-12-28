@@ -1,8 +1,8 @@
-// Client Scryfall (docs/DECK-BUILDER-SPEC.md §13.2-§13.3) — parte I/O, main process.
+// Client Scryfall — parte I/O, main process.
 // La logica pura (query, semplificazione carte, TTL) è in SN_SCRYFALL_Q
 // (src/shared/scryfallQuery.js).
 //
-// Cache (§13.3):
+// Cache:
 //   - dati carta: permanenti per i campi statici, il PREZZO si considera
 //     stantio dopo PRICE_TTL_MS → chi vuole prezzi freschi passa maxAgeMs
 //   - simboli di mana (symbology): permanente (symbol → svg_uri; l'SVG lo
@@ -128,7 +128,7 @@
     }
   }
 
-  // ── Ricerca (§4): il vincolo di identity lo aggiunge il chiamante via
+  // ── Ricerca: il vincolo di identity lo aggiunge il chiamante via
   //    buildSearchQuery; qui si esegue e si semplifica. ─────────────────────
   //    `maxCards` oltre la pagina (175) segue le pagine successive; `hasMore` + `total` dicono a chi mostra quante
   //    ne restano fuori (mai un taglio muto, #382). Una pagina successiva che non risponde nemmeno riprovata chiude
@@ -163,7 +163,7 @@
     return { cards, hasMore, total: Math.max(total, cards.length), query: q, broken };
   }
 
-  // Risoluzione nome fuzzy (§3.5): null se Scryfall non riconosce il nome.
+  // Risoluzione nome fuzzy: null se Scryfall non riconosce il nome.
   async function named(name, { signal = null } = {}) {
     const n = String(name || '').trim();
     if (!n) return null;

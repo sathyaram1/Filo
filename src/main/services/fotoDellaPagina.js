@@ -6,6 +6,7 @@
 const { mittenteInVista } = require('./appuntiDaiSiti');
 const { riquadroArrivato } = require('./riquadroArrivato');
 const { campiSegretiFuoriPagina, misuraRiquadro, interseca } = require('./campiNeiRiquadri');
+const { schedaPassword } = require('./handlers/origine');
 
 function framePrincipale(sender) {
   const f = sender && sender.frame;
@@ -74,6 +75,7 @@ const PERCHE = {
   riquadri: 'un riquadro di un altro sito incorporato nella pagina non si è potuto coprire',
   segreti: 'un campo segreto (password o carta) non si è potuto coprire',
   misura: 'non si è potuto misurare cosa coprire',
+  password: 'è la pagina delle password salvate, che non si fotografa',
 };
 function perche(codice) {
   return Object.prototype.hasOwnProperty.call(PERCHE, codice) ? PERCHE[codice] : '';
@@ -128,6 +130,14 @@ function codiceMisura() {
   };
   visita(window, { dx: 0, dy: 0, sx: 1, sy: 1 }, { left: 0, top: 0, width: innerWidth, height: innerHeight }, 0);
   out.campi = qui.campiInVista();
+  // Ciò che una pagina di Filo dichiara riservato (i dati del cerca bonus, #3452). Solo lì: un sito che si copre da solo
+  // nasconderebbe qualcosa a chi guarda la foto.
+  if (location.protocol === 'filo:') {
+    for (const el of document.querySelectorAll('[data-riservato]')) {
+      const v = interseca(el.getBoundingClientRect(), { left: 0, top: 0, width: innerWidth, height: innerHeight });
+      if (v) out.campi.push({ ...v, sfondo: getComputedStyle(document.body).backgroundColor });
+    }
+  }
   const valori = [];
   for (const d of documenti) valori.push(...(d.win === window ? qui : crea(d.win, cartaValida, { etichette })).valoriSegreti());
   if (valori.length) {
@@ -315,6 +325,8 @@ async function misura(wc) {
  *  schermo, #2116.5). Con `riquadriInVista` i riquadri di altri siti restano scoperti e dentro si coprono i soli
  *  segreti, misurati anche loro ai due lati dello scatto; se di uno non si sa cosa contiene tornano tutti grigi. */
 async function copertureIntorno(pagine, scatta, { riquadriInVista = false } = {}) {
+  // Una password scoperta lì è testo qualunque per la misura: la pagina delle password non si fotografa mai (#1762).
+  const passwordPrima = pagine.map(schedaPassword);
   const misuraFuori = () => Promise.all(pagine.map((wc) => campiSegretiFuoriPagina(wc, { inVista: riquadriInVista })
     .catch(() => ({ campi: [], ripetuti: [], nonCoperti: true, misurati: false }))));
   const misuraDentro = () => Promise.all(pagine.map(misura));
@@ -324,12 +336,13 @@ async function copertureIntorno(pagine, scatta, { riquadriInVista = false } = {}
   try { img = await scatta(); } catch (_) { img = null; }
   const [dopo, fuoriDopo] = img ? await Promise.all([misuraDentro(), riquadriInVista ? misuraFuori() : []]) : [[], []];
   const fuoriPrima = await fuori;
+  const passwordDopo = pagine.map(schedaPassword);
   return {
     img,
     pagine: pagine.map((_, i) => {
       const f = [fuoriPrima[i], fuoriDopo[i]].filter(Boolean);
       const inVista = riquadriInVista && f.length === 2 && f.every((x) => x.misurati);
-      const no = rifiutoDellaMisura(prima[i], { inVista }) || rifiutoDellaMisura(dopo[i], { inVista })
+      const no = (passwordPrima[i] || passwordDopo[i] ? 'password' : null) || rifiutoDellaMisura(prima[i], { inVista }) || rifiutoDellaMisura(dopo[i], { inVista })
         || (f.some((x) => x.nonCoperti) ? 'segreti' : null);
       if (no) return { no };
       const misure = [prima[i], dopo[i]].map((m) => (inVista ? { ...m, riquadri: [] } : m));

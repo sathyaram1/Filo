@@ -32,7 +32,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'avvisi_zone', 'barra_etichette', 'barra_trascina', 'campi_delicati', 'chat_accanto',
   'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab', 'contagocce',
   'contatori_evento', 'contatori_uso', 'controlla_campo', 'cookies_accesso', 'cookies_answer_base', 'cookies_banner_tokens',
-  'cookies_config', 'cookies_frame_banner', 'cookies_outcome', 'cookies_rule', 'copy_image_to_clipboard',
+  'credenziali_inviate', 'credenziali_sito', 'credenziali_stato', 'cookies_config', 'cookies_frame_banner', 'cookies_outcome', 'cookies_rule', 'copy_image_to_clipboard',
   'copy_text_to_clipboard', 'correttore_impara', 'download_image', 'download_link',
   'download_media', 'eccezione_sito', 'eccezioni_sito_stato', 'esc_chiedi_tasto', 'esc_consumato', 'exit_fullscreen',
   'feedback_annotate', 'feedback_clear_draw', 'feedback_diagnosi', 'feedback_l0_anticipa', 'fetch_link_meta', 'fila_finestra',
@@ -47,7 +47,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'riquadro_cookie_risposta', 'riquadro_cookie_segnala', 'riquadro_cookie_stato', 'riquadro_nascondi', 'riquadro_segreti_qui',
   'risposta_in_attesa', 'run_in_top_frame', 'safebrowse_get', 'safebrowse_links', 'save_link', 'save_page',
   'save_path', 'save_streaming_video', 'scheda_nel_riquadro', 'set_saved_page_thumb', 'share_address', 'shell_action',
-  'shortcut_receipt', 'spiegazione_anticipata_usata', 'strato_menu_aggiorna', 'strato_menu_apri',
+  'shortcut_receipt', 'strato_menu_aggiorna', 'strato_menu_apri',
   'strato_menu_chiudi', 'strumenti_ispeziona', 'submit_feedback', 'tab_activity', 'tab_dominant_color', 'tab_identity_color', 'testo_campi',
   'toggle_fullscreen', 'translate_frames', 'trascrivi_media_prepara', 'tts_reading_state', 'tts_reading_status',
   'tts_stop_reading', 'tts_synth', 'update_clipboard_description', 'wallet_invite_open', 'web_search',
@@ -103,6 +103,7 @@ const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
   'redteam_submit', 'download_image', 'download_media', 'download_link', 'save_streaming_video', 'geo_propose_accept',
   'save_path', 'icon_layout_drop', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
   'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open', 'strumenti_ispeziona', 'share_address',
+  'credenziali_sito',
   // Il contagocce copre lo schermo e su un Mac chiede il permesso di registrarlo: mai senza il clic dell'utente.
   'contagocce',
 ]));

@@ -148,7 +148,7 @@ test('la × toglie la memoria anche dopo che il riordino l’ha spostata in una 
   const riga = page.locator('.dash-imparato');
   await expect(riga).toContainText(`Ho imparato: ${LEZIONE}`, { timeout: 15_000 });
   await app.evaluate(() => { globalThis.__riordino = { sposta: [{ riga: 'R1', argomento: 'Cibo' }] }; });
-  expect(await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }))).toMatchObject({ ok: true, compacted: true });
+  expect(await app.evaluate(() => globalThis.__filoHandlers.riordinaMemoria({ forza: true }))).toMatchObject({ spostate: 1 });
   expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: LEZIONE });
   await riga.getByRole('button', { name: 'Non ricordarlo' }).click();
   await expect(riga).toContainText(`Non lo ricordo più: ${LEZIONE}`);

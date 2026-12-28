@@ -156,13 +156,13 @@ test('nella home i controlli sono solo quelli del browser: nessuna porta agli ap
   // Assert POSITIVO sull'insieme completo: se tornasse una voce "Appunti"
   // (o qualsiasi altra porta separata) l'elenco non combacerebbe più.
   // Il Red Team in pausa (#896) non c'è per chi non è owner; le altre voci stanno nella barra laterale (#871).
-  await expect(controls).toHaveCount(7);
+  await expect(controls).toHaveCount(8);
   const items = await controls.evaluateAll((els) => els.map((e) => ({
     command: e.dataset.id,
     label: `${e.getAttribute('aria-label') || ''} ${e.textContent}`,
   })));
   expect(items.map((i) => i.command))
-    .toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo']);
+    .toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
   // (l'etichetta del profilo cambia con lo stato di accesso: qui basta che
   //  nessun controllo si presenti come porta agli appunti)
   expect(items.some((i) => /appunt/i.test(i.label))).toBe(false);

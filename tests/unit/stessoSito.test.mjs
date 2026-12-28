@@ -117,6 +117,8 @@ const SUFFISSI_AMMESSI = {
   'src/shared/urlNav.js': ['home.arpa'],
   // La home di Google Drive fra i siti che il modello scrive a memoria: un host esatto da riconoscere, non un suffisso.
   'src/shared/sitiComuni.js': ['drive.google.com'],
+  // I domini degli Stati, dove un privato non registra: dicono se una fonte è ufficiale, non se due siti sono lo stesso.
+  'src/shared/compitiRicorrenti.js': ['gov.it', 'gov.uk', 'gouv.fr', 'gob.es', 'gov.pt', 'gov.ie', 'gv.at'],
   // Il link di una bozza: la forma esatta di un caricamento di Filo, non un giudizio sul sito (#2124).
   'src/shared/domande.js': ['firebasestorage.googleapis.com'],
 };

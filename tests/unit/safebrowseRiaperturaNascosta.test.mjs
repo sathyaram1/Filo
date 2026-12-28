@@ -139,7 +139,7 @@ test('l\'interruttore della finestra isolata si vede e parla dei link accorciati
   const html = readFileSync(join(ROOT, 'src/pages/security/security.html'), 'utf8');
   const riga = html.match(/<div[^>]*id="sec-safebrowse-sandbox-row"[^>]*>/);
   assert.ok(riga && !/\shidden[\s>]/.test(riga[0]), 'la riga dell\'interruttore è in vista');
-  const src = readFileSync(join(ROOT, 'src/shared/preferences.js'), 'utf8');
+  const src = readFileSync(join(ROOT, 'src/shared/preferenzeSiti.js'), 'utf8');
   const i = src.indexOf("percorso: 'security.safeBrowse.sandbox'");
   assert.ok(i > 0, 'la voce della chat c\'è ancora: il valore resta leggibile e modificabile');
   const voce = src.slice(i, src.indexOf('}),', i));

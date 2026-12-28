@@ -44,7 +44,7 @@ contextBridge.exposeInMainWorld('filoShell', {
     // Ctrl/Cmd+Shift+T e Ctrl/Cmd+L con la barra a fuoco (#1476); `via: 'menu'` dal menu del «+».
     riapriChiusa: (via) => ipcRenderer.invoke('tabs:riapri-chiusa', { via }),
     ciSonoChiuse: () => ipcRenderer.invoke('tabs:ci-sono-chiuse'),
-    scriviIndirizzo: (id) => ipcRenderer.invoke('tabs:scrivi-indirizzo', { id }),
+    scriviIndirizzo: () => ipcRenderer.invoke('tabs:scrivi-indirizzo'),
     help: (id) => ipcRenderer.invoke('tabs:help', { id }),
     snapshot: () => ipcRenderer.invoke('tabs:snapshot'),
     setActiveVisible: (visible) => ipcRenderer.invoke('tabs:set-active-visible', { visible }),

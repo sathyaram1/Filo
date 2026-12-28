@@ -480,7 +480,7 @@
     // La shell del browser se li prende prima della pagina, con Shift o senza (src/main/tabs.js, #545.5).
     ['Ctrl+T', 'apre una scheda nuova'], ['Ctrl+Shift+T', 'riapre l\'ultima scheda chiusa'],
     ['Ctrl+W', 'chiude la scheda'], ['Ctrl+Shift+W', 'chiude la scheda'],
-    ['Ctrl+L', 'porta alla home per scrivere un indirizzo'], ['Ctrl+Shift+L', 'porta alla home per scrivere un indirizzo'],
+    ['Ctrl+L', 'mostra l\'indirizzo della pagina'], ['Ctrl+Shift+L', 'mostra l\'indirizzo della pagina'],
     ['Ctrl+R', 'ricarica la pagina'], ['Ctrl+Shift+R', 'ricarica la pagina'],
     // Indietro e avanti: Alt+freccia qui, Cmd+[ e Cmd+] su Mac (la riscrittura
     // la fa `etichetta`, e con lei il fatto che su Mac Alt+freccia resti libera

@@ -237,9 +237,12 @@ async function eseguiGiri(T) {
         conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
         // Fermata (#810): l'archivio la salva come tale.
         if (res.output && res.output.blocked === 'segreto') a._output = res.output;
+        // Il segno del nodo (#1374) si decide qui, prima di togliere il perimetro: la pagina non ha il classificatore dei
+        // comandi, e da sola direbbe «Verso l'esterno» anche di un `echo`.
+        const natura = globalThis.SN_ACTION_LEVELS.natura(a);
         delete a._perimetro;
         delete a._cartella;
-        const rendered = { ...a };
+        const rendered = { ...a, _natura: natura };
         delete rendered._argsError;
         // Azione sospesa in attesa di conferma (#146.2): il client renderizza il
         // bottone che apre il popup/box e poi manda MSG.FILO_CONFIRM_ACTION.
@@ -282,12 +285,12 @@ async function eseguiGiri(T) {
       // #3269 — quello che l'utente ha chiesto lo dicono le sue parole, lette da chi non ha davanti testo di altri: il
       // comando della corsia dichiara la sua famiglia, per gli altri rispondono le domande sul messaggio.
       const SP = globalThis.SN_PERIMETRO;
-      if (r.corsia) SP.daMessaggio(compito, actions.map((a) => SP.classeDi(a.type).famiglia));
+      if (r.corsia) SP.daMessaggio(compito, actions.map((a) => SP.classeDi(a).famiglia));
       await famiglie.primaDi(compito, actions);
       const partite =await GiroAzioni.eseguiGiro(actions, {
         contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
-        lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a.type),
+        lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a),
       });
       idChiamate.chiudiGiro();
       if (partite.fermato) { fermato = true; break; }

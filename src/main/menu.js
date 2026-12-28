@@ -217,12 +217,9 @@ const avanti = contata('navigate-back-forward', (_voce, _win, ev) => muovi('avan
 
 const vaiAScrivereUnIndirizzo = contata('address-bar', async (_voce, _win, ev) => {
   strada('', ev, 'ctrl_l');
-  const { win, nascita } = await finestraPerAgire();
+  const { win } = await finestraPerAgire();
   if (!win) return;
-  // Rinata con le sue schede, quella davanti è appena tornata: la home si apre accanto invece di prenderle il posto.
-  const c = nascita && nascita.ripristinata ? null : schedaAttiva(win);
-  if (c) { try { c.tabs.vaiAScrivereUnIndirizzo(c.tab.id, { tasto: dalTasto(ev) ? 'ctrl_l' : '' }).catch(() => {}); } catch (_) {} return; }
-  try { win._filoTabs.openTab('filo://newtab/'); } catch (_) {}
+  try { win._filoTabs.vaiAScrivereUnIndirizzo({ tasto: dalTasto(ev) ? 'ctrl_l' : '' }); } catch (_) {}
 });
 
 // Stessa porta di Ctrl+rotella (src/preload/wheel-zoom.js): lo zoom è della
@@ -289,6 +286,14 @@ async function assistenteLaterale() {
   try { if (win) require('./shortcuts').dispatch('open-help-sidebar', win, 'menu_app'); } catch (_) {}
 }
 
+// Una foto aperta in una pagina di Filo si prende Annulla e Ripeti: la pagina non vede il tasto, glielo si chiede (#3489).
+async function eraPerLaFoto(wc, verso) {
+  try {
+    if (!/^filo:/i.test(wc.getURL())) return false;
+    return await wc.executeJavaScript(`!!(window.SN_FOTO_RITOCCO && window.SN_FOTO_RITOCCO.daMenu(${JSON.stringify(verso)}))`);
+  } catch (_) { return false; }
+}
+
 // Ctrl/Cmd+Z: nel campo di testo annulla, fuori torna indietro. Stessa regola di
 // src/content/content.js, che vale quando il tasto arriva alla pagina.
 async function annulla() {
@@ -296,6 +301,7 @@ async function annulla() {
   if (!finestrellaDavanti()) portalaDavanti(finestra());
   const wc = contenutoAFuoco();
   if (!wc) return;
+  if (await eraPerLaFoto(wc, 'indietro')) return;
   const win = finestra();
   const incognito = !!(win && win._filoIncognito);
   if (await staScrivendo(wc)) {
@@ -318,7 +324,7 @@ async function annulla() {
 // tasto, e una voce che non fa niente è meglio di una che sorprende.
 async function ripeti() {
   const wc = contenutoAFuoco();
-  if (!wc) return;
+  if (!wc || await eraPerLaFoto(wc, 'avanti')) return;
   if (await staScrivendo(wc)) { try { wc.redo(); } catch (_) {} }
 }
 

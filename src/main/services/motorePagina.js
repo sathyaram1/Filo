@@ -85,7 +85,8 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
-  const segreto = (c) => { try { return !!(S.segreti && S.segreti.campoSegreto(c)); } catch (_) { return false; } };
+  const segreto = (c) => { try { return !!(S.segreti && S.segreti.segretoDiSuo(c)); } catch (_) { return false; } };
+  const riempitoDaFilo = (c) => { try { return !!(S.segreti && S.segreti.riempitoDaFilo(c)); } catch (_) { return false; } };
   const datiCampo = (c) => {
     const acc = ACC.trattiDi(c);
     return {
@@ -273,6 +274,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       if (t === 'video' || t === 'audio') {
         return `[${r} ${t === 'video' ? 'video' : 'audio'}: ${!el.paused && !el.ended ? 'in riproduzione' : 'fermo'} ${durata(el.currentTime)} di ${durata(el.duration)}]`;
       }
+      if (/^(input|select|textarea)$/.test(t) && riempitoDaFilo(el)) return `[${r} campo riservato «${et}»: l'ha riempito Filo coi dati dell'utente, il valore non si legge]`;
       if (t === 'select') {
         const voci = Array.from(el.options || []).slice(0, 30).map((o) => `${corto(o.text, 40)}${o.selected ? ' (scelta)' : ''}`).join(' | ');
         return `[${r} tendina${et ? ` «${et}»` : ''}: ${voci}]`;

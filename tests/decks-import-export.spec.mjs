@@ -1,5 +1,5 @@
-// Import/Export testuale del deck builder (task 9, docs/DECK-BUILDER-SPEC.md §11),
-// via switcher (§8.2): "Importa…" incolla una lista, il parser RIGIDO risolve
+// Import/Export testuale del deck builder (task 9),
+// via switcher: "Importa…" incolla una lista, il parser RIGIDO risolve
 // ogni nome su Scryfall (mockato) e mostra un'anteprima di conferma PRIMA di
 // scrivere nel mazzo — mai un'importazione "a scatola chiusa". "Esporta…"
 // genera lo stesso formato testuale, pronto da copiare. Si asserisce il
@@ -78,7 +78,7 @@ test('Importa dallo switcher: anteprima segnala non-trovati/sporchi, la conferma
   await applyBtn.click();
 
   // L'overlay si chiude e le carte compaiono DAVVERO nella colonna centrale,
-  // con la quantità giusta per le basic land (§11.1).
+  // con la quantità giusta per le basic land.
   await expect(page.locator('.dk-io-box')).toHaveCount(0);
   await expect(page.locator('#deckList .dk-row[data-card-id="sol-ring"]')).toBeVisible();
   await expect(page.locator('#deckList .dk-row[data-card-id="forest"]')).toBeVisible();

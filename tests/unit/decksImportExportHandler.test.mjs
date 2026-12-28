@@ -1,5 +1,5 @@
 // Unit test dell'handler di import/export testuale e dell'import via chat
-// (src/main/services/handlers/scryfall.js, docs/DECK-BUILDER-SPEC.md §11). Stesso
+// (src/main/services/handlers/scryfall.js). Stesso
 // harness di tests/unit/testDefaultModel.test.mjs: si registra l'handler con
 // `on`/`ctx` finti e si stubbano SN_SCRYFALL/SN_DECK_STORE — niente rete, niente
 // Electron. Copre il percorso reale (main→handler→modello) che gli unit test di
@@ -138,7 +138,7 @@ test('DECKS_IMPORT_APPLY: imposta il commander SOLO se il mazzo non ne ha uno; n
   assert.equal(r.ok, true);
   assert.equal(r.deck.commander, 'niv-1');
   assert.equal(r.deck.commanderMeta.name, 'Niv-Mizzet, Parun');
-  assert.ok(!r.deck.carte.some((c) => c.scryfall_id === 'niv-1'), 'il commander non deve comparire come riga del mazzo (§8.4)');
+  assert.ok(!r.deck.carte.some((c) => c.scryfall_id === 'niv-1'), 'il commander non deve comparire come riga del mazzo');
 });
 
 test('DECKS_IMPORT_APPLY: re-importare aggiorna la qty di una carta già presente', async () => {
@@ -176,7 +176,7 @@ test('DECKS_EXPORT: stesso formato testuale dell\'import, round trip completo', 
   assert.deepEqual(preview.dirtyLines, []);
 });
 
-// ── DECKS_CHAT: import via LLM (§11.2) ───────────────────────────────────────
+// ── DECKS_CHAT: import via LLM ───────────────────────────────────────
 
 test('DECKS_CHAT: una lista incollata risolta dall\'LLM torna come CardList di conferma, mai aggiunta da sola', async () => {
   const deck = seedDeck();

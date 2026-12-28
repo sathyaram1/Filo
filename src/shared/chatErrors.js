@@ -43,7 +43,7 @@
 //     l'indirizzo e l'etichetta non vengono riscritti uno per riquadro.
 //   SN_CHAT_ERRORS.fraseNessunHost({ modello, funzione, motivo, rimedio })
 //     → la frase di un modello che nessun host ammesso serve (#828), la stessa ovunque; anche quella di un modello
-//       che con la chiave di Filo non si usa (#830: motivoCrediti, rimedioCrediti).
+//       che con la chiave di Filo non si usa (#830: motivoChiaveDiFilo, rimedioChiaveDiFilo).
 //
 // Logica PURA: niente I/O, niente Electron → unit-testabile.
 
@@ -275,14 +275,14 @@
   };
   // Accetta il codice da solo o la risposta intera. Con la risposta si sa anche
   // se il servizio ha rifiutato la CHIAVE (credito finito compreso): lì la
-  // strada è la pagina Crediti, e il codice da solo non lo direbbe.
+  // strada è la pagina dell'uso, e il codice da solo non lo direbbe.
   function rimedio(x) {
     if (x && typeof x === 'object') {
       if (x.keyRefused) return 'crediti';
       // La configurazione dei modelli non è arrivata (#3305): in Opzioni non c'è niente da scegliere, rimedia «Riprova».
       if (x.configAssente) return '';
       if (x.code === 'NO_TOOL_HOST' && Number(x.maxTokens) > 0) return 'preferenze';
-      // Un modello che i crediti di Filo non pagano (#830): la frase propone prima la chiave propria.
+      // Un modello che la chiave di Filo non paga (#830): la frase propone prima la chiave propria.
       if (x.code === 'NO_ALLOWED_HOST' && x.reason === 'crediti') return 'crediti';
       if (x.code === 'RISPOSTA_TAGLIATA' && x.finishReason === 'error') return '';
       return RIMEDIO[String(x.code || '')] || '';
@@ -295,7 +295,7 @@
   function riprovareServe(e) {
     if (!e || e.code === 'LIMIT_REACHED' || (e.code === 'NO_ALLOWED_HOST' && e.reason === 'produttore')) return true;
     const W = globalThis.SN_WALLET;
-    if (W && W.isOutOfCredits(e)) return true;
+    if (W && W.isTettoRaggiunto(e)) return true;
     return !(rimedio(e) || (W && W.keyRefusalOf(e)));
   }
   // `friendly` dice la causa o dove si rimedia: chi ha una frase propria per gli altri errori (il disegno di
@@ -357,7 +357,7 @@
   // Voce e dettatura sanno anche quali host conservano, e se il router potrebbe sceglierne uno fra altri che no.
   function motivoNessunHost(err) {
     const reason = err && err.reason;
-    if (reason === 'crediti') return motivoCrediti(!!err.chiaveRifiutata);
+    if (reason === 'crediti') return motivoChiaveDiFilo(!!err.chiaveRifiutata);
     const { testo, quanti } = elencoNomi(err && err.hosts);
     const loro = quanti > 1 ? ['Lo servono', 'si impegnano', 'loro'] : ['Lo serve', 'si impegna', 'lui'];
     if (reason === 'zdr') return quanti ? `${NESSUN_HOST_ZDR}. ${loro[0]} solo ${testo}, che non ${loro[1]} a non conservarli` : NESSUN_HOST_ZDR;
@@ -373,24 +373,24 @@
     return `questo modello lo serve solo ${n || 'il suo produttore'}, e adesso non risponde`;
   }
   // Con la chiave di Filo girano solo i modelli della politica (#830): `ripiego` quando la chiave propria è stata
-  // rifiutata e i crediti non possono subentrare. Il rimedio offre prima la chiave, poi un altro modello.
-  const MOTIVO_CREDITI = 'con la chiave di Filo questo modello non si usa';
-  function motivoCrediti(ripiego) {
-    return ripiego ? `OpenRouter ha rifiutato la tua chiave, e ${MOTIVO_CREDITI}` : MOTIVO_CREDITI;
+  // rifiutata e quella di Filo non può subentrare. Il rimedio offre prima la chiave, poi un altro modello.
+  const MOTIVO_CHIAVE_DI_FILO = 'con la chiave di Filo questo modello non si usa';
+  function motivoChiaveDiFilo(ripiego) {
+    return ripiego ? `OpenRouter ha rifiutato la tua chiave, e ${MOTIVO_CHIAVE_DI_FILO}` : MOTIVO_CHIAVE_DI_FILO;
   }
-  const ALTRO_MODELLO_CREDITI = {
+  const ALTRO_MODELLO_CHIAVE_DI_FILO = {
     opzioni: ', o scegline un altro in Opzioni → Modelli per azione.',
     predefiniti: '; per sceglierne un altro togli «Usa modelli predefiniti» in Opzioni e impostalo in Modelli per azione.',
     gestione: ', o scegline un altro in Gestione → Automazioni, fra i Modelli di supporto.',
   };
-  function rimedioCrediti(dove, ripiego) {
+  function rimedioChiaveDiFilo(dove, ripiego) {
     const chiave = ripiego ? 'Controlla la tua chiave nella pagina Uso di Filo' : 'Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo';
-    return chiave + (ALTRO_MODELLO_CREDITI[dove] || ALTRO_MODELLO_CREDITI.opzioni);
+    return chiave + (ALTRO_MODELLO_CHIAVE_DI_FILO[dove] || ALTRO_MODELLO_CHIAVE_DI_FILO.opzioni);
   }
   // Il rimedio per dove si sceglie il modello ('opzioni' | 'predefiniti' | 'gestione'); se l'ha pagata la chiave
   // propria con l'interruttore dei fornitori esclusi spento (#962), anche la strada di accenderlo.
   function rimedioNessunHost(dove, err, effettive) {
-    if (err && err.reason === 'crediti') return rimedioCrediti(dove, !!err.chiaveRifiutata);
+    if (err && err.reason === 'crediti') return rimedioChiaveDiFilo(dove, !!err.chiaveRifiutata);
     const base = RIMEDI_NESSUN_HOST[dove] || RIMEDI_NESSUN_HOST.opzioni;
     // Il vincolo del produttore vale anche con la chiave propria: accendere i fornitori esclusi non lo scioglie. Se
     // accenderlo toglie qualcuno lo dice solo SN_CONST.ownKeyFreedProviders (#1800.1).
@@ -437,7 +437,7 @@
     if (res && Number(res.status) > 0) e.status = Number(res.status);
     if (res && res.provider) e.provider = res.provider;
     // La frase che il main ha già scritto sapendo quale chiave ha pagato e
-    // quanti crediti arrivano domani: vale più di qualsiasi ricostruzione.
+    // quando si riparte: vale più di qualsiasi ricostruzione.
     if (res && typeof res.userMessage === 'string' && res.userMessage) e.userMessage = res.userMessage;
     if (res && res.keyRefused) e.keyRefused = true;
     if (res && res.reason === 'crediti') e.reason = 'crediti';
@@ -526,10 +526,10 @@
       if (/tool/i.test(raw) && (st === 404 || st === 400)) {
         return `il modello scelto nelle Impostazioni non sa usare gli strumenti (cercare, leggere, impostare): la chat di Filo ne ha bisogno. Scegli un altro modello ${DOVE_ALTRO_MODELLO}.`;
       }
-      // Chiave rifiutata (#629): se c'era un portafoglio, il ripiego sui
-      // crediti di Filo è già scattato prima di arrivare qui; se l'errore
-      // arriva in chat, di portafoglio non ce n'è, e la strada è la pagina
-      // Crediti (dove la chiave si mette, si vede e si toglie).
+      // Chiave rifiutata (#629): se c'era una chiave personale, il ripiego
+      // su quella è già scattato prima di arrivare qui; se l'errore arriva in
+      // chat non c'è, e la strada è la pagina dell'uso (dove la chiave
+      // propria si mette, si vede e si toglie).
       // Un 403 di moderazione non è la chiave: è il testo della richiesta,
       // che il modello scelto fa passare da una moderazione (secondo giro di
       // verifica del ramo: dava la colpa alla chiave, che era a posto).
@@ -546,8 +546,8 @@
       if (st === 402) {
         if (e && typeof e.userMessage === 'string' && e.userMessage) return e.userMessage;
         const fb = e && e.keyFallback;
-        if (W && typeof W.outOfCreditsMessage === 'function') {
-          return W.outOfCreditsMessage({ usingOwnKey: (e && e.keySource) === 'own', fallbackFailed: Boolean(fb && fb.failed) });
+        if (W && typeof W.tettoRaggiuntoMessage === 'function') {
+          return W.tettoRaggiuntoMessage({ usingOwnKey: (e && e.keySource) === 'own', fallbackFailed: Boolean(fb && fb.failed) });
         }
         return 'hai raggiunto il limite di questa settimana. Si riparte lunedì. Intanto puoi usare una tua chiave OpenRouter.';
       }
@@ -811,7 +811,7 @@
     perIlRimedio, rimedioDellErrore, sintesiNonRiuscita,
     friendly, sentence, fromResponse, dettagliDelTetto, isTransientNetwork, rimedio, riprovareServe, haFraseSua, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
     fraseNessunHost, motivoHostEsclusi, motivoNessunHost, motivoProduttoreGiu, NESSUN_HOST_MOTIVO, NESSUN_HOST_ZDR, RIMEDI_NESSUN_HOST, rimedioNessunHost,
-    MOTIVO_CREDITI, motivoCrediti, rimedioCrediti, DOVE_ALTRO_MODELLO, ingressoRifiutato, rifiutoDelContenuto,
+    MOTIVO_CHIAVE_DI_FILO, motivoChiaveDiFilo, rimedioChiaveDiFilo, DOVE_ALTRO_MODELLO, ingressoRifiutato, rifiutoDelContenuto,
     rifiutoDelFornitore, RIFIUTI_DEL_FORNITORE, spegnimentoRifiutato,
   };
 

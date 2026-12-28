@@ -445,6 +445,8 @@ async function rinominaFile(percorso, nome, { esatto = false } = {}) {
   const r = await spostaLibero(da, path.dirname(da), voluto);
   if (!r.ok) return { ok: false, errore: codiceDi(r.causa), frase: frase(codiceDi(r.causa)) };
   try { deps.dopoRinomina(da, r.a); } catch (_) {}
+  // Una cattura aperta mentre il modello le dà il nome tiene passi e copia.
+  try { require('./fotoFile').rinominata(da, r.a); } catch (_) {}
   return { ok: true, da, a: r.a, nome: r.nome, prima: vecchio, cambiato: r.nome !== voluto };
 }
 

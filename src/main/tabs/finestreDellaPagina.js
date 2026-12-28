@@ -13,6 +13,7 @@ const { avvisoIndirizzoFermato, avvisoSenzaRete, avvisoDallaPagina } = require('
 const AperturaRifiutata = require('../services/aperturaRifiutata');
 const { navigazioneVersoFilo, paginaDeiBloccati } = require('../services/navigazioneVersoFilo');
 const MenuDiRiserva = require('../menuDiRiserva');
+const LogPagine = require('./logPagine');
 require('../../shared/authPopup');
 const { isAuthPopup } = globalThis.SN_AUTH_POPUP;
 require('../../shared/downloadTabs');
@@ -23,6 +24,7 @@ const { StratoDeiRiquadri } = require('../stratoDeiRiquadri');
 const { StratoDelMenu } = require('../stratoDelMenu');
 
 const { percorsoDelPreload } = require('../preloadPacchetto');
+const { schedaIn } = require('../schedaDellaPagina');
 
 const RIAPERTURA_ACCESSO_MS = 5000;
 const MONDO_RIAPERTURA = 1003;
@@ -74,7 +76,7 @@ class FinestreDellaPagina {
 
   // Come in un browser una pagina chiude la sua scheda se l'ha aperta una pagina, o se è ancora alla prima pagina.
   chiusaDallaPagina(wc) {
-    const tab = this.tabs.find((t) => t.view.webContents === wc);
+    const tab = schedaIn(this, wc);
     if (!tab || tab.isInternal !== false) return;
     let storia = 1;
     try { storia = wc.navigationHistory.length(); } catch (_) {}
@@ -222,10 +224,7 @@ class FinestreDellaPagina {
     pwc._filoPaginaWeb = true;
     pwc.on('before-input-event', (e, input) => { if (require('../strumentiSviluppo').tasto(pwc, input)) e.preventDefault(); });
     pwc.on('context-menu', (_e, params) => segnaTastoDestro(pwc, params));
-    // Come per le schede: fuori produzione i log della finestrella arrivano al main.
-    if (process.env.NODE_ENV !== 'production') {
-      pwc.on('console-message', ({ level, message }) => { console.log(`[popup:${level || 'log'}] ${message}`); });
-    }
+    LogPagine.ripeti(pwc, 'popup');
     const rientra = (b) => {
       if (!win.isDestroyed()) try { win.setBounds(dentroLoSchermo(b)); } catch (_) {}
     };
@@ -293,6 +292,7 @@ class FinestreDellaPagina {
       const accesso = isAuthPopup(url);
       // Prima che la finestra la spenda, come nelle schede.
       const scelta = Permessi.sceltaDallUtente(pwc, url);
+      const dichiarata = Permessi.aperturaDichiarata(pwc, url);
       const gesto = (this.security.blockPopups || accesso) && Permessi.perUnaFinestra(pwc, url, referrer);
       if (this.security.blockPopups && !gesto) {
         this._notifyPopupBlocked(origine ? origine.id : null, url, pwc);
@@ -302,8 +302,14 @@ class FinestreDellaPagina {
         if (this._maybeBlockNavigation(permesso, url)) return { action: 'deny' };
         return this._allowAuthPopup(url, features);
       }
+      const inGiudizio = this._daGiudicare(pwc, url, { gesto, dichiarata, accesso, scheda: origine ? origine.id : null });
+      if (inGiudizio === 'pubblicita') {
+        this._notifyPopupBlocked(origine ? origine.id : null, url, pwc, { delClic: true });
+        return { action: 'deny' };
+      }
       this.openTab(url, {
         activate: true,
+        inGiudizio,
         apriComunque: this._siteAllowedIn(permesso, url),
         permessoRichieste: this._siteAllowedIn(permesso, url) && !!(permesso && permesso._permessoRichieste),
         origine: { tipo: 'link', da: pwc.getURL(), gesto: Permessi.gestoRecente(pwc), daSito: !scelta },
@@ -346,21 +352,24 @@ class FinestreDellaPagina {
 
   // Notifica la shell che un popup è stato bloccato sul tab `tabId`. La shell
   // mostra l'avviso "Bloccato popup da <host>" con «Apri» per aprirlo.
-  // `pagina`: l'avviso chiuso dall'utente tace finché la scheda resta su quella pagina.
-  _notifyPopupBlocked(tabId, url, wc = null) {
+  // `pagina`: l'avviso chiuso dall'utente tace finché la scheda resta su quella pagina. `chiesta`: la pagina che l'aveva
+  // aperta, se intanto può essere cambiata. `delClic`: l'ha fermata il giudizio su un clic vero, e l'avviso non tace mai.
+  _notifyPopupBlocked(tabId, url, wc = null, { chiesta = '', delClic = false } = {}) {
     try {
-      let pagina = '';
-      try { pagina = wc ? String(wc.getURL() || '').split('#')[0] : ''; } catch (_) {}
+      let pagina = String(chiesta || '').split('#')[0];
+      try { if (!pagina && wc) pagina = String(wc.getURL() || '').split('#')[0]; } catch (_) {}
+      this._ricordaAvviso(tabId, url, pagina);
       // Posta, telefono e SMS non hanno un sito: l'avviso nomina la pagina che ci ha provato e l'app, non l'indirizzo.
       const app = isOsDelegatedScheme(url) ? new URL(url).protocol.toLowerCase().slice(0, -1) : '';
       const host = (app ? globalThis.SN_NOMI_SITO.sitoDi(pagina) : globalThis.SN_NOMI_SITO.sitoDi(url)) || (app ? '' : url);
-      this.win.webContents.send('tabs:popup-blocked', { tabId, url, host, pagina, app });
+      this.win.webContents.send('tabs:popup-blocked', { tabId, url, host, pagina, app, delClic });
     } catch (_) {}
   }
 
   // Posta, telefono e SMS chiesti da una pagina: col blocco dei popup acceso partono solo da un gesto, come le finestre.
   // `navigazione`: la navigazione è già partita, e il gesto che la porta Permessi l'ha messo da parte.
   _esternoDallaPagina(wc, tabId, url, referrer, { navigazione = false } = {}) {
+    if (wc._filoInGiudizio) { wc._filoInGiudizio.aspetta(() => this._esternoDallaPagina(wc, tabId, url, referrer, { navigazione })); return; }
     const invito = Boolean(globalThis.SN_WALLET?.isInviteDeepLink?.(url));
     if (!invito && !isOsDelegatedScheme(url)) {
       // Il clic dell'utente su un indirizzo fermato (zoommtg:, ms-teams:…) lo dice (#482); la pagina da sola resta muta.
@@ -444,7 +453,7 @@ class FinestreDellaPagina {
   // `pagina`: la pagina web che l'ha chiesto, che l'avviso nomina al posto del percorso.
   _avvisaFermato(tab, url, pagina = '') {
     const m = this._daUnFile(tab, url) ? FileDelComputer.motivoDaLink(tab._fileConcesso, url) : null;
-    if (m) FileDelComputer.avvisaNonAperto(this.win, m);
+    if (m) FileDelComputer.apriOAvvisa(this.win, m, Permessi.gestoDellUtente(tab.view.webContents));
     else avvisaIndirizzoFermato(url, this.win, pagina);
     return !!m;
   }
@@ -522,6 +531,7 @@ class FinestreDellaPagina {
   // `daScheda`: la scheda che aveva chiesto il popup, il cui «Apri comunque» vale anche per lui.
   openBlockedPopup(url, { apriComunque = false, daScheda = null } = {}) {
     const origine = daScheda ? this.tabs.find((t) => t.id === daScheda) : null;
+    this._segnaApertaDallAvviso(daScheda, url);
     if (this._fileDaFile(origine, url)) { this._apriFileDaFile(origine, url); return; }
     if (openExternalScheme(url)) return;
     if (this._riapriAccessoDallaPagina(origine, url)) return;

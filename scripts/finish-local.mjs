@@ -1,10 +1,10 @@
 // finish-local.mjs — chiude un lavoro LOCALE e lo pubblica, una volta sola.
 //
-// PERCHÉ ESISTE (spec: docs/ROUTINE-BRANCH-INTEGRITY.md §Sessioni locali)
+// PERCHÉ ESISTE
 //   Fino al 2026-08-07 una sessione locale pubblicava sul ramo principale a
 //   OGNI modifica di file. Tre conseguenze, tutte reali:
 //
-//   1. Una versione viene costruita e distribuita agli utenti ogni 6 ore,
+//   1. Una versione viene costruita e distribuita agli utenti ogni notte,
 //      prendendo il ramo principale così com'è. Se la fotografia cadeva a metà
 //      sessione, agli utenti arrivava un lavoro incompleto — un file rinominato
 //      e chi lo usa ancora no.
@@ -24,11 +24,11 @@
 //   node scripts/finish-local.mjs                 # controlli + richiesta di fusione
 //   node scripts/finish-local.mjs --check         # solo i controlli
 //
-//   La scorciatoia --no-verify NON esiste più (docs/SPEC-RIDISEGNO-MAX.md §8): la
+//   La scorciatoia --no-verify NON esiste più: la
 //   verifica indipendente non si salta — un controllo che si può saltare
 //   finisce saltato proprio nei casi in cui serviva.
 //
-// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA (docs/SPEC-RIDISEGNO-MAX.md §10)
+// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA
 //   Fino al 2026-08-20 questo script fondeva e pubblicava da qui, con le
 //   credenziali dell'owner. Ma su questa macchina gira un LLM che legge testo
 //   scritto da sconosciuti: finché una credenziale capace di scrivere sul ramo
@@ -51,7 +51,7 @@
 //   obbligatori: sono quelli che dicono se il lavoro è finito. Il server non
 //   li rifà e non ci crede — controlla altro.
 //
-// SE IL SERVER BLOCCA (docs/SPEC-RIDISEGNO-MAX.md §10, #908)
+// SE IL SERVER BLOCCA (#908)
 //   I controlli deterministici del server fermano chi tocca le aree protette, e
 //   il lavoro locale ci cade quasi sempre. Con la pratica (`--feedback`, o il
 //   feedbackId che `verify-local.mjs start --feedback` scrive nel ramo) il server
@@ -74,22 +74,21 @@ import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
 import { chiaveDelContenuto, leggiSpecVerdi, memoriaSpecVerdi, rigaVerdi as rigaDeiVerdi, segnaSpecVerdi, specDaRiprendere } from './lib/spec-verdi.mjs';
 import { readMarker } from './lib/routine-role.mjs';
 import { cambiatiPerLaScelta, mainUgualeAlRamo, testoRamoUgualeAMain } from './lib/confronto-con-main.mjs';
-import { cambiatiSoloNeiCommenti } from './lib/solo-commenti.mjs';
-import { specCheUsano, leggiSorgenti, SOGLIA_SPEC_DI_UN_MODULO } from './lib/spec-che-usano.mjs';
+import { PROVE_DI_CHI_DECIDE, specsForChangedFiles, motivoDellaScelta, specDellaScelta } from './lib/spec-che-usano.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
-import { apriProvaSulCommit, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
+import { apriProvaSulCommit, flagDelRegistro, leggiRossiDellaCorsa, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { unitLontane, VAR_LONTANE, specSulPc, cambiatiDelRamo } from './lib/unit-sul-pc.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
 import { esitoUnitDelRamo } from './lib/unit-del-ramo.mjs';
-import { SECONDI_PER_SPEC, MINUTI_ANDROID, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, lanciPrevisti, minutiDelTetto, minutiPreparaAndroid, uscitaAlTetto } from './lib/tetto-controlli.mjs';
+import { TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, minutiDelTetto, minutiPreparaAndroid, stimaDelLancio, uscitaAlTetto } from './lib/tetto-controlli.mjs';
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
 import { limiteQui } from './lib/limite-sessione.mjs';
 import { accanto, FILE_IN_CORSO } from './lib/campione-memoria.mjs';
 import { posizioneDelRamo, testoPosizione } from './lib/posizione-ramo.mjs';
 import { testoRifiutoVerifica } from './lib/rifiuto-verifica.mjs';
-import { proveAndroid } from './lib/android.mjs';
+import { proveAndroid, segnoDiPronta } from './lib/android.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -330,216 +329,7 @@ export function provaFusione(base, root = ROOT) {
   return leggiMergeTree(r.status, r.stdout);
 }
 
-// Le prove nell'app di una decisione presa in un file col nome di un altro: per nome restavano fuori, e una modifica a
-// cosa chiede un livello arrivava rossa su main (#600.1 il registro, #600.2 il punto del main, #600.3 comandi e link).
-// Un file che prende più decisioni porta l'unione dei loro gruppi (#600.4).
-const PROVE_AUTONOMIA = ['autonomia', 'filo-action-levels'];
-const PROVE_COMANDI = ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'];
-const PROVE_ESFILTRAZIONE = ['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'];
-const unione = (...gruppi) => [...new Set(gruppi.flat())];
-export const PROVE_DI_CHI_DECIDE = new Map([
-  ['src/shared/actionLevels.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
-  ['src/shared/autonomia.js', PROVE_AUTONOMIA],
-  // #811 — il consiglio rifà la decisione a un altro livello: porta le prove dell'autonomia e le sue.
-  ['src/shared/consiglioAutonomia.js', unione(PROVE_AUTONOMIA, ['autonomia-dalla-chat'])],
-  ['src/main/services/consiglioAutonomia.js', ['autonomia-dalla-chat']],
-  ['src/main/services/handlers.js', unione(PROVE_AUTONOMIA, PROVE_ESFILTRAZIONE)],
-  ['src/main/services/autonomiaFonti.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
-  ['src/shared/cmdClassify.js', PROVE_COMANDI],
-  ['src/shared/cmdBase.js', PROVE_COMANDI],
-  ['src/shared/cmdGruppi.js', PROVE_COMANDI],
-  ['src/shared/cmdGit.js', PROVE_COMANDI],
-  ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
-  ['src/shared/cmdDestinazioni.js', PROVE_COMANDI],
-  ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
-  ['src/shared/cmdPacchetti.js', PROVE_COMANDI],
-  ['src/shared/cmdCosto.js', PROVE_COMANDI],
-  ['src/shared/cmdPorte.js', PROVE_COMANDI],
-  ['src/main/services/terminaleFiducia.js', PROVE_COMANDI],
-  ['src/shared/cmdUscita.js', PROVE_COMANDI],
-  ['src/shared/cmdRigaDiRete.js', PROVE_COMANDI],
-  ['src/shared/cmdParoleIncerte.js', PROVE_COMANDI],
-  ['src/shared/cmdTestiRete.js', PROVE_COMANDI],
-  ['src/shared/cmdDatiFilo.js', PROVE_COMANDI],
-  ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
-  // #783 — da dove viene il testo scritto in un'altra applicazione, e il riquadro che lo dice.
-  ['src/shared/scritturaAltraApp.js', unione(PROVE_ESFILTRAZIONE, ['usa-computer'])],
-  ['src/shared/riquadroAltraApp.js', unione(PROVE_AUTONOMIA, ['usa-computer'])],
-  ['src/shared/indirizziDelComando.js', unione(PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
-  ['src/shared/cmdOpzioniRete.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
-  ['src/shared/cmdPezzi.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
-  ['src/main/services/datiFilo.js', unione(PROVE_COMANDI, ['cerca-documenti'])],
-  ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
-  ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
-  ['src/main/services/homeDashboard.js', PROVE_ESFILTRAZIONE],
-  ['src/main/services/handlers/ai.js', PROVE_ESFILTRAZIONE],
-  ['src/main/services/handlers/filo.js', PROVE_ESFILTRAZIONE],
-  ['src/main/services/handlers/misc.js', PROVE_ESFILTRAZIONE],
-]);
-
-/**
- * Gli spec Playwright che toccano le aree modificate dal branch. Puro.
- *
- * Gli spec della suite portano il nome di una FUNZIONALITÀ, non di un modulo:
- * `tab-archive`, `options-stima-costo-modelli`, `feedback-attach-files`. Uno spec
- * col nome intero dell'area (`tests/tabs`) quasi mai esiste:
- * col solo nome intero, 12 file sorgente su 254 trovavano uno spec (giro 3 di
- * suite-locale), e toccare la pagina delle opzioni non lanciava nessuno dei
- * nove `options-*`. Quindi, se si passa l'elenco degli spec tracciati, si
- * prendono anche quelli il cui nome comincia con l'area seguita da un
- * trattino (e col singolare: `tabs` → `tab-*`). L'area la dà sia la cartella
- * (una pagina, un handler, un servizio con la cartella sua) sia il NOME del
- * file, in qualunque cartella di src stia: senza il nome, i servizi che stanno
- * direttamente in src/main/services, gli stili, i preload e lo shim non
- * lanciavano niente (giro 4 di suite-locale: 36 file con spec e zero scelti).
- * Restano pochi: la mediana è quattro spec per area, il massimo una trentina —
- * minuti, non le quasi sette ore della suite intera sulla macchina di chi
- * sviluppa Filo.
- */
-export function specsForChangedFiles(changed, tracked) {
-  const files = Array.isArray(changed) ? changed : [];
-  const specs = new Set();
-  // Le aree toccate, nella forma in cui uno spec le nomina: minuscolo
-  // (`translatepage`), a trattini (`translate-page`) e la prima parola di un
-  // nome composto (`editorNotes` → `editor`: le note dell'Editor le provano
-  // gli spec `editor-*`). L'esatto per nome (`tests/<area>`) vale sempre;
-  // i prefissi solo con l'elenco degli spec tracciati.
-  const esatte = new Set();
-  const aree = new Set();
-  // Un nome composto è specifico: si cerca anche DENTRO il nome dello spec, parola per parola e in tutti e due i numeri,
-  // perché lo spec nomina la funzione e non il modulo (#3012: `riquadriRotti.js` → `cookies-riquadro-rotto`;
-  // #3012.1: `chiamateModello.js` → `chat-chiamate-modelli`).
-  const composte = new Map();
-  const aggiungi = (nome) => {
-    const grezzo = String(nome || '');
-    if (!grezzo) return;
-    esatte.add(grezzo.toLowerCase());
-    aree.add(grezzo.toLowerCase());
-    const kebab = grezzo.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
-    aree.add(kebab);
-    const parole = kebab.split('-');
-    const prima = parole[0];
-    if (prima !== kebab && prima.length >= 4) aree.add(prima);
-    // Le prime due parole bastano: uno spec che ne nomina di più contiene già quelle. Con una parola corta (`di`, `to`)
-    // il nome non è più specifico, e sceglierebbe spec di altre funzioni.
-    const testa = parole.slice(0, 2);
-    if (testa.length === 2 && testa.every((p) => p.length >= 3)) {
-      composte.set(testa.join('-'), testa.map((p) => new Set(singolari(p))));
-    }
-  };
-  for (const f of files) {
-    const m = f.match(/^src\/pages\/([^/]+)\//);
-    if (m) aggiungi(m[1]);
-    const p = f.match(/^src\/(?:shared|content|renderer|main)\/([^/.]+)/);
-    if (p) aggiungi(p[1]);
-    // Un handler, un provider o un servizio in una cartella sua ha un nome
-    // suo (chat, downloads, safebrowse…): vale come area.
-    const h = f.match(/^src\/main\/services\/(?:handlers|providers)\/([^/.]+)/);
-    if (h) aggiungi(h[1]);
-    const d = f.match(/^src\/main\/services\/([^/.]+)\//);
-    if (d && !['handlers', 'providers'].includes(d[1])) aggiungi(d[1]);
-    // Il NOME del file, in qualunque cartella di src stia: i servizi che
-    // stanno direttamente in src/main/services (adblock, cookies, downloads,
-    // terminal, geoBlock…), i fogli di stile, i preload, lo shim di chrome, la
-    // config. Le regole per cartella qui sopra li saltavano tutti, e 19 dei 39
-    // servizi non lanciavano niente pur avendo uno spec col loro stesso nome
-    // (giro 4 di suite-locale). Il nome di un file è l'area che prova.
-    const n = f.match(/^src\/(?:[^/]+\/)*([^/.]+)\.[^/]+$/);
-    if (n) aggiungi(n[1]);
-    // Per nome esatto: come area, `filo-action-levels` si porterebbe dietro tutti gli spec `filo-*`.
-    for (const prova of PROVE_DI_CHI_DECIDE.get(f) || []) esatte.add(prova);
-    // Uno spec toccato si lancia; una prova di un giro no, si lancia per numero
-    // (un ramo che ne sposta o ne ritocca qualcuna ne trascinerebbe centinaia).
-    if (f.startsWith('tests/') && !f.startsWith('tests/verifica/') && f.endsWith('.spec.mjs')) {
-      specs.add(f.replace(/\.spec\.mjs$/, ''));
-    }
-  }
-  const elenco = Array.isArray(tracked) ? tracked : [];
-  const tracciati = new Set(elenco.map((t) => String(t).replace(/\\/g, '/').replace(/\.spec\.mjs$/, '')));
-  // Senza elenco si risponde per nome (chi chiama filtra); con l'elenco si
-  // rispondono solo spec che esistono davvero.
-  for (const area of esatte) if (!elenco.length || tracciati.has(`tests/${area}`)) specs.add(`tests/${area}`);
-  if (elenco.length && aree.size) {
-    const prefissi = new Set();
-    for (const area of aree) {
-      if (tracciati.has(`tests/${area}`)) specs.add(`tests/${area}`);
-      prefissi.add(`${area}-`);
-      prefissi.add(`${area}s-`);
-      const singolare = area.replace(/s$/, '');
-      if (singolare.length >= 3 && singolare !== area) prefissi.add(`${singolare}-`);
-    }
-    for (const t of elenco) {
-      const b = String(t).replace(/\\/g, '/').replace(/\.spec\.mjs$/, '');
-      const nome = b.replace(/^tests\//, '');
-      if (nome.includes('/')) continue; // le prove dei giri (tests/verifica/…) si lanciano per numero
-      if ([...prefissi].some((p) => nome.startsWith(p))) specs.add(b);
-      const parole = nome.split('-').map(singolari);
-      if ([...composte.values()].some((c) => contieneParole(parole, c))) specs.add(b);
-    }
-  }
-  return [...specs];
-}
-
-/** Le parole al singolare possibile, italiano o inglese (`riquadri` → riquadro, riquadre; `cookies` → cookie). PURA. */
-function singolari(parola) {
-  const forme = new Set([parola]);
-  if (parola.length < 4) return [...forme];
-  if (/[cg]hi$/.test(parola)) forme.add(`${parola.slice(0, -2)}o`);
-  else if (/[cg]he$/.test(parola)) forme.add(`${parola.slice(0, -2)}a`);
-  else if (parola.endsWith('i')) { forme.add(`${parola.slice(0, -1)}o`); forme.add(`${parola.slice(0, -1)}e`); }
-  else if (parola.endsWith('e')) forme.add(`${parola.slice(0, -1)}a`);
-  else if (parola.endsWith('s')) forme.add(parola.slice(0, -1));
-  return [...forme];
-}
-
-/** Se le parole dello spec (già in forme singolari) contengono di seguito quelle del nome composto. PURA. */
-function contieneParole(parole, composta) {
-  for (let i = 0; i + composta.length <= parole.length; i++) {
-    if (composta.every((forme, j) => parole[i + j].some((f) => forme.has(f)))) return true;
-  }
-  return false;
-}
-
-function elencoCorto(file, mostrati = 8) {
-  return file.slice(0, mostrati).join(', ') + (file.length > mostrati ? ` e altri ${file.length - mostrati}` : '');
-}
-
-/**
- * Perché la scelta degli spec è quella, quando non è ovvio: nessuno spec, o file tolti perché cambiano solo nei
- * commenti. Un lavoro sul server fa girare qui solo gli unit, e chi legge deve sapere perché (#2425). PURA.
- */
-export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLarghi = [], specs = 0 }) {
-  const tolti = soloCommenti.filter((f) => changed.includes(f));
-  const larghi = troppoLarghi.filter((l) => changed.includes(l.file));
-  // Un modulo che quasi ogni spec usa non è «non provato da nessuno spec»: lo prova la suite intera, che qui non parte.
-  const rigaLarghi = larghi.length
-    ? `▸ Non lancio gli spec che usano ${larghi.map((l) => `${l.file} (${l.spec})`).join(', ')}: oltre ${SOGLIA_SPEC_DI_UN_MODULO} sono quasi la suite intera, che gira su main a ogni fusione.`
-    : '';
-  const conLarghi = (riga) => [riga, rigaLarghi].filter(Boolean).join('\n');
-  if (specs > 0) return conLarghi(tolti.length ? `▸ Cambiano solo nei commenti, e non scelgono spec: ${elencoCorto(tolti)}.` : '');
-  if (!changed.length) return '▸ Nessuno spec da lanciare: il ramo non cambia file rispetto alla linea principale. Corro solo gli unit.';
-  const altri = changed.filter((f) => !tolti.includes(f) && !larghi.some((l) => l.file === f));
-  const parti = [
-    ...(tolti.length ? [`${tolti.length} cambiano solo nei commenti (${elencoCorto(tolti)})`] : []),
-    ...(altri.length ? [`${tolti.length || larghi.length ? 'gli altri' : `tutti (${changed.length})`} non li prova nessuno spec (${elencoCorto(altri)})`] : []),
-  ];
-  return conLarghi(parti.length ? `▸ Nessuno spec da lanciare, corro solo gli unit: dei file cambiati, ${parti.join('; ')}.` : '▸ Nessuno spec da lanciare, corro solo gli unit.');
-}
-
-/**
- * Gli spec da lanciare per `changed`, fra quelli tracciati in `root`: per area e nome, più quelli che importano o
- * lanciano un modulo cambiato (#2551). Con loro i file che non scelgono perché cambiano solo nei commenti, e i moduli
- * usati da troppi spec per lanciarli tutti.
- */
-export function specDellaScelta({ changed, base, root = ROOT }) {
-  // `ls-files` e filtro in memoria: `--error-unmatch` stampava un errore per ogni spec inesistente, e sembrava un guasto.
-  const tracked = new Set(git(['ls-files', 'tests/*.spec.mjs'], { cwd: root }).out.split('\n').filter(Boolean));
-  const soloCommenti = cambiatiSoloNeiCommenti(changed, { base, root });
-  const veri = changed.filter((f) => !soloCommenti.includes(f));
-  const perUso = specCheUsano(veri, leggiSorgenti(root));
-  const specs = [...new Set([...specsForChangedFiles(veri, [...tracked]), ...perUso.specs])].filter((s) => tracked.has(`${s}.spec.mjs`));
-  return { specs, soloCommenti, troppoLarghi: perUso.troppoLarghi };
-}
+export { PROVE_DI_CHI_DECIDE, specsForChangedFiles, motivoDellaScelta, specDellaScelta };
 
 export { splitKnownRed };
 
@@ -588,30 +378,6 @@ export function specDaRilanciare({ checkOnly, ok, sha, tollerato }) {
     rilancia: false,
     nota: `▸ Spec delle aree toccate: li ha già corsi la verifica indipendente su ${dove}${tollerato ? ' (da lì il ramo si è mosso solo dentro le prove del giro)' : ''}, non li rifaccio.\n  La logica pura gira lo stesso: le prove del giro committate dopo quel controllo passano solo di qui.`,
   };
-}
-
-// Un worker solo: le parti della suite su GitHub vanno a 20-28 s per spec, e un ramo largo ne sceglie quasi duecento
-// (#2178): una durata fissa promessa nei ruoli faceva uccidere i controlli a metà da chi li aspettava.
-export { SECONDI_PER_SPEC, MINUTI_UNIT };
-
-/**
- * La durata prevista dei controlli, da quanti spec lanceranno (un numero, o uno per gruppo come li lancia
- * runSpecsALotti), e se girano le prove Android: la si stampa prima di partire. Oltre `tettoMin` dice anche quanti
- * lanci serviranno (#2777). PURA.
- */
-export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false } = {}) {
-  const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
-  const n = gruppi.reduce((s, g) => s + g, 0);
-  const [androidDa, androidA] = android ? MINUTI_ANDROID : [0, 0];
-  const da = MINUTI_UNIT[0] + androidDa + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
-  const a = MINUTI_UNIT[1] + androidA + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
-  const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (da ${androidDa} a ${androidA} minuti, i più lunghi se l'SDK e le librerie sono da scaricare)` : ''}`
-    + (n ? ` più ${n} spec, circa mezzo minuto l'uno con un worker` : ', nessuno spec scelto');
-  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android }) : 1;
-  const oltre = lanci > 1
-    ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci.`
-    : '';
-  return { da, a, lanci, testo: `▸ Durata prevista: da ${da} a ${a} minuti (${cosa}).${oltre}` };
 }
 
 // Con tutto `src` toccato gli spec mirati sono stati 245: in una riga sola `npx` (cmd.exe) moriva prima di partire.
@@ -837,7 +603,7 @@ async function main() {
   // serve il PERCHÉ, non «argomento sconosciuto» (feedback #565).
   if (argv.includes('--no-verify')) {
     console.error('La scorciatoia --no-verify non esiste più: i controlli e la verifica');
-    console.error('indipendente girano sempre (docs/SPEC-RIDISEGNO-MAX.md §8).');
+    console.error('indipendente girano sempre.');
     process.exit(1);
   }
   const { estraiOpzioneFeedback, parseRiferimento } = await import('./lib/pratica-locale.mjs');
@@ -949,9 +715,9 @@ async function main() {
     const android = proveAndroid({ cambiati: cambiatiPerLaScelta({ base, marker: null, root: albero.dir }).changed, lontane });
     const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
     const provaAndroid = android.corre && existsSync(strumentoAndroid);
-    const { specs, soloCommenti, troppoLarghi } = specDellaScelta({ changed, base, root: albero.dir });
+    const { specs, soloCommenti, troppoLarghi, lasciati } = specDellaScelta({ changed, base, root: albero.dir });
     // Il riallineamento senza file risolti l'ha già detto nella sua nota.
-    const motivo = spec.rilancia && (changed.length || !scelta.nota) ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, specs: specs.length }) : '';
+    const motivo = spec.rilancia && (changed.length || !scelta.nota) ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, lasciati, specs: specs.length }) : '';
     if (motivo) console.log(`\n${motivo}`);
     // Sul PC dell'owner gli spec arrivati da main li prova GitHub, come gli unit (D-185, #1737 giro 1).
     const divisi = specDelPc({ lontane, specs, dir: albero.dir });
@@ -961,7 +727,9 @@ async function main() {
     if (divisi.lontani.length) {
       console.log(`\n▸ Spec delle aree toccate che il ramo non cambia (${divisi.lontani.length}): sul tuo PC non li giro, li prova GitHub dopo la fusione.`);
     }
-    console.log(`\n${stimaDurataControlli([blocking.length, informative.length], tetto ? tetto.minuti : 0, { android: provaAndroid }).testo}`);
+    const memoria = memoriaSpecVerdi(ROOT, shaProvato);
+    const androidPronto = provaAndroid && existsSync(segnoDiPronta(join(albero.dir, 'android')));
+    console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto }).testo}`);
     // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: la critica ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {
@@ -973,9 +741,11 @@ async function main() {
     // 1. Logica pura — veloce, nessuna finestra che si apre.
     corsa.fase('controlli di logica');
     console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
-    if (!run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs')], 'Controlli di logica', undefined, albero.dir)) {
+    // Il registro dice quali file rifare se è rossa: gli unit interi girano una volta sola (#4168).
+    const registro = join(albero.base, 'unit-del-ramo.jsonl');
+    if (!run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs'), ...flagDelRegistro(registro, process.stdout.isTTY ? 'spec' : 'tap')], 'Controlli di logica', undefined, albero.dir)) {
       if (!lontane) console.log('\n▸ Controlli di logica rossi sul ramo da solo: prima di giudicarli li provo come arriverebbero su main');
-      const prova = lontane ? { delRamo: true } : provaUnitSullaFusione({ root: ROOT, punta: shaProvato });
+      const prova = lontane ? { delRamo: true } : provaUnitSullaFusione({ root: ROOT, punta: shaProvato, corsa: leggiRossiDellaCorsa(registro, albero.dir) });
       const esito = esitoUnitDelRamo({ checkOnly, prova });
       (esito.rosso ? console.error : console.log)(`\n${esito.messaggio}`);
       if (esito.ferma) process.exit(1);
@@ -998,7 +768,6 @@ async function main() {
     }
     // 2. Spec mirati alle aree toccate. La suite completa gira SOLO in GitHub
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
-    const memoria = memoriaSpecVerdi(ROOT, shaProvato);
     if (blocking.length) {
       if (!runSpecsALotti(blocking, `Spec delle aree toccate (${blocking.length})`, albero, memoria, corsa.fase, tetto)) {
         console.error('\n✗ Spec rossi: non pubblico. Sistema e rilancia.');

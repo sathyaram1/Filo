@@ -1,5 +1,5 @@
-// Menu tasto destro su tab — voce "Apri da un altro paese" + indicatore (#148,
-// spec in docs/proxy-per-tab-spec.md §3). I test esercitano il flusso UI reale:
+// Menu tasto destro su tab — voce "Apri da un altro paese" + indicatore (#148).
+// I test esercitano il flusso UI reale:
 //
 //   - con un endpoint configurato, il right-click sulla tab mostra la voce
 //     "Apri da un altro paese" (mai le parole VPN/proxy); il click diretto

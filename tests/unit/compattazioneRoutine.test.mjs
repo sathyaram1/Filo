@@ -34,6 +34,4 @@ test('chi riceve il ruolo da dispatch sa come rileggerlo dopo una compattazione'
     if (!corpo.includes('dispatch.mjs')) continue;
     assert.match(piatto(corpo), /Dopo una compattazione.*`fascicolo\.mjs`.*--ticket <biglietto>.*per intero/, f);
   }
-  const contratto = piatto(leggi('routines', 'roles', '_contratto-worker.md'));
-  assert.match(contratto, /## Dopo una compattazione .*400 mila token.*`node scripts\/fascicolo\.mjs --ticket <biglietto>`.*per intero.*piano/);
 });

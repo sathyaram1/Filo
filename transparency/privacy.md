@@ -2,7 +2,7 @@
 id: privacy
 title: Privacy
 subtitle: Cosa esce dal tuo computer e chi lo vede.
-updated: 2026-12-23
+updated: 2026-12-27
 order: 2
 ---
 
@@ -22,7 +22,7 @@ Il server sta su Google: il codice gira in Belgio, i dati per ora negli Stati Un
 
 Oltre ai feedback condividi dei conteggi: quanto aspetti, cosa si rompe, quali impostazioni cambi. Sono solo numeri, mai quello che scrivi né le pagine che apri. Filo te li chiede la prima volta che lo apri, e puoi spegnerli quando vuoi.
 
-Se usi i crediti di Filo, il server sa quanto spendi e per cosa, per esempio in chat o in traduzioni, ma non cosa chiedi. Se entri con Google, tiene anche nome ed email accanto a quanto usi ogni funzione, con o senza crediti e anche a conteggi spenti. Lo correggerò, ma oggi è così.
+Se usi la chiave di Filo, il server sa quanto hai speso in tutto nella settimana, non per cosa né cosa chiedi. Se entri con Google, il servizio di accesso tiene il tuo nome e la tua email.
 
 Quando chiedi qualcosa all'Aiuto su un sito, il server riceve il nome del sito, senza conservarlo, per sapere come Filo ci è riuscito altre volte.
 
@@ -36,7 +36,9 @@ Per non farti aspettare, molte risposte Filo le prepara prima che tu le chieda, 
 
 Di serie Filo prepara tutto, anche sulla pagina della banca o della posta, password escluse. Aspetta che premi un tasto sui siti di salute del suo elenco, su quelli che gli indichi tu e in incognito. Puoi farlo aspettare anche su banche e posta, o ovunque. Te lo chiede la prima volta che apri Filo, e lo cambi nelle impostazioni, anche per un solo sito.
 
-Le richieste passano da OpenRouter, che le smista ai fornitori ammessi dalla [politica sui modelli](models). Con i crediti di Filo vanno solo a quelli che promettono di non tenere niente, e nessuno può usarle per addestrare i suoi modelli. Anthropic fa eccezione e le tiene fino a un mese, di più se sospetta un abuso. Fa eccezione anche chi crea le immagini che chiedi in chat, oggi Black Forest Labs: riceve la descrizione dell'immagine e non promette di non tenerla. Puoi spegnere le immagini create dalle preferenze. Se usi una tua chiave OpenRouter, valgono le regole del tuo account.
+Le richieste passano da OpenRouter, che le smista ai fornitori ammessi dalla [politica sui modelli](models). Con la chiave di Filo vanno solo a quelli che promettono di non tenere niente, e nessuno può usarle per addestrare i suoi modelli. Anthropic fa eccezione e le tiene fino a un mese, di più se sospetta un abuso. Fa eccezione anche chi crea le immagini che chiedi in chat, oggi Black Forest Labs: riceve la descrizione dell'immagine e non promette di non tenerla. Puoi spegnere le immagini create dalle preferenze. Se usi una tua chiave OpenRouter, valgono le regole del tuo account.
+
+I dati che dai al cerca bonus, come la fascia ISEE, la famiglia o una disabilità, vanno sempre e solo a chi promette di non tenere niente, anche con la tua chiave. Restano cifrati sul tuo computer, non passano dal server di Filo e li cancelli con un tasto.
 
 ## Gli altri servizi
 

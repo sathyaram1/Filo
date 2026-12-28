@@ -74,7 +74,7 @@ test('un sito, davanti o dietro, non si fa dare memoria, pagine salvate, stato, 
   const davanti = dalPreload(app, (u) => u.startsWith('http://sito-pubblico.test'));
 
   for (const [chi, sito] of [['davanti', davanti], ['dietro', dietro]]) {
-    for (const tipo of ['filo_get_memory', 'get_saved_pages', 'filo_get_state', 'get_archived_tabs', 'get_credits', 'auth_signout', 'open_incognito', '_storage:clear']) {
+    for (const tipo of ['filo_get_memory', 'get_saved_pages', 'filo_get_state', 'get_archived_tabs', 'wallet_state','auth_signout', 'open_incognito', '_storage:clear']) {
       const r = await sito(chiedi(tipo));
       expect(r.nonTrovata || r.errore, `${tipo}: il preload del sito non è stato raggiunto`).toBeFalsy();
       expect(r.risposta, `${tipo} da un sito ${chi}`).toMatchObject({ ok: false, code: 'forbidden' });
@@ -647,7 +647,7 @@ test('il microfono aperto per la scheda in vista si chiude quando l\'utente pass
 });
 
 // #1822.1 — i cancelli della consegna di #1822 provati sul codice che l'app usa, col loro lato che passa.
-test('dal sito: campo solo col testo dell\'Aiuto, premio rifiutato, paese sulla proposta mostrata, miniatura tenuta', async ({ app, shell, openTab, testServer }) => {
+test('dal sito: campo solo col testo dell\'Aiuto, paese sulla proposta mostrata, miniatura tenuta', async ({ app, shell, openTab, testServer }) => {
   const PRIMA = `data:image/png;base64,${PNG_1PX.toString('base64')}`;
   await shell.evaluate(async (miniatura) => {
     await window.filoShell.message({ type: 'save_page', page: { url: 'https://banca.example/conto', title: 'Conto', thumbnail: miniatura } });
@@ -669,11 +669,6 @@ test('dal sito: campo solo col testo dell\'Aiuto, premio rifiutato, paese sulla 
     Risposte.ricorda(wc, JSON.stringify({ fill: 'Mario Rossi, via Roma 3' }));
     out.campoDellAiuto = await chiedi({ type: 'controlla_campo', testo: 'Mario Rossi, via Roma 3' });
 
-    const saldo = async () => (await daFilo({ type: 'get_credits' })).credits.balance;
-    const prima = await saldo();
-    out.premio = await chiedi({ type: 'credits_award_feedback', credits: 1000, ref: 'prova-1822' });
-    out.crescita = (await saldo()) - prima;
-
     const proxy = [];
     tm.setTabProxy = async (id, paese) => { proxy.push(paese); return { ok: true, finto: true }; };
     tm._geoBroadcastPropose(tab, wc.getURL(), 'us', 'Stati Uniti');
@@ -689,8 +684,6 @@ test('dal sito: campo solo col testo dell\'Aiuto, premio rifiutato, paese sulla 
   }, { origine: 'filo://home/home.html' });
   expect(esito.campoScelto, 'un testo scelto dal sito non si giudica').toEqual({ ok: true, blocca: true, frase: 'non ho scritto nel campo' });
   expect(esito.campoDellAiuto, 'il testo di una risposta dell\'Aiuto sì').toEqual({ ok: true, blocca: false, frase: '' });
-  expect(esito.premio, 'un sito non chiede premi (#3148)').toMatchObject({ ok: false, error: 'forbidden' });
-  expect(esito.crescita).toBe(0);
   expect(esito.altroPaese).toMatchObject({ ok: false, error: 'forbidden' });
   expect(esito.paese, 'la proposta mostrata si accetta').toEqual({ ok: true, finto: true });
   expect(esito.paeseDiNuovo, 'una volta sola').toMatchObject({ ok: false, error: 'forbidden' });

@@ -1,0 +1,121 @@
+/* Ricorrenti (#3452): a sinistra i compiti, a destra quello scelto. */
+
+.sn-page.ric {
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+  padding-bottom: 24px;
+}
+/* L'elenco scorre per conto suo: con venti compiti la scheda scelta resta accanto. Il margine tiene intero l'anello
+   del fuoco. */
+.ric-lista { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; padding: 4px; margin: -4px; box-sizing: border-box; }
+.sn-page.ric textarea { min-height: 0; font-size: 14px; line-height: 1.45; resize: none; }
+.ric [hidden] { display: none !important; }
+
+.ric-errore { color: var(--sn-error); font-size: 13px; line-height: 1.45; margin: 8px 0 0; white-space: pre-wrap; }
+.ric-nota { color: var(--sn-muted); font-size: 13px; line-height: 1.45; margin: 12px 0 0; }
+
+.ric-compiti { margin-top: 20px; display: flex; flex-direction: column; gap: 2px; }
+.ric-compito {
+  padding: 10px 12px;
+  border-radius: var(--sn-radius);
+  cursor: pointer;
+  transition: background calc(0.12s * var(--sn-motion, 1)) ease;
+}
+.ric-compito:hover { background: var(--sn-hover); }
+.ric-compito[aria-selected="true"] { background: color-mix(in srgb, var(--sn-accent) 12%, transparent); }
+.ric-compito:focus-visible, .ric-titolo:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
+.ric-nome { font-weight: 600; overflow-wrap: anywhere; }
+.ric-stato { color: var(--sn-muted); font-size: 12px; line-height: 1.5; margin-top: 2px; }
+.ric-compito[data-spento] .ric-nome { color: var(--sn-muted); }
+.ric-eliminati { margin-top: 24px; font-size: 13px; color: var(--sn-muted); }
+.ric-eliminati summary, .ric-esclusi summary { cursor: pointer; }
+.ric-eliminati summary:hover, .ric-esclusi summary:hover { color: var(--sn-fg); }
+.ric-eliminati > div > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
+
+/* Un'azione scritta: colore dei link, senza il peso di un tasto. */
+.ric-azione {
+  all: unset;
+  cursor: pointer;
+  color: var(--sn-link);
+  font-size: 13px;
+}
+.ric-azione:hover { text-decoration: underline; }
+.ric-azione:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+
+.ric-scheda { max-width: 760px; }
+.ric-testa { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+.sn-page .ric-testa h2 { border: 0; margin: 0; padding: 0; font-size: 22px; overflow-wrap: anywhere; }
+.ric-testa button { flex: none; }
+
+.ric-cadenze { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.sn-page .ric-cadenze label {
+  display: block;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--sn-border);
+  border-radius: var(--sn-radius);
+  color: var(--sn-fg);
+  cursor: pointer;
+  transition: border-color calc(0.12s * var(--sn-motion, 1)) ease;
+}
+.sn-page .ric-cadenze label:hover { border-color: var(--sn-muted); }
+.sn-page .ric-cadenze label:has(:checked) { border-color: var(--sn-accent); background: color-mix(in srgb, var(--sn-accent) 8%, transparent); }
+.sn-page .ric-cadenze label:has(:focus-visible) { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
+.ric-cadenze input { position: absolute; opacity: 0; pointer-events: none; }
+.ric-cadenze small { display: block; color: var(--sn-muted); font-size: 12px; margin-top: 2px; }
+
+.ric-testo { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; color: var(--sn-muted); border-radius: var(--sn-radius); }
+.ric-testo[role="button"] { cursor: text; padding: 8px 10px; margin: 0 -10px; }
+.ric-testo[role="button"]:hover { background: var(--sn-hover); color: var(--sn-fg); }
+
+.ric-risultati { margin-top: 24px; }
+.ric-risultato { padding: 16px 0; border-top: 1px solid var(--sn-border); }
+.ric-titolo { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.ric-dove { color: var(--sn-muted); font-size: 12px; margin-top: 2px; }
+.ric-risultato p { margin: 8px 0 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ric-risultato ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; }
+.ric-spetta { color: var(--sn-success); font-weight: 600; }
+.ric-forse { color: var(--sn-warn); }
+.ric-perche { color: var(--sn-muted); }
+.ric-vuoto { color: var(--sn-muted); line-height: 1.55; margin-top: 24px; }
+.ric-esclusi { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--sn-border); color: var(--sn-muted); font-size: 13px; }
+
+/* La chat di avvio dei bonus e i dati raccolti. */
+.ric-chat { margin-top: 16px; }
+.ric-detto { margin: 0 0 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ric-detto[data-di="user"] {
+  margin-left: auto;
+  width: fit-content;
+  max-width: 80%;
+  padding: 8px 12px;
+  border-radius: var(--sn-radius);
+  background: var(--sn-hover);
+  border: 1px solid var(--sn-border);
+}
+.ric-dati { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 16px 0; font-size: 13px; }
+.ric-dato { overflow-wrap: anywhere; }
+.ric-dato b { font-weight: 600; }
+.ric-dato button { all: unset; cursor: pointer; color: var(--sn-muted); padding: 0 4px; }
+.ric-dato button:hover { color: var(--sn-error); }
+.ric-dato button:focus-visible { outline: 2px solid var(--sn-accent); }
+
+.ric-gira::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border: 1.5px solid var(--sn-border);
+  border-top-color: var(--sn-accent);
+  border-radius: 50%;
+  animation: ric-gira calc(0.9s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
+}
+@keyframes ric-gira { to { transform: rotate(360deg); } }
+
+@media (max-width: 820px) {
+  .sn-page.ric { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .ric-lista { position: static; max-height: none; overflow: visible; }
+}

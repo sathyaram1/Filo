@@ -4,9 +4,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
 const R = require('./aggiornamentoRegole');
+const { installatoreValido, avviaProcesso } = require('./aggiornamentoDisco');
+const { cercaSostituta, senzaSostituta } = require('./sostitutaRilascio');
 
 const PAGINA_DOWNLOAD = 'https://filo.red';
 const FILE_RICORDO = 'aggiornamento-pronto.json';
@@ -33,6 +33,9 @@ const dip = {
   riapri: (execPath) => electronApp().relaunch({ execPath, args: [] }),
   avviso: mandaAvviso,
   leggiAncora: (tag) => require('./ancoraRilascio').leggiAncora(tag),
+  leggiRitirate: (tettoMs) => require('./ancoraRilascio').leggiRitirate(tettoMs),
+  leggiPubblicate: () => require('./ancoraRilascio').leggiPubblicate(),
+  leggiNovita: (versione) => require('./services/novitaInArrivo').scarica(versione),
 };
 
 // I passi degli aggiornamenti per i contatori anonimi (#1466): uno per versione e sessione, e la versione non esce (quella
@@ -71,6 +74,8 @@ function nuovoStato() {
     rifiutata: null,      // la versione dell'ultimo controllo, scartata perché il numero non è quello dell'etichetta
     scaricamento: null,   // { versione, percento } finché scarica
     pronta: null,         // la versione scaricata
+    scaricata: null,      // l'ultima scaricata da electron-updater, quella che installerebbe all'uscita: resta anche se ritirata
+    ritirate: [],         // le versioni ritirate dall'owner, dall'ultima lettura (#2120)
     agganciata: false,    // electron-updater la installerà alla chiusura (vedi regola)
     ancora: null,         // { versione, impronte } ancorate dal server per l'ultima versione passata dal cancello
     gettone: null,        // il CancellationToken dello scaricamento in corso
@@ -121,28 +126,6 @@ function scriviRicordo(r, file = percorsoRicordo()) {
   }
 }
 
-function sha512(file) {
-  return new Promise((resolve) => {
-    const h = crypto.createHash('sha512');
-    fs.createReadStream(file, { highWaterMark: 1024 * 1024 })
-      .on('error', () => resolve(null))
-      .on('data', (d) => h.update(d))
-      .on('end', () => resolve(h.digest('base64')));
-  });
-}
-
-// L'installatore è quello che electron-updater ha verificato: stesso nome e stessa impronta nella sua cache.
-async function installatoreValido(p) {
-  try {
-    if (!p || !p.file || !fs.statSync(p.file).isFile()) return false;
-    const info = JSON.parse(fs.readFileSync(path.join(path.dirname(p.file), 'update-info.json'), 'utf8'));
-    if (!info || info.fileName !== path.basename(p.file) || info.sha512 !== p.sha512) return false;
-    return (await sha512(p.file)) === p.sha512;
-  } catch (_) {
-    return false;
-  }
-}
-
 // ── L'installatore sparito (#1039.1): electron-updater toglie quello vecchio prima di scaricare una versione più nuova ──
 
 // Il file della versione `v`, se si sa dov'era: questa sessione o il ricordo su disco. null: non si sa, non si giudica.
@@ -179,16 +162,60 @@ function dimenticaPronto(v) {
   stato.annuncia();
 }
 
-function avviaProcesso(cmd, argv) {
-  return new Promise((resolve) => {
-    try {
-      const figlio = spawn(cmd, argv, { detached: true, stdio: 'ignore', windowsHide: false });
-      figlio.once('spawn', () => { try { figlio.unref(); } catch (_) {} resolve(true); });
-      figlio.once('error', (e) => { console.error('[updater] installatore non avviato:', e?.message || e); resolve(false); });
-    } catch (e) {
-      console.error('[updater] installatore non avviato:', e?.message || e);
-      resolve(false);
+// ── Le versioni ritirate dall'owner (#2120): né scaricate né installate, nemmeno già pronte ──
+
+// L'avvio, la chiusura e il pulsante aspettano poco: senza risposta non si installa, e si riprova alla volta dopo.
+const TETTO_RITIRATE_MS = 4000;
+
+// Rilegge l'elenco e lo applica. null: non si legge, e chi stava per installare rimanda.
+async function aggiornaRitirate(tettoMs, opzioni) {
+  let lista = null;
+  try { lista = await dip.leggiRitirate(tettoMs); } catch (_) {}
+  if (!Array.isArray(lista)) return null;
+  await applicaRitirate(lista, opzioni);
+  return lista;
+}
+
+// Una versione ritirata è come mai arrivata: niente ricordo, richiesta o carta. A chi la sta usando, l'avviso.
+async function applicaRitirate(lista, { avvisa = true } = {}) {
+  stato.ritirate = lista;
+  const via = (v) => R.eRitirata(v, lista);
+  if (via(stato.versioneTrovata)) { stato.versioneTrovata = null; stato.info = null; }
+  if (via(stato.bloccata)) stato.bloccata = null;
+  // L'«Installa» valeva per quella: chi installa a mano sceglie anche la sostituta. Prima di dimenticaPronto, che toglie
+  // solo la metà salvata della richiesta.
+  if (via(stato.chiesta)) { stato.chiesto = false; stato.errore = null; dimenticaRichiesta(); }
+  const ricordo = leggiRicordo();
+  for (const v of [stato.pronta, ricordo && ricordo.versione]) if (via(v)) dimenticaPronto(v);
+  regola();
+  const inUso = versioneInUso();
+  if (lista.length) await togliCarte((n) => via(n.action.versione), { tipi: TIPI_AVVISO });
+  await togliCarte((n) => n.action.versione !== inUso || !via(inUso), { tipi: [TIPO_RITIRATA] });
+  if (avvisa && via(inUso)) await avvisaRitirata(inUso);
+}
+
+function avvisaRitirata(versione) {
+  const testo = R.fraseRitirata({
+    versione, piattaforma: dip.piattaforma(), appImageScrivibile: appImageScrivibile(), automatici: stato.automatici,
+  });
+  return inFila(async () => {
+    if (await scriviAvviso({ tipo: TIPO_RITIRATA, testo: () => testo }, versione)) {
+      dip.avviso(testo.replace('\n', ' '), { pulsante: false });
+      return;
     }
+    // La carta già scritta segue la scelta di adesso su chi installa.
+    const FiloMem = globalThis.SN_FILO_MEMORY;
+    for (const n of (await FiloMem?.listNotifications?.()) || []) {
+      if (n.action?.tipo === TIPO_RITIRATA && n.action.versione === versione && await FiloMem.setNotificationText?.(n.id, testo)) annunciaHome();
+    }
+  });
+}
+
+// electron-updater installa da sé all'uscita: l'elenco letto ore prima può non sapere di un ritiro.
+function primaDellaChiusura() {
+  if (!updater || !updater.autoInstallOnAppQuit || !stato.scaricata || riavvioInCorso) return null;
+  return aggiornaRitirate(TETTO_RITIRATE_MS).then((lista) => {
+    if (!lista) { try { updater.autoInstallOnAppQuit = false; } catch (_) {} }
   });
 }
 
@@ -244,7 +271,11 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     pronto: leggiRicordo(),
   };
   let d = R.decidiAllAvvio({ ...base, installatoreValido: true });
-  if (d.azione === 'installa' && !(await installatoreValido(d.pronto))) {
+  // Prima dell'impronta: la rete può rispondere dopo secondi, e fra il controllo del file e il lancio non resta un varco.
+  // L'avviso su quella in uso lo scrive il controllo della sessione: qui forse la si sta sostituendo.
+  const ritirate = d.azione === 'installa' ? await aggiornaRitirate(TETTO_RITIRATE_MS, { avvisa: false }) : null;
+  const ritirata = !!ritirate && R.eRitirata(d.pronto.versione, ritirate);
+  if (d.azione === 'installa' && !ritirata && !(await installatoreValido(d.pronto))) {
     contaAggiornamento('installatore_non_valido', d.pronto.versione);
     d = R.decidiAllAvvio({ ...base, installatoreValido: false });
   }
@@ -253,6 +284,9 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     contaAggiornamento('installazione_fallita', `${d.pronto.versione}#${d.pronto.falliti}`);
     if (d.avvisa) contaAggiornamento('installazione_fallita_secondo_avviso', d.pronto.versione);
   }
+  // Ritirata mentre aspettava (#2120): si dimentica. Elenco illeggibile (di solito senza rete): aspetta l'avvio dopo,
+  // senza contare un tentativo.
+  if (d.azione === 'installa' && (!ritirate || ritirata)) return false;
   // Senza il suo installatore la versione non è pronta, qualunque cosa si decida: si dimentica, con la sua carta (#1039.1).
   const sparita = d.azione !== 'installa' && base.pronto && installatoreSparito(base.pronto.versione, base.pronto.file)
     ? base.pronto.versione : null;
@@ -288,7 +322,8 @@ function regola() {
     // Lo scaricamento lo chiede sempre Filo, dopo il confronto fra numero ed etichetta (#1119): da solo
     // electron-updater partirebbe prima che Filo veda la versione.
     u.autoDownload = false;
-    u.autoInstallOnAppQuit = siInstalla() && R.piano(dip.piattaforma(), stato.modo).allaChiusura;
+    u.autoInstallOnAppQuit = siInstalla() && R.piano(dip.piattaforma(), stato.modo).allaChiusura
+      && !R.eRitirata(stato.scaricata, stato.ritirate);
     // electron-updater aggancia l'installazione alla chiusura solo a scaricamento finito: una versione già pronta
     // quando l'installazione si riaccende va riagganciata. Richiedere lo scaricamento di una versione già scaricata
     // la ritrova in cache e rifà l'aggancio, senza rete.
@@ -312,6 +347,7 @@ function scaricaVerificata(u) {
     rifiuta(info);
     return Promise.reject(new Error('versione rifiutata: il numero non è quello della sua etichetta'));
   }
+  if (R.eRitirata(info.version, stato.ritirate)) return Promise.reject(senzaSostituta(info.version));
   // Per scaricare una versione più nuova electron-updater toglie l'installatore di quella pronta (#1039.1).
   if (stato.pronta && info && info.version && info.version !== stato.pronta) dimenticaPronto(stato.pronta);
   // Il gettone ferma lo scaricamento quando l'utente annulla il suo «Installa» (#786.1).
@@ -352,6 +388,7 @@ function seguiImpostazioni(settings) {
     else if (!stato.chiesto) avvisaVersioneNuova(stato.versioneTrovata);
   }
   if (automatici && stato.pronto) segnalaPronto();
+  if (R.eRitirata(versioneInUso(), stato.ritirate)) avvisaRitirata(versioneInUso());
   stato.annuncia();
 }
 
@@ -366,6 +403,16 @@ function quandoScaricato(info) {
   const file = info?.downloadedFile || null;
   contaAggiornamento('scaricato', String(versione || '?'));
   senzaInstallatore.delete(versione);
+  const primaRitirata = R.eRitirata(stato.scaricata, stato.ritirate);
+  stato.scaricata = versione;
+  if (primaRitirata !== R.eRitirata(versione, stato.ritirate)) regola();
+  // Ritirata mentre si scaricava (#2120).
+  if (R.eRitirata(versione, stato.ritirate)) {
+    stato.scaricamento = null;
+    if (stato.fase === 'scarica') { stato.fase = 'aggiornato'; stato.percentuale = null; }
+    stato.annuncia();
+    return;
+  }
   // electron-updater aggancia l'installazione alla chiusura subito dopo questo evento, solo se è accesa adesso.
   if (updater && updater.autoInstallOnAppQuit) stato.agganciata = true;
   stato.scaricamento = null;
@@ -450,13 +497,25 @@ function soloTagDiRilascio(au) {
   }
   const originale = au.getUpdateInfoAndProvider;
   const cancello = async function (...args) {
-    const r = await originale.apply(this, args);
-    const info = r && r.info;
+    // Prima di GitHub: l'avviso a chi ha una versione ritirata non dipende dalla release di oggi (#2120).
+    const ritirate = await aggiornaRitirate();
+    if (!ritirate) throw new Error('aggiornamento rimandato: l\'elenco delle versioni ritirate adesso non si legge');
+    let r = await originale.apply(this, args);
+    let info = r && r.info;
     if (!R.tagAccettato(info)) {
       throw rifiutoDelCancello(`release ${info.tag} rifiutata: il tag non è v${info.version}`, info);
     }
     const opz = r.provider && r.provider.options;
-    if (opz && opz.provider === 'github') {
+    const github = !!opz && opz.provider === 'github';
+    if (info && R.eRitirata(info.version, ritirate)) {
+      if (!github) throw senzaSostituta(info.version);
+      r = await cercaSostituta({
+        provider: r.provider, ritirata: info.version, ritirate, versioneInUso: versioneInUso(), leggiPubblicate: dip.leggiPubblicate,
+      });
+      info = r.info;
+      if (!R.tagAccettato(info)) throw rifiutoDelCancello(`release ${info.tag} rifiutata: il tag non è v${info.version}`, info);
+    }
+    if (github) {
       // electron-updater lascia che il «tag:» di latest.yml copra quello vero: si richiede a GitHub, come fa lui.
       // Una release di prova, che Filo non pubblica, non è sotto /latest e viene rifiutata.
       if (typeof r.provider.getLatestTagName !== 'function') {
@@ -507,6 +566,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       return;
     }
     stato.rifiutata = null;
+    // La chat dice «Arriva con l'aggiornamento» leggendo cosa porta questa versione (#3487).
+    if (info?.version) dip.leggiNovita(info.version);
     // Ritrovata da un controllo a Filo aperto, una versione già pronta (o ferma su Mac e Linux) non si riscarica:
     // rifarebbe l'avviso a ogni giro (#3013).
     if (info?.version && (info.version === stato.pronta || info.version === stato.bloccata)) {
@@ -568,6 +629,13 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     if (stato.annullato) { stato.annullato = false; return; }
     const duranteIlControllo = stato.controllo;
     stato.controllo = false;
+    // Ritirata senza una sostituta (#2120): il controllo è riuscito, e di nuovo non c'è niente.
+    if (err && err.ritirata) {
+      stato.ultimoRiuscito = Date.now();
+      stato.rifiutata = null;
+      if (stato.fase !== 'pronto') stato.fase = 'aggiornato';
+      return;
+    }
     if (err && err.rifiutata) {
       contaAggiornamento('versione_rifiutata', String(err.rifiutata));
       stato.rifiutata = err.rifiutata;
@@ -676,6 +744,8 @@ async function installaAggiornamento() {
   regola();
   const trovata = await trova();
   if (trovata) {
+    // Il controllo può aver tolto la richiesta di prima, di una versione ritirata (#2120): questa è di adesso.
+    if (!stato.chiesto) { stato.chiesto = true; regola(); }
     ricordaRichiesta(stato.versioneTrovata || stato.pronta);
     scarica();
   }
@@ -738,7 +808,7 @@ function ripropostaInstalla(versione) {
     if (!FiloMem?.listNotifications) return;
     let disponibile = false;
     for (const n of await FiloMem.listNotifications()) {
-      if (n.action?.tipo === PRONTO.tipo && n.action.versione === versione) await FiloMem.dismissNotification(n.id);
+      if (n.action?.tipo === PRONTO.tipo && n.action.versione === versione) await FiloMem.dismissNotification(n.id, { acted: true });
       if (n.action?.tipo === TIPO_DISPONIBILE && n.action.versione === versione) disponibile = true;
     }
     if (!disponibile) await FiloMem.addNotification({ kind: 'info', action: { tipo: TIPO_DISPONIBILE, versione }, text: testoDisponibile(versione) });
@@ -750,7 +820,7 @@ async function trova() {
   if (stato.versioneTrovata || stato.pronta) return true;
   try { await updater.checkForUpdates(); } catch (e) {
     console.error('[updater] controllo update fallito:', e?.message || e);
-    if (e && e.rifiutata) return false;
+    if (e && (e.rifiutata || e.ritirata)) return false;
     stato.errore = 'Adesso non riesco a controllare se c\'è una versione nuova. Riprova fra poco.';
     stato.annuncia();
     return false;
@@ -880,7 +950,20 @@ async function riavvia() {
   if (!p) return { ok: false, frase: 'Non c\'è un aggiornamento pronto da installare.' };
   const sis = dip.piattaforma();
   if (!puoInstallare()) return { ok: false, frase: fraseSoloAMano(sis, p.versione) };
+  const ritirate = await aggiornaRitirate(TETTO_RITIRATE_MS);
+  if (!ritirate) {
+    return { ok: false, frase: `Prima di installare la ${p.versione} controllo che non sia stata ritirata, e adesso non ci riesco: forse manca la rete. Riprova fra poco.` };
+  }
+  if (R.eRitirata(p.versione, ritirate)) {
+    return { ok: false, frase: `La ${p.versione} è stata ritirata perché ha un problema: non la installo.` };
+  }
   if (sis === 'win32') {
+    // Come all'avvio, l'impronta si guarda per ultima: dallo scaricamento, o dall'attesa qui sopra, il file può essere cambiato.
+    if (!(await installatoreValido(p))) {
+      contaAggiornamento('installatore_non_valido', p.versione);
+      dimenticaPronto(p.versione);
+      return { ok: false, frase: FRASE_NON_RIUSCITO };
+    }
     const conto = R.contaTentativo(p);
     if (!scriviRicordo(conto)) return { ok: false, frase: FRASE_NON_RIUSCITO };
     // L'installazione silenziosa alla chiusura non deve partire anche lei.
@@ -923,17 +1006,19 @@ function controllaAdesso(tettoMs = 20000) {
       for (const [ev, fn] of ascolti) { try { updater.removeListener(ev, fn); } catch (_) {} }
       resolve(esito);
     };
+    const daErrore = (e) => (e && e.ritirata ? { esito: 'nessuna' } : e && e.rifiutata ? { esito: 'rifiutata' }
+      : { esito: 'errore', messaggio: e?.message || String(e || '') });
     const ascolti = [
       ['update-available', (info) => fine(R.releaseCoerente(info) ? { esito: 'nuova', versione: info.version } : { esito: 'rifiutata' })],
       ['update-not-available', () => fine({ esito: 'nessuna' })],
-      ['error', (e) => fine(e && e.rifiutata ? { esito: 'rifiutata' } : { esito: 'errore', messaggio: e?.message || String(e || '') })],
+      ['error', (e) => fine(daErrore(e))],
     ];
     for (const [ev, fn] of ascolti) updater.on(ev, fn);
     const timer = setTimeout(() => fine({ esito: 'tempo' }), tettoMs);
     // null: l'updater non gira (un AppImage estratto, uno snap) e nessun evento arriverà.
     Promise.resolve().then(() => updater.checkForUpdates())
       .then((r) => { if (r == null) fine({ esito: 'inattivo' }); })
-      .catch((e) => fine(e && e.rifiutata ? { esito: 'rifiutata' } : { esito: 'errore', messaggio: e?.message || String(e || '') }));
+      .catch((e) => fine(daErrore(e)));
   });
 }
 
@@ -955,7 +1040,10 @@ function esitoScarica(versione, { gia = false } = {}) {
 // com'è. `riavvio`: l'utente ha confermato il riavvio; una versione arrivata dopo la conferma non riavvia senza chiedere.
 async function aggiornaDaChat({ riavvio = true } = {}) {
   const inUso = versioneInUso() || '?';
-  const aggiornato = { eseguito: true, esito: 'aggiornato', frase: `Filo è aggiornato: la ${inUso} è l'ultima versione.` };
+  // Dopo il controllo, che rilegge le ritirate: quella in uso può essere una di loro (#2120).
+  const aggiornato = () => (R.eRitirata(inUso, stato.ritirate)
+    ? { eseguito: true, esito: 'ritirata', frase: `${R.fraseRitirata({ versione: inUso, piattaforma: dip.piattaforma(), appImageScrivibile: appImageScrivibile(), automatici: stato.automatici }).replace('\n', ' ')} Per adesso non c'è.` }
+    : { eseguito: true, esito: 'aggiornato', frase: `Filo è aggiornato: la ${inUso} è l'ultima versione.` });
   const senzaRete = { eseguito: false, esito: 'errore', frase: `Non sono riuscito a controllare se c'è una versione nuova (ora hai la ${inUso}): forse manca la rete. Riprova fra poco.` };
   const rifiutata = { eseguito: false, esito: 'rifiutata', frase: `${FRASE_RIFIUTATA} Resti sulla ${inUso}.` };
   if (!stato.attivo) {
@@ -977,13 +1065,13 @@ async function aggiornaDaChat({ riavvio = true } = {}) {
     const r = await installaAggiornamento();
     if (r.stato === 'errore') return senzaRete;
     if (r.stato === 'rifiutata') return rifiutata;
-    if (r.stato === 'aggiornato') return aggiornato;
+    if (r.stato === 'aggiornato') return aggiornato();
     return { ...esitoScarica(r.versione), aggiornamento: r.stato };
   }
   if (stato.fase === 'scarica' && stato.versione) return esitoScarica(stato.versione, { gia: true });
   const c = await controllaAdesso();
   if (c.esito === 'nuova' && c.versione) return esitoScarica(c.versione);
-  if (c.esito === 'nessuna') return aggiornato;
+  if (c.esito === 'nessuna') return aggiornato();
   if (c.esito === 'rifiutata') return rifiutata;
   if (c.esito === 'inattivo') {
     return { eseguito: false, esito: 'a-mano', frase: `Qui Filo non riesce ad aggiornarsi da solo: l'ultima versione si scarica da ${PAGINA_DOWNLOAD.replace('https://', '')}.` };
@@ -1005,6 +1093,13 @@ async function statoAggiornamento() {
     automatici: stato.automatici,
     riavvio: !!p && puoInstallare(),
   };
+}
+
+// Sotto «Arriva con l'aggiornamento» (#3487): il pulsante serve finché quella versione non gira, anche in una chat riaperta.
+function pulsantePerLaChat(versione) {
+  const cmp = R.confrontaVersioni(versione, versioneInUso());
+  if (cmp == null || cmp <= 0) return { ok: true, serve: false };
+  return puoInstallare() ? { ok: true, serve: true, etichetta: ETICHETTA_PULSANTE } : { ok: true, serve: true, etichetta: 'Scarica la versione nuova', pagina: PAGINA_DOWNLOAD };
 }
 
 function mandaAvviso(testo, { pulsante = true, tentativi = 10, errore = '' } = {}) {
@@ -1059,10 +1154,13 @@ function avvisaVersioneNuova(versione) {
   return inFila(async () => {
     const FiloMem = globalThis.SN_FILO_MEMORY;
     if (!FiloMem?.addNotification) return;
-    const gia = await FiloMem.listNotifications({ includeDismissed: true });
-    const coperta = (n) => n.action?.versione === versione
-      && (n.action.tipo === TIPO_DISPONIBILE || (n.action.tipo === PRONTO.tipo && !n.dismissed));
-    if (gia.some(coperta)) return;
+    const sue = (await FiloMem.listNotifications({ includeDismissed: true })).filter((n) => n.action?.versione === versione);
+    const proposta = sue.some((n) => n.action.tipo === TIPO_DISPONIBILE);
+    // Una «pronta» chiusa dall'utente vale come no solo se aveva preso il posto di «Installa»: scaricata da sola, non
+    // gli era mai stata proposta.
+    const copre = (n) => (n.action.tipo === PRONTO.tipo ? !n.dismissed || proposta
+      : n.action.tipo === TIPO_DISPONIBILE || n.action.tipo === AGGIORNAMENTO_BLOCCATO[dip.piattaforma()]?.tipo);
+    if (sue.some((n) => !toltaDaFilo(n) && copre(n))) return;
     await FiloMem.addNotification({
       kind: 'info',
       action: { tipo: TIPO_DISPONIBILE, versione },
@@ -1072,15 +1170,18 @@ function avvisaVersioneNuova(versione) {
   });
 }
 
+// `acted`: la carta l'ha tolta Filo perché non era più vera, e se torna vera ricompare; quella chiusa dall'utente no.
+const toltaDaFilo = (n) => !!(n.dismissed && n.acted);
+
 // Chiude le carte dei `tipi` che `via` indica (di serie quella della versione nuova che aspetta «Installa»).
-function togliCarte(via, { acted = false, tipi = [TIPO_DISPONIBILE] } = {}) {
+function togliCarte(via, { tipi = [TIPO_DISPONIBILE] } = {}) {
   return inFila(async () => {
     const FiloMem = globalThis.SN_FILO_MEMORY;
     if (!FiloMem?.dismissNotification) return;
     let tolte = 0;
     for (const n of await FiloMem.listNotifications()) {
       if (!tipi.includes(n.action?.tipo) || !via(n)) continue;
-      await FiloMem.dismissNotification(n.id, { acted });
+      await FiloMem.dismissNotification(n.id, { acted: true });
       tolte += 1;
     }
     if (tolte) stato.annuncia();
@@ -1109,6 +1210,8 @@ const INSTALLAZIONE_FALLITA = {
 };
 // La carta della home con «Riavvia e aggiorna»: l'avviso a tempo se ne va in cinque secondi, lei finché serve.
 const PRONTO = { tipo: 'aggiornamento-pronto', kind: 'info' };
+// Quella che l'utente sta usando è stata ritirata (#2120): fuori da TIPI_AVVISO, che parla solo di versioni da prendere.
+const TIPO_RITIRATA = 'versione-ritirata';
 const TIPI_AVVISO = [AGGIORNAMENTO_BLOCCATO.darwin.tipo, AGGIORNAMENTO_BLOCCATO.linux.tipo, INSTALLAZIONE_FALLITA.tipo, PRONTO.tipo, TIPO_DISPONIBILE];
 
 // Una scheda per versione, e chi l'ha già scartata non se la ritrova. Il riconoscimento passa da `action`, che la
@@ -1116,13 +1219,15 @@ const TIPI_AVVISO = [AGGIORNAMENTO_BLOCCATO.darwin.tipo, AGGIORNAMENTO_BLOCCATO.
 async function scriviAvviso(caso, versione) {
   try {
     const FiloMem = globalThis.SN_FILO_MEMORY;
-    if (!FiloMem?.addNotification) return;
+    if (!FiloMem?.addNotification) return false;
     const gia = await FiloMem.listNotifications({ includeDismissed: true });
-    if (gia.some((n) => n.action?.tipo === caso.tipo && n.action?.versione === versione)) return;
+    if (gia.some((n) => n.action?.tipo === caso.tipo && n.action?.versione === versione && !toltaDaFilo(n))) return false;
     await FiloMem.addNotification({ kind: caso.kind || 'alert', action: { tipo: caso.tipo, versione }, text: caso.testo(versione) });
     annunciaHome();
+    return true;
   } catch (e) {
     console.error('[updater] avviso aggiornamento non scritto:', e?.message || e);
+    return false;
   }
 }
 
@@ -1142,7 +1247,7 @@ function avvisaPronto(testo, versione) {
       const FiloMem = globalThis.SN_FILO_MEMORY;
       for (const n of (await FiloMem?.listNotifications?.()) || []) {
         const tipo = n.action?.tipo;
-        if (tipo === PRONTO.tipo && n.action?.versione !== versione) await FiloMem.dismissNotification(n.id);
+        if (tipo === PRONTO.tipo && n.action?.versione !== versione) await FiloMem.dismissNotification(n.id, { acted: true });
         else if (tipo === TIPO_DISPONIBILE && R.confrontaVersioni(n.action?.versione, versione) <= 0) {
           await FiloMem.dismissNotification(n.id, { acted: true });
         }
@@ -1189,18 +1294,20 @@ function togliAvvisiSuperati(inUso) {
   if (!inUso) return Promise.resolve();
   return togliCarte((n) => {
     const cmp = R.confrontaVersioni(n.action?.versione, inUso);
-    return cmp != null && cmp <= 0;
-  }, { acted: true, tipi: TIPI_AVVISO });
+    return n.action?.tipo === TIPO_RITIRATA ? cmp !== 0 : cmp != null && cmp <= 0;
+  }, { tipi: [...TIPI_AVVISO, TIPO_RITIRATA] });
 }
 
 // Solo nelle prove: un autoUpdater finto guidato dallo spec, e lancio/uscita registrati invece di eseguiti.
 // Le prove non vanno su Firestore: di serie nessuna àncora in tutta la raccolta, il controllo spento.
 const ANCORA_SPENTA = async () => ({ letta: true, impronte: null, altre: false });
-function ancoraPerProva(leggi) {
+function ancoraPerProva(leggi, { ritirate = [], pubblicate = [] } = {}) {
   dip.leggiAncora = typeof leggi === 'function' ? leggi : ANCORA_SPENTA;
+  dip.leggiRitirate = typeof ritirate === 'function' ? ritirate : async () => ritirate;
+  dip.leggiPubblicate = typeof pubblicate === 'function' ? pubblicate : async () => pubblicate;
 }
 
-function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null, cartella = null, avvisoVero = true, ancora = null } = {}) {
+function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null, cartella = null, avvisoVero = true, ancora = null, ritirate, pubblicate, novita = null } = {}) {
   const { EventEmitter } = require('node:events');
   const registro = { lanciati: [], chiusure: 0, uscite: 0, riaperture: [], installazioni: 0, controlli: 0, scaricamenti: 0, risposta: null, avvisi: [] };
   const finto = new EventEmitter();
@@ -1235,9 +1342,13 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   dip.esci = () => { registro.uscite++; };
   dip.chiudi = () => { registro.chiusure++; };
   dip.riapri = (p) => { registro.riaperture.push(p); };
-  dip.avviso = avvisoVero ? (t) => { registro.avvisi.push(t); mandaAvviso(t); } : (t) => { registro.avvisi.push(t); };
+  dip.avviso = (t, o) => { registro.avvisi.push(t); if (avvisoVero) mandaAvviso(t, o); };
   dip.argv = () => registro.argv || [];
-  ancoraPerProva(ancora);
+  ancoraPerProva(ancora, { ritirate, pubblicate });
+  // `novita`: l'indirizzo dell'allegato sul mini server della prova; senza, niente rete.
+  const Novita = require('./services/novitaInArrivo');
+  Novita.dimentica();
+  dip.leggiNovita = (v) => { if (novita) Novita.scarica(v, { url: novita }); };
   riavvioInCorso = false;
   collega(finto, { chiesta: null, annuncia: annunciaHome });
   return { finto, registro };
@@ -1259,9 +1370,14 @@ module.exports = {
   riavviaDallaHome,
   aggiornaDaChat,
   statoAggiornamento,
+  pulsantePerLaChat,
+  versioneInUso,
   avvisaSeAggiornamentoBloccato,
   avvisaInstallazioneFallita,
   installatoreValido,
+  aggiornaRitirate,
+  primaDellaChiusura,
+  TIPO_RITIRATA,
   perProva,
   ancoraPerProva,
   PAGINA_DOWNLOAD,

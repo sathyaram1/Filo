@@ -335,6 +335,7 @@
       if (o && o.testo) sotto.push(`scelta: ${o.testo}`);
       const da = principioUsato(d);
       if (da) sotto.push(`principio di ${da}`);
+      else if (fuoriElenco(d)) sotto.push('fuori dall’elenco');
       const attuata = attuataDa(d);
       if (attuata) sotto.push(`attuata da ${attuata.num || 'un lavoro fuso'}`);
     } else if (tab === 'domande-smistamento') {
@@ -643,7 +644,7 @@
   // La domanda chiusa di cui una risposta automatica ha usato il principio (§3.6): dall'esito, o dal testo che la cita.
   function principioUsato(d) {
     const e = d.esito && typeof d.esito === 'object' ? d.esito : null;
-    if (!e || !e.automatica || attuataDa(d)) return '';
+    if (!e || !e.automatica || attuataDa(d) || fuoriElenco(d)) return '';
     if (typeof e.principio === 'string' && D.numeroDi(e.principio) !== null) return e.principio.trim();
     const turni = Array.isArray(d.conversazione) ? d.conversazione : [];
     for (let i = turni.length - 1; i >= 0; i--) {
@@ -651,6 +652,9 @@
     }
     return '';
   }
+
+  // Non toccava l'elenco chiuso di SPEC-DOMANDE §3.1 (#3412): ha risposto il consiglio, senza un principio da leggere.
+  function fuoriElenco(d) { return !!(d.esito && d.esito.automatica && d.esito.fuoriElenco === true); }
 
   function etichettaDi(o) { return o ? D.etichettaAzione(o.azione, stato.riferimenti) : null; }
   // In un «da fare» il contesto dice perché serve e il problema i passi; le opzioni sono i pulsanti per chiuderlo.
@@ -794,7 +798,8 @@
       }
     }
     // Il compito «Gestisci la domanda» (§3.5) la tiene prima che arrivi a te: si dice cosa sta succedendo e com'è finita.
-    else if (d.stato === 'in_smistamento') testo = 'La sta smistando un agente: ti arriva riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora aperta, se una decisione già presa la copre o se tocca al manutentore. Se rispondi adesso, vale la tua risposta.';
+    else if (d.stato === 'in_smistamento') testo = 'La sta smistando un agente: ti arriva riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora aperta, se una decisione già presa la copre o se non è una scelta che spetta a te. Se rispondi adesso, vale la tua risposta.';
+    else if (e && e.smistata === 'guasto' && D.daFare(d)) testo = `Questo passo lo fa un agente: l’ha preso ${e.difetto ? `il feedback ${e.difetto}` : 'un feedback'}.`;
     else if (e && e.smistata === 'guasto') testo = 'Era un guasto: l’ha preso un feedback del difetto, e il lavoro fermo lo aspetta.';
     // Chiusa sulla domanda viva che chiedeva la stessa scelta (#1928): si risponde una volta, là.
     else if (e && e.smistata === 'doppione') {
@@ -850,6 +855,7 @@
     const da = principioUsato(d);
     const frase = el('p', 'mg-dq-esito');
     if (da) frase.append('Risposta automatica col principio di ', legame('domanda', da), '.');
+    else if (fuoriElenco(d)) frase.append('Risposta automatica col consiglio: la domanda è fuori dall’elenco di quelle che decidi tu.');
     else frase.textContent = 'Risposta automatica.';
     const ripresa = ripresaDetta(d);
     if (ripresa) frase.append(' ', ripresa);
@@ -1028,6 +1034,7 @@
     if (!(d.esito && d.esito.automatica)) return 'Rimettila fra quelle da rispondere';
     const attuata = attuataDa(d);
     if (attuata) return `Rimettila fra quelle da rispondere: la revisione l’aveva chiusa come attuata da ${attuata.num || 'un lavoro fuso'}`;
+    if (fuoriElenco(d)) return 'Rimettila fra quelle da rispondere: quello che la risposta automatica ha applicato resta finché non rispondi';
     const da = principioUsato(d);
     return `Rimettila fra quelle da rispondere: ${da ? `il principio di ${da}` : 'il principio usato'} resta da rivedere finché non rispondi`;
   }
@@ -1583,6 +1590,7 @@
     if (e) righe.push('', `Esito: ${e.textContent}`);
     const da = principioUsato(d);
     if (da) righe.push('', `Risposta automatica col principio di ${da}${trova(da) && trova(da).principio ? `: ${trova(da).principio}` : ''}`);
+    else if (fuoriElenco(d)) righe.push('', 'Risposta automatica col consiglio: domanda fuori dall’elenco di quelle che decide l’owner');
     if (d.principio) righe.push('', `Principio: ${d.principio}`);
     if (d.notePerAgenti) righe.push('', riscritta(d) ? 'Testo originale di chi aveva chiesto:' : 'Note per gli agenti:', String(d.notePerAgenti));
     let testo = righe.join('\n');

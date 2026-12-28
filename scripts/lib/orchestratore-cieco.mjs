@@ -48,7 +48,7 @@ export const MOTIVO_NOTIFICA = 'Notifica rifiutata: le routine non mandano notif
 // Fermare il worker vivo butta il suo lavoro e passa per un guasto del contenitore (#3107): chi guida il giro lo ferma
 // solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo. I worker fermano i loro figli come vogliono.
 // Ogni altra uscita 3 lascia un segno con ferma false: il biglietto è già rilasciato, e rilanciare la veglia direbbe
-// «riparti dal passo 0» con il worker ancora acceso (#3107.1). Senza segno il rifiuto nomina tutti e due i casi.
+// «worker finito» con il worker ancora acceso (#3107.1). Senza segno il rifiuto nomina tutti e due i casi.
 export const FILE_FERMATA = 'filo-ferma-worker.json';
 export const MOTIVO_FERMATA = 'TaskStop rifiutato: chi guida il giro ferma il worker solo quando la veglia lo chiede (uscita 3 per un compito oltre il tetto di costo). Se la veglia è già uscita con 3, il biglietto è già rilasciato: non rilanciarla e non fermare il worker, chiudi il giro senza chiedere biglietti né lanciare altri worker. Se invece la veglia ti ha dato 5, il worker lavora ancora e fermarlo a metà butta il suo lavoro: rilancia la veglia col suo biglietto, in primo piano, e segui la sua uscita.';
 export const MOTIVO_GIRO_CHIUSO = 'TaskStop rifiutato: la veglia è già uscita con 3 e ha rilasciato il biglietto di questo worker, senza chiedere di fermarlo. Non fermare il worker e non rilanciare la veglia: chiudi il giro come dopo un guasto, senza chiedere biglietti né lanciare altri worker.';

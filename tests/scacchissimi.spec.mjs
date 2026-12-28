@@ -194,7 +194,7 @@ test('nel tutorial salto al minuto 1 e il video riparte da lì', async ({ openTa
 });
 
 // Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
-// `crediti: true` risponde come OpenRouter a crediti finiti.
+// `crediti: true` risponde come OpenRouter a credito finito.
 // I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash
 // (`delGioco` lo cambia: '' è il campo che non ha toccato chi non apre i Modelli). Con `da` le impostazioni le manda
 // quella pagina per la strada delle Preferenze, e il main le annuncia alle schede aperte.
@@ -238,13 +238,14 @@ async function fornitoreFinto(app, { crediti = false, delGioco = 'deepseek-flash
 }
 const chiamate = (app) => app.evaluate(() => globalThis.__scacchi_chiamate || []);
 
-test('senza crediti la sfida ai modelli è spenta col motivo e la via per i Crediti, senza rete pure; l’AI locale resta', async ({ openTab }) => {
+test('senza una chiave la sfida ai modelli è spenta col motivo e la via per Uso di Filo, senza rete pure; l’AI locale resta', async ({ openTab }) => {
   const gioco = await openTab(URL_GIOCO);
   await expect(gioco.locator('#main-menu')).toBeVisible();
   await gioco.click('#llm-challenge-btn');
   const spento = gioco.locator('#llm-menu__spento');
-  await expect(spento).toContainText('servono i crediti di Filo');
-  await expect(spento.locator('a', { hasText: 'Apri i Crediti' })).toHaveAttribute('href', 'filo://credits/credits.html');
+  await expect(spento).toContainText('serve la chiave di Filo o una tua');
+  await expect(spento).not.toContainText(/crediti/i);
+  await expect(spento.locator('a', { hasText: 'Apri Uso di Filo' })).toHaveAttribute('href', 'filo://credits/credits.html');
   // Nessun modello che non potrebbe partire: resta l'AI locale.
   await expect(gioco.locator('#llm-menu [data-model]')).toHaveCount(1);
   await expect(gioco.locator('#llm-menu [data-model="AI"]')).toBeEnabled();
@@ -326,7 +327,7 @@ test('la sfida ai modelli si riaccende da sola: chiave messa altrove, rete torna
   await expect(gioco.locator('#main-menu')).toBeVisible();
   await gioco.click('#llm-challenge-btn');
   const spento = gioco.locator('#llm-menu__spento');
-  await expect(spento).toContainText('servono i crediti di Filo');
+  await expect(spento).toContainText('serve la chiave di Filo o una tua');
   await expect(gioco.locator('#llm-menu [data-model]')).toHaveCount(1);
 
   await fornitoreFinto(app, { da: await openTab('filo://options/options.html') });

@@ -60,6 +60,17 @@
         + (sh ? ` I comandi da terminale li esegue ${sh}: scrivili per lei${qui}. Le shell che la modalità terminale accetta qui: ${s.shellPref}.` : '')
         + (sh && terminale.regole ? `\n${String(terminale.regole).trim()}` : '');
     },
+    // #3487 — la versione che gira va detta: senza, il modello ripeteva quella letta in un esito vecchio della conversazione.
+    // `righe` e `frase` (SN_NOVITA_IN_ARRIVO): cosa porta una versione uscita e non installata, e le parole che il codice
+    // riconosce per mettere il tasto.
+    filoChatVersione: ({ inUso = '', uscita = '', righe = '', frase = '' } = {}) => (inUso
+      ? `═══ LA VERSIONE DI FILO ═══\n`
+        + `Gira la ${inUso}. È la sola vera: un altro numero letto in un avviso, in un esito di prima o nel codice pubblico non è quello in uso.`
+        + (uscita && righe
+          ? `\nÈ uscita la ${uscita}, non ancora installata. Porta queste cose, che la ${inUso} NON sa fare:\n${righe}\n`
+            + `Se l'utente ne chiede una: niente «non si può», niente giri alternativi, niente segnalazione. La risposta comincia con «${frase}», dice in una frase cosa potrà fare e, se la riga lo segna, che l'aveva chiesto lui e quando. Il tasto per aggiornare compare da solo sotto la risposta: non spiegare come si aggiorna.`
+          : '')
+      : ''),
     filoChatCapacita: (capacita) =>
       capacita
         ? `═══ COSA SA FARE FILO (capacità) ═══\n`

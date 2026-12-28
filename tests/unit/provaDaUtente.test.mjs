@@ -180,10 +180,6 @@ test('la cartella delle prove non finisce nel repo', () => {
   execFileSync('git', ['check-ignore', '-q', '--no-index', 'tests/agent/.out/prova-x/passo-01.png'], { cwd: ROOT, stdio: 'pipe' });
 });
 
-test('chi lavora lo trova: lo script npm e una riga fra le prove della lamentela nei ruoli di chi risolve', () => {
+test('chi lavora lo trova: lo script npm', () => {
   assert.equal(JSON.parse(leggi('package.json')).scripts['test:prova'], 'node tests/agent/prova.mjs');
-  for (const ruolo of ['routines/roles/resolver.md', 'routines/roles/resolver-ripresa.md']) {
-    assert.match(leggi(ruolo), /includi: _prova-da-utente\.md/, ruolo);
-  }
-  assert.match(leggi('routines/roles/_prova-da-utente.md'), /npm run test:prova/);
 });

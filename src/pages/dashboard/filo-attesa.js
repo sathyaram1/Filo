@@ -1,5 +1,5 @@
 // Il filo dell'attesa (#578): il filo che corre a sinistra del blocco di attività, i suoi nodi e il gomitolo.
-// Disegna e intitola, non decide: cosa succede lo dice il blocco (dashboard-attivita.js). Niente DOM al caricamento.
+// Disegna e intitola, non decide: cosa succede lo dice il blocco (dashboard-attivita-blocco.js). Niente DOM al caricamento.
 // Regole e racconto: patterns/il-filo-dell-attesa.md; titoli provati in tests/unit/filoAttesa.test.mjs.
 (function (global) {
   'use strict';
@@ -12,6 +12,8 @@
     CERCA_WEB: ['Cercato sul web', (k) => `Fatte ${n(k)} ricerche sul web`, 'ricerca'],
     IMMAGINI_WEB: ['Cercate immagini', (k) => `Fatte ${n(k)} ricerche di immagini`, 'immagini'],
     GENERA_IMMAGINE: ['Disegnata un\'immagine', (k) => `Disegnate ${n(k)} immagini`, 'disegno'],
+    CERCA_FOTO: ['Cercato fra le tue foto', (k) => `Cercato fra le tue foto ${n(k)} volte`, 'foto'],
+    CAROSELLO: ['Sistemato il carosello dello sfondo', (k) => `Sistemato il carosello dello sfondo ${n(k)} volte`, 'carosello'],
     CERCA_CHAT: ['Cercato nel filo', (k) => `Fatte ${n(k)} ricerche nel filo`, 'filo'],
     ESPANDI_FILO: ['Riletto il filo', (k) => `Riletto ${n(k)} volte il filo`, 'filo'],
     LEGGI_ESITO: ['Letto il seguito di un esito', (k) => `Letti ${n(k)} seguiti di esiti lunghi`, 'filo'],
@@ -54,6 +56,7 @@
     SVEGLIA: ['Messa una sveglia', (k) => `Messe ${n(k)} sveglie`, 'sveglia'],
     CANCELLA_SVEGLIA: ['Tolta una sveglia', (k) => `Tolte ${n(k)} sveglie`, 'sveglia'],
     MODIFICA_SVEGLIA: ['Spostata una sveglia', (k) => `Spostate ${n(k)} sveglie`, 'sveglia'],
+    COMPITO_RICORRENTE: ['Un compito ricorrente', (k) => `${n(k)} compiti ricorrenti`, 'compito'],
     EVENTO_CALENDARIO: ['Creato un evento', (k) => `Creati ${n(k)} eventi`, 'evento'],
     SALVA_APPUNTO: ['Scritto un appunto', (k) => `Scritti ${n(k)} appunti`, 'appunto'],
     SALVA_LEZIONE: ['Memorizzata una cosa', (k) => `Memorizzate ${n(k)} cose`, 'memoria'],
@@ -69,6 +72,7 @@
     CANCELLA_PAGINE: ['Cancellate pagine visitate', (k) => `Cancellate pagine visitate ${n(k)} volte`, 'pagine visitate'],
     SVUOTA_CACHE: ['Svuotata la cache', (k) => `Svuotata la cache ${n(k)} volte`, 'cache'],
     IMPOSTA_PREFERENZA: ['Cambiata un\'impostazione', (k) => `Cambiate ${n(k)} impostazioni`, 'impostazione'],
+    PARTENZA_PER_TUTTI: ['Cambiata una partenza per tutti', (k) => `Cambiate ${n(k)} partenze per tutti`, 'impostazione'],
     IMPOSTA_ESTETICA: ['Cambiato l\'aspetto', (k) => `Cambiati ${n(k)} dettagli dell'aspetto`, 'aspetto'],
     ANNULLA_CAMBIO: ['Rimesso com\'era', (k) => `Rimessi com'erano ${n(k)} cambi`, 'annullo'],
     TOGLI_PERMESSO_SITO: ['Tolto un permesso', (k) => `Tolti ${n(k)} permessi`, 'permesso'],
@@ -101,12 +105,12 @@
     VOLUME: ['Cambiato il volume', (k) => `Cambiato il volume ${n(k)} volte`, 'volume'],
     BLUETOOTH: ['Comandato il Bluetooth', (k) => `Comandato il Bluetooth ${n(k)} volte`, 'Bluetooth'],
     WIFI: ['Comandato il Wi-Fi', (k) => `Comandato il Wi-Fi ${n(k)} volte`, 'Wi-Fi'],
+    BATTERIA: ['Controllata la batteria', (k) => `Controllata la batteria ${n(k)} volte`, 'batteria'],
     ORDINA_DESKTOP: ['Sistemate le icone del desktop', (k) => `Sistemate le icone del desktop ${n(k)} volte`, 'desktop'],
     BLOCCA_PC: ['Bloccato il computer', (k) => `Bloccato il computer ${n(k)} volte`, 'computer'],
     PROGRAMMA_PREDEFINITO: ['Aperte le App predefinite', (k) => `Aperte le App predefinite ${n(k)} volte`, 'computer'],
     REGISTRA_SCHERMO: ['Registrato lo schermo', (k) => `Registrato lo schermo ${n(k)} volte`, 'schermo'],
     PULSANTE_PREFERENZE: ['Usato un pulsante delle Preferenze', (k) => `Usati ${n(k)} pulsanti delle Preferenze`, 'Preferenze'],
-    RIMEDIO_CREDITI: ['Lavorato sui crediti', (k) => `Lavorato sui crediti ${n(k)} volte`, 'crediti'],
     INSTALLA_AGGIORNAMENTO: ['Avviato l\'aggiornamento', (k) => `Avviato l'aggiornamento ${n(k)} volte`, 'aggiornamento'],
     // Gli strumenti della chat dei Mazzi (#1372): src/main/services/chatDeiMazziStrumenti.js.
     CERCA_CARTE: ['Cercate carte', (k) => `Fatte ${n(k)} ricerche di carte`, 'ricerca di carte'],

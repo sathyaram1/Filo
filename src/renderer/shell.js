@@ -201,6 +201,7 @@
       { label: 'Aperti per dopo', icon: 'saveForLater', url: 'filo://home/home.html' },
       { label: 'Download', icon: 'download', url: 'filo://downloads/downloads.html' },
       { label: 'Memorie', icon: 'memory', url: 'filo://quaderno/quaderno.html' },
+      { label: 'Ricorrenti', icon: 'repeat', url: 'filo://ricorrenti/ricorrenti.html' },
       { type: 'separator' },
       inPausaVisibili.bacheca
         ? { label: 'Bacheca', icon: 'board', url: 'filo://board/board.html' }
@@ -219,6 +220,7 @@
       { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
       { label: 'Altro', icon: 'sliders', url: 'filo://options/altro.html' },
       { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
+      { label: 'Password', icon: 'key', url: 'filo://password/password.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
       { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
@@ -870,7 +872,6 @@
     premuta: startTabDrag,
     ridisegnata: () => { try { ANTEPRIMA.ridisegnata(); } catch (_) {} },
     dopo: () => {
-      // Non c'è un campo URL: l'indirizzo si scrive dalla home.
       const a = activeTab();
       backBtn.disabled = !(a && a.canBack);
       fwdBtn.disabled = !(a && a.canFwd);
@@ -1620,6 +1621,11 @@
             const { id, fai } = a.btAcceso;
             return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
           }
+          // #1762 — «Salva» una password appena usata: qui passa solo quale proposta, la conferma la manda il main.
+          if (a && a.credenziale && !a.onClick) {
+            const { id, fai } = a.credenziale;
+            return { label: a.label, onClick: () => api.message({ type: 'credenziali_proposta', id: String(id), fai: String(fai) }).catch(() => {}) };
+          }
           // #975 — la proposta del menu del sito: «Sì» lo mette al primo posto su quel sito, «Annulla» lo toglie.
           if (a && a.menuDelSito && !a.onClick) {
             const { sito, attivo } = a.menuDelSito;
@@ -1786,21 +1792,7 @@
     const ACTIVE = new Set(['progressing', 'paused']);
     const isActive = (r) => r && ACTIVE.has(r.state);
 
-    function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
-    function pct(r) {
-      if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
-      return null; // indeterminato (server senza Content-Length)
-    }
-    function stateLabel(r) {
-      switch (r.state) {
-        case 'completed': return 'Completato';
-        case 'cancelled': return 'Annullato';
-        case 'interrupted': return 'Interrotto';
-        case 'paused': return 'In pausa';
-        case 'pending': return 'In attesa di conferma';
-        default: return 'In corso';
-      }
-    }
+    const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel } = window.SN_SCARICAMENTI_AVANZAMENTO;
 
     // Un elenco svuotato non lascia aperto un pannello che direbbe solo «Nessun download».
     function aggiornaPannello() {
@@ -2291,11 +2283,9 @@
       e.preventDefault();
       const a = activeTab(); if (a) api.tabs.close(a.id, 'ctrl_w');
     } else if (meta && e.key.toLowerCase() === 'l') {
-      // L'indirizzo si digita dalla home: la stessa porta del tasto premuto in una pagina.
+      // La stessa porta del tasto premuto in una pagina: src/main/barraIndirizzo.js.
       e.preventDefault();
-      const a = activeTab();
-      if (a) api.tabs.scriviIndirizzo(a.id);
-      else api.tabs.open('filo://newtab/');
+      api.tabs.scriviIndirizzo();
     } else if (meta && e.key.toLowerCase() === 'r') {
       e.preventDefault();
       const a = activeTab(); if (a) api.tabs.reload(a.id, e.repeat ? '' : 'scorciatoia');
@@ -2461,7 +2451,8 @@
           if (msg && msg.textContent !== testo) msg.textContent = testo;
           return;
         }
-        if (prima.chiusa || !dopoUnaPausa) return;
+        // Una scheda fermata dal giudizio nasce da un clic dell'utente (#3254): tacere vorrebbe dire un clic che non fa niente.
+        if (!info.delClic && (prima.chiusa || !dopoUnaPausa)) return;
       }
       const voce = { pagina, url: info.url, carta: null, ultimo: ora, chiusa: false };
       popupAvvisati.set(tabId, voce);

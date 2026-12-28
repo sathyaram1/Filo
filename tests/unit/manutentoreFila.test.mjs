@@ -98,6 +98,11 @@ test('#3034: quanto manca, fila corta coi da giudicare, i fermi con l’età, gl
   assert.match(righeFila({ accesa: true, lavori: [], corta: { posti: 2 } }).join('\n'), /da giudicare: -\./, 'un conto che non si sa è un trattino');
 });
 
+test('#3476: un incagliato che aspetta il server porta il motivo sulla sua riga', () => {
+  const righe = righeFila({ accesa: true, lavori: [], incagliati: [{ numero: '794', ore: 1609, dietro: ['3100'], perche: 'aspetta una fusione del server che non c’è' }] });
+  assert.equal(righe.at(-1), '- incagliato #794: aspetta una fusione del server che non c’è, tiene i suoi file da 1609 ore, fermi dietro: #3100 (solo segnalato: niente si ferma).');
+});
+
 test('#3043: la testa della fila porta la sua lunghezza in giorni, quella dell\'ultimo lavoro', () => {
   const f = { accesa: true, tetto: 200, inFila: 2, emergenze: 0, posti: 0, fusioniAlGiorno: 4,
     lavori: [{ numero: '1', priorita: 2, parte: true, davanti: 0, giorni: 0 }, { numero: '2', priorita: 2, perche: 'posti finiti', davanti: 1, giorni: 0.3 }] };

@@ -9,7 +9,9 @@ import { readFileSync, existsSync, readdirSync, statSync, appendFileSync } from 
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { sorgenteDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { fileDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
 import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 import { sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 import '../../src/shared/chatArchive.js';
@@ -397,17 +399,19 @@ const SEGNO_DAI_TASTI = {
   gesto: ['INVIA_FEEDBACK', 'TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
     'NON_TENERE_APERTA', 'CARTA_HOME', 'BARRA_SITI', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO', 'SVUOTA_CACHE'],
   // Chat e tasti passano dallo stesso punto, che scrive l'azione: aprire un file, dargli un nome, instradare una scheda.
-  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
+  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
     'DIMENTICA_SITO'],
   // Dai tasti passa dalla porta delle azioni, come la chat.
   porta: ['PULISCI_TAB'],
   // Dai tasti lascia lo stato che scrive: un cambio, una scheda, un documento, una cancellazione, una ricerca.
   // PULSANTE_PREFERENZE: il ripristino dalla pagina lascia il suo cambio; le prove di suoni e voci non lasciano niente.
-  // TOGLI_APPUNTI, RIMETTI_APPUNTI: lo stato è la cronologia stessa (appunti.json).
+  // TOGLI_APPUNTI, RIMETTI_APPUNTI: lo stato è la cronologia stessa (appunti.json). COMPITO_RICORRENTE: il compito.
   stato: ['NAVIGA', 'TIMER', 'SVEGLIA', 'CANCELLA_SVEGLIA', 'MODIFICA_SVEGLIA', 'SALVA_APPUNTO', 'CERCA_WEB', 'APRI_SALVATA', 'TOGLI_SALVATA',
     'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'TOGLI_APPUNTI', 'RIMETTI_APPUNTI', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
-    'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'RIMEDIO_CREDITI', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
-    'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA'],
+    'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
+    'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA', 'COMPITO_RICORRENTE', 'CAROSELLO',
+    // #3072 — dalla Gestione lascia la riga nel registro delle partenze.
+    'PARTENZA_PER_TUTTI'],
   // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
   // del filo» della ricerca della home sono gesti, non azioni di Filo.
   barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA', 'VAI_ALLA_CHAT'],
@@ -419,7 +423,7 @@ const SEGNO_DAI_TASTI = {
     // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
     'USA_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',
-    'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE',
+    'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE', 'CERCA_FOTO',
     // #2249 — nella pagina Gestione l'owner salva coi suoi controlli, che non lasciano un segno nel filo.
     'LEGGI_GESTIONE', 'IMPOSTA_GESTIONE',
     // #2871 — la scelta la fa l'utente nelle impostazioni del sistema, non con un tasto di Filo.
@@ -427,9 +431,9 @@ const SEGNO_DAI_TASTI = {
 };
 
 test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'utente coi tasti, e ogni tasto dichiarato esiste', () => {
-  const livelli = readFileSync(join(ROOT, 'src', 'shared', 'actionLevels.js'), 'utf8');
-  const registro = livelli.slice(livelli.indexOf('REGISTRY'), livelli.indexOf('LETTURE'));
-  const catalogo = [...registro.matchAll(/^ {4}([A-Z_]+): \{/gm)].map((m) => m[1]).sort();
+  // Ogni pezzo del registro ha il suo REGISTRY, dall'apertura alla sua chiusura.
+  const registro = fileDeiLivelli().map((f) => /\n {2}const REGISTRY = \{\n([\s\S]*?)\n {2}\};/.exec(readFileSync(join(ROOT, 'src', 'shared', f), 'utf8'))?.[1] || '');
+  const catalogo = [...registro.join('\n').matchAll(/^ {4}([A-Z_]+): \{/gm)].map((m) => m[1]).sort();
   assert.ok(catalogo.length > 40, 'il catalogo si legge');
   const dichiarate = Object.values(SEGNO_DAI_TASTI).flat();
   assert.deepEqual([...new Set(dichiarate)].sort(), [...dichiarate].sort(), 'un\'azione sta in un posto solo');
@@ -596,7 +600,7 @@ test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazio
 test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azione che il suo turno manda', () => {
   const tutti = sorgenti();
   const testo = (p) => tutti.find((s) => s.p === p).testo;
-  const dash = `${testo('src/pages/dashboard/dashboard-attivita.js')}\n${testo('src/pages/dashboard/filo-tasti-file.js')}`;
+  const dash = `${sorgenteDelleAttivita()}\n${testo('src/pages/dashboard/filo-tasti-file.js')}`;
   for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'FILE_RIMETTI_DAL_CESTINO', 'CALENDAR_ADD']) {
     const invii = dash.split('\n').filter((r) => new RegExp(`type: MSG\\.${tipo}\\b`).test(r));
     assert.ok(invii.length > 0, `${tipo}: la pagina non lo manda più`);

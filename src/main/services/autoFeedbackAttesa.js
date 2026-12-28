@@ -74,21 +74,7 @@ function allUscita() {
   ]);
 }
 
-// Chi esce mentre aspettiamo (altri congedi richiamano `app.quit()`) viene fermato anche lui, finché l'attesa non finisce.
-let congedo = '';
-try {
-  const { app } = require('electron');
-  app.on('before-quit', (e) => {
-    if (congedo === 'fatto') return;
-    if (congedo === 'in corso') { e.preventDefault(); return; }
-    const attesa = allUscita();
-    if (!attesa) return;
-    congedo = 'in corso';
-    e.preventDefault();
-    const esci = () => { congedo = 'fatto'; try { app.quit(); } catch (_) {} };
-    attesa.then(esci, esci);
-  });
-} catch (_) {}
+try { require('../congedoUscita').trattieniUscita(require('electron').app, () => [allUscita()]); } catch (_) {}
 
 async function annulla(biglietto) {
   const b = String(biglietto || '');

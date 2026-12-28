@@ -54,12 +54,18 @@
     return new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   }
 
+  // La forma di serie di adesso: quella che l'owner ha messo come partenza (#3072), o quella scritta qui.
+  function partenzaDi(p) {
+    const v = global.SN_PARTENZE && global.SN_PARTENZE.valore(p.impostazione);
+    return nomeDellaForma(p, v) ? v : p.partenza;
+  }
+
   // La frase che spiega una prova, al passaggio sulla riga e nel tasto destro.
   function spiegazione(p) {
     if (!p) return '';
     const forme = (p.forme || []).map((f) => `«${f.nome}»`);
     const elenco = forme.length > 1 ? `${forme.slice(0, -1).join(', ')} e ${forme[forme.length - 1]}` : forme.join('');
-    return `Filo sta provando ${forme.length === 2 ? 'due' : forme.length} forme: ${elenco}. Di serie: «${nomeDellaForma(p, p.partenza)}». `
+    return `Filo sta provando ${forme.length === 2 ? 'due' : forme.length} forme: ${elenco}. Di serie: «${nomeDellaForma(p, partenzaDi(p))}». `
       + `In prova dal ${dataLeggibile(p.nata)}, nata dalla segnalazione #${p.feedback}.`;
   }
 

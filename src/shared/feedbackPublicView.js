@@ -43,6 +43,9 @@
   const SERVER_FIELDS = Object.freeze(['publicText']);
   // Il tetto delle regole: è quello del testo del feedback, quindi non taglia una segnalazione vera.
   const PUBLIC_TEXT_MAX = 10000;
+  // Il testo per chi ha segnalato, com'è nelle regole. Server e scheda tagliano senza dirlo: il canale delle routine
+  // rifiuta prima un testo più lungo.
+  const FRASE_MAX = 500;
 
   // `archived` c'è perché il popup ricompense premia anche ciò che l'owner ha archiviato.
   // Gli stati terminali della sicurezza non sono qui, e il guard sotto li rifiuta comunque.
@@ -139,7 +142,7 @@
       resolvedAt: str(fb.resolvedAt, 40),
       // Impronta di QUESTA scheda, non dell'installazione: vedi feedbackClientIdHash.js.
       clientIdTag: CIH().cardTagSync(fb._id, fb.clientIdHash),
-      userNote: str(fb.userNote, 500),
+      userNote: str(fb.userNote, FRASE_MAX),
       reward: 0,
     };
     // Un titolo rimasto cifrato non si pubblica: meglio senza nome che un blob in bacheca.
@@ -223,6 +226,7 @@
     USER_FIELDS,
     SERVER_FIELDS,
     PUBLIC_TEXT_MAX,
+    FRASE_MAX,
     PUBLISHABLE_STATUSES,
     isFlagged,
     cardFor,

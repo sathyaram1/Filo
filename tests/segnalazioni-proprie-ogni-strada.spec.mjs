@@ -1,6 +1,6 @@
 // #1338 — le segnalazioni mandate dalla chat e con «Ancora rotto?» sono proprie come quelle del riquadro: quando il
-// server le chiude, «Le tue segnalazioni» in Bacheca passa a «risolta» e la home lo annuncia all'avvio, col premio
-// del server se c'è un portafoglio. Partono con un'impronta che non è quella dell'installazione (filo:chat, uid:…),
+// server le chiude, «Le tue segnalazioni» in Bacheca passa a «risolta» e la home lo annuncia all'avvio.
+// Partono con un'impronta che non è quella dell'installazione (filo:chat, uid:…),
 // e la scheda pubblica la porta così. Finti: la rete (invio e schede pubbliche), l'accesso Google, il portafoglio.
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
@@ -39,7 +39,7 @@ async function reteEAccesso(app) {
     FB.getPublic = async (id) => (id === originale._id ? { ...originale } : null);
     globalThis.SN_MANAGE_REVIEW.canReopen = () => true;
     const WM = globalThis.SN_WALLET_MAIN;
-    // Il posto serve alla sola riapertura: i premi alla chiusura li decide `chiuse`, col portafoglio o senza.
+    // Il posto serve alla sola riapertura.
     globalThis.__haPortafoglioVero = WM.haPortafoglio;
     WM.haPortafoglio = () => true;
     WM.chiama = async (nome, data) => {
@@ -90,14 +90,11 @@ async function ancoraRotto(openTab, testo) {
 }
 
 // Il server chiude le segnalazioni: le schede le costruisce il codice vero del publisher, con l'impronta con cui
-// ciascuna è partita. Il portafoglio, se c'è, risponde coi movimenti dati.
-async function chiuse(app, { portafoglio = null } = {}) {
-  await app.evaluate(async (_e, { portafoglio }) => {
+// ciascuna è partita.
+async function chiuse(app) {
+  await app.evaluate(async () => {
     if (globalThis.__haPortafoglioVero) globalThis.SN_WALLET_MAIN.haPortafoglio = globalThis.__haPortafoglioVero;
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: 'installazione-1338' });
-    const fresh = globalThis.SN_CREDITS.freshState();
-    fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
-    await globalThis.SN_CREDITS.writeState(fresh);
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const V = globalThis.SN_FEEDBACK_PUBLIC_VIEW;
     const adesso = new Date().toISOString();
@@ -118,20 +115,13 @@ async function chiuse(app, { portafoglio = null } = {}) {
     globalThis.__schede = schede;
     globalThis.SN_FEEDBACK.getManyPublic = async (ids) => schede.filter((c) => (ids || []).includes(c._id));
     globalThis.SN_FEEDBACK.listPublic = async () => schede;
-    if (portafoglio) {
-      globalThis.__grants = portafoglio.grants;
-      const WM = globalThis.SN_WALLET_MAIN;
-      WM.haPortafoglio = () => true;
-      WM.redeemedAt = () => null;
-      WM.readState = async () => ({ server: { hasWallet: true, cached: false, grants: globalThis.__grants } });
-    }
-  }, { portafoglio });
+  });
 }
 
 const elenco = (app) => app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()) || []);
 const stati = async (app) => (await elenco(app)).map((v) => [v.titolo, v.stato]).sort();
 
-test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «risolta» e la home le annuncia col premio', async ({ app, openTab }) => {
+test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «risolta» e la home le annuncia', async ({ app, openTab }) => {
   const home = await laHome(app);
   await reteEAccesso(app);
   await dallaChat(app, home, 'A schermo intero resta la barra in alto');
@@ -150,7 +140,7 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
 
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(home.locator('.dash-thanks-item')).toHaveCount(2);
-  await expect(home.locator('.dash-thanks-item-title')).toHaveText(['#1339 Condividi di nuovo', '#1338 Schermo intero']);
+  await expect(home.locator('.dash-thanks-item-title')).toHaveText(['#1339 Condividi di nuovo', 'Avevi chiesto «Schermo intero»: adesso si può']);
   await home.screenshot({ path: 'tests/.shots/segnalazioni-proprie-annuncio.png' });
 
   await expect(righe.locator('.bd-mia-stato')).toHaveText(['risolta', 'risolta']);
@@ -158,27 +148,21 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
   await bacheca.screenshot({ path: 'tests/.shots/segnalazioni-proprie-risolte.png' });
 });
 
-test('col portafoglio: l\'elenco passa a «risolta» subito, e la home ringrazia quando arriva il movimento del server', async ({ app }) => {
+// #3239: il grazie aspettava il movimento di crediti del server, che non arriva più.
+test('chi ha il posto riceve il grazie subito, senza aspettare un movimento del server', async ({ app }) => {
   const home = await laHome(app);
   await reteEAccesso(app);
   await dallaChat(app, home, 'A schermo intero resta la barra in alto');
   await expect.poll(() => stati(app)).toEqual([['Schermo intero', 'inviata']]);
 
-  // Chiusa, ma il movimento del server non è ancora arrivato: lo stato non aspetta il premio.
-  await chiuse(app, { portafoglio: { grants: [] } });
-  await home.reload();
-  await risposta(home);
-  await expect(home.locator('#thanksOverlay')).toHaveCount(0);
-  expect(await stati(app)).toEqual([['Schermo intero', 'risolta']]);
-
-  // Il movimento arriva: al controllo dopo la home ringrazia.
-  await app.evaluate(async () => {
-    globalThis.__grants = [{ at: new Date().toISOString(), credits: 50, why: `feedback_closed:${globalThis.__invii[0].id}` }];
-    const reg = await globalThis.SN_FEEDBACK_MINE.leggi();
-    await globalThis.SN_FEEDBACK_MINE.scrivi({ ...reg, checkedAt: 0 });
+  await chiuse(app);
+  await app.evaluate(() => {
+    globalThis.SN_WALLET_MAIN.haPortafoglio = () => true;
+    globalThis.SN_WALLET_MAIN.readState = async () => ({ server: { hasWallet: true, posto: 'si', cached: false } });
   });
   await home.reload();
   await risposta(home);
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
-  await expect(home.locator('.dash-thanks-item-title')).toHaveText('#1338 Schermo intero');
+  await expect(home.locator('#thanksOverlay')).toContainText('Avevi chiesto «Schermo intero»: adesso si può');
+  expect(await stati(app)).toEqual([['Schermo intero', 'risolta']]);
 });

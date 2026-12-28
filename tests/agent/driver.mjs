@@ -525,9 +525,22 @@ async function bersaglioColFuoco(app) {
   } catch (_) { return null; }
 }
 
-// La Page che riceve i tasti: quella a cui Filo ha dato il fuoco dopo l'ultimo clic, se c'è; altrimenti `dove` (la
-// superficie cliccata), altrimenti la scheda attiva. Prove: tests/prova-da-utente-filo.spec.mjs.
+// Aperta, la barra dell'indirizzo ha la tastiera anche se nessuno ha ancora cliccato niente.
+async function bersaglioDellaBarraIndirizzo(app) {
+  try {
+    return await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
+      return tm?.barraIndirizzo?.webContents()?.getOrCreateDevToolsTargetId() || null;
+    });
+  } catch (_) { return null; }
+}
+
+// La Page che riceve i tasti: la barra dell'indirizzo aperta; se no quella a cui Filo ha dato il fuoco dopo l'ultimo clic,
+// se c'è; altrimenti `dove` (la superficie cliccata), altrimenti la scheda attiva. Prove: tests/prova-da-utente-filo.spec.mjs
+// e tests/prova-da-utente-tastiera.spec.mjs.
 async function destinatario(app, shell, dove) {
+  const barra = await bersaglioDellaBarraIndirizzo(app);
+  if (barra) for (const p of app.windows()) if (!p.isClosed() && (await bersaglioDi(p)) === barra) return p;
   if (fuocoPrimaDelClic.has(app)) {
     const ora = await bersaglioColFuoco(app);
     if (ora && ora !== fuocoPrimaDelClic.get(app)) {

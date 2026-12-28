@@ -9,6 +9,54 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.54', date: '2026-12-28',
+      features: [
+        { testo: 'Apri una foto e hai accanto gli strumenti per mandarla: copri i dati, metti una freccia con due parole, ritaglia, ruota. Filo propone da sé di raddrizzarla, schiarirla, coprire email e IBAN o stare nel limite del sito, e nella casella sotto la foto glielo chiedi a parole. L\'originale non cambia.', segnalazione: 3489 },
+        { testo: 'Ora puoi chiedere a Filo uno sfondo a parole: lo cerca, lo crea o lo prende dalle tue foto.', segnalazione: 3498 },
+      ],
+      fixes: [
+        { testo: 'Un messaggio o un commento già inviato non ricompare più nella casella del sito. Uno mai arrivato lo ritrovi, anche se il sito ti manda alla pagina di accesso o se chiudi il riquadro e lo riapri. Negli editor col testo formattato torna solo nella conversazione in cui l\'hai scritto.', segnalazione: 2378 },
+        { testo: '«Cancella tutto quello che sai di me» svuota anche il diario delle tue giornate. Se correggi una cosa di un giorno il resto rimane, e l\'errore non torna quando cancelli o nascondi una conversazione di quel giorno.', segnalazione: 1563 },
+      ],
+    },
+    {
+      version: '0.3.53', date: '2026-12-28',
+      features: [
+        { testo: 'I fogli di calcolo e i CSV si aprono in Filo come tabella: clic su un titolo per ordinare, filtro per valore, ricerca in tutti i fogli del file, e di quello che scegli vedi subito somma e media. Il file originale non cambia. Si spegne in Preferenze, Impostazioni avanzate, Funzioni.', segnalazione: 3495 },
+        { testo: 'Un clic sulla batteria nella home apre la sua app: fino a che ora dura con quello che stai facendo, cosa la consuma adesso (con un tasto per chiudere un programma che non usi più, sospendere una scheda o abbassare lo schermo), la modalità e la salute. Puoi anche chiederlo a Filo: «quanto mi dura?», «metti il risparmio».', segnalazione: 2407 },
+      ],
+    },
+    {
+      version: '0.3.51', date: '2026-12-27',
+      features: [
+        { testo: 'Nella pagina nuova «Ricorrenti» Filo tiene d\'occhio per te quello che gli scrivi («ogni settimana guarda se escono concerti a Torino») e ti dice solo le novità, col link. C\'è già un cerca bonus: trova bonus e agevolazioni di stato, regione e comune e ti dice quali ti spettano o cosa manca da verificare. I tuoi dati sono cifrati sul computer e li cancelli con un tasto.', segnalazione: 3452 },
+      ],
+    },
+    {
+      version: '0.3.50', date: '2026-12-27',
+      fixes: [
+        'Nel filo che racconta il lavoro di Filo in chat, «Verso l\'esterno» compare solo sui comandi che si collegano fuori dal computer. Prima compariva su tutti i comandi riusciti.',
+        { testo: 'Nella chat di Filo e in quella dei Mazzi le azioni che Filo fa mentre risponde hanno le icone disegnate di Filo: prima erano emoji del sistema, diverse fra Windows, Mac e Linux.', segnalazione: 1103 },
+      ],
+    },
+    {
+      version: '0.3.49', date: '2026-12-27',
+      features: [
+        { testo: 'Ctrl+L (Cmd+L su Mac) fa comparire in alto, sopra la pagina, la barra con l\'indirizzo già selezionato: con Ctrl+C lo copi, oppure ne scrivi un altro e premi Invio. Esc o un clic nella pagina la chiudono.', segnalazione: 1476 },
+        { testo: 'Se chiedi a Filo una cosa che c\'è già in una versione più nuova, te lo dice («Arriva con l\'aggiornamento») e ti dà il pulsante per aggiornare, invece di preparare una segnalazione.', segnalazione: 3487 },
+        { testo: 'Quando una tua segnalazione è risolta, il riquadro all\'avvio ti dice cosa puoi fare adesso, con «Provalo» e «Non mi convince» per rispondere subito.', segnalazione: 3487 },
+        { testo: 'Il riquadro delle novità dice al massimo cinque cose, quelle che puoi usare subito. Tutte le altre restano nella pagina Novità.', segnalazione: 3487 },
+        { testo: 'Le schede pubblicitarie che un sito apre quando clicchi, per esempio su «Play», non compaiono più: Filo le riconosce e le chiude, con un avviso da cui le apri se le volevi. Pagamenti, documenti e link che clicchi si aprono come prima. Si spegne in Preferenze, Impostazioni avanzate.', segnalazione: 3254 },
+        { testo: 'Se una versione di Filo si rivela difettosa e viene ritirata, Filo non la installa più, anche se l\'aveva già scaricata. Se è quella che hai, ti avvisa e prende la versione che la sostituisce appena c\'è.', segnalazione: 2120 },
+        { testo: 'Nelle Preferenze, col tasto destro su una voce, «Torna alla partenza» la riporta al valore che ha chi non l\'ha mai toccata. In chat: «riporta il tema alla partenza».', segnalazione: 3072 },
+        { testo: 'Filo salva password, indirizzi e carte e te li propone sotto il campo quando ci clicchi. Restano cifrati sul tuo computer, e il sito li riceve solo se li scegli. Li gestisci in Impostazioni, Password, dove importi anche quelli di Chrome.', segnalazione: 1762 },
+      ],
+      fixes: [
+        { testo: 'Se chiedi a Filo che versione è, risponde con quella che stai usando.', segnalazione: 3487 },
+        { testo: 'Se chiedi a Filo di trascrivere un audio da un indirizzo e il sito non lo manda, o lo manda pianissimo, Ferma chiude subito la richiesta. Se non premi niente, dopo mezzo minuto di silenzio Filo smette da solo e ti dice perché.', segnalazione: [1528, 3784] },
+      ],
+    },
+    {
       version: '0.3.48', date: '2026-12-27',
       features: [
         { testo: 'La sera, mentre non usi il computer, Filo rilegge le ricerche della home che non hanno trovato niente e impara cosa volevi dire: il giorno dopo la stessa ricerca lo trova. Nella home una riga dice cosa ha imparato, e ogni cosa si annulla. Si spegne in Preferenze, alla voce Riflessione.', segnalazione: 3450 },
@@ -19,6 +67,7 @@
       fixes: [
         { testo: 'Se il motore di ricerca rifiuta una ricerca di Filo, Filo riprova da solo, e se non basta ti dice che la ricerca non è riuscita. Prima poteva risponderti che sul web non c\'era niente.', segnalazione: 3130 },
         { testo: 'Un comando che cancella, se lo scrivi tu nella home, chiede di nuovo solo un OK. Se lo incolli vuole ancora la parola «conferma».', segnalazione: 1909 },
+        { testo: 'Se chiedi a Filo «quanto mi resta questa settimana?» risponde con la percentuale e il giorno in cui si azzera. Nelle Opzioni il costo di ogni modello è scritto in dollari: i crediti non ci sono più.', segnalazione: 3239 },
       ],
     },
     {
@@ -2981,12 +3030,30 @@
     return Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0)
       && new Set(s).size === s.length;
   }
+  // `apri`: la pagina di Filo dove la cosa si prova («Provalo» nel riquadro di chi l'ha segnalata). Solo pagine di Filo.
+  const APRI = /^filo:\/\/[a-z][a-z0-9-]*(?:\/[a-z0-9_\-./?=&#%]*)?$/i;
+  function apriValido(v) { return typeof v === 'string' && v.length <= 200 && APRI.test(v); }
   function riga(r) {
-    if (r && typeof r === 'object') return { testo: String(r.testo || ''), segnalazioni: segnalazioniDi(r.segnalazione) };
+    if (r && typeof r === 'object') {
+      return { testo: String(r.testo || ''), segnalazioni: segnalazioniDi(r.segnalazione), ...(apriValido(r.apri) ? { apri: r.apri } : {}) };
+    }
     return { testo: String(r == null ? '' : r), segnalazioni: [] };
   }
   function testo(r) { return riga(r).testo; }
   function soloTesto(n) { return { ...n, features: (n.features || []).map(testo), fixes: (n.fixes || []).map(testo) }; }
+
+  // Dove si prova ciò che ha chiuso la segnalazione `numero` (anche «3487.1», che nel registro sta sotto 3487), o ''.
+  function apriDi(numero) {
+    const n = parseInt(String(numero == null ? '' : numero).replace(/^#/, ''), 10);
+    if (!(n > 0)) return '';
+    for (const b of NOTES) {
+      for (const r of [...(b.features || []), ...(b.fixes || [])]) {
+        const x = riga(r);
+        if (x.apri && x.segnalazioni.includes(n)) return x.apri;
+      }
+    }
+    return '';
+  }
 
   // FNV-1a: riconosce una riga già mostrata senza doverne salvare il testo.
   function impronta(r) {
@@ -3021,5 +3088,65 @@
       .filter((n) => n.features.length || n.fixes.length);
   }
 
-  global.SN_PATCH_NOTES = { NOTES, SEGNALAZIONI_MAX, cmpVersion, since, countBehind, latestVersion, segnalazioniDi, segnalazioneValida, riga, testo, impronta, fotografia, recap };
+  // I punti della home (#3487): `punti` è la scelta del redattore nel blocco, accanto alle righe di chi ha lavorato;
+  // [] vuol dire che quel giorno non c'è niente da raccontare. Un blocco senza scelta mostra le sue prime righe.
+  const PUNTI_MAX = 5;
+  const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre',
+    'novembre', 'dicembre'];
+  const eMinor = (v) => /^\d+\.\d+\.0$/.test(String(v));
+
+  // La minor esce il primo del mese e racconta quello appena finito; uscita più avanti, il suo.
+  function meseDi(iso) {
+    const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return m ? MESI[(Number(m[1]) - (Number(m[2]) <= 15 ? 2 : 1) + 12) % 12] : '';
+  }
+
+  // La minor senza la sua scelta: il primo punto di ogni giorno, dal più recente, fino alla minor prima.
+  function puntiDelMese(minor) {
+    const out = [];
+    for (const n of NOTES.filter((x) => cmpVersion(x.version, minor) < 0).sort((x, y) => cmpVersion(y.version, x.version))) {
+      if (Array.isArray(n.punti) && n.punti.length) out.push(n.punti[0]);
+      if (eMinor(n.version)) break;
+    }
+    return out;
+  }
+
+  // Cosa mostra la home a chi passa da `lastSeen` a `current` → { punti, mese }. Con più versioni saltate si prende il
+  // primo punto di ognuna, poi i secondi: il più importante di ogni giorno passa prima dei dettagli dell'ultimo.
+  function riquadro(lastSeen, current, foto) {
+    const nuovi = recap(lastSeen, current, foto);
+    if (!lastSeen || cmpVersion(current, lastSeen) <= 0) return { punti: [], mese: '' };
+    const blocchi = NOTES.filter((n) => cmpVersion(n.version, current) <= 0).sort((x, y) => cmpVersion(y.version, x.version));
+    const file = [];
+    for (const n of blocchi) {
+      const nuovo = cmpVersion(n.version, lastSeen) > 0;
+      if (nuovo && Array.isArray(n.punti)) { file.push(n.punti); continue; }
+      if (nuovo && eMinor(n.version)) {
+        const mese = puntiDelMese(n.version);
+        if (mese.length) { file.push(mese); continue; }
+      }
+      const suoi = nuovi.find((x) => x.version === n.version);
+      if (suoi) {
+        const testi = new Set([...suoi.features, ...suoi.fixes]);
+        file.push([...(n.features || []), ...(n.fixes || [])].filter((r) => testi.has(testo(r))));
+      }
+    }
+    const punti = [];
+    const visti = new Set();
+    for (let i = 0; punti.length < PUNTI_MAX && file.some((f) => i < f.length); i++) {
+      for (const f of file) {
+        const r = i < f.length ? riga(f[i]) : null;
+        if (!r || !r.testo || visti.has(r.testo) || punti.length >= PUNTI_MAX) continue;
+        visti.add(r.testo);
+        punti.push(r);
+      }
+    }
+    const minor = eMinor(current) ? blocchi.find((n) => n.version === String(current)) : null;
+    return { punti, mese: punti.length && minor ? meseDi(minor.date) : '' };
+  }
+
+  global.SN_PATCH_NOTES = {
+    NOTES, SEGNALAZIONI_MAX, PUNTI_MAX, cmpVersion, since, countBehind, latestVersion, segnalazioniDi, segnalazioneValida,
+    apriValido, apriDi, riga, testo, impronta, fotografia, recap, riquadro,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

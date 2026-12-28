@@ -106,6 +106,7 @@
     'terminal.enabled': { nome: 'modalità terminale', valore: ATTIVA, livello: 2 },
     'schermo.guarda': { nome: 'guardare lo schermo', valore: sino('acceso', 'spento'), livello: 2 },
     'schermo.fotoAllAssistente': { nome: 'foto delle pagine di Filo all\'assistente', valore: ATTIVA, livello: 1 },
+    'fogli.inFilo': { nome: 'fogli di calcolo aperti in Filo', valore: ATTIVO, livello: 1 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
     'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
     'altreApp.applicazioni.*': {
@@ -117,6 +118,10 @@
     'aggiornamenti.automatici': { nome: 'installazione automatica degli aggiornamenti', valore: ATTIVA, livello: 2 },
     'propostaEmail.attiva': { nome: 'email del tuo account proposta nei siti', valore: ATTIVA, livello: 1 },
     'propostaEmail.incognito': { nome: 'email proposta anche in incognito', valore: ATTIVA, livello: 1 },
+    'compilazione.password': { nome: 'password salvate proposte nei siti', valore: sino('attive', 'spente'), livello: 1 },
+    'compilazione.indirizzi': { nome: 'indirizzi salvati proposti nei siti', valore: sino('attivi', 'spenti'), livello: 1 },
+    'compilazione.carte': { nome: 'carte salvate proposte nei siti', valore: sino('attive', 'spente'), livello: 1 },
+    'compilazione.salva': { nome: 'domanda se salvare password, indirizzi e carte', valore: ATTIVA, livello: 1 },
     'consiglioAutonomia.attivo': { nome: 'consiglio sul livello di autonomia a chi conferma tutto al volo', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.attivo': { nome: 'testo dei campi che non si perde', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.giorni': { nome: 'durata del testo dei campi', valore: (v) => (Number(v) === 1 ? '1 giorno' : `${numero(v)} giorni`), livello: 1 },
@@ -233,12 +238,14 @@
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'precarico.visibili': { nome: 'link preparati prima del clic', valore: ATTIVI, livello: 1 },
+    'schedePagine.giudizio': { nome: 'riconoscimento delle schede pubblicitarie', valore: ATTIVO, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
     'menuNelloStrato.righeSelezione': {
       nome: 'distanza del tasto destro da un testo selezionato',
       valore: (v) => (Number(v) === 1 ? '1 riga' : `${numero(v)} righe`),
       livello: 1,
     },
+    batteriaSuggerimenti: { nome: 'suggerimenti dell\'app Batteria', valore: ATTIVI, livello: 1 },
     'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'commentiTutti.modo': {
       nome: 'raccolta di tutti i commenti di una pagina',
@@ -283,11 +290,16 @@
     appuntiDa: { nome: 'cosa entra nella cronologia degli appunti', valore: (v) => global.SN_CONST.APPUNTI_DETTI[global.SN_CONST.sceltaAppunti({ appuntiDa: v })], livello: 2 },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
     'creaImmagini.enabled': { nome: 'creazione di immagini in chat', valore: ATTIVA, livello: 1 },
+    'creaImmagini.quattroProposte': { nome: 'quattro proposte per uno sfondo creato', valore: sino('attive', 'spente'), livello: 1 },
+    'caroselloSfondo.immagini': { nome: 'immagini del carosello dello sfondo', valore: (v) => { const k = Array.isArray(v) ? v.length : 0; return k ? `${k} ${k === 1 ? 'immagine' : 'immagini'}` : 'nessuna'; }, livello: 1 },
+    'caroselloSfondo.ogni': { nome: 'ogni quanto cambia lo sfondo del carosello', valore: (v) => `ogni ${global.SN_SFONDO_HOME ? global.SN_SFONDO_HOME.nomeOgni(v) : v}`, livello: 1 },
     'rifiutoModello.enabled': { nome: 'bottone sotto i rifiuti del modello', valore: ATTIVA, livello: 1 },
+    'foto.proponiDati': { nome: 'proposta «Copri i dati personali» sulle foto', valore: ATTIVA, livello: 1 },
+    'foto.proponiLimite': { nome: 'proposta «Riduci al limite del sito» sulle foto', valore: ATTIVA, livello: 1 },
+    'foto.proponiRaddrizza': { nome: 'proposta «Raddrizza» sulle foto', valore: ATTIVA, livello: 1 },
+    'foto.proponiBordi': { nome: 'proposta «Taglia i bordi» sulle foto', valore: ATTIVA, livello: 1 },
+    'foto.proponiSchiarisci': { nome: 'proposta «Schiarisci» sulle foto', valore: ATTIVA, livello: 1 },
     'contatori.attivi': { nome: 'contatori anonimi d\'uso', valore: ATTIVI, livello: 2 },
-    'avvisoCrediti.attivo': { nome: 'avviso prima che i crediti finiscano', valore: ATTIVO, livello: 1 },
-    'avvisoCrediti.giorni': { nome: 'giorni dell\'avviso dei crediti', valore: numero, livello: 1 },
-    'avvisoCrediti.percento': { nome: 'percentuale dell\'avviso dei crediti', valore: (v) => `${numero(v)}%`, livello: 1 },
     'notifications.durationSec': { nome: 'durata delle notifiche', valore: (v) => (Number(v) ? `${numero(v)} s` : 'finché non la chiudi'), livello: 1 },
     'notifications.soundEnabled': { nome: 'suono delle notifiche', valore: ATTIVO, livello: 1 },
     'notifications.sound': { nome: 'suono scelto per le notifiche', valori: NOMI_TONI, livello: 1 },
@@ -782,11 +794,11 @@
   const PAGINE_FILO = {
     newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
     security: 'la pagina Sicurezza', credits: 'la pagina Uso di Filo', history: 'la Cronologia', downloads: 'i Download',
-    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto',
+    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto', foglio: 'il foglio di calcolo',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
-    redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
-    registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
+    password: 'la pagina Password', redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
+    ricorrenti: 'la pagina Ricorrenti', registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
   };
   const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
   // «da»/«di» + «la home» → «dalla home»/«della home».
@@ -848,7 +860,8 @@
     const cambi = ultimo.cambi.map((c) => {
       const n = perChiave.get(c.chiave);
       if (c.segreto) return { ...c, vuotoDopo: n.vuotoDopo };
-      return { ...c, dopo: n.dopo, ...('testoDopo' in n ? { testoDopo: n.testoDopo } : {}) };
+      const { seguivaDopo: _, ...primo } = c;
+      return { ...primo, dopo: n.dopo, ...('testoDopo' in n ? { testoDopo: n.testoDopo } : {}), ...('seguivaDopo' in n ? { seguivaDopo: n.seguivaDopo } : {}) };
     }).filter((c) => c.segreto || !uguale(c.prima, c.dopo));
     if (!cambi.length) return null;
     return { ...ultimo, cambi, agg: nuovo.ts };

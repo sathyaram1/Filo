@@ -44,12 +44,12 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
   try {
     let page = await casa(app);
     // Di serie (#2781) tutti i tasti sono nella griglia, profilo compreso, e il «+» è vuoto.
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
     await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
     await page.screenshot({ path: join(SHOTS, '2372-tasti-chiara.png') });
 
     await tasto(page, 'impostazioni').dragTo(page.locator('#altroPiu'));
-    await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
+    await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
     await expect(page.locator('#altroPiu')).toHaveText(/1/);
     await apriPiu(page);
     await expect(fuori(page, 'impostazioni')).toBeVisible();
@@ -67,7 +67,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     await page.mouse.down();
     await page.mouse.move(...await centro(tasto(page, 'cerca')), { steps: 5 });
     await page.mouse.up();
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
     await expect(page.locator('.dash-altro-griglia.vista > .dash-altro-cella').last().locator('#altroPiu')).toHaveCount(1);
     await page.locator('#altroPiu').click({ button: 'right' });
     expect(await menuDi(page).haVoce('Metti nel «+»')).toBe(false);
@@ -77,11 +77,11 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     app = await lancia();
     page = await home(app);
     await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
     await apriPiu(page);
     // Dal «+» lo riporto sulla ricerca: prende il suo posto, e la ricerca va nel primo posto libero.
     await fuori(page, 'impostazioni').dragTo(tasto(page, 'cerca'));
-    await expect.poll(() => inVista(page)).toEqual(['impostazioni', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'cerca', 'profilo']);
+    await expect.poll(() => inVista(page)).toEqual(['impostazioni', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'cerca', 'profilo']);
     await expect(fuori(page, 'impostazioni')).toHaveCount(0);
     await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   } finally {
@@ -99,7 +99,7 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   await expect(menu.principale).toBeVisible();
   expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Sposta prima', 'Sposta dopo', 'Metti nel «+»', 'Assegna una lettera']);
   await menu.scegli('Sposta prima');
-  await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'impostazioni', 'profilo']);
+  await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
   await tasto(page, 'cronologia').click({ button: 'right' });
   await menu.scegli('Metti nel «+»');
   await expect.poll(() => inVista(page)).not.toContain('cronologia');

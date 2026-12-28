@@ -445,7 +445,7 @@
         nameEl.textContent = f.name;
         const sizeEl = document.createElement('span');
         sizeEl.className = 'sn-fb-file-size';
-        sizeEl.textContent = humanSize(f.size);
+        sizeEl.textContent = globalThis.SN_NUMERI.byte(f.size);
         const xBtn = document.createElement('button');
         xBtn.type = 'button';
         xBtn.className = 'sn-fb-file-x';
@@ -559,8 +559,6 @@
       renderThumbs();
       aggiornaEvidenze();
     }
-
-    function humanSize(n) { return globalThis.SN_NUMERI.byte(n); }
 
     // Un allegato lasciato fuori si dice col suo nome e il perché, anche in mezzo ad altri entrati (#1681). Ritornano
     // null se l'allegato è entrato, sennò { name, reason }.

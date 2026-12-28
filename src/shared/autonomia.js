@@ -15,7 +15,7 @@
   const LIVELLO_PREDEFINITO = 'default';
   // Comune a ogni livello: la riga che le superfici mostrano sotto la scelta, scritta qui una volta sola.
   const FRASE_COSTO_4 = 'A ogni livello, per togliere un freno che hai messo, cambiare una chiave di un servizio o cancellare per sempre vuole la parola «conferma». Dopo aver letto cose scritte da altri non lo fa: lo fai tu a mano, dove sta la voce.';
-  // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevels.js): una volta sola per Preferenze,
+  // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevelsTerminale.js): una volta sola per Preferenze,
   // manifesto e riquadro dell'impostazione. La sentinella in tests/unit/terminaleFrasi.test.mjs le rifà dalla tabella.
   const FRASI_TERMINALE = Object.freeze({
     normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK, e un file che il comando sostituirebbe lo sposta prima nel cestino. Se nella conversazione ha letto cose scritte da altri vuole invece la parola «conferma» per un comando rischioso, come uno che scrive dentro un file, cambia i permessi, avvia un programma o uno script, installa un pacchetto poco usato o spedisce un file, e per uno che non riconosce.',

@@ -1,18 +1,18 @@
-// Chiave propria rifiutata: ripiego sui crediti di Filo, e chiave gestita dalla
-// pagina Crediti (#629).
+// Chiave propria rifiutata: ripiego sulla chiave di Filo, e chiave gestita dalla
+// pagina Uso di Filo (#629).
 //
 // Un solo HTTP locale finge tutto quello che sta fuori: OpenRouter (che
 // rifiuta la chiave PROPRIA con 401 e serve la PERSONALE), l'identità anonima
-// Firebase, le funzioni wallet* e Firestore (dove arriva la riga d'uso).
+// Firebase, le funzioni wallet* e Firestore (dove non arriva più nessuna riga d'uso).
 // Le funzioni e l'identità si spostano con le variabili d'ambiente prima
 // del lancio; OpenRouter e Firestore hanno l'indirizzo scritto nel codice, e
 // nel main si sostituisce `fetch` con uno che ridirige quei due host qui.
 //
 // Cosa si asserisce, dal punto di vista di chi usa Filo:
 //  (A) con la chiave propria rifiutata la risposta ARRIVA in chat (servita
-//      dalla chiave personale), sotto c'è la riga che lo dice, e la riga
-//      d'uso parte verso Firestore col suo pseudonimo. Senza il ripiego la
-//      chat mostrerebbe un errore: rosso.
+//      dalla chiave personale), sotto c'è la riga che lo dice, e di quel
+//      consumo non parte né resta niente (#3239). Senza il ripiego la chat
+//      mostrerebbe un errore: rosso.
 //  (B) con la chiave propria valida: una chiamata sola, nessuna riga, nessun
 //      avviso.
 //  (C) la pagina Crediti: la chiave si vede («…ultimi sei»), spesa e residuo
@@ -37,17 +37,13 @@ const PSEUDONYM = 'abcdef0123456789';
 
 let server;
 let base = '';
-const seen = { completions: [], commits: [], commitRifiutati: [], keyInfo: [], credits: [] };
+const seen = { completions: [], commits: [], keyInfo: [], credits: [] };
 let ownKeyStatus = 401; // cosa risponde OpenRouter alla chiave propria
-let personalKeyStatus = 200; // …e alla personale (402 = anche i crediti di Filo finiti)
+let personalKeyStatus = 200; // …e alla personale (402 = anche la settimana di Filo finita)
 let ownKeyLimit = 10;   // il tetto della chiave propria; null = nessun tetto
 let ownKeyUsage = 1.5;  // quanto la chiave propria ha speso, secondo OpenRouter
 let personalDelayMs = 0; // la personale risponde in ritardo: il riquadro si chiude prima
 let redeemed = false;   // il portafoglio esiste solo dopo il riscatto (ogni test riparte da zero)
-// Lo pseudonimo che il server lega a questa identità: la regola su wallet-usage prende solo righe firmate così.
-let serverPseudonym = PSEUDONYM;
-// Una riga con questa azione la regola finta la rifiuta: un rifiuto di cui l'app non sa il perché (#1601).
-const AZIONE_RIFIUTATA = 'RIFIUTATA_DAL_SERVER';
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -76,15 +72,13 @@ test.beforeAll(async () => {
         if (!redeemed) return json(res, 200, { result: { hasWallet: false, invitesOpen: true, configured: true } });
         return json(res, 200, {
           result: {
-            hasWallet: true, pseudonym: serverPseudonym,
-            balance: { credits: 4990, creditsGranted: 5000, limitUsd: 4.2, usageUsd: 0.0084, remainingUsd: 4.1916, eurUsd: 1.2, eurPerCredit: 0.0007 },
-            stale: false, dailyCredits: 100, invites: [],
+            hasWallet: true, pseudonym: PSEUDONYM, stale: false, invites: [],
           },
         });
       }
       if (url === '/walletReissue') {
         if (!redeemed) return json(res, 200, { result: { status: 'no_wallet' } });
-        return json(res, 200, { result: { status: 'ok', key: PERSONAL_KEY, pseudonym: serverPseudonym } });
+        return json(res, 200, { result: { status: 'ok', key: PERSONAL_KEY, pseudonym: PSEUDONYM } });
       }
       if (url === '/walletRedeem') {
         redeemed = true;
@@ -137,17 +131,10 @@ test.beforeAll(async () => {
       }
       if (url === '/api/v1/generation') return json(res, 404, { error: { message: 'not yet' } });
 
-      // ── Firestore: la riga d'uso ──
-      // Il commit è atomico come quello vero: una riga che la regola non prende respinge tutto il lotto.
+      // ── Firestore ──
       if (url.startsWith('/v1/projects/') && url.endsWith(':commit')) {
         const writes = body.writes || [];
-        const passa = (w) => redeemed && w.update.fields.pseudonym?.stringValue === serverPseudonym
-          && w.update.fields.action?.stringValue !== AZIONE_RIFIUTATA;
-        if (!writes.every(passa)) {
-          seen.commitRifiutati.push({ auth: bearer, writes });
-          return json(res, 403, { error: { code: 403, message: 'Missing or insufficient permissions.', status: 'PERMISSION_DENIED' } });
-        }
-        seen.commits.push({ auth: bearer, writes });
+        if (writes.some((w) => /\/wallet-usage\//.test(String(w.update?.name || '')))) seen.commits.push({ auth: bearer, writes });
         return json(res, 200, { writeResults: writes.map(() => ({})) });
       }
       json(res, 404, { error: { message: 'not found ' + url } });
@@ -170,7 +157,6 @@ test.afterAll(async () => {
 test.beforeEach(() => {
   seen.completions.length = 0;
   seen.commits.length = 0;
-  seen.commitRifiutati.length = 0;
   seen.keyInfo.length = 0;
   seen.credits.length = 0;
   ownKeyStatus = 401;
@@ -178,7 +164,6 @@ test.beforeEach(() => {
   ownKeyLimit = 10;
   ownKeyUsage = 1.5;
   redeemed = false;
-  serverPseudonym = PSEUDONYM;
   personalDelayMs = 0;
 });
 
@@ -231,7 +216,7 @@ async function newtabPage(app) {
   throw new Error('newtab non trovata');
 }
 
-test('(A) chiave propria rifiutata: la risposta arriva coi crediti di Filo, la chat lo dice, la riga d’uso parte', async ({ app, shell, openTab }) => {
+test('(A) chiave propria rifiutata: la risposta arriva con la chiave di Filo, la chat lo dice, e del consumo non si scrive niente', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const home = await newtabPage(app);
@@ -264,21 +249,13 @@ test('(A) chiave propria rifiutata: la risposta arriva coi crediti di Filo, la c
   const mine = seen.completions.filter((c) => c.tools && c.lastRole === 'user' && c.lastText.includes('ciao ripiego'));
   expect(mine.map((c) => c.key)).toEqual([OWN_KEY, PERSONAL_KEY]);
 
-  // La riga d'uso parte verso Firestore col pseudonimo del portafoglio e il
-  // token dell'installazione: è una chiamata pagata dalla chiave personale.
-  await expect.poll(() => seen.commits.length, { timeout: 20000 }).toBeGreaterThan(0);
-  const write = seen.commits[0].writes[0];
-  expect(seen.commits[0].auth).toBe('anon-id-token');
-  expect(write.update.name).toMatch(/\/wallet-usage\/[A-Za-z0-9]{20}$/);
-  expect(write.currentDocument).toEqual({ exists: false });
-  const f = write.update.fields;
-  expect(f.pseudonym.stringValue).toBe(PSEUDONYM);
-  expect(f.action.stringValue).toBeTruthy();
-  expect(f.model.stringValue).toContain('deepseek');
-  expect(Number(f.promptTokens.integerValue)).toBe(12);
-  expect(Number(f.completionTokens.integerValue)).toBe(5);
-  expect(f.costUsd.doubleValue).toBeCloseTo(0.00021, 6);
-  expect(Object.keys(f).sort()).toEqual(['action', 'at', 'completionTokens', 'costUsd', 'credits', 'model', 'promptTokens', 'pseudonym', 'servedBy'].sort());
+  // #3239: il consumo pagato da Filo entra nella spesa del mese e basta, senza un saldo su disco né una riga al
+  // server (il vecchio registro partiva dopo tre secondi, e se ne aspettano sei).
+  await new Promise((r) => setTimeout(r, 6000));
+  expect(seen.commits).toEqual([]);
+  const suDisco = await app.evaluate(async () => Object.keys(await globalThis.chrome.storage.local.get(null)));
+  for (const k of ['credits', 'walletUsageQueue', 'walletUsageLog', 'walletConsumo']) expect(suDisco).not.toContain(k);
+  expect(await app.evaluate(async () => (await globalThis.SN_COSTS.getMonthly()).totalEur)).toBeGreaterThan(0);
 
   // La pagina Crediti ricorda il rifiuto. (openTab ritrova la scheda già
   // aperta dal riscatto: si ricarica, così la prova non dipende dall'avviso.)
@@ -290,7 +267,7 @@ test('(A) chiave propria rifiutata: la risposta arriva coi crediti di Filo, la c
   await expect(credits.locator('#ownKeyRefusal')).toContainText('prova prima lei');
 });
 
-test('(B) chiave propria valida: una chiamata sola, nessun avviso, nessuna riga d’uso', async ({ app, shell, openTab }) => {
+test('(B) chiave propria valida: una chiamata sola, nessun avviso', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   ownKeyStatus = 200;
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
@@ -305,10 +282,6 @@ test('(B) chiave propria valida: una chiamata sola, nessun avviso, nessuna riga 
   await expect(home.locator('.dash-bubble-note')).toHaveCount(0);
   const mine = seen.completions.filter((c) => c.tools && c.lastRole === 'user' && c.lastText.includes('ciao propria'));
   expect(mine.map((c) => c.key)).toEqual([OWN_KEY]);
-  // Con la chiave propria il consumo è affar suo: nessuna riga (si aspetta
-  // più del ritardo di scrittura, che è di tre secondi).
-  await new Promise((r) => setTimeout(r, 6000));
-  expect(seen.commits.length).toBe(0);
 
   const credits = await openTab('filo://credits/credits.html');
   await credits.reload();
@@ -339,6 +312,17 @@ test('(C) la pagina Crediti gestisce la chiave: si vede, dice spesa e residuo, s
   expect(seen.keyInfo).toContain(OWN_KEY);
   await expect(page.locator('#ownKeyRefusal')).toContainText('18 set');
   await expect(page.locator('#ownKeyRefusal')).toContainText('credito è finito');
+  await expect(page.locator('#ownKeyRefusal')).toContainText('Filo ha usato la tua settimana');
+
+  // Un rifiuto salvato prima di #3239 dice con `usedCredits` se Filo aveva risposto: la pagina non deve inventarselo.
+  for (const [usedCredits, testo] of [[false, 'se la rifiuta, Filo usa la tua settimana'], [true, 'Filo ha usato la tua settimana']]) {
+    await app.evaluate(async (_, u) => {
+      await globalThis.SN_STORAGE.setRaw('walletOwnKeyRefusal', { at: '2026-09-18T07:41:00.000Z', status: 402, detail: '', usedCredits: u });
+    }, usedCredits);
+    await page.reload();
+    await expect(page.locator('#ownKeyRefusal')).toContainText(testo, { timeout: 15000 });
+    if (!usedCredits) await expect(page.locator('#ownKeyRefusal')).not.toContainText('ha usato');
+  }
 
   // Togliere chiede conferma; «Annulla» non toglie niente.
   await page.click('#ownKeyRemoveBtn');
@@ -978,7 +962,7 @@ test('(U) il riquadro della traduzione e quello di modifica chiusi prima della r
   await traduciDaTastiera();
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.visibile, { timeout: 10000 }).toBe(true);
   await allaPersonale(prima);
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getRaw('walletOwnKeyRefusal', null))?.usedCredits === true),
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getRaw('walletOwnKeyRefusal', null))?.haRisposto === true),
     { timeout: 10_000 }).toBe(true);
   await clicca(app, page, '.sn-popup .sn-popup-close');
   await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
@@ -1234,71 +1218,4 @@ test('(Z4) l’avviso del ripiego aspetta e la chiave cambia nelle Impostazioni:
   await page.waitForTimeout(6000);
   expect(await avvisi()).not.toContain('con la chiave di Filo');
   expect(await toastAdesso(page)).toBe(0);
-});
-
-// ── Il registro d'uso (#1601) ────────────────────────────────────────────────
-// Il commit su wallet-usage è atomico: una riga che la regola rifiuta faceva respingere il lotto intero, e la coda
-// lo ritentava ogni 30 secondi per sempre. Le righe si mettono in coda come le lascia una chiusura di Filo, e la
-// coda si rilegge come all'avvio.
-async function righeInCoda(app, righe) {
-  await app.evaluate(async (_, rr) => {
-    const W = globalThis.SN_WALLET;
-    await globalThis.SN_STORAGE.setRaw('walletUsageQueue', rr.map((r) => W.usageRow({ model: 'deepseek-flash', servedBy: 'Fake', usage: { promptTokens: 3, completionTokens: 2 }, costUsd: 0.0001, credits: 0.2, ...r })));
-    await globalThis.SN_WALLET_MAIN.rileggiCodaPerTest();
-  }, righe);
-}
-const statoRegistro = (app) => app.evaluate(() => globalThis.SN_WALLET_MAIN.usageLogStatus());
-const azioniArrivate = () => seen.commits.flatMap((c) => c.writes.map((w) => w.update.fields.action.stringValue));
-
-test('(V) una riga che il server rifiuta non ferma il registro: le buone arrivano, le altre escono dalla coda e si contano', async ({ app, openTab }) => {
-  test.setTimeout(90_000);
-  await redeemWallet(openTab);
-  await prepare(app);
-  await righeInCoda(app, [
-    { pseudonym: PSEUDONYM, action: 'PROVA_1' },
-    { pseudonym: PSEUDONYM, action: 'PROVA_2' },
-    { pseudonym: '0000000000000000', action: 'DI_UN_ALTRA_IDENTITA' },
-    { pseudonym: PSEUDONYM, action: AZIONE_RIFIUTATA },
-    { pseudonym: PSEUDONYM, action: 'PROVA_3' },
-  ]);
-  await app.evaluate(() => globalThis.SN_WALLET_MAIN.flush());
-
-  // SUCCESSO: le tre buone sono sul server, una volta sola ciascuna.
-  await expect.poll(() => azioniArrivate().sort(), { timeout: 20_000 }).toEqual(['PROVA_1', 'PROVA_2', 'PROVA_3']);
-  // Quella di un'altra identità non parte nemmeno; quella rifiutata è stata provata ed è uscita.
-  expect(seen.commitRifiutati.flatMap((c) => c.writes.map((w) => w.update.fields.pseudonym.stringValue))).not.toContain('0000000000000000');
-  const stato = await statoRegistro(app);
-  expect(stato).toMatchObject({ pending: 0, written: 3, discarded: 2, discardedBy: { altra_identita: 1, rifiutata: 1 }, lastError: '' });
-  expect(stato.lastDiscardReason).toMatch(/403/);
-  expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('walletUsageQueue', null))).toBeNull();
-  // Niente resta da ritentare: un altro giro non manda niente.
-  const commitPrima = seen.commits.length + seen.commitRifiutati.length;
-  await app.evaluate(() => globalThis.SN_WALLET_MAIN.flush());
-  expect(seen.commits.length + seen.commitRifiutati.length).toBe(commitPrima);
-});
-
-test('(W) la chiave personale di un altro portafoglio: il 403 non si ripete, e una chiave nuova rimette in moto il registro', async ({ app, openTab }) => {
-  test.setTimeout(90_000);
-  await redeemWallet(openTab);
-  await prepare(app);
-  const DA_FILO = { tab: { id: 8, url: 'filo://credits/credits.html' }, url: 'filo://credits/credits.html' };
-
-  // Il server lega a questa identità un portafoglio con un altro pseudonimo.
-  serverPseudonym = 'fedcba9876543210';
-  await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_state' }, s), DA_FILO);
-
-  // Un consumo adesso: il server lo rifiuta, e la coda non lo ritenta.
-  const consumo = (azione) => app.evaluate((_, a) => globalThis.SN_WALLET_MAIN.recordUsage({ action: a, model: 'deepseek-flash', servedBy: 'Fake', usage: { keySource: 'personal', promptTokens: 4, completionTokens: 1, costUsd: 0.0002 } }), azione);
-  await consumo('PRIMA_DELLA_CHIAVE_NUOVA');
-  await app.evaluate(() => globalThis.SN_WALLET_MAIN.flush());
-  await expect.poll(async () => (await statoRegistro(app)).discardedBy.rifiutata, { timeout: 15_000 }).toBe(1);
-  expect((await statoRegistro(app)).pending).toBe(0);
-
-  // Una nuova chiave: è del portafoglio giusto, e da qui i consumi arrivano.
-  const nuova = await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'wallet_reissue' }, s), DA_FILO);
-  expect(nuova.ok, JSON.stringify(nuova)).toBe(true);
-  await consumo('DOPO_LA_CHIAVE_NUOVA');
-  await app.evaluate(() => globalThis.SN_WALLET_MAIN.flush());
-  await expect.poll(azioniArrivate, { timeout: 15_000 }).toEqual(['DOPO_LA_CHIAVE_NUOVA']);
-  expect(seen.commits[0].writes[0].update.fields.pseudonym.stringValue).toBe('fedcba9876543210');
 });

@@ -1,0 +1,91 @@
+package red.filo.app.comune.archivio
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import kotlinx.coroutines.Dispatchers
+
+/**
+ * L'unico database dell'app. Una tabella per file, con le sue domande accanto: chi ne aggiunge una non tocca le altre.
+ * Cambiare una tabella: patterns/android-aree-e-contratti.md. Resta sul telefono: res/xml/regole_dati.xml.
+ */
+@Database(
+    version = Archivio.VERSIONE,
+    entities = [
+        RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
+        RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
+        RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
+        RigaCodice::class, RigaGiornoQr::class, RigaTestoDiFile::class,
+    ],
+)
+abstract class Archivio : RoomDatabase() {
+    abstract fun eventi(): TabellaEventi
+    abstract fun ricerca(): TabellaRicerca
+    abstract fun scelte(): TabellaScelte
+    abstract fun uso(): TabellaUso
+    abstract fun notifiche(): TabellaNotifiche
+    abstract fun frasi(): TabellaFrasi
+    abstract fun spesa(): TabellaSpesa
+    abstract fun ascolto(): TabellaAscolto
+    abstract fun codici(): TabellaCodici
+    abstract fun testiDeiFile(): TabellaTestiDeiFile
+
+    companion object {
+        const val VERSIONE = 6
+        const val FILE = "filo.db"
+
+        /** Un passo per ogni versione nuova, dalla precedente. */
+        val PASSI: Array<Migration> = arrayOf(
+            passo(1) {
+                execSQL("ALTER TABLE uso_app ADD COLUMN fraLeOtto INTEGER")
+                execSQL("ALTER TABLE uso_app ADD COLUMN daFilo INTEGER NOT NULL DEFAULT 0")
+            },
+            passo(2) {
+                execSQL("ALTER TABLE notifiche ADD COLUMN app TEXT")
+                execSQL("ALTER TABLE notifiche ADD COLUMN giorno TEXT NOT NULL DEFAULT ''")
+                execSQL("ALTER TABLE notifiche ADD COLUMN suonata INTEGER")
+                execSQL("ALTER TABLE notifiche ADD COLUMN fine TEXT")
+                execSQL("ALTER TABLE notifiche ADD COLUMN riservata TEXT")
+                execSQL("ALTER TABLE notifiche ADD COLUMN nascosta INTEGER NOT NULL DEFAULT 0")
+                execSQL("CREATE INDEX IF NOT EXISTS index_notifiche_giorno ON notifiche (giorno)")
+                execSQL("CREATE TABLE IF NOT EXISTS buchi_ascolto (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, da INTEGER NOT NULL, a INTEGER, causa TEXT NOT NULL)")
+                execSQL("CREATE INDEX IF NOT EXISTS index_buchi_ascolto_da ON buchi_ascolto (da)")
+                execSQL("CREATE TABLE IF NOT EXISTS tempi_ascolto (cosa TEXT NOT NULL, schermoAcceso INTEGER NOT NULL, quante INTEGER NOT NULL, somma INTEGER NOT NULL, massimo INTEGER NOT NULL, PRIMARY KEY(cosa, schermoAcceso))")
+                execSQL("CREATE TABLE IF NOT EXISTS giorni_notifiche (giorno TEXT NOT NULL, evento INTEGER NOT NULL, quando INTEGER NOT NULL, titolo TEXT NOT NULL, PRIMARY KEY(giorno))")
+            },
+            // L'indice delle parole del filo. Ciò che lo tiene pari con gli eventi (i trigger) lo rimette Room dopo ogni passo.
+            passo(3) {
+                execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `eventi_cercati` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`eventi`)")
+                execSQL("INSERT INTO `eventi_cercati`(`eventi_cercati`) VALUES('rebuild')")
+            },
+            passo(4) {
+                execSQL("CREATE TABLE IF NOT EXISTS codici_letti (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quando INTEGER NOT NULL, giorno TEXT NOT NULL, da TEXT NOT NULL, testo TEXT NOT NULL, fatto TEXT)")
+                execSQL("CREATE INDEX IF NOT EXISTS index_codici_letti_giorno ON codici_letti (giorno)")
+                execSQL("CREATE TABLE IF NOT EXISTS giorni_qr (giorno TEXT NOT NULL, accensioni INTEGER NOT NULL, conQr INTEGER NOT NULL, millis INTEGER NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
+            },
+            passo(5) {
+                execSQL("CREATE TABLE IF NOT EXISTS testi_dei_file (id INTEGER NOT NULL, modificato INTEGER NOT NULL, dimensione INTEGER NOT NULL, testo TEXT, PRIMARY KEY(id))")
+            },
+        )
+
+        private fun passo(da: Int, fai: SQLiteConnection.() -> Unit) = object : Migration(da, da + 1) {
+            override fun migrate(connection: SQLiteConnection) = connection.fai()
+        }
+
+        fun apri(contesto: Context): Archivio =
+            Room.databaseBuilder(contesto, Archivio::class.java, FILE).comeSempre(*PASSI).build()
+    }
+}
+
+/**
+ * Le regole di ogni apertura, prove comprese. SQLite è quello dentro l'app e non quello del telefono, che cambia con la
+ * versione di Android: ciò che passa nelle prove passa ovunque. Nessun `fallbackToDestructiveMigration`: a un passo
+ * dimenticato l'app si ferma e i dati restano.
+ */
+fun <T : RoomDatabase> RoomDatabase.Builder<T>.comeSempre(vararg passi: Migration): RoomDatabase.Builder<T> =
+    setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).addMigrations(*passi)

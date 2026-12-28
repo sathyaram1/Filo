@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="filo-attesa.css" />
   <link rel="stylesheet" href="dashboard-bluetooth.css" />
   <link rel="stylesheet" href="dashboard-wifi.css" />
+  <link rel="stylesheet" href="dashboard-batteria.css" />
   <link rel="stylesheet" href="dashboard-volume.css" />
   <link rel="stylesheet" href="filo://style/voce.css" />
-  <link rel="stylesheet" href="filo://style/pannelloDestro.css" />
   <link rel="stylesheet" href="filo://style/fotoRitocco.css" />
   <script src="filo://shared/themeTokens.js"></script>
   <script src="filo://shared/aestheticRefiner.js"></script>
@@ -33,14 +33,24 @@
   <script src="filo://src/vendor/public-suffix-list/privata.js"></script>
   <script src="filo://shared/piattaformeCondivise.js"></script>
   <script src="filo://shared/stessoSito.js"></script>
+  <script src="filo://shared/indirizziIp.js"></script>
   <script src="filo://shared/urlNav.js"></script>
   <script src="filo://shared/virgoletteShell.js"></script>
   <script src="filo://shared/i18n.js"></script>
   <script src="filo://shared/tasti.js"></script>
   <script src="filo://shared/pannelliApp.js"></script>
-  <script src="filo://shared/pannelloDestro.js"></script>
   <script src="filo://shared/fotoModifiche.js"></script>
+  <script src="filo://shared/fotoMetadati.js"></script>
+  <script src="filo://shared/fotoDisegno.js"></script>
+  <script src="filo://shared/fotoUscita.js"></script>
+  <script src="filo://shared/fotoMisure.js"></script>
+  <script src="filo://shared/fotoBox.js"></script>
+  <script src="filo://shared/fotoPiano.js"></script>
   <script src="filo://shared/fotoRitocco.js"></script>
+  <script src="filo://shared/fotoColonna.js"></script>
+  <script src="filo://shared/datiPersonali.js"></script>
+  <script src="filo://shared/fotoAgente.js"></script>
+  <script src="filo://shared/fotoProposte.js"></script>
   <script src="filo://shared/fotoVista.js"></script>
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/formeAppunti.js"></script>
@@ -56,9 +66,11 @@
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/icons.js"></script>
   <script src="filo://shared/iconeMoto.js"></script>
+  <script src="filo://shared/actionIcons.js"></script>
   <script src="filo://shared/azioniMessaggio.js"></script>
   <script src="filo://shared/confirmUi.js"></script>
   <script src="filo://shared/nomiFile.js"></script>
+  <script src="filo://shared/foglioLettura.js"></script>
   <script src="filo://shared/azioniScaricamento.js"></script>
   <script src="filo://shared/rinominaUi.js"></script>
   <script src="filo://shared/autonomia.js"></script>
@@ -68,7 +80,6 @@
   <script src="filo://shared/limiteSettimanale.js"></script>
   <script src="filo://shared/manopoleLimite.js"></script>
   <script src="filo://shared/chatErrors.js"></script>
-  <script src="filo://shared/creditiAvvisoUi.js"></script>
   <script src="filo://shared/onboarding.js"></script>
   <script src="filo://shared/filoMemory.js"></script>
   <script src="filo://shared/suoneriaTempi.js"></script>
@@ -80,6 +91,7 @@
   <script src="filo://shared/filoCoda.js"></script>
   <script src="filo://shared/paroleBarra.js"></script>
   <script src="filo://shared/sistema.js"></script>
+  <script src="filo://shared/batteria.js"></script>
   <script src="filo://shared/carteHome.js"></script>
   <script src="filo://shared/doppioTocco.js"></script>
   <script src="filo://shared/campoTesto.js"></script>
@@ -122,6 +134,8 @@
       <div class="dash-bt" id="bluetoothApp" hidden></div>
       <!-- L'app Wi-Fi (#2400): aperta dalla voce della rete, prende la colonna come il Bluetooth (dashboard-wifi.js). -->
       <div class="dash-bt dash-wifi" id="wifiApp" hidden></div>
+      <!-- L'app Batteria (#2407): aperta dalla sua voce, prende la colonna come le altre (dashboard-batteria.js). -->
+      <div class="dash-bt dash-bat" id="batteriaApp" hidden></div>
       <!-- L'app Volume (#2406), allo stesso modo (dashboard-volume.js). -->
       <div class="dash-bt" id="volumeApp" hidden></div>
       <!-- La griglia delle app (#2781) in cima, le carte sotto. -->
@@ -154,13 +168,36 @@
     </form>
   </main>
 
-  <!-- Le parti della home vanno PRIMA di dashboard.js: si registrano e restano ferme finché lui non le inizializza.
-       Fra loro l'ordine non conta: nessuna tocca il DOM al caricamento. -->
+  <!-- Le parti della home vanno PRIMA di dashboard.js, che le inizializza: nessuna tocca il DOM al caricamento. Fra loro
+       l'ordine non conta, tranne per i pezzi del registro e delle attività, che stanno prima di chi li unisce. -->
+  <script src="filo://shared/actionLevelsComuni.js"></script>
+  <script src="filo://shared/actionLevelsFonti.js"></script>
+  <script src="filo://shared/actionLevelsSiti.js"></script>
+  <script src="filo://shared/actionLevelsFile.js"></script>
+  <script src="filo://shared/actionLevelsTempo.js"></script>
+  <script src="filo://shared/actionLevelsMemoria.js"></script>
+  <script src="filo://shared/actionLevelsImpostazioni.js"></script>
+  <script src="filo://shared/actionLevelsSchede.js"></script>
+  <script src="filo://shared/actionLevelsTerminale.js"></script>
+  <script src="filo://shared/actionLevelsHome.js"></script>
+  <script src="filo://shared/actionLevelsSistema.js"></script>
+  <script src="filo://shared/actionLevelsTurno.js"></script>
   <script src="filo://shared/actionLevels.js"></script> <!-- dice al filo dell'attesa se un'azione legge o esce (#1374) -->
   <script src="filo://shared/gomitolo.js"></script>
   <script src="filo://shared/riflessione.js"></script>
+  <script src="filo://shared/sfondoHome.js"></script>
+  <script src="filo://shared/sfondoProposte.js"></script>
   <script src="filo-attesa.js"></script>
   <script src="filo-tasti-file.js"></script>
+  <script src="dashboard-attivita-verbi.js"></script>
+  <script src="dashboard-attivita-righe.js"></script>
+  <script src="dashboard-attivita-blocco.js"></script>
+  <script src="dashboard-attivita-esiti.js"></script>
+  <script src="dashboard-attivita-lezioni.js"></script>
+  <script src="dashboard-attivita-file.js"></script>
+  <script src="dashboard-attivita-salvate.js"></script>
+  <script src="dashboard-attivita-schede.js"></script>
+  <script src="dashboard-attivita-bottoni.js"></script>
   <script src="dashboard-attivita.js"></script>
   <script src="dashboard-conferme.js"></script>
   <script src="dashboard-cambi.js"></script>
@@ -181,6 +218,7 @@
   <script src="dashboard-sistema.js"></script>
   <script src="dashboard-bluetooth.js"></script>
   <script src="dashboard-wifi.js"></script>
+  <script src="dashboard-batteria.js"></script>
   <script src="dashboard-volume.js"></script>
   <script src="dashboard-rispondi.js"></script>
   <script src="dashboard-tastiera.js"></script>

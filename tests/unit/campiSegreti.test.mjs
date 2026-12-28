@@ -20,6 +20,17 @@ function campo(attr = {}, valore = '') {
   };
 }
 
+test('l’evento che chiede se un campo l’ha riempito Filo è uno solo, anche dove `crea` lo ripete', () => {
+  assert.ok(String(S.crea).includes(`'${S.RIEMPITO}'`));
+  assert.equal(readFileSync(new URL('../../src/content/campiDelModulo.js', import.meta.url), 'utf8').includes(`'${S.RIEMPITO}'`), true);
+  class Evento { constructor(tipo) { this.type = tipo; } }
+  const via = { ...campo({ name: 'street' }, 'Via Roma'), dispatchEvent: (e) => e.type !== S.RIEMPITO };
+  const s = S.crea({ Event: Evento, document: {}, getComputedStyle: () => ({}) }, G.cartaValida);
+  assert.equal(s.campoSegreto(via), true);
+  assert.equal(s.segretoDiSuo(via), false, 'riempito da Filo non vuol dire che Filo non ci possa scrivere');
+  assert.equal(s.campoSegreto({ ...via, dispatchEvent: () => true }), false);
+});
+
 // Lo stesso testo che il main manda nei riquadri, valutato in un contesto vuoto: niente SN_*, niente globali di Filo.
 function creaIsolata() {
   const finestra = { document: { querySelectorAll: () => [], getElementById: () => null }, getComputedStyle: () => ({}) };
@@ -91,6 +102,16 @@ test('un campo con l’etichetta della password in un’altra lingua è segreto,
   for (const nome of ['haslo', 'user_haslo', 'wachtwoord', 'wachtwoordVeld', 'loginPassphrase']) {
     assert.equal(s.campoSegreto(campo({ name: nome })), true, nome);
   }
+});
+
+test('dal nome legato a un campo resta fuori quello che ci si scrive, anche in un riquadro modificabile (#3254)', () => {
+  const s = creaIsolata();
+  const testo = (nodeValue) => ({ nodeType: 3, nodeValue });
+  const nodo = (tagName, figli, altro = {}) => ({ nodeType: 1, tagName, childNodes: figli, ...altro });
+  const note = nodo('DIV', [testo('il mio segreto')], { isContentEditable: true });
+  const scelta = nodo('SELECT', [nodo('OPTION', [testo('Roma')])]);
+  const legato = { ...campo({}), labels: [nodo('LABEL', [testo('Note '), note, scelta]), nodo('LABEL', [testo('per il corriere')])] };
+  assert.equal(s.etichettaCollegata(legato), 'Note per il corriere');
 });
 
 test('le etichette dei campi sono le stesse del filtro del testo: ognuna nasconde il valore in tutti e due', () => {

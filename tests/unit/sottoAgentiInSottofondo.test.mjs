@@ -5,7 +5,6 @@ import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
@@ -111,20 +110,9 @@ test('gancio: un sotto-agente del worker resta intatto; in sottofondo il worker 
   assert.doesNotThrow(() => comando({ sessione: 's1', creato: ADESSO, registro: '/tmp/r.json', strumenti: '/tmp/filo-strumenti' }));
 });
 
-test('il contratto dei worker dice come si aspetta un sotto-agente, e lo dice a ogni ruolo che lavora', () => {
-  const contratto = readFileSync(join(RADICE, 'routines', 'roles', '_contratto-worker.md'), 'utf8').replace(/\s+/g, ' ');
-  const da = contratto.indexOf('## Sotto-agenti');
-  const sezione = contratto.slice(da, contratto.indexOf('## ', da + 3));
-  assert.match(sezione, /run_in_background: false/, 'il primo piano si scrive nella chiamata');
-  assert.match(sezione, /più d'uno nello stesso messaggio/);
-  assert.match(sezione, /si aspetta con `aspetta`/);
-  assert.match(sezione, /mai con controlli ripetuti/);
-  assert.match(contratto, /nessun tuo sotto-agente è al lavoro/, 'l\'uscita 0 di aspetta li comprende');
-  assert.match(contratto, /si aspetta prima del rilascio/);
+test('ogni ruolo che lavora riceve il contratto dei worker, dove sta come si aspetta un sotto-agente', () => {
   const dispatch = sorgenteDispatch(RADICE);
   for (const ruolo of ['compito', 'verifier', 'secaudit', 'new-work', 'fixer', 'manutentore']) {
     assert.match(dispatch, new RegExp(`RUOLI_LAVORABILI = \\[[^\\]]*'${ruolo}'`), `${ruolo} riceve il contratto`);
   }
-  const verifier = readFileSync(join(RADICE, 'routines', 'roles', 'verifier.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(verifier, /lancia UN sotto-agente in primo piano \(`subagent_type: routine-lettura`, `run_in_background: false`/);
 });

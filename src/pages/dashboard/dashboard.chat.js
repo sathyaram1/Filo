@@ -199,6 +199,7 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
       }
       if (archiviati.righe) b.appendChild(archiviati.righe);
       if (!isUser && m.uscitaRifiuto) uscitaDelRifiuto(b, m.uscitaRifiuto);
+      if (!isUser && m.inArrivo) aggiornamentoInArrivo(b, m.inArrivo);
       if (m.spontaneo) b.dataset.spontaneo = '1';
       fotoViste.forEach((src, i) => {
         const img = document.createElement('img');
@@ -242,8 +243,9 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
         const nota = document.createElement('div');
         nota.className = 'dash-bubble-note';
         nota.dataset.replay = '1';
-        if (riga.parti) Att.conRiquadri(nota, [`${riga.icona} `, ...riga.parti]);
-        else nota.textContent = `${riga.icona} ${riga.testo}`;
+        const testo = document.createElement('span');
+        Att.conRiquadri(testo, riga.parti || [riga.testo]);
+        nota.append(Att.segnoRiga(riga.icona), testo);
         if (riga.fumetto || riga.title) nota.title = riga.fumetto || riga.title;
         metti(nota);
       }
@@ -463,6 +465,38 @@ function uscitaDelRifiuto(bolla, dato) {
   bolla.appendChild(box);
 }
 
+// #3487 — sotto «Arriva con l'aggiornamento»: il tasto che aggiorna. Se serve lo dice il main ogni volta: una chat riaperta
+// dopo l'aggiornamento non lo mostra più.
+async function aggiornamentoInArrivo(bolla, dato) {
+  if (!bolla || !dato || bolla.querySelector('.dash-aggiorna')) return;
+  let p = null;
+  try { p = await send({ type: MSG.AGGIORNAMENTO_PULSANTE, versione: dato.versione }); } catch (_) {}
+  if (!p || !p.serve || bolla.querySelector('.dash-aggiorna')) return;
+  const fila = document.createElement('div');
+  fila.className = 'dash-bubble-actions dash-aggiorna';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'dash-action-btn dash-action-btn-primary';
+  btn.textContent = p.etichetta;
+  const esito = document.createElement('div');
+  esito.className = 'dash-aggiorna-esito';
+  esito.setAttribute('role', 'status');
+  btn.addEventListener('click', async () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    let r = null;
+    try {
+      r = p.pagina
+        ? await send({ type: MSG.OPEN_URL, url: p.pagina })
+        : await send({ type: MSG.AGGIORNAMENTO_INSTALLA, daChat: true });
+    } catch (_) {}
+    esito.textContent = (r && r.frase) || (p.pagina && r && r.aperto !== false ? '' : 'Non ci sono riuscito. Riprova fra poco.');
+    btn.disabled = false;
+  });
+  fila.append(btn, esito);
+  bolla.appendChild(fila);
+}
+
 // L'icona di un sito la cerca il main, mai un servizio di terzi (#848). Si ricorda solo quella trovata:
 // un sito che non ha risposto si richiede al giro dopo, e lì decide il main quando riprovare.
 // `soloCopie`: l'indirizzo al clic chiede l'OK, quindi l'icona non contatta il sito prima (#848).
@@ -575,7 +609,7 @@ async function refreshLive() {
 
 // ===== Suggerimenti, e la frase quando Filo non ha un modello =====
 // Aprendosi la home non chiama il modello (#869): i suggerimenti sono quelli dell'ultima volta che Filo ha scritto.
-// Senza un modello servibile la frase che dice perché, con la strada ai Crediti, sta in fondo al filo.
+// Senza un modello servibile la frase che dice perché, con la strada alla pagina dell'uso, sta in fondo al filo.
 // `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
 // `configAssente`: la frase dice «riprova», quindi accanto c'è il tasto che rilegge subito la configurazione.
 function mostraSenzaModello(testo, spiega = null, configAssente = false) {

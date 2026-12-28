@@ -62,28 +62,17 @@ async function refreshAccountControl() {
 // decisione vive in Gestione (scelta owner 2026-08-26), dove stanno le altre.
 
 // ===== Recap aggiornamento (C4) =====
-// Popup all'avvio dopo un update: il main (che ha sia app.getVersion() sia le
-// note curate in src/shared/patchNotes.js) calcola quali versioni l'utente ha
-// saltato dall'ultima volta. Se ce ne sono, mostriamo un recap con le novità
-// in alto, le correzioni in basso e un pulsante per condividerlo/copiarlo.
-// Ritorna true se ha mostrato il popup (e chiamerà onClose alla chiusura),
-// false altrimenti — così l'avvio può incatenare il ringraziamento feedback
-// (C5) DOPO il recap, senza sovrapporre due popup.
-async function maybeShowUpdateRecap(onClose) {
+// Quali punti, e se ce ne sono, lo decide `riquadro()` in src/shared/patchNotes.js: qui si disegna. True se è comparso.
+async function maybeShowUpdateRecap() {
   let recap;
   try { recap = await send({ type: MSG.GET_UPDATE_RECAP }); } catch (_) { return false; }
-  if (!recap || !recap.ok) return false;
-  // Nessuna versione vista prima (primo avvio) o nessuna nota da mostrare → niente popup.
-  if (!recap.lastSeen || !Array.isArray(recap.notes) || !recap.notes.length) return false;
-  renderUpdateRecap(recap, onClose);
+  if (!recap || !recap.ok || !recap.lastSeen || !Array.isArray(recap.punti) || !recap.punti.length) return false;
+  renderUpdateRecap(recap);
   return true;
 }
 
-function buildRecapText({ lastSeen, current, features, fixes }) {
-  const lines = [`Filo ${lastSeen} → ${current}`];
-  if (features.length) { lines.push('', 'Novità:'); for (const f of features) lines.push(`• ${f}`); }
-  if (fixes.length) { lines.push('', 'Correzioni:'); for (const f of fixes) lines.push(`• ${f}`); }
-  return lines.join('\n');
+function buildRecapText({ lastSeen, current, punti }) {
+  return [`Filo ${lastSeen} → ${current}`, '', ...punti.map((p) => `• ${p}`)].join('\n');
 }
 
 function flashCopied(btn) {
@@ -132,15 +121,7 @@ function crocettaDelRiquadro(close) {
   return xBtn;
 }
 
-function renderUpdateRecap({ lastSeen, current, notes }, onClose) {
-  // notes è già ordinato dalla più recente: novità in un blocco, correzioni nell'altro.
-  const features = [];
-  const fixes = [];
-  for (const n of notes) {
-    for (const f of (n.features || [])) features.push(f);
-    for (const f of (n.fixes || [])) fixes.push(f);
-  }
-
+function renderUpdateRecap({ lastSeen, current, punti, mese }) {
   const overlay = document.createElement('div');
   overlay.className = 'dash-recap-overlay';
   overlay.id = 'recapOverlay';
@@ -159,7 +140,6 @@ function renderUpdateRecap({ lastSeen, current, notes }, onClose) {
     overlay.remove();
     // Salva la versione corrente come «vista»: il recap non riapparirà fino al prossimo update.
     send({ type: MSG.MARK_UPDATE_SEEN });
-    if (typeof onClose === 'function') { try { onClose(); } catch (_) {} }
   }
   function onKey(e) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
@@ -171,7 +151,7 @@ function renderUpdateRecap({ lastSeen, current, notes }, onClose) {
   header.className = 'dash-recap-header';
   const title = document.createElement('div');
   title.className = 'dash-recap-title';
-  title.textContent = 'Filo si è aggiornato';
+  title.textContent = mese ? `Le novità di ${mese}` : 'Filo si è aggiornato';
   const ver = document.createElement('div');
   ver.className = 'dash-recap-ver';
   ver.id = 'recapVer';
@@ -188,28 +168,14 @@ function renderUpdateRecap({ lastSeen, current, notes }, onClose) {
   bodyEl.className = 'dash-recap-body';
   box.appendChild(bodyEl);
 
-  function section(label, items, kind) {
-    if (!items.length) return;
-    const sec = document.createElement('div');
-    sec.className = `dash-recap-section dash-recap-${kind}`;
-    sec.dataset.kind = kind;
-    const h = document.createElement('div');
-    h.className = 'dash-recap-section-title';
-    h.textContent = label;
-    sec.appendChild(h);
-    const ul = document.createElement('ul');
-    ul.className = 'dash-recap-list';
-    for (const it of items) {
-      const li = document.createElement('li');
-      li.textContent = it;
-      ul.appendChild(li);
-    }
-    sec.appendChild(ul);
-    bodyEl.appendChild(sec);
+  const ul = document.createElement('ul');
+  ul.className = 'dash-recap-list';
+  for (const p of punti) {
+    const li = document.createElement('li');
+    li.textContent = p;
+    ul.appendChild(li);
   }
-  // Novità in alto, correzioni in basso (come da spec).
-  section('Novità', features, 'features');
-  section('Correzioni', fixes, 'fixes');
+  bodyEl.appendChild(ul);
 
   const footer = document.createElement('div');
   footer.className = 'dash-recap-footer';
@@ -219,7 +185,7 @@ function renderUpdateRecap({ lastSeen, current, notes }, onClose) {
   shareBtn.id = 'recapShare';
   const shareIcon = self.SN_ICONS?.share?.(15) || '';
   shareBtn.innerHTML = `${shareIcon}<span>Condividi</span>`;
-  shareBtn.addEventListener('click', () => shareRecap(shareBtn, { lastSeen, current, features, fixes }));
+  shareBtn.addEventListener('click', () => shareRecap(shareBtn, { lastSeen, current, punti }));
   const doneBtn = document.createElement('button');
   doneBtn.type = 'button';
   doneBtn.className = 'dash-recap-btn dash-recap-done';
@@ -296,42 +262,12 @@ async function quandoVisibile() {
     document.addEventListener('visibilitychange', guarda);
   });
 }
-async function chiediRegalo() {
-  await quandoVisibile();
-  let r = null;
-  try { r = await send({ type: MSG.GIFT_NOTICE_CLAIM }); } catch (_) { r = null; }
-  const n = Math.round(Number(r && r.amount) || 0);
-  if (n <= 0 || !window.SN_CONFIRM_UI?.notify) return;
-  await window.SN_CONFIRM_UI.notify({
-    title: 'Crediti in regalo 🎁',
-    text: `Ti sono stati regalati ${n} crediti! Sono già sul tuo saldo.`,
-    okLabel: 'Evviva!',
-  });
-}
-// Il conto OpenRouter che non regge i crediti vivi o il tetto (#820): l'owner lo sa all'avvio senza aprire la sua
-// pagina. Per chi non è owner il main risponde null senza chiedere niente al server.
 function finoAChiusura(id) {
   return new Promise((ok) => {
     if (!document.getElementById(id)) { ok(); return; }
     const obs = new MutationObserver(() => { if (!document.getElementById(id)) { obs.disconnect(); ok(); } });
     obs.observe(document.body, { childList: true, subtree: true });
   });
-}
-async function chiediAllarmeOwner() {
-  await quandoVisibile();
-  // Recap e ringraziamento non tengono la coda fino alla chiusura: si aspetta che se ne vadano, mai sopra di loro.
-  await ricompenseAvvio;
-  await finoAChiusura('recapOverlay');
-  await finoAChiusura('thanksOverlay');
-  let r = null;
-  try { r = await send({ type: MSG.WALLET_OWNER_ALARM_PENDING }); } catch (_) { r = null; }
-  fineAllarmeOwner();
-  const a = r && r.ok && r.alarm;
-  if (!a || !window.SN_CONFIRM_UI?.confirm) return;
-  const apri = await window.SN_CONFIRM_UI.confirm({
-    title: a.title, text: a.text, okLabel: 'Apri Inviti e utenti', cancelLabel: 'Più tardi',
-  });
-  if (apri) send({ type: MSG.OPEN_URL, url: 'filo://manage/manage.html#utenti' });
 }
 async function chiediBenvenuto() {
   await quandoVisibile();
@@ -341,21 +277,175 @@ async function chiediBenvenuto() {
   } catch (_) {}
 }
 function inCodaPopup(fn) {
-  // Benvenuto, regalo e recap si raccontano nella home, non nella chat stretta accanto a una pagina (#2259).
+  // Benvenuto e recap si raccontano nella home, non nella chat stretta accanto a una pagina (#2259).
   if (ACCANTO) return codaPopup;
   codaPopup = codaPopup.then(fn, fn);
   return codaPopup;
 }
 
-// Le segnalazioni di questa installazione risolte (o chiuse) da quando non guardava: si ringrazia e si spiega cosa è
-// cambiato, senza cifre (#3148: le segnalazioni non hanno premi).
-async function maybeShowFeedbackRewards() {
+// Le segnalazioni di questa installazione risolte da quando non guardava.
+async function chiediRisolte() {
   try {
-    let res;
-    try { res = await send({ type: MSG.GET_FEEDBACK_REWARDS }); } catch (_) { return; }
-    if (!res || !res.ok || !Array.isArray(res.rewards) || !res.rewards.length) return;
-    renderFeedbackRewards(res.rewards);
-  } finally { fineRicompenseAvvio(); }
+    const res = await send({ type: MSG.GET_FEEDBACK_REWARDS });
+    return res && res.ok && Array.isArray(res.rewards) ? res.rewards : [];
+  } catch (_) { return []; }
+}
+
+// La fila dell'avvio: prima chi ha segnalato, poi le novità. Le risolte passano dalla rete: se tardano le novità non
+// aspettano, e loro compaiono alla chiusura.
+const ATTESA_RISOLTE_MS = 3000;
+async function raccontaAvvio() {
+  const risolte = chiediRisolte();
+  const subito = await Promise.race([risolte, new Promise((ok) => setTimeout(() => ok(null), ATTESA_RISOLTE_MS))]);
+  const ringrazia = (r) => { if (r.length) renderFeedbackRewards(r); fineRicompenseAvvio(); };
+  if (subito) ringrazia(subito);
+  (async () => {
+    await finoAChiusura('thanksOverlay');
+    await maybeShowUpdateRecap();
+    await finoAChiusura('recapOverlay');
+    if (!subito) ringrazia(await risolte);
+  })().catch(() => {});
+}
+
+// «Non mi convince»: la segnalazione figlia. Prima la strada della Bacheca, che rimette in lavorazione la cosa; dove non
+// si può (niente accesso, già riaperta, senza rete) parte come una segnalazione qualunque, collegata alla madre.
+async function mandaNonConvince(r, testo) {
+  try {
+    const b = await send({ type: MSG.BOARD_REOPEN, id: r.id, text: testo });
+    if (b && b.ok) return { ok: true, partita: true };
+  } catch (_) {}
+  try {
+    const f = await send({
+      type: MSG.SUBMIT_FEEDBACK,
+      payload: { text: `[Riapertura #${r.num || r.id}] ${testo}`, parentId: r.id, url: '', title: '' },
+    });
+    if (f && f.ok) return { ok: true, partita: !f.queued };
+    return { ok: false, error: f && f.frase ? f.error : '' };
+  } catch (_) { return { ok: false }; }
+}
+
+// Una segnalazione che ha scritto Filo per conto dell'utente non è un feedback da ringraziare: era una sua richiesta.
+function titoloRisolte(rewards) {
+  const una = rewards.length === 1;
+  if (rewards.every((r) => r.daFilo)) return una ? avevaChiesto(rewards[0]) : 'Quello che avevi chiesto adesso si può';
+  return una ? 'Grazie! Il tuo feedback è stato risolto' : 'Grazie! I tuoi feedback sono stati risolti';
+}
+function avevaChiesto(r) { return r.name ? `Avevi chiesto «${r.name}»: adesso si può` : 'Quello che avevi chiesto adesso si può'; }
+
+// Una voce del riquadro: la segnalazione, cosa è cambiato, «Provalo» e «Non mi convince».
+function voceRisolta(r, { sola, cambiata, finita }) {
+  const item = document.createElement('div');
+  item.className = 'dash-thanks-item';
+
+  // Da sola e scritta da Filo, la sua frase è già il titolo del riquadro.
+  const testata = !r.daFilo ? (r.name || 'Feedback risolto') : (sola ? '' : avevaChiesto(r));
+  if (testata) {
+    const name = document.createElement('div');
+    name.className = 'dash-thanks-item-title';
+    if (r.num && !r.daFilo) {
+      const num = document.createElement('span');
+      num.textContent = `#${r.num}`;
+      num.title = r.name || '';
+      name.append(num, ' ');
+    }
+    name.append(testata);
+    item.appendChild(name);
+  }
+
+  const expl = document.createElement('div');
+  expl.className = 'dash-thanks-item-body';
+  expl.textContent = String(r.explanation || '').trim() || 'È stato sistemato: provalo e dicci com’è andata.';
+  item.appendChild(expl);
+
+  const tasto = (testo, classe, fai) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `dash-recap-btn ${classe}`;
+    b.textContent = testo;
+    b.addEventListener('click', fai);
+    return b;
+  };
+  const azioni = document.createElement('div');
+  azioni.className = 'dash-thanks-azioni';
+  item.appendChild(azioni);
+
+  const campo = document.createElement('textarea');
+  campo.className = 'dash-thanks-campo';
+  campo.rows = 3;
+  campo.maxLength = 2000;
+  campo.placeholder = 'Cosa non va?';
+  campo.setAttribute('aria-label', 'Cosa non va?');
+  const errore = document.createElement('div');
+  errore.className = 'dash-thanks-errore';
+  errore.setAttribute('role', 'alert');
+
+  function riposo() {
+    campo.remove();
+    errore.remove();
+    azioni.replaceChildren(tasto('Non mi convince', 'dash-thanks-no', scrivi));
+    if (r.prova) {
+      azioni.append(tasto('Provalo', 'dash-recap-done dash-thanks-prova', () => {
+        send({ type: MSG.OPEN_URL, url: r.prova });
+        item.remove();
+        finita();
+      }));
+    }
+    cambiata();
+  }
+  function scrivi() {
+    errore.textContent = '';
+    azioni.before(campo, errore);
+    const annulla = tasto('Annulla', 'dash-thanks-no', riposo);
+    const invia = tasto('Invia', 'dash-recap-done dash-thanks-invia', manda);
+    azioni.replaceChildren(annulla, invia);
+    cambiata();
+    campo.focus();
+    async function manda() {
+      const testo = campo.value.trim();
+      if (!testo) { errore.textContent = 'Scrivi cosa non va.'; campo.focus(); return; }
+      errore.textContent = '';
+      for (const x of [campo, annulla, invia]) x.disabled = true;
+      invia.textContent = 'Invio…';
+      const esito = await mandaNonConvince(r, testo);
+      if (!esito.ok) {
+        for (const x of [campo, annulla, invia]) x.disabled = false;
+        invia.textContent = 'Invia';
+        errore.textContent = esito.error || 'Non è partita. Riprova: il testo è ancora qui.';
+        return;
+      }
+      campo.remove();
+      errore.remove();
+      azioni.remove();
+      const madre = r.num ? `alla #${r.num}` : 'a questa';
+      expl.setAttribute('role', 'status');
+      expl.textContent = esito.partita ? `Inviata, collegata ${madre}.` : `Parte appena c’è rete, collegata ${madre}.`;
+      cambiata();
+    }
+  }
+  campo.addEventListener('input', () => { errore.textContent = ''; });
+  campo.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    azioni.querySelector('.dash-thanks-invia')?.click();
+  });
+  riposo();
+
+  item.apriMenu = (x, y) => self.SN_DASH_CARTE?.apriMenu?.(x, y, [
+    {
+      etichetta: 'Apri la segnalazione',
+      fai: () => send({
+        type: MSG.OPEN_URL,
+        url: `filo://board/board.html#${/^\d+$/.test(r.num || '') ? `segnalazione=${r.num}` : 'segnalazioni'}`,
+      }),
+    },
+    {
+      etichetta: 'Copia',
+      fai: () => navigator.clipboard.writeText([
+        r.daFilo ? avevaChiesto(r) : `${r.num ? `#${r.num} ` : ''}${r.name || ''}`.trim(), expl.textContent,
+      ].filter(Boolean).join('\n')).catch(() => {}),
+    },
+  ]);
+  return item;
 }
 
 function renderFeedbackRewards(rewards) {
@@ -366,8 +456,7 @@ function renderFeedbackRewards(rewards) {
   box.className = 'dash-recap-box dash-thanks-box';
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
-  const nessunaRisolta = rewards.every((r) => r.status === 'closed');
-  box.setAttribute('aria-label', nessunaRisolta ? 'Feedback chiuso' : 'Feedback risolto');
+  box.setAttribute('aria-label', 'Feedback risolto');
   overlay.appendChild(box);
 
   let settled = false;
@@ -377,21 +466,32 @@ function renderFeedbackRewards(rewards) {
     document.removeEventListener('keydown', onKey, true);
     overlay.remove();
   }
+  // Esc e il clic fuori scappano di mano: con un testo scritto a metà non chiudono, lo fa la X.
+  function chiudiSeVuoto() {
+    const scritto = [...overlay.querySelectorAll('.dash-thanks-campo')].find((c) => c.value.trim());
+    if (scritto) scritto.focus();
+    else close();
+  }
+  // Il menu del tasto destro sta in uno strato fuori da questo documento, e a questo punto può averlo già chiuso lui.
+  const presoDalMenu = (e) => e.defaultPrevented || !!self.SN_MENU?.isOpen?.() || !!document.querySelector('.dash-menu');
   function onKey(e) {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key !== 'Escape' || presoDalMenu(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    chiudiSeVuoto();
   }
   document.addEventListener('keydown', onKey, true);
-  overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });
+  overlay.addEventListener('mousedown', (e) => {
+    if (e.target !== overlay || presoDalMenu(e)) return;
+    e.preventDefault();
+    chiudiSeVuoto();
+  });
 
   const header = document.createElement('div');
-  header.className = 'dash-recap-header dash-thanks-header';
+  header.className = 'dash-recap-header';
   const title = document.createElement('div');
   title.className = 'dash-recap-title';
-  // Una segnalazione archiviata o doppia è chiusa, non risolta (#816).
-  const tuttiRisolti = rewards.every((r) => r.status !== 'closed');
-  title.textContent = rewards.length > 1
-    ? (tuttiRisolti ? 'Grazie! I tuoi feedback sono stati risolti' : 'Grazie! I tuoi feedback sono stati chiusi')
-    : (tuttiRisolti ? 'Grazie! Il tuo feedback è stato risolto' : 'Grazie! Il tuo feedback è stato chiuso');
+  title.textContent = titoloRisolte(rewards);
   header.appendChild(title);
   box.appendChild(header);
 
@@ -401,41 +501,33 @@ function renderFeedbackRewards(rewards) {
   bodyEl.className = 'dash-recap-body dash-thanks-body';
   box.appendChild(bodyEl);
 
-  for (const r of rewards) {
-    const item = document.createElement('div');
-    item.className = 'dash-thanks-item';
-
-    const head = document.createElement('div');
-    head.className = 'dash-thanks-item-head';
-    const name = document.createElement('div');
-    name.className = 'dash-thanks-item-title';
-    const numTxt = r.num ? `#${r.num} ` : '';
-    name.textContent = `${numTxt}${r.name || 'Feedback risolto'}`;
-    head.appendChild(name);
-    item.appendChild(head);
-
-    const expl = document.createElement('div');
-    expl.className = 'dash-thanks-item-body';
-    expl.textContent = (r.explanation && String(r.explanation).trim())
-      || (r.status === 'closed' ? 'L’abbiamo chiuso senza modifiche.' : 'È stato sistemato: provalo e dicci com’è andata.');
-    item.appendChild(expl);
-
-    bodyEl.appendChild(item);
-  }
-
   const footer = document.createElement('div');
   footer.className = 'dash-recap-footer';
   const doneBtn = document.createElement('button');
   doneBtn.type = 'button';
   doneBtn.className = 'dash-recap-btn dash-recap-done';
-  // Archiviate e doppioni soltanto: il congedo non festeggia.
-  doneBtn.textContent = nessunaRisolta ? 'Va bene' : 'Fantastico!';
+  doneBtn.textContent = 'Fatto';
   doneBtn.addEventListener('click', close);
   footer.append(doneBtn);
+
+  // Un tasto pieno per volta: dove c'è «Provalo» o «Invia» il congedo è la X.
+  const cambiata = () => { footer.hidden = !!bodyEl.querySelector('.dash-recap-done'); };
+  const finita = () => { if (bodyEl.children.length) cambiata(); else close(); };
+  for (const r of rewards) bodyEl.appendChild(voceRisolta(r, { sola: rewards.length === 1, cambiata, finita }));
+  cambiata();
   box.appendChild(footer);
 
+  box.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('textarea')) return;
+    const item = e.target.closest('.dash-thanks-item') || (bodyEl.children.length === 1 ? bodyEl.firstElementChild : null);
+    if (!item) return;
+    e.preventDefault();
+    e.stopPropagation();
+    item.apriMenu(e.clientX, e.clientY);
+  });
+
   document.body.appendChild(overlay);
-  doneBtn.focus();
+  (footer.hidden ? bodyEl.querySelector('.dash-recap-done') : doneBtn).focus();
 }
 
 // Aperta dal tasto destro sull'avviso di un sito pericoloso (#813.5): la domanda su quel sito parte da sola, il falso

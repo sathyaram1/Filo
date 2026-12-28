@@ -195,7 +195,9 @@ test('#3536 col comando vero: la correzione fermata dal limite esce con 3 e dice
 });
 
 test('un rifiuto, il commit che GitHub non trova o un collegamento rifiutato non aspettano: l\'esito si sa', async () => {
-  for (const risposta of [{ status: 409, body: { ok: false, reason: 'commit_assente', detail: 'GitHub non trova il commit' } }, { status: 401, body: { ok: false, reason: 'illegal_transition' } }, rifiutato('ECONNREFUSED')]) {
+  // L'errore vero di fetch: il «server giù» delle prove che lanciano il comando sta su queste porte (#3100).
+  const vietate = await Promise.all([1, 9].map((p) => fetch(`http://127.0.0.1:${p}/`).then(() => null, (e) => e)));
+  for (const risposta of [{ status: 409, body: { ok: false, reason: 'commit_assente', detail: 'GitHub non trova il commit' } }, { status: 401, body: { ok: false, reason: 'illegal_transition' } }, rifiutato('ECONNREFUSED'), ...vietate]) {
     pause.length = 0;
     const f = fetchFinto([risposta]);
     const r = await deliver('biglietto', 'verdict', { critique: 'x' }, opts(f));

@@ -4,7 +4,8 @@
 
 Una volta al giorno, a utente fermo, un modello rilegge la giornata (#3450). Il
 meccanismo è uno solo e cresce per **argomenti**: un argomento nuovo è un file in
-`src/argomenti/<id>.txt`, non codice.
+`src/argomenti/<id>.txt`, non codice. Quelli che scrive l'utente sono i
+[compiti ricorrenti](i-compiti-ricorrenti-tornano-solo-col-nuovo.md).
 
 ```
 titolo: come lo legge l'utente in Preferenze

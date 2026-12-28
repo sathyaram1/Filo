@@ -37,6 +37,11 @@ const ICON_PATHS = {
     '<path d="M11 17h9"/>' +
     '<circle cx="9" cy="17" r="2"/>',
 
+  // COPIA di `key` in src/shared/icons.js. Voce «Password» del menu Impostazioni.
+  key:
+    '<circle cx="8" cy="15" r="4"/>' +
+    '<path d="M10.8 12.2L20 3"/><path d="M16.5 6.5l2.5 2.5"/><path d="M14 9l2 2"/>',
+
   lock:
     '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
     '<path d="M8 11V8a4 4 0 0 1 8 0v3"/>',

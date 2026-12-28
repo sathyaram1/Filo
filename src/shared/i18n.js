@@ -416,6 +416,8 @@
       'Da questa pagina sono partiti più di %s controlli dei link in un minuto. Li fermo per un minuto: i link si aprono lo stesso, appena li clicchi.',
     toast_tetto_traduzione:
       'Da questa pagina sono partite da sole più di %s richieste di traduzione in un minuto. Le fermo: per tradurre il resto premi Traduci nella barra laterale.',
+    toast_tetto_schede:
+      'Questa pagina ha aperto più di %s siti diversi in un minuto. Per un minuto non controllo se le sue schede sono pubblicità: si aprono tutte.',
     toast_pasted_image: 'Immagine incollata',
     toast_image_saved: 'Immagine salvata',
     toast_image_save_failed: 'Non sono riuscito a salvare l\'immagine',
@@ -501,6 +503,8 @@
     options_action_commenti_riassunto: 'Riassunto di tutti i commenti di una pagina',
     options_action_describe_image: 'Descrizione immagini (cronologia incolla, finestre guardate dalla chat)',
     options_action_transcribe_image: 'Trascrizione (OCR) di una regione dello schermo',
+    options_action_photo_data: 'Foto: dati personali da coprire',
+    options_action_photo_edit: 'Foto: modifiche a parole',
     options_action_transcribe_audio: 'Dettatura (trascrizione audio dal microfono)',
     options_action_dictation_cleanup: 'Dettatura ripulita (toglie le esitazioni, scrive giusti i tuoi nomi)',
     options_action_tts: 'Lettura ad alta voce (sintesi vocale)',
@@ -574,9 +578,12 @@
     options_action_bluetooth_device: 'Icona e nome dei dispositivi Bluetooth (una volta per dispositivo)',
     options_action_wifi_network: 'Icona e nome delle reti Wi-Fi (una volta per rete)',
     options_action_riflessione: 'Riflessione sulla giornata (una volta al giorno)',
+    options_action_compito_ricorrente: `Compiti ricorrenti e cerca bonus${global.SN_CONST ? ` (circa ${global.SN_CONST.COMPITO_CHIAMATE} chiamate a giro)` : ''}`,
+    options_action_battery_advice: 'Suggerimento dell\'app Batteria (ad app aperta, al più ogni 5 minuti)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
     options_action_image_gen: 'Immagini create in chat (un modello che disegna)',
     options_action_prefetch_link_judge: 'Link che fanno un\'azione, da non precaricare (una volta per link)',
+    options_action_page_tab_judge: 'Schede aperte dalle pagine: volute o pubblicità (una volta per coppia di siti)',
     // Elenco (di sola lettura) degli altri punti in cui Filo usa un modello:
     // quelli che girano sui server di Filo e quelli che un modello non lo usano.
     options_h_model_usage: 'Dove altro Filo usa un modello',
@@ -639,20 +646,6 @@
     admin_defaults_excluded_kind_producer: 'Produce i modelli',
     admin_defaults_excluded_kind_unreliable: 'Serve male',
     admin_defaults_excluded_note: 'Nota (quando, cosa è successo)',
-    // Chi ha servito le ultime richieste dei crediti (#542)
-    admin_defaults_servito_attesa: 'Leggo chi ha servito le ultime richieste…',
-    admin_defaults_servito_ultime: 'Chi ha servito le ultime %s richieste pagate coi crediti di Filo, dal %s:',
-    admin_defaults_servito_tutte: 'Chi ha servito le %s richieste pagate coi crediti di Filo, dal %s:',
-    admin_defaults_servito_vuoto: 'Nessuna richiesta pagata coi crediti di Filo per ora: qui comparirà chi le serve.',
-    admin_defaults_servito_errore: 'Non riesco a leggere chi ha servito le ultime richieste (%s).',
-    admin_defaults_servito_nessuna_risposta: 'nessuna risposta',
-    admin_defaults_servito_non_detto: 'non detto',
-    admin_defaults_servito_non_owner: 'il server non ti riconosce come owner, rifai l’accesso',
-    admin_defaults_servito_guasto: 'il server ha dato un errore',
-    admin_defaults_servito_riprova: 'Riprova',
-    admin_defaults_servito_rileggi: 'Rileggi dal server',
-    admin_defaults_servito_escludi: 'Escludi %s',
-    admin_defaults_servito_escludi_titolo: 'Lo aggiunge alla lista qui sopra: vale dopo il salvataggio',
     // Pagine delicate (#1004)
     admin_defaults_delicate: 'Pagine delicate',
     admin_defaults_delicate_desc:
@@ -1172,7 +1165,7 @@
     history_timing: 'ragiona %s · scrive %s · fine %s',
     history_timing_title: 'Dalla partenza della richiesta: primo pezzo di ragionamento, prima parola (o prima azione), fine della risposta.',
     history_timing_prep: 'prepara %s · ',
-    history_timing_prep_title: 'Prima della richiesta il turno ha aspettato %s, di cui stato del computer %s e saldo %s.',
+    history_timing_prep_title: 'Prima della richiesta il turno ha aspettato %s, di cui stato del computer %s e limite della settimana %s.',
     history_clear_confirm: 'Cancellare definitivamente tutta la cronologia AI?',
     history_empty: 'Nessuna interazione AI registrata.',
     history_no_results: 'Nessun risultato per la ricerca.',

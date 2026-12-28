@@ -3,7 +3,7 @@
 // COSA DEVE ESSERE VERO
 //   1. Un controllo bocciato (L4) o una fusione ferma (L5) sta in «Aspettano» col segno e i colori di sempre, anche se
 //      il feedback porta ancora i segni della regola di prima (`attesaManutentore`, `delManutentore`).
-//   2. Un fidato aperto dal manutentore offre «Segna fidato», e il clic manda al server il sì dell'owner.
+//   2. Un fidato aperto dal manutentore è fidato come gli altri: il tasto lo dice, e un clic toglie la fiducia (#3978).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
@@ -44,7 +44,7 @@ async function apri(page) {
       const t = msg && msg.type;
       if (t === 'auth_status') return { ok: true, signedIn: true, isAdmin: true, profile: null };
       if (t === 'merge_approvals_get') return { ok: true, pending, failed: [], recent: [], preapproved: [], ttlMs: 1 };
-      if (t === 'fiducia_segna') { window.__chiamate.push(msg); return { ok: true, fiducia: 'fidato', gia: true }; }
+      if (t === 'fiducia_segna') { window.__chiamate.push(msg); return { ok: true, fiducia: msg.fidato === false ? 'non_fidato' : 'fidato' }; }
       if (t === 'feedback_update' || t === 'feedback_reevaluate') return { ok: true, outcome: 'noop' };
       return orig(msg);
     };
@@ -78,24 +78,17 @@ test('un L4 o un L5 fermo sta in «Aspettano» come gli altri: nessuna etichetta
   await page.screenshot({ path: 'tests/.shots/manage-attesa-manutentore-fila.png' });
 });
 
-test('un fidato aperto dal manutentore offre «Segna fidato», e il clic chiede il sì al server', async ({ openTab }) => {
+test('un fidato aperto dal manutentore è già «Fidato», e il clic toglie la fiducia', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await apriScheda(page, 'queue');
   await riga(page, DEL_MANUTENTORE).click();
   const btn = page.locator('#mgFiduciaBtn');
   await expect(btn).toBeVisible();
-  await expect(btn).toHaveText('🤝 Segna fidato');
-  await expect(btn).toHaveAttribute('aria-pressed', 'false');
-  await expect(btn).toHaveAttribute('title', /l’ha aperto il manutentore.*li decide la regola del server/);
-  await btn.click();
-  await expect.poll(() => page.evaluate(() => window.__chiamate)).toEqual([{ type: 'fiducia_segna', feedbackId: DEL_MANUTENTORE._id }]);
-  // Fatto il sì, il tasto dice che è fidato (da te): un clic lo toglierebbe.
   await expect(btn).toHaveText('🤝 Fidato');
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
-
-  // Su un fidato dall'owner il tasto resta quello di sempre.
-  await apriScheda(page, 'waiting');
-  await riga(page, L4_SENZA).click();
-  await expect(btn).toHaveText('🤝 Fidato');
+  await page.screenshot({ path: 'tests/.shots/manage-attesa-manutentore-fidato.png' });
+  await btn.click();
+  await expect.poll(() => page.evaluate(() => window.__chiamate)).toEqual([{ type: 'fiducia_segna', feedbackId: DEL_MANUTENTORE._id, fidato: false }]);
+  await expect(btn).toHaveAttribute('aria-pressed', 'false');
 });

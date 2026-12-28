@@ -231,7 +231,7 @@ function avvisaUnaVolta(chiave, testo) {
 }
 
 // Un guasto di configurazione (nessun modello, nessun host ammesso) non passa da un sito all'altro: si riprova più tardi.
-const GUASTI_DI_CONFIGURAZIONE = new Set(['NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST', 'NO_API_KEY']);
+const { GUASTI_DI_CONFIGURAZIONE } = require('./giudiziRicordati');
 const RIPROVA_CONFIGURAZIONE_MS = 30 * 60 * 1000;
 let fermoFino = 0;
 

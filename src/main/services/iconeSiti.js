@@ -107,7 +107,7 @@ function crea({
     const giro = (async () => {
       await turno();
       try {
-        const r = await iconaPer(ses, [`${sito.origine}/favicon.ico`], { cookie: false });
+        const r = await iconaPer(ses, [`${sito.origine}/favicon.ico`], { cookie: false, pagina: `${sito.origine}/` });
         let dato = r.dato || '';
         // Dopo un guasto passeggero la home letta potrebbe essere quella di un portale: si riprova al giro dopo.
         if (!dato && !r.passeggero) dato = (await dallaHome(ses, `${sito.origine}/`)).dato;

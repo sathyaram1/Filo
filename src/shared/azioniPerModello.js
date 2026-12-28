@@ -16,6 +16,7 @@
     ANNULLA_CAMBIO: ['_fraseCambio'],
     BLUETOOTH: ['_nomeSistema', '_nomeMostrato'],
     WIFI: ['_nomeSistema'],
+    BATTERIA: ['_nomeSistema'],
     APRI_SALVATA: ['_titolo'],
     TOGLI_SALVATA: ['_titolo'],
     RIAPRI_SCHEDA: ['_titolo'],
@@ -56,7 +57,8 @@
       if (!voci.includes(s)) voci.push(s);
       return `voce ${voci.indexOf(s) + 1}`;
     };
-    const copia = { ...action };
+    if (!global.SN_RIQUADRO_ALTRA_APP && typeof require === 'function') require('./riquadroAltraApp.js');
+    const copia = { ...global.SN_RIQUADRO_ALTRA_APP.senzaAppunti(action) };
     for (const campo of ['_targets', ...(CAMPI_SALVATI[tipo] || [])]) {
       const v = action && action[campo];
       if (Array.isArray(v)) copia[campo] = v.map(voce);

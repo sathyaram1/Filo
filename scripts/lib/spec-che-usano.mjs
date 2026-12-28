@@ -1,14 +1,168 @@
-// Gli spec che usano un modulo cambiato, seguendo import, require e i percorsi passati a join/resolve (#2551): un aiuto
-// dei test non porta il nome di nessuno spec, e la regola del nome non lo vedeva. Non decide da solo quanti spec
-// lanciare oltre la soglia: li elenca. Regole: tests/unit/specCheUsano.test.mjs.
+// Quali spec lancia finish:check per i file cambiati: quelli dell'area per nome, e quelli che usano il modulo seguendo
+// import, require e i percorsi passati a join/resolve (#2551). Un'area oltre la soglia non parte intera (#4168): la prova
+// main. Regole: tests/unit/specCheUsano.test.mjs e finishLocal.test.mjs.
 
 import { execFileSync } from './lanci-nascosti.cjs';
 import { readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { dirname, join, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cambiatiSoloNeiCommenti } from './solo-commenti.mjs';
 
-// Oggi l'aiuto condiviso più largo (il menu contestuale) arriva a 138 spec, i sei universali (fixture, percorsi…) a
-// più di 720: oltre la soglia la scelta sarebbe la suite intera, che gira su main a ogni fusione.
-export const SOGLIA_SPEC_DI_UN_MODULO = 200;
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// Per file cambiato, contando insieme nome e uso. A 20-30 secondi l'uno, 25 spec sono una decina di minuti; le aree più larghe (103 spec manage-*, 37 dashboard-*) arrivavano all'ora, pagata da chi scrive, corregge e verifica.
+export const SOGLIA_AREA = 25;
+
+// Le prove nell'app di una decisione presa in un file col nome di un altro: per nome restavano fuori, e una modifica a
+// cosa chiede un livello arrivava rossa su main (#600.1 il registro, #600.2 il punto del main, #600.3 comandi e link).
+// Un file che prende più decisioni porta l'unione dei loro gruppi (#600.4). Partono sempre, anche in un'area larga.
+const PROVE_AUTONOMIA = ['autonomia', 'filo-action-levels'];
+const PROVE_COMANDI = ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'];
+const PROVE_ESFILTRAZIONE = ['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'];
+const unione = (...gruppi) => [...new Set(gruppi.flat())];
+// Il registro delle azioni e i suoi pezzi (#3521): un livello può cambiare in ognuno.
+const PEZZI_DEL_REGISTRO = ['', 'Comuni', 'Fonti', 'Siti', 'File', 'Tempo', 'Memoria', 'Impostazioni', 'Schede', 'Terminale', 'Home', 'Sistema', 'Turno'];
+export const PROVE_DI_CHI_DECIDE = new Map([
+  ...PEZZI_DEL_REGISTRO.map((p) => [`src/shared/actionLevels${p}.js`, unione(PROVE_AUTONOMIA, PROVE_COMANDI)]),
+  ['src/shared/autonomia.js', PROVE_AUTONOMIA],
+  // #811 — il consiglio rifà la decisione a un altro livello: porta le prove dell'autonomia e le sue.
+  ['src/shared/consiglioAutonomia.js', unione(PROVE_AUTONOMIA, ['autonomia-dalla-chat'])],
+  ['src/main/services/consiglioAutonomia.js', ['autonomia-dalla-chat']],
+  ['src/main/services/handlers.js', unione(PROVE_AUTONOMIA, PROVE_ESFILTRAZIONE)],
+  ['src/main/services/autonomiaFonti.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
+  ['src/shared/cmdClassify.js', PROVE_COMANDI],
+  ['src/shared/cmdBase.js', PROVE_COMANDI],
+  ['src/shared/cmdGruppi.js', PROVE_COMANDI],
+  ['src/shared/cmdGit.js', PROVE_COMANDI],
+  ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
+  ['src/shared/cmdDestinazioni.js', PROVE_COMANDI],
+  ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
+  ['src/shared/cmdPacchetti.js', PROVE_COMANDI],
+  ['src/shared/cmdCosto.js', PROVE_COMANDI],
+  ['src/shared/cmdPorte.js', PROVE_COMANDI],
+  ['src/main/services/terminaleFiducia.js', PROVE_COMANDI],
+  ['src/shared/cmdUscita.js', PROVE_COMANDI],
+  ['src/shared/cmdRigaDiRete.js', PROVE_COMANDI],
+  ['src/shared/cmdParoleIncerte.js', PROVE_COMANDI],
+  ['src/shared/cmdTestiRete.js', PROVE_COMANDI],
+  ['src/shared/cmdDatiFilo.js', PROVE_COMANDI],
+  ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
+  ['src/shared/contestoAzioni.js', PROVE_ESFILTRAZIONE],
+  // #783 — da dove viene il testo scritto in un'altra applicazione, e il riquadro che lo dice.
+  ['src/shared/scritturaAltraApp.js', unione(PROVE_ESFILTRAZIONE, ['usa-computer'])],
+  ['src/shared/riquadroAltraApp.js', unione(PROVE_AUTONOMIA, ['usa-computer'])],
+  ['src/shared/indirizziDelComando.js', unione(PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/shared/cmdOpzioniRete.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/shared/cmdPezzi.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/main/services/datiFilo.js', unione(PROVE_COMANDI, ['cerca-documenti'])],
+  ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/homeDashboard.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/ai.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/filo.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/misc.js', PROVE_ESFILTRAZIONE],
+]);
+
+const senzaEstensione = (t) => String(t).replace(/\\/g, '/').replace(/\.spec\.mjs$/, '');
+
+/** Le parole al singolare possibile, italiano o inglese (`riquadri` → riquadro, riquadre; `cookies` → cookie). PURA. */
+function singolari(parola) {
+  const forme = new Set([parola]);
+  if (parola.length < 4) return [...forme];
+  if (/[cg]hi$/.test(parola)) forme.add(`${parola.slice(0, -2)}o`);
+  else if (/[cg]he$/.test(parola)) forme.add(`${parola.slice(0, -2)}a`);
+  else if (parola.endsWith('i')) { forme.add(`${parola.slice(0, -1)}o`); forme.add(`${parola.slice(0, -1)}e`); }
+  else if (parola.endsWith('e')) forme.add(`${parola.slice(0, -1)}a`);
+  else if (parola.endsWith('s')) forme.add(parola.slice(0, -1));
+  return [...forme];
+}
+
+/** Se le parole dello spec (già in forme singolari) contengono di seguito quelle del nome composto. PURA. */
+function contieneParole(parole, composta) {
+  for (let i = 0; i + composta.length <= parole.length; i++) {
+    if (composta.every((forme, j) => parole[i + j].some((f) => forme.has(f)))) return true;
+  }
+  return false;
+}
+
+/**
+ * Come si riconosce uno spec (`tests/<nome>`) che porta il nome `nome` di un file o di una cartella. Gli spec nominano
+ * una funzione, non un modulo: vale il nome intero e chi comincia con lui (e col singolare: `tabs` → `tab-*`). Un nome
+ * composto si cerca anche DENTRO, parola per parola e nei due numeri (#3012: `riquadriRotti.js` →
+ * `cookies-riquadro-rotto`), e con `prima` la sua prima parola è un'area (`editorNotes` → `editor-*`). PURA.
+ */
+function riconosce(nome, { prima = true } = {}) {
+  const kebab = nome.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const parole = kebab.split('-');
+  const aree = new Set([nome.toLowerCase(), kebab]);
+  if (prima && parole.length > 1 && parole[0].length >= 4) aree.add(parole[0]);
+  const prefissi = [...aree].flatMap((a) => {
+    const singolare = a.replace(/s$/, '');
+    return [`${a}-`, `${a}s-`, ...(singolare.length >= 3 && singolare !== a ? [`${singolare}-`] : [])];
+  });
+  // Con una parola corta (`di`, `to`) il nome non è più specifico, e sceglierebbe spec di altre funzioni.
+  const testa = parole.slice(0, 2);
+  const composta = testa.length === 2 && testa.every((p) => p.length >= 3) ? testa.map((p) => new Set(singolari(p))) : null;
+  return (spec) => {
+    const s = spec.replace(/^tests\//, '');
+    return aree.has(s) || prefissi.some((p) => s.startsWith(p)) || (!!composta && contieneParole(s.split('-').map(singolari), composta));
+  };
+}
+
+/** I nomi d'area di un file di src: la cartella (pagina, handler, servizio con la sua) e il file, ovunque stia. PURA. */
+function nomiDiArea(f) {
+  const dove = [
+    /^src\/pages\/([^/]+)\//,
+    /^src\/(?:shared|content|renderer|main)\/([^/.]+)/,
+    /^src\/main\/services\/(?:handlers|providers)\/([^/.]+)/,
+    /^src\/main\/services\/(?!handlers\/|providers\/)([^/.]+)\//,
+    /^src\/(?:[^/]+\/)*([^/.]+)\.[^/]+$/,
+  ];
+  return [...new Set(dove.map((r) => f.match(r)?.[1]).filter(Boolean))];
+}
+
+/**
+ * Di un'area larga, gli spec che nominano il file: `manageFila.js` → `manage-fila*`, `dashboard.chat.js` →
+ * `dashboard-chat*`, `decks/pausa.js` → anche `decks-pausa*`. Un file col nome dell'area la riprenderebbe intera: di lui
+ * resta il solo spec omonimo. PURA.
+ */
+function cheNominano(f, area, soglia) {
+  const nome = posix.basename(f).replace(/\.[^.]+$/, '').replace(/\./g, '-');
+  const nomi = [nome, `${posix.basename(posix.dirname(f))}-${nome}`];
+  const chi = nomi.map((n) => riconosce(n, { prima: false }));
+  const trovati = area.filter((s) => chi.some((r) => r(s)));
+  return trovati.length > soglia ? trovati.filter((s) => s === `tests/${nome.toLowerCase()}`) : trovati;
+}
+
+/**
+ * Gli spec che un file porta sempre, anche in un'area larga: lui stesso se è uno spec, e PROVE_DI_CHI_DECIDE (per nome
+ * esatto: come area, `filo-action-levels` si porterebbe dietro tutti gli spec `filo-*`). Le prove dei giri no, si
+ * lanciano per numero: un ramo che ne sposta qualcuna ne trascinerebbe centinaia. PURA.
+ */
+function sempre(f) {
+  return [
+    ...(/^tests\/(?!verifica\/).*\.spec\.mjs$/.test(f) ? [senzaEstensione(f)] : []),
+    ...(PROVE_DI_CHI_DECIDE.get(f) || []).map((p) => `tests/${p}`),
+  ];
+}
+
+/**
+ * Gli spec dei file cambiati per nome, senza soglia: quelli dell'area e quelli che partono sempre. Senza l'elenco dei
+ * tracciati si risponde coi soli nomi esatti, e filtra chi chiama. PURA.
+ */
+export function specsForChangedFiles(changed, tracked) {
+  const specs = new Set();
+  const tracciati = new Set((Array.isArray(tracked) ? tracked : []).map(senzaEstensione));
+  const elenco = [...tracciati].filter((s) => /^tests\/[^/]+$/.test(s));
+  for (const f of new Set(Array.isArray(changed) ? changed : [])) {
+    const nomi = nomiDiArea(f);
+    for (const s of sempre(f)) if (!elenco.length || tracciati.has(s) || f.startsWith(s)) specs.add(s);
+    if (!elenco.length) { for (const n of nomi) specs.add(`tests/${n.toLowerCase()}`); continue; }
+    const chi = nomi.map((n) => riconosce(n));
+    for (const s of elenco) if (chi.some((r) => r(s))) specs.add(s);
+  }
+  return [...specs];
+}
 
 const JS = /\.(?:m|c)?js$/;
 const SPEC = /^tests\/[^/]+\.spec\.mjs$/;
@@ -44,9 +198,9 @@ export function riferimenti(file, testo, esiste) {
 
 /**
  * Per ogni file di `changed`, gli spec (tests/<nome>, senza estensione) che lo raggiungono di rimando in rimando, fra i
- * sorgenti dati (Map percorso → testo). Chi supera la soglia finisce in `troppoLarghi` col suo conto. PURA.
+ * sorgenti dati (Map percorso → testo). PURA. → Map file → spec
  */
-export function specCheUsano(changed, sorgenti, { soglia = SOGLIA_SPEC_DI_UN_MODULO } = {}) {
+export function specCheUsano(changed, sorgenti) {
   const esiste = (p) => sorgenti.has(p);
   const rimandi = new Map();
   for (const [f, testo] of sorgenti) rimandi.set(f, riferimenti(f, testo, esiste));
@@ -67,14 +221,31 @@ export function specCheUsano(changed, sorgenti, { soglia = SOGLIA_SPEC_DI_UN_MOD
       usatoDa.get(d).push(spec.replace(/\.spec\.mjs$/, ''));
     }
   }
+  return new Map([...new Set(changed)].map((f) => [f, usatoDa.get(f) || []]));
+}
+
+/**
+ * La scelta: per ogni file cambiato gli spec che porta per nome o per uso, fra i tracciati. Se sono più di `soglia` ne
+ * partono solo quelli che partono sempre e quelli che nominano il file; un altro file cambiato può comunque sceglierne
+ * altri. PURA. → { specs, troppoLarghi: [{ file, spec, lanciati }], lasciati }: quanti spec ha il file e quanti ne
+ * partono, e quanti in tutto restano a main.
+ */
+export function scegliSpec({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
+  const vivi = new Set(tracked.map(senzaEstensione));
+  const perUso = specCheUsano(changed, sorgenti);
   const specs = new Set();
-  const troppoLarghi = [];
-  for (const f of new Set(Array.isArray(changed) ? changed : [])) {
-    const chi = usatoDa.get(f) || [];
-    if (chi.length > soglia) troppoLarghi.push({ file: f, spec: chi.length });
-    else for (const s of chi) specs.add(s);
+  const larghe = new Map();
+  for (const [f, uso] of perUso) {
+    const area = [...new Set([...specsForChangedFiles([f], tracked), ...uso])].filter((s) => vivi.has(s));
+    const larga = area.length > soglia;
+    if (larga) larghe.set(f, area);
+    for (const s of larga ? [...sempre(f), ...cheNominano(f, area, soglia)] : area) if (vivi.has(s)) specs.add(s);
   }
-  return { specs: [...specs], troppoLarghi };
+  return {
+    specs: [...specs],
+    troppoLarghi: [...larghe].map(([file, area]) => ({ file, spec: area.length, lanciati: area.filter((s) => specs.has(s)).length })),
+    lasciati: [...new Set([...larghe.values()].flat())].filter((s) => !specs.has(s)).length,
+  };
 }
 
 /** I sorgenti JS tracciati in `root` dove un rimando può passare: i test, gli script e l'app. */
@@ -89,4 +260,44 @@ export function leggiSorgenti(root) {
     try { sorgenti.set(f, readFileSync(join(root, f), 'utf8')); } catch { /* tolto dall'albero ma ancora nell'indice */ }
   }
   return sorgenti;
+}
+
+/**
+ * La scelta di scegliSpec sull'albero `root`, con in più i file che non scelgono perché cambiano solo nei commenti.
+ */
+export function specDellaScelta({ changed, base, root = ROOT }) {
+  // `ls-files` e filtro in memoria: `--error-unmatch` stampava un errore per ogni spec inesistente, e sembrava un guasto.
+  let tracked = [];
+  try {
+    tracked = execFileSync('git', ['ls-files', '-z', 'tests/*.spec.mjs'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).split('\u0000').filter(Boolean);
+  } catch { /* senza git non c'è niente da scegliere */ }
+  const soloCommenti = cambiatiSoloNeiCommenti(changed, { base, root });
+  const veri = changed.filter((f) => !soloCommenti.includes(f));
+  return { soloCommenti, ...scegliSpec({ changed: veri, tracked, sorgenti: leggiSorgenti(root) }) };
+}
+
+function elencoCorto(file, mostrati = 8) {
+  return file.slice(0, mostrati).join(', ') + (file.length > mostrati ? ` e altri ${file.length - mostrati}` : '');
+}
+
+/**
+ * Perché la scelta degli spec è quella, quando non è ovvio: nessuno spec, un'area larga lasciata a main, o file tolti
+ * perché cambiano solo nei commenti. Un lavoro sul server fa girare qui solo gli unit, e chi legge deve sapere perché
+ * (#2425). PURA.
+ */
+export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLarghi = [], lasciati = 0, specs = 0 }) {
+  const tolti = soloCommenti.filter((f) => changed.includes(f));
+  const larghi = troppoLarghi.filter((l) => changed.includes(l.file));
+  const rigaLarghi = larghi.length
+    ? `▸ Aree oltre ${SOGLIA_AREA} spec, da cui lancio solo quelli che servono al file: ${elencoCorto(larghi.map((l) => `${l.file} (${l.lanciati || 'nessuno'} di ${l.spec})`))}. Gli altri ${lasciati} li prova main dopo la fusione.`
+    : '';
+  const conLarghi = (riga) => [riga, rigaLarghi].filter(Boolean).join('\n');
+  if (specs > 0) return conLarghi(tolti.length ? `▸ Cambiano solo nei commenti, e non scelgono spec: ${elencoCorto(tolti)}.` : '');
+  if (!changed.length) return '▸ Nessuno spec da lanciare: il ramo non cambia file rispetto alla linea principale. Corro solo gli unit.';
+  const altri = changed.filter((f) => !tolti.includes(f) && !larghi.some((l) => l.file === f));
+  const parti = [
+    ...(tolti.length ? [`${tolti.length} cambiano solo nei commenti (${elencoCorto(tolti)})`] : []),
+    ...(altri.length ? [`${tolti.length || larghi.length ? 'gli altri' : `tutti (${changed.length})`} non li prova nessuno spec (${elencoCorto(altri)})`] : []),
+  ];
+  return conLarghi(parti.length ? `▸ Nessuno spec da lanciare, corro solo gli unit: dei file cambiati, ${parti.join('; ')}.` : '▸ Nessuno spec da lanciare, corro solo gli unit.');
 }

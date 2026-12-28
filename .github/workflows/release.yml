@@ -1,7 +1,9 @@
 # Release automatica di Filo (Windows + Mac + Linux).
 #
 # COSA FA
-#   Ogni sei ore (cron) il job `scegli` prende il commit PIU' NUOVO di `main`
+#   Ogni notte (cron), con una corsa di riserva che non fa niente se la prima ha
+#   pubblicato, e subito dopo la fusione di una priorita' 3
+#   (rilascio-subito.yml), il job `scegli` prende il commit PIU' NUOVO di `main`
 #   con le prove importanti verdi (cammini principali e catena degli
 #   aggiornamenti su Linux, unit su Windows, a ogni fusione, in importanti.yml;
 #   la suite completa non decide piu' niente, #2501). Se e' piu' nuovo
@@ -15,7 +17,7 @@
 #   Ogni meta' scrive nella pagina della versione la sezione «Verifica» (commit,
 #   corsa, SHA-256 dei suoi file): scripts/release-impronte.mjs.
 #
-# QUESTO LAVORO NON SCRIVE SU `main` (SPEC-RIDISEGNO-MAX.md §10)
+# QUESTO LAVORO NON SCRIVE SU `main`
 #   Fino al 18/08/2026 alzava la patch version da sé e la pushava. Su `main`
 #   adesso scrive UNA SOLA identità, quella del server di sicurezza: la ruleset
 #   non lascia passare nessun altro, e questo lavoro gira su una macchina
@@ -49,16 +51,22 @@
 #   Si puo' lanciare a mano dalla tab "Actions" del repo (Run workflow),
 #   utile per pubblicare subito senza aspettare il cron. Attenzione: il server
 #   ha un freno anti-raffica sull'aumento di versione (un aumento ogni ~20
-#   minuti, al massimo 12 al giorno), quindi due avvii a mano ravvicinati
+#   minuti, al massimo 8 al giorno), quindi due avvii a mano ravvicinati
 #   trovano un rifiuto — voluto, non un guasto.
 
 name: Release Filo (Windows + Mac + Linux)
 
 on:
   schedule:
-    - cron: '0 */6 * * *'   # ogni 6 ore (UTC); modificabile
+    # UTC: le 2 o le 3 di notte in Italia. Fuori dai minuti tondi, dove GitHub ritarda o salta le corse.
+    - cron: '7 1 * * *'
+    - cron: '7 5 * * *'      # la riserva: ultima-suite-verde.mjs la chiude subito se stanotte e' gia' uscita
   workflow_dispatch:         # pulsante "Run workflow" manuale
     inputs:
+      solo_urgenti:
+        description: "Pubblica solo se c'e' una priorita' 3 non ancora uscita (lo usa rilascio-subito.yml)"
+        type: boolean
+        default: false
       # RIMETTERE I FILE DI UNA PIATTAFORMA SU UNA VERSIONE GIA' USCITA
       #   Se la meta' Mac o Linux fallisce, la release esce senza i suoi file e
       #   il collegamento del sito risponde 404. Rilanciare la pubblicazione non
@@ -91,7 +99,7 @@ jobs:
   # ─── PRIMA DI TUTTO: QUALE COMMIT SI PUBBLICA ──────────────────────────────
   # Le prove importanti girano a ogni fusione (importanti.yml): si pubblica il loro ultimo verde, non la punta di main.
   # Ferma da piu' di 48 ore con codice nuovo: feedback, qualunque sia il motivo. Senza verdi la corsa e' rossa;
-  # con un verde che da piu' di 12 ore non esce si prova lo stesso a pubblicarlo: il guasto a valle puo' essere passato.
+  # con un verde che da piu' di 30 ore non esce si prova lo stesso a pubblicarlo: il guasto a valle puo' essere passato.
   scegli:
     # Riallegare i file di una versione gia' uscita non sceglie niente: il
     # codice e' quello di un tag, gia' provato.
@@ -129,6 +137,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          SOLO_URGENTI: ${{ inputs.solo_urgenti }}
         run: node scripts/ultima-suite-verde.mjs
 
   release:
@@ -394,6 +403,20 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"   # app non firmata: salta la ricerca certificati
         run: npm run release
 
+      # Cosa porta questa versione, letto dalle copie più vecchie: a chi chiede una cosa che c'è già, Filo risponde «Arriva
+      # con l'aggiornamento» (#3487). Se manca, la chat risponde come prima: non ferma la pubblicazione.
+      - name: Le novità allegate per le copie più vecchie
+        if: steps.check.outputs.should_release == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bump.outputs.version }}
+        run: |
+          if [ ! -f scripts/release-allegato-novita.mjs ]; then echo "versione senza l'allegato delle novità"; exit 0; fi
+          { node scripts/release-allegato-novita.mjs "$VERSIONE" "${RUNNER_TEMP}/novita.json" \
+            && gh release upload "$VERSIONE" "${RUNNER_TEMP}/novita.json" --clobber --repo "${{ github.repository }}"; } \
+            || echo "::warning::novita.json non allegato a $VERSIONE: le copie più vecchie non sapranno cosa porta"
+
       # Le pagine web girano in sandbox col preload impacchettato (src/main/preloadPacchetto.js, scritto da
       # build.beforePack): senza quel file nell'asar, o con uno vecchio, ogni sito resterebbe senza Filo. La bozza
       # allora non si pubblica. Un commit di prima della sandbox non ha il file da confrontare, e passa.
@@ -608,7 +631,7 @@ jobs:
           mkdir -p "${{ runner.temp }}/allarme/scripts" "${{ runner.temp }}/strumenti"
           cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-pagina.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
           cp scripts/npm-ci-ritenta.mjs "${{ runner.temp }}/strumenti/"
-          cp scripts/release-novita.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-novita.mjs scripts/build-alarm.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-impronte.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-pagina.mjs "${{ runner.temp }}/strumenti/"
           # Il Node di questa corsa: un tag vecchio il file non ce l'ha (#2207).
@@ -902,7 +925,7 @@ jobs:
           mkdir -p "${{ runner.temp }}/allarme/scripts" "${{ runner.temp }}/strumenti"
           cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-pagina.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
           cp scripts/npm-ci-ritenta.mjs "${{ runner.temp }}/strumenti/"
-          cp scripts/release-novita.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-novita.mjs scripts/build-alarm.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-impronte.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-pagina.mjs "${{ runner.temp }}/strumenti/"
           # Il Node di questa corsa: un tag vecchio il file non ce l'ha (#2207).

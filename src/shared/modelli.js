@@ -1,4 +1,4 @@
-// I modelli dentro Filo: listino dei crediti, registro e catene di serie, la politica dei fornitori e dei pesi aperti
+// I modelli dentro Filo: registro e catene di serie, la politica dei fornitori e dei pesi aperti
 // applicata alle scelte, riferimenti e tentativi. La regola pura sta in politicaModelli.js; constants.js chiama `crea`
 // e riespone tutto su SN_CONST. Sentinella: tests/unit/constantsDiviso.test.mjs.
 
@@ -6,94 +6,6 @@
   'use strict';
 
   function crea({ ACTIONS, POLITICA }) {
-  // Crediti: 1 credito = €0,0008, saldo iniziale 1000, +100 ogni mezzanotte locale.
-  // Il costo € reale resta dietro le quinte: all'utente si mostrano solo i crediti.
-  const CREDIT = {
-    INITIAL: 1000,
-    DAILY_REFILL: 100,
-    EUR_PER_CREDIT: 0.0008,
-    // Tetto ai giorni di refill accumulabili in una volta (anti-abuso orologio).
-    MAX_REFILL_DAYS: 30,
-    FEEDBACK_SEND: 5,
-    // Ricompensa alla RISOLUZIONE di un feedback, per priorità (0-3).
-    FEEDBACK_RESOLVE_BY_PRIORITY: { 0: 50, 1: 100, 2: 200, 3: 300 },
-    // Voto in bacheca (DC2): una volta per feedback per utente, niente timeout né penalità.
-    BOARD_VOTE: 10,
-    // Riapertura dalla bacheca (DC4): solo anti-spam, non un prezzo — la valuta non si scambia
-    // con denaro. Bassa apposta: chi riapre segnala un problema vero e non va disincentivato.
-    BOARD_REOPEN: 5,
-  };
-
-  // Prezzo NOZIONALE, solo per i crediti: separato da `settings.pricing`, che governa la
-  // spesa reale. I crediti devono calare anche con chiamate gratis, o il saldo non si muove.
-  const NOTIONAL_PRICING = {
-    // Anthropic, via il router. Haiku 4.5 resta per chi l'ha scelto a mano: si vende ancora.
-    'anthropic/claude-haiku-5.5': { input: 0.10, output: 0.50 },
-    'anthropic/claude-haiku-4.5': { input: 1.00, output: 5.00 },
-    // Modelli a pesi aperti dei default, da fornitori indipendenti.
-    // Voce, dettatura e indicizzazione non si contano a token: il costo arriva già dal router.
-    'deepseek/deepseek-v4-flash': { input: 0.09, output: 0.18 },
-    'moonshotai/kimi-k2.6': { input: 0.95, output: 4.00 },
-    'z-ai/glm-5.3-flash': { input: 0.075, output: 0.25 },
-    // Sostituti a pesi aperti: costano meno dei proprietari che sostituiscono, quindi
-    // accendere l'interruttore non fa mai salire la spesa.
-    'google/gemma-4-31b-it': { input: 0.10, output: 0.30 },
-    'google/gemma-4-26b-a4b-it': { input: 0.04, output: 0.12 },
-    'deepseek/deepseek-v4-pro': { input: 0.40, output: 0.80 },
-  };
-  // Ripiego quando il modello concreto non è in tabella: un «flash» medio, così una chiamata
-  // AI reale non costa MAI 0 crediti pur senza un listino noto.
-  const NOTIONAL_PRICING_FALLBACK = { input: 0.10, output: 0.40 };
-
-  // Null se il modello non è in tabella, così il chiamante sceglie il ripiego. PURA.
-  function notionalPricingFor(model) {
-    if (!model) return null;
-    return NOTIONAL_PRICING[model] || null;
-  }
-
-  // Azione → «tipo d'uso» del grafico dei crediti: per UTILIZZO, non per modello.
-  // Le azioni non mappate ricadono in «Altro».
-  const CREDIT_USAGE_GROUPS = {
-    // La correzione di una parola al tasto destro, ritirata con #1446: le voci vecchie del diario restano del correttore.
-    spellcheck_word: 'Correttore ortografico',
-    [ACTIONS.SPELLCHECK_SEMANTIC]: 'Correttore ortografico',
-    [ACTIONS.SPELLCHECK_CONTEXT]: 'Correttore ortografico',
-    [ACTIONS.EDIT_TEXT]: 'Riscrittura testo',
-    [ACTIONS.TRANSLATE_SELECTION]: 'Traduzione',
-    [ACTIONS.TRANSLATE_PAGE]: 'Traduzione',
-    [ACTIONS.EXPLAIN]: 'Spiegazioni',
-    [ACTIONS.EXPLAIN_DEEP]: 'Spiegazioni',
-    [ACTIONS.EXPLAIN_LINK]: 'Spiegazioni',
-    [ACTIONS.DESCRIBE_IMAGE]: 'Immagini',
-    [ACTIONS.TRANSCRIBE_IMAGE]: 'Immagini',
-    [ACTIONS.TRANSCRIBE_AUDIO]: 'Dettatura',
-    [ACTIONS.DICTATION_CLEANUP]: 'Dettatura',
-    [ACTIONS.TTS]: 'Lettura ad alta voce',
-    [ACTIONS.HELP]: 'Aiuto',
-    [ACTIONS.HELP_INTENT_GUESS]: 'Aiuto',
-    [ACTIONS.HELP_INTENT_JUDGE]: 'Aiuto',
-    [ACTIONS.COMMENTI_RIASSUNTO]: 'Riassunto dei commenti',
-    [ACTIONS.FILO_CHAT]: 'Chat con Filo',
-    [ACTIONS.FILO_DASHBOARD]: 'Chat con Filo',
-    [ACTIONS.FILO_COMPATTAZIONE]: 'Chat con Filo',
-    [ACTIONS.FILO_TAB_TRIAGE]: 'Gestione schede',
-    [ACTIONS.FILO_TAB_SUMMARY]: 'Gestione schede',
-    [ACTIONS.FILO_TAB_SEARCH]: 'Gestione schede',
-    [ACTIONS.FILO_CHAT_TRIAGE]: 'Chat con Filo',
-    [ACTIONS.FILO_CHAT_CORSIA]: 'Chat con Filo',
-    [ACTIONS.FILE_NAME]: 'Nomi dei file',
-    [ACTIONS.BT_DISPOSITIVO]: 'Dispositivi Bluetooth',
-    [ACTIONS.WIFI_RETE]: 'Reti Wi-Fi',
-    [ACTIONS.RIFLESSIONE]: 'Riflessione',
-    [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati',
-    [ACTIONS.IMAGE_GEN]: 'Chat con Filo',
-    [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic',
-  };
-
-  function creditUsageGroup(action) {
-    return CREDIT_USAGE_GROUPS[action] || 'Altro';
-  }
-
   // Etichetta leggibile per azione, UNICA sorgente: senza una voce qui la Cronologia AI
   // mostra il codice interno grezzo. Testo breve, coerente coi nomi dei menu e delle Opzioni.
   const ACTION_LABELS = {
@@ -104,6 +16,8 @@
     [ACTIONS.HELP]: 'Aiuto',
     [ACTIONS.DESCRIBE_IMAGE]: 'Descrivi immagine',
     [ACTIONS.TRANSCRIBE_IMAGE]: 'Trascrivi immagine (OCR)',
+    [ACTIONS.PHOTO_DATA]: 'Dati personali in una foto',
+    [ACTIONS.PHOTO_EDIT]: 'Foto modificata a parole',
     [ACTIONS.TRANSCRIBE_AUDIO]: 'Dettatura',
     [ACTIONS.DICTATION_CLEANUP]: 'Dettatura ripulita',
     [ACTIONS.TTS]: 'Lettura ad alta voce',
@@ -150,9 +64,12 @@
     [ACTIONS.BT_DISPOSITIVO]: 'Icona e nome dei dispositivi Bluetooth',
     [ACTIONS.WIFI_RETE]: 'Icona e nome delle reti Wi-Fi',
     [ACTIONS.RIFLESSIONE]: 'Riflessione sulla giornata',
+    [ACTIONS.COMPITO_RICORRENTE]: 'Compiti ricorrenti',
+    [ACTIONS.BATTERIA_CONSIGLIO]: 'Suggerimento della batteria',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
     [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic — link che fanno un\'azione',
+    [ACTIONS.SCHEDA_PAGINA]: 'Schede aperte dalle pagine — volute o pubblicità',
   };
 
   function actionLabel(action) {
@@ -173,6 +90,9 @@
     [ACTIONS.HELP]: '',
     [ACTIONS.DESCRIBE_IMAGE]: '',
     [ACTIONS.TRANSCRIBE_IMAGE]: '',
+    // Vuoti, quello che legge le immagini: CON_RIPIEGO_IMMAGINI.
+    [ACTIONS.PHOTO_DATA]: '',
+    [ACTIONS.PHOTO_EDIT]: '',
     [ACTIONS.TRANSCRIBE_AUDIO]: '',
     [ACTIONS.DICTATION_CLEANUP]: '',
     [ACTIONS.SPELLCHECK_SEMANTIC]: '',
@@ -215,9 +135,12 @@
     [ACTIONS.BT_DISPOSITIVO]: '',
     [ACTIONS.WIFI_RETE]: '',
     [ACTIONS.RIFLESSIONE]: '',
+    [ACTIONS.COMPITO_RICORRENTE]: '',
+    [ACTIONS.BATTERIA_CONSIGLIO]: '',
     [ACTIONS.EMBED_COOKIE_CHECK]: '',
     [ACTIONS.IMAGE_GEN]: '',
     [ACTIONS.PRECARICO_LINK]: '',
+    [ACTIONS.SCHEDA_PAGINA]: '',
   };
 
   // ── Politica sui fornitori (host upstream) ───────────────────────────────────
@@ -931,8 +854,11 @@
 
   // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
   // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
-  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE];
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE, ACTIONS.COMPITO_RICORRENTE];
+  // Le foto hanno bisogno di un modello che vede: quello della chat può non farlo, quello che trascrive le immagini sì.
+  const CON_RIPIEGO_IMMAGINI = [ACTIONS.PHOTO_DATA, ACTIONS.PHOTO_EDIT];
   function funzioneDelModello(cfg, action) {
+    if (CON_RIPIEGO_IMMAGINI.includes(action)) return canServeAction(cfg, action) ? action : ACTIONS.TRANSCRIBE_IMAGE;
     if (!CON_RIPIEGO_CHAT.includes(action)) return action;
     return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;
   }
@@ -960,7 +886,6 @@
 
   // Le chiavi che constants.js mette su SN_CONST: un nome qui finisce lì, quelli di servizio restano dentro.
   return {
-    CREDIT, NOTIONAL_PRICING, NOTIONAL_PRICING_FALLBACK, notionalPricingFor, CREDIT_USAGE_GROUPS, creditUsageGroup,
     ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
     DEFAULT_EXCLUDED_PROVIDER_REASONS, hostPolicyViolation, MODEL_AUTHOR_PROVIDERS, modelProducer, unexcludedProducer,
     zdrCatalogFrom, isZdrHost, ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, missingExcludedProviders, providerIgnoreList, excludedProviderReasons, providerCoversCatalog,
@@ -973,7 +898,7 @@
     applyOpenWeightsPolicy, openWeightsImpact, resolveModel, DEPRECATED_MODELS, parseModelRefs, isRawModelId,
     missingModelRefs, formatModelRefsForMessage, usableModelRefs, REASONING_LEVELS, normalizeReasoning, PROVIDER_SORTS,
     normalizeProviderSort, misuraValePer, ordinamentoEffettivo, ordinamentoPerUtente, registroSenzaOrdinamento,
-    buildModelAttempts, DEFAULT_PROVIDER, PROVIDER_ORDER, modelProvidersWithKey, canServeAction, CON_RIPIEGO_CHAT,
+    buildModelAttempts, DEFAULT_PROVIDER, PROVIDER_ORDER, modelProvidersWithKey, canServeAction, CON_RIPIEGO_CHAT, CON_RIPIEGO_IMMAGINI,
     funzioneDelModello, whyCannotServe, DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, PRODUCER_ONLY_MODELS, producerOnlyRule,
     servedPolicyViolation, NARROW_MODEL_PRODUCERS, narrowModelRule, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId, isOpenWeightsEntry,

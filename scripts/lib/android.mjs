@@ -11,7 +11,7 @@ import { dentroIlRepo } from './dentro-il-repo.mjs';
 
 export const CARTELLA = 'android';
 // Anche lo strumento che le lancia: un suo errore si vedrebbe solo al prossimo lavoro su android/.
-const STRUMENTI = ['scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs'];
+const STRUMENTI = ['scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs', 'scripts/lib/android-riavvio.mjs', 'scripts/lib/android-senza-mani.mjs'];
 
 /**
  * Le prove Android nei controlli di chiusura: partono se il ramo tocca android/, e sul PC dell'owner si saltano con la
@@ -62,6 +62,9 @@ export function improntaDelProgetto(progetto) {
   for (const f of file) h.update(`${f}\0`).update(existsSync(join(progetto, f)) ? readFileSync(join(progetto, f)) : '').update('\0');
   return h.digest('hex').slice(0, 24);
 }
+
+/** Il segno che `prepara` lascia quando la prova senza rete di questo progetto è riuscita: con lui non riscarica niente. */
+export const segnoDiPronta = (progetto, gradle = cartellaGradle()) => join(gradle, 'filo-android', `${improntaDelProgetto(progetto)}.json`);
 
 /** Il Gradle del progetto, da gradle-wrapper.properties: lo stesso file che legge Android Studio. PURA. */
 export function leggiGradle(proprieta) {

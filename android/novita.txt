@@ -1,0 +1,1 @@
+Filo si aggiorna da solo: quando una versione nuova è pronta lo scrive sopra le quattro app, e la installi con un tocco.

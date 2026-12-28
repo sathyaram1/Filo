@@ -33,14 +33,15 @@ function fintoServer() {
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, port: srv.address().port })));
 }
 
-/** Il giro col biglietto, coi testi dei ruoli presi da una copia a cui mancano i pezzi `tolti`. */
-async function giroSenza(tolti) {
+/** Il giro col biglietto, coi testi dei ruoli presi da una copia a cui mancano i pezzi `tolti`; `halt` ne sostituisce il testo. */
+async function giroSenza(tolti, halt) {
   const { srv, port } = await fintoServer();
   const casa = cartellaTemporanea('filo-fatale-');
   try {
     mkdirSync(resolve(casa, '.claude'), { recursive: true });
     cpSync(resolve(REPO, 'routines', 'roles'), resolve(casa, 'routines', 'roles'), { recursive: true });
     for (const nome of tolti) rmSync(resolve(casa, 'routines', 'roles', nome));
+    if (halt) writeFileSync(resolve(casa, 'routines', 'roles', 'halt.md'), halt, 'utf8');
     const altrove = resolve(casa, 'altrove.git');
     const git = (args) => execFileSync('git', args, { cwd: casa, stdio: 'ignore' });
     execFileSync('git', ['init', '-q', '--bare', altrove]);
@@ -95,7 +96,7 @@ test('un pezzo condiviso mancante: la sessione riceve il guasto con la domanda d
 });
 
 test('se manca anche un pezzo del testo del guasto, arriva quello di riserva con gli stessi due passi', async () => {
-  const r = await giroSenza(['_criteri-verifica.md', '_domanda-fine-sessione.md']);
+  const r = await giroSenza(['_criteri-verifica.md'], '# Ruolo: halt\n\n<!-- includi: _criteri-verifica.md -->\n');
   assert.ok(r.json, `doveva arrivare un compito (stderr: ${r.se})`);
   assert.equal(r.json.role, 'halt');
   assert.equal(r.code, 3);

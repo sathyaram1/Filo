@@ -114,11 +114,3 @@ test('senza FILO_ROUTINE nella shell la routine la riconosce il biglietto del gi
     togliCartella(casa);
   }
 });
-
-test("l'orchestratore riporta la cartella su main dopo ogni worker, prima del biglietto", () => {
-  const testo = readFileSync(resolve(dirname(DISPATCH), '..', 'routines', 'roles', 'orchestrator.md'), 'utf8');
-  const loop = testo.slice(testo.indexOf('## Loop'), testo.indexOf('## Chiusura'));
-  const torna = loop.indexOf('node scripts/dispatch.mjs --linea-principale');
-  assert.ok(torna > 0, 'il passo manca nel loop');
-  assert.ok(torna < loop.indexOf('Chiedi un biglietto nuovo'), 'deve venire prima del biglietto, e quindi dello spawn');
-});

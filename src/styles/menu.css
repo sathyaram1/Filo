@@ -359,8 +359,7 @@
 .sn-menu-origine[hidden] { display: none; }
 
 
-.sn-menu-inline.sn-menu-inline-loading,
-.sn-menu-inline.sn-menu-inline-muted {
+.sn-menu-inline.sn-menu-inline-loading {
   color: var(--sn-muted);
 }
 .sn-menu-inline.sn-menu-inline-error {

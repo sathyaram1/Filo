@@ -22,7 +22,7 @@
   // Le cartelle di src/pages che il protocollo serve come filo://<nome>/, più la home (filo://newtab/).
   const PAGINE_INTERNE = Object.freeze(['newtab', 'home', 'options', 'preferences', 'editor', 'manage', 'history',
     'quaderno', 'security', 'spellcheck', 'archive', 'credits', 'board', 'decks', 'downloads', 'transparency', 'novita',
-    'chatpura', 'registra', 'tastiera', 'redteam', 'error', 'foto']);
+    'chatpura', 'registra', 'tastiera', 'redteam', 'error', 'foto', 'password', 'ricorrenti', 'foglio']);
   const PAGINE = Object.freeze([...SUPERFICI, ...PAGINE_INTERNE, ALTRO]);
   const FILE_DELLA_SHELL = Object.freeze({ 'shell.html': 'shell', 'barra.html': 'barra', 'avvisi.html': 'avvisi' });
 
@@ -45,7 +45,7 @@
     'openOptions', 'home', 'editorApp', 'feedbackApp', 'tastiera']);
   const SCHEDE_GESTIONE = Object.freeze(['domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche',
     'domande-archivio', 'inbox', 'waiting', 'queue', 'resolved', 'archived', 'fbstats', 'stats', 'automation', 'compiti',
-    'ricorrenti', 'crediti', 'log', 'utenti', 'contatori', 'predefiniti']);
+    'ricorrenti', 'crediti', 'log', 'utenti', 'contatori', 'predefiniti', 'partenze']);
   const con = (zona, nomi) => nomi.map((n) => `${zona}.${n}`);
   // Il nome dato a mano con l'attributo data-misura, o ricavato da un attributo che il codice scrive già (DERIVATI).
   const ELEMENTI = Object.freeze({
@@ -207,7 +207,7 @@
   });
   // I tetti di caratteri delle chiavi unite e dei conti uniti: almeno il doppio dell'elenco intero di oggi, e per i gesti
   // spazio per gli identificatori che verranno (ogni elemento nuovo porta 28 chiavi).
-  const TETTI = Object.freeze({ gesti: [400000, 140000], attese: [120000, 40000] });
+  const TETTI = Object.freeze({ gesti: [400000, 140000], attese: [130000, 40000] });
 
   // ── L'ora, in memoria: sta nell'ora dei contatori sotto `tempi` ─────────────────────────────────────────────
   function vuota() {

@@ -570,7 +570,7 @@ const restaConnessoMethods = {
 
   // Il preload della pagina che sta per caricarsi chiede se c'è memoria da rimettere (src/main/ipc.js).
   takeSemina(wc, href) {
-    const tab = this.tabs.find((t) => t.view && t.view.webContents === wc);
+    const tab = require('../schedaDellaPagina').schedaIn(this, wc);
     const s = tab && tab._semina;
     if (!s) return null;
     if (Date.now() - s.at > SEMINA_MS) { tab._semina = null; return null; }

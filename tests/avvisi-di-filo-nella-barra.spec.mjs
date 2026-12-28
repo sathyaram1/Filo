@@ -30,12 +30,12 @@ async function nienteNelSito(app, p, parola) {
   expect(await p.evaluate((s) => window.trova(s), parola)).toBe(false);
 }
 
-test('crediti finiti e risposta fuori politica: l’avviso è nella barra coi suoi tasti, il sito davanti non lo vede', async ({ app, shell, avvisi, openTab, testServer }) => {
+test('credito della chiave finito e risposta fuori politica: l’avviso è nella barra coi suoi tasti, il sito davanti non lo vede', async ({ app, shell, avvisi, openTab, testServer }) => {
   test.setTimeout(90_000);
   const p = await testServer.openReady(openTab, SITO);
   await expect.poll(() => davanti(app), { timeout: 10_000 }).toBe(true);
 
-  await app.evaluate(() => globalThis.SN_WALLET_MAIN.outOfCreditsNotice({ keySource: 'own' }));
+  await app.evaluate(() => globalThis.SN_WALLET_MAIN.tettoRaggiunto({ keySource: 'own' }));
   const crediti = avvisoNellaBarra(shell, /chiave/i);
   await expect(crediti).toHaveCount(1, { timeout: 10_000 });
   const pagina = await app.evaluate(() => globalThis.SN_CHAT_ERRORS.rimedioPagina({ keyRefused: true }).label);

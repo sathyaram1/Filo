@@ -1,20 +1,201 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- Permessi e componenti di tutte le aree, dichiarati qui una volta. Un componente nasce spento, e chi lo accende lo dice
+     comune/Componenti.kt; un permesso si chiede solo quando serve (comune/PermessiAndroid.kt).
+     Regole: patterns/android-aree-e-contratti.md. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- allowBackup spento: i dati dell'app non vanno nel backup di Google. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Foto e file: fino ad Android 12 basta leggere, dopo le foto hanno i loro permessi, tutte o solo alcune. Un PDF di
+         un'altra app da Android 11 si vede solo con l'accesso a tutti i file. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Senza domanda: timer e sveglie nell'orologio, «Disinstalla» (la conferma la chiede il telefono). -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Con questo «non chiudermi in sottofondo» è una domanda con un sì, invece di una pagina da cercare. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:ignore="BatteryLife" />
+
+    <!-- Un telefono senza uno di questi installa Filo lo stesso. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <!-- Da Android 11 un'app vede solo le altre che dichiara: qui tutte quelle con un'icona, le altre case del telefono,
+         la voce che legge le risposte, e chi sa aprire una cartella («Mostra nella cartella»). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.document/directory" />
+        </intent>
+    </queries>
+
+    <!-- I dati restano sul telefono: allowBackup ferma il backup di Google, regole_dati anche il passaggio a un telefono
+         nuovo, che da Android 12 allowBackup non ferma più.
+         Senza usesCleartextTraffic Android non carica le pagine http, e Filo si offre di aprirle (AttivitaLink).
+         requestLegacyExternalStorage vale solo su Android 10: senza, lì un PDF di un'altra app non si vede in nessun modo. -->
     <application
+        android:name=".FiloApp"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/regole_dati"
+        android:fullBackupContent="false"
         android:label="@string/nome_app"
+        android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
-        android:theme="@style/TemaFilo">
+        android:theme="@style/TemaFilo"
+        android:usesCleartextTraffic="true">
+        <!-- Con adjustResize la tastiera arriva come una misura, e AttivitaPrincipale le fa posto. -->
         <activity
             android:name=".AttivitaPrincipale"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity-alias
+            android:name=".aree.diventarecasa.CasaDelTelefono"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".AttivitaPrincipale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <service
+            android:name=".aree.ascolto.ServizioAscolto"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Acceso da subito, a differenza degli altri: non mostra niente, e gli scrive solo Android. -->
+        <receiver
+            android:name=".aree.aggiornamenti.EsitoInstallazione"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Solo i tipi che Filo sa leggere: comparire e poi dire di no è peggio che non esserci. Le immagini una per una,
+             perché Android non apre un TIFF; un gruppo «image/*» trova Filo lo stesso. -->
+        <activity
+            android:name=".aree.condividere.AttivitaCondividi"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/*" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="image/jpg" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/webp" />
+                <data android:mimeType="image/gif" />
+                <data android:mimeType="image/heic" />
+                <data android:mimeType="image/heif" />
+                <data android:mimeType="image/heic-sequence" />
+                <data android:mimeType="image/heif-sequence" />
+                <data android:mimeType="image/avif" />
+                <data android:mimeType="image/bmp" />
+                <data android:mimeType="image/x-ms-bmp" />
+                <data android:mimeType="image/x-adobe-dng" />
+                <data android:mimeType="image/dng" />
+                <data android:mimeType="image/svg+xml" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+        </activity>
+        <!-- «Condividi» da un argomento del filo: l'altra app legge quel file e nessun altro. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.argomenti"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/argomenti_condivisi" />
+        </provider>
+        <activity-alias
+            android:name=".aree.condividere.TestoSelezionato"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/chiedi_a_filo"
+            android:targetActivity=".aree.condividere.AttivitaCondividi">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".aree.sopraleapp.AttivitaAssistente"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/TemaSenzaFinestra">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".aree.browser.AttivitaLink"
+            android:enabled="false"
+            android:exported="true"
+            android:theme="@style/TemaSenzaFinestra">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+
+        <!-- Lo chiama solo la sveglia che Filo si è messo: spegne «Non disturbare» all'ora chiesta. -->
+        <receiver
+            android:name=".aree.azioni.FineNonDisturbare"
+            android:exported="false" />
     </application>
 
 </manifest>

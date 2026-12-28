@@ -6,11 +6,12 @@ import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const DISPATCH = fileURLToPath(new URL('../../scripts/dispatch.mjs', import.meta.url));
 const SCRIPTS = fileURLToPath(new URL('../../scripts/', import.meta.url));
@@ -260,7 +261,7 @@ test('un server finto dato con FILO_ROUTINE_API riceve la consegna anche dentro 
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   try {
     const { port } = server.address();
-    const figlio = spawn(process.execPath, ['--input-type=module', '-e',
+    const figlio = figlioDiProva(['--input-type=module', '-e',
       `import { call } from ${JSON.stringify(pathToFileURL(fileURLToPath(new URL('../../scripts/routine-channel.mjs', import.meta.url))).href)};
        const r = await call('routineDeliver', { ticket: 'biglietto-finto', intent: 'verdict' }, { attempts: 1 });
        process.stdout.write(JSON.stringify(r));`,

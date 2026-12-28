@@ -1,4 +1,4 @@
-// #1088 — importare un backup vecchio non riavvolge la spesa del mese, i crediti né lo stato di questa installazione.
+// #1088 — importare un backup vecchio non riavvolge la spesa del mese né lo stato di questa installazione.
 // La sentinella: ogni chiave di STORAGE_KEYS ha la sua regola d'importazione; una chiave nuova senza regola fa rosso.
 
 import { test } from 'node:test';
@@ -17,7 +17,25 @@ const C = globalThis.SN_CONST;
 const FM = globalThis.SN_FILO_MEMORY;
 const K = C.STORAGE_KEYS;
 
-const REGOLE = new Set(['contenuto', 'stato', 'spesa', 'pagine', 'appunti', 'download', 'sveglie']);
+const REGOLE = new Set(['contenuto', 'stato', 'spesa', 'pagine', 'appunti', 'download', 'sveglie', 'ricorrenti']);
+
+test('due magazzini non stanno sotto la stessa chiave: il secondo cancellerebbe il primo', () => {
+  const valori = Object.values(K);
+  assert.deepEqual(valori.filter((v, i) => valori.indexOf(v) !== i), []);
+});
+
+test('i compiti ricorrenti rientrano da un backup col già detto, sospesi, senza toccare quelli di qui (#3452)', () => {
+  const r = { id: 'r1', giorno: '2026-12-01', titolo: 'Via Roma', perche: 'x', fonte: 'https://comune.example/roma', visto: { a: 1 } };
+  const mio = { id: 'c1', tipo: 'utente', titolo: 'Concerti', testo: 'Qui', cadenza: 'mese', stato: 'attivo', risultati: [] };
+  const suo = { id: 'c2', tipo: 'utente', titolo: 'Strade', testo: 'Le strade chiuse.', cadenza: 'giorno', creato: '2026-12-01T10:00:00.000Z', stato: 'attivo', risultati: [r, { ...r, id: 'r2', fonte: 'javascript:alert(1)' }] };
+  const { merged } = mergeImportedData({ [K.FILO_RICORRENTI]: { compiti: [mio] } }, { [K.FILO_RICORRENTI]: { compiti: [
+    { ...mio, testo: 'Dal backup' }, { ...mio, id: 'altro' }, suo, { id: 'bonus', tipo: 'bonus', titolo: 'x', testo: 'x', stato: 'attivo' }, null, { ...suo, id: 'c3', titolo: 'Senza testo', testo: '' }] } });
+  const [primo, secondo, ...altri] = merged[K.FILO_RICORRENTI].compiti;
+  assert.deepEqual(altri, []);
+  assert.deepEqual(primo, mio);
+  assert.deepEqual([secondo.id, secondo.stato, secondo.cadenza], ['c2', 'sospeso', 'giorno'], 'un file importato non fa partire una spesa');
+  assert.deepEqual(secondo.risultati.map((x) => [x.id, x.fonte, 'visto' in x]), [['r1', r.fonte, false]]);
+});
 
 test('sentinella: ogni chiave di STORAGE_KEYS dice se si importa e come', () => {
   const senza = Object.keys(K).filter((n) => !REGOLE.has(REGOLE_IMPORT[n]));
@@ -25,7 +43,7 @@ test('sentinella: ogni chiave di STORAGE_KEYS dice se si importa e come', () => 
   const orfane = Object.keys(REGOLE_IMPORT).filter((n) => !(n in K));
   assert.deepEqual(orfane, [], 'una regola per una chiave che STORAGE_KEYS non ha più');
   for (const [k, r] of Object.entries(REGOLE_ALTRE_CHIAVI)) assert.ok(REGOLE.has(r), `${k}: regola sconosciuta`);
-  assert.equal(regolaImport(K.CREDITS), 'stato');
+  assert.equal(regolaImport('credits'), 'stato', 'una chiave ritirata non torna da un backup di prima');
   assert.equal(regolaImport('chiave-mai-vista'), 'contenuto', 'una chiave che la tabella non conosce si importa come prima');
 });
 
@@ -52,15 +70,16 @@ test('la conferma dice della spesa quello che la fusione fa: resta la più alta,
   assert.doesNotMatch(testo, /spesa[^.]*restano quelli di adesso/, 'col backup più caro la spesa del mese sale');
 });
 
-test('crediti, schede aperte, registro dei cambi, code, avvisi e bandierine restano quelli di qui', () => {
+test('schede aperte, segnalazioni annunciate, registro dei cambi, code, avvisi e bandierine restano quelli di qui', () => {
   const qui = {
-    [K.CREDITS]: { saldo: 120 },
+    segnalazioniAnnunciate: { f1: 'done' },
     [K.OPEN_TABS]: { tabs: ['https://oggi.example/'], activeIndex: 0 },
     [K.FILO_CAMBI]: [{ id: 'c1' }],
     [K.FILO_ONBOARDING]: { done: true },
   };
   const backup = {
-    [K.CREDITS]: { saldo: 900 },
+    credits: { balance: 900 },
+    segnalazioniAnnunciate: { f9: 'done' },
     [K.OPEN_TABS]: { tabs: ['https://ieri.example/', 'https://altro.example/'], activeIndex: 1 },
     [K.FILO_CAMBI]: [{ id: 'vecchio' }],
     [K.FILO_ONBOARDING]: { done: false },
@@ -72,7 +91,8 @@ test('crediti, schede aperte, registro dei cambi, code, avvisi e bandierine rest
     [K.FILO_MEMORY]: { PROFILO: 'Anna' },
   };
   const { merged, stats } = mergeImportedData(qui, backup);
-  assert.deepEqual(merged[K.CREDITS], { saldo: 120 });
+  assert.ok(!('credits' in merged), 'il saldo locale di una versione vecchia non torna');
+  assert.deepEqual(merged.segnalazioniAnnunciate, { f1: 'done' });
   assert.deepEqual(merged[K.OPEN_TABS], qui[K.OPEN_TABS]);
   assert.deepEqual(merged[K.FILO_CAMBI], [{ id: 'c1' }]);
   assert.deepEqual(merged[K.FILO_ONBOARDING], { done: true });
@@ -80,7 +100,7 @@ test('crediti, schede aperte, registro dei cambi, code, avvisi e bandierine rest
     assert.ok(!(k in merged), `${k} non si importa`);
   }
   assert.deepEqual(merged[K.FILO_MEMORY], { PROFILO: 'Anna' }, 'il contenuto si importa come sempre');
-  assert.equal(stats.restano, 9);
+  assert.equal(stats.restano, 10);
   assert.equal(stats.added, 1);
 });
 

@@ -105,6 +105,7 @@ class NavigazioneSchede {
   // `opts.loadUrl` (#327): URL da caricare al posto di `url` — la view resta
   // configurata (preload/partition/isInternal) per `url`. Usato dal recupero
   // crash per mostrare la pagina d'errore in una view pronta a ritentare il sito.
+  // `opts.ferma` (#2407): la vista nuova non carica niente finché la scheda non torna davanti (tabs/sospensione.js).
   _recreateView(tab, url, opts = {}) {
     GuardiaAppunti.lasciata(this.win, tab);
     this._rinviataPresa(tab);
@@ -137,15 +138,17 @@ class NavigazioneSchede {
     this._applySecurity(tab);
     // Il silenzio è una scelta dell'utente sulla SCHEDA: la vista nuova nasce
     // con l'audio acceso e va rimessa com'era.
-    try { view.webContents.setAudioMuted(!!tab.muted); } catch (_) {}
+    try { view.webContents.setAudioMuted(!!(tab.muted || tab._giudizio)); } catch (_) {}
     this.win.contentView.addChildView(view);
+    if (tab._giudizio) this._nascondiInGiudizio(tab);
     if (wasActive) this.activeId = tab.id;
     // Anche ricreando una scheda NON attiva: senza layout la vista nuova tiene
     // i bounds di default e si disegna sopra quella attiva.
     this.layout();
     // Proxy e ritorno in Italia ricaricano l'indirizzo della scheda senza will-navigate (#590).
-    const bloccata = !opts.loadUrl && this._decisioneBlocco(tab, url);
-    if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
+    const bloccata = !opts.loadUrl && !opts.ferma && this._decisioneBlocco(tab, url);
+    if (opts.ferma) { tab._rinviata = true; tab.loading = false; }
+    else if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
     else view.webContents.loadURL(opts.loadUrl || url);
     // Visibilità coerente con lo stato attivo: solo la scheda attiva è visibile,
     // le altre (inclusa la view appena ricreata se non attiva) restano nascoste.
@@ -407,7 +410,7 @@ class NavigazioneSchede {
       if (k === 't' && input.shift) return input.isAutoRepeat || conta('reopen-closed-tab', () => this.riapriChiusa({ tasto: 'ctrl_shift_t' }).catch(() => {}));
       if (k === 't') { strada('newTab'); return conta('new-tab', () => this.openTab('filo://newtab/')); }
       if (k === 'w') return conta('close-tab', () => this.closeTab(tab.id, { via: 'ctrl_w' }));
-      if (k === 'l') return conta('address-bar', () => this.vaiAScrivereUnIndirizzo(tab.id, { tasto: 'ctrl_l' }).catch(() => {}));
+      if (k === 'l') return conta('address-bar', () => this.vaiAScrivereUnIndirizzo({ tasto: 'ctrl_l' }));
       if (k === 'r') { strada('reload'); return conta('reload', () => this.reload(tab.id)); }
     }
     return false;

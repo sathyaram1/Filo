@@ -1,0 +1,528 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "01250c0199429c3f92c69199d0079637",
+    "entities": [
+      {
+        "tableName": "eventi",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `quando` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `testo` TEXT NOT NULL, `dati` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quando",
+            "columnName": "quando",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "testo",
+            "columnName": "testo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dati",
+            "columnName": "dati",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_eventi_quando",
+            "unique": false,
+            "columnNames": [
+              "quando"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_eventi_quando` ON `${TABLE_NAME}` (`quando`)"
+          }
+        ]
+      },
+      {
+        "tableName": "voci_di_ricerca",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`fonte` TEXT NOT NULL, `chiave` TEXT NOT NULL, `tipo` TEXT NOT NULL, `nome` TEXT NOT NULL, `sottotitolo` TEXT, `icona` TEXT, `peso` REAL NOT NULL, `apri` TEXT NOT NULL, PRIMARY KEY(`fonte`, `chiave`))",
+        "fields": [
+          {
+            "fieldPath": "fonte",
+            "columnName": "fonte",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chiave",
+            "columnName": "chiave",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sottotitolo",
+            "columnName": "sottotitolo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "icona",
+            "columnName": "icona",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "peso",
+            "columnName": "peso",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "apri",
+            "columnName": "apri",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "fonte",
+            "chiave"
+          ]
+        }
+      },
+      {
+        "tableName": "parole",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`fonte` TEXT NOT NULL, `chiave` TEXT NOT NULL, `testo` TEXT NOT NULL, `origine` TEXT NOT NULL, PRIMARY KEY(`fonte`, `chiave`, `testo`, `origine`))",
+        "fields": [
+          {
+            "fieldPath": "fonte",
+            "columnName": "fonte",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chiave",
+            "columnName": "chiave",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "testo",
+            "columnName": "testo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origine",
+            "columnName": "origine",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "fonte",
+            "chiave",
+            "testo",
+            "origine"
+          ]
+        }
+      },
+      {
+        "tableName": "scelte",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `quando` INTEGER NOT NULL, `dove` TEXT NOT NULL, `scelta` TEXT NOT NULL, `cosa` TEXT NOT NULL, `tipo` TEXT, `frase` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quando",
+            "columnName": "quando",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dove",
+            "columnName": "dove",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scelta",
+            "columnName": "scelta",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cosa",
+            "columnName": "cosa",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "frase",
+            "columnName": "frase",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_scelte_dove_scelta_cosa",
+            "unique": false,
+            "columnNames": [
+              "dove",
+              "scelta",
+              "cosa"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_scelte_dove_scelta_cosa` ON `${TABLE_NAME}` (`dove`, `scelta`, `cosa`)"
+          },
+          {
+            "name": "index_scelte_quando",
+            "unique": false,
+            "columnNames": [
+              "quando"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_scelte_quando` ON `${TABLE_NAME}` (`quando`)"
+          }
+        ]
+      },
+      {
+        "tableName": "uso_app",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `pacchetto` TEXT NOT NULL, `quando` INTEGER NOT NULL, `durata` INTEGER, `prima` TEXT, `cuffie` INTEGER, `fraLeQuattro` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pacchetto",
+            "columnName": "pacchetto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quando",
+            "columnName": "quando",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durata",
+            "columnName": "durata",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "prima",
+            "columnName": "prima",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "cuffie",
+            "columnName": "cuffie",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fraLeQuattro",
+            "columnName": "fraLeQuattro",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_uso_app_pacchetto_quando",
+            "unique": true,
+            "columnNames": [
+              "pacchetto",
+              "quando"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_uso_app_pacchetto_quando` ON `${TABLE_NAME}` (`pacchetto`, `quando`)"
+          },
+          {
+            "name": "index_uso_app_quando",
+            "unique": false,
+            "columnNames": [
+              "quando"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_uso_app_quando` ON `${TABLE_NAME}` (`quando`)"
+          }
+        ]
+      },
+      {
+        "tableName": "notifiche",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chiave` TEXT NOT NULL, `pacchetto` TEXT NOT NULL, `canale` TEXT, `conversazione` TEXT, `mittente` TEXT, `titolo` TEXT, `testo` TEXT, `coperta` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `apertaIl` INTEGER, `toltaIl` INTEGER, `esito` TEXT, `giudizio` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chiave",
+            "columnName": "chiave",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pacchetto",
+            "columnName": "pacchetto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canale",
+            "columnName": "canale",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conversazione",
+            "columnName": "conversazione",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mittente",
+            "columnName": "mittente",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titolo",
+            "columnName": "titolo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "testo",
+            "columnName": "testo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "coperta",
+            "columnName": "coperta",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quando",
+            "columnName": "quando",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "apertaIl",
+            "columnName": "apertaIl",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "toltaIl",
+            "columnName": "toltaIl",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "esito",
+            "columnName": "esito",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "giudizio",
+            "columnName": "giudizio",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_notifiche_quando",
+            "unique": false,
+            "columnNames": [
+              "quando"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notifiche_quando` ON `${TABLE_NAME}` (`quando`)"
+          },
+          {
+            "name": "index_notifiche_chiave",
+            "unique": false,
+            "columnNames": [
+              "chiave"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notifiche_chiave` ON `${TABLE_NAME}` (`chiave`)"
+          }
+        ]
+      },
+      {
+        "tableName": "frasi_in_attesa",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `testo` TEXT NOT NULL, `allegati` TEXT NOT NULL, `scritta` INTEGER NOT NULL, `evento` INTEGER, `perche` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "testo",
+            "columnName": "testo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "allegati",
+            "columnName": "allegati",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scritta",
+            "columnName": "scritta",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evento",
+            "columnName": "evento",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "perche",
+            "columnName": "perche",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "spesa",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `quando` INTEGER NOT NULL, `modello` TEXT NOT NULL, `perche` TEXT NOT NULL, `ingresso` INTEGER NOT NULL, `uscita` INTEGER NOT NULL, `microdollari` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quando",
+            "columnName": "quando",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modello",
+            "columnName": "modello",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "perche",
+            "columnName": "perche",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ingresso",
+            "columnName": "ingresso",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uscita",
+            "columnName": "uscita",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "microdollari",
+            "columnName": "microdollari",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_spesa_quando",
+            "unique": false,
+            "columnNames": [
+              "quando"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_spesa_quando` ON `${TABLE_NAME}` (`quando`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '01250c0199429c3f92c69199d0079637')"
+    ]
+  }
+}

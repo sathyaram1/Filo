@@ -1,4 +1,4 @@
-// Le misure del servizio (#1472): politica dei modelli, chiamate mai partite, ripieghi, chiavi, crediti, identità,
+// Le misure del servizio (#1472): politica dei modelli, chiamate mai partite, ripieghi, chiavi, identità,
 // accesso e segnalazioni automatiche. Passa nomi da elenchi chiusi e numeri al servizio dei contatori, che tiene
 // interruttore e incognito; mai una chiave, un codice d'invito, un'email o un testo. Forma: src/shared/contatoriServizio.js.
 
@@ -11,10 +11,6 @@ function crea(dip = {}) {
   const R = dip.R || globalThis.SN_CONTATORI_SERVIZIO;
   const C = () => dip.C || globalThis.SN_CONTATORI;
   const adesso = dip.adesso || (() => Date.now());
-  const portafoglio = dip.portafoglio || (() => {
-    const W = globalThis.SN_WALLET_MAIN;
-    return W && typeof W.ultimaLettura === 'function' ? W.ultimaLettura() : null;
-  });
   const spesaDelMese = dip.spesaDelMese || (async () => {
     const K = globalThis.SN_COSTS;
     const m = K && typeof K.getMonthly === 'function' ? await K.getMonthly() : null;
@@ -33,7 +29,7 @@ function crea(dip = {}) {
     try { return C().funzioneDi(action) || ''; } catch (_) { return ''; }
   };
 
-  // ── L'istantanea dell'ora: lo stato dei pesi aperti, saldo e spesa, la coda dei feedback ───────────────────
+  // ── L'istantanea dell'ora: lo stato dei pesi aperti, la spesa, la coda dei feedback ───────────────────
   // La spesa del mese si legge solo in modo asincrono: l'istantanea usa l'ultima letta, e ne chiede una nuova.
   let spesa = { eur: null, at: 0, inVolo: false };
   function rinfrescaSpesa() {
@@ -46,14 +42,8 @@ function crea(dip = {}) {
   function fotografaOra(ora) {
     const s = impostazioni();
     if (s && typeof s === 'object') R.registraStatoPesi(ora, s.openWeightsOnly === true);
-    let saldo = null;
-    try {
-      const w = portafoglio();
-      const crediti = w && w.state && w.state.server && w.state.server.balance && w.state.server.balance.credits;
-      if (typeof crediti === 'number' && Number.isFinite(crediti)) saldo = crediti;
-    } catch (_) { saldo = null; }
     const limiteEur = s && typeof s === 'object' ? Number(s.monthlyLimitEur) || 0 : null;
-    R.registraSaldo(ora, { saldo, spesaEur: s ? spesa.eur : null, limiteEur });
+    R.registraSpesa(ora, { spesaEur: s ? spesa.eur : null, limiteEur });
     try {
       const q = coda();
       if (q && typeof q.voci === 'number') R.registraCoda(ora, { voci: q.voci, etaMs: q.piuVecchiaMs });
@@ -64,7 +54,7 @@ function crea(dip = {}) {
   rinfrescaSpesa();
 
   // ── Il cancello dei modelli ─────────────────────────────────────────────
-  // La ritenzione zero vale per ogni richiesta al router pagata coi crediti, tranne i modelli del solo produttore
+  // La ritenzione zero vale per ogni richiesta al router pagata da Filo, tranne i modelli del solo produttore
   // (zdrApplies di src/main/services/providers/openrouter.js). `keySource` vuota: nessuna richiesta è partita.
   function conZdr(provider, modello, keySource) {
     if (provider !== 'openrouter' || !keySource || keySource === 'own') return false;

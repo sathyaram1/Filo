@@ -57,16 +57,16 @@ test('chiave senza tetto: resta il credito dell’account; senza risposta, la so
 
 test('402: la frase dice quale chiave e cosa resta da fare, in chat e nel toast (#3148: limite della settimana)', () => {
   // Propria rifiutata E personale al limite: tutte e due, e quando si riparte.
-  const both = W.outOfCreditsMessage({ usingOwnKey: true, fallbackFailed: true, hasWallet: true });
+  const both = W.tettoRaggiuntoMessage({ usingOwnKey: true, fallbackFailed: true, hasWallet: true });
   assert.match(both, /rifiutato la tua chiave/);
   assert.match(both, /anche il limite di questa settimana: si riparte/);
   assert.ok(!/mettere una tua chiave|crediti/.test(both), both);
   // Propria senza credito e senza chiave personale: è il suo conto, niente inviti né crediti di Filo.
-  const noWallet = W.outOfCreditsMessage({ usingOwnKey: true, hasWallet: false });
+  const noWallet = W.tettoRaggiuntoMessage({ usingOwnKey: true, hasWallet: false });
   assert.match(noWallet, /tua chiave OpenRouter non ha più credito/);
   assert.ok(!/invito|crediti|domani|toglila/.test(noWallet), noWallet);
   // Personale al limite (nessuna chiave propria): il limite della settimana, e la strada della chiave propria.
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: false, hasWallet: true }), /^hai raggiunto il limite di questa settimana\. Si riparte .+ Intanto puoi usare una tua chiave OpenRouter\.$/);
+  assert.match(W.tettoRaggiuntoMessage({ usingOwnKey: false, hasWallet: true }), /^hai raggiunto il limite di questa settimana\. Si riparte .+ Intanto puoi usare una tua chiave OpenRouter\.$/);
 
   // In chat: la frase scritta da chi tiene le chiavi vince; senza, si legge dall'errore.
   const e402 = (extra) => Object.assign(new Error('OpenRouter 402: Key limit exceeded'), { status: 402, provider: 'openrouter', ...extra });
@@ -130,7 +130,7 @@ test('401/402/403 con la chiave propria: si rifà con la personale, nella stessa
     assert.equal(r.text, 'ok');
     assert.deepEqual(calls.map((c) => c.key), [OWN, PERSONAL], `status ${st}`);
     assert.equal(r.keyUsed, PERSONAL);
-    assert.equal(r.usage.keySource, 'personal', 'la riga d’uso si scrive: ha pagato la personale');
+    assert.equal(r.usage.keySource, 'personal', 'ha pagato la personale: la settimana si rilegge');
     assert.equal(r.keyFallback.status, st);
     assert.equal(r.usage.keyFallback.status, st);
     assert.equal(refusals.length, 1, 'il rifiuto resta registrato');
@@ -162,7 +162,7 @@ test('con la chiave personale già in uso un 402 sono i crediti finiti: nessun r
   assert.equal(refusals.length, 0);
 });
 
-test('chiave propria valida: una chiamata sola, nessuna riga d’uso, nessun rifiuto', async () => {
+test('chiave propria valida: una chiamata sola, nessun rifiuto', async () => {
   const r = await P.complete({ apiKey: OWN, model: 'm', messages: [] });
   assert.deepEqual(calls.map((c) => c.key), [OWN]);
   assert.equal(r.keyUsed, OWN);
@@ -420,11 +420,11 @@ test('ripiego fermato da chi l’ha chiesto: a risposta aperta conta come servit
 });
 
 test('la nota della pagina dice che Filo ha usato la settimana solo se è successo', () => {
-  const usati = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, usedCredits: true });
+  const usati = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, haRisposto: true });
   assert.match(usati, /ha usato la tua settimana/);
   const vecchia = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402 });
   assert.match(vecchia, /ha usato la tua settimana/, 'i rifiuti annotati prima di #662 restano com’erano');
-  const caduto = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, usedCredits: false });
+  const caduto = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, haRisposto: false });
   assert.doesNotMatch(caduto, /ha usato/);
   assert.match(caduto, /rifiutato la tua chiave/);
   assert.match(caduto, /credito è finito/);

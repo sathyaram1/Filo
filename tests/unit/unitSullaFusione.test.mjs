@@ -14,7 +14,7 @@ import { pidMorto } from '../helpers/processi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import {
   decidiEsito, chiaveTest, fileDellaChiave, testoProva, togliCollegamento, chiudiAlbero, gitIn,
-  provaUnitSullaFusione, pulisciResti, assicuraStoria, testoStoria, FILE_NOVITA,
+  lanciaUnit, provaUnitSullaFusione, rossiDellaCorsa, pulisciResti, assicuraStoria, testoStoria, FILE_NOVITA,
 } from '../../scripts/lib/unit-sulla-fusione.mjs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -310,44 +310,54 @@ test('prova vera: un rosso instabile si riprova da solo e non ferma la fusione',
     const righe = [];
     const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
     assert.equal(p.esito, 'verde', JSON.stringify(p));
-    assert.deepEqual(p.instabili, ['tests/unit/tempo.test.mjs › a tempo']);
+    assert.deepEqual(p.nonRipetuti, ['tests/unit/tempo.test.mjs › a tempo']);
     assert.ok(!righe.some((s) => /su main da solo/.test(s)), 'verde alla riprova: main non serve');
-    assert.match(testoProva(p), /instabili/);
+    assert.match(testoProva(p), /tests\/unit\/tempo\.test\.mjs › a tempo/, 'chi non si ripete si nomina');
     pulita(r);
   } finally {
     togliCartella(r.casa);
   }
 });
 
-test('prova vera: due test verdi da soli che si rompono sempre insieme non sono instabili, e fermano la fusione', () => {
+// #4168: coi rossi della corsa intera in mano, fusione e main rifanno solo i loro file. Un file che main non ha, lanciato
+// lì, sarebbe un rosso «anche su main» e assolverebbe il ramo.
+test('prova vera: coi rossi della corsa intera, un test nuovo rotto dal ramo ferma anche se su main il suo file non c\'è', () => {
   const r = repoFinto();
   try {
-    // Il test di main lascia un segno legato alla corsa (il `node --test` padre), quello del ramo cade se lo trova: da
-    // solo passa sempre, nella stessa suite mai. La suite del repo finto gira un file alla volta, in ordine (main.test
-    // prima di ramo.test): in parallelo il segno arrivava a tempo solo a macchina scarica (#1063).
-    const diMain = "import { test } from 'node:test';\nimport { writeFileSync } from 'node:fs';\nimport { join } from 'node:path';\n"
-      + "test('main da solo', () => writeFileSync(join(process.cwd(), '..', `segno-${process.ppid}`), 'x'));\n";
-    const delRamo = "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { existsSync } from 'node:fs';\n"
-      + "import { join } from 'node:path';\n"
-      + "test('ramo da solo', () => assert.ok(!existsSync(join(process.cwd(), '..', `segno-${process.ppid}`)), 'insieme a main no'));\n";
-    const inFila = "import { fileURLToPath } from 'node:url';\n"
-      + "process.argv.splice(1, 1, fileURLToPath(new URL('./run-unit-tests-vero.mjs', import.meta.url)));\n"
-      + "process.argv.push('--test-concurrency=1');\nawait import('./run-unit-tests-vero.mjs');\n";
-    r.suMain(() => {
-      r.scrivi('scripts/run-unit-tests-vero.mjs', readFileSync(join(r.lavoro, 'scripts', 'run-unit-tests.mjs'), 'utf8'));
-      r.scrivi('scripts/run-unit-tests.mjs', inFila);
+    r.suMain(() => r.scrivi('tests/unit/rotto.test.mjs', TEST_ROTTO));
+    const punta = r.ramo('claude/nuovo', () => { r.scrivi('valore.txt', 'due\n'); r.scrivi('tests/unit/valore.test.mjs', TEST_VALORE); });
+    const lanci = [];
+    const prova = (corsa) => provaUnitSullaFusione({
+      root: r.lavoro, punta, corsa, scrivi: () => {}, lancia: (dir, base, nome, o = {}) => { lanci.push([nome, o.file || 'tutti']); return lanciaUnit(dir, base, nome, o); },
     });
-    const punta = r.ramo('claude/insieme', () => r.scrivi('tests/unit/ramo.test.mjs', delRamo));
-    r.suMain(() => r.scrivi('tests/unit/main.test.mjs', diMain));
-    r.ok(['checkout', '-q', 'claude/insieme']);
-    const p = provaIn(r, punta);
-    assert.equal(p.esito, 'rosso_sulla_fusione', JSON.stringify(p));
-    assert.ok(p.rossi.length >= 1, JSON.stringify(p));
-    assert.ok(!p.instabili, 'niente instabili: si rompono a ogni suite intera');
+    const nuovo = { rossi: ['tests/unit/valore.test.mjs › il valore è uno'], file: ['tests/unit/valore.test.mjs'] };
+    const p = prova(nuovo);
+    assert.deepEqual([p.esito, p.rossi], ['rosso_sulla_fusione', nuovo.rossi], JSON.stringify(p));
+    assert.deepEqual(lanci.splice(0), [['riprova', nuovo.file]]);
+
+    const due = { rossi: ['tests/unit/rotto.test.mjs › rotto su main', ...nuovo.rossi], file: ['tests/unit/rotto.test.mjs', ...nuovo.file] };
+    const q = prova(due);
+    assert.deepEqual([q.esito, q.rossi], ['rosso_sulla_fusione', nuovo.rossi], JSON.stringify(q));
+    assert.deepEqual(lanci.splice(0), [['riprova', due.file], ['main', ['tests/unit/rotto.test.mjs']]]);
+
+    assert.equal(prova({ rossi: ['tests/unit/tolto.test.mjs › x'], file: ['tests/unit/tolto.test.mjs'] }).esito, 'rosso_sulla_fusione');
+    assert.deepEqual(lanci[0], ['fusione', 'tutti'], 'un file rosso che la fusione non ha più: si prova intera');
     pulita(r);
   } finally {
     togliCartella(r.casa);
   }
+});
+
+test('i soli file rossi bastano se la corsa intera è arrivata in fondo e ogni rosso ha il suo file di prova', () => {
+  const dir = resolve(tmpdir(), 'albero');
+  const f = (n) => join(dir, 'tests', 'unit', n);
+  const riga = (file, esito = 'pass') => ({ esito, nome: 'x', file, causa: esito === 'fail' ? 'testCodeFailure' : null });
+  const attesi = [f('a.test.mjs'), f('b.test.mjs')];
+  const file = (righe) => rossiDellaCorsa(righe, dir, attesi).file;
+  assert.deepEqual(rossiDellaCorsa([riga(attesi[0]), riga(attesi[1], 'fail')], dir, attesi), { rossi: ['tests/unit/b.test.mjs › x'], file: ['tests/unit/b.test.mjs'] });
+  assert.equal(file([riga(attesi[1], 'fail')]), null, 'a.test.mjs non ha dato un esito: la corsa si è fermata a metà');
+  assert.equal(file([riga(attesi[0]), riga(attesi[1])]), null, 'rossa senza un rosso registrato');
+  assert.equal(file([riga(attesi[0]), riga(attesi[1]), riga(f('../helpers/aiuto.mjs'), 'fail')]), null, 'un rosso definito in un aiuto non dice quale file rifare');
 });
 
 // ─── Una prova interrotta a metà (Ctrl+C, timeout di chi la lancia) ──────────

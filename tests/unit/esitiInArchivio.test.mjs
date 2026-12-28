@@ -45,7 +45,7 @@ test('un\'azione fatta si archivia con la riga del diario in diretta, e una non 
   const sveglia = E.voceArchivio({ type: 'SVEGLIA', ora: '07:30', _executed: false, _output: {} });
   assert.equal(E.rigaDellaVoce(sveglia).testo, 'Sveglia non impostata');
   const vuota = E.voceArchivio({ type: 'CHIUDI_SCHEDE', _executed: true, _output: { chiuse: 0, nessuna: 'niente' } });
-  assert.deepEqual(E.rigaDellaVoce(vuota), { icona: '✕', testo: 'Nessuna scheda chiusa', fallita: true }, 'niente chiuso non si racconta come fatto, né come un guasto');
+  assert.deepEqual(E.rigaDellaVoce(vuota), { icona: 'CHIUDI_SCHEDE', testo: 'Nessuna scheda chiusa', fallita: true }, 'niente chiuso non si racconta come fatto, né come un guasto');
   assert.match(E.perModello([vuota]), /- NON fatta, non ha cambiato niente: Nessuna scheda chiusa \(perché: c'è solo questa\)/);
 });
 const CA = globalThis.SN_CHAT_ARCHIVE;
@@ -137,7 +137,7 @@ test('una mossa senza effetto non sta fra le successe: riaperta, si legge come i
   assert.equal(E.voci(m.actions).some((v) => v.type === 'COMANDO_FINESTRA'), false, 'chi legge solo i nomi non la conta');
   const [v] = m.esiti;
   assert.equal(v.esito, 'fallito');
-  assert.deepEqual(E.rigaDellaVoce(v), { icona: '🏠', testo: 'Sei già nella home', fallita: true }, 'la riga del diario in diretta');
+  assert.deepEqual(E.rigaDellaVoce(v), { icona: 'COMANDO_FINESTRA', testo: 'Sei già nella home', fallita: true }, 'la riga del diario in diretta');
   assert.match(E.perModello(m.esiti), /- NON fatta, non ha cambiato niente: Sei già nella home/);
   assert.doesNotMatch(E.perModello(m.esiti), /- fatta|NON riuscita/);
 });
@@ -146,22 +146,22 @@ test('una mossa senza effetto non sta fra le successe: riaperta, si legge come i
 // triangolo d'avviso e senza «Comando non eseguito», che fa pensare a un guasto.
 test('riaperta, la mossa senza effetto ha la riga e l\'icona della diretta, non un avviso', () => {
   const casi = [
-    [{ type: 'COMANDO_FINESTRA', comando: 'home', _executed: true, _output: { window: 'home', already: true } }, '🏠', 'Sei già nella home'],
-    [{ type: 'BARRA_SITI', operazione: 'aggiungi', indirizzo: 'youtube.com', _executed: true, _output: { gia: true, invariata: true, voce: 'YouTube' } }, '📌', 'È già fra le app della home · YouTube'],
-    [{ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', _executed: true, _output: { invariata: true, voce: 'YouTube' } }, '📌', 'È già a quel posto fra le app della home · YouTube'],
-    [{ type: 'ACCOUNT', voce: 'accedi', _executed: true, _output: { gia: 'dentro' } }, '👤', 'Eri già dentro Filo'],
-    [{ type: 'CHIUDI_SCHEDE', _executed: true, _output: { chiuse: 0, nessuna: 'niente' } }, '✕', 'Nessuna scheda chiusa'],
+    [{ type: 'COMANDO_FINESTRA', comando: 'home', _executed: true, _output: { window: 'home', already: true } },'Sei già nella home'],
+    [{ type: 'BARRA_SITI', operazione: 'aggiungi', indirizzo: 'youtube.com', _executed: true, _output: { gia: true, invariata: true, voce: 'YouTube' } },'È già fra le app della home · YouTube'],
+    [{ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', _executed: true, _output: { invariata: true, voce: 'YouTube' } },'È già a quel posto fra le app della home · YouTube'],
+    [{ type: 'ACCOUNT', voce: 'accedi', _executed: true, _output: { gia: 'dentro' } },'Eri già dentro Filo'],
+    [{ type: 'CHIUDI_SCHEDE', _executed: true, _output: { chiuse: 0, nessuna: 'niente' } },'Nessuna scheda chiusa'],
   ];
-  for (const [a, icona, testo] of casi) {
+  for (const [a, testo] of casi) {
     const dalVivo = RA.riga(a);
-    assert.equal(dalVivo.icon, icona, `${a.type}: icona in diretta`);
+    assert.equal(dalVivo.icona, a.type, `${a.type}: icona in diretta`);
     assert.equal(E.senzaEffetto(a), true, a.type);
     assert.equal(E.successa(a), false, `${a.type}: non sta fra le fatte`);
     const [v] = CA.toStoredMessage({ role: 'filo', text: 'ok', esiti: [a] }).esiti;
     assert.equal(v.esito, 'fallito', a.type);
     assert.equal(v.senzaEffetto, true, a.type);
     const riga = E.rigaDellaVoce(v);
-    assert.equal(riga.icona, icona, `${a.type}: la stessa icona riaperta`);
+    assert.equal(riga.icona, dalVivo.icona,`${a.type}: la stessa icona riaperta`);
     assert.equal(E.piatto(riga.parti || [riga.testo]), testo, `${a.type}: la stessa frase riaperta`);
     assert.equal(E.piatto(riga.parti || [riga.testo]), E.piatto(dalVivo.parti || [dalVivo.text]), `${a.type}: come in diretta`);
     assert.equal(riga.fallita, true, `${a.type}: fuori dal riassunto delle fatte`);
@@ -174,14 +174,17 @@ test('riaperta, la mossa senza effetto ha la riga e l\'icona della diretta, non 
   assert.equal(E.senzaEffetto({ type: 'CHIUDI_SCHEDE', _executed: true, _output: { chiuse: 2 } }), false);
   assert.equal(E.senzaEffetto({ type: 'TIMER', _executed: false, _output: { error: 'x' } }), false);
   const [no] = CA.toStoredMessage({ role: 'filo', text: 'ok', esiti: [{ type: 'TIMER', secondi: 5, _executed: false, _output: { error: 'rotto' } }] }).esiti;
-  assert.equal(E.rigaDellaVoce(no).icona, '⚠', 'un guasto vero resta un avviso');
+  assert.equal(E.rigaDellaVoce(no).icona, 'AVVISO', 'un guasto vero resta un avviso');
 });
 
-test('una voce salvata non porta un\'icona che non sia un simbolo', () => {
-  const v = E.voceArchivio({ type: 'COMANDO_FINESTRA', esito: 'fallito', riga: 'Sei già nella home', senzaEffetto: true, icona: '<b>x</b>' });
-  assert.equal(v.icona, undefined);
-  assert.equal(E.rigaDellaVoce(v).icona, '•');
-  assert.equal(E.voceArchivio({ type: 'TIMER', esito: 'fatto', riga: 'Timer', senzaEffetto: true, icona: '🏠' }).senzaEffetto, undefined, 'solo su una non fatta');
+// #1103 — le chat salvate fino alla 0.3.37 portano l'emoji della riga: riaperte, il segno è quello dell'azione.
+test('l\'icona salvata con una voce non conta: il segno lo dà il tipo dell\'azione', () => {
+  for (const icona of ['🏠', '<b>x</b>']) {
+    const v = E.voceArchivio({ type: 'COMANDO_FINESTRA', esito: 'fallito', riga: 'Sei già nella home', senzaEffetto: true, icona });
+    assert.equal(v.icona, undefined);
+    assert.equal(E.rigaDellaVoce(v).icona, 'COMANDO_FINESTRA');
+  }
+  assert.equal(E.voceArchivio({ type: 'TIMER', esito: 'fatto', riga: 'Timer', senzaEffetto: true }).senzaEffetto, undefined, 'solo su una non fatta');
 });
 
 // #553.16 — la 0.2.302 e la 0.2.303 salvavano la mossa senza effetto come non riuscita, col perché che ripete la frase
@@ -214,7 +217,7 @@ test('una mossa senza effetto salvata dalla 0.2.302, riaperta, si legge come la 
     const nome = `${a.type} «${vecchia.motivo}»`;
     assert.deepEqual(E.rigaDellaVoce(vecchia), E.rigaDellaVoce(nuova), `${nome}: la riga riaperta`);
     assert.doesNotMatch(E.rigaDellaVoce(vecchia).testo, /non eseguit|non cambiat|non riuscit/i, nome);
-    assert.notEqual(E.rigaDellaVoce(vecchia).icona, '⚠', nome);
+    assert.notEqual(E.rigaDellaVoce(vecchia).icona, 'AVVISO', nome);
     assert.equal(E.perModello([vecchia]), E.perModello([nuova]), `${nome}: quello che legge il modello`);
     assert.equal(E.perTrascrizione([vecchia]), E.perTrascrizione([nuova]), `${nome}: la conversazione riletta`);
     assert.deepEqual(E.voceArchivio(vecchia), nuova, `${nome}: risalvata, prende la forma di adesso`);
@@ -228,7 +231,7 @@ test('una mossa senza effetto salvata dalla 0.2.302, riaperta, si legge come la 
     { type: 'ACCOUNT', esito: 'fatto', riga: 'Eri già dentro Filo' },
   ];
   for (const v of restano) assert.deepEqual(E.voceArchivio(v), E.voceArchivio({ ...v }), JSON.stringify(v));
-  for (const v of restano.slice(0, 4)) assert.equal(E.rigaDellaVoce(v).icona, '⚠', JSON.stringify(v));
+  for (const v of restano.slice(0, 4)) assert.equal(E.rigaDellaVoce(v).icona, 'AVVISO', JSON.stringify(v));
   assert.equal(E.voceArchivio(restano[0]).senzaEffetto, undefined);
 });
 
@@ -266,7 +269,7 @@ test('riletta, una chat vecchia non conta fra le fatte il nome che il suo esito 
 
 test('le righe della chat riaperta dicono fatto, non riuscito col perché, e conferma chiesta', () => {
   const righe = E.vociArchivio(TURNO).map((v) => E.rigaDellaVoce(v));
-  assert.equal(righe[0].icona, '✓');
+  assert.equal(righe[0].icona, 'FATTO');
   assert.equal(righe[1].testo, 'Comando non eseguito · la modalità terminale è spenta', 'l\'etichetta del diario in diretta');
   assert.equal(righe[2].testo, 'Conferma chiesta · Inviare questo feedback agli sviluppatori');
   assert.equal(righe[2].fallita, true);

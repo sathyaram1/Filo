@@ -153,5 +153,5 @@ test('scheda, finestra e uscita da Filo chiedono tutte a chiusuraConCaselle', as
   assert.doesNotMatch(tabs, /\.webContents\.close\(\)/, 'una scheda chiusa senza aspettare le sue caselle');
   assert.match(tabs, /ChiusuraConCaselle\.chiudi\(/);
   assert.match(leggi('window.js'), /on\('close'[\s\S]{0,400}congedaSchede\(/);
-  assert.match(leggi('main.js'), /on\('before-quit'[\s\S]{0,600}congedaSchede\(/);
+  assert.match(leggi('main.js'), /trattieniUscita\(app[\s\S]{0,600}congedaSchede\(/);
 });

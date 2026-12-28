@@ -19,6 +19,7 @@ const FsDoc = require('./firestoreDoc');
 const { FIRESTORE_BASE, API_KEY, toFsValue, fromFsValue, leggiDoc } = FsDoc;
 const Arrivo = require('./configModelliArrivo');
 const Limiti = require('./limitiRoutine');
+const Partenze = require('./partenze');
 
 const MODELS_DOC = 'config/models';
 const SECRETS_DOC = 'config/secrets';
@@ -149,7 +150,8 @@ async function refresh() {
   let dopoJson = null;
   try { dopoJson = JSON.stringify(dopo); } catch (_) { dopoJson = null; }
   if (prima !== dopoJson) {
-    for (const fn of ascoltatori) { try { fn(dopo); } catch (_) {} }
+    const eraPrima = prima ? JSON.parse(prima) : {};
+    for (const fn of ascoltatori) { try { fn(dopo, eraPrima); } catch (_) {} }
   }
   return dopo;
 }
@@ -295,6 +297,9 @@ function get() {
     if (remoteModels.profiloLeggero && typeof remoteModels.profiloLeggero === 'object') {
       out.profiloLeggero = PL() ? PL().normalizza(remoteModels.profiloLeggero) : {};
     }
+    // #3072 — le partenze delle altre impostazioni: chi ascolta `onChanged` sa così che una è cambiata.
+    const partenze = Partenze.daDocumento(remoteModels).valide;
+    if (Object.keys(partenze).length) out.partenze = partenze;
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
         if (typeof nick !== 'string' || !nick) continue;
@@ -890,41 +895,9 @@ async function setJudgeBudget(patch, idToken) {
   }
 }
 
-// Log dei worker delle routine (config/automation, campo `workerLog`): elenco
-// delle ultime esecuzioni di scripts/dispatch.mjs, ciascuna { role, startedAt,
-// num }. Lo scrive dispatch a ogni worker spawnato; qui lo LEGGIAMO soltanto
-// (owner-gated) per la tab "Log" della dashboard. Ritorna le voci più recenti
-// PRIMA (ordine decrescente per istante d'avvio), già normalizzate. Documento o
-// campo assente / lettura fallita ⇒ lista vuota (mai un errore per un log).
-// `severo`: una lettura fallita lancia invece di valere «registro vuoto» (il giro
-// della Gestione deve distinguere «non lo so» da «niente di nuovo», #676.1).
-async function getWorkerLog(idToken, { severo = false } = {}) {
-  // Il giro della Gestione lo chiede ogni minuto: il resto del documento (bilanci, manopole) non serve (#2470).
-  const letto = await leggiDoc(AUTOMATION_DOC, idToken, { campi: ['workerLog'] });
-  if (severo && (!letto.risposto || !letto.doc)) throw new Error('registro dei worker non letto');
-  const doc = letto.doc;
-  const raw = doc && Array.isArray(doc.workerLog) ? doc.workerLog : [];
-  const entries = raw
-    .filter((e) => e && typeof e === 'object')
-    .map((e) => ({
-      role: typeof e.role === 'string' ? e.role : '',
-      startedAt: typeof e.startedAt === 'string' ? e.startedAt : '',
-      num: e.num == null ? '' : String(e.num),
-    }))
-    // Più recenti prima: dispatch le accoda in ordine cronologico.
-    .sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
-  return entries;
-}
-
-// Lo stato dei giudici fermi (#906) che il server scrive in config/automation: { risposto, raw }. Il campo assente con
-// la lettura riuscita vuol dire «giudici a posto»; una lettura non riuscita non dice niente (services/giudiciFermi.js).
-async function getGiudiciFermi(idToken) {
-  const campi = ['causa', 'da', 'ultimoErrore', 'inAttesa'].map((c) => `giudiciFermi.${c}`);
-  const letto = await leggiDoc(AUTOMATION_DOC, idToken, { campi });
-  return { risposto: letto.risposto && !!letto.doc, raw: (letto.doc && letto.doc.giudiciFermi) || null };
-}
-
 module.exports = {
+  ...require('./registriAutomazione'),
+  documentoModelli: () => { assicuraCopia(); return remoteModels; },
   tettiContesto,
   tettiRisposte,
   get,
@@ -973,6 +946,4 @@ module.exports = {
   setRedteamOpen,
   getApertoATutti,
   setApertoATutti,
-  getWorkerLog,
-  getGiudiciFermi,
 };

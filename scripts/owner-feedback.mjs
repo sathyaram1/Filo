@@ -977,17 +977,17 @@ export function righeRitiro(rif, r) {
   if (dip.length && r.sostituto) {
     righe.push(`${r.dryRun ? 'Passerebbero' : 'Passate'} a #${r.sostituto.num} le attese di ${ATT.testoAttese(dip)}: ${r.dryRun ? 'aspetterebbero' : 'aspettano'} il sostituto invece di ${n}.`);
   } else if (dip.length) {
-    righe.push(`ATTENZIONE: lo ${r.dryRun ? 'aspettano' : 'aspettavano'} ${ATT.testoAttese(dip)}. Un archiviato non si fonde: il server li porta nei Ricevuti («un feedback che aspettava si è chiuso senza fusione»). Se c’è un sostituto, ritiralo con --sostituito-da <numero>.`);
+    righe.push(`ATTENZIONE: lo ${r.dryRun ? 'aspettano' : 'aspettavano'} ${ATT.testoAttese(dip)}. Un archiviato non si fonde: il server toglie l’attesa e partono senza aspettarlo. Se c’è un sostituto, ritiralo con --sostituito-da <numero>.`);
   }
   if (r.senzaBiglietto) righe.push('Il feedback non registra la sessione che l’ha aperto: lo poteva ritirare qualunque sessione locale.');
   return righe;
 }
 
-/** Chi aspetta un feedback appena archiviato a mano, detto (#3137): da solo resterebbe fermo su un archiviato. PURA. */
+/** Chi aspetta un feedback appena archiviato a mano, detto (#3137): parte senza aspettarlo. PURA. */
 export function rigaAttesiArchiviato(rif, dipendenti) {
   if (!dipendenti || !dipendenti.length) return '';
   const n = String(rif).replace(/^#+/, '');
-  return `ATTENZIONE: #${n} lo aspettano ${globalThis.SN_FB_ATTESE.testoAttese(dipendenti)}. Un archiviato non si fonde: il server li porta nei Ricevuti («un feedback che aspettava si è chiuso senza fusione»). Per farli aspettare un altro: npm run feedback -- <numero> --aspetta-anche <altro>.`;
+  return `ATTENZIONE: #${n} lo aspettano ${globalThis.SN_FB_ATTESE.testoAttese(dipendenti)}. Un archiviato non si fonde: il server toglie l’attesa e partono senza aspettarlo. Per farli aspettare un altro: npm run feedback -- <numero> --aspetta-anche <altro>.`;
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────

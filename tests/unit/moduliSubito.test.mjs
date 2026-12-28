@@ -36,13 +36,15 @@ const SU_RICHIESTA = {
   'src/shared/schedeInChat.js': 'i gettoni delle schede, quando si apre l’Aiuto',
   'src/shared/spiegazioni.js': 'le spiegazioni al passaggio, quando si apre un riquadro di risposta o l’Aiuto',
   'src/shared/iconeMoto.js': 'il movimento delle icone, al primo riquadro di Filo che ne mostra una',
-  'src/shared/formeAppunti.js': 'le forme di una copia: al tasto destro, a una copia o a un incolla',
+  'src/shared/pathsSafety.js': 'la forma del codice fiscale, quando si cercano i dati di una cattura',
+  'src/shared/formeAppunti.js':'le forme di una copia: al tasto destro, a una copia o a un incolla',
 };
 
 // Il peso dei moduli caricati subito, in byte di sorgente: misurato 2.05 MB a novembre 2026, 2.40 MB a dicembre (le
 // icone del tasto destro, #2555.2), 2.50 MB il 6 dicembre e riportato a 2.45 spostando tre moduli su richiesta (#2903),
-// più l'elenco dei domini di #1318: col margine per crescere.
-const TETTO_SUBITO = 2_750_000;
+// più l'elenco dei domini di #1318, più i 52 KB del gestore di password (#1762: seguono il modulo mentre l'utente scrive,
+// anche dove Filo è spento non possono aspettare una richiesta): col margine per crescere.
+const TETTO_SUBITO = 2_800_000;
 
 function corpo(src, nome) {
   const i = src.indexOf(`function ${nome}() {`);

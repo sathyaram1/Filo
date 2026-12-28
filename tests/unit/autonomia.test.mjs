@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
 import { sorgenteHome } from '../helpers/home.mjs';
+import { sorgenteModulo } from '../helpers/sorgentePreferenze.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -409,10 +411,11 @@ test('CERCA_CHAT con pagine: solo titoli classe 3, con un riassunto classe 5; a 
 });
 
 // Sentinella (#1508): un tipo che le uscite trattano come testo di altri porta una fonte anche nello stato del compito.
-test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una fonte nel registro', () => {
+// E viceversa (#3784): una fonte di classe 3 o più senza il suo ramo lascerebbe uscire i segreti che porta.
+test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel registro, e ogni fonte ha il suo ramo', () => {
   require(join(ROOT, 'src', 'shared', 'urlExfil.js'));
   const X = globalThis.SN_URL_EXFIL;
-  const src = readFileSync(join(ROOT, 'src', 'shared', 'urlExfil.js'), 'utf8');
+  const src = readFileSync(join(ROOT, 'src', 'shared', 'contestoAzioni.js'), 'utf8');
   const corpo = src.slice(src.indexOf('function contestoDaAzioni('), src.indexOf('\n  }\n', src.indexOf('function contestoDaAzioni(')));
   // I rami del giro sui tipi: quelli che accendono `nonFidato`.
   const rami = corpo.split(/\bif \(type === /).slice(1);
@@ -427,6 +430,7 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
     USA_COMPUTER: { gesto: 'leggi', _output: { letta: true, finestra: 'Posta', albero: '- pulsante «Invia»' } },
     LEGGI_DOCUMENTO: { _output: { text: 'bolletta', documentRead: 'a.pdf' } },
     CERCA_DOCUMENTI: { _output: { risultati: [{ nome: 'a.txt', squarcio: 'x' }] } },
+    CERCA_FOTO: { cosa: 'x', _output: { immagini: [{ id: 'f1', src: 'filo://icone/x.jpg', titolo: 'x.jpg', file: '/foto/x.jpg' }] } },
     CERCA_CHAT: { _output: { results: [], pagine: [{ url: 'https://x.example/', title: 'x' }] } },
     LEGGI_PAGINA: { url: 'https://x.example/', _output: { ok: true, url: 'https://x.example/', testo: 'pagina' } },
     TRASCRIVI_MEDIA: { url: 'https://x.example/a.mp3', _output: { trascritto: 'https://x.example/a.mp3', trascrizione: 'parlato' } },
@@ -439,14 +443,29 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
     RIAPRI_SCHEDA: { _output: { riaperta: true, titolo: 'x', url: 'https://x.example/' } },
     BLUETOOTH: { _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: 'Cuffie' }] } },
     WIFI: { _output: { ok: false, cosa: 'wifi', errore: 'ambiguo', candidati: ['Casa', 'Casa 5G'] } },
+    BATTERIA: { _output: { ok: true, cosa: 'batteria', letto: true, consumi: { righe: [{ tipo: 'programma', nome: 'Teams', percento: 20 }] } } },
     VOLUME: { _output: { ok: true, cosa: 'volume', programma: 'Lofi radio', muto: true, trovati: ['Lofi radio'] } },
     ESPANDI_FILO: { _output: { espanso: true, righe: 1, testo: '- 20:24 pagina di x.example: «x»', esterno: true } },
     LEGGI_ESITO: { id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito', fonte: { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina' } } },
+    RINOMINA_FILE: { _proposte: [{ prima: 'scan1.pdf', nome: 'Bolletta luce.pdf' }] },
+    ELEMENTI_PAGINA: { _output: { paginaAgita: true, ok: true, url: 'https://x.example/', testo: 'pagina' } },
+    CLICCA: { elemento: 3, _output: { paginaAgita: true, ok: true, url: 'https://x.example/', testo: 'pagina' } },
+    SCRIVI_NELLA_PAGINA: { elemento: 3, testo: 'Roma', _output: { paginaAgita: true, scritto: true, valore: 'Milano', url: 'https://x.example/' } },
+    COMPITO_RICORRENTE: { operazione: 'elenca', _output: { operazione: 'elenca', compiti: [{ titolo: 'Concerti', novita: ['Concerto a Bari: https://x.example/'] }] } },
   };
-  for (const t of tipi) {
+  // Porta solo testo dell'utente (classe 2): non è di altri.
+  const nostre = { LEGGI_FILE: { fileId: 'f1', _output: { text: 'appunti' } } };
+  for (const [t, voce] of Object.entries(AL.REGISTRY)) {
+    if (typeof voce.fonte !== 'function') continue;
+    if (nostre[t]) assert.ok(AL.fonteDi({ type: t, ...nostre[t] }).classe < 3, `${t} porta testo di altri: gli serve un ramo e un esempio`);
+    else assert.ok(esempi[t], `${t} ha una fonte: gli servono un ramo in contestoDaAzioni e un esempio qui`);
+  }
+  for (const t of Object.keys(esempi)) {
     assert.ok(esempi[t], `manca l'esempio di ${t} in questa sentinella`);
     const a = { type: t, ...esempi[t] };
-    assert.equal(X.contestoDaAzioni([a]).nonFidato, true, t);
+    const letto = X.contestoDaAzioni([a]);
+    assert.equal(letto.nonFidato, true, t);
+    assert.ok(letto.esterni.length, `${t}: il testo di altri non è fra gli esterni`);
     const f = AL.fonteDi(a);
     assert.ok(f && f.classe >= 3, `${t}: le uscite lo trattano da testo di altri, il compito deve leggerlo sporco a Normale`);
   }
@@ -927,9 +946,8 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   assert.match(h, /async function decisioneAzionePagina[\s\S]*?decisioneAutonomia\(/);
   // I pannelli propri della chat (riordino delle schede, svuota archivio) chiedono come dice la risposta del main.
   assert.match(h, /async function azioneCancellaArchivio\([\s\S]*?domanda: decisione\./, 'i pannelli ricevono la risposta del modulo');
-  const att = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
-  const pannelli = att.slice(att.indexOf('function renderBottoneRiordino('), att.indexOf('function init(deps)'))
-    .replace(/async function chiediSecondoRegola[\s\S]*?\n {2}\}\n/, '');
+  const pezzo = (n) => readFileSync(join(ROOT, 'src', 'pages', 'dashboard', `dashboard-attivita-${n}.js`), 'utf8');
+  const pannelli = `${pezzo('schede')}\n${pezzo('esiti')}`.replace(/async function chiediSecondoRegola[\s\S]*?\n {2}\}\n/, '');
   assert.ok(pannelli.includes('chiediSecondoRegola(a._domanda') && pannelli.includes('chiediSecondoRegola(domanda'), 'i pannelli chiedono secondo la regola');
   assert.doesNotMatch(pannelli, /SN_CONFIRM_UI|confirmTyped|\bconfirm\(/, 'un pannello non decide da sé come chiedere');
   for (const altra of ['dashboard.js', 'dashboard-comandi.js']) {
@@ -972,8 +990,7 @@ test('#1840: un comando verso il computer stesso, in ogni grafia, resta sul comp
     const ing = AL.ingressi({ type: 'ESEGUI_COMANDO', comando: cmd }, { richiesta: cmd });
     assert.equal(A.decideDettaglio({ ...ing, livello: 'default', stato: 'pulito' }).risposta, 'chiede', url);
   }
-  const reg = readFileSync(join(ROOT, 'src', 'shared', 'actionLevels.js'), 'utf8');
-  assert.doesNotMatch(reg, /h === '::1'|\^127/, 'il registro non tiene una sua copia degli indirizzi del computer');
+  assert.doesNotMatch(sorgenteDeiLivelli(), /h === '::1'|\^127/, 'il registro non tiene una sua copia degli indirizzi del computer');
 });
 
 test('#2255: un link al computer stesso con una password risponde come il comando con lo stesso indirizzo', () => {
@@ -1026,7 +1043,7 @@ test('costo 4 dopo una lettura: la strada a mano nomina la pagina che il catalog
   assert.equal(dove('limite_spesa', '800'), 'Si cambia a mano nella pagina Modelli (filo://options/options.html).');
   assert.equal(dove('solo_pesi_aperti', 'no'), 'Si cambia a mano nella pagina Modelli (filo://options/options.html).');
   assert.equal(dove('giudizio_ai_siti', 'off'), 'Si cambia a mano nella pagina Sicurezza (filo://security/security.html).');
-  const pref = readFileSync(join(ROOT, 'src', 'shared', 'preferences.js'), 'utf8');
+  const pref = sorgenteModulo();
   assert.doesNotMatch(pref, /startsWith\('security\.'\)/, 'la pagina non si indovina dal nome della voce');
 });
 

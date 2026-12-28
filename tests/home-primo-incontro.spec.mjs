@@ -94,7 +94,7 @@ test('arrivati i crediti l’intervista resta sola, e chiusa l’accoglienza com
   // Il riscatto visto dalla home già aperta: la chiave arriva e il main avvisa le pagine.
   await app.evaluate(async () => {
     await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'k-test' } });
-    globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.CREDITS_CHANGED });
+    globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.USO_CAMBIATO });
   });
   await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 20_000 });
   await expect(page.locator('.dash-bubble-filo').first()).toContainText('Ciao, sono Filo', { timeout: 10_000 });

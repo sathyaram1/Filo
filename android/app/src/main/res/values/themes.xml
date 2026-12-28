@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Lo sfondo lo dà la finestra: è già del colore giusto prima che Compose disegni. -->
+    <!-- Dietro la finestra c'è lo sfondo del telefono: la casa lo lascia vedere, le altre schermate lo coprono. -->
     <style name="TemaFilo" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/sfondo</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowShowWallpaper">true</item>
     </style>
+    <!-- Per chi passa la mano a Filo o gli sta sopra: sotto si vede ancora l'app di prima. -->
+    <style name="TemaSenzaFinestra" parent="android:Theme.Translucent.NoTitleBar" />
 </resources>

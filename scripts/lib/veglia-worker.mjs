@@ -514,7 +514,7 @@ export const FERMA_IL_WORKER = 'Il worker però è ancora acceso e spende: ferma
 
 export const SEGNO_MANCATO = 'Se il gancio rifiuta TaskStop, il segno della veglia non si è scritto: chiudi il giro lo stesso, il worker finisce da solo.';
 
-export const TESTO_FINITO ='Worker finito: ha rilasciato il suo biglietto. Riparti dal passo 0 del tuo ruolo.';
+export const TESTO_FINITO ='Worker finito: ha rilasciato il suo biglietto. Prosegui da «A worker finito», nel tuo ruolo.';
 
 // Rilanciata dopo una sua uscita 3, la veglia troverebbe il biglietto rilasciato e direbbe TESTO_FINITO: chi guida il
 // giro lancerebbe un altro worker con quello vecchio ancora acceso (#3107.1).

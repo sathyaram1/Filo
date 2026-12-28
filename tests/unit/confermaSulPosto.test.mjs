@@ -30,13 +30,14 @@ test('armato, il tasto tiene larghezza e altezza di prima; disarmato le rilascia
 test('le conferme sul posto di editor e Gestione passano dall\'aiuto, che le loro pagine caricano', () => {
   const usi = [
     ['src/pages/editor/editor.js', 'src/pages/editor/editor.html'],
-    ['src/pages/manage/manage.js', 'src/pages/manage/manage.html'],
+    ['src/pages/manage/manageAzioni.js', 'src/pages/manage/manage.html'],
+    ['src/pages/manage/manageBlocco.js', 'src/pages/manage/manage.html', { senzaAiuto: true }],
     ['src/pages/manage/manageParola.js', 'src/pages/manage/manage.html'],
     ['src/pages/manage/manageLivelli.js', 'src/pages/manage/manage.html'],
   ];
-  for (const [js, html] of usi) {
+  for (const [js, html, { senzaAiuto = false } = {}] of usi) {
     const src = readFileSync(join(ROOT, js), 'utf8');
-    assert.ok(/SN_CONFERMA_SUL_POSTO|CONFERMA\.arma/.test(src), `${js} non usa l'aiuto`);
+    assert.ok(senzaAiuto || /SN_CONFERMA_SUL_POSTO|CONFERMA\.arma/.test(src), `${js} non usa l'aiuto`);
     // La scritta «Confermi?» si mette solo dall'aiuto: a mano il tasto si stringe sotto il secondo clic.
     assert.ok(!/\.textContent\s*=\s*[`'"]Confermi\?/.test(src), `${js} scrive «Confermi?» a mano`);
     assert.ok(!/style\.minWidth\s*=\s*\S+\s*\+\s*'px'/.test(src), `${js} fissa la scatola a mano`);

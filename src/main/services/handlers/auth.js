@@ -616,7 +616,7 @@ module.exports = function register(on, ctx) {
   const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
   const capsReply = (caps) => {
     const out = { ok: true, fixInstructions: caps.fixInstructions, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null,
-      googleSogliaGiorno: caps.googleSogliaGiorno ?? null, treAttesaMinuti: caps.treAttesaMinuti ?? null };
+      googleSogliaGiorno: caps.googleSogliaGiorno ?? null };
     for (const k of CAP_KEYS) out[k] = caps[k];
     return out;
   };
@@ -636,7 +636,7 @@ module.exports = function register(on, ctx) {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
       const patch = { fixInstructions: msg.fixInstructions, tettoVerifiche: msg.tettoVerifiche, costiTettoGiorno: msg.costiTettoGiorno,
-        googleSogliaGiorno: msg.googleSogliaGiorno, treAttesaMinuti: msg.treAttesaMinuti };
+        googleSogliaGiorno: msg.googleSogliaGiorno };
       for (const k of CAP_KEYS) patch[k] = msg[k];
       return capsReply(await Defaults.setRoutineCaps(patch, idToken));
     } catch (e) {
@@ -1009,6 +1009,21 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: e?.message || String(e) };
     }
   }));
+  // Quali voci hanno una pausa lo decide il server, che rifiuta le altre col loro elenco (#2560).
+  on(MSG.AUTOMATION_PAUSE_TOGLI, ownerOnly(async (msg) => {
+    const voce = msg && typeof msg.voce === 'string' ? msg.voce : '';
+    if (!voce) return { ok: false, error: 'Quale pausa?' };
+    // Scaduta o tolta da un'altra parte mentre la pagina era aperta: quello che si voleva c'è già.
+    const finita = (reason) => reason === 'niente_da_togliere';
+    try {
+      const r = await callSecurityFunction('ownerManutentore', { op: 'pausa.togli', voce });
+      if (r && r.ok === false) return finita(r.reason) ? { ok: true, voce, gia: true } : { ok: false, error: String(r.detail || r.reason || 'Non riuscito.') };
+      return { ok: true, voce };
+    } catch (e) {
+      if (finita(e?.reason)) return { ok: true, voce, gia: true };
+      return { ok: false, error: erroreOwner(e, { cosa: 'togliere una pausa', nonAncora: 'Il server non sa ancora togliere una pausa: arriva col suo prossimo aggiornamento.' }) };
+    }
+  }));
 
   // I lavori server che restano locali (#2826): un documento solo, letto col token dell'owner (regola: solo admin).
   on(MSG.ROUTINE_LOCALI_GET, ownerOnly(async () => {
@@ -1087,7 +1102,7 @@ module.exports = function register(on, ctx) {
     try {
       const limit = Number(msg && msg.limit);
       const r = await callSecurityFunction('routineLog', Number.isFinite(limit) ? { limit } : {});
-      return { ok: true, rejections: (r && r.rejections) || [], comparisons: (r && r.comparisons) || [], postiLasciati: (r && r.postiLasciati) || [], letture: (r && r.letture) || [] };
+      return { ok: true, rejections: (r && r.rejections) || [], comparisons: (r && r.comparisons) || [], letture: (r && r.letture) || [] };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }

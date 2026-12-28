@@ -258,7 +258,7 @@ test('#985: la stima al mese del riconoscimento delle pagine viene dalla stima p
   require(join(SRC, 'shared', 'stimaCosto.js'));
   const S = globalThis.SN_STIMA_COSTO;
   const entry = { provider: 'openrouter', model: 'aperto/piccolo' };
-  const ctx = (prezzo) => ({ modo: 'dollari', listino: { 'aperto/piccolo': prezzo }, registro: {} });
+  const ctx = (prezzo) => ({ listino: { 'aperto/piccolo': prezzo }, registro: {} });
   const economico = S.stima(A.CATEGORIA_PAGINA, entry, ctx({ prompt: 0.0000001, completion: 0.0000001 }));
   const caro = S.stima(A.CATEGORIA_PAGINA, entry, ctx({ prompt: 0.00001, completion: 0.00001 }));
   const a = S.alMese(economico, CS.SITI_AL_MESE);

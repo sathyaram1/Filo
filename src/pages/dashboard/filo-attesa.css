@@ -164,11 +164,11 @@
   gap: 8px;
 }
 .dash-activity-row-icon {
-  width: 12px;
+  display: inline-flex;
+  align-self: flex-start;
   flex: none;
-  text-align: center;
-  font-size: 12px;
 }
+.dash-bubble-note > .dash-activity-row-icon { margin-right: 6px; vertical-align: -3px; }
 /* Il titolo esteso di un nodo, al passaggio del mouse: intero, a capo (#2935). */
 .dash-filo-hint {
   position: fixed;

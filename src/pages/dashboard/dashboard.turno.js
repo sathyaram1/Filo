@@ -15,6 +15,8 @@ const START_LABELS = {
   CERCA_WEB: 'Cerco sul web…',
   IMMAGINI_WEB: 'Cerco le immagini…',
   GENERA_IMMAGINE: 'Disegno l\'immagine…',
+  CERCA_FOTO: 'Guardo fra le tue foto…',
+  CAROSELLO: 'Sistemo il carosello dello sfondo…',
   LEGGI_FILE: 'Leggo un file…',
   LEGGI_DOCUMENTO: 'Leggo il documento…',
   LEGGI_PAGINA: 'Leggo una pagina…',
@@ -50,9 +52,11 @@ const START_LABELS = {
   SVEGLIA: 'Imposto una sveglia…',
   CANCELLA_SVEGLIA: 'Tolgo una sveglia…',
   MODIFICA_SVEGLIA: 'Sposto una sveglia…',
+  COMPITO_RICORRENTE: 'Scrivo un compito ricorrente…',
   NAVIGA: 'Apro una pagina…',
   SALVA_APPUNTO: 'Salvo un appunto…',
   IMPOSTA_PREFERENZA: 'Cambio un\'impostazione…',
+  PARTENZA_PER_TUTTI: 'Cambio una partenza per tutti…',
   IMPOSTA_ESTETICA: 'Cambio l\'aspetto…',
   INVIA_FEEDBACK: 'Preparo una segnalazione…',
   RINOMINA_FILE: 'Leggo i file per dar loro un nome…',
@@ -63,12 +67,12 @@ const START_LABELS = {
   VOLUME: 'Cambio il volume…',
   BLUETOOTH: 'Chiedo al Bluetooth…',
   WIFI: 'Chiedo al Wi-Fi…',
+  BATTERIA: 'Controllo la batteria…',
   ORDINA_DESKTOP: 'Sistemo le icone del desktop…',
   BLOCCA_PC: 'Blocco il computer…',
   PROGRAMMA_PREDEFINITO: 'Apro le App predefinite…',
   REGISTRA_SCHERMO: 'Preparo la registrazione…',
   INSTALLA_AGGIORNAMENTO: 'Cerco la versione nuova…',
-  RIMEDIO_CREDITI: 'Guardo i crediti…',
   PULSANTE_PREFERENZE: 'Uso le Preferenze…',
   CHIUDI_SCHEDE: 'Chiudo le schede…',
   ACCOUNT: 'Sistemo l\'accesso…',
@@ -385,7 +389,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     }
     // Un turno fallito non lascia a schermo il testo parziale del tentativo.
     if (streamBubble) { streamBubble.remove(); streamBubble = null; }
-    // Chi non ha crediti scrive alla chat l'invito che ha ricevuto: lo riscatta lei, invece di mandarlo a ricopiarlo (#664).
+    // Chi non ha una chiave scrive alla chat l'invito che ha ricevuto: lo riscatta lei, invece di mandarlo a ricopiarlo (#664).
     const invito = r?.code === 'NO_API_KEY' && !internal && !daModello ? await riscattaDallaChat(userMessage) : null;
     if (invito && invito.ok) {
       bubblesEl.appendChild(makeBubble({ role: 'filo', text: invito.message }));
@@ -409,10 +413,10 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     retry.addEventListener('click', riprova);
     err._riprova = riprova;
     // #598 — senza nessuna chiave «Riprova» non porta da nessuna parte: la
-    // strada è la pagina Crediti, e sta qui sotto, non in un menu. Lo stesso
+    // strada è la pagina dell'uso, e sta qui sotto, non in un menu. Lo stesso
     // quando il servizio ha rifiutato la chiave (#629): è lì che si cambia.
     // Il main dice se è un rifiuto della chiave (un 403 di moderazione non
-    // lo è: lì Crediti non c'entra); per le risposte senza quel campo vale
+    // lo è: lì quella pagina non c'entra); per le risposte senza quel campo vale
     // lo status.
     const W = window.SN_WALLET;
     const keyRefused = r && 'keyRefused' in r ? Boolean(r.keyRefused) : Boolean(W && W.isKeyRefusalStatus(r?.status));
@@ -453,11 +457,11 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       retry.classList.add('dash-action-btn-primary');
     }
     row.appendChild(retry);
-    if (r?.code === 'NO_API_KEY') err.dataset.senzaCrediti = '1';
-    // Arrivati i crediti, una domanda vera riparte da sola (#1692.1); un codice d'invito scritto in chat non è una domanda.
-    if (r?.code === 'NO_API_KEY' && !invito) err._riprovaConICrediti = riprova;
+    if (r?.code === 'NO_API_KEY') err.dataset.senzaChiave = '1';
+    // Arrivata la chiave, una domanda vera riparte da sola (#1692.1); un codice d'invito scritto in chat non è una domanda.
+    if (r?.code === 'NO_API_KEY' && !invito) err._riprovaConLaChiave = riprova;
     // #524 — durante l'accoglienza il solo "Riprova" è un vicolo cieco: se il
-    // modello non risponde (rete assente, provider giù, crediti finiti) alla
+    // modello non risponde (rete assente, provider giù, limite raggiunto) alla
     // home non ci si arriva più. L'uscita sta qui, accanto, dove l'utente
     // guarda.
     if (Accoglienza.isActive()) row.appendChild(Accoglienza.makeSkipOnboardingBtn('Salta e vai alla home'));
@@ -493,6 +497,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
     offriRiprovaImmagine(filoBubble, r.actions || []);
     if (r.uscitaRifiuto) uscitaDelRifiuto(filoBubble, r.uscitaRifiuto);
+    if (r.inArrivo) aggiornamentoInArrivo(filoBubble, r.inArrivo);
     // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
     if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
     // Un turno di sole azioni raccontate nel blocco (un timer avviato, e
@@ -501,7 +506,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       filoBubble.remove();
     }
     // #629 — la chiave OpenRouter dell'utente è stata rifiutata e ha
-    // risposto la chiave personale (i crediti di Filo): una riga discreta
+    // risposto la chiave personale (quella di Filo): una riga discreta
     // sotto la risposta, non un errore: la risposta è arrivata.
     if (r.keyFallback && window.SN_WALLET) {
       const note = document.createElement('div');

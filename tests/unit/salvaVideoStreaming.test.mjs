@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { delimiter, dirname, join } from 'node:path';
-import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -155,8 +155,7 @@ async function annullaMentreScarica(titolo) {
 }
 
 async function uscitaDiFilo(taskkill) {
-  // Vive quanto la più lunga delle attese, poi esce da solo: un orfano eterno terrebbe aperto il file di prove.
-  const figlio = spawn(process.execPath, ['-e', `setTimeout(() => {}, ${TETTO_ATTESA_MS})`], { stdio: 'ignore' });
+  const figlio = figlioDiProva(['-e', `setTimeout(() => {}, ${TETTO_ATTESA_MS})`], { stdio: 'ignore' });
   try {
     await new Promise((ok) => figlio.once('spawn', ok));
     await comeSuWindows(taskkill, () => SV.fermaAlbero(figlio, { subito: true }));

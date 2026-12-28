@@ -1,5 +1,5 @@
 // I contatori del servizio (#1472): elenchi chiusi copiati dal codice, il documento che esce, gli agganci (cancello,
-// ripiego della chiave, avviso dei crediti, segnalazioni automatiche, coda dei feedback) e la spedizione col servizio vero,
+// ripiego della chiave, segnalazioni automatiche, coda dei feedback) e la spedizione col servizio vero,
 // su disco, orologio e rete finti. Una chiave, un codice d'invito o il messaggio del router passati a ogni misura non escono.
 
 import { test } from 'node:test';
@@ -14,7 +14,7 @@ import { aspettaChe } from '../helpers/attese.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['constants', 'tasti', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi',
-  'contatoriGiornalieri', 'contatoriSicurezza', 'contatoriServizio', 'wallet', 'chatErrors', 'creditiAvviso', 'autoFeedback', 'codaAdattiva']) {
+  'contatoriGiornalieri', 'contatoriSicurezza', 'contatoriServizio', 'wallet', 'chatErrors', 'autoFeedback', 'codaAdattiva']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 require(join(ROOT, 'src', 'main', 'services', 'providers', 'openrouter.js'));
@@ -27,7 +27,6 @@ const { FRASI } = require(join(ROOT, 'src', 'main', 'auth', 'esitoAccesso.js'));
 const C = globalThis.SN_CONTATORI;
 const R = globalThis.SN_CONTATORI_SERVIZIO;
 const W = globalThis.SN_WALLET;
-const CA = globalThis.SN_CREDITI_AVVISO;
 const { ACTIONS } = globalThis.SN_CONST;
 
 const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
@@ -58,7 +57,7 @@ function daFs(v) {
   throw new Error(`tipo inatteso ${JSON.stringify(v)}`);
 }
 
-function banco({ impostazioni = {}, saldo = 42, spesa = 0.5, coda = { voci: 0, piuVecchiaMs: null } } = {}) {
+function banco({ impostazioni = {}, spesa = 0.5, coda = { voci: 0, piuVecchiaMs: null } } = {}) {
   const disco = new Map();
   const per = {};
   const b = { t: T0, accesi: true, incognito: false, disco, per, n: 0 };
@@ -90,7 +89,6 @@ function banco({ impostazioni = {}, saldo = 42, spesa = 0.5, coda = { voci: 0, p
   });
   b.m = Misure.crea({
     contatori: b.s, adesso: () => b.t,
-    portafoglio: () => (saldo == null ? null : { state: { server: { balance: { credits: saldo } } } }),
     spesaDelMese: async () => spesa,
     coda: () => coda,
   });
@@ -141,15 +139,7 @@ test('i motivi della politica, del «nessun host» e delle chiamate mai partite 
   for (let s = 100; s < 600; s++) assert.equal(W.isKeyRefusalStatus(s), R.STATUS_CHIAVE.includes(String(s)), `status ${s}`);
 });
 
-test('crediti, inviti, accesso e segnalazioni: gli elenchi sono quelli del codice', () => {
-  const avviso = leggi('src/shared/creditiAvviso.js');
-  assert.deepEqual([...new Set(tra(/motivi\.push\('([a-z]+)'\)/g, avviso))].sort(), [...R.MOTIVI_AVVISO].sort());
-  assert.deepEqual(CA.automatiche().map((a) => a.id), [...R.AUTOMATICHE]);
-  const rimedi = tra(/out\.push\(\{ id: '([a-z]+)'/g, avviso);
-  assert.deepEqual(['modello', 'automatiche', ...rimedi.filter((r) => r !== 'attesa')].sort(), [...R.RIMEDI].sort(),
-    'i rimedi da un clic: «attesa» è solo un testo');
-  assert.match(avviso, /id: 'attesa'.*soloTesto: true/);
-
+test('inviti, accesso e segnalazioni: gli elenchi sono quelli del codice', () => {
   assert.deepEqual([...Object.keys(W.REDEEM_MESSAGES), 'no_identity', R.ALTRO].sort(), [...R.ESITI_INVITO].sort());
   assert.match(leggi('src/main/services/handlers/wallet.js'), /status: 'no_identity'/);
 
@@ -206,7 +196,7 @@ test('ogni misura ripulisce quello che riceve: niente chiave, codice, messaggio 
     R.registraFonte(ora, x, x);
     R.registraRipiegoChiave(ora, x, 'riuscito'); R.registraRipiegoChiave(ora, 401, x);
     R.registraAvviso(ora, 'rimedio', x); R.registraAvviso(ora, x, 'modello');
-    R.registraSaldo(ora, { saldo: x, spesaEur: x, limiteEur: x });
+    R.registraSpesa(ora, { spesaEur: x, limiteEur: x });
     R.registraInvito(ora, x);
     R.registraIdentita(ora, x);
     R.registraAccesso(ora, 'esito', x); R.registraAccesso(ora, x, 'ok');
@@ -232,13 +222,13 @@ test('le misure aperte si fermano al tetto delle voci: il resto va in «altro»,
   assert.equal(m['filo-chat|fornitore/modello-3'], 2, 'una voce che c’era già continua a contare');
 });
 
-test('le istantanee dell’ora: saldo e spesa in fasce, la coda, l’ultima vista vince', () => {
+test('le istantanee dell’ora: la spesa in fasce, la coda, l’ultima vista vince', () => {
   const ora = {};
-  R.registraSaldo(ora, { saldo: 0, spesaEur: 0, limiteEur: 0 });
-  R.registraSaldo(ora, { saldo: 120, spesaEur: 0.05, limiteEur: 5 });
-  assert.deepEqual(R.dati(ora).saldo_spesa, { 'saldo|c500': 1, 'spesa|e0_1|limite_si': 1 });
-  R.registraSaldo(ora, { saldo: -3, spesaEur: 25, limiteEur: null });
-  assert.deepEqual(R.dati(ora).saldo_spesa, { 'saldo|c0': 1, 'spesa|oltre|limite_no': 1 });
+  R.registraSpesa(ora, { spesaEur: 0, limiteEur: 0 });
+  R.registraSpesa(ora, { spesaEur: 0.05, limiteEur: 5 });
+  assert.deepEqual(R.dati(ora).saldo_spesa, { 'spesa|e0_1|limite_si': 1 });
+  R.registraSpesa(ora, { spesaEur: 25, limiteEur: null });
+  assert.deepEqual(R.dati(ora).saldo_spesa, { 'spesa|oltre|limite_no': 1 });
   R.registraCoda(ora, { voci: 3, etaMs: 7 * ORA });
   R.registraCoda(ora, { voci: 0, etaMs: null });
   R.registraRinuncia(ora, 'scaduta');
@@ -251,7 +241,7 @@ test('le istantanee dell’ora: saldo e spesa in fasce, la coda, l’ultima vist
 // ── La spedizione, col servizio vero ─────────────────────────────────────
 
 test('un’ora con le misure del servizio parte nel suo documento, con l’istantanea; spenti o in incognito no', async () => {
-  const b = banco({ impostazioni: { openWeightsOnly: true, monthlyLimitEur: 5 }, saldo: 7, spesa: 2.5, coda: { voci: 1, piuVecchiaMs: 2 * ORA } });
+  const b = banco({ impostazioni: { openWeightsOnly: true, monthlyLimitEur: 5 }, spesa: 2.5, coda: { voci: 1, piuVecchiaMs: 2 * ORA } });
   b.m.invito(INVITO);
   b.m.invito('ok');
   await attendi();
@@ -259,7 +249,7 @@ test('un’ora con le misure del servizio parte nel suo documento, con l’istan
   const d = await delServizio(b);
   assert.deepEqual(d.invito, { altro: 1, ok: 1 });
   assert.equal(d.pesi_aperti['stato|acceso'], 1);
-  assert.deepEqual(d.saldo_spesa, { 'saldo|c10': 1, 'spesa|e5|limite_si': 1 }, 'la spesa letta dopo la prima scrittura entra alla seconda');
+  assert.deepEqual(d.saldo_spesa, { 'spesa|e5|limite_si': 1 }, 'la spesa letta dopo la prima scrittura entra alla seconda');
   assert.deepEqual(d.coda_feedback, { 'voci|n1': 1, 'eta|h6': 1 });
   assert.equal(await spedisci(b), 'inviati');
   const doc = b.per[R.COLLEZIONE][0].doc;

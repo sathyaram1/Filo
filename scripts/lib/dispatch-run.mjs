@@ -21,6 +21,7 @@ import { cartellaCloneServer } from './git-server.mjs';
 import { reteDalCanale, serverPerIlRuolo, testoServerPronto } from './server-pronto.mjs';
 import { ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lettura-diff.mjs';
 import { preparaLettura, testoLetturaPronta } from '../lettura-diff.mjs';
+import { passoDaPreparare, preparaDisegno, testoDisegnoPronto } from './dispatch-disegno.mjs';
 import { fetchRoutineConfig, MAIN_BRANCH, resolveRoutinesEnabled, ROOT } from './dispatch-config.mjs';
 import { clearState, defaultState, mainAllaPresa, puntaDellaCartella, readState, segnaRamoVuoto, writeState } from './dispatch-stato.mjs';
 import { buildPayload, conBusta, conCommitProvato, conFusoRiaperto, conRossoDaCorsa, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
@@ -241,13 +242,13 @@ export function usageText() {
     '                         più tardi, per una prova dimenticata, il commit è l\'ultimo e da solo',
     '  --record-fixed    <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--consegna <file.json>] [--ticket <b>]',
     '                         il report non è facoltativo: da qui esce un esito, e l’owner legge questo',
-    '  --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json> --tipo <difetto|decisione>] [--ticket <b>]',
+    '  --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json>] [--ticket <b>]',
     '                         su fail --motivi è dovuto: i motivi in forma chiusa (ruolo secaudit);',
     '                         la nota dice cosa hai controllato e cosa hai trovato;',
     '                         su pass è obbligatoria (senza, il verdetto non parte)',
     '',
-    '  --domanda <file.json>  un trade-off vero o una scelta di design trovati lavorando: NON',
-    '                         deciderlo, chiedilo (SPEC-DOMANDE §3.1: titolo fino a 10 parole,',
+    '  --domanda <file.json>  una scelta dell\'elenco chiuso di SPEC-DOMANDE § 3.1 trovata lavorando: NON',
+    '                         deciderla, chiedila; ogni altra la decidi tu (titolo fino a 10 parole,',
     '                         contesto, problema, almeno due opzioni con pro e contro, consiglio,',
     '                         notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
     '                         l\'owner, e riprende da lì quando ha risposto. Un difetto non è una domanda',
@@ -321,8 +322,8 @@ export async function run() {
   // Niente controllo dell'interruttore master qui: lo guarda il preflight
   // (prima del setup) e lo applica il SERVER, che da spento non emette
   // biglietti nuovi. Un biglietto già in mano si porta a termine: il feedback
-  // in corso finisce e viene consegnato, mai troncato (docs/SPEC-RIDISEGNO-MAX.md
-  // §6) — e un worker con un lavoro valido non deve morire perché il
+  // in corso finisce e viene consegnato, mai troncato
+  // — e un worker con un lavoro valido non deve morire perché il
   // documento di config è momentaneamente illeggibile.
 
   // ── Il lavoro lo sceglie il SERVER, col biglietto ──────────────────────────
@@ -456,7 +457,7 @@ function positionOnBranch(bucket) {
 
   // Un lavoro nuovo nasce dalla punta del tentativo precedente rimasto su origin, se c'è, se no dalla linea principale:
   // così non si rifà, e il ramo superato diventa antenato del nuovo e se ne va con lui alla fusione (#2152).
-  // Le basi feature/N del Modello B restano abolite (docs/SPEC-RIDISEGNO-MAX.md §1).
+  // Le basi feature/N del Modello B restano abolite.
   const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch }) : { ok: true, scelto: null, altri: [] };
   if (!precedenti.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin i tentativi precedenti di ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${precedenti.errore}` };
   // Il ramo legato al feedback prima della fermata (#2516): base se nessun tentativo lo supera, e se manca si dice.
@@ -685,6 +686,8 @@ export function serverCtx(bucket, fromServer, diff = '') {
       // SPEC-RIDISEGNO-LAVORO.md: il piano di chi c'era prima, le fusioni su main che il server ha trovato, e per chi
       // riallinea lo sha che aveva passato la verifica (la base del confronto alla consegna).
       ...(role !== 'verifier' && typeof (payload && payload.piano) === 'string' ? { piano: payload.piano } : {}),
+      ...(typeof (payload && payload.pagina) === 'string' ? { pagina: payload.pagina } : {}),
+      ...(role === 'verifier' && Array.isArray(payload && payload.scostamenti) ? { scostamenti: payload.scostamenti } : {}),
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
       ...(role === 'new-work' ? { ...conCommitProvato(payload), ...conRossoDaCorsa(payload) } : {}),
       ...(role !== 'verifier' ? conFusoRiaperto(payload) : {}),
@@ -698,7 +701,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
 }
 
 async function finalizeBucket(bucket, fromServer) {
-  // Il ruolo `idle` non esiste più (docs/SPEC-RIDISEGNO-MAX.md §12): coda vuota o
+  // Il ruolo `idle` non esiste più: coda vuota o
   // interruttore spento sono un exit 2 alla richiesta di biglietto, PRIMA che
   // un worker venga spawnato. Qui arrivano solo buste con un lavoro dentro.
 
@@ -893,8 +896,10 @@ export function emit(bucket, ctx) {
   const contese = bucket.role === 'verifier' ? testoContestatePerChiVerifica(contestazioniNelGiro(numGiro, ROOT, riferimentoPrincipale(ROOT))) : '';
   const conLettura = bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope);
   const lettura = conLettura ? testoLetturaPronta(ROOT, { tools: TOOLS_ROOT }) : '';
-  const corpo = server || serial || compito || riparate || altrui || contese || lettura
-    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura].filter(Boolean).join('\n\n') : base;
+  const conDisegno = passoDaPreparare(bucket.role, pieno);
+  const disegno = conDisegno ? testoDisegnoPronto(ROOT) : '';
+  const corpo = server || serial || compito || riparate || altrui || contese || lettura || disegno
+    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura, disegno].filter(Boolean).join('\n\n') : base;
   const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT, ruolo: bucket.role });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({
@@ -937,6 +942,11 @@ export function emit(bucket, ctx) {
       if (!pronta.ok) process.stderr.write(`[dispatch] il fascicolo della lettura del diff non si prepara: ${pronta.errore}\n`);
     } catch (e) {
       process.stderr.write(`[dispatch] la lettura del diff non si prepara (${e.message}): la lettura non si potrà fare\n`);
+    }
+  }
+  if (conDisegno) {
+    try { preparaDisegno(ROOT, payload, { tools: TOOLS_ROOT }); } catch (e) {
+      process.stderr.write(`[dispatch] il fascicolo del passo di disegno non si prepara (${e.message}): se la pagina serve la scrivi tu, dalla richiesta\n`);
     }
   }
   const out = stampaCon(payload, istr, fileIstr);

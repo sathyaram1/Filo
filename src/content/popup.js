@@ -1581,12 +1581,16 @@
     }
     // `segnala`: la segnalazione già scritta da Filo (#1478). Un avviso che dice «Segnalalo» porta il tasto per farlo.
     const segnala = typeof opts.segnala === 'string' && opts.segnala.trim() && global.SN_FEEDBACK_UI ? opts.segnala : '';
-    if (segnala) {
-      const apri = () => { try { global.SN_FEEDBACK_UI?.open({ testo: segnala }); } catch (_) {} close(); };
+    // `azione`: { etichetta, fa } di chi mostra l'avviso (la foto copiata coi dati che si leggono ancora, #3489).
+    const tasti = [];
+    if (opts.azione && typeof opts.azione.fa === 'function') tasti.push({ label: String(opts.azione.etichetta || ''), fa: opts.azione.fa });
+    if (segnala) tasti.push({ label: I18n.t('toast_segnala'), fa: () => { try { global.SN_FEEDBACK_UI?.open({ testo: segnala }); } catch (_) {} } });
+    for (const { label, fa } of tasti) {
+      const apri = () => { close(); fa(); };
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sn-msg-rimedio';
-      btn.textContent = I18n.t('toast_segnala');
+      btn.textContent = label;
       btn.addEventListener('click', (e) => {
         const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
         if (!vero) return;
@@ -1594,7 +1598,7 @@
         apri();
       });
       t.appendChild(btn);
-      azioni = [...(azioni || []), { label: I18n.t('toast_segnala'), fn: apri }];
+      azioni = [...(azioni || []), { label, fn: apri }];
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     global.SN_AVVISI.chiudibile(t, close, azioni);

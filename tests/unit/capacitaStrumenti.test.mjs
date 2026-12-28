@@ -24,6 +24,15 @@ test('ogni capacità ha il suo strumento, e ogni strumento della mappa esiste', 
   for (const id of Object.keys(Caps.STRUMENTO)) assert.ok(ids.includes(id), `la mappa nomina ${id}, che il manifesto non ha`);
 });
 
+test('il segno inChat sta solo su voci senza strumento: dove uno strumento c\'è, lo dice già lui', () => {
+  const segnate = Caps.CAPABILITIES.filter((c) => 'inChat' in c);
+  assert.ok(segnate.length);
+  for (const c of segnate) {
+    assert.equal(c.inChat, true, c.id);
+    assert.equal(Caps.STRUMENTO[c.id], Caps.SOLO_A_MANO, `${c.id} ha già uno strumento: il segno va tolto`);
+  }
+});
+
 test('il dettaglio di una capacità dice al modello con quale strumento ci arriva', () => {
   assert.match(Caps.renderDetailForPrompt(['page-zoom']), /Dalla chat: scheda\(zoom\)\./);
   assert.match(Caps.renderDetailForPrompt(['drag-tab']), /Dalla chat: nessuno strumento la comanda/);

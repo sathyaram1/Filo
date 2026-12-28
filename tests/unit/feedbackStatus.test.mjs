@@ -112,8 +112,8 @@ test('l\'iter di lavorazione è delle routine', () => {
 });
 
 test('il passo diretto todo→done di una routine è ritirato (era del pianificatore)', () => {
-  // Il pianificatore che spezzava le spec in sotto-feedback non esiste più
-  // (docs/SPEC-RIDISEGNO-MAX.md §1): nessuna routine va da todo a done in un passo.
+  // Il pianificatore che spezzava le spec in sotto-feedback non esiste più:
+  // nessuna routine va da todo a done in un passo.
   assert.ok(!FS.canTransition('todo', 'done', 'routine'));
   assert.ok(!FS.canTransition('todo', 'done', 'owner'));
   // La porta del ridisegno del lavoro (SPEC-RIDISEGNO-LAVORO.md §3): la

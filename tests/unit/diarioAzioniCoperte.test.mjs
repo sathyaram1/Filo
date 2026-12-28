@@ -15,21 +15,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sorgenteDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // Le righe e le etichette dei guasti stanno nel modulo condiviso (le legge anche la chat riaperta), i verbi nella home.
-const ATTIVITA = [
-  join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), join(ROOT, 'src', 'shared', 'righeAttivita.js'),
-].map((f) => readFileSync(f, 'utf8')).join('\n');
+const ATTIVITA = `${sorgenteDelleAttivita()}\n${readFileSync(join(ROOT, 'src', 'shared', 'righeAttivita.js'), 'utf8')}`;
 
 function registro() {
-  globalThis.self = globalThis;
-  globalThis.global = globalThis;
-  const src = readFileSync(join(ROOT, 'src', 'shared', 'actionLevels.js'), 'utf8');
-  // eslint-disable-next-line no-new-func
-  new Function('globalThis', `${src}\n`)(globalThis);
+  createRequire(import.meta.url)('../../src/shared/actionLevels.js');
   return Object.keys(globalThis.SN_ACTION_LEVELS.REGISTRY);
 }
 

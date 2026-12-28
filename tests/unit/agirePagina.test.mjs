@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteModulo } from '../helpers/sorgentePreferenze.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -309,7 +310,7 @@ test('il tetto per acquisto si sceglie con una regola sola: cifra storta o negat
   assert.equal(A.tettoValido('abc'), null);
   assert.equal(A.tettoValido(1e9), A.TETTO_MAX);
   const pagina = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'security', 'security-acquisti.js'), 'utf8');
-  const prefs = readFileSync(join(SHARED, 'preferences.js'), 'utf8');
+  const prefs = sorgenteModulo();
   for (const [nome, src] of [['Sicurezza', pagina], ['chat', prefs]]) {
     assert.match(src, /tettoValido/, nome);
     assert.doesNotMatch(src, /Math\.min\(100000|TETTO_MAX = /, nome);

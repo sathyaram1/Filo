@@ -98,7 +98,7 @@ async function simulaOwner(app) {
 
 // Gli avvisi come li manda il main: le risposte della chiave propria e i movimenti qualunque (consumo, regalo…).
 const avvisi = (app, n, extra = {}) => app.evaluate((_, { n: quanti, extra: e }) => {
-  for (let i = 0; i < quanti; i++) globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.CREDITS_CHANGED, ...e });
+  for (let i = 0; i < quanti; i++) globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.USO_CAMBIATO, ...e });
 }, { n, extra });
 const schedaAttiva = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId);
 const attiva = (shell, id) => shell.evaluate((x) => window.filoShell.tabs.activate(x), id);
@@ -112,7 +112,7 @@ async function letturePartiteDaSole(app, conteggio) {
 }
 
 // Gestione → Utenti non si rilegge più ai movimenti di crediti (#3148: non ci sono più); le sue prove stavano qui.
-test('Gestione → Utenti non chiede la vista al server per un movimento di crediti', async ({ app, openTab }) => {
+test('Gestione → Utenti non chiede la vista al server quando cambia l\'uso', async ({ app, openTab }) => {
   expect(await simulaOwner(app)).toBe(true);
   const page = await openTab(`${GESTIONE}#utenti`);
   await expect(page.locator('#ownerUsers tr.sn-wallet-user')).toHaveCount(1, { timeout: 15_000 });

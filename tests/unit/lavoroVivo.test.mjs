@@ -11,6 +11,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { aspettaChe } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 import { claudeConSottoAgenti } from '../helpers/sottoAgenti.mjs';
 import {
   segniDiLavoroVivo, questoProcesso, comandoLeggibile, testoLavoroVivo, lavoroVivo, sottoCartella, timbroFile,
@@ -148,7 +149,7 @@ function cartellaSulRamo() {
 
 // Un processo che vive in un'altra sessione, come un comando lanciato in sottofondo da chi lavora.
 function processoVivo(cwd) {
-  const p = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd, detached: true, stdio: 'ignore' });
+  const p = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { cwd, detached: true, stdio: 'ignore' });
   p.unref();
   return p;
 }

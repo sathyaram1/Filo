@@ -12,12 +12,20 @@
 // La lista (normalmente da Firestore via rete) è stubbata nel main così il
 // test è deterministico e offline.
 
-import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
+import { writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { electron } from './helpers/electronAlTurno.mjs';
+import { test, expect, aspettaFinestra, chiudiApp } from './fixtures/electron.mjs';
+import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { argomentiScala } from './helpers/scala.mjs';
+
+const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const CLIENT_ID = 'test-client-c5';
 
-// Stub delle SCHEDE pubbliche + clientId di questo install + reset del saldo a
-// uno stato fresco noto (1000). Va fatto DOPO il boot, poi si ricarica la home.
+// Stub delle SCHEDE pubbliche + clientId di questo install.
+// Va fatto DOPO il boot, poi si ricarica la home.
 // Una scheda con `mia: true` prende l'impronta di QUELLA scheda per QUESTA
 // installazione: è così che il popup riconosce i feedback di chi lo sta
 // guardando, senza che la bacheca (pubblica) permetta a un estraneo di
@@ -25,13 +33,6 @@ const CLIENT_ID = 'test-client-c5';
 async function seed(app, schede) {
   await app.evaluate(async (_electron, { clientId, schede }) => {
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: clientId });
-    const fresh = globalThis.SN_CREDITS.freshState();
-    // Isola la ricompensa di RISOLUZIONE (C5) dal bonus giornaliero separato
-    // "feedback autonomo attivo" (+10, F4), che altrimenti scatterebbe al primo
-    // init con il clientId impostato e sporcherebbe il saldo atteso. Lo marchiamo
-    // come già ricevuto oggi: qui misuriamo SOLO il premio per il feedback risolto.
-    fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
-    await globalThis.SN_CREDITS.writeState(fresh);
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const mioHash = await H.hashClientId(clientId);
     const cards = [];
@@ -192,6 +193,66 @@ test('alla riapertura il grazie non ricompare', async ({ app }) => {
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
 });
 
+// L'archiviata da sola: riquadro-segnalazioni-risolte.spec.mjs.
+test('una chiusa senza modifiche insieme a una risolta: il grazie è solo per la risolta', async ({ app }) => {
+  const page = await laHome(app);
+  const adesso = new Date().toISOString();
+  await seed(app, [
+    { _id: 'fbFatto', mia: true, status: 'done', statusPublic: 'closed', name: 'Il tasto indietro', seq: 801, subSeq: 0, userNote: 'Adesso torna alla pagina di prima.', createdAt: adesso, resolvedAt: adesso },
+    { _id: 'fbAltro', mia: true, status: 'archived', statusPublic: 'closed', name: 'Un altro doppione', seq: 802, subSeq: 0, userNote: '', createdAt: adesso, resolvedAt: adesso },
+  ]);
+  await page.reload();
+  await risposta(page);
+  await expect(page.locator('.dash-thanks-item')).toHaveCount(1);
+  await expect(page.locator('.dash-thanks-item')).toContainText('Il tasto indietro');
+  await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! Il tuo feedback è stato risolto');
+});
+
+// #3239 — quali segnalazioni erano già state annunciate stava nello stato dei crediti: chi aggiorna non deve
+// rivedersele annunciare, e di quello stato sul disco non resta niente.
+test('chi aggiorna da una versione coi crediti non si rivede annunciare le segnalazioni di prima', async () => {
+  const adesso = new Date().toISOString();
+  const userData = cartellaTemporanea('filo-3239-');
+  writeFileSync(join(userData,'storage.json'), JSON.stringify({
+    sn_feedback_client_id: CLIENT_ID,
+    credits: { balance: 940, rewardedFeedback: { fbVecchia: true }, rewards: [{ kind: 'feedback_sent' }] },
+    walletUsageQueue: [{ pseudonym: 'abcd', costUsd: 0.001 }],
+    avvisoCreditiRimedi: { automatiche: { cambi: [{ percorso: 'spiegaAnticipata', prima: true, dopo: false }] } },
+    // Un avviso sui crediti dell'owner, da togliere, e uno qualunque che resta.
+    filo_notifications: [
+      { id: 'n-crediti', ts: adesso, kind: 'alert', text: 'Il tetto dei crediti regalati è quasi pieno', action: { tipo: 'crediti-owner' }, dismissed: false },
+      { id: 'n-altro', ts: adesso, kind: 'info', text: 'Un avviso che non c’entra', action: null, dismissed: false },
+    ],
+  }));
+  const app = await electron.launch({
+    args: [...argomentiScala, '.'], cwd: RADICE,
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_DOWNLOAD_DIR: join(userData, 'downloads'), NODE_ENV: 'test' },
+  });
+  try {
+    const page = await laHome(app);
+    await seed(app, [
+      { _id: 'fbVecchia', mia: true, status: 'done', statusPublic: 'closed', name: 'Già detta', seq: 1, subSeq: 0, userNote: 'Fatto.', createdAt: adesso },
+      { _id: 'fbNuova', mia: true, status: 'done', statusPublic: 'closed', name: 'Nuova', seq: 2, subSeq: 0, userNote: 'Fatto.', createdAt: adesso },
+    ]);
+    await page.reload();
+    await risposta(page);
+    await expect(page.locator('.dash-thanks-item-title')).toHaveText(['#2 Nuova']);
+    const chiavi = await app.evaluate(async () => Object.keys(await globalThis.chrome.storage.local.get(null)));
+    expect(chiavi).not.toContain('credits');
+    expect(chiavi).not.toContain('walletUsageQueue');
+    // Com'erano le funzioni prima dei rimedi dell'avviso non si butta: senza, non si possono rimettere.
+    expect(chiavi).toContain('avvisoCreditiRimedi');
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listNotifications()).map((n) => n.id)
+      .filter((id) => id.startsWith('n-'))), { timeout: 10_000 }).toEqual(['n-altro']);
+    await page.reload();
+    await expect(page.locator('body')).toContainText('Un avviso che non c’entra', { timeout: 10_000 });
+    await expect(page.locator('body')).not.toContainText('Il tetto dei crediti regalati');
+  } finally {
+    await chiudiApp(app);
+    togliCartella(userData);
+  }
+});
+
 test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una recente', async ({ app }) => {
   // #583, giri 3, 4 e 5 di verifica: lo stesso danno rientrato da tre porte.
   // Il popup non chiedeva la propria scheda per nome: ne chiedeva una PAGINA,
@@ -199,7 +260,7 @@ test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una
   // d'invio vecchia, quindi la sua scheda — scritta il giorno in cui viene
   // chiusa — nasceva già fuori da quella pagina e l'annuncio non la vedeva mai:
   // il fix compariva in bacheca sotto gli occhi di chi l'aveva segnalato, e a
-  // lui non arrivava né l'annuncio né i crediti. Coi numeri veri (552 schede,
+  // lui non arrivava l'annuncio. Coi numeri veri (552 schede,
   // pagina da 500) succedeva a tutto ciò che restava in coda più di due mesi.
   //
   // Qui la sorgente si comporta come Firestore: senza cursore torna la pagina
@@ -209,10 +270,6 @@ test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una
 
   await app.evaluate(async (_electron, { clientId }) => {
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: clientId });
-    const fresh = globalThis.SN_CREDITS.freshState();
-    fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
-    await globalThis.SN_CREDITS.writeState(fresh);
-
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const mioHash = await H.hashClientId(clientId);
     const base = (id, giorno) => ({

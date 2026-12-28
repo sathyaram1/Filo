@@ -69,8 +69,9 @@ export function fusionePropria(oggetto, num) {
 
 /**
  * Il lavoro di ogni feedback arrivato su `ref`, letto sulla linea principale: regge anche dopo la potatura del ramo
- * fuso. «finish: worker/<id>-<stampo>» nomina il tentativo; «merge-gate: #N» solo il numero, che `numeri`
- * ({ N: id }) traduce. → { id: stampo del più recente } per tentativiSuperati.
+ * fuso. «finish: worker/<id>-<stampo> via server» nomina il tentativo; «merge-gate: #N» solo il numero, che `numeri`
+ * ({ N: id }) traduce. La forma degli oggetti la legge la regola comune (src/shared/fusionePropria.js).
+ * → { id: stampo del più recente } per tentativiSuperati.
  */
 export function fusioniSuMain(root, { ref = 'origin/main', numeri = {} } = {}) {
   const perNumero = Object.entries(numeri || {}).filter(([n, id]) => numeroFeedback(n) && id);
@@ -80,7 +81,7 @@ export function fusioniSuMain(root, { ref = 'origin/main', numeri = {} } = {}) {
   for (const riga of righe.filter(Boolean)) {
     const [data, ...o] = riga.split('\t');
     const oggetto = o.join('\t');
-    const nominato = leggiTentativo((/^(?:merge-gate|finish): (\S+)/.exec(oggetto) || [])[1]);
+    const nominato = leggiTentativo(condivisa().ramoDiFinish(oggetto));
     if (nominato) { arriva(nominato.id, nominato.stampo); continue; }
     for (const [n, id] of perNumero) if (fusionePropria(oggetto, n)) arriva(id, stampoDi(Date.parse(data)));
   }

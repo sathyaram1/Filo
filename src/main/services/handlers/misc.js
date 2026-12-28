@@ -25,25 +25,22 @@ require('../../../shared/feedbackThread.js');
 // sempre, e senza i siti con la protezione dai collegamenti esterni rispondono 403.
 // #436: i byte vanno su disco mentre arrivano, mai tutti in memoria; i ricevuti diventano l'avanzamento.
 // Risolve { partPath, filename, totalBytes, receivedBytes } o rigetta con un errore leggibile.
-const INATTIVITA_MS = 30000;
 
 // `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto). `contesto`:
-// quello della scheda già letto (contestoDi), che «Riprova» riusa.
-async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
+// quello della scheda già letto (contestoDi), che «Riprova» riusa. `signal` ferma subito, anche se il sito tace
+// (`shouldStop` si guarda a ogni pezzo); `totaleMs`: solo per chi fa aspettare qualcuno, un salvataggio dura quanto serve.
+async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null, signal = null, totaleMs = 0 }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
-  // Un file da un'ora è legittimo, mezzo minuto di silenzio assoluto no.
-  const ac = new AbortController();
-  let fermo = null;
-  const riarma = () => { clearTimeout(fermo); fermo = setTimeout(() => ac.abort(), INATTIVITA_MS); };
-  riarma();
+  const sorveglianza = require('../scaricoSorvegliato').sorveglia({ signal, totaleMs });
+  const interrotto = () => (sorveglianza.motivo() === 'fermato' ? 'annullato' : sorveglianza.motivo() && 'timeout');
   try {
     let res;
     try {
-      res = await perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: ac.signal });
+      res = await sorveglianza.entro(perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: sorveglianza.signal }));
     } catch (e) {
-      throw new Error(ac.signal.aborted ? 'timeout' : (e && e.message) || 'richiesta fallita');
+      throw new Error(interrotto() || (e && e.message) || 'richiesta fallita');
     }
     if (!res.ok) {
       try { await res.body?.cancel?.(); } catch (_) {}
@@ -64,7 +61,7 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
     let received = 0;
     const conta = new Transform({
       transform(chunk, _enc, cb) {
-        riarma();
+        sorveglianza.vivo();
         received += chunk.length;
         try { if (onProgress) onProgress(received, total); } catch (_) {}
         // "Annulla" nella barra: si chiude la connessione invece di continuare a consumare rete e disco.
@@ -73,16 +70,16 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
       },
     });
     try {
-      await pipeline(Readable.fromWeb(res.body), conta, fs.createWriteStream(partPath));
+      await pipeline(Readable.fromWeb(res.body), conta, fs.createWriteStream(partPath), { signal: sorveglianza.signal });
     } catch (e) {
-      throw new Error(ac.signal.aborted ? 'timeout' : (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'));
+      throw new Error(interrotto() || (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'));
     }
     // Un Content-Length dichiarato e non raggiunto è una risposta troncata, non un file valido.
     if (total && received < total) throw new Error('download interrotto');
     if (!received) throw new Error('file vuoto');
     return { partPath, filename, totalBytes: total || received, receivedBytes: received };
   } finally {
-    clearTimeout(fermo);
+    sorveglianza.chiudi();
   }
 }
 
@@ -514,6 +511,7 @@ module.exports = function register(on, ctx) {
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
     const scarica = () => {
       try {
+        require('../fogli').soloSalvare(url);
         wc.downloadURL(url);
         return { ok: true };
       } catch (e) {
@@ -562,7 +560,13 @@ module.exports = function register(on, ctx) {
   // senza, il main risponde needsConfirm e non tocca shell.openPath. Il sì alla conferma è lo stesso gesto: non conta.
   on(MSG.DOWNLOAD_OPEN_FILE, internalOnly(async (msg, s) => {
     if (!msg.confirmed) require('../contatoriFinestra').misura('download', luogoDownload(msg, s), 'apri_file', { incognito: !!ambito(s) });
-    return DL().openFile(msg.id, { confirmed: !!msg.confirmed }, ambito(s));
+    const inScheda = (percorso) => {
+      const schede = s.win && s.win._filoTabs;
+      const Foto = require('../fotoFile');
+      const id = schede && Foto.registra(percorso, { privata: !!ambito(s) });
+      return !!id && !!schede.openTab(Foto.indirizzo(id), {});
+    };
+    return DL().openFile(msg.id, { confirmed: !!msg.confirmed, inScheda }, ambito(s));
   }));
   on(MSG.DOWNLOAD_CONFIRM, internalOnly(async (msg, s) => DL().confirmDownload(msg.id, !!msg.allow, ambito(s))));
   on(MSG.DOWNLOAD_OPEN_FOLDER, internalOnly(contata('apri_cartella', async (msg, s) => DL().openFolder(msg.id, ambito(s)))));
@@ -641,8 +645,7 @@ module.exports = function register(on, ctx) {
         avvisoQuandoPronta(testo, { chiave: `feedback-allegati-saltati-${String(_item?.id || '')}`, errore: 'allegati_non_caricati' });
       },
       // #602 — la coda rinuncia perché non si può cifrare. Chi ha mandato la
-      // segnalazione ha già letto «inviato» e ha già preso i crediti: se non
-      // glielo diciamo, quella segnalazione sparisce e non lo sa nessuno. Il
+      // segnalazione ha già letto «inviato»: se non glielo diciamo, quella segnalazione sparisce e non lo sa nessuno. Il
       // motivo arriva già scritto per chi legge (dice cosa manca e che non è
       // partito niente).
       //
@@ -848,17 +851,19 @@ module.exports = function register(on, ctx) {
     const PN = globalThis.SN_PATCH_NOTES;
     const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
     const current = appVersion();
-    if (!PN || !globalThis.SN_STORAGE) return { ok: true, current, lastSeen: current, notes: [] };
+    if (!PN || !globalThis.SN_STORAGE) return { ok: true, current, lastSeen: current, punti: [] };
     const lastSeen = await globalThis.SN_STORAGE.getRaw(KEYS.LAST_SEEN_VERSION, null);
     // Primo avvio: niente recap a sorpresa, ma la versione corrente si marca come vista, così il
     // prossimo aggiornamento parte pulito.
     if (!lastSeen) {
       await markUpdateSeen(current);
-      return { ok: true, current, lastSeen: null, notes: [] };
+      return { ok: true, current, lastSeen: null, punti: [] };
     }
     const foto = await globalThis.SN_STORAGE.getRaw(KEYS.LAST_SEEN_NOTES, null);
-    const notes = PN.recap(lastSeen, current, foto);
-    return { ok: true, current, lastSeen, notes };
+    const { punti, mese } = PN.riquadro(lastSeen, current, foto);
+    // Niente da raccontare: la versione passa per vista adesso, o le sue righe tornerebbero dentro un riquadro dopo.
+    if (!punti.length && lastSeen !== current) await markUpdateSeen(current);
+    return { ok: true, current, lastSeen, punti: punti.map((p) => p.testo), mese };
   });
 
   // Versione e fotografia si scrivono insieme: recap() usa la fotografia solo se è della versione vista.

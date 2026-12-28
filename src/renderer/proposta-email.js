@@ -1,17 +1,14 @@
-// Disegna sotto il campo di un sito l'email dell'account che il main gli manda (#1124). Non decide niente: la scelta
-// e il tasto destro tornano al main, che riempie il campo e rifà i controlli.
+// Disegna sotto il campo di un sito le righe che il main gli manda: email dell'account (#1124) e dati salvati (#1762). Non
+// decide niente: la scelta e il tasto destro tornano al main, che riempie il campo e rifà i controlli. Mai una password qui.
 (() => {
   'use strict';
   const api = window.propostaEmail;
   if (!api) return;
   const root = document.documentElement;
   const riquadro = document.getElementById('riquadro');
-  const voce = document.getElementById('voce');
-  const testo = document.getElementById('email');
   let giro = 0;
   let tema = 'system';
-
-  try { document.getElementById('ico').innerHTML = window.SN_ICONS.user(16); } catch (_) {}
+  let disegnate = '';
 
   function applicaTema(t) {
     tema = (t && typeof t.theme === 'string' && t.theme) || 'system';
@@ -23,7 +20,7 @@
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applicaTema({ theme: tema }));
   } catch (_) {}
 
-  // La larghezza che serve all'email intera e l'altezza del riquadro: la vista si fa grande così.
+  // La larghezza che serve alle righe intere e l'altezza del riquadro: la vista si fa grande così.
   function misura() {
     riquadro.style.width = 'max-content';
     const w = Math.ceil(riquadro.getBoundingClientRect().width);
@@ -32,28 +29,66 @@
     api.misura(giro, w, h);
   }
 
+  const pezzo = (classe, testo) => {
+    const s = document.createElement('span');
+    s.className = classe;
+    s.textContent = testo;
+    return s;
+  };
+
+  function riga(r) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'voce';
+    b.dataset.tipo = r.tipo;
+    b.tabIndex = -1;
+    b.setAttribute('role', 'option');
+    b.setAttribute('aria-label', [r.testo, r.dettaglio].filter(Boolean).join(', '));
+    const ico = pezzo('ico', '');
+    ico.setAttribute('aria-hidden', 'true');
+    try { ico.innerHTML = window.SN_ICONS[r.icona](16); } catch (_) {}
+    const testo = pezzo('testo', r.testo);
+    if (r.tipo === 'email') { b.id = 'voce'; testo.id = 'email'; }
+    b.append(ico, testo);
+    if (r.dettaglio) b.append(pezzo('dettaglio', r.dettaglio));
+    return b;
+  }
+
+  const righe = () => Array.from(riquadro.children);
+
   api.onStato((s) => {
     if (!s || typeof s !== 'object') return;
     const n = Number(s.giro) || 0;
     if (n < giro) return;
     giro = n;
     applicaTema(s.tema);
-    const email = typeof s.email === 'string' ? s.email : '';
-    testo.textContent = email;
-    voce.setAttribute('aria-label', email);
-    voce.classList.toggle('attiva', s.evidenziata === true);
-    voce.setAttribute('aria-selected', s.evidenziata === true ? 'true' : 'false');
-    riquadro.hidden = !email;
+    const lista = Array.isArray(s.righe) ? s.righe : [];
+    // Si ridisegna solo se le righe cambiano: muovere l'evidenza non deve far tremare l'elenco.
+    const chiave = JSON.stringify(lista);
+    if (chiave !== disegnate) {
+      disegnate = chiave;
+      riquadro.replaceChildren(...lista.map(riga));
+    }
+    righe().forEach((b, i) => {
+      const attiva = i === s.evidenziata;
+      b.classList.toggle('attiva', attiva);
+      b.setAttribute('aria-selected', attiva ? 'true' : 'false');
+    });
+    riquadro.hidden = !lista.length;
+    const scelta = righe()[s.evidenziata];
+    if (scelta) scelta.scrollIntoView({ block: 'nearest' });
     misura();
   });
 
-  voce.addEventListener('click', (e) => {
-    if (!e.isTrusted || e.button !== 0) return;
-    api.scegli(giro);
+  const indice = (e) => righe().indexOf(e.target.closest && e.target.closest('.voce'));
+
+  riquadro.addEventListener('click', (e) => {
+    const i = indice(e);
+    if (e.isTrusted && e.button === 0 && i >= 0) api.scegli(giro, i);
   });
   document.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    if (!e.isTrusted) return;
-    api.menu(giro, e.clientX, e.clientY);
+    const i = indice(e);
+    if (e.isTrusted && i >= 0) api.menu(giro, e.clientX, e.clientY, i);
   });
 })();

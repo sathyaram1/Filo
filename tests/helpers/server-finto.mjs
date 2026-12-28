@@ -1,15 +1,15 @@
 // Lancia il server finto di config/routines (finto-config-routines.mjs) per i test dei comandi: una strada sola, perché
 // le copie nei file divergevano e una dava al server quindici secondi per partire (#1063). Si aspetta la porta, non un
 // tempo: il tetto è solo contro un figlio muto, e chi non risponde si chiude, o terrebbe aperto il file dei test.
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { TETTO_ATTESA_MS } from './attese.mjs';
+import { figlioDiProva } from './figliDiProva.mjs';
 
 const SERVER = fileURLToPath(new URL('./finto-config-routines.mjs', import.meta.url));
 
 /** { url, kill }: `env` arriva al server (FINTO_CAPS, FINTO_STATUS, FINTO_RICHIEDI_BEARER). */
 export async function avviaConfigRoutinesFinto(env = {}) {
-  const p = spawn(process.execPath, [SERVER], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = figlioDiProva([SERVER], { perIlFile: true, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   const kill = () => { try { p.kill(); } catch (_) { /* già morto */ } };
   let scade = null;
   try {

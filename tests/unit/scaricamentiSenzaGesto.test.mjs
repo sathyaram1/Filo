@@ -65,6 +65,21 @@ test('un clic solo non fa passare la raffica che la pagina fa partire dopo, nemm
   assert.equal(esito(wc, true, ADESSO + 60_000), 'via', 'un gesto che qui non si vede, a raffica finita, vale');
 });
 
+test('una pagina che non c\'è più conta come quando i suoi file sono arrivati, e la domanda porta il suo nome su chi l\'aveva aperta (#3254)', () => {
+  const ses = sessione();
+  const wc = pagina(ses, 'https://nascosta.example/');
+  const ricordo = P.chiScarica(wc);
+  wc.isDestroyed = () => true;
+  wc.getURL = () => { throw new Error('Object has been destroyed'); };
+  delete wc.session;
+  const esiti = [0, 1, 2].map((i) => P.scaricamentoSenzaGesto(wc, true, ADESSO + i, ricordo));
+  assert.deepEqual(esiti.map((e) => e.esito), ['via', 'chiedi', 'chiedi']);
+  assert.equal(esiti[1].origine, 'https://nascosta.example');
+
+  P.chiediScaricamenti(pagina(ses, 'https://apre.example/'), () => {}, esiti[1].origine);
+  assert.equal(ses.avvisi.at(-1).dati.host, 'nascosta.example');
+});
+
 test('saltare da un sottodominio all\'altro dello stesso sito non azzera il conto; un altro sito ha il suo primo', () => {
   const ses = sessione();
   assert.equal(esito(pagina(ses, 'https://a.scarica.example/'), false, ADESSO), 'via');

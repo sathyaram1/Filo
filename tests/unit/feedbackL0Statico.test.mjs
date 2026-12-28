@@ -4,10 +4,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -23,7 +23,7 @@ require(${JSON.stringify(FIGLIO)});
 
 function chiediAlFiglio(dati) {
   return new Promise((resolve, reject) => {
-    const f = spawn(process.execPath, ['-e', PORTA_FINTA], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    const f = figlioDiProva(['-e', PORTA_FINTA], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
     f.on('message', (m) => { f.kill(); resolve(m); });
     f.on('error', reject);
     f.send({ id: 7, dati });

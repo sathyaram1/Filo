@@ -144,7 +144,7 @@ async function azioneInviaFeedback(action, {
       : {};
     // In coda ad aspettare l'accesso dell'owner: nella sua lista è «in partenza», e la coda la aggiorna.
     if (r && r.queued) {
-      try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo }); } catch (_) {}
+      try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo, daFilo: true }); } catch (_) {}
       return { executed: true, kept: false, ...esitoAllegati };
     }
     // #986 — scritta da Filo ma confermata dall'utente: è sua, e la ritrova con le altre. Nel registro come quelle del
@@ -153,7 +153,7 @@ async function azioneInviaFeedback(action, {
       try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(r.id); } catch (_) {}
       try {
         await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
-          id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata',
+          id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata', daFilo: true,
           num: FB.formatNum ? FB.formatNum(r.seq, 0) : '',
         });
       } catch (_) {}
@@ -204,7 +204,8 @@ async function azioneImpostaPreferenza(action, { sender }) {
   }
   const CM = built.modelloFunzione ? require('../costoModelli') : null;
   if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
-  await applySettingsUpdate(partial, { scelta: true });
+  // Chiesta per nome è una scelta anche se il valore è già quello della partenza; «torna alla partenza» no (#3072).
+  await applySettingsUpdate(partial, { scelta: true, detti: globalThis.SN_PARTENZE.nominate(partial), partenza: built.partenza || [] });
   // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
   const modello = CM ? CM.modelloDopoIlCambio(built.modelloFunzione, await modelliInUso()) : null;
   // Il nome leggibile serve alla riga della chat quando il valore era già quello (niente evento).
@@ -217,10 +218,22 @@ async function azioneImpostaPreferenza(action, { sender }) {
   return { executed: true, kept: true, output: { etichetta: built.label, ...fatto, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
 }
 
+// Un'immagine che Filo ha mostrato in una risposta (#3498), per id: la copia la conosce il main.
+async function sfondoGiaMostrato(id) {
+  const Immagini = require('../immaginiDelleRisposte');
+  const vista = Immagini.giaViste().get(id);
+  if (!vista) return { executed: false, kept: false, output: { error: 'quell\'immagine non ce l\'ho più in mano: un clic sulla sua miniatura la mette, o la cerco di nuovo' } };
+  const piena = await Immagini.perSfondo(vista);
+  const r = await require('../sfondoHome').metti(piena.src, piena);
+  return r.ok ? { executed: true, kept: true } : { executed: false, kept: false, output: { error: r.frase } };
+}
+
 // L'immagine di sfondo della home (#2649): il modello dice quale immagine dell'utente in questa conversazione (1 la
-// prima), i byte li prende il main dalla conversazione, mai dal modello.
+// prima) o l'id di una già mostrata; i byte li prende il main dalla conversazione, mai dal modello.
 async function impostaSfondoDallaChat(valore, chatId) {
   const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
+  const id = String(valore ?? '').trim().toLowerCase();
+  if (globalThis.SN_ACTION_LEVELS.eIdImmagine(id)) return sfondoGiaMostrato(id);
   const quale = { allegati: [String(valore ?? '').trim()] };
   if (!AS.richiesti(quale).immagini.length) {
     return { executed: false, kept: false, output: { error: 'il valore è il numero di un\'immagine che l\'utente ha allegato in questa conversazione (1 la prima). Se non ne ha allegate, la incolla o la trascina nel campo della chat, oppure la sceglie nelle Preferenze, alla voce «Sfondo della home»' } };
@@ -352,14 +365,6 @@ async function azioneAnnullaCambio(action, { assistente }) {
   return { executed: true, kept: false, output: { annullato: r.id, frase: r.frase, ...(r.parti ? { fraseParti: r.parti } : {}), saltati: r.saltati || [], ...(r.saltatiPerche ? { saltatiPerche: r.saltatiPerche } : {}) } };
 }
 
-async function azioneRimedioCrediti(action) {
-  // #818 — i rimedi dell'avviso dei crediti a parole: la stessa porta dei pulsanti, col suo «com'era».
-  const AC = globalThis.SN_AVVISO_CREDITI_MAIN;
-  if (!AC || !AC.rimedioDaChat) return { executed: false, kept: false, output: { error: 'non disponibile' } };
-  const r = await AC.rimedioDaChat({ rimedio: action.rimedio, operazione: action.operazione || 'elenca' });
-  return { executed: r.ok !== false, kept: false, output: r.ok === false ? { ...r, error: r.frase || r.error } : r };
-}
-
 async function azioneSpostaIcona(action, { sender }) {
   // #871, #1246, #1434 — la disposizione delle icone (barra laterale, fila del tasto destro e i loro «Altro…») a
   // parole: stessa porta del trascinamento, così menu e barre di tutte le finestre la ricevono uguale.
@@ -396,6 +401,13 @@ async function azionePannelloApp(action, { sender }) {
   const davanti = lista.find((t) => t.id === tabs?.activeId) || null;
   const scheda = [daChi, davanti].find((t) => t && t.pannelloApp) || null;
   const app = scheda ? scheda.pannelloApp.app : (P && P.catalogo(String(action.app || '')) ? String(action.app) : 'editor');
+  if (op === 'foto') {
+    const richiesta = String(action.richiesta ?? '').trim();
+    if (!richiesta || !tabs?.barra?.destro) return { executed: false, kept: false, output: { error: 'manca la richiesta' } };
+    const esito = await require('../fotoParole').chiedi({ tabs, daChi, davanti, richiesta });
+    if (esito === 'si') return { executed: true, kept: false, output: { foto: 'al lavoro' } };
+    return { executed: false, kept: false, output: { foto: esito === 'quale' ? 'nel documento ce n\'è più d\'una: l\'utente deve cliccare quella da modificare' : 'nessuna foto aperta: l\'utente deve aprirne una' } };
+  }
   if (op === 'aggiungi' || op === 'togli') {
     const id = P ? P.risolvi(app, action.elemento ?? action.id) : null;
     if (!id) return { executed: false, kept: false, output: { elemento: 'sconosciuto', disponibili: P ? P.catalogo(app).elementi.map((e) => e.nome) : [] } };
@@ -498,7 +510,7 @@ async function azionePulsantePreferenze(action, { sender }) {
   if (pulsante === 'ripristina_aspetto') {
     const { partial, cambiati } = P.aspettoDiSerie(await Storage.getSettings());
     if (!cambiati) return no('l\'aspetto, colore delle schede compreso, è già tutto ai valori di serie', { invariato: true });
-    await applySettingsUpdate(partial);
+    await applySettingsUpdate(partial, { partenza: globalThis.SN_PARTENZE.nominate(partial) });
     return { executed: true, kept: false, output: { ripristinati: cambiati } };
   }
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
@@ -681,9 +693,34 @@ async function preparaPulsantePreferenze(action) {
   if (P && P.pulsanteDi(action) === 'ripristina_tutto') action._ripristino = await anteprimaRipristino();
 }
 
+// L'indirizzo di un sito da mettere nella home sta di solito in `elemento`: qui prende il nome che la porta delle uscite,
+// il riquadro e il rifiuto leggono, già completo di «https://».
+async function indirizzoPerLaBarra(action) {
+  const sito = globalThis.SN_BARRA_SITI ? globalThis.SN_BARRA_SITI.sitoDaMettere(action) : '';
+  if (!sito) return;
+  action.url = sito;
+  action.indirizzo = sito;
+}
+
+// #3487 — la cosa che il modello sta per segnalare può essere già in una versione uscita: si dice, non si segnala.
+async function segnalazioneGiaInArrivo(action, { confirmed, domanda, parole, richiesta }) {
+  if (confirmed || action._proposta === true) return null;
+  const { titolo, testo } = globalThis.SN_ALLEGATI_SEGNALAZIONE.campi(action);
+  const chiesto = [domanda, richiesta, parole].flat().find((x) => typeof x === 'string' && x.trim()) || '';
+  const c = await require('../novitaInArrivo').risponde([chiesto, titolo, testo], { richiesta: chiesto });
+  if (!c) return null;
+  const { FRASE } = globalThis.SN_NOVITA_IN_ARRIVO;
+  return {
+    executed: false, kept: false, no: true,
+    error: `non serve, è già nella ${c.versione}, uscita e non ancora installata: «${c.testo}». Comincia la risposta con «${FRASE}» e non proporre altre segnalazioni`,
+    output: { error: `è già nella ${c.versione}`, rifiuto: true, no: true, inArrivo: c },
+  };
+}
+
 const PRIMA_DELL_USCITA = {
+  BARRA_SITI: indirizzoPerLaBarra,
   // #1669 — prima della porta e del riquadro: l'utente approva il testo già ripulito.
-  INVIA_FEEDBACK: async (action) => { await segnalazioneSenzaPersona(action); },
+  INVIA_FEEDBACK: async (action, opzioni) => { await segnalazioneSenzaPersona(action); return segnalazioneGiaInArrivo(action, opzioni); },
   IMPOSTA_ESTETICA: preparaImpostaEstetica,
   IMPOSTA_PREFERENZA: preparaImpostaPreferenza,
 };
@@ -704,7 +741,6 @@ module.exports = {
   TOGLI_PERMESSO_SITO: azioneTogliPermessoSito,
   CAPACITA_DETTAGLIO: azioneCapacitaDettaglio,
   ANNULLA_CAMBIO: azioneAnnullaCambio,
-  RIMEDIO_CREDITI: azioneRimedioCrediti,
   SPOSTA_ICONA: azioneSpostaIcona,
   PANNELLO_APP: azionePannelloApp,
   CARTA_HOME: azioneCartaHome,

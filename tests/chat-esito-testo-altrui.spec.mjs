@@ -211,7 +211,7 @@ test('#2648.1 i nodi di un comando e di un file mostrato, e il fumetto sul nodo,
     const f = await pezzi(file);
     expect(f.fuori).toBe('Mostrato un file · ');
     expect(f.dentro).toBe(nome);
-    // Il fumetto del nodo dice lo stesso titolo, col riquadro.
+    // Il fumetto del nodo dice lo stesso titolo, col riquadro. Un comando che resta sul computer non è «Verso l'esterno».
     await page.waitForTimeout(1_200);
     await blocco.locator('.dash-activity-nodo-presa').first().hover();
     const fumetto = page.locator('.dash-filo-hint');

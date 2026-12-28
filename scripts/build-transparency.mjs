@@ -263,7 +263,7 @@ const UI_RUNTIME = `
     while ((node = walker.nextNode())) pending.push(node);
 
     // Si glossa la prima occorrenza nell'ordine di lettura; a pari posto vince la chiave più lunga, così
-    // «crediti di Filo» non lo copre una chiave «crediti». Solo parole intere: «server» non glossa «serverless».
+    // «fornitori dei modelli» non lo copre una chiave «fornitori». Solo parole intere: «server» non glossa «serverless».
     var LETTERA = /[a-z0-9à-öø-ÿ]/;
     function trova(testo, parola) {
       for (var da = 0; ;) {

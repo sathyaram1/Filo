@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { delimiter, dirname, join, relative, sep } from 'node:path';
-import { spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { aspettaChe, TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -58,7 +58,7 @@ async function comeSuWindows(taskkill, fn) {
 const SOLO_FUORI = { skip: process.platform === 'win32' && 'il taskkill finto è uno script di sh' };
 
 async function siFerma(taskkill, opzioni) {
-  const figlio = spawn(process.execPath, ['-e', `setTimeout(() => {}, ${TETTO_ATTESA_MS})`], { stdio: 'ignore' });
+  const figlio = figlioDiProva(['-e', `setTimeout(() => {}, ${TETTO_ATTESA_MS})`], { stdio: 'ignore' });
   try {
     await new Promise((ok) => figlio.once('spawn', ok));
     await comeSuWindows(taskkill, () => fermaAlbero(figlio, opzioni));

@@ -79,7 +79,7 @@ test('limiti e durata di partenza del riquadro si leggono dalla regola, non si r
   const html = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
   assert.doesNotMatch(html.match(/<input[^>]*id="zoomRiquadroDurata"[^>]*>/)[0], /\b(min|max)=/, 'i limiti li mette la pagina dalla regola');
   assert.doesNotMatch(html.match(/<label for="zoomRiquadroDurata"[^>]*>([^<]*)/)[1], /\d/, 'l\'etichetta senza numeri scritti a mano');
-  const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
+  const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences-bordi.js'), 'utf8');
   assert.match(js, /SN_CONST\.ZOOM_PAGINA_LIMITI\.riquadroMs/);
   const preload = await readFile(join(ROOT, 'src', 'preload', 'wheel-zoom.js'), 'utf8');
   assert.doesNotMatch(preload, /durataPassaggio\s*=\s*\d/, 'la scheda appena aperta parte dal predefinito della regola');

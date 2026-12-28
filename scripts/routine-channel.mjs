@@ -94,7 +94,7 @@
 //
 //   node scripts/routine-channel.mjs deliver <biglietto> <intento> [--campo valore …]
 //       → consegna una decisione. Intenti: verdict, fixed, secaudit, status,
-//         note, feedback, domanda, piano; su fixed il correttore aggiunge `--motivo "…"`
+//         note, feedback, domanda, piano, pagina; su fixed il correttore aggiunge `--motivo "…"`
 //         (la forma di --record-fixed). Exit 0 = accettata, 4 = RIFIUTATA dal server (non
 //         ripiegare: il server ha guardato e ha detto no), 3 = guasto.
 //         `--notes "…"` è il report per l'owner (il server lo cifra: nessuno
@@ -110,6 +110,7 @@
 //         parte solo col ramo spedito su origin, alla punta della cartella e sopra origin/main (#1964).
 //         `deliver secaudit --verdict pass|fail --nota <file.md>`: un pass senza nota si ferma qui.
 //         `deliver piano --piano <file.md>`: il piano di un lavoro grosso, che riceve chi riprende.
+//         `deliver pagina --pagina <file.md>`: la pagina di disegno di un primo lavoro, prima del codice (#3488).
 //         `--prova <cartella>` su status, fixed e note: la prova da utente (esito e schermate) allegata al report (#2539).
 //         `deliver status --status done --reason gia_risolto --fusione <sha> --notes "…" --frase "…"`: già risolto
 //         su main, si chiude senza ramo (regola 5 della spec; il server ricontrolla la fusione). Un doppione aggiunge
@@ -182,6 +183,9 @@ import { leaseAtteso } from './lib/lease-atteso.mjs';
 import { letturaMemoria } from './lib/memoria-contenitore.mjs';
 import { consegnaIgnotaPrima, dimenticaConsegnaIgnota, fileConsegneIgnote, ricordaConsegnaIgnota } from './lib/consegne-ignote.mjs';
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './lib/server-vero-in-prova.mjs';
+import { INTENTI_DA_FILE, commitGiaFatti, datiDaFile } from './lib/piano-e-pagina.mjs';
+import '../src/shared/feedbackPublicView.js';
+import '../src/shared/consegna.js';
 
 // La radice del checkout, con lo stesso ripiego di dispatch: i marcatori del
 // giro (biglietto, battito) stanno lì dentro, e chi lavora in una cartella di
@@ -196,6 +200,7 @@ const ROOT = repoDelLavoro();
 const BASE = process.env.FILO_ROUTINE_API || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 // Il codice di una consegna fermata perché gira dentro una prova (regola in lib/server-vero-in-prova.mjs).
 const IN_PROVA = 'IN_PROVA';
+const PORTA_VIETATA = 'PORTA_VIETATA';
 
 // Il battito va più fitto della scadenza del semaforo (60 minuti lato server):
 // dieci minuti lasciano il margine per cinque battiti persi di fila.
@@ -215,10 +220,11 @@ const RETRY_EVERY_MS = 2 * 60 * 1000;
  * significherebbe solo consumare il tetto.
  * `entro` (un istante in ms) è il tetto di chi consegna (#2810.1): un tentativo che non ci starebbe non parte, e una
  * richiesta non aspetta oltre, salvo un minimo. `forseArrivata`: un tentativo può essere arrivato senza dire com'è andata.
+ * `illeggibili`: ritenta anche una risposta che non è JSON, qualunque codice porti. `avvisa(ms, risposta)`: prima di ogni attesa.
  *
  * @returns {Promise<{ status: number, body: object, forseArrivata: boolean, durataMs: number }>}
  */
-export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl: passato, sleep = defaultSleep, entro = 0 } = {}) {
+export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl: passato, sleep = defaultSleep, entro = 0, illeggibili = false, avvisa } = {}) {
   if (serverVeroInProva({ fetchImpl: passato, url: BASE })) {
     return { status: 0, body: { ok: false, reason: 'network', code: IN_PROVA, detail: MOTIVO_IN_PROVA }, forseArrivata: false, durataMs: 0 };
   }
@@ -248,9 +254,11 @@ export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fe
     // `fault_declared` viaggia come 5xx, ma è una RISPOSTA deterministica, non un'interruzione che
     // può passare da sola: ritentarla darebbe tre volte lo stesso no. Il limite di GitHub passa, ma alla sua ora.
     const motivo = last.body && last.body.reason;
-    const passaDaSola = last.status === 0 || (last.status >= 500 && motivo !== 'fault_declared' && !limiteDiGithub(motivo));
+    const passaDaSola = last.status === 0 || (last.status >= 500 && motivo !== 'fault_declared' && !limiteDiGithub(motivo))
+      || (illeggibili && motivo === 'malformed_response');
     if (!passaDaSola || i >= attempts) break;
     if (entro && Date.now() + baseDelayMs * i + durataMs > entro) break;
+    if (avvisa) avvisa(baseDelayMs * i, last);
     await sleep(baseDelayMs * i);
   }
   return { ...last, forseArrivata, durataMs };
@@ -282,11 +290,13 @@ const MINIMO_RICHIESTA_MS = 15000;
 
 /**
  * Il codice di un collegamento fallito: dice se la richiesta è partita (un collegamento rifiutato non è mai arrivato,
- * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. PURA.
+ * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. Le porte che fetch vieta (1 e 9, il «server
+ * giù» delle prove) si riconoscono solo dal messaggio: senza codice passavano per «forse arrivata» (#3100). PURA.
  */
 export function codiceDelCollegamento(e) {
   const c = (e && e.cause && e.cause.code) || (e && typeof e.code === 'string' && e.code) || '';
   if (c) return String(c);
+  if (e && e.cause && e.cause.message === 'bad port') return PORTA_VIETATA;
   return e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'TIMEOUT' : '';
 }
 
@@ -345,12 +355,32 @@ export function sessioneCloud(env = process.env) {
   return /^[A-Za-z0-9_-]{8,120}$/.test(s) ? s : '';
 }
 
+// Un server caduto ci mette qualche decina di secondi a ripartire: si riprova dopo 30 e dopo 60 (#3633).
+const BIGLIETTO_ATTESA_MS = 30 * 1000;
+// Sotto i 270 secondi di un comando in primo piano: oltre, la sessione perderebbe la risposta.
+const BIGLIETTO_TETTO_MS = 255 * 1000;
+
+/** La richiesta di biglietto, che un server caduto o il tetto al minuto non chiudono al primo no (#3633). */
+async function callDelBiglietto(payload, opts) {
+  const sleep = (opts && opts.sleep) || defaultSleep;
+  const avvisa = (ms, { status, body }) => console.error(
+    `IL SERVER NON RISPONDE (${String((body && body.reason) || 'nessun motivo')}, ${status || 'rete'}): riprovo fra ${Math.ceil(ms / 1000)} s. Non è un guasto tuo, aspetta.`,
+  );
+  const o = { baseDelayMs: BIGLIETTO_ATTESA_MS, entro: Date.now() + BIGLIETTO_TETTO_MS, illeggibili: true, avvisa, ...opts, sleep };
+  const r = await call('routineTicket', payload, o);
+  const pausa = r.body && r.body.reason === 'rate_limited' ? Number(r.body.riprovaFraMs) : NaN;
+  if (!(pausa >= 0) || Date.now() + pausa + MINIMO_RICHIESTA_MS > o.entro) return r;
+  console.error(`TROPPE RICHIESTE DI BIGLIETTO IN UN MINUTO: riprovo una volta fra ${Math.ceil(pausa / 1000)} s.`);
+  await sleep(pausa);
+  return call('routineTicket', payload, o);
+}
+
 export async function ticket(passphrase, opts) {
   const feedback = opts && opts.feedback ? { feedback: String(opts.feedback) } : {};
   const sessione = sessioneCloud(opts && opts.env ? opts.env : process.env);
-  // Uguale in tutti i tentativi di `call`: persa la prima risposta, il server ridà quel biglietto, non un altro (#3894).
+  // Uguale in tutti i tentativi: persa la prima risposta, il server ridà quel biglietto, non un altro (#3894).
   const richiesta = randomBytes(16).toString('hex');
-  const { status, body } = await call('routineTicket', { passphrase, richiesta, ...feedback, ...(sessione ? { sessione } : {}), ...creditiDi(opts) }, opts);
+  const { status, body } = await callDelBiglietto({ passphrase, richiesta, ...feedback, ...(sessione ? { sessione } : {}), ...creditiDi(opts) }, opts);
   return readTicketReply(status, body);
 }
 
@@ -366,7 +396,7 @@ export async function ticket(passphrase, opts) {
  * @returns {{ outcome:'work'|'nothing'|'fault', reason?: string }}
  */
 export async function probe(passphrase, opts) {
-  const { status, body } = await call('routineTicket', { passphrase, probe: true, ...creditiDi(opts) }, opts);
+  const { status, body } = await callDelBiglietto({ passphrase, probe: true, ...creditiDi(opts) }, opts);
   const b = body || {};
   if (status === 200 && b.ok && b.work === true) return { outcome: 'work' };
   if (status === 200 && b.ok && b.work === false) return { outcome: 'nothing', reason: String(b.reason || '') };
@@ -577,14 +607,28 @@ export async function attivitaDi(t, opts = {}) {
   try {
     if (o.attivitaDi) return o.attivitaDi(t);
     const { segniDiVita, attivitaPerBattito } = await import('./lib/veglia-worker.mjs');
-    return attivitaPerBattito(segniDiVita({ root: o.root || ROOT, ticket: t }));
+    const { corsaPerBattito } = await import('./lib/corsa-controlli.mjs');
+    const out = attivitaPerBattito(segniDiVita({ root: o.root || ROOT, ticket: t }));
+    // La fase di finish:check (#3248): il pid serve solo a chi osserva le uscite, al server no.
+    const corsa = corsaPerBattito(o.root || ROOT);
+    if (corsa) { const { pid, ...finishCheck } = corsa; out.finishCheck = finishCheck; }
+    return out;
   } catch (_) {
     return {};
   }
 }
 
+/**
+ * Un battito. `uscita` ({ eventi }) è la riga d'uscita dell'osservatore (#3248); `soloUscita` il commiato del gestore di
+ * un segnale: porta solo lei, un tentativo, entro `entro`.
+ */
 export async function heartbeat(t, opts = {}) {
-  const { status, body } = await call('routineHeartbeat', { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)) }, opts);
+  const o = opts || {};
+  const uscita = o.uscita && Array.isArray(o.uscita.eventi) ? { uscita: { eventi: o.uscita.eventi } } : {};
+  const corpo = o.soloUscita === true
+    ? { ticket: t, ...uscita, soloUscita: true }
+    : { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)), ...uscita };
+  const { status, body } = await call('routineHeartbeat', corpo, o.soloUscita === true ? { ...o, attempts: 1 } : opts);
   if (status === 200 && body && body.ok) return { ok: true, expiresAt: body.expiresAt, avvisi: Array.isArray(body.avvisi) ? body.avvisi : [] };
   const reason = String((body && body.reason) || `http_${status}`);
   return { ok: false, reason, final: BATTITO_FINITO.has(reason), ...fraseDelNo(body) };
@@ -1301,7 +1345,10 @@ export async function deliver(t, intent, data, opts) {
   // Prima delle spinte dichiarate: il pre-push di questa spedizione accoda i commit che conSpinteDichiarate manda.
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
+  // Il contratto di QUESTA copia degli strumenti (#2905): un campo che non sa mandare il server lo chiede come strumenti vecchi.
+  // Non sulla perizia: il server ne rifiuta ogni campo in più, perché lì passerebbe testo di un non fidato.
   const corpo = await conSpinteDichiarate(intent, bozze.data, opts);
+  if (intent !== 'perizia') corpo.contratto = globalThis.SN_CONSEGNA.CONTRATTO;
   const richiesta = { ticket: t, intent, data: corpo, consegna };
   const limite = attesaDelLimite(o);
   let { status, body, forseArrivata, durataMs } = await callOltreIlLimite('routineDeliver', richiesta, { ...o, entro }, limite);
@@ -1394,7 +1441,7 @@ export function atteseDallAmbiente(v) {
 }
 
 // I collegamenti che non sono mai partiti: lì la consegna non è arrivata, e il canale è giù e basta.
-const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', IN_PROVA]);
+const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', PORTA_VIETATA, IN_PROVA]);
 
 /** L'impronta della consegna: biglietto, intento e dati, come li ha scritti chi consegna. PURA. */
 export function improntaConsegna(ticket, intent, data) {
@@ -1821,7 +1868,7 @@ export function testoConsegnaRiuscita(r, data = {}, intento = '') {
   return r && r.num ? ok : 'OK: consegnato.';
 }
 
-export const INTENTI_CONSEGNA = ['verdict', 'fixed', 'secaudit', 'status', 'note', 'feedback', 'domanda', 'piano', 'perizia'];
+export const INTENTI_CONSEGNA = ['verdict', 'fixed', 'secaudit', 'status', 'note', 'feedback', 'domanda', 'piano', 'pagina', 'perizia'];
 
 export const CAMPI_PERIZIA = Object.freeze(['classe', 'area', 'unioni', 'file']);
 
@@ -1854,21 +1901,6 @@ export function fermataSenzaDomanda(intento, data = {}) {
   return `Una fermata${data.reason ? ` («${String(data.reason).slice(0, 40)}»)` : ''} senza la tua domanda non parte: il server non compone domande (#1790). `
     + 'Scrivi la domanda in JSON (titolo fino a 10 parole, contesto, problema, almeno due opzioni con pro, contro e l\'azione, consiglio) '
     + 'e rilancia con --domanda <file.json>. Per il codice del server: --reason locale. Non ho consegnato niente.';
-}
-
-// Il piano di un lavoro grosso, che la sessione dopo riceve se questa muore: largo, ma con un tetto detto.
-export const MAX_PIANO_BYTES = 64 * 1024;
-
-/** Il piano letto dal file di `--piano`: { ok, testo } o { ok: false, errore } col rimedio. */
-export function leggiPiano(file) {
-  let testo = '';
-  try { testo = readFileSync(resolve(String(file || '')), 'utf8'); } catch (e) {
-    return { ok: false, errore: `Non leggo il piano in ${file} (${e.code || e.message}): non ho consegnato niente.` };
-  }
-  if (!testo.trim()) return { ok: false, errore: `Il piano in ${file} è vuoto: non ho consegnato niente.` };
-  const byte = Buffer.byteLength(testo, 'utf8');
-  if (byte > MAX_PIANO_BYTES) return { ok: false, errore: `Il piano è di ${byte} byte, il massimo è ${MAX_PIANO_BYTES}: accorcialo (le parti fatte bastano in una riga) e rilancia.` };
-  return { ok: true, testo };
 }
 
 /**
@@ -1946,7 +1978,7 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'branch', 'sha', 'verdict', 'critique', 'summary', 'findings', 'report',
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
-  'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'parziale',
+  'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'parziale',
   'nota', ...CAMPI_PERIZIA,
 ]);
 
@@ -1991,7 +2023,7 @@ if (isMain) {
   const CAMPI_TESTO = new Set([
     'notes', 'frase', 'text', 'title', 'critique', 'summary', 'report',
     'userNote', 'guasto', 'reason', 'branch', 'sha', 'status', 'segnala', 'role', 'domanda',
-    'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'nota', ...CAMPI_PERIZIA,
+    'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'nota', ...CAMPI_PERIZIA,
   ]);
   // E quelli che un valore non lo vogliono MAI: sono interruttori. Senza
   // questo elenco `--json` finiva fra i campi con valore, spariva dai
@@ -2047,7 +2079,7 @@ if (isMain) {
       // parte vuoto mentre la risposta dice OK (feedback #565).
       if (CAMPI_TESTO.has(key)) {
         // `--piano` vuole un FILE, non un testo: dirgli «un testo» lo mandava a passarlo sulla riga di comando.
-        console.error(key === 'segnala' ? SEGNALA_TOLTA : ['piano', 'consegna', 'nota'].includes(key)
+        console.error(key === 'segnala' ? SEGNALA_TOLTA : [...INTENTI_DA_FILE, 'consegna', 'nota'].includes(key)
           ? `--${key} vuole il percorso di un file subito dopo di sé (un ${key === 'consegna' ? '.json' : '.md'} scritto prima): non ho consegnato niente.`
           : key === 'prova' ? '--prova vuole la cartella della prova da utente subito dopo di sé (tests/agent/.out/prova-…): non ho consegnato niente.'
             : `--${key} vuole un testo dopo di sé — non ho consegnato niente.`);
@@ -2064,6 +2096,11 @@ if (isMain) {
   // la stessa cosa: due (uno qui e uno lì) è come si perde un testo per strada.
   if (typeof data.frase === 'string') { data.userNote = data.frase; }
   delete data.frase;
+  const { FRASE_MAX } = globalThis.SN_FEEDBACK_PUBLIC_VIEW;
+  if (typeof data.userNote === 'string' && data.userNote.trim().length > FRASE_MAX) {
+    console.error(`Il testo per chi ha segnalato è lungo ${data.userNote.trim().length} caratteri, il massimo è ${FRASE_MAX}: accorcialo, il server lo taglierebbe a metà. Non ho consegnato niente.`);
+    process.exit(1);
+  }
   // Il biglietto a mano vale in OGNI comando con la stessa regola (#587): accettarlo per poi ignorarlo
   // faceva rilasciare in silenzio un biglietto diverso da quello passato.
   if (cmd === 'domanda' || cmd === 'risposta') {
@@ -2116,6 +2153,7 @@ if (isMain) {
     const fuori = data.feedback !== undefined && cmd !== 'ticket' ? '--feedback vale solo con ticket'
       : data.motivo !== undefined && !(cmd === 'deliver' && intentoDi() === 'fixed') ? '--motivo vale solo con deliver fixed'
       : data.piano !== undefined && !(cmd === 'deliver' && intentoDi() === 'piano') ? '--piano vale solo con deliver piano'
+      : data.pagina !== undefined && !(cmd === 'deliver' && intentoDi() === 'pagina') ? '--pagina vale solo con deliver pagina'
         : data.fusione !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--fusione vale solo con deliver status --status done --reason gia_risolto'
           : data['doppione-di'] !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--doppione-di vale solo con deliver status --status done --reason gia_risolto --fusione <sha>'
             : data.prova !== undefined && !(cmd === 'deliver' && INTENTI_CON_PROVA.includes(intentoDi())) ? `--prova vale solo con deliver ${INTENTI_CON_PROVA.join(', ')}`
@@ -2280,23 +2318,18 @@ if (isMain) {
       // per un buco di rete di due minuti butterebbe via un'ora di lavoro come
       // è già successo. Si insiste finché il semaforo può ancora essere vivo:
       // oltre quella soglia il biglietto è morto comunque e insistere è rumore.
-      let primoGuastoMs = 0;
-      for (;;) {
-        const r = await heartbeat(biglietto);
-        if (r.ok) {
-          for (const a of r.avvisi) console.error(`misura scartata dal server (${a.campo}: ${a.reason}): ${a.detail || ''}`);
-          primoGuastoMs = 0; await defaultSleep(attesaBattito(r.expiresAt)); continue;
-        }
-        if (r.final) { segnaBigliettoFinito(ROOT, biglietto, r.reason); console.error(`battito finito: ${r.reason}`); process.exit(0); }
-        const ora = Date.now();
-        if (!primoGuastoMs) primoGuastoMs = ora;
-        if (ora - primoGuastoMs >= LEASE_TTL_MS) {
-          console.error(`battito finito: canale irraggiungibile da ${Math.round((ora - primoGuastoMs) / 60000)} minuti`);
-          process.exit(0);
-        }
-        console.error(`battito: intoppo (${motivoDetto(r)}), riprovo`);
-        await defaultSleep(RETRY_EVERY_MS);
-      }
+      // Fra un battito e l'altro guarda chi esce (#3248): lib/ciclo-battito.mjs.
+      const { cicloBattito } = await import('./lib/ciclo-battito.mjs');
+      const { creaLettore, creaOsservatore } = await import('./lib/uscita-sessione.mjs');
+      await cicloBattito({
+        biglietto,
+        batti: async (b, o) => { const r = await heartbeat(b, o); return { ...r, detto: motivoDetto(r) }; },
+        osservatore: creaOsservatore({ lettore: creaLettore({ root: ROOT, ticket: biglietto }) }),
+        finito: (motivo) => segnaBigliettoFinito(ROOT, biglietto, motivo),
+        attesa: attesaBattito, ritentaMs: RETRY_EVERY_MS, tettoGuastoMs: LEASE_TTL_MS,
+        // Le prove guardano un'uscita in meno di un secondo invece di cinque.
+        ...(Number(process.env.FILO_USCITA_OGNI_MS) > 0 ? { passoMs: Number(process.env.FILO_USCITA_OGNI_MS) } : {}),
+      });
     }
   } else if (cmd === 'veglia') {
     if (args.length !== 1 || !looksLikeTicket(args[0]) || Object.keys(data).length) {
@@ -2502,8 +2535,9 @@ if (isMain) {
     // battito che c'è" ammazzava il lavoro di un altro giro ancora vivo.
     if (r.ok) {
       const { stopBeat } = await import('./lib/routine-beat.mjs');
-      stopBeat(ROOT, { ticket: args[0] });
+      // Prima il segno, poi il colpo: il battito che lo riceve legge un biglietto finito e non scrive una riga d'uscita.
       segnaBigliettoFinito(ROOT, args[0], 'rilasciato');
+      stopBeat(ROOT, { ticket: args[0] });
       // Fine giro LEGITTIMA: il punto fermo si sigilla sul contenuto attuale
       // (#507). Senza, i commit fatti dopo l'ultima consegna — la pulizia del
       // verificatore, per esempio — al posizionamento successivo nello stesso
@@ -2520,8 +2554,8 @@ if (isMain) {
     // o il suo battito ancora acceso varrebbe come lavoro vivo per chi viene dopo (#1480).
     if (!r.ok && BATTITO_FINITO.has(r.reason)) {
       const { stopBeat } = await import('./lib/routine-beat.mjs');
-      stopBeat(ROOT, { ticket: args[0] });
       segnaBigliettoFinito(ROOT, args[0], r.reason);
+      stopBeat(ROOT, { ticket: args[0] });
     }
     if (!r.ok) {
       // Su stdout e in questa forma: la veglia ne legge il motivo (rilascioForzato).
@@ -2700,16 +2734,13 @@ if (isMain) {
         }
       }
     }
-    // Il piano di un lavoro grosso (SPEC-RIDISEGNO-LAVORO.md § 2): da file, intero, e da solo.
-    if (intento === 'piano') {
-      const altri = Object.keys(data).filter((k) => k !== 'piano');
-      if (typeof data.piano !== 'string' || altri.length) {
-        console.error(`deliver piano vuole solo --piano <file.md>${altri.length ? ` (non ${altri.map((k) => `--${k}`).join(', ')})` : ''}: non ho consegnato niente.`);
-        process.exit(1);
-      }
-      const p = leggiPiano(data.piano);
-      if (!p.ok) { console.error(p.errore); process.exit(1); }
-      data.piano = p.testo;
+    // Il piano di un lavoro grosso (SPEC-RIDISEGNO-LAVORO.md § 2) e la pagina di disegno (#3488): da file, interi, da soli.
+    if (INTENTI_DA_FILE.includes(intento)) {
+      const d = datiDaFile(intento, data);
+      if (d.errore) { console.error(d.errore); process.exit(1); }
+      Object.assign(data, d.dati);
+      const prima = intento === 'pagina' ? commitGiaFatti(ROOT, cartellaCloneServer()) : null;
+      if (prima !== null) data.commitPrima = prima;
     }
     // La consegna con la prova accanto (#2505): la messa in revisione la porta sempre, tranne quando una domanda la ferma.
     const inRevisione = intento === 'status' && data.status === 'revision_capability';

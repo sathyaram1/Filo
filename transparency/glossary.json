@@ -23,7 +23,7 @@
   "server": "Un computer sempre acceso, in rete, che conserva i dati condivisi di Filo. Il tuo Filo ci parla quando serve.",
   "fornitori dei modelli": "Le aziende che fanno girare i modelli sui loro computer e rispondono alle richieste, per esempio Anthropic o Together. Molte stanno negli Stati Uniti.",
   "cifrati": "Trasformati in modo che senza la chiave giusta siano illeggibili. La chiave per i feedback ce l'abbiamo solo io e il server di Filo.",
-  "crediti di Filo": "Il saldo che ti regalo per usare i modelli senza pagare un tuo abbonamento.",
+  "chiave di Filo": "Quella che Filo crea per te e che pago io: ti fa usare i modelli senza un tuo abbonamento, fino a un limite che si azzera ogni settimana.",
   "memorie": "Le cose che Filo si ricorda di te, come le tue preferenze, per non dovertele chiedere ogni volta. Le vedi e le cancelli nelle impostazioni.",
   "Aiuto": "La funzione di Filo che fa le cose al posto tuo su un sito, come compilare un modulo o trovare una pagina.",
   "incognito": "Le finestre in cui Filo non salva sul tuo computer le pagine che visiti né le chat.",

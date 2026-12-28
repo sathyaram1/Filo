@@ -31,8 +31,18 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
   // Un file del computer passa solo col giudizio scritto prima del gate (preparaNaviga, #1905): lì si apre com'è sul disco.
   const file = U.fileDiQuestoComputer(scritto);
   let url;
+  // Apertura in SECONDO PIANO quando ciò che Filo apre non va guardato adesso: la scheda
+  // nasce senza rubare il primo piano. Il flag accetta anche «true» stringa, dai più piccoli.
+  const truthy = (v) => v === true || v === 1 || /^(true|1|si|sì|yes)$/i.test(String(v ?? ''));
+  const background = truthy(action.background ?? action.secondoPiano
+    ?? action.secondo_piano ?? action.sfondo ?? action.inBackground);
   if (file) {
     if (typeof action._fileDelComputer !== 'string' || !action._fileDelComputer) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'non_giudicato' } };
+    if (action._fileFoglio === true) {
+      const n = await require('../fogli').apriInSchede([action._fileDelComputer], winOf(sender), { sfondo: background });
+      return n ? { executed: true, kept: true, output: { opened: true, file: action._fileDelComputer } }
+        : { executed: false, kept: true, output: { blocked: 'file', motivo: 'tipo', percorso: action._fileDelComputer } };
+    }
     if (action._fileCodice === true) {
       const r = await require('../fileCodice').apriInSchede([action._fileDelComputer], winOf(sender), { avvisa: false });
       if (r.aperti.length) return { executed: true, kept: true, output: { opened: true, vistaCodice: true, file: action._fileDelComputer } };
@@ -66,11 +76,6 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
       return { executed: false, kept: true, output: { blocked: 'scheme', ...(avviso ? { avviso: avviso.testo } : {}) } };
     }
   }
-  // Apertura in SECONDO PIANO quando ciò che Filo apre non va guardato adesso: la scheda
-  // nasce senza rubare il primo piano. Il flag accetta anche «true» stringa, dai più piccoli.
-  const truthy = (v) => v === true || v === 1 || /^(true|1|si|sì|yes)$/i.test(String(v ?? ''));
-  const background = truthy(action.background ?? action.secondoPiano
-    ?? action.secondo_piano ?? action.sfondo ?? action.inBackground);
   let opened = false;
   let tabId = null;
   let numero = 0;
@@ -147,7 +152,7 @@ async function azioneCercaWeb(action) {
   try {
     const settings = await getEffectiveSettings();
     const tavilyKey = settings.apiKeys?.tavily || '';
-    const r = await WS.search({ query, tavilyKey, maxResults: 5, da: 'chat' });
+    const r = await WS.search({ query, tavilyKey, maxResults: 5, da: require('../registroCambi').corrente()?.ricorrente ? '' : 'chat' });
     const results = Array.isArray(r?.results) ? r.results : [];
     return { executed: results.length > 0, kept: true, output: { search: query, results, provider: r?.provider || '', reason: r?.reason || '' } };
   } catch (e) {
@@ -387,13 +392,13 @@ async function indirizzoDelMedia(action, sender, schedeViste) {
   return { url };
 }
 
-async function azioneTrascriviMedia(action, { sender, schedeViste }) {
+async function azioneTrascriviMedia(action, { sender, schedeViste, segnale = null }) {
   const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
   const da = Number(action.da ?? action.offset ?? 0) || 0;
   const incognito = !!winOf(sender)?._filoTabs?.incognito;
   return require('../trascriviMedia').perLaChat({
-    url, da, origin: 'chat', schede: schedeLeggibili(sender), incognito, analizza: require('../porteUscita').analizzaPer(sender),
+    url, da, origin: 'chat', schede: schedeLeggibili(sender), incognito, analizza: require('../porteUscita').analizzaPer(sender), signal: segnale,
   });
 }
 
@@ -733,6 +738,7 @@ async function preparaNaviga(action, opzioni) {
   delete action._fileRichiesto;
   delete action._fileNonScritto;
   delete action._fileCodice;
+  delete action._fileFoglio;
   const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const FileDelComputer = require('../fileDelComputer');
@@ -740,8 +746,12 @@ async function preparaNaviga(action, opzioni) {
   const g = await FileDelComputer.giudica(indirizzo);
   // #810.14 — un file interno di Filo: fermo fisso, a ogni livello.
   if (g.motivo === 'datiFilo') return require('../datiFilo').fermo('NAVIGA', { url: indirizzo });
-  // Un file di codice, che la scheda non mostra, si apre nella vista codice dell'Editor (#1435), con lo stesso gate.
-  if (!g.ok && FileDelComputer.diCodice(g)) {
+  // Un foglio di calcolo si apre dove dice fogli.js (#3495), un file di codice che la scheda non mostra nella vista codice
+  // dell'Editor (#1435): con lo stesso gate.
+  if (await FileDelComputer.diFoglio(g)) {
+    g.ok = true;
+    action._fileFoglio = true;
+  } else if (!g.ok && FileDelComputer.diCodice(g)) {
     g.ok = true;
     action._fileCodice = true;
   }

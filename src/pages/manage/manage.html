@@ -57,7 +57,6 @@
   <script src="filo://shared/feedbackStats.js"></script>
   <script src="filo://shared/feedbackAndamento.js"></script>
   <script src="filo://shared/manageSearch.js"></script>
-  <script src="filo://shared/boardArchive.js"></script>
   <script src="filo://shared/mergeApprovals.js"></script>
   <script src="filo://shared/confermaSulPosto.js"></script>
   <script src="filo://shared/routineSessioni.js"></script>
@@ -220,6 +219,10 @@
     /* Il comando che l'owner deve lanciare (#2824): intero, da selezionare o da copiare col tasto destro. */
     .mg-google-errori p { margin: 0; }
     .mg-google-errori code { display: block; margin: 4px 0 0; font-weight: 400; color: var(--sn-fg); overflow-wrap: anywhere; user-select: text; }
+    /* L'altezza minima è quella del tasto: tolta la pausa, l'esito sta al suo posto e le righe sotto non si muovono. */
+    .mg-pausa-riga { display: flex; align-items: center; gap: 12px; min-height: 28px; margin-top: 8px; }
+    .mg-pausa-riga p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .sn-page .mg-pausa-riga .sn-btn { flex: none; padding: 4px 12px; font-size: 12.5px; min-height: 28px; }
 
     /* Prima fila: le sezioni. Più grandi delle schede sotto, perché sono il primo livello della scelta. */
     .mg-sezioni {
@@ -629,13 +632,6 @@
     /* Chi non gestisce i feedback e arriva qui (anche dall'indirizzo della vecchia posta) trova i suoi. */
     .mg-banner-mie { margin-left: auto; white-space: nowrap; }
     .mg-banner-mie + button { margin-left: 0; }
-
-    .mg-coming {
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: center; padding: 80px 0;
-      color: var(--sn-muted); font-size: 14px; gap: 8px;
-    }
-    .mg-coming-icon { font-size: 32px; opacity: 0.4; }
 
     /* Worker e canale a sinistra, la traccia delle fusioni a destra: su uno schermo largo si leggono insieme. */
     .mg-log { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 40px; align-items: start; padding-bottom: 32px; }
@@ -1314,8 +1310,6 @@
     .mg-consegna-lista { margin: 4px 0 0; padding-left: 18px; }
     .mg-consegna-lista li { margin: 3px 0; }
     .mg-consegna-segnalato { color: #c0392b; font-weight: 600; }
-    /* La frase accanto ai pallini dice PERCHÉ il feedback è in questo stato; il colore arriva inline da judgesNote. */
-    .mg-judge-note { margin-left: 6px; font-weight: 600; }
 
     .mg-thread {
       flex: 1 1 0; overflow-y: auto;
@@ -1410,7 +1404,6 @@
     .mg-lightbox img { max-width: 95vw; max-height: 95vh; }
 
     .mg-side { display: flex; flex-direction: column; height: 100%; }
-    .mg-side--hidden { display: none; }
     .mg-side-head {
       display: flex; align-items: center; gap: 8px;
       padding: 10px 12px 8px; border-bottom: 1px solid var(--sn-border);
@@ -1524,11 +1517,6 @@
     /* «Annulla» dentro l'avviso (#3114): un tasto vuoto, come gli altri tasti secondari. */
     .mg-toast-azione { margin-left: 10px; font-size: 12px; padding: 2px 10px; }
 
-    .mg-actions {
-      flex: 0 0 auto; border-top: 1px solid var(--sn-border);
-      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .mg-actions[hidden] { display: none; }
     .mg-accept-comment {
       width: 100%; box-sizing: border-box; resize: vertical; min-height: 38px;
       font: inherit; padding: 8px 10px; border-radius: 8px;
@@ -1804,6 +1792,11 @@
     #mgRtRoot .mg-rt-tetto[hidden] { display: none; }
     .mg-rt-stima { margin-top: 8px; }
     #mgIpRoot { padding-top: 0; }
+    .mg-vr-riga { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--sn-fg); }
+    .mg-vr-riga > span { min-width: 5em; font-variant-numeric: tabular-nums; }
+    /* Rimessa, la riga resta al suo posto fino alla prossima apertura: il secondo clic non cade su quella sotto. */
+    .mg-vr-riga.is-buona > span { color: var(--sn-muted); text-decoration: line-through; }
+    .sn-page .mg-vr-riga .sn-btn { padding: 4px 12px; font-size: 12.5px; min-height: 0; min-width: 6.5em; }
     /* Crediti: un riquadro per account più la taratura, affiancati finché c'è posto. */
     .mg-crediti {
       padding: 24px 0 32px;
@@ -2003,7 +1996,6 @@
     .mg-automation h2 {
       font-size: 15px; font-weight: 700; margin: 0 0 12px; color: var(--sn-fg);
     }
-    .mg-auto-intro { font-size: 13px; color: var(--sn-muted); margin: 0 0 20px; }
     .mg-auto-block {
       margin: 0 0 20px; padding: 16px 18px;
       border: 1px solid var(--sn-border); border-radius: 10px;
@@ -2268,6 +2260,37 @@
     .mg-ct-meglio { color: var(--sn-success); }
     .mg-ct-peggio { color: var(--sn-error); }
 
+    /* Altre impostazioni (#3072): una riga per voce, il nome a sinistra e il controllo a destra, col valore del codice
+       accanto solo quando la partenza è un'altra. */
+    #panel-partenze.mg-panel--active { padding-bottom: 40px; }
+    .mg-pz-gruppo[hidden], .mg-pz-riga[hidden], .mg-pz-torna[hidden], .mg-pz-errore[hidden], .mg-pz-scartate[hidden] { display: none; }
+    .mg-pz-riga {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      min-height: 40px; padding: 3px 8px; border-radius: 8px;
+      transition: background calc(0.1s * var(--sn-motion, 1));
+    }
+    .mg-pz-riga:hover, .mg-pz-cambio:hover { background: var(--sn-hover); }
+    .mg-pz-nome { font-size: 13.5px; flex: 1 1 auto; min-width: 0; }
+    .mg-pz-lato { display: inline-flex; align-items: center; justify-content: flex-end; gap: 12px; flex: 0 1 auto; min-width: 0; }
+    .mg-pz-lato .sn-select-wrap { width: 230px; flex: 0 0 auto; }
+    .sn-page .mg-pz-lato input[type="number"] { width: 110px; }
+    .sn-page .mg-pz-lato textarea { width: 230px; min-height: 52px; }
+    .mg-pz-riga--chiusa .mg-pz-nome, .mg-pz-chiusa { color: var(--sn-muted); }
+    .mg-pz-chiusa { font-size: 12.5px; flex: 0 1 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
+    .mg-pz-torna {
+      appearance: none; background: none; border: 0; padding: 2px 4px; font: inherit; font-size: 12.5px; color: var(--sn-accent);
+      cursor: pointer; border-radius: 4px; text-align: right;
+    }
+    .mg-pz-torna:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .mg-pz-torna:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+    .mg-pz-errore, .mg-pz-scartate { font-size: 13px; line-height: 1.5; color: var(--sn-error); }
+    .mg-pz-registro { margin-top: 12px; }
+    .mg-pz-registro > summary { cursor: pointer; width: fit-content; font-size: 13.5px; color: var(--sn-muted); }
+    .mg-pz-registro > summary:hover { color: var(--sn-fg); }
+    .mg-pz-cambio { display: flex; align-items: baseline; gap: 14px; padding: 6px 8px; border-radius: 8px; font-size: 13px; }
+    .mg-pz-quando { flex: 0 0 120px; font-variant-numeric: tabular-nums; }
+    .mg-pz-cosa { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
     /* Su una finestra bassa (o a zoom alto) la testata cede i margini alle aree (#498.1). Ultime nel foglio: vincono
        sulle regole di base. */
     @media (max-height: 420px) {
@@ -2337,6 +2360,7 @@
       <button type="button" class="mg-tab" data-tab="contatori" role="tab" hidden
         title="Come si usa Filo: le somme dei contatori anonimi, mai una copia sola">Contatori</button>
       <button type="button" class="mg-tab" data-tab="predefiniti" role="tab" hidden>Modelli predefiniti</button>
+      <button type="button" class="mg-tab" data-tab="partenze" role="tab" hidden>Altre impostazioni</button>
     </nav>
 
     <!-- Lo stato viaggia cifrato: senza la chiave dell'owner non si legge, e allora le quattro sezioni non si
@@ -2724,6 +2748,20 @@
           </label>
           <p class="mg-auto-block-desc mg-rt-stato" id="mgIpMsg-mazzi" role="status"></p>
         </section>
+        <!-- Le versioni ritirate (#2120): manageVersioniRitirate.js. -->
+        <section class="mg-auto-block" id="mgVrBlocco" hidden>
+          <label class="mg-auto-field-label" for="mgVrNumero"
+            title="Filo non scarica e non installa più una versione ritirata, nemmeno se è già pronta. Chi ce l’ha riceve un avviso e poi la versione che la sostituisce.">Versioni ritirate</label>
+          <form class="mg-auto-field-row" id="mgVrForm">
+            <input type="text" id="mgVrNumero" class="mg-auto-number mg-auto-number--largo" list="mgVrPubblicate"
+              placeholder="0.3.12" autocomplete="off" spellcheck="false" aria-describedby="mgVrMsg" />
+            <datalist id="mgVrPubblicate"></datalist>
+            <button type="submit" class="sn-btn" id="mgVrRitira">Ritira</button>
+            <button type="button" class="sn-btn sn-btn-secondary" id="mgVrRiprova" hidden>Riprova</button>
+          </form>
+          <p class="mg-auto-block-desc mg-rt-stato" id="mgVrMsg" role="status"></p>
+          <div id="mgVrElenco"></div>
+        </section>
       </div>
     </section>
 
@@ -3000,14 +3038,6 @@
                     title="Se la stima di ieri la supera, il manutentore viene svegliato e lo scrive nel recap. Tre giorni di fila sopra: un allarme in Gestione. Vuota: nessun allarme." />
                   <button type="button" class="sn-btn" id="mgGoogleSogliaSave">Salva</button>
                   <span class="mg-action-msg" id="mgGoogleSogliaMsg" role="status"></span>
-                </div>
-                <!-- #2970: una 3 aspetta che il manutentore la metta nell'ordine; oltre, parte da sola e nasce un allarme. -->
-                <div class="mg-auto-field-row">
-                  <label class="mg-auto-sub-label" for="mgTreAttesa">Attesa di una 3, minuti</label>
-                  <input type="number" id="mgTreAttesa" class="mg-auto-number" step="1" inputmode="numeric"
-                    title="Una priorità 3 aspetta che il manutentore la metta nell'ordine, dove non incrocia i lavori in corso. Se dopo questi minuti non c'è, parte da sola e in Gestione compare un allarme. Vuoto: il valore di partenza." />
-                  <button type="button" class="sn-btn" id="mgTreAttesaSave">Salva</button>
-                  <span class="mg-action-msg" id="mgTreAttesaMsg" role="status"></span>
                 </div>
               </section>
 
@@ -3669,7 +3699,7 @@
     </section>
 
     <!-- Impostazioni predefinite → Modelli predefiniti (#1414): la pagina che stava in admin-defaults/, spostata intera.
-       Script: managePredefiniti.js e, per i fornitori esclusi, managePredefinitiEsclusi.js e managePredefinitiServito.js. -->
+       Script: managePredefiniti.js e, per i fornitori esclusi, managePredefinitiEsclusi.js. -->
     <section class="mg-panel mg-pagina" id="panel-predefiniti" data-panel="predefiniti">
       <!-- Mostrato se l'utente non è admin (DEFAULTS_GET ritorna !ok). -->
       <section id="sec-denied" hidden>
@@ -3734,10 +3764,6 @@
             <p id="excludedDriftText" style="margin: 0 0 8px;"></p>
             <button class="sn-btn sn-btn-secondary" id="excludedDriftFix" type="button"></button>
           </div>
-          <!-- Chi ha servito le ultime richieste dei crediti (#542): la riga è anche il titolo dell'elenco. -->
-          <p class="sn-muted" id="servitoStato" style="margin: 16px 0 4px;"></p>
-          <!-- Stretto come nella scheda di una persona: a tutta larghezza nome e quota si perdono di vista. -->
-          <div id="servitoList" style="max-width: 520px;"></div>
         </section>
 
         <section id="sec-delicate">
@@ -3804,6 +3830,22 @@
       </div>
     </section>
 
+    <!-- Impostazioni predefinite → Altre impostazioni (#3072): la partenza di ogni impostazione. Script: managePartenze.js. -->
+    <section class="mg-panel mg-pagina" id="panel-partenze" data-panel="partenze">
+      <p class="mg-pz-errore" id="pzErrore" role="alert" hidden></p>
+      <div id="pzCorpo" hidden>
+        <input type="search" id="pzCerca" class="mg-pz-cerca" placeholder="Cerca un'impostazione" aria-label="Cerca un'impostazione" autocomplete="off" />
+        <div id="pzScartate" class="mg-pz-scartate" hidden></div>
+        <details class="mg-pz-registro" id="pzRegistro" hidden>
+          <summary>Cambi fatti</summary>
+          <div id="pzRighe"></div>
+          <button type="button" class="sn-btn sn-btn-secondary" id="pzAltri" hidden>Mostra i cambi più vecchi</button>
+        </details>
+        <div id="pzElenco"></div>
+        <p class="sn-muted" id="pzNiente" hidden>Nessuna impostazione con queste parole.</p>
+      </div>
+    </section>
+
   </main>
 
   <div class="mg-lightbox" id="mgLightbox"><img id="mgLightboxImg" alt=""></div>
@@ -3826,9 +3868,35 @@
   <script src="manageFasi.js"></script>
   <script src="manageFusioni.js"></script>
   <script src="manageRighe.js"></script>
+  <script src="manageAutori.js"></script>
+  <script src="manageRegistri.js"></script>
+  <script src="manageAvviso.js"></script>
+  <script src="manageImmagini.js"></script>
+  <script src="manageFrase.js"></script>
+  <script src="manageVivo.js"></script>
+  <script src="manageCaricamento.js"></script>
+  <script src="manageLettura.js"></script>
+  <script src="manageSegni.js"></script>
+  <script src="manageRisposta.js"></script>
+  <script src="manageAzioni.js"></script>
+  <script src="manageLista.js"></script>
+  <script src="manageSezioni.js"></script>
+  <script src="manageFiltri.js"></script>
+  <script src="manageConteggi.js"></script>
+  <script src="manageOrdine.js"></script>
+  <script src="manageLavorazione.js"></script>
+  <script src="manageBlocco.js"></script>
+  <script src="manageRicerca.js"></script>
+  <script src="manageFiducia.js"></script>
+  <script src="manageAttese.js"></script>
+  <script src="manageMenuLista.js"></script>
+  <script src="manageMittente.js"></script>
+  <script src="manageConversazione.js"></script>
+  <script src="manageDettaglio.js"></script>
   <script src="manage.js"></script>
   <script src="manageRedteam.js"></script>
   <script src="manageInPausa.js"></script>
+  <script src="manageVersioniRitirate.js"></script>
   <script src="manageCrediti.js"></script>
   <script src="manageManutentore.js"></script>
   <script src="manageStrumenti.js"></script>
@@ -3858,11 +3926,11 @@
   <script src="filo://shared/prompts.js"></script>
   <script src="filo://shared/filoCompattazione.js"></script>
   <script src="managePredefinitiEsclusi.js"></script>
-  <script src="managePredefinitiServito.js"></script>
   <script src="managePredefinitiLeggero.js"></script>
   <script src="managePredefinitiCambi.js"></script>
   <script src="managePredefinitiCampi.js"></script>
   <script src="managePredefiniti.js"></script>
+  <script src="managePartenze.js"></script>
   <script src="manageCompiti.js"></script>
   <script src="manageRicorrenti.js"></script>
 </body>

@@ -52,7 +52,7 @@ test('nei ruoli ogni fetch o rebase è un comando nudo coperto da una regola: ni
       visti.add(c);
     }
   }
-  for (const c of ['git fetch origin main', 'git rebase origin/main', 'git rebase --continue']) assert.ok(visti.has(c), `nessun ruolo scrive «${c}»`);
+  for (const c of ['git fetch origin main', 'git rebase origin/main']) assert.ok(visti.has(c), `nessun ruolo scrive «${c}»`);
   const tutto = file.map((f) => readFileSync(join(RUOLI, f), 'utf8')).join('\n').replace(/\s+/g, ' ');
   assert.doesNotMatch(tutto, /git fetch origin main && git rebase/, 'il comando composto di prima non torna');
   assert.doesNotMatch(tutto, /git pull --rebase/, 'il pull con rebase nessuna regola lo copre');

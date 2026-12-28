@@ -25,7 +25,7 @@ password — la sicurezza è un requisito di design, non un'aggiunta successiva.
 
 - **L'accesso è facoltativo.** Filo funziona anche senza account: crea da sé
   un'identità anonima per la tua installazione, ed è su quella che poggiano
-  crediti e portafoglio. Se vuoi, puoi accedere con Google: non creiamo né
+  il tuo posto e la sua chiave. Se vuoi, puoi accedere con Google: non creiamo né
   conserviamo password, e 2FA e recupero li gestisce Google (§1).
 - **Le tue credenziali restano sul tuo dispositivo**, cifrate dal sistema
   operativo: l'accesso Google, l'identità anonima e la chiave personale dei
@@ -46,11 +46,10 @@ password — la sicurezza è un requisito di design, non un'aggiunta successiva.
   (`src/pages/dashboard/dashboard.js`). L'elenco intero sta nel documento
   sulla privacy (`transparency/privacy.md`, «Gli altri servizi»).
 - **Il server di Filo riceve** i feedback che mandi, l'identità anonima
-  dell'installazione, il portafoglio dei crediti con una riga per ogni
-  chiamata ai modelli (funzione, modello, token e costo, senza il testo), i
-  voti della bacheca, il nome del sito su cui usi l'Aiuto e, se partecipi al
-  red team, i tuoi tentativi. Se accedi con Google, anche email, nome e quanto
-  usi ogni funzione (§6).
+  dell'installazione con il suo posto (pseudonimo e quanto spende in una
+  settimana, mai per cosa), i voti della bacheca, il nome del sito su cui usi
+  l'Aiuto e, se partecipi al red team, i tuoi tentativi. Se accedi con Google,
+  il servizio di accesso tiene email e nome (§6).
 - **I feedback che invii** (testo, indirizzo della pagina, allegati) partono
   cifrati per l'owner del progetto. Li leggono lui, gli agenti che lavorano
   la segnalazione e i giudici automatici, cioè dei modelli che la
@@ -71,12 +70,12 @@ password — la sicurezza è un requisito di design, non un'aggiunta successiva.
 
 Per usare Filo non serve un account. Al primo bisogno Filo crea da sé
 un'**identità anonima per la tua installazione**: un account Firebase senza
-email né password, su cui poggiano crediti e portafoglio
+email né password, su cui poggiano il tuo posto e la sua chiave
 (`src/main/auth/anon-auth.js`).
 
 L'accesso con **"Accedi con Google"** (Google OAuth 2.0) è facoltativo. Se lo
 fai, Filo collega l'account Google all'identità della tua installazione, così
-crediti e portafoglio restano dove sono. Se quell'account è già collegato a
+posto e chiave restano dove sono. Se quell'account è già collegato a
 un'altra installazione, per esempio su un secondo computer, l'accesso riesce
 lo stesso, ma le due installazioni restano due identità distinte
 (`src/main/auth/google-auth.js`).
@@ -246,8 +245,8 @@ con una chiave che apre solo l'owner del progetto; se la cifratura non è
 disponibile, il feedback non parte (`src/shared/feedback.js`, `submit`).
 Accanto viaggiano l'impronta dell'identificativo (`clientIdHash`), che serve a
 riconoscere i tuoi feedback senza decifrarli, e, se questa copia di Filo ha un
-portafoglio, il suo pseudonimo, che serve a darti il premio per la
-segnalazione. Restano in chiaro anche il titolo breve, il titolo della
+posto, il suo pseudonimo, che lega la segnalazione al posto senza dire chi
+sei. Restano in chiaro anche il titolo breve, il titolo della
 pagina, lo user agent e i nomi dei file allegati. "In chiaro" vuol dire non
 cifrato, non pubblico: chi può leggere il documento lo dicono le regole del
 §7.
@@ -270,19 +269,17 @@ problemi» (`src/shared/autoFeedback.js`).
 
 I feedback non sono l'unica cosa che arriva al server. Ci sono anche:
 
-- l'**identità anonima** dell'installazione (§1) e, se usi i crediti, il
-  **portafoglio**, con una riga per ogni chiamata ai modelli fatta con la
-  chiave personale: funzione, modello, chi l'ha servita, token e costo, senza
-  il testo della richiesta né della risposta
-  (`src/main/services/handlers/wallet.js`, regole `wallet-usage` in
+- l'**identità anonima** dell'installazione (§1) e il suo **posto**:
+  pseudonimo, impronta della chiave e quanto spende in una settimana, mai per
+  cosa (`src/main/services/handlers/wallet.js`, regole `wallet-accounts` in
   `firestore.rules`);
 - i **voti** e le richieste di riapertura che lasci sulla bacheca
   (`firestore.rules`, `feedback-public`; la riapertura passa dal server, nella
   funzione `bachecaRiapri`);
 - se partecipi al **red team**, i tuoi tentativi
   (`src/main/services/handlers/redteam.js`);
-- se accedi con Google, **email e nome** dell'account e quanto usi ogni
-  funzione (`src/main/services/handlers/credits.js`);
+- se accedi con Google, **email e nome** dell'account, che restano nel
+  servizio di accesso di Firebase (`src/main/auth/google-auth.js`);
 - quando usi l'Aiuto, il **nome del sito** di cui chiede i percorsi (§8,
   `src/shared/paths.js`).
 
@@ -542,7 +539,7 @@ Il contratto della callable, per chi la implementa nel backend:
 - accetta anche richieste **senza login**, così il mittente resta anonimo.
   L'identità arriva come `Authorization: Bearer <ID token>` e c'è sempre: è
   quella dell'installazione, l'account anonimo che Filo si crea da sé (lo
-  stesso di crediti e portafoglio), non il login Google, che è opzionale. Il
+  stesso del tuo posto), non il login Google, che è opzionale. Il
   server la verifica. Se per un guasto non arrivasse, restano il `clientId`
   della richiesta e l'IP, ma sono ripieghi: il primo se lo dichiara il
   mittente, il secondo cambia da solo;

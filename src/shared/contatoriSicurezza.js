@@ -50,7 +50,7 @@
     'riordino_schede', 'riassunto_schede']);
 
   // I tipi dei segreti custoditi (src/main/services/segretiCustoditi.js); un tipo nuovo che qui manca esce «altro».
-  const TIPI_SEGRETO = Object.freeze(['portafoglio', 'accesso', 'identita', 'feedback', 'chiave', ALTRO]);
+  const TIPI_SEGRETO = Object.freeze(['portafoglio', 'accesso', 'identita', 'feedback', 'chiave', 'cassaforte', ALTRO]);
   // Le regole di valutaUscita (src/shared/urlExfil.js) e il guasto della porta (verdettiUscite.js).
   const REGOLE_LETTE = Object.freeze(['codice', 'password', 'chiave', 'iban', 'carta']);
   const CUSTODITO = 'custodito';
@@ -60,15 +60,17 @@
     'APRI_SALVATA', 'SALVA_PER_DOPO', 'CERCA_DOCUMENTI', 'CERCA_IMMAGINE', 'IMMAGINI_WEB', 'CAMPO_PAGINA', 'SCARICA_COLLEGAMENTO', ALTRO]);
   // La stessa uscita con un altro nome si conta come lei: il testo che Filo scrive in un campo di un sito (#575) è un
   // CAMPO_PAGINA, e le regole del server non cambiano. Così quello che scrive in un'altra applicazione (#781), un documento
-  // letto da un altro computer (#810.13) e il percorso dell'Aiuto che va al server di Filo (#810.5).
+  // letto da un altro computer (#810.13), il percorso dell'Aiuto che va al server di Filo (#810.5) e un sito messo fra le
+  // app della home, che si sente chiedere l'icona come un link salvato.
   const VERBO_DI = Object.freeze({
     SCRIVI_NELLA_PAGINA: 'CAMPO_PAGINA', RITAGLIA_VIDEO: 'TRASCRIVI_MEDIA', USA_COMPUTER: 'CAMPO_PAGINA',
-    LEGGI_DOCUMENTO: 'CERCA_DOCUMENTI', PERCORSO_CONDIVISO: 'INVIA_FEEDBACK',
+    LEGGI_DOCUMENTO: 'CERCA_DOCUMENTI', PERCORSO_CONDIVISO: 'INVIA_FEEDBACK', BARRA_SITI: 'SALVA_PER_DOPO',
   });
 
   // I tetti del codice che, toccati, fermano o tagliano qualcosa: chi li conta li nomina da qui.
   const TETTI_CODICE = Object.freeze(['automatiche_spiegazioni', 'automatiche_correttore', 'riquadri_visioni', 'geo_budget',
-    'safebrowse_approfondimenti', 'link_accorciati', 'segreti_saturo', 'contatori_combinazioni', 'automatiche_precarico', 'automatiche_traduzione']);
+    'safebrowse_approfondimenti', 'link_accorciati', 'segreti_saturo', 'contatori_combinazioni', 'automatiche_precarico',
+    'automatiche_traduzione', 'automatiche_schede']);
 
   // Il nome di una funzione contata (#969) come lo tengono le regole: l'elenco lo tiene l'app, e cresce.
   const FORMA_FUNZIONE = '[a-z][a-z0-9-]{0,39}';

@@ -11,6 +11,7 @@ const { getEffectiveSettings, buildAttemptChain } = require('./impostazioniEffet
 const { ricordaLettoInChat, shellDeiComandi } = require('./porteUscita');
 const { segnaFonteLetta } = require('./autonomiaFonti');
 const { parteFissaChat } = require('./chiamateModello');
+const NovitaInArrivo = require('./novitaInArrivo');
 
 // #868 — quanto si aspettano i pezzi vecchi del filo: oltre, il turno parte senza (l'attesa è attrito).
 const ATTESA_RICORDI_MS = 2500;
@@ -62,7 +63,7 @@ async function componiRichiesta(T) {
       sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
       profilo, preferenze, espansioni, cambi,
       statoSezioni: memoriaNascosta ? sezioniDelTurno.filter((s) => s.chiave !== 'SUGGERIMENTI DELLA HOME') : sezioniDelTurno, files: fileSummaries, filesList: fileList, filo: diario,
-      terminale,
+      terminale, versione: await NovitaInArrivo.perIlContesto(),
     });
   };
   let sezioniUtente = await comando.passo(sezioniCon, []);

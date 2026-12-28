@@ -5,19 +5,23 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const shared = join(__dirname, '..', '..', 'src', 'shared');
+const src = join(__dirname, '..', '..', 'src');
+const shared = join(src, 'shared');
 require(join(shared, 'icons.js'));
 require(join(shared, 'preferences.js'));
 require(join(shared, 'themeTokens.js'));
 require(join(shared, 'cmdClassify.js'));
 require(join(shared, 'actionLevels.js'));
 require(join(shared, 'actionIcons.js'));
+require(join(shared, 'esitoAzione.js'));
+require(join(shared, 'righeAttivita.js'));
 
 const AI = globalThis.SN_ACTION_ICONS;
 const ICONS = globalThis.SN_ICONS;
@@ -34,11 +38,49 @@ test('ogni azione in AZIONI esiste nel registro dei livelli (niente voci morte)'
 });
 
 test('ogni nome di icona citato esiste nella libreria', () => {
-  const tutti = { ...AI.AZIONI, ...AI.PREVISTE, ...AI.STATI, _ripiego: AI.RIPIEGO };
+  const tutti = { ...AI.AZIONI, ...AI.PREVISTE, ...AI.STATI, ...AI.MAZZI, _ripiego: AI.RIPIEGO };
   const mancanti = Object.entries(tutti)
     .filter(([, n]) => typeof ICONS[n] !== 'function')
     .map(([t, n]) => `${t}→${n}`);
   assert.deepEqual(mancanti, []);
+});
+
+test('le righe del diario danno una chiave della tabella, mai un disegno loro', () => {
+  for (const f of ['shared/righeAttivita.js', 'shared/esitoAzione.js', 'pages/decks/decks-attesa.js']) {
+    const codice = readFileSync(join(src, f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(codice, /\bicone?\s*:/i, `${f}: niente tabelle di icone`);
+    assert.doesNotMatch(codice, /\p{Extended_Pictographic}/u, `${f}: niente emoji`);
+  }
+  const RA = globalThis.SN_RIGHE_ATTIVITA;
+  const icona = (a) => AI.nome(RA.rigaArchivio(a).icona);
+  assert.equal(icona({ type: 'TIMER', secondi: 300, _executed: true }), 'timer');
+  assert.equal(icona({ type: 'TIMER', _executed: false, _output: { error: 'x' } }), 'warning');
+  assert.equal(icona({ type: 'INVIA_FEEDBACK', testo: 'x', _executed: false, _confirm: { text: 'Inviare?' } }), 'question');
+  assert.equal(icona({ type: 'NAVIGA', _executed: false, _output: { blocked: 'segreto', frase: 'fermato' } }), 'blocked');
+  assert.equal(icona({ type: 'CERCA_CHAT', _auto: true, _executed: true }), 'history');
+  assert.equal(icona({ type: 'NAVIGA', url: 'https://a.example', _executed: true }), 'openTab');
+  assert.equal(icona({ type: 'LEZIONE_IMPARATA', _executed: true, _output: { imparato: { text: 'x' } } }), 'memory');
+});
+
+test('ogni azione del registro che ha una riga prende la sua icona e dice una frase', () => {
+  const RA = globalThis.SN_RIGHE_ATTIVITA;
+  for (const type of Object.keys(REGISTRY)) {
+    const r = RA.rigaArchivio({ type, _executed: true, _output: {} });
+    if (!r) continue;
+    assert.equal(AI.nome(r.icona), AI.AZIONI[type], type);
+    // Un segno passato ad aPezzi al posto dei pezzi si mangiava la frase, e in chat restava solo lui.
+    assert.match(r.text, /\p{L}{3}/u, `${type}: la riga dice «${r.text}»`);
+    assert.deepEqual(Object.keys(r).filter((k) => /^\d+$/.test(k) || k === 'icon'), [], `${type}: riga con la firma vecchia`);
+  }
+  const cambiata = RA.rigaArchivio({ type: 'IMPOSTA_GESTIONE', _executed: true, _cambi: [{ frase: 'Limite: 11 → 15' }], _output: {} });
+  assert.equal(cambiata.text, 'Cambiato · Limite: 11 → 15');
+});
+
+test('ogni strumento della chat dei Mazzi ha la sua icona', () => {
+  const codice = readFileSync(join(src, 'main/services/chatDeiMazziStrumenti.js'), 'utf8');
+  const tipi = [...codice.match(/const TIPI = \{([\s\S]*?)\};/)[1].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
+  assert.deepEqual(Object.keys(AI.MAZZI).sort(), tipi.sort());
+  for (const t of tipi) assert.notEqual(AI.nome(t), AI.RIPIEGO, t);
 });
 
 test('nome() è insensibile alle maiuscole e ripiega sul logo per i tipi ignoti', () => {
@@ -68,7 +110,7 @@ test('svg() restituisce un SVG della taglia chiesta (14 di default)', () => {
 });
 
 test('le icone delle azioni rispettano la famiglia (24×24, outline, 1.75, dentro il margine)', () => {
-  const nomi = new Set([...Object.values(AI.AZIONI), ...Object.values(AI.PREVISTE), ...Object.values(AI.STATI)]);
+  const nomi = new Set([...Object.values(AI.AZIONI), ...Object.values(AI.PREVISTE), ...Object.values(AI.STATI), ...Object.values(AI.MAZZI)]);
   // `translate` è un'icona storica (glifi 文/A disegnati come path) e sfora
   // il margine di 1px: la regola vale per quelle disegnate per le azioni.
   const storiche = new Set(['translate']);

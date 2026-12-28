@@ -6,12 +6,9 @@
   function isType(a, t) {
     return String((a && a.type) || '').toUpperCase() === t;
   }
-  // Le azioni che si raccontano con una riga (icona + due parole) invece che
-  // con un bottone: sono già eseguite dal main o sono passi intermedi, e
-  // cliccarle non farebbe niente (#376). Una sola tabella, così l'icona di
-  // un'azione sta in un posto solo. Ciò che è cliccabile — un link da aprire,
-  // una conferma da dare, l'esito di un comando — resta un bottone sotto la
-  // risposta e NON passa di qui.
+  // Le azioni che si raccontano con una riga invece che con un bottone: già eseguite dal main o passi intermedi, e
+  // cliccarle non farebbe niente (#376). Qui solo le parole: l'icona è una chiave (`conIcona`), il disegno sta in
+  // SN_ACTION_ICONS (#1103). Ciò che è cliccabile (un link, una conferma, l'esito di un comando) resta un bottone sotto.
   // Il testo scritto dal modello prima di finire in una riga: senza caratteri
   // di controllo (un byte nullo nell'etichetta finiva tale e quale nel diario).
   function pulito(v) {
@@ -44,14 +41,14 @@
     if (s > 0) parti.push(s === 1 ? 'la scheda chiusa' : `le ${s} schede chiuse`);
     return parti.length ? parti.join(' e ') : 'le pagine visitate';
   }
-  function aPezzi(icon, pezzi, resto) {
+  function aPezzi(pezzi, resto) {
     const parti = [];
     for (const p of pezzi) {
       if (p === '' || p == null) continue;
       if (typeof p === 'string' && typeof parti[parti.length - 1] === 'string') parti[parti.length - 1] += p;
       else parti.push(p);
     }
-    const r = { icon, text: piatto(parti), ...resto };
+    const r = { text: piatto(parti), ...resto };
     return parti.some((p) => typeof p !== 'string') ? { ...r, parti } : r;
   }
   // Le regole dei pezzi stanno in SN_ESITO; chi carica solo questo modulo (il main, una prova) lo trova lo stesso.
@@ -88,25 +85,31 @@
       // #323 — durata umana fedele all'intento: "30 sec", "2 h", "1 h 30 min".
       const dur = (global.SN_TIME ? global.SN_TIME.fmtDurationLabel(sec) : `${Math.round(sec / 60)} min`);
       const name = pulito(a.label || a.etichetta);
-      return aPezzi('⏱', ['Timer avviato · ', ...(name ? [suo(name), ' · '] : []), dur]);
+      return aPezzi(['Timer avviato · ', ...(name ? [suo(name), ' · '] : []), dur]);
     },
     SVEGLIA: (a) => {
       const when = pulito(a.time || a.orario);
       const name = pulito(a.label || a.etichetta);
-      return aPezzi('⏰', ['Sveglia impostata', ...(when ? [' · ', suo(when)] : []), ...(name ? [' · ', suo(name)] : [])]);
+      return aPezzi(['Sveglia impostata', ...(when ? [' · ', suo(when)] : []), ...(name ? [' · ', suo(name)] : [])]);
+    },
+    COMPITO_RICORRENTE: (a) => {
+      const o = a._output || {};
+      const verbo = { crea: 'Compito ricorrente ', modifica: 'Compito cambiato ', sospendi: 'Compito sospeso ', riprendi: 'Compito ripreso ', elimina: 'Compito eliminato ', rimetti: 'Compito rimesso ', lancia: 'Compito lanciato ' }[a.operazione];
+      if (!verbo) return { text: 'Letti i compiti ricorrenti' };
+      return aPezzi([verbo, fra(o.titolo || a.titolo || a.etichetta), ...(o.cadenza && (a.operazione === 'crea' || a.operazione === 'modifica') ? [' · ', o.cadenza] : [])], { title: pulito(o.testo) });
     },
     // Il main descrive cosa ha tolto o spostato («Sveglia “lezione” 07:55»):
     // se si può aggiungere una sveglia dalla chat, si deve vedere anche
     // quando la si toglie.
     CANCELLA_SVEGLIA: (a) => {
       const list = (a._output && Array.isArray(a._output.removed)) ? a._output.removed : [];
-      return aPezzi('⏰', ['Cancellata · ', ...nomiSveglie(list, a)]);
+      return aPezzi(['Cancellata · ', ...nomiSveglie(list, a)]);
     },
     MODIFICA_SVEGLIA: (a) => {
       const list = (a._output && Array.isArray(a._output.updated)) ? a._output.updated : [];
       const r = esito().ripartenza(a);
       const come = !r ? 'Spostata · ' : r.ripeti ? 'Ripartita · ' : 'Posposta · ';
-      return aPezzi('⏰', [come, ...nomiSveglie(list, a)]);
+      return aPezzi([come, ...nomiSveglie(list, a)]);
     },
     // Nel calendario l'evento ci entra col bottone: qui si racconta la
     // proposta, e chiamarla «creata» era una promessa che nessuno manteneva.
@@ -116,8 +119,8 @@
       const nome = [suo((ev && ev.titolo) || a.titolo || a.title), quando];
       const fatto = a._output && a._output.fatto;
       // Nessun programma ha aperto il file: l'evento c'è, ma nel calendario non ancora.
-      if (fatto && a._output.nonAperto) return aPezzi('📅', ['Evento salvato in un file, il calendario non si è aperto · ', ...nome]);
-      return aPezzi('📅', [`${fatto ? 'Evento aggiunto al calendario' : 'Evento proposto'} · `, ...nome]);
+      if (fatto && a._output.nonAperto) return aPezzi(['Evento salvato in un file, il calendario non si è aperto · ', ...nome]);
+      return aPezzi([`${fatto ? 'Evento aggiunto al calendario' : 'Evento proposto'} · `, ...nome]);
     },
     // Impostazione applicata subito (livello 1, es. il tema): prima non
     // lasciava traccia in chat, come se non fosse successo niente.
@@ -131,33 +134,43 @@
       const coda = costo ? ` · ${costo}` : '';
       // Chi serve il modello nuovo (#1602): i nomi vengono dal registro dei modelli, quindi nel riquadro.
       const chi = o.modello && o.modello.servitoDa ? [' · ora: ', suo(o.modello.servitoDa)] : [];
-      if (f.length) return aPezzi('⚙', ['Impostato · ', ...f, ...chi, coda]);
+      if (f.length) return aPezzi(['Impostato · ', ...f, ...chi, coda]);
       // Una voce senza evento nel filo (il livello di autonomia, #1591) dice da sé cosa è cambiato: non è «già così».
       const fatto = pulito(o.fatto);
-      if (fatto) return { icon: '⚙', text: `${fatto}${coda}` };
+      if (fatto) return { text: `${fatto}${coda}` };
       const valore = suo(o.valore);
-      if (valore && pulito(o.campo)) return aPezzi('⚙', [`Già così · ${pulito(o.campo)} → `, valore, coda]);
+      if (valore && pulito(o.campo)) return aPezzi([`Già così · ${pulito(o.campo)} → `, valore, coda]);
       const etichetta = pulito(o.etichetta);
-      return { icon: '⚙', text: `${etichetta ? `Già così · ${etichetta}` : 'Impostazione già così'}${coda}` };
+      return { text: `${etichetta ? `Già così · ${etichetta}` : 'Impostazione già così'}${coda}` };
     },
+    PARTENZA_PER_TUTTI: (a) => ({ text: `Partenza cambiata per tutti · ${pulito((a._output || {}).etichetta)}` }),
     ANNULLA_CAMBIO: (a) => {
       const o = a._output || {};
       const f = pezziCambi({ _cambi: [{ frase: o.frase, parti: o.fraseParti }] });
-      return aPezzi('↩', ['Rimesso com’era', ...(f.length ? [' · prima di: ', ...f] : [])]);
+      return aPezzi(['Rimesso com’era', ...(f.length ? [' · prima di: ', ...f] : [])]);
     },
     // Passi intermedi (#368/#376): la ricerca è già partita nel main e i
     // risultati rientrano nel turno successivo, dove compare la risposta.
-    CERCA_WEB: (a) => aPezzi('🔎', ['Cerco sul web: ', suo(a.query)]),
+    CERCA_WEB: (a) => aPezzi(['Cerco sul web: ', suo(a.query)]),
     // Il testo cercato dalla stessa regola di chi cerca (#2272.2); senza actionLevels (i Mazzi) la ricerca non c'è.
-    IMMAGINI_WEB: (a) => aPezzi('🖼', ['Cerco immagini: ', suo(global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.ricercaImmaginiDi(a) : '')]),
-    GENERA_IMMAGINE: () => ({ icon: '🖌', text: 'Disegno un’immagine' }),
+    IMMAGINI_WEB: (a) => aPezzi(['Cerco immagini: ', suo(global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.ricercaImmaginiDi(a) : '')]),
+    GENERA_IMMAGINE: () => ({ text: 'Disegno un’immagine' }),
+    CERCA_FOTO: (a) => {
+      const f = (a._output && a._output.foto) || {};
+      return aPezzi(['Cerco fra le tue foto: ', suo(a.cosa), ...(f.guardate ? [` · guardate ${f.guardate}${f.resto ? ` di ${f.totale}` : ''}`] : [])]);
+    },
+    CAROSELLO: (a) => {
+      const c = (a._output && a._output.carosello) || {};
+      if (c.spento) return { text: 'Carosello dello sfondo fermato' };
+      return { text: c.quante ? `Carosello dello sfondo · ${c.quante} immagini, ogni ${global.SN_SFONDO_HOME ? global.SN_SFONDO_HOME.nomeOgni(c.ogni) : c.ogni}` : 'Carosello dello sfondo' };
+    },
     ESPANDI_FILO: (a) => {
       const o = a._output || {};
-      return { icon: '💬', text: o.righe ? `Rileggo il filo di quelle ore · ${o.righe} cose` : 'Rileggo il filo di quelle ore' };
+      return { text: o.righe ? `Rileggo il filo di quelle ore · ${o.righe} cose` : 'Rileggo il filo di quelle ore' };
     },
     LEGGI_ESITO: (a) => {
       const o = a._output || {};
-      return { icon: '📄', text: o.pagina && o.pagine ? `Leggo il seguito · pagina ${o.pagina} di ${o.pagine}` : 'Leggo il seguito' };
+      return { text: o.pagina && o.pagine ? `Leggo il seguito · pagina ${o.pagina} di ${o.pagine}` : 'Leggo il seguito' };
     },
     CERCA_CHAT: (a) => {
       // Ripescati da Filo senza che il modello li chiedesse (#868): si dice da quali conversazioni, ognuna una volta
@@ -182,182 +195,182 @@
           dette.add(q);
           quali.push(t ? suo(t) : q);
         }
-        return aPezzi('💬', ['Ricordato dal filo', ...(quali.length ? [' · ', ...unisci(quali, '; ')] : [])], { tipo: 'RICORDO_FILO' });
+        return aPezzi(['Ricordato dal filo', ...(quali.length ? [' · ', ...unisci(quali, '; ')] : [])], { tipo: 'RICORDO_FILO' });
       }
       const q = String(a.query || a.testo || '').trim();
-      if (a.id && !q) return { icon: '💬', text: 'Rileggo una conversazione di prima' };
-      return aPezzi('💬', ['Cerco nel filo: ', suo(q)]);
+      if (a.id && !q) return { text: 'Rileggo una conversazione di prima' };
+      return aPezzi(['Cerco nel filo: ', suo(q)]);
     },
-    CAPACITA_DETTAGLIO: () => ({ icon: '📖', text: 'Verifico cosa so fare' }),
-    LEGGI_MEMORIA: () => ({ icon: '🧠', text: 'Rileggo la memoria' }),
+    CAPACITA_DETTAGLIO: () => ({ text: 'Verifico cosa so fare' }),
+    LEGGI_MEMORIA: () => ({ text: 'Rileggo la memoria' }),
     LEGGI_IMPOSTAZIONI: (a) => {
       const c = String(a.cerca || '').trim();
-      return c ? aPezzi('⚙', ['Leggo come è impostato: ', suo(c)]) : { icon: '⚙', text: 'Leggo le impostazioni' };
+      return c ? aPezzi(['Leggo come è impostato: ', suo(c)]) : { text: 'Leggo le impostazioni' };
     },
-    LEGGI_GESTIONE: () => ({ icon: '⚙', text: 'Leggo le impostazioni di Gestione' }),
-    IMPOSTA_GESTIONE: (a) => aPezzi('⚙', ['Cambiato · ', ...(pezziCambi(a).length ? pezziCambi(a) : [`Gestione, ${pulito((a._output || {}).nome) || 'un’impostazione'}`])]),
+    LEGGI_GESTIONE: () => ({ text: 'Leggo le impostazioni di Gestione' }),
+    IMPOSTA_GESTIONE: (a) => aPezzi(['Cambiato · ', ...(pezziCambi(a).length ? pezziCambi(a) : [`Gestione, ${pulito((a._output || {}).nome) || 'un’impostazione'}`])]),
     TOGLI_PERMESSO_SITO: (a) => {
       const tolte = (a._output && Array.isArray(a._output.tolte)) ? a._output.tolte.map(pulito).filter(Boolean) : [];
-      return aPezzi('⚙', ['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
+      return aPezzi(['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
     },
     LEGGI_FILE: (a) => {
       const title = (a._output && a._output.title) || '';
-      return title ? aPezzi('📄', ['Leggo: ', suo(title)]) : { icon: '📄', text: 'Leggo un file' };
+      return title ? aPezzi(['Leggo: ', suo(title)]) : { text: 'Leggo un file' };
     },
     LEGGI_DOCUMENTO: (a) => {
       const nome = (a._output && a._output.name) || '';
-      return nome ? aPezzi('📄', ['Leggo il documento: ', suo(nome)]) : { icon: '📄', text: 'Leggo il documento' };
+      return nome ? aPezzi(['Leggo il documento: ', suo(nome)]) : { text: 'Leggo il documento' };
     },
     // #778 — quale finestra ha guardato; quello che c'era sta nella risposta, non nel diario.
     VEDI_SCHERMO: (a) => {
       const o = a._output || {};
-      if (Array.isArray(o.ambigue)) return aPezzi('🖥', ['Più finestre per ', fra(o.richiesta)]);
-      if (Array.isArray(o.elenco) && !o.testo) return { icon: '🖥', text: 'Guardato quali finestre sono aperte' };
+      if (Array.isArray(o.ambigue)) return aPezzi(['Più finestre per ', fra(o.richiesta)]);
+      if (Array.isArray(o.elenco) && !o.testo) return { text: 'Guardato quali finestre sono aperte' };
       const nome = pulito(o.finestra);
-      return nome ? aPezzi('🖥', ['Ho guardato ', fra(nome)]) : { icon: '🖥', text: 'Ho guardato lo schermo' };
+      return nome ? aPezzi(['Ho guardato ', fra(nome)]) : { text: 'Ho guardato lo schermo' };
     },
     // #781 — il gesto e dove; i nomi li ha scritti l'altra applicazione.
     USA_COMPUTER: (a) => {
       const o = a._output || {};
-      if (Array.isArray(o.elenco)) return { icon: '🖱', text: 'Lette le finestre aperte' };
-      if (o.letta) return aPezzi('🖱', ['Letta la finestra ', fra(pulito(o.finestra))]);
+      if (Array.isArray(o.elenco)) return { text: 'Lette le finestre aperte' };
+      if (o.letta) return aPezzi(['Letta la finestra ', fra(pulito(o.finestra))]);
       const verbo = { clic: 'Cliccato ', doppio_clic: 'Doppio clic su ', clic_destro: 'Tasto destro su ', scrivi: 'Scritto in ', scorri: 'Scorso ', tasto: 'Premuto un tasto in ' }[o.gesto] || 'Gesto in ';
       const nome = pulito(o.nome || o.finestra);
-      return nome ? aPezzi('🖱', [verbo, fra(nome)]) : { icon: '🖱', text: `${verbo.trim()} un'altra applicazione` };
+      return nome ? aPezzi([verbo, fra(nome)]) : { text: `${verbo.trim()} un'altra applicazione` };
     },
-    CERCA_DOCUMENTI: (a) => aPezzi('🔎', pezziRicercaDocumenti(a)),
-    CERCA_SALVATE: (a) => aPezzi('🔖', pezziRicercaSalvate(a)),
+    CERCA_DOCUMENTI: (a) => aPezzi(pezziRicercaDocumenti(a)),
+    CERCA_SALVATE: (a) => aPezzi(pezziRicercaSalvate(a)),
     APRI_SALVATA: (a) => {
       const o = a._output || {};
-      return aPezzi('↗', ['Aperta ', fra(o.titolo) || '«una pagina salvata»', o.tolta ? ' · tolta da «Aperti per dopo»' : ' · resta in «Aperti per dopo»']);
+      return aPezzi(['Aperta ', fra(o.titolo) || '«una pagina salvata»', o.tolta ? ' · tolta da «Aperti per dopo»' : ' · resta in «Aperti per dopo»']);
     },
     TOGLI_SALVATA: (a) => {
       const o = a._output || {};
       const quale = fra(o.titolo || a._titolo) || '«la pagina»';
-      if (o.rimessa) return aPezzi('↺', [o.gia ? 'Era già in «Aperti per dopo» ' : 'Rimessa in «Aperti per dopo» ', quale]);
-      return aPezzi('🔖', ['Tolta da «Aperti per dopo» ', quale]);
+      if (o.rimessa) return aPezzi([o.gia ? 'Era già in «Aperti per dopo» ' : 'Rimessa in «Aperti per dopo» ', quale]);
+      return aPezzi(['Tolta da «Aperti per dopo» ', quale]);
     },
     SCHEDE_CHIUSE: (a) => {
       const o = a._output || {};
       const n = Array.isArray(o.schede) ? o.schede.length : 0;
       const q = fra(a.cerca);
       const cosa = q ? [' · ', q] : [];
-      return aPezzi('🗂', [n ? (n === 1 ? 'Trovata una scheda chiusa' : `Trovate ${n} schede chiuse`) : 'Nessuna scheda chiusa trovata', ...cosa]);
+      return aPezzi([n ? (n === 1 ? 'Trovata una scheda chiusa' : `Trovate ${n} schede chiuse`) : 'Nessuna scheda chiusa trovata', ...cosa]);
     },
     RIAPRI_SCHEDA: (a) => {
       const o = a._output || {};
       const t = fra(o.titolo || a._titolo) || '«la scheda»';
-      return aPezzi('↺', o.nonRaggiungibile ? [t, ' non risponde più · sotto c\'è il riassunto'] : ['Riaperta ', t]);
+      return aPezzi(o.nonRaggiungibile ? [t, ' non risponde più · sotto c\'è il riassunto'] : ['Riaperta ', t]);
     },
     RIPRENDI_AUDIO: (a) => {
       const o = a._output || {};
       const t = fra(o.titolo) || '«la musica»';
-      if (o.nonPartita) return aPezzi('🎵', [`${o.riaperta ? 'Riaperta' : 'Trovata'} `, t, ' · non è ripartita da sola']);
-      return aPezzi('🎵', [`${o.riaperta ? 'Riaperta e ripartita' : 'Ripartita'} `, t]);
+      if (o.nonPartita) return aPezzi([`${o.riaperta ? 'Riaperta' : 'Trovata'} `, t, ' · non è ripartita da sola']);
+      return aPezzi([`${o.riaperta ? 'Riaperta e ripartita' : 'Ripartita'} `, t]);
     },
     PAUSA_AUDIO: (a) => {
       const o = a._output || {};
       const t = fra(o.titolo || a._titolo);
-      return t ? aPezzi('⏸', ['In pausa ', t]) : { icon: '⏸', text: 'Musica in pausa' };
+      return t ? aPezzi(['In pausa ', t]) : { text: 'Musica in pausa' };
     },
     MOSTRA_SCHEDA: (a) => {
       const o = a._output || {};
-      return aPezzi('↗', ['Ti ho portato su ', fra(o.titolo || a._titolo) || '«la scheda»']);
+      return aPezzi(['Ti ho portato su ', fra(o.titolo || a._titolo) || '«la scheda»']);
     },
     BLOCCA_SCHEDA: (a) => {
       const o = a._output || {};
-      return aPezzi('🔒', [o.gia ? 'Era già bloccata ' : 'Bloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
+      return aPezzi([o.gia ? 'Era già bloccata ' : 'Bloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
     },
     SBLOCCA_SCHEDA: (a) => {
       const o = a._output || {};
-      return aPezzi('🔓', [o.gia ? 'Non era bloccata ' : 'Sbloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
+      return aPezzi([o.gia ? 'Non era bloccata ' : 'Sbloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
     },
     OSSERVA_SCHEDA: (a) => {
       const o = a._output || {};
       const nome = fra(o.titolo || a._titolo) || '«la scheda»';
-      if (a.spegni === true || o.spenta) return aPezzi('👁', [o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', nome]);
+      if (a.spegni === true || o.spenta) return aPezzi([o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', nome]);
       // #2984 — in un'app di messaggi anche quali chat.
       const quali = typeof o.chatOsservate === 'string' && o.chatOsservate ? `, ${o.chatOsservate}` : '';
-      return aPezzi('👁', [o.gia ? 'Osservavo già ' : 'Osservo ', nome, quali]);
+      return aPezzi([o.gia ? 'Osservavo già ' : 'Osservo ', nome, quali]);
     },
     SALVA_PER_DOPO: (a) => {
       const o = a._output || {};
-      return aPezzi('🔖', ['Salvata per dopo ', fra(o.titolo || a._titolo) || '«la pagina»']);
+      return aPezzi(['Salvata per dopo ', fra(o.titolo || a._titolo) || '«la pagina»']);
     },
     CERCA_IMMAGINE: (a) => {
       const o = a._output || {};
-      return { icon: '🔎', text: o.numero ? `Cercata con Google Lens l'immagine ${o.numero}` : 'Cercata con Google Lens l\'immagine della pagina' };
+      return { text: o.numero ? `Cercata con Google Lens l'immagine ${o.numero}` : 'Cercata con Google Lens l\'immagine della pagina' };
     },
-    LEGGI_TRASPARENZA: () => ({ icon: '📄', text: 'Rileggo la pagina di trasparenza' }),
-    LEGGI_PAGINA: (a) => aPezzi('🌐', pezziLetturaPagina(a), { title: indirizzoLetto(a) }),
+    LEGGI_TRASPARENZA: () => ({ text: 'Rileggo la pagina di trasparenza' }),
+    LEGGI_PAGINA: (a) => aPezzi(pezziLetturaPagina(a), { title: indirizzoLetto(a) }),
     // #575 — dentro una pagina: il titolo l'ha scritto il sito, e sta fra «».
     ELEMENTI_PAGINA: (a) => {
       const o = a._output || {};
       const verbo = o.cercato ? (o.trovato ? 'Aspettato e trovato in ' : 'Aspettato invano in ') : a.verso ? 'Scorsa ' : 'Guardata ';
-      return o.titolo ? aPezzi('🌐', [verbo, fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { icon: '🌐', text: 'Guardata la pagina' };
+      return o.titolo ? aPezzi([verbo, fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { text: 'Guardata la pagina' };
     },
     CLICCA: (a) => {
       const b = a._bersaglio || {};
       const o = a._output || {};
       const nome = o.cliccato || b.etichetta;
       const cosa = nome ? fra(corto(nome, 60)) : '';
-      return cosa ? aPezzi('👆', ['Cliccato ', cosa], { title: pulito(o.url) }) : { icon: '👆', text: 'Cliccato nella pagina' };
+      return cosa ? aPezzi(['Cliccato ', cosa], { title: pulito(o.url) }) : { text: 'Cliccato nella pagina' };
     },
     SCRIVI_NELLA_PAGINA: (a) => {
       const b = a._bersaglio || {};
-      return b.etichetta ? aPezzi('⌨', ['Scritto nel campo ', fra(corto(b.etichetta, 60))]) : { icon: '⌨', text: 'Scritto in un campo' };
+      return b.etichetta ? aPezzi(['Scritto nel campo ', fra(corto(b.etichetta, 60))]) : { text: 'Scritto in un campo' };
     },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
-      return { icon: '🎧', text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
+      return { text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
     },
     RITAGLIA_VIDEO: (a) => {
       const n = Array.isArray((a._output || {}).clip) ? a._output.clip.length : 0;
-      return { icon: '✂', text: n === 1 ? 'Salvata una clip nei Download' : `Salvate ${n} clip nei Download` };
+      return { text: n === 1 ? 'Salvata una clip nei Download' : `Salvate ${n} clip nei Download` };
     },
-    RINOMINA_FILE: (a) => ({ icon: '✎', text: testoRinominati(a._output) }),
-    ELIMINA_FILE: (a) => aPezzi('🗑', pezziEliminati(a._output)),
-    RIMETTI_FILE: (a) => aPezzi('↺', pezziRimessi(a._output)),
+    RINOMINA_FILE: (a) => ({ text: testoRinominati(a._output) }),
+    ELIMINA_FILE: (a) => aPezzi(pezziEliminati(a._output)),
+    RIMETTI_FILE: (a) => aPezzi(pezziRimessi(a._output)),
     // Le azioni che non lasciano niente da cliccare in chat: prima sparivano
     // del tutto, e l'utente non sapeva dove fosse finito il suo appunto.
     SALVA_APPUNTO: (a) => {
       const dove = suo(a.contesto || a.context || a.argomento);
-      return aPezzi('📝', ['Appunto salvato', ...(dove ? [' · ', dove] : [])]);
+      return aPezzi(['Appunto salvato', ...(dove ? [' · ', dove] : [])]);
     },
-    SALVA_LEZIONE: (a) => aPezzi('🧠', ['Memorizzato · ', suo(corto(a.testo || a.text || a.lezione, 60))]),
+    SALVA_LEZIONE: (a) => aPezzi(['Memorizzato · ', suo(corto(a.testo || a.text || a.lezione, 60))]),
     DIMENTICA: (a) => {
       const tolte = (a._output && Array.isArray(a._output.dimenticate)) ? a._output.dimenticate : [];
       const via = (a._output && Number(a._output.cancellate)) || 0;
       // Il testo cancellato per sempre non c'è più nemmeno qui (#1872): resta il conto.
-      if (via && !tolte.length) return aPezzi('🧠', [`Cancellato per sempre · ${via === 1 ? 'una riga' : `${via} righe`} della memoria`]);
-      return aPezzi('🧠', ['Dimenticato · ', suo(corto(tolte.join(', ') || a.testo, 80))]);
+      if (via && !tolte.length) return aPezzi([`Cancellato per sempre · ${via === 1 ? 'una riga' : `${via} righe`} della memoria`]);
+      return aPezzi(['Dimenticato · ', suo(corto(tolte.join(', ') || a.testo, 80))]);
     },
     // #1295 — una conversazione nascosta o cancellata a parole: la riga dice quale, e se si rimette.
-    TOGLI_CHAT: (a) => aPezzi('💬', [`${a.per_sempre === true ? 'Cancellata per sempre' : 'Nascosta'} · `, suo(corto(a._titolo, 80)) || 'una conversazione']),
-    RIMETTI_CHAT: (a) => aPezzi('💬', ['Rimessa nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
+    TOGLI_CHAT: (a) => aPezzi([`${a.per_sempre === true ? 'Cancellata per sempre' : 'Nascosta'} · `, suo(corto(a._titolo, 80)) || 'una conversazione']),
+    RIMETTI_CHAT: (a) => aPezzi(['Rimessa nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
     // #1257 — mai il contenuto di una voce: dentro ci sono password, e la riga resta nel filo.
-    TOGLI_APPUNTI: (a) => ({ icon: '📋', text: `${a.per_sempre === true ? 'Cancellato per sempre' : 'Nascosto'} dagli appunti · ${a._quali || 'delle voci'}` }),
-    RIMETTI_APPUNTI: (a) => ({ icon: '📋', text: `Rimesso in vista negli appunti · ${a._quali || 'delle voci'}` }),
-    VAI_ALLA_CHAT: (a) => aPezzi('💬', ['Aperta nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
-    CORREGGI_MEMORIA: (a) => aPezzi('🧠', ['Corretto · ', suo(corto((a._output && a._output.corretta) || a.nuovo, 80))]),
+    TOGLI_APPUNTI: (a) => ({ text: `${a.per_sempre === true ? 'Cancellato per sempre' : 'Nascosto'} dagli appunti · ${a._quali || 'delle voci'}` }),
+    RIMETTI_APPUNTI: (a) => ({ text: `Rimesso in vista negli appunti · ${a._quali || 'delle voci'}` }),
+    VAI_ALLA_CHAT: (a) => aPezzi(['Aperta nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
+    CORREGGI_MEMORIA: (a) => aPezzi(['Corretto · ', suo(corto((a._output && a._output.corretta) || a.nuovo, 80))]),
     // Le due azioni che l'utente conferma nel popup e poi non ritrova da
     // nessuna parte: proprio quelle che non si disfano più.
-    CANCELLA_MEMORIA: () => ({ icon: '🧠', text: 'Memoria cancellata' }),
+    CANCELLA_MEMORIA: () => ({ text: 'Memoria cancellata' }),
     INVIA_FEEDBACK: (a) => {
       const S = segnalazione();
       const t = suo(S ? S.campi(a).titolo : '');
-      return aPezzi('📨', ['Segnalazione inviata', ...(t ? [' · ', t] : [])]);
+      return aPezzi(['Segnalazione inviata', ...(t ? [' · ', t] : [])]);
     },
     ONBOARDING: (a) => {
       if (sceltaAutonomia(a)) {
         const o = a._output;
         const cosa = [o.sceltaAutonomia ? 'dell’autonomia' : '', o.sceltaPrivacy ? 'della privacy' : ''].filter(Boolean).join(' e ');
-        return { icon: '👋', text: `Accoglienza · scelta ${cosa}` };
+        return { text: `Accoglienza · scelta ${cosa}` };
       }
-      if (sceltaContatori(a)) return { icon: '👋', text: 'Accoglienza · scelta dei contatori' };
-      if (a && (a.fine ?? a.chiudi ?? a.done)) return { icon: '👋', text: 'Accoglienza conclusa' };
+      if (sceltaContatori(a)) return { text: 'Accoglienza · scelta dei contatori' };
+      if (a && (a.fine ?? a.chiudi ?? a.done)) return { text: 'Accoglienza conclusa' };
       const ids = Array.isArray(a && a.spunta) ? a.spunta : [];
-      return aPezzi('👋', ['Accoglienza · ', suo(ids.join(', ')) || 'passo fatto']);
+      return aPezzi(['Accoglienza · ', suo(ids.join(', ')) || 'passo fatto']);
     },
     IMPOSTA_ESTETICA: (a) => {
       const tok = a.token || a.nome || a.name || a.chiave || a.elemento || '';
@@ -368,26 +381,26 @@
       const val = a.valore ?? a.value ?? a.val ?? a.colore;
       const f = pezziCambi(a);
       if (typeof f[0] === 'string') f[0] = f[0].replace(/^aspetto, /, '');
-      if (f.length) return aPezzi('🎨', ['Aspetto · ', ...f]);
+      if (f.length) return aPezzi(['Aspetto · ', ...f]);
       // Senza evento il valore era già quello: si dice come per le preferenze, mai «token = valore» (#557).
-      return aPezzi('🎨', [`Aspetto già così · ${(t && t.label) || 'un dettaglio'}`, ...(val ? [': ', suo(val)] : [])]);
+      return aPezzi([`Aspetto già così · ${(t && t.label) || 'un dettaglio'}`, ...(val ? [': ', suo(val)] : [])]);
     },
-    PROXY_TAB: (a) => aPezzi('🌍', ['Scheda aperta da · ', suo(String(a.country || a.paese || '').toUpperCase())]),
-    RIMUOVI_PROXY: () => ({ icon: '🌍', text: 'Scheda riportata in Italia' }),
-    RIMUOVI_PROXY_TUTTE: () => ({ icon: '🌍', text: 'Tutte le schede riportate in Italia' }),
-    REGOLA_PROXY_DOMINIO: (a) => aPezzi('🌍', ['Regola · ', suo(a.dominio || a.domain || a.sito) || 'questo sito', ' sempre da ', suo(String(a.country || a.paese || '').toUpperCase())]),
-    RIMUOVI_REGOLA_PROXY: (a) => aPezzi('🌍', ['Regola tolta · ', suo(a.dominio || a.domain || a.sito) || 'questo sito']),
-    TIENI_APERTA: (a) => aPezzi('📌', ['Sempre aperto · ', suo((a._output && a._output.sito) || a.dominio || a.sito) || 'questo sito']),
+    PROXY_TAB: (a) => aPezzi(['Scheda aperta da · ', suo(String(a.country || a.paese || '').toUpperCase())]),
+    RIMUOVI_PROXY: () => ({ text: 'Scheda riportata in Italia' }),
+    RIMUOVI_PROXY_TUTTE: () => ({ text: 'Tutte le schede riportate in Italia' }),
+    REGOLA_PROXY_DOMINIO: (a) => aPezzi(['Regola · ', suo(a.dominio || a.domain || a.sito) || 'questo sito', ' sempre da ', suo(String(a.country || a.paese || '').toUpperCase())]),
+    RIMUOVI_REGOLA_PROXY: (a) => aPezzi(['Regola tolta · ', suo(a.dominio || a.domain || a.sito) || 'questo sito']),
+    TIENI_APERTA: (a) => aPezzi(['Sempre aperto · ', suo((a._output && a._output.sito) || a.dominio || a.sito) || 'questo sito']),
     NON_TENERE_APERTA: (a) => {
       const siti = a._output && Array.isArray(a._output.siti) ? a._output.siti.join(', ') : '';
-      return aPezzi('📌', ['Non più tenuto aperto · ', suo(siti || a.dominio || a.sito) || 'questo sito']);
+      return aPezzi(['Non più tenuto aperto · ', suo(siti || a.dominio || a.sito) || 'questo sito']);
     },
-    STILE_PAGINA: (a) => aPezzi('🖌', ['Aspetto della pagina · ', suo(a.descrizione || a.description) || 'modificato']),
-    RIPRISTINA_STILE_PAGINA: () => ({ icon: '🖌', text: 'Aspetto della pagina ripristinato' }),
-    DIMENTICA_SITO: (a) => aPezzi('🍪', ['Sito dimenticato · ', suo(a._output && a._output.sito) || 'quello della scheda']),
+    STILE_PAGINA: (a) => aPezzi(['Aspetto della pagina · ', suo(a.descrizione || a.description) || 'modificato']),
+    RIPRISTINA_STILE_PAGINA: () => ({ text: 'Aspetto della pagina ripristinato' }),
+    DIMENTICA_SITO: (a) => aPezzi(['Sito dimenticato · ', suo(a._output && a._output.sito) || 'quello della scheda']),
     PULISCI_TAB: (a) => {
       const n = Number(a._output && a._output.archived) || 0;
-      return { icon: '🧹', text: n ? `Schede riordinate · ${n} ${n === 1 ? 'archiviata' : 'archiviate'}` : 'Schede riordinate · nessuna da archiviare' };
+      return { text: n ? `Schede riordinate · ${n} ${n === 1 ? 'archiviata' : 'archiviate'}` : 'Schede riordinate · nessuna da archiviare' };
     },
     CHIUDI_SCHEDE: (a) => {
       const o = a._output || {};
@@ -396,12 +409,12 @@
       // #2086 — una bloccata chiusa perché chiesta per numero.
       const sblocco = esito().bloccateChiuse(o);
       const resto = `${sblocco ? ` · ${sblocco}` : ''}${parti ? ` · ${parti}` : ''}`;
-      if (!n) return { icon: '✕', text: `Nessuna scheda chiusa${resto}`, failed: true };
-      return { icon: '✕', text: `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}${resto}` };
+      if (!n) return { text: `Nessuna scheda chiusa${resto}`, failed: true };
+      return { text: `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}${resto}` };
     },
     CANCELLA_ARCHIVIO: (a) => {
       const n = Number(a._output && a._output.eliminate) || 0;
-      return { icon: '🗑', text: `Eliminate dall’archivio · ${n} ${n === 1 ? 'scheda' : 'schede'}` };
+      return { text: `Eliminate dall’archivio · ${n} ${n === 1 ? 'scheda' : 'schede'}` };
     },
     // Il nome è quello della carta toccata davvero (#870): a sinistra lo dice l'esito, a destra lo si risolve come il
     // main. Le parole del modello da sole ingannano: «l'avviso del documento» contiene un nome dell'Editor.
@@ -426,14 +439,14 @@
       // Un collegamento dell'utente (#2711): il nome glielo dà l'esito.
       if (o.collegamento && !o.error) {
         const fatto = { togli: 'Messo nel «+»', rimetti: 'Rimesso in vista', aggiungi: 'Rimesso in vista', sposta: 'Spostato fra le app della home' }[op] || 'App della home';
-        return aPezzi('📌', [fatto, ' · ', suo(corto(o.collegamento))]);
+        return aPezzi([fatto, ' · ', suo(corto(o.collegamento))]);
       }
       // Un tasto della griglia (#2372) tolto va nel «+»; una voce del computer (#2781) si nasconde.
       const cosa = (tasto ?{ togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
         : voce ? { togli: 'Voce nascosta', rimetti: 'Voce rimessa in vista', aggiungi: 'Voce rimessa in vista', sposta: 'Voce spostata' }
           : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
-      if (op === 'ripristina') return { icon: '🏠', text: 'Carte della home rimesse com\'erano' };
-      return { icon: '🏠', text: `${cosa || 'Carta della home'}${nome ? ` · ${nome}` : ''}` };
+      if (op === 'ripristina') return { text: 'Carte della home rimesse com\'erano' };
+      return { text: `${cosa || 'Carta della home'}${nome ? ` · ${nome}` : ''}` };
     },
     // Il nome è quello della voce toccata davvero, che dice l'esito: il modello può averla chiamata in un altro modo.
     BARRA_SITI: (a) => {
@@ -443,23 +456,23 @@
       // L'operazione e i suoi sinonimi li riconosce solo src/shared/barraSiti.js, caricato anche nella home.
       if (!global.SN_BARRA_SITI && typeof require === 'function') { try { require('./barraSiti.js'); } catch (_) {} }
       const op = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.operazione(a) : '';
-      if (op === 'elenca') return { icon: '📌', text: 'Letti i collegamenti della home' };
+      if (op === 'elenca') return { text: 'Letti i collegamenti della home' };
       // Una mossa che ha lasciato le app com'erano non si racconta come fatta: come «Sei già nella home», non conta.
       const gia = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.giaCosi(op, o) : '';
       // A griglia piena il nuovo va nel «+»: la riga dice dove, come l'avviso della home.
-      if (op === 'aggiungi' && o.nelPiu && !gia) return aPezzi('📌', ['Messo nel «+» delle app della home', ...(nome ? [' · ', suo(nome)] : [])]);
+      if (op === 'aggiungi' && o.nelPiu && !gia) return aPezzi(['Messo nel «+» delle app della home', ...(nome ? [' · ', suo(nome)] : [])]);
       const cosa = gia || { aggiungi: 'Messo fra le app della home', togli: 'Tolto dalle app della home', rinomina: 'Rinominato fra le app della home', sposta: 'Spostato fra le app della home' }[op];
-      return aPezzi('📌', [cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
+      return aPezzi([cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
     },
     CANCELLA_PAGINE: (a) => {
       const o = a._output || {};
       const fatto = contoCancellazione(o.cancellate, o.schede, { fatto: true });
-      return { icon: '🗑', text: fatto ? `Cancellate ${fatto}` : 'Nessuna pagina visitata da cancellare' };
+      return { text: fatto ? `Cancellate ${fatto}` : 'Nessuna pagina visitata da cancellare' };
     },
-    SVUOTA_CACHE: () => ({ icon: '🧹', text: 'Cache di navigazione svuotata' }),
+    SVUOTA_CACHE: () => ({ text: 'Cache di navigazione svuotata' }),
     ZOOM_PAGINA: (a) => {
       const p = Number(a._output && a._output.percentuale);
-      return { icon: '🔍', text: Number.isFinite(p) && p > 0 ? `Zoom ${globalThis.SN_SISTEMA.alPercento(p)}` : 'Zoom cambiato' };
+      return { text: Number.isFinite(p) && p > 0 ? `Zoom ${globalThis.SN_SISTEMA.alPercento(p)}` : 'Zoom cambiato' };
     },
     // #504 — gli stati sono quelli che la pagina riferisce (SN_TRANSLATE_PAGE.daChat).
     TRADUCI_PAGINA: (a) => {
@@ -471,12 +484,12 @@
       };
       const partita = o.come === 'ripresa' ? 'Traduzione della pagina ripresa'
         : o.come === 'nuovo' ? 'Traduzione del testo nuovo avviata' : 'Traduzione della pagina avviata';
-      return { icon: '🌐', text: frasi[o.traduzione] || partita };
+      return { text: frasi[o.traduzione] || partita };
     },
     // #874 — il numero e i nomi veri, quelli che il sistema ha confermato.
     VOLUME: (a) => {
       const o = a._output || {};
-      if (o.audio) return { icon: '🔊', text: 'Letto chi suona e le uscite audio' };
+      if (o.audio) return { text: 'Letto chi suona e le uscite audio' };
       const volume = typeof o.volume === 'number' ? `volume ${globalThis.SN_SISTEMA.alPercento(o.volume)}${o.muto ? ' · muto' : ''}`
         : typeof o.muto === 'boolean' ? (o.muto ? 'muto' : 'muto tolto') : '';
       // #2406 — di chi, e dove: un programma solo, o il computer intero.
@@ -484,68 +497,67 @@
       if (o.uscita != null) parti.push(o.uscita ? ['audio su ', suo(o.uscita)] : ['audio sull\'uscita del computer']);
       if (o.microfono) parti.push(['microfono ', suo(o.microfono)]);
       if (volume) parti.push([volume]);
-      if (!parti.length) return { icon: '🔊', text: 'Volume cambiato' };
+      if (!parti.length) return { text: 'Volume cambiato' };
       const maiuscola = (t) => `${t[0].toUpperCase()}${t.slice(1)}`;
       if (!o.programma) parti[0][0] = maiuscola(parti[0][0]);
-      return aPezzi('🔊', [...(o.programma ? [suo(o.programma), ': '] : []), ...parti.flatMap((p, i) => (i ? [' · ', ...p] : p))]);
+      return aPezzi([...(o.programma ? [suo(o.programma), ': '] : []), ...parti.flatMap((p, i) => (i ? [' · ', ...p] : p))]);
     },
     BLUETOOTH: (a) => rigaRadio(a, 'Bluetooth'),
     WIFI: (a) => rigaRadio(a, 'Wi-Fi'),
-    BLOCCA_PC: () => ({ icon: '🔒', text: 'Computer bloccato' }),
-    PROGRAMMA_PREDEFINITO: () => ({ icon: '⚙️', text: 'Aperte le App predefinite di Windows' }),
-    REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { icon: '⏹', text: 'Registrazione fermata' } : { icon: '⏺', text: 'Registrazione dello schermo avviata' }),
+    BATTERIA: (a) => {
+      const o = a._output || {};
+      if (o.modalita && !o.letto) return { text: `${o.gia ? 'Già in modalità' : 'Modalità'} ${globalThis.SN_BATTERIA.nomeModalita(o.modalita).toLowerCase()}` };
+      if (o.luminosita != null && !o.letto) return { text: `Luminosità dello schermo${o.gia ? ' già' : ''} al ${o.luminosita}%` };
+      if (o.programma) return aPezzi([o.chiuso ? 'Chiuso · ' : o.sfondo ? 'Resta acceso in sottofondo · ' : 'Chiesto di chiudersi · ', suo(o.programma)]);
+      if (o.sospesa) return aPezzi(['Scheda sospesa · ', suo(o.scheda)]);
+      return { text: 'Letti durata e consumi' };
+    },
+    BLOCCA_PC: () => ({ text: 'Computer bloccato' }),
+    PROGRAMMA_PREDEFINITO: () => ({ text: 'Aperte le App predefinite di Windows' }),
+    REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { text: 'Registrazione fermata' } : { text: 'Registrazione dello schermo avviata' }),
     // #1621 — l'ordine chiesto e quante icone Windows ha davvero spostato.
     ORDINA_DESKTOP: (a) => {
       const o = a._output || {};
-      if (o.vuoto) return { icon: '🖥', text: 'Icone del desktop · nessuna da spostare' };
+      if (o.vuoto) return { text: 'Icone del desktop · nessuna da spostare' };
       const come = pulito(o.detto) || 'in ordine';
-      if (o.gia) return { icon: '🖥', text: `Icone del desktop · già ${come}` };
+      if (o.gia) return { text: `Icone del desktop · già ${come}` };
       const n = Number(o.spostate) || 0;
-      return { icon: '🖥', text: `Icone del desktop · ${come} · ${n === 1 ? '1 spostata' : `${n} spostate`}` };
-    },
-    RIMEDIO_CREDITI: (a) => {
-      const op = String(a.operazione || '').toLowerCase();
-      const r = String(a.rimedio || '').toLowerCase();
-      const testi = {
-        'applica:modello': 'Modelli più economici', 'annulla:modello': 'Rimessi i modelli di prima',
-        'applica:automatiche': 'Funzioni automatiche spente', 'annulla:automatiche': 'Funzioni automatiche riaccese',
-      };
-      return { icon: '◎', text: testi[`${op}:${r}`] || 'Crediti guardati' };
+      return { text: `Icone del desktop · ${come} · ${n === 1 ? '1 spostata' : `${n} spostate`}` };
     },
     // #1619 — quello che il pulsante ha fatto davvero, coi nomi che l'esito conferma.
     PULSANTE_PREFERENZE: (a) => {
       const o = a._output || {};
       const p = String(a.pulsante || '').toLowerCase();
       const coda = o.muto ? ' · volume a zero' : '';
-      if (p === 'prova_suono') return { icon: '🔔', text: `Suono degli avvisi${o.etichetta ? ` · ${o.etichetta}` : ''}${coda}` };
-      if (p === 'prova_suoneria') return { icon: '⏰', text: `Suoneria di timer e sveglie${o.etichetta ? ` · ${o.etichetta}` : ''}${coda}` };
-      if (p === 'prova_voce') return { icon: '🗣', text: `Voce della lettura${o.voce ? ` · ${o.voce}` : ''}` };
-      if (p === 'prova_voce_sistema') return { icon: '🗣', text: `Voce di riserva${o.voce ? ` · ${o.voce}` : ''}` };
+      if (p === 'prova_suono') return { text: `Suono degli avvisi${o.etichetta ? ` · ${o.etichetta}` : ''}${coda}` };
+      if (p === 'prova_suoneria') return { text: `Suoneria di timer e sveglie${o.etichetta ? ` · ${o.etichetta}` : ''}${coda}` };
+      if (p === 'prova_voce') return { text: `Voce della lettura${o.voce ? ` · ${o.voce}` : ''}` };
+      if (p === 'prova_voce_sistema') return { text: `Voce di riserva${o.voce ? ` · ${o.voce}` : ''}` };
       if (p === 'ripristina_aspetto') {
         const n = Number(o.ripristinati) || 0;
-        return { icon: '🎨', text: n ? `Aspetto di serie · ${n === 1 ? '1 valore cambiato' : `${n} valori cambiati`}` : 'Aspetto di serie' };
+        return { text: n ? `Aspetto di serie · ${n === 1 ? '1 valore cambiato' : `${n} valori cambiati`}` : 'Aspetto di serie' };
       }
-      if (p === 'rifai_intervista') return { icon: '👋', text: 'Intervista di benvenuto ricominciata in una home nuova' };
+      if (p === 'rifai_intervista') return { text: 'Intervista di benvenuto ricominciata in una home nuova' };
       if (p === 'esporta_dati') {
         const nome = String(o.percorso || '').split(/[\\/]/).pop();
-        return { icon: '📦', text: nome ? `Dati esportati · ${nome}` : 'Dati esportati' };
+        return { text: nome ? `Dati esportati · ${nome}` : 'Dati esportati' };
       }
-      if (p === 'importa_dati') return { icon: '📦', text: 'Scelta del file da importare aperta in Sicurezza' };
+      if (p === 'importa_dati') return { text: 'Scelta del file da importare aperta in Sicurezza' };
       if (p === 'ripristina_tutto') {
         const n = Number(o.ripristinate) || 0;
-        return { icon: '↺', text: n ? `Impostazioni di serie · ${n === 1 ? '1 cambiata' : `${n} cambiate`}` : 'Impostazioni di serie' };
+        return { text: n ? `Impostazioni di serie · ${n === 1 ? '1 cambiata' : `${n} cambiate`}` : 'Impostazioni di serie' };
       }
-      return { icon: '⚙', text: 'Pulsante delle Preferenze' };
+      return { text: 'Pulsante delle Preferenze' };
     },
     INSTALLA_AGGIORNAMENTO: (a) => {
       const o = a._output || {};
-      if (o.aggiornamento === 'annullato') return { icon: '⬇', text: o.versione ? `Versione ${o.versione} non installata` : 'Aggiornamento annullato' };
-      if (o.aggiornamento === 'aggiornato') return { icon: '⬇', text: 'Filo è già aggiornato' };
-      if (o.aggiornamento === 'pronta') return { icon: '⬇', text: `Versione ${o.versione} pronta` };
-      if (o.aggiornamento === 'scarica') return { icon: '⬇', text: `Scarico la versione ${o.versione}` };
-      if (o.aggiornamento === 'riavvio') return { icon: '⬇', text: `Riavvio per installare la versione ${o.versione}` };
-      if (o.aggiornamento === 'a-mano' && o.versione) return { icon: '⬇', text: `Versione ${o.versione} da scaricare a mano` };
-      return { icon: '⬇', text: 'Aggiornamento' };
+      if (o.aggiornamento === 'annullato') return { text: o.versione ? `Versione ${o.versione} non installata` : 'Aggiornamento annullato' };
+      if (o.aggiornamento === 'aggiornato') return { text: 'Filo è già aggiornato' };
+      if (o.aggiornamento === 'pronta') return { text: `Versione ${o.versione} pronta` };
+      if (o.aggiornamento === 'scarica') return { text: `Scarico la versione ${o.versione}` };
+      if (o.aggiornamento === 'riavvio') return { text: `Riavvio per installare la versione ${o.versione}` };
+      if (o.aggiornamento === 'a-mano' && o.versione) return { text: `Versione ${o.versione} da scaricare a mano` };
+      return { text: 'Aggiornamento' };
     },
     COMANDO_FINESTRA: (a) => {
       const labels = {
@@ -562,17 +574,17 @@
       const cmd = String(a.comando || a.command || a.cmd || '').toLowerCase();
       // La home chiesta dalla home non ricarica niente (butterebbe via lavoro e
       // risposta), e `failed` tiene fuori dal riassunto un comando che non ha agito.
-      if (cmd === 'home' && a._output && a._output.already) return { icon: '🏠', text: 'Sei già nella home', failed: true };
-      if (a._output && a._output.gia && Object.hasOwn(GIA_FINESTRA, cmd)) return { icon: '🪟', text: GIA_FINESTRA[cmd], failed: true };
-      return { icon: '🪟', text: labels[cmd] || 'Comando della finestra' };
+      if (cmd === 'home' && a._output && a._output.already) return { text: 'Sei già nella home', failed: true };
+      if (a._output && a._output.gia && Object.hasOwn(GIA_FINESTRA, cmd)) return { text: GIA_FINESTRA[cmd], failed: true };
+      return { text: labels[cmd] || 'Comando della finestra' };
     },
     ACCOUNT: (a) => {
       const o = a._output || {};
       // Chi era già dove chiedeva non ha avuto niente di nuovo: la riga lo dice e resta fuori dal riassunto.
       const gia = Object.hasOwn(GIA_ACCOUNT, o.gia) ? GIA_ACCOUNT[o.gia] : '';
-      if (gia) return { icon: '👤', text: gia, failed: true };
+      if (gia) return { text: gia, failed: true };
       const fatto = { accedi: 'Accesso con Google aperto', collega_google: 'Collegamento di YouTube, Gmail e Drive aperto', esci: 'Uscito dall\'account di Filo' }[o.voce];
-      return { icon: '👤', text: fatto || 'Account' };
+      return { text: fatto || 'Account' };
     },
     SPOSTA_ICONA: (a) => {
       const D = global.SN_DISPOSIZIONE_ICONE;
@@ -581,7 +593,7 @@
       const nome = D && D.esiste && D.esiste(id) ? D.nome(id) : suo(id);
       const zona = D && D.zonaDellAzione ? D.zonaDellAzione(a) : '';
       const dove = zona ? `${D.nomeZona(zona).in} ${D.nomeZona(zona).nome}` : '';
-      return aPezzi('📌', ['Icona spostata · ', nome, dove ? ` ${dove}` : '']);
+      return aPezzi(['Icona spostata · ', nome, dove ? ` ${dove}` : '']);
     },
     PANNELLO_APP: (a) => {
       const P = global.SN_PANNELLI_APP;
@@ -589,11 +601,12 @@
       const id = P ? P.risolvi('editor', a.elemento) : null;
       const nome = id ? P.nome('editor', id) : '';
       const testo = {
+        foto: 'Modifica della foto avviata',
         apri: 'Pannello degli strumenti aperto', chiudi: 'Pannello degli strumenti chiuso',
         blocca: 'Pannello degli strumenti tenuto aperto', sblocca: 'Pannello degli strumenti sbloccato',
         aggiungi: `Nel pannello degli strumenti · ${nome}`, togli: `Tolto dal pannello degli strumenti · ${nome}`,
       }[op] || 'Pannello degli strumenti';
-      return { icon: '🧰', text: testo };
+      return { text: testo };
     },
   };
   // #2887.1 — l'app che la mossa ha mandato nel «+» a griglia piena: la riga lo dice con la frase dell'avviso della home,
@@ -606,7 +619,7 @@
       const finite = a && a._output && Array.isArray(a._output.finiteNelPiu) ? a._output.finiteNelPiu.filter((x) => x && x.nome) : [];
       const coda = C && C.partiNelPiu ? C.partiNelPiu(finite.map((x) => (C.collegamento(x.id) ? suo(x.nome) : String(x.nome)))) : [];
       if (!r || !coda.length) return r;
-      return aPezzi(r.icon, [...(r.parti || [r.text]), ' · ', ...coda], r.failed ? { failed: true } : {});
+      return aPezzi([...(r.parti || [r.text]), ' · ', ...coda], r.failed ? { failed: true } : {});
     };
   }
   const GIA_ACCOUNT ={ dentro: 'Eri già dentro Filo', collegato: 'YouTube, Gmail e Drive erano già collegati', fuori: 'Non eri dentro nessun account' };
@@ -658,14 +671,14 @@
   // del diario resta (è successo qualcosa), ma non promette il contrario.
   const FAILED_LABELS = {
     TIMER: 'Timer non avviato', SVEGLIA: 'Sveglia non impostata',
-    CANCELLA_SVEGLIA: 'Niente da cancellare', MODIFICA_SVEGLIA: 'Niente da spostare',
+    CANCELLA_SVEGLIA: 'Niente da cancellare', MODIFICA_SVEGLIA: 'Niente da spostare', COMPITO_RICORRENTE: 'Compito ricorrente non cambiato',
     SALVA_APPUNTO: 'Appunto non salvato', SALVA_LEZIONE: 'Non memorizzato',
     DIMENTICA: 'Niente da dimenticare',
     TOGLI_CHAT: 'Conversazione non trovata', RIMETTI_CHAT: 'Conversazione nascosta non trovata',
     TOGLI_APPUNTI: 'Nessuna voce degli appunti da togliere', RIMETTI_APPUNTI: 'Nessuna voce nascosta degli appunti da rimettere',
     VAI_ALLA_CHAT: 'Conversazione non trovata nel filo',
     CORREGGI_MEMORIA: 'Niente da correggere',
-    CERCA_WEB: 'Ricerca non riuscita', IMMAGINI_WEB: 'Nessuna immagine trovata', GENERA_IMMAGINE: 'Immagine non creata', LEGGI_FILE: 'File non letto', RINOMINA_FILE: 'Nessun file rinominato',
+    CERCA_WEB: 'Ricerca non riuscita', IMMAGINI_WEB: 'Ricerca di immagini non riuscita', GENERA_IMMAGINE: 'Immagine non creata', CERCA_FOTO: 'Foto non trovata', CAROSELLO: 'Carosello non cambiato', LEGGI_FILE: 'File non letto', RINOMINA_FILE: 'Nessun file rinominato',
     ELIMINA_FILE: 'Niente cancellato', RIMETTI_FILE: 'Niente rimesso al suo posto',
     CERCA_CHAT: 'Conversazione non ritrovata', ESPANDI_FILO: 'Filo di quelle ore non riletto', LEGGI_ESITO: 'Seguito non più disponibile',
     LEGGI_DOCUMENTO: 'Documento non letto', LEGGI_TRASPARENZA: 'Documento non disponibile',
@@ -688,7 +701,7 @@
     CAPACITA_DETTAGLIO: 'Verifica non riuscita', NAVIGA: 'Link non aperto', LEGGI_IMPOSTAZIONI: 'Impostazioni non lette',
     LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto', LEGGI_GESTIONE: 'Gestione non letta', IMPOSTA_GESTIONE: 'Gestione non cambiata',
     IMPOSTA_PREFERENZA: 'Impostazione non applicata', IMPOSTA_ESTETICA: 'Aspetto non cambiato',
-    ANNULLA_CAMBIO: 'Niente annullato',
+    ANNULLA_CAMBIO: 'Niente annullato', PARTENZA_PER_TUTTI: 'Partenza non cambiata',
     STILE_PAGINA: 'Aspetto della pagina non cambiato', RIPRISTINA_STILE_PAGINA: 'Aspetto della pagina non ripristinato',
     DIMENTICA_SITO: 'Sito non dimenticato',
     PROXY_TAB: 'Scheda non instradata', RIMUOVI_PROXY: 'Proxy non tolto',
@@ -698,14 +711,13 @@
     PANNELLO_APP: 'Pannello degli strumenti non cambiato',
     TIENI_APERTA: 'Sito non salvato', NON_TENERE_APERTA: 'Nessun sito da togliere',
     INSTALLA_AGGIORNAMENTO: 'Aggiornamento non partito',
-    RIMEDIO_CREDITI: 'Rimedio dei crediti non applicato',
     PULSANTE_PREFERENZE: 'Pulsante delle Preferenze non premuto',
     CARTA_HOME: 'Carta della home non cambiata',
     BARRA_SITI: 'App della home non cambiate',
     CANCELLA_PAGINE: 'Pagine non cancellate', SVUOTA_CACHE: 'Cache non svuotata', ZOOM_PAGINA: 'Zoom non cambiato', TRADUCI_PAGINA: 'Traduzione non cambiata',
     EVENTO_CALENDARIO: 'Evento non proposto', ONBOARDING: 'Accoglienza non aggiornata',
     VOLUME: 'Volume non cambiato', BLUETOOTH: 'Bluetooth non cambiato', WIFI: 'Wi-Fi non cambiato',
-    ORDINA_DESKTOP: 'Icone del desktop non spostate', BLOCCA_PC: 'Computer non bloccato',
+    BATTERIA: 'Batteria: niente di cambiato', ORDINA_DESKTOP: 'Icone del desktop non spostate', BLOCCA_PC: 'Computer non bloccato',
     PROGRAMMA_PREDEFINITO: 'Scelta del programma non aperta',
     REGISTRA_SCHERMO: 'Registrazione non avviata',
     ESEGUI_COMANDO: 'Comando non eseguito', CANCELLA_MEMORIA: 'Memoria non cancellata',
@@ -715,22 +727,21 @@
   };
   function rigaRadio(a, radio) {
     const o = a._output || {};
-    const icon = radio === 'Wi-Fi' ? '📶' : '🎧';
     const detta = (quale) => globalThis.SN_SISTEMA.FRASI_LETTO[quale];
-    if (Array.isArray(o.elenco)) return { icon, text: detta(radio === 'Wi-Fi' ? 'wifi' : 'bluetooth') };
+    if (Array.isArray(o.elenco)) return { text: detta(radio === 'Wi-Fi' ? 'wifi' : 'bluetooth') };
     if (Array.isArray(o.nuovi)) {
       const n = o.nuovi.length;
-      return { icon, text: o.spento ? 'Bluetooth spento: niente da cercare' : `${detta('cerca')} · ${n === 0 ? 'nessuno in vista' : n === 1 ? '1 in vista' : `${n} in vista`}` };
+      return { text: o.spento ? 'Bluetooth spento: niente da cercare' : `${detta('cerca')} · ${n === 0 ? 'nessuno in vista' : n === 1 ? '1 in vista' : `${n} in vista`}` };
     }
-    if (typeof o.acceso === 'boolean') return { icon, text: `${radio} ${o.acceso ? 'acceso' : 'spento'}` };
+    if (typeof o.acceso === 'boolean') return { text: `${radio} ${o.acceso ? 'acceso' : 'spento'}` };
     // Il nome di un dispositivo o di una rete lo sceglie chi l'ha configurato.
     const nome = suo(o.dispositivo || o.rete);
-    const con = (cosa) => aPezzi(icon, [`${cosa} · `, nome]);
+    const con = (cosa) => aPezzi([`${cosa} · `, nome]);
     if (o.dimenticato || o.dimenticata) return con(o.dimenticata ? 'Rete dimenticata' : 'Dimenticato');
     if (typeof o.preferito === 'boolean') return con(o.preferito ? 'Fra i preferiti' : 'Tolto dai preferiti');
     if (o.abbinato) return con(o.collegato === true ? 'Abbinato e collegato' : 'Abbinato');
     // #2400 — un nome dato nella home (anche a un dispositivo Bluetooth, che prima finiva fra i «Collegato»).
-    if (typeof o.rinominato === 'string') return o.rinominato ? aPezzi(icon, ['Rinominato · ', nome, ' → ', suo(o.rinominato)]) : con('Col nome di Filo');
+    if (typeof o.rinominato === 'string') return o.rinominato ? aPezzi(['Rinominato · ', nome, ' → ', suo(o.rinominato)]) : con('Col nome di Filo');
     if (o.gia) return con('Già così');
     // Il sistema ha preso la richiesta ma non ha ancora confermato: la riga non promette di più.
     if (radio === 'Wi-Fi') return con(o.confermato === false ? 'Collegamento chiesto' : 'Collegato al Wi-Fi');
@@ -787,16 +798,18 @@
     const title = intera && intera !== prima && !isType({ type }, 'INVIA_FEEDBACK') ? intera : '';
     const tipo = String(type || '').toUpperCase();
     const text = `Conferma chiesta · ${prima || DOMANDE_PANNELLO[tipo] || tipo.toLowerCase()}`;
-    return { icon: '❔', text, failed: true, ...(d.parti ? { parti: ['Conferma chiesta · ', ...d.parti] } : {}), ...(title ? { title } : {}) };
+    return { icona: 'CHIESTO', text, failed: true, ...(d.parti ? { parti: ['Conferma chiesta · ', ...d.parti] } : {}), ...(title ? { title } : {}) };
   }
   // `perche`: la frase o i suoi pezzi (SN_ESITO.motivoAPezzi).
   function rigaNonRiuscita(type, { no = false, partita = false, perche = '' } = {}) {
     const p = Array.isArray(perche) ? perche : (perche ? [perche] : []);
     const cosa = etichettaNonFatta(String(type || '').toUpperCase(), { no, partita }) || 'Azione non riuscita';
-    return aPezzi('⚠', [cosa, ...(p.length ? [' · ', ...p] : [])], { failed: true });
+    return aPezzi([cosa, ...(p.length ? [' · ', ...p] : [])], { failed: true, icona: 'AVVISO' });
   }
+  // `icona` è la chiave da dare a SN_ACTION_ICONS: lo stato della riga (chiesta, fallita, fermata) o il tipo dell'azione.
+  const conIcona = (r, a) => (r ? { ...r, icona: r.icona || r.tipo || String(a.type || '').toUpperCase() } : r);
   function rigaAttivita(a) {
-    const r = rigaSenzaFumetto(a);
+    const r = conIcona(rigaSenzaFumetto(a), a);
     const testo = r && !r.title ? testoSegnalazione(a) : '';
     return testo ? { ...r, title: testo } : r;
   }
@@ -810,7 +823,7 @@
     const type = String(a.type || '').toUpperCase();
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
     const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
-    if (fermata) return { icon: '🔒', text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
+    if (fermata) return { text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
     // Il pannello chiede con la domanda che la voce d'archivio salva: riaperta, la stessa riga (#1685.8).
     if (a._domanda) {
       const d = esito().domandaDi(a);
@@ -820,7 +833,7 @@
     // al bottone qui sotto, e raccontarla come fallita sarebbe falso.
     if (a._output && a._output.proposta) {
       const fn = ACTIVITY_ROWS[type];
-      return fn ? fn(a) : { icon: '•', text: `Proposto · ${type.toLowerCase().replace(/_/g, ' ')}` };
+      return fn ? fn(a) : { text: `Proposto · ${type.toLowerCase().replace(/_/g, ' ')}` };
     }
     // Non riuscita: la riga lo DICE, invece di raccontare un successo che non
     // c'è stato (un documento inesistente diceva «Leggo il documento…»).
@@ -833,7 +846,7 @@
     if (SOLO_BOTTONE.includes(type) || type === 'LEZIONE_IMPARATA') return null;
     // Rete di sicurezza per un'azione che la tabella non copre: una riga
     // generica invece del silenzio, e mai il nome interno dell'azione.
-    if (a._traccia || a._executed) return { icon: '•', text: 'Azione eseguita' };
+    if (a._traccia || a._executed) return { text: 'Azione eseguita' };
     return null;
   }
   // «Leggo la pagina: <titolo>». Il titolo lo scrive il sito: una riga sola e corta, e senza titolo si nomina il sito.
@@ -927,16 +940,16 @@
   const DOPO_IL_BOTTONE = {
     NAVIGA: (a) => {
       const u = suo(a.url || a.href || a.link || a.indirizzo);
-      return u ? aPezzi('🌐', ['Aperta · ', u]) : { icon: '🌐', text: 'Pagina aperta' };
+      return u ? aPezzi(['Aperta · ', u]) : { text: 'Pagina aperta' };
     },
     APRI_FILE: (a) => {
       const f = suo(pulito(a.percorso || a.path).split(/[\\/]/).pop());
-      return f ? aPezzi('📄', ['File mostrato · ', f]) : { icon: '📄', text: 'File mostrato' };
+      return f ? aPezzi(['File mostrato · ', f]) : { text: 'File mostrato' };
     },
     ESEGUI_COMANDO: (a) => {
       const c = pulito(a.comando ?? a.command ?? a.cmd);
       // Intero: la misura della riga d'archivio (SN_ESITO) lo accorcia, coi suoi pezzi, solo oltre una riga lunga (#2935).
-      return aPezzi('⌨', ['Comando eseguito', ...(c ? [' · ', suo(c)] : [])]);
+      return aPezzi(['Comando eseguito', ...(c ? [' · ', suo(c)] : [])]);
     },
     LEZIONE_IMPARATA: (a) => rigaLezioneImparata(a),
   };
@@ -951,7 +964,7 @@
     const o = a._output;
     // 'tardi': unita ad altro da un riordino che non ne teneva il testo; si toglie dal quaderno, che la riga apre.
     const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? `${LEZIONE_UNITA}: ` : 'Ho imparato: ';
-    return aPezzi('🧠', [prima, suo(o.imparato.text)]);
+    return aPezzi([prima, suo(o.imparato.text)], { icona: 'LEZIONE_IMPARATA' });
   }
   // Vale anche per «Mi ricorderò» del benvenuto: la riga può stare nel profilo o nelle preferenze, e non si nomina.
   const LEZIONE_UNITA = 'L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie';
@@ -959,12 +972,12 @@
     const r = rigaAttivita(a);
     if (r) return r;
     const fn = a && DOPO_IL_BOTTONE[String(a.type || '').toUpperCase()];
-    return fn ? fn(a) : null;
+    return fn ? conIcona(fn(a), a) : null;
   }
 
   // ── Cosa resta da cliccare sotto la risposta (#1685.5) ─────────────────────
   // La scelta è una sola, per la risposta in diretta e per la chat riaperta: così un tipo nuovo non resta indietro. I
-  // bottoni li disegna la home (dashboard-attivita.js). Sentinella: tests/unit/bottoniRiaperti.test.mjs.
+  // bottoni li disegna la home (dashboard-attivita-bottoni.js). Sentinella: tests/unit/bottoniRiaperti.test.mjs.
   // Aspetta una risposta dell'utente, da un popup o dal pannello dell'azione: non è un'azione fallita, e il suo bottone resta.
   const aspettaUtente = (a) => !!(a && (a._confirm || a._domanda));
   // Riga e bottone che porta altrove: l'editor dell'appunto, il controllo della tinta esatta, i nomi di prima. Senza
@@ -988,7 +1001,7 @@
   // #874 — un comando del sistema fermato da un permesso che manca: il tasto apre il posto delle impostazioni.
   function permessoDaConcedere(a) {
     const o = a && a._output;
-    return ['VOLUME', 'BLUETOOTH', 'WIFI', 'VEDI_SCHERMO', 'ORDINA_DESKTOP'].some((t) => isType(a, t)) && a._executed === false
+    return ['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'VEDI_SCHERMO', 'ORDINA_DESKTOP'].some((t) => isType(a, t)) && a._executed === false
       && !!o && typeof o.apri === 'string' && !!o.apri;
   }
   // #845 — le pagine salvate che la risposta nomina.

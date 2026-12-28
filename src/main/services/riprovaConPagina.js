@@ -3,9 +3,8 @@
 // dal main (nome dalle intestazioni, spostamento fra dischi), che usa pure handlers/misc.js.
 
 const fs = require('node:fs');
+const { sorveglia } = require('./scaricoSorvegliato');
 
-// Un file da un'ora è legittimo, mezzo minuto di silenzio assoluto no.
-const INATTIVITA_MS = 30000;
 const MAX_RIMANDI = 10;
 
 // Stesso volume: rinomina istantanea. Altro disco: copia a blocchi, mai passando dalla memoria.
@@ -98,16 +97,13 @@ async function rispostaPerConto(ses, indirizzo, perConto, signal) {
 async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = null, perConto = null, eraPagina: era = null }) {
   const D = require('./downloads');
   const entry = D.beginManual({ url: indirizzo, filename: nome, scope, riusa: id, pagina, sessione: ses, annuncia: true, paese, perConto });
-  const ac = new AbortController();
-  let fermo = null;
-  const riarma = () => { clearTimeout(fermo); fermo = setTimeout(() => ac.abort(), INATTIVITA_MS); };
+  const sorveglianza = sorveglia();
   let parte = '';
   const togliParte = async () => { if (parte) { try { await fs.promises.unlink(parte); } catch (_) {} } };
-  riarma();
   try {
     const { risposta, servito } = perConto
-      ? await rispostaPerConto(ses, indirizzo, perConto, ac.signal)
-      : await rispostaConPagina(ses, indirizzo, pagina, ac.signal);
+      ? await rispostaPerConto(ses, indirizzo, perConto, sorveglianza.signal)
+      : await rispostaConPagina(ses, indirizzo, pagina, sorveglianza.signal);
     if (!risposta.ok || !risposta.body) {
       try { await risposta.body?.cancel?.(); } catch (_) {}
       throw new Error(`HTTP ${risposta.status}`);
@@ -134,7 +130,7 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
       for (;;) {
         const { done, value } = await lettore.read();
         if (done) break;
-        riarma();
+        sorveglianza.vivo();
         if (entry.cancelled()) throw new Error('annullato');
         ricevuti += value.length;
         if (!out.write(value)) await new Promise((r) => out.once('drain', r));
@@ -145,7 +141,7 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
     }
     // Un Content-Length dichiarato e non raggiunto è una risposta troncata, non un file valido.
     if ((totale && ricevuti < totale) || !ricevuti) throw new Error('scaricamento interrotto');
-    clearTimeout(fermo);
+    sorveglianza.chiudi();
     if (!(await via) || entry.cancelled()) { await togliParte(); return; }
     const finale = D.uniquePath(D.downloadsDir(), scelto);
     await moveInto(parte, finale);
@@ -155,7 +151,7 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
     await togliParte();
     if (!entry.cancelled()) entry.fail();
   } finally {
-    clearTimeout(fermo);
+    sorveglianza.chiudi();
   }
 }
 

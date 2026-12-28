@@ -36,21 +36,21 @@
       app: [...nomi('^src/', ['shared/storage', 'main/shim/storage', 'main/services/scritturaAtomica', 'main/cancellaTutto'], '\\.js$'),
         r('(^|/)[^/]*Migrazione\\.js$'), r('^scripts/[^/]*-migra\\.mjs$'), ...nomi('^', ['firestore', 'storage'], '\\.rules$')],
       server: [r('(^|/)[^/]*Migrazione\\.js$')] },
-    // Il classificatore dei comandi è diviso in parti (cmdClassify le carica): ogni parte decide livelli e conferme.
+    // Il classificatore dei comandi e il registro delle azioni sono divisi in parti: ognuna decide livelli e conferme.
     { chiave: 'conferme', nome: 'conferme prima di un\'azione o di un comando',
-      app: [...nomi('^src/shared/', ['autonomia', 'cmd[A-Z]\\w*', 'actionLevels', 'confirmUi', 'confermaSulPosto', 'eseguibili'], '\\.js$'),
+      app: [...nomi('^src/shared/', ['autonomia', 'cmd[A-Z]\\w*', 'actionLevels\\w*', 'confirmUi', 'confermaSulPosto', 'eseguibili'], '\\.js$'),
         r('^src/main/confermeSopraPagina\\.js$')],
       server: [] },
     { chiave: 'uscite', nome: 'cosa esce dalla macchina',
-      app: [...nomi('^src/shared/', ['urlExfil', 'livelliPrivacy', 'campiSegreti', 'feedbackSanitizer', 'feedbackCrypto', 'feedbackPublicKey'], '\\.js$'),
+      app: [...nomi('^src/shared/', ['urlExfil', 'livelliPrivacy', 'campiSegreti', 'feedbackCrypto', 'feedbackPublicKey'], '\\.js$'),
         ...nomi('^src/main/services/', ['segretiCustoditi', 'segretiLetti', 'testoInviato', 'safe-fetch'], '\\.js$'), r('^src/main/services/segreto/')],
       server: nomi('^functions/src/', ['feedbackCrypto', 'feedbackDecrypt'], '\\.js$') },
     // L'identità dell'installazione porta crediti e chiave personale: se non si rilegge, quelli di prima non tornano.
     { chiave: 'crediti', nome: 'crediti',
-      app: [...nomi('^src/', ['shared/wallet', 'main/services/creditStore', 'main/services/costTracker', 'main/auth/anon-auth', 'main/auth/wallet-store'], '\\.js$')],
+      app: [...nomi('^src/', ['shared/wallet', 'main/services/costTracker', 'main/auth/anon-auth', 'main/auth/wallet-store'], '\\.js$')],
       server: [r('^functions/src/wallet/'), r('^functions/src/routine/crediti\\.js$')] },
     { chiave: 'aggiornamento', nome: 'aggiornamento e installatore',
-      app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'ancoraRilascio'], '\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),
+      app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'aggiornamentoDisco', 'ancoraRilascio', 'sostitutaRilascio', 'services/versioniRitirate'], '\\.js$'), r('^src/shared/versioniRitirate\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),
         r('^scripts/release-[^/]*\\.mjs$'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
       server: [] },
     { chiave: 'fusione', nome: 'chi può fondere o è fidato',
@@ -154,6 +154,12 @@
     } else if (ui.length) {
       m.push(`lavoro sull'interfaccia (tocca ${ui.slice(0, 3).join(', ')}${ui.length > 3 ? '…' : ''}): manca l'elenco degli elementi nuovi («elementi»)`);
     }
+    // Le differenze dalla pagina di disegno (#3488): le legge chi verifica, quindi una senza motivo non copre niente.
+    if (c.scostamenti !== undefined && !Array.isArray(c.scostamenti)) m.push('«scostamenti» è un elenco ([{ «cosa», «perche» }])');
+    else (c.scostamenti || []).forEach((s, i) => {
+      if (!testo(s && s.cosa)) m.push(`scostamento ${i + 1}: manca dove il lavoro si stacca dalla pagina («cosa»)`);
+      if (testo(s && s.perche).length < MIN_PROVA) m.push(`scostamento ${i + 1}: manca il motivo («perche»)`);
+    });
     const cl = c.classe;
     if (!cl || typeof cl !== 'object') m.push(`manca la classe di rischio («classe»: { «valore»: ${CLASSI.map((x) => `«${x}»`).join(', ')}, «motivo» })`);
     else {
@@ -171,6 +177,21 @@
   function casoSegnalato(c) {
     if (!c || c.senza === 'verde') return c ? 'verde anche senza il lavoro' : '';
     return c.con !== 'verde' ? 'non verde col lavoro' : '';
+  }
+
+  // Il contratto fra strumenti e server (#2905): ogni campo che il canale attacca da sé, con la versione da cui lo manda.
+  // Il server ne pretende solo quelli scritti qui, nella copia di main che incorpora al deploy. Un campo nuovo: CONTRATTO + 1.
+  const CONTRATTO = 1;
+  const CAMPI_DEGLI_STRUMENTI = Object.freeze({ sha: 1, consegna: 1, provaTest: 1 });
+
+  /**
+   * Un campo degli strumenti che manca dalla consegna: '' se il server non lo chiede ancora, 'strumenti_vecchi' se chi
+   * consegna dichiara un contratto di prima (nessuno = 0), 'incompleta' se lo strumento sapeva mandarlo. PURA.
+   */
+  function campoMancante(campo, dichiarato) {
+    const da = Object.prototype.hasOwnProperty.call(CAMPI_DEGLI_STRUMENTI, campo) ? CAMPI_DEGLI_STRUMENTI[campo] : 0;
+    if (!da) return '';
+    return (Number.isInteger(dichiarato) && dichiarato > 0 ? dichiarato : 0) < da ? 'strumenti_vecchi' : 'incompleta';
   }
 
   // Cosa parte dopo la consegna, per classe (#2506): una verifica col mandato corto chiusa da controlli stretti, o la
@@ -264,6 +285,7 @@
     VERSIONE, CRITERI, ESITI, CLASSI, AZIONI, ZONE, MAX_BYTE,
     PARTI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, PARTENZA_CLASSI,
     validaConsegna, lavoroDiInterfaccia, minimoDaiPercorsi, classeFinale, casoSegnalato,
+    CONTRATTO, CAMPI_DEGLI_STRUMENTI, campoMancante,
     regoleClassi, classeDelLavoro, regolaDelGiro, ambitoDellaVerifica,
     CAMPI_CLASSE, validaSceltaClasse, percorsoClasse,
   });

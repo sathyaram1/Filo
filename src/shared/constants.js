@@ -24,33 +24,31 @@
     // §3.1 — dove stavano le tab archiviate prima di avere file propri: serve
     // solo alla migrazione in services/archivedTabs.js.
     ARCHIVED_TABS: 'archivedTabs',
-    // Mazzi Commander (docs/DECK-BUILDER-SPEC.md §13.1), storage locale: services/deckStore.js.
+    // Mazzi Commander, storage locale: services/deckStore.js.
     DECKS: 'decks',
     // Persistite perché il layout scelto a mano deve sopravvivere alla riapertura.
     DECKS_UI: 'decksUi',
     // Persistite perché il layout deciso a mano deve sopravvivere alla riapertura.
     MANAGE_UI: 'manageUi',
-    // Cache Scryfall (§13.3): carte per id (prezzo con TTL) e simboli di mana (permanenti).
+    // Cache Scryfall: carte per id (prezzo con TTL) e simboli di mana (permanenti).
     SCRYFALL_CARDS: 'scryfallCards',
     SCRYFALL_SYMBOLS: 'scryfallSymbols',
-    // Conteggio ristampe per nome carta (§5.2), cache permanente.
+    // Conteggio ristampe per nome carta, cache permanente.
     SCRYFALL_PRINTS: 'scryfallPrints',
-    // Pareri LLM del deck builder (§6.2): uno stantio resta visibile e marcato,
+    // Pareri LLM del deck builder: uno stantio resta visibile e marcato,
     // mai cancellato in automatico.
     DECK_OPINIONS: 'deckOpinions',
-    // Cache auto-tag (§7): SOLO tag context-free, permanente e cross-mazzo.
+    // Cache auto-tag: SOLO tag context-free, permanente e cross-mazzo.
     DECK_TAG_CACHE: 'deckTagCache',
-    // Cache filtro ricerca (§4.1): il giudizio dipende solo da carta e criterio,
+    // Cache filtro ricerca: il giudizio dipende solo da carta e criterio,
     // quindi permanente e cross-ricerca.
     DECK_SEARCH_CACHE: 'deckSearchCache',
-    // Chat del banco di lavoro (§3.2): { deckId → { messages, updatedAt } }, bolle come DATI (SN_DECK_CHAT).
+    // Chat del banco di lavoro: { deckId → { messages, updatedAt } }, bolle come DATI (SN_DECK_CHAT).
     // Se ne va col mazzo. Vedi src/main/services/deckChats.js.
     DECK_CHATS: 'deckChats',
     // Chat pura (#1381): { id → conversazione } (SN_CHAT_PURA). Vedi src/main/services/chatPura.js.
     CHAT_PURA: 'chatPura',
     COSTS: 'costs',
-    // Cache locale del doc Firestore `credits/<uid>`: la verità sta lì, questa è una copia.
-    CREDITS: 'credits',
     // Coda d'invio del feedback (#341): premuti «Invia» ma non ancora arrivati al server.
     // Persistiti, così i ritentativi del main sopravvivono al riavvio.
     FEEDBACK_OUTBOX: 'feedbackOutbox',
@@ -104,6 +102,9 @@
     // #533 — cosa ogni richiesta recente poteva fare: riassunti di src/shared/perimetroUscite.js, dal più recente;
     // li scrive solo src/main/services/perimetroCompiti.js.
     FILO_COMPITI: 'filo_compiti',
+    // I compiti ricorrenti (#3452): { compiti: [...] }; forma in src/shared/compitiRicorrenti.js. Il profilo dei bonus non
+    // sta qui: ha un file suo, cifrato, fuori dal backup.
+    FILO_RICORRENTI: 'filo_ricorrenti',
     // Archivio appunti a cui nessuno scrive più: la chiave resta solo perché la migrazione
     // una-tantum (services/editorFiles.js) deve poterla leggere e svuotare.
     FILO_NOTES: 'filo_notes',
@@ -119,6 +120,8 @@
     SCACCHISSIMI_PARTITA: 'scacchissimi_partita',
     // La barra dei siti della nuova scheda (#1803): array di voci; forma e mosse in src/shared/barraSiti.js.
     FILO_BARRA_SITI: 'filo_barra_siti',
+    // Quando il carosello dello sfondo (#3498) ha cambiato immagine l'ultima volta: { src, ultimo }.
+    SFONDO_CAROSELLO: 'sfondo_carosello',
     // Stato sessione corrente dashboard: ultima interazione, contatori, ecc.
     FILO_SESSION: 'filo_session',
     // True quando la micro-intervista di benvenuto è FINITA (#524), non quando è cominciata:
@@ -245,6 +248,9 @@
     HELP: 'help',
     DESCRIBE_IMAGE: 'describe_image',
     TRANSCRIBE_IMAGE: 'transcribe_image',
+    // #3489 — le foto: trovare i dati personali da coprire, e fare a parole ciò che fanno gli strumenti.
+    PHOTO_DATA: 'photo_data',
+    PHOTO_EDIT: 'photo_edit',
     // Serve un modello di TRASCRIZIONE, che ascolta e risponde col testo, non una chat.
     TRANSCRIBE_AUDIO: 'transcribe_audio',
     // Un modello di testo piccolo che ripulisce la frase trascritta sapendo dove andrà (#1369).
@@ -280,7 +286,7 @@
     FILO_CHAT_CORSIA: 'filo_chat_corsia',
     // §3.2 — re-rank LLM dei top-K risultati della ricerca semantica.
     FILO_TAB_SEARCH: 'filo_tab_search',
-    // Deck builder (§3-§4): traduce query secche o frasi in query Scryfall o selezione da un
+    // Deck builder: traduce query secche o frasi in query Scryfall o selezione da un
     // altro mazzo. Output JSON tipizzato.
     DECKS_CHAT: 'decks_chat_ai',
     // Chat pura (#1381): una conversazione isolata col modello scelto per lei. Il modello di questa funzione è solo
@@ -291,11 +297,11 @@
     SCACCHISSIMI: 'scacchissimi_ai',
     // I commenti di una pagina raccolti tutti (#3063), letti a pezzi e riassunti: vuoto, il modello della chat.
     COMMENTI_RIASSUNTO: 'commenti_riassunto',
-    // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
+    // Parere carta-vs-mazzo: batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
-    // Auto-tag (§7): LLM economico in batch, cache permanente per i tag context-free.
+    // Auto-tag: LLM economico in batch, cache permanente per i tag context-free.
     DECKS_AUTOTAG: 'decks_autotag_ai',
-    // Filtro semantico (§4.1): la chat produce una query Scryfall volutamente larga per non
+    // Filtro semantico: la chat produce una query Scryfall volutamente larga per non
     // perdere carte, e questo LLM economico giudica carta per carta se rispetta l'intento.
     DECKS_SEARCH_FILTER: 'decks_search_filter_ai',
     // Le funzioni di supporto hanno uno slot come le altre, così si vedono nell'editor dei
@@ -335,12 +341,18 @@
     WIFI_RETE: 'wifi_network',
     // Una volta al giorno Filo rilegge la giornata (#3450): gli argomenti stanno in src/argomenti/.
     RIFLESSIONE: 'riflessione',
+    // Un compito che l'utente fa rifare a Filo ogni tanto (#3452): cerca sul web, legge, riporta solo il nuovo.
+    COMPITO_RICORRENTE: 'compito_ricorrente',
+    // Il suggerimento dell'app Batteria (#2407): fra le mosse che allungano la durata sceglie se e quale proporre.
+    BATTERIA_CONSIGLIO: 'battery_advice',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
     IMAGE_GEN: 'image_gen',
     // Quali link a schermo fanno un'azione invece di aprire una pagina (#1985): una chiamata per lotto, prima del precarico.
     PRECARICO_LINK: 'prefetch_link_judge',
+    // Una scheda aperta dalla pagina la voleva l'utente, o è pubblicità sul suo clic (#3254): una chiamata per scheda, mentre è nascosta.
+    SCHEDA_PAGINA: 'page_tab_judge',
   };
 
   const MODELLI = global.SN_MODELLI.crea({ ACTIONS, POLITICA });
@@ -653,11 +665,11 @@
     // "Solo modelli a pesi aperti": quando true, Filo rifiuta OGNI modello
     // proprietario — Anthropic compresa — e lavora solo con modelli a pesi
     // aperti serviti da fornitori indipendenti. Vale anche con "usa modelli
-    // predefiniti" attivo (cioè con i crediti di Filo): è una scelta di chi usa
+    // predefiniti" attivo (cioè con la chiave di Filo): è una scelta di chi usa
     // Filo, non una preferenza che la config condivisa può scavalcare.
     openWeightsOnly: false,
     // #962 — con una chiave OpenRouter propria, le richieste pagate con lei partono senza la lista dei fornitori
-    // esclusi. Spento di serie: chi ha messo la chiave solo per non consumare i crediti resta coperto.
+    // esclusi. Spento di serie: chi ha messo la chiave solo per non consumare la sua settimana resta coperto.
     ownKeyAllProviders: false,
     // Come OpenRouter ordina gli host per chi usa Filo: '' lascia la scelta della config condivisa,
     // altrimenti una di PROVIDER_SORTS. Sta sopra anche all'ordinamento dei singoli modelli predefiniti.
@@ -806,10 +818,12 @@
     // #786 — `automatici` spento, Filo controlla ma non scarica né installa: avvisa in home e aspetta «Installa».
     // #1039 — `installa`: su Windows una versione scaricata si installa all'apertura, con la barra visibile ('avvio'), o
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
-    // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; 3 è metà della cadenza dei rilasci (sei ore).
+    // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; ogni 3 ore, perché una priorità 3 esce appena fusa.
     aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3 },
     // #1124 — l'email dell'account Filo proposta nei campi di accesso dei siti; in incognito solo se l'utente lo chiede.
     propostaEmail: { attiva: true, incognito: false },
+    // #1762 — cosa Filo propone nei campi dei siti fra ciò che è salvato, e `salva`: se chiede di salvare dopo un invio.
+    compilazione: { password: true, indirizzi: true, carte: true, salva: true },
     // #2378 — il testo scritto nei campi dei siti torna dopo una ricarica, una scheda riaperta o un riavvio; `giorni` fra
     // quelli di src/shared/testoDeiCampi.js.
     testoDeiCampi: { attivo: true, giorni: 7 },
@@ -849,7 +863,7 @@
     // #868 — quanto filo la chat ha davanti: gli ultimi giorni, fino a un tetto in token (vince il minore). Vuoto vale
     // come nei Modelli predefiniti dell'owner; valori del codice e limiti in src/shared/filoContesto.js.
     // `cache`: quanto vive la cache della parte fissa della chat ('5m' o '1h', solo coi modelli Anthropic).
-    contestoFilo: { giorni: null, token: null, soglia: null, cache: null },
+    contestoFilo: { giorni: null, token: null, soglia: null, esito: null, budget: null, memoria: null, indice: null, cache: null },
     // #1097.3 — il tetto in token di una risposta, per famiglia di funzioni. Vuoto vale come nei Modelli predefiniti;
     // famiglie, valori del codice e limiti in src/shared/lunghezzaRisposte.js.
     lunghezzaRisposte: { conversazioni: null, testi: null, brevi: null },
@@ -1044,7 +1058,7 @@
     // lo toglie. Spenta di serie: chi non la accende non scarica niente. `applicazioni` (#1007): { nome: usa|guarda|mai|chiede },
     // vuoto di serie = ogni applicazione chiede la prima volta (src/shared/appPermesse.js).
     altreApp: { enabled: false, applicazioni: {} },
-    // Proxy per-tab — "Apri da un altro paese" (vedi docs/proxy-per-tab-spec.md).
+    // Proxy per-tab — "Apri da un altro paese".
     // Endpoint del provider come template URL con {country} sostituito dal
     // codice paese (es. 'socks5://user-{country}:pass@gate.provider.com:7000').
     // Vuoto = feature non configurata. Le env FILO_PROXY_DATACENTER /
@@ -1085,12 +1099,17 @@
     spiegaAnticipata: { enabled: true },
     // #1985 — a rete ferma Filo precarica i link a schermo della pagina. Il precarico al passaggio del mouse non si spegne.
     precarico: { visibili: true },
+    // #3254 — le schede che una pagina apre da sé le giudica un modello prima che compaiano.
+    schedePagine: { giudizio: true },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
     feedbackRilettura: { enabled: true },
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
     strumentiSviluppo: { enabled: false },
     // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
     editorCodice: { predefinito: false },
+    // #3495 — i fogli di calcolo e i CSV si aprono nel lettore di Filo; spento, un foglio va al suo programma e un CSV
+    // si vede come testo.
+    fogli: { inFilo: true },
     // #1450 — `righeSelezione`: su un testo selezionato il menu si apre accanto alla selezione se il lato libero sta
     // entro queste righe dal puntatore, se no al puntatore; 0 lo apre sempre al puntatore.
     menuNelloStrato: { righeSelezione: 2 },
@@ -1098,6 +1117,8 @@
     aiutoCommenti: { enabled: true },
     // #3063 — cosa legge Filo quando gli si chiedono tutti i commenti di una pagina: SN_CONST.COMMENTI_TUTTI.
     commentiTutti: { modo: 'riassunto' },
+    // #2407 — nell'app Batteria della home un modello propone la mossa che allunga la durata: spento, non parte niente.
+    batteriaSuggerimenti: true,
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
     // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le traduce da sole quando l'utente le apre.
     traduzionePagina: { nascoste: 'subito' },
@@ -1105,7 +1126,12 @@
     // riga della cronologia appunti. Spenta, l'immagine resta qui e il file prende data e ora.
     descriviImmagini: { enabled: true },
     // #3497 — disegnare un'immagine chiesta in chat. Spenta, la descrizione non parte e Filo dice dove si riaccende.
-    creaImmagini: { enabled: true },
+    // #3498 — uno sfondo creato è uno solo: con `quattroProposte` ne nascono 4 insieme, al quadruplo del costo.
+    creaImmagini: { enabled: true, quattroProposte: false },
+    // #3498 — il giro delle immagini di sfondo della home: forma e regole in src/shared/sfondoHome.js.
+    caroselloSfondo: { immagini: [], ogni: 'giorno' },
+    // #3489 — le proposte sopra una foto aperta: ognuna si spegne da sola, anche con «Non proporlo più».
+    foto: { proponiDati: true, proponiLimite: true, proponiRaddrizza: true, proponiBordi: true, proponiSchiarisci: true },
     // #2923 — sotto un rifiuto del modello, la riga che lo attribuisce al modello e il bottone per cercare o aprire da sé.
     rifiutoModello: { enabled: true },
     // #969 — i contatori giornalieri anonimi (decisione dell'owner D52: accesi di serie). Spenti, non si conta niente
@@ -1114,9 +1140,6 @@
     // #842 — i tasti di Spiega, Traduci, Salva per dopo e Aiuto scelti dall'utente, per id dell'azione; '' o assente
     // vale il tasto di serie (SN_TASTI.AZIONI_FILO).
     scorciatoie: {},
-    // #818 — l'avviso prima che i crediti finiscano: quando la proiezione dice che durano al più `giorni`, o il saldo
-    // scende sotto `percento` dei crediti d'ingresso. Le soglie sono ipotesi della spec: si cambiano da qui.
-    avvisoCrediti: { attivo: true, giorni: 2, percento: 10 },
     // Suoneria di timer e sveglie, un id di SN_SOUNDS. Di serie una calda, che richiama un oggetto (#1267): chi
     // ne ha scelta una la tiene; la vecchia «Standard» scritta senza sceglierla la cambia src/main/services/suoneriaMigrazione.js.
     timerRingtone: 'bell',
@@ -1195,8 +1218,6 @@
       return testo.trim() ? `${testo}\n${nota}` : nota;
     },
   });
-  // Le soglie dell'avviso dei crediti (#818): 0 spegne quella condizione. Le usano la pagina, la chat e la proiezione.
-  const AVVISO_CREDITI_LIMITI = Object.freeze({ giorni: Object.freeze([0, 30]), percento: Object.freeze([0, 100]) });
   function opzioniBarraLaterale(v) {
     const d = DEFAULT_SETTINGS.barraLaterale;
     const o = v && typeof v === 'object' ? v : {};
@@ -1306,6 +1327,14 @@
   // 'filo'; 'spenta' è security.cronologiaAppunti a false.
   const APPUNTI_DA = Object.freeze({ TUTTI: 'tutti', FILO: 'filo', SPENTA: 'spenta' });
   const APPUNTI_DETTI = Object.freeze({ tutti: 'da Filo e dagli altri programmi', filo: 'solo da Filo', spenta: 'spenta' });
+  // #3489 — le proposte sotto una foto aperta (settings.foto): il nome che si legge e come le si chiama a parole.
+  const PROPOSTE_FOTO = Object.freeze({
+    proponiDati: { nome: 'Copri i dati personali', aiuto: 'cerca nomi, indirizzi e numeri nelle foto con delle scritte; per le foto che non sono catture fatte con Filo le legge un modello', nomi: ['copri i dati nelle foto', 'dati personali nelle foto', 'cerca i dati nelle foto'] },
+    proponiLimite: { nome: 'Riduci al limite del sito', aiuto: 'legge nella pagina il peso massimo e i formati ammessi', nomi: ['riduci le foto al limite', 'limite di peso delle foto'] },
+    proponiRaddrizza: { nome: 'Raddrizza', aiuto: 'quando la foto pende', nomi: ['raddrizza le foto'] },
+    proponiBordi: { nome: 'Taglia i bordi', aiuto: 'quando attorno c\'è una cornice di un colore solo', nomi: ['taglia i bordi delle foto'] },
+    proponiSchiarisci: { nome: 'Schiarisci', aiuto: 'quando la foto è scura', nomi: ['schiarisci le foto'] },
+  });
   function sceltaAppunti(s) {
     if (s && s.security && s.security.cronologiaAppunti === false) return APPUNTI_DA.SPENTA;
     return s && s.appuntiDa === APPUNTI_DA.FILO ? APPUNTI_DA.FILO : APPUNTI_DA.TUTTI;
@@ -1817,6 +1846,8 @@
     soglieCorrettore,
     AUTOMATION,
     ACTIONS,
+    // Le chiamate di un giro tipico di un compito ricorrente (#3452): le leggono la stima al mese e la scelta dei modelli.
+    COMPITO_CHIAMATE: 8,
     ...MODELLI,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
@@ -1832,6 +1863,7 @@
     accesiPerDispositivo,
     APPUNTI_DA,
     APPUNTI_DETTI,
+    PROPOSTE_FOTO,
     sceltaAppunti,
     NOME_DISPOSITIVO_MAX,
     testoDaTradurre,
@@ -1857,10 +1889,11 @@
     agentStyleLength,
     BARRA_LATERALE_LIMITI,
     ALLEGATI_CHAT,
-    AVVISO_CREDITI_LIMITI,
     opzioniBarraLaterale,
     opzioniPannelloDestro,
     MENU_ICONE_LIMITI,
+    MENU_ICONE_NOME,
+    MENU_ICONE_CHIUSURA,
     opzioniMenuIcone,
     RIGHE_SELEZIONE_LIMITI,
     righeSelezione,

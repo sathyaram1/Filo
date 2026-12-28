@@ -1,4 +1,4 @@
-/* La proposta dell'email sotto un campo di un sito (#1124): lo stile del menu di Filo (src/styles/menu.css). La vista
+/* La proposta sotto un campo di un sito (#1124, #1762): lo stile del menu di Filo (src/styles/menu.css). La vista
    è grande quanto il riquadro, quindi niente ombra esterna: fuori dai bordi la pagina sotto resta cliccabile. */
 
 html, body { margin: 0; background: transparent; overflow: hidden; }
@@ -6,6 +6,12 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 .riquadro {
   box-sizing: border-box;
   width: 100%;
+  /* Otto righe, poi si scorre: di più coprirebbe il resto del modulo. */
+  max-height: 290px;
+  /* Si misura prima di avere una larghezza: una barra orizzontale lì la fa più alta, e il cambio di misura alla prima
+     freccia riarmerebbe la pausa togliendo l'evidenza (#1819). */
+  overflow: hidden auto;
+  scrollbar-width: thin;
   font-family: var(--sn-font);
   font-size: 13px;
   color: var(--sn-fg);
@@ -50,4 +56,7 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 
 .voce:hover .ico, .voce.attiva .ico { color: var(--sn-fg); }
 
-.email { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.testo, .dettaglio { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.testo { flex: 1 1 auto; }
+.dettaglio { flex: 0 1 auto; max-width: 55%; color: var(--sn-muted); }
+.voce:hover .dettaglio, .voce.attiva .dettaglio { color: var(--sn-fg); }

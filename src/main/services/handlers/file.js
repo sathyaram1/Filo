@@ -25,7 +25,10 @@ module.exports = function register(on, ctx) {
   NomiFile.collega({
     chiamaModello: (messages) => ctx.modelGate.text({ action: A.FILE_NAME, messages }),
     lingua,
-    dopoRinomina: (da, a) => { try { DL().rinominato(da, a); } catch (_) {} },
+    dopoRinomina: (da, a) => {
+      try { DL().rinominato(da, a); } catch (_) {}
+      require('../fogli').spostato(da, a).catch(() => {});
+    },
   });
 
   // La voce «Dai un nome sensato» compare solo se può funzionare: c'è un modello per farlo.
@@ -107,20 +110,25 @@ module.exports = function register(on, ctx) {
   const esiste = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
   // L'apertura entra nel filo da qui, com'è andata (#1561), con la chat della risposta che ha il bottone (#1561.7).
   const dallaRisposta = (msg) => (msg && typeof msg.chat === 'string' ? { chat: msg.chat, conversazione: true } : {});
-  on(MSG.FILE_APRI, soloFilo(async (msg) => {
+  on(MSG.FILE_APRI, soloFilo(async (msg, sender) => {
     const p = await percorsoDi(msg);
-    const r = await apriDalBottone(p);
+    const r = await apriDalBottone(p, sender && sender.win);
     const chiesto = p || (typeof msg?.percorso === 'string' ? msg.percorso.trim() : '');
     if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r, dallaRisposta(msg)); } catch (_) {} }
     return r;
   }));
-  async function apriDalBottone(p) {
+  async function apriDalBottone(p, win) {
     if (!p) return senza(p);
-    // Il tipo si guarda sul nome, prima di chiedere niente al disco.
-    if (!apribile(p)) {
+    // Il tipo si guarda sul nome, prima di chiedere niente al disco. Un foglio con le macro (.xlsm) si apre nel lettore,
+    // che non le fa partire; fuori di lì no, perché il percorso può averlo scritto un modello.
+    const Fogli = require('../fogli');
+    const foglio = await Fogli.inFilo(p);
+    if (!foglio && !apribile(p)) {
       return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti e immagini: questo file aprilo dalla sua cartella' };
     }
     if (!esiste(p)) return nonTrovato();
+    if (foglio && await Fogli.apriInSchede([p], win)) return { ok: true };
+    if (!apribile(p)) return { ok: false, errore: 'sistema', frase: 'Filo non è riuscito ad aprire questo file: riprova' };
     try {
       const errore = await electron().shell.openPath(p);
       return errore ? { ok: false, errore: 'sistema', frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };

@@ -27,6 +27,8 @@ export function righePause(pause, voci) {
       + `fallimenti di fila ${Number(p && p.strikes) || 0}${p && p.dettaglio ? `: ${conTetto(p.dettaglio, DETTAGLIO_PAUSA_MAX)}` : ''}`);
     if (p && p.nataMorta && typeof p.nataMorta === 'object') righe.push(...righeSessioniDelGiro(p.nataMorta.sessioni, p.nataMorta));
   }
+  const fermo = voci && voci.server && voci.server.fermo;
+  if (fermo) righe.push(`Routine server tutte in pausa, ${rigaFermo(fermo)}. Una pausa si toglie con «pausa togli <voce>».`);
   const perche = Object.entries(voci || {}).filter(([, v]) => v && v.perche);
   righe.push(`Ultimo giro per voce: ${perche.map(([voce, v]) => `${unaRiga(voce)} ${unaRiga(v.perche)} dal ${istanteIso(v.percheMs)}`).join('; ') || 'nessuno scritto'}.`);
   for (const [voce, v] of perche) {
@@ -34,6 +36,15 @@ export function righePause(pause, voci) {
     righe.push(...righeStoriaDellaVoce(voce, v.storia, v.storiaTolte));
   }
   return righe;
+}
+
+const rigaFermo = (f) => `${Number(f.pronti) || 0} lavori del server pronti (priorità 3: ${Number(f.urgenti) || 0}), riprende ${istanteIso(f.ripresaMs)}`;
+
+/** Il segnale `server_in_pausa` (#2560) a parole: chi aspetta, da quando si riparte, e di ogni voce motivo e colpi. PURA. */
+function dettaglioServerInPausa(d) {
+  const voci = (Array.isArray(d.voci) ? d.voci : []).filter((v) => v && typeof v === 'object')
+    .map((v) => `${unaRiga(v.voce) || '?'} ${unaRiga(v.perche) || '?'}, fallimenti di fila ${Number(v.colpi) || 0}, fino a ${istanteIso(v.finoMs)}`);
+  return `${rigaFermo(d)}${voci.length ? `: ${voci.join('; ')}` : ''}`;
 }
 
 /**
@@ -73,7 +84,7 @@ export function righeSegnale(x) {
     resto = Object.assign({}, d);
     delete resto.sessioni;
   }
-  const testo = resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
+  const testo = x && x.tipo === 'server_in_pausa' && d && typeof d === 'object' ? ` ${conTetto(dettaglioServerInPausa(d), SEGNALE_MAX)}` : resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
   const crollo = x && x.tipo === 'taratura' && d && d.crollo === true
     ? ['  ATTENZIONE: la taratura è scesa di oltre la metà in una volta. Prima di crederci controlla che la nata morta non sia un avvio lento.'] : [];
   return [`- ${unaRiga(x && x.id)} ${unaRiga(x && x.tipo)} ${x && x.atMs ? new Date(x.atMs).toISOString() : ''}${testo}`, ...crollo,

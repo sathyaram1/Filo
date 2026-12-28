@@ -1,5 +1,5 @@
 // Gestione → Utenti mostra gli account anonimi (#2067): quanti sono, quanti nati dentro le corse delle prove, e la
-// pulizia dei mai tornati senza portafoglio, che parte solo dopo un secondo sì e si ferma dal tasto. Server e identità
+// pulizia dei mai tornati senza posto, che parte solo dopo un secondo sì e si ferma dal tasto. Server e identità
 // sono un HTTP locale.
 
 import { createServer } from 'node:http';
@@ -116,7 +116,7 @@ test('i numeri degli account anonimi e da dove nascono', async ({ app, openTab }
   const page = await apriOwner(app, openTab);
   await expect(page.locator('#ownerAnonimi .sn-wallet-numero')).toHaveCount(4, { timeout: 15_000 });
   await expect(riquadro(page, 'account anonimi').locator('.sn-wallet-numero-valore')).toHaveText('245.155');
-  await expect(riquadro(page, 'mai tornati, senza portafoglio').locator('.sn-wallet-numero-valore')).toHaveText('245.000');
+  await expect(riquadro(page, 'mai tornati, senza posto').locator('.sn-wallet-numero-valore')).toHaveText('245.000');
   const prove = riquadro(page, 'nati dentro le prove in 30 giorni');
   await expect(prove.locator('.sn-wallet-numero-valore')).toHaveText('99%');
   // La quota dentro da sola è anche caso: accanto c'è quanto tempo le corse coprono, e i nati all'ora dentro e fuori.
@@ -127,7 +127,7 @@ test('i numeri degli account anonimi e da dove nascono', async ({ app, openTab }
   await expect(riquadro(page, 'nati nel giorno prima del conto')).toHaveAttribute('title', /15\.700, 15\.650 nelle prove \(corse sul 60% del giorno\)/);
   const tasto = riga(page).getByRole('button', { name: 'Cancella 230.000 account' });
   await expect(tasto).toBeVisible();
-  await expect(tasto).toHaveAttribute('title', /senza portafoglio, mai tornati dopo la prima ora e nati prima del 1 nov\. Non si torna indietro\./);
+  await expect(tasto).toHaveAttribute('title', /senza posto, mai tornati dopo la prima ora e nati prima del 1 nov\. Non si torna indietro\./);
   expect(stato.chiamate.every((c) => c.op === 'stato')).toBe(true);
   await page.locator('#ownerAnonimiTitle').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/account-anonimi-chiaro.png' });
@@ -194,14 +194,14 @@ test('a pulizia in corso il conto si rilegge da solo, e a pulizia finita dice qu
   expect(stato.chiamate.length).toBe(dopo);
 });
 
-test('i criteri della pulizia si dicono coi numeri del server; la fermata per i portafogli dice perché', async ({ app, openTab }) => {
+test('i criteri della pulizia si dicono coi numeri del server; la fermata per i posti dice perché', async ({ app, openTab }) => {
   stato.censimento.criteri.rientroOre = 6;
   stato.pulizia = { stato: 'fermata', motivo: 'portafogli', portafogliLetti: 0, portafogli: 5, cancellati: 1_000, fermataIl: '2026-11-15T11:01:00.000Z' };
   const page = await apriOwner(app, openTab);
   const tasto = riga(page).getByRole('button', { name: 'Cancella 230.000 account' });
   await expect(tasto).toHaveAttribute('title', /mai tornati dopo le prime 6 ore e nati prima del/, { timeout: 15_000 });
-  await expect(riquadro(page, 'mai tornati, senza portafoglio')).toHaveAttribute('title', /Nessun accesso dopo le prime 6 ore/);
-  await expect(riga(page)).toContainText('Pulizia fermata dal server dopo 1.000: ha letto 0 portafogli invece di 5, e non sapeva più chi salvare.');
+  await expect(riquadro(page, 'mai tornati, senza posto')).toHaveAttribute('title', /Nessun accesso dopo le prime 6 ore/);
+  await expect(riga(page)).toContainText('Pulizia fermata dal server dopo 1.000: ha letto 0 posti invece di 5, e non sapeva più chi salvare.');
 });
 
 test('un rifiuto motivato del server si legge con le sue parole, e niente è partito', async ({ app, openTab }) => {

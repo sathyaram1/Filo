@@ -8,7 +8,7 @@ const { fillMovedSlots } = require('./resolveSupportModel');
 const {
   azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, indirizziDelMittente, rispostaPerUnSito,
 } = require('./impostazioniPerOrigine');
-const { origineDi, daUnSito } = require('./handlers/origine');
+const { origineDi, daUnSito, vietatoAllaPassword } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
@@ -141,7 +141,7 @@ async function eseguiAzioneFilo(action, {
   const P = globalThis.SN_PERIMETRO;
   const compitoVivo = await Perimetro.compitoPer(action, { compito, via, assistente, sender, confirmed, contesto, fontiLette });
   // Proporre (costo 0, il costo di QUESTA azione) resta nel perimetro; un freno tolto non è una proposta.
-  const vp = compitoVivo ? P.verdetto(compitoVivo, type, { costo: ing.difesa ? null : ing.costo }) : { dentro: true };
+  const vp = compitoVivo ? P.verdetto(compitoVivo, action, { costo: ing.difesa ? null : ing.costo }) : { dentro: true };
   const fuoriCompito = !vp.dentro;
   const opzioniDecisione = { sender, contesto, fontiLette, assistente, origine, chiesta, impostazioni };
   let decisione = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro });
@@ -234,7 +234,7 @@ async function eseguiAzioneFilo(action, {
   }
   if (!soloConferma && !confirmed) {
     if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
-    // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita.js, `chiediSecondoRegola`).
+    // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita-schede.js, `chiediSecondoRegola`).
     else if (hasBespokeConfirm) contaSe('confermaChiesta', `pannello:${type}`, type, contati);
   }
 
@@ -354,7 +354,6 @@ const handlerCtx = {
   chatAiutoDi,
   fileScaricato,
   nuovaConversazioneAiuto,
-  riordinaMemoria,
   // Archivio delle chat (#525)
   closeAndTriageChat,
   sweepPendingChats,
@@ -395,6 +394,7 @@ async function handleMessage(msg, sender = {}) {
   const origin = origineDi(sender);
   const sito = daUnSito(origin, sender);
   if (sito && !ammessaDaUnSito(msg, sender)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+  if (vietatoAllaPassword(origin, msg && msg.type)) return { ok: false, code: 'forbidden', error: 'forbidden' };
   const fn = registry.get(msg && msg.type);
   if (fn && sito) return rispostaPerUnSito(msg.type, await fn(msg, sender, origin), indirizziDelMittente(sender));
   if (fn) return fn(msg, sender, origin);
@@ -403,7 +403,7 @@ async function handleMessage(msg, sender = {}) {
 
 Registro.collega({
   // Annullare un cambio è una scelta come farlo: in incognito arriva al disco come il cambio (#590.13).
-  applicaImpostazioni: (parziale) => applySettingsUpdate(parziale, { scelta: true }),
+  applicaImpostazioni: (parziale, scelte) => applySettingsUpdate(parziale, { scelta: true, ...scelte }),
   aggiornaVivo: () => broadcastLiveUpdate(),
   aggiornaRegoleProxy: () => refreshProxyRulesAllWindows(),
   // Lo zoom di un sito vale per la sua sessione: un annullo dell'incognito non tocca le finestre normali.
@@ -525,6 +525,8 @@ require('./riquadriRotti').usaModello((messages) => Gate.text({ action: ACTIONS.
 require('./dispositiviVicini').usaModello((messages) => Gate.text({ action: ACTIONS.BT_DISPOSITIVO, messages }));
 // #2400 — icona e nome di una rete Wi-Fi, una volta per rete.
 require('./retiWifi').usaModello((messages) => Gate.text({ action: ACTIONS.WIFI_RETE, messages }));
+// #2407 — il suggerimento dell'app Batteria, solo ad app aperta.
+require('./batteria').usaModello((messages, signal) => Gate.text({ action: ACTIONS.BATTERIA_CONSIGLIO, messages, signal }));
 // #984, #985 — la categoria scritta e le pagine sconosciute: ognuna col suo modello, scelto fra i Modelli predefiniti.
 require('./categorieSiti').usaModello((action, messages, signal) => Gate.text({ action, messages, signal }));
 globalThis.SN_CATEGORIE_MAIN = require('./categorieSiti');
@@ -578,6 +580,7 @@ module.exports = {
   broadcastToFiloPages,
   annunciaIconaScheda,
   handleAIRequest,
+  riordinaMemoria,
   wireSafebrowse,
   runTabTriageDecision,
   executeFiloAction,

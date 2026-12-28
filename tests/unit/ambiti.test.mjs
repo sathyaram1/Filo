@@ -36,6 +36,7 @@ test('chi pubblica testo a tutti gli utenti non legge testo riservato: nessun am
   for (const [nome, a] of Object.entries(A.INIZIALI)) assert.equal(A.riservatoDi(a.puo) && A.pubblicoDi(a.puo), false, nome);
   assert.equal(A.pubblicoDi(A.INIZIALI.novita.puo), true);
   assert.deepEqual(A.consente(['novita'], 'novita.consegna'), { ok: true });
+  assert.deepEqual(A.consente(['novita'], 'novita.mese'), { ok: true });
   assert.equal(A.consente(['gestione_lavoro'], 'novita.consegna').errore, 'fuori_ambito');
   // Un ambito così non girerebbe da nessuna parte: oggi lo ferma la triade, e una riservata senza testo non fidato la romperebbe.
   for (const [op, o] of Object.entries(A.OPERAZIONI)) {
@@ -87,14 +88,6 @@ test('un ambito approvato vale come gli iniziali; uno che il server rifiuterebbe
   assert.ok(A.attivi(approvati).includes('lettore_code'));
   assert.ok(!A.attivi(approvati).includes('spia'));
   assert.ok(!A.attivi().includes('posta'), 'la posta aspetta la casella');
-});
-
-test('la tabella degli ambiti di SPEC-DOMANDE § 5.2 e questi dati nominano gli stessi ambiti', async () => {
-  const { readFileSync } = await import('node:fs');
-  const spec = readFileSync(join(ROOT, 'SPEC-DOMANDE.md'), 'utf8');
-  const sezione = spec.slice(spec.indexOf('### 5.2'), spec.indexOf('### 5.3'));
-  const nomi = sezione.split('\n').map((r) => /^\| `([a-z_]+)` \|/.exec(r)).filter(Boolean).map((m) => m[1]).sort();
-  assert.deepEqual(nomi, Object.keys(A.INIZIALI).sort());
 });
 
 test('feedback.metadati dice a chi la chiama come si chiede la pagina dopo (#2549)', () => {

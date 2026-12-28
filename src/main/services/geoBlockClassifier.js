@@ -1,5 +1,5 @@
 // Geo-block livello 2: classificatore LLM della coda ambigua (403, pagina vuota, messaggi
-// senza pattern noto — docs/proxy-per-tab-spec.md §4). Solo geo_block apre al flusso proxy.
+// senza pattern noto). Solo geo_block apre al flusso proxy.
 // Il contenuto della pagina è INPUT NON FIDATO: output validato contro la lista chiusa.
 
 'use strict';
@@ -141,12 +141,12 @@ function parseClassification(raw) {
   return best || CLASSES.ERRORE_GENERICO;
 }
 
-// Questo modulo NON agisce: dice cosa la classe ABILITA, le regole d'azione sono il §5.
+// Questo modulo NON agisce: dice cosa la classe ABILITA, le regole d'azione sono in geoBlockRules.js.
 // Vincolo chiave: bot_block non deve MAI provocare un retry via datacenter, brucia l'IP.
 function routeForClass(cls) {
   switch (cls) {
     case CLASSES.GEO_BLOCK:
-      // L'unica classe che apre al proxy; le condizioni le valuta il livello §5.
+      // L'unica classe che apre al proxy; le condizioni le valuta geoBlockRules.js.
       return { proxy: true, allowDatacenterRetry: true, reason: 'geo_block' };
     case CLASSES.BOT_BLOCK:
       return { proxy: false, allowDatacenterRetry: false, reason: 'bot_block' };

@@ -26,6 +26,17 @@ test('le etichette per i campi arrivano intere senza caricare il pavimento', () 
   assert.deepEqual(r.confonde, []);
 });
 
+test('il gestore di password distingue la password dal codice della carta senza caricare il pavimento (#1762)', () => {
+  const r = corri(`
+    require('./src/shared/guardianoStatico.js');
+    require('./src/shared/campiSegreti.js');
+    require('./src/shared/campoCredenziali.js');
+    const tipo = (label) => globalThis.SN_CAMPO_CREDENZIALI.tipoDi({ tag: 'input', type: 'password', label }, 'negozio.it').tipo;
+    console.log(JSON.stringify({ tipi: ['Password', 'Code de sécurité', 'Kartenprüfnummer', 'Beveiligingscode'].map(tipo), pavimento: !!globalThis.SN_PAVIMENTO }));`);
+  assert.deepEqual(r.tipi, ['password', '', '', '']);
+  assert.equal(r.pavimento, false, 'il gestore ha caricato il pavimento intero in una pagina');
+});
+
 test('il pavimento usa gli stessi nomi: quello che un campo chiama segreto, il testo lo toglie', () => {
   const r = corri(`
     const P = require('./src/shared/pavimento.js');

@@ -59,10 +59,6 @@
     const mgGoogleSoglia     = document.getElementById('mgGoogleSoglia');
     const mgGoogleSogliaSave = document.getElementById('mgGoogleSogliaSave');
     const mgGoogleSogliaMsg  = document.getElementById('mgGoogleSogliaMsg');
-    // Quanto una priorità 3 fuori dall'ordine aspetta il manutentore (#2970).
-    const mgTreAttesa    = document.getElementById('mgTreAttesa');
-    const mgTreAttesaSave = document.getElementById('mgTreAttesaSave');
-    const mgTreAttesaMsg  = document.getElementById('mgTreAttesaMsg');
     const mgFixInstructions     = document.getElementById('mgFixInstructions');
     const mgFixInstructionsSave = document.getElementById('mgFixInstructionsSave');
     const mgFixInstructionsMsg  = document.getElementById('mgFixInstructionsMsg');
@@ -101,7 +97,6 @@
     const CAP1_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP1) || 'filo_automation_cap1';
     const TETTO_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_TETTO_VERIFICHE) || 'filo_automation_tetto_verifiche';
     const AUTOMATION = window.SN_CONST?.AUTOMATION || { CAP_MIN: 0, CAP_MAX: 10 };
-    const TRE_ATTESA = window.SN_FB_TRANSITIONS?.TRE_ATTESA || { minuti: 30, min: 0, max: 1440 };
     // Nessun default dei bilanci nel codice: i numeri stanno solo nel documento del server; un
     // campo che lì non c'è si mostra vuoto, e lo si dice.
 
@@ -343,7 +338,7 @@
       if (mgLavoriServerSwitch) mgLavoriServerSwitch.classList.toggle('mg-switch--disabled', !pagina.isAdmin);
       if (mgRiservatiSwitch) mgRiservatiSwitch.classList.toggle('mg-switch--disabled', !pagina.isAdmin);
       for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgTettoVerifiche, mgTettoVerificheSave, mgCostiTetto, mgCostiTettoSave,
-        mgGoogleSoglia, mgGoogleSogliaSave, mgTreAttesa, mgTreAttesaSave, mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
+        mgGoogleSoglia, mgGoogleSogliaSave, mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
         mgRiservati, mgRiservatiTetto, mgRiservatiTettoSave,
         mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios,...roleSelects.values(), ...classiCampi.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
         ...Object.values(mgJudgeCampi).flatMap(([input, salva, rimetti]) => [input, salva, rimetti])]) {
@@ -394,11 +389,6 @@
         input: mgGoogleSoglia, save: mgGoogleSogliaSave, msg: mgGoogleSogliaMsg, cacheKey: 'filo_automation_google_soglia',
         min: AUTOMATION.GOOGLE_SOGLIA_MIN, max: AUTOMATION.GOOGLE_SOGLIA_MAX, decimali: 2, facoltativo: true, tolto: 'Tolta.',
         dopo: (v) => window.SN_MANAGE_COSTI_GOOGLE?.soglia(v),
-      },
-      // Facoltativo anche lui (#2970): vuoto vale la partenza del server, che il segnaposto mostra.
-      treAttesaMinuti: {
-        input: mgTreAttesa, save: mgTreAttesaSave, msg: mgTreAttesaMsg, cacheKey: 'filo_automation_tre_attesa',
-        min: TRE_ATTESA.min, max: TRE_ATTESA.max, facoltativo: true, tolto: `Tolto: vale la partenza, ${TRE_ATTESA.minuti} minuti.`,
       },
     };
 
@@ -523,8 +513,6 @@
       });
     }
 
-    // Il segnaposto è la partenza del server: vuoto vale quella (#2970).
-    if (mgTreAttesa) Object.assign(mgTreAttesa, { placeholder: String(TRE_ATTESA.minuti), min: String(TRE_ATTESA.min), max: String(TRE_ATTESA.max) });
     for (const [field, f] of Object.entries(CAP_FIELDS)) {
       if (f.save) f.save.addEventListener('click', () => saveCap(field));
       // Digitando si azzera l'esito precedente; Invio salva come il pulsante.
@@ -773,7 +761,7 @@
     }
 
     // ── Le pause in corso (#996) ───────────────────────────────────────────────
-    // Sola lettura dal server: A, B, le routine server o quelle riservati fermi dopo un'accensione rifiutata, col
+    // Dal server: A, B, le routine server o quelle riservati fermi dopo un'accensione rifiutata, col
     // motivo. Nessun tetto giornaliero: è la pausa a fermare un account, quindi si vede qui, accanto a chi la subisce.
     const PAUSE_GET = (window.SN_MSG?.MSG?.AUTOMATION_PAUSE_GET) || 'automation_pause_get';
     const mgAccountsPausa = document.getElementById('mgAccountsPausa');
@@ -793,6 +781,60 @@
       return p;
     }
 
+    // La pausa di una voce tolta a mano (#2560): il server azzera i colpi, il pacemaker riprova al giro dopo.
+    const PAUSE_TOGLI = (window.SN_MSG?.MSG?.AUTOMATION_PAUSE_TOGLI) || 'automation_pause_togli';
+    // Per voce: { inCorso } | { ok: true, gia } | { error }. Vale fino alla prossima apertura della scheda.
+    const pauseTolte = new Map();
+
+    async function togliPausa(voce) {
+      if ((pauseTolte.get(voce) || {}).inCorso) return;
+      pauseTolte.set(voce, { inCorso: true });
+      reflectPause();
+      let r = null;
+      try { r = await sendToMain({ type: PAUSE_TOGLI, voce }); } catch (err) { r = { ok: false, error: String((err && err.message) || err) }; }
+      if (r && r.ok) {
+        // Una lettura partita prima della scrittura riporterebbe la pausa.
+        pauseTick += 1;
+        if (pauseLette && pauseLette.pause) delete pauseLette.pause[voce];
+        pauseTolte.set(voce, { ok: true, gia: r.gia === true });
+      } else {
+        pauseTolte.set(voce, { error: String((r && r.error) || 'Il server non ha risposto: riprova.') });
+      }
+      reflectPause();
+    }
+
+    // La riga di una voce: la sua pausa col tasto per toglierla o, appena tolta, l'esito al suo posto. null senza niente da dire.
+    function rigaVoce(chi, voce, p) {
+      const tolta = pauseTolte.get(voce) || {};
+      if (!p && !tolta.ok) return null;
+      const riga = document.createElement('div');
+      riga.className = 'mg-pausa-riga';
+      riga.dataset.voce = voce;
+      if (!p) {
+        riga.append(rigaPausa('mg-action-msg mg-ok', tolta.gia ? `${chi} non era più in pausa.` : `${chi}: pausa tolta, riprova entro dieci minuti.`));
+        return riga;
+      }
+      const togli = document.createElement('button');
+      togli.type = 'button';
+      togli.className = 'sn-btn sn-btn-secondary';
+      togli.textContent = 'Togli la pausa';
+      togli.title = 'Riprova al prossimo giro, entro dieci minuti';
+      togli.disabled = tolta.inCorso === true;
+      togli.addEventListener('click', () => { togliPausa(voce); });
+      riga.append(rigaPausa('mg-auto-warn', tolta.error ? `${p.testo} Pausa non tolta. ${tolta.error}` : p.testo, p.dettaglio), togli);
+      riga.addEventListener('contextmenu', (e) => {
+        const menu = window.SN_MANAGE_MENU;
+        if (!menu) return;
+        e.preventDefault();
+        e.stopPropagation();
+        menu.apri(e.clientX, e.clientY, [
+          { testo: 'Togli la pausa', titolo: togli.title, azione: () => { togliPausa(voce); } },
+          { testo: 'Rileggi dal server', azione: () => { loadPause(); } },
+        ], { spiegazione: p.dettaglio });
+      });
+      return riga;
+    }
+
     function reflectPause() {
       if (!RS) return;
       clearTimeout(pauseTimer);
@@ -801,30 +843,29 @@
       const righeServer = [];
       const righeRiservati = [];
       let prossima = Infinity;
-      const leggi = (chi, voce, opzioni) => {
-        if (!voce || typeof voce !== 'object') return null;
-        const v = Object.assign({}, voce, { finoMs: Number(voce.finoMs) + pauseLette.scartoMs });
-        const p = RS.pausaInParole(chi, v, ora, opzioni);
+      const metti = (dove, chi, nome, opzioni) => {
+        const voce = pauseLette.pause[nome];
+        const v = voce && typeof voce === 'object' ? Object.assign({}, voce, { finoMs: Number(voce.finoMs) + pauseLette.scartoMs }) : null;
+        const p = v && RS.pausaInParole(chi, v, ora, opzioni);
         if (p) prossima = Math.min(prossima, v.finoMs);
-        return p;
+        const riga = rigaVoce(chi, nome, p);
+        if (riga) dove.push(riga);
+        return !!p;
       };
       if (pauseLette && pauseLette.errore) {
         righe.push(rigaPausa('mg-auto-block-desc', 'Non ho potuto leggere dal server se un account è in pausa.'));
       } else if (pauseLette) {
-        for (const k of ['A', 'B']) {
-          const p = leggi(`Account ${k}`, pauseLette.pause[k]);
-          if (p) righe.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
-        }
+        for (const k of ['A', 'B']) metti(righe, `Account ${k}`, k);
         // Una routine server per account (#1426): ognuna ha la sua pausa.
-        for (const k of ['A', 'B']) {
-          const p = leggi(`La routine server dell'account ${k}`, pauseLette.pause[`server${k}`]);
-          if (p) righeServer.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
-        }
+        const inPausa = ['A', 'B'].map((k) => metti(righeServer, `La routine server dell'account ${k}`, `server${k}`, { primaCorta: true }));
+        // Tutte ferme con lavoro pronto (#2560): cosa aspetta sta in cima, i motivi nelle righe sotto. Tolta una pausa si riparte.
+        const fermo = pauseLette.voci.server && pauseLette.voci.server.fermo;
+        const tolta = ['serverA', 'serverB'].some((v) => (pauseTolte.get(v) || {}).ok);
+        const aspettano = fermo && inPausa.some(Boolean) && !tolta
+          ? RS.fermoInParole(Object.assign({}, fermo, { ripresaMs: Number(fermo.ripresaMs) + pauseLette.scartoMs }), ora) : '';
+        if (aspettano) righeServer.unshift(rigaPausa('mg-auto-warn', aspettano));
         // Una routine riservati per account (#2069): conta le accensioni sue, manutentore compreso.
-        for (const k of ['A', 'B']) {
-          const p = leggi(`La routine riservati dell'account ${k}`, pauseLette.pause[`riservati${k}`], { contoDi: 'routine' });
-          if (p) righeRiservati.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
-        }
+        for (const k of ['A', 'B']) metti(righeRiservati, `La routine riservati dell'account ${k}`, `riservati${k}`, { contoDi: 'routine' });
       }
       // Cosa ha deciso il pacemaker su di lei all'ultimo giro: senza, «accesa» sull'interruttore non dice se parte.
       if (mgRiservatiStato) {
@@ -872,7 +913,9 @@
 
     // A ogni apertura di Automazioni: una pausa nasce e scade mentre la pagina resta aperta.
     document.addEventListener('mg-scheda', (e) => {
-      if (e.detail.tab === 'automation') loadPause();
+      if (e.detail.tab !== 'automation') return;
+      for (const [voce, t] of pauseTolte) if (!t.inCorso) pauseTolte.delete(voce);
+      loadPause();
     });
 
     return {

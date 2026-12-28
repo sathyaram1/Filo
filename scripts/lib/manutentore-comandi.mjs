@@ -15,13 +15,14 @@ import { leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi } from '../sc
 import { righeAttese } from './stato-attese.mjs';
 import { giorniInterventi, righeCosti, righeFermi, righeInterventi } from './manutentore-fermi-costi.mjs';
 import { righePosti } from './manutentore-posti.mjs';
+import { istanteIso } from './stato-pause.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
 import { tutteLePagine } from './rapporti-pagine.mjs';
 import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti, leggiOrdine, numeriDiAccendi, numeroDi, OPZIONI_DI, OPZIONI_SERVER, opzione, opzioniIgnote, richiestaIndicazione, richiestaSblocca, senzaOpzioni, titoloDelCompito, unaRiga, voceDi, vuoleServer } from './manutentore-argomenti.mjs';
 import { canaleIndicazione, chiama, controlloPriorita, prioritaAttuali, rifiuto, SENZA_CREDENZIALE, tutteLeSchede } from './manutentore-canale.mjs';
 import { contoCache, contoRifiuti, contoSessioni, richiestaRapporti, righeCache, righeCosto, righeRifiuti, righeSessioni } from './manutentore-rapporti.mjs';
-import { bloccatiNellOrdine, conAtteseLocali, conNonFidati, conNumeri, domandeFerme, indiceDalServer, nomeCanale, numeriDellIndice, rifiutatiNellOrdine, rigaBloccato, rigaFuori, rigaLavoro, rigaOrdine, rigaRamo, rigaSchedaServer, righeProgramma, righeSpesa, righeStato, senzaChiusi, TESTO_CHIUSO, testoIncroci, testoIntero, testoPiccolo, testoTaccuino, titoloRami } from './manutentore-contesto.mjs';
+import { bloccatiNellOrdine, conAtteseLocali, conNonFidati, conNumeri, domandeFerme, indiceDalServer, nomeCanale, numeriDellIndice, rifiutatiNellOrdine, rigaBloccato, rigaFuori, rigaLavoro, rigaOrdine, rigaRamo, rigaSchedaServer, righeProgramma, righeSpesa, righeStato, senzaChiusi, testoIncroci, testoIntero, testoPiccolo, testoTaccuino, titoloRami } from './manutentore-contesto.mjs';
 import '../../src/shared/feedbackAttese.js';
 import '../../src/shared/prioritaTre.js';
 
@@ -78,46 +79,6 @@ export function rigaBilanci(x) {
   return x.cambi.length ? `${riga} Cambiati: ${x.cambi.join(', ')} (scritto nel recap).` : `${riga} Niente da cambiare.`;
 }
 
-/** I lavori fidati dall'owner che l4 e l5 contano soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
-function rigaAllaRegola(x) {
-  const n = Number(x && x.allaRegola);
-  return Number.isInteger(n) && n > 0 ? [`(${n} su lavori fidati dall'owner: li decide la regola del server, non tu)`] : [];
-}
-
-/** Le richieste L5 dei lavori fidati, una per riga coi file; quelle che restano all'owner lo dicono. PURA. */
-export function righeL5(x) {
-  const righe = [];
-  for (const r of (x && x.richieste) || []) {
-    righe.push(`${r.id}  #${String(r.numero || '').replace(/^#/, '')} (${r.repo}) ${String(r.sha || '').slice(0, 12)} ${r.ramo}: ${(r.controlli || []).join(', ')}`);
-    for (const f of r.file || []) righe.push(`    ${f}`);
-    if (r.fileOltre) righe.push(`    … e altri ${r.fileOltre}`);
-    if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
-    if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
-  }
-  if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
-  if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
-  righe.push(...rigaAllaRegola(x));
-  return righe;
-}
-
-/** I controlli di sicurezza bocciati sui lavori fidati, col perché. PURA. */
-export function righeL4(x) {
-  const righe = [];
-  for (const b of (x && x.bocciature) || []) {
-    righe.push(`#${String(b.num || '').replace(/^#/, '')} ${String(b.sha || '(senza commit)').slice(0, 40)} «${b.titolo || ''}»`);
-    if (b.motivo) righe.push(...String(b.motivo).split('\n').map((l) => `    ${l}`));
-    if (b.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
-  }
-  if (!righe.length) righe.push('Nessun controllo bocciato su lavori fidati a catena pulita.');
-  // La nota l'ha scritta un controllo non fidato: il server manda solo il fatto, e su quei lavori decide l'owner.
-  for (const b of (x && x.soloFatti) || []) {
-    righe.push(`#${String(b.num || '').replace(/^#/, '')}${b.branch ? ` ${b.branch}` : ''}: bocciato, nota scritta da un controllo non fidato, decide l'owner`);
-  }
-  if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
-  righe.push(...rigaAllaRegola(x));
-  return righe;
-}
-
 export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N> [--breve]   (stato --fila: la fila anche spenta, perché non parte ciascuno; leggi --breve: scheda, giro coi rilievi, intestazione e prima riga delle ultime 5 note, niente testo)
   quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
@@ -138,13 +99,13 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
   account <A|B> spento|acceso | account primo <A|B|alterna> | routine spente|accese
+  pausa togli <voce>                       (voci e pause in stato; colpi a zero, la voce riprova al giro dopo)
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
   chat [--stampa]
   feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> (campi: SPEC-DOMANDE § 3.1) | domanda-fine <ruolo> - | --togli
   registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
-  l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
   transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
 ${USO_MODELLI}`;
@@ -586,6 +547,15 @@ export const COMANDI = Object.freeze({
       return esito(r, (x) => `Account: primo ${x.primo || 'alternanza'}; spenti ${Object.entries(x.spenti || {}).filter(([, v]) => v).map(([k]) => k).join(', ') || 'nessuno'}.`);
     },
   },
+  // Quali voci hanno una pausa lo sa il server, che rifiuta le altre col loro elenco (#2560).
+  pausa: {
+    vuoleArg: true,
+    valida: ([, a, b]) => (a === 'togli' && b ? '' : 'pausa togli <voce>'),
+    async esegui({ argv, cred }) {
+      const r = await chiama(cred, 'pausa.togli', { voce: String(argv[2]) });
+      return esito(r, (x) => `Pausa di ${x.voce} tolta (era fino a ${istanteIso(x.eraFinoMs)}, fallimenti di fila ${Number(x.colpi) || 0}): riprova al prossimo giro, entro dieci minuti.`);
+    },
+  },
   routine: {
     vuoleArg: true,
     valida: ([, a]) => (['spente', 'accese'].includes(a) ? '' : 'routine spente oppure accese'),
@@ -696,38 +666,7 @@ export const COMANDI = Object.freeze({
         ...righeSpesa(x.spesa)].join('\n'));
     },
   },
-  // L4, L5 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
-  l5: {
-    async esegui({ argv, arg, cred }) {
-      if (arg === 'approva') {
-        if (!argv[2]) { console.error('RIFIUTATO: l5 approva <id della richiesta> (l5 la elenca). Non ho scritto niente.'); return 1; }
-        const r = await chiama(cred, 'l5.approva', { id: String(argv[2]) });
-        return esito(r, (x) => `#${String(x.numero || '').replace(/^#/, '')} (${x.repo}): L5 approvata, esito ${x.result || x.esito || 'registrato'}.`);
-      }
-      const r = await chiama(cred, 'l5.elenco');
-      return esito(r, (x) => righeL5(x).join('\n'));
-    },
-  },
-  l4: {
-    async esegui({ argv, arg, cred }) {
-      if (arg === 'salta') {
-        const num = numeroDi(argv[2]);
-        if (!num || !argv[3]) { console.error('RIFIUTATO: l4 salta <N> <sha del commit bocciato> (l4 li elenca). Non ho scritto niente.'); return 1; }
-        const r = await chiama(cred, 'l4.salta', { numero: num, sha: String(argv[3]) });
-        return esito(r, (x) => `#${x.numero}: controllo saltato, esito ${x.esito || 'registrato'}.`);
-      }
-      if (arg === 'rimanda') {
-        const num = numeroDi(argv[2]);
-        if (!num || !argv[3] || argv[3] === '-') { console.error('RIFIUTATO: l4 rimanda <N> <sha del commit bocciato> - (l4 li elenca; cosa correggere da stdin). Non ho scritto niente.'); return 1; }
-        const testo = (await leggiStdin()).trim();
-        if (!testo) { console.error('RIFIUTATO: l4 rimanda vuole da stdin cosa correggere (l4 rimanda 812 <sha> - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
-        const r = await chiama(cred, 'l4.rimanda', { numero: num, sha: String(argv[3]), testo });
-        return esito(r, (x) => `#${x.numero}: rimandato in correzione; lo riprende un correttore col tuo testo.`);
-      }
-      const r = await chiama(cred, 'l4.elenco');
-      return esito(r, (x) => righeL4(x).join('\n'));
-    },
-  },
+  // I giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
   bilanci: {
     async esegui({ argv, cred }) {
       const d = datiBilanci(argv);

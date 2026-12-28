@@ -1,4 +1,4 @@
-// Preferenze: gli argomenti della riflessione, quanto costa e le parole che la barra della home ha imparato (#3450).
+// Preferenze: la riflessione (quando parte, argomenti, costo) e le parole che la barra della home ha imparato (#3450).
 // Gli argomenti li dice il processo principale, che legge i testi; gli aiuti della pagina li passa preferences.js.
 (function () {
   'use strict';
@@ -7,6 +7,8 @@
   let MSG = null;
   let righeConCrocetta = null;
   let flashSaved = null;
+  let persist = null;
+  let salvaERiscrivi = null;
 
   // Un argomento al giorno, due chiamate: la lettura e l'esito di ciò che ha scritto.
   const PASSI_AL_MESE = 60;
@@ -30,11 +32,15 @@
       casella.type = 'checkbox';
       casella.dataset.argomento = a.id;
       casella.checked = scelte[a.id] !== false;
-      casella.addEventListener('change', async () => {
-        scelte = { ...scelte, [a.id]: casella.checked };
-        await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { riflessione: { argomenti: { [a.id]: casella.checked } } } });
+      const salva = async (acceso) => {
+        casella.checked = acceso;
+        scelte = { ...scelte, [a.id]: acceso };
+        await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { riflessione: { argomenti: { [a.id]: acceso } } } });
         flashSaved('riflessioneHint');
-      });
+      };
+      casella.addEventListener('change', () => salva(casella.checked));
+      // Di partenza un argomento si guarda.
+      window.SN_MENU_IMPOSTAZIONI.segna(riga, `riflessione.argomenti.${a.id}`, () => salva(true), a.titolo);
       const nome = document.createElement('span');
       nome.textContent = a.titolo;
       label.append(casella, nome);
@@ -113,9 +119,43 @@
     scriviStima();
   }
 
+  function valoreDelCampo(k) {
+    switch (k) {
+      case 'riflessione.acceso': return $('riflessioneAccesa').checked;
+      case 'riflessione.ora': return window.SN_RIFLESSIONE.normalizza({ ora: $('riflessioneOra').value }).ora;
+      case 'riflessione.pausaMin': return window.SN_RIFLESSIONE.normalizza({ pausaMin: parseFloat($('riflessionePausa').value) }).pausaMin;
+      case 'riflessione.batteriaMin': return window.SN_RIFLESSIONE.normalizza({ batteriaMin: parseFloat($('riflessioneBatteria').value) }).batteriaMin;
+      case 'riflessione.spesaMax': return window.SN_RIFLESSIONE.normalizza({ spesaMax: parseFloat($('riflessioneSpesa').value) }).spesaMax;
+      default: return undefined;
+    }
+  }
+
+  function valoreSalvato(s, k) {
+    switch (k) {
+      case 'riflessione.acceso': case 'riflessione.ora': case 'riflessione.pausaMin': case 'riflessione.batteriaMin': case 'riflessione.spesaMax':
+        return window.SN_RIFLESSIONE.normalizza(s.riflessione)[k.slice('riflessione.'.length)];
+      default: return undefined;
+    }
+  }
+
+  function riempi(settings, vuole) {
+    const riflessione = window.SN_RIFLESSIONE.normalizza(settings.riflessione);
+    if (vuole('riflessione.acceso')) $('riflessioneAccesa').checked = riflessione.acceso;
+    if (vuole('riflessione.ora')) $('riflessioneOra').value = riflessione.ora;
+    if (vuole('riflessione.pausaMin')) $('riflessionePausa').value = String(riflessione.pausaMin);
+    if (vuole('riflessione.batteriaMin')) $('riflessioneBatteria').value = String(riflessione.batteriaMin);
+    if (vuole('riflessione.spesaMax')) $('riflessioneSpesa').value = String(riflessione.spesaMax);
+  }
+
+  function ascolta() {
+    $('riflessioneAccesa').addEventListener('change', persist);
+    salvaERiscrivi(['riflessioneOra', 'riflessionePausa', 'riflessioneBatteria', 'riflessioneSpesa']);
+  }
+
   window.SN_PREF_RIFLESSIONE = {
+    valoreDelCampo, valoreSalvato, riempi, ascolta,
     init(deps) {
-      ({ $, MSG, righeConCrocetta, flashSaved } = deps);
+      ({ $, MSG, righeConCrocetta, flashSaved, persist, salvaERiscrivi } = deps);
       $('riflessioneSpesa').addEventListener('input', scriviStima);
     },
     disegna(settings) {

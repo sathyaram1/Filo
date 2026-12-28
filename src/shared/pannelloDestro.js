@@ -22,7 +22,7 @@
 
   // opts: { app, elementi: { [id]: { disegna(host), icona?(size), voci?() → [{ etichetta, fa }] } }, scorrimento() → el,
   //         appartiene?(target) → bool (riquadri dell'app aperti dal pannello), riquadroAperto?() → bool, suCambio?(api),
-  //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id) }
+  //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id), tieniAperto?: bool }
   // Un pannello per pagina, ma l'app può cambiare (`cambiaApp`, #2347): una foto scelta nell'Editor porta i suoi strumenti,
   // e l'app '' lo spegne (striscia e bordo compresi) finché non serve, come nella home senza una foto ingrandita.
   function crea(opts) {
@@ -44,6 +44,12 @@
     let timerUscita = null;
     let menuEl = null;
     let trascina = null;
+    // `tieniAperto`: in quest'app il pannello nasce aperto (la tabella, #3495). Chi lo sblocca lo sblocca solo qui, e resta
+    // sbloccato: l'impostazione comune del lucchetto è delle altre app.
+    const CHIAVE_SCIOLTO = `pd-sciolto-${app}`;
+    let fisso = false;
+    if (opts.tieniAperto) { try { fisso = localStorage.getItem(CHIAVE_SCIOLTO) !== '1'; } catch (_) { fisso = true; } }
+    const bloccato = () => opzioni.bloccato || fisso;
     const nodi = new Map();
     const html = document.documentElement;
 
@@ -102,7 +108,7 @@
     let ridotto = false;
     let stretto = false;
     let aiutoSpinge = false;
-    const tiene = () => opzioni.bloccato && !stretto;
+    const tiene = () => bloccato() && !stretto;
     // Quanto, dal bordo destro, il puntatore attraversa (l'Aiuto accanto) per arrivare al pannello: il main lo sa.
     let transito = 0;
     function posa() {
@@ -121,7 +127,7 @@
       const eraStretto = stretto;
       stretto = window.innerWidth - Math.max(barra, aiuto) - LARGHEZZA < MIN_FOGLIO;
       aiutoSpinge = riserva > 0 && window.innerWidth - Math.max(barra, a.largo) >= MIN_FOGLIO;
-      if (stretto !== eraStretto && opzioni.bloccato) {
+      if (stretto !== eraStretto && bloccato()) {
         // Bloccato in una finestra stretta si comporta da sbloccato, e torna a tenere aperto appena c'è spazio.
         if (stretto && aperto && !dentro) chiudi();
         else if (!stretto && !aperto) apri('bloccato');
@@ -136,8 +142,8 @@
     // risistema il testo) e il pannello bloccato. Sotto MIN_FOGLIO l'Aiuto torna sopra il foglio, come il lucchetto.
     // Con l'Aiuto ridotto il pannello bloccato prende la sua colonna: il foglio si stringe del solo pannello.
     function spingi() {
-      const bloccato = aperto && tiene();
-      const spinta = bloccato && ridotto ? LARGHEZZA : (bloccato ? LARGHEZZA : 0) + (aiutoSpinge ? riserva : 0);
+      const spinge = aperto && tiene();
+      const spinta = spinge && ridotto ? LARGHEZZA : (spinge ? LARGHEZZA : 0) + (aiutoSpinge ? riserva : 0);
       html.style.setProperty('--pd-spinta', `${spinta}px`);
     }
     window.addEventListener('resize', posa);
@@ -400,10 +406,10 @@
       striscia.classList.toggle('pd-bordo', bordo && !aperto);
       striscia.classList.toggle('pd-risposta', risposta);
       striscia.title = `Strumenti (${tasto()})`;
-      lucchetto.innerHTML = icona(opzioni.bloccato ? 'lock' : 'lockOpen', 16);
-      lucchetto.title = opzioni.bloccato ? 'Sblocca: si apre sopra la pagina' : 'Tieni aperto';
-      lucchetto.setAttribute('aria-pressed', opzioni.bloccato ? 'true' : 'false');
-      lucchetto.classList.toggle('pd-acceso', opzioni.bloccato);
+      lucchetto.innerHTML = icona(bloccato() ? 'lock' : 'lockOpen', 16);
+      lucchetto.title = bloccato() ? 'Sblocca: si apre sopra la pagina' : 'Tieni aperto';
+      lucchetto.setAttribute('aria-pressed', bloccato() ? 'true' : 'false');
+      lucchetto.classList.toggle('pd-acceso', bloccato());
     }
 
     function apri(perche = 'clic') {
@@ -499,18 +505,23 @@
     striscia.addEventListener('click', () => apri('clic'));
     striscia.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX - 220, e.clientY, vociStriscia()); });
     lucchetto.addEventListener('click', () => {
-      const b = !opzioni.bloccato;
-      opzioni = { ...opzioni, bloccato: b };
+      const b = !bloccato();
+      const comune = opzioni.bloccato;
+      if (opts.tieniAperto) {
+        fisso = b;
+        try { localStorage.setItem(CHIAVE_SCIOLTO, b ? '0' : '1'); } catch (_) {}
+      }
+      if (!opts.tieniAperto || !b) opzioni = { ...opzioni, bloccato: b };
       if (b) motivo = 'bloccato';
       disegnaStato();
       avvisaApp();
-      scriviOpzioni({ bloccato: b });
+      if (opzioni.bloccato !== comune) scriviOpzioni({ bloccato: opzioni.bloccato });
     });
     pannello.querySelector('.pd-testa').addEventListener('contextmenu', (e) => {
       if (e.target.closest('.pd-lucchetto')) return;
       e.preventDefault();
       apriMenu(e.clientX, e.clientY, [
-        { etichetta: opzioni.bloccato ? 'Sblocca il pannello' : 'Tieni aperto il pannello', fa: () => lucchetto.click() },
+        { etichetta: bloccato() ? 'Sblocca il pannello' : 'Tieni aperto il pannello', fa: () => lucchetto.click() },
         { etichetta: 'Chiudi il pannello', fa: () => chiudi() },
         { etichetta: 'Regola il pannello…', fa: () => manda({ type: MSG().OPEN_URL, url: 'filo://preferences/preferences.html#sec-pannello' }) },
       ]);
@@ -528,12 +539,12 @@
     function avvisaApp() { try { opts.suCambio && opts.suCambio(api); } catch (_) {} }
 
     function impostazioni(v) {
-      const prima = opzioni.bloccato;
+      const prima = bloccato();
       opzioni = opzioniDi(v);
       // Bloccato altrove (Preferenze, la chat): resta aperto e spinge anche qui.
       if (tiene() && !prima && !aperto) apri('bloccato');
       disegnaStato();
-      if (prima !== opzioni.bloccato) avvisaApp();
+      if (prima !== bloccato()) avvisaApp();
     }
 
     chrome.runtime.onMessage.addListener((msg) => {
@@ -597,7 +608,7 @@
       cambiaApp,
       apri, chiudi, commuta, aggiungi, togli, configura, rispostaInAttesa, posa,
       aperto: () => aperto,
-      bloccato: () => opzioni.bloccato,
+      bloccato,
       espanso: () => espanso,
       elementi: () => stato.elementi.slice(),
       config: (id) => ({ ...(stato.config[id] || {}) }),
@@ -609,7 +620,8 @@
     disegnaElenco();
     disegnaStato();
     posa();
-    riferisci();
+    if (fisso && tiene()) apri('bloccato');
+    else riferisci();
     Promise.resolve(global.SN_STORAGE && global.SN_STORAGE.getSettings ? global.SN_STORAGE.getSettings() : null)
       .then((s) => impostazioni(s && s.pannelloDestro)).catch(() => {});
     manda({ type: MSG().PANNELLO_APP_LEGGI, app }).then(applica);

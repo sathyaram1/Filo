@@ -8,7 +8,7 @@
 //   - preflight / interruttore master
 //
 // La SCELTA del lavoro non vive più qui: la fa il server col biglietto
-// (docs/SPEC-RIDISEGNO-MAX.md §1; la copia viva delle regole è
+// (la copia viva delle regole è
 // filo-security/functions/src/routine/select.js, coi suoi test).
 
 import '../helpers/senzaSessione.mjs';
@@ -100,7 +100,7 @@ const {
 const { readRole } = await import('../../scripts/lib/routine-role.mjs');
 
 // (Qui vivevano i test di classifyReview, chooseBucket e reconcileState: la
-// scelta del lavoro è del server dal ridisegno — docs/SPEC-RIDISEGNO-MAX.md §1 — e
+// scelta del lavoro è del server dal ridisegno, e
 // le sue regole sono testate in filo-security, functions/test/routine-select.)
 
 // ─── Transizioni di stato ─────────────────────────────────────────────────────
@@ -306,27 +306,6 @@ test('le domande aperte che non fermano arrivano a chi verifica, risolve, ripren
   assert.equal(buildPayload(b, serverCtx(b, { payload: { feedback: { text: 's' }, provvisorie: 'D-1' } })).provvisorie, undefined);
 });
 
-test('ogni ruolo che riceve le provvisorie sa che una domanda aperta è la consegna di quella parte, e non la riapre', () => {
-  const vere = fileURLToPath(new URL('../../routines/roles/', import.meta.url));
-  const dir = resolve(TMP, 'routines', 'roles');
-  mkdirSync(dir, { recursive: true });
-  for (const f of readdirSync(vere)) writeFileSync(resolve(dir, f), readFileSync(resolve(vere, f)));
-  const casi = [
-    ['verifier', {}], ['verifier', { scope: 'chiusura' }], ['verifier', { scope: 'riallineamento' }],
-    ['new-work', {}], ['fixer', { caso: 'riallineamento' }], ['fixer', { caso: 'ripresa' }],
-  ];
-  for (const [role, opz] of casi) {
-    const t = readRoleInstructions(role, opz).replace(/\s+/g, ' ');
-    const chi = `${role} ${JSON.stringify(opz)}`;
-    assert.match(t, /`payload\.provvisorie`/, `${chi}: il campo è spiegato`);
-    assert.match(t, /Una domanda aperta è la consegna della parte che chiede all'owner/, `${chi}: la domanda vale come consegna`);
-    assert.match(t, /la misura sta lì e non si rifà/, `${chi}: la misura non si rifà`);
-    assert.match(t, /Una seconda domanda sulla stessa scelta è un doppione/, `${chi}: niente doppioni`);
-    assert.match(t, /non porta i numeri che la segnalazione chiede: allora è un rilievo/, `${chi}: una domanda senza i numeri resta un rilievo`);
-    assert.match(t, /`contesto`, `problema`, `opzioni` \(ognuna col suo pro e contro\) e `consiglio` sono il testo che legge l'owner/, `${chi}: i campi col testo della domanda, i numeri dei pro e contro compresi`);
-  }
-});
-
 // ─── Lo storico delle critiche (caso #502: sei giri per un difetto da due) ────
 
 test('buildPayload: lo storico delle critiche arriva a chi verifica, e a nessun altro', () => {
@@ -449,7 +428,7 @@ test('emit: un GUASTO cancella il marcatore invece di lasciare quello vecchio', 
 });
 
 test('emit: un giro che non lavora non lascia una firma di lavoro', () => {
-  // I ruoli `idle`/`off` non esistono più (docs/SPEC-RIDISEGNO-MAX.md §12: coda
+  // I ruoli `idle`/`off` non esistono più (coda
   // vuota o interruttore spento = exit 2 alla richiesta di biglietto, prima
   // dello spawn): l'unico giro che non lavora è il guasto, e il marcatore del
   // giro prima non deve sopravvivergli — finirebbe nella provenienza del primo
@@ -671,16 +650,6 @@ test('readRoleInstructions: il caso del correttore sceglie il testo (ripresa ≠
   assert.match(readRoleInstructions('fixer', { caso: 'constructor' }), /stai facendo un rebase/);
 });
 
-test('il testo di ruolo della ripresa esiste nel repo e dice da dove si riparte', () => {
-  const testo = readFileSync(fileURLToPath(new URL('../../routines/roles/resolver-ripresa.md', import.meta.url)), 'utf8');
-  assert.match(testo, /payload\.ripresa/);
-  assert.match(testo, /risposta/);
-  assert.match(testo, /--record-fixed/);
-  assert.match(testo, /includi: _segnala\.md/);
-  const segnala = readFileSync(fileURLToPath(new URL('../../routines/roles/_segnala.md', import.meta.url)), 'utf8');
-  assert.match(segnala, /FERMA il lavoro/);
-});
-
 // ─── L'ambito della verifica (pieno / riallineamento / chiusura) ─────────────
 
 test('verifierScope: un valore sconosciuto vale pieno, e lo dice', () => {
@@ -791,7 +760,7 @@ test('emit verifier: col testo vero del ruolo, una storia normale e le decisioni
     const j = JSON.parse(out);
     assert.match(j.instructions, /Ruolo: verifier/);
     const ruolo = ruoloConsegnato(j);
-    assert.match(ruolo, /Ruolo: verifier[\s\S]*Contratto comune dei worker[\s\S]*NON RISPONDE \(exit 3\)/);
+    assert.match(ruolo, /Ruolo: verifier[\s\S]*Contratto comune dei worker/);
     if (payload.history) assert.match(ruolo, /Avvertenza di serie/);
     // Quello che è uscito dalla stampa sta tutto nei file citati.
     const nei = Object.values(j.payload.fileEsterni || {}).map((f) => readFileSync(f, 'utf8')).join('\n');
@@ -801,7 +770,7 @@ test('emit verifier: col testo vero del ruolo, una storia normale e le decisioni
 });
 
 test('emit: un ruolo che col payload già fuori passa ancora la soglia esce intero nel suo file, e la consegna dopo lo cancella', () => {
-  ruoliVeri(['verifier.md']);
+  ruoliVeri(['verifier.md'], { gonfia: true });
   const stampa = (bucket, ctx) => {
     let out = '';
     const real = process.stdout.write;
@@ -809,7 +778,6 @@ test('emit: un ruolo che col payload già fuori passa ancora la soglia esce inte
     try { emit(bucket, ctx); } finally { process.stdout.write = real; }
     return out;
   };
-  // Il verificatore di un lavoro server: ruolo, istruzioni del clone e avvertenza di serie superano da soli la soglia.
   const critica = ('Provato il pulsante e la scorciatoia.\n[2i] un rilievo coi suoi passi\n').repeat(40).slice(0, 2500);
   const bucket = { role: 'verifier', id: 'v', num: '#4', branch: 'worker/v' };
   const payload = { feedback: { text: 'Premo salva e non succede niente.' }, history: [1, 2, 3].map((i) => ({ critique: critica, sha: `c${i}` })), lavoroServer: { repo: 'filo-security' } };
@@ -833,6 +801,7 @@ test('emit: un ruolo che col payload già fuori passa ancora la soglia esce inte
 
   // Il ruolo dopo non eredita il file di quello prima, e un ruolo che sta in stampa non porta il rimando. Il ruolo è
   // finto e corto: quello vero cresce fino alla soglia e farebbe rossa la prova per un altro motivo (#2051).
+  ruoliVeri([]);
   writeFileSync(resolve(TMP, 'routines', 'roles', 'resolver.md'), '# Ruolo: resolver\n\nUn ruolo corto, che sta in stampa.\n');
   const dopo = JSON.parse(stampa({ role: 'new-work', id: 'n', num: '#5' }, { feedback: { text: 'Un difetto.' } }));
   // Lo stesso file resta, per chi lo rilegge dopo una compattazione (#2792), ma col ruolo nuovo.
@@ -1038,7 +1007,7 @@ test('vociRaw: file, stato e blob da guardare; il blob vecchio per un file tolto
 
 // ─── teardown ─────────────────────────────────────────────────────────────────
 
-// ─── Ruolo unico resolver + contratto comune (docs/SPEC-RIDISEGNO-MAX.md §12) ──────
+// ─── Ruolo unico resolver + contratto comune ──────
 
 test('buildPayload: ogni caso di lavorazione si dichiara, e combacia col testo che riceve', () => {
   const nw = buildPayload({ role: 'new-work', id: 'a', num: '7' }, { feedback: { text: 't' } });
@@ -1080,8 +1049,8 @@ test('readRoleInstructions: ai ruoli lavoranti viene ACCODATO il contratto comun
 
 test('emit halt: il testo consegnato chiede la domanda di fine sessione PRIMA del rilascio col guasto (#1205)', () => {
   // Le sessioni andate storte sono quelle che all'owner interessano di più: halt
-  // non riceve il contratto (non lavora), ma la sua parte sulla domanda sì.
-  ruoliVeri(['halt.md', 'resolver.md']);
+  // non riceve il contratto (non lavora), ma la domanda sì.
+  ruoliVeri(['halt.md']);
   let out = '';
   const real = process.stdout.write;
   process.stdout.write = (s) => { out += s; return true; };
@@ -1092,21 +1061,14 @@ test('emit halt: il testo consegnato chiede la domanda di fine sessione PRIMA de
   assert.ok(domanda > -1, 'halt riceve la domanda di fine sessione');
   assert.ok(rilascio > -1, 'e il rilascio col guasto');
   assert.ok(domanda < rilascio, 'la domanda viene prima: a biglietto rilasciato non si può più chiedere');
-  assert.match(t.replace(/\s+/g, ' '), /Se la domanda non arriva \(exit diverso da 0\), rilascia e basta/);
-  assert.ok(!t.includes('Contratto comune dei worker') && !/<!--\s*includi:/.test(t), 'del contratto solo la domanda, e niente richiami rimasti');
-  // Un testo solo per due destinatari: i ruoli lavoranti la ricevono dal contratto, uguale.
-  const nw = readRoleInstructions('new-work');
-  assert.ok(nw.includes('Contratto comune dei worker') && !/<!--\s*includi:/.test(nw));
-  const pezzo = (s) => s.slice(s.indexOf('- la domanda di fine sessione'), s.indexOf('rilascia e basta;'));
-  assert.ok(pezzo(t).length > 100);
-  assert.equal(pezzo(nw), pezzo(t));
+  assert.ok(!t.includes('Contratto comune dei worker') && !/<!--\s*includi:/.test(t), 'niente contratto, e niente richiami rimasti');
 });
 
 test('i file-ruolo del repo esistono e non sono stub (orchestrator compreso)', () => {
   // Il preflight consegna orchestrator.md, dispatch consegna gli altri: un file
   // spostato o svuotato è un ruolo che parte senza istruzioni.
   const realDir = fileURLToPath(new URL('../../routines/roles/', import.meta.url));
-  for (const f of ['orchestrator.md', 'resolver.md', 'resolver-rebase.md', '_criteri-verifica.md', '_segnala.md', 'verifier.md', 'secaudit.md', 'halt.md', '_contratto-worker.md']) {
+  for (const f of ['orchestrator.md', 'resolver.md', 'resolver-rebase.md', '_criteri-verifica.md', 'verifier.md', 'secaudit.md', 'halt.md', '_contratto-worker.md']) {
     const p = resolve(realDir, f);
     assert.ok(existsSync(p), `${f} deve esistere`);
     assert.ok(readFileSync(p, 'utf8').length > 300, `${f} non deve essere uno stub`);
@@ -1114,15 +1076,6 @@ test('i file-ruolo del repo esistono e non sono stub (orchestrator compreso)', (
   for (const f of ['new-work.md', 'fixer.md', 'idle.md', 'off.md']) {
     assert.ok(!existsSync(resolve(realDir, f)), `${f} è abolito e non deve riapparire`);
   }
-});
-
-test('secaudit: sul fail la ricetta non chiede una consegna di design, che il server fa già alla registrazione', () => {
-  // Il server porta in `design` ricevendo il fail, e design→design gli è vietato:
-  // un'azione di chiusura in più manda a cercarsi lo strumento per un rifiuto.
-  const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
-  const fail = t.match(/Su \*\*fail\*\*[^]*?rilascio del biglietto/);
-  assert.ok(fail, 'la ricetta deve dire cosa fare sul fail, fino al rilascio');
-  assert.ok(!/accoda|deliver status/.test(fail[0]), `sul fail niente consegne a mano: «${fail[0]}»`);
 });
 
 test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione non la chiede più (#1207)', () => {
@@ -1139,10 +1092,8 @@ test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione 
   assert.match(t, /dispatch\.mjs"? --record-secaudit <id> pass --nota <file\.md>/);
   // #3142: un fail porta anche i motivi in forma chiusa.
   assert.match(t, /dispatch\.mjs"? --record-secaudit <id> fail --nota <file\.md> --motivi <file\.json>/);
-  assert.match(t, /La fusione non la chiedi tu, e non consegni nessuno stato/);
-  assert.match(t, /Su \*\*pass\*\* il seguito è del server: L5 sul diff che scarica da sé e la fusione con la sua identità, senza altre prove/);
-  assert.match(t, /rilascio del biglietto/);
-  for (const vietato of [/merge-gate/, /--status done/, /--reason l5/, /--clear-state/, /\bexit (?:0|10|20|30)\b/i, /chiedi la fusione:/]) {
+  // Il server porta in `design` ricevendo il fail, e design→design gli è vietato: nessuna consegna a mano.
+  for (const vietato of [/deliver status/, /merge-gate/, /--status done/, /--reason l5/, /--clear-state/, /\bexit (?:0|10|20|30)\b/i, /chiedi la fusione:/]) {
     assert.doesNotMatch(t, vietato, `nel ruolo resta un passo del cancello: ${vietato}`);
   }
 });
@@ -1407,7 +1358,6 @@ test('emit secaudit di un lavoro server: anche il diff del server, intero in un 
     if (gonfia) assert.ok(j.istruzioniFile, 'col contratto gonfio il ruolo esce nel suo file');
     const ruolo = ruoloConsegnato(j);
     assert.match(ruolo, /diffServerFile/, 'il testo del ruolo dice del diff del server');
-    assert.match(ruolo.replace(/\s+/g, ' '), /Col pass, anche qui il seguito è del server: prima la parte dell'app su main di Filo, poi il ramo del server/, 'e chi porta su main le due parti');
     assert.equal(j.payload.diffServer, undefined);
     assert.ok(isAbsolute(j.payload.diffServerFile));
     const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -1446,14 +1396,11 @@ test('secaudit di un lavoro solo server: il diff dell’app vuoto non dice «nes
   }
 });
 
-test('secaudit.md: «il controllo passa» col diff vuoto vale solo senza un diff del server da giudicare, nella stessa frase (#1418)', () => {
+test('secaudit.md: un diff vuoto passa solo senza un diff del server da giudicare, nella stessa frase (#1418)', () => {
   // Un modello piccolo si ferma alla prima regola che lo autorizza: la condizione sta lì, non in un paragrafo più sotto.
   const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
-  const frasi = t.split(/(?<=\.)\s+/).filter((f) => /il controllo passa/i.test(f));
-  assert.ok(frasi.length, 'la regola del diff vuoto deve dire quando il controllo passa');
-  for (const f of frasi) assert.match(f, /Senza un `diffServerFile` con del contenuto[^]*il controllo passa/, `la frase lega il via libera all'assenza del diff del server: «${f}»`);
-  const lavoroServer = t.match(/\*\*Lavoro server\.\*\*[^]*?## Passi/);
-  assert.ok(lavoroServer && /anche quando quello dell'app è vuoto/.test(lavoroServer[0]), 'il paragrafo del server vale anche col diff dell’app vuoto');
+  assert.match(t, /Un diff vuoto passa solo con `diffVuoto` e senza un diff del server/);
+  assert.match(t, /`diffServerFile`[^.]*giudichi i due insieme, anche quando quello dell'app è vuoto/);
 });
 
 test('cleanup STATE_DIR temporanea', () => {

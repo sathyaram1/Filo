@@ -19,6 +19,7 @@
   <script src="filo://shared/iconeMoto.js"></script>
   <script src="filo://shared/chatErrors.js"></script>
   <script src="filo://shared/filoMarkdown.js"></script>
+  <script src="filo://shared/indirizziIp.js"></script>
   <script src="filo://shared/urlNav.js"></script>
   <script src="filo://shared/formeAppunti.js"></script>
   <script src="filo://shared/azioniMessaggio.js"></script>
@@ -95,7 +96,7 @@
       display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; border: 0; background: transparent; cursor: pointer;
       padding: 6px 8px; border-radius: 7px;
     }
-    .cp-opzione:hover, .cp-opzione:focus-visible, .cp-opzione.cp-attiva { background: var(--sn-hover); outline: none; }
+    .cp-opzione:hover, .cp-opzione:focus-visible { background: var(--sn-hover); outline: none; }
     .cp-opzione-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cp-opzione-coda { flex: 0 0 auto; font-size: 12px; color: var(--sn-muted); }
     .cp-opzione[aria-checked="true"] .cp-opzione-nome::before { content: '✓ '; color: var(--sn-accent); }

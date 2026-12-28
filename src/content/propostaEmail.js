@@ -1,15 +1,15 @@
-// L'email dell'account proposta nei campi di accesso dei siti (#1124): qui solo il campo, le sue misure e il riempimento.
-// Se e dove proporla lo decide il main, che la disegna sopra la scheda: l'email arriva qui solo dopo la scelta.
+// La proposta sotto un campo di un sito (email dell'account #1124, dati salvati #1762): qui solo il campo, le sue misure e
+// il riempimento. Cosa e dove proporre lo decide il main, che la disegna sopra la scheda: il valore arriva solo dopo la scelta.
 // Regole: patterns/una-conferma-su-un-sito-sta-fuori-dal-suo-documento.md
 
 (function (global) {
   'use strict';
   if (global.SN_PROPOSTA_EMAIL) return;
   if (!/^https?:$/.test(location.protocol)) return;
-  const C = global.SN_CAMPO_ACCESSO;
+  const M = global.SN_CAMPI_MODULO;
   const chrome = global.chrome;
   const V = global.SN_CAMPO_COPERTO;
-  if (!C || !V || !chrome || !chrome.runtime) return;
+  if (!M || !V || !chrome || !chrome.runtime) return;
 
   const MSG = (global.SN_MSG && global.SN_MSG.MSG) || {};
   const T = MSG.PROPOSTA_EMAIL || 'proposta_email';
@@ -23,6 +23,7 @@
   const ALTO_MIN = 10;
   // Un fuoco nato da un clic dell'utente sul campo poco prima non l'ha deciso la pagina.
   const GESTO_MS = 1500;
+  const TIENE_MS = 250;
 
   // Per campo: la sua chiave (stabile finché il nodo vive) e l'ultimo valore scritto dall'utente stesso.
   const perCampo = new WeakMap();
@@ -58,9 +59,13 @@
     return e.target;
   }
 
-  function idoneo(el) {
-    if (!el || el.nodeType !== 1 || String(el.tagName).toLowerCase() !== 'input') return false;
-    return C.chiedeAccesso(C.trattiDi(el), location.hostname);
+  // Una tendina ha già il suo elenco: la proposta ci va solo se la catena dopo una scelta ci porta il fuoco.
+  let passaggio = null;
+  // Il tipo del campo se qui si propone qualcosa. Una password nuova non è fra quelle salvate.
+  function tipoDi(el) {
+    if (!el || (String(el.tagName).toLowerCase() === 'select' && passaggio !== el)) return '';
+    const t = M.tipo(el);
+    return t === 'nuova-password' ? '' : t;
   }
 
   // L'ultimo clic e l'ultimo tasto veri in questo documento, col percorso: dicono se il fuoco a un campo l'ha dato
@@ -86,7 +91,7 @@
     if (!e.isTrusted) return;
     gesto = { t: performance.now(), p: percorso(e), x: e.clientX, y: e.clientY };
     const c = corrente;
-    if (c && attivo() === c.el && nelCampo(gesto, c.el)) { c.cliccato = true; c.muto = false; invia('clic'); }
+    if (c && attivo() === c.el && nelCampo(gesto, c.el)) { c.cliccato = true; c.portato = false; c.muto = false; invia('clic'); }
   }
 
   function battuto(e) {
@@ -165,12 +170,13 @@
 
   // Il campo in px CSS della scheda (o del suo riquadro di un'altra origine, `ancora`); { w: 0 } se non si vede.
   // Si misura solo un campo che l'utente ha cliccato: un nodo sopra che prende i clic non serve cercarlo, un velo che li
-  // lascia passare sì, perché il clic l'ha attraversato.
-  function rettangolo(el) {
+  // lascia passare sì, perché il clic l'ha attraversato. Dove il fuoco l'ha portato Filo (`portato`) il clic manca, e si
+  // cercano tutti e due.
+  function rettangolo(el, { portato = false } = {}) {
     let r;
     try { r = el.getBoundingClientRect(); } catch (_) { return null; }
-    if (tenue(el, r) || V.spoglio(el)
-      || V.velato(el, r, window, ...PUNTI_CAMPO, { dubbio: false })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
+    if (tenue(el, r) || V.spoglio(el) || (portato && !scoperto(el, r, window, ...PUNTI_CAMPO))
+      || V.velato(el, r, window, ...PUNTI_CAMPO, { dubbio: portato })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
     const p = risali(r, window);
     if (!p) return null;
     if (p.fuori) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
@@ -186,44 +192,51 @@
   function invia(motivo) {
     const c = corrente;
     if (!c || c.muto) return;
-    const r = c.cliccato ? rettangolo(c.el) : { x: 0, y: 0, w: 0, h: 0, ancora: null };
+    const r = c.cliccato ? rettangolo(c.el, c) : { x: 0, y: 0, w: 0, h: 0, ancora: null };
     if (!r) { c.muto = true; return; }
-    const valore = String(c.el.value || '');
-    const digitato = valore === c.dati.digitato;
-    const firma = [r.x, r.y, r.w, r.h].map((n) => Math.round(n)).join(',') + `|${global.devicePixelRatio}|${digitato}|${valore}|${!!r.ancora}`;
+    // Di una password e di una tendina parte solo se c'è già qualcosa, mai cosa.
+    const password = c.tipo === 'password';
+    const muto = password || String(c.el.tagName).toLowerCase() === 'select';
+    // Chiesta dal tasto destro, vale anche a campo pieno: la scelta prende il posto di quello che c'è.
+    const valore = muto || c.chiesta ? '' : String(c.el.value || '');
+    const pieno = muto && !c.chiesta && !M.vuoto(c.el);
+    const digitato = !muto && valore === c.dati.digitato;
+    const firma = [r.x, r.y, r.w, r.h].map((n) => Math.round(n)).join(',') + `|${global.devicePixelRatio}|${digitato}|${valore}|${pieno}|${!!r.ancora}`;
     if (motivo === 'posto' && firma === c.firma) return;
     c.firma = firma;
     if (r.ancora) segnaAncora(r.ancora, c.ancora);
     send({
-      type: T, fase: 'campo', campo: c.dati.campo, motivo, x: r.x, y: r.y, w: r.w, h: r.h, valore, digitato,
-      ancora: r.ancora ? c.ancora : '',
+      type: T, fase: 'campo', campo: c.dati.campo, motivo, x: r.x, y: r.y, w: r.w, h: r.h, valore, digitato, pieno,
+      tipo: c.tipo, forma: M.forma(c.el, c.tipo), utente: password ? M.utenteDi(c.el) : '', ancora: r.ancora ? c.ancora : '',
     }, (res) => {
       if (res && res.segui === false && corrente === c) c.muto = true;
     });
   }
 
+  let riempiendo = false;
   function suInput(e) {
     const c = corrente;
-    if (!c || bersaglio(e) !== c.el) return;
+    if (!c || riempiendo || bersaglio(e) !== c.el) return;
     const suo = e.isTrusted && recente(battuta) && battuta.p.includes(c.el);
     if (suo) c.dati.digitato = String(c.el.value || '');
+    if (e.isTrusted) c.chiesta = false;
     invia(suo ? 'scrive' : 'input');
   }
 
   function passo() {
     const c = corrente;
     if (!c) return;
-    if (!c.el.isConnected || attivo() !== c.el || !idoneo(c.el)) { chiudi(); return; }
+    if (!c.el.isConnected || attivo() !== c.el || tipoDi(c.el) !== c.tipo) { chiudi(); return; }
     invia('posto');
   }
 
-  function inizia(el) {
+  function inizia(el, tipo) {
     let dati = perCampo.get(el);
     if (!dati) { dati = { campo: chiave(), digitato: '' }; perCampo.set(el, dati); }
     const ripreso = sospeso && sospeso.el === el ? sospeso : null;
     const cliccato = !!ripreso || (recente(gesto) && nelCampo(gesto, el));
     // Col segno di prima il main sa già dov'è il riquadro: con uno nuovo la proposta sparirebbe un attimo sotto il dito.
-    corrente = { el, dati, firma: '', muto: false, cliccato, ancora: ripreso ? ripreso.ancora : chiave(), timer: setInterval(passo, PASSO_MS) };
+    corrente = { el, tipo, dati, firma: '', muto: false, cliccato, portato: !!ripreso && !!ripreso.portato, ancora: ripreso ? ripreso.ancora : chiave(), timer: setInterval(passo, PASSO_MS) };
     el.addEventListener('input', suInput, true);
   }
 
@@ -243,23 +256,38 @@
     if (attivo() !== el) return;
     if (corrente && corrente.el === el) { corrente.muto = false; invia(motivo); return; }
     if (corrente) chiudi();
-    if (idoneo(el)) { inizia(el); invia(motivo); }
+    const tipo = tipoDi(el);
+    if (passaggio !== el) passaggio = null;
+    if (tipo) { inizia(el, tipo); invia(motivo); }
     sospeso = null;
   }
 
-  // Valore, `input` vero (execCommand: lo vedono i framework come una battitura) e `change`.
-  function riempi(el, email) {
-    try { el.focus({ preventScroll: true }); } catch (_) {}
-    try { el.select(); } catch (_) {}
+  // Nel solo campo scelto; poi il fuoco va al prossimo che la stessa voce sa riempire, dove l'utente sceglie di nuovo.
+  function riempi(s, valori, poi) {
+    const come = { esatto: s.tipo === 'password' };
+    // Chi ha scelto crede che il campo sia a posto: se il sito non prende il valore, subito o un attimo dopo, si dice.
+    const rifiutata = () => send({ type: T, fase: 'rifiutata', campo: s.dati.campo, tendina: String(s.el.tagName).toLowerCase() === 'select' });
     let ok = false;
-    try { ok = el.ownerDocument.execCommand('insertText', false, email); } catch (_) { ok = false; }
-    if (!ok || el.value !== email) {
-      try {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, email);
-        el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText', data: email }));
-      } catch (_) { return; }
-    }
-    el.dispatchEvent(new Event('change', { bubbles: true }));
+    riempiendo = true;
+    try { ok = M.scrivi(s.el, valori, come); } finally { riempiendo = false; }
+    s.dati.digitato = String(s.el.value || '');
+    s.chiesta = false;
+    if (!ok) { rifiutata(); return; }
+    let toccato = false;
+    const tocca = (e) => { if (e.isTrusted) toccato = true; };
+    s.el.addEventListener('input', tocca, true);
+    setTimeout(() => {
+      s.el.removeEventListener('input', tocca, true);
+      if (!toccato && s.el.isConnected && M.siVede(s.el) && !M.scritto(s.el, valori, come)) rifiutata();
+    }, TIENE_MS);
+    try { global.SN_CREDENZIALI && global.SN_CREDENZIALI.riempito(s.el); } catch (_) {}
+    const dopo = poi.length ? M.prossimo(s.el, poi) : null;
+    if (!dopo) return;
+    passaggio = dopo;
+    // Il campo dopo vale come cliccato: il fuoco ce lo porta la scelta dell'utente, non la pagina. Solo per questo fuoco.
+    sospeso = { el: dopo, portato: true, ancora: chiave() };
+    try { dopo.focus(); } catch (_) {}
+    if (attivo() !== dopo) sospeso = null;
   }
 
   window.addEventListener('pointerdown', premuto, true);
@@ -341,12 +369,20 @@
   }
 
   chrome.runtime.onMessage.addListener((m) => {
-    if (!m || m.type !== T_RIEMPI || typeof m.email !== 'string' || !m.email) return;
+    if (!m || m.type !== T_RIEMPI || !Array.isArray(m.valori) || typeof m.valori[0] !== 'string' || !m.valori[0]) return;
     const s = [corrente, ultimo].find((x) => x && x.dati.campo === m.campo);
     if (!s || !s.el.isConnected) return;
-    riempi(s.el, m.email);
-    s.dati.digitato = String(s.el.value || '');
+    riempi(s, m.valori, Array.isArray(m.poi) ? m.poi : []);
   });
+
+  // Il tasto destro sul campo: la proposta torna anche dopo Esc.
+  function apri(el) {
+    if (attivo() !== el) { try { el.focus({ preventScroll: true }); } catch (_) {} }
+    if (!corrente || corrente.el !== el) entra(el, 'clic');
+    if (!corrente || corrente.el !== el) return;
+    Object.assign(corrente, { cliccato: true, portato: false, chiesta: true, muto: false });
+    invia('clic');
+  }
 
   // Nei riquadri il content script arriva al primo gesto, a campo già preso; nella pagina, dopo un autofocus.
   try {
@@ -357,5 +393,5 @@
   } catch (_) {}
 
   // `segno`: il page-preload ci passa quello arrivato prima che Filo fosse montato in questo riquadro.
-  global.SN_PROPOSTA_EMAIL = { segno: riceviSegno, _test: { idoneo, rettangolo, corrente: () => (corrente ? corrente.dati.campo : null) } };
+  global.SN_PROPOSTA_EMAIL = { segno: riceviSegno, apri, tipoDi, _test: { rettangolo, corrente: () => (corrente ? corrente.dati.campo : null) } };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

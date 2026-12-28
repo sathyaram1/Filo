@@ -34,6 +34,7 @@
     predefiniti: { type: 'DEFAULTS_GET' },
     supporto: { type: 'SUPPORT_MODELS_GET' },
     chiusura: { type: 'ROUTINE_CHIUSURA_GET' },
+    versioni: { type: 'VERSIONI_RITIRATE_GET' },
   });
 
   // ── Costruttori ─────────────────────────────────────────────────────────────
@@ -84,7 +85,6 @@
   }
 
   function bilanci() {
-    const T = global.SN_FB_TRANSITIONS.TRE_ATTESA;
     const num = (k, nome, min, max, aiuto, resto = {}) => ({
       gruppo: 'bilanci', sezione: 'automation', campo: k, chiave: k, nome, tipo: 'num', intero: true, unita: '', min, max, aiuto,
       ...campo('AUTOMATION_CAPS_SET', k, resto),
@@ -105,8 +105,6 @@
           // Il salvataggio arrotonda al centesimo: detto prima, non dopo il sì.
           valida: (x) => (Math.abs(x * 100 - Math.round(x * 100)) < 1e-6 ? { ok: true } : { ok: false, testo: 'Soglia Google: al massimo due decimali' }),
         }),
-      num('treAttesaMinuti','Attesa di una 3, minuti', T.min, T.max, 'Quanto una priorità 3 aspetta che il manutentore la metta nell\'ordine, poi parte da sola.',
-        { unita: 'minuti', vuoto: `di partenza (${T.minuti} minuti)`, vuotoSulFilo: false }),
       {
         gruppo: 'bilanci', sezione: 'automation', campo: 'fixInstructions', chiave: 'fixInstructions', nome: 'Istruzioni per chi corregge', tipo: 'testo', max: A().FIX_INSTRUCTIONS_MAX,
         // È un ordine agli agenti che scrivono il codice di Filo: chi lo cambia lo deve voler fare.
@@ -241,7 +239,7 @@
   function voci() {
     if (!elenco) {
       elenco = Object.freeze([
-        ...utenti(), ...interruttoriDellAutomazione(), ...sessioni(), ...bilanci(), ...classi(), ...fasi(), ...giudici(), ...crediti(), ...inPausa(),
+        ...utenti(), ...interruttoriDellAutomazione(), ...sessioni(), ...bilanci(), ...classi(), ...fasi(), ...giudici(), ...crediti(), ...inPausa(), global.SN_VERSIONI_RITIRATE.voce(),
         ...global.SN_IMPOSTAZIONI_GESTIONE_MODELLI.voci(),
       ].map((v) => Object.freeze(v)));
     }

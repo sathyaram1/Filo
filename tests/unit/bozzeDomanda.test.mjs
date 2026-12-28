@@ -1,10 +1,10 @@
-// Le bozze nelle domande per l'owner (#2124): la forma che passa dalla validazione, il caricamento prima della consegna,
-// la riscrittura dello smistamento che le nomina per numero, e la regola nel testo dei ruoli.
+// Le bozze nelle domande per l'owner (#2124): la forma che passa dalla validazione, il caricamento prima della consegna
+// e la riscrittura dello smistamento che le nomina per numero.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import '../../src/shared/feedbackAttese.js';
 import '../../src/shared/domande.js';
@@ -125,13 +125,4 @@ test('nel terminale la bozza si dice, senza stampare il link che la apre', () =>
   const t = formattaDomanda({ id: 'D-1', ...domanda([link(1)]) });
   assert.equal(t.match(/Bozza: ha una schermata/g).length, 1);
   assert.doesNotMatch(t, /firebasestorage|token=/);
-});
-
-test('la regola: solo le scelte visive, ogni opzione con la schermata fatta con test:shoot, in un posto solo', () => {
-  const piatto = (f) => readFileSync(join(RADICE, 'routines', 'roles', f), 'utf8').replace(/\s+/g, ' ');
-  const regola = piatto('_domanda-per-owner.md');
-  assert.match(regola, /Ogni opzione porta la schermata della sua bozza, in `"bozza": "<percorso \.png>"`/);
-  assert.match(regola, /npm run test:shoot -- --out/);
-  assert.match(regola, /Le altre domande non portano bozze\./);
-  assert.match(piatto('smistamento.md'), /`"bozza": <numero da 1>` dell'opzione di partenza/);
 });

@@ -2,8 +2,8 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-**Regola.** Ogni azione sta in `src/shared/actionLevels.js` con costo, campo e `describe()`. Se legge dichiara la
-`fonte`, se manda fuori dichiara l'`uscita`.
+**Regola.** Ogni azione sta nel pezzo della sua area (`src/shared/actionLevels<Area>.js`, uniti da `actionLevels.js`) con
+costo, campo e `describe()`. Se legge dichiara la `fonte`, se manda fuori dichiara l'`uscita`.
 
 - Il livello guarda l'effetto, non il nome del comando o del flag. Una parola nel testo può alzarlo, mai abbassarlo.
 - Un comando che cancella vale 4; battuto a mano nella home o nell'Esegui dell'Editor (`ctx.aMano`, che passa solo il

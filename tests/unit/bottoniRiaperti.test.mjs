@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { sorgenteHome } from '../helpers/home.mjs';
+import { sorgenteDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 import { homedir } from 'node:os';
 
 const require = createRequire(import.meta.url);
@@ -200,6 +201,22 @@ test('una conferma rimasta da dare porta con sé l\'elenco mostrato dal popup, e
   assert.doesNotMatch(porte, /action\._proposte/, 'l\'elenco dei campi vive in esitoAzione.js');
 });
 
+// #1762 — gli appunti mostrati prima dell'OK possono essere una password appena copiata: su disco non ci vanno.
+test('un incolla da confermare si salva senza il testo degli appunti, e riaperto non ridà il bottone', () => {
+  const incolla = (appunti) => ({
+    type: 'USA_COMPUTER', gesto: 'tasto', tasto: 'v', modificatori: ['ctrl'], _executed: false,
+    _altraApp: { gesto: 'tasto', controllo: 'e1', ruolo: 'campo', nome: 'Chiave', applicazione: 'Gioco', livello: 3, motivo: 'tasto:incolla', appunti },
+    _confirm: { level: 3, text: `Incollare nel campo Chiave questo testo:\n${appunti || ''}`, parts: ['Incollare nel campo Chiave questo testo:\n', { citazione: appunti || '', nuda: true }] },
+  });
+  for (const a of [incolla('gattonero'), { ...incolla('gattonero'), _rifiutata: true }]) {
+    const v = salvata(a);
+    assert.doesNotMatch(JSON.stringify(v), /gattonero/);
+    assert.equal(E.azioneRiaperta(v), null);
+    assert.match(v.riga, /Incollare nel campo Chiave/, 'resta la riga');
+  }
+  assert.ok(E.azioneRiaperta(salvata(incolla(null))), 'senza un testo da nascondere il bottone torna');
+});
+
 test('il pannello ancora da confermare ha la stessa riga in diretta e riaperta', () => {
   for (const a of [
     { type: 'CANCELLA_ARCHIVIO', query: 'vecchie ricette', _executed: false, _domanda: 'chiede' },
@@ -239,15 +256,16 @@ test('un no al pannello del riordino dice la domanda anche nella home, come la c
   const perModello = E.perModello([noNellaHome]);
   assert.ok(perModello.includes(E.rigaDelNo(nelMain.riga)), 'la ripresa ha la domanda, non il nome interno');
   assert.doesNotMatch(perModello, /PULISCI_TAB/);
-  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const src = sorgenteDelleAttivita();
   const corpo = src.slice(src.indexOf('function pannelloSenzaEsito('), src.indexOf('\n  }\n', src.indexOf('function pannelloSenzaEsito(')));
+  assert.match(corpo, /E\.domandaDi\(a\)/, 'il corpo che si guarda è quello del pannello');
   assert.doesNotMatch(corpo, /_confirm: null/, 'senza la domanda del popup la home non sa dire cosa chiedeva');
 });
 
 // #2794.2 — il no al bottone e quello al pannello passano dagli stessi passi (voce, conversazione salvata, diario,
 // ripresa): corretto uno, è corretto anche l'altro.
 test('sentinella: il no al bottone e il no al pannello si scrivono da una strada sola', () => {
-  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const src = sorgenteDelleAttivita();
   const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
   const conferma = corpo('runConfirm');
   const noAlBottone = conferma.slice(conferma.indexOf('if (!ok)'), conferma.indexOf('return;', conferma.indexOf('if (!ok)')));
@@ -349,8 +367,8 @@ test('un no dell\'utente si riconosce in un posto solo: ripresa, testo per il mo
   assert.match(E.rigaDellaVoce(regola).testo, new RegExp(`^${RA.NO_LABELS.DIMENTICA}`));
   const esito = readFileSync(join(ROOT, 'src', 'shared', 'esitoAzione.js'), 'utf8');
   assert.equal((esito.match(/=== MOTIVO_NO/g) || []).length, 1, 'il confronto col motivo del no sta solo in soloNo');
-  for (const f of ['dashboard-attivita.js', 'dashboard.js']) {
-    assert.doesNotMatch(f === 'dashboard.js' ? sorgenteHome() : readFileSync(join(ROOT, 'src', 'pages', 'dashboard', f), 'utf8'), /=== E\.MOTIVO_NO|MOTIVO_NO\s*===/, `${f} chiede a SN_ESITO.soloNo`);
+  for (const [f, testo] of [['dashboard-attivita*.js', sorgenteDelleAttivita()], ['dashboard.js', sorgenteHome()]]) {
+    assert.doesNotMatch(testo, /=== E\.MOTIVO_NO|MOTIVO_NO\s*===/, `${f} chiede a SN_ESITO.soloNo`);
   }
 });
 
@@ -390,7 +408,7 @@ test('riaperto, il bottone ridà al calendario lo stesso evento della proposta, 
 });
 
 test('sentinella: la home sceglie i bottoni in diretta e riaperti con le stesse regole', () => {
-  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const src = sorgenteDelleAttivita();
   const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
   assert.match(corpo('renderActions'), /RA\.rigaEBottoneInsieme\(a\)/);
   assert.match(corpo('renderActions'), /RA\.nienteDaCliccare\(a\)/);

@@ -196,15 +196,18 @@
   }
 
   // ── La riga del mattino ──────────────────────────────────────────────────────
-  // Voci: { id, k: 'fatta' | 'proposta', testo, fonte, perche, argomento, titolo, cambi?, azione?, stato? }.
+  // Voci: { id, k: 'fatta' | 'proposta', testo, fonte, perche, argomento, titolo, cambi?, azione?, stato? }. Quelle dei compiti
+  // ricorrenti sono k 'trovato' con { compito, risultato, fonte: indirizzo, data?, quanti?, chiesto? }.
   function quando(ts) {
     const h = new Date(ts).getHours();
     return h >= 20 || h < INIZIO_GIORNO + 2 ? 'Stanotte' : 'Mentre non c’eri';
   }
   // `frasi`: come ogni argomento dice quello che ha fatto («imparato # parole da cercare»). '' se non c'è niente da dire.
   function titoloRiga(r, frasi = {}) {
-    const voci = (r && Array.isArray(r.voci) ? r.voci : []).filter((v) => v && (v.k === 'fatta' || v.k === 'proposta'));
-    if (!voci.length) return r && r.crediti ? 'Filo non ha riletto la giornata: i crediti sono finiti' : '';
+    const tutte = (r && Array.isArray(r.voci) ? r.voci : []).filter(Boolean);
+    const voci = tutte.filter((v) => v.k === 'fatta' || v.k === 'proposta');
+    const trovate = tutte.filter((v) => v.k === 'trovato');
+    if (!voci.length && !trovate.length) return r && r.crediti ? 'Filo non ha riletto la giornata: hai raggiunto il limite' : '';
     const fatte = voci.filter((v) => v.k === 'fatta' || v.stato === 'fatta');
     const proposte = voci.length - fatte.length;
     const parti = [];
@@ -215,8 +218,10 @@
       parti.push(una ? (n === 1 || !tante ? una : tante).replace('#', String(n)) : (n === 1 ? 'fatto una cosa' : `fatto ${n} cose`));
     }
     if (proposte) parti.push(proposte === 1 ? 'preparato una proposta' : `preparato ${proposte} proposte`);
+    if (trovate.length) parti.push(...global.SN_COMPITI_RICORRENTI.fraseTrovati(trovate));
     const frase = parti.length > 1 ? `${parti.slice(0, -1).join(', ')} e ${parti[parti.length - 1]}` : parti[0];
-    return `${quando(r.ts)} Filo ha ${frase}`;
+    // Un giro chiesto a mano l'utente l'ha visto partire: «stanotte» sarebbe falso.
+    return `${tutte.every((v) => v.chiesto) ? '' : `${quando(r.ts)} `}Filo ha ${frase}`;
   }
 
   global.SN_RIFLESSIONE = {

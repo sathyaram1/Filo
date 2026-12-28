@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, readFileSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SPAZIO, ORFANA_DOPO_MS, PREFISSO_CORSA, cartellaTemporanea, togliCartelleOrfane } from '../helpers/percorsi.mjs';
 import { aspettaChe } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PERCORSI = pathToFileURL(join(RADICE, 'tests', 'helpers', 'percorsi.mjs')).href;
@@ -76,7 +77,7 @@ test('le cartelle di un test rosso se ne vanno quando finisce il suo file', () =
 
 test('le cartelle di un processo ucciso restano finché sono giovani, e la corsa del giorno dopo le toglie', async () => {
   const b = banco();
-  const figlio = spawn(process.execPath, ['--input-type=module', '-e', `${crea(b.rapporto)}setInterval(() => {}, 1000);`],
+  const figlio = figlioDiProva(['--input-type=module', '-e', `${crea(b.rapporto)}setInterval(() => {}, 1000);`],
     { env: b.env, stdio: 'ignore' });
   const uscito = once(figlio, 'exit');
   try {
@@ -201,8 +202,8 @@ test('npm run test:unit interrotto lascia solo quello che la pulizia del giorno 
   mkdirSync(unit);
   writeFileSync(join(unit, 'appesa.test.mjs'), "import { test } from 'node:test';\nimport { writeFileSync } from 'node:fs';\n"
     + `test('appesa', () => { writeFileSync(${JSON.stringify(partita)}, String(process.pid)); return new Promise(() => setInterval(() => {}, 1000)); });\n`);
-  const figlio = spawn(process.execPath, [join(RADICE, 'scripts', 'run-unit-tests.mjs')],
-    { env: { ...b.env, FILO_UNIT_DIR: unit }, cwd: RADICE, stdio: 'ignore', detached: process.platform !== 'win32' });
+  const figlio = figlioDiProva([join(RADICE, 'scripts', 'run-unit-tests.mjs')],
+    { env: { ...b.env, FILO_UNIT_DIR: unit }, stdio: 'ignore', detached: process.platform !== 'win32' });
   const uscito = once(figlio, 'exit');
   try {
     // Si interrompe quando la corsa c'è davvero: la prova appesa è partita, quindi la temporanea della corsa esiste (#1063).

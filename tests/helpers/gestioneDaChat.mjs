@@ -25,7 +25,7 @@ export function caricaModuli() {
   for (const m of ['politicaModelli', 'constants', 'i18n', 'messages', 'modelCaps', 'modelUsage', 'profiloLeggero', 'modelChainEditor', 'pagineDelicate',
     'filoContesto', 'lunghezzaRisposte', 'corsiaVeloce', 'routineChiusura', 'vociImpostazioni', 'numeri', 'campoNumero', 'contenutoEsterno', 'timeFormat', 'storage', 'themeTokens',
     'tabColor', 'ttsVoices', 'filoMemory', 'preferences', 'autonomia', 'actionLevels', 'manopoleLimite', 'feedbackTransitions', 'routineSessioni',
-    'consegna', 'routineModelli', 'spesaGiudici', 'routineCrediti', 'feedbackAttese', 'manutentoreOrdine', 'cambi', 'filoEventi', 'impostazioniGestioneModelli', 'impostazioniGestione', 'capabilities']) {
+    'consegna', 'routineModelli', 'spesaGiudici', 'routineCrediti', 'feedbackAttese', 'manutentoreOrdine', 'cambi', 'filoEventi', 'impostazioniGestioneModelli', 'versioniRitirate', 'impostazioniGestione', 'capabilities']) {
     require(join(ROOT, 'src', 'shared', `${m}.js`));
   }
 }

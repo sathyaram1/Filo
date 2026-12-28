@@ -44,7 +44,7 @@ function crea({ messaggio = '', corsia = null, soloParole = false, signal = null
 
   // Prima di eseguire le azioni di un giro. Si aspetta solo se una di loro chiederebbe conferma per il perimetro.
   async function primaDi(compito, azioni) {
-    const fuori = () => compito && compito.contaminato && (azioni || []).some((a) => a && !P().verdetto(compito, a.type).dentro);
+    const fuori = () => compito && compito.contaminato && (azioni || []).some((a) => a && !P().verdetto(compito, a).dentro);
     await segnaPronte(compito);
     if (!fuori()) return;
     await Promise.all(voci.filter((v) => !v.letta && v.corsia).map(async (v) => dalla(compito, v, await entroIl(v.corsia, ATTESA_CORSIA_MS, null))));

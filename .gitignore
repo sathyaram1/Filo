@@ -111,6 +111,8 @@ android/**/.kotlin/
 android/**/local.properties
 android/**/.idea/
 android/**/*.iml
+# Le viste disegnate vanno in build/immagini; il plugin, lanciato da Android Studio, le metterebbe qui.
+android/app/src/screenshotTest*/reference/
 # Il lanciatore di Gradle, se Android Studio lo rimette: è un programma compilato, e nel repo non ne entrano.
 android/gradle/wrapper/gradle-wrapper.jar
 android/gradlew

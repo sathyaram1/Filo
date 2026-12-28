@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { fileDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/traduzioneDellaPagina.js');
@@ -127,7 +128,7 @@ test('«torna all\'originale» si legge in un posto solo, per la chat e per l\'A
     assert.equal(S.alOriginale(v), false, String(v));
     assert.equal(L.alOriginale({ originale: v }), false, String(v));
   }
-  for (const p of ['src/content/aiutoPagina.js', 'src/shared/actionLevels.js', 'src/main/services/azioni/naviga.js']) {
+  for (const p of ['src/content/aiutoPagina.js', ...fileDeiLivelli().map((n) => `src/shared/${n}`), 'src/main/services/azioni/naviga.js']) {
     assert.doesNotMatch(sorgente(p), /originale[^\n]*toLowerCase\(\)[^\n]*'true'/, `${p} rilegge il campo da sé`);
   }
   assert.match(sorgente('src/content/aiutoPagina.js'), /SN_TRADUZIONE_PAGINA[\s\S]*alOriginale\(page\.originale\)/);
@@ -140,5 +141,5 @@ test('il modulo delle risposte arriva prima dell\'Aiuto in ogni preload che lo c
     assert.ok(i > 0 && i < s.indexOf("'aiutoPagina.js'"), p);
   }
   const loader = sorgente('src/main/services/loader.js');
-  assert.ok(loader.indexOf('traduzioneDellaPagina.js') > 0 && loader.indexOf('traduzioneDellaPagina.js') < loader.indexOf("'actionLevels.js'"));
+  assert.ok(loader.indexOf('traduzioneDellaPagina.js') > 0 && loader.indexOf('traduzioneDellaPagina.js') < loader.indexOf("'actionLevelsComuni.js'"));
 });

@@ -29,6 +29,8 @@
   /* L'immagine di sfondo (#2649), token home.sfondo e home.sfondo.opacita: senza immagine resta la carta. */
   --dash-sfondo: none;
   --dash-sfondo-opacita: 0.6;
+  /* Da un'immagine all'altra (#3498), token home.sfondo.dissolvenza. */
+  --dash-sfondo-dissolvenza: 1200ms;
 }
 
 [data-sn-theme="dark"] {
@@ -57,12 +59,16 @@ html, body {
   overflow-x: hidden;
 }
 /* La carta resta sopra l'immagine, velata quanto basta perché il testo si legga; ferma mentre la home scorre. */
-html {
-  background:
-    linear-gradient(var(--dash-sfondo-velo), var(--dash-sfondo-velo)) fixed,
-    var(--dash-sfondo) center / cover no-repeat fixed,
-    var(--dash-paper);
-  --dash-sfondo-velo: color-mix(in srgb, var(--dash-paper) calc((1 - var(--dash-sfondo-opacita)) * 100%), transparent);
+/* Uno strato suo e non lo sfondo di html: un'immagine sola in lista si dissolve nell'altra, con un gradiente accanto no. */
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--dash-sfondo) center / cover no-repeat;
+  opacity: var(--dash-sfondo-opacita);
+  transition: background-image calc(var(--dash-sfondo-dissolvenza) * var(--sn-motion, 1)) ease;
+  pointer-events: none;
 }
 body { background: transparent; }
 /* Le soglie delle colonne si misurano qui e non sulla finestra: col testo ingrandito (`zoom`) la home dispone come in
@@ -710,6 +716,8 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 .dash-riflessione-voce:hover { background: var(--dash-line); }
 .dash-riflessione-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+a.dash-riflessione-testo { flex: 0 1 auto; color: inherit; text-decoration: underline; text-decoration-color: var(--dash-line-strong); text-underline-offset: 2px; }
+a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: var(--dash-ink); text-decoration-color: currentColor; outline: none; }
 .dash-riflessione-voce.dash-cambi-annullato .dash-riflessione-testo { text-decoration: line-through; text-decoration-color: var(--dash-line-strong); }
 /* Annullata per intero: si vede anche a riga chiusa. */
 .dash-riflessione.dash-cambi-annullato > .dash-pagine-testa .dash-pagine-testo { text-decoration: line-through; text-decoration-color: var(--dash-line-strong); }
@@ -1108,6 +1116,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-rifiuto-riga { font-size: 12px; color: var(--dash-ink-mute); }
 .dash-rifiuto .dash-bubble-actions { margin-top: 6px; }
 .dash-rifiuto-btn { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+/* #3487 — cosa succede dopo il clic su «Riavvia e aggiorna»: sotto il tasto, nella stessa voce piana. */
+.dash-aggiorna-esito { flex-basis: 100%; font-size: 12px; color: var(--dash-ink-mute); }
+.dash-aggiorna-esito:empty { display: none; }
 .dash-action-btn {
   display: inline-flex;
   align-items: center;
@@ -1183,15 +1194,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   object-fit: contain;
   flex-shrink: 0;
 }
-.dash-action-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  opacity: 0.85;
-  transition: opacity calc(0.12s * var(--sn-motion, 1));
-}
-.dash-action-link:hover { opacity: 1; }
 .dash-action-btn-primary {
   background: var(--dash-ink);
   color: var(--dash-paper);
@@ -1906,16 +1908,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-bubble-rif .dash-file-chip:focus-visible { background: rgba(var(--sn-accent-rgb), 0.3); }
 .dash-bubble-rif .dash-rif-anteprima { left: auto; right: 0; }
 
-.dash-lightbox {
-  position: fixed; inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-  display: none; align-items: center; justify-content: center;
-  cursor: zoom-out; z-index: 1000;
-}
-.dash-lightbox.open { display: flex; }
-/* Con gli strumenti della foto bloccati aperti (#2347) la foto si fa da parte: nessun pezzo resta sotto il pannello. */
-.dash-lightbox { padding-right: var(--pd-spinta, 0px); box-sizing: border-box; }
-.dash-lightbox img { max-width: calc(95vw - var(--pd-spinta, 0px)); max-height: 95vh; border-radius: 8px; }
+/* La foto ingrandita: il resto lo disegna il lettore (fotoRitocco.css). */
+.dash-lightbox { position: fixed; inset: 0; display: none; z-index: 1000; }
+.dash-lightbox.open { display: block; }
 
 /* Le scelte a livelli nell'intervista, autonomia (#1188) e privacy (#1589): i livelli come pillole con le tacche di
    una carica; sotto, la frase del livello su cui si passa (o di quello scelto). */
@@ -2051,19 +2046,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 .dash-action-btn.dash-term-proposta-esegui { padding: 3px 12px; font-size: 12.5px; }
 
-.dash-skeleton {
-  display: inline-block;
-  width: 60%;
-  height: 1em;
-  background: var(--dash-line);
-  border-radius: 4px;
-  animation: dash-pulse calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
-}
-@keyframes dash-pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
-}
-
 
 /* Recap dopo un aggiornamento. Vive nella pagina home perché lì non c'è la WebContentsView, che
    copre l'area pagina solo sui siti. */
@@ -2142,20 +2124,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 16px 24px 4px;
   overflow-y: auto;
 }
-.dash-recap-section { margin-bottom: 16px; }
-.dash-recap-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 8px;
-  color: var(--dash-ink-mute);
-}
-.dash-recap-features .dash-recap-section-title { color: var(--dash-accent); }
-.dash-recap-fixes .dash-recap-section-title { color: var(--dash-green); }
 .dash-recap-list {
   list-style: none;
-  margin: 0;
+  margin: 0 0 16px;
   padding: 0;
 }
 .dash-recap-list li {
@@ -2173,11 +2144,10 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: currentColor;
-  opacity: 0.45;
+  background: var(--dash-accent);
+  opacity: 0.7;
 }
-.dash-recap-features .dash-recap-list li::before { background: var(--dash-accent); opacity: 0.7; }
-.dash-recap-fixes .dash-recap-list li::before { background: var(--dash-green); opacity: 0.7; }
+.dash-recap-footer[hidden] { display: none; }
 .dash-recap-footer {
   display: flex;
   gap: 10px;
@@ -2223,25 +2193,44 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   .dash-recap-overlay, .dash-recap-box { animation: none; }
 }
 
-.dash-thanks-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 .dash-thanks-item {
   padding: 12px 0;
   border-bottom: 1px solid var(--dash-line);
 }
 .dash-thanks-item:last-child { border-bottom: none; }
-.dash-thanks-item-head {
+.dash-thanks-azioni {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 10px;
-  margin-bottom: 5px;
+  margin-top: 12px;
 }
+.dash-thanks-no {
+  background: transparent;
+  color: var(--dash-ink-soft);
+  border-color: var(--dash-line-strong);
+}
+.dash-thanks-no:hover { background: var(--dash-line); color: var(--dash-ink); }
+.dash-thanks-azioni .dash-recap-btn:disabled { opacity: 0.5; cursor: default; }
+.dash-thanks-campo {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 10px;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dash-ink);
+  background: var(--dash-paper);
+  border: 1px solid var(--dash-line-strong);
+  border-radius: 8px;
+}
+.dash-thanks-campo:focus { outline: none; border-color: var(--dash-accent); }
+.dash-thanks-errore { margin-top: 6px; font-size: 12.5px; color: var(--dash-accent); }
+.dash-thanks-errore:empty { display: none; }
 .dash-thanks-item-title {
+  margin-bottom: 5px;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -2275,18 +2264,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-riassunto-chiusa-titolo { font-size: 13.5px; font-weight: 600; color: var(--dash-ink-soft); overflow-wrap: anywhere; }
 .dash-riassunto-chiusa-quando { font-size: 12px; color: var(--dash-ink-mute); }
 .dash-riassunto-chiusa-testo { font-size: 13px; line-height: 1.5; color: var(--dash-ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
-/* #818 — l'avviso dei crediti: la frase e sotto i rimedi, uno per riga col suo pulsante a destra. */
-.dash-crediti-avviso .sn-crediti-rimedi { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.dash-crediti-avviso .sn-crediti-rimedio {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding-top: 8px; border-top: 1px solid var(--dash-line);
-}
-.dash-crediti-avviso .sn-crediti-rimedio-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.dash-crediti-avviso .sn-crediti-rimedio-cifra { font-size: 12.5px; color: var(--dash-ink-soft); }
-.dash-crediti-avviso .sn-crediti-rimedio-dettaglio { font-size: 12px; color: var(--dash-ink-mute); }
-.dash-crediti-avviso .sn-crediti-rimedio-esito { font-size: 12px; color: var(--dash-ink-mute); }
-.dash-crediti-avviso .sn-crediti-rimedio-btn { flex-shrink: 0; transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease; }
-.dash-crediti-avviso .sn-crediti-rimedio[data-applicato="1"] .sn-crediti-rimedio-testo { color: var(--dash-ink-soft); }
 
 /* La riga che dice una risposta interrotta: stessa voce delle note, dentro la bolla. */
 .dash-bubble-interrotta { font-size: 12px; color: var(--dash-ink-mute); }

@@ -21,6 +21,8 @@
       [A.HELP, 'options_action_help'],
       [A.DESCRIBE_IMAGE, 'options_action_describe_image'],
       [A.TRANSCRIBE_IMAGE, 'options_action_transcribe_image'],
+      [A.PHOTO_DATA, 'options_action_photo_data'],
+      [A.PHOTO_EDIT, 'options_action_photo_edit'],
       [A.TRANSCRIBE_AUDIO, 'options_action_transcribe_audio'],
       [A.DICTATION_CLEANUP, 'options_action_dictation_cleanup'],
       [A.TTS, 'options_action_tts'],
@@ -62,9 +64,12 @@
       [A.BT_DISPOSITIVO, 'options_action_bluetooth_device'],
       [A.WIFI_RETE, 'options_action_wifi_network'],
       [A.RIFLESSIONE, 'options_action_riflessione'],
+      [A.COMPITO_RICORRENTE, 'options_action_compito_ricorrente'],
+      [A.BATTERIA_CONSIGLIO, 'options_action_battery_advice'],
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
       [A.PRECARICO_LINK, 'options_action_prefetch_link_judge'],
+      [A.SCHEDA_PAGINA, 'options_action_page_tab_judge'],
     ];
   }
 
@@ -425,7 +430,7 @@
   // Ritorna una mappa { action: chain } per leggere i valori dopo.
   // Le funzioni a cui il campo vuoto non dà un errore ma un altro comportamento: prendono il modello di un'altra, o si
   // spengono. Il campo vuoto lo dice.
-  const VUOTI = { filo_compattazione: 'options_chain_come_chat', riflessione: 'options_chain_come_chat', filo_chat_corsia: 'options_chain_spenta' };
+  const VUOTI = { filo_compattazione: 'options_chain_come_chat', riflessione: 'options_chain_come_chat', compito_ricorrente: 'options_chain_come_chat', filo_chat_corsia: 'options_chain_spenta' };
   function renderGrid(host, opts) {
     const o = opts || {};
     const models = o.models || {};

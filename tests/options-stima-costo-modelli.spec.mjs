@@ -1,6 +1,6 @@
 // #819 — dove si sceglie il modello di una funzione, accanto a ogni modello quanto costa un uso tipico, dal listino di
-// OpenRouter; un modello che costa più di 5 volte il predefinito porta una riga coi messaggi che bastano, e la scelta
-// resta salvata. Con la chiave propria dollari e niente avviso; senza listino nessuna cifra inventata. In chat, la
+// OpenRouter, in dollari; con la chiave di Filo un modello che costa più di 5 volte il predefinito porta una riga che lo
+// dice, e la scelta resta salvata. Con la chiave propria niente avviso; senza listino nessuna cifra inventata. In chat, la
 // conferma e l'esito dicono le stesse cifre. Senza il fix accanto ai modelli non c'è niente.
 
 import { test, expect } from './fixtures/electron.mjs';
@@ -20,10 +20,9 @@ const CATALOGO = [
   { id: 'anthropic/claude-opus-4.5', pricing: { prompt: '0.000005', completion: '0.000025' } },
 ];
 const OPUS = { label: 'Claude Opus 4.5', provider: 'openrouter', model: 'anthropic/claude-opus-4.5', inputs: ['text', 'image'], outputs: ['text'] };
-// Un messaggio in chat senza storia d'uso: 16.000 token in entrata e 900 in uscita (media prudente), crediti locali a
-// 0,92 €/$ e 0,0008 € a credito.
-const CREDITI_PER_DOLLARO = 0.92 / 0.0008;
-const OPUS_MSG = (16000 * 0.000005 + 900 * 0.000025) * CREDITI_PER_DOLLARO; // 117,875
+// Un messaggio in chat senza storia d'uso: 16.000 token in entrata e 900 in uscita (media prudente). DeepSeek V4 Pro,
+// il predefinito, viene 0,00712 $ e Opus 0,1025 $: 14 volte tanto.
+const AVVISO_OPUS = 'il limite della settimana finisce prima: ogni messaggio costa circa 14 volte quello del modello predefinito.';
 
 async function listino(app, { rotto = false, lento = 0 } = {}) {
   await app.evaluate((_e, { catalogo, rotto: giu, lento: ms }) => {
@@ -63,10 +62,8 @@ const chiaveDiFilo = (app) => app.evaluate(() => {
 });
 const cellaDi = (page, nome) => page.locator('#modelsGrid > div').filter({ has: page.locator('label', { hasText: nome }) });
 const impostazioni = (app) => app.evaluate(async () => globalThis.SN_STORAGE.getSettings());
-const saldoLocale = (app) => app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
-const intero = (n) => Math.floor(n).toLocaleString('it-IT', { useGrouping: true });
 
-test('Opzioni: ogni modello ha il suo costo in crediti, e un modello grande per la chat dice per quanti messaggi bastano', async ({ app, openTab }) => {
+test('Opzioni: ogni modello ha il suo costo in dollari, e un modello grande per la chat dice che il limite finisce prima', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await listino(app);
   await configura(app);
@@ -75,9 +72,9 @@ test('Opzioni: ogni modello ha il suo costo in crediti, e un modello grande per 
 
   const chat = cellaDi(page, CHAT);
   const costo = chat.locator('.sn-chain-cost').first();
-  // DeepSeek V4 Pro: (16.000 × 0,4 + 900 × 0,8) milionesimi di dollaro, in crediti locali.
-  await expect(costo).toHaveText('≈ 8,2 crediti', { timeout: 8_000 });
-  await expect(costo).toHaveAttribute('title', /^Circa 8,2 crediti per messaggio, dal listino di OpenRouter/);
+  // DeepSeek V4 Pro: (16.000 × 0,4 + 900 × 0,8) milionesimi di dollaro.
+  await expect(costo).toHaveText('≈ 0,0071 $', { timeout: 8_000 });
+  await expect(costo).toHaveAttribute('title', /^Circa 0,0071 \$ per messaggio, dal listino di OpenRouter/);
   await expect(chat.locator('.sn-chain-costo')).toBeHidden();
 
   // Ogni modello di ogni funzione ha la sua riga: una cifra, o perché non c'è.
@@ -85,7 +82,7 @@ test('Opzioni: ogni modello ha il suo costo in crediti, e un modello grande per 
     .filter((seg) => seg.querySelector('.sn-chain-input').value.trim())
     .map((seg) => { const t = seg.querySelector('.sn-chain-cost'); return `${seg.querySelector('.sn-chain-input').value} ${t && !t.hidden ? t.textContent : '(niente)'}`; }));
   expect(righe.length).toBeGreaterThan(30);
-  for (const r of righe) expect(r).toMatch(/ (≈ [\d,.]+ credit[oi]|meno di 0,1 crediti|prezzo non noto|costo da misurare)$/);
+  for (const r of righe) expect(r).toMatch(/ (≈ [\d,.]+ \$|meno di 0,0001 \$|prezzo non noto|costo da misurare)$/);
 
   // Nella tendina ogni modello ha la cifra per questa funzione.
   const input = chat.locator('.sn-chain-input').first();
@@ -93,15 +90,14 @@ test('Opzioni: ogni modello ha il suo costo in crediti, e un modello grande per 
   const pop = chat.locator('.sn-chain-seg').first().locator('.sn-chain-pop');
   await expect(pop).toBeVisible({ timeout: 4_000 });
   const opzione = pop.locator('.sn-select-option').filter({ has: page.locator('.sn-chain-opt-nick', { hasText: /^opus$/ }) });
-  await expect(opzione.locator('.sn-chain-opt-cost')).toHaveText('≈ 118 crediti');
+  await expect(opzione.locator('.sn-chain-opt-cost')).toHaveText('≈ 0,1 $');
   await page.screenshot({ path: 'tests/.shots/stima-costo-tendina.png' });
 
   await input.fill('opus');
   await opzione.click();
-  await expect(costo).toHaveText('≈ 118 crediti');
-  const saldo = await saldoLocale(app);
+  await expect(costo).toHaveText('≈ 0,1 $');
   const avviso = chat.locator('.sn-chain-costo');
-  await expect(avviso).toHaveText(`Con opus i tuoi ${intero(saldo)} crediti bastano per circa ${Math.floor(saldo / OPUS_MSG)} messaggi.`);
+  await expect(avviso).toHaveText(`Con opus ${AVVISO_OPUS}`);
   // L'avviso informa: la scelta è salvata.
   await expect.poll(async () => (await impostazioni(app)).models.filo_chat, { timeout: 5_000 }).toBe('opus, gemma');
   await page.screenshot({ path: 'tests/.shots/stima-costo-avviso.png' });
@@ -118,7 +114,7 @@ test('Opzioni: ogni modello ha il suo costo in crediti, e un modello grande per 
   // Riaprendo la pagina la scelta e l'avviso ci sono ancora.
   await page.reload();
   await expect(cellaDi(page, CHAT).locator('.sn-chain-input').first()).toHaveValue('opus', { timeout: 8_000 });
-  await expect(cellaDi(page, CHAT).locator('.sn-chain-costo')).toContainText('bastano per circa', { timeout: 8_000 });
+  await expect(cellaDi(page, CHAT).locator('.sn-chain-costo')).toHaveText(`Con opus ${AVVISO_OPUS}`, { timeout: 8_000 });
 });
 
 test('Opzioni con la chiave propria: costo in dollari e nessun avviso, anche col modello grande', async ({ app, openTab }) => {
@@ -131,11 +127,11 @@ test('Opzioni con la chiave propria: costo in dollari e nessun avviso, anche col
   await expect(chat.locator('.sn-chain-costo')).toBeHidden();
   await page.screenshot({ path: 'tests/.shots/stima-costo-dollari.png' });
 
-  // Tolta la chiave, la stessa pagina torna ai crediti e l'avviso compare.
+  // Tolta la chiave paga Filo: la cifra resta e l'avviso compare.
   await page.locator('#apiKey').fill('');
   await page.locator('#apiKey').press('Tab');
-  await expect(chat.locator('.sn-chain-cost').first()).toHaveText('≈ 118 crediti', { timeout: 8_000 });
-  await expect(chat.locator('.sn-chain-costo')).toContainText('Con opus i tuoi');
+  await expect(chat.locator('.sn-chain-costo')).toHaveText(`Con opus ${AVVISO_OPUS}`, { timeout: 8_000 });
+  await expect(chat.locator('.sn-chain-cost').first()).toHaveText('≈ 0,1 $');
 });
 
 test('Opzioni senza listino: nessuna cifra inventata, la riga dice che il listino non c\'è', async ({ app, openTab }) => {
@@ -154,7 +150,7 @@ test('Opzioni: la cifra accanto ai modelli non manda a capo una catena che senza
   await listino(app);
   await configura(app);
   const page = await openTab(OPTIONS_URL);
-  await expect(cellaDi(page, CHAT).locator('.sn-chain-cost').first()).toHaveText('≈ 8,2 crediti', { timeout: 8_000 });
+  await expect(cellaDi(page, CHAT).locator('.sn-chain-cost').first()).toHaveText('≈ 0,0071 $', { timeout: 8_000 });
   const righe = () => page.evaluate(() => [...document.querySelectorAll('#modelsGrid > div')].map((cell) => {
     const segs = [...cell.querySelectorAll('.sn-chain-seg')];
     return { nome: (cell.querySelector('label') || {}).textContent, segs: segs.length, righe: new Set(segs.map((s) => Math.round(s.getBoundingClientRect().top))).size };
@@ -212,7 +208,7 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
   await listino(app);
-  // La chiave dei test fa partire la chat; per le stime è quella di Filo, quindi si parla di crediti.
+  // La chiave dei test fa partire la chat; per le stime è quella di Filo, quindi l'avviso c'è.
   await configura(app, { chiave: 'k-test', models: { filo_chat: 'deepseek-flash' } });
   await chiaveDiFilo(app);
 
@@ -221,10 +217,9 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   await modelloFinto(app, [{ toolCalls: [leggi, ...cambia('Chat con Filo: opus').toolCalls] }, { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
   await scrivi(chat, 'usa opus per la chat');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ti chiedo conferma.' })).toBeVisible({ timeout: 10_000 });
-  const saldo = await saldoLocale(app);
-  // Prima il confronto col modello di adesso (#1346), con le due cifre; poi l'avviso dei crediti che bastano.
-  const confronto = 'Costa di più di quello che usa adesso («deepseek-flash»), circa 64 volte: circa 118 crediti per messaggio contro';
-  const riga = `Con questo modello i tuoi ${intero(saldo)} crediti bastano per circa ${Math.floor(saldo / OPUS_MSG)} messaggi.`;
+  // Prima il confronto col modello di adesso (#1346), con le due cifre; poi l'avviso del limite che finisce prima.
+  const confronto = 'Costa di più di quello che usa adesso («deepseek-flash»), circa 64 volte: circa 0,1 $ per messaggio contro circa 0,0016 $';
+  const riga = `Con questo modello ${AVVISO_OPUS}`;
   await expect.poll(() => confirmText(chat), { timeout: 8_000 }).toContain(confronto);
   expect(await confirmText(chat)).toContain(riga);
   expect((await confirmState(chat)).citazioni).toEqual(['opus']);
@@ -238,7 +233,7 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   await expect.poll(async () => (await impostazioni(app)).models.filo_chat, { timeout: 5_000 }).toBe('opus');
   // Al modello torna la riga da ripetere, e la traccia in chat la porta comunque.
   await expect.poll(async () => (await app.evaluate(() => globalThis.__costo_tool)).join('\n'), { timeout: 10_000 }).toContain(riga);
-  await expect(chat.locator('.dash-activity', { hasText: 'circa 118 crediti per messaggio contro' }).first()).toBeAttached({ timeout: 10_000 });
+  await expect(chat.locator('.dash-activity', { hasText: 'circa 0,1 $ per messaggio contro' }).first()).toBeAttached({ timeout: 10_000 });
 });
 
 // #592.21 — Un id di OpenRouter che il listino non conosce passa i controlli anche con dentro una frase: la frase resta

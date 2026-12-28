@@ -114,6 +114,9 @@ class BordoDestro {
     this._manda(tab, { azione, motivo });
   }
 
+  // Una modifica della foto chiesta a parole (services/fotoParole.js): la pagina risponde col gettone.
+  chiedi(tab, dati) { this._manda(tab, { azione: 'foto', motivo: 'chat', ...dati }); }
+
   _manda(tab, dati) {
     const tipo = globalThis.SN_MSG?.MSG?.PANNELLO_APP_COMANDO || 'pannello_app_comando';
     try { tab.view.webContents.mainFrame.send('filo:broadcast', { type: tipo, ...dati }); } catch (_) {}

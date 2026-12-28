@@ -198,6 +198,9 @@
   const nomiDi = (fasce) => Object.freeze(fasce.map(([k]) => k));
   const ND_ETA = 'nd';
   const conNd = (fasce) => Object.freeze([...nomiDi(fasce), ND_ETA]);
+  const COSE_COMPITI = Object.freeze(['acceso', 'giro', 'aperto']);
+  const TIPI_COMPITO = Object.freeze(['bonus', 'utente']);
+  const FASCE_MOSTRATI = Object.freeze([['n1', 1], ['n2_5', 5], ['n6_20', 20], ['oltre', Infinity]]);
   // Per misura, le forme possibili della combinazione: ogni forma è l'elenco chiuso di ogni sua parte.
   const DIMENSIONI_ATTIVITA = Object.freeze({
     aiuto: [[ESITI_AIUTO, nomiDi(FASCE_PASSI), nomiDi(FASCE_PASSI), nomiDi(FASCE_TROVATI), nomiDi(FASCE_TROVATI)]],
@@ -211,8 +214,12 @@
     riaperte: [[CHIUSE_DA, nomiDi(ETA_RIAPERTA)]],
     home: [[ESITI_HOME]],
     suggerimenti: [[TIPO_SUGGERIMENTO, nomiDi(POSIZIONI_SUGGERIMENTO), conNd(ETA_HOME)]],
+    // I compiti ricorrenti (#3452): quanti, e se è il cerca bonus. Mai cosa cercano né un dato del profilo.
+    compiti: [[COSE_COMPITI, TIPI_COMPITO], [['mostrati'], TIPI_COMPITO, nomiDi(FASCE_MOSTRATI)]],
   });
   const MISURE_ATTIVITA = Object.freeze(Object.keys(DIMENSIONI_ATTIVITA));
+  // Nate dopo la versione 1: una copia vecchia non le manda, e le regole la lasciano passare senza.
+  const ATTIVITA_AGGIUNTE = Object.freeze(['compiti']);
   const CAMPI_ATTIVITA = Object.freeze(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', ...MISURE_ATTIVITA]);
   // Le combinazioni diverse di una misura in un'ora: oltre, la nuova si somma in «altro», e il conto non perde niente.
   const TETTO_VOCI_ATTIVITA = 100;
@@ -658,6 +665,7 @@
     'filo://home/': 'open-for-later', 'filo://credits/': 'credits', 'filo://quaderno/': 'filo-memory',
     'filo://decks/': 'deck-builder', 'filo://security/': 'security', 'filo://transparency/': 'transparency-docs',
     'filo://spellcheck/': 'spellcheck-manage', 'filo://novita/': 'patch-notes', 'filo://scacchissimi/': 'scacchissimi',
+    'filo://password/': 'gestore-password', 'filo://ricorrenti/': 'compiti-ricorrenti',
   });
   function azioneDiPagina(url) {
     const u = String(url || '');
@@ -859,14 +867,14 @@
     const code = String(err.code || '');
     if (err.name === 'AbortError' || code === 'ABORT_ERR') return null;
     if (MAI_PARTITE.has(code)) return null;
-    // Un modello che i crediti di Filo non pagano (#830) non è partito: conta solo la chiave propria che è stata rifiutata.
+    // Un modello che la chiave di Filo non paga (#830) non è partito: conta solo la chiave propria che è stata rifiutata.
     if (code === 'NO_ALLOWED_HOST' && err.reason === 'crediti') return err.chiaveRifiutata ? 'chiave' : null;
     // Il produttore che non risponde (#829) porta il codice del «nessun host», ma è un guasto del servizio: si conta per status.
     if (SENZA_HOST.has(code) && err.reason !== 'produttore') return 'nessun_host';
     const W = global.SN_WALLET;
     const st = Number(err.status) || 0;
     // Il credito finito detto da chi fa girare il modello, con un 400 (#3444), è lo stesso guasto.
-    if (st === 402 || code === 'CREDITO_FORNITORE' || (W && typeof W.isOutOfCredits === 'function' && W.isOutOfCredits(err))) return 'crediti';
+    if (st === 402 || code === 'CREDITO_FORNITORE' || (W && typeof W.isTettoRaggiunto === 'function' && W.isTettoRaggiunto(err))) return 'crediti';
     if (st === 401 || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(err))) return 'chiave';
     if (err.name === 'TimeoutError' || st === 408 || st === 504 || st === 524) return 'tempo';
     if (!st) {
@@ -1761,6 +1769,7 @@
       case 'riaperte': return [o.chiusaDa, fasciaIn(ETA_RIAPERTA, o.etaMs)];
       case 'home': return [o.esito];
       case 'suggerimenti': return [tipoSuggerimento(o.tipo), posizioneSuggerimento(o.posizione), fasciaEtaNd(ETA_HOME, o.etaMs)];
+      case 'compiti': return o.cosa === 'mostrati' ? [o.cosa, o.tipo, fasciaIn(FASCE_MOSTRATI, quanti(o.quanti))] : [o.cosa, o.tipo];
       default: return null;
     }
   }
@@ -2753,7 +2762,7 @@
     VERSIONE_NAVIGAZIONE, COLLEZIONE_NAVIGAZIONE, CAMPI_NAVIGAZIONE, MISURE_NAVIGAZIONE, NAVIGAZIONE, NAV, CODICI_RETE, FONTI_GEO,
     CLASSI_GEO, MOTIVI_GEO, PAESI_PROXY, TIER_PROXY, LISTE, ESITI_LISTA, FASCE_ETA, FASCE_DOMINI, ORIGINI_BLOCCO, ESITI_BANNER,
     ESITI_PULIZIA, SERVIZI_RIQUADRO, EVENTI_RIQUADRO, ESITI_SCARICAMENTO, FASCE_MB_SCARICAMENTO, FASCE_DURATA, CLASSI_PROGRAMMA, EVENTI_PROGRAMMA,
-    VERSIONE_ATTIVITA, COLLEZIONE_ATTIVITA, CAMPI_ATTIVITA, MISURE_ATTIVITA, DIMENSIONI_ATTIVITA, TIPO_SUGGERIMENTO,
+    VERSIONE_ATTIVITA, COLLEZIONE_ATTIVITA, CAMPI_ATTIVITA, MISURE_ATTIVITA, ATTIVITA_AGGIUNTE, DIMENSIONI_ATTIVITA, TIPO_SUGGERIMENTO,
     TETTO_VOCI_ATTIVITA, ESITI_AIUTO, DA_RICERCA, FORNITORI_RICERCA, MOTIVI_DETTATURA, INVII_DETTATURA, VOCI_LETTURA,
     CODICI_LETTURA, MOTIVI_LETTURA, FINO_LETTURA, ESITI_COMPATTAZIONE, VIE_MEMORIA, OPERAZIONI_MEMORIA, RIGHE_MEMORIA,
     TRIGGER_PULIZIA, CHIUSE_DA, ESITI_HOME,

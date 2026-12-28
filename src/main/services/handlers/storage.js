@@ -47,12 +47,18 @@ module.exports = function register(on, ctx) {
   on('_storage:get', async (msg, sender, origin) => {
     const chiavi = chiaviStoragePerOrigine(msg.keys ?? null, origin, origineRiquadro(sender));
     const value = await globalThis.chrome.storage.local.get(chiavi);
+    // Le pagine non sanno delle partenze (#3072): ricevono le impostazioni già intere.
+    if (SETTINGS_KEY in value) value[SETTINGS_KEY] = Storage.normalizza(value[SETTINGS_KEY]);
     return { ok: true, value: storagePerOrigine(senzaChiaviSoloMain(value), origin, SETTINGS_KEY, indirizziDelMittente(sender)) };
   });
 
   on('_storage:set', async (msg, sender, origin) => {
-    const obj = msg.obj || {};
+    const obj = { ...(msg.obj || {}) };
     if (!scritturaStorageAmmessa(Object.keys(obj), origin, origineRiquadro(sender))) return vietato;
+    if (obj[SETTINGS_KEY] && typeof obj[SETTINGS_KEY] === 'object') {
+      const salvate = (await globalThis.chrome.storage.local.get(SETTINGS_KEY))[SETTINGS_KEY];
+      obj[SETTINGS_KEY] = globalThis.SN_PARTENZE.daSalvare(salvate, Storage.normalizza(salvate), obj[SETTINGS_KEY]);
+    }
     await globalThis.chrome.storage.local.set(obj);
     return { ok: true };
   });
@@ -83,7 +89,9 @@ module.exports = function register(on, ctx) {
     // preparare la spiegazione della selezione.
     const win = winOf(sender);
     const incognito = !!(win && (win._filoIncognito || (win._filoTabs && win._filoTabs.incognito)));
-    return { ok: true, pageUrl, incognito, settings: impostazioniPerOrigine(settings, origin, indirizziDelMittente(sender)) };
+    // «Torna alla partenza» (src/shared/menuImpostazioni.js) dice cosa si perde guardando la partenza dell'owner (#3072).
+    const partenze = isFilo(origin) ? { partenze: globalThis.SN_PARTENZE.owner() } : {};
+    return { ok: true, pageUrl, incognito, ...partenze, settings: impostazioniPerOrigine(settings, origin, indirizziDelMittente(sender)) };
   });
 
   on(MSG.UPDATE_SETTINGS, async (msg, sender, origin) => {
@@ -100,7 +108,9 @@ module.exports = function register(on, ctx) {
     // Tutta la propagazione (broadcast, tema nativo, sicurezza, fingerprint,
     // safebrowse, cookie) vive in applySettingsUpdate: stesso percorso usato
     // quando Filo cambia una preferenza via chat. Da una pagina di impostazioni è una scelta, che vale anche in incognito.
-    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true, scelta: isFilo(origin) });
+    // `partenza`: le voci che tornano a seguire la partenza (#3072). Quelle chiuse prendono il valore mandato.
+    const partenza = isFilo(origin) && Array.isArray(msg.partenza) ? msg.partenza.map(String) : [];
+    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true, scelta: isFilo(origin), partenza });
     return { ok: true, settings: impostazioniPerOrigine(merged, origin, indirizziDelMittente(sender)) };
   });
 
@@ -353,7 +363,12 @@ module.exports = function register(on, ctx) {
         // Appunti e cache delle risposte hanno file loro (#1258): la fusione col backup è già fatta, entrano intere.
         if (scritte.has(CLIPBOARD_KEY)) await require('../cronologiaAppunti').importa(merged[CLIPBOARD_KEY]);
         if (cambiata(AI_CACHE_KEY)) await globalThis.SN_AI_CACHE.importa(merged[AI_CACHE_KEY]);
-        if (settings && typeof settings === 'object') await applySettingsUpdate(await require('../sfondoHome').daImportare(settings));
+        if (settings && typeof settings === 'object') {
+          // Una voce che nel backup nessuno aveva toccato segue la partenza anche qui: non diventa una scelta (#3072).
+          const P = globalThis.SN_PARTENZE;
+          const detti = P.toccate(settings);
+          await applySettingsUpdate(await require('../sfondoHome').daImportare(P.compatta(settings, detti)), { detti });
+        }
       });
       // Un backup di prima delle memorie per argomento porta lezioni: diventano preferenze come all'avvio (#1565).
       try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo import] lezioni del backup:', e?.message || e); }
@@ -420,6 +435,7 @@ module.exports = function register(on, ctx) {
 
   on(MSG.PUSH_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, msg.entry)) return vietato;
+    if (msg.cattura && msg.entry && msg.entry.type === 'image') require('../catture').segna(msg.entry.dataUrl, msg.cattura.dati);
     return inCronologia(msg.entry, sender, msg.via);
   });
 
@@ -544,6 +560,8 @@ module.exports = function register(on, ctx) {
     await History.clear();
     // I giudizi del precarico portano i link delle pagine visitate (#1985).
     try { await require('../precaricoGiudizio').dimentica(); } catch (_) {}
+    // Le coppie di siti giudicate dicono dove si è stati (#3254).
+    try { await require('../schedeGiudizio').dimentica(); } catch (_) {}
     return { ok: true };
   });
 

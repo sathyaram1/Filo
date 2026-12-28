@@ -490,10 +490,16 @@ async function riportaSceltePerse() {
   return perse;
 }
 
+// Una partenza dell'owner cambiata (#3072) vale subito, nelle pagine aperte e nei moduli del main.
+async function seguiPartenze(prima, dopo) {
+  if (JSON.stringify(prima.partenze) !== JSON.stringify(dopo.partenze)) await applySettingsUpdate({});
+}
+
 try {
-  Defaults.onChanged(() => {
+  Defaults.onChanged((dopo, prima) => {
     avvisaSeLaProntezzaCambia().catch(() => {});
     riportaSceltePerse().catch(() => {});
+    seguiPartenze(prima || {}, dopo || {}).catch(() => {});
     // La pagina Modelli ha già risposto con la copia in memoria: il dato nuovo arriva così (#1094).
     try { require('./broadcast').broadcastToFiloPages({ type: MSG.DEFAULT_MODELS_CHANGED }); } catch (_) {}
   });
@@ -534,7 +540,9 @@ function senzaRaccolti(parziale) {
 // `ripristino`: le pagine aperte scartano quello che avevano scritto e non ancora spedito (#1343.8).
 // `scelta`: l'ha cambiata l'utente (una pagina di impostazioni, la chat). L'incognito non ricorda le visite, non le
 // scelte (#590.13): da lì va anche sul disco, senza i campi raccolti navigando.
-async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false, scelta = false } = {}) {
+// `detti`, `partenza`: le voci scelte per nome e quelle che tornano a seguire la partenza (src/shared/partenze.js).
+async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false, scelta = false, detti = [], partenza = [] } = {}) {
+  const scelte = { detti, partenza };
   // Gli override dei token estetici finiscono dentro <style> iniettati in
   // tutte le superfici (incluse pagine web esterne): qui, nel choke point
   // delle scritture, teniamo solo i valori che passano la whitelist per tipo.
@@ -559,11 +567,11 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   }
   const Disco = require('../shim/storage');
   const daIncognito = Disco.inIncognito();
-  if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial)));
-  const merged = await Storage.updateSettings(partial);
+  if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial), scelte));
+  const merged = await Storage.updateSettings(partial, scelte);
   if (!daIncognito) {
     const chiave = globalThis.SN_CONST.STORAGE_KEYS.SETTINGS;
-    Disco.seguiNelIncognito(chiave, (v) => Storage.normalizza(Storage.deepMerge(Storage.normalizza(v), senzaRaccolti(partial))));
+    Disco.seguiNelIncognito(chiave, (v) => Storage.conPezzo(v, senzaRaccolti(partial), scelte).daScrivere);
   }
   if (ownKeyBefore !== null && ownKeyBefore !== String(merged?.apiKeys?.openrouter || '').trim()) {
     try { await globalThis.SN_WALLET_MAIN?.ownKeyChanged?.(); } catch (_) {}
@@ -574,6 +582,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   try { require('../shortcuts').configura(merged); } catch (_) {}
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
   try { require('../strisciaLavoro').seguiTema(merged); } catch (_) {}
+  try { require('../barraIndirizzo').seguiTema(merged); } catch (_) {}
   broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged, ...(ripristino ? { ripristino: true } : {}) });
   avvisaSeLaProntezzaCambia().catch(() => {});
   try {
@@ -623,6 +632,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   } catch (_) {}
   try { require('./bloccoYouTube').configureFromSettings(merged); } catch (_) {}
   try { require('./siteBlock').configureFromSettings(merged); } catch (_) {}
+  try { require('./schedeGiudizio').configureFromSettings(merged); } catch (_) {}
   try { require('../propostaEmail').impostazioni(merged); } catch (_) {}
   try { require('./testoDeiCampi').impostazioni(merged); } catch (_) {}
   // Una scheda già aperta su un sito appena messo in lista si porta via subito (#590).

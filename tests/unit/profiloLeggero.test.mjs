@@ -20,7 +20,6 @@ test('senza profilo in config vale la partenza: chat su Haiku, riordino spento, 
   assert.equal(P.NOME_HAIKU, 'Haiku 5.5');
   // Senza un prezzo a listino, una risposta di cui il router non dice il costo si conterebbe zero.
   assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.pricing[P.HAIKU], { input: 0.1, output: 0.5 });
-  assert.deepEqual(globalThis.SN_CONST.notionalPricingFor(P.HAIKU), { input: 0.1, output: 0.5 });
   assert.deepEqual(globalThis.SN_CONST.parseModelRefs('anthropic/claude-3.5-haiku'), [P.HAIKU], 'il ritirato va sullo stesso Haiku');
   assert.deepEqual(P.voce(p, A.FILO_TAB_TRIAGE), { spenta: true });
   assert.deepEqual(P.voce(p, A.FILO_TAB_SUMMARY), { spenta: true });

@@ -167,7 +167,7 @@ test('nella Cronologia il costo e i tempi del turno si leggono con la virgola', 
     await globalThis.SN_HISTORY.append({
       action: 'filo_chat', provider: 'openrouter', model: 'deepseek/deepseek-v4-pro',
       input: { selection: 'quanto costa?' }, output: 'Poco.', origin: 'https://esempio.test/', costEur: 0.0012,
-      timing: { firstReasoningMs: 400, firstTextMs: 1500, totalMs: 2250 },
+      timing: { preparazioneMs: 900, sistemaMs: 300, saldoMs: 600, firstReasoningMs: 400, firstTextMs: 1500, totalMs: 2250 },
     });
   });
   const page = await openTab('filo://history/history.html');
@@ -177,6 +177,7 @@ test('nella Cronologia il costo e i tempi del turno si leggono con la virgola', 
   await expect(tempi).toContainText('1,5 s');
   await expect(tempi).toContainText('2,3 s');
   await expect(tempi).not.toContainText('1.5');
+  await expect(tempi).toHaveAttribute('title', /ha aspettato 0,9 s, di cui stato del computer 0,3 s e limite della settimana 0,6 s\./);
   await page.screenshot({ path: 'tests/.shots/numeri-italiani-1261-cronologia.png' });
 });
 

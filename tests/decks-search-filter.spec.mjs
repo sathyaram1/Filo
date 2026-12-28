@@ -1,4 +1,4 @@
-// Filtro semantico dei risultati di ricerca (§4.1): la chat produce una query
+// Filtro semantico dei risultati di ricerca: la chat produce una query
 // Scryfall LARGA (sinonimi) per non perdere carte; poi un LLM economico
 // (configurabile come gli altri) giudica carta-per-carta se rispetta l'intento
 // dell'utente, in batch, con cache (carta, criterio). Provider LLM e Scryfall
@@ -67,7 +67,7 @@ async function mockScryfall(app) {
 
 // Provider LLM finto. Distingue due tipi di chiamata dal contenuto:
 //  - CHAT (traduzione NL→query): la richiesta "danni" → query LARGA + filter;
-//  - FILTRO (§4.1): il prompt cita "CARTE CANDIDATE" → tiene SOLO bolt-1.
+//  - FILTRO: il prompt cita "CARTE CANDIDATE" → tiene SOLO bolt-1.
 // Conta separatamente le chiamate al giudice del filtro per asserire la cache.
 async function mockProvider(app) {
   await app.evaluate(async () => {

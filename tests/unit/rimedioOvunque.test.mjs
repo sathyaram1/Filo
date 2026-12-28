@@ -59,7 +59,7 @@ test('descrizione delle immagini, «Leggi», titolo e riassunto dell\'Editor e f
   assert.ok(avvisi.length >= 1, 'manca l’avviso col perché');
   for (const a of avvisi) assert.match(a, /rimedio \}/, a);
   assert.match(tts, /CE\.sintesiNonRiuscita\(res\)/);
-  assert.match(leggi('src/pages/preferences/preferences.js'), /CE\.sintesiNonRiuscita\(res\)/);
+  assert.match(leggi('src/pages/preferences/preferences-voce.js'), /CE\.sintesiNonRiuscita\(res\)/);
   assert.match(leggi('src/main/services/handlers/ai.js'), /keyRefused \? \{ keyRefused: true/);
   const editor = leggi('src/pages/editor/editor.js');
   assert.doesNotMatch(editor, /catch \([^)]*\) \{\s*if \([^)]*\) showEditorToast\('Non sono riuscito a generare il (titolo|riassunto)\.'\)/);

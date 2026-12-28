@@ -126,7 +126,7 @@ test('in Preferenze Traduci si cambia premendo i tasti; un tasto preso o di un\'
   await tastiDellaRiga(page, 'translate-selection').click({ button: 'right' });
   const voci = menuDi(page).locator('.sn-menu .sn-menu-item');
   await expect(voci.filter({ hasText: 'Cambia la scorciatoia di «Traduci»' })).toHaveCount(1);
-  await voci.filter({ hasText: 'Rimetti Alt+T' }).click();
+  await voci.filter({ hasText: 'Torna alla partenza' }).click();
   await expect(tastiDellaRiga(page, 'translate-selection')).toHaveText('Alt+T');
   await expect.poll(async () => (await scelte(app))['translate-selection']).toBe('');
 

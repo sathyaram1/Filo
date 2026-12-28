@@ -8,7 +8,7 @@ const percorsoDelFile = (f) => {
   try { return (window.filo && window.filo.percorsoDelFile) ? window.filo.percorsoDelFile(f) : ''; } catch (_) { return ''; }
 };
 // Il tasto destro su un file della barra di scrittura: il nome sensato prima di mandarlo, o toglierlo.
-function menuFileInArrivo(e, { percorso, togli, suRinominato }) {
+function menuFileInArrivo(e, { percorso, apri, togli, suRinominato }) {
   e.preventDefault();
   const ancora = e.currentTarget;
   const r = ancora.getBoundingClientRect();
@@ -17,8 +17,8 @@ function menuFileInArrivo(e, { percorso, togli, suRinominato }) {
   const nome = nomeDaPercorso(percorso);
   Promise.resolve(Rinomina ? Rinomina.disponibile() : false).then((disp) => {
     if (!Rinomina) return;
-    const voci = [];
-    if (disp && Rinomina.tipoSupportato(nome)) {
+    const voci = apri ? [['Apri', apri]] : [];
+    if (disp &&Rinomina.tipoSupportato(nome)) {
       voci.push([Rinomina.VOCE, () => Rinomina.apri({ ancora, percorso, nome, suRinominato, suRimesso: suRinominato })]);
     }
     if (Rinomina.nomeDiPrima(percorso)) {
@@ -109,8 +109,18 @@ function renderImagePreviews() {
     rm.title = 'Togli';
     const togli = () => { pendingFiles = pendingFiles.filter((x) => x !== f); renderImagePreviews(); };
     rm.addEventListener('click', togli);
+    // Un foglio di calcolo si guarda come tabella: il clic lo apre, e resta allegato alla domanda (#3495).
+    const apri = window.SN_FOGLIO_LETTURA.eFoglio(f.percorso) ? () => send({ type: MSG.FILE_APRI, percorso: f.percorso }).then((r) => {
+      if (r && r.frase) window.SN_POPUP?.showToast?.(r.frase);
+    }).catch(() => {}) : null;
+    if (apri) {
+      chip.style.cursor = 'pointer';
+      chip.addEventListener('click', (e) => { if (e.target !== rm) apri(); });
+      chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === chip) { e.preventDefault(); apri(); } });
+    }
     conMenuFile(chip, () => ({
       percorso: f.percorso,
+      apri,
       togli,
       suRinominato: (r) => { if (r && r.a) { f.percorso = r.a; f.nome = r.nome || nomeDaPercorso(r.a); } renderImagePreviews(); },
     }));
@@ -310,36 +320,34 @@ function ensureLightbox() {
   lightboxEl = document.createElement('div');
   lightboxEl.className = 'dash-lightbox';
   lightboxEl.id = 'lightbox';
-  const big = document.createElement('img');
-  big.alt = '';
-  lightboxEl.appendChild(big);
-  lightboxEl.addEventListener('click', closeLightbox);
   document.body.appendChild(lightboxEl);
+  // Lo stesso lettore della pagina delle foto (#3489). Un clic fuori dalla foto non la chiude: porterebbe via un gesto a metà.
+  fotoLightbox = window.SN_FOTO_VISTA.crea({ radice: lightboxEl, chiudi: closeLightbox, sfoglia: sfogliaLightbox });
   return lightboxEl;
 }
-// La foto ingrandita ha gli strumenti sul bordo destro (#2347): il pannello c'è finché la foto è aperta.
 let fotoLightbox = null;
 function openLightbox(src, fila = null) {
   const el = ensureLightbox();
-  const img = el.querySelector('img');
-  img.src = src;
   filaLightbox = Array.isArray(fila) && fila.length > 1 && fila.includes(src) ? fila.slice() : [];
+  // Prima si vede, poi si apre: la foto si misura sullo spazio che ha.
   el.classList.add('open');
-  if (!fotoLightbox && window.SN_FOTO_VISTA) fotoLightbox = window.SN_FOTO_VISTA.crea();
-  if (fotoLightbox) fotoLightbox.apri({ src, img, nome: img.alt });
+  fotoLightbox.apri({ src });
 }
-// L'indirizzo della foto aperta: quello che si vede può essere l'anteprima ritoccata.
+function sfogliaLightbox(verso) {
+  const n = filaLightbox.length;
+  if (!n) return false;
+  openLightbox(filaLightbox[(Math.max(0, filaLightbox.indexOf(srcLightbox())) + verso + n) % n], filaLightbox);
+  return true;
+}
+// L'indirizzo della foto aperta: quello che si vede può essere la versione ritoccata.
 function srcLightbox() {
-  const img = lightboxEl && lightboxEl.querySelector('img');
-  return img ? (img.dataset.originale || img.getAttribute('src') || '') : '';
+  return (fotoLightbox && fotoLightbox.img.dataset.originale) || '';
 }
 function closeLightbox() {
   if (!lightboxEl) return;
   filaLightbox = [];
   lightboxEl.classList.remove('open');
-  if (fotoLightbox) fotoLightbox.chiudi();
-  const img = lightboxEl.querySelector('img');
-  if (img) { img.removeAttribute('src'); delete img.dataset.originale; }
+  fotoLightbox.chiudi();
 }
 function attachImageLightbox(img, src) {
   img.style.cursor = 'zoom-in';
@@ -385,61 +393,7 @@ function autoGrowInput() {
   inputEl.style.height = `${inputEl.scrollHeight}px`;
 }
 
-// Chi entra nel campo o ci scrive manderà presto un turno: il saldo dei crediti si rilegge adesso, così il turno
-// non lo aspetta (#1353). Il main non rilegge una lettura di meno di un minuto.
-let saldoChiestoAlle = 0;
-function preparaSaldo() {
-  const adesso = Date.now();
-  if (adesso - saldoChiestoAlle < 20 * 1000) return;
-  saldoChiestoAlle = adesso;
-  send({ type: MSG.WALLET_SALDO_PREPARA });
-}
-
 // ===== Bridge cambio stato live dal background =====
-// #818 — l'avviso prima che i crediti finiscano lo prende la home con una conversazione aperta, e arriva in fondo
-// alla conversazione, dopo la risposta che sta arrivando. Senza conversazione lo lascia alla notifica della finestra.
-// Un rimedio applicato altrove (pagina Crediti, o chiesto a parole) cambia anche i pulsanti sotto l'avviso in chat;
-// la frase dell'ultimo clic resta sotto il suo rimedio anche dopo il riallineamento.
-let rimediInChat = null;
-async function riallineaRimediInChat() {
-  if (!rimediInChat || !rimediInChat.isConnected) { rimediInChat = null; return; }
-  let st = null;
-  try { st = await send({ type: MSG.CREDITS_WARNING_STATE }); } catch (_) { st = null; }
-  if (!st || !st.ok || !st.mostra || !st.avviso || !rimediInChat) return;
-  // Senza la frase le soglie non dicono più niente e lo stato porta solo i rimedi applicati: gli altri in chat restano.
-  if (!st.avviso.testo) {
-    const applicati = new Map(st.avviso.rimedi.map((x) => [x.id, x]));
-    const correnti = Array.from(rimediInChat.children).map((li) => li._rimedio).filter(Boolean);
-    st.avviso = { rimedi: correnti.map((x) => applicati.get(x.id) || x) };
-  }
-  window.SN_CREDITI_AVVISO_UI.aggiorna(rimediInChat, { avviso: st.avviso, esito: esitoInChat, ...opzRimediInChat });
-}
-
-async function avvisoCrediti(id) {
-  if (body.dataset.state !== 'thread' || inRiserva === true || Accoglienza.isActive()) return;
-  let r = null;
-  try { r = await send({ type: MSG.CREDITS_WARNING_CLAIM, id }); } catch (_) { r = null; }
-  if (!r || !r.ok || !r.avviso) return;
-  const chat = chatId;
-  const fine = Date.now() + 10 * 60 * 1000;
-  while (sending && Date.now() < fine) await new Promise((ok) => setTimeout(ok, 250));
-  // Nel filo va l'avviso intero, rimedi compresi: a una risposta a parole Filo sa cosa ha proposto.
-  const perFilo = r.avviso.perFilo || r.avviso.testo;
-  archiviaRiga(perFilo, 'filo', chat);
-  // Tornata alla home mentre aspettava: la riga resta nella chat, e i rimedi nella pagina Crediti.
-  if (!inChatAperta(chat) || body.dataset.state !== 'thread') return;
-  const inFondo = bubblesEl.scrollHeight - bubblesEl.scrollTop - bubblesEl.clientHeight < 40;
-  const bolla = makeBubble({ role: 'filo', text: r.avviso.testo });
-  bolla.classList.add('dash-crediti-avviso');
-  const elenco = window.SN_CREDITI_AVVISO_UI.elenco({ avviso: r.avviso, ...opzRimediInChat });
-  bolla.appendChild(elenco);
-  rimediInChat = elenco;
-  esitoInChat = null;
-  bubblesEl.appendChild(bolla);
-  threadHistory.push({ role: 'filo', text: perFilo });
-  if (inFondo) bubblesEl.scrollTop = bubblesEl.scrollHeight;
-}
-
 // Filo ha scritto di sua iniziativa (#869): il suo turno in fondo al filo, o al posto del suo messaggio di prima.
 function filoParla(msg) {
   if (Accoglienza.isActive()) return;

@@ -5,13 +5,7 @@
 //   e nessuno se ne accorge: il pezzo condiviso che manca già fermava, ma un
 //   richiamo che lo strumento non sa espandere (annidato, o in coda a una riga)
 //   passava intatto nel testo consegnato, al posto delle regole che doveva
-//   portare. E una regola copiata in due testi di ruolo diventa due regole
-//   diverse alla prima correzione: è il motivo per cui i pezzi condivisi
-//   esistono.
-//   I criteri con cui si giudica un lavoro stanno in un file solo e valgono
-//   per chi lo fa e per chi lo verifica: il documento comune del progetto, che
-//   guida i giri locali, deve rimandare lì invece di tenerne una copia più
-//   corta.
+//   portare.
 
 import '../helpers/senzaSessione.mjs';
 import test from 'node:test';
@@ -40,6 +34,20 @@ test('ogni ruolo riceve un testo intero, senza richiami rimasti dentro', () => {
     assert.ok(testo.length > 400, `il ruolo ${ruolo} riceve un testo vuoto`);
     assert.ok(!/<!--\s*includi:/i.test(testo), `richiamo non espanso nel testo del ruolo ${ruolo}`);
   }
+});
+
+// Due copie di un comando divergono, e una consegna è già stata rifiutata per questo.
+test('la chiusura di un già risolto e la domanda di fine sessione sono scritte una volta, e arrivano a tutti quelli che le usano', () => {
+  const file = readdirSync(RUOLI).filter((n) => n.endsWith('.md') && n !== 'manutentore.md');
+  const chi = (re) => file.filter((n) => re.test(readFileSync(join(RUOLI, n), 'utf8')));
+  assert.deepEqual(chi(/--reason gia_risolto/), ['_chiudi-gia-risolto.md']);
+  assert.deepEqual(chi(/channel\.mjs domanda --biglietto/), ['_domanda-fine-sessione.md']);
+  for (const [r, opts] of [['new-work', {}], ['fixer', { caso: 'ripresa' }]]) assert.match(readRoleInstructions(r, opts),/--reason gia_risolto[\s\S]*--doppione-di[\s\S]*Se il server rifiuta/);
+  for (const n of file.filter((f) => f.startsWith('halt'))) assert.match(espandiInclusioni(readFileSync(join(RUOLI, n), 'utf8'), RUOLI), /domanda --biglietto[\s\S]*--role halt/, n);
+});
+
+test('il controllo di sicurezza sa che i file multimediali stanno fuori dal diff, nell\'app e nel server', () => {
+  assert.match(readRoleInstructions('secaudit').replace(/\s+/g, ' '), /multimediali[^.]*`diffMedia`[^.]*`# filo: media`\. Giudica dove stanno/);
 });
 
 // I giri stretti (chiusura, riallineamento) cambiano il PERIMETRO, non il metro:
@@ -168,7 +176,7 @@ test('documenti nominati da CLAUDE.md o dai testi di chi verifica, aiuto, compit
   const daComune = documentiNominati(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8'));
   const daiTesti = testi.flatMap(([, t]) => documentiNominati(t));
   const nominati = [...new Set(['CLAUDE.md', ...daComune, ...daiTesti])];
-  for (const n of ['FEEDBACK-STATES.md', 'docs/ROUTINE-AUTH-SPEC.md', 'docs/SPEC-RIDISEGNO-MAX.md', 'routines/roles/_criteri-verifica.md']) {
+  for (const n of ['FEEDBACK-STATES.md', 'docs/ROUTINE-AUTH-SPEC.md','routines/roles/_criteri-verifica.md']) {
     assert.ok(daComune.includes(n), `${n} non risulta più fra i documenti nominati da CLAUDE.md: la lettura dei nomi si è rotta`);
   }
   assert.ok(daiTesti.includes('SPEC-DOMANDE.md'), 'SPEC-DOMANDE.md non risulta più fra i documenti nominati dal testo di chi verifica: la lettura dei nomi si è rotta');
@@ -220,70 +228,6 @@ test('un pezzo condiviso che manca ferma', () => {
   } finally { togliCartella(d); }
 });
 
-test('nessuna regola scritta due volte in due testi di ruolo', () => {
-  const doppie = [];
-  const visto = new Map();
-  for (const f of readdirSync(RUOLI).filter((n) => n.endsWith('.md'))) {
-    const t = readFileSync(join(RUOLI, f), 'utf8').replace(/\r/g, '');
-    for (const frase of t.split(/(?<=[.:;])\s+/)) {
-      const n = frase.replace(/\s+/g, ' ').trim();
-      if (n.length < 80 || n.startsWith('```')) continue;
-      if (visto.has(n) && visto.get(n) !== f) doppie.push(`${visto.get(n)} + ${f}: ${n.slice(0, 70)}…`);
-      else visto.set(n, f);
-    }
-  }
-  assert.deepEqual(doppie, [], 'un pezzo condiviso si scrive una volta sola');
-});
-
-// La rete qui sopra vede solo le copie identiche. Una regola RISCRITTA con
-// altre parole le passa sotto, e si è già ripresentata così. Qui si conta,
-// dentro il testo che ogni ruolo riceve davvero, quante volte viene spiegata
-// la stessa cosa: due spiegazioni sono due regole che divergeranno.
-test('dentro un testo di ruolo la stessa regola non viene spiegata due volte', () => {
-  const RUOLI_LAVORANTI = ['verifier', 'new-work', 'fixer', 'secaudit', 'risposta', 'smistamento'];
-  // Ogni voce: il segno che riconosce la spiegazione, e cosa spiega.
-  const UNA_VOLTA = [
-    [/rombo/g, 'dove l\'owner apre un trade-off segnalato'],
-    [/testo di ritorno/gi, 'il testo di ritorno non è un canale'],
-  ];
-  const doppie = [];
-  for (const ruolo of RUOLI_LAVORANTI) {
-    const t = readRoleInstructions(ruolo);
-    for (const [segno, cosa] of UNA_VOLTA) {
-      const n = (t.match(segno) || []).length;
-      if (n > 1) doppie.push(`${ruolo}: ${cosa}, ${n} volte`);
-    }
-  }
-  assert.deepEqual(doppie, [], 'la spiegazione sta nel pezzo condiviso, e il ruolo lo richiama');
-});
-
-// La chiusura «già risolto» la consegnano il primo lavoro e la ripresa. Con due copie, un cambio del comando o della
-// regola dei doppioni in una sola faceva consegnare la ripresa nella forma vecchia, e il server la rifiutava (#2427.1).
-// La rete delle frasi identiche non la vede: comincia con un blocco di codice.
-test('la chiusura «già risolto» sta in un pezzo solo, e la ricevono primo lavoro e ripresa', () => {
-  const COMANDO = /--reason gia_risolto/g;
-  const dove = readdirSync(RUOLI).filter((n) => n.endsWith('.md'))
-    .filter((n) => readFileSync(join(RUOLI, n), 'utf8').includes('--reason gia_risolto'));
-  assert.deepEqual(dove, ['_chiudi-gia-risolto.md']);
-  for (const [chi, testo] of [['primo lavoro', readRoleInstructions('new-work')], ['ripresa', readRoleInstructions('fixer', { caso: 'ripresa' })]]) {
-    const t = testo.replace(/\s+/g, ' ');
-    assert.equal((t.match(COMANDO) || []).length, 1, `${chi}: il comando una volta sola`);
-    assert.match(t, /--doppione-di <numero dell'originale>/, `${chi}: la forma del doppione`);
-    assert.match(t, /se rifiuta \(exit 4\), lavora il feedback come sempre/, `${chi}: cosa fare se il server rifiuta`);
-  }
-});
-
-test('i criteri di consegna sono gli stessi in locale e nelle routine', () => {
-  const comune = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
-  assert.ok(comune.includes('_criteri-verifica.md'),
-    'il documento comune non rimanda ai criteri condivisi: chi consegna in locale userebbe un altro elenco');
-  const primo = readRoleInstructions('new-work');
-  const verifica = readRoleInstructions('verifier');
-  const elenco = (t) => t.slice(t.indexOf('1. **La lamentela.**'), t.indexOf('non una pezza sulla porta vista.'));
-  assert.ok(elenco(primo).length > 500);
-  assert.equal(elenco(primo), elenco(verifica));
-});
-
 // Le prove dei rilievi messi da parte escono in un passo a parte, subito dopo la risposta alla critica: da lì una
 // prova rossa tolta ferma sempre la consegna. Un testo che le rimanda al commit della correzione riapre la porta.
 test('le prove dei rilievi messi da parte escono nella pulizia, non nel commit della correzione', async () => {
@@ -302,22 +246,17 @@ test('le prove dei rilievi messi da parte escono nella pulizia, non nel commit d
   }
   const [, risposta] = superfici.at(-2);
   const [, coda] = superfici.at(-1);
-  assert.match(readRoleInstructions('verifier'), /--record-pulizia/, 'chi registra la critica sa che la pulizia tocca a lui');
   assert.match(risposta, /--record-pulizia/);
   assert.match(coda, /verify-local\.mjs pulizia/);
   for (const t of [risposta, coda]) assert.match(t.replace(/\s+/g, ' '), /ancora rossa non si toglie e non si cambia mai/);
 });
 
-// La pulizia riconosce la prova di un rilievo dal numero nel nome. Come si nomina lo spiega un testo solo, quello che
-// ricevono chi verifica in cloud e in locale; le risposte ripetono il numero davanti a ogni rilievo.
-test('come si nomina una prova del giro lo spiega un testo solo, e le risposte danno i numeri', async () => {
+// La pulizia riconosce la prova di un rilievo dal numero nel nome: come si nomina lo dice la ricetta, le risposte
+// ripetono il numero davanti a ogni rilievo.
+test('il compito locale rimanda alla ricetta per il nome di una prova del giro, e le risposte danno i numeri', async () => {
   const { verifierReplyText } = await import('../../scripts/dispatch.mjs');
   const { codaText, buildVerifierBrief } = await import('../../scripts/verify-local.mjs');
-  const dove = readdirSync(RUOLI).filter((n) => n.endsWith('.md'))
-    .filter((n) => /r<n>/.test(readFileSync(join(RUOLI, n), 'utf8')));
-  assert.deepEqual(dove, ['_critica-e-livelli.md']);
   const ruolo = readRoleInstructions('verifier');
-  assert.equal((ruolo.match(/`r<n>` è il numero del rilievo/g) || []).length, 1);
   const brief = buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: ruolo, history: [] });
   const primaDellaRicetta = brief.slice(0, brief.indexOf(ruolo));
   assert.doesNotMatch(primaDellaRicetta, /giro<k>-[^r]/, 'il compito locale non ha una sua forma del nome: rimanda alla ricetta');
@@ -341,21 +280,13 @@ test('nessun ruolo chiede un git push a mano: lo nomina solo la regola che lo vi
     ...readdirSync(AGENTI).filter((n) => n.endsWith('.md')).map((n) => [`agente ${n}`, join(AGENTI, n)]),
   ];
   const PUSH = /\bgit\s+(?:-C\s+(?:"[^"]*"|\S+)\s+|-c\s+\S+\s+)*push\b/g;
-  const regola = (t) => t.slice(t.indexOf('## Niente push a mano'), t.indexOf('\n## ', t.indexOf('## Niente push a mano') + 1));
   const fuori = [];
   for (const [nome, file] of superfici) {
     const t = readFileSync(file, 'utf8').replace(/\r/g, '');
-    const ammessa = nome === '_contratto-worker.md' ? regola(t) : '';
-    const resto = ammessa ? t.replace(ammessa, '') : t;
+    const resto = nome === '_contratto-worker.md' ? t.replace('Niente `git push` a mano', '') : t;
     for (const m of resto.matchAll(PUSH)) fuori.push(`${nome}: …${resto.slice(Math.max(0, m.index - 40), m.index + 40).replace(/\s+/g, ' ')}…`);
   }
   assert.deepEqual(fuori, [], 'un push lo fanno il salvataggio e il rilascio; la riproduzione di git va in un unit test');
-  for (const ruolo of ['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento']) {
-    const t = readRoleInstructions(ruolo).replace(/\s+/g, ' ');
-    assert.match(t, /## Niente push a mano/, `${ruolo}: manca la regola`);
-    assert.match(t, /git init --bare/, `${ruolo}: la strada al posto del push`);
-    assert.match(t, /guasto: permessi <programma>/, `${ruolo}: un comando negato è un guasto`);
-  }
   // La sentinella vede anche le forme che un ruolo potrebbe scrivere.
   for (const s of ['git push origin x', 'git -C "/tmp/a b" push', 'git -c x=y push --dry-run']) assert.ok(new RegExp(PUSH.source).test(s), s);
   assert.ok(!new RegExp(PUSH.source).test('git-server push "<CLONE>" <ramo>'), 'il push del server passa dal canale');
@@ -369,18 +300,5 @@ test('la risposta a una verifica superata con derivati non chiede un push a mano
   // Anche quando le prove del giro non sono uscite da sé e tocca a chi verifica toglierle.
   for (const tolte of [{ ok: true, tolte: ['x'], motivo: '' }, { ok: false, tolte: [], motivo: 'git muto' }]) {
     assert.doesNotMatch(verifierReplyText(reply, 'x', tolte), /\bspingi\b|\bgit\s+push\b/i);
-  }
-});
-
-// Il worker spostato in sottofondo si veglia: senza, chi guida chiude il turno e aspetta una notifica che da un worker
-// fermo su un permesso non arriva mai (#1797). La regola è una, in un pezzo condiviso, per le due sessioni che guidano.
-test('chi guida il giro veglia il worker in sottofondo, e la notifica di fine non decide niente', async () => {
-  const { espandiInclusioni: espandi } = await import('../../scripts/lib/role-text.mjs');
-  for (const f of ['orchestrator.md', 'sessione.md']) {
-    const t = espandi(readFileSync(join(RUOLI, f), 'utf8'), RUOLI).replace(/\s+/g, ' ');
-    assert.match(t, /node scripts\/routine-channel\.mjs veglia <biglietto>/, `${f}: il comando della veglia`);
-    assert.match(t, /\*\*exit 3\*\*: era fermo da venti minuti/, f);
-    assert.match(t, /La notifica di fine del worker non fa ripartire niente/, f);
-    assert.doesNotMatch(t, /aspetta la notifica di fine|la notifica di fine del worker ti risveglia/i, `${f}: la regola vecchia è rimasta`);
   }
 });

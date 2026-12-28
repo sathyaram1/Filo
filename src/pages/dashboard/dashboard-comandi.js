@@ -60,8 +60,10 @@
     '/models': () => { send({ type: MSG.OPEN_OPTIONS, via: 'comando_slash' }); },
     '/modelli': () => { send({ type: MSG.OPEN_OPTIONS, via: 'comando_slash' }); },
     '/sicurezza': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://security/security.html' }); },
+    '/password': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://password/password.html' }); },
     '/preferenze': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://preferences/preferences.html' }); },
     '/editor': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://editor/editor.html' }); },
+    '/ricorrenti': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://ricorrenti/ricorrenti.html' }); },
     // #583 — apre la Gestione, dove i feedback li legge solo chi li gestisce:
     // a chiunque altro darebbe una pagina vuota. Chi vuole MANDARE un feedback
     // lo fa dal menu del tasto destro → "Invia feedback", oppure chiedendolo a
@@ -93,8 +95,10 @@
         '/newtab — apri una nuova scheda',
         '/models, /modelli — impostazioni modelli',
         '/sicurezza — impostazioni sicurezza',
+        '/password — password, indirizzi e carte salvati',
         '/preferenze — preferenze',
         '/editor — apri l\'editor',
+        '/ricorrenti — i compiti che Filo rifà da solo, col cerca bonus',
         '/incognito — apri una finestra in incognito',
         '/pulisci, /pulizia — riordina e archivia le schede non più utili',
         '/riordina — riordina le schede per colore (nessuna viene chiusa)',

@@ -79,7 +79,7 @@
     move: v('Sposta', 'move', 'm', 'spostare', ['sposta', 'metti nel «+»']),
     export: v('Esporta', 'export', 'e', 'esportare', ['esporta']),
     stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'annulla invio', 'interrompi', 'non aspettare più']),
-    run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia']),
+    run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia', 'lancia']),
     reload: v('Rileggi', 'reload', 'l', 'rileggere', ['rileggi', 'ricarica', 'rigenera', 'aggiorna']),
     keep: v('Tieni', 'pin', 'p', 'tenere', ['tieni', 'tienila']),
     add: v('Aggiungi', 'plus', 'w', 'aggiungere', ['aggiungi', 'nuovo', 'nuova']),
@@ -113,7 +113,7 @@
     bin: v('Cestino', 'binOpen', 'k', 'aprire il cestino', ['cestino']),
     // #2555.2: verbi che una prima parola portava su un'azione diversa (Pausa su Ferma, Accendi su Spegni Filo, Riapri
     // su Apri). «Annulla» da solo è l'ultima azione: annullare uno scaricamento lo dice la voce con `verbo: 'cancel'`.
-    pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa']),
+    pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa', 'sospendi']),
     cancel: v('Annulla', 'cancel', 'x', 'annullare', ['annulla il compito', 'annulla lo scaricamento']),
     reopen: v('Riapri', 'reopen', 'r', 'riaprire', ['riapri']),
     switchOn: v('Accendi', 'toggleOn', 'a', 'accendere', ['accendi']),
@@ -133,6 +133,8 @@
     only: v('Solo', 'filter', 's', 'tenere solo', ['solo']),
     replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
     insertEmail: v('Inserisci', 'mailOpen', 'i', 'inserire l\'email', ['inserisci l\'email']),
+    // #1762: scrivere nel campo una voce salvata (password, indirizzo, carta).
+    fill: v('Inserisci', 'fillField', 'i', 'inserire'),
     // #1813: le eccezioni per sito, dal tasto destro della pagina, della scheda e dall'avviso del popup.
     hideBox: v('Nascondi', 'boxOff', '5', 'nascondere il riquadro', ['nascondi questo riquadro']),
     ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
@@ -158,6 +160,7 @@
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
     scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito', tastiera: 'la tastiera su schermo',
     suoneria: 'la suoneria', fila: 'la fila delle schede', finestra: 'la finestra', incognito: 'la finestra in incognito',
+    credenziale: 'la voce salvata',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
@@ -180,7 +183,7 @@
   });
   const SEL = ['selezione'];
   const SCRITTURA = { cut: SEL, copy: SEL, paste: ['campo'], search: SEL, readAloud: SEL, dictate: ['campo'], edit: SEL,
-    valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'] };
+    valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'], fill: ['credenziale'], add: ['credenziale'] };
   const DEL_LINK = { saveForLater: ['link'], share: ['link'], redeemInvite: ['link'] };
   const DEL_MEDIA = { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'],
     controls: ['media'], save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] };
@@ -190,7 +193,7 @@
       ['strike', 'clear', 'search', 'readAloud', 'dictate', 'edit', 'valuta', 'controlla'],
       { ...SCRITTURA, bold: SEL, italic: SEL, underline: SEL, link: SEL, highlight: SEL, strike: SEL, clear: SEL }),
     campo: contesto('sul testo selezionato in una casella',
-      ['cut', 'copy', 'paste', 'dictate', 'edit', 'annullaCorrezione', 'correggiTutti'],
+      ['fill', 'add', 'cut', 'copy', 'paste', 'dictate', 'edit', 'annullaCorrezione', 'correggiTutti'],
       ['search', 'readAloud', 'valuta', 'controlla'], SCRITTURA),
     testo: contesto('sul testo selezionato', ['copy', 'translate', 'search', 'readAloud'], [],
       { copy: SEL, translate: SEL, search: SEL, readAloud: SEL }),
@@ -209,7 +212,7 @@
     filmatino: contesto('sul filmatino muto di un collegamento',
       ['redeemInvite', 'openTab', 'saveForLater', 'share', 'save', 'playPause', 'mute', 'speed', 'transcribe'],
       ['loop', 'pip', 'controls'], DEL_MEDIA),
-    cursore: contesto('in un campo dove scrivi, senza selezione', ['paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
+    cursore: contesto('in un campo dove scrivi, senza selezione', ['fill', 'add', 'paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),
   });
