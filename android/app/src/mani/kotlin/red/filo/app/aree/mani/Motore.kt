@@ -427,10 +427,12 @@ class Motore internal constructor(
             var app: String? = null
             // Se il gesto è partito resta partito: una fermata un attimo dopo non lo fa ripetere.
             var partito: Risposta? = null
+            // Con un gemello che cambia solo nell'ora non si saprebbe più quale dei due era.
+            val solo = cercato?.impronta?.senzaOre()?.takeIf { s -> ultima!!.letti.count { it.impronta.senzaOre() == s } == 1 }
             val risposta = intera { vivo ->
                 partito ?: sbloccata {
                     ancora(vivo)
-                    prova(cercato?.impronta, gesto, cosa, vivo, { app = it }) { partito = it }
+                    prova(cercato?.impronta, solo, gesto, cosa, vivo, { app = it }) { partito = it }
                 }
             }
             if (partito == null && risposta.esito != Esito.FERMATO) segna(app, "Non fatto: ${cosa.replaceFirstChar(Char::lowercase)}", risposta)
