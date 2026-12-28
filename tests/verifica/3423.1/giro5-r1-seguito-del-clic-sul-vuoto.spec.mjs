@@ -45,7 +45,7 @@ function dueGesti(app, { dopo, tieni, poi, come = 'left' }) {
     let colorati = 0;
     for (let i = 0; i < b.length; i += 4) if (Math.min(b[i], b[i + 1], b[i + 2]) < 250) colorati++;
     await pausa(Math.max(0, dopo - (Date.now() - t0)));
-    await clic(tieni);
+    await (come === 'invio' ? tenuto(tieni) : clic(tieni, come));
     await pausa(poi);
     await wc.executeJavaScriptInIsolatedWorld(999, [{ code: "chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)" }]);
     return colorati;
