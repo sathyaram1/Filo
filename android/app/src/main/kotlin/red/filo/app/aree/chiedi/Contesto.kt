@@ -27,11 +27,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
      * [ingresso]: i token, stimati. [diAltri]: nel filo che parte c'è un testo di altri, o ciò che una domanda di prima ne ha scritto.
      * [sospetti]: ci sono allegati di una domanda in corso, che il servizio può ancora rifiutare.
      */
-    class Pronto(val messaggi: MutableList<JSONObject>, var ingresso: Long, val diAltri: Boolean, val sospetti: Boolean) {
-        /** Quelli della prima chiamata. Finché si continua restano gli stessi, o Anthropic rifiuta ciò che il modello ha pensato con altri. */
-        var strumenti: List<JSONObject>? = null
-        var ricerche: Int? = null
-    }
+    class Pronto(val messaggi: MutableList<JSONObject>, var ingresso: Long, val diAltri: Boolean, val sospetti: Boolean, val davanti: HaDavanti)
 
     /** [detto]: ciò che Filo ha già risposto, se questa è una ripresa. [soloAccettati]: senza nemmeno gli allegati ancora in corso. */
     suspend fun prepara(domanda: Evento, dati: Dati, detto: String, soloAccettati: Boolean = false): Pronto {
