@@ -172,10 +172,10 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
     private fun scritte(g: Grezzo): Int =
         if (Segno.SCORRE in g.segni) RIGA + 1 else (if (Segno.SCRIVE !in g.segni && (g.testo.pieno() ?: g.descrizione.pieno()) != null) 1 else 0) + g.figli.sumOf(::scritte)
 
-    private fun rigaDi(g: Grezzo, sopra: Grezzo?) = when (scritte(g)) {
-        0, 1 -> sopra
-        in 2..RIGA -> g
-        else -> null
+    /** In una schermata con poche scritte ciò che le contiene quasi tutte non è una riga: è la schermata. */
+    private fun rigaDi(g: Grezzo, sopra: Grezzo?): Grezzo? {
+        val sue = scritte(g)
+        return if (sue < 2) sopra else g.takeIf { sue < tutte && (sue <= CORTA || sue <= RIGA && sue * 2 <= tutte) }
     }
 
     private fun pezzi(g: Grezzo): Int = 1 + g.figli.sumOf(::pezzi)
