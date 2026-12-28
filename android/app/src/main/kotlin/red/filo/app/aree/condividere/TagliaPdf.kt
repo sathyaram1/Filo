@@ -6,6 +6,12 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.Channels
 import java.nio.channels.FileChannel
+import red.filo.app.comune.DocumentoPdf
+import red.filo.app.comune.Flusso
+import red.filo.app.comune.Grezzo
+import red.filo.app.comune.Nome
+import red.filo.app.comune.PdfIncomprensibile
+import red.filo.app.comune.Rimando
 
 /** Il file senza metterlo in memoria: un PDF di duecento megabyte non ci starebbe. */
 internal inline fun <T> conIByte(file: File, fai: (ByteBuffer) -> T): T =

@@ -17,7 +17,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -34,21 +34,28 @@ import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 
-/** Il nome che ha per Android, se si dà con un sì e non in una sua pagina. «Cancella tutto» restituisce questi. */
-internal fun Permesso.diAndroid(): String? = when (this) {
-    Permesso.PERSONE -> Manifest.permission.READ_CONTACTS
-    Permesso.CALENDARIO -> Manifest.permission.READ_CALENDAR
-    Permesso.FOTOCAMERA -> Manifest.permission.CAMERA
-    Permesso.MICROFONO -> Manifest.permission.RECORD_AUDIO
-    Permesso.FOTO_E_FILE -> Manifest.permission.READ_EXTERNAL_STORAGE.takeIf { Build.VERSION.SDK_INT < 30 }
-    Permesso.FOTO -> if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
-    Permesso.AVVISI -> Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= 33 }
-    else -> null
+/** I nomi che ha per Android, se si dà con un sì e non in una sua pagina: si chiedono insieme. «Cancella tutto» restituisce questi. */
+internal fun Permesso.diAndroid(): List<String> = when (this) {
+    Permesso.PERSONE -> listOf(Manifest.permission.READ_CONTACTS)
+    Permesso.CALENDARIO -> listOf(Manifest.permission.READ_CALENDAR)
+    Permesso.FOTOCAMERA -> listOf(Manifest.permission.CAMERA)
+    Permesso.MICROFONO -> listOf(Manifest.permission.RECORD_AUDIO)
+    Permesso.FOTO -> when {
+        Build.VERSION.SDK_INT >= 34 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, SOLO_ALCUNE)
+        Build.VERSION.SDK_INT == 33 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        else -> listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+    Permesso.FOTO_E_FILE -> if (Build.VERSION.SDK_INT < 30) listOf(Manifest.permission.READ_EXTERNAL_STORAGE) else emptyList()
+    Permesso.AVVISI -> if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+    else -> emptyList()
 }
+
+/** Quello che resta dato quando si scelgono solo alcune foto: da solo non è il permesso intero. */
+private const val SOLO_ALCUNE = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
 
 /** I permessi veri. Un'attività li può chiedere dopo [collega]: senza nessuna aperta, [chiedi] dà lo stato e basta. */
 class PermessiAndroid(private val contesto: Context, private val componenti: Componenti) : Permessi {
-    private class Finestra(val attivita: ComponentActivity, val permesso: ActivityResultLauncher<String>, val pagina: ActivityResultLauncher<Intent>)
+    private class Finestra(val attivita: ComponentActivity, val permesso: ActivityResultLauncher<Array<String>>, val pagina: ActivityResultLauncher<Intent>)
 
     private val chiesti = contesto.getSharedPreferences("permessi_chiesti", Context.MODE_PRIVATE)
     private val unoAllaVolta = Mutex()
@@ -59,7 +66,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     fun collega(attivita: ComponentActivity) {
         val nuova = Finestra(
             attivita,
-            attivita.registerForActivityResult(RequestPermission()) { risposta?.complete(Unit) },
+            attivita.registerForActivityResult(RequestMultiplePermissions()) { risposta?.complete(Unit) },
             attivita.registerForActivityResult(StartActivityForResult()) { risposta?.complete(Unit) },
         )
         finestra = nuova
@@ -74,7 +81,10 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
 
     override fun stato(permesso: Permesso): StatoPermesso = when {
         dato(permesso) -> StatoPermesso.DATO
+        SOLO_ALCUNE in permesso.diAndroid() && haDaAndroid(SOLO_ALCUNE) -> StatoPermesso.IN_PARTE
         chiesti.getBoolean(permesso.name, false) -> StatoPermesso.NEGATO
+        // Chi ha già aperto tutti i file ha aperto anche le foto, se su quelle non ha risposto altro.
+        permesso == Permesso.FOTO && dato(Permesso.FOTO_E_FILE) -> StatoPermesso.DATO
         else -> StatoPermesso.MAI_CHIESTO
     }
 
@@ -82,15 +92,17 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         unoAllaVolta.withLock {
             if (!dato(permesso) && finestra == null) return@withLock stato(permesso)
             permesso.componente?.let(componenti::accendi)
-            if (dato(permesso)) return@withLock StatoPermesso.DATO
+            if (stato(permesso) == StatoPermesso.DATO) return@withLock StatoPermesso.DATO
             val giaChiesto = stato(permesso) == StatoPermesso.NEGATO
-            val nome = permesso.diAndroid()
+            val nomi = permesso.diAndroid()
+            val nome = nomi.firstOrNull()
             if (nome != null) {
                 val spiega = finestra?.attivita?.shouldShowRequestPermissionRationale(nome) == true
-                aspetta { it.permesso.launch(nome) }
+                aspetta { it.permesso.launch(nomi.toTypedArray()) }
                 // Dopo due no Android non mostra più niente e risponde subito: resta la pagina dell'app.
                 val muto = giaChiesto && !spiega && finestra?.attivita?.shouldShowRequestPermissionRationale(nome) == false
-                if (!dato(permesso) && muto) apri(listOf(paginaDiFilo()), "Apri Autorizzazioni e accendi ciò che serve")
+                // Chi ha dato solo alcune foto ha risposto.
+                if (!dato(permesso) && muto && stato(permesso) != StatoPermesso.IN_PARTE) apri(listOf(paginaDiFilo()), "Apri Autorizzazioni e accendi ciò che serve")
             } else {
                 val inizio = SystemClock.elapsedRealtime()
                 apri(pagine(permesso), permesso.guida)
@@ -131,10 +143,10 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         }
     }
 
+    private fun haDaAndroid(nome: String) = ContextCompat.checkSelfPermission(contesto, nome) == PackageManager.PERMISSION_GRANTED
+
     private fun dato(permesso: Permesso): Boolean {
-        // Chi ha già aperto tutti i file ha aperto anche le foto.
-        if (permesso == Permesso.FOTO && dato(Permesso.FOTO_E_FILE)) return true
-        permesso.diAndroid()?.let { return ContextCompat.checkSelfPermission(contesto, it) == PackageManager.PERMISSION_GRANTED }
+        permesso.diAndroid().ifEmpty { null }?.let { nomi -> return (nomi - SOLO_ALCUNE).all(::haDaAndroid) }
         return when (permesso) {
             Permesso.AVVISI -> NotificationManagerCompat.from(contesto).areNotificationsEnabled()
             // Finché la memoria non è montata, Android qui lancia invece di dire di no.

@@ -1,11 +1,11 @@
-package red.filo.app.aree.condividere
+package red.filo.app.comune
 
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.zip.Inflater
 
-// Quanto basta a leggere gli oggetti di un PDF e a riscriverli: serve a mandare al modello solo le pagine chieste
-// (TagliaPdf.kt), perché Android le pagine le disegna e basta. Ciò che non si capisce resta com'è scritto, in [Grezzo].
+// Quanto basta a leggere gli oggetti di un PDF e a riscriverli, perché Android le pagine le disegna e basta: serve a chi ne
+// taglia le pagine e a chi ne legge le prime righe. Ciò che non si capisce resta com'è scritto, in [Grezzo].
 
 internal class PdfIncomprensibile(perche: String) : Exception(perche)
 
@@ -15,15 +15,21 @@ internal class Nome(val nome: String) {
 }
 internal class Rimando(val numero: Int)
 internal class Grezzo(val byte: ByteArray) {
-    val intero get() = String(byte, Charsets.ISO_8859_1).toDoubleOrNull()?.toLong()
+    /** Nessun numero è lungo così: provarci con un testo di un mega, tante volte, non finirebbe. */
+    val numero get() = if (byte.size > 64) null else String(byte, Charsets.ISO_8859_1).toDoubleOrNull()
+    val intero get() = numero?.toLong()
 }
 internal class Flusso(val voci: Map<String, Any>, val inizio: Int, val lungo: Int)
 
-/** Legge oggetti da [da], cominciando a [qui]. */
-internal class LettorePdf(private val da: ByteBuffer, var qui: Int = 0) {
+/** Legge oggetti da [da], cominciando a [qui]. Ogni lettera guardata è un passo di [freno]. */
+internal class LettorePdf(private val da: ByteBuffer, var qui: Int = 0, private val freno: Freno = Freno()) {
     private val fine = da.limit()
+    val finito get() = qui >= fine
 
-    private fun c(i: Int = qui) = if (i in 0 until fine) da.get(i).toInt() and 0xFF else -1
+    private fun c(i: Int = qui): Int {
+        freno.passo()
+        return if (i in 0 until fine) da.get(i).toInt() and 0xFF else -1
+    }
     private fun spazio(c: Int) = c == 0 || c == 9 || c == 10 || c == 12 || c == 13 || c == 32
     private fun confine(c: Int) = c < 0 || spazio(c) || c.toChar() in "()<>[]{}/%"
 
@@ -139,7 +145,7 @@ internal class LettorePdf(private val da: ByteBuffer, var qui: Int = 0) {
 }
 
 /** Gli oggetti di un PDF, letti quando servono. */
-internal class DocumentoPdf(private val da: ByteBuffer) {
+internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno()) {
     private sealed interface Posto {
         class Qui(val dove: Int) : Posto
         class Dentro(val flusso: Int, val quale: Int) : Posto
@@ -151,7 +157,7 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
     private var coda: Map<String, Any> = emptyMap()
 
     /** Prima di «%PDF» ci può essere altro: gli indirizzi si contano da lì. */
-    private val base = LettorePdf(da).let { l -> (0 until minOf(1024, da.limit())).firstOrNull { l.comincia(it, "%PDF-") } ?: 0 }
+    private val base = lettore(da).let { l -> (0 until minOf(1024, da.limit())).firstOrNull { l.comincia(it, "%PDF-") } ?: 0 }
 
     init {
         runCatching { leggiIndice() }
@@ -160,6 +166,8 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
     }
 
     val protetto get() = "Encrypt" in coda
+
+    private fun lettore(da: ByteBuffer, qui: Int = 0) = LettorePdf(da, qui, freno)
 
     private fun radice() = runCatching { voci(coda["Root"]) }.getOrNull()
     private fun elenco(radice: Map<String, Any>?) = runCatching { voci(radice?.get("Pages")) }.getOrNull()
@@ -184,7 +192,7 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         // Finché non è letto vale niente: un oggetto che rimanda a sé stesso non gira in tondo.
         aperti[numero] = null
         val letto = when (val posto = posti[numero]) {
-            is Posto.Qui -> runCatching { LettorePdf(da, posto.dove).numerato(::lunghezza) }.getOrNull()?.takeIf { it.first == numero }?.second
+            is Posto.Qui -> runCatching { lettore(da, posto.dove).numerato(::lunghezza) }.getOrNull()?.takeIf { it.first == numero }?.second
             is Posto.Dentro -> pacco(posto.flusso).getOrNull(posto.quale)
             null -> null
         }
@@ -196,12 +204,12 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         val flusso = oggetto(numero) as? Flusso ?: return@getOrPut emptyList()
         val dentro = ByteBuffer.wrap(sciolto(flusso))
         val primo = lunghezza(flusso.voci["First"]) ?: return@getOrPut emptyList()
-        val indice = LettorePdf(dentro)
-        List(lunghezza(flusso.voci["N"]) ?: 0) { indice.intero(); indice.intero() }.map { LettorePdf(dentro, primo + it).oggetto() }
+        val indice = lettore(dentro)
+        List(lunghezza(flusso.voci["N"]) ?: 0) { indice.intero(); indice.intero() }.map { lettore(dentro, primo + it).oggetto() }
     }
 
     private fun leggiIndice() {
-        val l = LettorePdf(da)
+        val l = lettore(da)
         val ultimo = (da.limit() - 9 downTo maxOf(0, da.limit() - 65_536)).first { l.comincia(it, "startxref") }
         l.qui = ultimo + 9
         val daVedere = ArrayDeque(listOf(l.intero()))
@@ -209,8 +217,8 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         while (daVedere.isNotEmpty()) {
             val dove = daVedere.removeFirst()
             if (!visti.add(dove)) continue
-            val qui = LettorePdf(da, base + dove)
-            val voci = if (qui.eccola("xref")) tabella(qui) else flussoIndice(LettorePdf(da, base + dove))
+            val qui = lettore(da, base + dove)
+            val voci = if (qui.eccola("xref")) tabella(qui) else flussoIndice(lettore(da, base + dove))
             if (coda.isEmpty()) coda = voci
             // Prima l'aggiunta della stessa versione, poi le versioni di prima: vince chi arriva per primo.
             listOf("XRefStm", "Prev").forEach { nome -> (voci[nome] as? Grezzo)?.intero?.let { daVedere += it.toInt() } }
@@ -244,9 +252,11 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
             repeat(largo) { valore = (valore shl 8) or (dentro[qui++].toLong() and 0xFF) }
             return valore
         }
+        val riga = larghi.sum()
         for ((primo, quanti) in gruppi.chunked(2).map { it[0] to it[1] }) {
             repeat(quanti) {
-                if (qui + larghi.sum() > dentro.size) return flusso.voci
+                freno.passo()
+                if (qui + riga > dentro.size) return flusso.voci
                 val tipo = campo(larghi[0], 1)
                 val secondo = campo(larghi[1], 0)
                 val terzo = campo(larghi[2], 0)
@@ -257,18 +267,21 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         return flusso.voci
     }
 
-    private fun interi(cosa: Any?): List<Int>? = (leggi(cosa) as? List<*>)?.map { (it as? Grezzo)?.intero?.toInt() ?: return null }
+    private fun interi(cosa: Any?): List<Int>? = (leggi(cosa) as? List<*>)?.map {
+        freno.passo()
+        (it as? Grezzo)?.intero?.toInt() ?: return null
+    }
 
     /** L'indice è rovinato: gli oggetti si cercano uno a uno. Di due con lo stesso numero vale l'ultimo scritto. */
     private fun ricostruisci() {
         listOf(posti, aperti, pacchi).forEach { it.clear() }
         coda = emptyMap()
-        val l = LettorePdf(da)
+        val l = lettore(da)
         var i = 0
         while (i < da.limit() - 3) {
             when {
                 l.comincia(i, "obj") && !l.comincia(i - 3, "end") -> inizioDi(i)?.let { (numero, dove) -> posti[numero] = Posto.Qui(dove) }
-                l.comincia(i, "trailer") -> runCatching { LettorePdf(da, i + 7).oggetto() }.getOrNull()?.let { voci(it) }?.takeIf { "Root" in it }?.let { coda = it }
+                l.comincia(i, "trailer") -> runCatching { lettore(da, i + 7).oggetto() }.getOrNull()?.let { voci(it) }?.takeIf { "Root" in it }?.let { coda = it }
             }
             i++
         }
@@ -277,7 +290,7 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
             when ((flusso.voci["Type"] as? Nome)?.nome) {
                 "XRef" -> if ("Root" in flusso.voci && coda.isEmpty()) coda = flusso.voci
                 "ObjStm" -> runCatching {
-                    val indice = LettorePdf(ByteBuffer.wrap(sciolto(flusso)))
+                    val indice = lettore(ByteBuffer.wrap(sciolto(flusso)))
                     repeat(lunghezza(flusso.voci["N"]) ?: 0) { quale ->
                         val dentro = indice.intero()
                         indice.intero()
@@ -299,19 +312,46 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
             if (!cifra(i)) return null
             while (cifra(i)) i--
         }
-        return LettorePdf(da, i + 1).parola().toIntOrNull()?.let { it to i + 1 }
+        return lettore(da, i + 1).parola().toIntOrNull()?.let { it to i + 1 }
     }
 
-    /** Solo i due modi con cui si scrivono gli indici e i pacchi di oggetti. */
-    private fun sciolto(flusso: Flusso): ByteArray {
-        val filtro = leggi(flusso.voci["Filter"]).let { if (it is List<*>) it.singleOrNull() else it } as? Nome
-        val scritti = byte(flusso).let { b -> ByteArray(b.remaining()).also(b::get) }
-        if (filtro == null && flusso.voci["Filter"] == null) return scritti
-        if (filtro?.nome != "FlateDecode" && filtro?.nome != "Fl") throw PdfIncomprensibile("filtro sconosciuto")
+    /** Solo i modi con cui si scrivono gli indici, i pacchi di oggetti e quasi tutte le pagine. */
+    fun sciolto(flusso: Flusso): ByteArray {
+        val filtri = leggi(flusso.voci["Filter"]).let { if (it is List<*>) it.map(::leggi) else listOfNotNull(it) }.map { (it as? Nome)?.nome }
+        // Tanti flussi possono occupare gli stessi byte e avere gli stessi filtri: ognuno si paga per intero.
+        freno.passo(flusso.lungo + filtri.size)
+        var scritti = byte(flusso).let { b -> ByteArray(b.remaining()).also(b::get) }
+        // Così scrive le pagine chi fa molte fatture e ricevute (ReportLab): prima strette, poi in lettere.
+        val inLettere = filtri.firstOrNull() == "ASCII85Decode" || filtri.firstOrNull() == "A85"
+        if (inLettere) scritti = daLettere(scritti)
+        val restano = if (inLettere) filtri.drop(1) else filtri
+        if (restano.isEmpty()) return scritti
+        if (restano.size > 1 || (restano[0] != "FlateDecode" && restano[0] != "Fl")) throw PdfIncomprensibile("filtro sconosciuto")
         val sciolti = gonfia(scritti)
-        val come = leggi(flusso.voci["DecodeParms"]).let { if (it is List<*>) it.singleOrNull() else it }.let(::voci) ?: return sciolti
+        val come = leggi(flusso.voci["DecodeParms"]).let { if (it is List<*>) it.lastOrNull() else it }.let(::voci) ?: return sciolti
         if ((lunghezza(come["Predictor"]) ?: 1) < 10) return sciolti
         return senzaPredizione(sciolti, lunghezza(come["Columns"]) ?: 1)
+    }
+
+    /** Cinque lettere da «!» a «u» valgono quattro byte, «z» quattro zeri, «~» è la fine. */
+    private fun daLettere(scritti: ByteArray): ByteArray {
+        val fuori = ByteArrayOutputStream(scritti.size)
+        var valore = 0L
+        var quante = 0
+        fun scrivi(byte: Int) = repeat(byte) { fuori.write((valore shr (24 - 8 * it)).toInt() and 0xFF) }
+        for (b in scritti) {
+            val c = b.toInt().toChar()
+            if (c == '~') break
+            if (c == 'z' && quante == 0) { repeat(4) { fuori.write(0) }; continue }
+            if (c !in '!'..'u') continue
+            valore = valore * 85 + (c - '!')
+            if (++quante == 5) { scrivi(4); valore = 0; quante = 0 }
+        }
+        if (quante > 1) {
+            repeat(5 - quante) { valore = valore * 85 + 84 }
+            scrivi(quante - 1)
+        }
+        return fuori.toByteArray()
     }
 
     private fun gonfia(scritti: ByteArray): ByteArray {
@@ -321,6 +361,7 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         try {
             while (!gonfio.finished()) {
                 val n = gonfio.inflate(pezzo)
+                freno.passo(n)
                 if (n == 0 && (gonfio.needsInput() || gonfio.needsDictionary())) break
                 fuori.write(pezzo, 0, n)
                 // Un pacco di oggetti sta in pochi mega: di più è un file fatto apposta per riempire la memoria.
@@ -339,6 +380,7 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         val righe = byte.size / (colonne + 1)
         val fuori = ByteArray(righe * colonne)
         for (r in 0 until righe) {
+            freno.passo(colonne)
             val tipo = byte[r * (colonne + 1)].toInt()
             for (c in 0 until colonne) {
                 val sinistra = if (c > 0) fuori[r * colonne + c - 1].toInt() and 0xFF else 0

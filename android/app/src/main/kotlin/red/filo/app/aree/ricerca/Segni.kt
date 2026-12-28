@@ -7,12 +7,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
@@ -21,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
+import red.filo.app.comune.componenti.ATratto
 import red.filo.app.comune.componenti.Icone
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.contratti.TipoDiVoce
@@ -76,20 +73,6 @@ fun immagine(voce: VoceDiRicerca): Painter {
 private object Vuoto : Painter() {
     override val intrinsicSize = Size.Unspecified
     override fun DrawScope.onDraw() {}
-}
-
-private class ATratto(private val forma: Path, private val colore: Color) : Painter() {
-    override val intrinsicSize = Size.Unspecified
-    override fun DrawScope.onDraw() = scale(size.width / 32f, Offset.Zero) {
-        translateDi4 { drawPath(forma, colore, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
-    }
-
-    /** Un segno di 24 in un posto di 32: un'icona piena accanto non deve sembrare più piccola. */
-    private fun DrawScope.translateDi4(disegna: DrawScope.() -> Unit) {
-        drawContext.transform.translate(4f, 4f)
-        disegna()
-        drawContext.transform.translate(-4f, -4f)
-    }
 }
 
 private class Tonda(private val foto: Painter) : Painter() {

@@ -20,7 +20,7 @@ import kotlinx.coroutines.Dispatchers
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
         RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
-        RigaCodice::class, RigaGiornoQr::class,
+        RigaCodice::class, RigaGiornoQr::class, RigaTestoDiFile::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
@@ -33,9 +33,10 @@ abstract class Archivio : RoomDatabase() {
     abstract fun spesa(): TabellaSpesa
     abstract fun ascolto(): TabellaAscolto
     abstract fun codici(): TabellaCodici
+    abstract fun testiDeiFile(): TabellaTestiDeiFile
 
     companion object {
-        const val VERSIONE = 5
+        const val VERSIONE = 6
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -66,6 +67,9 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("CREATE TABLE IF NOT EXISTS codici_letti (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quando INTEGER NOT NULL, giorno TEXT NOT NULL, da TEXT NOT NULL, testo TEXT NOT NULL, fatto TEXT)")
                 execSQL("CREATE INDEX IF NOT EXISTS index_codici_letti_giorno ON codici_letti (giorno)")
                 execSQL("CREATE TABLE IF NOT EXISTS giorni_qr (giorno TEXT NOT NULL, accensioni INTEGER NOT NULL, conQr INTEGER NOT NULL, millis INTEGER NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
+            },
+            passo(5) {
+                execSQL("CREATE TABLE IF NOT EXISTS testi_dei_file (id INTEGER NOT NULL, modificato INTEGER NOT NULL, dimensione INTEGER NOT NULL, testo TEXT, PRIMARY KEY(id))")
             },
         )
 

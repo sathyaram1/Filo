@@ -12,6 +12,7 @@ import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 
 /**
@@ -35,6 +36,9 @@ interface Area {
 
     /** Le righe sopra la barra mentre si scrive: le porta un'area sola. */
     fun risultati(servizi: Servizi): Risultati? = null
+
+    /** Chi cerca fra le cose troppo numerose per la tabella: lo porta un'area sola. */
+    fun trovatore(servizi: Servizi): Trovatore? = null
 
     /** Dove va una frase mandata a Filo: lo porta un'area sola. */
     fun domande(servizi: Servizi): Domande? = null

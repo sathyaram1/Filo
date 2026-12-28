@@ -188,6 +188,12 @@ test('un indirizzo letto da un QR ha gli stessi avvisi che avrebbe sul PC', () =
   for (const r of [...RIMANDI, ...TRACCIATORI]) assert.ok(provati.some((u) => r.host.test(u.hostname) && r.path.test(u.pathname)), `nessuna prova per ${r.host}`);
 });
 
+test('sui telefoni prima di Android 13 foto e file si leggono con il loro permesso, su Android 10 come su quelli prima', () => {
+  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
+  assert.ok(manifesto.includes('android:requestLegacyExternalStorage="true"'));
+});
+
 test('il nome fra le voci di un testo selezionato è quello del menu di Filo', () => {
   const [, nelManifesto] = leggi('android/app/src/main/res/values/strings.xml').match(/name="chiedi_a_filo"[^>]*>([^<]+)</);
   const [, nelMenu] = leggi('android/app/src/main/kotlin/red/filo/app/comune/contratti/Menu.kt').match(/CHIEDI_A_FILO = "([^"]+)"/);

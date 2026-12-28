@@ -1,6 +1,7 @@
 package red.filo.app.comune
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,6 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowEnvironment
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.comune.contratti.Permesso
@@ -102,6 +104,36 @@ class PermessiTest {
             assertEquals("$permesso", StatoPermesso.DATO, chiedi(permesso) { it.rispondi(true, diAndroid) })
             assertEquals("chi l'ha già non si disturba", StatoPermesso.DATO, chiedi(permesso) { assertNull(shadowOf(it).lastRequestedPermission) })
         }
+    }
+
+    @Test
+    fun `delle foto se ne possono dare solo alcune, e poi tutte`() {
+        val alcune = Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+        val nomi = arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, alcune)
+        @Suppress("DEPRECATION")
+        fun AttivitaPrincipale.solo(dati: List<String>) {
+            val domanda = shadowOf(this).lastRequestedPermission
+            shadowOf(app).grantPermissions(*dati.toTypedArray())
+            onRequestPermissionsResult(domanda.requestCode, nomi, IntArray(nomi.size) { if (nomi[it] in dati) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED })
+        }
+        assertEquals(StatoPermesso.NEGATO, chiedi(Permesso.FOTO) { it.rispondi(false, *nomi) })
+        assertEquals(StatoPermesso.IN_PARTE, chiedi(Permesso.FOTO) { it.solo(listOf(alcune)) })
+        assertEquals("aggiungerne altre non apre le impostazioni", StatoPermesso.IN_PARTE, chiedi(Permesso.FOTO) { it.solo(listOf(alcune)) })
+        assertEquals(StatoPermesso.DATO, chiedi(Permesso.FOTO) { it.solo(nomi.toList()) })
+    }
+
+    @Test
+    fun `chi apre tutti i file apre anche le foto, ma non quelle a cui ha detto no`() {
+        ShadowEnvironment.addExternalDir("memoria")
+        fun tuttiIFile(aperti: Boolean) = shadowOf(app.getSystemService(AppOpsManager::class.java))
+            .setMode("android:manage_external_storage", app.applicationInfo.uid,app.packageName, if (aperti) AppOpsManager.MODE_ALLOWED else AppOpsManager.MODE_ERRORED)
+        tuttiIFile(true)
+        assertEquals("non si chiede due volte", StatoPermesso.DATO, chiedi(Permesso.FOTO) { assertNull(shadowOf(it).lastRequestedPermission) })
+        tuttiIFile(false)
+        chiedi(Permesso.FOTO) { it.rispondi(false, Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) }
+        tuttiIFile(true)
+        assertEquals(StatoPermesso.DATO, permessi.stato(Permesso.FOTO_E_FILE))
+        assertEquals(StatoPermesso.NEGATO, permessi.stato(Permesso.FOTO))
     }
 
     @Test

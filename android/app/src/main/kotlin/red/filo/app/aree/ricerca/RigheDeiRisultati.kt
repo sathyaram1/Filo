@@ -2,9 +2,12 @@ package red.filo.app.aree.ricerca
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -18,12 +21,18 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.RigaDiTesto
+import red.filo.app.comune.componenti.Tema
+import red.filo.app.comune.componenti.sulloSfondo
 import red.filo.app.comune.contratti.CHIEDI_A_FILO
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.RigaInPiu
+import red.filo.app.comune.contratti.TipoDiVoce
+import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.VoceDiRicerca
 
@@ -43,6 +52,9 @@ class Comandi(
     /** Il menu di una voce; con [apriAltro] ne apre un secondo nello stesso posto. */
     val menu: (voce: VoceDiRicerca, nascosta: Boolean, apriAltro: (Menu) -> Unit) -> Menu = { voce, _, _ -> Menu(voce.nome) },
     val icona: @Composable (VoceDiRicerca) -> Painter = { immagine(it) },
+    val segui: (RigaInPiu) -> Unit = {},
+    /** Chi ha trovato la voce, se non viene dalla tabella: il menu e l'icona li sa lui. */
+    val delTrovatore: (VoceDiRicerca) -> Trovatore? = { null },
 )
 
 @Composable
@@ -66,13 +78,17 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
     val visto = remember { arrayOf<Any?>(null) }
     SideEffect { if (visto[0] != righe.contenuto) { visto[0] = righe.contenuto; lista.requestScrollToItem(0) } }
     val scritto = righe.contenuto.piena
-    val accesa = righe.esito?.accesa
+    val accesa = righe.accesa
 
     Column(modifier) {
         LazyColumn(Modifier.weight(1f, fill = false), lista, reverseLayout = true) {
             if (scritto) {
+                items(righe.sotto) { RigaDelTrovatore(comandi, it) }
                 if (righe.proponiPersone) item("persone") { CercaFraLePersone(comandi) }
-                items(righe.esito?.risultati.orEmpty(), { it.voce.id }) { RigaDiUnaVoce(comandi, it.voce, accesa = it === accesa, nascosta = it.nascosta) }
+                items(righe.prima, { it.voce.id }) { RigaDiUnaVoce(comandi, it.voce, accesa = it.voce === accesa, nascosta = it.nascosta) }
+                items(righe.trovate.voci, { it.id }) { RigaDiUnaVoce(comandi, it, accesa = it === accesa) }
+                items(righe.sopra) { RigaDelTrovatore(comandi, it) }
+                items(righe.dopo, { it.voce.id }) { RigaDiUnaVoce(comandi, it.voce, nascosta = it.nascosta) }
             } else {
                 // Le frasi più vecchie dopo le ultime cose usate, o a forza di lasciarne le spingerebbero via.
                 items(righe.frasi.take(FRASI_VICINE)) { FraseLasciata(comandi, it) }
@@ -96,6 +112,16 @@ private fun CercaFraLePersone(comandi: Comandi) = RigaDiTesto(
 )
 
 @Composable
+private fun RigaDelTrovatore(comandi: Comandi, riga: RigaInPiu) {
+    if (riga.alTocco == null) {
+        BasicText(riga.testo, Modifier.fillMaxWidth().padding(horizontal = Tema.margine, vertical = 8.dp), style = Tema.testoTenue.sulloSfondo())
+    } else {
+        // Dice cosa succede a chi la tocca: tagliata, un sì sarebbe al buio.
+        RigaDiTesto(riga.testo, sotto = riga.dettaglio, icona = riga.icona?.invoke(), intera = true, menu = riga.menu, alVia = riga.alVia) { comandi.segui(riga) }
+    }
+}
+
+@Composable
 private fun FraseLasciata(comandi: Comandi, frase: Bozza.Contenuto) {
     val contesto = LocalContext.current
     val testo = frase.testo.trim().ifEmpty { "Allegati: ${frase.allegati.size}" }
@@ -107,10 +133,11 @@ private fun FraseLasciata(comandi: Comandi, frase: Bozza.Contenuto) {
 private fun RigaDiUnaVoce(comandi: Comandi, voce: VoceDiRicerca, accesa: Boolean = false, nascosta: Boolean = false) {
     val ambiente = LocalAmbiente.current
     val dove = remember { arrayOf(Rect.Zero) }
-    val menu = remember(voce, nascosta) { comandi.menu(voce, nascosta) { ambiente.apri(it, dove[0]) } }
+    val trovatore = comandi.delTrovatore(voce)
+    val menu = remember(voce, nascosta) { trovatore?.menu(voce) ?: comandi.menu(voce, nascosta) { ambiente.apri(it, dove[0]) } }
     RigaDiTesto(
         voce.nome, Modifier.onGloballyPositioned { dove[0] = it.boundsInRoot() },
         sotto = if (nascosta) listOfNotNull(voce.sottotitolo, "nascosto").joinToString(" · ") else voce.sottotitolo,
-        icona = comandi.icona(voce), accesa = accesa, menu = menu,
+        icona = trovatore?.icona(voce) ?: comandi.icona(voce), accesa = accesa, menu = menu, nomeDiFile = voce.tipo == TipoDiVoce.FILE,
     ) { comandi.apri(voce) }
 }

@@ -24,6 +24,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `risultati` | le righe sopra la barra mentre si scrive: le porta la ricerca, le mostra chi ha una barra |
 | `domande` | dove va una frase mandata a Filo, e il menu di «Chiedi a Filo»: lo porta un'area sola |
 | `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: `PrimaLeFrasi` la prova davanti a ogni domanda |
+| `trovatore` | chi cerca fra cose troppo numerose per la tabella della ricerca (i file): risponde a ogni lettera, e dice anche menu, icona e apertura. Lo porta un'area sola |
 | `argomenti` | chi apre, tiene e prepara per il modello ciò che si allega a una domanda: lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
@@ -176,6 +177,10 @@ ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nas
 spenti. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
 che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
 apre tutti i file del telefono.
+
+Foto e documenti sono due permessi: `FOTO` può valere `IN_PARTE` (Android ne mostra solo
+alcune), `FOTO_E_FILE` è l'accesso a tutti i file, e apre anche le foto. Chi li usa tiene
+fuori le foto che l'utente non ha dato, anche quando l'altro permesso le farebbe vedere.
 
 Chi accende un componente dipende da una cosa sola:
 

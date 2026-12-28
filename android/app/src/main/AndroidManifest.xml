@@ -13,10 +13,11 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Foto e file: fino ad Android 10 basta leggere, dopo un PDF di un'altra app si vede solo con l'accesso a tutti. Per le
-         sole foto lo stesso permesso vale fino ad Android 12, poi c'è il suo. Il terzo serve a chi ne sceglie solo alcune. -->
+    <!-- Foto e file: fino ad Android 12 basta leggere, dopo le foto hanno i loro permessi, tutte o solo alcune. Un PDF di
+         un'altra app da Android 11 si vede solo con l'accesso a tutti i file. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
@@ -34,8 +35,8 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <!-- Da Android 11 un'app vede solo le altre che dichiara: qui tutte quelle con un'icona, le altre case del telefono e
-         la voce che legge le risposte. -->
+    <!-- Da Android 11 un'app vede solo le altre che dichiara: qui tutte quelle con un'icona, le altre case del telefono,
+         la voce che legge le risposte, e chi sa aprire una cartella («Mostra nella cartella»). -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -48,17 +49,23 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.document/directory" />
+        </intent>
     </queries>
 
     <!-- I dati restano sul telefono: allowBackup ferma il backup di Google, regole_dati anche il passaggio a un telefono
          nuovo, che da Android 12 allowBackup non ferma più.
-         Senza usesCleartextTraffic Android non carica le pagine http, e Filo si offre di aprirle (AttivitaLink). -->
+         Senza usesCleartextTraffic Android non carica le pagine http, e Filo si offre di aprirle (AttivitaLink).
+         requestLegacyExternalStorage vale solo su Android 10: senza, lì un PDF di un'altra app non si vede in nessun modo. -->
     <application
         android:name=".FiloApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/regole_dati"
         android:fullBackupContent="false"
         android:label="@string/nome_app"
+        android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/TemaFilo"
         android:usesCleartextTraffic="true">

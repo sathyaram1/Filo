@@ -9,6 +9,7 @@ import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.Trovatore
 
 /** Ciò che portano tutte le aree insieme, ognuno chiesto una volta sola. L'elenco delle aree sta in `aree/Elenco.kt`. */
 class Aree(private val aree: List<Area>, private val servizi: Servizi) {
@@ -26,6 +27,7 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val impostazioni: List<Impostazione<*>> by lazy { senzaDoppioni("impostazione", aree.flatMap { it.impostazioni }) { it.chiave } }
     val modello: Modello? by lazy { unoSolo("il modello") { it.modello(servizi) } }
     val risultati: Risultati? by lazy { unoSolo("i risultati") { it.risultati(servizi) } }
+    val trovatore: Trovatore? by lazy { unoSolo("il trovatore") { it.trovatore(servizi) } }
     val domande: Domande? by lazy { unoSolo("le domande") { it.domande(servizi) } }
     val argomenti: Argomenti? by lazy { unoSolo("gli argomenti") { it.argomenti(servizi) } }
 
