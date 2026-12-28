@@ -222,7 +222,7 @@ async function fileDellaChiave(wc, chiave) {
 async function apri(wc, chiave, opz = {}) {
   const p = await fileDellaChiave(wc, chiave);
   const nelLettore = p && esiste(p) && await require('./fileDelComputer').apriNelLettore(p, require('../mittente').finestraPerMittente({ wc }), { prova: false });
-  const r = p === null ? diRete : nelLettore ? { ok: true } : await apriFile(p);
+  const r = p === null ? diRete : nelLettore ? { ok: true } : await apriFile(p, wc);
   const chiesto = percorsoDi(wc, chiave);
   if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
   return r;
