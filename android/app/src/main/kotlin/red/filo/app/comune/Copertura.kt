@@ -152,7 +152,19 @@ class Copertura(regole: JSONObject) {
         private val link = link(resto.toString())
         val nomina = segreti.containsMatchIn(piatto) || refuso(piatto, daRefuso)
         val parlaDiAccount = linkSe.containsMatchIn(piatto)
-        val annuncia = annunci.containsMatchIn(piatto) || !nome && senzaInnocui().let { t -> vicini.any { it.containsMatchIn(t) } }
+        val vicina = !nome && senzaInnocui().let { t -> vicini.any { it.containsMatchIn(t) } }
+        val annuncia = vicina || annunci.containsMatchIn(piatto)
+
+        /** Una parola o un numero, e basta. */
+        val daSolo get() = !tasto && testo.trim().let { DA_SOLO.matches(it) }
+
+        /** «La password del wifi girasole» la dice; «ho dimenticato la password» e «password obbligatoria» no. */
+        fun passwordSeguita(): Boolean {
+            if (tasto) return false
+            val fine = password.findAll(piatto).lastOrNull()?.range?.last ?: return refuso(piatto, passwordDaRefuso)
+            val dopo = piatto.substring(fine + 1).trimStart { !it.isLetterOrDigit() }
+            return dopo.isNotEmpty() && '?' !in dopo && !dopoLaPassword.matchesAt(dopo, 0) && nonCodice.none(dopo::startsWith)
+        }
 
         private fun senzaInnocui(): String {
             val t = StringBuilder(piatto)
