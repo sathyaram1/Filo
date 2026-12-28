@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, chiedi } from './helpers/chatFinta.mjs';
+import { semina } from './helpers/filoSeminato.mjs';
 
 const chiama = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
 const BOTTARGA = ['cos\'è la bottarga e come si usa?', 'La bottarga sono uova di pesce salate. La pasta cuoce 10 minuti, poi si grattugia sopra.'];
@@ -11,26 +12,6 @@ const VECCHIE = ['la strada per Geber', 'una lista di dizionari', 'la bolletta d
   'i treni per Torino', 'la scheda della palestra', 'la partita di domenica', 'un romanzo da leggere', 'la ricetta del pane', 'il corso di chitarra']
   .map((s, i) => ({ id: `vecchia-${i}`, oreFa: (6 + i) * 24, scambi: [[`parliamo di ${s}`, 'Certo.']] }));
 const DAL_WEB = { id: 'bottarga', titolo: 'Cos\'è la bottarga e come si usa', oreFa: 5 * 24, scambi: [BOTTARGA], classe: 5 };
-
-// Conversazioni di ore fa nel filo, come le avrebbe scritte Filo: `classe` 5 è una risposta che aveva letto il web.
-async function semina(app, chat) {
-  await app.evaluate(async (_e, { chat, ora }) => {
-    const E = globalThis.SN_FILO_EVENTI;
-    const T = E.TIPI;
-    const ev = [];
-    for (const c of chat) {
-      const ts = (piu) => new Date(ora - c.oreFa * 3600000 + piu).toISOString();
-      ev.push(E.crea(T.CHAT_APERTA, { chat: c.id }, { ts: ts(0), dispositivo: 'prova', autore: 'utente' }));
-      c.scambi.forEach(([u, f], i) => {
-        ev.push(E.crea(T.MESSAGGIO, { chat: c.id, msg: { role: 'user', text: u } }, { ts: ts(i * 60000 + 1000), dispositivo: 'prova', autore: 'utente' }));
-        ev.push(E.crea(T.MESSAGGIO, { chat: c.id, msg: { role: 'filo', text: f, ...(c.classe ? { classeLetta: c.classe } : {}) } }, { ts: ts(i * 60000 + 5000), dispositivo: 'prova', autore: 'filo' }));
-      });
-      ev.push(E.crea(T.CHAT_CHIUSA, { chat: c.id }, { ts: ts(600000), dispositivo: 'prova', autore: 'utente' }));
-      if (c.titolo) ev.push(E.crea(T.CHAT_TITOLO, { chat: c.id, title: c.titolo, kind: 'conversazione' }, { ts: ts(600000), dispositivo: 'prova', autore: 'filo' }));
-    }
-    await globalThis.SN_IL_FILO.importa(ev.map(E.riga).join(''));
-  }, { chat, ora: Date.now() });
-}
 
 // `giri`: le risposte del modello della chat. `corsia`: { intenzione, famiglie, ritardoMs, ricordi, cose, parole }, o null per la corsia
 // spenta: allora le famiglie le dice il modello linguistico finto, che legge solo il messaggio che gli arriva.
@@ -250,8 +231,13 @@ test('un comando che non chiude il turno riparte con la preparazione intera, sen
   test.setTimeout(90_000);
   const page = await home(app);
   await semina(app, [...VECCHIE, { id: 'recente', oreFa: 3, scambi: [['come si chiama il mio gatto?', 'Briciola.']] }]);
-  // La ricerca lenta tiene ferma la preparazione: la corsia arriva prima che il modello sia chiamato.
-  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'], cose: 2, parole: true }, vettoriMs: 2500 });
+  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'], cose: 2, parole: true } });
+  // Lo STATO lento tiene ferma la preparazione: la corsia arriva prima che il modello sia chiamato.
+  await app.evaluate(() => {
+    const S = globalThis.SN_FILO_STATE;
+    const orig = S.assemble;
+    S.assemble = async (...a) => { await new Promise((ok) => setTimeout(ok, 2_000)); return orig.apply(S, a); };
+  });
   await chiedi(page, 'metti un timer di 10 minuti, e come si chiama il mio gatto?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'il gatto è Briciola' })).toBeVisible({ timeout: 15_000 });
   expect(await timer(app)).toBe(1);
@@ -268,6 +254,8 @@ test('«cosa mi avevi detto della bottarga?» ripesca ancora la conversazione gi
   const page = await home(app);
   await semina(app, [...VECCHIE, DAL_WEB]);
   await prepara(app, { giri: [{ text: 'Sono uova di pesce salate.' }], corsia: { intenzione: null, ricordi: 0.97 } });
+  // I vettori degli scambi vecchi si fanno in sottofondo, prima della domanda (#3271).
+  await app.evaluate(() => globalThis.SN_RICORDI_FILO.completa());
   await chiedi(page, 'cosa mi avevi detto della bottarga?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Sono uova di pesce salate.' })).toBeVisible({ timeout: 15_000 });
   await page.locator('.dash-activity .dash-activity-head').click();

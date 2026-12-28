@@ -3,10 +3,14 @@
 // Le regole della stima stanno in src/shared/stimaCosto.js.
 
 require('../../shared/immaginiModelli');
+require('../../shared/livelliPrivacy');
 
 const CATALOGO = 'https://openrouter.ai/api/v1/models';
 // Le liste del catalogo: le stesse da cui il server giudica un cambio dei predefiniti (#3180).
 const LISTE = () => globalThis.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI;
+// I modelli di decisione (la corsia veloce) il catalogo li elenca solo a chiederli. Servono al prezzo e basta: il giudizio
+// sui crediti resta sulle liste che ha anche il server.
+const DECISIONI = '?output_modalities=decisions';
 const FRESCO_MS = 6 * 60 * 60 * 1000;
 const RIPROVA_MS = 60 * 1000;
 const ATTESA_MS = 15 * 1000;
@@ -17,17 +21,18 @@ let inVolo = null;
 
 async function scarica() {
   const S = globalThis.SN_STIMA_COSTO;
-  const liste = await Promise.allSettled(LISTE().map(async (q) => {
+  const tutte = await Promise.allSettled([...LISTE(), DECISIONI].map(async (q) => {
     const res = await globalThis.fetch(CATALOGO + q, { signal: AbortSignal.timeout(ATTESA_MS) });
     if (!res.ok) throw new Error(`listino ${res.status}`);
     const data = await res.json();
     return Array.isArray(data && data.data) ? data.data : [];
   }));
   // Senza la lista principale (quella dei modelli di testo) il listino non c'è: le altre da sole sarebbero un buco.
-  if (liste[0].status !== 'fulfilled') throw liste[0].reason;
+  if (tutte[0].status !== 'fulfilled') throw tutte[0].reason;
+  const liste = tutte.slice(0, -1);
   const voci = liste.flatMap((l) => (l.status === 'fulfilled' ? l.value : []));
   try { globalThis.SN_CONST.registraCatalogoPesi(voci); } catch (_) {}
-  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci), testo: testoDaCatalogo(liste[0].value) };
+  return { listino: S.listinoDaCatalogo([...voci, ...(tutte.at(-1).value || [])]), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci), testo: testoDaCatalogo(liste[0].value) };
 }
 
 // I modelli di testo come li elenca il catalogo, per chi li fa scegliere per nome (la Chat pura, #1381).
@@ -135,6 +140,8 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
     soglia: S.soglia(settings),
     registro: registro || {},
     listino: l,
+    // I predefiniti si scelgono per chi tiene la preparazione accesa, com'è di serie.
+    chiamatePerUso: { [globalThis.SN_CONST.ACTIONS.FILO_CHAT_CORSIA]: perPredefiniti || require('./bozzaChat').siPrepara(eff) ? S.LETTURE_CON_BOZZA : 1 },
     listinoAt: ultimo ? new Date(ultimo.at).toISOString() : null,
     catalogoPesi: ultimo ? ultimo.pesi : null,
     pesiCondivisi: globalThis.SN_CONST.pesiDelCondiviso(d.modelRegistry),
@@ -178,12 +185,25 @@ function righeDiPrezzo(data) {
 // La stima di un uso di `action` col primo modello della catena che la funzione usa adesso (scelte dell'utente comprese):
 // la stessa cifra della pagina Modelli, per un'opzione che la mostra altrove. null se la funzione non ha un modello.
 async function stimaFunzione(action, { Defaults, risoluzione, prompt } = {}) {
-  const S = globalThis.SN_STIMA_COSTO;
-  const C = globalThis.SN_CONST;
+  const voce = await voceInUso(action);
+  if (!voce) return null;
+  return globalThis.SN_STIMA_COSTO.stima(action, voce, { ...await contesto({ Defaults }), ...(risoluzione ? { risoluzione } : {}), ...(prompt ? { prompt } : {}) });
+}
+async function voceInUso(action) {
   const eff = await require('./impostazioniEffettive').getEffectiveSettings();
-  const ref = C.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
-  if (!ref) return null;
-  return S.stima(action, S.voceDi(ref, (eff && eff.modelRegistry) || {}), { ...await contesto({ Defaults }), ...(risoluzione ? { risoluzione } : {}), ...(prompt ? { prompt } : {}) });
+  const ref = globalThis.SN_CONST.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
+  return ref ? globalThis.SN_STIMA_COSTO.voceDi(ref, (eff && eff.modelRegistry) || {}) : null;
+}
+// L'id del modello che usa adesso ogni funzione nominata in un documento di trasparenza: { funzione: id }, senza quelle
+// che non ne hanno uno. La pagina e la chat lo dicono al posto del nome scritto nel documento.
+async function modelliNominati(doc) {
+  const d = globalThis.SN_TRANSPARENCY && globalThis.SN_TRANSPARENCY.get(doc);
+  const out = {};
+  for (const { funzione } of (d && d.modelli) || []) {
+    const voce = await voceInUso(funzione).catch(() => null);
+    if (voce && voce.model) out[funzione] = voce.model;
+  }
+  return out;
 }
 
 // Un cambio di modello chiesto in chat (#819), prima della conferma: deve poter partire come dalla griglia delle
@@ -381,4 +401,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, conPrezziPerImmagine, stimaFunzione, stimaPredefinito, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };
+module.exports = { contesto, conPrezziPerImmagine, stimaFunzione, modelliNominati, stimaPredefinito, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };

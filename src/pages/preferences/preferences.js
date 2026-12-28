@@ -276,6 +276,7 @@
   // cambiato e che l'utente non sta toccando qui, così il cursore non salta.
   function riallinea(settings) {
     window.SN_PREF_IMMAGINI.stima();
+    window.SN_PREF_STIME.aggiorna();
     if (!caricato || !settings) return;
     Autonomia.riallinea(settings);
     riempi(settings, (k) => !toccati.has(k) && valoreDelCampo(k) !== valoreSalvato(settings, k));
@@ -315,6 +316,7 @@
     } catch (_) {}
     load();
     window.SN_PREF_IMMAGINI.stima();
+    window.SN_PREF_STIME.aggiorna();
     $('apriQuaderno').addEventListener('click', apriQuaderno);
     $('apriNovita').addEventListener('click', apriNovita);
     Cartelle.ascolta();

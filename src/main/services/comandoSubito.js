@@ -1,5 +1,5 @@
 // Cosa il turno della chat smette di aspettare quando la corsia veloce ha già risposto (#3269): la preparazione, se il
-// messaggio è un comando; i ricordi, se è sicura che non servono. Una corsia lenta costa al più ATTESA_CORSIA_MS.
+// messaggio è un comando; i ricordi, se non dice che servono. Una corsia lenta costa al più ATTESA_CORSIA_MS.
 // Prove: tests/unit/comandoSubito.test.mjs, tests/chat-comando-subito.spec.mjs.
 
 'use strict';
@@ -37,20 +37,21 @@ function crea(corsia) {
     return ripiego;
   }
 
-  // La ricerca nemmeno parte se la corsia ha già detto che non serve: costa una chiamata.
+  // La ricerca parte insieme alla corsia, e non parte se manca chi dice che serve o se ha già detto di no.
   async function cerca(fn) {
     const e = corsia ? await giaPronta(corsia) : null;
-    return e && e !== NON_ANCORA && e.senzaRicordi ? [] : fn();
+    return e === NON_ANCORA || (e && e.ricordi) ? fn() : [];
   }
 
-  // I ricordi entrano solo se la corsia non è sicura che non servano; un ricordo trovato la aspetta un momento.
+  // Un ricordo entra solo se la corsia dice che serve (#3271): dopo un no, un silenzio o una ricerca a vuoto il turno
+  // non aspetta niente. Senza, il modello della chat può cercare da sé (CERCA_CHAT).
   async function ricordi(trovati, attesaMs) {
-    const attesi = entroIl(trovati, attesaMs, []);
-    if (!corsia) return attesi;
-    const lista = await Promise.race([attesi, corsia.then((e) => (e && e.senzaRicordi ? [] : MAI))]);
-    if (!lista.length) return [];
-    const e = await entroIl(corsia, ATTESA_CORSIA_MS, null);
-    return e && e.senzaRicordi ? [] : lista;
+    if (!corsia) return [];
+    const serve = await entroIl(Promise.race([
+      corsia.then((e) => !!(e && e.ricordi)),
+      trovati.then((l) => (l.length ? MAI : false)),
+    ]), ATTESA_CORSIA_MS, false);
+    return serve ? entroIl(trovati, attesaMs, []) : [];
   }
 
   // Prima di un lavoro di secondi: il messaggio è un comando?

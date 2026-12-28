@@ -990,9 +990,10 @@
   // carta, una chiave lunga, l'opzione di un comando). Il resto («autunno 2026», «Relazione finale.pdf», «Città»)
   // rileggerlo costava a una pagina piena di collegamenti dieci volte il filtro (#1403.114). Prova:
   // tests/unit/pavimentoIndirizzoCodificato.test.mjs, che lo misura su ogni frase delle prove in cui il pavimento trova qualcosa.
+  const SIGLE_DI_UN_SEGRETO = 'pass|pw|psw|mdp|cvv|cvc|csc|token|key|secret|segret|bearer|auth|credenzial|credential';
   const NOMI_DI_UN_RISERVATO = [
     new RegExp([ETICHETTA_NUDA, NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, SEGNO_FORTE.source, PER_APRIRE.source,
-      'pass|pw|psw|mdp|cvv|cvc|csc|token|key|secret|segret|bearer|basic|auth|sig|ticket|sid|session|hook|credenzial|credential'
+      `${SIGLE_DI_UN_SEGRETO}|basic|sig|ticket|sid|session|hook`
         + '|login|accedi|entra|utente|user|account|wi-?fi|wlan|rete|network|ssid|router|digit|tipp|inserisci|enter|type'].join('|'), 'i'),
     new RegExp([NOME_SBLOCCO, SBLOCCA, COSE_CHE_SI_APRONO, APPARECCHIO].join('|'), 'iu'),
   ];
@@ -1002,6 +1003,25 @@
     const R = riservati();
     const letture = [t, R ? R.refusiComeNome(t) : t, nomiCvvCorretti(t)];
     return NOMI_DI_UN_RISERVATO.some((re) => letture.some((l) => re.test(l)));
+  }
+
+  // Un testo a metà nomina un segreto, anche senza il valore: la bozza nella home aspetta l'invio (#3271). Gli stessi nomi
+  // di sopra ma interi: `puoDireUnRiservato` li cerca dentro le parole, e «consigliato» contiene «sig». Solo qui i nomi
+  // che altrove si spiegano e si copiano (IBAN) o che da soli non sono un'etichetta.
+  let nomiInteri = null;
+  function nominaUnSegreto(grezzo) {
+    const t = testo(grezzo);
+    if (!nomiInteri) {
+      const intere = (s) => `(?<![\\p{L}])(?:${s})(?![\\p{L}])`;
+      nomiInteri = [
+        new RegExp([NOME_DEL_TITOLO, intere(global.SN_GUARDIANO_STATICO.NOME_CODICE), intere(`(?:${SIGLE_DI_UN_SEGRETO})(?:s|(?<!pass)[aeio])?`),
+          intere('api[\\s_-]?keys?|iban|seed|combinazioni'), global.SN_URL_EXFIL.PRESENTA.codice].join('|'), 'iu'),
+        new RegExp([NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE].join('|'), 'i'),
+      ];
+    }
+    const R = riservati();
+    const letture = [t, R ? R.refusiComeNome(t) : t, nomiCvvCorretti(t)];
+    return nomiInteri.some((re) => letture.some((l) => re.test(l)));
   }
 
   // Come si cerca un valore trovato: una carta, che torna di sole cifre, anche spezzata da spazi o trattini.
@@ -1958,7 +1978,7 @@
   };
   global.SN_PAVIMENTO = {
     SEGNAPOSTO, trova, oscura, tratti, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, NOMI_DEL_PIN,
-    paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella,
+    paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella, nominaUnSegreto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -393,6 +393,37 @@ function autoGrowInput() {
   inputEl.style.height = `${inputEl.scrollHeight}px`;
 }
 
+// A ogni pausa la bozza va al main, che prepara la risposta della corsia veloce (#3271). Più lunga dello stacco fra due
+// tasti: più corta, ogni lettera sarebbe una richiesta.
+const PAUSA_BOZZA_MS = 400;
+let bozzaTimer = null;
+let bozzaMandata = false;
+// Solo parole scritte qui dall'utente e dirette al modello: un testo incollato o trascinato, un comando con la barra, un
+// allegato, una citazione o l'intervista aspettano l'invio. Un turno in corso no: chi scrive intanto manda dopo.
+function bozzaDaPreparare() {
+  const t = inputEl.value.trim();
+  if (!t || t.startsWith('/') || self.SN_FILO_CODA.paroleDaCercare(t) != null) return '';
+  if (testoDaFuori || testoDelModello || Accoglienza.isActive() || Rispondi.inCorso()) return '';
+  if (pendingImages.length || pendingFiles.length || riferimenti.length || inArrivo.length) return '';
+  return Gettoni && Gettoni.schede().length ? '' : t;
+}
+// La chiama `aggiornaTasto`, cioè ogni cambio del campo o di ciò che lo accompagna: tolto l'allegato che la fermava, la
+// bozza parte senza aspettare un altro tasto. Un testo già preparato il main non lo rilegge.
+function preparaBozza() {
+  clearTimeout(bozzaTimer);
+  bozzaTimer = setTimeout(() => {
+    const testo = bozzaDaPreparare();
+    if (!testo && !bozzaMandata) return;
+    bozzaMandata = !!testo;
+    Promise.resolve(send({ type: MSG.FILO_BOZZA, testo })).catch(() => {});
+  }, PAUSA_BOZZA_MS);
+}
+// Il messaggio è partito: il campo vuoto non deve far buttare al main la bozza che il turno sta per prendere.
+function bozzaPartita() {
+  clearTimeout(bozzaTimer);
+  bozzaMandata = false;
+}
+
 // ===== Bridge cambio stato live dal background =====
 // Filo ha scritto di sua iniziativa (#869): il suo turno in fondo al filo, o al posto del suo messaggio di prima.
 function filoParla(msg) {

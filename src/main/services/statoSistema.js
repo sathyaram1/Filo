@@ -1267,9 +1267,26 @@ async function statoPerChat() {
   if (!frescoPer(chiesto)) {
     await Promise.race([leggiAdesso(), new Promise((r) => setTimeout(r, ATTESA_PRIMA_LETTURA_MS + 500))]);
   }
-  if (!frescoPer(chiesto)) return null;
-  const durata = stato && stato.batteria ? require('./batteria').durataPerChat() : null;
-  return durata ? { ...stato, batteriaDurata: durata } : stato;
+  return frescoPer(chiesto) ? conDurata(stato) : null;
+}
+
+function conDurata(s) {
+  const durata = s && s.batteria ? require('./batteria').durataPerChat() : null;
+  return durata ? { ...s, batteriaDurata: durata } : s;
+}
+
+// #3271 — un turno di chat non aspetta il computer: l'ultima lettura (null se non ce n'è mai stata una), e una nuova dietro.
+function statoSubito() {
+  richiedi({ unaVolta: true });
+  return conDurata(statoDaDare());
+}
+
+// La domanda è proprio su questi dati (LEGGI_COMPUTER): una lettura chiesta adesso, che si aspetta. Null se non arriva.
+async function statoFresco() {
+  const chiesto = Date.now();
+  richiedi({ unaVolta: true });
+  await Promise.race([leggiAdesso(), new Promise((r) => setTimeout(r, ATTESA_PRIMA_LETTURA_MS + 500))]);
+  return frescoPer(chiesto) ? conDurata(stato) : null;
 }
 
 // #2394 — su Windows gli elenchi di comandiSistema.js li legge il PowerShell di questo lettore, già acceso: si tiene
@@ -1364,6 +1381,8 @@ const api = {
   schedaDavanti,
   stato: statoDaDare,
   statoPerChat,
+  statoSubito,
+  statoFresco,
   radioLetta,
   elencoDalLettore,
   comandoDalLettore,

@@ -68,6 +68,7 @@ const START_LABELS = {
   BLUETOOTH: 'Chiedo al Bluetooth…',
   WIFI: 'Chiedo al Wi-Fi…',
   BATTERIA: 'Controllo la batteria…',
+  LEGGI_COMPUTER: 'Leggo lo stato di adesso…',
   ORDINA_DESKTOP: 'Sistemo le icone del desktop…',
   BLOCCA_PC: 'Blocco il computer…',
   PROGRAMMA_PREDEFINITO: 'Apro le App predefinite…',

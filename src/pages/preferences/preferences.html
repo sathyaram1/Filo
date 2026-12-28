@@ -52,6 +52,7 @@
   <script src="filo://shared/filoContesto.js"></script>
   <script src="filo://shared/lunghezzaRisposte.js"></script>
   <script src="filo://shared/corsiaVeloce.js"></script>
+  <script src="filo://shared/domandeTurno.js"></script>
   <script src="filo://shared/appPermesse.js"></script>
   <script src="filo://shared/precarico.js"></script>
   <script src="filo://shared/immaginiChat.js"></script>
@@ -989,6 +990,14 @@
             <span>Indice delle memorie</span>
             <input type="number" id="contestoIndice" step="500" style="width:160px;" />
           </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quante conversazioni più vecchie di quelle davanti a Filo entrano da sole in un tuo messaggio, quando per risponderti serve ricordarle. Ognuna aggiunge circa 800 token a quel messaggio. Con 0 non ne entra nessuna, e Filo le cerca solo se decide lui che gli servono. Vuoto: 1.">
+            <span>Ricordi in un messaggio</span>
+            <input type="number" id="ricordiMassimo" min="0" max="10" step="1" style="width:160px;" />
+          </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto la corsia veloce deve essere sicura che per risponderti serva una vecchia conversazione, prima che Filo la cerchi da solo. Più alta: ne entrano meno, e a volte ne manca una che serviva. Più bassa: ne entrano di più, anche inutili. A 70 Filo cerca per circa un messaggio su sei, a 30 per più di uno su tre. Con la corsia veloce spenta Filo le cerca solo se decide lui che gli servono. Vuoto: 70.">
+            <span>Sicurezza per cercare un ricordo (%)</span>
+            <input type="number" id="ricordiSoglia" min="5" max="100" step="1" style="width:160px;" />
+          </label>
           <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto il modello tiene da parte le istruzioni fisse della chat, per rileggerle a prezzo basso. Un'ora costa il doppio a metterle da parte e regge le pause lunghe. Vale coi modelli Anthropic.">
             <span>Durata della cache</span>
             <select id="contestoCache" style="width:240px;">
@@ -1023,6 +1032,12 @@
 
       <section id="sec-corsia">
         <h2>Corsia veloce della chat</h2>
+        <div class="sn-toggle-row">
+          <label title="A ogni pausa mentre scrivi nella home, il testo che hai scritto fin lì va al modello della corsia veloce, anche se poi lo cancelli. Se mandi proprio quel testo, il comando parte subito e il ricordo che serve è già cercato; se cambi anche una parola, Filo ricontrolla. Fa risparmiare circa 0,3 secondi a messaggio. Il costo qui accanto è della corsia veloce col modello che usa adesso, contando 30 messaggi al giorno. Non parte col livello di privacy «Chiedi sempre», in incognito (se non cambi il suo livello), con testo incollato o trascinato, né se quello che scrivi somiglia a una password, un codice o una chiave. Spento, il testo parte solo quando lo mandi.">
+            <input type="checkbox" id="corsiaBozza" />
+            <span>Preparati mentre scrivo nella home <span id="corsiaBozzaStima">(costo al mese —, risposte circa 0,3 s prima)</span></span>
+          </label>
+        </div>
         <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto deve essere sicura la corsia veloce per eseguire da sola un comando semplice (tema, zoom, volume, timer, sveglia, un sito), senza aspettare il modello della chat. Più alta: agisce meno spesso e quasi mai a torto. Più bassa: agisce più spesso, anche su comandi capiti male. Costo e tempi di risposta non cambiano. Vuoto: quella dei predefiniti, tarata sul modello.">
           <span>Sicurezza per agire da sola (%)</span>
           <input type="number" id="corsiaSoglia" min="50" max="100" step="1" style="width:140px;" />
@@ -1290,6 +1305,7 @@
   <script src="preferences-scorciatoie.js"></script>
   <script src="preferences-siti.js"></script>
   <script src="preferences-stile.js"></script>
+  <script src="preferences-stime.js"></script>
   <script src="preferences-suoni.js"></script>
   <script src="preferences-terminale.js"></script>
   <script src="preferences-token.js"></script>

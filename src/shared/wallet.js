@@ -278,7 +278,7 @@
   // Pesano il trattino (un codice si mostra ABCD-EFGH), una cifra (le parole
   // non ne hanno) e le sole maiuscole; a pari peso vince chi viene prima.
   const BLOCCO_OTTO = /(?<![A-Za-z0-9])([A-Za-z0-9]{4})([\s-]*)([A-Za-z0-9]{4})(?![A-Za-z0-9])/g;
-  function codeBlocksInText(raw) {
+  function blocchiPesati(raw) {
     const s = String(raw == null ? '' : raw);
     const re = new RegExp(BLOCCO_OTTO.source, 'g');
     const trovati = [];
@@ -295,7 +295,15 @@
       // ABCD EFGH» si legge prima come «ECCO ABCD». Si riparte dal carattere dopo.
       re.lastIndex = m.index + 1;
     }
-    return trovati.sort((a, b) => (b.peso - a.peso) || (a.ordine - b.ordine)).map((t) => t.c);
+    return trovati.sort((a, b) => (b.peso - a.peso) || (a.ordine - b.ordine));
+  }
+  const codeBlocksInText = (raw) => blocchiPesati(raw).map((t) => t.c);
+
+  // Chi riscatta può provare ogni blocco, chi decide se fermarsi no: «prendere» ha otto lettere che un codice può avere.
+  // Dentro una frase conta solo un blocco che pesa (trattino, cifra, maiuscole) o un link.
+  function portaUnCodice(raw) {
+    const primo = blocchiPesati(raw)[0];
+    return !!(normalizeCode(raw) || codeFromLinkInText(raw) || (primo && primo.peso > 0));
   }
 
   // Quello che l'utente ha messo nel campo dell'invito → i codici possibili,
@@ -461,7 +469,7 @@
     isKeyRefusalStatus, isKeyRefusal, isModerationBlock, keyRefusalOf, keyRefusalReason, ownKeyFallbackLine, ownKeyRefusalNote, keyTail, ownKeyBalanceLine,
     // Inviti e link d'invito (#651)
     CODE_ALPHABET, CODE_LEN, INVITE_LINK_BASE,
-    normalizeCode, formatCode, inviteLink, codeFromInput, codesFromInput, CODE_TRIES, tooManyCodesMessage, inviteCodeFromLink,
+    normalizeCode, formatCode, inviteLink, codeFromInput, codesFromInput, portaUnCodice, CODE_TRIES, tooManyCodesMessage, inviteCodeFromLink,
     isInviteDeepLink, inviteCodeFromDeepLink, filoUrlFromArgv,
     inviteView, inviteStateLine, entryNoticeText,
     // Le pagine che si rileggono dal server quando l'uso cambia, solo in vista (#2059)

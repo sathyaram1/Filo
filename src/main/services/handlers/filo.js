@@ -45,6 +45,8 @@ module.exports = function register(on, ctx) {
   // Il segno di fine della diretta (#1321) e il turno ripreso dalla pagina ricaricata (#1700.1) stanno in turniVivi.js.
   const TurniVivi = require('../turniVivi');
   on(MSG.FILO_CHAT, soloFilo((msg, sender) => TurniVivi.conduci(msg, sender && sender.wc, () => turnoDellaChat(msg, sender))));
+  on(MSG.FILO_BOZZA, soloFilo(async (msg, sender) => (
+    { ok: true, pronta: await require('../bozzaChat').prepara(sender && sender.wc, msg && msg.testo) })));
   on(MSG.FILO_CHAT_RIAGGANCIA, soloFilo(async (msg, sender) => {
     const wc = sender && sender.wc;
     if (!(msg && msg.reqId)) return { ok: true, ...(await TurniVivi.trova(wc, msg && msg.chatId)) };
@@ -293,6 +295,8 @@ module.exports = function register(on, ctx) {
     // Una volta anche dopo una pausa lunga: il turno lo chiederebbe comunque, e lo aspetterebbe (#1097.1).
     if (msg && msg.perChat === true) {
       Sistema.perLaChat(msg, davanti);
+      // Anche i cambi del giorno, che il turno non aspetta (#3271).
+      globalThis.SN_FX.get().catch(() => {});
       return { ok: true, stato: Sistema.stato() };
     }
     Sistema.richiedi({ davanti, chi: sender && sender.wc, segue });

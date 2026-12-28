@@ -446,6 +446,12 @@
       description: 'senza argomenti: quanto dura, cosa consuma, salute. modalita: risparmio|bilanciata|prestazioni; luminosita: 0-100, più, meno; chiudi: un programma; sospendi: una scheda.',
       properties: { modalita: S(), luminosita: S(), chiudi: S(), sospendi: S() }, required: [],
     },
+    // #3271 — il CONTESTO porta l'ultima lettura: questa la rifà, solo quando la domanda è su quel dato.
+    LEGGI_COMPUTER: {
+      via: ['computer', 'stato'], risultato: true,
+      description: 'rilegge adesso, solo se l\'utente chiede proprio quello (settimana: uso di Filo).',
+      properties: { cosa: S({ enum: ['batteria', 'rete', 'bluetooth', 'settimana'] }) }, required: ['cosa'],
+    },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
       description: 'mette in ordine le icone del desktop (ordine nome|tipo|data|dimensione, verso righe|colonne).',

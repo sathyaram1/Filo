@@ -134,7 +134,7 @@
 
   // La riga che dice cosa esce a un livello: nell'intervista e nelle Impostazioni.
   function frase(id, chiedi = PREDEFINITA.chiedi) {
-    if (id === 'sempre') return 'Da nessun sito parte niente da solo: spiegazioni, descrizioni delle immagini e controlli del testo li avvii tu con un clic.';
+    if (id === 'sempre') return 'Da nessun sito parte niente da solo: spiegazioni, descrizioni delle immagini e controlli del testo li avvii tu con un clic. Un messaggio della home parte solo quando lo mandi.';
     if (id === 'delicate') return 'Su posta, banca, sanità, enti pubblici e pagine con una password parte solo quello che chiedi tu; sugli altri siti Filo prepara tutto in anticipo.';
     const qui = CATEGORIE.filter((c) => (chiedi || []).includes(c)).map((c) => SU[c]);
     return qui.length

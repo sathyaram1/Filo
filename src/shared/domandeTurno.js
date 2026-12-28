@@ -5,20 +5,22 @@
 (function (global) {
   'use strict';
 
-  // Un no sbagliato perde un ricordo che serviva, un sì sbagliato apre un'uscita che nessuno ha chiesto: tutti e due
-  // valgono solo da sicuri, e nel dubbio il turno resta quello di sempre.
-  const NO_RICORDI = 0.2;
+  // Un ricordo a vuoto costa a ogni messaggio e distrae, uno mancato il modello lo cerca da sé (CERCA_CHAT): entra solo
+  // con un sì. Il valore di partenza; l'utente lo cambia in Preferenze (`ricordi.soglia`).
+  const SI_RICORDI = 0.7;
+  const LIMITI_RICORDI = Object.freeze([0.05, 1]);
+  // Un sì sbagliato apre un'uscita che nessuno ha chiesto.
   const SI_FAMIGLIA = 0.9;
-  // Oltre, il messaggio è un testo più che una richiesta: le famiglie non si chiedono al modello linguistico.
+  // Oltre, il messaggio è un testo più che una richiesta: non si chiede niente a nessuno.
   const MAX_MESSAGGIO = 8000;
 
   const RICORDI = Object.freeze({
-    domanda: 'Per rispondere bene può servire qualcosa che questa persona e l\'assistente si sono detti in una conversazione passata?',
+    domanda: 'Per rispondere serve ricordare una conversazione passata fra questa persona e l\'assistente?',
     criteri: Object.freeze({
-      true: 'Rimanda a qualcosa già detto («quella ricetta», «come l\'altra volta», «cosa mi avevi detto di…»), chiede un consiglio '
-        + 'o un aiuto su un progetto, un problema o un gusto suo, o su un argomento di cui potrebbero aver già parlato.',
+      true: 'Rimanda a qualcosa già detto o deciso insieme («quella ricetta», «come l\'altra volta», «cosa mi avevi detto di…», '
+        + '«la solita ora»), riprende un discorso o un lavoro lasciato, o chiede un consiglio che dipende dai suoi gusti o dalla sua storia.',
       false: 'È un comando che si esegue da solo (un timer, una sveglia, il volume, il tema, aprire un sito), un saluto, '
-        + 'un calcolo, o una richiesta che ha già dentro tutto quello che serve.',
+        + 'un calcolo, una domanda sul mondo, su una pagina o sul computer, o una richiesta che ha già dentro tutto quello che serve.',
     }),
   });
 
@@ -73,14 +75,30 @@
   }
 
   // La richiesta della corsia con le domande del turno accanto: una chiamata sola, letta da due lettori.
+  // Un messaggio lungo non è mai un comando secco, ma un ricordo può servirgli: gli si fa solo quella domanda.
   function richiesta(messaggio) {
     const C = global.SN_CORSIA_VELOCE;
-    const req = C && C.richiesta(messaggio);
-    return req ? { ...req, questions: { ...req.questions, ...domande() } } : null;
+    if (!C) return null;
+    const req = C.richiesta(messaggio);
+    if (req) return { ...req, questions: { ...req.questions, ...domande() } };
+    const m = String(messaggio == null ? '' : messaggio).trim();
+    if (!m || m.length > MAX_MESSAGGIO) return null;
+    return { state: { contesto: C.CONTESTO, messaggio: m }, questions: { r_ricordi: noul(RICORDI.domanda, RICORDI.criteri) }, voci: [] };
   }
 
   const probabilita = (r) => (global.SN_MANAGE_SEARCH ? global.SN_MANAGE_SEARCH.probabilityOf(r) : null);
-  function leggi(answers, { no = NO_RICORDI, si = SI_FAMIGLIA } = {}) {
+  // Le due impostazioni dei ricordi (`ricordi.soglia`, `ricordi.massimo`): null se vuote o fuori dai limiti, e vale il
+  // valore di partenza.
+  const LIMITI_MASSIMO = Object.freeze([0, 10]);
+  const sogliaIn = (v) => global.SN_CORSIA_VELOCE.sogliaIn(v, LIMITI_RICORDI);
+  function massimoIn(v) {
+    if (v == null || typeof v === 'boolean' || String(v).trim() === '') return null;
+    const n = Number(v);
+    return Number.isInteger(n) && n >= LIMITI_MASSIMO[0] && n <= LIMITI_MASSIMO[1] ? n : null;
+  }
+  const sogliaRicordi = (v) => { const n = sogliaIn(v); return n != null ? n : SI_RICORDI; };
+  const massimoRicordi = (v) => { const n = massimoIn(v); return n != null ? n : global.SN_FILO_CONTESTO.MAX_RICORDI; };
+  function leggi(answers, { ricordi = null, si = SI_FAMIGLIA } = {}) {
     const a = answers && typeof answers === 'object' ? answers : {};
     const pr = probabilita(a.r_ricordi);
     const lette = Object.keys(FAMIGLIE).map((f) => ({ f, p: probabilita(a[`f_${f}`]) }));
@@ -88,7 +106,7 @@
     const famiglie = lette.every((x) => x.p == null) ? null : lette.filter((x) => x.p != null && x.p >= si).map((x) => x.f);
     const cose = { parole: probabilita(a.r_parole), almeno: {} };
     for (const n of Object.keys(QUANTE)) cose.almeno[n] = probabilita(a[`r_almeno_${n}`]);
-    return { senzaRicordi: pr != null && pr <= no, famiglie, cose };
+    return { ricordi: pr != null && pr >= sogliaRicordi(ricordi), famiglie, cose };
   }
 
   // Dopo `azioni` azioni fatte resta qualcosa di chiesto? null se il classificatore non lo sa dire con sicurezza.
@@ -129,6 +147,7 @@
   }
 
   global.SN_DOMANDE_TURNO = Object.freeze({
-    NO_RICORDI, SI_FAMIGLIA, MAX_MESSAGGIO, RICORDI, FAMIGLIE, domande, richiesta, leggi, restaAltro, prompt, leggiTesto,
+    SI_RICORDI, LIMITI_RICORDI, SI_FAMIGLIA, MAX_MESSAGGIO, RICORDI, FAMIGLIE, domande, richiesta,
+    LIMITI_MASSIMO, sogliaIn, massimoIn, sogliaRicordi, massimoRicordi, leggi, restaAltro, prompt, leggiTesto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -47,7 +47,8 @@ const TETTO_PARTE_FISSA = 9040;
 // +20 per modificare a parole la foto aperta (#3489): una riga e un parametro, nella parte in cache.
 // +700 per lo sfondo chiesto a parole, le foto dell'utente e il carosello (#3498): due righe e quattordici parametri, in cache.
 // +80 per gli strumenti di un file di testo o di codice aperto (#3493): i loro nomi nella riga del pannello, in cache.
-const TETTO_STRUMENTI = 12220;
+// +90 per rileggere adesso batteria, rete, Bluetooth o settimana (#3271): mezza riga e un parametro, nella parte in cache.
+const TETTO_STRUMENTI = 12310;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa

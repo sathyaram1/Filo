@@ -285,13 +285,13 @@
 
   // La soglia di chi la decide, in quest'ordine: l'utente (Preferenze), l'owner (Modelli predefiniti), il valore di
   // partenza del modello che ha risposto, SOGLIA. Un valore fuori dai limiti non conta.
-  function sogliaIn(v) {
+  function sogliaIn(v, limiti = LIMITI_SOGLIA) {
     if (v == null || v === '' || typeof v === 'boolean') return null;
     let n = typeof v === 'number' ? v : Number(String(v).trim().replace('%', '').replace(',', '.'));
     if (!Number.isFinite(n)) return null;
     if (n > 1 && n <= 100) n /= 100;
     n = Math.round(n * 1000) / 1000;
-    return n >= LIMITI_SOGLIA[0] && n <= LIMITI_SOGLIA[1] ? n : null;
+    return n >= limiti[0] && n <= limiti[1] ? n : null;
   }
   function sogliaDiPartenza(modello) {
     const id = String(modello || '').trim().toLowerCase();
@@ -361,7 +361,7 @@
   }
 
   global.SN_CORSIA_VELOCE = {
-    SOGLIA, AMBIGUA, LIMITI_SOGLIA, SOGLIE_PROVATE, MAX_MESSAGGIO, INTENZIONI, NESSUNA, EQUIVALENTI, richiesta, leggi,
+    CONTESTO, SOGLIA, AMBIGUA, LIMITI_SOGLIA, SOGLIE_PROVATE, MAX_MESSAGGIO, INTENZIONI, NESSUNA, EQUIVALENTI, richiesta, leggi,
     numeroDetto, oraSola, sogliaIn, sogliaDiPartenza, sogliaDiPartenzaDelRef, sogliaPer, NEL_DOCUMENTO, nomeNelDocumento,
     candidati: { numeri, durate, orari, domini },
   };
