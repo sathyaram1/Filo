@@ -235,7 +235,7 @@ async function prepara(a, { senzaImmagini = false } = {}) {
     if (e.codice !== 0) { c.errore = 'formato'; console.warn('[Filo video] copia di lavoro:', String(e.errore || e.avvio?.message || '').slice(-300)); return; }
     // Finita, la copia prende l'indice in testa: da qui il video si scorre tutto.
     const intera = path.join(c.dir, 'intera.mp4');
-    const r = await Clip().eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-protocol_whitelist', 'file', '-i', c.file, '-c', 'copy', '-movflags', '+faststart', intera], { fermato: () => c.ferma });
+    const r = await Clip().eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', ...Modifiche().SOLO_IL_FILE, '-i', c.file, '-c', 'copy', '-movflags', '+faststart', intera], { fermato: () => c.ferma });
     if (c.ferma) return;
     c.chiusa = true;
     if (r.codice === 0) c.file = intera;
