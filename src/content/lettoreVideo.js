@@ -911,7 +911,7 @@
       else if (c.cosa === 'fotogramma') {
         if (c.da != null) { v.pause(); vai(c.da, { conta: false }); await new Promise((ok) => { v.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 3000); }); }
         const r = await salvaFoto(await prendiFoto(), true);
-        return r && r.ok ? { ok: true, frase: `Salvato nei Download: ${r.file}` } : { ok: false, frase: (r && r.frase) || 'Il fotogramma non si è lasciato prendere.' };
+        return r && r.ok ? { ok: true, frase: 'Salvato nei Download.' } : { ok: false, frase: (r && r.frase) || 'Il fotogramma non si è lasciato prendere.' };
       } else if (c.cosa === 'salva_pezzo') {
         if (!info.taglia) return { ok: false, frase: 'Questa versione di Filo non taglia i video.' };
         if (!pezzo && !completo()) return { ok: false, frase: 'Non c’è un pezzo segnato: servono da e a.' };
