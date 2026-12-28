@@ -235,7 +235,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
         const calls = Array.isArray(r.toolCalls) ? r.toolCalls : [];
         if (!calls.length || ultimo) { finale = r; break; }
         messages.push(Tools.assistantMessage({ text: r.text, toolCalls: calls, reasoningDetails: r.reasoningDetails }));
-        giro.nota = String(r.text || '').trim();
+        giro.nota = globalThis.SN_RIFIUTO_MODELLO.nascondi(r.text).trim();
         // In fila: l'esito di uno può decidere gli argomenti del successivo, anche nello stesso giro.
         for (const c of calls) {
           let e;
