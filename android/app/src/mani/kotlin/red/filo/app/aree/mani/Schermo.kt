@@ -51,6 +51,14 @@ data class Schermo(val app: String, val titolo: String?, val elementi: List<Elem
 internal data class Impronta(val ruolo: Ruolo, val classe: String?, val id: String?, val nome: String?, val acceso: Boolean?, val intorno: String?, val posto: Int = 0, val quanti: Int = 1) {
     /** Lo stesso pulsante, anche se intanto ha cambiato nome o stato. */
     fun stessoPosto(altra: Impronta) = id != null && id == altra.id && classe == altra.classe
+
+    /** Quella di prima, se intorno a lui è andato avanti solo un orologio. */
+    fun senzaOre() = copy(intorno = senzaOre(intorno), posto = 0, quanti = 1)
+
+    companion object {
+        private val ORE = Regex("(?<![\\d:])\\d{1,2}(?::\\d{2}){1,2}(?![\\d:])|\\d{1,3}\\s?%")
+        fun senzaOre(testo: String?) = testo?.replace(ORE, "·")
+    }
 }
 
 /** Un elemento con ciò che c'è scritto davvero: serve alle regole, e non esce da [Lettura]. */
