@@ -66,6 +66,13 @@ document.getElementById('f').addEventListener('submit', (e) => e.preventDefault(
 <script>document.getElementById('t').addEventListener('change', (e) => document.getElementById('f').prepend(e.target));</script>`,
   '/crea': `<title>Nuova partita</title><h1>Crea una partita</h1><form method="post" action="/partite"><label for="n">Nome partita</label>
 <input id="n" name="nome" type="text"><button>Crea</button></form>`,
+  // Come una posta sul web: i destinatari già messi sono tessere accanto al campo vuoto, il pulsante sta fuori dal modulo.
+  '/posta': `<title>Posta</title><p>Da: scuola@posta.example</p><div role="dialog" aria-label="Nuovo messaggio"><form>
+<div><input aria-label="Destinatari in A" value="io@posta.example"></div>
+<div>${Array.from({ length: 7 }, (_, i) => `<span data-hovercard-id="genitore${i + 1}@posta.example">Genitore ${i + 1}</span>`).join('')}<input id="ccn" aria-label="Destinatari in Ccn"></div>
+<div contenteditable="true" aria-label="Corpo del messaggio">Scrivete a segreteria@posta.example</div></form>
+<div role="button" tabindex="0" id="b">Invia</div></div>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/mail', { method: 'POST', body: 'partita' }));</script>`,
 };
 
 async function server() {
