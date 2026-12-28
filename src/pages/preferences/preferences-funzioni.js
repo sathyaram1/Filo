@@ -86,6 +86,8 @@
   function ascolta() {
     $('spiegaAnticipata').addEventListener('change', persist);
     $('precaricoVisibili').addEventListener('change', persist);
+    $('precaricoVisibili').addEventListener('change', mostraPaginaPronta);
+    $('precaricoPagina').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
     $('rifiutoModello').addEventListener('change', persist);
     for (const [id] of SPUNTE_FOTO) $(id).addEventListener('change', persist);
