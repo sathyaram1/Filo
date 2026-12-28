@@ -28,6 +28,7 @@
 
   const MAX_ETICHETTA = 60;
   const MAX_PAROLE = 2000;
+  const MAX_MOTIVO = 600;
 
   function norma(t) {
     return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
