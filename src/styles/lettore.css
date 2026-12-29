@@ -138,7 +138,8 @@
   transition: background calc(120ms * var(--sn-motion, 1)) ease;
 }
 .lv-casella textarea::placeholder { color: var(--lv-piano); }
-.lv-casella textarea:hover, .lv-casella textarea:focus { background: var(--lv-velo-forte); }
+.lv-casella button { color: var(--lv-piano); cursor: pointer; }
+.lv-casella > :hover, .lv-casella > :focus { background: var(--lv-velo-forte); }
 
 /* ── A destra: la colonna, e ciò che si apre da lei ── */
 .lv-destra { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: flex-start; justify-content: flex-end; }
