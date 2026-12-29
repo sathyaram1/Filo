@@ -4,7 +4,7 @@ import { docx, odt } from '../../helpers/documentiFinti.mjs';
 import { apri, chiudi, nuovo, righe, salvaCopia } from './aiuti.mjs';
 
 for (const [nome, fai] of [['c.docx', docx], ['c.odt', odt]]) {
-  test(`r4 — incollato un testo con un a capo di PowerPoint, la copia si apre (${nome})`, async ({ app }) => {
+  test(`r5 — incollato un testo con un a capo di PowerPoint, la copia si apre (${nome})`, async ({ app }) => {
     const page = await apri(app, nuovo(nome, fai(['Primo', 'Secondo'])));
     await page.locator('.dc-p').nth(1).click();
     await page.keyboard.press('End');
