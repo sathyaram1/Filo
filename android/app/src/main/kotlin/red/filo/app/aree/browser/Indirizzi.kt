@@ -19,11 +19,11 @@ fun indirizzoScritto(scritto: String): String? {
     if (SCHEMA_WEB.containsMatchIn(testo)) return testo.toHttpUrlOrNull()?.toString()
     val (nome, porta) = OSPITE.find(testo.split('/', '?', '#', limit = 2)[0])?.destructured ?: return null
     if (porta.isNotEmpty() && porta.toInt() !in 1..65535) return null
-    val diCasa = nome == "localhost" || nome.startsWith("[") || IP.matches(nome)
     // «3.50» e «v1.2» hanno un punto e non sono siti: l'ultimo pezzo di un sito è fatto di lettere.
     val conPunto = nome.contains('.') && ".." !in nome && nome.substringAfterLast('.').let { fine -> fine.length >= 2 && (fine.all { it.isLetter() } || fine.startsWith("xn--")) }
-    if (!conPunto && !diCasa && porta.isEmpty()) return null
-    return "${if (diCasa || !conPunto) "http" else "https"}://$testo".toHttpUrlOrNull()?.toString()
+    val intero = conPunto || nome.startsWith("[") || IP.matches(nome)
+    if (!intero && !diCasa(nome) && porta.isEmpty()) return null
+    return "${if (diCasa(nome) || !intero) "http" else "https"}://$testo".toHttpUrlOrNull()?.toString()
 }
 
 fun cercaSulWeb(testo: String): String = "https://www.google.com/search?q=" + URLEncoder.encode(testo.trim(), "UTF-8").replace("+", "%20")
