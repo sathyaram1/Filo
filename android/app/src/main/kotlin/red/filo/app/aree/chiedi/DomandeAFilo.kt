@@ -188,6 +188,6 @@ internal class Tempi(private val impostazioni: Impostazioni) {
 
     fun scritto(modello: String): String {
         val ms = tutti()[modello] ?: return "— ${ModelloClaude.di(modello)?.velocita.orEmpty()}".trim()
-        return if (ms < 950) String.format(Locale.ITALY, "%.1f s", ms.coerceAtLeast(100) / 1000.0) else "${(ms + 500) / 1000} s"
+        return if (ms < 950) String.format(Locale.ITALY, "%.1f\u00A0s", ms.coerceAtLeast(100) / 1000.0) else "${(ms + 500) / 1000}\u00A0s"
     }
 }
