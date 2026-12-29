@@ -4,36 +4,22 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import red.filo.app.comune.Bozza
-import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
-import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.componenti.SCRIVI_A_FILO
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Menu
-import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.VoceDiMenu
-import red.filo.app.comune.contratti.nomeBreve
 
 /** «Incolla e chiedi», finché c'è qualcosa di copiato. [incollata]: da qui si scrive; [illeggibile]: ciò che è copiato non si apre. */
 @Composable
