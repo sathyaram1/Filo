@@ -64,7 +64,8 @@ class CoseImparateTest {
             schermo.waitUntil(5_000) { imparate().size == 1 }
             assertEquals(prima, posto("«bolletta»") to posto("«turni»"))
             schermo.onNodeWithText("Rimetti").performClick()
-            schermo.waitUntil(5_000) { imparate() == setOf("bolletta", "turni") }
+            schermo.waitUntil("rimessa, $quale", 5_000) { imparate() == setOf("bolletta", "turni") }
+            schermo.waitUntil(5_000) { schermo.onAllNodesWithText("Rimetti").fetchSemanticsNodes().isEmpty() }
         }
     }
 
