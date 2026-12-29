@@ -67,11 +67,39 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
         },
     )
 
+    // ---- La chiave o il posto
+
+    /** Risponde la chiave dell'utente. Senza un'area che porta il posto è l'unica strada. */
+    val rispondeLaChiave get() = chiave.tua || accesso == null
+
+    private fun posto(): Flow<StatoDelPosto?> = accesso?.stato ?: flowOf(null)
+
+    val puoRispondere: Flow<Boolean> get() = combine(chiave.stato, posto()) { c, posto -> if (c.tua) !c.daProvare && !c.rifiutata else posto is StatoDelPosto.Dentro }
+
+    override val chiaveTua: Flow<Boolean> get() = chiave.stato.map { it.tua }.distinctUntilChanged()
+
+    override fun senzaChiave() = chiave.mettiDaParte(true)
+
+    override val senzaRisposta: Flow<List<Long>> get() = combine(motore.aperte, motore.vive) { aperte, vive ->
+        aperte.filter { it.dati.fermo in SENZA_POSTO && it.riga.id !in vive }.sortedBy { it.riga.scritta }.map { it.dati.risposta ?: it.domanda.id }
+    }.distinctUntilChanged()
+
+    /** Il modello scelto per tutte le domande: un nome di [ModelloClaude] con la chiave, quello di OpenRouter col posto. */
+    fun scelto(): String = if (rispondeLaChiave) servizi.impostazioni.leggi(MODELLO).name else accesso!!.regia.value.scelto(servizi.impostazioni.leggi(MODELLO_DEL_POSTO)).id
+
     // ---- Per chi disegna
 
-    override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? = motore.manda(contenuto, servizi.impostazioni.leggi(MODELLO), quando).await()
+    override suspend fun manda(contenuto: Bozza.Contenuto) = motore.manda(contenuto, scelto())
 
-    override val stati: Flow<Map<Long, SottoIlMessaggio>> = combine(motore.aperte, motore.vive) { aperte, vive ->
+    /** Cresce quando l'utente risponde ad Android per gli avvisi: è un permesso, e non avvisa da sé quando cambia. */
+    private val chiestiGliAvvisi = MutableStateFlow(0)
+
+    fun chiediGliAvvisi() = inDisparte {
+        servizi.permessi.chiedi(Permesso.AVVISI)
+        chiestiGliAvvisi.update { it + 1 }
+    }
+
+    override val stati: Flow<Map<Long, SottoIlMessaggio>> = combine(motore.aperte, motore.vive, chiave.stato, posto(), chiestiGliAvvisi) { aperte, vive, chiave, posto, _ ->
         aperte.mapNotNull { a ->
             val dove = a.dati.risposta ?: a.domanda.id
             val sotto = if (a.riga.id in vive) {
