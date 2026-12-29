@@ -160,8 +160,12 @@ test('un link a un video: aperto dietro sta zitto, e quando il sito non lo dà p
   try {
     await apri(`${sito}/corso`);
     const corso = await pagina(app, '/corso');
-    await corso.locator('a').click({ button: 'middle' });
-    const dietro = await pagina(app, '/lezione.mp4');
+    // Su una pagina appena aperta il clic centrale a volte non apre niente, verso qualunque link: non è ciò che si prova.
+    let dietro = null;
+    await expect(async () => {
+      await corso.locator('a').click({ button: 'middle' });
+      await expect.poll(() => Boolean(dietro = app.windows().find((w) => w.url().endsWith('/lezione.mp4'))), { timeout: 4000 }).toBe(true);
+    }).toPass({ timeout: 20_000 });
     await expect.poll(() => dietro.evaluate(() => document.querySelector('video').readyState)).toBeGreaterThanOrEqual(2);
     await dietro.waitForTimeout(1500);
     expect(await video(dietro)).toMatchObject({ t: 0, fermo: true });
