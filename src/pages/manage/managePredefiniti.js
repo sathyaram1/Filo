@@ -510,6 +510,8 @@
     ricontrollaAvvisi: () => ricontrollaAvvisi(),
   });
 
+  const nomiDella = (chain) => String(chain.getValue() || '').split(',').map((x) => x.trim()).filter(Boolean);
+
   // Modelli per azione: stesso editor a segmenti della pagina Opzioni.
   function renderModelsGrid(models) {
     modelChains = ModelChain.renderGrid($('modelsGrid'), {
