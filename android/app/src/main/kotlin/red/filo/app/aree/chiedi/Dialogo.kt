@@ -140,7 +140,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         var caduta = 0
         var soloAccettati = false
         repeat(GIRI) {
-            val arrivata = chiama(modello, pronto)
+            val arrivata = chiama(pronto)
             val guasto = arrivata.guasto
             val fine = arrivata.fine
             val causa = guasto?.causa ?: if (fine?.perche in FERMATO_DAL_SERVIZIO) Causa.OCCUPATO else null
