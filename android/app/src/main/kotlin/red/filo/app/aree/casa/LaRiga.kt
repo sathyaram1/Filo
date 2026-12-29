@@ -94,12 +94,12 @@ class LaRiga(private val servizi: Servizi, private val ricordo: SharedPreference
         }
     }
 
-    /** Dice una frase per [quanto] millisecondi, poi torna ciò che c'era. [di]: la proposta che la frase spiega. */
-    fun avvisa(testo: String, quanto: Long = 10_000, di: Proposta? = null, alTocco: (suspend () -> Unit)? = null) {
-        val questo = NellaRiga(testo, di, alTocco)
+    /** Dice una frase per dieci secondi, poi torna ciò che c'era. */
+    fun avvisa(testo: String, alTocco: (suspend () -> Unit)? = null) {
+        val questo = NellaRiga(testo, alTocco = alTocco)
         avviso.value = questo
         servizi.ambito.launch {
-            delay(quanto)
+            delay(10.seconds)
             avviso.compareAndSet(questo, null)
         }
     }
