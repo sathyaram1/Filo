@@ -336,7 +336,11 @@ jobs:
           [ ${#CHIAVI[@]} -gt 0 ] || CHIAVI=(--chiave importanti:rosse)
           CODA_IMP=$(tail -c 3000 esiti-importanti/importanti.log 2>/dev/null || true)
           CODA_CAT=$(tail -c 3000 esiti-catena/catena.log 2>/dev/null || true)
-          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo || true)
+          # Ogni controllo rosso coi suoi sospetti: quelli dell'altro, verde, allungherebbero l'elenco.
+          ROSSI=()
+          [ "$ESITO_IMPORTANTI" = "success" ] || ROSSI+=(importanti)
+          [ "$ESITO_CATENA" = "success" ] || ROSSI+=(aggiornamenti)
+          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo "${ROSSI[@]}" || true)
           TESTO="${PREMESSA}
 
           ${DOPO_VERDE:-(commit entrati dopo l ultimo verde non letti: guarda il registro di questa esecuzione)}
