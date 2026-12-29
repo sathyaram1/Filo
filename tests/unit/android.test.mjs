@@ -179,6 +179,8 @@ test('il telefono chiede il posto allo stesso server del computer, ed esclude gl
   const esclusi = [...ingresso('Regia').split('val ESCLUSI = listOf(')[1].split('\n)')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   require('../../src/shared/politicaModelli.js');
   assert.deepEqual(esclusi, globalThis.SN_POLITICA_MODELLI.DEFAULT_EXCLUDED_PROVIDERS);
+  require('../../src/shared/profiloLeggero.js');
+  assert.ok(ingresso('Regia').includes(`HAIKU = "${globalThis.SN_PROFILO_LEGGERO.HAIKU}"`), 'il modello di quando resta poco');
   const [chiave] = leggi('src/main/auth/config.js').match(/AIza[\w-]+/);
   assert.ok(ingresso('Servizio').includes(`"${chiave}"`));
   assert.ok(ingresso('Inviti').includes(leggi('src/shared/wallet.js').match(/CODE_ALPHABET = '(\w+)'/)[1]));
