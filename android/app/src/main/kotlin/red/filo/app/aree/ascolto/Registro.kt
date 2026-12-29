@@ -119,25 +119,10 @@ class Registro(
     /** Aspetta che sia finito tutto ciò che è già in fila. */
     suspend fun finito() = inFila {}
 
-    // --- Acceso, spento, fermo ---
+    // --- Acceso e fermo ---
 
     /** Agganciato vale quanto il permesso: Android lo scrive un attimo dopo aver cominciato a mandare. */
-    fun attivo() = servizi.impostazioni.leggi(Ascolto.ACCESO) && (agganciato || servizi.permessi.stato(Permesso.NOTIFICHE) == StatoPermesso.DATO)
-
-    private val cambi = MutableStateFlow(0)
-
-    /** Il permesso si dà e si toglie fuori da Filo, senza che nessuno avvisi: si rilegge a ogni cosa che succede qui. */
-    val attivoOra: Flow<Boolean> = combine(servizi.impostazioni.flusso(Ascolto.ACCESO), cambi) { _, _ -> attivo() }
-
-    fun guardaDiNuovo() = cambi.update { it + 1 }
-
-    /** L'inizio dell'ultima interruzione per cui l'utente ha già aperto la pagina della batteria. */
-    val evitato: Long get() = memoria.getLong(EVITATO, 0)
-
-    fun evita(buco: Long) {
-        memoria.edit { putLong(EVITATO, buco) }
-        guardaDiNuovo()
-    }
+    fun attivo() = agganciato || servizi.permessi.stato(Permesso.NOTIFICHE) == StatoPermesso.DATO
 
     val primo: Long get() = memoria.getLong(PRIMO, 0)
     private var vivo: Long
