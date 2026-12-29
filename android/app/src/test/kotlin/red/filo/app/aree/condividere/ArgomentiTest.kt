@@ -365,6 +365,17 @@ class ArgomentiTest {
         val nessuno = nellaSuaBarra("nessuno.txt")
         suoi.bozza.prendi()
         aspetta("quella che non serve a nessuno sparisce") { !copiaDi(nessuno).exists() }
+
+        // Il saldo della banca: il sì valeva per una domanda, e finita la risposta non resta nemmeno se il filo la nomina.
+        val saldo = (nellaSuaBarra("saldo.txt") as Allegato.File).copy(unaVolta = true)
+        val sua = runBlocking { suoi.archivio.frasi().aggiungi(frase.copy(allegati = allegatiInTesto(listOf(saldo)))) }
+        runBlocking { suoi.filo.aggiungi(CosaNelFilo.Domanda("quanto ho?", listOf(saldo))) }
+        suoi.bozza.prendi()
+        runBlocking { delay(300) }
+        assertTrue("finché la domanda gira c'è", copiaDi(saldo).exists())
+        runBlocking { suoi.archivio.frasi().togli(sua) }
+        aspetta("finita, il saldo sparisce") { !copiaDi(saldo).exists() }
+
         ArgomentiVeri(suoi, OfficinaFinta, Attese(avanzi = 0)).avvia()
         runBlocking { delay(300) }
         assertEquals("anche dopo un riavvio", "biglietto.txt", copiaDi(biglietto).readText())
