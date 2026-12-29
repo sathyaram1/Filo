@@ -166,7 +166,7 @@ internal class BancoDelPosto(conChiaveTua: Boolean = false) : AutoCloseable {
 
     fun apri() = area.avvia(servizi)
     suspend fun riga() = proposte.proposte.first()
-    suspend fun voci() = area.vociDiPagina(servizi).filter { it.visibile.first() }.associate { it.testo to it.valore.first() }
+    suspend fun voci() = area.vociDiPagina(servizi).filter { it.visibile?.first() != false }.associate { it.testo to it.valore.first() }
     suspend fun settimana() = voci()["Questa settimana"]
     suspend fun capisci(frase: String) = area.capisci(servizi, frase)
 
