@@ -37,6 +37,9 @@ private val ADESSO = DateTimeFormatter.ofPattern("EEEE d MMMM, H:mm", Locale.ITA
 /** Com'è andata prima con la stessa fonte: [prima] dalla più recente, senza quella da giudicare. */
 class DaGiudicare(val riga: RigaNotifica, val condizione: String?, val prima: List<RigaNotifica>)
 
+/** [voci]: quelle che possono uscire adesso. [stati]: cosa se ne decide adesso, per id; manca quella che non c'è più. */
+class DaChiedere(val voci: List<DaGiudicare>, val stati: Map<Long, Stato>)
+
 data class Verdetto(val esito: Esito, val aspetta: Boolean, val rumore: Boolean, val frase: String?, val perche: String?)
 
 /** [verdetti]: per posto nella domanda. Quelli che mancano non si sono capiti. */
