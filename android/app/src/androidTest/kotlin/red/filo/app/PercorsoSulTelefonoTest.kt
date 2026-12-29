@@ -111,9 +111,8 @@ class PercorsoSulTelefonoTest {
         finche("tornando a casa la barra è vuota") { true.takeIf { servizi.bozza.contenuto.value.testo.isEmpty() } }
         misuraITempi(finestra, impostazioni.pacchetto)
 
-        strumenti.runOnMainSync { app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", "sk-ant-api03-" + "ChiaveInventataPerLeProve_0001")) }
-        tocca("Incolla la chiave di Filo")
-        siLegge("Fatto: la chiave va")
+        // Come chi ha appena installato Filo: nessuna chiave, nessun gesto prima di chiedere.
+        assertTrue("nessuno chiede una chiave", nodo("chiave") == null)
         scrivi("quanto dista la luna")
         tocca("Chiedi a Filo")
         siLegge(RISPOSTA_FINTA)
