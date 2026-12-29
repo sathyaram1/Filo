@@ -67,6 +67,7 @@ internal class ServerFinto : AutoCloseable {
         /**
          * Gli eventi di una risposta, uno alla volta. [aspetta]: dopo l'evento [dopo] (2: le prime parole, -1: prima ancora di
          * cominciare) sta fermo finché non si apre. [cade]: la linea se ne va prima della fine. [uso]: il conto di ciò che ha letto.
+         * [chi]: chi ha risposto, come lo dice la strada del posto.
          */
         fun pezzi(
             vararg blocchi: List<JSONObject>, perche: String = "end_turn", uscita: Int = 20, aspetta: CountDownLatch? = null, dopo: Int = 2, cade: Boolean = false,
