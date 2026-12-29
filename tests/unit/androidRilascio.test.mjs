@@ -214,7 +214,7 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
   const adb = (args) => {
     const [cosa] = args;
     if (cosa === 'devices') return ok(`List of devices attached\n${nome}\tdevice\n${altri}`);
-    if (cosa === 'uninstall') { app = null; return ok('Success'); }
+    if (cosa === 'uninstall') { tolta = app ?? tolta; app = null; return ok('Success'); }
     if (cosa === 'install') {
       const f = file[args.at(-1)];
       if (app && f.firma !== app.firma && !accettaTutto) return no('adb: failed to install: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match]');
