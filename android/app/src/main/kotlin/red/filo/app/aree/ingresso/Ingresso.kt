@@ -75,11 +75,10 @@ internal class EntraConInvito(private val servizi: Servizi) : Azione {
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val inviti = codiciDa(argomenti.optString(INVITO))
         if (inviti.isEmpty()) return EsitoAzione.NonRiuscita(EsitoInvito.NON_LO_CONOSCO.frase)
-        if (argomenti.optBoolean(SENZA)) servizi.aree.domande?.senzaChiave()
-        val esito = servizi.posto.entra(inviti, nellaRiga = false)
+        val esito = servizi.posto.entra(inviti, nellaRiga = false, alPostoDellaChiave = argomenti.optBoolean(SENZA))
         return when (esito) {
             EsitoInvito.DENTRO, EsitoInvito.GIA_DENTRO -> EsitoAzione.Fatta(esito.frase)
-            EsitoInvito.C_E_UNA_CHIAVE -> EsitoAzione.NonRiuscita(esito.frase, listOf(Seguito(USA_L_INVITO, nome, JSONObject(argomenti.toString()).put(SENZA, true).toString())), aspetta = true)
+            EsitoInvito.C_E_UNA_CHIAVE, EsitoInvito.RESTA_LA_CHIAVE ->EsitoAzione.NonRiuscita(esito.frase, listOf(Seguito(USA_L_INVITO, nome, JSONObject(argomenti.toString()).put(SENZA, true).toString())), aspetta = true)
             else -> EsitoAzione.NonRiuscita(esito.frase)
         }
     }
