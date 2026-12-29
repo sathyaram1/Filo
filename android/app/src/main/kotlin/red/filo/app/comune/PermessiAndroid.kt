@@ -44,6 +44,8 @@ internal fun Permesso.diAndroid(): List<String> = when (this) {
     Permesso.CALENDARIO -> listOf(Manifest.permission.READ_CALENDAR)
     Permesso.FOTOCAMERA -> listOf(Manifest.permission.CAMERA)
     Permesso.MICROFONO -> listOf(Manifest.permission.RECORD_AUDIO)
+    // La prima è quella che basta: chi dà solo il punto approssimato ha detto di sì.
+    Permesso.POSIZIONE -> listOf(Manifest.permission.ACCESS_COARSE_LOCATION, PUNTO_ESATTO)
     Permesso.FOTO -> when {
         Build.VERSION.SDK_INT >= 34 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, SOLO_ALCUNE)
         Build.VERSION.SDK_INT == 33 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
