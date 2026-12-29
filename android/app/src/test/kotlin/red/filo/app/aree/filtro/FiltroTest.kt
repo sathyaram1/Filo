@@ -259,7 +259,7 @@ class FiltroTest {
     @Test
     fun `due fonti nello stesso giorno stanno in una riga, e «Rimetti» rimette`() = runBlocking {
         zittisci()
-        val riga = servizi.filo.eventi.single { (it.cosa as? CosaNelFilo.Azione)?.testo == "Ho tolto il suono a Calcetto" }
+        val riga = filo.eventi.single { (it.cosa as? CosaNelFilo.Azione)?.testo == "Ho tolto il suono a Calcetto" }
         manda("sconti", chat = null, chi = null, nome = "Supermercato")
         regole { f -> f.count { it.zittitaIl != null } == 2 }
         finche("una riga sola") { azioni().map { it.testo } == listOf("Ho tolto il suono a Calcetto e Messaggi di Supermercato") }
