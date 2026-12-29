@@ -1,0 +1,221 @@
+package red.filo.app
+
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
+import android.app.Activity
+import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.Context
+import android.net.Uri
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.content.edit
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import org.junit.runner.RunWith
+import red.filo.app.aree.ascolto.ServizioAscolto
+import red.filo.app.aree.casa.Casa
+import red.filo.app.aree.dati.Rimessa
+import red.filo.app.aree.dati.Salvataggio
+import red.filo.app.aree.dati.lavoriSuiDati
+import red.filo.app.aree.ricerca.Cercatore
+import red.filo.app.comune.Componente
+import red.filo.app.comune.componenti.SCRIVI_A_FILO
+import red.filo.app.comune.servizi
+
+/**
+ * Una giornata con Filo casa del telefono, in due metà con un riavvio in mezzo. La lancia `scripts/lib/android-riavvio.mjs`,
+ * che le dà il ruolo di casa e riavvia: da sola non parte. Si tocca ciò che si vede, senza i ganci delle prove di Compose.
+ */
+@RunWith(AndroidJUnit4::class)
+class PercorsoSulTelefonoTest {
+    private val strumenti = InstrumentationRegistry.getInstrumentation()
+    private val dito = strumenti.uiAutomation
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val servizi = app.servizi
+    private val ricordo = app.getSharedPreferences("percorso", Context.MODE_PRIVATE)
+    private val copia = File(app.filesDir, "percorso.zip")
+    private val risposte = mutableListOf<String>()
+
+    private fun shell(comando: String) = ParcelFileDescriptor.AutoCloseInputStream(dito.executeShellCommand(comando)).bufferedReader().use { it.readText() }
+    private fun misura(testo: String) = strumenti.sendStatus(0, Bundle().apply { putString("stream", "\nMISURA $testo\n") })
+
+    private fun <T : Any> finche(cosa: String, millis: Long = 30_000, trova: () -> T?): T {
+        val fine = SystemClock.uptimeMillis() + millis
+        while (true) {
+            trova()?.let { return it }
+            if (SystemClock.uptimeMillis() > fine) {
+                val rotture = shell("logcat -d -b crash").takeLast(1500)
+                fail("mai successo: $cosa | davanti: ${dito.rootInActiveWindow?.packageName} ${tutti().mapNotNull { it.text ?: it.contentDescription }} | comandi: $risposte | $rotture".replace("\n", " ¶ "))
+            }
+            Thread.sleep(50)
+        }
+    }
+
+    private fun tutti(da: AccessibilityNodeInfo? = dito.rootInActiveWindow): List<AccessibilityNodeInfo> =
+        if (da == null) emptyList() else listOf(da) + (0 until da.childCount).flatMap { i -> da.getChild(i)?.let(::tutti).orEmpty() }
+
+    private fun nodo(testo: String) = tutti().find { it.isVisibleToUser && !it.isEditable && testo in it.text?.toString().orEmpty() }
+    private fun siLegge(testo: String) = finche("si legge «$testo»") { nodo(testo) }
+    private fun barra() = finche("la barra") { tutti().find { it.isEditable && it.contentDescription?.toString() == SCRIVI_A_FILO } }
+
+    private fun AccessibilityNodeInfo.premi() =
+        generateSequence(this) { it.parent }.firstOrNull { it.isClickable }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+
+    private fun tocca(testo: String) = finche("si tocca «$testo»") { nodo(testo)?.takeIf { it.premi() } }
+
+    private fun scrivi(testo: String) {
+        barra().premi()
+        finche("scritto «$testo»") { true.takeIf { barra().performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, testo) }) } }
+    }
+
+    private fun tastoCasa() {
+        dito.performGlobalAction(GLOBAL_ACTION_HOME)
+        finche("la casa davanti") { true.takeIf { dito.rootInActiveWindow?.packageName == app.packageName } }
+        barra()
+    }
+
+    private fun apriIlFilo() {
+        val (largo, alto) = app.resources.displayMetrics.run { widthPixels to heightPixels }
+        shell("input swipe ${largo / 2} ${alto * 3 / 10} ${largo / 2} ${alto * 8 / 10} 300")
+    }
+
+    private fun leQuattro() = finche("le quattro app") { Casa.stato(servizi).quattro.appAdesso().filterNotNull().map { it.nome }.takeIf { it.isNotEmpty() } }
+
+    @Test
+    fun primaDelRiavvio() {
+        val inizio = SystemClock.uptimeMillis()
+        val finestra = Finestra().also(app::registerActivityLifecycleCallbacks)
+
+        tastoCasa()
+        siLegge("Incolla la chiave di Filo")
+        val quattro = leQuattro().onEach(::siLegge)
+
+        val impostazioni = finche("l'elenco delle app") { servizi.app.tutte.value }.first { it.pacchetto == "com.android.settings" }
+        scrivi(impostazioni.nome)
+        tocca(impostazioni.nome)
+        finche("${impostazioni.nome} davanti") { true.takeIf { dito.rootInActiveWindow?.packageName == impostazioni.pacchetto } }
+        tastoCasa()
+        assertEquals("tornando a casa la barra è vuota", "", servizi.bozza.contenuto.value.testo)
+        misuraITempi(finestra, impostazioni.pacchetto)
+
+        strumenti.runOnMainSync { app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", "sk-ant-api03-" + "ChiaveInventataPerLeProve_0001")) }
+        tocca("Incolla la chiave di Filo")
+        siLegge("Fatto: la chiave va")
+        scrivi("quanto dista la luna")
+        tocca("Chiedi a Filo")
+        siLegge(RISPOSTA_FINTA)
+        tastoCasa()
+        finche("la casa senza il filo") { true.takeIf { nodo(RISPOSTA_FINTA) == null } }
+        apriIlFilo()
+        siLegge(RISPOSTA_FINTA)
+
+        servizi.componenti.accendi(Componente.ASCOLTO)
+        shell("cmd notification allow_listener ${ComponentName(app, ServizioAscolto::class.java).flattenToString()}")
+        // Con adb da root il comando non ha un'app a cui dare la notifica, e la perde in silenzio.
+        val daShell = if (shell("id -u").trim() == "0") "su shell " else ""
+        var volte = 0
+        finche("la notifica registrata") {
+            // Quella mandata prima che Android agganci Filo si ritrova nella tendina; una sola basta.
+            if (volte++ == 0) risposte += shell("${daShell}cmd notification post -t Prova percorso Arrivata").trim()
+            registrate().takeIf { it > 0 }
+        }
+        siLegge("notific")
+
+        servizi.lavoriSuiDati.salva(Uri.fromFile(copia))
+        runBlocking { servizi.lavoriSuiDati.aspetta() }
+        val salvata = servizi.lavoriSuiDati.salvataggio.value
+        assertTrue((salvata as? Salvataggio.NonRiuscito)?.frase.orEmpty(), salvata is Salvataggio.Fatto)
+        ricordo.edit(commit = true) { putString("quattro", quattro.joinToString("\n")) }
+        misura("prima metà del percorso: ${(SystemClock.uptimeMillis() - inizio) / 1000} s")
+    }
+
+    @Test
+    fun dopoIlRiavvio() {
+        tastoCasa()
+        assertEquals("le quattro app di prima", ricordo.getString("quattro", null)?.lines(), leQuattro())
+        assertTrue("la notifica di prima", registrate() > 0)
+        servizi.lavoriSuiDati.leggi(Uri.fromFile(copia))
+        runBlocking { servizi.lavoriSuiDati.aspetta() }
+        val dentro = servizi.lavoriSuiDati.rimessa.value
+        assertEquals("tutto ciò che era nella copia c'è ancora: $dentro", 0L, (dentro as? Rimessa.DaConfermare)?.anteprima?.novita?.notifiche?.nuove ?: 0L)
+        apriIlFilo()
+        siLegge(RISPOSTA_FINTA)
+        tastoCasa()
+        scrivi("e quanto dista il sole")
+        tocca("Chiedi a Filo")
+        finche("la chiave c'è ancora, e risponde") { true.takeIf { tutti().count { RISPOSTA_FINTA in it.text?.toString().orEmpty() } > 1 } }
+    }
+
+    private fun registrate() = runBlocking { servizi.archivio.notifiche().pagina(0, 1000) }.count { it.pacchetto == "com.android.shell" }
+
+    private fun misuraITempi(finestra: Finestra, altra: String) {
+        val casa = List(7) {
+            shell("am start -W -a android.settings.SETTINGS")
+            finche("un'altra app davanti") { true.takeIf { dito.rootInActiveWindow?.packageName == altra } }
+            val via = SystemClock.uptimeMillis()
+            finestra.aspetta { dito.performGlobalAction(GLOBAL_ACTION_HOME) } - via
+        }
+        misura("dal tasto casa alla casa disegnata: ${casa.sorted()[3]} ms di mezzo, $casa")
+        barra().premi()
+        val cercatore = servizi.aree.risultati as Cercatore
+        val lettere = "whatsapp".indices.map { "whatsapp".take(it + 1) }.map { testo ->
+            val via = SystemClock.uptimeMillis()
+            servizi.bozza.scrivi(testo)
+            while (cercatore.righe.value.contenuto.testo != testo) Thread.sleep(1)
+            finestra.disegnata() - via
+        }
+        servizi.bozza.scrivi("")
+        misura("da una lettera ai risultati disegnati: ${lettere.sorted()[4]} ms di mezzo, $lettere")
+        tastoCasa()
+    }
+
+    /** Quando ciò che c'è da vedere è arrivato allo schermo, non quando il codice ha finito. */
+    private inner class Finestra : Application.ActivityLifecycleCallbacks {
+        @Volatile private var attivita: Activity? = null
+        @Volatile private var comparsa: CountDownLatch? = null
+        @Volatile private var quando = 0L
+
+        private fun Activity.alProssimoDisegno(fatto: () -> Unit) = window.decorView.run { viewTreeObserver.registerFrameCommitCallback(fatto); invalidate() }
+
+        fun aspetta(fai: () -> Unit): Long {
+            val attesa = CountDownLatch(1).also { comparsa = it }
+            fai()
+            assertTrue("la casa si disegna", attesa.await(20, TimeUnit.SECONDS))
+            return quando
+        }
+
+        fun disegnata() = aspetta { strumenti.runOnMainSync { attivita!!.alProssimoDisegno(::segna) } }
+
+        private fun segna() {
+            if (comparsa != null) quando = SystemClock.uptimeMillis()
+            comparsa?.countDown()
+            comparsa = null
+        }
+
+        override fun onActivityResumed(activity: Activity) {
+            if (activity !is AttivitaPrincipale) return
+            attivita = activity
+            activity.alProssimoDisegno(::segna)
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+        override fun onActivityStarted(activity: Activity) {}
+        override fun onActivityPaused(activity: Activity) {}
+        override fun onActivityStopped(activity: Activity) {}
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+        override fun onActivityDestroyed(activity: Activity) {}
+    }
+}
