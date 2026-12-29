@@ -33,8 +33,12 @@ data class RigaSpesa(
     }
 
     companion object {
-        /** Il [perche] di ciò che Filo rilegge di notte: non è una domanda dell'utente. Non si cambia, sta già nei conti. */
+        // Il [perche] di ciò che non è una domanda dell'utente: chi ne aggiunge uno lo toglie anche da `usoDa`. Non si cambiano, stanno già nei conti.
+        /** Ciò che Filo rilegge di notte. */
         const val DI_NOTTE = "riflessione"
+
+        /** Le notifiche giudicate. */
+        const val DEL_FILTRO = "filtro"
     }
 }
 
