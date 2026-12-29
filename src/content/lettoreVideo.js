@@ -850,7 +850,7 @@
     }
     function tasto(e) {
       if (!UI.veroONostro(e) || e.defaultPrevented || (Menu() && Menu().isOpen())) return false;
-      const scrive = radice.activeElement === campo;
+      const scrive = !!campo && radice.activeElement === campo;
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z') return (!scrive || !campo.value) && annulla();
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       if (e.key === 'Escape') { if (scrive && !chiudiAperto()) { campo.blur(); return true; } return chiudiAperto(); }
