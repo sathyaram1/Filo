@@ -1047,13 +1047,8 @@
       filoLogo, image, close, colorPicker, transparency, novita, incognito, user, dizionario, minimize, home, models,
       openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
-<<<<<<< 2bdded46b1
-      readPage, typeText, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
-      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa,
-=======
       readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
-      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField,
->>>>>>> origin/main
+      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
       // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
       editor: note,
