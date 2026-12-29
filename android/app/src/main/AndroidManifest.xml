@@ -36,7 +36,8 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Da Android 11 un'app vede solo le altre che dichiara: qui tutte quelle con un'icona, le altre case del telefono,
-         la voce che legge le risposte, e chi sa aprire una cartella («Mostra nella cartella»). -->
+         la voce che legge le risposte, chi sa aprire una cartella («Mostra nella cartella») e gli altri assistenti, di cui si
+         dice il nome prima di prenderne il posto. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
