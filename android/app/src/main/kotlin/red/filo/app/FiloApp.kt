@@ -65,7 +65,7 @@ class ServiziVeri(override val contesto: Context, elenco: List<Area>) : Servizi 
     override val archivio by lazy { Archivio.apri(contesto) }
     override val filo by lazy { FiloNellArchivio(archivio.eventi(), { aree.azioni }) }
     override val ricerca by lazy { RicercaNellArchivio(archivio.ricerca()) }
-    override val modello by lazy { PrimaLeFrasi(aree.modello ?: SenzaModello, aree::capisci) }
+    override val modello by lazy { PrimaLeFrasi(checkNotNull(aree.modello) { "nessuna area risponde" }, aree::capisci) }
     override val argomenti by lazy { aree.argomenti ?: SenzaArgomenti }
     override val componenti = ComponentiAndroid(contesto)
     override val permessi = PermessiAndroid(contesto, componenti)
