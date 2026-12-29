@@ -123,6 +123,14 @@ test('in incognito un programma chiede prima di scendere e la voce resta alla su
     expect(tolto && tolto.ok).toBe(true);
     expect(await statoDi(incog, 'setup.exe')).toBe('completed');
 
+    // Un testo scaricato qui si apre nel lettore di questa finestra, mai in quella normale (#3493).
+    await page.locator('#txt').click();
+    await expect.poll(() => statoDi(incog, 'referto.txt'), { timeout: 20000 }).toBe('completed');
+    const testo = (await elenco(incog)).find((it) => it.filename === 'referto.txt').id;
+    expect(await incog.evaluate((x) => window.filoShell.downloads.openFile(x), testo)).toMatchObject({ ok: true, lettore: true });
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .flatMap((w) => w._filoTabs.tabs.filter((t) => /codice\.html\?f=/.test(t.url || '')).map(() => !!w._filoIncognito))), { timeout: 15000 }).toEqual([true]);
+
     // Chiusa la finestra, le voci se ne vanno con lei; il file scaricato resta.
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows().find((w) => w._filoIncognito).close();
