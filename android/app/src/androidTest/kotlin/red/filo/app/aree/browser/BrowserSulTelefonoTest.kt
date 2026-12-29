@@ -179,6 +179,36 @@ class BrowserSulTelefonoTest {
     }
 
     @Test
+    fun unModuloLasciatoConIndietroSubitoDopoUnToccoSiRitrova() {
+        val p = vai("/scuola")
+        tocca(p, "vai")
+        aspetta("il modulo") { p.indirizzo == "$sito/modulo" && p.come.value.run { disegnata && quanto == null } }
+        tocca(p, "nome")
+        aspetta("il campo è scelto") { js(p, "document.activeElement.id") == "\"nome\"" }
+        telefono.sendStringSync("emma")
+        fun conIlTesto() = salvate().filter { runBlocking { servizi.archivio.pagine().campi(it.id) }?.campi.orEmpty().contains("emma") }.map { it.indirizzo }
+        aspetta("salvato mentre si scrive") { conIlTesto().isNotEmpty() }
+        tocca(p, "vai")
+        assertTrue(sulPrimo { p.indietro() })
+        aspetta("tornata indietro") { p.indirizzo == "$sito/scuola" }
+        SystemClock.sleep(2_500)
+        assertEquals(listOf("$sito/modulo"), conIlTesto())
+    }
+
+    @Test
+    fun laBarraNonDiceLaBancaSuUnaPaginaCheHaScrittoUnAltroSito() {
+        val p = vai("/truffa")
+        tocca(p, "apri")
+        aspetta("la banca vera") { aperte().any { "localhost" in it.indirizzo && it.come.value.disegnata } }
+        val finestra = aperte().single { it !== p }
+        assertEquals("Non sicura · localhost", invito(finestra.come.value, false, 80))
+        aspetta("la pagina falsa al suo posto") { js(finestra, "document.getElementById('falsa') ? 1 : 0") == "1" }
+        SystemClock.sleep(1_500)
+        val detto = invito(finestra.come.value, false, 80)
+        assertTrue(detto, detto.endsWith(SENZA_INDIRIZZO) || detto.endsWith(FINESTRA_DI + "127.0.0.1"))
+    }
+
+    @Test
     fun unaPaginaLettaSiRichiudeESiRitrovaPerParolaAlloStessoPunto() {
         val p = vai("/annuncio")
         js(p, "scrollTo(0, 3000)")
