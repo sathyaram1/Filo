@@ -119,7 +119,7 @@ private fun CercaFraLePersone(comandi: Comandi) = RigaDiTesto(
 )
 
 @Composable
-private fun RigaDelTrovatore(comandi: Comandi, riga: RigaInPiu) {
+private fun RigaDelTrovatore(comandi: Comandi, riga: RigaInPiu, accesa: Boolean = false) {
     if (riga.alTocco == null) {
         BasicText(riga.testo, Modifier.fillMaxWidth().padding(horizontal = Tema.margine, vertical = 8.dp), style = Tema.testoTenue.sulloSfondo())
     } else {
