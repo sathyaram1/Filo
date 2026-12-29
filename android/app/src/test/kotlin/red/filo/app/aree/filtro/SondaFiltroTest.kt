@@ -111,7 +111,7 @@ class SondaFiltroTest {
     private fun m(chi: String, testo: String): M { ora += 60_000; return M(chi, testo, ora) }
 
     /** Ciò che fa ServizioAscolto.onNotificationPosted. → se l'originale è stata tolta. */
-    private fun posta(vararg messaggi: M, chat: String = "Calcetto", unaVolta: Boolean = false, quando: Long = messaggi.last().quando): Boolean {
+    private fun posta(vararg messaggi: M, chat: String = "Calcetto", unaVolta: Boolean = false, quando: Long = messaggi.last().quando, discoPieno: Boolean = false): Boolean {
         val stile = NotificationCompat.MessagingStyle(Person.Builder().setName("Tu").build()).setConversationTitle(chat).setGroupConversation(true)
         messaggi.forEach { stile.addMessage(it.testo, it.quando, Person.Builder().setName(it.chi).build()) }
         val n = NotificationCompat.Builder(app, "c").setSmallIcon(android.R.drawable.ic_dialog_info).setStyle(stile).setCategory(Notification.CATEGORY_MESSAGE).setOnlyAlertOnce(unaVolta)
