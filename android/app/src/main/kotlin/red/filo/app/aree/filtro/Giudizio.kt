@@ -125,17 +125,23 @@ class Giudice(private val servizi: Servizi) {
         return Giudicate(verdetti, errore ?: ErroreModello.ALTRO.takeIf { verdetti.isEmpty() })
     }
 
-    /** [righe] con ciò che serve per giudicarle. [stati]: accanto a ognuna, cosa se ne è già deciso. */
-    suspend fun prepara(righe: List<Pair<RigaNotifica, Stato.Giudica>>): List<DaGiudicare> {
+    /**
+     * [righe] con ciò che serve per giudicarle. Una notifica può aver aspettato il suo turno per un minuto: ciò che l'utente ha
+     * detto intanto si rilegge per ultimo, un attimo prima di mandare fuori.
+     */
+    suspend fun prepara(righe: List<RigaNotifica>): DaChiedere {
+        val recenti = righe.map { it.pacchetto }.distinct().associateWith { app -> servizi.archivio.notifiche().ultimeDi(app, STORIA) }
+        val vive = servizi.aree.registroNotifiche?.comeSono(righe.map { it.id }).orEmpty()
         val regole = Regole(servizi.archivio.fonti().tutte().first())
         val adesso = System.currentTimeMillis()
-        // Un esempio porta fuori il testo quanto la notifica da giudicare: nella stessa chat può averlo scritto chi non va mandato fuori.
-        val recenti = righe.map { it.first.pacchetto }.distinct().associateWith { app -> servizi.archivio.notifiche().ultimeDi(app, STORIA).filter { regole.stato(it, adesso) is Stato.Giudica } }
-        return righe.map { (riga, stato) ->
+        val stati = vive.associate { it.id to regole.stato(it, adesso) }
+        return DaChiedere(vive.mapNotNull { riga ->
+            val stato = stati[riga.id] as? Stato.Giudica ?: return@mapNotNull null
             val fonte = fonteDaZittire(riga).chiave
-            val prima = recenti.getValue(riga.pacchetto).filter { it.id != riga.id && it.quando <= riga.quando && fonteDaZittire(it).chiave == fonte }
+            // Un esempio porta fuori il testo quanto la notifica da giudicare: nella stessa chat può averlo scritto chi non va mandato fuori.
+            val prima = recenti[riga.pacchetto].orEmpty().filter { it.id != riga.id && it.quando <= riga.quando && fonteDaZittire(it).chiave == fonte && regole.stato(it, adesso) is Stato.Giudica }
             DaGiudicare(riga, stato.condizione, prima)
-        }
+        }, stati)
     }
 
     private companion object {
