@@ -124,6 +124,7 @@ internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClie
 
     internal companion object {
         val VERO = "https://api.anthropic.com/".toHttpUrl()
+        val OPENROUTER = "https://openrouter.ai/api/".toHttpUrl()
     }
 }
 
