@@ -78,7 +78,7 @@ fun MenuDiUnaCosaImparata() {
 @PreviewTest
 @AspettiInteri
 @Composable
-fun PercheDiUnaNotte() = AmbienteFilo(remember { red.filo.app.comune.Bozza() }) { Perche(RigaNotte(GIORNO, 0, ricerche = 6, app = 1, correzioni = 2), 31_000) }
+fun PercheDiUnaNotte() = AmbienteFilo(remember { red.filo.app.comune.Bozza() }) { Perche(RigaNotte(GIORNO, 0, ricerche = 6, app = 1, correzioni = 2), Spesa(31_000, stimata = true)) }
 
 @PreviewTest
 @Aspetti
