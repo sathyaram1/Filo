@@ -209,7 +209,7 @@ internal class BancoDellaVoce(chiave: Boolean = true, permesso: Boolean = true, 
     }
 
     private val cartella get() = File(contesto.noBackupFilesDir, "voce")
-    val permessi get() = servizi.permessi as PermessiFinti
+    val permessi get() = servizi.permessi
     val barra get() = servizi.allaBarra!!
     val stato get() = barra.stato.value
     val scritto get() = servizi.bozza.contenuto.value.testo
