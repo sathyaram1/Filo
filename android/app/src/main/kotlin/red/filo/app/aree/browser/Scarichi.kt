@@ -182,7 +182,7 @@ internal class Scarichi(private val pagine: Pagine) {
         )
     }
 
-    private fun mostra(avviso: Avviso, soloSeCe: Boolean = false) = _avvisi.update { tutti ->
+    private fun mostra(cosa: Cosa, avviso: Avviso, soloSeCe: Boolean = false) = righe.getValue(cosa.incognito).update { tutti ->
         if (tutti.any { it.chi == avviso.chi }) tutti.map { if (it.chi == avviso.chi) avviso else it } else if (soloSeCe) tutti else tutti + avviso
     }
 
