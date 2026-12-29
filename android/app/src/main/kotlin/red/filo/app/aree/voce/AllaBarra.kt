@@ -312,7 +312,8 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
 
         private fun senzaParole(fine: Fine) {
             cassetto.togli(id)
-            val ripensato = fine == Fine.TRATTIENI || fine == Fine.USCITO || fine == Fine.TOCCO && silenzio.campioni < 2 * AL_SECONDO
+            // Chi ha già detto qualcosa non ci ha ripensato: aspetta la sua frase.
+            val ripensato = silenzio.ultimaVoce == 0 && (fine == Fine.TRATTIENI || fine == Fine.USCITO || fine == Fine.TOCCO && silenzio.campioni < 2 * AL_SECONDO)
             when {
                 fine == Fine.PRESO -> riga.di("Un'altra app sta usando il microfono · Riprova", PERCHE_NO) { tocca() }
                 !ripensato -> riga.di("Non ho sentito parole · Riprova", PERCHE_NO) { tocca() }
