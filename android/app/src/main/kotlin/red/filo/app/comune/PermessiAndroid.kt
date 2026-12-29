@@ -233,13 +233,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         Permesso.AVVISI -> listOf(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contesto.packageName))
         Permesso.FOTO_E_FILE ->
             if (Build.VERSION.SDK_INT < 30) emptyList() else listOf(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, filo()))
-        Permesso.CASA -> buildList {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val ruoli = contesto.getSystemService(RoleManager::class.java)
-                if (ruoli.isRoleAvailable(CASA)) add(ruoli.createRequestRoleIntent(CASA))
-            }
-            add(Intent(Settings.ACTION_HOME_SETTINGS))
-        }
+        Permesso.CASA -> domandaDelRuolo(CASA) + Intent(Settings.ACTION_HOME_SETTINGS)
+        Permesso.LINK -> domandaDelRuolo(LINK) + Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
         // Il ruolo dell'assistente Android non lo fa chiedere a un'app: si sceglie solo nella sua pagina.
         Permesso.ASSISTENTE -> listOf(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
         else -> emptyList()
