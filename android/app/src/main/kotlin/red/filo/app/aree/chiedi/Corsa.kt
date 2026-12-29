@@ -63,6 +63,8 @@ internal data class Dati(
     val tetto: Int = 0,
     /** Chiesta dalla barra sopra un'altra app. */
     val sopraUnApp: Boolean = false,
+    /** La frase è stata detta al microfono: rimessa nella barra, lo resta. */
+    val aVoce: Boolean = false,
 ) {
     fun inTesto(): String = JSONObject().apply {
         put("modello", modello)
