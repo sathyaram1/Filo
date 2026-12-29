@@ -144,6 +144,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
         val altre = aperte.joinToString("\n") { "[${ora(it.quando)}] ${(it.cosa as CosaNelFilo.Domanda).testo.let { t -> if (t.length > 200) t.take(200) + "…" else t }}" }
         return listOfNotNull(
             "Adesso: ${ora(ora)}.",
+            SOPRA_UN_APP.takeIf { sopraUnApp },
             "Questa frase l'ha scritta ${(ora - scritta) / 60_000} minuti fa, e ha aspettato la rete: conta i tempi da quando l'ha scritta. Se un momento è già passato dillo e non creare niente."
                 .takeIf { ora - scritta > IN_RITARDO },
             // Una regola sola, qualunque sia il modo in cui una domanda di prima si è chiusa: nel filo può non restarne segno.
