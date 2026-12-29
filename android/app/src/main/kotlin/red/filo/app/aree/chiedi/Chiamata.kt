@@ -100,7 +100,7 @@ internal class Chiamata(
                 rotto.causa != Causa.LIMITE || accesso.finita() -> return emit(rotto)
                 // La settimana c'è ancora: è questa domanda che non ci sta, e rifarla uguale non serve.
                 rotto.bastano != null -> {
-                    val come = if (stato.leggera || modello.consumaPoco) "Accorciala" else "Accorciala o scegli un modello che consuma poco"
+                    val come = if (modello.consumaPoco) "Accorciala" else "Accorciala o scegli un modello che consuma poco"
                     return emit(rotto.copy(causa = Causa.LUNGA, nota = "Per questa domanda non basta ciò che restava della settimana. $come"))
                 }
                 else -> return emit(rotto.copy(causa = Causa.OCCUPATO))
