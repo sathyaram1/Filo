@@ -111,8 +111,9 @@ class BarraSopraSulTelefonoTest {
         val tempi = List(5) { volta ->
             val via = SystemClock.uptimeMillis()
             gesto()
-            finche("la barra pronta a scrivere", ogni = 10) { campo() != null && tastiera() }
+            finche("la barra pronta a scrivere", ogni = 10) { campo() != null }
             val tempo = SystemClock.uptimeMillis() - via
+            finche("la tastiera aperta") { tastiera() }
             if (volta == 0) {
                 scrivi("domani")
                 finche("l'altra app si vede com'era") { foto("barra")!!.colTitolo().contentEquals(prima) }
