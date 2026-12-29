@@ -277,4 +277,33 @@ class AttivitaSopraTest {
             assertTrue(ChiRisponde.mandate.isEmpty())
         }
     }
+
+    @Test
+    fun `la voce dice lo stato vero, chi c'era prima, e l'altra strada dove il telefono non lo permette`() = runBlocking {
+        val ruoli = shadowOf(app.getSystemService(RoleManager::class.java))
+        val voce = servizi.aree.vociDiPagina.single { it.testo == ASSISTENTE }
+        assertTrue(voce.valore.first()!!.contains(TASTO))
+
+        ruoli.addAvailableRole(RUOLO)
+        app.installa("Nova", "prova.nova")
+        Settings.Secure.putString(app.contentResolver, "assistant", "prova.nova/.Assistente")
+        assertEquals("Spento, ora è Nova", voce.valore.first())
+        assertTrue(voce.prima()!!.contains("Il gesto non aprirà più Nova"))
+
+        Assistente(app).ricorda()
+        ruoli.addHeldRole(RUOLO)
+        Settings.Secure.putString(app.contentResolver, "assistant", "${app.packageName}/.Assistente")
+        assertTrue(voce.valore.first()!!.startsWith("Prova: "))
+        assertTrue("la strada per liberarlo", voce.stato()!!.contains("tasto di accensione"))
+        assertTrue(voce.prima()!!.contains("scegli Nova"))
+        Settings.Global.putInt(app.contentResolver, "power_button_long_press", 1)
+        assertTrue(voce.valore.first()!!.contains("il tasto fa altro"))
+
+        chiama { }
+        assertEquals("Acceso", voce.valore.first())
+    }
+
+    private companion object {
+        const val RUOLO = "android.app.role.ASSISTANT"
+    }
 }
