@@ -90,8 +90,10 @@ class Blocco(
     private val aConsumo: () -> Boolean = { false },
     private val adesso: () -> Long = System::currentTimeMillis,
 ) {
+    /** Una per lista, ognuna col suo file e la sua età: quella che non arriva non tiene indietro le altre. */
     @Volatile
-    private var domini: Domini? = null
+    private var domini: Map<String, Domini> = emptyMap()
+    private val mancate = mutableMapOf<String, Long>()
     private val uno = Mutex()
 
     /** Si chiama quando si apre una pagina: chi non naviga non scarica niente. */
