@@ -9,9 +9,9 @@ import red.filo.app.comune.contratti.Ascolto
 /** Usa e getta. */
 @RunWith(AndroidJUnit4::class)
 class AuditMisuraTest {
-    private suspend fun BancoDellaVoce.dalVivo(voce: Boolean, secondi: Double) = repeat((secondi * 20).toInt()) {
-        if (voce) orecchio.parla(0.05 + 0.0001) else orecchio.taci(0.05 + 0.0001)
-        delay(49)
+    private suspend fun BancoDellaVoce.dalVivo(voce: Boolean, secondi: Double) = repeat((secondi * 4).toInt()) {
+        if (voce) orecchio.parla(0.25) else orecchio.taci(0.25)
+        delay(249)
     }
 
     @Test
