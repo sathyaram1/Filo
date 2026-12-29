@@ -29,6 +29,7 @@ import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
 import red.filo.app.comune.normalizza
+import red.filo.app.comune.usoVisibile
 
 /** Ciò con cui si cerca in questo momento, già in memoria: si rifà da parte e si cambia in un colpo. */
 class Pronto(val motore: Motore, val voci: List<VoceDiRicerca>, val abitudini: Abitudini)
