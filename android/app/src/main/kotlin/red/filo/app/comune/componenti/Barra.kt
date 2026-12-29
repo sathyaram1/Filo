@@ -138,7 +138,13 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
         // Il campo si misura per primo: con la tastiera aperta e i caratteri grandi cedono posto gli argomenti.
         if (contenuto.allegati.isNotEmpty()) ArgomentiInBarra(bozza, contenuto.allegati, Modifier.weight(1f, fill = false))
         Row(Modifier.heightIn(min = Tema.riga), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (siParla && microfono != null) {
+                SiSente(microfono, ascolto, invito, Modifier.weight(1f)) { dove ->
+                    toccato = dove
+                    microfono.trattieni()
+                    bozza.apriLaTastiera()
+                }
+            } else Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 // La forma nuova del campo avvisa di ogni lettera un attimo dopo: chi invia di fretta perderebbe l'ultima.
                 @Suppress("DEPRECATION")
                 BasicTextField(
