@@ -90,7 +90,6 @@ test('nessun test o script ricava un percorso dal pathname di un URL di file', (
 
 // `import()` di un percorso su Windows legge la lettera di disco come schema (`d:`) e lancia
 // ERR_UNSUPPORTED_ESM_URL_SCHEME: verde su Linux, rosso solo al cancello (#2223). Si passa `pathToFileURL(p).href`.
-// Le prove dei giri (tests/verifica) girano solo nel contenitore Linux e si cancellano.
 const IMPORT_DI_PERCORSO = /\bimport\(\s*(?:path\.)?(?:join|resolve)\s*\(/;
 
 test('la trappola dell\'import di un percorso si riconosce', () => {
