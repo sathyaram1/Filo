@@ -659,35 +659,31 @@ test('#1685.4 riaperta la chat, OK al primo bottone e no al secondo: una ripresa
   }
 });
 
-test('#1685.3 un no e poi un sì dati dopo che la conversazione del bottone è stata cancellata non la fanno rinascere', async ({ app }) => {
+test('#1685.3 un no o un sì dato dopo che la conversazione del bottone è stata cancellata non la fa rinascere', async ({ app }) => {
   const page = await home(app);
   await terminale(app, false);
-  await modelloFinto(app, [{ text: '', toolCalls: [TERMINALE] }, { text: 'Acceso.' }]);
-  await chiedi(page, 'accendi il terminale');
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await clickConfirm(page, 'cancel');
-  await expect.poll(() => esitiDi(app, 'accendi il terminale'), { timeout: 8_000 }).toEqual([NO]);
-  const nata = await chatCon(app, 'accendi il terminale');
-  const bottone = page.locator('.dash-bubble-filo .dash-action-btn-primary');
   const acceso = () => app.evaluate(() => globalThis.SN_STORAGE.getSettings().then((s) => !!(s.terminal && s.terminal.enabled)));
-  const nonRinata = async () => {
+  for (const si of [false, true]) {
+    await modelloFinto(app, [{ text: '', toolCalls: [TERMINALE] }, { text: 'Va bene.' }]);
+    await chiedi(page, 'accendi il terminale');
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+    await clickConfirm(page, 'cancel');
+    await expect.poll(() => esitiDi(app, 'accendi il terminale'), { timeout: 8_000 }).toEqual([NO]);
+    const nata = await chatCon(app, 'accendi il terminale');
+    await page.locator('.dash-bubble-filo .dash-action-btn-primary').click();
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+    // Mentre il popup aspetta, la conversazione si cancella (dalla Cronologia, o a parole in un'altra scheda).
+    await page.evaluate((id) => chrome.runtime.sendMessage({ type: 'filo_chat_delete', id }), nata.id);
+    await expect.poll(async () => (await chatsDellaHome(app)).some((c) => c.id === nata.id), { timeout: 5_000 }).toBe(false);
+    if (si) await confermaScritta(page); else await clickConfirm(page, 'cancel');
+    if (si) await expect.poll(acceso, { timeout: 10_000 }).toBe(true);
     await page.waitForTimeout(1500);
+    expect(await acceso()).toBe(si);
     const chats = await chatsDellaHome(app);
     expect(chats.some((c) => c.id === nata.id), 'la conversazione cancellata resta cancellata').toBe(false);
     expect(chats.flatMap((c) => c.messages.flatMap((m) => m.esiti || [])), 'nessuna conversazione con dentro solo la risposta').toEqual([]);
-  };
-  await bottone.click();
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  // Mentre il popup aspetta, la conversazione si cancella (dalla Cronologia, o a parole in un'altra scheda).
-  await page.evaluate((id) => chrome.runtime.sendMessage({ type: 'filo_chat_delete', id }), nata.id);
-  await expect.poll(async () => (await chatsDellaHome(app)).some((c) => c.id === nata.id), { timeout: 5_000 }).toBe(false);
-  await clickConfirm(page, 'cancel');
-  await nonRinata();
-  expect(await acceso()).toBe(false);
-  await bottone.click();
-  await confermaScritta(page);
-  await expect.poll(acceso, { timeout: 10_000 }).toBe(true);
-  await nonRinata();
+    if (!si) await chiedi(page, '/clear');
+  }
   await ripristina(app);
 });
 
