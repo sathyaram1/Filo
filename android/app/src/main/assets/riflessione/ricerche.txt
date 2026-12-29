@@ -1,6 +1,6 @@
 titolo: Parole con cui cerchi
 fonti: ricerche, app
-esce: le parole che non hanno trovato niente, i nomi delle app e le persone che hai aperto subito dopo
+esce: le parole che non hanno trovato niente, i nomi delle app, e quali app, persone o impostazioni hai aperto subito dopo
 spiegazione: Rilegge le ricerche che non hanno portato a niente, e guarda cosa hai aperto subito dopo. Per ogni app nuova prepara le parole con cui la cercheresti: così «bolletta» trova l'app della luce. Il nome vero e ciò che scegli tu vengono sempre prima.
 smetti: Non imparare più parole
 spento: Non imparo più parole di notte
