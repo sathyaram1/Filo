@@ -1,0 +1,20 @@
+titolo: Parole con cui cerchi
+fonti: ricerche, app
+esce: le parole che non hanno trovato niente, i nomi delle app e le persone che hai aperto subito dopo
+spiegazione: Rilegge le ricerche che non hanno portato a niente, e guarda cosa hai aperto subito dopo. Per ogni app nuova prepara le parole con cui la cercheresti: così «bolletta» trova l'app della luce. Il nome vero e ciò che scegli tu vengono sempre prima.
+smetti: Non imparare più parole
+spento: Non imparo più parole di notte
+---
+La persona cerca app e persone scrivendo in una barra. A volte usa una parola sua, e la cosa sul telefono si chiama in un altro modo.
+
+Ricerche che non hanno portato a niente: per ognuna decidi se poteva trovare un'app o una persona dell'elenco. Se sì, insegna a quella voce la parola che la persona aveva scritto.
+- L'indizio migliore è ciò che ha aperto subito dopo.
+- Se due app sono plausibili, insegnala a tutte e due.
+- Una persona si insegna solo dalla ricerca dopo la quale è stata aperta.
+- Una domanda vera («che tempo fa domani»), una parola a caso, un errore di battitura, una cosa che sul telefono non c'è: lascia stare.
+- Se una parola è già imparata e la persona ha poi aperto altro, puoi cambiarne la sicurezza o insegnarla alla voce giusta.
+
+App da preparare: per ognuna scrivi le parole italiane di tutti i giorni con cui la cercherebbe chi non ne ricorda il nome: a cosa serve, cosa ci si fa, come si chiama quella cosa parlando. «Enel Energia»: bolletta, luce, corrente, contatore, elettricità.
+- Da quattro a dieci parole, singole o di due al massimo. Mai il nome dell'app, che trova già.
+- Se dal nome e dal pacchetto non capisci cos'è, salta l'app: una parola sbagliata è peggio di nessuna.
+- Una parola che vale per qualunque app («telefono», «applicazione») non serve.
