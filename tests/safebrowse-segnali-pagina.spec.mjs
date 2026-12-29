@@ -113,6 +113,13 @@ const RIQUADRO = (url) => `<h1>Notizie</h1><iframe src="${url}" style="width:600
 const MODULO = (azione) => `<title>Accedi</title><form action="${azione}" method="post">`
   + '<input name="utente" placeholder="Utente"><input type="password" name="pw" placeholder="Password"><button>Entra</button></form>';
 
+// Una pagina da cliccare: il clic conta come dell'utente solo quando ha disegnato.
+const daCliccare = (app, openTab) => async (url) => {
+  const p = await openTab(url);
+  await inVista(app, p.url());
+  return p;
+};
+
 async function clicNelRiquadro(p, pezzo, sel) {
   const loc = p.frameLocator(`iframe[src*="${pezzo}"]`).locator(sel);
   const box = await loc.boundingBox();
