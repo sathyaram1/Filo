@@ -42,7 +42,9 @@ fun CasaDiRiserva() = AndroidView({ ElencoDiRiserva(it, {}) { Nude }.apply { mos
 @Composable
 private fun Voci(casa: String) = Column {
     RigaDiTesto("Filo è la casa", valore = casa) {}
-    RigaDiTesto("Chiave", valore = "—") {}
+    RigaDiTesto("Questa settimana", valore = "Usato il 62% · riparte lunedì") {}
+    RigaDiTesto("Modello", valore = "Opus 5.6") {}
+    RigaDiTesto("Usa una chiave tua") {}
     RigaDiTesto("Vede quali app usi", valore = "Acceso") {}
     RigaDiTesto("Legge le notifiche", valore = "Spento") {}
     RigaDiTesto("Cerca fra le persone", valore = "Spento") {}
