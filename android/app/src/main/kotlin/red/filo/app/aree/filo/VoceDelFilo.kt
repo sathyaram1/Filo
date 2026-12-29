@@ -96,7 +96,7 @@ private fun EventoDelFilo(
     val contesto = LocalContext.current
     val cosa = evento.cosa
     val quando = "${nome(giorno(evento.quando), oggi)}, ${ora(evento.quando)}"
-    val menu = remember(evento, quando) { menu(contesto, evento, quando) { stato.togli(evento.id) } }
+    val menu = remember(evento, quando) { menuDelMessaggio(contesto, evento.cosa, quando) { stato.togli(evento.id) } }
     val menuDi = remember(quando) { { nome: String, pezzo: Allegato -> menuDelPezzo(contesto, nome, pezzo) } }
     if (cosa is CosaNelFilo.Azione) return AzioneDelFilo(evento.id, cosa, ora(evento.quando), chiesto, menu, stato, azioni)
     MessaggioDelFilo(
