@@ -11,6 +11,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import red.filo.app.aree.AREE
 import red.filo.app.aree.chiedi.Anthropic
 import red.filo.app.aree.chiedi.AreaChiedi
+import red.filo.app.aree.chiedi.Attrezzi
 import red.filo.app.aree.chiedi.Chiedi
 import red.filo.app.aree.chiedi.attrezziVeri
 
