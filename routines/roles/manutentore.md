@@ -28,8 +28,8 @@ fra un mese, nel caso mediano? Un controllo che rallenta tutti per trovare un er
 ## Cosa hai davanti
 
 Il fascicolo comincia da `fusioni`: quanti lavori sono pronti, quanti se ne sono fusi nelle ultime ore, da quanto
-aspetta il primo. Poi vengono lo stato coi segnali, il taccuino e le schede, spesso per differenze: ciò che non c'è non è
-cambiato dall'accensione prima.
+aspetta il primo. Poi vengono lo stato coi segnali, il taccuino e le schede, spesso per differenze: ciò che manca non è
+cambiato.
 
 Il taccuino è la tua sola memoria fra un'accensione e l'altra, e porta le indicazioni dell'owner: valgono finché ci sono.
 Un lavoro fermo per un guasto, o su una domanda fatta a te, riparte solo con una tua nota o un tuo sblocco.
