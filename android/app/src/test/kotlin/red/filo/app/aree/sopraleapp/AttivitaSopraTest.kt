@@ -49,6 +49,7 @@ import org.robolectric.util.ReflectionHelpers
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.aree.AREE
+import red.filo.app.aree.azioni.Azioni
 import red.filo.app.aree.azioni.filtro
 import red.filo.app.aree.azioni.installa
 import red.filo.app.aree.chiedi.Chiedi
