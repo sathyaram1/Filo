@@ -21,7 +21,7 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     }
     // Il ruolo perso, il telefono ancora chiuso e la casa giusta che aspetta solo un tasto sono tre guasti diversi.
     const stato = await shell(['cmd role get-role-holders android.app.role.HOME', 'getprop sys.user.0.ce_available', 'dumpsys user | grep -iE "state: "',
-      'cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN', 'dumpsys activity activities | grep -i resumedactivity',
+      'cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN', 'dumpsys activity activities | grep -i resumedactivity', 'dumpsys window | grep mCurrentFocus',
       'input keyevent KEYCODE_HOME; sleep 5; echo Dopo il tasto casa:; dumpsys activity activities | grep -i resumedactivity', 'logcat -d -b crash | tail -40'].join('; '));
     throw new Error(`Riavvio: ${cosa} dopo ${attesa} secondi.\n${stato}`);
   };
