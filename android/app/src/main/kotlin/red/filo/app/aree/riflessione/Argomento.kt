@@ -72,8 +72,14 @@ internal fun Servizi.argomentiAccesi(tutti: List<Argomento>): Flow<List<Argoment
         if (accesa) possibili.filter { it.nome !in spenti.nomi() } else emptyList()
     }
 
-/** Accende o spegne un argomento, o tutto se [argomento] è nullo. Accenderne uno riaccende anche il generale, o non farebbe niente. */
+/**
+ * Accende o spegne un argomento, o tutto se [argomento] è nullo. Accenderne uno riaccende anche il generale, o non farebbe
+ * niente: gli altri, che erano spenti con lui, restano spenti.
+ */
 internal fun Servizi.accendi(acceso: Boolean, argomento: String? = null) {
-    if (argomento != null) impostazioni.scrivi(SPENTI, impostazioni.leggi(SPENTI).nomi().let { if (acceso) it - argomento else it + argomento }.joinToString(","))
+    if (argomento != null) {
+        val spenti = if (acceso && !impostazioni.leggi(ACCESA)) Argomento.tutti(contesto).map { it.nome }.toSet() else impostazioni.leggi(SPENTI).nomi()
+        impostazioni.scrivi(SPENTI, (if (acceso) spenti - argomento else spenti + argomento).joinToString(","))
+    }
     if (argomento == null || acceso) impostazioni.scrivi(ACCESA, acceso)
 }
