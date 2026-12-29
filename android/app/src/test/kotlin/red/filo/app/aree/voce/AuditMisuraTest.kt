@@ -27,7 +27,7 @@ class AuditMisuraTest {
             val pronto = (System.nanoTime() - t) / 1_000_000
             dalVivo(true, 3.0)
             val fine = System.nanoTime()
-            if (tocco) barra.tocca() else dalVivo(false, 2.2)
+            if (tocco) barra.tocca() else dalVivo(false, 2.75)
             while (stato !is Ascolto.InAttesa) delay(1)
             println("MISURA server=$ritardo tocco=$tocco tiAscolto=$pronto fineVoceTesto=${(System.nanoTime() - fine) / 1_000_000}")
         }
