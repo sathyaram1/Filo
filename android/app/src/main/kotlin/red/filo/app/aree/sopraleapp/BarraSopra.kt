@@ -60,6 +60,7 @@ import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.componenti.allegatoDa
 import red.filo.app.comune.componenti.incolla
 import red.filo.app.comune.componenti.menuDellaBarra
+import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.chi
 
