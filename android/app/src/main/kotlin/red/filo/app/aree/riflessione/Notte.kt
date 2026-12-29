@@ -43,11 +43,11 @@ internal class Notte(private val servizi: Servizi, private val adesso: () -> Lon
         while (true) {
             val lavoro = servizi.argomentiAccesi(argomenti).first().filter { it.nome !in fermi }.firstNotNullOfOrNull { materiale.prossimo(it) } ?: break
             val risposta = StringBuilder()
-            when (val fine = servizi.modello.chiedi(richiesta(lavoro)).first { pezzo -> if (pezzo is Pezzo.Testo) risposta.append(pezzo.testo); pezzo is Pezzo.Fine || pezzo is Pezzo.Errore }) {
-                // Manca qualcosa che può tornare da sé, o che l'utente sa già: si aspetta, e il materiale con noi.
-                is Pezzo.Errore -> if (fine.causa == ErroreModello.ALTRO) fermi += lavoro.argomento.nome else return
-                else -> if (!scrivi(giorno, lavoro, risposta.toString())) fermi += lavoro.argomento.nome
-            }
+            val fine = servizi.modello.chiedi(richiesta(lavoro)).first { pezzo -> if (pezzo is Pezzo.Testo) risposta.append(pezzo.testo); pezzo is Pezzo.Fine || pezzo is Pezzo.Errore }
+            // Manca qualcosa che può tornare da sé, o che l'utente sa già: si aspetta, e il materiale con noi.
+            if (fine is Pezzo.Errore && fine.causa != ErroreModello.ALTRO) return
+            val letta = fine !is Pezzo.Errore && scrivi(giorno, lavoro, risposta.toString())
+            if (!letta && !lasciaPerdere(lavoro)) fermi += lavoro.argomento.nome
         }
         val notte = tabella.notte(giorno) ?: if (fermi.isEmpty()) return else RigaNotte(giorno, adesso())
         tabella.scrivi(notte.copy(finita = true))
