@@ -78,7 +78,7 @@ interface TabellaRiflessione {
 
     /** Quanto è costata la notte in un periodo. */
     @Query(
-        "SELECT COALESCE(SUM(microdollari), 0) AS microdollari, COALESCE(SUM(conto = 'STIMATO'), 0) AS stimate FROM spesa " +
+        "SELECT COALESCE(SUM(microdollari), 0) AS microdollari, COALESCE(MAX(conto = 'STIMATO'), 0) AS stimata FROM spesa " +
             "WHERE perche = '${RigaSpesa.DI_NOTTE}' AND quando BETWEEN :da AND :a AND conto != 'PRENOTATO'",
     )
     fun speso(da: Long, a: Long = Long.MAX_VALUE): Flow<Spesa>
