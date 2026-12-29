@@ -49,7 +49,7 @@ class RegoleTest {
             ),
         )
         assertEquals(ModelloDelPosto("anthropic/claude-opus-9", "high"), regia.predefinito)
-        assertEquals(ModelloDelPosto("anthropic/claude-haiku-9", "low"), regia.leggero)
+        assertEquals(ModelloDelPosto("anthropic/claude-haiku-9", "low"), regia.quandoRestaPoco(regia.predefinito))
         assertEquals(listOf("anthropic/claude-opus-9", "anthropic/claude-haiku-9"), regia.modelli.map { it.id })
         assertEquals(listOf("Tizio"), regia.esclusi)
         assertEquals("salvata e riletta è la stessa", regia, regiaDaTesto(regia.inTesto()))
