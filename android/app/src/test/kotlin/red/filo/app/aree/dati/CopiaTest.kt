@@ -313,6 +313,27 @@ class CopiaTest {
     }
 
     @Test
+    fun `una parola annullata dopo aver salvato non torna a trovare, e le ricerche già rilette non si ripagano`() = runBlocking {
+        val notte = servizi.archivio.riflessione()
+        val imparata = RigaImparata("ricerche", "app", "it.luce", "bolletta", "Luce", "2026-09-21", 1_790_000_000_000, 3, cercata = "bolletta")
+        servizi.ricerca.impara("app", "it.luce", Parola("bolletta", Origine.MODELLO, 3))
+        notte.scrivi(listOf(imparata))
+        notte.segnaRilette(listOf(RigaRiletta("ricerche", "ricerche", 1_790_000_000_000)))
+        salva()
+        servizi.ricerca.dimentica("app", "it.luce", "bolletta")
+        notte.scrivi(listOf(imparata.copy(annullata = true)))
+        assertTrue("non c'è niente da aggiungere", anteprima().niente)
+        aggiungi()
+        assertEquals(emptyList<Any>(), tutto().getValue("parole"))
+
+        telefonoVuoto()
+        leggi()
+        aggiungi()
+        assertEquals("dove non è annullata, trova", 1, tutto().getValue("parole").size)
+        assertEquals(listOf(1_790_000_000_000), servizi.archivio.riflessione().rilette("ricerche").map { it.fino })
+    }
+
+    @Test
     fun `dopo una rimessa l'ultima notifica di una chat resta quella di adesso`() = runBlocking {
         fun una(quando: Long) = notifica(1).copy(chiave = "0|it.chat|7|gruppo|10100", quando = quando)
         servizi.archivio.notifiche().aggiungi(una(1_780_000_000_000))
