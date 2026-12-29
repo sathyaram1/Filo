@@ -108,7 +108,7 @@ class FiltroTest {
 
     private class Mandata(val riga: RigaNotifica, val sbn: StatusBarNotification, val tolta: Boolean)
 
-    private fun manda(testo: String, chat: String? = "Calcetto", chi: String? = "Marco Finto", disturba: Boolean = true, nome: String = "Chat", categoria: String? = null, riservata: Riservata? = null): Mandata = runBlocking {
+    private fun manda(testo: String, chat: String? = "Calcetto", chi: String? = "Marco Finto", disturba: Boolean = true, nome: String = "Chat", categoria: String? = null, riservata: Riservata? = null, coperta: Boolean = false, a: Motore = motore): Mandata = runBlocking {
         ora += 60_000
         val n = NotificationCompat.Builder(app, "c").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(chat ?: chi).setContentText(testo).setCategory(categoria)
             .setContentIntent(PendingIntent.getActivity(app, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)).build()
