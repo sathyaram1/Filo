@@ -95,6 +95,7 @@ class FiltroSulTelefonoTest {
         Thread.sleep(3_000)
 
         for (nome in listOf("due", "tre", "quattro")) {
+            audioVisto.clear()
             manda(nome)
             finche("$nome senza suono") { copia(nome) == Copie.MUTO }
             Thread.sleep(3_000)
