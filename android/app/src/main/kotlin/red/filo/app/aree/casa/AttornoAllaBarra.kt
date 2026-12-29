@@ -18,8 +18,6 @@ import red.filo.app.comune.Bozza
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.RigaDiTesto
-import red.filo.app.comune.componenti.SCRIVI_A_FILO
-import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.VoceDiMenu
