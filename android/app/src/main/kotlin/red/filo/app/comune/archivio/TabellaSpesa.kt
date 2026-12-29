@@ -31,7 +31,15 @@ data class RigaSpesa(
         /** Il massimo che una chiamata ancora in corso può costare: conta per il tetto, non per lo speso. */
         PRENOTATO,
     }
+
+    companion object {
+        /** Il [perche] di ciò che Filo rilegge di notte: non è una domanda dell'utente. Non si cambia, sta già nei conti. */
+        const val DI_NOTTE = "riflessione"
+    }
 }
+
+/** Quanto si è speso. [stimate]: quante risposte interrotte ci sono dentro. */
+data class Spesa(val microdollari: Long, val stimate: Int)
 
 /** Quanto si è usato un modello in un periodo. [prima]: la prima volta. */
 data class UsoDelModello(val modello: String, val microdollari: Long, val uscita: Long, val quante: Long, val prima: Long, val ultima: Long)
