@@ -58,7 +58,7 @@ class Copie(private val contesto: Context) {
         n.getLargeIcon()?.takeIf { it.type == Icon.TYPE_BITMAP || it.type == Icon.TYPE_ADAPTIVE_BITMAP }?.let { copia.setLargeIcon(it) }
         if (chat != null) {
             val stile = NotificationCompat.MessagingStyle(Person.Builder().setName("Tu").build()).setConversationTitle(chat.conversationTitle).setGroupConversation(chat.isGroupConversation)
-            messaggi.forEach { m -> stile.addMessage(m.testo, m.quando, m.chi?.let { Person.Builder().setName(it.ifBlank { "–" }).setIcon(IconCompat.createWithResource(contesto, R.drawable.avviso)).build() }) }
+            messaggi.forEach { m -> stile.addMessage(m.testo, m.quando, m.chi?.let { Person.Builder().setName(it.ifBlank { "–" }).build() }) }
             copia.setStyle(stile)
         } else if (righe != null) copia.setStyle(NotificationCompat.BigTextStyle().bigText(righe))
         avvisi.notify(tag(impronta), ID, copia.build())
