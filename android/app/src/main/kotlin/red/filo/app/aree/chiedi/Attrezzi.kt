@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import red.filo.app.R
+import red.filo.app.comune.Cifra
+import red.filo.app.comune.CifraDelTelefono
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.senzaSegni
 import red.filo.app.comune.contratti.Permesso
