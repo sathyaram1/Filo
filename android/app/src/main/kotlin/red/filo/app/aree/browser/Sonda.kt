@@ -148,16 +148,13 @@ fun inComune(risposta: String, pagina: String): String? {
     val dove = HashMap<String, MutableList<Int>>()
     nella.forEachIndexed { i, m -> dove.getOrPut(normalizza(m.value)) { mutableListOf() } += i }
     val scritte = parola.findAll(risposta.take(20_000)).map { normalizza(it.value) }.toList()
-    var prima = IntArray(0)
     var migliore = 0 to 0
-    val lunghe = HashMap<Int, Int>()
+    var lunghe = emptyMap<Int, Int>()
     for (s in scritte) {
-        val adesso = HashMap<Int, Int>()
-        // Una parola che sta in ogni riga non dice da dove viene, e guardarne ogni posto fermerebbe lo schermo.
-        for (i in dove[s].orEmpty().take(500)) adesso[i] = (lunghe[i - 1] ?: 0) + 1
+        // Una parola che sta in ogni riga non dice da dove viene, e guardarne ogni posto terrebbe occupato il telefono.
+        val adesso = dove[s].orEmpty().take(500).associateWith { (lunghe[it - 1] ?: 0) + 1 }
         adesso.maxByOrNull { it.value }?.let { if (it.value > migliore.first) migliore = it.value to it.key }
-        lunghe.clear()
-        lunghe += adesso
+        lunghe = adesso
     }
     val (quante, fine) = migliore
     if (quante < 4) return null
