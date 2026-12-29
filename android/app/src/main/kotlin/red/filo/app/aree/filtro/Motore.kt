@@ -313,7 +313,7 @@ class Motore(
     override fun sparita(sbn: StatusBarNotification, motivo: Int): String? {
         val impronta = Copie.improntaDi(sbn) ?: return null
         if (motivo != REASON_CLICK && motivo != REASON_CANCEL && motivo != REASON_CANCEL_ALL) return null
-        synchronized(ferme) { ferme -= impronta }
+        synchronized(ferme) { ferme -= impronta; pieno = false }
         return impronta
     }
 
