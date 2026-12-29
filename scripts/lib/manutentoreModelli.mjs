@@ -81,7 +81,8 @@ const coda = (x) => `${x.prezzi ? ` Prezzi per milione di token (ingresso / usci
 export function righeRegistroModelli(x) {
   const righe = (x && Array.isArray(x.righe) ? x.righe : []).map((r) => {
     const quando = quandoDi(r.atMs);
-    const numeri = r.misura ? ` ${numeriMisura(r.misura)}` : '';
+    const misura = numeriMisura(r.misura);
+    const numeri = misura ? ` ${misura}` : '';
     if (r.valoriNonFidati) return `${quando}  ${r.tipo === 'annullo' ? 'annullo' : 'cambio'} di ${r.chi} da un biglietto ritirato: nomi e valori non mostrati${numeri}`;
     return `${quando}  ${r.campo}  ${r.tipo === 'annullo' ? 'annullo' : 'cambio'} di ${r.chi}: ${mostra(r.prima)} → ${mostra(r.dopo)}${numeri}  ${r.motivo || ''}`.trimEnd();
   });
