@@ -21,7 +21,7 @@ internal class Segnalazioni(private val impostazioni: Impostazioni, private val 
 
     suspend fun manda() {
         val conti = leggi().takeIf { it.length() > 0 } ?: return
-        val ora = Instant.ofEpochMilli(adesso()).atZone(ZoneOffset.UTC)
+        val ora = Instant.ofEpochMilli(adesso()).atZone(ZoneId.systemDefault())
         val giorno = ora.format(DateTimeFormatter.ISO_LOCAL_DATE)
         val quale = ora.format(DateTimeFormatter.ofPattern("HH"))
         fun testo(valore: String) = JSONObject().put("stringValue", valore)
