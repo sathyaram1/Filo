@@ -26,13 +26,14 @@ internal class Chiave(private val impostazioni: Impostazioni, private val cifra:
     fun daProvare(): Boolean = apri(CHIAVE_DA_PROVARE) != null
     private fun apri(quale: red.filo.app.comune.contratti.Impostazione<String>) = impostazioni.leggi(quale).takeIf { it.isNotEmpty() }?.let(cifra::apri)
 
-    val stato: Flow<Stato> = combine(impostazioni.flusso(CHIAVE), impostazioni.flusso(CHIAVE_DA_PROVARE), impostazioni.flusso(CHIAVE_RIFIUTATA)) { _, _, rifiutata ->
-        Stato(leggi()?.takeLast(4), daProvare(), rifiutata)
-    }
+    val stato: Flow<Stato> = combine(
+        impostazioni.flusso(CHIAVE), impostazioni.flusso(CHIAVE_DA_PROVARE), impostazioni.flusso(CHIAVE_RIFIUTATA), impostazioni.flusso(CHIAVE_DA_PARTE),
+    ) { _, _, rifiutata, daParte -> Stato(leggi()?.takeLast(4), daProvare(), rifiutata, daParte) }
 
     suspend fun metti(testo: String): Esito {
         val nuova = CHIAVE_DI_ANTHROPIC.find(testo)?.value ?: return Esito.NON_E_UNA_CHIAVE
         impostazioni.scrivi(CHIAVE_DA_PROVARE, cifra.chiudi(nuova))
+        impostazioni.azzera(CHIAVE_DA_PARTE)
         return provaQuellaCheAspetta() ?: Esito.ASPETTA_LA_RETE
     }
 
