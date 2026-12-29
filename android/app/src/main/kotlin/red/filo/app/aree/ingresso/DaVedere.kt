@@ -82,7 +82,7 @@ internal fun vociDelPosto(servizi: Servizi, posto: Posto): List<VoceDiPagina> = 
 )
 
 /** L'invito fra le cose copiate, letto solo quando l'utente tocca. Se non c'è, la barra lo aspetta. */
-internal class Appunti(private val servizi: Servizi, private val telefono: red.filo.app.comune.Telefono) {
+internal class Appunti(private val servizi: Servizi, private val telefono: Telefono) {
     suspend fun incolla(posto: Posto) {
         val inviti = invitoEvidente(telefono.copiato().orEmpty())
         servizi.navigazione.allaBase()
