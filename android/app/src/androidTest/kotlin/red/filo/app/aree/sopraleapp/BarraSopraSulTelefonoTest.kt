@@ -144,9 +144,20 @@ class BarraSopraSulTelefonoTest {
             foto("sbloccato")
         } finally {
             shell("locksettings clear --old 1379")
-            shell("input keyevent KEYCODE_WAKEUP")
-            shell("wm dismiss-keyguard")
+            // Un telefono lasciato bloccato farebbe rosse le prove di dopo.
+            for (volta in 1..20) {
+                if (!blocco.isKeyguardLocked) break
+                shell("input keyevent KEYCODE_WAKEUP")
+                shell("wm dismiss-keyguard")
+                SystemClock.sleep(500)
+            }
         }
+    }
+
+    private fun digitaIlPin() {
+        val tasti = "1379".map { cifra -> nodo("com.android.systemui") { it.viewIdResourceName?.endsWith("/key$cifra") == true } }
+        if (null in tasti) shell("input text 1379") else tasti.forEach { tocca(it!!) }
+        shell("input keyevent KEYCODE_ENTER")
     }
 
     private fun mandate(frase: String) = runBlocking { app.servizi.filo.flusso().first() }.count { (it.cosa as? CosaNelFilo.Domanda)?.testo == frase }
