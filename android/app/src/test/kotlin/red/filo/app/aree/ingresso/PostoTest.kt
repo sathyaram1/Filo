@@ -238,6 +238,29 @@ class PostoTest {
     }
 
     @Test
+    fun `una domanda troppo grande per ciò che resta non finisce la settimana`() = conPosto {
+        server.usato = 0.7
+        apri()
+        dentro()
+        assertFalse(posto.finita())
+        assertTrue(posto.stato.value is StatoDelPosto.Dentro)
+        assertEquals("Usato il 70% · riparte lunedì", settimana())
+        server.usato = 1.0
+        assertTrue(posto.finita())
+    }
+
+    @Test
+    fun `quando l'owner frena tutti, chi ha usato poco non legge che gli resta poco`() = conPosto {
+        server.usato = 0.1
+        server.freno = ora + 8 * 3_600_000L
+        apri()
+        dentro()
+        ora += 2 * 3_600_000L
+        ricontrolla()
+        assertEquals("Risposte più semplici fino alle 18:00", riga().single().testo)
+    }
+
+    @Test
     fun `se l'owner alza il limite si riparte prima di lunedì`() = conPosto {
         server.usato = 1.0
         apri()
