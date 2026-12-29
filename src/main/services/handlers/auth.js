@@ -1074,7 +1074,7 @@ module.exports = function register(on, ctx) {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
       const patch = {};
-      for (const k of ['tettoUsd', 'maxCaratteri']) if (msg && msg[k] !== undefined) patch[k] = msg[k];
+      for (const k of Object.values(globalThis.SN_SPESA_GIUDICI.CHIAVI)) if (msg && msg[k] !== undefined) patch[k] = msg[k];
       return Object.assign({ ok: true }, await Defaults.setJudgeBudget(patch, idToken));
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
