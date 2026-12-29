@@ -38,6 +38,9 @@ const CASI = {
   'dito poco prima del disegno, su dopo': [{ intanto: T, dopo: 1100, apri: 'touchend' }, { dopo: 850, tieni: 440, poi: 600, dito: true }],
   'scrive da sé, clic visto': [{ intanto: '<body><script>setTimeout(() => { fetch("/clic?disegno"+Math.round(performance.now())); document.body.innerHTML = "<h1>nuova</h1>"; }, 1400)</script>', apri: 'mousedown' }, { dopo: 1600, tieni: 15, poi: 600 }],
   'scrive da sé, dito visto': [{ intanto: '<body><script>setTimeout(() => { fetch("/clic?disegno"+Math.round(performance.now())); document.body.innerHTML = "<h1>nuova</h1>"; }, 1400)</script>', apri: 'touchend' }, { dopo: 1150, tieni: 450, poi: 600, dito: true }],
+  'sola cancellazione, clic a pagina ancora in arrivo': [{ intanto: '<body><script>setTimeout(() => { fetch("/clic?disegno"+Math.round(performance.now())); document.body.innerHTML = "<h1>nuova</h1>"; }, 700)</script>' }, { dopo: 1800, tieni: 15, poi: 600 }],
+  'sola cancellazione, clic a pagina arrivata': [{ intanto: T, dopo: 700 }, { dopo: 1800, tieni: 15, poi: 600 }],
+  'sola cancellazione, dito a pagina ancora in arrivo': [{ intanto: '<body><script>setTimeout(() => { fetch("/clic?disegno"+Math.round(performance.now())); document.body.innerHTML = "<h1>nuova</h1>"; }, 700)</script>' }, { dopo: 1800, tieni: 100, poi: 600, dito: true }],
   'dito sul vuoto': [{ intanto: T, apri: 'touchend' }, { dopo: 1000, tieni: 30, poi: 600, dito: true }],
 };
 
