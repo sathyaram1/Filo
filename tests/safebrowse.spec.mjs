@@ -109,7 +109,7 @@ test('pagina segnalata da Google che resta in caricamento: l\'avviso copre il mo
   await serviInCaricamento(app, { 'conto-verifica-accesso.com/login': MODULO + LENTO, 'conto-tardi.com/login': MODULO + LENTO }, { gsbListed: true });
   try {
     let page; let avviso;
-    for (const url of ['https://conto-tardi.com/login?tardi', 'https://conto-paypa1.com/login']) {
+    for (const url of ['https://conto-tardi.com/login?tardi', 'https://conto-verifica-accesso.com/login']) {
       page = await apriSenzaAspettare(app, shell, url);
       await expect(page.locator('#pw')).toBeVisible({ timeout: 8_000 });
       avviso = await vistaAvviso(app);
