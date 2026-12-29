@@ -109,7 +109,7 @@ class PercorsoSulTelefonoTest {
         tocca(impostazioni.nome)
         finche("${impostazioni.nome} davanti") { true.takeIf { dito.rootInActiveWindow?.packageName == impostazioni.pacchetto } }
         tastoCasa()
-        assertEquals("tornando a casa la barra è vuota", "", servizi.bozza.contenuto.value.testo)
+        finche("tornando a casa la barra è vuota") { true.takeIf { servizi.bozza.contenuto.value.testo.isEmpty() } }
         misuraITempi(finestra, impostazioni.pacchetto)
 
         strumenti.runOnMainSync { app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", "sk-ant-api03-" + "ChiaveInventataPerLeProve_0001")) }
