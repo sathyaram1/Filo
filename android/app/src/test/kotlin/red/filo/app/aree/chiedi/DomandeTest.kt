@@ -146,7 +146,9 @@ class DomandeTest {
     @Test
     fun `senza rete la frase aspetta, sopravvive alla chiusura e parte con l'ora in cui è stata scritta`() = conBanco {
         server.rete = false
+        servizi.bozza.sopraUnApp = true
         chiediEAspetta("ricordami il latte fra dieci minuti")
+        servizi.bozza.sopraUnApp = false
         assertEquals("parte appena c'è rete", sotto()!!.testo)
         chiediEAspetta("questa non la voglio più")
         chiediEAspetta("e il pane")
