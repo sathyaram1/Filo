@@ -97,7 +97,7 @@ class VoceDiPagina(
     val passo: PassoDiAvvio? = null,
     /** Una frase tenue sotto il testo, finché vale. */
     val sotto: Flow<String?> = flowOf(null),
-    /** Falso finché la voce non ha niente da fare. Nullo: c'è sempre. */
+    /** Falso quando la voce non ha niente da fare: allora non si vede. Nullo: c'è sempre. */
     val visibile: Flow<Boolean>? = null,
     val alTocco: suspend () -> Unit,
 ) {
