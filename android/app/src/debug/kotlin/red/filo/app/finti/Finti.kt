@@ -192,7 +192,7 @@ class AccessoFinto(iniziale: StatoDelPosto = StatoDelPosto.InArrivo, var chiave:
         const val FRA_POCO = 1_797_854_400_000L
         val GRANDE = ModelloDelPosto("anthropic/claude-opus-5.6", "high")
         val PICCOLO = ModelloDelPosto("anthropic/claude-haiku-5.5")
-        val REGIA = Regia(listOf(GRANDE, PICCOLO), GRANDE, PICCOLO, listOf("Escluso Inventato"))
+        val REGIA = Regia(listOf(GRANDE, PICCOLO), GRANDE, Leggera(PICCOLO.id), listOf("Escluso Inventato"))
     }
 }
 
