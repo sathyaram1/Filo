@@ -58,9 +58,9 @@ class ColPostoTest {
     @Test
     fun `cercare sul web e gli allegati funzionano anche col posto`() = conBanco {
         colPosto(dentro)
-        server.poi(pezzi(vuoleCercare("orari dell'autobus"), perche = "tool_use", chi = "Anthropic"), pezzi(trovato("https://orari.esempio.it"), parole("Alle 7."), chi = "Anthropic"), pezzi(parole("Parte alle 7."), chi = "Anthropic"))
+        server.poi(pezzi(vuoleCercare("orari dell'autobus"), perche = "tool_use", chi = "Anthropic"), pezzi(trovato("https://orari.esempio.it"), citando("Alle 7.", "https://orari.esempio.it"), chi = "Anthropic"), pezzi(parole("Parte alle 7."), chi = "Anthropic"))
         chiediEAspetta("a che ora passa l'autobus", Allegato.Testo("la fermata è in via Inventata"))
-        assertEquals("Parte alle 7.", risposta())
+        assertTrue(risposta(), risposta()!!.startsWith("Parte alle 7."))
         assertEquals(listOf("https://orari.esempio.it"), (cose().last { it is CosaNelFilo.Risposta } as CosaNelFilo.Risposta).fonti)
         assertTrue("via Inventata" in server.dalPosto.first().toString())
         assertTrue("web_search_20260209" in server.dalPosto[1].getJSONArray("tools").toString())
