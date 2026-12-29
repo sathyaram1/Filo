@@ -2,6 +2,7 @@ package red.filo.app.aree.ingresso
 
 import org.json.JSONArray
 import org.json.JSONObject
+import red.filo.app.comune.contratti.Leggera
 import red.filo.app.comune.contratti.ModelloDelPosto
 import red.filo.app.comune.contratti.Regia
 
