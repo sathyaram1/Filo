@@ -69,7 +69,12 @@ tua: rilascia. `node scripts/domanda.mjs smista mostra` la ristampa.
      quale opzione vale intanto.
    - Un'opzione con una riga «Bozza» ha una schermata che l'owner guarda. A scelte uguali resta al suo posto da sé;
      altrimenti scrivi `"bozza": <numero da 1>` dell'opzione di partenza. Il server rifiuta se le perdi tutte.
-   - Un «da fare» resta tale: passi e perché, niente opzioni né consiglio inventati.
+   - `passi`, se un'opzione chiede qualcosa alla macchina o alle credenziali dell'owner: `[{ "testo", "link", "opzione":
+     <indice da 0> }]`, uno per riga nell'ordine in cui si fanno. Quelli di chi chiedeva si conservano, con parole più
+     chiare e uniti all'opzione giusta: il server rifiuta se li perdi. Se ne mancano, o manca il link di una pagina, li
+     ricavi da ramo, file e repository nominati nelle note. I tetti di righe non li contano.
+   - Un «da fare» resta tale: perché e `passi`, sempre (se erano nel problema li sposti lì), niente opzioni né consiglio
+     inventati.
 
 Se il server rifiuta perché la domanda è cambiata, rileggila e rifai la tua parte; con
 `smistamento_prima_il_manutentore` torna ai passi 3 e 5. Un rifiuto che non sai correggere non è un guasto: rilascia, e al

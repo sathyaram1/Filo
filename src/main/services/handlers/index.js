@@ -34,6 +34,7 @@ const DOMINI = [
   () => require('./inPausa'), // #1592 — Bacheca e Mazzi in pausa per chi non è owner
   () => require('./versioniRitirate'), // #2120 — le versioni di Filo che l'owner ritira da Gestione
   () => require('./parolaOwner'), // #2070 — la parola d'ordine che «Discutiamone» copia
+  () => require('./domandePassi'), // #1972 — i link dei passi dell'owner nel browser del computer
   () => require('./misc'),
   () => require('./file'), // #950 — nome sensato ai file dell'utente
   () => require('./trascini'), // #2300 — il contenuto dei trascinamenti interni, dietro un gettone
