@@ -90,8 +90,7 @@ fun LaBarraSottile() = Prova(barra = { BarraSottile(it, Menu("")) {} })
 fun IlMenuDellaPagina() = Prova(
     menu = Menu(
         "https://www.comune.lodi.it/mensa", "La connessione è protetta",
-        listOf("Avanti", "Cerca nella pagina", "Condividi", "Copia indirizzo", "Incolla").map { VoceDiMenu(it) {} },
-        altro = listOf("Ricarica").map { VoceDiMenu(it) {} },
+        listOf("Avanti", "Cerca nella pagina", "Condividi", "Copia indirizzo", "Incolla", "Altro").map { VoceDiMenu(it) {} },
     ),
 )
 
