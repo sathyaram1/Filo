@@ -195,7 +195,31 @@ class Dito(val s: Regola) {
     fun toccaBarra() = prova("barra") { barra().performClick() }
     fun scrivi(testo: String) = prova("scrivi $testo") { barra().performClick(); barra().performTextReplacement(testo) }
     fun indietro() = prova("indietro") { s.runOnUiThread { s.activity.onBackPressedDispatcher.onBackPressed() } }
-    fun casa() = prova("casa") { s.runOnUiThread { servizi.let { }; shadowOf(s.activity); s.activity.startActivity(Intent()) } }
+    /** Il tasto casa del telefono, dopo essere stati in un'altra app o in Filo stesso. */
+    fun casa() = prova("casa") {
+        s.runOnUiThread { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(s.activity, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) }
+    }
+    fun invia() = prova("invio") { barra().performImeAction() }
+    fun scorri(da: Float, a: Float) = prova("scorri") {
+        s.onAllNodes(isRoot()).onFirst().performTouchInput { down(androidx.compose.ui.geometry.Offset(centerX, height * da)); repeat(20) { moveBy(androidx.compose.ui.geometry.Offset(0f, height * (a - da) / 20f), 16) }; up() }
+    }
+    fun trascina(testo: String, x: Float, y: Float, lascia: Boolean = true) = prova("trascina $testo") {
+        val da = nodo(testo).fetchSemanticsNode().boundsInRoot.center
+        s.onAllNodes(isRoot()).onFirst().performTouchInput {
+            down(da); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(20) { moveBy((androidx.compose.ui.geometry.Offset(x, y) - da) / 20f, 16) }
+            if (lascia) up()
+        }
+    }
+    fun lascia() = prova("lascia") { s.onAllNodes(isRoot()).onFirst().performTouchInput { up() } }
+
+    /** La risposta alla domanda di Android su un permesso. */
+    fun rispondi(si: Boolean) = prova("permesso") {
+        val chiesto = shadowOf(s.activity).lastRequestedPermission
+        println("  chiesto a Android: ${chiesto?.requestedPermissions?.toList()}")
+        if (si) shadowOf(app).grantPermissions(*chiesto.requestedPermissions) else shadowOf(app).denyPermissions(*chiesto.requestedPermissions)
+        s.runOnUiThread { s.activity.onRequestPermissionsResult(chiesto.requestCode, chiesto.requestedPermissions, IntArray(chiesto.requestedPermissions.size) { if (si) 0 else -1 }) }
+    }
     fun ce(testo: String) = s.onAllNodes(hasText(testo, substring = true)).fetchSemanticsNodes().isNotEmpty()
     fun aspetta(testo: String) = prova("aspetta $testo") { s.waitUntil(testo, 10_000) { ce(testo) } }
 }
