@@ -107,8 +107,9 @@ internal class Scarichi(private val pagine: Pagine) {
     }
 
     private fun parti(cosa: Cosa) {
-        val richiesta = DownloadManager.Request(cosa.indirizzo.toUri()).setTitle(cosa.nome).setDescription(cosa.sito)
+        val richiesta = DownloadManager.Request(cosa.indirizzo.toUri()).setTitle(cosa.nome)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        if (!cosa.incognito) richiesta.setDescription(cosa.sito)
         cosa.tipo?.let(richiesta::setMimeType)
         cosa.agente?.let { richiesta.addRequestHeader("User-Agent", it) }
         pagine.biscotti(cosa.incognito)?.getCookie(cosa.indirizzo)?.let { richiesta.addRequestHeader("Cookie", it) }
