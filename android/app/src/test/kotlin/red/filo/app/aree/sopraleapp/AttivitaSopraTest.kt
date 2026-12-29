@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.KeyguardManager
 import android.app.assist.AssistContent
 import android.app.assist.AssistStructure
+import android.app.role.RoleManager
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
