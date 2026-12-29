@@ -252,9 +252,79 @@ function leggiCorse(repo, filtro) {
   return Array.isArray(j?.workflow_runs) ? j.workflow_runs : [];
 }
 
+const leggiLavori = (repo, id) => ghApi(`repos/${repo}/actions/runs/${id}/jobs?per_page=100`, SOLO_LAVORI)?.jobs;
+const primaRiga = (e) => String(e.stderr || e.message || e).trim().split('\n')[0];
+const righeDi = (testo) => testo.split('\n').filter(Boolean);
+
+/** Le fusioni su main dopo il commit provato (HEAD) che toccano `file`, coi file toccati. Lancia se main non si legge. */
+function entratiDopo(file) {
+  git('fetch', '--quiet', 'origin', 'main');
+  const out = git('log', '--first-parent', '-m', '--name-only', '--format=%x00%h %s', 'HEAD..FETCH_HEAD', '--', ...file);
+  return out.split('\0').map(righeDi).filter((r) => r.length).map(([riga, ...toccati]) => ({ riga, file: toccati }));
+}
+
+/** Gli indizi di un avviso di importanti.yml: le fusioni già arrivate sui file rossi, poi i sospetti di ogni controllo rosso. */
+function indiziDelRosso({ controlli, registro, repo, primoGenitore }) {
+  const pezzi = [];
+  const rossi = controlli.flatMap((c) => CONTROLLI[c].file);
+  if (registro && existsSync(registro)) rossi.push(...fileDaRifare(chiaviDelRegistroUnit(readFileSync(registro, 'utf8'), process.cwd())).file);
+  if (rossi.length) {
+    try { pezzi.push(testoGiaEntrati(entratiDopo(rossi))); } catch (e) {
+      pezzi.push(`Se dopo il commit provato sia già entrata una correzione non si è letto (${primaRiga(e)}).`);
+    }
+  }
+
+  let runs = [];
+  let errore = '';
+  try {
+    if (!repo) throw new Error('GITHUB_REPOSITORY assente');
+    runs = leggiCorse(repo, 'status=completed&per_page=100');
+  } catch (e) { errore = primaRiga(e); }
+  const letti = new Map();
+  const lavoriDi = (r) => {
+    if (!letti.has(r.id)) {
+      letti.set(r.id, []);
+      try { letti.set(r.id, leggiLavori(repo, r.id)); } catch (e) { errore ||= `lavori della corsa ${r.id}: ${primaRiga(e)}`; }
+    }
+    return letti.get(r.id);
+  };
+  const perVerde = new Map();
+  for (const c of controlli) {
+    const verde = ultimoVerdeDelControllo(c, runs, primoGenitore, lavoriDi);
+    perVerde.set(verde, [...(perVerde.get(verde) || []), c]);
+  }
+  if (errore) console.error(`[verde] corse non lette tutte: ${errore}`);
+  const tetto = Math.floor(TETTO_COMMIT / perVerde.size);
+  for (const [verde, insieme] of perVerde) {
+    const dopo = `${verde}..HEAD`;
+    pezzi.push(testoDopoIlVerde({
+      controlli: insieme, verde, errore,
+      righe: verde ? righeDi(gitForse('log', '--first-parent', `--max-count=${tetto}`, '--format=%h %s', dopo)) : [],
+      totale: verde ? Number(gitForse('rev-list', '--count', '--first-parent', dopo) || 0) : 0,
+    }));
+  }
+  return pezzi.filter(Boolean).join('\n\n');
+}
+
+/** `--commit-dopo <controllo>… [--registro-unit <file>]`: i controlli rossi di cui dare gli indizi; null senza l'opzione. PURA. */
+function opzioniDegliIndizi(argv) {
+  const i = argv.indexOf('--commit-dopo');
+  if (i < 0) return null;
+  const r = argv.indexOf('--registro-unit');
+  const controlli = argv.slice(i + 1, r > i ? r : undefined);
+  const ignoti = controlli.filter((c) => !Object.hasOwn(CONTROLLI, c));
+  if (!controlli.length || ignoti.length) throw new Error(`--commit-dopo vuole i controlli rossi fra ${Object.keys(CONTROLLI).join(', ')}, non «${ignoti.join(' ')}»`);
+  return { controlli, registro: r < 0 ? '' : argv[r + 1] };
+}
+
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY || '';
-  const primoGenitore = gitForse('rev-list', '--first-parent', `--max-count=${PROFONDITA}`, 'HEAD').split('\n').filter(Boolean);
+  const primoGenitore = righeDi(gitForse('rev-list', '--first-parent', `--max-count=${PROFONDITA}`, 'HEAD'));
+  const indizi = opzioniDegliIndizi(process.argv.slice(2));
+  if (indizi) {
+    console.log(indiziDelRosso({ ...indizi, repo, primoGenitore }));
+    return;
+  }
   let runs = [];
   let erroreApi = '';
   try {
