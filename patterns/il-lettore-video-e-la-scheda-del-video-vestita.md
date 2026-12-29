@@ -7,6 +7,9 @@ il content script veste il documento che Chromium fa per quel file (`document.co
 
 - Così chat, cronologia, riapertura, «Apri con» e link ci arrivano da soli, senza una strada in più per ognuno.
 - Lo strato è un'ombra chiusa e i gesti contano solo se veri (`UI.veroONostro`): il documento può venire dal web.
+- Su un video del web l'utente non scrive nel lettore: la pagina che l'ha aperto con `window.open`, se è dello stesso sito,
+  ne ha in mano il documento e con `execCommand` legge e cambia anche il testo dell'ombra chiusa. «Chiedi a Filo» lì è un
+  tasto che apre la chat accanto, e il main rifiuta un testo che arriva da quel documento.
 - Il main accetta un'operazione solo dalla scheda che ha aperto quel video, e lavora sul percorso che ha visto lui: dal
   lettore arrivano numeri e nomi da un elenco, mai un percorso.
 - ffmpeg riconosce un file dal contenuto, non dal nome: davanti a ogni `-i` va `SOLO_IL_FILE` (`videoModifiche.js`). Senza,
