@@ -155,9 +155,13 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     private fun rifai() = giro.update { it + 1 }
 
     private fun righe(c: Bozza.Contenuto): Righe {
-        val pronto = tabella.pronto.value ?: return Righe(c)
-        if (c.allegati.isNotEmpty()) return Righe(c)
-        if (c.testo.isBlank()) return Righe(c, ultime = ultime(pronto), frasi = aMeta.tutte)
+        val luogo = luogo
+        val mosse = servizi.aree.fonti.flatMap { fonte ->
+            runCatching { fonte.mosse(c) }.onFailure { Log.w("Ricerca", "Senza le mosse di ${fonte.nome}", it) }.getOrDefault(emptyList())
+        }
+        val pronto = tabella.pronto.value ?: return Righe(c, mosse = mosse, luogo = luogo)
+        if (c.allegati.isNotEmpty()) return Righe(c, mosse = mosse, luogo = luogo)
+        if (c.testo.isBlank()) return Righe(c, ultime = if (luogo == null) ultime(pronto) else emptyList(), frasi = aMeta.tutte, mosse = mosse, luogo = luogo)
         val esito = pronto.motore.cerca(c.testo)
         val trovate = trovatore?.cerca(c.testo) ?: Trovate()
         val senzaPersone = servizi.permessi.stato(Permesso.PERSONE) != StatoPermesso.DATO && pronto.abitudini.rifiuti < RIFIUTI
