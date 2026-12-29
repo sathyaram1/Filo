@@ -98,12 +98,13 @@ class FiltroSulTelefonoTest {
             manda(nome)
             finche("$nome senza suono") { copia(nome) == Copie.MUTO }
             Thread.sleep(3_000)
+            assertTrue("$nome si è sentita: $racconto", suonato() < 500)
         }
 
         // Zittita da Filo: la ferma, ma nessuno la può giudicare.
         runBlocking { servizi.archivio.fonti().run { scrivi(leggi(fonte.chiave)!!.copy(regola = null, zittitaIl = 1)) } }
         Thread.sleep(1_000)
-        suoni.clear()
+        audioVisto.clear()
         manda("cinque")
         finche("cinque suona") { copia("cinque") == Copie.SUONA }
         Thread.sleep(3_000)
