@@ -28,17 +28,20 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaBuco
 import red.filo.app.comune.archivio.RigaBuco.Causa
 import red.filo.app.comune.archivio.RigaNotifica
-import red.filo.app.comune.archivio.RigaNotifica.Fine
+import red.filo.app.comune.archivio.RigaNotifica.Esito
 import red.filo.app.comune.archivio.RigaNotifica.Giudizio
 import red.filo.app.comune.archivio.RigaNotifica.Riservata
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.componenti.RigaDiTesto
+import red.filo.app.comune.componenti.RispostaAllaCorrezione
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.parola
 import red.filo.app.comune.inTesta
 
 /** Un pezzo dell'elenco del giorno: chi ha scritto, con le sue notifiche dalla più vecchia, o un'interruzione. */
