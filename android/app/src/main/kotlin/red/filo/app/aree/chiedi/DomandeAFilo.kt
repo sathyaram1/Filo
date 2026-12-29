@@ -136,7 +136,7 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
             spiegazione = "Speso ${speso.suTetto} questo mese",
             voci = ModelloClaude.entries.map { m ->
                 val costo = m.costo(uso(m, prima, adesso, usati))
-                VoceDiMenu(voceDelModello(m, circa(costo), tempi.scritto(m))) { motore.manda(servizi.bozza.prendi(), m) }
+                VoceDiMenu(voceDelModello(m.nome, m.adatto, circa(costo), tempi.scritto(m.name))) { motore.manda(servizi.bozza.prendi(), m.name) }
             },
         )
     }
