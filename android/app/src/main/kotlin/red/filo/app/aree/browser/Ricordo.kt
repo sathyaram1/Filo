@@ -91,6 +91,7 @@ class Ricordo(
     suspend fun togli(id: Long): Tolta? = uno.withLock {
         val riga = tabella.leggi(id) ?: return@withLock null
         val tolta = Tolta(riga, tabella.campi(id))
+        chiudi(id)
         tabella.togli(id)
         tabella.togliCampi(id)
         nelFilo(riga.giorno)
