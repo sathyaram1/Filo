@@ -207,7 +207,7 @@ class PostoTest {
         entra.alTocco()
         dentro()
         assertEquals("l'invito non resta nella domanda", emptyList<Any>(), servizi.bozza.contenuto.value.allegati)
-        val scritta = capisci("ABCD-2345")!!
+        val scritta = capisci("abcd-2345")!!
         assertEquals("Sei già dentro", (scritta.azione.esegui(scritta.argomenti) as EsitoAzione.Fatta).frase)
     }
 
