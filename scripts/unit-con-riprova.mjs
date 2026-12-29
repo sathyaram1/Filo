@@ -7,6 +7,7 @@ import { createWriteStream, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chiaviDelRegistroUnit } from './build-alarm.mjs';
+import { rigaRossaDelLanciatore } from './rossi-unit.mjs';
 import { SOLO } from './run-unit-tests.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
