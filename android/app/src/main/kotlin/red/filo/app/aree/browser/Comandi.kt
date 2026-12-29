@@ -9,7 +9,13 @@ import red.filo.app.comune.contratti.VoceDiMenu
 /** [incolla]: nullo se non c'è niente di copiato. */
 internal fun Pagina.menu(incolla: (() -> Unit)?): Menu {
     val com = come.value
-    if (indirizzo.isEmpty()) return Menu("Incognito", COSA_RESTA, listOf(chiudiLIncognito()) + listOfNotNull(incolla?.let { VoceDiMenu("Incolla", it) }))
+    if (!eWeb(indirizzo)) {
+        val senzaIndirizzo = "Questa pagina non ha un indirizzo: la scrive un sito che ne ha aperto la finestra. Non scrivere password".takeIf { com.diChiE.isNotEmpty() }
+        return Menu(
+            com.diChiE.ifEmpty { "Incognito" }, listOfNotNull(senzaIndirizzo, COSA_RESTA.takeIf { incognito }).joinToString("\n"),
+            listOfNotNull(chiudiLIncognito().takeIf { incognito }, incolla?.let { VoceDiMenu("Incolla", it) }),
+        )
+    }
     val altro = VoceDiMenu("Altro") { schermo?.apriMenu(Menu(indirizzo, voci = altreVoci())) }
     return Menu(
         indirizzo, listOfNotNull(if (com.sicura) "La connessione è protetta" else NON_PROTETTA, COSA_RESTA.takeIf { incognito }).joinToString("\n"),
