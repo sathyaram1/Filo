@@ -160,11 +160,7 @@
     const a = location.protocol === 'filo:' ? global.SN_AIUTO_APP : null;
     return a && typeof a.documento === 'function' ? a : null;
   }
-<<<<<<< 2bdded46b1
-  // `casella`: la pagina tiene l'Aiuto in basso al centro, sempre lì, e non di lato (#3494).
-  const inCasella = () => !!appDellaPagina()?.casella;
-=======
-  // Nei lettori di Filo (#3493) la chat è la casella in fondo al file: sempre lì, si allarga solo quando c'è qualcosa da
+  // Nei lettori di Filo (#3493, #3494) la chat è la casella in fondo al file: sempre lì, si allarga solo quando c'è qualcosa da
   // leggere, e finché nessuno ha chiesto niente non è una sessione.
   const inCasella = () => !!(appDellaPagina() || {}).casella;
   const mutaInCasella = () => inCasella() && !!session && !session.rawUserMessages.length && !history.some((h) => h && h.kind === 'real');
