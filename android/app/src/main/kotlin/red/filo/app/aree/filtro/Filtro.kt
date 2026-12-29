@@ -75,6 +75,11 @@ object Filtro : Area {
         return true
     }
 
+    /** Sta nel tasto «Accendi» del filo: chi scrive gli argomenti di un'azione senza quel tasto non lo può indovinare. */
+    fun codiceDelSi(contesto: Context): String = contesto.getSharedPreferences("filtro", Context.MODE_PRIVATE).let { m ->
+        m.getString("si", null) ?: UUID.randomUUID().toString().also { m.edit { putString("si", it) } }
+    }
+
     fun spegni(servizi: Servizi) {
         servizi.impostazioni.scrivi(ACCESO, false)
     }
