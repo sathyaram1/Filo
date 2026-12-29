@@ -296,7 +296,7 @@ class CasaTest {
         schermo.onNodeWithText("Telefono").assertIsDisplayed()
 
         barra.performClick()
-        schermo.waitForIdle(); println("GUARDA " + FrasiAMeta(servizi.contesto).tutte); schermo.onRoot().let { println(with(androidx.compose.ui.test.junit4.AndroidComposeTestRule::class) { it.fetchSemanticsNode().let(::albero) }) }
+        schermo.waitForIdle(); println("GUARDA " + FrasiAMeta(servizi.contesto).tutte); schermo.onRoot().let { fun giu(n: androidx.compose.ui.semantics.SemanticsNode, p: Int) { println(" ".repeat(p) + n.boundsInRoot + n.config.toString().take(300)); n.children.forEach { f -> giu(f, p + 1) } }; giu(it.fetchSemanticsNode(), 0) }
         aspetta("ricordami di chiamare la")
         schermo.onNodeWithText("ricordami di chiamare la").performClick()
         assertEquals("ricordami di chiamare la", servizi.bozza.contenuto.value.testo)
