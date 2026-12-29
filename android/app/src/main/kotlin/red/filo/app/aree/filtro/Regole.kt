@@ -60,7 +60,7 @@ class Regole(private val fonti: List<RigaFonte>) {
         attive.find { it.regola == Regola.FUORI }?.let { return Stato.Passa("il testo di ${it.nome} non lo mando fuori, quindi suona sempre") }
         val vince = attive.firstOrNull()
         return when (vince?.regola) {
-            Regola.SEMPRE -> Stato.Passa("Hai detto che ${vince.nome} suona sempre")
+            Regola.SEMPRE -> Stato.Passa("hai detto che ${vince.nome} suona sempre")
             Regola.MAI -> Stato.Muta(vince)
             Regola.SE -> Stato.Giudica(zittita = false, vince.parole, siZittisce = false)
             else -> {
