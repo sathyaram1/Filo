@@ -22,7 +22,13 @@ data class RigaRicerca(
 
 /** Le parole a cui una voce risponde. Stanno a parte perché quelle imparate restano quando la fonte riscrive le voci. */
 @Entity(tableName = "parole", primaryKeys = ["fonte", "chiave", "testo", "origine"])
-data class RigaParola(val fonte: String, val chiave: String, val testo: String, val origine: String)
+data class RigaParola(
+    val fonte: String,
+    val chiave: String,
+    val testo: String,
+    val origine: String,
+    @ColumnInfo(defaultValue = "2") val peso: Int = Parola.PESO,
+)
 
 @Dao
 interface TabellaRicerca {
