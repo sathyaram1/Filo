@@ -12,6 +12,7 @@ import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaNotifica.Esito
 import red.filo.app.comune.archivio.RigaNotifica.Fine
 import red.filo.app.comune.archivio.RigaNotifica.Giudizio
+import red.filo.app.comune.archivio.RigaSpesa
 import red.filo.app.comune.codiceDellaBusta
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Messaggio
