@@ -101,7 +101,7 @@ private fun voceNotifiche(servizi: Servizi): VoceDiPagina {
 
 private fun vocePersone(servizi: Servizi) = vocePermesso(
     servizi, Permesso.PERSONE, "Cerca fra le persone",
-    "Scrivi un nome e Filo trova la persona nella rubrica. La rubrica resta sul telefono: di notte esce solo il nome di chi hai aperto dopo una ricerca a vuoto, e si spegne da «Impara di notte». Senza, la ricerca trova app e impostazioni.",
+    "Scrivi un nome e Filo trova la persona nella rubrica. La rubrica resta sul telefono: di notte esce solo il nome di chi hai aperto, o contattato con Filo, dopo una ricerca a vuoto, e si spegne da «Impara di notte». Senza, la ricerca trova app e impostazioni.",
 )
 
 /**
