@@ -150,7 +150,7 @@ internal fun PaginaCancella(contenuto: Contenuto?, ultima: UltimaCopia?, salva: 
                 Riga(
                     "Sparisce",
                     contenuto?.let { c ->
-                        elenco(listOfNotNull(c.notifiche.run { tabella.quante(righe) }.takeIf { c.notifiche.righe > 0 }) + c.ilResto() + "la chiave")
+                        elenco(listOfNotNull(c.notifiche.run { tabella.quante(righe) }.takeIf { c.notifiche.righe > 0 }) + c.ilResto() + listOfNotNull("la tua chiave".takeIf { chiaveTua })).ifEmpty { "ancora niente" }
                     } ?: NON_SI_SA,
                     spiega("Sparisce", "Tutto ciò che Filo tiene su questo telefono, comprese le frasi non ancora partite e i permessi che Android gli lascia togliere. Poi Filo riparte come appena installato."),
                 )
