@@ -18,6 +18,7 @@ import red.filo.app.comune.contratti.Offerto
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
 import red.filo.app.comune.contratti.Richiesta
+import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.somma
 import red.filo.app.comune.contratti.tokenDi
