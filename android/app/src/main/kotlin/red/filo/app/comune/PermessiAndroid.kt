@@ -219,7 +219,10 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     private fun casaDiAdesso(): String? = contesto.packageManager
         .resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
 
-    private fun paginaDiFilo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, filo())
+    private fun chiApreILink(): String? = contesto.packageManager
+        .resolveActivity(Intent(Intent.ACTION_VIEW, "https://".toUri()).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+
+    private fun paginaDiFilo() =Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, filo())
     private fun filo(): Uri = "package:${contesto.packageName}".toUri()
 
     private fun pagine(permesso: Permesso): List<Intent> = when (permesso) {
