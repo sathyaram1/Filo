@@ -341,6 +341,11 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     fun apri(intento: Intent?): Boolean = intento != null && runCatching { servizi.contesto.startActivity(intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     fun chiedi() {
+        luogo?.let { qui ->
+            chiudiAVuoto(bozza.contenuto.value.testo)
+            _chiuse.update { it + 1 }
+            return qui.alChiedi()
+        }
         val contenuto = bozza.prendi()
         if (!contenuto.piena) return
         chiesto(contenuto)
