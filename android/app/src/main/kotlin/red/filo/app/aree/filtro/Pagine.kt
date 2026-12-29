@@ -130,6 +130,21 @@ internal fun ElencoGuardato(servizi: Servizi, vista: Guarda.Vista, righe: List<R
     }
 }
 
+/** Le stesse voci dell'elenco del giorno. A filtro spento il registro le segna soltanto: qui valgono da quando si accende. */
+internal fun giudizi(servizi: Servizi, riga: RigaNotifica, detto: (Evento) -> Unit): List<VoceDiMenu> {
+    val registro = servizi.aree.registroNotifiche ?: return emptyList()
+    if (riga.riservata != null || riga.coperta) return emptyList()
+    return listOf("Doveva suonare" to Giudizio.DOVEVA_SUONARE, "Non doveva suonare" to Giudizio.NON_DOVEVA_SUONARE).map { (testo, giudizio) ->
+        VoceDiMenu(testo) {
+            servizi.ambito.launch {
+                val evento = registro.giudica(riga.id, giudizio)
+                    ?: if (servizi.impostazioni.leggi(Filtro.ACCESO)) null else servizi.archivio.notifiche().leggi(riga.id)?.let { Filtro.di(servizi).motore.fonti.corretta(it) }
+                evento?.let(detto)
+            }
+        }
+    }
+}
+
 /** Una notifica col suo esito. Con i caratteri ingranditi l'esito va sotto, o al testo resterebbe una colonna stretta. */
 @Composable
 private fun UnaNotifica(servizi: Servizi, riga: RigaNotifica, esito: Esito?, perche: String?) {
