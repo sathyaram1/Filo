@@ -3,8 +3,6 @@ package red.filo.app
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import android.app.Activity
 import android.app.Application
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
