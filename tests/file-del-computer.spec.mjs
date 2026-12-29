@@ -929,7 +929,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
     return ultimo;
   };
 
-  const foglio = await prova('#diapo', /^Questo tipo di file non si mostra in una scheda: .*spese\.pptx$/m);
+  const diapo = await prova('#diapo', /^Questo tipo di file non si mostra in una scheda: .*spese\.pptx$/m);
   expect(foglio.opts.actions.map((a) => a.label)).toEqual(['Apri col suo programma']);
   const carta = (await avvisi()).locator('.shell-notif.show', { hasText: /spese\.pptx/ });
   await expect(carta).toBeVisible({ timeout: 8000 });
