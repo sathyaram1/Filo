@@ -20,7 +20,7 @@
   // L'Aiuto è un content script e può arrivare dopo la pagina. Chiuso con la ×, torna vuoto: la casella c'è sempre.
   async function casella() {
     for (let i = 0; i < 100 && !(S() && S().open); i++) await new Promise((ok) => setTimeout(ok, 50));
-    if (S() && attivo() && !S().isOpen()) S().open({ source: 'pagina' });
+    if (S() && attivo() && !S().isOpen()) S().open({ source: 'casella' });
     misura();
   }
   function misura() {
