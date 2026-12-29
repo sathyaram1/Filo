@@ -206,7 +206,7 @@ function segui(v) {
   su(da, 'did-stop-loading', () => { if (v.attesa && viva === v) { tab.loading = true; tm._broadcast(); } });
 }
 
-const DELLA_PAGINA = new Set(['dialogo', 'notifica', 'permesso', 'scaricamento', 'finestra', 'errore', 'salto']);
+const DELLA_PAGINA = new Set(['dialogo', 'notifica', 'permesso', 'scaricamento', 'finestra', 'errore', 'salto', 'riquadro']);
 
 function stacca(v) {
   for (const t of v.timer) { clearTimeout(t); clearInterval(t); }
