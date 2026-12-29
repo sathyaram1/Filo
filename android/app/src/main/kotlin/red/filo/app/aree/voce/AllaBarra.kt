@@ -103,6 +103,8 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
         comincia(scritto.take(qui), scritto.drop(qui))
     }
 
+    override fun nataAVoce(domanda: Long) = cassetto.dettaAVoce(domanda)
+
     @Synchronized
     private fun comincia(prima: String, dopo: String) {
         if (corrente?.isActive == true) return
