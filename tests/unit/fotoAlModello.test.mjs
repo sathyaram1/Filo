@@ -17,6 +17,7 @@ const AMMESSI = {
   'src/main/shim/chrome-api.js': 'chrome.tabs.captureVisibleTab dei moduli portati: nessuno la manda a un modello',
   'src/main/provaAFumo.js': 'le foto della prova smoke',
   'src/main/services/riquadriRotti.js': 'il solo riquadro di terzi rotto (#760), a un modello che dà un verdetto e non scrive al sito',
+  'src/main/services/primoDisegno.js': 'dice solo se la scheda mostra già qualcosa (#3423.1): i punti si contano nel main, la foto non esce da lì',
 };
 
 function sorgenti(dir, out = []) {

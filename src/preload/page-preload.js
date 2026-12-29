@@ -750,6 +750,12 @@ try {
       return false;
     });
   };
+  // Quanti ms fa è stato dato: mentre il sito esegue il suo codice resta in fila, e se la scheda era vuota non è suo
+  // (#3423.1). `timeStamp` parte dalla nascita del documento che lo riceve, che in un riquadro è un'altra.
+  const daQuando = (e) => {
+    const p = e.currentTarget.performance;
+    return Math.max(0, p.now() - e.timeStamp);
+  };
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
@@ -772,7 +778,7 @@ try {
     // Mac Ctrl+clic è il tasto destro, Cmd+clic apre il collegamento in una scheda.
     const punto = /^(pointer|mouse)down$/.test(e.type)
       ? { x: e.clientX, y: e.clientY, pulsante: e.button, ctrl: e.getModifierState('Control') } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto, gestoSu(e)); } catch (_) {}
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto, daQuando(e), gestoSu(e)); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);
@@ -1191,6 +1197,7 @@ function loadScripts() {
   });
   suRichiesta(['SN_REDTEAM_ATTACK_UI'], () => { try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo CS] redteamAttack content', e); } });
   try { require(path.join(SHARED_DIR, 'tabColor.js')); } catch (e) { console.error('[Filo CS] tabColor', e); }
+  try { require(path.join(SHARED_DIR, 'aStileFatto.js')); } catch (e) { console.error('[Filo CS] aStileFatto', e); } // #3423.1 — PRIMA di pageColor
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'pageColor.js')); } catch (e) { console.error('[Filo CS] pageColor', e); }
   try { require(path.join(CONTENT_DIR, 'riquadriDaTradurre.js')); } catch (e) { console.error('[Filo CS] riquadriDaTradurre', e); } // #1290.5 — PRIMA di translatePage
   try { require(path.join(CONTENT_DIR, 'blocchiTradotti.js')); } catch (e) { console.error('[Filo CS] blocchiTradotti', e); }

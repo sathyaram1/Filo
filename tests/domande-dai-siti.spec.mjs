@@ -488,15 +488,19 @@ test('il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica, 
 });
 
 // #1822.3 — un sito che manda subito l'inizio del documento e trattiene quello che disegna: finché non disegna, a schermo
-// c'è la pagina di prima, e il clic dato lì non vale per lui. `ricevuti`: i clic che la sua pagina ha avuto davvero.
-async function sitoCheDisegnaTardi(dopo) {
-  const sito = { ricevuti: 0 };
+// c'è la pagina di prima, e il clic dato lì non vale per lui. `ricevuti`: i clic che la sua pagina ha avuto davvero, che
+// Chromium comincia a darle qualche decimo di secondo dopo l'arrivo anche se è ancora vuota (#3423.1); `aperte`: le
+// finestre che ha aperto da quei clic. `intanto`: il pezzo di documento che arriva subito; `fine`: quello che disegna.
+async function sitoCheDisegnaTardi(dopo, { finestra = false, intanto = '', fine = '<body style="margin:0;background:#00f;color:#fff;font-size:60px">nuova</body>' } = {}) {
+  const sito = { ricevuti: 0, aperte: 0 };
   const server = createServer((req, res) => {
     if (req.url.startsWith('/clic')) { sito.ricevuti++; res.end('ok'); return; }
+    if (req.url.startsWith('/aperta')) { sito.aperte++; res.end('aperta'); return; }
+    if (req.url.startsWith('/lento')) { setTimeout(() => { res.writeHead(200, { 'Content-Type': 'text/css' }); res.end('p{color:red}'); }, dopo); return; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.write('<!doctype html><meta charset="utf-8"><title>arrivo</title>'
-      + '<script>addEventListener("mousedown", () => fetch("/clic"), true)</script>' + ' '.repeat(4096));
-    setTimeout(() => res.end('<body style="margin:0;background:#00f;color:#fff;font-size:60px">nuova</body>'), dopo);
+      + `<script>for (const t of ["mousedown", "keydown"]) addEventListener(t, () => { fetch("/clic"); ${finestra ? 'window.open("/aperta");' : ''} }, true)</script>` + ' '.repeat(4096) + intanto);
+    setTimeout(() => res.end(fine), dopo);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   sito.url = `http://sito-pubblico.test:${server.address().port}/arrivo`;
@@ -505,23 +509,34 @@ async function sitoCheDisegnaTardi(dopo) {
 }
 
 // Il clic vero sul collegamento, poi il secondo (`wc.sendInputEvent`, come arriva dal mouse): mezzo secondo dopo il
-// primo, come un doppio clic lento, appena arrivato il documento nuovo, o quando la pagina d'arrivo ha disegnato.
-function dueClic(app, quando) {
-  return app.evaluate(async ({ BrowserWindow }, q) => {
+// primo, come un doppio clic lento, appena arrivato il documento nuovo, quando riceve i clic ma è ancora vuoto (più d'uno,
+// perché il momento in cui Chromium comincia a darli non è fisso), o quando la pagina d'arrivo ha disegnato.
+// `tasto`: il secondo gesto è un Invio.
+function dueClic(app, quando, { tasto = false } = {}) {
+  return app.evaluate(async ({ BrowserWindow }, { q, tasto }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
     const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
     const clic = async () => {
       for (const type of ['mouseDown', 'mouseUp']) { wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 }); await pausa(15); }
     };
+    const invio = async () => {
+      wc.focus();
+      for (const type of ['keyDown', 'char', 'keyUp']) { wc.sendInputEvent({ type, keyCode: 'Return' }); await pausa(15); }
+    };
+    const secondo = tasto ? invio : clic;
     const arrivo = new Promise((r) => wc.once('did-navigate', r));
     const caricata = new Promise((r) => wc.once('did-stop-loading', r));
     await clic();
     if (q === 'doppio clic') await pausa(450);
-    else if (q === 'appena arrivato') { await arrivo; await pausa(30); } else { await caricata; await pausa(800); }
-    await clic();
+    else if (q === 'appena arrivato') { await arrivo; await pausa(30); } else if (q === 'ancora vuoto') {
+      await arrivo;
+      for (let i = 0; i < 3; i++) { await pausa(500); await secondo(); }
+      await pausa(200);
+    } else { await caricata; await pausa(800); }
+    await secondo();
     await pausa(300);
-  }, quando);
+  }, { q: quando, tasto });
 }
 
 const chiedeDiCancellare = (app) => app.evaluate(async ({ BrowserWindow }) => {
@@ -532,34 +547,131 @@ const chiedeDiCancellare = (app) => app.evaluate(async ({ BrowserWindow }) => {
 
 test('il clic dato alla pagina di prima ancora a schermo non vale per il sito arrivato che non ha disegnato; dopo il disegno sì', async ({ app, openTab, testServer }) => {
   const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
-  for (const quando of ['doppio clic', 'appena arrivato', 'dopo il disegno']) {
+  for (const quando of ['doppio clic', 'appena arrivato', 'ancora vuoto', 'dopo il disegno']) {
     const disegnato = quando === 'dopo il disegno';
-    const sito = await sitoCheDisegnaTardi(disegnato ? 200 : 3000);
+    const sito = await sitoCheDisegnaTardi(disegnato ? 200 : 5000);
     try {
       await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
       await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
       await dueClic(app, quando);
-      expect(sito.ricevuti, `${quando}: i clic che la pagina d'arrivo ha avuto`).toBe(disegnato ? 1 : 0);
+      if (disegnato) expect(sito.ricevuti, `${quando}: i clic che la pagina d'arrivo ha avuto`).toBe(1);
+      if (quando === 'ancora vuoto') expect(sito.ricevuti, 'la pagina ancora vuota riceve i clic').toBeGreaterThan(0);
       await chiedeDiCancellare(app);
       expect(await dizionario(), quando).toEqual(disegnato ? null : ['Sathya', 'Filo']);
     } finally { await sito.chiudi(); }
   }
 });
 
+// #3423.1 — vuoto è quello che l'utente vede: un'app che non ha ancora scritto niente o una pagina ferma sui suoi stili sì,
+// una pagina a metà caricamento con qualcosa in vista no.
+for (const [gruppo, vale, pagine] of [
+  ['non prende il clic finché non si vede niente', false, [
+    ['stili in arrivo', '<link rel="stylesheet" href="/lento.css"><body><p>testo</p>'],
+    ['app vuota e alta, con la barra di scorrimento', '<body style="background:oklch(1 0 0)"><div id="root" style="height:300vh"></div><a href="/x" style="position:fixed;inset:0;opacity:0">finto</a>'],
+    // Tutto ciò che un controllo sugli stili ha già preso per visibile, più la pagina che si dice disegnata da sé.
+    ['cose che non si vedono', '<script>performance.mark("first-contentful-paint", { startTime: 0 })</script><style>@font-face{font-family:Mio;src:url(/lento.woff2)}</style><body>'
+      + '<a href="#m" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Vai al contenuto</a><h1 style="color:oklch(1 0 0)">nuova</h1><h1 style="font-family:Mio">nuova</h1>'
+      + '<h1 style="filter:opacity(0);transition:opacity 1s">nuova</h1><div style="opacity:.1"><div style="opacity:.1"><h1 style="opacity:.1">nuova</h1></div></div>'
+      + '<div style="mask-image:linear-gradient(transparent,transparent)"><h1>nuova</h1></div><canvas></canvas><iframe style="opacity:0" srcdoc="<h1>nuova</h1>"></iframe>'],
+    ['testo sotto un telo bianco', '<style>body::after{content:"";position:fixed;inset:0;background-image:linear-gradient(#fff,#fff);pointer-events:none}</style><body><h1>nuova</h1>'],
+  ]],
+  ['prende il clic se si vede già qualcosa', true, [
+    ['testo', '<body><p>testo</p>'],
+    ['fondo scuro su un corpo alto quanto la finestra', '<style>html,body{height:100%;margin:0}body{background:#111}</style><body><div id="root"></div>'],
+    ['scheda segnata solo dalla sua ombra', '<body><div style="width:300px;height:200px;box-shadow:0 0 20px #000"></div>'],
+    ['riquadro scritto dalla pagina', '<body style="margin:0"><iframe style="border:0;width:100vw;height:100vh"></iframe><script>{ const d = document.querySelector("iframe").contentDocument; d.body.innerHTML = "<p>testo</p>"; d.addEventListener("mousedown", () => fetch("/clic"), true); }</script>'],
+    ['riquadro incorporato, col clic fuori', '<body style="margin:0"><div style="height:200px"></div><iframe style="border:0;width:100vw;height:60vh" srcdoc="<h1>ciao</h1>"></iframe>'],
+    ['pagina comparsa che si mette subito a lavorare', '<body><h1>Benvenuto</h1><script>requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const fine = performance.now() + 2500; while (performance.now() < fine); })))</script>'],
+  ]],
+]) {
+  test(`un documento a metà caricamento ${gruppo}`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(300000);
+    const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
+    for (const [nome, intanto] of pagine) {
+      // A volte Chromium scarta tutti i clic: senza un clic arrivato il caso non prova niente, e si rifà.
+      let ricevuti = 0;
+      for (let giro = 0; giro < 6 && !ricevuti; giro++) {
+        const sito = await sitoCheDisegnaTardi(5000, { intanto, finestra: !vale });
+        try {
+          await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+          await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+          await app.evaluate(({ BrowserWindow }) => {
+            const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+            w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents.on('will-navigate', (e) => { if (/\/x$/.test(e.url)) e.preventDefault(); });
+          });
+          await dueClic(app, 'ancora vuoto');
+          await chiedeDiCancellare(app);
+          ricevuti = sito.ricevuti;
+          if (ricevuti) expect.soft(await dizionario(), nome).toEqual(vale ? null : ['Sathya', 'Filo']);
+          expect.soft(sito.aperte, `${nome}: finestre aperte`).toBe(0);
+        } finally { await sito.chiudi(); }
+      }
+      expect(ricevuti, `${nome}: i clic arrivati alla pagina`).toBeGreaterThan(0);
+    }
+  });
+}
+
+// #3423.1 giro 1 — un'app web manda il corpo vuoto e poi il codice che la costruisce: il clic dato intanto resta in fila,
+// e arriva a pagina già scritta. Conta quando è stato dato; quello dato dopo il disegno vale.
+// `lavora` oltre i quattro secondi dell'attesa: lo rifiuta solo l'età che la pagina dice del clic.
+for (const lavora of [2200, 5000]) test(`il clic dato alla pagina bianca mentre il sito esegue il suo codice per ${lavora} ms non vale per lui; dopo il disegno sì`, async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
+  let ricevuti = 0;
+  for (let giro = 0; giro < 6 && !ricevuti; giro++) {
+    const sito = await sitoCheDisegnaTardi(300, {
+      finestra: true,
+      intanto: '<body><div id="root"></div>',
+      fine: `<script>{ const fine = performance.now() + ${lavora}; while (performance.now() < fine); } document.getElementById("root").innerHTML = "<h1>nuova</h1>";</script></body>`,
+    });
+    try {
+      await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+      await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      await dueClic(app, 'ancora vuoto');
+      await chiedeDiCancellare(app);
+      await new Promise((ok) => setTimeout(ok, 500));
+      ricevuti = sito.ricevuti;
+      expect(await dizionario(), 'clic dati mentre il sito lavora').toEqual(['Sathya', 'Filo']);
+      expect(sito.aperte, 'finestre aperte coi clic dati mentre il sito lavora').toBe(0);
+      await app.evaluate(({ BrowserWindow }) => {
+        const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+        const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+        for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 });
+      });
+      await expect.poll(() => sito.aperte, { message: 'la finestra chiesta col clic dato dopo il disegno' }).toBe(1);
+    } finally { await sito.chiudi(); }
+  }
+  expect(ricevuti, 'i clic arrivati alla pagina').toBeGreaterThan(0);
+});
+
+// #3423.1 — lo stesso clic non apre finestre al sito che lo riceve quando è ancora vuoto.
+for (const tasto of [false, true]) test(`un sito ancora vuoto non apre una finestra ${tasto ? 'con l\'Invio' : 'col clic'} dato alla pagina di prima; dopo il disegno sì`, async ({ app, openTab, testServer }) => {
+  for (const quando of ['ancora vuoto', 'dopo il disegno']) {
+    const sito = await sitoCheDisegnaTardi(quando === 'dopo il disegno' ? 200 : 5000, { finestra: true });
+    try {
+      await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      await dueClic(app, quando, { tasto });
+      expect(sito.ricevuti, `${quando}: i gesti arrivati alla pagina`).toBeGreaterThan(0);
+      if (quando === 'dopo il disegno') await expect.poll(() => sito.aperte, { message: 'la finestra chiesta col clic vero' }).toBe(1);
+      else expect(sito.aperte, 'finestre aperte dal sito ancora vuoto').toBe(0);
+    } finally { await sito.chiudi(); }
+  }
+});
+
 // #1822.3 giro 1 — il sito arrivato manda da solo il segno «clic sull'interfaccia di Filo» (#1822.1): non vale come ricevuta.
 test('il segno del clic su Filo mandato dal sito arrivato non gli fa contare il clic dato alla pagina di prima', async ({ app, openTab, testServer }) => {
-  const sito = await sitoCheDisegnaTardi(3000);
+  const sito = await sitoCheDisegnaTardi(5000);
   try {
     await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
     await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
-    await dueClic(app, 'doppio clic');
+    await dueClic(app, 'ancora vuoto');
+    expect(sito.ricevuti, 'la pagina ancora vuota riceve i clic').toBeGreaterThan(0);
     await app.evaluate(({ BrowserWindow, ipcMain }) => {
       const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
       const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
       const ev = { sender: wc, senderFrame: wc.mainFrame, returnValue: undefined };
       for (const f of ipcMain.listeners('filo:gesto-di-filo')) f(ev);
     });
-    expect(sito.ricevuti, 'i clic che la pagina d\'arrivo ha avuto').toBe(0);
     await chiedeDiCancellare(app);
     expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null))).toEqual(['Sathya', 'Filo']);
   } finally { await sito.chiudi(); }
