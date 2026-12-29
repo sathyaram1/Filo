@@ -1,0 +1,102 @@
+package red.filo.app.aree.chiedi
+
+import java.util.Collections
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.flow
+import org.json.JSONArray
+import org.json.JSONObject
+import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Consumo
+import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.LimitiDelModello
+import red.filo.app.comune.contratti.Messaggio
+import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.Pezzo
+import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
+import red.filo.app.comune.contratti.Richiesta
+import red.filo.app.comune.contratti.Token
+import red.filo.app.comune.contratti.somma
+import red.filo.app.comune.contratti.tokenDi
+
+/** Il modello per le altre aree: stessa chiave e stesso tetto delle domande, senza il filo e senza la ricerca sul web. */
+internal class ModelloAnthropic(private val chiamata: Chiamata, private val servizi: Servizi) : Modello {
+    private val impostazioni = servizi.impostazioni
+
+    /** La prima lettura costa quanto scrivere nella memoria di Anthropic; di un modello che ha due prezzi vale il più alto. */
+    override val limiti get() = impostazioni.leggi(MODELLO).let { m -> LimitiDelModello(prezzo = ((m.prezziLunghi ?: m.prezzi).scrittura * UN_DOLLARO).toLong()) }
+
+    /** I blocchi com'erano, per la prima azione di ognuno: Anthropic li rivuole intatti insieme all'esito. */
+    private val interi = Collections.synchronizedMap(object : LinkedHashMap<String, JSONArray>() {
+        override fun removeEldestEntry(eldest: Map.Entry<String, JSONArray>) = size > 50
+    })
+
+    override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flow {
+        val modello = if (richiesta.modello == null) impostazioni.leggi(MODELLO) else ModelloClaude.di(richiesta.modello)
+        if (modello == null) return@flow emit(Pezzo.Errore(ErroreModello.ALTRO))
+        val (messaggi, pesati) = try {
+            messaggi(richiesta.messaggi)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return@flow emit(Pezzo.Errore(ErroreModello.ALTRO))
+        }
+        val strumenti = strumenti(richiesta.azioni)
+        val conAllegati = richiesta.messaggi.any { it is Messaggio.DellUtente && it.allegati.isNotEmpty() }
+        val istruzioni = if (conAllegati && REGOLA_DEGLI_ARGOMENTI !in richiesta.istruzioni) "${richiesta.istruzioni}\n\n$REGOLA_DEGLI_ARGOMENTI".trim() else richiesta.istruzioni
+        val scritti = tokenDi(istruzioni + strumenti.joinToString("")) + richiesta.messaggi.map { it.peso() }.somma()
+        chiamata.manda(modello, "modello", (scritti + pesati).alMassimo) { r -> corpo(modello, r, istruzioni, strumenti, messaggi) }.collect { arrivo ->
+            when (arrivo) {
+                is Arrivo.Testo -> emit(Pezzo.Testo(arrivo.testo))
+                is Arrivo.Fine -> finisci(modello, arrivo)
+                is Arrivo.Guasto -> emit(Pezzo.Errore(arrivo.causa.perGliAltri()))
+                else -> Unit
+            }
+        }
+    }
+
+    private suspend fun FlowCollector<Pezzo>.finisci(modello: ModelloClaude, fine: Arrivo.Fine) {
+        if (fine.perche == "refusal") return emit(Pezzo.Errore(ErroreModello.ALTRO))
+        if (fine.perche == "tool_use") {
+            val azioni = fine.contenuto.oggetti().filter { it.optString("type") == "tool_use" }
+            azioni.firstOrNull()?.let { interi[it.getString("id")] = fine.contenuto }
+            azioni.forEach { emit(Pezzo.VuoleAzione(it.getString("id"), it.getString("name"), it.optJSONObject("input") ?: JSONObject())) }
+        }
+        emit(Pezzo.Fine(Consumo(modello.id, fine.uso.ingresso, fine.uso.uscita, modello.costo(fine.uso))))
+    }
+
+    /** I messaggi, e quanto pesano i loro allegati. */
+    private suspend fun messaggi(da: List<Messaggio>): Pair<List<JSONObject>, Token> {
+        val domande = da.filterIsInstance<Messaggio.DellUtente>()
+        val preparate = servizi.argomenti.perIlModello(domande)
+        val fatti = mutableListOf<Pair<String, MutableList<JSONObject>>>()
+        fun metti(ruolo: String, blocchi: List<JSONObject>) {
+            if (fatti.lastOrNull()?.first == ruolo) fatti.last().second += blocchi else fatti += ruolo to blocchi.toMutableList()
+        }
+        val pronte = preparate.iterator()
+        for (m in da) when (m) {
+            is Messaggio.DellUtente -> metti("user", pronte.next().blocchi())
+            is Messaggio.EsitoDiAzione -> metti("user", listOf(esito(m.id, m.testo, m.riuscita)))
+            is Messaggio.DiFilo -> metti("assistant", m.azioni.firstOrNull()?.let { interi[it.id] }?.oggetti() ?: rifatti(m))
+        }
+        return fatti.map { (ruolo, blocchi) -> messaggio(ruolo, blocchi) } to servizi.argomenti.pesoDi(domande.map { it.allegati }, preparate)
+    }
+
+    private fun rifatti(m: Messaggio.DiFilo) = listOfNotNull(m.testo.trimEnd().takeIf { it.isNotEmpty() }?.let(::testo)) +
+        m.azioni.map { JSONObject().put("type", "tool_use").put("id", it.id).put("name", it.nome).put("input", it.argomenti) }
+
+    private fun Messaggio.peso() = when (this) {
+        is Messaggio.DellUtente -> tokenDi(testo)
+        is Messaggio.DiFilo -> tokenDi(testo + azioni.joinToString("") { it.argomenti.toString() })
+        is Messaggio.EsitoDiAzione -> tokenDi(testo)
+    }
+}
+
+private fun Causa.perGliAltri() = when (this) {
+    Causa.RETE -> ErroreModello.RETE
+    Causa.CHIAVE -> ErroreModello.CHIAVE
+    Causa.CREDITI -> ErroreModello.CREDITI
+    Causa.TETTO -> ErroreModello.TETTO
+    Causa.OCCUPATO, Causa.MODELLO, Causa.LUNGA, Causa.ALTRO -> ErroreModello.ALTRO
+}

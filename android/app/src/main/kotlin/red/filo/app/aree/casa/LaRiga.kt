@@ -144,6 +144,8 @@ class ProposteSpente(private val servizi: Servizi) : Azione {
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
 
+    override fun cosaSuccede(argomenti: JSONObject) = "Far tornare i suggerimenti che hai mandato via"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val spenti = servizi.archivio.scelte().di(RIGA).first().mapNotNull { it.tipo }.distinct()
         spenti.forEach { servizi.archivio.scelte().togliRifiuti(it) }

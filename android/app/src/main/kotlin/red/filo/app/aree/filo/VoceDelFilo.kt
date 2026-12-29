@@ -39,12 +39,24 @@ import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.testoIntero
 
-/** [attesa]: perché la domanda non è ancora partita. [arrivo]: è la cosa a cui portava una notifica o un risultato. */
+/**
+ * [attesa]: perché la domanda non è ancora partita. [arrivo]: è la cosa a cui portava una notifica o un risultato. [sotto]: ciò
+ * che ne dice chi manda le domande.
+ */
 @Composable
-internal fun VoceDelFilo(voce: Voce, oggi: LocalDate, stato: StatoDelFilo, azioni: List<Azione>, attesa: ErroreModello?, arrivo: Boolean) = Column {
+internal fun VoceDelFilo(
+    voce: Voce,
+    oggi: LocalDate,
+    stato: StatoDelFilo,
+    azioni: List<Azione>,
+    attesa: ErroreModello?,
+    arrivo: Boolean,
+    sotto: SottoIlMessaggio? = null,
+) = Column {
     if (voce.nuovoGiorno) {
         BasicText(
             nome(giorno(voce.quando), oggi),
@@ -53,7 +65,7 @@ internal fun VoceDelFilo(voce: Voce, oggi: LocalDate, stato: StatoDelFilo, azion
         )
     }
     when {
-        voce.evento != null -> EventoDelFilo(voce.evento, voce.chiesto, oggi, stato, azioni, attesa, arrivo)
+        voce.evento != null -> EventoDelFilo(voce.evento, voce.chiesto, oggi, stato, azioni, attesa, arrivo, sotto)
         voce.tolta != null -> RigaConComando(voce.tolta.frase(stato.annulli[voce.id]), "Rimetti") { stato.rimetti(voce.id) }
         else -> BasicText("Questa risposta l'hai tolta", Modifier.padding(horizontal = Tema.margine, vertical = 12.dp), style = Tema.testoTenue)
     }
@@ -71,7 +83,16 @@ private fun Tolta.frase(annullo: StatoDelFilo.Annullo?): String = when (val cosa
 }
 
 @Composable
-private fun EventoDelFilo(evento: Evento, chiesto: String?, oggi: LocalDate, stato: StatoDelFilo, azioni: List<Azione>, attesa: ErroreModello?, arrivo: Boolean) {
+private fun EventoDelFilo(
+    evento: Evento,
+    chiesto: String?,
+    oggi: LocalDate,
+    stato: StatoDelFilo,
+    azioni: List<Azione>,
+    attesa: ErroreModello?,
+    arrivo: Boolean,
+    sotto: SottoIlMessaggio?,
+) {
     val contesto = LocalContext.current
     val cosa = evento.cosa
     val quando = "${nome(giorno(evento.quando), oggi)}, ${ora(evento.quando)}"
@@ -89,6 +110,7 @@ private fun EventoDelFilo(evento: Evento, chiesto: String?, oggi: LocalDate, sta
         menuDi = menuDi,
         // Chi ha una schermata sua non ha righe da srotolare qui.
         giaAperto = arrivo && cosa is CosaNelFilo.Gruppo && cosa.schermata == null,
+        sotto = sotto,
     )
 }
 

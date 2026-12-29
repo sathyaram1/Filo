@@ -23,8 +23,9 @@ class FrasiAMeta(contesto: Context) {
     val frasi: List<Bozza.Contenuto> get() = leggi().filter { !it.lettere }.map { it.contenuto }
 
     /** [lettere]: serviva solo a trovare una cosa. Senza un tetto, che toglierebbe una frase di nascosto. */
-    fun lascia(contenuto: Bozza.Contenuto, lettere: Boolean) = cambia { mie ->
-        listOf(Lasciata(contenuto, lettere)) + mie.filter { it.contenuto != contenuto && !(lettere && it.lettere) }
+    fun lascia(com: Bozza.Contenuto, lettere: Boolean) {
+        val contenuto = com.senzaLeChiavi()
+        if (contenuto.piena) cambia { mie -> listOf(Lasciata(contenuto, lettere)) + mie.filter { it.contenuto != contenuto && !(lettere && it.lettere) } }
     }
 
     /** Frasi di un altro giorno: dopo quelle di qui, che sono più recenti. */

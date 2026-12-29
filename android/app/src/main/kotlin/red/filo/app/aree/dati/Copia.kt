@@ -27,6 +27,7 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.allegatiDaTesto
 import red.filo.app.comune.archivio.allegatiInTesto
+import red.filo.app.comune.contratti.CHIAVE_TOLTA
 import red.filo.app.comune.frasiNonMandate
 import red.filo.app.comune.servizi
 

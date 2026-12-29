@@ -47,6 +47,7 @@ import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaSpesa
 import red.filo.app.comune.archivio.RigaUso
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.CHIAVE_TOLTA
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
@@ -111,9 +112,9 @@ class CopiaTest {
 
     private suspend fun riempi(quante: Int = 3) {
         val domanda = servizi.filo.aggiungi(CosaNelFilo.Domanda("dove ho lasciato\nl'ombrello? ☂️ \"rosso\"", listOf(Allegato.Link("https://esempio.it/a", "Una pagina"))))
-        servizi.filo.aggiungi(CosaNelFilo.Risposta("In cucina. La chiave è $CHIAVE_DI_UN_ALTRO", finita = false))
+        val risposta = servizi.filo.aggiungi(CosaNelFilo.Risposta("In cucina. La chiave è $CHIAVE_DI_UN_ALTRO", finita = false, domanda = domanda.id))
         servizi.filo.aggiungi(CosaNelFilo.Azione("Tolta Bussola", Disfa("togli", "1"), annullata = false))
-        servizi.archivio.frasi().aggiungi(RigaFrase(testo = "ricordami il latte", allegati = "[]", scritta = 1_790_000_000_123, evento = domanda.id, perche = ErroreModello.RETE))
+        servizi.archivio.frasi().aggiungi(RigaFrase(testo = "ricordami il latte", allegati = "[]", scritta = 1_790_000_000_123, evento = domanda.id, perche = ErroreModello.RETE, dati = "{\"risposta\":${risposta.id}}"))
         servizi.archivio.frasi().aggiungi(RigaFrase(testo = "$CHIAVE_DI_UN_ALTRO va bene?", allegati = "[]", scritta = 1_790_000_000_456, evento = null, perche = ErroreModello.CHIAVE))
         repeat(quante) { servizi.archivio.notifiche().aggiungi(notifica(it)) }
         servizi.archivio.scelte().aggiungi(RigaScelta(quando = 5, dove = RigaScelta.Dove.QUATTRO_APP, scelta = RigaScelta.Gesto.ESCLUSA, cosa = "it.gioco"))
@@ -185,9 +186,9 @@ class CopiaTest {
         anteprima()
         val rimessa = aggiungi() as Rimessa.Fatta
         assertTrue(rimessa.frase, rimessa.frase.startsWith("Aggiunte 3 notifiche, "))
-        // Cambia solo ciò che deve: le chiavi tolte, la risposta che nessuno finirà, la frase che parte solo se la tocchi.
+        // Cambia solo ciò che deve: le chiavi tolte, la risposta che nessuno finirà, le frasi che partono solo se le tocchi.
         val atteso = prima.mapValues { (_, righe) ->
-            righe.map { riga -> riga.map { it?.replace(CHIAVE_INVENTATA, CHIAVE_TOLTA)?.replace(CHIAVE_DI_UN_ALTRO, CHIAVE_TOLTA)?.replace("\"finita\":false", "\"finita\":true")?.replace("RETE", "ALTRO") } }
+            righe.map { riga -> riga.map { it?.replace(Regex("^CHIAVE$"), "ALTRO")?.replace(CHIAVE_INVENTATA, CHIAVE_TOLTA)?.replace(CHIAVE_DI_UN_ALTRO, CHIAVE_TOLTA)?.replace("\"finita\":false", "\"finita\":true")?.replace("RETE", "ALTRO") } }
         }
         assertEquals(atteso, tutto())
         assertEquals("la frase a metà", listOf(aMeta(CHIAVE_TOLTA)), frasiNelTelefono())
@@ -233,6 +234,10 @@ class CopiaTest {
         val frase = servizi.archivio.frasi().tutte().first().single { it.evento != null }
         val eventi = servizi.filo.flusso().first()
         assertTrue((eventi.single { it.id == frase.evento }.cosa as CosaNelFilo.Domanda).testo.startsWith("dove ho lasciato"))
+        // Con gli id di prima, togliere una domanda di qui porterebbe via la risposta rimessa, e «Continua» scriverebbe in un'altra.
+        val risposta = eventi.single { it.cosa is CosaNelFilo.Risposta }
+        assertEquals(frase.evento, (risposta.cosa as CosaNelFilo.Risposta).domanda)
+        assertEquals(risposta.id, JSONObject(frase.dati).getLong("risposta"))
         // Con l'id di un altro evento, l'ascolto crederebbe il giorno tolto dal filo e ne nasconderebbe le notifiche.
         assertEquals(frase.evento, servizi.archivio.ascolto().giorni().single().evento)
         assertEquals("con gli id cambiati disferebbe la cosa sbagliata", null, eventi.map { it.cosa }.filterIsInstance<CosaNelFilo.Azione>().single { it.testo == "Tolta Bussola" }.disfa)

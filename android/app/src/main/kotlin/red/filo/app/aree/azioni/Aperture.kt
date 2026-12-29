@@ -28,6 +28,7 @@ internal class ApriMappe(telefono: Telefono) : AzioneDelTelefono(telefono) {
     override val descrizione = "Apre le mappe su una meta. Se l'utente dice «lì» e non è chiaro quale indirizzo intende, chiedilo."
     override val parametri = listOf(Parametro("meta", "L'indirizzo o il luogo, per intero: via, numero e città se si sanno"))
     override val costo = Costo.SI_DISFA
+    override val portaFuori = true
 
     override suspend fun anteprima(argomenti: JSONObject) = argomenti.testo("meta")?.let { Anteprima("Aprire le mappe su: $it", "Apri", argomenti) }
 
@@ -73,8 +74,21 @@ internal class PreparaEvento(telefono: Telefono) : AzioneDelTelefono(telefono) {
         return listOfNotNull(inizio.giorno.detto(oggi), inizio.ora?.toLocalTime()?.inOre() ?: "tutto il giorno", finisce, a.testo("titolo"), a.testo("luogo")).joinToString(", ")
     }
 
+    /** Quando finisce. Uno già passato mentre lo si chiede si vuole segnare lo stesso: passato è quello che ha aspettato troppo. */
+    override fun momento(argomenti: JSONObject): Long? {
+        fun Momento.comincia() = (ora ?: giorno.atStartOfDay()).atZone(ZoneId.systemDefault()).millis
+        fun Momento.oltre() = ora?.let { it.plusHours(1).atZone(ZoneId.systemDefault()).millis } ?: giorno.plusDays(1).atStartOfDay(ZoneId.systemDefault()).millis
+        val inizio = leggi(argomenti.testo("inizio")) ?: return null
+        val doveaVenire = (if (inizio.ora == null) inizio.oltre() else inizio.comincia()) >= argomenti.scritta(telefono)
+        if (!doveaVenire) return null
+        // Una fine scritta al rovescio non lo fa sembrare passato: è un altro errore, e ha la sua frase.
+        return leggi(argomenti.testo("fine"))?.let { if (it.ora != null) it.comincia() else it.oltre() }?.coerceAtLeast(inizio.comincia()) ?: inizio.oltre()
+    }
+
     override suspend fun anteprima(argomenti: JSONObject): Anteprima? =
-        leggi(argomenti.testo("inizio"))?.let { Anteprima("Evento: ${detto(argomenti, it, leggi(argomenti.testo("fine")))}", "Prepara", argomenti) }
+        leggi(argomenti.testo("inizio"))?.let {
+            Anteprima("Evento: ${detto(argomenti, it, leggi(argomenti.testo("fine")))}" + argomenti.testo("note")?.let { n -> "\nNote: $n" }.orEmpty(), "Prepara", argomenti)
+        }
 
     override suspend fun fai(argomenti: JSONObject): EsitoAzione {
         val inizio = leggi(argomenti.testo("inizio")) ?: return EsitoAzione.NonRiuscita("Quando? Aggiungi il giorno, e l'ora se c'è")
@@ -139,6 +153,7 @@ internal class ApriLink(telefono: Telefono) : AzioneDelTelefono(telefono) {
     override val descrizione = "Apre un sito nel browser."
     override val parametri = listOf(Parametro("indirizzo", "L'indirizzo del sito, http o https"))
     override val costo = Costo.SI_DISFA
+    override val portaFuori = true
 
     /** Solo siti: `intent:`, `tel:` e gli altri possono comandare un'app. */
     private fun sito(a: JSONObject): HttpUrl? {

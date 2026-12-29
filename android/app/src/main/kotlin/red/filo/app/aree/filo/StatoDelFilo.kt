@@ -56,17 +56,16 @@ internal class StatoDelFilo(private val servizi: Servizi) {
 
     /** Una domanda si porta via le sue risposte, che la rivelerebbero, e se aspettava la rete non parte più. */
     fun togli(chi: Long) = inOrdine {
+        val domanda = servizi.filo.leggi(chi)?.cosa is CosaNelFilo.Domanda
+        // Prima di tutto il resto: chi le sta rispondendo si ferma quando non la trova più, e la porterebbe via lui.
+        val attesa = if (domanda) servizi.archivio.frasi().prendi(chi) else null
         // Si rilegge: una risposta che sta arrivando è già più lunga di quella che si vede.
         val eventi = servizi.filo.intorno(chi, PASSO, PASSO).first().eventi
         val questo = eventi.find { it.id == chi } ?: return@inOrdine
-        val domanda = questo.cosa is CosaNelFilo.Domanda
         val risposte = if (domanda) domande(eventi).let { di -> eventi.filter { it.cosa is CosaNelFilo.Risposta && di[it.id]?.id == chi } } else emptyList()
-        val frasi = servizi.archivio.frasi()
-        val attesa = if (domanda) frasi.tutte().first().find { it.evento == chi } else null
         val insieme = listOf(questo) + risposte
-        tolte[chi] = Tolta(insieme)
+        tolte[chi] = Tolta(insieme, attesa)
         insieme.forEach { servizi.filo.togli(it.id) }
-        if (attesa != null && frasi.togli(attesa.id) > 0) tolte[chi]?.let { tolte[chi] = it.copy(frase = attesa) }
     }
 
     fun rimetti(chi: Long) = inOrdine {

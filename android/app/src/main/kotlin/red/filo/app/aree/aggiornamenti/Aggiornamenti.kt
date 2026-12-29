@@ -158,6 +158,9 @@ class AggiornamentiAutomatici(private val servizi: Servizi) : Azione {
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
 
+    override fun cosaSuccede(argomenti: JSONObject) =
+        if (argomenti.optBoolean("accesi")) "Cercare da solo gli aggiornamenti di Filo" else "Non cercare più da solo gli aggiornamenti di Filo, nemmeno le correzioni di sicurezza"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         if (!argomenti.has("accesi")) return EsitoAzione.NonRiuscita("Non so se accendere o spegnere gli aggiornamenti")
         val accesi = argomenti.optBoolean("accesi")

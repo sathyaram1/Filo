@@ -57,8 +57,8 @@ sealed interface Pezzo {
 data class Consumo(val modello: String, val ingresso: Long, val uscita: Long, val microdollari: Long)
 
 /**
- * [frase]: come si dice a chi usa il telefono, sotto la risposta che manca. Il nome si salva nel filo e con le frasi in
- * attesa: non si cambia più (InTestoTest).
+ * [frase]: come si dice a chi usa il telefono, dovunque lo si dica. Chi ci mette accanto un invito («· Riprova») parte da qui.
+ * Il nome si salva nel filo e con le frasi in attesa: non si cambia più (InTestoTest).
  */
 enum class ErroreModello(val frase: String) {
     RETE("Senza rete non posso rispondere"),
@@ -67,9 +67,13 @@ enum class ErroreModello(val frase: String) {
     CHIAVE("Per rispondere mi serve la chiave"),
     CREDITI("Filo ha finito i crediti"),
 
-    /** Il tetto di spesa messo dall'utente. */
-    TETTO("È stato speso il tetto del mese"),
+    /** Il tetto di spesa messo dall'utente: speso, o con meno posto di quanto può costare questa richiesta. */
+    TETTO("Il tetto di spesa del mese non basta"),
 
     /** Il fornitore non ce la fa, o ha risposto una cosa che non si capisce: riprovare può servire. */
-    ALTRO("Non sono riuscito a rispondere: riprova"),
+    ALTRO("Non sono riuscito a rispondere"),
 }
+
+/** Le frasi di [ErroreModello.TETTO], per chi sa di quale mese, quanto, e se è speso davvero o una più economica ci starebbe. */
+fun spesoIlTetto(mese: String, quanto: String) = "Speso il tetto di $mese, $quanto"
+fun puoSuperareIlTetto(mese: String, quanto: String) = "Può superare il tetto di $mese, $quanto"

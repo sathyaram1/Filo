@@ -47,10 +47,12 @@ internal suspend fun Servizi.unisci(appoggio: File, lavoro: CoroutineContext, av
                 val quante = novita.perTabella.getValue(tabella).nuove
                 val colonne = colonne(tabella.nome)
                 val valori = colonne.joinToString { vera ->
-                    val punta = tabella.colonne.find { it.nome == vera.nome }?.puntaA
+                    val detta = tabella.colonne.find { it.nome == vera.nome }
+                    val punta = detta?.puntaA
                     when {
                         vera.nome == "id" -> "a.nuovo"
-                        punta != null -> "(SELECT nuovo FROM copia.abbinate WHERE tabella = '$punta' AND vecchio = f.`${vera.nome}`)"
+                        punta != null -> idNuovo(punta, "f.`${vera.nome}`")
+                        detta != null && detta.dentroPuntaA.isNotEmpty() -> conGliIdNuovi("f.`${vera.nome}`", detta.dentroPuntaA)
                         else -> "f.`${vera.nome}`"
                     }
                 }
@@ -78,6 +80,18 @@ internal suspend fun Servizi.unisci(appoggio: File, lavoro: CoroutineContext, av
 }
 
 private const val PASSO = 2_000L
+
+private fun idNuovo(tabella: String, vecchio: String) = "(SELECT nuovo FROM copia.abbinate WHERE tabella = '$tabella' AND vecchio = $vecchio)"
+
+/**
+ * Riscrive solo il JSON che un id ce l'ha: SQLite scrive la «/» a modo suo, e gli allegati si cercano com'erano scritti. Una
+ * cosa che nella copia non c'è diventa 0, che non è di nessuna riga: senza numero varrebbe come mai detta.
+ */
+private fun conGliIdNuovi(json: String, dove: Map<String, String>): String {
+    val cE = dove.keys.joinToString(" OR ") { "json_type($json, '$it') = 'integer'" }
+    val nuovi = dove.entries.joinToString { (posto, tabella) -> "'$posto', COALESCE(${idNuovo(tabella, "json_extract($json, '$posto')")}, 0)" }
+    return "CASE WHEN $cE THEN json_replace($json, $nuovi) ELSE $json END"
+}
 
 /** Toglie ciò che era arrivato da quella copia. Le righe nate dopo, e quelle che c'erano già, restano. */
 internal suspend fun Servizi.togliRimesse(giornale: File) {

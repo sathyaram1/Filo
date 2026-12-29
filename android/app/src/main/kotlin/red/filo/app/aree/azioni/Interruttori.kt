@@ -75,6 +75,7 @@ internal class Torcia(telefono: Telefono) : AzioneDelTelefono(telefono), Interru
     override val descrizione = "Accende o spegne la torcia."
     override val parametri = listOf(Parametro("accesa", "Vero per accenderla", Tipo.SI_NO))
     override val costo = Costo.SI_DISFA
+    override val soloSubito = true
 
     private val camere get() = contesto.getSystemService(CameraManager::class.java)
 
