@@ -50,7 +50,10 @@ fun MessaggioDelFilo(
     menuDi: MenuDiUnPezzo? = null,
     /** Un gruppo che nasce aperto: ci si è arrivati cercando una cosa che sta dentro. */
     giaAperto: Boolean = false,
-    /** Se il comando che disfa non si chiama con la parola dell'azione: «Riprova», dopo un tentativo andato male. */
+    /**
+     * Se il comando che disfa non si chiama con la parola dell'azione: «Riprova», dopo un tentativo andato male. Su una riga già
+     * annullata prende il posto di «Annullata»: «Rimetti».
+     */
     annulla: String? = null,
     /** Falso se adesso non si disfa, o non lo si offre ancora: il resto della riga resta com'è. */
     siAnnulla: Boolean = true,
