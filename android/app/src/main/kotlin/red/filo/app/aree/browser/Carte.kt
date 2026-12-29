@@ -109,4 +109,4 @@ fun senzaCarte(testo: String): String {
 }
 
 /** Ciò che una pagina manda al modello: di chi è, e il suo testo senza chiavi né carte. */
-internal fun perIlModello(titolo: String, indirizzo: String, testo: String): String = senzaCarte(senzaChiavi("Pagina web: $titolo\nIndirizzo: $indirizzo\n\n$testo"))
+internal fun comeParte(titolo: String, indirizzo: String, testo: String): String = senzaCarte(senzaChiavi("Pagina web: $titolo\nIndirizzo: $indirizzo\n\n$testo"))
