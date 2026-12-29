@@ -39,7 +39,7 @@ private object CondividereSenzaPosizione : Area by Condividere {
 }
 
 class ConFotoSenzaPosizione : FiloApp() {
-    override val elenco = listOf<Area>(CondividereSenzaPosizione)
+    override val elenco = listOf(Casa, Ricerca, CondividereSenzaPosizione, Chiedi.senzaAvvio())
 }
 
 @RunWith(AndroidJUnit4::class)
