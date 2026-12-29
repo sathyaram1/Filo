@@ -85,6 +85,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     private var testo = ""
     private var letteLe = 0
     private var riga: RigaPagina? = null
+    private var arrivata: String? = null
     private var campiScritti: String? = null
     private var precedenti = emptyList<String>()
     private var scordaIlSeguito = false
