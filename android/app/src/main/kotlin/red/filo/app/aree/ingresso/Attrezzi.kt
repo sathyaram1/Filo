@@ -50,6 +50,8 @@ internal class Attrezzi(
     /** Se ricontrollare anche a Filo chiuso. */
     val sottofondo: (Boolean) -> Unit,
     val adesso: () -> Long = System::currentTimeMillis,
+    /** Quanto aspetta, in millisecondi, una domanda o un invito prima di dire che non ci si collega. */
+    val pazienza: Long = 20_000,
 )
 
 internal fun attrezziVeri(servizi: Servizi): Attrezzi {
