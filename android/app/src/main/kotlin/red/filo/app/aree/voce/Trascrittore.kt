@@ -49,7 +49,8 @@ internal class Trascrittore(
         if (prima != null && adesso() - prima.quando < if (prima.host == null) RIPROVA_FRA else VALE) return@withLock prima.host
         router.chiServe(modello).also { host ->
             saputi[modello] = Saputi(adesso(), host)
-            if (modello == MODELLI.first() && host != null) impostazioni.scrivi(CHI_TRASCRIVE, host.map { it.nome }.distinct().joinToString("|"))
+            // Col segno in fondo: «Salva i dati» toglie dai testi ciò che è segreto, e un nome da solo sparirebbe da ciò che si è scritto.
+            if (modello == MODELLI.first() && host != null) impostazioni.scrivi(CHI_TRASCRIVE, host.map { it.nome }.distinct().joinToString("|", postfix = "|"))
         }
     }
 
