@@ -45,7 +45,8 @@ fun LaRigaDelPosto() = Righe(listOf(AL_COMPLETO, ADESSO_POSSO, RestaPoco.piuSemp
 @Composable
 fun LaRigaDegliInviti() = Righe(
     listOf(ENTRA) + listOf(EsitoInvito.DENTRO, EsitoInvito.GIA_DENTRO, EsitoInvito.SENZA_RETE).map { it.frase } +
-        listOf(EsitoInvito.NON_VALE_PIU, EsitoInvito.NON_LO_CONOSCO).map { "${it.frase} · Incolla un altro invito" } + "${EsitoInvito.C_E_UNA_CHIAVE.frase} · $USA_L_INVITO",
+        listOf(EsitoInvito.NON_VALE_PIU, EsitoInvito.NON_LO_CONOSCO).map { "${it.frase} · Incolla un altro invito" } +
+        listOf(EsitoInvito.C_E_UNA_CHIAVE, EsitoInvito.RESTA_LA_CHIAVE).map { "${it.frase} · $USA_L_INVITO" },
 )
 
 @Composable
