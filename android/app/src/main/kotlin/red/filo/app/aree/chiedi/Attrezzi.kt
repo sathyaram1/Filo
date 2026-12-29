@@ -57,13 +57,6 @@ internal interface Avvisi {
     fun togliTutti()
 }
 
-/** Le tre cose che si chiedono al telefono mentre si usa Filo. */
-internal interface Telefono {
-    suspend fun copiato(): String?
-    fun apriPagina(indirizzo: String)
-    suspend fun dici(testo: String)
-}
-
 internal fun attrezziVeri(servizi: Servizi): Attrezzi {
     val contesto = servizi.contesto
     return Attrezzi(
