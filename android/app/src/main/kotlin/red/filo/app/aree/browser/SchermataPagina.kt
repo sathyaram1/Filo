@@ -176,7 +176,7 @@ private fun Dentro(pezzi: Browser.Pezzi, pagina: Pagina) {
                     RispostaSulPosto(
                         qui, alPiu, menuDellaRisposta(pagina, qui, ::chiudiLaRisposta), ::chiudiLaRisposta, { pezzi.sullaPagina.mostraDove(pagina) },
                         alAnnulla = { id -> servizi.ambito.launch { servizi.filo.annulla(id) } },
-                    ) { id, seguito -> qui.eventi.find { it.id == id }?.let { servizi.segui(it, seguito) } }
+                    ) { id, seguito -> servizi.ambito.launch { servizi.segui(id, seguito) } }
                 }
                 val avviso = avvisi.firstOrNull() ?: rimetti(pagine).takeIf { tolta != null && !pagina.incognito } ?: scarichi.firstOrNull()
                 if (avviso != null) key(avviso.chi) { RigaDellAvviso(avviso) { pagina.togli(avviso.chi); avviso.alVia() } }
