@@ -23,8 +23,8 @@ import red.filo.app.comune.pulito
 
 const val PERCHE_DELLA_SPESA = "filtro"
 
-/** Di più in una volta sola confonderebbe le voci fra loro, e la risposta arriverebbe tardi. */
-const val PER_VOLTA = 20
+/** A venti per volta sbagliava il triplo (12 su 334 zittite a torto), e la risposta arrivava in sei secondi. */
+const val PER_VOLTA = 8
 
 /** Una notifica lunga si capisce dall'inizio; al modello si dice che continua. */
 private const val LETTERE = 1_500
