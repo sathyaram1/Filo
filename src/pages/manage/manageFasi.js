@@ -524,9 +524,12 @@
 
     async function loadJudgeBudget() {
       let r = null;
+      // Non si aspetta: il conto lo fa il server, e i campi si leggono anche senza.
+      if (budgetBlocco && pagina.isAdmin) leggiCosti();
       try { r = await sendToMain({ type: JUDGE_BUDGET_GET }); } catch (_) { r = null; }
       giudiciLetto = r && r.ok !== false ? r : null;
       mostraSpesaGiudici();
+      mostraBudget();
       for (const [chiave, campo] of giudiciCampi) {
         // Un numero scritto e non ancora partito resta sotto le dita di chi lo scrive.
         if (!campo.stato().pulito) continue;
