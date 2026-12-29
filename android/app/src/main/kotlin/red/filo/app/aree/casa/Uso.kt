@@ -19,6 +19,7 @@ import red.filo.app.comune.archivio.RigaUso
 import red.filo.app.comune.contratti.AppInstallata
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.usoVisibile
 
 /** Una cosa successa sullo schermo, come la conserva Android. */
 data class Passaggio(val pacchetto: String, val tipo: Tipo, val quando: Long) {
