@@ -593,6 +593,7 @@ test('la pagina in lista si riscrive in una sua copia blob o apre una finestrell
     expect(await finestreFuoriDaFilo(app), h).toEqual([]);
     await expect(avviso.getByText(SEGNALATO), h).toBeVisible();
     await expect.poll(() => copertura(app), { message: h }).toEqual(COPERTA);
+    await rubato(paginaCon(app, arriva));
     await scriviDallaTastiera(app, 'segreto');
     await expect(avviso.getByPlaceholder('confermo'), h).toHaveValue('segreto');
     expect(await rubato(paginaCon(app, arriva)), h).toEqual({ k: '', pw: '' });
