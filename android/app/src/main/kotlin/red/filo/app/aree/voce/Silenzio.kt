@@ -20,6 +20,9 @@ internal class Silenzio {
     var ultimaVoce = 0
         private set
 
+    /** Fin dove trascrivere: il silenzio che segue la voce fa inventare parole a chi trascrive. */
+    val finoAllaVoce get() = (ultimaVoce + AL_SECONDO / 4).coerceAtMost(campioni)
+
     /** Fra 0 e 1. */
     var livello = 0f
         private set
