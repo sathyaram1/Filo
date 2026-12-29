@@ -91,7 +91,7 @@ private fun List<RigaImparata>.inBreve(): String {
 
 /** Quanto è costata una notte: ciò che si è speso quel giorno, perché di giorno non si lavora. */
 internal fun Servizi.spesaDellaNotte(giorno: String, zona: ZoneId = ZoneId.systemDefault()) = LocalDate.parse(giorno).let {
-    archivio.riflessione().speso(SPESA, it.atStartOfDay(zona).toInstant().toEpochMilli(), it.plusDays(1).atStartOfDay(zona).toInstant().toEpochMilli() - 1)
+    archivio.riflessione().speso(it.atStartOfDay(zona).toInstant().toEpochMilli(), it.plusDays(1).atStartOfDay(zona).toInstant().toEpochMilli() - 1)
 }
 
 internal const val NON_FARLO_PIU = "Non farlo più"
