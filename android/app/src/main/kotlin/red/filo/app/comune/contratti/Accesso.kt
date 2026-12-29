@@ -45,8 +45,8 @@ sealed interface StatoDelPosto {
     /** [posizione]: nulla se non si sa. */
     data class InLista(val posizione: Int?) : StatoDelPosto
 
-    /** [leggera]: resta poco, e rispondono i modelli più semplici fino a [riparte]. */
-    data class Dentro(val leggera: Boolean, val riparte: Long) : StatoDelPosto
+    /** [leggera]: rispondono i modelli più semplici fino a [riparte], perché resta poco o, se [frenata], perché l'owner frena tutti. */
+    data class Dentro(val leggera: Boolean, val riparte: Long, val frenata: Boolean = false) : StatoDelPosto
     data class Finito(val riparte: Long) : StatoDelPosto
     data object Sospeso : StatoDelPosto
 }
