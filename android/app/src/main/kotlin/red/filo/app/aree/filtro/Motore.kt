@@ -231,23 +231,28 @@ class Motore(
     // --- Il giudizio ---
 
     private suspend fun giudica(gruppo: List<InCoda>, urgente: Boolean) {
-        val voci = gruppo.flatMap { g -> g.righe.map { g to it } }
-        val limite = if (urgente) tempi.attesa - (ora() - gruppo.minOf { it.trattenuto!!.da }) else tempi.limite
-        val da = ora()
-        val risposta = try {
-            withTimeoutOrNull(limite) { giudice.giudica(giudice.prepara(voci.map { it.second })) }
+        var pronte = DaChiedere(emptyList(), emptyMap())
+        var verdetti = emptyMap<Long, Verdetto>()
+        try {
+            val adesso = giudice.prepara(gruppo.flatMap { it.righe })
+            if (servizi.impostazioni.leggi(Filtro.ACCESO)) pronte = adesso
+            if (pronte.voci.isNotEmpty()) verdetti = chiedi(pronte.voci, if (urgente) tempi.attesa - (ora() - gruppo.minOf { it.trattenuto!!.da }) else tempi.limite, urgente)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             rotto(e)
-            null
         }
+        for (g in gruppo) g.righe.map { Giudicata(it, pronte.stati[it.id], verdetti[it.id]) }.let { if (g.trattenuto != null) chiudi(g, it) else dopo(g, it) }
+    }
+
+    private suspend fun chiedi(voci: List<DaGiudicare>, limite: Long, urgente: Boolean): Map<Long, Verdetto> {
+        val da = ora()
+        val risposta = withTimeoutOrNull(limite) { giudice.giudica(voci) }
         // Un gruppo grande ci mette di più anche quando va tutto bene.
         val adagio = ora() - da > tempi.attesa + PER_OGNUNA * voci.size
         if (risposta != null) guasto = risposta.errore?.frase ?: guasto.takeIf { adagio }
         else if (!urgente) guasto = LENTO
-        val verdetti = voci.withIndex().groupBy({ (_, voce) -> voce.first }) { (i, voce) -> Giudicata(voce.second.first, voce.second.second, risposta?.verdetti?.get(i)) }
-        for ((g, suoi) in verdetti) if (g.trattenuto != null) chiudi(g, suoi) else dopo(g, suoi)
+        return risposta?.verdetti.orEmpty().mapKeys { voci[it.key].riga.id }
     }
 
     /** Il giudizio di una che si è fermata: se una sola delle sue conta, suona. */
