@@ -81,6 +81,9 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     log(`MISURA memoria di Filo: ${davanti} con la casa davanti, ${await memoria()} dietro un'altra app`);
     await percorso('dopoIlRiavvio');
     await nonRotta();
+    // PROVOCAZIONE, da togliere: il confronto, coi riquadri accesi.
+    await shell('settings put global hide_error_dialogs 0; input keyevent KEYCODE_HOME; sleep 2; kill -STOP $(pidof com.android.systemui); cmd statusbar expand-notifications; input swipe 500 5 500 1500; input tap 500 1500');
+    for (let i = 0; i < 6; i += 1) { await pausa(5000); log(`CONFRONTO dopo ${i * 5 + 5} s: ${await shell(guarda)}`); }
     log(`✓ Riavvio: prima del codice Filo non parte, dopo la casa è lei, coi dati di prima, e non si è rotta. Tutto il percorso: ${Math.round((Date.now() - inizio) / 1000)} s.`);
   } finally {
     await adb(['shell', `locksettings clear --old ${PIN}`]);
