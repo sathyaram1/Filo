@@ -279,7 +279,7 @@ class SicurezzaTest {
     fun `le notifiche registrate non escono mai, e una cosa tolta dal filo nemmeno`() = conBanco {
         servizi.archivio.notifiche().aggiungi(RigaNotifica(chiave = "k", pacchetto = "finta.posta", canale = null, conversazione = null, mittente = "Mittente Inventato", titolo = "Titolo segreto", testo = "Testo segreto", coperta = false, quando = ora))
         servizi.filo.aggiungi(CosaNelFilo.Gruppo("64 notifiche, fra cui Posta segreta", 64, listOf("Posta segreta")), ora - 5)
-        servizi.filo.aggiungi(CosaNelFilo.Nota("Ho tolto il suono a Gruppo segreto"), ora - 4)
+        servizi.filo.aggiungi(CosaNelFilo.Azione("Ho tolto il suono a Gruppo segreto", soloQui = true), ora - 4)
         val tolta = servizi.filo.aggiungi(CosaNelFilo.Domanda("una cosa segreta"), ora - 3)
         servizi.filo.togli(tolta.id)
         chiediEAspetta("cosa mi è arrivato?")
