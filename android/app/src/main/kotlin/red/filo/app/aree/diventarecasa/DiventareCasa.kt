@@ -1,7 +1,6 @@
 package red.filo.app.aree.diventarecasa
 
 import android.app.Application
-import kotlinx.coroutines.launch
 import red.filo.app.comune.Area
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
