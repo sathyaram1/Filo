@@ -56,7 +56,7 @@ async function consegna(corregge, { stato = {}, args = [] } = {}) {
       id: ID, num: '#9001', branch: RAMO, verifierVerdict: 'fix-pending', verifierSha: critica, verifierShaServer: criticaServer, unaVerificaSola: true, criticaNelGiro: true, ...stato,
     }, critica, 'verifier:fix'));
     writeExpectation(app, { branch: RAMO, id: ID });
-    corregge(server);
+    corregge(server, app);
     for (const d of [app, server]) git(d, 'push', '-q', 'origin', RAMO);
     await new Promise((r) => srv.listen(0, '127.0.0.1', r));
     const env = { ...process.env, FILO_ROUTINE_API: `http://127.0.0.1:${srv.address().port}`, FILO_REPO_ROOT: app, FILO_TOOLS_ROOT: app, FILO_ROUTINE_TICKET: '', FILO_NO_BEAT: '1' };
