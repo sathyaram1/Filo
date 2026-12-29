@@ -121,6 +121,7 @@ internal data class Dati(
                 fonti = testi("fonti"),
                 mese = t("mese"),
                 tetto = o.optInt("tetto"),
+                sopraUnApp = o.optBoolean("sopraUnApp"),
             )
         }
     }
