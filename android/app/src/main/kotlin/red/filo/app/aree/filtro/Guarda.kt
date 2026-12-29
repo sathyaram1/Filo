@@ -118,7 +118,7 @@ class Guarda(private val servizi: Servizi, private val giudice: Giudice = Giudic
         val riga = CosaNelFilo.Azione(
             frase(righe, esiti), soloQui = true, perche = "Ho solo guardato: non ho tolto il suono a niente.",
             tocco = Seguito("Vedi", FiltroPerche.NOME, JSONObject().put("apri", Filtro.GUARDA).toString(), resta = true),
-            seguiti = if (servizi.impostazioni.leggi(Filtro.ACCESO)) emptyList() else listOf(Seguito("Accendi", FiltroNotifiche.NOME, JSONObject().put("acceso", true).put(FiltroNotifiche.SUBITO, true).toString())),
+            seguiti = if (servizi.impostazioni.leggi(Filtro.ACCESO)) emptyList() else listOf(Seguito("Accendi", FiltroNotifiche.NOME, JSONObject().put("acceso", true).put(FiltroNotifiche.SUBITO, Filtro.codiceDelSi(servizi.contesto)).toString())),
         )
         val prima = memoria.getLong(RIGA, 0)
         if (prima == 0L || (servizi.filo.leggi(prima)?.cosa as? CosaNelFilo.Azione)?.testo?.startsWith(IERI) != true || !servizi.filo.aggiorna(prima, riga)) {
