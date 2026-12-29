@@ -211,7 +211,9 @@ Le cose che non si vedono dal codice:
 - **Il suono a una notifica di un'altra app si toglie togliendola**, e mettendo al suo posto una
   copia muta di Filo; se poi deve suonare, la copia passa sul canale che suona (`aree/filtro/Copie.kt`).
   Android non dà altro a chi ascolta: rimandarla la fa risuonare quando torna, il silenzio di
-  tutto il telefono zittirebbe le fonti nuove. La copia si pubblica prima di togliere
+  tutto il telefono zittirebbe le fonti nuove. Tolta all'arrivo, sul telefono finto il suono
+  dura da 2 a 6 millesimi di secondo invece di 1,8 secondi: Android aspetta mezzo secondo prima
+  di farlo partire (`FiltroSulTelefonoTest`). La copia si pubblica prima di togliere
   l'originale, e un conto alla rovescia la fa suonare se il giudizio non arriva: a Filo fermo
   il telefono suona da sé.
 - **Mandare via una proposta si conta fra i rifiuti**, e dopo due quel tipo tace. Se un no
