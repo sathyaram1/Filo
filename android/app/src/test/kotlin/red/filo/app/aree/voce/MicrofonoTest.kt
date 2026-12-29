@@ -272,14 +272,21 @@ class MicrofonoTest {
     }
 
     @Test
-    fun `chi tace non manda niente, e una radio di sottofondo non tiene acceso il microfono`() = conLaVoce {
+    fun `chi tace non manda niente, e un rumore di fondo non tiene acceso il microfono`() = conLaVoce {
         ascolta()
         orecchio.taci(8.5)
         aspetta("che si spenga") { riga() == "Non ho sentito parole · Riprova" }
         aRiposo()
         assertEquals(emptyList<Any>(), server.sentite)
         assertEquals(0, audio)
-        assertFalse(stato.attivo)
+
+        server.sente = { affitti }
+        ascolta()
+        orecchio.rumore(1.0)
+        orecchio.parla(2.0)
+        orecchio.rumore(2.5)
+        aspetta("che parta") { mandate.isNotEmpty() }
+        assertEquals(affitti, mandate.single().first)
     }
 
     @Test
