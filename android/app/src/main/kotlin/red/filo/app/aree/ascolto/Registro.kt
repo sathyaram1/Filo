@@ -39,6 +39,7 @@ import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.inTesta
 
 /**
  * Ciò che resta scritto delle notifiche. Tutto passa da una fila sola, nell'ordine in cui è successo. Non tocca mai una
