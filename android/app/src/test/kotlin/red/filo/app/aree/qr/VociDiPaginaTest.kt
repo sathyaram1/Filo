@@ -74,6 +74,6 @@ class VociDiPaginaTest {
         // Mezza carica di una batteria da 5.000 mAh: intera sono 69.300 joule, e 61,4 secondi a un watt ne prendono 61,4.
         batteria.setIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER, 2_500_000)
         batteria.setIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY, 50)
-        assertEquals("31 volte, 1 con un QR, 61 s, batteria circa 0,09%", valore("Fotocamera accesa oggi"))
+        assertEquals("31 volte, 1 con un QR, 61 s, batteria circa 0,09%", misura("31 volte"))
     }
 }
