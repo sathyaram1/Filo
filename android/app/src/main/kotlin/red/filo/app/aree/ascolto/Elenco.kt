@@ -221,7 +221,8 @@ fun RigaNotifica.inUnaRiga(dentro: Boolean): String {
     return if (dentro) cosa else "$chi: $cosa"
 }
 
-private fun RigaNotifica.perIntero(): String = listOfNotNull(
+fun RigaNotifica.perIntero(): String = listOfNotNull(
+    esito?.let { "Arrivata alle ${ora(quando)}, ${it.parola}" + perche?.let { p -> ": $p" }.orEmpty() },
     when (riservata) {
         null -> contenuto().ifEmpty { null }
         Riservata.BANCA -> "Delle banche scrivo solo che è arrivata una notifica. Il testo è nell'app."
