@@ -166,7 +166,7 @@ private class Partita {
 }
 
 /** Gli eventi di una risposta a pezzi, rimessi insieme in blocchi. Un tipo che non si conosce si salta. */
-private class Lettura(private val manda: (Arrivo) -> Unit) {
+private class Lettura(private val delPosto: Boolean, private val manda: (Arrivo) -> Unit) {
     private val blocchi = sortedMapOf<Int, JSONObject>()
     private val pezzi = mutableMapOf<Int, StringBuilder>()
     private var uso = Uso()
