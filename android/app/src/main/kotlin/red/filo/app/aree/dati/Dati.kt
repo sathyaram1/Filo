@@ -207,12 +207,18 @@ private fun Cancella(servizi: Servizi) {
         lavori.conta()
         onPauseOrDispose {}
     }
+    val chiaveTua by remember { servizi.chiaveTua }.collectAsState(false)
+    val posto by remember { servizi.aree.accesso?.stato ?: MutableStateFlow(StatoDelPosto.NonServe) }.collectAsState()
     PaginaCancella(
         contenuto, ultima,
         salva = { servizi.navigazione.apri(SCHERMATA_SALVA, POI_CANCELLA) },
         cancella = { ambito.launch { lavori.cancellaTutto() } },
+        chiaveTua = chiaveTua,
+        colPosto = posto is StatoDelPosto.Dentro || posto is StatoDelPosto.Finito || posto is StatoDelPosto.InLista,
     )
 }
+
+private val Servizi.chiaveTua get() = aree.domande?.chiaveTua ?: flowOf(false)
 
 @Composable
 private fun Vuoto(servizi: Servizi) {
