@@ -29,6 +29,9 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
   const nonRotta = async () => {
     const rotta = await shell(`logcat -d -b crash | grep -A20 "Process: ${PACCHETTO}"`);
     if (rotta) throw new Error(`Riavvio: Filo si è rotta.\n${rotta}`);
+    // Coi riquadri di errore spenti un blocco di Filo non si vede più davanti: si legge qui.
+    const bloccata = await shell(`logcat -d -b events | grep "am_anr.*,${PACCHETTO},"`);
+    if (bloccata) throw new Error(`Riavvio: Filo non rispondeva più.\n${bloccata}`);
   };
   const percorso = async (meta) => {
     const uscita = await shell(`am instrument -w -e timeout_msec 180000 -e class ${PACCHETTO}.PercorsoSulTelefonoTest#${meta} ${PROVE}/${PACCHETTO}.Corridore`);
@@ -50,6 +53,9 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     await deve(['shell', `pm enable ${PACCHETTO}/${PACCHETTO}.aree.diventarecasa.CasaDelTelefono`], 'il tasto casa di Filo non si accende');
     await deve(['shell', `cmd role add-role-holder android.app.role.HOME ${PACCHETTO}`], 'Filo non prende il ruolo di casa');
     await percorso('primaDelRiavvio');
+    // Su una macchina lenta la barra di Android si blocca all'accensione, e il suo «non risponde» copre la casa finché qualcuno
+    // lo tocca. Senza riquadri Android la riavvia da sé.
+    await deve(['shell', 'settings put global hide_error_dialogs 1'], 'i riquadri di errore di Android non si spengono');
     await deve(['shell', `locksettings set-pin ${PIN}`], 'il PIN non si mette');
     // Come il tasto del telefono: `adb reboot` taglia la corrente prima che Android abbia scritto su disco il ruolo appena dato.
     await adb(['shell', 'svc power reboot']);
@@ -73,6 +79,7 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     log(`✓ Riavvio: prima del codice Filo non parte, dopo la casa è lei, coi dati di prima, e non si è rotta. Tutto il percorso: ${Math.round((Date.now() - inizio) / 1000)} s.`);
   } finally {
     await adb(['shell', `locksettings clear --old ${PIN}`]);
+    await adb(['shell', 'settings delete global hide_error_dialogs']);
     await adb(['uninstall', PROVE]);
     await adb(['uninstall', PACCHETTO]);
   }
