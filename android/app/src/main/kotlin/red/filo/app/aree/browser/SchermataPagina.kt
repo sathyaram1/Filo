@@ -205,7 +205,7 @@ private fun Dentro(pezzi: Browser.Pezzi, pagina: Pagina) {
                 come.errore?.let { PaginaCheManca(it, Rimedi(pagina::ricarica, { parole -> pagina.vai(cercaSulWeb(parole)) }, ::indietro, pagina::accetta)) }
             }
         }
-        intero?.let { ATuttoSchermo(it, sitoDi(come.indirizzo)) }
+        intero?.let { ATuttoSchermo(it, come.diChiE) }
     }
 }
 
