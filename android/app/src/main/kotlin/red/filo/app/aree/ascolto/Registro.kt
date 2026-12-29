@@ -304,8 +304,7 @@ class Registro(
         }
         // Quella di prima non c'è più, e nessuno l'ha aperta o tolta: ne ha preso il posto questa.
         if (prima != null && prima.fine == null) notifiche.aggiorna(prima.copy(fine = if (prima.apertaIl != null) Fine.APERTA else Fine.NON_SI_SA))
-        notifiche.aggiungi(nuova)
-        return listOf(nuova.giorno)
+        return nuova.copy(id = notifiche.aggiungi(nuova))
     }
 
     private fun vista(a: Arrivata) = Vista(a.quando, a.siAggiorna, a.titolo, a.testo)
