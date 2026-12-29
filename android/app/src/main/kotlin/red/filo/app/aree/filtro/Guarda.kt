@@ -86,9 +86,11 @@ class Guarda(private val servizi: Servizi, private val giudice: Giudice = Giudic
 
     private suspend fun guarda(giorno: String) {
         val righe = servizi.archivio.notifiche().delGiorno(giorno).first()
-        val regole = Regole(servizi.archivio.fonti().tutte().first())
-        val stati = righe.associateWith { r -> if (suonaSempre(servizi.contesto, r.pacchetto)) Stato.Passa(null) else regole.stato(r, System.currentTimeMillis()) }
-        val daFare = stati.entries.mapNotNull { (r, s) -> (s as? Stato.Giudica)?.takeIf { !verdetti.containsKey(r.id) }?.let { r to it } }
+        suspend fun stati(): Map<RigaNotifica, Stato> {
+            val regole = Regole(servizi.archivio.fonti().tutte().first())
+            return righe.associateWith { r -> if (suonaSempre(servizi.contesto, r.pacchetto)) Stato.Passa(null) else regole.stato(r, System.currentTimeMillis()) }
+        }
+        val daFare = stati().filter { (r, s) -> s is Stato.Giudica && !verdetti.containsKey(r.id) }.keys.toList()
         _vista.value = Vista(giorno, righe.size, righe.size - daFare.size)
         val insieme = Semaphore(IN_PARALLELO)
         val errori = coroutineScope {
