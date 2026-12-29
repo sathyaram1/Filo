@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.Telefono
 import red.filo.app.comune.VoceDiPagina
 import red.filo.app.comune.VoceDiPagina.Posto as Dove
 import red.filo.app.comune.apriIlFilo
