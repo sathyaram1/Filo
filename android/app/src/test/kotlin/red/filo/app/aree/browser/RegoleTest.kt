@@ -1,0 +1,115 @@
+package red.filo.app.aree.browser
+
+import android.content.Intent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import red.filo.app.comune.SenzaAree
+
+/** Le regole che decidono dove si va, cosa parte verso il modello, e cosa un sito non può ottenere. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = SenzaAree::class)
+class RegoleTest {
+    @get:Rule
+    val cartella = TemporaryFolder()
+
+    @Test
+    fun `un indirizzo si apre, il resto si cerca o si chiede`() {
+        for ((scritto, atteso) in listOf(
+            "affitti.it" to "https://affitti.it/", " «comune.lodi.it/mensa?a=1» " to "https://comune.lodi.it/mensa?a=1", "http://vecchio.it" to "http://vecchio.it/",
+            "localhost:8080" to "http://localhost:8080/", "192.168.1.1" to "http://192.168.1.1/",
+            "3.50" to null, "caldaia" to null, "rosi caldaie.it" to null, "javascript:alert(1)" to null, "file:///etc/hosts" to null, "intent://x#Intent;end" to null, "" to null,
+        )) assertEquals(scritto, atteso, indirizzoScritto(scritto))
+        for (domanda in listOf("cosa vuol dire E4", "riassumi", "quanto costa la mensa?", "di chi è questo sito")) assertTrue(domanda, sembraUnaDomanda(domanda))
+        for (ricerca in listOf("caldaie rosi", "come", "meteo lodi", "ricetta torta")) assertFalse(ricerca, sembraUnaDomanda(ricerca))
+    }
+
+    @Test
+    fun `il sito che si legge è quello vero, anche con lettere che sembrano altre e con un nome lunghissimo`() {
+        assertEquals("comune.lodi.it", sitoDi("https://www.comune.lodi.it/a?b"))
+        assertEquals("xn--pple-43d.com", sitoDi("https://аpple.com/"))
+        assertEquals("truffa.ru", sitoDi("https://banca.it@truffa.ru/"))
+        val lungo = invito(Come("http://accesso.sicuro.banca.it.pagina-molto-lunga.truffa.ru/"), incognito = false, quante = 30)
+        assertTrue(lungo, lungo.startsWith("Non sicura · …").not() && lungo.endsWith("truffa.ru"))
+        assertTrue(invito(Come("http://a.it/", sicura = false), true, 40) == "Incognito · Non sicura · a.it")
+    }
+
+    @Test
+    fun `un link porta a un'altra app, e mai dentro Filo o ai file del telefono`() {
+        val nostro = "red.filo.app"
+        for (no in listOf(
+            "file:///data/data/red.filo.app/databases/filo", "content://red.filo.app/x", "javascript:x()", "data:text/html,x", "filo-evento://1", "intent:#Intent;package=$nostro;end",
+            "intent://x#Intent;scheme=content;end", "senza schema",
+        )) assertNull(no, versoUnAltraApp(no, nostro))
+        assertEquals("la chiamata la fa partire l'utente", Intent.ACTION_DIAL, versoUnAltraApp("tel:0371123", nostro)?.action)
+        val scelto = versoUnAltraApp("intent://x#Intent;scheme=paga;component=$nostro/.comune.Segreta;launchFlags=0x3;SEL;component=$nostro/.B;end", nostro)!!
+        assertNull(scelto.component)
+        assertNull(scelto.selector)
+        assertEquals("nessun permesso sui nostri file va con lui", Intent.FLAG_ACTIVITY_NEW_TASK, scelto.flags)
+        assertNull(ripiegoDi(versoUnAltraApp("intent://x#Intent;scheme=paga;S.browser_fallback_url=file%3A%2F%2F%2Fx;end", nostro)!!))
+    }
+
+    @Test
+    fun `un tocco vale per il link toccato e per nessun altro`() {
+        assertTrue(stessoLink("0371 123", "tel:0371%20123"))
+        assertTrue(stessoLink("+39371", "tel:+39371"))
+        assertTrue(stessoLink("a@b.it", "mailto:a@b.it?subject=Ciao"))
+        assertTrue(stessoLink("intent://x#Intent;end", "intent://x#Intent;end"))
+        assertFalse(stessoLink("https://innocuo.it/", "intent://x#Intent;end"))
+        assertFalse(stessoLink(null, "tel:113"))
+    }
+
+    @Test
+    fun `banche, sanità, password e incognito chiedono prima a ogni livello, il resto secondo il livello`() {
+        for (livello in Livello.entries) {
+            for (sito in listOf("https://areaclienti.intesasanpaolo.com/x", "https://doctolib.it")) assertTrue("$livello $sito", chiedePrima(livello, delicata(sito), password = false, incognito = false))
+            assertTrue(chiedePrima(livello, null, password = true, incognito = false))
+            assertTrue(chiedePrima(livello, null, password = false, incognito = true))
+        }
+        val posta = delicata("https://mail.google.com/mail")
+        assertEquals(listOf(false, true, true), Livello.entries.map { chiedePrima(it, posta, password = false, incognito = false) })
+        assertEquals(listOf(false, false, true), Livello.entries.map { chiedePrima(it, delicata("https://notintesasanpaolo.com"), password = false, incognito = false) })
+    }
+
+    @Test
+    fun `un numero di carta non esce mai, un altro numero lungo resta`() {
+        assertEquals("Carta [numero di carta tolto], ordine 1234567890123", senzaCarte("Carta 4111 1111 1111 1111, ordine 1234567890123"))
+    }
+
+    @Test
+    fun `la pubblicità si ferma con le liste, e senza rete valgono quelle di prima`() = runBlocking {
+        val lista = "0.0.0.0 traccia.net\n||annunci.com^\$third-party\n||solo-qui.com^\$domain=a.it\n||google.com^\n! commento\n"
+        val server = MockWebServer().apply { start(); enqueue(MockResponse.Builder().body(lista).build()) }
+        val file = File(cartella.root, "domini")
+        val indirizzo = server.url("/hosts").toString()
+        Blocco(file, liste = listOf(indirizzo)).run {
+            prepara()
+            assertTrue(ferma("cdn.traccia.net", "giornale.it"))
+            assertTrue(ferma("annunci.com", "giornale.it"))
+            assertFalse("chi lo apre apposta lo vede", ferma("annunci.com", "annunci.com"))
+            assertFalse(ferma("solo-qui.com", "giornale.it"))
+            assertFalse(ferma("maps.google.com", "giornale.it"))
+        }
+        server.close()
+        // La settimana dopo, senza rete.
+        Blocco(file, liste = listOf(indirizzo), adesso = { System.currentTimeMillis() + 40 * 24 * 3_600_000L }).run { prepara(); assertTrue(ferma("traccia.net", "giornale.it")) }
+    }
+
+    @Test
+    fun `la risposta porta al passaggio della pagina da cui viene`() {
+        val pagina = "Manuale\nErrore E4: manca acqua nel circuito, aprire il rubinetto\nErrore E5: chiamare"
+        assertEquals("manca acqua nel circuito", inComune("Vuol dire che MANCA acqua nel circuito.", pagina))
+        assertNull(inComune("Non lo so dire", pagina))
+    }
+}
