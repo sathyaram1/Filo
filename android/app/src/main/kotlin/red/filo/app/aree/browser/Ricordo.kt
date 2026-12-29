@@ -22,7 +22,14 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.pulito
 
 /** Le pagine viste, nell'archivio e nel filo, un giorno per riga. Di una pagina in incognito qui non passa niente. */
-class Ricordo(private val servizi: Servizi, private val ambito: CoroutineScope, private val aperta: (Long) -> Boolean, private val adesso: () -> Long) {
+class Ricordo(
+    private val servizi: Servizi,
+    private val ambito: CoroutineScope,
+    private val aperta: (Long) -> Boolean,
+    /** Tolta dal filo, una pagina ancora aperta ci tornerebbe da sé. */
+    private val chiudi: (Long) -> Unit,
+    private val adesso: () -> Long,
+) {
     private val tabella by lazy { servizi.archivio.pagine() }
 
     /** Le scritture in fila, nell'ordine in cui sono nate: una pagina lasciata non deve arrivare dopo quella nuova. */
