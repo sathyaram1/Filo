@@ -136,9 +136,8 @@ internal fun InBasso(
     contenuto: @Composable ColumnScope.() -> Unit,
 ) {
     val chiudiAdesso by rememberUpdatedState(chiudi)
-    ConLaTastiera(chiudi)
     val bordi = WindowInsets.safeDrawing
-    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { chiudiAdesso() } }) {
+    BoxWithConstraints(Modifier.fillMaxSize().indietroPrimaDellaTastiera().pointerInput(Unit) { detectTapGestures { chiudiAdesso() } }) {
         val coperto = bordi.asPaddingValues()
         val spazio = maxHeight - coperto.calculateTopPadding() - coperto.calculateBottomPadding()
         Column(
