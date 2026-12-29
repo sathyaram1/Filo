@@ -54,8 +54,10 @@ import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parola
+import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.Richiesta
+import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
 import red.filo.app.comune.segui
