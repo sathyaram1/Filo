@@ -167,7 +167,7 @@ test('il valore non ruba il clic al testo che copre né al collegamento sopra il
   // Dalle x il puntatore va sul valore, che si è svegliato: un clic lo mette.
   const metti = async (page, v) => {
     await page.mouse.move(...centro(await riquadroDelSegno(ocra(page, '14xx'))));
-    if (/sn-sopra-testo/.test(await v.getAttribute('class'))) await expect(v).toHaveClass(/sn-sveglio/);
+    if (await v.evaluate((el) => el.classList.contains('sn-sopra-testo'))) await expect(v).toHaveClass(/sn-sveglio/);
     const b = await v.boundingBox();
     await page.mouse.move(...centro(b), { steps: 4 });
     await page.mouse.click(...centro(b));
