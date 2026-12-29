@@ -202,6 +202,7 @@
         DOCUMENTI_STATO: 'CERCA_DOCUMENTI',
         DOCUMENTI_DIMENTICA: 'IMPOSTA_PREFERENZA',
         DOCUMENTI_SCEGLI_CARTELLA: 'apre la finestra del sistema per scegliere una cartella: dalla chat la cartella si dice col suo percorso (cartelle_documenti)',
+        DOCUMENTI_APERTI_STATO: 'mostra ciò che resta sul computer dei documenti Word aperti (modifiche, dati dei moduli, firme) e ne toglie o rimette una voce: sono dati dell’utente, non un’impostazione, e la chat gli apre la pagina lì',
         FILO_GET_ONBOARDING: 'rilegge le interviste di benvenuto passate per mostrarle: non è un valore da cambiare',
         DEFAULT_MODELS_PUBLIC: 'legge i valori predefiniti dei tetti della chat e delle risposte per mostrarli accanto ai campi: non salva niente',
         FILO_STIMA_SOGLIA: 'legge listino e modelli per stimare costo e attesa accanto alla soglia di compattazione, al budget di un messaggio e al tetto di un esito: non salva niente',
