@@ -91,8 +91,8 @@ internal class Scarichi(private val pagine: Pagine) {
         // Chi l'aveva aperta è di nuovo davanti, e la domanda si legge lì.
         val chiLoDice = if (vuota) pagine.inCima() ?: return else pagina
         chiLoDice.ambito.launch {
-            val domanda = if (app) "Vuole installare un'app: $nome$peso. Scaricala solo se ti fidi di questo sito" else "Vuole scaricare $nome$peso" + if (cosa.incognito) ". $RESTA" else ""
-            if (chiLoDice.domanda("scarico", domanda, listOf("Scarica", "No")) == 0) parti(cosa)
+            val domanda = if (app) "Vuole installare un'app: $nome$peso. Scaricala solo se ti fidi di questo sito" else "Vuole scaricare $nome$peso"
+            if (chiLoDice.domanda("scarico", domanda + if (cosa.incognito) ". $RESTA" else "", listOf("Scarica", "No")) == 0) parti(cosa)
         }
     }
 
