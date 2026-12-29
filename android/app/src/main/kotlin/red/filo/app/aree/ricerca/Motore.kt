@@ -37,6 +37,9 @@ enum class Legame {
     /** Una parola aggiunta dal modello. */
     MODELLO,
 
+    /** Una parola aggiunta dal modello, perdonando un errore. */
+    CORRETTA_MODELLO,
+
     /** Il testo di un evento del filo contiene la parola, ma non si chiama così. */
     FILO,
 
