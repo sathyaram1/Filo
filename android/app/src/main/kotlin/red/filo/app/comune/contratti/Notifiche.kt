@@ -73,4 +73,7 @@ interface RegistroDelleNotifiche {
     /** Come si legge in un elenco, e per intero nella pressione lunga. */
     fun inUnaRiga(riga: RigaNotifica): String
     fun perIntero(riga: RigaNotifica): String
+
+    /** Com'è portata sulla barra, per chiedere a Filo. Nullo se il suo testo deve restare sul telefono. */
+    fun daChiedere(riga: RigaNotifica): CosaTrascinabile?
 }
