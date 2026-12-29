@@ -107,6 +107,13 @@ interface TabellaNotifiche {
     @Query("SELECT * FROM notifiche WHERE id > :dopo ORDER BY id LIMIT :quante")
     suspend fun pagina(dopo: Long, quante: Int): List<RigaNotifica>
 
+    /** Dalla più recente. */
+    @Query("SELECT * FROM notifiche WHERE pacchetto = :pacchetto AND nascosta = 0 ORDER BY quando DESC, id DESC LIMIT :quante")
+    suspend fun ultimeDi(pacchetto: String, quante: Int): List<RigaNotifica>
+
+    @Query("SELECT * FROM notifiche WHERE nascosta = 0 AND riservata IS NULL ORDER BY quando DESC, id DESC LIMIT :quante")
+    fun ultime(quante: Int): Flow<List<RigaNotifica>>
+
     @Query("SELECT COUNT(*) FROM notifiche WHERE pacchetto = :pacchetto AND nascosta = 0")
     suspend fun quanteDi(pacchetto: String): Int
 
