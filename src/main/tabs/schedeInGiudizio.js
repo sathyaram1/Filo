@@ -52,6 +52,18 @@ Cookies.trattieniRichieste((d) => {
   return sua && seguite.has(sua.tab) ? sua.tm._vuotaCheParte(sua.tab, String(d.url || '')) : null;
 });
 
+// alert() e confirm() sono finestre del sistema: da una pagina che nessuno vede comparirebbero dal nulla.
+function trattieniDialoghi(wc) {
+  const veri = wc.listeners('-run-dialog');
+  if (!veri.length) return;
+  wc.removeAllListeners('-run-dialog');
+  wc.on('-run-dialog', (info, rispondi) => {
+    const mostra = () => { for (const f of veri) f.call(wc, info, rispondi); };
+    if (wc._filoInGiudizio) wc._filoInGiudizio.aspetta(mostra, () => rispondi(false, ''));
+    else mostra();
+  });
+}
+
 class SchedeInGiudizio {
 
   _viva(tab) { return schede(this).includes(tab); }
