@@ -152,7 +152,14 @@ class DomandeFinte : Domande {
     override val menu = MutableStateFlow<Menu?>(null)
     override val stati = MutableStateFlow(emptyMap<Long, SottoIlMessaggio>())
     override val inCorso = MutableStateFlow(emptySet<Long>())
-    override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto }
+
+    /** Come si risponde a chi manda: l'id del messaggio nato nel filo. */
+    var nasce: suspend (Bozza.Contenuto, Long?) -> Long? = { _, _ -> null }
+
+    override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? {
+        mandate += contenuto
+        return nasce(contenuto, quando)
+    }
 }
 
 /** Le proposte che le dai: si cambiano da `proposte.value`. */
