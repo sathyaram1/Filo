@@ -115,7 +115,7 @@ private fun CosaAggiunge(a: Anteprima) {
     if (a.cEraGia && a.novita.nuove > 0) Riga("Se avevi tolto qualcosa dopo questa copia, torna")
     if (a.impostazioni.sconosciute > 0) Riga("${quanteImpostazioni(a.impostazioni.sconosciute)} di una parte di Filo che qui non c'è", if (a.impostazioni.sconosciute == 1) "Resta fuori" else "Restano fuori")
     val daRiaccendere = when (a.impostazioni.daRiaccendere) { 0 -> ""; 1 -> " e una voce che manda dati fuori dal telefono"; else -> " e ${a.impostazioni.daRiaccendere} voci che mandano dati fuori dal telefono" }
-    Riga("Da rimettere a mano", "La chiave, i permessi del telefono$daRiaccendere")
+    Riga("Da rimettere a mano", "I permessi del telefono, la chiave se ne usavi una tua$daRiaccendere")
 }
 
 @Composable
