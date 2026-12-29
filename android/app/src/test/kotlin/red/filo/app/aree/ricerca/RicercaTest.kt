@@ -67,7 +67,12 @@ class RicercaTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val telefono = TelefonoDiProva(app)
-    private var servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca))
+    private val domande = DomandeFinte()
+    private val chiRisponde = object : Area {
+        override val nome = "chi_risponde"
+        override fun domande(servizi: Servizi) = domande
+    }
+    private var servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca, chiRisponde))
     private val permessi get() = servizi.permessi
     private val filo get() = servizi.filo as FiloFinto
 
