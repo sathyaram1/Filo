@@ -88,6 +88,13 @@ test('costi (#3431): una riga per slot con ieri e le due settimane; un costo non
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /- giudice 1: ieri 0\.02 \$ \(4 chiamate\); settimana in corso 0\.05 \$ \(9 chiamate, 2 senza costo\); settimana prima 0\.00 \$ \(0 chiamate\); modelli acme\/aperto-1\n/);
   assert.match(r.out, /- giudice di design: ieri – \(3 chiamate, 3 senza costo\); settimana in corso 1\.08 \$ \(12 chiamate\); settimana prima 1\.80 \$ \(20 chiamate\); modelli anthropic\/claude-opus-5\.5\n/);
+  assert.match(r.out, /Budget dei modelli del server: – \(il server non lo dà ancora\)/);
+  // #3435: il conto contro il budget, e per slot chi non ha dato un verdetto e quanto si è aspettato.
+  modelli.righe[0].settimana = { ...cella(9, 0.05), mute: { errore: 1, scaduto: 2, illeggibile: 0 }, attesaMs: 2140 };
+  modelli.conto = { budgetUsd: 20, lunedi: '2026-12-28', settimana: { spesa: 6.4, minimo: true, giudicati: 100, medio: 0.064, aMonte: 1.2 }, prima: { spesa: null, giudicati: null, medio: null, aMonte: null }, proiezione: 14.93 };
+  const conto = lancia(['costi'], { costi: { ok: true, fonti: {}, tetto: null, risveglio: [], modelli } }).out;
+  assert.match(conto, /settimana dal 2026-12-28: 20\.00 \$, previsto a domenica 14\.93 \$\.\n- settimana in corso: almeno 6\.40 \$, 100 segnalazioni giudicate, in media 0\.0640 \$ l'una; fuori dal budget \(Opus sulla chiave dell'owner\) 1\.20 \$\n- settimana prima: –, – segnalazioni giudicate, in media – l'una/);
+  assert.match(conto, /- giudice 1: [^\n]+\n {4}settimana in corso: senza verdetto errore 1, tempo scaduto 2, illeggibile 0; attesa media 2\.1 s\n {4}settimana prima: senza verdetto –; attesa media –\n/);
   const testo = (m) => L.righeCosti({ fonti: {}, modelli: m }).join('\n');
   assert.match(testo(undefined), /per slot: – \(il server non le conta ancora\)/);
   assert.match(testo({ ok: false, reason: 'costi_non_letti' }), /per slot: – \(la lettura è fallita\)/);
