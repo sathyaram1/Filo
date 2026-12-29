@@ -34,9 +34,12 @@ data class RigaImparata(
     /** Solo per una preferenza: se fa suonare o fa tacere. */
     val suona: Boolean? = null,
     val annullata: Boolean = false,
-    /** Annullata lei e non tutta la notte, o tutta l'app: «Rimetti» sull'insieme non la riporta. */
-    val daSola: Boolean = false,
-)
+    /** L'ultimo «Annulla» quante ne toglieva insieme: «Rimetti tutto» non riporta quella che si era tolta a parte. */
+    val annullataCon: Con = Con.DA_SOLA,
+) {
+    /** In ordine di quante ne toglie. In tabella c'è il nome: non si cambia più (InTestoTest). */
+    enum class Con { DA_SOLA, LA_SUA_APP, LA_NOTTE }
+}
 
 /** Ciò che è già stato riletto, anche se non ha insegnato niente: non si ripaga. [fino]: per ciò che si segue nel tempo. */
 @Entity(tableName = "rilette", primaryKeys = ["argomento", "cosa"])
