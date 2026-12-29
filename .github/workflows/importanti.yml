@@ -324,6 +324,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ESECUZIONE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           COMMIT_PROVATO: ${{ github.sha }}
+          ESITO_IMPORTANTI: ${{ needs.importanti.result }}
+          ESITO_CATENA: ${{ needs.aggiornamenti.result }}
         shell: bash
         run: |
           PREMESSA="Le prove importanti (i cammini principali di Filo, npm run test:importanti, e la catena intera degli aggiornamenti) sono rosse su questo commit del ramo principale, o hanno passato il tetto di durata di quattro minuti: il commit NON verra pubblicato, e la pubblicazione resta sull ultimo commit con le prove importanti verdi. Capisci quale modifica le ha rotte (i commit entrati dopo l ultimo verde sono elencati sotto) e sistemala. Se il rosso e la durata, accorcia il cammino lento: il tetto non si alza, e l elenco dei cammini lo cambiano solo l owner e il manutentore. ${REGISTRI_DALLA_CLOUD} Esecuzione: ${ESECUZIONE}"
