@@ -78,7 +78,7 @@ internal class EntraConInvito(private val servizi: Servizi) : Azione {
         val esito = servizi.posto.entra(inviti, nellaRiga = false, alPostoDellaChiave = argomenti.optBoolean(SENZA))
         return when (esito) {
             EsitoInvito.DENTRO, EsitoInvito.GIA_DENTRO -> EsitoAzione.Fatta(esito.frase)
-            EsitoInvito.C_E_UNA_CHIAVE, EsitoInvito.RESTA_LA_CHIAVE ->EsitoAzione.NonRiuscita(esito.frase, listOf(Seguito(USA_L_INVITO, nome, JSONObject(argomenti.toString()).put(SENZA, true).toString())), aspetta = true)
+            EsitoInvito.C_E_UNA_CHIAVE, EsitoInvito.RESTA_LA_CHIAVE -> EsitoAzione.NonRiuscita(esito.frase, listOf(Seguito(USA_L_INVITO, nome, JSONObject(argomenti.toString()).put(SENZA, true).toString())), aspetta = true)
             else -> EsitoAzione.NonRiuscita(esito.frase)
         }
     }
