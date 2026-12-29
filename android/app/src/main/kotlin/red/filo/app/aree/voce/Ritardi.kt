@@ -63,7 +63,7 @@ internal class Ritardi(private val qui: AllaBarra) {
     private suspend fun riprendi(d: Detta) {
         when {
             d.testo != null -> {
-                FrasiAMeta(servizi.contesto).lascia(Bozza.Contenuto(d.testo, d.allegati), lettere = false)
+                FrasiAMeta(servizi.contesto).lascia(Bozza.Contenuto(d.testo, d.allegati, aVoce = true), lettere = false)
                 d.evento?.let { servizi.filo.togli(it) }
                 cassetto.togli(d.id)
             }
