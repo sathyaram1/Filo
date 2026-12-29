@@ -57,7 +57,7 @@ async function callSecurityFunction(name, data = {}) {
 }
 
 const { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, erroreOwner, fraseAccesso } = require('../erroriChiamate');
-const { righeSpesa } = require('../costiModelli');
+const { righeSpesa, contoSpesa } = require('../costiModelli');
 
 // Dallo stato dei crediti la scheda usa questi campi per account; le sessioni restano sul server.
 const CREDITI_CAMPI_ACCOUNT = Object.freeze(['pct', 'lettura', 'stima', 'fonte', 'limite', 'taratura', 'taraturaDa',
