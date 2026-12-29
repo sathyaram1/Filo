@@ -254,7 +254,7 @@ private fun menuDellaRisposta(pagina: Pagina, qui: Qui, chiudi: () -> Unit): Men
     val evento = qui.eventi.last { it.cosa == qui.risposta }
     val pagine = pagina.pagine
     return Menu(
-        "Da ${sitoDi(pagina.indirizzo)}", null,
+        sitoDi(pagina.indirizzo).let { if (it.isEmpty()) pagina.come.value.diChiE else "Da $it" }, null,
         listOf(VoceDiMenu("Copia") { pagine.copia(testo, segreto = pagina.incognito) }, VoceDiMenu("Condividi") { pagine.condividi(testo) }),
         CosaTrascinabile(testo.lineSequence().first { it.isNotBlank() }, Allegato.Testo(testo)),
         if (pagina.incognito) emptyList() else listOf(VoceDiMenu("Togli dal filo") { chiudi(); pagine.servizi.ambito.launch { pagine.servizi.filo.togli(evento.id) } }),
