@@ -132,13 +132,13 @@ class Blocco(
         domini = nuovi
     }
 
-    private fun leggi(da: BufferedReader, in_: MutableSet<Long>) {
+    private fun leggi(da: BufferedReader, numeri: MutableSet<Long>) {
         var letti = 0L
         while (true) {
             val riga = da.readLine() ?: return
             letti += riga.length + 1
-            if (letti > MASSIMO) return Unit.also { Log.w("Browser", "Una lista supera ${MASSIMO / 1_048_576} MB: il resto non si legge") }
-            dominiDi(riga).forEach { in_ += Domini.numero(it) }
+            if (letti > MASSIMO) throw IOException("Una lista supera ${MASSIMO / 1_048_576} MB")
+            dominioDi(riga)?.let { numeri += Domini.numero(it) }
         }
     }
 
