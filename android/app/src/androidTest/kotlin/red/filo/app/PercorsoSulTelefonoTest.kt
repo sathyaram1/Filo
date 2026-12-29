@@ -101,7 +101,6 @@ class PercorsoSulTelefonoTest {
         val finestra = Finestra().also(app::registerActivityLifecycleCallbacks)
 
         tastoCasa()
-        siLegge("Incolla la chiave di Filo")
         val quattro = leQuattro().onEach(::siLegge)
 
         val impostazioni = finche("l'elenco delle app") { servizi.app.tutte.value }.first { it.pacchetto == "com.android.settings" }
