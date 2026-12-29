@@ -1,11 +1,14 @@
-// Il riavvio con Filo come casa e un PIN: prima del codice Filo non deve partire, dopo deve esserci lei e intera.
-// Si fa da fuori, perché una prova di Android muore col telefono. Solo su un emulatore: mette un PIN e riavvia.
+// Una giornata con Filo come casa e un PIN: prima metà, riavvio, seconda metà (PercorsoSulTelefonoTest). Prima del codice Filo
+// non deve partire, dopo deve esserci lei e intera. Si guida da fuori, perché una prova di Android muore col telefono. Solo su
+// un emulatore: mette un PIN e riavvia.
 
 const PACCHETTO = 'red.filo.app';
+const PROVE = `${PACCHETTO}.test`;
 const PIN = '1234';
 
 /** `adb(args)` dà { ok, uscita }; `pausa(ms)` aspetta. Lancia un errore con la frase da leggere. */
-export async function provaRiavvio({ adb, apk, pausa, log = console.log, attesa = 180 }) {
+export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.log, attesa = 180 }) {
+  const inizio = Date.now();
   const shell = async (comando) => String((await adb(['shell', comando])).uscita || '').trim();
   const deve = async (args, cosa) => {
     const r = await adb(args);
@@ -22,14 +25,30 @@ export async function provaRiavvio({ adb, apk, pausa, log = console.log, attesa 
       'input keyevent KEYCODE_HOME; sleep 5; echo Dopo il tasto casa:; dumpsys activity activities | grep -i resumedactivity', 'logcat -d -b crash | tail -40'].join('; '));
     throw new Error(`Riavvio: ${cosa} dopo ${attesa} secondi.\n${stato}`);
   };
-  const rotture = () => shell(`logcat -d -b crash | grep -A20 "Process: ${PACCHETTO}"`);
+  const nonRotta = async () => {
+    const rotta = await shell(`logcat -d -b crash | grep -A20 "Process: ${PACCHETTO}"`);
+    if (rotta) throw new Error(`Riavvio: Filo si è rotta.\n${rotta}`);
+  };
+  const percorso = async (meta) => {
+    const uscita = await shell(`am instrument -w -e timeout_msec 180000 -e class ${PACCHETTO}.PercorsoSulTelefonoTest#${meta} ${PROVE}/${PACCHETTO}.Corridore`);
+    if (!/^OK \(1 test\)/m.test(uscita)) throw new Error(`Riavvio: il percorso «${meta}» non è arrivato in fondo.\n${uscita}`);
+    for (const [riga] of uscita.matchAll(/^MISURA .*$/gm)) log(riga);
+  };
+  const memoria = async () => {
+    const kb = /TOTAL PSS:\s*(\d+)/.exec(await shell(`dumpsys meminfo ${PACCHETTO}`))?.[1];
+    return kb ? `${Math.round(kb / 1024)} MB` : 'non letta';
+  };
 
   await deve(['root'], 'serve un emulatore senza Play Store, dove adb diventa root');
   await deve(['wait-for-device'], 'il telefono non è tornato dopo adb root');
+  // Il percorso comincia da chi non ha mai aperto Filo: ciò che resta delle prove di prima lo falserebbe.
+  await adb(['uninstall', PACCHETTO]);
   await deve(['install', '-r', apk], "l'app non si installa");
   try {
+    await deve(['install', '-r', apkDiProva], 'le prove non si installano');
     await deve(['shell', `pm enable ${PACCHETTO}/${PACCHETTO}.aree.diventarecasa.CasaDelTelefono`], 'il tasto casa di Filo non si accende');
     await deve(['shell', `cmd role add-role-holder android.app.role.HOME ${PACCHETTO}`], 'Filo non prende il ruolo di casa');
+    await percorso('primaDelRiavvio');
     await deve(['shell', `locksettings set-pin ${PIN}`], 'il PIN non si mette');
     // Come il tasto del telefono: `adb reboot` taglia la corrente prima che Android abbia scritto su disco il ruolo appena dato.
     await adb(['shell', 'svc power reboot']);
@@ -43,11 +62,17 @@ export async function provaRiavvio({ adb, apk, pausa, log = console.log, attesa 
     await finche(async () => (await shell('dumpsys activity activities | grep -i resumedactivity')).includes(PACCHETTO), 'Filo non è la casa davanti');
     // Il tempo di rompersi, se deve: la rottura arriva dopo che la finestra è comparsa.
     await pausa(5000);
-    const rotta = await rotture();
-    if (rotta) throw new Error(`Riavvio: Filo si è rotta.\n${rotta}`);
-    log('✓ Riavvio: prima del codice Filo non parte, dopo la casa è lei e non si è rotta.');
+    await nonRotta();
+    const davanti = await memoria();
+    await shell('am start -W -a android.settings.SETTINGS');
+    await pausa(3000);
+    log(`MISURA memoria di Filo: ${davanti} con la casa davanti, ${await memoria()} dietro un'altra app`);
+    await percorso('dopoIlRiavvio');
+    await nonRotta();
+    log(`✓ Riavvio: prima del codice Filo non parte, dopo la casa è lei, coi dati di prima, e non si è rotta. Tutto il percorso: ${Math.round((Date.now() - inizio) / 1000)} s.`);
   } finally {
     await adb(['shell', `locksettings clear --old ${PIN}`]);
+    await adb(['uninstall', PROVE]);
     await adb(['uninstall', PACCHETTO]);
   }
 }
