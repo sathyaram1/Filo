@@ -183,7 +183,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         val detto = esito ?: if (conLaSua) EsitoInvito.RESTA_LA_CHIAVE else EsitoInvito.SENZA_RETE
         notizia.value = Notizia(detto, inviti).takeIf { nellaRiga || detto == EsitoInvito.SENZA_RETE }
         // La rete era solo lenta: ciò che si è appena letto non è più vero.
-        if (esito == null) servizi.ambito.launch { lavoro.await().let { if (it != detto) notizia.value = Notizia(it, inviti) } }
+        if (esito == null) servizi.ambito.launch { runCatching { lavoro.await() }.onSuccess { if (it != detto) notizia.value = Notizia(it, inviti) } }
         return detto
     }
 
