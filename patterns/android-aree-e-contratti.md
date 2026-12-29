@@ -70,6 +70,11 @@ vera si scrive un'app con le aree che servono e la si nomina in
 aree vere e scrivono nelle stesse preferenze della prova: chi prova uno stato salvato
 nomina `SenzaAree`.
 
+**Una prova non fa partire l'area `ingresso` vera con Internet acceso**: chiederebbe un posto
+vero, e ne occuperebbe uno a ogni corsa. Chi vuole le aree vere usa `SenzaInternet` o
+`AREE_SENZA_INTERNET`; sul telefono finto lo fa già `FiloDiProva`, e gli script che aprono
+l'app vera spengono prima la rete.
+
 ## I contratti
 
 Stanno in `comune/contratti/`, e ogni file dice le sue regole. Ognuno ha la versione
