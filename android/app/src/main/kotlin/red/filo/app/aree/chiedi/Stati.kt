@@ -141,12 +141,15 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
         ) { servizi.navigazione.apri(TETTO_DI_SPESA) }
     }
 
-    /** Finché nessuna domanda la aspetta, la chiede il passo del primo avvio (`vociDiPagina`). */
+    /** Solo per una domanda che la aspetta. Chi non ha una chiave usa il posto, e di lei non sente parlare. */
     private fun chiave(aperte: List<Aperta>, chiavi: Chiavi): Proposta? {
-        if ((chiavi.stato.coda != null && !chiavi.stato.rifiutata) || chiavi.stato.daProvare || chiavi.trovata != null) return null
+        val stato = chiavi.stato
+        if ((stato.coda != null && !stato.rifiutata) || stato.daProvare || chiavi.trovata != null || !stato.tua && qui.accesso != null) return null
         val ferma = aperte.lastOrNull { it.dati.fermo == Fermo.CHIAVE } ?: return null
+        val senza = if (qui.accesso == null) "" else " Se preferisci non averne una, sotto la domanda c'è «$SENZA_CHIAVE»."
         return Proposta(
-            chiave = "chiave-${ferma.riga.id}", tipo = "chiave", testo = "${ErroreModello.CHIAVE.frase} · Incolla", ordine = Ordine.FILO_NON_RISPONDE, perche = SPIEGA_LA_CHIAVE,
+            chiave = "chiave-${ferma.riga.id}", tipo = "chiave", testo = if (stato.coda == null) "${ErroreModello.CHIAVE.frase} · Incolla" else "$LA_CHIAVE_NON_VA · Cambia",
+            ordine = Ordine.FILO_NON_RISPONDE, perche = SPIEGA_LA_CHIAVE + senza,
         ) { qui.incollaChiave() }
     }
 
