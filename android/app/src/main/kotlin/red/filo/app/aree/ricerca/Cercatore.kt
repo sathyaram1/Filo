@@ -306,6 +306,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     fun segui(riga: RigaInPiu) {
         servizi.ambito.launch(Dispatchers.Main) {
             val postiSotto = servizi.navigazione.pila.value.size
+            val mosse = servizi.navigazione.mosse.value
             chiede = true
             try {
                 riga.alTocco?.invoke()
