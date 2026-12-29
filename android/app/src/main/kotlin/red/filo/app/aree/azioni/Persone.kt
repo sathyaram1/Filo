@@ -153,7 +153,7 @@ internal abstract class AzioneVersoQualcuno(telefono: Telefono) : AzioneDelTelef
         val trovate = rubrica.tutte().che(detto)
         if (trovate.isEmpty()) return Trovato.No(EsitoAzione.NonRiuscita("In rubrica non trovo $detto", listOf(aMano(argomenti))))
         val cambia = argomenti.siNo(CAMBIA) == true
-        val scelta = if (trovate.size > 1 && cambia) null else trovate.piuUsato { uso.di("persona ${it.chiave}") }
+        val scelta = if (trovate.size > 1 && cambia) null else trovate.piuUsato { uso.di(RigaScelta.persona(it.chiave)) }
         if (scelta != null && !cambia) return Trovato.Uno(scelta.con(numeroDi(scelta), trovate.size > 1).copy(indovinato = trovate.size > 1))
         // Con «Cambia» su una persona sola si sceglie fra i suoi numeri.
         val scelte = if (scelta != null) scelta.numeri.map { scelta.con(it, false) } else trovate.map { it.con(numeroDi(it), true) }
