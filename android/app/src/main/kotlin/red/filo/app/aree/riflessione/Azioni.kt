@@ -52,7 +52,8 @@ internal class AnnullaLeCoseImparate(private val servizi: Servizi) : Azione {
                 .ifEmpty { tutte.filter { it.suona != null && normalizza(parola) in normalizza(it.testo) } }
         }
         if (quali.isEmpty()) return EsitoAzione.NonRiuscita(if (parola.isBlank()) "Di notte non ho imparato niente da annullare" else "Di notte non ho imparato «$parola»")
-        servizi.annulla(quali, annullata = !rimetti)
+        val con = if (parola.isBlank()) Con.LA_NOTTE else Con.DA_SOLA
+        servizi.annulla(if (rimetti) quali.daRimettere(con) else quali, annullata = !rimetti, con)
         val frase = if (quali.size == 1) "Dimenticato: ${quali.single().frase}" else "Dimenticate ${quali.size} cose imparate di notte"
         return EsitoAzione.Fatta(frase, ricevuta = JSONArray(quali.map { JSONArray(it.quale) }).toString(), annulla = RIMETTI)
     }
