@@ -331,7 +331,8 @@ test('doppia estensione: la pagina e il clic su fattura.pdf.exe avvisano prima d
   expect(aperta.body).toContain('«fattura.pdf.exe»: sembra un documento, ma è un programma');
 
   // Il link a un file travestito si ferma al clic (#965): prima l'avviso, poi, con «Continua», la domanda sui programmi.
-  await (await openTab('https://posta-esempio.it/')).click('#vecchio', { noWaitAfter: true });
+  const vista = daCliccare(app, openTab);
+  await (await vista('https://posta-esempio.it/')).click('#vecchio', { noWaitAfter: true });
   const avviso = await vistaAvviso(app);
   await expect(avviso.locator('#corpo')).toContainText(': sembra un documento, ma è un programma', { timeout: 6000 });
   // Il nome lo sceglie chi serve il file: sta nel suo riquadro, non fra le parole di Filo (#592.25).
