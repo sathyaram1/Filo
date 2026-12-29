@@ -378,8 +378,7 @@ class Registro(
 
     // --- La riga del giorno nel filo ---
 
-    /** [soloSeCe]: non fa nascere una riga per un giorno che non ne ha. */
-    private suspend fun aggiornaGiorno(giorno: String, soloSeCe: Boolean = false) {
+    private suspend fun aggiornaGiorno(giorno: String) {
         val data = LocalDate.parse(giorno)
         val righe = notifiche.delGiorno(giorno).first()
         val buchi = ascolto.buchiFra(data.inizio(), data.plusDays(1).inizio()).first().filter { it.causa != Causa.SPENTO }
