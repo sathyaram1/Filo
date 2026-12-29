@@ -70,7 +70,7 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
 
     internal fun rimetti() { tolta.getAndUpdate { null }?.let(ricordo::rimetti) }
 
-    internal fun figlia(madre: Pagina): Pagina = nuova("", madre.incognito).also { servizi.navigazione.apri(Browser.PAGINA, it.chiave) }
+    internal fun figlia(madre: Pagina): Pagina = nuova("", madre.incognito).also { it.apertaDa(madre); servizi.navigazione.apri(Browser.PAGINA, it.chiave) }
 
     private fun nuova(indirizzo: String, incognito: Boolean, id: Long = nuovoId()): Pagina =
         Pagina(this, id, indirizzo, if (incognito) null else ricordo).also { p -> _aperte.update { it + (p.chiave to p) } }
