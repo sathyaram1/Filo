@@ -82,6 +82,12 @@ enum class ErroreModello(val frase: String) {
     /** Il tetto di spesa messo dall'utente: speso, o con meno posto di quanto può costare questa richiesta. */
     TETTO("Il tetto di spesa del mese non basta"),
 
+    /** Non c'è ancora un posto, o l'owner l'ha sospeso. */
+    POSTO("Per ora non posso risponderti"),
+
+    /** Finito il limite della settimana. */
+    LIMITE("Per questa settimana ho finito"),
+
     /** Il fornitore non ce la fa, o ha risposto una cosa che non si capisce: riprovare può servire. */
     ALTRO("Non sono riuscito a rispondere"),
 }
