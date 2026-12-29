@@ -6,9 +6,9 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, expect } from './fixtures/electron.mjs';
+import { expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { RETE, NEGOZIO, RIQUADRO, su, modello, rispondi, domande, stato, inGiudizio, aperte, nascosta } from './helpers/schedeGiudicate.mjs';
+import { test, inVista, RETE, NEGOZIO, RIQUADRO, su, modello, rispondi, domande, stato, inGiudizio, aperte, nascosta } from './helpers/schedeGiudicate.mjs';
 import { startSocks5 } from './helpers/socksFinto.mjs';
 
 test.use({ hostInPiu: [RETE, NEGOZIO, RIQUADRO] });
