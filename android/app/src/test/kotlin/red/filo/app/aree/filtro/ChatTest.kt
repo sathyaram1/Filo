@@ -93,7 +93,6 @@ class ChatTest {
     @Before
     fun prepara() {
         app.getSystemService(ConnectivityManager::class.java).let { reti -> shadowOf(reti).setNetworkCapabilities(reti.activeNetwork, ShadowNetworkCapabilities.newInstance().also { shadowOf(it).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) }) }
-        servizi.impostazioni.scrivi(Ascolto.ACCESO, true)
         servizi.impostazioni.scrivi(Filtro.ACCESO, true)
         servizi.aree.filtro
         veloce.motore.avvia()
