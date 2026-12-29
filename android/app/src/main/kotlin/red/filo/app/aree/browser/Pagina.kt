@@ -437,7 +437,6 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     fun vieneDavanti(contesto: Context) {
         davanti = true
         prepara().run { sta(contesto); onResume() }
-        if (vista.value?.url == null && rimessa == null && eWeb(indirizzo) && come.value.errore == null && come.value.quanto == null) ricarica()
         pagine.davanti(this)
     }
 
