@@ -289,7 +289,7 @@ class Motore(
                 else -> "a questa fonte non avevo ancora tolto il suono"
             }
             scrivi(d.riga, Decisione(esito, perche, v.aspetta, v.frase))
-            if (acceso && v.rumore && v.esito != Esito.SUONA && !v.aspetta && d.stato.siZittisce) fonti.zittisci(d.riga, v.perche)
+            if (acceso && v.rumore && v.esito != Esito.SUONA && !v.aspetta && (d.stato as? Stato.Giudica)?.siZittisce == true) fonti.zittisci(d.riga, v.perche)
         }
     }
 
