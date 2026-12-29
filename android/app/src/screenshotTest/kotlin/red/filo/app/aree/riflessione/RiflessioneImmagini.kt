@@ -86,7 +86,7 @@ fun PercheDiUnaNotte() = AmbienteFilo(remember { red.filo.app.comune.Bozza() }) 
 @Composable
 fun VociDellaPagina() = Foglio {
     Column {
-        RigaDiTesto("Impara di notte", sotto = "Manda ad Anthropic ${Argomenti.joinToString(", e ") { it.esce }}", intera = true, valore = "Acceso · 0,72 $ questo mese") {}
+        RigaDiTesto("Impara di notte", sotto = "Manda ad Anthropic ${Argomenti.joinToString(", e ") { it.esce }}", intera = true, valore = "Acceso · circa 0,72 $ questo mese") {}
         Argomenti.forEach { RigaDiTesto(it.titolo, valore = "Acceso") {} }
         RigaDiTesto("Cose imparate", valore = "43") {}
     }
