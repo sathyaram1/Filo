@@ -300,6 +300,15 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         rimettendo = ambito.launch { rimetti(r) }.also { it.invokeOnCompletion { rimettendo = null } }
     }
 
+    /** L'indirizzo chiesto era un file, o non ha dato niente: si vede ancora la pagina di prima, e la barra dice il suo. */
+    internal fun restaDovEra() {
+        val vero = arrivata ?: return
+        if (vero == indirizzo) return
+        sito = ospiteDi(vero)
+        aggiornaIlBlocco()
+        _come.update { it.copy(indirizzo = vero, titolo = "", sicura = eProtetto(vero)) }
+    }
+
     internal fun sbaglia(errore: Errore) {
         _come.update {
             if (errore is Errore.NonSicuro) it.copy(indirizzo = errore.indirizzo, titolo = "", errore = errore, quanto = null, sicura = false)
