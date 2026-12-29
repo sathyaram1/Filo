@@ -12,6 +12,7 @@ import org.json.JSONObject
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaImparata
 import red.filo.app.comune.archivio.RigaNotte
+import red.filo.app.comune.archivio.RigaSpesa
 import red.filo.app.comune.codiceDellaBusta
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Messaggio
