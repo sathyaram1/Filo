@@ -151,8 +151,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
                 val inizio = SystemClock.elapsedRealtime()
                 apri(pagine(permesso), permesso.guida)
                 // Dopo qualche no Android rifiuta il ruolo da sé, senza mostrare la domanda: nessuno risponde così in fretta.
-                val muto = permesso == Permesso.CASA && SystemClock.elapsedRealtime() - inizio < RISPOSTA_DI_UN_DITO
-                if (muto && !dato(permesso)) apri(listOf(Intent(Settings.ACTION_HOME_SETTINGS)), permesso.guida)
+                val muto = (permesso == Permesso.CASA || permesso == Permesso.LINK) && SystemClock.elapsedRealtime() - inizio < RISPOSTA_DI_UN_DITO
+                if (muto && !dato(permesso)) apri(pagine(permesso).takeLast(1), permesso.guida)
             }
             chiesti.edit { putBoolean(permesso.name, true) }
             // Anche se era già acceso da prima: senza il permesso non deve restare.
