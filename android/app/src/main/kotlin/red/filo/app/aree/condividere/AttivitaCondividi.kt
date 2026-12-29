@@ -39,40 +39,6 @@ class AttivitaCondividi : AttivitaPrincipale() {
         if (pronti.isEmpty() && file.isEmpty()) argomenti.rifiuta("Non è arrivato niente", NON_ME_LO_LASCIA)
     }
 
-    /** Mandata la domanda, uscire dal filo riporta all'altra app: la casa in mezzo sarebbe un «Indietro» in più. */
-    private suspend fun chiudiDopoLaRisposta() {
-        var dentro = false
-        servizi.navigazione.pila.collect { pila ->
-            val com = servizi.bozza.contenuto.value
-            if (dentro && pila.size == 1 && com.testo.isBlank() && com.allegati.isEmpty()) finish()
-            dentro = pila.size > 1
-        }
-    }
-
-    @Deprecated("Ci passano tutte le strade che aspettano una risposta")
-    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
-        aspetta = true
-        @Suppress("DEPRECATION")
-        super.startActivityForResult(intent, requestCode, options)
-    }
-
-    override fun onStart() {
-        super.onStart()
-        aspetta = false
-        siChiude?.cancel()
-    }
-
-    /**
-     * Chi è andato altrove, tornando all'app di prima deve trovare lei e non Filo. Si chiude solo a copie finite: il permesso
-     * di leggere i file vale finché c'è questa finestra.
-     */
-    override fun onStop() {
-        super.onStop()
-        val spento = !getSystemService(PowerManager::class.java).isInteractive
-        if (isFinishing || isChangingConfigurations || spento || aspetta) return
-        siChiude = lifecycleScope.launch {
-            Condividere.argomentiDi(servizi).finiteLeCopie()
-            finish()
-        }
-    }
+    /** Il permesso di leggere i file vale finché c'è questa finestra. */
+    override suspend fun primaDiChiudere() = Condividere.argomentiDi(servizi).finiteLeCopie()
 }
