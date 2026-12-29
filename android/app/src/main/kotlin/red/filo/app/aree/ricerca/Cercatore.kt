@@ -317,16 +317,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         val contenuto = bozza.prendi()
         if (!contenuto.piena) return
         chiesto(contenuto)
-        val domande = servizi.aree.domande
-        servizi.ambito.launch {
-            if (domande != null) {
-                domande.manda(contenuto)
-            } else {
-                // Finché nessuna area risponde la frase non si perde: resta nel filo, come senza la chiave.
-                servizi.filo.aggiungi(CosaNelFilo.Domanda(contenuto.testo, contenuto.allegati))
-                servizi.filo.aggiungi(CosaNelFilo.Risposta("", finita = true, errore = ErroreModello.CHIAVE))
-            }
-        }
+        servizi.ambito.launch { servizi.aree.domande?.manda(contenuto) }
     }
 
     /** Ciò che segue ogni domanda, con Invio o con un modello scelto dal menu. */
