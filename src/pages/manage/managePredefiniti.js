@@ -534,7 +534,7 @@
         const C = window.SN_PREDEFINITI_CAMBI;
         if (!C || e.target.closest('input, textarea, select, .mg-leggera')) return;
         e.preventDefault();
-        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); });
+        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); }, [], nomiDella(chain));
       });
     }
     renderOpenWeightsImpact();
