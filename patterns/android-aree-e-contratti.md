@@ -52,6 +52,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
   `assets/riflessione/`. Chi giudica le notifiche legge le preferenze da
   `archivio.riflessione().preferenze()`; una parola imparata sta nella tabella della ricerca
   con origine `MODELLO`, e non supera mai un nome vero.
+- **Una funzione che chiede un permesso pesante nasce spenta**, e lo dice `comune/Partenze.kt`:
+  chi la costruisce prende la partenza da lì.
 - **Un passo del primo avvio** è una voce con `passo`: testo, quando è fatto, conferma.
   L'ordine lo decide `PassoDiAvvio.Quale`, e la riga ne mostra uno per volta. Chi disegna
   la riga scrive il rifiuto fra le scelte (`Dove.RIGA`, `RIFIUTATA`, la `chiave` della
