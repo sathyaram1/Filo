@@ -662,7 +662,7 @@ test('finestrella aperta prima del verdetto e poi riscritta dal sito in lista in
   });
   const verdetto = await gsbInAttesa(app, h);
   const pagina = await apriSenzaAspettare(app, shell, `https://${h}/login`);
-  await pagina.click('#accedi');
+  await apriConAccedi(app, pagina);
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([expect.stringContaining(idp)]);
   await verdetto.arriva();
   const avviso = await vistaAvviso(app);
