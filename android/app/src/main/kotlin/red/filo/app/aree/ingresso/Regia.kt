@@ -73,7 +73,8 @@ private fun sforzoDi(ragionamento: String?) = when (ragionamento) { in SFORZI ->
 
 internal fun Regia.inTesto(): String {
     fun ModelloDelPosto.scritto() = JSONObject().put("id", id).put("sforzo", sforzo)
-    return JSONObject().put("modelli", JSONArray(modelli.map { it.scritto() })).put("predefinito", predefinito.scritto()).put("leggero", leggero.scritto()).put("esclusi", JSONArray(esclusi)).toString()
+    return JSONObject().put("modelli", JSONArray(modelli.map { it.scritto() })).put("predefinito", predefinito.scritto())
+        .put("leggero", JSONObject().put("id", leggera.id).put("sforzo", leggera.sforzo)).put("esclusi", JSONArray(esclusi)).toString()
 }
 
 internal fun regiaDaTesto(testo: String): Regia? = runCatching {
