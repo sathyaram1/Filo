@@ -79,6 +79,8 @@ export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione,
     await finche(() => adb(['shell', `cat ${dati}/databases/filo.db* | grep -aqF 'Ora hai Filo ${nome}'`]).ok, 'nel filo non c\'è scritto cosa è cambiato');
     log(`✓ dalla riga la ${prima.versione} diventa la ${versione} con la conferma di Android, e Filo torna casa coi suoi dati`);
   } finally {
+    // Prima si toglie: con la rete l'app vera chiederebbe un posto vero, e a ogni corsa ne occuperebbe uno.
+    adb(['uninstall', pacchetto]);
     shell(`svc wifi enable; svc data enable; rm -f ${ARRIVO}`);
   }
 }
