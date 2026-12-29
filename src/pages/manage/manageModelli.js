@@ -263,7 +263,11 @@
 
     // Tasto destro su uno slot: chi l'ha cambiato, quando e perché, e «Torna a prima» (#3226, come #3180), solo sugli slot
     // che il server segue nel registro. Il menu dei campi di testo resta quello del testo. Agganciato una volta: le catene
-    // si ridisegnano, il riquadro no.
+    // si ridisegnano, il riquadro no. Una voce del registro dei giudici vince su quella condivisa con lo stesso nome.
+    const vociCondivise = (chain) => {
+      const dedicate = collectJudgeRegistry();
+      return String(chain.getValue() || '').split(',').map((x) => x.trim()).filter((x) => x && !Object.prototype.hasOwnProperty.call(dedicate, x));
+    };
     for (const slot of SM_SLOTS) {
       const slotEl = document.querySelector(`.mg-sm-slot[data-slot="${slot}"]`);
       if (!slotEl) continue;
