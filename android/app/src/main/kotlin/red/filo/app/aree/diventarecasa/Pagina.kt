@@ -119,13 +119,18 @@ internal fun PaginaDiFilo(servizi: Servizi, arrivo: String? = null) {
 }
 
 @Composable
-private fun Voce(servizi: Servizi, voce: VoceDiPagina) {
+private fun Voce(servizi: Servizi, voce: VoceDiPagina, arrivo: Boolean) {
     val ambiente = LocalAmbiente.current
+    val siVede by remember(voce) { voce.siVede?.catch { emit(false) } ?: flowOf(true) }.collectAsState(voce.siVede == null)
+    if (!siVede) return
     // Una voce rotta non porta via le altre: il suo valore è sconosciuto.
     val valore by remember(voce) { voce.valore.catch { emit("—") } }.collectAsState(null)
+    val sotto by remember(voce) { voce.sotto?.catch { emit(null) } ?: flowOf(null) }.collectAsState(null)
     var dove by remember { mutableStateOf(Rect.Zero) }
+    val inVista = remember { BringIntoViewRequester() }
+    if (arrivo) LaunchedEffect(sotto != null || voce.sotto == null) { inVista.bringIntoView() }
     fun fai() { servizi.ambito.launch { voce.alTocco() } }
-    RigaDiTesto(voce.testo, Modifier.onGloballyPositioned { dove = it.boundsInRoot() }, valore = valore, menu = Menu(voce.testo, listOfNotNull(voce.spiegazione, voce.stato()).joinToString(" "), voce.menu())) {
+    RigaDiTesto(voce.testo, Modifier.bringIntoViewRequester(inVista).onGloballyPositioned { dove = it.boundsInRoot() }, sotto = sotto, intera = voce.sotto != null, valore = valore, menu = Menu(voce.testo, listOfNotNull(voce.spiegazione, voce.stato()).joinToString(" "), voce.menu())) {
         when (val prima = voce.prima()) {
             null -> fai()
             else -> ambiente.apri(Menu(voce.testo, prima, listOf(VoceDiMenu("Apri", ::fai))), dove)
