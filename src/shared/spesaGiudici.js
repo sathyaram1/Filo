@@ -7,7 +7,7 @@
 
   // I campi di config/automation e il documento del contatore (identities/, scritto solo dal server). L'id senza
   // due punti: nell'indirizzo REST di Firestore i due punti aprono un metodo.
-  const CAMPI = Object.freeze({ tetto: 'judgeBudgetUsd', caratteri: 'judgeMaxChars' });
+  const CAMPI = Object.freeze({ tetto: 'judgeBudgetUsd', caratteri: 'judgeMaxChars', settimana: 'modelsWeeklyBudgetUsd' });
   const DOC_SPESA = 'identities/spesa-giudici';
   // I motivi con cui il server lascia un non fidato all'owner senza giudici: Gestione li spiega tutti (sentinella in
   // tests/unit/spesaGiudici.test.mjs).
