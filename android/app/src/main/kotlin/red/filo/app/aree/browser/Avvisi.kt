@@ -43,5 +43,5 @@ fun Errore.frase(): String = when (this) {
     is Errore.NonSicuro ->
         if (truffa) "Questo sito è segnalato come truffa. Non scrivere password"
         else "Non posso garantire che questo sia davvero ${sitoDi(indirizzo)}. Non scrivere password"
-    is Errore.SiERotta -> "Questa pagina si è fermata"
+    Errore.SiERotta -> "Questa pagina si è fermata"
 }
