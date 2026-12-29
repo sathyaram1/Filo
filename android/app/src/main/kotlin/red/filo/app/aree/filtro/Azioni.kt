@@ -37,8 +37,8 @@ class FiltroNotifiche(private val servizi: Servizi) : Azione {
             else { Filtro.spegni(servizi); EsitoAzione.Fatta("Filtro delle notifiche spento: il telefono suona come sempre", ricevuta = "spento") }
         }
         servizi.impostazioni.leggi(Filtro.ACCESO) -> EsitoAzione.Fatta("Il filtro delle notifiche è già acceso")
-        // Questo argomento non è dichiarato: lo dà solo il tocco su «Accendi», in una riga nata dopo la frase di consenso.
-        argomenti.optBoolean(SUBITO) -> if (Filtro.accendi(servizi)) EsitoAzione.Fatta(ACCESO_DETTO, ricevuta = "acceso") else mostra()
+        // Lo dà solo il tocco su «Accendi», in una riga nata dopo la frase di consenso: il modello questo codice non lo vede mai.
+        argomenti.testo(SUBITO) == Filtro.codiceDelSi(servizi.contesto) ->if (Filtro.accendi(servizi)) EsitoAzione.Fatta(ACCESO_DETTO, ricevuta = "acceso") else mostra()
         else -> mostra()
     }
 
