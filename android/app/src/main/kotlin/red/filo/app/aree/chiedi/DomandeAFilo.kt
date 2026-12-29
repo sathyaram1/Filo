@@ -15,6 +15,7 @@ import org.json.JSONObject
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.UsoDelModello
+import red.filo.app.comune.contratti.Accesso
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CHIEDI_A_FILO
 import red.filo.app.comune.contratti.Domande
