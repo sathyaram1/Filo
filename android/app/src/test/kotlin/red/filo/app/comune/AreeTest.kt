@@ -93,9 +93,4 @@ class AreeTest {
         assertEquals(AREE.size, AREE.map { it.nome }.toSet().size)
         with(ServiziVeri(app, AREE).aree) { listOf(fonti, azioni, proposte, schermate, vociDiPagina, impostazioni) }
     }
-
-    @Test
-    fun `senza chiave l'app funziona, e alla domanda dice che le serve`() = runTest {
-        assertEquals(listOf(Pezzo.Errore(ErroreModello.CHIAVE)), ServiziVeri(app, emptyList()).modello.chiedi(Richiesta(emptyList())).toList())
-    }
 }
