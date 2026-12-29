@@ -81,6 +81,7 @@ internal class ServerDeiPosti : AutoCloseable {
                     else -> if (chi != "Bearer finto") risposta("{}", 401) else {
                         val dati = JSONObject(corpo).getJSONObject("data")
                         chiamate += nome to dati
+                        if (nome == "walletRedeem") mentreRisponde(dati.optString("code"))
                         risposta(JSONObject().put("result", funzione(nome, dati)).toString())
                     }
                 }
