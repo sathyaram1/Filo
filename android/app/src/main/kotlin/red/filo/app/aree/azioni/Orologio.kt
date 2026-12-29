@@ -18,6 +18,7 @@ import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Parametro.Tipo
 import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.durataDetta
 
 // Timer e sveglie vivono nell'orologio del telefono: suonano anche se Filo è chiuso, e lì si cambiano e si tolgono.
 
