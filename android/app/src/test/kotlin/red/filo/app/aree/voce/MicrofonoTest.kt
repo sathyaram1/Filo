@@ -16,6 +16,7 @@ import red.filo.app.aree.azioni.AzioniAllOra
 import red.filo.app.aree.azioni.installa
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Ascolto
+import red.filo.app.comune.contratti.CHIAVE_TOLTA
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
