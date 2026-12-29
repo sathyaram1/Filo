@@ -53,6 +53,10 @@ interface TabellaPagine {
     @Query("SELECT * FROM pagine WHERE indirizzo = :indirizzo ORDER BY quando DESC LIMIT 1")
     suspend fun conIndirizzo(indirizzo: String): RigaPagina?
 
+    /** Le altre volte che si è vista la stessa pagina. Una con un modulo a metà non è un doppione. */
+    @Query("SELECT id FROM pagine WHERE indirizzo = :indirizzo AND id <> :id AND id NOT IN (SELECT pagina FROM campi_a_meta)")
+    suspend fun doppie(indirizzo: String, id: Long): List<Long>
+
     @Query("DELETE FROM pagine WHERE id = :id")
     suspend fun togli(id: Long)
 
