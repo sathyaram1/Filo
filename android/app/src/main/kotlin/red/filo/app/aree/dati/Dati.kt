@@ -72,7 +72,7 @@ private enum class Cosa(val schermata: String, val posto: Posto, val azione: Str
     ),
     CANCELLA(
         SCHERMATA_CANCELLA, Posto.CANCELLA_TUTTO, "cancella_tutto", "Cancella tutto",
-        "Toglie da questo telefono tutto ciò che Filo ha raccolto, chiave compresa. Sveglie, eventi e messaggi già mandati restano.",
+        "Toglie da questo telefono tutto ciò che Filo ha raccolto, anche la tua chiave e il tuo posto. Sveglie, eventi e messaggi già mandati restano.",
         "cancella i dati", "svuota filo", "azzera filo", "do via il telefono",
     ),
 }
