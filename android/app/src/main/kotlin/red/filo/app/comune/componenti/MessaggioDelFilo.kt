@@ -158,6 +158,14 @@ fun MessaggioDelFilo(
     }
 }
 
+@Composable
+private fun UnaRisposta(risposta: VoceDiMenu, modifier: Modifier) = Box(
+    modifier.clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = risposta.alTocco).heightIn(min = Tema.riga),
+    contentAlignment = Alignment.CenterStart,
+) { BasicText(risposta.testo, style = Tema.testoComando) }
+
+private const val LETTERE_A_META = 18
+
 /** Una parola che si tocca. Il respiro attorno esce nel margine: a destra finisce dove finisce «Annullata». */
 @Composable
 private fun Parola(testo: String, modifier: Modifier = Modifier, dove: Alignment = Alignment.Center, alTocco: () -> Unit) = Box(
