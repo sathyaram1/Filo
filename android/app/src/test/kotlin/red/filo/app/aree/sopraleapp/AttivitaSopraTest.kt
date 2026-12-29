@@ -288,6 +288,7 @@ class AttivitaSopraTest {
 
         ruoli.addAvailableRole(RUOLO)
         app.installa("Nova", "prova.nova")
+        shadowOf(app.packageManager).getInternalMutablePackageInfo("prova.nova").applicationInfo!!.nonLocalizedLabel = "Nova"
         Settings.Secure.putString(app.contentResolver, "assistant", "prova.nova/.Assistente")
         assertEquals("Spento, ora è Nova", voce.valore.first())
         assertTrue(voce.prima()!!.contains("Il gesto non aprirà più Nova"))
