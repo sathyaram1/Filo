@@ -645,13 +645,14 @@ test('da un file aperto un capitolo della stessa cartella si apre in una scheda 
   expect(await urlDellaScheda(app, id)).toMatch(/indice\.html$/);
 
   // Un file fuori dalla cartella resta chiuso, e lo dice; senza un clic la pagina non apre schede, come un sito.
-  const rifiuto = (await avvisi()).locator('.shell-notif.show', { hasText: /File del computer bloccato per sicurezza: .*segreto\.html/ });
-  await expect(rifiuto, 'nessun «bloccato» sui collegamenti che si seguono').toHaveCount(0);
   await attiva(app, id);
   await trascinaSullaFila(shell, href(fuori), shell.locator('#tab-new'));
-  await expect(rifiuto).toBeVisible({ timeout: 8000 });
-  await indice.locator('#fuori').click();
+  const cartelli = await avvisi();
+  await expect(cartelli.locator('.shell-notif.show', { hasText: /File del computer bloccato per sicurezza: .*segreto\.html/ })).toBeVisible({ timeout: 8000 });
+  await expect(cartelli.locator('.shell-notif', { hasText: /bloccat.*cap\d/ }), 'nessun «bloccato» sui collegamenti che si seguono').toHaveCount(0);
   await indice.evaluate(() => { window.open('capitoli/cap6.html'); });
+  await aspetta(1000);
+  await indice.locator('#fuori').click();
   await aspetta(1000);
   expect(await schedeFile(app), 'resta il solo indice').toBe(1);
 
