@@ -238,6 +238,8 @@ internal class ApriScaricato(private val pagine: () -> Pagine) : Azione {
     override val senzaRete = true
     override val soloSubito = true
 
+    override fun cosaSuccede(argomenti: JSONObject): String = "Apro il file scaricato numero ${argomenti.optString(QUALE)}"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val aperto = argomenti.optString(QUALE).toLongOrNull()?.let { withContext(Dispatchers.Main) { pagine().scarichi.apri(it) } } == true
         return if (aperto) EsitoAzione.Fatta("Aperto") else EsitoAzione.NonRiuscita(Scarichi.NON_SI_APRE)
