@@ -101,7 +101,9 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
         posto.chiaveTua, impostazioni.flusso(DETTE), servizi.bozza.contenuto,
     ) { adesso, ferme, chiaveTua, dette, bozza ->
         val delPosto = if (chiaveTua) null else diAdesso(adesso, ferme).find { it.chiave !in dette.split(',') }
-        listOfNotNull(adesso.notizia?.let(::diUnInvito), nellaBarra(bozza.allegati), delPosto)
+        // Al completo e sospeso dicono la stessa cosa tutte e due: se ne legge una, e letta quella lo è anche l'altra.
+        val uguale = delPosto?.takeIf { it.testo == adesso.notizia?.esito?.frase }
+        listOfNotNull(adesso.notizia?.let { diUnInvito(it, uguale) }, nellaBarra(bozza.allegati), delPosto.takeIf { uguale == null })
     }
 
     /** La prima non ancora letta è quella che si dice. */
