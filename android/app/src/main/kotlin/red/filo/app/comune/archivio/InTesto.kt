@@ -27,7 +27,9 @@ private fun Allegato.inJson() = when (this) {
     is Allegato.Immagine -> oggetto(
         "tipo" to "immagine", "indirizzo" to indirizzo, "mime" to tipo, "nome" to nome, "senzaPosizione" to senzaPosizione.takeIf { it }, "pezzi" to pezzi.takeIf { it > 1 },
     )
-    is Allegato.File -> oggetto("tipo" to "file", "indirizzo" to indirizzo, "nome" to nome, "mime" to tipo, "dimensione" to dimensione, "pagine" to pagine, "da" to da, "a" to a)
+    is Allegato.File -> oggetto(
+        "tipo" to "file", "indirizzo" to indirizzo, "nome" to nome, "mime" to tipo, "dimensione" to dimensione, "pagine" to pagine, "da" to da, "a" to a, "unaVolta" to unaVolta.takeIf { it },
+    )
 }
 
 private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("tipo")) {
