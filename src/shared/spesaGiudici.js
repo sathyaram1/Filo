@@ -29,6 +29,7 @@
   const REGOLE_CAMPO = Object.freeze({
     tetto: Object.freeze({ min: REGOLE.tetto.min, max: REGOLE.tetto.max, intero: false, etichetta: REGOLE.tetto.etichetta }),
     caratteri: Object.freeze({ min: REGOLE.caratteri.min, max: REGOLE.caratteri.max, intero: true, etichetta: REGOLE.caratteri.etichetta }),
+    settimana: Object.freeze({ min: REGOLE.settimana.min, max: REGOLE.settimana.max, intero: false, etichetta: REGOLE.settimana.etichetta }),
   });
 
   /** Le impostazioni come le legge il server: un campo assente o storto vale il numero di fabbrica. */
