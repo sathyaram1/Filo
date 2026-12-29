@@ -110,7 +110,7 @@ object Sonda {
 
     val TESTO = "(function(){ return document.body ? document.body.innerText.slice(0, ${TESTO_MASSIMO + 1}) : ''; })()"
 
-    /** Porta al [punto]. → «si» se c'è, «alto» se la pagina è cambiata e quelle parole non ci sono. */
+    /** Porta al [punto]. → «si» se c'è, «no» se per ora quelle parole non ci sono. */
     fun vaiA(punto: Punto): String = """
         (function(){ var f = ${js(punto.frase)};
           if (!f) { scrollTo(0, ${punto.y}); return Math.abs(scrollY - ${punto.y}) < 40 ? 'si' : 'no'; }
