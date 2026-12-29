@@ -2845,12 +2845,6 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const conFormati = !!(appPagina && typeof appPagina.applica === 'function' && parsed.formatta && parsed.formatta.length);
       let toccati = 0;
       if (conFormati) {
-<<<<<<< 2bdded46b1
-        try { toccati = appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
-        if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
-        // Un'app con strumenti suoi dice lei cosa non le è riuscito, tutto o in parte.
-        else if (typeof appPagina.nonFatto === 'function' && appPagina.nonFatto()) parsed.display = [toccati ? parsed.display : '', appPagina.nonFatto()].filter(Boolean).join('\n\n');
-=======
         try { toccati = await appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
         if (typeof toccati === 'string') { parsed.display = toccati; toccati = 0; } else if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
 >>>>>>> origin/main
