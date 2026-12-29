@@ -13,6 +13,7 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { USCITA_429 } from '../helpers/androidFinto.mjs';
 import { RIGENERABILI } from '../../scripts/pulisci-disco.mjs';
 import '../../src/shared/autonomia.js';
+import '../../src/shared/politicaModelli.js';
 import {
   PAUSA_MASSIMA_S, cartellaSdk, completaImpronte, improntaDelProgetto, leggiGradle, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaDopo, perche, proveAndroid, senzaTelefono,
 } from '../../scripts/lib/android.mjs';
