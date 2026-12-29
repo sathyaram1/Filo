@@ -177,21 +177,6 @@ class Registro(
         for (g in setOf(buco.da.giorno(), ora.giorno())) aggiornaGiorno(g.toString(), soloSeCe = buco.causa == Causa.SPENTO)
     }
 
-    /** Il permesso c'è già: chi chiama ha chiesto quello. */
-    suspend fun accendi() = inFila {
-        servizi.impostazioni.scrivi(Ascolto.ACCESO, true)
-        guardaDiNuovo()
-    }
-
-    suspend fun spegni() = inFila {
-        servizi.impostazioni.scrivi(Ascolto.ACCESO, false)
-        if (primo != 0L) {
-            if (ascolto.aperto() != null) chiudiBuco()
-            apriBuco(Causa.SPENTO, adesso())
-        }
-        agganciato = false
-    }
-
     fun staccato() = metti {
         if (!agganciato) return@metti
         agganciato = false
