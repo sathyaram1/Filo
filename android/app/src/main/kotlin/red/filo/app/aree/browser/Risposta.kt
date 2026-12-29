@@ -26,6 +26,9 @@ internal class Qui(val chiesto: String, val eventi: List<Evento> = emptyList(), 
     val risposta get() = eventi.lastOrNull { it.cosa is CosaNelFilo.Risposta }?.cosa as? CosaNelFilo.Risposta
 }
 
+/** Il nome con cui una pagina sta fra le cose allegate. */
+internal fun nomeIntero(titolo: String, di: String) = listOf(titolo.replace('\n', ' ').trim(), di).filter { it.isNotEmpty() }.distinct().joinToString(" · ")
+
 /** «Chiedi su questa pagina»: il suo testo parte solo da qui, solo con una domanda, e dopo un sì dove la pagina è delicata. */
 internal class SullaPagina(private val pagine: Pagine) {
     private val servizi = pagine.servizi
