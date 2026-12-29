@@ -46,7 +46,8 @@ enum class ModelloClaude(
         /** 10 $ ogni mille ricerche sul web. */
         const val UNA_RICERCA = 10_000L
 
-        fun di(id: String?): ModelloClaude? = entries.find { it.name == id || it.id == id }
+        /** Per nome, o come lo chiama Anthropic (`claude-opus-5-6`) o OpenRouter (`anthropic/claude-opus-5.6`). */
+        fun di(id: String?): ModelloClaude? = entries.find { it.name == id || it.id == id?.removePrefix("anthropic/")?.replace('.', '-') }
     }
 }
 
