@@ -80,7 +80,7 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     await nonRotta();
     log(`✓ Riavvio: prima del codice Filo non parte, dopo la casa è lei, coi dati di prima, e non si è rotta. Tutto il percorso: ${Math.round((Date.now() - inizio) / 1000)} s.`);
   } finally {
-    await adb(['shell', `locksettings clear --old ${PIN}`]);
+    await adb(['shell', `locksettings clear --old ${PIN}; svc wifi enable; svc data enable`]);
     await adb(['shell', 'settings delete global hide_error_dialogs']);
     await adb(['uninstall', PROVE]);
     await adb(['uninstall', PACCHETTO]);
