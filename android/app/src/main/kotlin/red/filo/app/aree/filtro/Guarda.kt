@@ -31,7 +31,7 @@ fun simula(righe: List<RigaNotifica>, verdetti: Map<Long, Verdetto>, stato: (Rig
     return righe.sortedWith(compareBy({ it.quando }, { it.id })).associate { riga ->
         val decisa = when (val s = stato(riga)) {
             is Stato.Passa -> Decisione(Esito.SUONA, s.perche)
-            is Stato.Muta -> Decisione(Esito.SENZA_SUONO, "hai detto che ${s.fonte.nome} non deve suonare")
+            is Stato.Muta -> Decisione(Esito.SENZA_SUONO, s.perche)
             is Stato.Giudica -> {
                 val v = verdetti[riga.id]
                 val fonte = fonteDaZittire(riga).chiave
