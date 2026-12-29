@@ -99,10 +99,10 @@ class Motore(
                 val ignote = synchronized(ferme) { sue.keys.filter { ferme.putIfAbsent(it, Copia(copie.messaggi(it), resta = true)) == null } }
                 acceso = adesso
                 guasto = null
+                // Spento, si dimenticano prima di farle suonare: un giudizio ancora in viaggio non lo fa una seconda volta.
+                val appese = if (adesso) emptySet() else synchronized(ferme) { ferme.filterValues { it.aspettano > 0 }.keys.toSet().also { ferme.clear(); pieno = false } }
                 // Spento, o ripartito dopo che Android l'ha chiuso: ciò che aspettava un giudizio non resta muto.
-                for ((impronta, aspettava) in sue) if (aspettava && (!adesso || impronta in ignote)) copie.suona(impronta)
-                // Un giudizio ancora in viaggio non la fa suonare una seconda volta.
-                if (!adesso) synchronized(ferme) { ferme.clear(); pieno = false }
+                for (impronta in appese + sue.filter { (chi, aspettava) -> aspettava && (!adesso || chi in ignote) }.keys) copie.suona(impronta)
             }
         }
         servizi.ambito.launch { raccogli(urgenti, tempi.raccolta) { gruppo -> servizi.ambito.launch { giudica(gruppo, urgente = true) } } }
