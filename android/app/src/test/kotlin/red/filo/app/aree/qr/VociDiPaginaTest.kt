@@ -63,7 +63,7 @@ class VociDiPaginaTest {
     }
 
     /** Il conto si scrive in sottofondo: si guarda la pagina finché ci sono tutte. */
-    private suspend fun misura(volte: String) = withTimeout(10_000) { voce("Fotocamera accesa oggi").valore.first { it.startsWith(volte) } }
+    private suspend fun misura(volte: String) = withTimeout(10_000) { voce("Fotocamera accesa oggi").valore.first { it.orEmpty().startsWith(volte) } }
 
     @Test
     fun `la misura dice volte, codici, secondi e batteria, e un trattino se il telefono non dice quanta ne ha`() = runBlocking {
