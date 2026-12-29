@@ -156,7 +156,7 @@ class Motore(
         servizi.ambito.launch {
             delay(tempi.attesa)
             // Non è arrivata nemmeno in archivio, o il giudizio è lento: suona, e finché non torna veloce suona tutto.
-            if (decidi(t, Esito.SUONA)) _fermo.value = LENTO
+            if (decidi(t, Esito.SUONA)) guasto = LENTO
         }
         togliIlRiepilogoVuoto(arrivo)
         return true
