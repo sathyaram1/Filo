@@ -41,7 +41,7 @@ class Registro(
     private val ultimaFermata: (Context) -> Fermata? = ::fermataDiAndroid,
     /** Da quando il telefono è acceso. */
     private val acceso: () -> Long = { System.currentTimeMillis() - SystemClock.elapsedRealtime() },
-) {
+) : RegistroDelleNotifiche {
     private val contesto = servizi.contesto
     private val notifiche by lazy { servizi.archivio.notifiche() }
     private val ascolto by lazy { servizi.archivio.ascolto() }
