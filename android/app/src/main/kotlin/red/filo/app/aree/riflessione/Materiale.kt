@@ -34,8 +34,31 @@ internal class Lavoro(
     val correzioni: Map<String, Correzione> = emptyMap(),
 )
 
-/** [persone]: i codici delle persone aperte dopo questa ricerca, le sole a cui può portare. */
-internal class Cercata(val frase: String, val persone: Set<String>)
+/** [porta]: i codici a cui può portare: ogni app, e di tutto il resto solo ciò che si è aperto dopo questa ricerca. */
+internal class Cercata(val frase: String, val porta: Set<String>)
+
+/** Cosa si è aperto subito dopo una ricerca: dai risultati, chiedendolo a Filo, o a mano sul telefono. */
+private class Aperte(voci: List<VoceDiRicerca>, app: List<VoceDiRicerca>, ricerca: List<RigaScelta>, azioni: List<RigaScelta>, private val uso: List<RigaUso>) {
+    private val perCosa = voci.filter { it.tipo != TipoDiVoce.FILO }.flatMap { v ->
+        listOfNotNull(v.id to v, (RigaScelta.persona(v.chiave) to v).takeIf { v.tipo == TipoDiVoce.PERSONA }, (RigaScelta.app(v.chiave) to v).takeIf { v in app })
+    }.toMap()
+    private val perUso = app.associateBy { (it.apri as Apertura.App).chiaveUso }
+    private val scelte = listOf(ricerca.aperte(), azioni.aperte().filter { it.cosa in perCosa })
+
+    /** Quelle da cui si è tornati indietro: anche l'uso del telefono le ha viste aprirsi. */
+    private val perSbaglio = (ricerca + azioni).filter { it.scelta == Gesto.APERTA } - scelte.flatten().toSet()
+
+    fun subito(dopo: RigaScelta): List<VoceDiRicerca> {
+        val poi = dopo.quando..dopo.quando + SUBITO_DOPO
+        val sbagliate = perSbaglio.filter { it.quando in poi }.mapNotNull { perCosa[it.cosa] }
+        val usata = uso.firstOrNull { it.quando in poi && perUso[it.pacchetto] !in sbagliate }?.let { perUso[it.pacchetto] }
+        return scelte.mapNotNull { quali -> quali.firstOrNull { it.quando in poi }?.let { perCosa[it.cosa] } } + listOfNotNull(usata)
+    }
+
+    private companion object {
+        const val SUBITO_DOPO = 3 * 60_000L
+    }
+}
 
 internal class Materiale(private val servizi: Servizi, private val adesso: () -> Long) {
     /** Il prossimo pezzo di [argomento], o nullo se non resta niente. */
