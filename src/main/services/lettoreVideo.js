@@ -525,16 +525,20 @@ function comanda(a, comando) {
     try { a.wc.send('filo:broadcast', { type: globalThis.SN_MSG.MSG.LETTORE_VIDEO_COMANDO, id, comando }); } catch (_) { inAttesa.get(id)?.fine({ ok: false, frase: 'La scheda del video è chiusa.' }); }
   });
 }
-const comandoInCorso = (wc) => [...inAttesa.values()].some((x) => x.wc === wc);
-// «Salva una copia» chiesto in chat su un video del web: il gesto è di là, e vale una volta sola e per quel video.
+// Ciò che il lettore chiede per conto di un comando della chat: il gesto è di là, e vale per quella cosa sola, una volta.
+const COMANDO_DI = { foto: 'fotogramma', esce: 'salva_pezzo', copia: 'salva_copia', condividi: 'condividi' };
+function chiestoInChat(wc, op) {
+  const cosa = Object.hasOwn(COMANDO_DI, op) ? COMANDO_DI[op] : '';
+  const x = cosa && [...inAttesa.values()].find((y) => y.wc === wc && y.cosa === cosa && !y.speso);
+  if (!x) return false;
+  x.speso = true;
+  return true;
+}
+// «Salva una copia» di un video del web passa dagli scaricamenti della pagina: vale per l'indirizzo di quel video.
 function copiaChiestaInChat(sender, indirizzo) {
   const a = sender && sender.wc ? aperti.get(sender.wc) : null;
   if (!a || (sender.frame && sender.wc.mainFrame && sender.frame !== sender.wc.mainFrame)) return false;
-  const senzaAncora = (u) => String(u || '').split('#')[0];
-  const x = [...inAttesa.values()].find((y) => y.wc === sender.wc && y.cosa === 'salva_copia' && !y.scaricata);
-  if (!x || senzaAncora(indirizzo) !== senzaAncora(a.url)) return false;
-  x.scaricata = true;
-  return true;
+  return senzaPunto(indirizzo) === senzaPunto(a.url) && chiestoInChat(sender.wc, 'copia');
 }
 function esito(wc, msg) {
   const x = inAttesa.get(Number(msg.id));
