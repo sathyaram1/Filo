@@ -267,7 +267,7 @@ private fun guastoDi(risposta: Response, delPosto: Boolean): Arrivo.Guasto {
 
 private fun guastoDi(codice: Int, errore: JSONObject?, delPosto: Boolean): Arrivo.Guasto = if (delPosto) guastoDelPosto(codice, errore) else guastoDiAnthropic(codice, errore)
 
-/** Le parole sono quelle che riconosce il PC (`src/main/services/gestoreCrediti.js`): lì il limite di una chiave non ha un codice suo. */
+/** Le parole sono quelle che riconosce il PC (`src/main/services/providers/openrouter.js`): lì il limite di una chiave non ha un codice suo. */
 private fun guastoDelPosto(codice: Int, errore: JSONObject?): Arrivo.Guasto {
     val testo = errore?.optString("message").orEmpty()
     // In mezzo a una risposta il numero non sta nell'intestazione, ma nell'errore.
