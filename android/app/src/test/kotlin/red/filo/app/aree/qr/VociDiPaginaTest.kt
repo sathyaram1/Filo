@@ -69,7 +69,7 @@ class VociDiPaginaTest {
         val codici = Qr.di(servizi).codici
         assertEquals("Mai", valore("Fotocamera accesa oggi"))
         codici.conta(true, 1_400)
-        assertEquals("1 volta, 1 con un QR, 1 s, batteria –", valore("Fotocamera accesa oggi"))
+        assertEquals("1 volta, 1 con un QR, 1 s, batteria –", misura("1 volta"))
         repeat(30) { codici.conta(false, 2_000) }
         // Mezza carica di una batteria da 5.000 mAh: intera sono 69.300 joule, e 61,4 secondi a un watt ne prendono 61,4.
         batteria.setIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER, 2_500_000)
