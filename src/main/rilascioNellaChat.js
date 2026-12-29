@@ -95,6 +95,8 @@ let lotti = 0;
 // Dalla fila delle schede o dalla barra laterale. File senza neanche un'immagine: l'utente li vuole aperti (#3494), con le
 // regole di «Apri con». Torna se qualcosa è arrivato.
 async function consegna(win, voci) {
+  const fogli = await soloFogli(voci);
+  if (fogli && await require('./services/fogli').apriInSchede(fogli, win)) return true;
   const lista = Array.isArray(voci) ? voci : [];
   const file = lista.map((v) => (v && typeof v.percorso === 'string' && path.isAbsolute(v.percorso) ? v.percorso : '')).filter(Boolean);
   if (file.length && !inArrivo(lista, { casa: false })) {
