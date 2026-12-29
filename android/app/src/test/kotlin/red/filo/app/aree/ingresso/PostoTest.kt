@@ -260,7 +260,7 @@ class PostoTest {
         apri()
         dentro()
         ora += 2 * 3_600_000L
-        ricontrolla()
+        aspetta("che lo sappia") { ricontrolla(); posto.stato.value.let { it is StatoDelPosto.Dentro && it.leggera } }
         assertEquals("Risposte più semplici fino alle 18:00", riga().single().testo)
     }
 
