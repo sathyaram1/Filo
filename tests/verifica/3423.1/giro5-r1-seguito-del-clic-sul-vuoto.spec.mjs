@@ -36,6 +36,11 @@ function dueGesti(app, { dopo, tieni, poi, come = 'left' }) {
       for (let i = 0; i * 33 < t; i++) { wc.sendInputEvent({ type: 'keyDown', keyCode: 'Return', modifiers: i ? ['isAutoRepeat'] : [] }); await pausa(33); }
       wc.sendInputEvent({ type: 'keyUp', keyCode: 'Return' });
     };
+    const dito = async (t) => {
+      if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
+      wc.debugger.sendCommand('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 80, y: 80 }] }).catch(() => {}); await pausa(t);
+      wc.debugger.sendCommand('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {});
+    };
     const arrivo = new Promise((r) => wc.once('did-navigate', r));
     await clic(15);
     await arrivo;
