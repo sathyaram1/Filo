@@ -98,9 +98,10 @@ internal class Cassetto(contesto: Context) {
         elenco.edit { putString("a_voce", _aVoce.value.joinToString(" ")) }
     }
 
+    /** Una chiave incollata nella barra per sbaglio non deve restare in chiaro nel file. */
     private fun inJson(d: Detta) = JSONObject().put("id", d.id).put("quando", d.quando).put("campioni", d.campioni).put("parte", d.parte)
-        .put("prima", d.prima).put("dopo", d.dopo).put("allegati", allegatiInTesto(d.allegati))
-        .putOpt("testo", d.testo).putOpt("causa", d.causa?.name).putOpt("evento", d.evento)
+        .put("prima", senzaChiavi(d.prima)).put("dopo", senzaChiavi(d.dopo)).put("allegati", allegatiInTesto(senzaChiavi(d.allegati)))
+        .putOpt("testo", d.testo?.let(::senzaChiavi)).putOpt("causa", d.causa?.name).putOpt("evento", d.evento)
 
     private fun daJson(o: JSONObject) = Detta(
         o.getString("id"), o.getLong("quando"), o.getInt("campioni"), o.getBoolean("parte"), o.getString("prima"), o.getString("dopo"),
