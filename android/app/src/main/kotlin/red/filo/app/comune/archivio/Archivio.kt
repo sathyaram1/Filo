@@ -86,7 +86,7 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("CREATE INDEX IF NOT EXISTS index_imparate_notte ON imparate (notte)")
                 execSQL("CREATE TABLE IF NOT EXISTS rilette (argomento TEXT NOT NULL, cosa TEXT NOT NULL, fino INTEGER NOT NULL, PRIMARY KEY(argomento, cosa))")
                 execSQL(
-                    "CREATE TABLE IF NOT EXISTS notti (giorno TEXT NOT NULL, da INTEGER NOT NULL, a INTEGER NOT NULL, evento INTEGER, finita INTEGER NOT NULL, " +
+                    "CREATE TABLE IF NOT EXISTS notti (giorno TEXT NOT NULL, da INTEGER NOT NULL, evento INTEGER, finita INTEGER NOT NULL, " +
                         "ricerche INTEGER NOT NULL, app INTEGER NOT NULL, correzioni INTEGER NOT NULL, PRIMARY KEY(giorno))",
                 )
             },
