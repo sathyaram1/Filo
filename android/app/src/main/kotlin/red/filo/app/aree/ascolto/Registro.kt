@@ -300,7 +300,7 @@ class Registro(
         viste[a.chiave] = vista(a)
         if (prima != null && !altra) {
             riscrivi(prima, nuova)
-            return emptyList()
+            return null
         }
         // Quella di prima non c'è più, e nessuno l'ha aperta o tolta: ne ha preso il posto questa.
         if (prima != null && prima.fine == null) notifiche.aggiorna(prima.copy(fine = if (prima.apertaIl != null) Fine.APERTA else Fine.NON_SI_SA))
