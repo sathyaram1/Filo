@@ -224,6 +224,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     private fun riparti(indirizzo: String?) {
         indirizzo?.let { sito = ospiteDi(it) }
         aggiornaIlBlocco()
+        _vista.value?.scordaIlTocco()
         _come.update { c ->
             val dove = indirizzo ?: c.indirizzo
             // Il titolo di un altro sito, letto mentre questo carica, ingannerebbe.
