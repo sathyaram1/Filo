@@ -41,8 +41,8 @@ interface FiltroDelleNotifiche {
     /** Le impronte di quelle che nella tendina ci sono ancora, al posto delle originali. */
     fun nellaTendina(): Set<String>
 
-    /** L'utente ha detto se doveva suonare: [riga] è com'è adesso. */
-    suspend fun giudicata(riga: RigaNotifica)
+    /** L'utente ha detto se doveva suonare: [riga] è com'è adesso. → la riga del filo che dice cosa ne ha capito, se cambia qualcosa. */
+    suspend fun giudicata(riga: RigaNotifica): Evento?
 
     /** Le voci in più nel menu di una notifica. [detto]: la riga del filo che dice cosa Filo ha capito, con «Annulla». */
     fun voci(riga: RigaNotifica, detto: (Evento) -> Unit): List<VoceDiMenu>
