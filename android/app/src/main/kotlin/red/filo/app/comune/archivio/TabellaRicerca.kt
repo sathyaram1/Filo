@@ -46,7 +46,7 @@ interface TabellaRicerca {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun metti(voci: List<RigaRicerca>)
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun mettiParole(parole: List<RigaParola>)
 
     @Query("DELETE FROM voci_di_ricerca WHERE fonte = :fonte")
