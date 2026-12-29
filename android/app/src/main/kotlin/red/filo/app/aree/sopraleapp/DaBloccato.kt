@@ -115,7 +115,8 @@ internal fun BarraDaBloccato(stato: DaBloccato, chiudi: () -> Unit, sblocca: () 
     val scritto by stato.bozza.contenuto.collectAsState()
     BackHandler(onBack = chiudi)
     // Ciò che si è copiato è un dato come gli altri: chi passa non lo incolla qui per leggerlo.
-    CompositionLocalProvider(LocalClipboard provides remember { NienteDaIncollare(it) }, LocalTextToolbar provides NessunMenu) {
+    val appunti = LocalClipboard.current
+    CompositionLocalProvider(LocalClipboard provides remember(appunti) { NienteDaIncollare(appunti) },LocalTextToolbar provides NessunMenu) {
         InBasso(chiudi, barra = { modifier -> Barra(stato.bozza, stato::manda, modifier) }) {
             stato.fatta?.let { fatta ->
                 BasicText(
