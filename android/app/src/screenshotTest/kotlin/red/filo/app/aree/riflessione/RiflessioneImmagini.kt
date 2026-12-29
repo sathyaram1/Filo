@@ -16,7 +16,6 @@ import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.componenti.RigaDiTesto
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.finti.ServiziFinti
