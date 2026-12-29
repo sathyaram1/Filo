@@ -36,7 +36,13 @@ class IlFiloSulTelefonoTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
-    private fun aspetta(testo: String) = schermo.waitUntil("si vede «$testo»", 10_000) { schermo.onAllNodes(hasText(testo)).fetchSemanticsNodes().isNotEmpty() }
+    private fun aspetta(testo: String) = try {
+        schermo.waitUntil("si vede «$testo»", 10_000) { schermo.onAllNodes(hasText(testo)).fetchSemanticsNodes().isNotEmpty() }
+    } catch (e: Throwable) {
+        val c = schermo.activity.servizi
+        val nodi = schermo.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("tutti") { true }).fetchSemanticsNodes()
+        throw AssertionError("DIAGNOSI tocco=${schermo.activity.window.decorView.isInTouchMode} pila=${c.navigazione.pila.value} bozza=${c.bozza.contenuto.value} nodi=${nodi.map { it.config.toString().take(160) }}", e)
+    }
 
     @Test
     fun ilDitoInGiùApreIlFiloIndietroLoChiudeELaNotificaCiRiporta() {
