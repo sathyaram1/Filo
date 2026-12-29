@@ -101,7 +101,8 @@ fun QuestaSettimana() = Foglio {
         Settimana(dentro, 0.62)
         Settimana(dentro)
         Settimana(dentro, 0.4, letto = Adesso - 26 * 3_600_000L)
-        Settimana(StatoDelPosto.Dentro(leggera = true, riparte = Lunedi), 0.92, sotto = restaPoco(Lunedi, Adesso))
+        Settimana(RestaPoco, 0.92, sotto = RestaPoco.piuSemplici(Adesso))
+        Settimana(Frenata, 0.1, sotto = Frenata.piuSemplici(Adesso))
         Settimana(StatoDelPosto.Finito(Lunedi))
     }
 }
