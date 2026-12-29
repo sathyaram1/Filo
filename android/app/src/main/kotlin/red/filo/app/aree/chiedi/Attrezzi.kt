@@ -77,48 +77,6 @@ internal fun attrezziVeri(servizi: Servizi): Attrezzi {
     )
 }
 
-private fun reteVera(contesto: Context): Flow<Unit> = callbackFlow {
-    val reti = contesto.getSystemService(ConnectivityManager::class.java)
-    val ascolto = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) { trySend(Unit) }
-    }
-    val buone = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED).build()
-    reti.registerNetworkCallback(buone, ascolto)
-    awaitClose { reti.unregisterNetworkCallback(ascolto) }
-}.conflate()
-
-private fun davanti(app: Application): StateFlow<Boolean> {
-    val aperte = MutableStateFlow(0)
-    val davanti = MutableStateFlow(false)
-    fun conta(quante: Int) {
-        aperte.update { it + quante }
-        davanti.value = aperte.value > 0
-    }
-    app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-        override fun onActivityStarted(activity: Activity) = conta(1)
-        override fun onActivityStopped(activity: Activity) = conta(-1)
-        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-        override fun onActivityResumed(activity: Activity) {}
-        override fun onActivityPaused(activity: Activity) {}
-        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-        override fun onActivityDestroyed(activity: Activity) {}
-    })
-    return davanti
-}
-
-private class TelefonoVero(private val contesto: Context) : Telefono {
-    override suspend fun copiato(): String? = withContext(Dispatchers.Main) {
-        contesto.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(contesto)?.toString()
-    }
-
-    override fun apriPagina(indirizzo: String) {
-        // Senza un browser Android risponde con un errore: la pagina non si apre, e Filo resta aperto.
-        runCatching { contesto.startActivity(Intent(Intent.ACTION_VIEW, indirizzo.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    }
-
-    override suspend fun dici(testo: String) = withContext(Dispatchers.Main) { Toast.makeText(contesto, testo, Toast.LENGTH_LONG).show() }
-}
-
 internal class AvvisiDelTelefono(private val servizi: Servizi) : Avvisi {
     private val contesto = servizi.contesto
 
