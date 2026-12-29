@@ -48,7 +48,7 @@ internal fun PaginaSalva(contenuto: Contenuto?, stato: Salvataggio, scegli: () -
             spiega("Il resto di Filo", "Le domande e le risposte del filo, le parole che Filo ha imparato, le tue scelte, quali app usi e quando, quanto hai speso, le impostazioni che hai cambiato."),
         )
         Riga("Chi ha il file può leggerlo", "Anche i messaggi che ti hanno scritto", spiega("Chi ha il file può leggerlo", "Il file non ha una password. Così lo apri anche sul computer, e una password dimenticata non ti fa perdere la copia."))
-        Riga("La chiave non c'è", "Tienila da parte: su un telefono nuovo va incollata di nuovo")
+        if (chiaveTua) Riga("La tua chiave non c'è", "Tienila da parte: su un telefono nuovo va incollata di nuovo")
         Riga("Circa ${contenuto?.let { misura(it.byte) } ?: NON_SI_SA}")
     },
     azione = {
