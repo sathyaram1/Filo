@@ -127,8 +127,9 @@ internal class Chiamata(
     }
 }
 
-/** Quello che corrisponde a [nome], che può essere stato scelto quando rispondeva la chiave dell'utente. */
-internal fun List<ModelloDelPosto>.scelto(nome: String?): ModelloDelPosto? = find { it.id == nome } ?: ModelloClaude.di(nome)?.let { claude -> find { ModelloClaude.di(it.id) == claude } }
+/** [nome] può essere stato scelto quando rispondeva la chiave dell'utente, o l'owner può averlo tolto dopo. */
+internal fun Regia.scelto(nome: String?): ModelloDelPosto =
+    modelli.find { it.id == nome } ?: ModelloClaude.di(nome)?.let { claude -> modelli.find { ModelloClaude.di(it.id) == claude } } ?: predefinito
 
 /** Il corpo di una richiesta. L'ordine conta: ciò che non cambia sta davanti, e la memoria di Anthropic lo fa pagare un decimo. */
 internal fun corpo(strada: Strada, istruzioni: String, strumenti: List<JSONObject>, messaggi: List<JSONObject>, sforzo: String = strada.sforzo): JSONObject = JSONObject()
