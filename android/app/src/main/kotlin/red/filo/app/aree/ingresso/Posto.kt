@@ -211,8 +211,8 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
             riguarda()
             if (daRileggere || forza || ora - _ricordo.value.letto > CINQUE_MINUTI) leggiLaSettimana()
         }
-        if (attrezzi.adesso() - regiaLetta > MEZZ_ORA) leggiLaRegia()
         segnalazioni.manda()
+        return tocca
     }
 
     /** Chiede il posto, con gli inviti che ci sono. → com'è andata con quelli. */
