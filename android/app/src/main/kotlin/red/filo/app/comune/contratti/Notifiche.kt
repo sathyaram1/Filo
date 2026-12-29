@@ -48,6 +48,9 @@ interface FiltroDelleNotifiche {
     fun voci(riga: RigaNotifica, detto: (Evento) -> Unit): List<VoceDiMenu>
 }
 
+/** L'esito come si legge accanto a una notifica. */
+val Esito.parola get() = when (this) { Esito.SUONA -> "suonata"; Esito.SENZA_SUONO -> "senza suono"; Esito.DA_PARTE -> "da parte" }
+
 /** Cosa ha deciso chi filtra. [perche]: per chi ha perso qualcosa. [frase]: com'è in breve, per la pagina di ciò che aspetta. */
 data class Decisione(val esito: Esito, val perche: String? = null, val aspetta: Boolean? = null, val frase: String? = null)
 
