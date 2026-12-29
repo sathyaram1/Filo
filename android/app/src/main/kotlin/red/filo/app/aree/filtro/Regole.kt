@@ -47,7 +47,7 @@ sealed interface Stato {
     val trattiene get() = this is Muta || this is Giudica && (zittita || condizione != null)
 }
 
-const val PERCHE_COPERTA = "Banche, salute e codici suonano sempre, e il testo resta sul telefono"
+const val PERCHE_COPERTA = "banche, salute e codici suonano sempre, e il testo resta sul telefono"
 
 class Regole(private val fonti: List<RigaFonte>) {
     fun stato(riga: RigaNotifica, adesso: Long): Stato {
