@@ -40,6 +40,8 @@ for (const [nome, metodo] of [['e l\'indirizzo la dice', 'get'], ['e l\'indirizz
       const page = await openTab(sito.url);
       await page.fill('#q', 'mal di testa');
       await page.press('#q', 'Enter');
+      await page.waitForSelector('#b');
+      await inVista(app, page.url());
       await page.click('#b');
       expect(await laDomanda(app)).toContain('Titolo della pagina: … - Cerca');
     } finally { await sito.chiudi(); }
