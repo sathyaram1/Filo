@@ -67,6 +67,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     private fun daUnaRicerca(arrivo: Arrivo) = when (arrivo) {
         is Arrivo.Fonte -> if (arrivo.indirizzo !in dati.fonti) dati = dati.copy(fonti = dati.fonti + arrivo.indirizzo) else Unit
         is Arrivo.Guasto -> guastoCercando = arrivo.causa
+        is Arrivo.Fuori -> fuori = arrivo.chi
         else -> Unit
     }
 
