@@ -126,7 +126,7 @@ class RegoleTest {
         }
         server.close()
         // La settimana dopo, senza rete.
-        Blocco(file, liste = listOf(indirizzo), adesso = { System.currentTimeMillis() + 40 * 24 * 3_600_000L }).run { prepara(); assertTrue(ferma("traccia.net", "giornale.it")) }
+        Blocco(file, liste = liste, adesso = { System.currentTimeMillis() + 40 * 24 * 3_600_000L }).run { prepara(); assertTrue(ferma("traccia.net", "giornale.it")) }
     }
 
     @Test
