@@ -120,7 +120,7 @@ private fun Riga(
             ),
             cosa = CosaTrascinabile(frase, Allegato.Testo(frase)),
         ),
-        alAnnulla = ::cambia,
+        alAnnulla = cambia,
         alTocco = alTocco,
     )
 }
