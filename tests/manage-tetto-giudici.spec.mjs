@@ -182,11 +182,12 @@ test('il budget della settimana: speso e previsto accanto, il colore sopra il bu
   await blocco.screenshot({ path: 'tests/.shots/3435-budget-sopra-scuro.png' });
 
   await page.locator('#mgModelBudgetBlock .mg-auto-field-label').click({ button: 'right' });
-  const menu = page.locator('.sn-menu');
-  await expect(menu).toContainText('giudice 2: 4,60 $\ngiudice 1: 1,80 $');
-  await expect(menu).not.toContainText('menu di filo.red');
-  await page.screenshot({ path: 'tests/.shots/3435-budget-destro.png' });
-  await menu.locator('[aria-label*="Torna a 20"]').click();
+  const menu = menuDi(page);
+  await expect(menu.principale).toContainText('giudice 2: 4,60 $');
+  await expect(menu.principale).toContainText('giudice 1: 1,80 $');
+  await expect(menu.principale).not.toContainText('menu di filo.red');
+  await menu.principale.screenshot({ path: 'tests/.shots/3435-budget-destro.png' });
+  await menu.scegli('Torna a 20');
   await expect(page.locator('#mgModelBudget')).toHaveValue('20');
   await expect(previsto).not.toHaveClass(/is-sopra/);
   expect((await sulServer(app)).modelsWeeklyBudgetUsd).toBe(20);
