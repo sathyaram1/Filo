@@ -105,7 +105,9 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
 }
 
 private fun Causa.perGliAltri() = when (this) {
-    Causa.RETE -> ErroreModello.RETE
+    Causa.RETE, Causa.COLLEGAMENTO -> ErroreModello.RETE
+    Causa.LISTA, Causa.SOSPESO -> ErroreModello.POSTO
+    Causa.LIMITE -> ErroreModello.LIMITE
     Causa.CHIAVE -> ErroreModello.CHIAVE
     Causa.CREDITI -> ErroreModello.CREDITI
     Causa.TETTO -> ErroreModello.TETTO
