@@ -415,10 +415,30 @@ internal fun componi(prima: String, detto: String, dopo: String): String {
     return prima + spazio + detto + altro + dopo
 }
 
-private val ESITAZIONI = Regex("""(?<![\p{L}\p{N}])(?:e+h+m+|u+h+m+|m+h+m*|e+m{2,}|h+m{2,})(?![\p{L}\p{N}])[,.…]*\s*""", RegexOption.IGNORE_CASE)
+/** Come sul PC (`dettaturaPulita.js`), più «mmh». «eh», «em» e «mm» no: sono anche parole. */
+private val ESITAZIONE = Regex("e+h+m+h*|e+m{2,}h*|e+m+h+|e+h{2,}|ee+h+|u+h+m*h*|u+m{2,}h*|m{3,}h*|h+m+|erm+|euh+|ä+h+m*|m+h+m*", RegexOption.IGNORE_CASE)
+
+/** «um» in portoghese vuol dire «uno». */
+private val UM = Regex("u+m+", RegexOption.IGNORE_CASE)
+private val PAROLA = Regex("""([«"'(]*)(.*?)([.,;:!?…»"')]*)""", RegexOption.DOT_MATCHES_ALL)
 
 /** Senza gli «ehm», che farebbero mancare a «timer dieci minuti» la strada senza modello. Una frase di soli segni non ha parole. */
 internal fun pulisci(testo: String): String {
-    val pulito = ESITAZIONI.replace(testo, "").replace(Regex("[ \\t]+"), " ").trim().trimStart(',', '.', '…', ' ')
-    return if (pulito.none(Char::isLetterOrDigit)) "" else pulito
+    val parole = testo.trim().split(Regex("\\s+"))
+    val restano = mutableListOf<String>()
+    for (parola in parole) {
+        val (_, detta, segni) = PAROLA.matchEntire(parola)!!.destructured
+        if (!ESITAZIONE.matches(detta) && (Locale.getDefault().language == "pt" || !UM.matches(detta))) { restano += parola; continue }
+        // Il punto che chiudeva la frase resta: senza, le due frasi attorno diventerebbero una.
+        val chiude = segni.filterNot { it in ",;:" }
+        val prima = restano.lastOrNull() ?: continue
+        if (chiude.isNotEmpty() && prima.last() !in ".!?…") restano[restano.lastIndex] = prima.trimEnd(',', ';', ':') + chiude
+    }
+    val pulito = restano.joinToString(" ").trimStart(' ', ',', ';', ':', '.', '…')
+    return when {
+        pulito.none(Char::isLetterOrDigit) -> ""
+        // «Ehm, ciao»: la maiuscola d'inizio la dava la frase.
+        restano.size < parole.size && parole.first().firstOrNull(Char::isLetter)?.isUpperCase() == true -> pulito.replaceFirstChar { it.uppercase() }
+        else -> pulito
+    }
 }
