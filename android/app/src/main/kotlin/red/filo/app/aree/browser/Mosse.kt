@@ -130,7 +130,8 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
         if (testo.length > FRASE_CHE_SI_CERCA) return emptyList()
         val dove = indirizzoScritto(testo)
         val cerca = qui != null && dove == null && !sembraUnaDomanda(testo)
-        val inIncognito = VoceDiMenu("Cerca in incognito") { pagine.apri(cercaSulWeb(testo), incognito = true) }.takeIf { pagine.incognitoSiPuo && qui?.incognito != true }
+        // La frase non deve restare nella barra di tutti: lì sarebbe la traccia che l'incognito non lascia.
+        val inIncognito = VoceDiMenu("Cerca in incognito") { servizi.bozza.prendiTutto(); pagine.apri(cercaSulWeb(testo), incognito = true) }.takeIf { pagine.incognitoSiPuo && qui?.incognito != true }
         val scritto = normalizza(testo)
         fun loDice(voce: String) = scritto.length >= 3 && normalizza(voce).let { v -> v.startsWith(scritto) || v.split(' ').any { it.startsWith(scritto) } }
         // «Avanti» scritto per intero è quello, e non una ricerca.
