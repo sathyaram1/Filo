@@ -19,6 +19,9 @@ L'allarme di quel rosso nasce senza priorità fissata: la classe gliela dai tu, 
 
 Uno strumento rotto che rallenta più sessioni va a priorità 3; gli altri difetti segnalati restano a zero o uno.
 
+Al primo risveglio di ogni lunedì rivedi i modelli: `modelli novita` dice cosa è uscito e come si fa. Il recap porta la
+spesa della settimana contro il budget e una riga per ogni cambio.
+
 Davanti a un guasto vale CLAUDE.md § Iniziativa. Il criterio dell'owner: questo meccanismo rende Filo migliore o peggiore
 fra un mese, nel caso mediano? Un controllo che rallenta tutti per trovare un errore visibile comunque si toglie.
 
