@@ -391,8 +391,9 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
     /** Nella barra, nel filo, in una frase che aspetta, o fra ciò che un'area qualunque ha messo da parte. */
     private suspend fun serve(chi: String): Boolean {
         val nome = copia(chi).name
+        fun CosaNelFilo.loRimanda() = (this as CosaNelFilo.Domanda).allegati.any { it.chi == chi && !(it is Allegato.File && it.unaVolta) }
         return (bozza.contenuto.value.allegati + bozza.tolti.value).any { it.chi == chi } || qualcunoRicorda(nome) ||
-            servizi.filo.conArgomento(chi).isNotEmpty() || servizi.archivio.frasi().quanteCon(nome) > 0
+            servizi.filo.conArgomento(chi).any { it.cosa.loRimanda() } || servizi.archivio.frasi().quanteCon(nome) > 0
     }
 
     /**
