@@ -3,7 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
 
-async function sito(intanto) {
+async function sito(intanto, finisce = 9000) {
   const s = { ricevuti: 0, aperte: 0 };
   const server = createServer((req, res) => {
     if (req.url.startsWith('/clic')) { s.ricevuti++; res.end('ok'); return; }
