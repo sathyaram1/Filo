@@ -4,6 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { apriFiloSenzaPlaywright } from './helpers/filoSenzaPlaywright.mjs';
+import { vistaAvviso, copertura } from './helpers/avvisoSito.mjs';
 import { createServer } from 'node:http';
 
 const ALTRO = 'altro-sito.test';
