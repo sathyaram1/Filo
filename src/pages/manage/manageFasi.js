@@ -508,6 +508,7 @@
       if (!r || r.ok === false) return { ok: false, errore: String((r && r.error) || 'il server non ha risposto').replace(/\.\s*$/, '') };
       giudiciLetto = r.letto === false ? Object.assign({}, giudiciLetto, r) : r;
       mostraSpesaGiudici();
+      mostraBudget();
       return { ok: true, valore: r[chiave] };
     }
 
