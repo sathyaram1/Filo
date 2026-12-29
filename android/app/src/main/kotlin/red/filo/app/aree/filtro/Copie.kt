@@ -68,16 +68,16 @@ class Copie(private val contesto: Context) {
     fun lasciaMuta(impronta: String) = cambia(impronta, MUTO)
 
     /**
-     * Adesso suona. Android scarta in silenzio gli aggiornamenti troppo fitti: si guarda se è arrivata, e si riprova. → falso
-     * se nella tendina non c'è più.
+     * Adesso suona. Android scarta in silenzio gli aggiornamenti troppo fitti, e una appena messa può non esserci ancora: si
+     * guarda se è arrivata, e si riprova finché [serve].
      */
-    suspend fun suona(impronta: String): Boolean {
+    suspend fun suona(impronta: String, serve: () -> Boolean = { true }) {
         repeat(TENTATIVI) {
-            if (!cambia(impronta, SUONA)) return false
+            if (!serve()) return
+            val cera = cambia(impronta, SUONA)
             delay(FRA_DUE)
-            if (sua(impronta)?.notification?.channelId != MUTO) return true
+            if (cera && sua(impronta)?.notification?.channelId != MUTO) return
         }
-        return true
     }
 
     fun togli(impronta: String) = avvisi.cancel(tag(impronta), ID)
