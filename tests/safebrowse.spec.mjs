@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { vistaAvviso, copertura, scriviDallaTastiera, COPERTA } from './helpers/avvisoSito.mjs';
 import { serviSiti, chiudiLaRete } from './helpers/reteChiusa.mjs';
+import { inVista } from './helpers/schedeGiudicate.mjs';
 
 test('pagina Sicurezza: controlli personali accesi di serie e persistenti; nessun campo per la chiave, che arriva col programma', async ({ openTab }) => {
   const page = await openTab('filo://security/');
