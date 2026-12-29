@@ -889,8 +889,7 @@ async function setJudgeBudget(patch, idToken) {
     // Scritto ma non riletto: tornano i soli campi scritti, gli altri restano ignoti.
     const scritto = SG.leggiImpostazioni(esito.valori);
     const out = { spesa: null, oraMs: adesso(), letto: false };
-    if (SG.CAMPI.tetto in esito.valori) out.tettoUsd = scritto.tettoUsd;
-    if (SG.CAMPI.caratteri in esito.valori) out.maxCaratteri = scritto.maxCaratteri;
+    for (const [tipo, chiave] of Object.entries(SG.CHIAVI)) if (SG.CAMPI[tipo] in esito.valori) out[chiave] = scritto[chiave];
     return out;
   }
 }

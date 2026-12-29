@@ -12,6 +12,7 @@ function periodo(x) {
   return {
     chiamate: numero(p.chiamate),
     spesa: typeof spesa === 'number' && Number.isFinite(spesa) && spesa >= 0 ? spesa : null,
+    chiave: oNulla(p.chiave),
     senzaCosto: numero(p.senzaCosto),
   };
 }
@@ -21,6 +22,7 @@ function righeSpesa(righe) {
   return (Array.isArray(righe) ? righe : []).filter((r) => r && NOME_SLOT_RE.test(String(r.slot))).map((r) => ({
     slot: String(r.slot),
     nome: String(r.nome || r.slot).slice(0, 80),
+    ...(r.suaChiave === true ? { suaChiave: true } : {}),
     ieri: periodo(r.ieri),
     settimana: periodo(r.settimana),
     prima: periodo(r.prima),
@@ -28,4 +30,16 @@ function righeSpesa(righe) {
   }));
 }
 
-module.exports = { righeSpesa };
+const oNulla = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+const settimanaDi = (x) => {
+  const p = x && typeof x === 'object' ? x : {};
+  return { spesa: oNulla(p.spesa), minimo: p.minimo === true, giudicati: oNulla(p.giudicati), medio: oNulla(p.medio), aMonte: oNulla(p.aMonte) };
+};
+
+/** Il conto della settimana contro il budget (#3435), o null se il server non lo dà. PURA. */
+function contoSpesa(conto) {
+  if (!conto || typeof conto !== 'object') return null;
+  return { settimana: settimanaDi(conto.settimana), prima: settimanaDi(conto.prima), proiezione: oNulla(conto.proiezione) };
+}
+
+module.exports = { righeSpesa, contoSpesa };

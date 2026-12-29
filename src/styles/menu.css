@@ -107,10 +107,10 @@
   margin-bottom: 4px;
 }
 .sn-menu-griglia:last-child { margin-bottom: 0; }
-/* Largo quanto le icone, al più quanto il nome nudo più lungo (#3069.1), senza il minimo dei menu scritti; la
-   spiegazione va a capo invece di allargarlo, e le icone stanno in mezzo quando qualcos'altro è più largo. */
+/* Largo quanto le icone o il nome nudo più lungo (#3069.1); la spiegazione va a capo invece di allargarlo, ma con una o
+   due icone ha un minimo, o sarebbe una parola per riga. Le icone stanno in mezzo se qualcos'altro è più largo. */
 .sn-menu:has(> .sn-menu-griglia) { min-width: 0; max-width: none; }
-.sn-menu:has(> .sn-menu-griglia) > .sn-menu-inline { contain: inline-size; }
+.sn-menu:has(> .sn-menu-griglia) > .sn-menu-inline { contain: inline-size; min-width: 180px; }
 .sn-menu-row {
   display: grid;
   grid-template-columns: repeat(var(--sn-colonne, 6), var(--sn-cella, 34px));

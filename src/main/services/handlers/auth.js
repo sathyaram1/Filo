@@ -57,7 +57,7 @@ async function callSecurityFunction(name, data = {}) {
 }
 
 const { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, erroreOwner, fraseAccesso } = require('../erroriChiamate');
-const { righeSpesa } = require('../costiModelli');
+const { righeSpesa, contoSpesa } = require('../costiModelli');
 
 // Dallo stato dei crediti la scheda usa questi campi per account; le sessioni restano sul server.
 const CREDITI_CAMPI_ACCOUNT = Object.freeze(['pct', 'lettura', 'stima', 'fonte', 'limite', 'taratura', 'taraturaDa',
@@ -836,13 +836,12 @@ module.exports = function register(on, ctx) {
 
   // I cambi ai modelli predefiniti e «Torna a prima» (#3180). Il registro passa in forma chiusa: valori di modelli,
   // numeri, e il motivo come testo, che la pagina mostra come testo. Una funzione dei due profili si riconosce con la
-  // regola dei campi con cui il server la scrive. Gli slot dei modelli di supporto (#3226) li elenca il server.
+  // regola dei campi con cui il server la scrive. Gli slot dei modelli di supporto (#3226) li elenca il server. Una voce
+  // del registro cambia chi la usa quando è riscritta (#3435): solo aggiunta o tolta, alla pagina non serve.
   const SLOT_SERVIZIO_RE = /^supportModels\.[A-Za-z0-9]{1,40}$/;
-  const funzioneDeiModelli = (s) => {
-    if (SLOT_SERVIZIO_RE.test(s)) return true;
-    const c = globalThis.SN_POLITICA_MODELLI.campoDeiModelli(s);
-    return !!c && c.radice !== 'modelRegistry';
-  };
+  const campoDeiModelli = (s) => SLOT_SERVIZIO_RE.test(s) || !!globalThis.SN_POLITICA_MODELLI.campoDeiModelli(s);
+  const cambioPerLaPagina = (x) => !!x && campoDeiModelli(String(x.campo))
+    && (!String(x.campo).startsWith('modelRegistry.') || !!(x.prima && x.prima.model && x.dopo && x.dopo.model));
   const valoreModello = (v) => (v === null || typeof v === 'string' ? v : v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : null);
   on(MSG.MODELLI_CAMBI_GET, ownerOnly(async () => {
     let r;
@@ -853,7 +852,7 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: erroreDomande(e) };
     }
     if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non ha dato il registro dei cambi.') };
-    const righe = (Array.isArray(r.righe) ? r.righe : []).filter((x) => x && funzioneDeiModelli(String(x.campo))).map((x) => ({
+    const righe = (Array.isArray(r.righe) ? r.righe : []).filter(cambioPerLaPagina).map((x) => ({
       id: String(x.id || ''), campo: String(x.campo), tipo: x.tipo === 'annullo' ? 'annullo' : 'cambio', chi: x.chi === 'owner' ? 'owner' : 'manutentore',
       atMs: Number.isFinite(x.atMs) ? x.atMs : null, prima: valoreModello(x.prima), dopo: valoreModello(x.dopo),
       motivo: typeof x.motivo === 'string' ? x.motivo : '', misura: x.misura && typeof x.misura === 'object' ? x.misura : null,
@@ -863,11 +862,12 @@ module.exports = function register(on, ctx) {
   }));
   on(MSG.MODELLI_CAMBI_ANNULLA, ownerOnly(async (msg) => {
     const campo = String((msg && msg.campo) || '');
-    if (!funzioneDeiModelli(campo)) return { ok: false, error: 'Funzione non riconosciuta.' };
+    if (!campoDeiModelli(campo)) return { ok: false, error: 'Funzione non riconosciuta.' };
     try {
       const r = await callSecurityFunction('ownerManutentore', { op: 'modelli.annulla', campo });
       if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non l’ha riportata a prima.') };
-      return { ok: true, campo, prima: valoreModello(r.prima), dopo: valoreModello(r.dopo) };
+      // Il server può aver riportato la voce del registro che la funzione usa: lo dice lui.
+      return { ok: true, campo: campoDeiModelli(String(r.campo)) ? String(r.campo) : campo, prima: valoreModello(r.prima), dopo: valoreModello(r.dopo) };
     } catch (e) {
       return { ok: false, error: erroreDomande(e) };
     }
@@ -877,7 +877,7 @@ module.exports = function register(on, ctx) {
     const nonRiuscito = 'Il server non ha dato la spesa dei modelli.';
     try {
       const r = await callSecurityFunction('ownerManutentore', { op: 'costi.modelli' });
-      return r && r.ok !== false ? { ok: true, righe: righeSpesa(r.righe) } : { ok: false, error: nonRiuscito };
+      return r && r.ok !== false ? { ok: true, righe: righeSpesa(r.righe), conto: contoSpesa(r.conto) } : { ok: false, error: nonRiuscito };
     } catch (e) {
       return { ok: false, error: erroreOwner(e, { cosa: 'la spesa dei modelli', nonAncora: 'Il server non conta ancora la spesa dei modelli.', nonRiuscito }) };
     }
@@ -1074,7 +1074,7 @@ module.exports = function register(on, ctx) {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
       const patch = {};
-      for (const k of ['tettoUsd', 'maxCaratteri']) if (msg && msg[k] !== undefined) patch[k] = msg[k];
+      for (const k of Object.values(globalThis.SN_SPESA_GIUDICI.CHIAVI)) if (msg && msg[k] !== undefined) patch[k] = msg[k];
       return Object.assign({ ok: true }, await Defaults.setJudgeBudget(patch, idToken));
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };

@@ -84,6 +84,7 @@
     const mgJudgeCampi = {
       tettoUsd: ['mgJudgeBudget', 'mgJudgeBudgetSave', 'mgJudgeBudgetRimetti', 'mgJudgeBudgetMsg'],
       maxCaratteri: ['mgJudgeChars', 'mgJudgeCharsSave', 'mgJudgeCharsRimetti', 'mgJudgeCharsMsg'],
+      settimanaUsd: ['mgModelBudget', 'mgModelBudgetSave', 'mgModelBudgetRimetti', 'mgModelBudgetMsg'],
     };
     for (const k of Object.keys(mgJudgeCampi)) mgJudgeCampi[k] = mgJudgeCampi[k].map((id) => document.getElementById(id));
 

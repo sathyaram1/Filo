@@ -510,6 +510,8 @@
     ricontrollaAvvisi: () => ricontrollaAvvisi(),
   });
 
+  const nomiDella = (chain) => String(chain.getValue() || '').split(',').map((x) => x.trim()).filter(Boolean);
+
   // Modelli per azione: stesso editor a segmenti della pagina Opzioni.
   function renderModelsGrid(models) {
     modelChains = ModelChain.renderGrid($('modelsGrid'), {
@@ -534,7 +536,7 @@
         const C = window.SN_PREDEFINITI_CAMBI;
         if (!C || e.target.closest('input, textarea, select, .mg-leggera')) return;
         e.preventDefault();
-        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); });
+        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); }, [], nomiDella(chain));
       });
     }
     renderOpenWeightsImpact();
@@ -626,6 +628,15 @@
       const ora = sulloSchermo()[radice] || {};
       if (Object.prototype.hasOwnProperty.call(ora, chiave)) mostrati[radice][chiave] = copia(ora[chiave]);
       else delete mostrati[radice][chiave];
+    },
+    // Una voce del registro riportata a prima (#3435): la sua riga mostra il valore tornato, coi costi di chi la usa.
+    voce(nome, entry) {
+      const riga = [...$('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)')]
+        .find((x) => x.querySelector('.sn-model-nick').value.trim() === nome);
+      if (!riga || !entry) return;
+      riga.replaceWith(makeModelRow(nome, entry));
+      ricontrollaAvvisi();
+      if (modelChains) ModelChain.aggiornaCosti(modelChains);
     },
   };
 
