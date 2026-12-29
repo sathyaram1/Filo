@@ -1,0 +1,70 @@
+package red.filo.app.comune.contratti
+
+import android.service.notification.StatusBarNotification
+import kotlinx.coroutines.flow.Flow
+import red.filo.app.comune.archivio.RigaNotifica
+import red.filo.app.comune.archivio.RigaNotifica.Esito
+import red.filo.app.comune.archivio.RigaNotifica.Giudizio
+
+// Le notifiche passano fra due aree: una le legge e le conserva, l'altra decide se devono suonare. Nessuna delle due nomina l'altra.
+
+/** La tendina del telefono, per quanto la può toccare chi legge le notifiche. */
+interface Tendina {
+    /** [chiave]: quella di Android. */
+    fun togli(chiave: String)
+    fun adesso(): List<StatusBarNotification>
+}
+
+/**
+ * Una notifica appena arrivata. [righe]: ciò che se ne può leggere, già coperto; in una chat una per messaggio ricevuto, e
+ * l'ultima è la più recente. [disturba]: l'app la manda con suono o vibrazione, e l'utente non gliel'ha tolto.
+ */
+class Arrivo(val sbn: StatusBarNotification, val righe: List<RigaNotifica>, val disturba: Boolean, val tendina: Tendina)
+
+/** Chi decide se una notifica deve suonare: lo porta un'area sola. Senza, e quando non può lavorare, il telefono fa da sé. */
+interface FiltroDelleNotifiche {
+    /** Falso se di quell'app non c'è niente da togliere: allora non si prepara nemmeno l'[Arrivo]. */
+    fun riguarda(pacchetto: String): Boolean
+
+    /** Appena arriva, sul filo principale: ogni istante è suono che si sente. → vero se l'ha tolta, e al suo posto ce n'è una di Filo. */
+    fun subito(arrivo: Arrivo): Boolean
+
+    /** Dopo che è scritta. [nuove]: le righe nate da questo arrivo, nessuna per un aggiornamento. [tolta]: cosa ha risposto [subito]. */
+    fun registrata(arrivo: Arrivo, nuove: List<RigaNotifica>, tolta: Boolean)
+
+    /** Se quella notifica ([impronta]) è sparita per mano del filtro: allora non è finita. */
+    fun haTolto(impronta: String): Boolean
+
+    /** Una notifica di Filo è sparita. → l'impronta di quella di cui aveva preso il posto, se l'ha tolta o aperta l'utente. */
+    fun sparita(sbn: StatusBarNotification, motivo: Int): String?
+
+    /** Le impronte di quelle che nella tendina ci sono ancora, al posto delle originali. */
+    fun nellaTendina(): Set<String>
+
+    /** L'utente ha detto se doveva suonare: [riga] è com'è adesso. */
+    suspend fun giudicata(riga: RigaNotifica)
+
+    /** Le voci in più nel menu di una notifica. */
+    fun voci(riga: RigaNotifica): List<VoceDiMenu>
+}
+
+/** Cosa ha deciso chi filtra. [perche]: per chi ha perso qualcosa. [frase]: com'è in breve, per la pagina di ciò che aspetta. */
+data class Decisione(val esito: Esito, val perche: String? = null, val aspetta: Boolean? = null, val frase: String? = null)
+
+/** Chi conserva le notifiche: lo porta un'area sola. */
+interface RegistroDelleNotifiche {
+    /** Quante ne arrivano in un giorno, in media. Nullo finché non ce n'è uno intero. */
+    val alGiorno: Flow<Int?>
+
+    suspend fun decisa(id: Long, decisione: Decisione)
+
+    /** Lo stesso giudizio due volte lo toglie. */
+    suspend fun giudica(id: Long, giudizio: Giudizio)
+
+    /** Il messaggio nella sua app, o l'app se il collegamento non c'è più. → falso se non c'è nemmeno quella. */
+    suspend fun apri(riga: RigaNotifica): Boolean
+
+    /** Come si legge in un elenco, e per intero nella pressione lunga. */
+    fun inUnaRiga(riga: RigaNotifica): String
+    fun perIntero(riga: RigaNotifica): String
+}
