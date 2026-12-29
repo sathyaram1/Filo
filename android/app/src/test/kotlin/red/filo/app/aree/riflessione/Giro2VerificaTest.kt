@@ -47,7 +47,7 @@ class Giro2VerificaTest {
         }
 
     private val bluetooth = VoceDiRicerca("impostazioni", "bluetooth", TipoDiVoce.IMPOSTAZIONE, "Cuffie e altri dispositivi", apri = Apertura.App("finta.impostazioni", "Bluetooth"))
-        .let { it.copy(parole = it.parole + Parola("Bluetooth", Origine.NOME)) }
+        .let { it.copy(parole = it.parole + Parola("Bluetooth", Origine.NOME) + Parola("collegare", Origine.NOME)) }
 
     @Test
     fun `r1 una frase lasciata a metà e mai mandata non esce di notte`() = runBlocking {
