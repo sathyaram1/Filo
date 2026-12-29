@@ -20,7 +20,9 @@ class Corridore : AndroidJUnitRunner() {
 }
 
 class FiloDiProva : FiloApp() {
-    override val elenco = AREE.map { area -> if (area === Chiedi) AreaChiedi { attrezziVeri(it).con(anthropicFinta()) } else area }
+    override val elenco = AREE.map { area ->
+        if (area !== Chiedi) area else AreaChiedi { s -> attrezziVeri(s).run { Attrezzi(anthropicFinta(), cifra, tornaLaRete, sveglia, avvisi, davanti, telefono) } }
+    }
 }
 
 /** Ogni domanda riceve questa risposta, e ogni chiave va bene. */
