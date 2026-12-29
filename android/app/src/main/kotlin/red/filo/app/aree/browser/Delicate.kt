@@ -1,0 +1,76 @@
+package red.filo.app.aree.browser
+
+/** Quanto Filo manda ai modelli: i livelli di `src/shared/livelliPrivacy.js`, con gli stessi nomi. Il nome del valore si salva. */
+enum class Livello(val nome: String) {
+    ANTICIPO("Tutto in anticipo"),
+    DELICATE("Chiedi sulle delicate"),
+    SEMPRE("Chiedi sempre"),
+}
+
+/** Le pagine che parlano di cose private: gli elenchi di `src/shared/pagineDelicate.js` (sentinella in tests/unit/android.test.mjs). */
+enum class Delicata(val siti: List<String>) {
+    POSTA(
+        """
+        mail.google.com inbox.google.com outlook.live.com outlook.office.com outlook.office365.com outlook.cloud.microsoft
+        mail.yahoo.com mail.aol.com mail.proton.me mail.protonmail.com icloud.com app.tuta.com mail.tutanota.com fastmail.com
+        mail.zoho.com mail.zoho.eu mail.yandex.com mail.yandex.ru e.mail.ru navigator.gmx.net navigator.gmx.com navigator.web.de
+        posteo.de mailbox.org hey.com mail.libero.it mail1.libero.it mail.virgilio.it mail1.virgilio.it mail.tiscali.it
+        webmail.tiscali.it mail.tim.it webmail.aruba.it webmail.pec.it webmail.register.it legalmail.infocert.it email.it
+        """,
+    ),
+    BANCHE(
+        """
+        intesasanpaolo.com isybank.com unicredit.it bancobpm.it webank.it bper.it mps.it credem.it bnl.it ing.it finecobank.com
+        bancamediolanum.it chebanca.it mediobancapremier.com widiba.it hype.it poste.it postepay.it bancasella.it sella.it
+        credit-agricole.it deutsche-bank.it bancaetica.it bancagenerali.it allianzbank.it popso.it bancaifis.it illimity.com
+        inbank.it relaxbanking.it nexi.it americanexpress.com paypal.com satispay.com revolut.com n26.com wise.com bunq.com
+        directa.it degiro.it degiro.com traderepublic.com scalable.capital chase.com bankofamerica.com wellsfargo.com citi.com
+        capitalone.com usbank.com hsbc.com hsbc.co.uk barclays.co.uk lloydsbank.com natwest.com santander.com santander.co.uk
+        bbva.es caixabank.es bnpparibas societegenerale.fr credit-agricole.fr labanquepostale.fr deutsche-bank.de commerzbank.de
+        sparkasse.de ing.de comdirect.de dkb.de ing.es ing.nl abnamro.nl rabobank.nl ubs.com postfinance.ch
+        """,
+    ),
+    SANITA(
+        """
+        fascicolosanitario.gov.it fascicolo-sanitario.it sanita.finanze.it fascicolosanitario.regione.lombardia.it salutelazio.it
+        synlab.it cdi.it lifebrain.it miodottore.it idoctors.it doctolib.it doctolib.fr doctolib.de mychart.com
+        nhsapp.service.nhs.uk patientaccess.com unisalute.it
+        """,
+    ),
+    PA(
+        """
+        inps.it inail.it agenziaentrate.gov.it agenziaentrate.it agenziaentrateriscossione.gov.it pagopa.gov.it pagopa.it
+        noipa.mef.gov.it anagrafenazionale.interno.it servizicie.interno.gov.it portaleautomobilista.gov.it pst.giustizia.it
+        irs.gov ssa.gov tax.service.gov.uk impots.gouv.fr ameli.fr elster.de agenciatributaria.gob.es sede.seg-social.gob.es
+        """,
+    ),
+    ;
+
+    constructor(siti: String) : this(siti.split(Regex("\\s+")).filter { it.isNotEmpty() })
+}
+
+private val DI_CHI: Map<String, Delicata> = Delicata.entries.flatMap { d -> d.siti.map { it to d } }.toMap()
+
+/** Un sottodominio di un sito delicato lo è anche lui. */
+fun delicata(indirizzo: String): Delicata? = suffissi(ospiteDi(indirizzo)).firstNotNullOfOrNull(DI_CHI::get)
+
+/** Il nome e ciò che ne resta togliendo i pezzi da sinistra: «a.b.it», «b.it», «it». */
+internal fun suffissi(ospite: String): Sequence<String> =
+    generateSequence(ospite.lowercase().trim('.').takeIf { it.isNotEmpty() }) { it.substringAfter('.', "").ifEmpty { null } }
+
+/**
+ * Se la domanda su questa pagina parte solo dopo un sì. Banche, sanità, una password e l'incognito chiedono a ogni livello:
+ * lo vuole la richiesta di questa parte dell'app, che è più prudente del PC.
+ */
+fun chiedePrima(livello: Livello, delicata: Delicata?, password: Boolean, incognito: Boolean): Boolean =
+    livello == Livello.SEMPRE || password || incognito || delicata == Delicata.BANCHE || delicata == Delicata.SANITA ||
+        (livello == Livello.DELICATE && delicata != null)
+
+private val NUMERO = Regex("""\d(?:[ -]?\d){12,18}""")
+
+/** Un numero di carta non esce mai, nemmeno col sì: si riconosce dalla cifra di controllo. */
+fun senzaCarte(testo: String): String = NUMERO.replace(testo) { m ->
+    val cifre = m.value.filter { it.isDigit() }.map { it.digitToInt() }
+    val somma = cifre.reversed().mapIndexed { i, c -> if (i % 2 == 1) (c * 2).let { if (it > 9) it - 9 else it } else c }.sum()
+    if (somma % 10 == 0 && cifre.toSet().size > 1) "[numero di carta tolto]" else m.value
+}
