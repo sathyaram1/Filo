@@ -9,6 +9,8 @@ import red.filo.app.comune.contratti.Filo
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Permessi
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TabellaDiRicerca
 
 /** Ciò che ogni area trova già fatto. Nelle prove c'è `ServiziFinti`. */
