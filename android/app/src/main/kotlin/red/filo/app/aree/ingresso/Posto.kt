@@ -443,9 +443,6 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         const val UN_ORA = 60 * UN_MINUTO
         const val UN_GIORNO = 24 * UN_ORA
 
-        /** Quanto aspetta una domanda prima di dire che non ci si collega. */
-        const val PAZIENZA = 20_000L
-
         /** In minuti, come sul PC. */
         val RITENTA = listOf(1, 5, 15)
 
