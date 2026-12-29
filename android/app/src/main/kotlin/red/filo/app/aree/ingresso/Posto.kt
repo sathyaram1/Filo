@@ -324,10 +324,12 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         }
     }
 
-    private suspend fun leggiLaSettimana() {
-        val risposta = servizio.settimana(chiave() ?: return) ?: return
+    /** → falso se non ci si è riusciti. */
+    private suspend fun leggiLaSettimana(): Boolean {
+        val risposta = servizio.settimana(chiave() ?: return false) ?: return false
         daRileggere = false
         cambia { it.copy(usato = usatoDa(risposta), letto = attrezzi.adesso()) }
+        return true
     }
 
     private suspend fun leggiLaRegia() {
