@@ -5,7 +5,7 @@ import { apri, chiudi, nuovo, righe } from './aiuti.mjs';
 
 const intera = (t) => (t.match(/\d+/g) || []).map(Number).join('/');
 
-test('r3 — «Compila coi tuoi dati» non rovina le date scritte con le barre', async ({ app }) => {
+test('r4 — «Compila coi tuoi dati» non rovina le date scritte con le barre', async ({ app }) => {
   let page = await apri(app, nuovo('uno.docx', docx(['Cognome ____________________ Nome ____________________', 'Data di nascita ____________________', 'Codice fiscale ____________________'])));
   await page.locator('.dc-campo').first().click();
   for (const v of ['Bianchi', 'Anna', '01/02/1980', 'BNCNNA80A41G702X']) { await page.keyboard.type(v); await page.keyboard.press('Tab'); }
