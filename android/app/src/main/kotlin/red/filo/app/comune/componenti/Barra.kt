@@ -88,17 +88,29 @@ fun Barra(
             contentAlignment = Alignment.CenterStart,
         ) { Rimetti(tolti.singleOrNull()?.nomeBreve ?: "tutti e ${tolti.size}") }
     }
-    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, fuoco, invito, aRiposo)
+    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, fuoco, invito, microfono)
 }
 
 @Composable
-private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFuoco: (Boolean) -> Unit, fuoco: FocusRequester, invito: String, aRiposo: @Composable () -> Unit) {
+private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFuoco: (Boolean) -> Unit, fuoco: FocusRequester, invito: String, microfono: Microfono?) {
     val contenuto by bozza.contenuto.collectAsState()
-    var valore by remember { mutableStateOf(contenuto.testo.colCursoreInFondo()) }
+    var valore by remember { mutableStateOf(contenuto.testo.colCursore()) }
+    // Dove si è toccato il testo capito a voce: lì va il cursore, appena quel testo arriva nella barra.
+    var toccato by remember { mutableStateOf<Int?>(null) }
     // Si confronta con la bozza di adesso, non con quella disegnata: una lettera appena battuta verrebbe tolta. Guarda anche il
     // campo: scritta e messa da parte prima di un disegno, la bozza torna vuota senza che qui si veda cambiare.
-    LaunchedEffect(contenuto.testo, valore.text) { bozza.contenuto.value.testo.let { if (it != valore.text) valore = it.colCursoreInFondo() } }
+    LaunchedEffect(contenuto.testo, valore.text) {
+        bozza.contenuto.value.testo.let { if (it != valore.text) valore = it.colCursore(toccato) }
+        toccato = null
+    }
     var scrive by remember { mutableStateOf(false) }
+    val ascolto = microfono?.stato?.collectAsState()?.value ?: Ascolto.Assente
+    val voce by remember(microfono) { microfono?.menu ?: flowOf(null) }.collectAsState(null)
+    val gestoreFuoco = LocalFocusManager.current
+    LaunchedEffect(ascolto.attivo) { if (ascolto.attivo) gestoreFuoco.clearFocus() }
+    // Il campo si toglie quando ha già lasciato la tastiera: prima, chi ha la barra non saprebbe che non si scrive più.
+    val siParla = ascolto.attivo && !scrive
+    if (microfono != null) MentreAscolta(microfono, ascolto)
     val ambiente = LocalAmbiente.current
     var dove by remember { mutableStateOf(Rect.Zero) }
     val (ricevente, sopra) = riceve { bozza.allega(it.allegato) }
