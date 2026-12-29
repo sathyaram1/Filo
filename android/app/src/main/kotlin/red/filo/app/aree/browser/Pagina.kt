@@ -28,6 +28,7 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.withTimeoutOrNull
 import red.filo.app.comune.archivio.RigaPagina
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.VoceDiMenu
 
 /** Ciò che di una pagina si vede attorno. [quanto]: il caricamento da 0 a 1, nullo se è finito. */
