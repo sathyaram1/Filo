@@ -92,6 +92,9 @@ class CasaTest {
         schermo.mainClock.advanceTimeBy(1_000)
     }
 
+    @After
+    fun chiudi() = servizi.ambito.cancel()
+
     private fun aspetta(testo: String) = schermo.waitUntil(testo, 5_000) { schermo.onNodeWithText(testo).isDisplayed() }
     private fun nonSiVede(testo: String) = schermo.waitUntil("$testo non si vede più", 5_000) { !schermo.onNodeWithText(testo).isDisplayed() }
     private fun premiALungo(testo: String) = schermo.onNodeWithText(testo).performTouchInput { longClick() }
