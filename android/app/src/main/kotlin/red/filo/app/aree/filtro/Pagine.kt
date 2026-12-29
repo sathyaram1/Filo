@@ -81,7 +81,7 @@ internal fun FraseDiConsenso(servizi: Servizi, alGiorno: Int?, costo: String) {
     val ambito = rememberCoroutineScope()
     var rifiutato by remember { mutableStateOf(false) }
     MessaggioDelFilo(CosaNelFilo.Risposta(fraseDiConsenso(alGiorno, costo), finita = true))
-    RigaDiTesto("Guarda prima", sotto = "Manda solo quelle di ieri, e non toglie il suono a niente", comando = true) {
+    RigaDiTesto("Guarda prima", sotto = "Manda solo quelle di ieri", comando = true) {
         Filtro.di(servizi).guarda.comincia()
         servizi.navigazione.apri(Filtro.GUARDA)
     }
