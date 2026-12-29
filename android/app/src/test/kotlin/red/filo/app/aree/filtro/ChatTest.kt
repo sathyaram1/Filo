@@ -123,7 +123,7 @@ class ChatTest {
         tendina.dentro.removeAll { it.key == sbn.key }
         tendina.dentro += sbn
         val letta = arrivata(app, sbn, null, dalVivo = true)
-        val arrivo = Arrivo(sbn, registro.righe(letta), true, tendina)
+        val arrivo = Arrivo(sbn, registro.righe(letta), true, false, tendina)
         val tolta = veloce.motore.subito(arrivo)
         registro.arriva(n.contentIntent, 0, true, arrivo, tolta) { if (pieno) throw SQLiteFullException() else letta }
         runBlocking { registro.finito() }
