@@ -878,9 +878,16 @@
     radice.addEventListener('keydown', daTastiera, true);
 
     // ── La casella ─────────────────────────────────────────────────────────
+    const NIENTE_CHAT = 'Non sono riuscito ad aprire la chat. Riprova.';
     const cresci = () => { campo.style.height = 'auto'; campo.style.height = `${Math.min(campo.scrollHeight, 140)}px`; };
-    campo.addEventListener('input', () => { cresci(); muovi(); });
-    campo.addEventListener('keydown', async (e) => {
+    if (!campo) {
+      chat.addEventListener('click', async (e) => {
+        if (!e.isTrusted) return;
+        const r = await op('chiedi', { stato: stato() });
+        if (!r || !r.ok) Popup().showToast(NIENTE_CHAT);
+      });
+    } else campo.addEventListener('input', () => { cresci(); muovi(); });
+    if (campo) campo.addEventListener('keydown', async (e) => {
       if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !UI.veroONostro(e)) return;
       e.preventDefault();
       const testo = campo.value.trim();
