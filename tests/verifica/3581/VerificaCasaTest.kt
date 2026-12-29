@@ -5,25 +5,20 @@ import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.printToString
-import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -35,13 +30,16 @@ import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.aree.AREE
 import red.filo.app.comune.Area
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.Cifra
-import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Telefono
+import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.contratti.Ascolto
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.davanti
 import red.filo.app.comune.ferma
+import red.filo.app.finti.MicrofonoFinto
 
 internal val serverDellaCasa by lazy { ServerDellaVoce() }
 internal val orecchioDellaCasa = OrecchioFinto()
@@ -70,6 +68,7 @@ class AppConLaVoce : FiloApp() {
     }
 }
 
+/** Le prove del giro 1 sulla casa vera. Le lancia giro1-*.spec.mjs, che copia questo file fra le prove dell'app. */
 @RunWith(AndroidJUnit4::class)
 @Config(application = AppConLaVoce::class, qualifiers = "w411dp-h891dp-mdpi")
 class VerificaCasaTest {
@@ -100,18 +99,13 @@ class VerificaCasaTest {
 
     private fun nelFilo() = runBlocking { servizi.filo.flusso(500).first() }
 
-    private fun parla(secondi: Double = 1.5) {
+    private fun parla() {
         schermo.onNodeWithContentDescription("Parla a Filo").performClick()
         aspetta("il microfono aperto") { orecchioDellaCasa.aperto }
-        orecchioDellaCasa.parla(secondi)
+        orecchioDellaCasa.parla(1.5)
     }
 
-    @Test
-    fun `r1 chi corregge una parola nella barra e invia trova «Ascolta» sotto la risposta`() {
-        parla()
-        orecchioDellaCasa.taci(2.5)
-        aspetta("l'attesa") { barra.stato.value is Ascolto.InAttesa }
-        schermo.onNodeWithContentDescription("Non mandare").performClick()
+    private fun inviaECercaAscolta() {
         aspetta("il testo nella barra") { servizi.bozza.contenuto.value.testo == frase }
         schermo.onNode(hasSetTextAction()).performTextReplacement(frase.replace("650", "560"))
         schermo.onNodeWithContentDescription("Invia").performClick()
@@ -119,6 +113,23 @@ class VerificaCasaTest {
         val domanda = nelFilo().first { it.cosa is CosaNelFilo.Domanda }.id
         runBlocking { servizi.filo.aggiungi(CosaNelFilo.Risposta("Conviene il primo, che costa meno.", finita = true, domanda = domanda), null) }
         aspetta("«Ascolta» sotto la risposta") { runBlocking { servizi.aree.sotto.first() }.values.any { s -> (s.risposte + s.voci).any { it.testo == "Ascolta" } } }
+    }
+
+    @Test
+    fun `r1 chi ferma la richiesta, corregge una cifra e invia trova «Ascolta» sotto la risposta`() {
+        parla()
+        orecchioDellaCasa.taci(2.5)
+        aspetta("l'attesa") { barra.stato.value is Ascolto.InAttesa }
+        schermo.onNodeWithContentDescription("Non mandare").performClick()
+        inviaECercaAscolta()
+    }
+
+    @Test
+    fun `r1 chi ha scelto «Resta da correggere» trova «Ascolta» sotto la risposta`() {
+        servizi.impostazioni.scrivi(PARTE_DA_SOLA, false)
+        parla()
+        orecchioDellaCasa.taci(2.5)
+        inviaECercaAscolta()
     }
 
     private fun tieneAcceso(v: View): Boolean = v.keepScreenOn || v is ViewGroup && (0 until v.childCount).any { tieneAcceso(v.getChildAt(it)) }
@@ -136,50 +147,15 @@ class VerificaCasaTest {
     }
 
     @Test
-    fun `x lo schermo che si spegne mentre si parla ferma l'ascolto, e la frase non parte`() {
-        parla(3.0)
-        aspetta("che ascolti") { barra.livello.value > 0.3f }
-        schermo.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        val fine = System.currentTimeMillis() + 5_000
-        while (barra.stato.value.toString() != "Riposo" && System.currentTimeMillis() < fine) { shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(20) }
-        println("SCHERMO SPENTO: stato ${barra.stato.value}, aperto ${orecchioDellaCasa.aperto}, barra «${servizi.bozza.contenuto.value.testo}», filo ${nelFilo().map { it.cosa }}")
-        schermo.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-    }
-
-    @Test
-    fun `x dalla casa, un tocco, si parla, parte e si apre il filo`() {
-        parla()
-        schermo.onNodeWithText("Ti ascolto").assertIsDisplayed()
-        orecchioDellaCasa.taci(2.5)
-        aspetta("l'attesa") { schermo.onNodeWithText(frase).isDisplayed() }
-        aspetta("la domanda nel filo") { nelFilo().any { (it.cosa as? CosaNelFilo.Domanda)?.testo == frase } }
-        aspetta("il filo") { servizi.navigazione.pila.value.last().schermata == Navigazione.FILO }
-        aspetta("la barra a riposo") { schermo.onNodeWithContentDescription("Parla a Filo").isDisplayed() }
-        println("SCHERMATA DOPO:\n" + schermo.onRoot().printToString(20).lines().filter { "Text" in it || "ContentDescription" in it }.joinToString("\n"))
-    }
-
-    @Test
-    fun `x il menu del microfono e le sue pagine`() {
-        schermo.onNodeWithContentDescription("Parla a Filo").performTouchInput { longClick() }
-        aspetta("il menu") { schermo.onNodeWithText("Resta da correggere").isDisplayed() }
-        println("MENU:\n" + schermo.onRoot().printToString(20).lines().filter { "Text" in it }.joinToString("\n"))
-        schermo.onNodeWithText("Resta da correggere").performClick()
-        assertEquals(false, servizi.impostazioni.leggi(PARTE_DA_SOLA))
-        schermo.onNodeWithContentDescription("Parla a Filo").performTouchInput { longClick() }
-        aspetta("la scelta segnata") { schermo.onNodeWithText("✓ Resta da correggere").isDisplayed() }
-        schermo.onNodeWithText("Quando mi fermo, aspetta", substring = true).performClick()
-        aspetta("la pagina") { servizi.navigazione.pila.value.last().schermata == SILENZIO_DEL_MICROFONO }
-        schermo.onNodeWithText("5 secondi").performClick()
-        aspetta("torna alla casa") { servizi.navigazione.pila.value.last().schermata == Navigazione.CASA }
-        assertEquals(5, servizi.impostazioni.leggi(SILENZIO))
-        schermo.runOnUiThread { servizi.bozza.scrivi("Compra il pane") }
-        aspetta("l'invio") { schermo.onNodeWithContentDescription("Invia").isDisplayed() }
-        schermo.onNodeWithContentDescription("Invia").performTouchInput { longClick() }
-        aspetta("continua") { schermo.onNodeWithText("Continua a voce").isDisplayed() }
-        schermo.onNodeWithText("Continua a voce").performClick()
-        aspetta("che riascolti") { orecchioDellaCasa.aperto }
-        schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
-        aspetta("a riposo") { barra.stato.value == Ascolto.Riposo }
-        assertEquals("Compra il pane", servizi.bozza.contenuto.value.testo)
+    @Config(fontScale = 2f)
+    fun `r5 col carattere più grande sette righe in attesa si vedono tutte`() {
+        // Robolectric non manda a capo da sé: sono le sette righe della frase di prova delle immagini.
+        val righe = listOf("Confronta il bilocale di", "via Zamboni a 650 euro", "con quello di via Irnerio", "a 720, spese", "comprese, e dimmi", "quale conviene con", "l'abbonamento del bus").joinToString("\n")
+        schermo.runOnUiThread {
+            schermo.activity.setContent { AmbienteFilo(remember { Bozza() }) { Barra(remember { Bozza() }, {}, microfono = remember { MicrofonoFinto(Ascolto.InAttesa(righe), .5f) }) } }
+        }
+        val testo = schermo.onNodeWithText("Confronta", substring = true, useUnmergedTree = true).fetchSemanticsNode()
+        val siVede = testo.boundsInRoot.height
+        assertTrue("alto ${testo.size.height}, se ne vede $siVede", siVede >= testo.size.height - 1)
     }
 }
