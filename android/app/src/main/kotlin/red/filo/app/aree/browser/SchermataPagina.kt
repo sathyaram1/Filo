@@ -117,7 +117,8 @@ private fun Dentro(pezzi: Browser.Pezzi, pagina: Pagina) {
             pagina.incognito -> pagina.ambito.launch {
                 if (!pagina.aMeta || pagina.domanda("chiudi", "Chiudo l'incognito? Ciò che hai scritto si perde", listOf("Chiudi", "Resta")) == 0) pagine.esci(pagina)
             }
-            pagina.indirizzo.isEmpty() -> pagine.esci(pagina)
+            // Senza indirizzo non si ritroverebbe: lasciata lì terrebbe solo memoria.
+            !eWeb(pagina.indirizzo) -> pagine.esci(pagina)
             else -> servizi.navigazione.indietro()
         }
     }
