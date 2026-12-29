@@ -598,13 +598,9 @@ test('la pagina in lista si riscrive in una sua copia blob o apre una finestrell
 // La finestrella di accesso la apre solo il clic dell'utente (#1066), anche col blocco dei popup spento.
 const BOTTONE_ACCESSO = (js) => `<button id="accedi" style="width:200px;height:60px" onclick='${js}'>Accedi con…</button>`;
 
-// Un clic dato prima che la pagina sia disegnata Filo non lo conta come dell'utente: si clicca di nuovo, come farebbe lui.
 async function apriConAccedi(app, page) {
-  await expect(async () => {
-    await page.click('#accedi', { timeout: 5_000 });
-    await expect.poll(async () => app.windows().some((w) => w.url().includes('avviso-sito.html')) || (await finestreFuoriDaFilo(app)).length > 0,
-      { timeout: 5_000 }).toBe(true);
-  }).toPass({ timeout: 25_000 });
+  await inVista(app, page.url());
+  await page.click('#accedi');
 }
 
 test('una finestrella di accesso che apre un sito in lista torna in una scheda, sotto l\'avviso', async ({ app, shell }) => {
