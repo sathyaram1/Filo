@@ -64,7 +64,10 @@ function costruisciCorpo(scarta, accesa) {
   }]);
   return function (w) {
     if (!buio) return;
-    metti(w, 'print', ferma('stampa'));
+    metti(w, 'alert', ferma('dialogo'));
+    metti(w, 'confirm', ferma('dialogo'));
+    metti(w, 'prompt', ferma('dialogo'));
+    metti(w, 'print', ferma('dialogo'));
     if (w.Notification) {
       var N = new Px(w.Notification, { __proto__: null, construct: function (t, a, n) { if (buio) scarta('notifica'); return costruisci(t, a, n); } });
       metti(w, 'Notification', function () { return N; });
