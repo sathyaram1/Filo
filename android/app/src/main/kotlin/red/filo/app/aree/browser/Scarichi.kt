@@ -88,7 +88,11 @@ internal class Scarichi(private val pagine: Pagine) {
     /** «Salva» su un'immagine della pagina. */
     fun immagine(pagina: Pagina, indirizzo: String) {
         if (!eWeb(indirizzo)) return arriva(pagina, indirizzo, null, null, null, 0)
-        parti(Cosa(indirizzo, pagina.vista.value?.settings?.userAgentString, null, nomeDi(indirizzo, null, null).let { if (it.endsWith(".bin")) it.removeSuffix(".bin") + ".jpg" else it }, sitoDi(pagina.indirizzo), pagina.incognito))
+        val agente = pagina.vista.value?.settings?.userAgentString
+        val nome = nomeDi(indirizzo, null, null).let { if (it.endsWith(".bin")) it.removeSuffix(".bin") + ".jpg" else it }
+        val sito = sitoDi(pagina.indirizzo)
+        // Chi scarica per conto di Android manda gli stessi biscotti a ogni rinvio: gli si dà l'indirizzo d'arrivo.
+        pagine.ambito.launch { parti(Cosa(pagine.immagini.arrivo(indirizzo, agente, pagina.incognito), agente, null, nome, sito, pagina.incognito)) }
     }
 
     private fun parti(cosa: Cosa) {
