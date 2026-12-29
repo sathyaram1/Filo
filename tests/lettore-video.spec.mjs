@@ -147,7 +147,7 @@ test('un link a un video: aperto dietro sta zitto, e quando il sito non lo dà p
   test.setTimeout(90_000);
   let scaduto = false;
   const s = createServer((q, r) => {
-    if (q.url === '/corso') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<a href="/lezione.mp4">Lezione</a>'); return; }
+    if (q.url === '/corso') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<a href="/lezione.mp4">Lezione</a><button onclick="w = open(\'/lezione.mp4?finestra\')">Apri</button>'); return; }
     if (scaduto) { r.writeHead(404, { 'content-type': 'text/html' }); r.end('<h1>Not found</h1>'); return; }
     const z = statSync(saggio).size;
     const da = Number((/bytes=(\d+)-/.exec(q.headers.range || '') || [0, 0])[1]);
