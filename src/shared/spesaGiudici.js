@@ -52,7 +52,7 @@
   }
 
   /**
-   * I soli campi ricevuti (`tettoUsd`, `maxCaratteri`), controllati. `null` o vuoto torna al numero di fabbrica; un
+   * I soli campi ricevuti (i nomi di CHIAVI), controllati. `null` o vuoto torna al numero di fabbrica; un
    * valore storto NON si aggiusta in silenzio: si rifiuta dicendo l'intervallo.
    * @returns {{ok:true, valori:Object}|{ok:false, testo:string}} `valori` per nome di campo del documento.
    */
