@@ -107,7 +107,7 @@ internal class Avvisi(
         evita.value = if (!siVede) Evita.NON_SI_SA else if (attivo.senzaLimiti) Evita.FATTO else Evita.ANCORA
         if (evita.value == Evita.ANCORA) return
         delay(CONFERMA)
-        battito.detto()
+        file.edit { putLong(EVITATA, buco.da) }
         evita.value = Evita.PROPOSTA
         Ritorni.segna()
     }
