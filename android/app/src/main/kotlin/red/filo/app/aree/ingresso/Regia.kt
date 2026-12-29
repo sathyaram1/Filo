@@ -82,7 +82,9 @@ internal fun regiaDaTesto(testo: String): Regia? = runCatching {
     val o = JSONObject(testo)
     val modelli = o.getJSONArray("modelli")
     val esclusi = o.getJSONArray("esclusi")
-    Regia(List(modelli.length()) { modelli.getJSONObject(it).modello() }, o.getJSONObject("predefinito").modello(), o.getJSONObject("leggero").modello(), List(esclusi.length()) { esclusi.getString(it) })
+    fun JSONObject.seCe(nome: String) = optString(nome).ifEmpty { null }
+    val leggera = o.getJSONObject("leggero").let { Leggera(it.seCe("id"), it.seCe("sforzo")) }
+    Regia(List(modelli.length()) { modelli.getJSONObject(it).modello() }, o.getJSONObject("predefinito").modello(), leggera, List(esclusi.length()) { esclusi.getString(it) })
 }.getOrNull()
 
 // ---- Chi ha risposto (`servedPolicyViolation` in politicaModelli.js)
