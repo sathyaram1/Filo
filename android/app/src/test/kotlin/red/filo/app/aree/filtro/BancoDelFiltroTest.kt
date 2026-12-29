@@ -18,7 +18,7 @@ import red.filo.app.comune.contratti.Messaggio
 
 /**
  * Il giudizio vero sui [CASI], con la domanda che manda l'app. Costa, e parte solo a mano: FILO_BANCO_FILTRO è il file dove
- * scrivere il resoconto, OPENROUTER_API_KEY la chiave, FILO_BANCO_MODELLO il modello se non è quello di partenza.
+ * scrivere il resoconto, OPENROUTER_API_KEY la chiave, FILO_BANCO_MODELLO il modello se non è quello di partenza, FILO_BANCO_RAGIONA per farlo ragionare.
  */
 @RunWith(AndroidJUnit4::class)
 class BancoDelFiltroTest {
