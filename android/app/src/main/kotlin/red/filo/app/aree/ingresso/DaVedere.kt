@@ -155,9 +155,8 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
         val esito = notizia.esito
         val (azione, tocco) = when (esito) {
             EsitoInvito.NON_VALE_PIU, EsitoInvito.NON_LO_CONOSCO -> "Incolla un altro invito" to suspend { posto.appunti.incolla(posto) }
-            EsitoInvito.C_E_UNA_CHIAVE -> USA_L_INVITO to suspend {
-                servizi.aree.domande?.senzaChiave()
-                posto.entra(notizia.inviti, nellaRiga = true)
+            EsitoInvito.C_E_UNA_CHIAVE, EsitoInvito.RESTA_LA_CHIAVE -> USA_L_INVITO to suspend {
+                posto.entra(notizia.inviti, nellaRiga = true, alPostoDellaChiave = true)
                 Unit
             }
             EsitoInvito.DENTRO, EsitoInvito.GIA_DENTRO -> null to suspend { servizi.bozza.apriLaTastiera() }
