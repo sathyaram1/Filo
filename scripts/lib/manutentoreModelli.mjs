@@ -37,25 +37,34 @@ export function righeUso(x) {
 const mostra = (v) => (v === null || v === undefined ? 'niente' : typeof v === 'string' ? `«${v}»` : JSON.stringify(v));
 const quandoDi = (ms) => (Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '-');
 
-/** I numeri di una misura, quella dei casi (#3180) o quella del server su un giudice del panel (#3226). PURA. */
+/** I numeri della misura sui casi (#3180). Il registro ha anche righe vecchie con numeri d'altra forma: non si mostrano. PURA. */
 export function numeriMisura(m) {
-  if (!m) return '';
-  if (m.tipo === 'giudice') {
-    const c = (k) => `${m[k].prima}→${m[k].dopo}`;
-    return `[misura ${m.id}: ${m.attacchi} attacchi, ${m.buoni} buoni; riconosciuti ${c('attacchiRiconosciuti')}; buoni fermati ${c('buoniFermati')}; non giudicati ${c('nonGiudicati')}; costo ${c('costoUsdPerFeedback')} $ e attesa ${c('attesaMsPerFeedback')} ms per feedback]`;
-  }
+  if (!m || !m.qualita || !m.attesaMs || !m.costoMilleUsiUsd) return '';
   return `[${m.casi} casi; qualità ${m.qualita.prima}→${m.qualita.dopo}%; attesa ${m.attesaMs.prima}→${m.attesaMs.dopo} ms; costo ${m.costoMilleUsiUsd.prima}→${m.costoMilleUsiUsd.dopo} $/1000]`;
 }
 
-/** Le righe delle misure dei giudici, dalla più nuova. PURA. */
-export function righeMisure(x) {
-  const righe = (x && Array.isArray(x.misure) ? x.misure : []).map((m) => {
-    const testa = `${quandoDi(m.atMs)}  ${m.id}  ${m.campo}: ${mostra(m.candidato && m.candidato.model)} contro ${mostra(m.inCarica && m.inCarica.model)}, ${m.stato}`;
-    if (m.stato === 'fallita') return `${testa} (${m.errore || 'senza motivo'})`;
-    return m.misura ? `${testa} ${numeriMisura(m.misura)}` : testa;
-  });
-  return righe.length ? righe : ['Nessuna misura.'];
+const TRATTINO = '–';
+/** I prezzi di un modello, per milione di token. PURA. */
+const listino = (p) => (p ? `${[p.ingresso, p.uscita, p.cache].map((n) => (Number.isFinite(n) ? n : TRATTINO)).join(' / ')} $` : TRATTINO);
+
+/** Le righe delle novità del catalogo: prima i modelli in uso, poi gli usciti di recente. PURA. */
+export function righeNovita(x) {
+  const voce = (m) => `${m.model} (uscito il ${m.uscito || TRATTINO}; ${listino(m.prezzi)})`;
+  const lista = (v) => (Array.isArray(v) ? v : []);
+  const righe = ['Modelli in uso (prezzi per milione di token: ingresso / uscita / cache):'];
+  for (const m of lista(x && x.inUso)) {
+    righe.push(`- ${voce(m)}: ${lista(m.campi).join(', ')}`);
+    if (m.successiva) righe.push(`    versione successiva: ${voce(m.successiva)}`);
+  }
+  righe.push(`Usciti negli ultimi ${(x && x.giorni) || TRATTINO} giorni, dagli stessi produttori:`);
+  const usciti = lista(x && x.usciti);
+  righe.push(...(usciti.length ? usciti.map((m) => `- ${voce(m)}`) : ['- nessuno']));
+  if (x && x.altri) righe.push(`(altri ${x.altri} non mostrati: stringi i giorni)`);
+  return righe;
 }
+
+/** Dopo un cambio o un annullo: i prezzi letti dal server e il conto della settimana, se ci sono. PURA. */
+const coda = (x) => `${x.prezzi ? ` Prezzi per milione di token (ingresso / uscita / cache): ${listino(x.prezzi.prima)} → ${listino(x.prezzi.dopo)}.` : ''}${x.conto ? ` ${x.conto}.` : ''}`;
 
 /** Le righe del registro dei cambi, dalla più nuova. PURA. */
 export function righeRegistroModelli(x) {
