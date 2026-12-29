@@ -111,7 +111,7 @@ fun MessaggioDelFilo(
             }
             is CosaNelFilo.Azione -> {
                 val barrata = if (cosa.annullata) Tema.testo.copy(color = Tema.coloreTenue, textDecoration = TextDecoration.LineThrough) else Tema.testo
-                val comando = cosa.disfa?.takeIf { siAnnulla && !cosa.annullata }?.let { annulla ?: it.parola }
+                val comando = cosa.disfa?.takeIf { siAnnulla && (!cosa.annullata || annulla != null) }?.let { annulla ?: it.parola }
                 // Coi caratteri grandi una parola accanto lascerebbe al testo una colonna di due lettere: va sotto, larga.
                 val ciSta = LocalDensity.current.fontScale < CARATTERI_GRANDI
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
