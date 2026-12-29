@@ -149,8 +149,10 @@ class PercorsoSulTelefonoTest {
         assertTrue("la notifica di prima", registrate() > 0)
         servizi.lavoriSuiDati.leggi(Uri.fromFile(copia))
         runBlocking { servizi.lavoriSuiDati.aspetta() }
-        val dentro = servizi.lavoriSuiDati.rimessa.value
-        assertEquals("tutto ciò che era nella copia c'è ancora: $dentro", 0L, (dentro as? Rimessa.DaConfermare)?.anteprima?.novita?.notifiche?.nuove ?: 0L)
+        val letta = servizi.lavoriSuiDati.rimessa.value
+        assertTrue("la copia non si rilegge: ${(letta as? Rimessa.Rifiutata)?.frase}", letta is Rimessa.DaConfermare)
+        val manca = (letta as Rimessa.DaConfermare).anteprima.novita
+        assertEquals("tutto ciò che era nella copia c'è ancora: ${manca.ilResto()}", 0L, manca.nuove)
         apriIlFilo()
         siLegge(RISPOSTA_FINTA)
         tastoCasa()
