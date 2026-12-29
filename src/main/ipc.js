@@ -340,7 +340,7 @@ function registerIpcHandlers() {
   ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto, da, su) => {
     const p = punto && typeof punto === 'object'
       ? { x: Number(punto.x), y: Number(punto.y), pulsante: Number(punto.pulsante), ctrl: punto.ctrl === true } : null;
-    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p, Number(da) || 0);
+    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p, Number(da) || 0, su);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
     // Lo stesso gesto dei permessi: il clic che Filo dà da sé (il «Salta» delle pubblicità) non è dell'utente.
