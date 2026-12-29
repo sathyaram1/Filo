@@ -87,7 +87,7 @@ private fun cosaESuccesso(dati: Dati): Pair<String, String> = when (dati.fermo) 
 
 /** Lo stesso, per chi è uscito. Senza rete niente: riparte da sola, e l'avviso è quello della risposta. */
 internal fun avvisoDi(dati: Dati): String? = when (dati.fermo) {
-    Fermo.RETE -> null
+    Fermo.RETE, Fermo.COLLEGAMENTO -> null
     Fermo.CONFERMA -> "Aspetto il tuo sì: ${dati.conferme.first().scritta}"
     Fermo.TRONCA -> "La risposta si è fermata a metà"
     else -> cosaESuccesso(dati).first
