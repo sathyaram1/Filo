@@ -60,7 +60,7 @@ fun RigaDelGiornoEVociDellaPagina() = Foglio {
     val tempi = listOf(RigaTempo(RigaTempo.Cosa.ARRIVO, true, 52, 1200, 340), RigaTempo(RigaTempo.Cosa.ARRIVO, false, 12, 3000, 4200))
     Column {
         MessaggioDelFilo(CosaNelFilo.Gruppo(titoloDelGiorno(Righe, Buchi.take(1)), Righe.size, emptyList(), "$Giorno", "notifiche", soloQui = true))
-        RigaDiTesto("Notifiche: le registro soltanto, restano qui", valore = "Acceso") {}
+        RigaDiTesto("Notifiche nel filo", valore = "Acceso") {}
         RigaDiTesto("Notifiche al giorno, in media", valore = "64, su 5 giorni") {}
         RigaDiTesto("Tempo per riceverne una", valore = tempi(tempi, RigaTempo.Cosa.ARRIVO)) {}
         RigaDiTesto("Tempo per toglierne una", valore = tempi(tempi, RigaTempo.Cosa.TOLTA)) {}
