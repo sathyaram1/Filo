@@ -27,7 +27,7 @@ class AttivitaCondividi : AttivitaPrincipale() {
         val daFilo = callingPackage == packageName || !detta && referrer?.host == packageName
         if (savedInstanceState == null) accogli(daFilo)
         // Un testo scelto dentro Filo va nella barra che c'è già sotto.
-        if (daFilo) finish() else lifecycleScope.launch { chiudiDopoLaRisposta() }
+        if (daFilo) finish() else chiudiTornandoAllaBase()
     }
 
     private fun accogli(daFilo: Boolean) {
