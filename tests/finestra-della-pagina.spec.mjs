@@ -1,7 +1,7 @@
 // La finestra che una pagina apre col clic resta sua, come in un browser: la riempie, la porta altrove, la chiude, le
 // risponde. Diventa una scheda di Filo con le stesse difese delle altre. Regola: setWindowOpenHandler in src/main/tabs.js.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect } from './helpers/schedeGiudicate.mjs';
 
 const schede = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
