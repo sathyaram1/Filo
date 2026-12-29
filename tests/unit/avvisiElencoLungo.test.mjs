@@ -35,11 +35,10 @@ function gira(nome, { prima = '', file = {}, env = {} } = {}) {
   const passo = PASSI.find((p) => p.nome === nome);
   assert.ok(passo, `in importanti.yml manca il passo «${nome}»`);
   const r = eseguiPasso(`cd "$CARTELLA_PASSO"\n${prima}\n${scriptDelPasso(passo.corpo)}`, {
-    env: { CARTELLA_PASSO: '{{dir}}', GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'o/r', COMMIT_PROVATO: 'ab'.padEnd(40, '0') },
+    env: { CARTELLA_PASSO: '{{dir}}', GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'o/r', COMMIT_PROVATO: 'ab'.padEnd(40, '0'), ...env },
     file: {
       'scripts/build-alarm.mjs': ALLARME_FINTO, 'scripts/build-alarm-vero.mjs': leggi('scripts', 'build-alarm.mjs'),
-      'scripts/rossi-unit.mjs': leggi('scripts', 'rossi-unit.mjs'), 'scripts/ultima-suite-verde.mjs': leggi('scripts', 'ultima-suite-verde.mjs'),
-      'scripts/rilascio-subito.mjs': leggi('scripts', 'rilascio-subito.mjs'), ...file,
+      ...Object.fromEntries(DI_NODE.map((f) => [`scripts/${f}`, leggi('scripts', f)])), ...file,
     },
     leggi: ['allarme.json'],
   });
