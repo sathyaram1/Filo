@@ -9,6 +9,7 @@ import * as M from '../../scripts/manutentore.mjs';
 import { righeRegistroModelli, datiCambio, righeUso } from '../../scripts/lib/manutentoreModelli.mjs';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: cartellaTemporanea('manutentore-modelli') };
 const MISURA = { casi: 13, qualita: { prima: 62, dopo: 85 }, attesaMs: { prima: 2100, dopo: 1400 }, costoMilleUsiUsd: { prima: 0.3, dopo: 0.12 } };
 
