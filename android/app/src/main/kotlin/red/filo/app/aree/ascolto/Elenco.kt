@@ -229,7 +229,7 @@ private fun RigaDelBuco(servizi: Servizi, buco: RigaBuco) {
     MessaggioDelFilo(CosaNelFilo.Nota(buco.frase()), menu = Menu(buco.frase(), buco.perche())) {
         when {
             buco.causa == Causa.CHIUSO -> Ascolto.apriPaginaDiFilo(servizi.contesto)
-            buco.causa == Causa.PERMESSO && buco.a == null -> ambito.launch { Ascolto.accendi(servizi) }
+            buco.causa == Causa.PERMESSO && buco.a == null -> ambito.launch { servizi.permessi.chiedi(Permesso.NOTIFICHE) }
         }
     }
 }
