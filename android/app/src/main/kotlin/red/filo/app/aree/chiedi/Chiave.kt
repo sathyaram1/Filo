@@ -20,7 +20,7 @@ internal class Chiave(private val impostazioni: Impostazioni, private val cifra:
     enum class Esito { BUONA, NON_BUONA, ASPETTA_LA_RETE, NON_E_UNA_CHIAVE }
 
     /** Vedi [Stato.tua]. */
-    val tua: Boolean get() = !impostazioni.leggi(CHIAVE_DA_PARTE) && (leggi() != null || daProvare())
+    val tua: Boolean get() = daProvare() || leggi() != null && !impostazioni.leggi(CHIAVE_DA_PARTE)
 
     fun leggi(): String? = apri(CHIAVE)
     fun daProvare(): Boolean = apri(CHIAVE_DA_PROVARE) != null
