@@ -316,6 +316,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         impostazioni.scrivi(CHIAVE_DEL_POSTO, attrezzi.cifra.chiudi(nuova))
         passaA(Fase.DENTRO) { it.copy(inviti = emptyList(), usato = null, letto = 0, finito = 0, arrivato = aspettava && !conInvito) }
         riguarda()
+        consumato()
         if (aspettava && !attrezzi.davanti.value) attrezzi.avvisa(fermate.first().firstOrNull())
     }
 
