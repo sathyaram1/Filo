@@ -71,7 +71,10 @@ interface TabellaRiflessione {
     @Upsert
     suspend fun scrivi(notte: RigaNotte)
 
-    /** Quanto ha speso una parte di Filo in un periodo. */
-    @Query("SELECT COALESCE(SUM(microdollari), 0) FROM spesa WHERE perche = :perche AND quando BETWEEN :da AND :a AND conto != 'PRENOTATO'")
-    fun speso(perche: String, da: Long, a: Long = Long.MAX_VALUE): Flow<Long>
+    /** Quanto è costata la notte in un periodo. */
+    @Query(
+        "SELECT COALESCE(SUM(microdollari), 0) AS microdollari, COALESCE(SUM(conto = 'STIMATO'), 0) AS stimate FROM spesa " +
+            "WHERE perche = '${RigaSpesa.DI_NOTTE}' AND quando BETWEEN :da AND :a AND conto != 'PRENOTATO'",
+    )
+    fun speso(da: Long, a: Long = Long.MAX_VALUE): Flow<Spesa>
 }
