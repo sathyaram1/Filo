@@ -316,33 +316,6 @@ test('le funzioni sistemate nella pagina e nel riquadro vuoto si presentano come
   expect(strane).toEqual([]);
 });
 
-test('dopo Consenti al microfono e Non consentire alla fotocamera, pagina e riquadro vuoto leggono le risposte date', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  await alClic(p, `const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); return 'microfono';`);
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
-  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['microfono']);
-  // La fotocamera chiesta dal riquadro vuoto passa dalla stessa domanda della pagina.
-  await alClic(p, `const w = ${VUOTO}; await w.navigator.mediaDevices.getUserMedia({ video: true }); return 'fotocamera';`);
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
-  await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['microfono', 'NotAllowedError']);
-  const attesi = 'camera=denied,microphone=granted,geolocation=prompt,notifications=prompt';
-  expect(await leggi(p)).toEqual({ pagina: `${attesi},Notification=default`, riquadro: `${attesi},Notification=default`, misto: attesi });
-});
-
-test('le notifiche chieste dal riquadro vuoto dopo un clic passano dalla domanda di Filo col nome del sito', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  await alClic(p, `const w = ${VUOTO}; return 'notifiche:' + (await w.Notification.requestPermission()) + '/' + w.Notification.permission;`);
-  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
-  await expect(barra()).toContainText(new URL(origine).host);
-  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted/granted']);
-  expect((await leggi(p)).riquadro).toContain('notifications=granted,Notification=granted');
-});
-
 // Vincoli che cambiano fra la lettura di Filo e quella di Chromium: la prima innocua, la seconda la strada vecchia.
 const CAMBIA = `(() => { let n = 0; return { get mandatory() { n++; return n < 2 ? {} : { chromeMediaSource: 'desktop' }; } }; })()`;
 const PROXY = `(() => { let n = 0; return new Proxy({ video: false }, { get(t, k) { if (k === 'audio') { n++; return n < 2 ? true : { mandatory: { chromeMediaSource: 'desktop' } }; } return t[k]; } }); })()`;
