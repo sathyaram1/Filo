@@ -160,7 +160,6 @@ class Giro1VerificaTest {
             spegni()
             accendi()
             aspetta("il posto") { servizi.aree.accesso?.stato?.value is StatoDelPosto.Dentro }
-            this@Giro1VerificaTest.ora = ora
             repeat(3) { server.poi(rifiuto(402, "billing_error", "This request requires more credits, or fewer max_tokens. You requested up to 32000 tokens, but can only afford 12.")) }
             chiediEAspetta("riassumi questo lungo documento")
             for (n in 1..6) {
