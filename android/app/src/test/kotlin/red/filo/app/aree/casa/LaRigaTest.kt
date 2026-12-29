@@ -38,8 +38,8 @@ class LaRigaTest {
     private val tardi = proposta("ritiro", Ordine.SCADE, tipo = "promemoria", scade = ORA + 5_000)
     private val presto = proposta("mappe", Ordine.SCADE, tipo = "strada", scade = ORA + 1_000)
     private val perTe = proposta("per_te", Ordine.PER_TE)
-    private val uso = proposta("uso", Ordine.PRIMO_AVVIO, passo = Passo.USO_DELLE_APP)
-    private val chiave = proposta("chiave", Ordine.PRIMO_AVVIO, passo = Passo.CHIAVE)
+    private val uso = proposta("uso", Ordine.PRIMO_AVVIO)
+    private val chiave = proposta("chiave", Ordine.PRIMO_AVVIO)
 
     private fun no(p: Proposta, quando: Long = ORA) = RigaScelta(quando = quando, dove = RigaScelta.Dove.RIGA, scelta = RigaScelta.Gesto.RIFIUTATA, cosa = p.chiave, tipo = p.tipo)
 
