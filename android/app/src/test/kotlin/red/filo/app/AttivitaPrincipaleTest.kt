@@ -37,6 +37,7 @@ import red.filo.app.comune.Bozza
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
+import red.filo.app.comune.SenzaInternet
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componente
 import red.filo.app.comune.componenti.AmbienteFilo
