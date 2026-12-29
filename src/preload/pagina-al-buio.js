@@ -66,7 +66,7 @@ function costruisciCorpo(scarta, accesa) {
     if (!buio) return;
     metti(w, 'print', ferma('stampa'));
     if (w.Notification) {
-      var N = new Proxy(w.Notification, { __proto__: null, construct: function (t, a, n) { if (buio) scarta('notifica'); return costruisci(t, a, n); } });
+      var N = new Px(w.Notification, { __proto__: null, construct: function (t, a, n) { if (buio) scarta('notifica'); return costruisci(t, a, n); } });
       metti(w, 'Notification', function () { return N; });
       metti(w.Notification.prototype, 'constructor', function () { return N; });
     }
