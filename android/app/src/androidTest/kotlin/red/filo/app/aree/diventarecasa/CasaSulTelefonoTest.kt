@@ -44,7 +44,7 @@ class CasaSulTelefonoTest {
     private fun AccessibilityNodeInfo.tocca(): Boolean = generateSequence(this) { it.parent }.firstOrNull { it.isClickable }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
     private fun toccaLInterruttore() {
-        val voce = servizi.aree.vociDiPagina.single { it.posto == VoceDiPagina.Posto.CASA }
+        val voce = servizi.aree.vociDiPagina.single { it.posto == VoceDiPagina.Posto.CASA && it.testo == "Filo è la casa" }
         servizi.ambito.launch { voce.alTocco() }
     }
 
