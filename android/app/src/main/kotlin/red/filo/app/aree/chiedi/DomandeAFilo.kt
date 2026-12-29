@@ -24,7 +24,6 @@ import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.ModelloDelPosto
 import red.filo.app.comune.contratti.Permesso
-import red.filo.app.comune.contratti.Regia
 import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.VoceDiMenu
