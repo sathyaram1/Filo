@@ -114,7 +114,7 @@ class PercorsoTest {
         app.server.rete = true; runBlocking { app.rete.emit(Unit) }; gira(2_000); guarda("torna la rete")
         app.server.poi(ServerFinto.rifiuto(402, "billing_error"))
         scrivi("due"); invia(); gira(1_500); guarda("crediti nel filo"); indietro(); guarda("crediti nella riga"); tocca("Ricarica"); guarda("ricarica")
-        scrivi("tre"); invia(); gira(1_500); indietro(); guarda("i crediti ci sono di nuovo")
+        scrivi("che cosa vedo da qui"); tocca("Chiedi a Filo"); gira(1_500); indietro(); guarda("i crediti ci sono di nuovo")
         runBlocking { servizi.archivio.spesa().aggiungi(RigaSpesa(quando = System.currentTimeMillis(), modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 16_500_000)) }
         gira(500); guarda("quasi al tetto")
         runBlocking { servizi.archivio.spesa().aggiungi(RigaSpesa(quando = System.currentTimeMillis(), modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 4_000_000)) }
