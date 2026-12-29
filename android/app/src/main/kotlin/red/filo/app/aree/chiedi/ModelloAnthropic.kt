@@ -66,7 +66,7 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
         }
     }
 
-    private suspend fun FlowCollector<Pezzo>.finisci(modello: ModelloClaude, fine: Arrivo.Fine) {
+    private suspend fun FlowCollector<Pezzo>.finisci(strada: Strada, fine: Arrivo.Fine) {
         if (fine.perche == "refusal") return emit(Pezzo.Errore(ErroreModello.ALTRO))
         if (fine.perche == "tool_use") {
             val azioni = fine.contenuto.oggetti().filter { it.optString("type") == "tool_use" }
