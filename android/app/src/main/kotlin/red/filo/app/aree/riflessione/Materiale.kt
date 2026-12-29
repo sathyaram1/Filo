@@ -36,7 +36,10 @@ internal class Lavoro(
     val voci: Map<String, VoceDiRicerca> = emptyMap(),
     val cercate: Map<String, Cercata> = emptyMap(),
     val correzioni: Map<String, Correzione> = emptyMap(),
-)
+) {
+    /** Il segno di una risposta andata male, con l'ora; a zero, l'ultima è andata bene. */
+    fun andataMale(quando: Long) = RigaRiletta(argomento.nome, "andata_male:$fonte", quando)
+}
 
 /** [porta]: i codici a cui può portare: ogni app, e di tutto il resto solo ciò che si è aperto dopo questa ricerca. */
 internal class Cercata(val frase: String, val porta: Set<String>)
