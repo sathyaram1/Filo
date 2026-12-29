@@ -58,6 +58,9 @@ class AttivitaCondividiTest {
     private val servizi get() = (app as FiloApp).servizi
     private val nellaBarra get() = servizi.bozza.contenuto.value.allegati
 
+    @After
+    fun chiudi() = (app as FiloApp).ferma()
+
     private fun arriva(azione: String, riempi: Intent.() -> Unit) =
         ActivityScenario.launch<AttivitaCondividi>(Intent(app, AttivitaCondividi::class.java).setAction(azione).apply(riempi))
 
