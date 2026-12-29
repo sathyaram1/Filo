@@ -170,7 +170,8 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
 
     /** Un messaggio condiviso con Filo, o incollato fra le cose della domanda, che porta un invito. */
     private fun nellaBarra(allegati: List<Allegato>): Proposta? {
-        val suoi = allegati.filter { (it is Allegato.Testo || it is Allegato.Link) && invitoEvidente(it.scritto).isNotEmpty() }.ifEmpty { return null }
+        fun inviti(di: Allegato) = if (di is Allegato.Testo || di is Allegato.Link) invitoEvidente(di.scritto, posto.siAspetta) else emptyList()
+        val suoi = allegati.filter { inviti(it).isNotEmpty() }.ifEmpty { return null }
         return Proposta("invito-nella-barra", tipo = "posto-invito-barra", testo = ENTRA, perche = SPIEGA_L_INVITO, ordine = Ordine.ADESSO, nellaBarra = true) {
             servizi.bozza.togli(suoi)
             posto.entra(suoi.flatMap { invitoEvidente(it.scritto) }.distinct().take(5), nellaRiga = true)
