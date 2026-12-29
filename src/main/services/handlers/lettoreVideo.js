@@ -20,9 +20,8 @@ module.exports = function register(on, ctx) {
     if (op === 'apri-tenuta') return P.gestoPerFilo(sender.wc) ? Lettore.apriTenuta(sender) : { ok: false };
     const a = sender && sender.wc ? Lettore.aperto(sender.wc) : null;
     if (!a || (sender.frame && sender.wc.mainFrame && sender.frame !== sender.wc.mainFrame)) return { ok: false };
-    // Un comando della chat lo risponde il lettore senza un gesto suo: lo ha dato l'utente di là.
-    const daChat = msg.daChat === true && Lettore.comandoInCorso(sender.wc);
-    if (COL_GESTO.has(op) && !daChat && !P.gestoPerFilo(sender.wc)) return { ok: false, error: 'gesto' };
+    // Un comando della chat lo esegue il lettore senza un gesto suo: lo ha dato l'utente di là.
+    if (COL_GESTO.has(op) && !(msg.daChat === true && Lettore.chiestoInChat(sender.wc, op)) && !P.gestoPerFilo(sender.wc)) return { ok: false, error: 'gesto' };
     a.usato = Date.now();
     const s = globalThis.SN_LETTORE_VIDEO;
     const modifiche = msg.modifiche;
