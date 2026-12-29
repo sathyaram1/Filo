@@ -18,14 +18,9 @@ import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.EsitoApertura
-import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Menu
-import red.filo.app.comune.contratti.PassoDiAvvio
-import red.filo.app.comune.contratti.Permesso
-import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.Scorciatoia
-import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
 
 /** Ciò che la casa tiene anche quando non si vede, e cosa succede quando si tocca qualcosa. */
