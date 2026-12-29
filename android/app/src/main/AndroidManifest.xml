@@ -50,11 +50,11 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="vnd.android.document/directory" />
         </intent>
+        <!-- «Apri in un altro browser». -->
         <intent>
-            <action android:name="android.intent.action.ASSIST" />
-        </intent>
-        <intent>
-            <action android:name="android.service.voice.VoiceInteractionService" />
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
         </intent>
     </queries>
 
