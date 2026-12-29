@@ -6,7 +6,7 @@ import { apriScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
-async function preparaServer(app, { automation = {}, contatore = null, contatoreGiu = false } = {}) {
+async function preparaServer(app, { automation = {}, contatore = null, contatoreGiu = false, costi = null } = {}) {
   await app.evaluate(async (electron, cfg) => {
     const { createRequire } = process.getBuiltinModule('module');
     const path = process.getBuiltinModule('path');
