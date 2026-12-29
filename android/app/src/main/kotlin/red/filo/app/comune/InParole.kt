@@ -3,6 +3,7 @@ package red.filo.app.comune
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import red.filo.app.comune.archivio.Spesa
 
 // Come Filo scrive ciò che più aree mostrano: una regola sola, o la stessa cosa si legge in due modi.
 
