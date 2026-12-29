@@ -53,11 +53,26 @@ class ServizioAscolto : NotificationListenerService() {
             }
             return
         }
-        registro.arriva(sbn.notification.contentIntent, ritardo, schermoAcceso) { arrivata(this, sbn, posto, dalVivo = true) }
+        val leggi by lazy { arrivata(this, sbn, posto, dalVivo = true) }
+        // Chi filtra viene prima di ogni altra cosa: il telefono sta già suonando.
+        val filtro = servizi.aree.filtro?.takeIf { it.riguarda(sbn.packageName) && sbn.packageName !in registro.escluse() }
+        val arrivo = filtro?.let { runCatching { Arrivo(sbn, registro.righe(leggi), disturba(sbn, posto), this) }.getOrNull() }
+        val tolta = arrivo != null && filtro.subito(arrivo)
+        registro.arriva(sbn.notification.contentIntent, ritardo, schermoAcceso, arrivo, tolta) { leggi }
     }
+
+    private fun disturba(sbn: StatusBarNotification, posto: RankingMap?): Boolean {
+        val rango = Ranking().takeIf { posto?.getRanking(sbn.key, it) == true } ?: return false
+        return rango.importance >= NotificationManager.IMPORTANCE_DEFAULT && rango.matchesInterruptionFilter() && rango.channel?.let { it.sound != null || it.shouldVibrate() } == true
+    }
+
+    override fun togli(chiave: String) = cancelNotification(chiave)
+
+    override fun adesso(): List<StatusBarNotification> = runCatching { activeNotifications?.toList() }.getOrNull().orEmpty()
 
     override fun onNotificationRemoved(sbn: StatusBarNotification, posto: RankingMap?, motivo: Int) {
         if (sbn.packageName == packageName) {
+            servizi.aree.filtro?.sparita(sbn, motivo)?.let { return registro.sparisce(it, motivo, null, false) }
             val p = prova?.takeIf { sbn.tag == PROVA && motivo == REASON_LISTENER_CANCEL } ?: return
             prova = null
             return registro.misuraTolta(p.schermoAcceso, SystemClock.elapsedRealtime() - p.da)
