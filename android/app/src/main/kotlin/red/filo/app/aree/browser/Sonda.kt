@@ -70,7 +70,7 @@ object Sonda {
           function tocco(e){ if (e.isTrusted && e.target) t.add(e.target); }
           document.addEventListener('input', tocco, true); document.addEventListener('change', tocco, true);
           document.addEventListener('submit', function(e){ if (e.isTrusted) t.forEach(function(x){ if (x.form === e.target) t.delete(x); }); }, true);
-          Object.defineProperty(window, '$CHIAVE', { value: function(){ return Array.from(t); } });
+          Object.defineProperty(window, '$CHIAVE', { value: function(x){ if (x) t.add(x); return Array.from(t); } });
         })()
     """.trimIndent()
 
