@@ -343,7 +343,7 @@ test('doppia estensione: la pagina e il clic su fattura.pdf.exe avvisano prima d
   await scegli(avviso, 'Continua');
   await chiesto(shell, 'fattura.pdf.exe');
 
-  await (await openTab('https://posta-esempio.it/due')).click('#nuovo', { noWaitAfter: true });
+  await (await vista('https://posta-esempio.it/due')).click('#nuovo', { noWaitAfter: true });
   await expect.poll(() => livelloPer(app, nuovo), { timeout: 8000 }).toBe('pericoloso');
   const pericolo = await vistaAvviso(app);
   await expect(pericolo.locator('#corpo')).toContainText('registrato 2 giorni fa');
