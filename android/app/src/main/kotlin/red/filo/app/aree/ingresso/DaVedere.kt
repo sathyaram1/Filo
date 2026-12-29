@@ -104,9 +104,10 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
         listOfNotNull(adesso.notizia?.let(::diUnInvito), nellaBarra(bozza.allegati), delPosto)
     }
 
-    private fun diAdesso(a: Adesso, ferme: List<Long>): Proposta? {
+    /** La prima non ancora letta è quella che si dice. */
+    private fun diAdesso(a: Adesso, ferme: List<Long>): List<Proposta> {
         val ora = posto.adesso()
-        return when (val stato = a.stato) {
+        val una = when (val stato = a.stato) {
             is StatoDelPosto.InLista -> delPosto("lista-${a.dal}", AL_COMPLETO, "Filo ha un numero di posti, e per ora sono tutti presi. Ricontrolla da solo e te lo dice appena ce n'è uno. App, ricerca, telefonate e sveglie funzionano lo stesso.")
             is StatoDelPosto.Finito -> delPosto("finita-${stato.riparte}", settimanaFinita(stato.riparte, ora), SPIEGA_LA_SETTIMANA, scade = stato.riparte)
             is StatoDelPosto.Sospeso -> delPosto("sospeso-${a.dal}", SOSPESO, "L'ha deciso chi gestisce Filo. App, ricerca, telefonate e sveglie funzionano lo stesso.")
