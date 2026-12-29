@@ -34,7 +34,6 @@ import red.filo.app.aree.azioni.filtro
 import red.filo.app.aree.azioni.installa
 import red.filo.app.comune.Area
 import red.filo.app.comune.Cifra
-import red.filo.app.comune.PRIMA_DEL_TOCCO
 import red.filo.app.comune.Telefono
 import red.filo.app.comune.contratti.Ascolto
 import red.filo.app.comune.contratti.CosaNelFilo
