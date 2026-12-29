@@ -636,7 +636,6 @@
       if (!riga || !entry) return;
       riga.replaceWith(makeModelRow(nome, entry));
       ricontrollaAvvisi();
-      renderOpenWeightsImpact();
       if (modelChains) ModelChain.aggiornaCosti(modelChains);
     },
   };
