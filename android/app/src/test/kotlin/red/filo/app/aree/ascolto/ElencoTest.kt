@@ -138,7 +138,7 @@ class ElencoTest {
         assertEquals(tutte().first().giorno, gruppo.riferimento)
         assertTrue(servizi.aree.schermate.any { it.nome == gruppo.schermata })
         servizi.permessi.stati[Permesso.NOTIFICHE] = StatoPermesso.NEGATO
-        registro.stacca()
+        registro.staccato()
         arriva("Lia Inventata", "Non mi vedi", "finta.chat", "Chat Finta", persona = true)
         assertEquals("spento non registra", 3, tutte().size)
     }
