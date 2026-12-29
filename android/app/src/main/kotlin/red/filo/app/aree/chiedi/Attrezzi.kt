@@ -1,38 +1,25 @@
 package red.filo.app.aree.chiedi
 
-import android.app.Activity
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
-import android.os.Bundle
-import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.net.toUri
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
 import red.filo.app.R
 import red.filo.app.comune.Cifra
 import red.filo.app.comune.CifraDelTelefono
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.Telefono
+import red.filo.app.comune.TelefonoVero
 import red.filo.app.comune.componenti.senzaSegni
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.davanti
+import red.filo.app.comune.tornaLaRete
 import red.filo.app.comune.versoIlFilo
 
 /** Ciò che sta fuori dall'app, e che nelle prove è finto. */
