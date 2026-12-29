@@ -53,6 +53,17 @@ internal class Notte(private val servizi: Servizi, private val adesso: () -> Lon
         tabella.scrivi(notte.copy(finita = true))
     }
 
+    /**
+     * Una risposta andata male. La prima volta si aspetta la notte dopo, perché ogni tentativo si paga. La seconda [lavoro] conta
+     * come riletto: è lui che il modello rifiuta, e terrebbe fermo tutto ciò che viene dopo. → vero se si va avanti.
+     */
+    private suspend fun lasciaPerdere(lavoro: Lavoro): Boolean {
+        val prima = tabella.rilette(lavoro.argomento.nome).find { it.cosa == lavoro.andataMale(0).cosa }?.fino ?: 0
+        val dinuovo = prima > 0 && giorno(prima) < oggi()
+        tabella.segnaRilette(if (dinuovo) lavoro.rilette + lavoro.andataMale(0) else listOf(lavoro.andataMale(adesso())))
+        return dinuovo
+    }
+
     private fun richiesta(lavoro: Lavoro): Richiesta {
         val codice = codiceDellaBusta(servizi.impostazioni, "riflessione ${lavoro.fonte} ${lavoro.rilette.hashCode()}")
         val forma = if (lavoro.fonte == Fonte.CORREZIONI) FORMA_PREFERENZE else FORMA_PAROLE
