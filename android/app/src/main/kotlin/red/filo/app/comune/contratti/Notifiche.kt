@@ -17,9 +17,10 @@ interface Tendina {
 
 /**
  * Una notifica appena arrivata. [righe]: ciò che se ne può leggere, già coperto; in una chat una per messaggio ricevuto, e
- * l'ultima è la più recente. [disturba]: l'app la manda con suono o vibrazione, e l'utente non gliel'ha tolto.
+ * l'ultima è la più recente. [disturba]: l'app la manda con suono o vibrazione, e l'utente non gliel'ha tolto. [riservata]: per
+ * quell'app l'utente non vuole che a telefono bloccato si legga. Non sta nella notifica: chi la rimanda la deve nascondere da sé.
  */
-class Arrivo(val sbn: StatusBarNotification, val righe: List<RigaNotifica>, val disturba: Boolean, val tendina: Tendina)
+class Arrivo(val sbn: StatusBarNotification, val righe: List<RigaNotifica>, val disturba: Boolean, val riservata: Boolean, val tendina: Tendina)
 
 /** Chi decide se una notifica deve suonare: lo porta un'area sola. Senza, e quando non può lavorare, il telefono fa da sé. */
 interface FiltroDelleNotifiche {
