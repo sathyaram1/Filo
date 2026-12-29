@@ -150,7 +150,7 @@ button.dc-avviso:hover { background: var(--sn-hover); }
 .dc-firma-scelta img { max-width: 100%; max-height: 100%; }
 
 /* ── le proposte, sopra la casella e al suo centro ── */
-html { --sn-casella-destra: var(--dc-colonna); }
+html { --sn-casella-largo: calc(100vw - var(--dc-colonna)); }
 .dc-proposte { position: fixed; left: calc((100vw - var(--dc-colonna)) / 2); translate: -50% 0; bottom: calc(var(--dc-casella, 72px) + 10px); display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; max-width: calc(100vw - var(--dc-colonna) - 40px); z-index: 15; }
 .dc-proposta { font: 13px var(--sn-font); padding: 8px 14px; border-radius: 99px; border: 1px solid var(--sn-border); background: var(--sn-bg); color: var(--sn-fg); box-shadow: var(--sn-shadow); cursor: pointer; transition: background calc(.15s * var(--sn-motion, 1)), border-color calc(.15s * var(--sn-motion, 1)); animation: dc-arriva calc(.18s * var(--sn-motion, 1)) ease-out; }
 .dc-proposta:hover { border-color: var(--sn-accent); background: color-mix(in srgb, var(--sn-accent) 9%, var(--sn-bg)); }
