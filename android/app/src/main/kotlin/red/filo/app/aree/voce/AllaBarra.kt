@@ -212,7 +212,8 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
         /** Un guasto non previsto non deve costare la frase. */
         suspend fun rotto() {
             riga.di("Non riesco a trascrivere", TIENI)
-            if (cassetto[id]?.testo == null) ritardi.parcheggia(id, Causa.NON_RISPONDE, parte = false)
+            val detta = cassetto[id] ?: return cassetto.togli(id)
+            if (detta.testo == null) ritardi.parcheggia(id, Causa.NON_RISPONDE, parte = false) else nellaBarra(detta.testo)
         }
 
         private suspend fun fraseIntera(qui: CoroutineScope) {
