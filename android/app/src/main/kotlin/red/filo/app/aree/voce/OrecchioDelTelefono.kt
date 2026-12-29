@@ -28,7 +28,7 @@ internal class OrecchioDelTelefono(private val contesto: Context) : Orecchio {
         val preso = AtomicBoolean()
         val richiesta = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(ASCOLTO)
             // Un avviso che chiede solo di abbassare non è una chiamata.
-            .setOnAudioFocusChangeListener { if (it == AudioManager.AUDIOFOCUS_LOSS || it == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) preso = true }.build()
+            .setOnAudioFocusChangeListener { if (it == AudioManager.AUDIOFOCUS_LOSS || it == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) preso.set(true) }.build()
         // Durante una chiamata Android dice di no, e il microfono darebbe solo silenzio.
         if (suono.requestAudioFocus(richiesta) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@flow emit(Suono.Preso)
         val cuffie = cuffie()
