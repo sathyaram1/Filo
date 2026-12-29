@@ -198,6 +198,7 @@ test('la spesa che non si è potuta leggere è un trattino, non uno zero', async
   await expect(page.locator('#mgJudgeSpesaTesto')).toHaveText('Oggi: — su 2,00 $');
   await expect(page.locator('#mgJudgeSpesaBarra')).toBeHidden();
   await expect(page.locator('#mgJudgeSpesaNota')).toHaveText('La spesa di oggi non si è potuta leggere.');
+  await expect(page.locator('#mgModelBudgetSpesa')).toHaveText('Speso questa settimana: —, previsto a domenica: —');
   // Il tetto si legge e si cambia lo stesso.
   await expect(page.locator('#mgJudgeBudget')).toHaveValue('2');
 });
