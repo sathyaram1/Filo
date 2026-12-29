@@ -203,9 +203,9 @@ internal fun RispostaSulPosto(
         val attesa = qui.attesa
         when {
             qui.eventi.isNotEmpty() -> qui.eventi.forEach { evento ->
-                val risposta = evento.cosa is CosaNelFilo.Risposta
+                val risposta = evento.cosa as? CosaNelFilo.Risposta
                 MessaggioDelFilo(
-                    evento.cosa, menu = menu.takeIf { risposta }, sotto = qui.sotto[evento.id], alAnnulla = { alAnnulla(evento.id) }, alSeguito = { alSeguito(evento.id, it) },
+                    evento.cosa, menu = menu.takeIf { risposta != null }, sotto = qui.sotto[evento.id], alAnnulla = { alAnnulla(evento.id) }, alSeguito = { alSeguito(evento.id, it) },
                     alTocco = alTocco.takeIf { risposta && (evento.cosa as CosaNelFilo.Risposta).let { it.finita && it.testo.isNotBlank() } },
                 )
             }
