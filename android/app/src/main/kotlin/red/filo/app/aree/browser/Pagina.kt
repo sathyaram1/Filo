@@ -477,7 +477,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     internal suspend fun domanda(chi: String, testo: String, scelte: List<String>, menu: Menu? = null): Int? {
         val risposta = CompletableDeferred<Int?>()
         val avviso = Avviso(
-            chi, Avviso.Ordine.DOMANDA, testo, di = sitoDi(indirizzo), menu = menu, alVia = { risposta.complete(null) },
+            chi, Avviso.Ordine.DOMANDA, testo, di = come.value.diChiE, menu = menu, alVia = { risposta.complete(null) },
             risposte = scelte.mapIndexed { i, s -> VoceDiMenu(s) { risposta.complete(i) } },
         )
         mostra(avviso)
