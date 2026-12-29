@@ -23,7 +23,7 @@ const COSA = Object.freeze({
   },
   auth: {
     titolo: 'La chiave dei giudici viene rifiutata',
-    fai: 'Reimposta la chiave in Automazioni, fra i Modelli di supporto, poi in Gestione premi «Ri-valuta i non filtrati».',
+    fai: `Reimposta la chiave in Automazioni, fra i Modelli di supporto. ${DA_SOLE}`,
     apri: 'filo://manage/manage.html#automation', etichetta: 'Apri Automazioni',
   },
 });
