@@ -1,6 +1,6 @@
 package red.filo.app.aree.ingresso
 
-// Un invito arriva come link, come codice, o dentro il messaggio che lo accompagna: le stesse regole del PC (`inviti.js`).
+// Un invito arriva come link, come codice, o dentro il messaggio che lo accompagna: le stesse regole del PC (`wallet.js`).
 
 /** Senza le lettere e le cifre che si scambiano fra loro: 0 e O, 1 e I. */
 private const val LETTERE = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
