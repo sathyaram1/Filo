@@ -126,6 +126,9 @@ function costruisci({ tm, tab, da, url, foto, posto, fermo }) {
   wc.setAudioMuted(true);
   tm._applySecurity({ isInternal: false, view: vista });
   wc.setWindowOpenHandler(() => { scartaDi(wc, 'finestra'); return { action: 'deny' }; });
+  // Come una scheda in giudizio: quello che chiede (un permesso, un avviso, un invito) riceve un no, e la pagina si butta.
+  wc._filoInGiudizio = { aspetta: (_rifai, butta) => { if (butta) butta(); scarta('permesso', v); } };
+  trattieniDialoghi(wc);
   segui(v);
   v.timer.push(setTimeout(() => scarta('vecchia', v), LIMITI.PAGINA_VITA_MS));
   v.timer.push(setInterval(async () => {
