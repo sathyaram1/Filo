@@ -159,7 +159,7 @@ internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_
                 override fun cercaSulWeb(parole: String) = error("niente da cercare")
                 override suspend fun dici(testo: String) = Unit
             },
-            avvisa = { avvisi += it }, sottofondo = { sottofondo = it }, adesso = { ora },
+            avvisa = { avvisi += it }, sottofondo = { sottofondo = it }, adesso = { ora }, pazienza,
         )
     }
     val servizi = ServiziFinti(
