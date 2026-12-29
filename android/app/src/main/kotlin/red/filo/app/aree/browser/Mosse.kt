@@ -168,11 +168,13 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
     private fun mossa(testo: String, dettaglio: String?, segno: Segno, accesa: Accesa = Accesa.MAI, menu: Menu? = null, fai: () -> Unit) =
         Mossa(RigaInPiu(testo, dettaglio, menu, icona = { segno(segno) }) { fai() }, accesa)
 
-    private companion object {
-        const val TACIUTE = "taciute"
-        const val MODULI = 3
-        const val ULTIME = 12
-        const val FRASE_CHE_SI_CERCA = 500
+    internal companion object {
+        /** Con l'id: l'allegato di una pagina già vista. */
+        const val PAGINA_VISTA = "filo-pagina://"
+        private const val TACIUTE = "taciute"
+        private const val MODULI = 3
+        private const val ULTIME = 12
+        private const val FRASE_CHE_SI_CERCA = 500
     }
 }
 
