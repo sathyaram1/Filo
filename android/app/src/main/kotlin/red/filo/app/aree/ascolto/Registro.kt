@@ -146,7 +146,7 @@ class Registro(
     }
 
     private suspend fun controlla() {
-        if (!servizi.impostazioni.leggi(Ascolto.ACCESO) || primo == 0L) return
+        if (primo == 0L) return
         val senza = servizi.permessi.stato(Permesso.NOTIFICHE) != StatoPermesso.DATO
         if (agganciato && !senza) { vivo = adesso(); return }
         val aperto = ascolto.aperto()
