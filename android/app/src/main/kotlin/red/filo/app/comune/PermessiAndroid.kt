@@ -240,11 +240,18 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         else -> emptyList()
     }
 
+    private fun domandaDelRuolo(nome: String): List<Intent> {
+        if (Build.VERSION.SDK_INT < 29) return emptyList()
+        val ruoli = contesto.getSystemService(RoleManager::class.java)
+        return if (ruoli.isRoleAvailable(nome)) listOf(ruoli.createRequestRoleIntent(nome)) else emptyList()
+    }
+
     private companion object {
         const val RISPOSTA_DI_UN_DITO = 600L
 
-        // RoleManager.ROLE_HOME e ROLE_ASSISTANT, che prima dell'API 29 non ci sono.
+        // RoleManager.ROLE_HOME, ROLE_BROWSER e ROLE_ASSISTANT, che prima dell'API 29 non ci sono.
         const val CASA = "android.app.role.HOME"
+        const val LINK = "android.app.role.BROWSER"
         const val ASSISTENTE = "android.app.role.ASSISTANT"
     }
 }
