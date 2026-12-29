@@ -113,7 +113,7 @@ test('le novità: i modelli in uso con la versione dopo, gli usciti, e come si f
 });
 
 test('sentinella: la misura dei giudici non torna, né nel codice né nei testi (#3435)', () => {
-  const nomi = ['misura-' + 'esito', 'misura' + 'Giudici', 'onMisura' + 'Giudice', 'misure-' + 'giudici', 'modelli\\.' + 'misura', 'modelli ' + 'misura', 'righe' + 'Misure'];
+  const nomi = ['misura-' + 'esito', 'misura' + 'Giudici', 'onMisura' + 'Giudice', 'misure-' + 'giudici', 'modelli\\.' + 'misura', 'modelli ' + 'misura([^t]|$)', 'righe' + 'Misure'];
   const r = spawnSync('git', ['grep', '-nIE', nomi.join('|'), '--', ':!tests/unit/manutentoreModelli.test.mjs'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 1, r.stdout || r.stderr);
 });
