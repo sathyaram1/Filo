@@ -39,7 +39,7 @@ private val Prima = Notte.take(1) + listOf("luce", "corrente", "contatore").map 
 /** Nelle immagini i file dell'app non si leggono: qui sta ciò che di un argomento si vede. */
 private fun argomento(nome: String, titolo: String, esce: String, fonte: Fonte) = Argomento(nome, titolo, listOf(fonte), esce, "", "Non imparare più", "", "")
 private val Argomenti = listOf(
-    argomento("ricerche", "Parole con cui cerchi", "le parole che non hanno trovato niente, i nomi delle app e le persone che hai aperto subito dopo", Fonte.RICERCHE),
+    argomento("ricerche", "Parole con cui cerchi", "le parole che non hanno trovato niente, i nomi delle app, e quali app, persone o impostazioni hai aperto subito dopo", Fonte.RICERCHE),
     argomento("notifiche", "Notifiche che correggi", "le notifiche che hai corretto", Fonte.CORREZIONI),
 )
 
