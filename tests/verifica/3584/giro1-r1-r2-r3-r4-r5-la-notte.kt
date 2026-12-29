@@ -39,6 +39,7 @@ import red.filo.app.comune.contratti.VoceDiRicerca
 import red.filo.app.comune.segui
 import red.filo.app.finti.ServiziFinti
 
+/** Va in `android/app/src/test/kotlin/red/filo/app/aree/riflessione/`. */
 @RunWith(AndroidJUnit4::class)
 class Giro1Notte {
     private class Finto(var risponde: suspend (String) -> String) : Modello {
