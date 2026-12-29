@@ -213,7 +213,7 @@ class Registro(
      * finita, anche se niente è nato; [tolta] se l'ha già tolta dalla tendina.
      */
     fun arriva(apri: PendingIntent?, ritardo: Long, schermoAcceso: Boolean, arrivo: Arrivo? = null, tolta: Boolean = false, leggi: () -> Arrivata) = metti {
-        var nuove = emptyList<RigaNotifica>()
+        var nuove: List<RigaNotifica>? = null
         try {
             if (!agganciato) return@metti
             vivo = adesso()
