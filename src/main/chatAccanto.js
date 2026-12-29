@@ -112,7 +112,7 @@ class ChatAccanto {
     this.aperta = true;
     this.tm.layout();
     const r = riferimento && typeof riferimento === 'object' && testo(riferimento.testo, 1).trim()
-      ? { titolo: testo(riferimento.titolo, TITOLO_MAX) || 'Selezione', testo: testo(riferimento.testo, 90000) } : null;
+      ? { titolo: testo(riferimento.titolo, TITOLO_MAX) || 'Selezione', testo: testo(riferimento.testo, 90000), carta: testo(riferimento.carta, 200) } : null;
     if (r || spiega) this._manda({ riferimento: r, invia: testo(invia) ||(r && spiega ? SPIEGA : '') });
     this._fuoco();
     return { ok: true, aperta: true, gia: prima };
