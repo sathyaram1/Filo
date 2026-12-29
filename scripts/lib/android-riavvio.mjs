@@ -53,6 +53,9 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     await deve(['shell', `pm enable ${PACCHETTO}/${PACCHETTO}.aree.diventarecasa.CasaDelTelefono`], 'il tasto casa di Filo non si accende');
     await deve(['shell', `cmd role add-role-holder android.app.role.HOME ${PACCHETTO}`], 'Filo non prende il ruolo di casa');
     await percorso('primaDelRiavvio');
+    // Su una macchina lenta la barra di Android si blocca all'accensione, e il suo «non risponde» copre la casa finché qualcuno
+    // lo tocca. Senza riquadri Android la riavvia da sé.
+    await deve(['shell', 'settings put global hide_error_dialogs 1'], 'i riquadri di errore di Android non si spengono');
     await deve(['shell', `locksettings set-pin ${PIN}`], 'il PIN non si mette');
     // Come il tasto del telefono: `adb reboot` taglia la corrente prima che Android abbia scritto su disco il ruolo appena dato.
     await adb(['shell', 'svc power reboot']);
