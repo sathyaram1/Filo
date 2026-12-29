@@ -29,7 +29,9 @@ const GH = [
   'esac',
 ].join('\n');
 
-function gira(nome, { prima = '', file = {} } = {}) {
+const DI_NODE = ['rossi-unit.mjs', 'ultima-suite-verde.mjs', 'rilascio-subito.mjs', 'rossi-sulla-punta.mjs', 'test-importanti.mjs', 'lib/lanci-nascosti.cjs'];
+
+function gira(nome, { prima = '', file = {}, env = {} } = {}) {
   const passo = PASSI.find((p) => p.nome === nome);
   assert.ok(passo, `in importanti.yml manca il passo «${nome}»`);
   const r = eseguiPasso(`cd "$CARTELLA_PASSO"\n${prima}\n${scriptDelPasso(passo.corpo)}`, {
