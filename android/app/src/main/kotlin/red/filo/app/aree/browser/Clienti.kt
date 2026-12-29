@@ -71,7 +71,7 @@ internal class Cliente(private val pagina: Pagina) : WebViewClient() {
 
     override fun onPageCommitVisible(vista: WebView, indirizzo: String) = pagina.siVede()
 
-    override fun onPageFinished(vista: WebView, indirizzo: String) = pagina.finita()
+    override fun onPageFinished(vista: WebView, indirizzo: String) = pagina.finita(indirizzo)
 
     override fun onReceivedError(vista: WebView, richiesta: WebResourceRequest, errore: WebResourceError) {
         if (!richiesta.isForMainFrame) return
