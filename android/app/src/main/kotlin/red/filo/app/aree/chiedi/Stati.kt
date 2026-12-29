@@ -77,6 +77,11 @@ private fun cosaESuccesso(dati: Dati): Pair<String, String> = when (dati.fermo) 
     Fermo.RIFIUTO -> "A questo non rispondo" to "Prova a chiederlo in un altro modo"
     Fermo.LUNGA -> (dati.nota ?: "È troppo lungo per una domanda sola") to "Cambia la domanda"
     Fermo.TRONCA -> "si è fermata a metà" to "Continua"
+    // Queste quattro sotto la domanda le scrive [sotto], con lo stato di adesso: qui sono per l'avviso.
+    Fermo.LISTA -> AL_COMPLETO to "Riprova"
+    Fermo.LIMITE -> ErroreModello.LIMITE.frase to "Riprova"
+    Fermo.SOSPESO -> SOSPESO to "Riprova"
+    Fermo.COLLEGAMENTO -> NON_MI_COLLEGO to "Riprova"
     Fermo.ALTRO, Fermo.RETE, Fermo.CONFERMA -> (dati.nota ?: ErroreModello.ALTRO.frase) to "Riprova"
 }
 
