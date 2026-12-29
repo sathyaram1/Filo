@@ -174,7 +174,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
     /** Le voci che rispondono solo perdonando un errore: poche, e mai al posto di un nome giusto. */
     private fun correggi(q: Nome, trovati: List<Risultato>, giusti: Int): List<Risultato> {
         if (q.parole.all { erroriAmmessi(it.length) == 0 } || (giusti > 0 && q.attaccato.length < 4)) return emptyList()
-        val gia = trovati.filter { it.legame < Legame.FILO }.mapTo(HashSet()) { it.voce.id }
+        val gia = trovati.filter { it.legame < Legame.MODELLO }.mapTo(HashSet()) { it.voce.id }
         val simili = pronte.mapNotNull { p ->
             if (p.voce.tipo == TipoDiVoce.FILO || p.voce.id in gia || p.voce.id in nascoste) return@mapNotNull null
             val nomi = p.nomi.mapNotNull { n -> n.correggendo(q.parole)?.let { it.errori to (it.dallInizio || p.diPersona) } }
