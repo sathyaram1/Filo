@@ -103,7 +103,7 @@ class PercorsoTest {
         scrivi("scrivi a Giulia Bruni che faccio tardi"); invia(); gira(2_000); guarda("messaggio preparato")
         scrivi("timer 10 minuti"); invia(); gira(1_000); guarda("timer")
         scrivi("sveglia domani alle 7"); invia(); gira(1_000); guarda("sveglia"); tocca("sveglia"); guarda("tocco su un'azione")
-        tocca("notifiche, fra cui"); guarda("elenco del giorno"); premi("Pacco in arrivo"); guarda("menu di una notifica"); indietro(); premi("Intesa"); guarda("menu della banca")
+        tocca("notifiche, fra cui"); guarda("elenco del giorno"); vai("Pacco in arrivo"); guarda("elenco in fondo"); premi("Pacco in arrivo"); guarda("menu di una notifica"); indietro(); vai("banca"); premi("banca"); guarda("menu della banca")
     }
 
     @Test
