@@ -42,7 +42,7 @@ class VociDiPaginaTest {
         for ((nome, quale, permesso) in listOf<Triple<String, Impostazione<Boolean>, Permesso>>(Triple("QR che inquadri", Qr.INQUADRATI, Permesso.FOTOCAMERA), Triple("QR nelle schermate", Qr.SCHERMATE, Permesso.FOTO))) {
             suspend fun stato() = servizi.impostazioni.leggi(quale) to valore(nome)
             servizi.permessi.chiesti.clear()
-            assertEquals(nome, true to "Manca il permesso · Attiva", stato())
+            assertEquals("$nome nasce spento, e non chiede niente", false to "Spento", stato())
             voce(nome).alTocco()
             assertEquals(nome, true to "Acceso", stato())
             assertEquals(nome, listOf(permesso), servizi.permessi.chiesti)
