@@ -101,7 +101,7 @@ internal class Ritardi(private val qui: AllaBarra) {
         try {
             val d = cassetto[id]?.takeIf { nelFilo(it) } ?: return
             val audio = cassetto.audio(id) ?: return perso(d, "Una frase a voce non si legge più")
-            when (val esito = qui.trascrivi(audio, audio.size)) {
+            when (val esito = qui.trascrivi(audio, Silenzio().apply { senti(audio) }.finoAllaVoce)) {
                 is Trascritto.No -> {
                     cassetto.cambia(id) { it.copy(causa = esito.causa) }
                     if (col) qui.avvisa(esito.causa, id)
