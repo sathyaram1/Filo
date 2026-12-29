@@ -62,7 +62,7 @@ html[data-sn-theme="dark"] .dc-pagina { box-shadow: 0 6px 26px rgb(0 0 0 / .4); 
 
 /* ── campi da riempire ── */
 .dc-campo { background: var(--dc-campo); border-radius: 2px; cursor: text; transition: background calc(.15s * var(--sn-motion, 1)); }
-.dc-campo:hover, .dc-campo.dc-vivo, .dc-fogli.dc-accendi .dc-campo { background: var(--dc-campo-vivo); }
+.dc-campo:hover, .dc-campo.dc-vivo { background: var(--dc-campo-vivo); }
 .dc-scelte { cursor: pointer; }
 .dc-voci { display: grid; min-width: 150px; }
 .dc-voci .dc-capitolo.scelta { background: var(--sn-hover); }
