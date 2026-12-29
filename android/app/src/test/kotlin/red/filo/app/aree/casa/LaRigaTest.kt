@@ -21,7 +21,6 @@ import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Proposta.Ordine
-import red.filo.app.comune.contratti.Proposta.Passo
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.perLaRiga
 import red.filo.app.finti.ServiziFinti
