@@ -66,6 +66,12 @@ class AppConLaVoce : FiloApp() {
             }
         }
     }
+
+    /** Senza, la domanda inviata cade prima di arrivare nel filo: Robolectric non prepara WorkManager da sé. */
+    override fun onCreate() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(this)
+        super.onCreate()
+    }
 }
 
 /** Le prove del giro 1 sulla casa vera. Le lancia giro1-*.spec.mjs, che copia questo file fra le prove dell'app. */
