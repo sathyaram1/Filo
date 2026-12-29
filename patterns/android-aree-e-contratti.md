@@ -127,6 +127,8 @@ Le cose che non si vedono dal codice:
   così che Filo sa di doversene fidare meno.
 - **Ciò che era nella barra e si scrive in un file passa da `senzaLeChiavi()`** (un testo solo
   da `senzaChiavi`): una chiave, di qualunque servizio, può esserci stata incollata per sbaglio.
+- **Una chiave si salva chiusa con `Cifra`**, e ciò che si chiede al telefono (la rete che torna, se
+  Filo è sullo schermo, gli appunti, un avviso breve) sta in `comune/AttornoAFilo.kt`.
 - **Tre conti si fanno in un posto solo**: cosa è una chiave (`comune/contratti/Chiavi.kt`), quanti
   token pesa un testo (`Token.kt`: `diSolito` per il costo, `alMassimo` dove un conto sotto il
   vero farebbe rifiutare o sforare il tetto), la busta di ciò che hanno scritto altri (`comune/Busta.kt`).
