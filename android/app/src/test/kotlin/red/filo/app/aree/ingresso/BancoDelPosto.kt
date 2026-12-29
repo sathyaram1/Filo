@@ -46,6 +46,12 @@ internal class ServerDeiPosti : AutoCloseable {
     @Volatile var chiave = CHIAVE
     @Volatile var linkGiaToccato: String? = null
     var config: String? = null
+
+    /** Fino a quando l'owner frena tutti. */
+    @Volatile var freno: Long? = null
+
+    /** Cosa succede mentre risponde a chi chiede un posto, con questo invito o senza. */
+    @Volatile var mentreRisponde: (invito: String) -> Unit = {}
     val buoni = mutableSetOf<String>()
     val esauriti = mutableSetOf<String>()
 
