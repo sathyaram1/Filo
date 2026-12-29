@@ -30,7 +30,6 @@ import red.filo.app.comune.componenti.premibile
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
-import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Menu
