@@ -195,7 +195,7 @@ test('doppio Ctrl e R avvia, lo stesso gesto la ferma, Esc sul riquadro salva tu
   expect(registrazioni(dir).map((n) => n.split(' ')[1])).toEqual(['schermo', 'telecamera']);
 });
 
-test('microfono negato su Windows: registra il resto, lo dice, e la traccia barrata porta dove si concede', async ({ app }) => {
+test('permesso negato: su Windows senza microfono registra il resto e porta dove si concede, sul Mac senza schermo non registra',async ({ app }) => {
   const dir = await cartellaDownload(app);
   await app.evaluate(() => {
     globalThis.__aperti = [];
