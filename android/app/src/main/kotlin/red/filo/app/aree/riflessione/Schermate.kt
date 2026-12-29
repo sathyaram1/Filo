@@ -27,7 +27,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaImparata
+import red.filo.app.comune.archivio.RigaImparata.Con
 import red.filo.app.comune.archivio.RigaNotte
+import red.filo.app.comune.archivio.Spesa
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.contratti.Allegato
