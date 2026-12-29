@@ -81,7 +81,10 @@ sealed interface Icona {
 
 /** Come si apre una voce. È un dato e non una funzione: sta in tabella, e vale dopo un riavvio. */
 sealed interface Apertura {
-    data class App(val pacchetto: String, val attivita: String, val profilo: Long? = null) : Apertura
+    data class App(val pacchetto: String, val attivita: String, val profilo: Long? = null) : Apertura {
+        /** Come in `AppInstallata`. */
+        val chiaveUso get() = pacchetto + diProfilo(profilo)
+    }
 
     /** Un Intent scritto con `Intent.toUri(URI_INTENT_SCHEME)`. */
     data class Intento(val uri: String) : Apertura
