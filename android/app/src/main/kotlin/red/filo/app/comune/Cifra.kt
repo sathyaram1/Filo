@@ -21,10 +21,12 @@ internal interface Cifra {
 internal object CifraDelTelefono : Cifra {
     private const val DEPOSITO = "AndroidKeyStore"
 
-    /** Il nome con cui è nata, per la sola chiave di Anthropic: cambiarlo renderebbe illeggibili quelle già messe. */
+    /** Nato con la chiave di chi paga: cambiandolo, quelle già salvate non si aprirebbero più. */
     private const val NOME = "chiedi.chiave"
     private const val COME = "AES/GCM/NoPadding"
 
+    /** Due aree possono chiederla insieme alla prima apertura: due chiavi con lo stesso nome renderebbero illeggibile il primo segreto. */
+    @Synchronized
     private fun segreto(): SecretKey {
         val deposito = KeyStore.getInstance(DEPOSITO).apply { load(null) }
         (deposito.getKey(NOME, null) as? SecretKey)?.let { return it }
