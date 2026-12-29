@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 8,
-    "identityHash": "9e5a4c577e891564adbc23304ed6f41f",
+    "identityHash": "0acd6d42a8dc1ca0389e533826be5ec9",
     "entities": [
       {
         "tableName": "eventi",
@@ -891,7 +891,7 @@
       },
       {
         "tableName": "imparate",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`argomento` TEXT NOT NULL, `fonte` TEXT NOT NULL, `chiave` TEXT NOT NULL, `testo` TEXT NOT NULL, `nome` TEXT NOT NULL, `notte` TEXT NOT NULL, `quando` INTEGER NOT NULL, `peso` INTEGER NOT NULL, `pesoPrima` INTEGER, `cercata` TEXT, `perche` TEXT, `suona` INTEGER, `annullata` INTEGER NOT NULL, PRIMARY KEY(`argomento`, `fonte`, `chiave`, `testo`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`argomento` TEXT NOT NULL, `fonte` TEXT NOT NULL, `chiave` TEXT NOT NULL, `testo` TEXT NOT NULL, `nome` TEXT NOT NULL, `notte` TEXT NOT NULL, `quando` INTEGER NOT NULL, `peso` INTEGER NOT NULL, `pesoPrima` INTEGER, `cercata` TEXT, `perche` TEXT, `suona` INTEGER, `annullata` INTEGER NOT NULL, `annullataCon` TEXT NOT NULL, PRIMARY KEY(`argomento`, `fonte`, `chiave`, `testo`))",
         "fields": [
           {
             "fieldPath": "argomento",
@@ -965,6 +965,12 @@
             "fieldPath": "annullata",
             "columnName": "annullata",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "annullataCon",
+            "columnName": "annullataCon",
+            "affinity": "TEXT",
             "notNull": true
           }
         ],
@@ -1076,7 +1082,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9e5a4c577e891564adbc23304ed6f41f')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0acd6d42a8dc1ca0389e533826be5ec9')"
     ]
   }
 }

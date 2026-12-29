@@ -430,6 +430,20 @@ class NotteTest {
         assertFalse(parte())
     }
 
+    @Test
+    fun `quando Android bussa si impara solo di notte, e solo se è acceso`() = runBlocking {
+        cerca("bolletta")
+        schermo.turnScreenOn(false)
+        cavo(BatteryManager.BATTERY_PLUGGED_AC)
+        for (ora in listOf(23, 7)) Giro.bussa(servizi, LocalTime.of(ora, 0))
+        servizi.accendi(false)
+        Giro.bussa(servizi, LocalTime.of(3, 0))
+        assertEquals(0, modello.lette.size)
+        servizi.accendi(true)
+        Giro.bussa(servizi, LocalTime.of(3, 0))
+        assertEquals(1, modello.lette.size)
+    }
+
     private companion object {
         const val FINE = """{"fine":true}"""
     }
