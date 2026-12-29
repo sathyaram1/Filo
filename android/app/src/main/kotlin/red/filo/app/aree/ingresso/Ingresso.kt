@@ -128,4 +128,5 @@ internal val EsitoInvito.frase get() = when (this) {
     EsitoInvito.SOSPESO -> SOSPESO
     EsitoInvito.SENZA_RETE -> "Non riesco a collegarmi. Uso il tuo invito appena ci riesco"
     EsitoInvito.C_E_UNA_CHIAVE -> "Filo risponde già con la tua chiave. Con questo invito può farne a meno"
+    EsitoInvito.RESTA_LA_CHIAVE -> "Non sono riuscito a usare l'invito, e rispondo ancora con la tua chiave"
 }
