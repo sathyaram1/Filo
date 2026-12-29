@@ -106,7 +106,6 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     @Volatile
     internal var passaLaPubblicita = false
 
-    val sospesa get() = _vista.value == null
     val aMeta get() = stato.aMeta || scrittoNelRiquadro
     val indirizzo get() = come.value.indirizzo
     val nome get() = come.value.titolo.ifBlank { sitoDi(indirizzo) }
