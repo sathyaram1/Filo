@@ -19,10 +19,10 @@ import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
 import red.filo.app.ServiziVeri
 import red.filo.app.aree.ricerca.Motore
-import red.filo.app.aree.riflessione.Riflessione
-import red.filo.app.aree.riflessione.annulla
 import red.filo.app.aree.riflessione.Argomento
 import red.filo.app.aree.riflessione.Materiale
+import red.filo.app.aree.riflessione.Riflessione
+import red.filo.app.aree.riflessione.annulla
 import red.filo.app.comune.archivio.RigaImparata
 import red.filo.app.comune.archivio.RigaNotte
 import red.filo.app.comune.archivio.RigaRiletta
@@ -51,8 +51,8 @@ class Giro1Copia {
     @After
     fun dimentica() { Cancellazione.esito = null }
 
-    private fun salva(): Salvataggio = runBlocking { lavori.salva(Uri.fromFile(copia)); lavori.aspetta(); lavori.salvataggio.value }
-    private fun rimetti(): Rimessa = runBlocking { lavori.leggi(Uri.fromFile(copia)); lavori.aspetta(); lavori.aggiungi(); lavori.aspetta(); lavori.rimessa.value }
+    private suspend fun salva() { lavori.salva(Uri.fromFile(copia)); lavori.aspetta(); assertTrue(lavori.salvataggio.value is Salvataggio.Fatto) }
+    private suspend fun rimetti() { lavori.leggi(Uri.fromFile(copia)); lavori.aspetta(); lavori.aggiungi(); lavori.aspetta(); assertTrue(lavori.rimessa.value is Rimessa.Fatta) }
 
     private suspend fun app() = servizi.ricerca.scrivi("app", listOf(VoceDiRicerca("app", "finta.voltaria/P", TipoDiVoce.APP, "Voltaria", apri = Apertura.App("finta.voltaria", "P"))))
     private suspend fun trova(parola: String) = Motore(servizi.ricerca.leggi()).cerca(parola).risultati.map { it.voce.nome }
@@ -70,20 +70,17 @@ class Giro1Copia {
     }
 
     @Test
-    fun `r7 una parola annullata non torna rimettendo i dati da un file di prima`() = runBlocking {
+    fun `r6 una parola annullata non torna a trovare rimettendo i dati da un file di prima`() = runBlocking {
         unaNotte()
-        assertTrue(salva().toString(), salva() is Salvataggio.Fatto)
+        salva()
         servizi.annulla(servizi.archivio.riflessione().imparate().first(), annullata = true)
-        assertEquals(emptyList<String>(), trova("bolletta"))
-        println(rimetti())
-        val riga = servizi.archivio.riflessione().imparate().first().single()
-        println("annullata=${riga.annullata} trova=${trova("bolletta")}")
-        assertTrue(riga.annullata)
+        rimetti()
+        assertTrue(servizi.archivio.riflessione().imparate().first().single().annullata)
         assertEquals("l'elenco la dice annullata, e la ricerca", emptyList<String>(), trova("bolletta"))
     }
 
     @Test
-    fun `r8 su un telefono nuovo le ricerche già rilette non si ripagano`() = runBlocking {
+    fun `r7 su un telefono nuovo le ricerche già rilette non si ripagano`() = runBlocking {
         unaNotte()
         salva()
         servizi.archivio.close()
@@ -94,12 +91,11 @@ class Giro1Copia {
         cartella.mkdirs()
         copia.writeBytes(bytes)
         servizi = ServiziVeri(contesto, listOf(Riflessione, Dati))
-        println(rimetti())
+        rimetti()
         app()
         assertTrue("Voltaria" in trova("bolletta"))
         val argomento = Argomento.tutti(contesto).first { it.nome == "ricerche" }
         val lavoro = Materiale(servizi) { ora + 86_400_000 }.prossimo(argomento)
-        println("RIPAGA ${lavoro?.testo}")
         assertFalse("la stessa ricerca di nuovo", "«bolletta»" in lavoro?.testo.orEmpty())
     }
 }
