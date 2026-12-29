@@ -84,7 +84,7 @@ private fun vocePermesso(
 
 private fun voceUso(servizi: Servizi) = vocePermesso(
     servizi, Permesso.USO_DELLE_APP, "Vede quali app usi",
-    "Con l'uso dei giorni passati Filo ti mette sotto il dito le quattro app giuste. Resta tutto sul telefono. Senza, si basa su ciò che apri da Filo.",
+    "Con l'uso dei giorni passati Filo ti mette sotto il dito le quattro app giuste. Esce solo, di notte, quale app hai aperto dopo una ricerca a vuoto: si spegne da «Impara di notte». Senza, si basa su ciò che apri da Filo.",
     PassoDiAvvio.Quale.USO_DELLE_APP, "Fatto: ora vedo quali app usi",
 )
 
