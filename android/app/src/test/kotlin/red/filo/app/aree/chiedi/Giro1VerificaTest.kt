@@ -70,7 +70,7 @@ class Giro1VerificaTest {
     }
 
     private class Telefonino(val area: AreaIngresso, val servizi: ServiziFinti, val server: ServerDeiPosti) {
-        val posto = servizi.posto as Posto
+        val posto = servizi.aree.accesso as Posto
         suspend fun riga() = area.proposte(servizi).single().proposte.first().map { it.testo }
         suspend fun aspetta(cosa: String, vero: suspend () -> Boolean) {
             withTimeoutOrNull(60_000) { while (!vero()) { shadowOf(Looper.getMainLooper()).idle(); delay(10) } } ?: fail("Aspettavo: $cosa. Stato ${posto.stato.value}, riga ${riga()}, chiamate ${server.chiamate}")
