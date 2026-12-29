@@ -177,5 +177,7 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
 }
 
 internal const val RICARICA = "https://platform.claude.com/spending/billing"
-internal const val SPIEGA_LA_CHIAVE = "La chiave è ciò che paga le risposte di Filo. Si crea su platform.claude.com, nella pagina delle chiavi, e comincia con sk-ant. " +
+internal const val LA_CHIAVE_NON_VA = "La tua chiave non funziona più"
+internal const val SENZA_CHIAVE = "Usa Filo senza chiave"
+internal const val SPIEGA_LA_CHIAVE = "Con una chiave tua paghi tu le risposte, ad Anthropic, e non hai il limite della settimana. Si crea su platform.claude.com, nella pagina delle chiavi, e comincia con sk-ant. " +
     "Copiala e tocca qui: Filo la prova subito e la tiene cifrata su questo telefono."
