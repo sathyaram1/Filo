@@ -41,8 +41,8 @@ class RegoleTest {
         assertEquals("xn--pple-43d.com", sitoDi("https://аpple.com/"))
         assertEquals("truffa.ru", sitoDi("https://banca.it@truffa.ru/"))
         val lungo = invito(Come("http://accesso.sicuro.banca.it.pagina-molto-lunga.truffa.ru/"), incognito = false, quante = 30)
-        assertTrue(lungo, lungo.startsWith("Non sicura · …").not() && lungo.endsWith("truffa.ru"))
-        assertTrue(invito(Come("http://a.it/", sicura = false), true, 40) == "Incognito · Non sicura · a.it")
+        assertTrue(lungo, lungo.length == 30 && lungo.endsWith("truffa.ru"))
+        assertEquals("Incognito · Non sicura · a.it", invito(Come("http://a.it/", sicura = false), incognito = true, quante = 40))
     }
 
     @Test
