@@ -295,6 +295,16 @@ class BrowserSulTelefonoTest {
         } finally {
             telefono.removeMonitor(telefonate)
         }
+        // Un indirizzo di posta con l'oggetto è opaco: il tocco si riconosce anche se il sito e il telefono lo scrivono diverso.
+        val poste = telefono.addMonitor(IntentFilter(Intent.ACTION_VIEW).apply { addDataScheme("mailto"); addCategory(Intent.CATEGORY_BROWSABLE) }, Instrumentation.ActivityResult(0, null), true)
+        try {
+            val p = vai("/scuola")
+            tocca(p, "scrivi")
+            aspetta("la posta, al primo tocco") { poste.hits == 1 }
+            assertNull(avviso(p, Pagina.ALTRA_APP))
+        } finally {
+            telefono.removeMonitor(poste)
+        }
     }
 
     @Test
