@@ -72,7 +72,7 @@ test('il registro arriva alla pagina: solo le funzioni, coi valori e il motivo',
   const r = await chiama(MSG.MODELLI_CAMBI_GET);
   assert.deepEqual(ricevute.map((x) => [x.path, x.data]), [['/ownerManutentore', { op: 'modelli.registro', limite: 500 }]]);
   assert.equal(r.ok, true);
-  assert.deepEqual(r.righe.map((x) => x.campo), ['models.filo_chat', 'profiloLeggero.filo_chat']);
+  assert.deepEqual(r.righe.map((x) => x.campo), ['models.filo_chat', 'profiloLeggero.filo_chat', 'modelRegistry.opus'], 'una voce riscritta sì, una solo aggiunta no');
   assert.equal(r.righe[0].motivo, 'Meglio.');
   assert.deepEqual(r.righe[1].prima, { model: 'x/y' });
 });
