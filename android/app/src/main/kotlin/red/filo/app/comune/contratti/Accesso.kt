@@ -26,8 +26,8 @@ interface Accesso {
     /** Il servizio ha rifiutato [chiave]. → vero se adesso ce n'è un'altra con cui riprovare. */
     suspend fun rifiutata(chiave: String): Boolean
 
-    /** Il servizio ha detto che la settimana è finita. */
-    suspend fun finita()
+    /** Il servizio ha rifiutato una domanda per ciò che resta della settimana. → falso se la settimana non è finita. */
+    suspend fun finita(): Boolean
 
     /** Una risposta è stata pagata: quanto resta va riletto. */
     fun consumato()
