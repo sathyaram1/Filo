@@ -47,6 +47,7 @@ import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.segui
 import red.filo.app.finti.AreaDelRegistro
+import red.filo.app.finti.FiloFinto
 import red.filo.app.finti.ModelloFinto
 import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.TendinaFinta
