@@ -610,7 +610,10 @@ test('una finestrella di accesso che apre un sito in lista torna in una scheda, 
       rdap: null, ct: null, sandbox: null, llm: async () => ({ suspicious: false, reason: null }),
     });
   }, h);
-  await (await apriSenzaAspettare(app, shell, 'https://pagina-con-accesso.it/')).click('#accedi');
+  const negozio = await apriSenzaAspettare(app, shell, 'https://pagina-con-accesso.it/');
+  // Un clic dato mentre la scheda si sta ancora aprendo ogni tanto si perde, e la finestrella non nasce.
+  await negozio.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
+  await negozio.click('#accedi');
   const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/oauth/authorize`);
