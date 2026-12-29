@@ -228,7 +228,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         _come.update { c ->
             val dove = indirizzo ?: c.indirizzo
             // Il titolo di un altro sito, letto mentre questo carica, ingannerebbe.
-            c.copy(indirizzo = dove, titolo = if (dove == c.indirizzo) c.titolo else "", quanto = 0f, errore = null, sicura = eProtetto(dove), trovati = null)
+            c.copy(indirizzo = dove, titolo = if (dove == c.indirizzo) c.titolo else "", quanto = 0f, errore = null, sicura = if (eWeb(dove)) eProtetto(dove) else c.sicura, trovati = null, di = if (eWeb(dove)) "" else c.di)
         }
         pagine.blocca()
     }
