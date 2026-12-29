@@ -220,7 +220,10 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
                 }
                 if (bastano && prese.any { it.length >= 4 && it !in VUOTE }) prese.sumOf(::lettere) else 0
             } ?: 0
-            if (lettere == 0) null else Risultato(p.voce, Legame.NELLA_FRASE, lettere * USO_MASSIMO + p.punti)
+            // Una parola del modello c'è solo se c'è tutta, e i suoi punti stanno sotto quelli di qualunque nome.
+            val delModello = p.delModello.filter { (parola, _) -> parola.parole.all(q.parole::contains) && parola.parole.any(cercate::contains) }.maxOfOrNull { it.second }
+            val punti = if (lettere > 0) lettere * USO_MASSIMO else delModello ?: return@mapNotNull null
+            Risultato(p.voce, Legame.NELLA_FRASE, punti + p.punti)
         }
     }
 
