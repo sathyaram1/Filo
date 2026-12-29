@@ -125,6 +125,8 @@ Le cose che non si vedono dal codice:
   dalla barra: Invio, la riga «Chiedi a Filo» e ogni altra strada chiamano quella. Ciò che
   non ha scritto l'utente (condiviso, incollato, trascinato) è un allegato, mai nel testo: è
   così che Filo sa di doversene fidare meno.
+- **Un testo detto porta `aVoce` finché la barra non si svuota**: chi lo toglie, lo tiene da parte
+  o lo rimette copia il `Contenuto` intero, o sotto la risposta manca «Ascolta».
 - **Ciò che era nella barra e si scrive in un file passa da `senzaLeChiavi()`** (un testo solo
   da `senzaChiavi`): una chiave, di qualunque servizio, può esserci stata incollata per sbaglio.
 - **Una chiave si salva chiusa con `Cifra`**, e ciò che si chiede al telefono (la rete che torna, se
