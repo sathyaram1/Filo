@@ -114,7 +114,7 @@ class AttivitaSopraTest {
         }
     }
 
-    private fun siLegge(testo: String) = schermo.waitUntil(5_000) { schermo.onAllNodesWithText(testo, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun siLegge(testo: String) = try { schermo.waitUntil(5_000) { schermo.onAllNodesWithText(testo, substring = true).fetchSemanticsNodes().isNotEmpty() } } catch (e: Throwable) { println("ALBERO $testo " + schermo.onAllNodes(androidx.compose.ui.test.isRoot()).printToString()); throw e }
     private fun nonSiLegge(testo: String) = assertEquals(testo, 0, schermo.onAllNodesWithText(testo, substring = true).fetchSemanticsNodes().size)
 
     private fun manda(testo: String) {
