@@ -30,12 +30,14 @@ import androidx.compose.ui.unit.dp
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.VoceDiMenu
 
 /**
  * Un messaggio del filo, di qualunque tipo: chi ha parlato si capisce dal lato, la domanda a destra e il resto a sinistra.
- * [stato]: una riga tenue sotto, come «parte appena c'è rete». Il tocco apre da sé un gruppo, e un argomento. Un
- * gruppo `soloQui` non si trascina e non ha «Chiedi a Filo», qualunque [menu] gli si dia.
+ * [stato]: una riga tenue sotto, come «parte appena c'è rete». [sotto]: lo stesso posto riempito da chi manda le domande,
+ * che può volere un sì o un no: si prende da `servizi.aree.domande.stati`. Il tocco apre da sé un gruppo, e un argomento.
+ * Un gruppo `soloQui` non si trascina e non ha «Chiedi a Filo», qualunque [menu] gli si dia.
  * [alSeguito]: chi fa partire le parole di un'azione, con `Servizi.segui`; senza, non si vedono.
  */
 @Composable
@@ -52,6 +54,7 @@ fun MessaggioDelFilo(
     annulla: String? = null,
     /** Falso se adesso non si disfa, o non lo si offre ancora: il resto della riga resta com'è. */
     siAnnulla: Boolean = true,
+    sotto: SottoIlMessaggio? = null,
     alAnnulla: () -> Unit = {},
     alSeguito: ((Seguito) -> Unit)? = null,
     /** Senza, toccare il messaggio non fa niente. */
@@ -79,12 +82,12 @@ fun MessaggioDelFilo(
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
             .premibile(
-                if (gruppo?.soloQui == true) menuIntero?.copy(cosa = null) else menuIntero,
+                menuIntero.con(sotto, cosa).let { if (gruppo?.soloQui == true) it?.copy(cosa = null) else it },
                 when {
                     gruppo?.schermata != null -> ({ ambiente.naviga(gruppo.schermata, gruppo.riferimento) })
                     gruppo != null -> ({ aperto = !aperto })
                     tocco != null && alSeguito != null -> ({ alSeguito(tocco) })
-                    else -> alTocco
+                    else -> sotto?.alTocco ?: alTocco
                 },
             )
             .heightIn(min = Tema.polpastrello)
@@ -98,8 +101,9 @@ fun MessaggioDelFilo(
                 if (cosa.testo.isNotBlank()) Scritta(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
             }
             is CosaNelFilo.Risposta -> {
-                if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true, menuDi = menuDi)
-                else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo, menuDi = menuDi)
+                val siApre = { indirizzo: String -> !cosa.haLetto || indirizzo in cosa.fonti }
+                if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true, menuDi = menuDi, siApre = siApre)
+                else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo, menuDi = menuDi, siApre = siApre)
                 cosa.errore?.let { TestoDiFilo(it.frase, style = Tema.testoTenue) }
             }
             is CosaNelFilo.Azione -> {
@@ -136,7 +140,20 @@ fun MessaggioDelFilo(
         if (accanto != null && vaSotto) Parola(accanto.testo, Modifier.align(Alignment.End)) { alSeguito?.invoke(accanto) }
         if (azione?.daScegliere == true) seguiti.forEach { Parola(it.testo, Modifier.offset(x = (-16).dp)) { alSeguito?.invoke(it) } }
         if (azione?.annullata == true && azione.disfa?.dopo != null) BasicText(azione.disfa.dopo, Modifier.padding(bottom = RESPIRO), style = Tema.testoTenue)
-        if (stato != null) BasicText(stato, Modifier.padding(bottom = RESPIRO - respiro), style = Tema.testoTenue)
+        (sotto?.testo ?: stato)?.let {
+            val domandaDiFilo = sotto?.risposte.orEmpty().isNotEmpty()
+            BasicText(it, Modifier.padding(bottom = RESPIRO - respiro), style = if (domandaDiFilo) Tema.testo.copy(fontWeight = FontWeight.SemiBold) else Tema.testoTenue.copy(textAlign = if (domanda) TextAlign.End else TextAlign.Start))
+        }
+        if (!sotto?.risposte.isNullOrEmpty()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                sotto.risposte.forEach { risposta ->
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = risposta.alTocco).heightIn(min = Tema.riga),
+                        contentAlignment = Alignment.CenterStart,
+                    ) { BasicText(risposta.testo, style = Tema.testoComando) }
+                }
+            }
+        }
     }
 }
 
@@ -150,6 +167,13 @@ private fun Parola(testo: String, modifier: Modifier = Modifier, dove: Alignment
 
 /** Quante lettere stanno accanto alla frase senza ridurla a una colonna stretta: oltre, o coi caratteri ingranditi, la parola va sotto. */
 private const val LETTERE_ACCANTO = 12
+
+/** Le voci di [sotto] stanno prima di quelle del messaggio, e il perché in testa. */
+private fun Menu?.con(sotto: SottoIlMessaggio?, cosa: CosaNelFilo): Menu? {
+    if (sotto == null || (sotto.voci.isEmpty() && sotto.spiegazione == null)) return this
+    val menu = this ?: Menu((cosa as? CosaNelFilo.Domanda)?.testo?.takeIf { it.isNotBlank() } ?: "Filo")
+    return menu.copy(spiegazione = sotto.spiegazione ?: menu.spiegazione, voci = sotto.voci + menu.voci)
+}
 
 private val RESPIRO = 12.dp
 private const val CARATTERI_GRANDI = 1.5f

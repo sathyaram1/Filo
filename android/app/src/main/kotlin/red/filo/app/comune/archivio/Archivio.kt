@@ -36,7 +36,7 @@ abstract class Archivio : RoomDatabase() {
     abstract fun testiDeiFile(): TabellaTestiDeiFile
 
     companion object {
-        const val VERSIONE = 6
+        const val VERSIONE = 7
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -70,6 +70,10 @@ abstract class Archivio : RoomDatabase() {
             },
             passo(5) {
                 execSQL("CREATE TABLE IF NOT EXISTS testi_dei_file (id INTEGER NOT NULL, modificato INTEGER NOT NULL, dimensione INTEGER NOT NULL, testo TEXT, PRIMARY KEY(id))")
+            },
+            passo(6) {
+                execSQL("ALTER TABLE frasi_in_attesa ADD COLUMN dati TEXT NOT NULL DEFAULT '{}'")
+                execSQL("ALTER TABLE spesa ADD COLUMN conto TEXT NOT NULL DEFAULT 'VERO'")
             },
         )
 

@@ -83,7 +83,8 @@ internal class NonDisturbare(telefono: Telefono) : AzioneDelTelefono(telefono), 
     override suspend fun anteprima(argomenti: JSONObject): Anteprima? {
         if (!(argomenti.siNo("acceso") ?: return null)) return Anteprima("Spegnere «Non disturbare»", "Spegni", argomenti)
         val fine = fine(argomenti)
-        return Anteprima(if (fine == null) "Accendere «Non disturbare»" else detto(fine.getOrNull() ?: return null), "Accendi", argomenti)
+        val frase = if (fine == null) "Accendere «Non disturbare»" else detto(fine.getOrNull() ?: return null)
+        return Anteprima(frase + argomenti.testo("tranne")?.let { ", tranne $it: lo scegli nella pagina del telefono" }.orEmpty(), "Accendi", argomenti)
     }
 
     override suspend fun fai(argomenti: JSONObject): EsitoAzione {

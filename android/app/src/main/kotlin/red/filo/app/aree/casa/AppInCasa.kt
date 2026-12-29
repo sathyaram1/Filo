@@ -26,6 +26,16 @@ class AppInCasa(private val servizi: Servizi, private val quattro: () -> LeQuatt
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
 
+    override fun cosaSuccede(argomenti: JSONObject): String {
+        val app = argomenti.optString("app").trim()
+        return when (argomenti.optString("cosa")) {
+            "tieni" -> "Tenere $app ferma fra le app della casa"
+            "escludi" -> "Togliere $app dalle app della casa"
+            "libera" -> "Non tenere più ferma $app fra le app della casa"
+            else -> "Far tornare $app fra le app della casa"
+        }
+    }
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val nome = argomenti.optString("app").trim()
         val app = servizi.app.tutte.filterNotNull().first().filter { it.nome.equals(nome, ignoreCase = true) }.minByOrNull { it.lavoro }

@@ -34,6 +34,8 @@ internal class TrovaFile(private val servizi: Servizi, private val trovafile: ()
     override val costo = Costo.IN_CHAT
     override val senzaRete = true
 
+    override fun cosaSuccede(argomenti: JSONObject) = "Cercare «${argomenti.optString("frase").trim()}» fra i file del telefono"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione = withContext(Dispatchers.Default) {
         if (!trovafile().indice.acceso) return@withContext EsitoAzione.NonRiuscita("La ricerca nei file è spenta: si accende nella pagina di Filo, da «${File.VOCE}»")
         val testo = argomenti.optString("frase").trim()
@@ -98,6 +100,13 @@ internal class NonProporreIFile(private val trovafile: () -> Trovafile) : Azione
     override val parametri = listOf(Parametro("cosa", "Quale proposta", scelte = Trovafile.Proposta.entries.map { it.tipo }))
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
+
+    override fun cosaSuccede(argomenti: JSONObject) = when (Trovafile.Proposta.entries.find { it.tipo == argomenti.optString("cosa") }) {
+        Trovafile.Proposta.FOTO -> "Non proporre più di cercare fra le foto"
+        Trovafile.Proposta.DOCUMENTI -> "Non proporre più di cercare fra i documenti"
+        Trovafile.Proposta.ALTRE_FOTO -> "Non proporre più di aggiungere foto"
+        null -> "Non proporre più di cercare fra foto o documenti"
+    }
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val cosa = Trovafile.Proposta.entries.find { it.tipo == argomenti.optString("cosa") } ?: return EsitoAzione.NonRiuscita("Non ho capito quale")

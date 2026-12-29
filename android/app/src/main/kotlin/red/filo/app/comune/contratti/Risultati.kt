@@ -3,7 +3,6 @@ package red.filo.app.comune.contratti
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.flow.StateFlow
-import red.filo.app.comune.Bozza
 
 /**
  * Ciò che compare sopra la barra mentre si scrive. Lo porta la ricerca e lo mostra chi ha una barra, che le passa Invio e il
@@ -27,13 +26,4 @@ interface Risultati {
 
     /** Si va altrove con una frase a metà: la barra torna vuota, e la frase si ritrova fra le [Righe]. Si chiama con `Servizi.mettiDaParte`. */
     fun mettiDaParte()
-}
-
-/** Chi manda a Filo ciò che si è scritto: lo porta un'area sola. */
-interface Domande {
-    /** La frase intera coi suoi allegati, già tolta dalla barra: da qui in poi non si deve perdere, nemmeno senza rete. */
-    suspend fun manda(contenuto: Bozza.Contenuto)
-
-    /** La pressione lunga su «Chiedi a Filo»: quale modello risponde, con costo e tempo. */
-    val menu: Menu? get() = null
 }

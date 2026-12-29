@@ -25,6 +25,7 @@ import red.filo.app.comune.archivio.CosaScritta
 import red.filo.app.comune.archivio.allegatiDaTesto
 import red.filo.app.comune.archivio.letta
 import red.filo.app.comune.archivio.scritta
+import red.filo.app.comune.contratti.CHIAVE_TOLTA
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.piena
@@ -145,8 +146,7 @@ private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection
         db.prepare("INSERT INTO `${tabella.nome}` (${vere.joinToString { "`${it.nome}`" }}) VALUES (${vere.joinToString { "?" }})").use { s ->
             righe(tabella.file) { o ->
                 if (tabella.nome == EVENTI) controllaEvento(o)
-                // Partono solo con un tocco: da sole, partirebbero anche dal telefono da cui viene la copia.
-                if (tabella.nome == "frasi_in_attesa" && o.getString("perche") == ErroreModello.RETE.name) o.put("perche", ErroreModello.ALTRO.name)
+                if (tabella.nome == FRASI) sistemaFrase(o)
                 // Una parola imparata che era una chiave: senza, non porta a niente, e due così sarebbero la stessa.
                 if (!tabella.chiaveUnica || tabella.chiave.none { CHIAVE_TOLTA in o.optString(it) }) {
                     s.reset()
@@ -167,6 +167,14 @@ private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection
         val cosa = CosaScritta(o.getString("tipo"), o.getString("testo"), o.get("dati").toString()).letta()
         // La copia l'ha colta mentre arrivava, e il resto non arriverà più.
         if (cosa is CosaNelFilo.Risposta && !cosa.finita) o.put("dati", cosa.copy(finita = true).scritta().dati)
+    }
+
+    private fun sistemaFrase(o: JSONObject) {
+        // Partono solo con un tocco: da sole, appena c'è la rete o la chiave, partirebbero anche dal telefono da cui viene la copia.
+        if (o.getString("perche") in PARTONO_DA_SOLE) o.put("perche", ErroreModello.ALTRO.name)
+        if (!o.has("dati")) return
+        // In un file cambiato a mano la domanda sopra il sì può dire una cosa e farne un'altra. Senza, il tocco la richiede al modello.
+        o.put("dati", JSONObject(o.get("dati").toString()).apply { remove("conferme"); if (optString("fermo") == "CONFERMA") remove("fermo") })
     }
 
     private inline fun righe(file: String, cosa: (JSONObject) -> Unit): Long {
@@ -202,6 +210,8 @@ private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection
 
 /** Molto più di qualunque notifica o risposta: ferma solo un file fatto apposta per riempire la memoria. */
 private const val RIGA_PIU_LUNGA = 64 * 1024 * 1024
+
+private val PARTONO_DA_SOLE = setOf(ErroreModello.RETE.name, ErroreModello.CHIAVE.name)
 
 /** Oltre, un id nuovo non troverebbe più posto dopo di lui. */
 private val ID_AMMESSI = 1L..1_000_000_000_000_000L

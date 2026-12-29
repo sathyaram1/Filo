@@ -32,12 +32,14 @@ import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.TabellaFrasi
 import red.filo.app.comune.archivio.allegatiDaTesto
 import red.filo.app.comune.archivio.allegatiInTesto
+import red.filo.app.comune.codiceDellaBusta
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.StatoArgomento
+import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.intervallo
@@ -317,12 +319,20 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         tutti.mapNotNull { lavori[it] }.joinAll()
         prepara(
             domande.map { it.copy(allegati = it.allegati.map(::comeSiSa)) }, servizi.modello.limiti,
-            codice = { codice(servizi.impostazioni, "${it.chi} ${it.intervallo}") },
-            siLegge = { it.chi !in errori && (!nostra(it.chi) || copia(it.chi).exists()) },
+            codice = { codiceDellaBusta(servizi.impostazioni, "${it.chi} ${it.intervallo}") },
+            siLegge = ::siLegge,
             parte = ::parte,
             foto = { chi -> officina.aPezzi(copia(chi), servizi.modello.limiti) { File(tagliati, "${copia(chi).name}-${it.first}-${it.last}.jpg") } },
         )
     }
+
+    override suspend fun peso(allegato: Allegato): Token = withContext(Dispatchers.IO) {
+        comeSiSa(allegato).takeIf(::siLegge)?.let { peso(it, servizi.modello.limiti).token } ?: Token()
+    }
+
+    /** Un testo o un link si leggono da sé; di un file solo la copia, che è passata dai controlli. */
+    private fun siLegge(allegato: Allegato) = allegato.chi !in errori &&
+        if (allegato is Allegato.File || allegato is Allegato.Immagine) nostra(allegato.chi) && copia(allegato.chi).exists() else true
 
     /** Di un file tenuto da un'altra volta si riguarda la copia: chi l'ha scritto poteva saperne meno. */
     private fun comeSiSa(allegato: Allegato): Allegato {

@@ -273,9 +273,10 @@ export function testoGuasto({
     return testoUcciso({ programma, cosa: `${quale.nome} delle ${ora(ultimoMs)}`, codice: ucciso ? ultimo.uscita : NaN, memoria, daMs: ultimoMs, coda: dopo });
   }
   if (attesa) {
-    const nome = attesa.nome === 'Bash' ? (programmaDi(attesa.comando) || 'bash') : (attesa.nome.toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'worker');
     const cosa = attesa.comando ? `${attesa.nome} «${comandoLeggibile(attesa.comando)}»` : attesa.nome;
-    return pulito(`guasto: permessi ${nome}: permesso in attesa: il worker non dà segni di vita da ${minuti} minuti (${segni}) e il suo ultimo strumento non ha mai avuto risposta: ${cosa}. In cloud nessuno approva un permesso. ${coda}`);
+    // Da qui non si sa se era un permesso: il gruppo «permessi» manderebbe il lavoro all'owner. «strumento senza risposta:
+    // il worker non dà segni di vita» lo riconosce il server (guasti.js).
+    return pulito(`guasto: strumento worker: strumento senza risposta: il worker non dà segni di vita da ${minuti} minuti (${segni}) e il suo ultimo strumento non ha mai avuto risposta: ${cosa}. ${coda}`);
   }
   // Una corsa interrotta senza un'uscita di segnale può averla fermata il worker stesso: è un fatto del quadro, non il fermo.
   const primaCorsa = corsa ? `Prima: ${guastoDellaCorsa(corsa, memoria).slice(PREFISSO_CORSA.length)} ` : '';
