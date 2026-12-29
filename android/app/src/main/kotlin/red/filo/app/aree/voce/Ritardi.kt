@@ -127,7 +127,7 @@ internal class Ritardi(private val qui: AllaBarra) {
     private suspend fun manda(d: Detta, testo: String) {
         cassetto.cambia(d.id) { it.copy(testo = testo) }
         cassetto.buttaLAudio(d.id)
-        val contenuto = Bozza.Contenuto(testo, d.allegati)
+        val contenuto = Bozza.Contenuto(testo, d.allegati, aVoce = true)
         val domande = servizi.aree.domande.takeIf { d.parte }
         servizi.filo.togli(d.evento!!)
         // L'ora è quella in cui è stata detta: un timer di due ore fa non deve partire adesso.
