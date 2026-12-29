@@ -35,10 +35,7 @@ import red.filo.app.comune.contratti.Proposta.Ordine
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.perLaRiga
 
-/**
- * Ciò che la riga dice adesso: una [proposta], o la risposta a un gesto appena fatto, che passa da sola e non si conta. La
- * spiegazione di una proposta la porta con sé: mandarla via è dire di no a quella.
- */
+/** Ciò che la riga dice adesso: una [proposta], o la risposta a un gesto appena fatto, che passa da sola e non si conta. */
 data class NellaRiga(val testo: String, val proposta: Proposta? = null, val alTocco: (suspend () -> Unit)? = null)
 
 /** Quale proposta si dice adesso. [finiti]: i problemi mandati via che poi sono passati, e che se tornano sono un'altra volta. */
