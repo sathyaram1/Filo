@@ -11,7 +11,7 @@ import { basename, join } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { chatAccanto } from './helpers/chatAccanto.mjs';
 import { ffmpegDiProva, videoDiProva, comeE } from './helpers/ffmpegDiProva.mjs';
-import { scritte, strumento } from './helpers/lettoreVideo.mjs';
+import { scritte, strumento, tasto } from './helpers/lettoreVideo.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 mkdirSync(SHOTS, { recursive: true });
