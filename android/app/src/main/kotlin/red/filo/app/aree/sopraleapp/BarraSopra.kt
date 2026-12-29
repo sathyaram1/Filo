@@ -162,21 +162,24 @@ internal fun InBasso(
 /** Quanta parte dello spazio libero può coprire ciò che sta sopra la barra: l'app sotto deve restare visibile. */
 private const val QUANTO = 0.6f
 
-/** Con la tastiera aperta il primo «indietro» Android lo dà a lei. Qui se ne va lei e se ne va tutto. */
+/**
+ * Il primo «indietro» Android lo darebbe alla tastiera, e per chiudere ne servirebbero due. Dal 16 passa da una lista, dove
+ * vince chi sta sopra; prima è un tasto, che si può prendere per primi.
+ */
 @Composable
-private fun ConLaTastiera(chiudi: () -> Unit) {
-    val alta = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val davanti = LocalWindowInfo.current.isWindowFocused
-    var daQuando by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(alta, davanti) {
-        val vista = daQuando
-        when {
-            // Un'altra finestra davanti la toglie da sé: un permesso, la scelta della tastiera.
-            !davanti -> daQuando = null
-            alta -> if (vista == null) daQuando = SystemClock.uptimeMillis()
-            // Chiamata mentre si scriveva di là: quella tastiera può andarsene un attimo prima che arrivi la nostra.
-            vista != null -> { delay(if (SystemClock.uptimeMillis() - vista < 600) 1_000 else 250); chiudi() }
-        }
+private fun Modifier.indietroPrimaDellaTastiera(): Modifier {
+    val indietro = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val attivita = LocalActivity.current
+    DisposableEffect(attivita, indietro) {
+        if (Build.VERSION.SDK_INT < 33 || attivita == null || indietro == null) return@DisposableEffect onDispose {}
+        val prima = OnBackInvokedCallback(indietro::onBackPressed)
+        attivita.onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, prima)
+        onDispose { attivita.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(prima) }
+    }
+    return onPreInterceptKeyBeforeSoftKeyboard { tasto ->
+        if (tasto.key != Key.Back || indietro == null) return@onPreInterceptKeyBeforeSoftKeyboard false
+        if (tasto.type == KeyEventType.KeyUp) indietro.onBackPressed()
+        true
     }
 }
 
