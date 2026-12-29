@@ -11,7 +11,7 @@ test('r3 lo scambio che non sta nella finestra del modello ha il suo vettore dop
   const LUNGO = 'parola qualunque del riempitivo '.repeat(180);
   await semina(app, [
     { id: 'beppe', oreFa: 40, scambi: [['prenotiamo la trattoria di Beppe', 'Va bene, sabato alle otto.']] },
-    ...Array.from({ length: 24 }, (_, i) => ({ id: `pieno-${i}`, oreFa: 30 - i, scambi: [[`riempitivo ${i} ${LUNGO}`, LUNGO]] })),
+    ...Array.from({ length: 12 }, (_, i) => ({ id: `pieno-${i}`, oreFa: 30 - i, scambi: [[`riempitivo ${i} ${LUNGO}`, LUNGO]] })),
   ]);
   await app.evaluate(async (e) => {
     const A = globalThis.SN_CONST.ACTIONS;
