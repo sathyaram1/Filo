@@ -87,7 +87,7 @@ fun richiesta(voci: List<DaGiudicare>, nome: String, modello: String, codice: St
         inBusta(righe.joinToString("\n"), codice),
         "Giudica le ${voci.size} notifiche.",
     ).joinToString("\n\n")
-    return Richiesta(listOf(Messaggio.DellUtente(testo)), ISTRUZIONI, modello = modello, perche = PERCHE_DELLA_SPESA, sforzo = "low")
+    return Richiesta(listOf(Messaggio.DellUtente(testo)), ISTRUZIONI, modello = modello, perche = PERCHE_DELLA_SPESA, sforzo = "low", subito = true)
 }
 
 /** Un posto che torna due volte non vale: una risposta così può averla dettata una notifica. */
