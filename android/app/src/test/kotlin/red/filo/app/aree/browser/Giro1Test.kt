@@ -71,7 +71,13 @@ class Giro1Test {
         inPiu = listOf(Browser)
         accendi()
         servizi.impostazioni.scrivi(Browser.BLOCCA, false)
-        prova(Browser.di(servizi))
+        try {
+            prova(Browser.di(servizi))
+        } finally {
+            // Chi sta sul filo principale si ferma solo se il filo principale gira: chiudendo, il banco lo tiene.
+            servizi.ambito.coroutineContext[Job]!!.cancel()
+            repeat(50) { shadowOf(Looper.getMainLooper()).idle(); delay(10) }
+        }
     }
 
     private suspend fun Banco.apri(p: Browser.Pezzi, indirizzo: String, testo: String): Pagina {
