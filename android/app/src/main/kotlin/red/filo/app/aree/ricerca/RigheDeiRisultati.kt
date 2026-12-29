@@ -47,7 +47,7 @@ class Comandi(
     val apri: (VoceDiRicerca) -> Unit = {},
     val chiedi: () -> Unit = {},
     val menuDiChiedi: Flow<Menu?> = flowOf(null),
-    val tutteLeApp: (() -> Unit)? = null,
+    val tutteLeApp: () -> Unit = {},
     val riprendi: (Bozza.Contenuto) -> Unit = {},
     val togliFrase: (Bozza.Contenuto) -> Unit = {},
     val cercaFraLePersone: () -> Unit = {},
