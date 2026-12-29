@@ -211,7 +211,7 @@ class PaginaApertaTest {
         assertTrue(tutto, (1..4).all { "canone mensile ${600 + it} euro" in tutto })
         assertFalse(tutto, "4111" in tutto)
         assertTrue(tutto, "Il mio conto" in tutto && "Di questa pagina Filo non tiene il testo" in tutto)
-        assertTrue("lo dice prima", "solo il titolo" in p.mosse.menuDi(5, banca.titolo, banca.indirizzo).sotto.orEmpty())
+        assertTrue("lo dice prima", "solo il titolo" in p.mosse.menuDi(5, banca.titolo, banca.indirizzo, delicata = true).spiegazione.orEmpty())
 
         servizi.filo.flusso(50).first().forEach { servizi.filo.togli(it.id) }
         servizi.impostazioni.scrivi(Browser.LIVELLO, Livello.SEMPRE)
