@@ -387,6 +387,15 @@ class NotteTest {
     }
 
     @Test
+    fun `riaccendere un argomento non riaccende l'altro, che manda fuori altro`() = runBlocking {
+        filtro.acceso.value = true
+        val voci = Riflessione.vociDiPagina(servizi)
+        voci.first().alTocco()
+        voci.single { it.testo == "Parole con cui cerchi" }.alTocco()
+        assertEquals(listOf("Acceso", "Spento"), listOf("Parole con cui cerchi", "Notifiche che correggi").map { t -> voci.single { it.testo == t }.valore.first() })
+    }
+
+    @Test
     fun `un peso spostato si annulla tornando a quello di prima`() = runBlocking {
         servizi.ricerca.impara("app", "finta.voltaria/Principale", Parola("turni", Origine.MODELLO, 2))
         cerca("turni", poi = "app/finta.voltaria/Principale")
