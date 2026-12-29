@@ -38,8 +38,8 @@ data class RigaSpesa(
     }
 }
 
-/** Quanto si è speso. [stimate]: quante risposte interrotte ci sono dentro. */
-data class Spesa(val microdollari: Long, val stimate: Int)
+/** Quanto si è speso. [stimata]: dentro c'è una risposta interrotta, di cui il conto vero non è arrivato. */
+data class Spesa(val microdollari: Long, val stimata: Boolean)
 
 /** Quanto si è usato un modello in un periodo. [prima]: la prima volta. */
 data class UsoDelModello(val modello: String, val microdollari: Long, val uscita: Long, val quante: Long, val prima: Long, val ultima: Long)
