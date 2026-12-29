@@ -164,6 +164,7 @@ internal enum class Segno(val disegna: Path.() -> Unit) {
         moveTo(17f, 10.5f); cubicTo(17f, 19.2f, 4f, 19.2f, 4f, 10.5f); cubicTo(4f, 1.8f, 17f, 1.8f, 17f, 10.5f); close()
         moveTo(15.3f, 15.3f); lineTo(20.5f, 20.5f)
     }),
+    FILO({ moveTo(3f, 17f); cubicTo(8f, 5f, 12f, 5f, 12f, 12f); cubicTo(12f, 19f, 16f, 19f, 21f, 7f) }),
     FRECCIA({
         moveTo(5f, 12f); lineTo(19f, 12f)
         moveTo(13f, 6f); lineTo(19f, 12f); lineTo(13f, 18f)
