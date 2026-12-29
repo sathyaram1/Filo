@@ -98,7 +98,7 @@ object Filtro : Area {
                     "Se non posso lavorare suona tutto, come senza di me.",
                 valore = combine(servizi.impostazioni.flusso(ACCESO), pezzi.motore.fermo, registro.alGiorno, servizi.impostazioni.flusso(MODELLO)) { acceso, fermo, quante, _ ->
                     alGiorno = quante
-                    if (!acceso) "Spento" else if (fermo == null) "Acceso" else "Acceso, ma adesso suona tutto. $fermo"
+                    if (!acceso) "Spento" else if (fermo == null) "Acceso" else if (fermo == Motore.PIENO) "Acceso. $fermo" else "Acceso, ma adesso suona tutto. $fermo"
                 }.onEach { pezzi.speso = servizi.archivio.spesa().di(PERCHE_DELLA_SPESA, LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()) },
                 stato = { "Questo mese ha speso ${if (pezzi.speso == 0L) "0 $" else dollari(pezzi.speso)}." },
                 menu = {
