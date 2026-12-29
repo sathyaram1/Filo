@@ -110,7 +110,7 @@ internal fun PaginaDiFilo(servizi: Servizi, arrivo: String? = null) {
     val riserva = remember { Riserva(servizi.contesto) }
     var chiusura by remember { mutableStateOf(riserva.chiusura()) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        servizi.aree.vociDiPagina.forEach { Voce(servizi, it) }
+        servizi.aree.vociDiPagina.forEach { Voce(servizi, it, arrivo == it.testo) }
         chiusura?.let {
             val testo = "Filo si è chiuso ${momento(it.quando, System.currentTimeMillis())}"
             RigaDiTesto(testo, menu = menuDellaChiusura(servizi.contesto, testo, it) { riserva.dimenticaChiusura(); chiusura = null }) { servizi.navigazione.apri(Avvisi.CHIUSURA) }
