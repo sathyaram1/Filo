@@ -44,6 +44,9 @@ class RegoleTest {
         val lungo = invito(Come("http://accesso.sicuro.banca.it.pagina-molto-lunga.truffa.ru/"), incognito = false, quante = 30)
         assertTrue(lungo, lungo.length == 30 && lungo.endsWith("truffa.ru"))
         assertEquals("Incognito · Non sicura · a.it", invito(Come("http://a.it/", sicura = false), incognito = true, quante = 40))
+        // Una finestra riempita da chi l'ha aperta, e una di cui non si sa.
+        assertEquals("Non sicura · Finestra aperta da truffa.ru", invito(Come("", di = "truffa.ru", sicura = false), incognito = false, quante = 50))
+        assertEquals("Incognito · Non so di chi è questa pagina", invito(Come("about:blank"), incognito = true, quante = 50))
     }
 
     @Test
