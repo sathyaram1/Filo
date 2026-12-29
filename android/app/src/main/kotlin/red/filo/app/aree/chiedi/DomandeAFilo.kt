@@ -23,7 +23,9 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
     val chiave = Chiave(servizi.impostazioni, attrezzi.cifra, attrezzi.anthropic)
     val cassa = Cassa(servizi.archivio.spesa(), servizi.impostazioni, attrezzi.adesso)
     val contesto = Contesto(servizi, attrezzi.adesso)
-    val chiamata = Chiamata(attrezzi.anthropic, chiave, cassa)
+    /** Il posto, per chi non ha una chiave sua. */
+    val accesso get() = servizi.aree.accesso
+    val chiamata = Chiamata(attrezzi.anthropic, attrezzi.openRouter, chiave, cassa, servizi.impostazioni) { accesso }
     val tempi = Tempi(servizi.impostazioni)
     val modello = ModelloAnthropic(chiamata, servizi)
     val motore = Motore(this)
