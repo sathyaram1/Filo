@@ -52,8 +52,11 @@ internal sealed interface Arrivo {
     /** [contenuto]: i blocchi interi e com'erano, da ridare se la conversazione continua con l'esito di un'azione. */
     data class Fine(val perche: String, val contenuto: JSONArray, val uso: Uso) : Arrivo
 
-    /** [fra]: quanto chiede di aspettare il servizio, in millisecondi. [spesa]: falso se di sicuro non è costata niente. */
-    data class Guasto(val causa: Causa, val fra: Long? = null, val spesa: Boolean = false) : Arrivo
+    /**
+     * [fra]: quanto chiede di aspettare il servizio, in millisecondi. [spesa]: falso se di sicuro non è costata niente.
+     * [bastano]: con [Causa.LIMITE], i token di risposta che ci starebbero ancora.
+     */
+    data class Guasto(val causa: Causa, val fra: Long? = null, val spesa: Boolean = false, val bastano: Int? = null) : Arrivo
 }
 
 internal enum class EsitoProva { BUONA, NON_BUONA, NON_SO }
