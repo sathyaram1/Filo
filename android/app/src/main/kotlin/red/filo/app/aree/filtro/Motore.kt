@@ -145,7 +145,7 @@ class Motore(
         val t = Trattenuto(impronta, ora())
         synchronized(ferme) {
             val copia = ferme[impronta]
-            if (copia == null && ferme.size >= POSTI) return false
+            if (copia == null && ferme.size >= POSTI) { pieno = true; return false }
             val messaggi = copie.metti(sbn, impronta, riga.app, copia?.messaggi.orEmpty())
             ferme.getOrPut(impronta) { Copia(messaggi) }.also { it.messaggi = messaggi; it.aspettano++ }
             tolte[impronta] = true
