@@ -51,6 +51,7 @@ import red.filo.app.aree.AREE
 import red.filo.app.aree.azioni.filtro
 import red.filo.app.aree.azioni.installa
 import red.filo.app.aree.chiedi.Chiedi
+import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.Area
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.FrasiAMeta
