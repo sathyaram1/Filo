@@ -19,7 +19,7 @@ export function fileRossi(registro, radice) {
 }
 
 /**
- * Perché una corsa non ha detto tutto('' se l'ha detto): un file appeso, un gruppo interrotto o rosso senza
+ * Perché una corsa non ha detto tutto ('' se l'ha detto): un file appeso, un gruppo interrotto o rosso senza
  * colpevole, node non partito, un riepilogo mancante. Lì i rossi con un file non sono tutti i rossi, e rifare solo
  * quelli scagionerebbe test mai riportati (#1184). Le frasi sono quelle del lanciatore: la sentinella le prende da lui. PURA.
  */
