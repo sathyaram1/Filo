@@ -51,7 +51,6 @@ internal class DaBloccato(private val servizi: Servizi) {
 
     /** La frase per cui serve lo sblocco. Cambiata una lettera è un'altra frase, e si riprova. */
     var daSbloccare by mutableStateOf<String?>(null)
-        private set
 
     private var lasciata: Bozza.Contenuto? = null
     private var inCorso = false
