@@ -26,7 +26,7 @@ interface TabellaDiRicerca {
 
     /**
      * Insegna una parola a una voce, da chi la usa o dal modello. Resta anche quando la fonte riscrive le sue righe, e
-     * aspetta la voce se ancora non c'è.
+     * aspetta la voce se ancora non c'è. Insegnata di nuovo dallo stesso, prende il peso nuovo.
      */
     suspend fun impara(fonte: String, chiave: String, parola: Parola)
 
