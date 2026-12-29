@@ -515,7 +515,7 @@
     if (SG && window.SN_CAMPO_NUMERO) {
       for (const [chiave, [input, salvaBtn, rimetti, msg]] of Object.entries(mgJudgeCampi)) {
         if (!input) continue;
-        const regole = chiave === 'tettoUsd' ? SG.REGOLE_CAMPO.tetto : SG.REGOLE_CAMPO.caratteri;
+        const regole = SG.REGOLE_CAMPO[Object.keys(SG.CHIAVI).find((k) => SG.CHIAVI[k] === chiave)];
         giudiciCampi.set(chiave, window.SN_CAMPO_NUMERO.collega({
           input, salvaBtn, rimetti, msg, regole, salva: (valore) => salvaGiudici(chiave, valore),
         }));
