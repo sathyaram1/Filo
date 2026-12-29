@@ -47,7 +47,8 @@ class Copie(private val contesto: Context) {
         fun testo(nome: String) = n.extras.getCharSequence(nome)?.toString()?.takeIf { it.isNotBlank() }
         val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val suoi = chat?.messages.orEmpty().map { Messaggio(it.timestamp, it.person?.name?.toString(), it.text?.toString() ?: "Foto") }
-        val messaggi = (prima + suoi).distinctBy { it.quando to it.testo }.sortedBy { it.quando }.takeLast(NELLA_COPIA)
+        // Dello stesso momento vale ciò che dice adesso: può averlo cancellato chi l'ha scritto.
+        val messaggi = (prima.filter { p -> suoi.none { it.quando == p.quando } } + suoi).sortedBy { it.quando }.takeLast(NELLA_COPIA)
         val righe = testo(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n")?.ifBlank { null } ?: testo(Notification.EXTRA_TEXT)
         val copia = NotificationCompat.Builder(contesto, MUTO).setSmallIcon(R.drawable.avviso).setSubText(app)
             .setContentTitle(testo(Notification.EXTRA_TITLE)).setContentText(testo(Notification.EXTRA_TEXT) ?: righe)
