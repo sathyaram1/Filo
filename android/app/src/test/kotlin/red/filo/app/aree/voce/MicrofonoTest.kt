@@ -166,6 +166,25 @@ class MicrofonoTest {
     }
 
     @Test
+    fun `una chiave rimasta nella barra non resta in chiaro nel file della frase che aspetta la rete, il resto sì`() = conLaVoce {
+        val chiave = ServerDellaVoce.CATTIVA
+        server.rete = false
+        servizi.bozza.scrivi("Ecco la chiave $chiave del forno")
+        servizi.bozza.allega(Allegato.Testo("La password di Renato: $chiave"))
+        barra.continua(servizi.bozza.contenuto.value.testo.length)
+        aspetta("che il microfono sia aperto") { orecchio.aperto }
+        orecchio.parla(1.5)
+        orecchio.taci(2.5)
+        aspetta("la riga nel filo") { sotto()?.testo == "trascrivo appena c'è rete" }
+        aRiposo()
+        val file = contesto.getSharedPreferences("voce", Context.MODE_PRIVATE).getString("dette", null).orEmpty()
+        assertFalse(file, chiave in file)
+        val riletta = Cassetto(contesto).dette.value.single()
+        assertEquals("Ecco la chiave $CHIAVE_TOLTA del forno", riletta.prima)
+        assertEquals(listOf(Allegato.Testo("La password di Renato: $CHIAVE_TOLTA")), riletta.allegati)
+    }
+
+    @Test
     fun `una frase tolta dal filo non parte più, e il suo audio se ne va`() = conLaVoce {
         server.rete = false
         server.sente = { affitti }
