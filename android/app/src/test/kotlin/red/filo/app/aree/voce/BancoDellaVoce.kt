@@ -190,7 +190,7 @@ internal class BancoDellaVoce(chiave: Boolean = true, permesso: Boolean = true, 
         accendi(chiave, permesso)
         domande.nasce = { contenuto, quando ->
             mandate += contenuto.testo to quando
-            servizi.filo.aggiungi(CosaNelFilo.Domanda(contenuto.testo, contenuto.allegati), quando).id
+            servizi.filo.aggiungi(CosaNelFilo.Domanda(contenuto.testo, contenuto.allegati), quando).id.also { if (contenuto.aVoce) barra.nataAVoce(it) }
         }
     }
 
