@@ -84,7 +84,7 @@ class Domini(numeri: Collection<Long>) {
 
 /** Il blocco di pubblicità e tracciamento: le liste si scaricano una volta la settimana, e senza rete valgono quelle di prima. */
 class Blocco(
-    private val file: File,
+    private val cartella: File,
     private val rete: OkHttpClient = OkHttpClient(),
     private val liste: List<String> = LISTE,
     private val aConsumo: () -> Boolean = { false },
