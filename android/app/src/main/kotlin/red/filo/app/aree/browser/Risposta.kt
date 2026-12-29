@@ -80,9 +80,9 @@ internal class SullaPagina(private val pagine: Pagine) {
     }
 
     /** Il testo sta fra gli argomenti tenuti da Filo: la domanda aspetta la rete, si riapre dal filo e si toglie con lui. */
-    private suspend fun tieni(testo: String, nome: String): Allegato.File = withContext(Dispatchers.IO) {
+    private suspend fun tieni(testo: String, nome: String, unaVolta: Boolean): Allegato.File = withContext(Dispatchers.IO) {
         val file = File(pagine.contesto.filesDir, "allegati/${UUID.randomUUID()}").also { it.parentFile?.mkdirs(); it.writeText(testo) }
-        Allegato.File(Uri.fromFile(file).toString(), nome.replace('\n', ' '), "text/plain", file.length())
+        Allegato.File(Uri.fromFile(file).toString(), nome, "text/plain", file.length(), unaVolta = unaVolta)
     }
 
     /** In incognito la domanda e la risposta stanno solo nella pagina, e spariscono con lei. */
