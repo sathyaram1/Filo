@@ -38,7 +38,10 @@ import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
 import red.filo.app.finti.ServiziFinti
 
-/** Verifica di #3584, giro 2. Il numero nel titolo è quello del rilievo. */
+/**
+ * Verifica di #3584, giro 2. Il numero nel titolo è quello del rilievo. Si corre copiandola come `Giro2VerificaTest.kt` fra le
+ * prove dell'area riflessione, poi `npm run android:test -- --tests "*Giro2VerificaTest"`.
+ */
 @RunWith(AndroidJUnit4::class)
 class Giro2VerificaTest {
     private fun app(nome: String, pacchetto: String, vararg imparate: String) =
