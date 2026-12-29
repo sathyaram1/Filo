@@ -211,7 +211,8 @@ class PostoTest {
     @Test
     fun `un posto andato ad altri per inattività si richiede da solo, e uno sospeso lo dice`() = conPosto {
         apri()
-        dentro()
+        aspetta("la settimana letta") { settimana() == "Usato il 40% · riparte lunedì" }
+        ricontrolla()
         server.posto = null
         server.chiave = NUOVA
         ora += 20 * UN_GIORNO
