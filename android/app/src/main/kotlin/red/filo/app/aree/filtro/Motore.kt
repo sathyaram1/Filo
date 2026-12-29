@@ -180,7 +180,7 @@ class Motore(
                 val zitta = t != null && decidi(t, Esito.SENZA_SUONO) || !arrivo.disturba
                 nuove.forEach { scrivi(it, Decisione(if (zitta) Esito.SENZA_SUONO else Esito.SUONA, "hai detto che ${stato.fonte.nome} non deve suonare")) }
             }
-            is Stato.Passa -> servizi.ambito.launch {
+            is Stato.Passa -> if (arrivo.disturba) servizi.ambito.launch {
                 t?.let { decidi(it, Esito.SUONA) }
                 nuove.forEach { scrivi(it, Decisione(Esito.SUONA, stato.perche)) }
             }
