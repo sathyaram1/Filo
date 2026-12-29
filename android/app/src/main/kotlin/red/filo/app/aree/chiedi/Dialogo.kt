@@ -156,6 +156,8 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
                     // La rete c'era: può essere stata un'antenna persa, e vale la pena riprovare subito.
                     causa == Causa.RETE && arrivata.cominciata && caduta++ < 1 -> attrezzi.dormi(1_000)
                     causa in RIFIUTATA && !arrivata.cominciata && pronto.sospetti -> { soloAccettati = true; daCapo = true }
+                    // Una risposta ferma a metà non deve sembrare intera.
+                    guasto?.nota != null -> return Stop(Fermo.LUNGA, if (testo.isBlank()) guasto.nota else "La risposta è incompleta. ${guasto.nota}")
                     else -> return stop(causa)
                 }
                 dici(null)
