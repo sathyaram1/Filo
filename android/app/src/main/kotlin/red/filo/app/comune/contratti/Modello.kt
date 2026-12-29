@@ -48,6 +48,8 @@ data class Richiesta(
     val perche: String = "modello",
     /** Quanto ragiona prima di rispondere: low, medium, high. */
     val sforzo: String = "medium",
+    /** L'utente non l'ha chiesta: quando resta poco della settimana si ferma lei, per lasciare il posto alle sue domande. */
+    val daSola: Boolean = false,
 )
 
 sealed interface Messaggio {
