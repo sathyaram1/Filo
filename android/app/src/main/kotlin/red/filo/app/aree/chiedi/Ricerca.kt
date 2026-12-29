@@ -41,8 +41,8 @@ internal class CercaSulWeb(private val qui: DomandeAFilo, private val modello: S
             val fonti = LinkedHashSet<String>()
             var guasto: Arrivo.Guasto? = null
             var fine: Arrivo.Fine? = null
-            qui.chiamata.manda(modello, "chiedi", tokenDi(chiesto, altri = 2_000).alMassimo, RISERVE_PER_CERCARE) { r ->
-                corpo(modello, r, "", listOf(ricerca(r)), listOf(messaggio("user", listOf(testo(chiesto)))), sforzo = "low")
+            qui.chiamata.manda(modello, "chiedi", tokenDi(chiesto, altri = 2_000).alMassimo, RISERVE_PER_CERCARE) { strada ->
+                corpo(strada, "", listOf(ricerca(strada)), listOf(messaggio("user", listOf(testo(chiesto)))), sforzo = "low")
             }.collect {
                 when (it) {
                     is Arrivo.Testo -> testo.append(it.testo)
