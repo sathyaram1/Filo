@@ -96,7 +96,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         val nomi = if (siChiama) (dellaFonte.filter { it == voce.nome || it == voce.sottotitolo } + voce.nome).distinct().map(::Nome) else emptyList()
         val comuni = if (siChiama) dellaFonte.filter { it != voce.nome && it != voce.sottotitolo }.map(::Nome) else emptyList()
         val testo = if (siChiama) emptyList() else dellaFonte.flatMap { normalizza(it).split(' ') }.distinct()
-        val delModello = voce.parole.filter { it.origine == Origine.MODELLO }.map { Nome(it.testo) }
+        val delModello = voce.parole.filter { it.origine == Origine.MODELLO }.map { Nome(it.testo) to (it.peso - Parola.PESO) * PESO_DEL_MODELLO }
         val insegnate = voce.parole.filter { it.origine == Origine.UTENTE }.map { normalizza(it.testo) }
 
         /** Di una persona ogni nome è l'inizio: chi la cerca per cognome non sa quale dei due viene prima in rubrica. */
