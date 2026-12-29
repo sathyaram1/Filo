@@ -70,7 +70,15 @@ internal fun MentreAscolta(microfono: Microfono, ascolto: Ascolto) {
         if (registra != registrava) vibra.performHapticFeedback(HapticFeedbackType.LongPress)
         registrava = registra
     }
-    if (ascolto.attivo) BackHandler { microfono.trattieni() }
+    if (ascolto.attivo) {
+        BackHandler { microfono.trattieni() }
+        // Chi parla non tocca lo schermo: spento, l'ascolto finirebbe a metà frase.
+        val vista = LocalView.current
+        DisposableEffect(vista) {
+            vista.keepScreenOn = true
+            onDispose { vista.keepScreenOn = false }
+        }
+    }
 }
 
 /**
