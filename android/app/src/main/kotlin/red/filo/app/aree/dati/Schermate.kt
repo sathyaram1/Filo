@@ -34,7 +34,7 @@ private fun quando(istante: Long) = "${giorno(istante)} alle ${ora(istante)}"
 internal fun UltimaCopia.seNonSiTrova() = if (trovata == false) ", ma non la trovo più" else ""
 
 @Composable
-internal fun PaginaSalva(contenuto: Contenuto?, stato: Salvataggio, scegli: () -> Unit, ferma: () -> Unit, apri: (() -> Unit)?, condividi: () -> Unit, copiaNome: () -> Unit) = Pagina(
+internal fun PaginaSalva(contenuto: Contenuto?, stato: Salvataggio, scegli: () -> Unit, ferma: () -> Unit, apri: (() -> Unit)?, condividi: () -> Unit, copiaNome: () -> Unit, chiaveTua: Boolean = true) = Pagina(
     cosa = {
         val notifiche = contenuto?.notifiche
         Riga(
