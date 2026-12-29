@@ -136,8 +136,9 @@ class PercorsoTest {
     fun `g la pagina di Filo e i dati`() = with(d) {
         pronto()
         servizi.navigazione.apri("pagina_di_filo"); guarda("pagina di Filo")
-        for (voce in listOf("Filo è la casa", "Chiave", "Speso questo mese", "Tetto", "Legge le notifiche", "Salva i dati", "Cancella tutto")) { premi(voce); guarda("menu: $voce"); indietro() }
-        tocca("Salva i dati"); guarda("salva i dati"); indietro(); tocca("Cancella tutto"); guarda("cancella tutto"); indietro()
+        for (voce in listOf("Filo è la casa", "Chiave", "Speso questo mese", "Tetto", "Legge le notifiche", "Salva i dati", "Cancella tutto")) { vai(voce); premi(voce); guarda("menu: $voce"); indietro() }
+        vai("Salva i dati"); guarda("fondo della pagina"); tocca("Salva i dati"); guarda("salva i dati"); servizi.navigazione.allaBase(); servizi.navigazione.apri("pagina_di_filo")
+        gira(500); vai("Cancella tutto"); tocca("Cancella tutto"); guarda("cancella tutto"); servizi.navigazione.allaBase(); servizi.navigazione.apri("pagina_di_filo"); gira(500)
         tocca("Tetto"); guarda("tetto"); indietro(); tocca("Modello"); guarda("modello"); indietro(); guarda("fine")
     }
 
