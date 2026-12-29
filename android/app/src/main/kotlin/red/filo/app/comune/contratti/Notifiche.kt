@@ -46,6 +46,9 @@ interface FiltroDelleNotifiche {
 
     /** Le voci in più nel menu di una notifica. [detto]: la riga del filo che dice cosa Filo ha capito, con «Annulla». */
     fun voci(riga: RigaNotifica, detto: (Evento) -> Unit): List<VoceDiMenu>
+
+    /** Falso se l'utente ha detto di non mandarne fuori il testo: allora non si porta nemmeno sulla barra. */
+    fun siPuoChiedere(riga: RigaNotifica): Boolean
 }
 
 /** L'esito come si legge accanto a una notifica. */
