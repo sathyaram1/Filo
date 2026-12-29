@@ -40,6 +40,7 @@ class StradeSulTelefonoTest {
         }
         audio.registerAudioPlaybackCallback(sente, Handler(Looper.getMainLooper()))
         val chi = ComponentName(app, ProvaStrade::class.java).flattenToString()
+        app.packageManager.setComponentEnabledSetting(ComponentName(app, ProvaStrade::class.java), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
         shell("cmd notification allow_listener $chi")
         val fine = SystemClock.elapsedRealtime() + 20_000
         while (ProvaStrade.vivo == null && SystemClock.elapsedRealtime() < fine) Thread.sleep(100)
