@@ -96,10 +96,10 @@ internal class Avvisi(
             Evita.FATTO -> "Fatto: ora posso restare attivo"
             Evita.NON_SI_SA -> "Da qui non vedo se è bastato: se mi chiude ancora te lo dico"
         }
-        return problema("chiuso.${buco.da}", "chiuso", testo, "In quelle ore non ho potuto contare le notifiche. Il telefono chiude le app per risparmiare batteria.") { evitaAncora() }
+        return problema("chiuso.${buco.da}", "chiuso", testo, "In quelle ore non ho potuto contare le notifiche. Il telefono chiude le app per risparmiare batteria.", scade = buco.a + UN_GIORNO) { evitaAncora(buco) }
     }
 
-    private suspend fun evitaAncora() {
+    private suspend fun evitaAncora(buco: Buco) {
         if (evita.value == Evita.FATTO || evita.value == Evita.NON_SI_SA) return
         if (evita.value == Evita.PROPOSTA && attivo.guida != null) { evita.value = Evita.GUIDA; return }
         val siVede = !attivo.senzaLimiti
