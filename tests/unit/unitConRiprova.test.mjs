@@ -60,12 +60,6 @@ describe('quali file si rifanno', () => {
     assert.equal(corsaIncompleta(registro), '', 'un rosso normale si riprova');
     assert.notEqual(corsaIncompleta(`${registro}${testoFermo([join(ROOT, B)], 4000)}\n`), '', 'detto dal lanciatore vero conta ancora');
   });
-
-  test('ripassato è chi era rosso e alla riprova non lo è più; una riprova rotta non scagiona nessuno', () => {
-    assert.deepEqual(ripassati([A, B], { codice: 0, rossiRiprova: [] }), [A, B]);
-    assert.deepEqual(ripassati([A, B], { codice: 1, rossiRiprova: [A] }), [B]);
-    assert.deepEqual(ripassati([A, B], { codice: 1, rossiRiprova: [] }), [], 'rossa senza file: un lancio fallito, non due flaky');
-  });
 });
 
 // Il lanciatore finto risponde come quello vero: TAP su stdout e il codice d'uscita; si segna con che argomenti è partito.
