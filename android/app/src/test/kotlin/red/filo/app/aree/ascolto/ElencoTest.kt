@@ -132,7 +132,7 @@ class ElencoTest {
     }
 
     @Test
-    fun `la riga del giorno apre l'elenco, e la voce della pagina di Filo spegne e riaccende`() = runBlocking<Unit> {
+    fun `la riga del giorno apre l'elenco, e senza il permesso non si registra più`() = runBlocking<Unit> {
         val gruppo = servizi.filo.flusso().first().single().cosa as red.filo.app.comune.contratti.CosaNelFilo.Gruppo
         assertTrue("il testo non va al modello né si condivide", gruppo.soloQui && gruppo.righe.isEmpty())
         assertEquals(tutte().first().giorno, gruppo.riferimento)
