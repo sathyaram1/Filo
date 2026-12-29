@@ -56,5 +56,7 @@ internal class Chiave(private val impostazioni: Impostazioni, private val cifra:
         return if (esito == EsitoProva.BUONA) Esito.BUONA else Esito.NON_BUONA
     }
 
-    fun togli() = listOf(CHIAVE, CHIAVE_DA_PROVARE, CHIAVE_RIFIUTATA).forEach(impostazioni::azzera)
+    fun togli() = listOf(CHIAVE, CHIAVE_DA_PROVARE, CHIAVE_RIFIUTATA, CHIAVE_DA_PARTE).forEach(impostazioni::azzera)
+
+    fun mettiDaParte(si: Boolean) { impostazioni.scrivi(CHIAVE_DA_PARTE, si) }
 }
