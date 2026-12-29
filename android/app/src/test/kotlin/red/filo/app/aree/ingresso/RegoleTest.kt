@@ -1,0 +1,41 @@
+package red.filo.app.aree.ingresso
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import red.filo.app.comune.SenzaAree
+import red.filo.app.comune.contratti.ModelloDelPosto
+
+/** Ciò che si legge da fuori: un invito dentro un messaggio, e le scelte dell'owner. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = SenzaAree::class)
+class RegoleTest {
+    @Test
+    fun `un invito si riconosce, e una frase qualunque resta una domanda`() {
+        for (testo in listOf("https://filo.red/i/ABCD-2345", "filo.red/i/abcd2345?x=1", "filo://invito/ABCD2345", "ABCD-2345", " abcd-2345 ".uppercase(), "il tuo invito è ABCD-2345, a presto")) {
+            assertEquals(testo, listOf("ABCD2345"), invitoEvidente(testo))
+        }
+        for (testo in listOf("", "   ", "ciao come", "chiama Anna 3331-2222", "codice ABCD-2345 del pacco", "invito a cena", "buon anno", "ABCDEFGH", "https://altro.esempio.it/i/ABCD-2345", "ABCD-0O1I", "🎉".repeat(5_000))) {
+            assertEquals(testo.take(40), emptyList<String>(), invitoEvidente(testo))
+        }
+    }
+
+    @Test
+    fun `i modelli sono quelli scelti dall'owner per tutti, e solo quelli di Anthropic`() {
+        val regia = regiaDa(
+            JSONObject(
+                """{"models":{"filo_chat":"grande, altrui, economico"},"excludedProviders":["Tizio"],"profiloLeggero":{"filo_chat":{"model":"anthropic/claude-haiku-9","reasoning":"off"}},
+                "modelRegistry":{"grande":{"provider":"openrouter","model":"anthropic/claude-opus-9","reasoning":"high"},"altrui":{"provider":"openrouter","model":"altro/modello"},"economico":"anthropic/claude-haiku-9"}}""",
+            ),
+        )
+        assertEquals(ModelloDelPosto("anthropic/claude-opus-9", "high"), regia.predefinito)
+        assertEquals(ModelloDelPosto("anthropic/claude-haiku-9", "low"), regia.leggero)
+        assertEquals(listOf("anthropic/claude-opus-9", "anthropic/claude-haiku-9"), regia.modelli.map { it.id })
+        assertEquals(listOf("Tizio"), regia.esclusi)
+        assertEquals("salvata e riletta è la stessa", regia, regiaDaTesto(regia.inTesto()))
+        assertEquals("senza niente di scritto vale quella di partenza", REGIA_DI_PARTENZA, regiaDa(JSONObject()))
+    }
+}
