@@ -22,7 +22,6 @@ import kotlinx.coroutines.sync.withLock
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.allegatiInTesto
-import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CHIAVE_DI_ANTHROPIC
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
