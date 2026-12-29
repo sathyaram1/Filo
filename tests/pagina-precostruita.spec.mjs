@@ -504,6 +504,26 @@ test('una pagina che al buio apre una finestra si butta, e il clic la carica nor
 test('una pagina che al buio chiede un permesso si butta, e il clic la carica normalmente', alBuioChiede('navigator.geolocation.getCurrentPosition(() => {}, () => {})'));
 test('una pagina che al buio salta altrove si butta, e il clic la carica normalmente', alBuioChiede(`location.href = "http://${ALTRO}/"`));
 
+test('un\'imitazione di PayPal in un riquadro della pagina sotto il mouse non si carica al buio: al clic compare l\'avviso', async ({ app, openTab }) => {
+  const pagine = { '/login': '<input type="password" id="pw">' };
+  const s = await sito({ pagine });
+  pagine['/prova'] = `<h1 id="arrivato">prova</h1><iframe src="${s.origin.replace('127.0.0.1', IMITAZIONE)}/login"></iframe>`;
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#prova');
+    await expect.poll(() => s.alBuio(), { timeout: 15_000 }).toEqual(['/prova']);
+    await page.waitForTimeout(800);
+    expect(await nascoste(app)).toEqual([]);
+    expect((await copertura(app)).coperta).toBe(false);
+    await clic(page);
+    await expect.poll(async () => (await copertura(app)).coperta, { timeout: 10_000 }).toBe(true);
+    await expect((await vistaAvviso(app)).getByText('Attenzione: questo non è PayPal')).toBeVisible();
+    expect((await scheda(app)).dove).toBe('/prova');
+    expect(s.volte('/login')).toBe(0);
+  } finally { await s.chiudi(); }
+});
+
 test('un link che porta a un file o a un altro sito non si fa al buio: scende, o salta, solo col clic', async ({ app, openTab, shell }) => {
   const s = await sito();
   const scaricati = async () => (((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || []).map((x) => x.filename);
