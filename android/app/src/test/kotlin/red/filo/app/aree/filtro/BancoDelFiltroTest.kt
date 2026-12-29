@@ -95,7 +95,8 @@ class BancoDelFiltroTest {
             val sciolte = List(200) { CASI[caso.nextInt(CASI.size)] }.iterator()
             while (sciolte.hasNext()) add(List(if (caso.nextInt(10) < 6) 1 else caso.nextInt(2, 6)) { if (sciolte.hasNext()) sciolte.next() else null }.filterNotNull())
         }
-        val testi = listOf(
+        // Di un altro modello servono solo il costo e i tempi da scrivere nel menu: basta un pezzo di giornata.
+        val testi = if (System.getenv("FILO_BANCO_MODELLO") != null) listOf(racconta("un pezzo di giornata", prova(giornata.take(25)))) else listOf(
             racconta("a gruppi di $PER_VOLTA", prova((1..2).flatMap { CASI.shuffled(caso).chunked(PER_VOLTA) })),
             racconta("una per volta", prova(CASI.map { listOf(it) })),
             racconta("una giornata", prova(giornata)),
