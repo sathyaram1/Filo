@@ -59,7 +59,7 @@ class VistaDelGiro : ShadowWebView() {
 
     @Implementation override fun canGoBack() = storia.size > 1
     @Implementation override fun goBack() { storia.removeAt(storia.lastIndex); arriva(storia.last()) }
-    @Implementation fun getHitTestResult(): WebView.HitTestResult = Shadow.newInstanceOf(WebView.HitTestResult::class.java)
+    @Implementation override fun getHitTestResult(): WebView.HitTestResult = Shadow.newInstanceOf(WebView.HitTestResult::class.java)
 
     @Implementation
     override fun evaluateJavascript(script: String, poi: ValueCallback<String>?) {
