@@ -19,12 +19,14 @@ import red.filo.app.comune.componenti.senzaSegni
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.davanti
-import red.filo.app.comune.tornaLaRete
+import red.filo.app.comune.reteVera
 import red.filo.app.comune.versoIlFilo
 
 /** Ciò che sta fuori dall'app, e che nelle prove è finto. */
 internal class Attrezzi(
     val anthropic: Anthropic,
+    /** Gli stessi messaggi, per la strada del posto. */
+    val openRouter: Anthropic,
     val cifra: Cifra,
     /** Un segno ogni volta che Internet torna davvero: un Wi-Fi collegato che non porta da nessuna parte non conta. */
     val tornaLaRete: Flow<Unit>,
