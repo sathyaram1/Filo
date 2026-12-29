@@ -236,13 +236,12 @@ class SondaFiltroTest {
     }
 
     @Test
-    fun `r3 se l'archivio si rompe il messaggio fermato suona`() {
+    fun `r3 se il telefono non riesce a scrivere il messaggio fermato suona`() {
         val uno = m("Marco", "ahah")
         posta(uno); esito(uno.testo); zittita()
         tendina.dentro.clear()
-        servizi.archivio.close()
         val luca = m("Luca", "Nina ci sei giovedì?")
-        assertTrue(posta(luca))
+        assertTrue(posta(luca, discoPieno = true))
         Thread.sleep(3_000)
         assertTrue("sparita e muta: ${nellaTendina()}", avvisi.activeNotifications.any { it.notification.channelId == Copie.SUONA })
     }
