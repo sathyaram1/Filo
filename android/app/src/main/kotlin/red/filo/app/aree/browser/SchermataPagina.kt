@@ -96,7 +96,7 @@ private fun Dentro(pezzi: Browser.Pezzi, pagina: Pagina) {
     val come by pagina.come.collectAsState()
     val vista by pagina.vista.collectAsState()
     val avvisi by pagina.avvisi.collectAsState()
-    val scarichi by pagine.scarichi.avvisi.collectAsState()
+    val scarichi by pagine.scarichi.avvisi(pagina.incognito).collectAsState()
     val risposta by pagina.risposta.collectAsState()
     val intero by pagina.schermoIntero.collectAsState()
     val tolta by pagine.tolta.collectAsState()
