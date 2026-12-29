@@ -13,7 +13,7 @@ class RicercaNellArchivio(private val tabella: TabellaRicerca) : TabellaDiRicerc
         tabella.riscrivi(
             fonte,
             voci.map { RigaRicerca(fonte, it.chiave, it.tipo.name, it.nome, it.sottotitolo, it.icona?.inTesto(), it.peso, it.apri.inTesto()) },
-            voci.flatMap { v -> v.parole.map { RigaParola(fonte, v.chiave, it.testo, it.origine.name) } },
+            voci.flatMap { v -> v.parole.map { RigaParola(fonte, v.chiave, it.testo, it.origine.name, it.peso) } },
             Origine.NOME.name,
         )
     }
