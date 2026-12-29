@@ -132,7 +132,7 @@ private fun Dentro(pezzi: Browser.Pezzi, pagina: Pagina) {
             override fun premutoALungo(cosa: SottoIlDito, x: Float, y: Float) = dito.premuto(cosa, x, y)
             override fun trascina(x: Float, y: Float) = dito.trascina(x, y)
             override fun lascia(riuscito: Boolean) = dito.lascia(riuscito)
-            override fun chiediDelTesto(testo: String) = bozza.allega(Allegato.Testo(testo))
+            override fun chiediDelTesto(testo: String) = bozza.allega(Allegato.Testo(senzaCarte(testo)))
             override fun cercaQui() { cercando = Bozza().also { it.apriLaTastiera() } }
             override fun apriMenu(menu: Menu) = ambiente.apri(menu, posto[1])
             override fun chiudiLIncognito() = pagine.chiudiLIncognito()
