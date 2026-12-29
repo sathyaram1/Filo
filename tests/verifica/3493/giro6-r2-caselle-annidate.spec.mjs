@@ -2,6 +2,7 @@
 import { test, expect, aspettaFinestra } from '../../fixtures/electron.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 test('r2 — le caselle da spuntare annidate si vedono rientrate', async ({ app }) => {
