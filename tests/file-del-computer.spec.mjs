@@ -844,7 +844,7 @@ function preparaLibro() {
   const dir = join(radice, 'libro');
   mkdirSync(join(dir, 'capitoli'), { recursive: true });
   mkdirSync(join(dir, '.privata'), { recursive: true });
-  writeFileSync(join(dir, 'spese.xlsx'), 'PK finto');
+  writeFileSync(join(dir, 'spese.pptx'), 'PK finto');
   writeFileSync(join(dir, 'lettera.docx'), docx(['Gentile signora']));
   writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK finto');
   writeFileSync(join(radice, 'fuori.html'), '<!doctype html><title>Fuori</title>');
@@ -853,7 +853,7 @@ function preparaLibro() {
   }
   writeFileSync(join(dir, 'indice.html'), `<!doctype html><html><head><meta charset="utf-8"><title>Indice</title></head>
     <body style="font:16px sans-serif;margin:24px">
-    <p><a id="foglio" href="spese.xlsx">spese</a></p>
+    <p><a id="foglio" href="spese.pptx">spese</a></p>
     <p><a id="word" href="lettera.docx">lettera</a></p>
     <p><a id="capitoli"href="capitoli/">capitoli</a></p>
     <p><a id="privata" href=".privata/conti.docx">conti</a></p>
@@ -937,7 +937,7 @@ test('da un file aperto, un foglio di calcolo o una sottocartella della stessa c
   await (await avvisi()).screenshot({ path: join(SHOTS, 'file-del-computer-foglio.png') });
   await carta.locator('.shell-notif-action', { hasText: 'Apri col suo programma' }).click();
   await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'il foglio va al suo programma' })
-    .toEqual([join(dir, 'spese.xlsx')]);
+    .toEqual([join(dir, 'spese.pptx')]);
 
   const cartella = await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m);
   expect(cartella.opts.actions, 'una cartella non ha un programma da offrire').toBeUndefined();
