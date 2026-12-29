@@ -297,6 +297,7 @@ test('in incognito, al livello di serie, la scheda si apre e al modello non va n
   const url = testServer.html(PULSANTE(meta), { pubblico: true });
   await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(u); }, url);
   await expect.poll(() => app.windows().some((w) => w.url() === url), { timeout: 8000 }).toBe(true);
+  await inVista(app, url);
   await app.windows().find((w) => w.url() === url).click('#b');
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.tabs
     .map((t) => { try { return t.view.webContents.getURL(); } catch (_) { return ''; } })), { timeout: 8000 }).toContain(meta);
@@ -808,6 +809,7 @@ test('in incognito una scheda ancora nascosta non lascia niente fra i dati della
   const url = testServer.html(PULSANTE(meta), { pubblico: true });
   await incognito('tm.openTab(arg)', url);
   await expect.poll(() => app.windows().some((w) => w.url() === url), { timeout: 8000 }).toBe(true);
+  await inVista(app, url);
   await app.windows().find((w) => w.url() === url).click('#b');
   await expect.poll(() => incognito('return tm.inGiudizio.length'), { timeout: 5000 }).toBe(1);
   // Quello che la pagina nascosta dice a Filo arriva dalla sua finestra, col segno dell'incognito.
