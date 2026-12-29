@@ -249,7 +249,8 @@ Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.
 Sono dichiarati tutti nel manifesto, che le aree non toccano. I componenti (tasto casa,
 ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nascono
 spenti; `EsitoInstallazione` no, perché lo chiama solo Android quando Filo si aggiorna, e la
-prova dell'aggiornamento lo cerca per nome. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
+prova dell'aggiornamento lo cerca per nome. Nemmeno `AttivitaInvito`: chi tocca un invito non
+ha ancora usato Filo. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
 che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
 apre tutti i file del telefono.
 
