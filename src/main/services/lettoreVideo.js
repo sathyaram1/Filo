@@ -494,11 +494,13 @@ function contesto(a, s) {
   ].join('\n');
 }
 
+// Un testo parte solo dal video del computer: il documento di un video del web lo legge e lo riscrive la pagina che l'ha
+// aperto, se è dello stesso sito. Da lì si apre la chat, e l'utente scrive in lei.
 function chiedi(a, domanda, s) {
   const chat = a.win && a.win._filoTabs && a.win._filoTabs.chatAccanto;
   const testo = String(domanda || '').trim();
-  if (!chat || !testo) return { ok: false };
-  return chat.apri({ riferimento: { titolo: nomeDi(a.url, a.percorso), testo: contesto(a, s) }, invia: testo });
+  if (!chat || !testo === !!a.percorso) return { ok: false };
+  return chat.apri({ riferimento: { titolo: nomeDi(a.url, a.percorso), testo: contesto(a, s), carta: `video:${a.id}` }, invia: testo });
 }
 
 // Il lettore su cui agisce la chat: la scheda davanti, o l'ultimo usato di quella finestra.
