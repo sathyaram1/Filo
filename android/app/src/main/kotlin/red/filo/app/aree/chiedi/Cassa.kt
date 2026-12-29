@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import red.filo.app.comune.Mese
+import red.filo.app.comune.UN_DOLLARO
 import red.filo.app.comune.archivio.RigaSpesa.Conto
 import red.filo.app.comune.archivio.Spesa
 import red.filo.app.comune.archivio.TabellaSpesa
