@@ -155,5 +155,7 @@ internal class Avvisi(
     companion object {
         val CONFERMA = 5.seconds
         const val CHIUSURA = "ultima_chiusura"
+        private const val EVITATA = "chiusura_evitata"
+        private const val UN_GIORNO = 86_400_000L
     }
 }
