@@ -104,8 +104,8 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
         if (scritto) {
             // Il costo che dice è quello della frase di adesso: cambia mentre si scrive.
             val menu by comandi.menuDiChiedi.collectAsState(null)
-            RigaDiTesto(CHIEDI_A_FILO, icona = segno(Segno.FILO), accesa = accesa == null, menu = menu, alTocco = comandi.chiedi)
-        } else {
+            RigaDiTesto(righe.luogo?.chiedi ?: CHIEDI_A_FILO, icona = segno(Segno.FILO), accesa = accesa == null && righe.mossa == null, menu = menu.takeIf { righe.luogo == null }, alTocco = comandi.chiedi)
+        } else if (comandi.tutteLeApp != null && righe.luogo == null) {
             RigaDiTesto(TUTTE_LE_APP, icona = segno(Segno.GRIGLIA), alTocco = comandi.tutteLeApp)
         }
     }
