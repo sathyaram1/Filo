@@ -64,7 +64,7 @@ fun InIncognitoColVideoFermo() = Prova(incognito = true) { RigaDellAvviso(Avviso
 /** Il sito che l'ha aperta la riempie da sé: di un indirizzo non ce n'è, e la barra lo dice. */
 @PreviewTest @AspettiInteri @Composable
 fun UnaFinestraSenzaIndirizzo() = Prova(Come("", "Accedi", disegnata = true, quanto = null, di = "offerte-del-giorno.com"), incognito = true) {
-    RigaDellAvviso(Avviso("s", Avviso.Ordine.SCARICO, "manuale.pdf · Resta nel telefono anche dopo l'incognito", risposte = listOf(VoceDiMenu("Apri") {}))) {}
+    RigaDellAvviso(Avviso("s", Avviso.Ordine.SCARICO, "manuale.pdf · Resta nel telefono anche dopo l'incognito · Apri") {}) {}
 }
 
 @PreviewTest @AspettiInteri @Composable
