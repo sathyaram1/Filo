@@ -10,6 +10,7 @@ import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.Risultati
