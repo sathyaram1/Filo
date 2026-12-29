@@ -217,7 +217,9 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     /** Il sito è arrivato a un indirizzo, anche da sé: quella che c'era prima resta fra le pagine viste. */
     internal fun arrivata(nuovo: String, ricaricata: Boolean) {
         if (!eWeb(nuovo)) return
-        val prima = indirizzo
+        // Dove si era davvero: l'indirizzo che si legge è già quello chiesto.
+        val prima = arrivata ?: indirizzo
+        arrivata = nuovo
         val altra = nuovo.substringBefore('#') != prima.substringBefore('#')
         if (altra || !ricaricata) sito = ospiteDi(nuovo)
         aggiornaIlBlocco()
