@@ -32,7 +32,7 @@ internal fun SchermataGiorno(pezzi: Browser.Pezzi, giorno: String) {
     fun togli(p: PaginaBreve) { pagine.ambito.launch { pagine.ricordo.togli(p.id)?.let { tolte[p.id] = p to it } } }
     ElencoDelGiorno(
         giorno, righe ?: return, tolte.mapValues { it.value.first },
-        menu = { p -> pezzi.mosse.menuDi(p.id, p.titolo, p.indirizzo) { togli(p) } },
+        menu = { p -> pezzi.mosse.menuDi(p.id, p.titolo, p.indirizzo, delicata = p.delicata) { togli(p) } },
         rimetti = { id -> tolte.remove(id)?.let { pagine.ricordo.rimetti(it.second) } },
     ) { pagine.servizi.navigazione.apri(Browser.PAGINA, "${it.id}") }
 }
