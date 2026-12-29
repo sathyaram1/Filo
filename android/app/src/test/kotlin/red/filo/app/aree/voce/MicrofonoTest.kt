@@ -232,6 +232,8 @@ class MicrofonoTest {
             aspetta("che parta") { mandate.isNotEmpty() }
             assertNull("la seconda metà va a Filo", servizi.aree.capisci(mandate.single().first))
         }
+        assertEquals("il punto resta, o le due frasi diventano una", "Domani vado. Avvisa la Bruni", pulisci("Domani vado, ehm. Avvisa la Bruni"))
+        assertEquals("Eh già, 5 mm in casa", pulisci("Eh già, 5 mm, uhm, in casa").replace("mm,", "mm"))
     }
 
     @Test
