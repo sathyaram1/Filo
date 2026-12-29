@@ -22,6 +22,7 @@ function righeSpesa(righe) {
   return (Array.isArray(righe) ? righe : []).filter((r) => r && NOME_SLOT_RE.test(String(r.slot))).map((r) => ({
     slot: String(r.slot),
     nome: String(r.nome || r.slot).slice(0, 80),
+    ...(r.suaChiave === true ? { suaChiave: true } : {}),
     ieri: periodo(r.ieri),
     settimana: periodo(r.settimana),
     prima: periodo(r.prima),
