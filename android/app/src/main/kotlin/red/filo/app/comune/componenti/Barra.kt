@@ -64,8 +64,8 @@ import red.filo.app.comune.contratti.nomeBreve
 const val SCRIVI_A_FILO = "Scrivi a Filo"
 
 /**
- * La barra, sempre in basso. Mostra e cambia la [bozza], che è una per tutta l'app. A destra c'è [aRiposo] (il microfono)
- * finché è vuota, poi l'invio: lo spazio è uno.
+ * La barra, sempre in basso. Mostra e cambia la [bozza], che è una per tutta l'app. A destra c'è il [microfono], se c'è,
+ * finché non ha un testo, poi l'invio: lo spazio è uno. Mentre si parla, al posto del campo c'è ciò che si è capito.
  */
 @Composable
 fun Barra(
