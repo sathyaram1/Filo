@@ -44,7 +44,7 @@ internal class OrecchioDelTelefono(private val contesto: Context) : Orecchio {
             val pezzo = ShortArray(AL_SECONDO / 20)
             while (currentCoroutineContext().isActive) {
                 val letti = registratore.read(pezzo, 0, pezzo.size)
-                if (letti < 0 || preso || zittito(registratore)) return@flow emit(Suono.Preso)
+                if (letti < 0 || preso.get() || zittito(registratore)) return@flow emit(Suono.Preso)
                 if (letti > 0) emit(Suono.Pezzo(pezzo.copyOf(letti)))
             }
         } finally {
