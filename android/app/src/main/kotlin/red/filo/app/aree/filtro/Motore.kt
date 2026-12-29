@@ -179,24 +179,47 @@ class Motore(
         arrivo.tendina.togli(solo.key)
     }
 
-    override fun registrata(arrivo: Arrivo, nuove: List<RigaNotifica>, tolta: Boolean) {
+    override fun registrata(arrivo: Arrivo, nuove: List<RigaNotifica>?, tolta: Boolean) {
         val t = synchronized(ferme) { trattenuti.remove(arrivo) }
-        if (nuove.isEmpty()) {
-            // Un aggiornamento di ciò che è già stato deciso: resta com'era, e non suona due volte.
-            if (t != null) servizi.ambito.launch { decidi(t, if (synchronized(ferme) { ferme[t.impronta]?.resta == true }) Esito.SENZA_SUONO else Esito.DA_PARTE) }
+        if (nuove.isNullOrEmpty()) {
+            if (t != null) servizi.ambito.launch {
+                // Se non è rimasta scritta da nessuna parte suona. Un aggiornamento di ciò che è già deciso resta com'era, e non suona due volte.
+                decidi(t, if (nuove == null) Esito.SUONA else if (altriDaLeggere(arrivo, emptyList())) Esito.SENZA_SUONO else Esito.DA_PARTE)
+            }
             return
         }
-        val stato = if (passaSempre(arrivo.sbn)) Stato.Passa(null) else regole.value?.stato(nuove.last(), System.currentTimeMillis()) ?: return
-        when (stato) {
-            is Stato.Giudica -> InCoda(arrivo, nuove, stato, t).let { if (t != null) urgenti.trySend(it) else lente.trySend(it) }
-            is Stato.Muta -> servizi.ambito.launch {
-                val zitta = t != null && decidi(t, Esito.SENZA_SUONO) || !arrivo.disturba
-                nuove.forEach { scrivi(it, Decisione(if (zitta) Esito.SENZA_SUONO else Esito.SUONA, "hai detto che ${stato.fonte.nome} non deve suonare")) }
+        val passa = passaSempre(arrivo.sbn)
+        val regole = regole.value ?: return
+        // Ognuna ha chi l'ha scritta: ciò che è deciso per l'ultima di una chat non vale per quelle arrivate con lei.
+        val stati = nuove.map { it to if (passa) Stato.Passa(null) else regole.stato(it, System.currentTimeMillis()) }
+        val suona = stati.any { (_, stato) -> !stato.trattiene }
+        val daGiudicare = stati.mapNotNull { (riga, stato) -> (stato as? Stato.Giudica)?.let { riga to it } }
+        servizi.ambito.launch {
+            val muta = t != null && (if (suona) decidi(t, Esito.SUONA) else daGiudicare.isNotEmpty() || decidi(t, Esito.SENZA_SUONO)) || !arrivo.disturba
+            for ((riga, stato) in stati) when (stato) {
+                is Stato.Muta -> scrivi(riga, Decisione(if (muta) Esito.SENZA_SUONO else Esito.SUONA, "hai detto che ${stato.fonte.nome} non deve suonare"))
+                is Stato.Passa -> if (arrivo.disturba) scrivi(riga, Decisione(Esito.SUONA, stato.perche))
+                is Stato.Giudica -> Unit
             }
-            is Stato.Passa -> if (arrivo.disturba) servizi.ambito.launch {
-                t?.let { decidi(it, Esito.SUONA) }
-                nuove.forEach { scrivi(it, Decisione(Esito.SUONA, stato.perche)) }
+        }
+        if (daGiudicare.isEmpty()) return
+        if (t == null || suona) lente.trySend(InCoda(arrivo, daGiudicare, null, insieme = suona)) else urgenti.trySend(InCoda(arrivo, daGiudicare, t, insieme = false))
+    }
+
+    /** Se quella notifica porta con sé altri messaggi, oltre ai [giudicati], che l'utente non ha ancora letto e che non sono da parte: toglierla porterebbe via anche loro. */
+    private suspend fun altriDaLeggere(arrivo: Arrivo, giudicati: List<RigaNotifica>): Boolean {
+        val impronta = improntaDellaChiave(arrivo.sbn.key)
+        if (synchronized(ferme) { ferme[impronta]?.resta == true }) return true
+        val ore = arrivo.righe.map { it.quando }
+        return try {
+            servizi.archivio.notifiche().dellaChiave(impronta, ore.min()).any { r ->
+                giudicati.none { it.id == r.id } && r.esito != Esito.DA_PARTE && r.fine != Fine.APERTA && r.fine != Fine.TOLTA && (r.quando in ore || giudicati.isEmpty() && r.fine == null)
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            rotto(e)
+            true
         }
     }
 
@@ -207,7 +230,7 @@ class Motore(
         val limite = if (urgente) tempi.attesa - (ora() - gruppo.minOf { it.trattenuto!!.da }) else tempi.limite
         val da = ora()
         val risposta = try {
-            withTimeoutOrNull(limite) { giudice.giudica(giudice.prepara(voci.map { (g, r) -> r to g.stato })) }
+            withTimeoutOrNull(limite) { giudice.giudica(giudice.prepara(voci.map { it.second })) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
