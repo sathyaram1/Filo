@@ -40,17 +40,16 @@ private val REGOLA = Regex("^([a-z0-9_-]+(?:\\.[a-z0-9_-]+)+)\\^(?:\\$(.*))?$", 
 private val DOMINIO = Regex("^[a-z0-9_.-]+\\.[a-z0-9-]{2,}$")
 private val SPAZI = Regex("\\s+")
 
-/** I domini da fermare che ci sono in una riga di lista: di solito uno, un file hosts può averne di più. */
-fun dominiDi(riga: String): List<String> {
+/** Il dominio da fermare scritto in una riga di lista, se ce n'è uno. */
+fun dominioDi(riga: String): String? {
     val r = riga.trim()
-    if (r.isEmpty() || r[0] == '!' || r[0] == '[' || r.startsWith("@@") || "##" in r || "#@#" in r || "#?#" in r) return emptyList()
+    if (r.isEmpty() || r[0] == '!' || r[0] == '[' || r.startsWith("@@") || "##" in r || "#@#" in r || "#?#" in r) return null
     if (r.startsWith("||")) {
-        val (dominio, opzioni) = REGOLA.find(r.drop(2))?.destructured ?: return emptyList()
-        return if (fermaTutto(opzioni)) listOfNotNull(pulito(dominio)) else emptyList()
+        val (dominio, opzioni) = REGOLA.find(r.drop(2))?.destructured ?: return null
+        return if (fermaTutto(opzioni)) pulito(dominio) else null
     }
-    if (!r.startsWith("0.0.0.0") && !r.startsWith("127.0.0.1")) return emptyList()
-    val dominio = r.substringBefore('#').trim().split(SPAZI).getOrNull(1) ?: return emptyList()
-    return listOfNotNull(pulito(dominio).takeIf { dominio != "localhost" })
+    if (!r.startsWith("0.0.0.0 ") && !r.startsWith("127.0.0.1 ")) return null
+    return r.substringBefore('#').trim().split(SPAZI).getOrNull(1)?.let(::pulito)
 }
 
 private fun fermaTutto(opzioni: String): Boolean = opzioni.isEmpty() || opzioni.lowercase().split(',').map { it.trim() }.filter { it.isNotEmpty() }.all { o ->
