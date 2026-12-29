@@ -7,7 +7,8 @@ import { apriFiloSenzaPlaywright } from './helpers/filoSenzaPlaywright.mjs';
 import { createServer } from 'node:http';
 
 const ALTRO = 'altro-sito.test';
-test.use({ envInPiu: { FILO_PAGINA_PRONTA: '1' }, hostInPiu: [ALTRO] });
+const IMITAZIONE = 'paypa1.com';
+test.use({ envInPiu: { FILO_PAGINA_PRONTA: '1' }, hostInPiu: [ALTRO, IMITAZIONE] });
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const LINK = ['uno', 'due', 'tre', 'prova', 'file', 'rimbalza'];
