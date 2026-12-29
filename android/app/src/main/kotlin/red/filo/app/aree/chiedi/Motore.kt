@@ -227,6 +227,11 @@ internal class Motore(private val qui: DomandeAFilo) {
         riparti(id)
     }
 
+    fun senzaChiave(id: Long) {
+        qui.senzaChiave()
+        riprova(id)
+    }
+
     fun decidi(id: Long, chiesta: Conferma, si: Boolean) = tocco {
         var continua = false
         corsa(id) { continua = it.decidi(chiesta, si) }?.also { if (si) attrezzi.sveglia() }?.join()
