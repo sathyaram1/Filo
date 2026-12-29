@@ -217,7 +217,7 @@ class MicrofonoTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         app.installa("Orologio")
         conLaVoce(inPiu = listOf(AzioniAllOra { 0L })) {
-            for ((sentita, minuti) in listOf("Ehm, timer 10 minuti." to 10, "Timer dieci minuti!" to 10, "Mmh... timer 5 minuti, ehm." to 5)) {
+            for ((sentita, minuti) in listOf("Ehm, timer 10 minuti." to 10, "Timer dieci minuti!" to 10, "Mmh... timer 5 minuti, ehm." to 5, "Emh, timer dieci minuti" to 10)) {
                 server.sente = { sentita }
                 detta()
                 aspetta("che parta: $sentita") { mandate.isNotEmpty() }
