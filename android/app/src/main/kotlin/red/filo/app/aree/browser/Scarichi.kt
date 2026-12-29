@@ -72,6 +72,7 @@ internal class Scarichi(private val pagine: Pagine) {
     }
 
     fun arriva(pagina: Pagina, indirizzo: String, agente: String?, disposizione: String?, tipo: String?, quanto: Long) {
+        pagina.restaDovEra()
         // Una finestra aperta solo per scaricare resterebbe bianca.
         val vuota = pagina.indirizzo.isEmpty()
         if (!eWeb(indirizzo)) {
