@@ -210,6 +210,7 @@ class Giro1VerificaTest {
         area.avvia(servizi)
         aspetta("il posto") { posto.stato.value is StatoDelPosto.Dentro }
         aspetta("la lettura") { posto.ricordo.value.usato != null }
+        delay(500)
         ora += 2 * 3_600_000L
         posto.ricontrolla()
         println("R6 stato=${posto.stato.value} riga=${riga()} voci=${area.vociDiPagina(servizi).map { it.testo to (it.valore.first() to it.sotto.first()) }}")
