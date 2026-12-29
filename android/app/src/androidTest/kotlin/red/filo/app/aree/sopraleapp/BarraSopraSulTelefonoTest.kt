@@ -61,11 +61,10 @@ class BarraSopraSulTelefonoTest {
     private fun campo() = nodo(app.packageName) { it.isEditable && it.isFocused }
     private fun tastiera() = dita.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
 
-    /** Una mano ci mette di più: la tastiera passa a Filo un istante dopo che il campo c'è, e fin lì le lettere si perdono. */
+    /** Non coi tasti fisici (`input text`): cambiando app, la tastiera di Android a volte si mangia il primo. */
     private fun scrivi(testo: String) {
         finche("la tastiera aperta") { tastiera() }
-        SystemClock.sleep(1_000)
-        shell("input text $testo")
+        campo()!!.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, bundleOf(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE to testo))
         finche("la frase nella barra") { campo()?.text?.toString() == testo }
         assertTrue("la tastiera resta", tastiera())
     }
