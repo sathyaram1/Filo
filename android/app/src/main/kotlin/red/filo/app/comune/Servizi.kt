@@ -32,6 +32,9 @@ interface Servizi {
     val app: AppDelTelefono
 }
 
+/** Le app aperte da [da] in poi che si possono usare: tolto il permesso, resta solo ciò che è passato da Filo. */
+suspend fun Servizi.usoVisibile(da: Long): List<RigaUso> = archivio.uso().da(da).filter { it.daFilo || permessi.stato(Permesso.USO_DELLE_APP) == StatoPermesso.DATO }
+
 /** Si va altrove con una frase a metà. La tiene chi porta i risultati, che è chi la fa ritrovare; senza, la bozza. */
 fun Servizi.mettiDaParte() = aree.risultati?.mettiDaParte() ?: bozza.mettiDaParte()
 
