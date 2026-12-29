@@ -90,6 +90,9 @@ class NotteTest {
     private var giorno = LocalDate.of(2026, 3, 11)
     private val alleTre get() = giorno.atTime(3, 0).atZone(zona).toInstant().toEpochMilli()
     private val laSera get() = alleTre - 5 * 3_600_000L
+    private val app = ApplicationProvider.getApplicationContext<Context>() as Application
+    private val schermo = shadowOf(app.getSystemService(PowerManager::class.java))
+    private fun cavo(quale: Int) = app.sendStickyBroadcast(Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_PLUGGED, quale))
 
     private fun app(nome: String, pacchetto: String) = VoceDiRicerca("app", "$pacchetto/Principale", TipoDiVoce.APP, nome, apri = Apertura.App(pacchetto, "Principale"))
     private fun persona(nome: String) = VoceDiRicerca("persone", nome.lowercase(), TipoDiVoce.PERSONA, nome, apri = Apertura.Intento("intent:#Intent;end"))
