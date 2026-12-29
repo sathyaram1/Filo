@@ -44,10 +44,20 @@ internal class Scarichi(private val pagine: Pagine) {
     private val memoria by lazy { contesto.getSharedPreferences("browser_scarichi", Context.MODE_PRIVATE) }
     private val seguiti = ConcurrentHashMap<Long, Job>()
 
-    private val _avvisi = MutableStateFlow<List<Avviso>>(emptyList())
+    /** Per chiave, se sono di una pagina in incognito: sulle altre il loro nome sarebbe una traccia. */
+    private val righe = mapOf(false to MutableStateFlow<List<Avviso>>(emptyList()), true to MutableStateFlow(emptyList()))
 
     /** Restano anche andando su un'altra pagina. */
-    val avvisi: StateFlow<List<Avviso>> = _avvisi
+    fun avvisi(incognito: Boolean): StateFlow<List<Avviso>> = righe.getValue(incognito)
+
+    /** Le righe se ne vanno con l'incognito; i file no, e continuano a scendere. */
+    fun chiusoLIncognito() {
+        righe.getValue(true).value = emptyList()
+        inIncognito.forEach { seguiti.remove(it)?.cancel() }
+        inIncognito.clear()
+    }
+
+    private val inIncognito: MutableSet<Long> = ConcurrentHashMap.newKeySet()
 
     /** Ciò che serve a farlo ripartire. In incognito non si salva. */
     private class Cosa(val indirizzo: String, val agente: String?, val tipo: String?, val nome: String, val sito: String, val incognito: Boolean) {
