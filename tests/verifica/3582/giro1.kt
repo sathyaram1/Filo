@@ -167,4 +167,16 @@ class VerificaGiro1 {
     fun `r6 il tocco su un indirizzo di posta con l'oggetto è riconosciuto`() {
         assertTrue(stessoLink("info@scuola.it?subject=Iscrizione", "mailto:info@scuola.it?subject=Iscrizione"))
     }
+
+    @Test
+    fun `r9 un numero di carta non parte nemmeno con un altro numero accanto`() {
+        for (testo in listOf("4111 1111 1111 1111 12/28", "4111 1111 1111 1111 123", "Carta 1 4111 1111 1111 1111", "4111.1111.1111.1111", "4111\u00a01111\u00a01111\u00a01111"))
+            assertFalse(testo, "1111" in senzaCarte(testo))
+        assertEquals("un numero che non è una carta resta", "Ordine 1234 5678 9012 3456", senzaCarte("Ordine 1234 5678 9012 3456"))
+    }
+
+    @Test
+    fun `r13 un apparecchio di casa si apre senza protezione, come sul PC`() {
+        assertEquals(listOf("http://nas.local/", "http://fritz.box/"), listOf("nas.local", "fritz.box").map(::indirizzoScritto))
+    }
 }
