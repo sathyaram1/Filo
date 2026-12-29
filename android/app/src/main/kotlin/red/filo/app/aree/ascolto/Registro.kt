@@ -192,7 +192,7 @@ class Registro(
         val lette = tendina.orEmpty().mapNotNull { runCatching(it).onFailure(::annota).getOrNull() }
         for ((a, apri) in lette.sortedBy { it.first.riepilogo }) senzaFermare { scrivi(a, apri) }
         if (tendina != null && lette.size == tendina.size) {
-            val ciSono = lette.mapTo(mutableSetOf()) { it.first.chiave }
+            val ciSono = lette.mapTo(mutableSetOf()) { it.first.chiave } + servizi.aree.filtro?.nellaTendina().orEmpty()
             notifiche.nellaTendina().filter { it.chiave !in ciSono }.forEach { notifiche.aggiorna(it.copy(fine = if (it.apertaIl != null) Fine.APERTA else Fine.NON_SI_SA)) }
         }
         notifiche.scioglieNascoste(adesso() - SETTE_GIORNI, inSospeso())
