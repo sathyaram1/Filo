@@ -164,7 +164,6 @@
   // leggere, e finché nessuno ha chiesto niente non è una sessione.
   const inCasella = () => !!(appDellaPagina() || {}).casella;
   const mutaInCasella = () => inCasella() && !!session && !session.rawUserMessages.length && !history.some((h) => h && h.kind === 'real');
->>>>>>> origin/main
 
   // `davvero`: anche con una risposta in arrivo (l'Aiuto spento in Preferenze).
   function close({ davvero = false } = {}) {
