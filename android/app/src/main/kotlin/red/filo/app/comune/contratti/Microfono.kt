@@ -23,6 +23,9 @@ interface Microfono {
     /** «Continua a voce»: ciò che si dice va nel testo già scritto, al posto [dove]. */
     fun continua(dove: Int)
 
+    /** Lo dice chi manda le domande: questa, nel filo, viene da una frase con `aVoce`. */
+    fun nataAVoce(domanda: Long) {}
+
     /** Ciò che ne sta sotto i messaggi del filo: si legge da `Aree.sotto`, insieme a quello di chi manda le domande. */
     val sotto: Flow<Map<Long, SottoIlMessaggio>> get() = flowOf(emptyMap())
 }
