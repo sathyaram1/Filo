@@ -32,7 +32,6 @@ import red.filo.app.aree.dati.Salvataggio
 import red.filo.app.aree.dati.lavoriSuiDati
 import red.filo.app.aree.ricerca.Cercatore
 import red.filo.app.comune.Componente
-import red.filo.app.comune.componenti.SCRIVI_A_FILO
 import red.filo.app.comune.servizi
 
 /**
