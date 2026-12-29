@@ -10,6 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import red.filo.app.aree.chiedi.ServerFinto.Companion.citando
 import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
 import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
 import red.filo.app.aree.chiedi.ServerFinto.Companion.rifiuto
