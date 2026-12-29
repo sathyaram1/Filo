@@ -3,11 +3,13 @@
 // Garanzie: tests/unit/ultimaSuiteVerde.test.mjs e tests/unit/releaseSuite.test.mjs.
 
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inviaAllarme, spedisciAllarme } from './build-alarm.mjs';
+import { chiaviDelRegistroUnit, inviaAllarme, spedisciAllarme } from './build-alarm.mjs';
 import { fusioniUrgenti } from './rilascio-subito.mjs';
+import { fileDaRifare } from './rossi-sulla-punta.mjs';
+import { CATENA_AGGIORNAMENTI, SPEC } from './test-importanti.mjs';
 
 /** Oltre questa età dell'ultima versione, con codice nuovo dopo di lei e niente uscito, si grida. */
 export const SOGLIA_ORE = 48;
