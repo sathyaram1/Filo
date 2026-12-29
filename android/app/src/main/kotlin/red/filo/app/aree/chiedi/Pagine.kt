@@ -78,10 +78,21 @@ internal fun DomandeAFilo.schermate(): List<Schermata> = listOf(
         }
     },
     Schermata(MODELLO_DI_FILO) {
+        val posto = accesso.takeIf { !rispondeLaChiave }
+        if (posto != null) {
+            val scelto by servizi.impostazioni.flusso(MODELLO_DEL_POSTO).collectAsStateWithLifecycle(servizi.impostazioni.leggi(MODELLO_DEL_POSTO))
+            val regia by posto.regia.collectAsStateWithLifecycle()
+            SceltaDelModello(regia.modelli.map { RigaModello(it.id, it.nome, ModelloClaude.di(it.id)?.adatto, it.consumo, tempi.scritto(it.id)) }, regia.scelto(scelto).id, SPIEGA_COL_POSTO) {
+                // Scegliere quello dell'owner vuol dire seguirlo, anche quando lo cambia.
+                servizi.impostazioni.scrivi(MODELLO_DEL_POSTO, if (it == regia.predefinito.id) "" else it)
+                servizi.navigazione.indietro()
+            }
+            return@Schermata
+        }
         val scelto by servizi.impostazioni.flusso(MODELLO).collectAsStateWithLifecycle(servizi.impostazioni.leggi(MODELLO))
         val usati by remember { cassa.ultimiGiorni() }.collectAsStateWithLifecycle(emptyList<UsoDelModello>())
-        SceltaDelModello(ModelloClaude.entries.map { m -> RigaModello(m, tempi.scritto(m), cassa.alMese(m, usati)) }, scelto) {
-            servizi.impostazioni.scrivi(MODELLO, it)
+        SceltaDelModello(ModelloClaude.entries.map { m -> m.riga(tempi.scritto(m.name), cassa.alMese(m, usati)) }, scelto.name, SPIEGA_CHI_PAGA) {
+            servizi.impostazioni.scrivi(MODELLO, ModelloClaude.valueOf(it))
             servizi.navigazione.indietro()
         }
     },
