@@ -2,7 +2,7 @@ package red.filo.app.aree.ingresso
 
 import java.security.SecureRandom
 import java.time.Instant
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import org.json.JSONObject
 import red.filo.app.comune.contratti.Impostazioni
