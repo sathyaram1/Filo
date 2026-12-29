@@ -60,7 +60,7 @@ import red.filo.app.comune.contratti.attivo
 
 internal const val TI_ASCOLTO = "Ti ascolto"
 
-/** Ciò che la barra dice da sé mentre si parla: la vibrazione all'inizio e alla fine, e «indietro» che ferma. */
+/** Ciò che la barra fa da sé mentre si parla: vibra all'inizio e alla fine, tiene acceso lo schermo, e «indietro» ferma. */
 @Composable
 internal fun MentreAscolta(microfono: Microfono, ascolto: Ascolto) {
     val vibra = LocalHapticFeedback.current
