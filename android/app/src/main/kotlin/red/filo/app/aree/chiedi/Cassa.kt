@@ -14,7 +14,7 @@ import red.filo.app.comune.speso as inSpeso
 
 /** Lo speso di questo mese. [stimato]: dentro c'è una risposta interrotta, e il numero è circa. */
 internal data class Speso(val micro: Long, val stimato: Boolean, val tetto: Int) {
-    val scritto get() = inSpeso(micro, stimato)
+    val scritto get() = Spesa(micro, stimato).scritta
     val suTetto get() = "$scritto di $tetto"
 
     /** Non ci sta più nemmeno la domanda più economica. Prima il tetto non è speso, anche se una più cara si ferma. */
