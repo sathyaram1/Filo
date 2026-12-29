@@ -140,4 +140,4 @@ function annulloAllenta(evento) {
   return { allenta: true, dove: v ? G().dove(v) : 'Si rimette a mano nella pagina Gestione.' };
 }
 
-module.exports = { porte, SOLO_OWNER, leggi, leggiUna, scrivi, stima, rimetti, annulloAllenta };
+module.exports = { porte, SOLO_OWNER, leggi, leggiUna, numeri, scrivi, stima, rimetti, annulloAllenta };
