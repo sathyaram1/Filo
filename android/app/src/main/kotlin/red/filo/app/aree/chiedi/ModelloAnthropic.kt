@@ -22,12 +22,16 @@ import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.somma
 import red.filo.app.comune.contratti.tokenDi
 
-/** Il modello per le altre aree: stessa chiave e stesso tetto delle domande, senza il filo e senza la ricerca sul web. */
-internal class ModelloAnthropic(private val chiamata: Chiamata, private val servizi: Servizi) : Modello {
-    private val impostazioni = servizi.impostazioni
+/** Il modello per le altre aree: stessa strada e stessi limiti delle domande, senza il filo e senza la ricerca sul web. */
+internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
+    private val servizi = qui.servizi
 
-    /** La prima lettura costa quanto scrivere nella memoria di Anthropic; di un modello che ha due prezzi vale il più alto. */
-    override val limiti get() = impostazioni.leggi(MODELLO).let { m -> LimitiDelModello(prezzo = ((m.prezziLunghi ?: m.prezzi).scrittura * UN_DOLLARO).toLong()) }
+    /**
+     * La prima lettura costa quanto scrivere nella memoria di Anthropic; di un modello che ha due prezzi vale il più alto. Col posto
+     * non si paga, e il costo non si dice.
+     */
+    override val limiti get() = if (!qui.rispondeLaChiave) LimitiDelModello() else
+        servizi.impostazioni.leggi(MODELLO).let { m -> LimitiDelModello(prezzo = ((m.prezziLunghi ?: m.prezzi).scrittura * UN_DOLLARO).toLong()) }
 
     override val offerti get() = ModelloClaude.entries.map { m -> Offerto(m.name, m.nome, (m.prezzi.ingresso * UN_DOLLARO).toLong(), (m.prezzi.uscita * UN_DOLLARO).toLong()) }
 
