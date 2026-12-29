@@ -78,6 +78,7 @@ import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.LocalSfondoScuro
 import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.componenti.Tema
+import red.filo.app.comune.componenti.menuDellaBarra
 import red.filo.app.comune.componenti.riceve
 import red.filo.app.comune.componenti.sfondoDelTelefonoScuro
 import red.filo.app.comune.contratti.AppInstallata
