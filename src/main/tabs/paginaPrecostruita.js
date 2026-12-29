@@ -163,8 +163,11 @@ function segui(v) {
     });
   }
   su(wc, 'did-start-navigation', (d) => { if (v.arrivata && sottoAltro(d)) scarta('salto', v); });
+  // Un riquadro da avviso non si carica al buio: l'avviso non avrebbe dove comparire, e al clic sarebbe già lì.
+  const riquadro = (e) => { if (tm._sbRiquadroDaAvviso(tab, wc, e)) { e.preventDefault(); scarta('riquadro', v); } };
+  su(wc, 'will-frame-navigate', (e) => { fermaInvitoNelRiquadro(e, { win: tm.win, wc }); riquadro(e); });
   su(wc, 'will-redirect', (e, dove) => {
-    if (e.isMainFrame === false) return;
+    if (e.isMainFrame === false) { riquadro(e); return; }
     if (Sito.stessoSito(url, dove) && !tm._needsRecreate(tab, dove) && !tm._decisioneBlocco(tab, dove)) return;
     e.preventDefault();
     scarta('salto', v);
