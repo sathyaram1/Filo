@@ -37,6 +37,7 @@
     const d = doc && typeof doc === 'object' ? doc : {};
     const t = numero(d[CAMPI.tetto]);
     const c = numero(d[CAMPI.caratteri]);
+    const s = numero(d[CAMPI.settimana]);
     const dentro = (n, r) => n !== null && n >= r.min && n <= r.max;
     return {
       tettoUsd: dentro(t, REGOLE.tetto) ? centesimi(t) : REGOLE.tetto.fabbrica,
