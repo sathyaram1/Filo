@@ -159,12 +159,12 @@ class Giro1VerificaTest {
             inPiu = listOf(area)
             spegni()
             accendi()
-            aspetta("il posto") { servizi.posto?.stato?.value is StatoDelPosto.Dentro }
+            aspetta("il posto") { servizi.aree.accesso?.stato?.value is StatoDelPosto.Dentro }
             this@Giro1VerificaTest.ora = ora
             repeat(3) { server.poi(rifiuto(402, "billing_error", "This request requires more credits, or fewer max_tokens. You requested up to 32000 tokens, but can only afford 12.")) }
             chiediEAspetta("riassumi questo lungo documento")
             for (n in 1..6) {
-                println("R5 $n stato=${servizi.posto?.stato?.value} sotto=${sotto()?.testo} azioni=${sotto()?.risposte?.map { it.testo }} alTocco=${sotto()?.alTocco != null} proposte=${proposte().map { it.testo }}")
+                println("R5 $n stato=${servizi.aree.accesso?.stato?.value} sotto=${sotto()?.testo} azioni=${sotto()?.risposte?.map { it.testo }} alTocco=${sotto()?.alTocco != null} proposte=${proposte().map { it.testo }}")
                 delay(400)
                 this@Giro1VerificaTest.ora += 5_000
             }
@@ -172,7 +172,7 @@ class Giro1VerificaTest {
             val primo = sotto()?.testo
             tocca("Chiedi adesso")
             delay(1_000)
-            println("R5 dopo il tocco stato=${servizi.posto?.stato?.value} sotto=${sotto()?.testo} mandate=${server.dalPosto.size}")
+            println("R5 dopo il tocco stato=${servizi.aree.accesso?.stato?.value} sotto=${sotto()?.testo} mandate=${server.dalPosto.size}")
             assertFalse("$primo", primo.orEmpty().startsWith("Adesso posso risponderti"))
         }
     }
