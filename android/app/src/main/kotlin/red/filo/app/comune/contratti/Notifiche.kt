@@ -58,8 +58,8 @@ interface RegistroDelleNotifiche {
 
     suspend fun decisa(id: Long, decisione: Decisione)
 
-    /** Lo stesso giudizio due volte lo toglie. */
-    suspend fun giudica(id: Long, giudizio: Giudizio)
+    /** Lo stesso giudizio due volte lo toglie. → vedi [FiltroDelleNotifiche.giudicata]. */
+    suspend fun giudica(id: Long, giudizio: Giudizio): Evento?
 
     /** Il messaggio nella sua app, o l'app se il collegamento non c'è più. → falso se non c'è nemmeno quella. */
     suspend fun apri(riga: RigaNotifica): Boolean
