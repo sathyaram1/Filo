@@ -48,6 +48,14 @@ class Motore(
     /** Perché adesso il filtro lascia suonare tutto; nullo se lavora. Il primo giudizio che riesce in tempo lo rimette al lavoro. */
     private val _fermo = MutableStateFlow<String?>(null)
     val fermo: StateFlow<String?> = _fermo.asStateFlow()
+    @Volatile private var guasto: String? = null
+        set(perche) { field = perche; racconta() }
+
+    /** Non c'è posto per altre copie: quelle che ci sono restano mute, le altre suonano. */
+    @Volatile private var pieno = false
+        set(vero) { field = vero; racconta() }
+
+    private fun racconta() { _fermo.value = guasto ?: PIENO.takeIf { pieno } }
 
     @Volatile private var acceso = false
     private val regole = MutableStateFlow<Regole?>(null)
