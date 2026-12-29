@@ -390,7 +390,7 @@ jobs:
           # Ogni rosso col suo errore (#1429.2), entro metà del tetto del feedback: il taglio lo dice lo script.
           ROSSI=$(node scripts/rossi-unit.mjs esiti-unit/unit.log --max-caratteri 5000 2>/dev/null || true)
           N_TUTTE=$(node scripts/rossi-unit.mjs esiti-unit/unit.log --conta 2>/dev/null || echo 0)
-          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo || true)
+          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo unit-windows --registro-unit esiti-unit/unit.log || true)
           if [ -s esiti-unit/unit.log ]; then
             CODA=$(tail -c 2500 esiti-unit/unit.log)
             CHIAVI=(--chiavi-unit esiti-unit/unit.log)
