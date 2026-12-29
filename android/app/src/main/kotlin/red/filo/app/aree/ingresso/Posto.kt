@@ -269,8 +269,14 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
     }
 
     /** Chiede il posto, con gli inviti che ci sono. → com'è andata con quelli. */
-    private suspend fun riscatta(): EsitoInvito {
+    private suspend fun riscatta(conLaSua: Boolean = false): EsitoInvito {
         val inviti = _ricordo.value.inviti
+        return chiedi(inviti, conLaSua).also { if (inviti.isNotEmpty()) ultima = Notizia(it, inviti) }
+    }
+
+    private suspend fun chiedi(inviti: List<String>, conLaSua: Boolean = false): EsitoInvito {
+        // Uno arrivato mentre il server rispondeva non è fra questi, e aspetta il suo turno.
+        fun provati() = cambia { it.copy(inviti = it.inviti - inviti.toSet()) }
         var usato = false
         for (invito in inviti.ifEmpty { listOf(null) }) {
             val r = servizio.chiama("walletRedeem", JSONObject().put("tipo", "telefono").apply { invito?.let { put("code", it) } })
