@@ -9,8 +9,9 @@
   al clic.
 - Lo scambio lo fa il clic sul link, mai l'indirizzo: `will-navigate` scatta anche per un modulo in POST, e il prodotto
   nel carrello si perderebbe.
-- Gli ascoltatori della scheda si attaccano allo scambio, e la vista di prima esce dopo il primo fotogramma.
-- Dialogo, permesso, finestra, file o salto altrove buttano la pagina: il clic la carica come sempre.
+- Gli ascoltatori della scheda si attaccano allo scambio, e la vista di prima esce dopo il primo fotogramma. Una guardia
+  che deve fermare qualcosa prima (`preventDefault`) va quindi messa anche sulla vista nascosta.
+- Dialogo, permesso, finestra, file, riquadro da avviso o salto altrove buttano la pagina: il clic la carica come sempre.
 
 **Perché.** Electron 44 scarta il `prerender` delle speculation rules (`PreloadingUnsupportedByWebContents`): a un cambio
 grosso di motore si riprova.
