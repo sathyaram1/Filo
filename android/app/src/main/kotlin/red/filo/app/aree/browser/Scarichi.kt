@@ -120,9 +120,10 @@ internal class Scarichi(private val pagine: Pagine) {
             gestore.enqueue(richiesta)
         } catch (_: RuntimeException) {
             // L'app «Download» del telefono è spenta, o la cartella non c'è.
-            return mostra(Avviso("scarico ${cosa.indirizzo}", Avviso.Ordine.SCARICO, "Non riesco a scaricare ${cosa.nome} · Riprova", alVia = { togli("scarico ${cosa.indirizzo}") }) { togli("scarico ${cosa.indirizzo}"); parti(cosa) })
+            val via = { togli(cosa, "scarico ${cosa.indirizzo}") }
+            return mostra(cosa, Avviso("scarico ${cosa.indirizzo}", Avviso.Ordine.SCARICO, "Non riesco a scaricare ${cosa.nome} · Riprova", alVia = via) { via(); parti(cosa) })
         }
-        if (!cosa.incognito) memoria.edit { putString("$id", cosa.inTesto()) }
+        if (cosa.incognito) inIncognito += id else memoria.edit { putString("$id", cosa.inTesto()) }
         segui(id, cosa)
     }
 
