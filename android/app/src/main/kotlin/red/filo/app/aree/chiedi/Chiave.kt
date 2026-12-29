@@ -14,7 +14,7 @@ internal class Chiave(private val impostazioni: Impostazioni, private val cifra:
     /** [coda]: le ultime lettere di quella buona. [daParte]: c'è, ma l'utente ha scelto il posto. */
     data class Stato(val coda: String?, val daProvare: Boolean, val rifiutata: Boolean, val daParte: Boolean) {
         /** Risponde lei, anche se adesso non va: a cambiare strada è solo l'utente. */
-        val tua get() = (coda != null || daProvare) && !daParte
+        val tua get() = daProvare || coda != null && !daParte
     }
 
     enum class Esito { BUONA, NON_BUONA, ASPETTA_LA_RETE, NON_E_UNA_CHIAVE }
