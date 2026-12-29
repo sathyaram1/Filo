@@ -124,12 +124,17 @@
       },
     });
 
+    // Sul video di un sito non si scrive: la pagina che l'ha aperto legge e riscrive questo documento. Lì è un tasto, e la
+    // domanda si scrive nella chat accanto.
     const casella = el('div', 'lv-casella');
-    const campo = document.createElement('textarea');
-    campo.rows = 1;
-    campo.placeholder = 'Chiedi a Filo';
-    campo.setAttribute('aria-label', 'Chiedi a Filo del video');
-    casella.append(campo);
+    const campo = info.dalWeb ? null : document.createElement('textarea');
+    const chat = campo || el('button', '', 'Chiedi a Filo');
+    if (campo) {
+      campo.rows = 1;
+      campo.placeholder = 'Chiedi a Filo';
+      campo.setAttribute('aria-label', 'Chiedi a Filo del video');
+    }
+    casella.append(chat);
     basso.append(sopra, barra.barra, casella);
 
     const strumenti = L.STRUMENTI.filter((x) => (!x.taglia || info.taglia) && (x.id !== 'mobile' || Azioni().mediaPipAvailable(v)) && (x.id !== 'copia' || info.taglia || info.dalWeb || info.percorso));
