@@ -155,7 +155,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     /** Come quando Android chiude l'app: ciò che era a metà si ferma dov'è. */
     fun spegni() = runBlocking {
         servizi.ambito.coroutineContext.job.cancel()
-        servizi.ambito.coroutineContext.job.children.forEach { it.join() }
+        girando { servizi.ambito.coroutineContext.job.children.forEach { it.join() } }
         servizi.archivio.close()
     }
 
