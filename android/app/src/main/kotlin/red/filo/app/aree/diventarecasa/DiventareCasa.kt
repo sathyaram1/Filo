@@ -32,7 +32,6 @@ object DiventareCasa : Area {
 
     override fun avvia(servizi: Servizi) {
         (servizi.contesto.applicationContext as? Application)?.let { Davanti(it, servizi.navigazione, Riserva(it)).comincia() }
-        servizi.ambito.launch { Battito(servizi).batti() }
     }
 }
 
