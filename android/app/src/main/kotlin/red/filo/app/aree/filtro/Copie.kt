@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import kotlinx.coroutines.delay
 import red.filo.app.R
+import red.filo.app.comune.contratti.Arrivo
 
 /**
  * La notifica che Filo mette al posto di quella a cui toglie il suono. Android non lascia zittire quella di un'altra app: si
