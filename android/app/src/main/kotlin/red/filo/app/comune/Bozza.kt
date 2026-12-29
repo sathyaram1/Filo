@@ -29,10 +29,10 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     data class Contenuto(
         val testo: String = "",
         val allegati: List<Allegato> = emptyList(),
-        /** Mandata dalla barra sopra un'altra app: chi risponde lo deve sapere. Lo mette solo [prendi]. */
-        val sopraUnApp: Boolean = false,
         /** Il testo, o un suo pezzo, è stato detto al microfono. Va con la frase ovunque: sotto la risposta c'è «Ascolta». */
         val aVoce: Boolean = false,
+        /** Mandata dalla barra sopra un'altra app: chi risponde lo deve sapere. Lo mette solo [prendi]. */
+        val sopraUnApp: Boolean = false,
     ) {
         val vuoto get() = testo.isBlank() && allegati.isEmpty()
 
@@ -70,7 +70,8 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     @Volatile
     var sopraUnApp = false
 
-    fun scrivi(testo: String) = _contenuto.update { it.copy(testo = testo) }
+    /** Una frase detta e poi corretta resta detta [aVoce]: smette solo quando la si cancella tutta. */
+    fun scrivi(testo: String, aVoce: Boolean = false) = _contenuto.update { it.copy(testo = testo, aVoce = testo.isNotBlank() && (aVoce || it.aVoce)) }
 
     fun allega(allegato: Allegato) {
         _tolti.update { prima -> prima.filterNot { it.chi == allegato.chi } }
