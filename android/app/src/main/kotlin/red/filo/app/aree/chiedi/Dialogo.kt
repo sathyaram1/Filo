@@ -61,6 +61,9 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     /** Una ricerca si è fermata per un motivo che ferma anche la risposta. */
     private var guastoCercando: Causa? = null
 
+    /** Chi ha lavorato alla risposta senza doverlo fare: si dice una volta, sotto di lei. */
+    private var fuori: String? = null
+
     private fun daUnaRicerca(arrivo: Arrivo) = when (arrivo) {
         is Arrivo.Fonte -> if (arrivo.indirizzo !in dati.fonti) dati = dati.copy(fonti = dati.fonti + arrivo.indirizzo) else Unit
         is Arrivo.Guasto -> guastoCercando = arrivo.causa
