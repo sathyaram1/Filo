@@ -381,7 +381,7 @@ function daSistemaInScheda(percorso) {
 async function apriDalSistema(percorsi, win) {
   for (const p of Array.isArray(percorsi) ? percorsi : []) {
     try {
-      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p)) { await apriDaUnClic(win, indirizzoDi(p)); continue; }
+      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p)) { await apriDaUnClic(win, indirizzoDi(p), { inFilo: true }); continue; }
       const inScheda = VISIBILI.has(path.extname(p).slice(1).toLowerCase());
       const r = await require('./fileCodice').apriInSchede([p], win, { avvisa: !inScheda });
       if (inScheda && r.errori.length) await apriDaUnClic(win, indirizzoDi(p));
