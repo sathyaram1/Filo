@@ -298,7 +298,7 @@ class Motore(
                 esito == Esito.SUONA -> Unit
                 copia.aspettano > 0 -> return true
                 copia.resta -> copie.lasciaMuta(t.impronta)
-                else -> { ferme -= t.impronta; copie.togli(t.impronta) }
+                else -> { ferme -= t.impronta; pieno = false; copie.togli(t.impronta) }
             }
             copia
         }
