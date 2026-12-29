@@ -104,7 +104,8 @@ private fun Riga(
     var dove by remember { mutableStateOf(Rect.Zero) }
     // Non con la schermata: uscendo subito dopo il tocco, la parola resterebbe a metà fra i due stati.
     // Una lambda, non `::cambia`: due riferimenti a una funzione locale sono uguali anche se vedono righe diverse, e «Rimetti» annullerebbe di nuovo.
-    val cambia = { servizi.ambito.launch { servizi.annulla(righe, !annullata) }; Unit }
+    val con = if (righe.size == 1) Con.DA_SOLA else Con.LA_SUA_APP
+    val cambia = { servizi.ambito.launch { servizi.annulla(if (annullata) righe.daRimettere(con) else righe, !annullata, con) }; Unit }
     val primaTrovava = righe.singleOrNull()?.takeIf { it.annullata && it.pesoPrima != null }
     MessaggioDelFilo(
         CosaNelFilo.Azione(frase, Disfa("", ""), annullata),
