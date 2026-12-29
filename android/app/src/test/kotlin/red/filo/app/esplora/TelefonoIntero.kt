@@ -96,6 +96,8 @@ class FiloIntero : FiloApp() {
         (vere.keys + TelefonoInventato.app).distinct().take(60).forEach { t.installa(it, vere[it] ?: "finta." + it.lowercase().filter(Char::isLetterOrDigit)) }
         val pm = shadowOf(packageManager)
         fun risponde(pacchetto: String, filtro: IntentFilter) = pm.addIntentFilterForActivity(ComponentName(pacchetto, "$pacchetto.Principale"), filtro.apply { addCategory(Intent.CATEGORY_DEFAULT) })
+        for (cosa in listOf("SET_TIMER", "SET_ALARM", "SHOW_TIMERS", "SHOW_ALARMS")) risponde("finta.orologio", IntentFilter("android.intent.action.$cosa"))
+        risponde("com.whatsapp", IntentFilter(Intent.ACTION_VIEW).apply { addDataScheme("https"); addDataAuthority("wa.me", null); addDataAuthority("api.whatsapp.com", null) })
         risponde("finta.telefono", IntentFilter(Intent.ACTION_DIAL))
         risponde("finta.fotocamera", IntentFilter(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
         risponde("com.android.chrome", IntentFilter(Intent.ACTION_VIEW).apply { addDataScheme("https"); addCategory(Intent.CATEGORY_BROWSABLE) })
