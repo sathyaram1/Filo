@@ -40,7 +40,10 @@ import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.LuogoDellaBarra
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Mossa
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.RigaInPiu
