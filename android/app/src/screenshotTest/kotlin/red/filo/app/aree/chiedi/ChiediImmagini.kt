@@ -57,7 +57,7 @@ fun DovePortaUnLink() = Foglio {
 fun IModelliPerUnaDomanda() = Foglio {
     val voci = ModelloClaude.entries.map { m ->
         val tempo = if (m == ModelloClaude.OPUS) "2 s" else "— ${m.velocita}"
-        VoceDiMenu(voceDelModello(m, circa(m.costo(Uso(scritti = 3_000, uscita = 400))), tempo)) {}
+        VoceDiMenu(voceDelModello(m.nome, m.adatto, circa(m.costo(Uso(scritti = 3_000, uscita = 400))), tempo)) {}
     }
     MenuLungo(Menu("Chiedi a Filo", "Speso ${Speso(12_400_000, false, 20).suTetto} questo mese", voci), {}, {}, Modifier.padding(16.dp))
 }
