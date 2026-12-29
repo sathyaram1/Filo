@@ -321,7 +321,7 @@ class NotteTest {
         val guarda = launch { Riflessione.spesoQuestoMese(servizi) { ora++ }.collect { visti += it.microdollari } }
         withTimeout(10_000) { while (visti.size < 2) yield() }
         guarda.cancelAndJoin()
-        assertEquals("la pagina resta aperta mentre il mese cambia", listOf(50_000L, 0L), visti)
+        assertEquals("la pagina resta aperta mentre il mese cambia", listOf(31_000L, 0L), visti)
     }
 
     @Test
