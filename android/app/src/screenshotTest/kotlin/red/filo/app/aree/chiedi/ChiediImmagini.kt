@@ -14,6 +14,7 @@ import red.filo.app.comune.componenti.primaDiAprire
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.ModelloDelPosto
 import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.VoceDiMenu
 
