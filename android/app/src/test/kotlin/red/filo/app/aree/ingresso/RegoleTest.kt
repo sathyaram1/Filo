@@ -9,6 +9,8 @@ import org.robolectric.annotation.Config
 import red.filo.app.comune.SenzaAree
 import red.filo.app.comune.contratti.ModelloDelPosto
 
+private const val GRANDE = "anthropic/claude-opus-9"
+
 /** Ciò che si legge da fuori: un invito dentro un messaggio, e le scelte dell'owner. */
 @RunWith(AndroidJUnit4::class)
 @Config(application = SenzaAree::class)
