@@ -52,7 +52,6 @@ function filoSingletonKey(url) {
   if (u.hostname === 'documento') return `${u.hostname}?${u.searchParams.get('f') || ''}`;
   const file = u.hostname === 'editor' && u.pathname === '/codice.html' ? u.searchParams.get('f') : '';
   return u.hostname + u.pathname + (file ? `?f=${file}` : '');
->>>>>>> origin/main
 }
 const INTERNAL_PRELOAD = path.join(__dirname, '..', '..', 'preload', 'internal-preload.js');
 function idInUso(id) {
