@@ -91,7 +91,10 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         segno.cancelAndJoin()
         scrittore.cancelAndJoin()
         guardia.cancelAndJoin()
-        withContext(NonCancellable) { esito?.let { ferma(it) } ?: concludi() }
+        withContext(NonCancellable) {
+            esito?.let { ferma(it) } ?: concludi()
+            fuori?.let { filo.aggiungi(CosaNelFilo.Nota("A questa risposta ha lavorato $it, che Filo non usa. L'ho segnalato a chi lo gestisce"), domanda.quando) }
+        }
     }
 
     private suspend fun tolta() = filo.leggi(domanda.id) == null || dati.risposta?.let { filo.leggi(it) == null } == true
