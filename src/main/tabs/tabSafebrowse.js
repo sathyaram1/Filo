@@ -353,11 +353,16 @@ const safebrowseMethods = {
   // #965.2 — Un riquadro (annuncio, widget, anteprima) che carica un sito da avviso: gli stessi controlli locali di un
   // link, e l'avviso prima che il sito si apra lì dentro. Il «sospetto» solo se l'ha chiesto un clic: un annuncio che
   // carica da sé un sito qualunque non diventa un avviso; il «pericoloso» sempre. Confermato, si carica nel riquadro.
-  _sbRiquadro(tab, wc, event) {
+  _sbRiquadroDaAvviso(tab, wc, event) {
     const url = String((event && event.url) || '');
-    if (!event || event.isMainFrame !== false || !/^https?:\/\//i.test(url) || tab.isInternal !== false) return;
+    if (!event || event.isMainFrame !== false || !/^https?:\/\//i.test(url) || tab.isInternal !== false) return false;
     const v = this._sbVerdettoLink(tab, url);
-    if (!v || (v.level === 'sospetto' && !gestoSulDocumento(tab, wc))) return;
+    return !!v && (v.level !== 'sospetto' || gestoSulDocumento(tab, wc));
+  },
+
+  _sbRiquadro(tab, wc, event) {
+    if (!this._sbRiquadroDaAvviso(tab, wc, event)) return;
+    const url = String(event.url);
     const frame = event.frame || null;
     const apri = (segna) => {
       segna(tab);

@@ -27,6 +27,7 @@
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo({ pausaMs: $('ricercaFiloPausa').value }).pausaMs;
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'precarico.visibili': return $('precaricoVisibili').checked;
+      case 'precarico.paginaPronta': return $('precaricoPagina').value;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'rifiutoModello.enabled': return $('rifiutoModello').checked;
       case 'creaImmagini.enabled': return $('creaImmagini').checked;
@@ -48,6 +49,7 @@
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo(s.ricercaFilo).pausaMs;
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'precarico.visibili': return window.SN_PRECARICO.visibiliAcceso(s);
+      case 'precarico.paginaPronta': return window.SN_PRECARICO.modoPagina(s);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
       case 'creaImmagini.enabled': return !(s.creaImmagini && s.creaImmagini.enabled === false);
@@ -61,12 +63,17 @@
     }
   }
 
+  // Senza il giudizio sui link nessuna pagina si prepara: la scelta non avrebbe effetto.
+  function mostraPaginaPronta() { $('precaricoPaginaRiga').style.display = $('precaricoVisibili').checked ? 'flex' : 'none'; }
+
   function riempi(settings, vuole) {
     if (vuole('osserva.attesaMs')) $('osservaAttesa').value = String(opzioniOsserva(settings.osserva).attesaMs);
     if (vuole('osserva.turniOra')) $('osservaTurniOra').value = String(opzioniOsserva(settings.osserva).turniOra);
     if (vuole('ricercaFilo.pausaMs')) $('ricercaFiloPausa').value = String(window.SN_CONST.opzioniRicercaFilo(settings.ricercaFilo).pausaMs);
     if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
     if (vuole('precarico.visibili')) $('precaricoVisibili').checked = window.SN_PRECARICO.visibiliAcceso(settings);
+    if (vuole('precarico.paginaPronta')) $('precaricoPagina').value = window.SN_PRECARICO.modoPagina(settings);
+    mostraPaginaPronta();
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
     if (vuole('rifiutoModello.enabled')) $('rifiutoModello').checked = !(settings.rifiutoModello && settings.rifiutoModello.enabled === false);
     for (const [id, k] of SPUNTE_FOTO) if (vuole(k)) $(id).checked = fotoAccesa(settings, k);
@@ -82,6 +89,8 @@
   function ascolta() {
     $('spiegaAnticipata').addEventListener('change', persist);
     $('precaricoVisibili').addEventListener('change', persist);
+    $('precaricoVisibili').addEventListener('change', mostraPaginaPronta);
+    $('precaricoPagina').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
     $('rifiutoModello').addEventListener('change', persist);
     for (const [id] of SPUNTE_FOTO) $(id).addEventListener('change', persist);

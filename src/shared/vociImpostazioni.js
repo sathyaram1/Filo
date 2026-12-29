@@ -105,6 +105,7 @@
         corsiaSoglia: 'corsiaVeloce.soglia',
         spiegaAnticipata: 'spiegaAnticipata.enabled',
         precaricoVisibili: 'precarico.visibili',
+        precaricoPagina: 'precarico.paginaPronta',
         schedePagineGiudizio: 'schedePagine.giudizio',
         feedbackRilettura: 'feedbackRilettura.enabled',
         menuRigheSelezione: 'menuNelloStrato.righeSelezione',

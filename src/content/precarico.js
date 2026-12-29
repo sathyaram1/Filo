@@ -65,6 +65,7 @@
   async function chiediAzioniNote() {
     let r = null;
     try { r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_STATO, azioni: true })); } catch (_) {}
+    segnaPagina(r);
     if (r && Array.isArray(r.azioni)) togliAzioni(r.azioni.filter((u) => typeof u === 'string'));
   }
   // Gli indirizzi nuovi detti azione escono anche dalle liste già date a Chromium.
@@ -119,7 +120,7 @@
     togliAzioni(lotto.filter((l, i) => r.giudizi[i] === 'azione').map((l) => l.url));
     // Il mouse era già fermo su un link che adesso è una pagina: Chromium conta il fermo solo se la regola c'era
     // quando il mouse è arrivato, quindi parte subito.
-    if (sopra) precarica(sopra, 'fermo');
+    if (sopra && !aspettaFermo(sopra)) precarica(sopra, 'fermo');
   }
 
   // Il mouse su un link non ancora giudicato (un menu aperto al passaggio, un link comparso senza un gesto): si
@@ -183,7 +184,7 @@
     if (!adatto(a) || !R.puoPartire(giudizioDi(a), modo)) return;
     // A Chromium il link com'è, frammento compreso: senza, né il passaggio né la navigazione verso «#sezione» lo trovano.
     const href = a.href;
-    if (!R.indirizzoDaPrecaricare(href) || passati.includes(href) || premuti.includes(href) || visibili.includes(href)) return;
+    if (!R.indirizzoDaPrecaricare(href) || href === pronta || passati.includes(href) || premuti.includes(href) || visibili.includes(href)) return;
     if (modo !== 'passaggio') {
       premuti.push(href);
       if (premuti.length > LIMITI.PREMUTI_TENUTI) premuti = premuti.slice(-LIMITI.PREMUTI_TENUTI);
@@ -203,8 +204,11 @@
     const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
     if (a === sopra) return;
     sopra = a;
+    arrivato = e.isTrusted ? { alle: performance.now(), mosso: performance.now(), x: e.clientX, y: e.clientY } : null;
+    clearTimeout(timerFermo);
+    timerFermo = null;
     if (!a) return;
-    precarica(a, 'passaggio');
+    if (!aspettaFermo(a)) precarica(a, 'passaggio');
     if (e.isTrusted && /^https?:/i.test(a.href) && !giudizioDi(a) && adatto(a)) giudicaPresto();
   }
 
@@ -213,6 +217,93 @@
     const verso = e.relatedTarget;
     if (verso && sopra.contains(verso)) return;
     sopra = null;
+    clearTimeout(timerFermo);
+    timerFermo = null;
+  }
+
+  // ── livello 3 (#1986): la pagina intera del link su cui il mouse è fermo ───
+  // La costruisce il main in una vista nascosta (tabs/paginaPrecostruita.js), una sola: qui solo quale link e quando.
+  // Quel link non va a Chromium, che lo chiederebbe un'altra volta.
+  let pagina = ''; // '' non si può adesso, se no il modo scelto ('spina' | 'sempre')
+  let paginaSaputaAlle = -Infinity;
+  let pronta = ''; // il link di cui il main ha, o sta costruendo, la pagina
+  let timerFermo = null;
+  let timerPronta = null;
+  let arrivato = null;
+  let scrittoAlle = -Infinity;
+
+  function segnaPagina(r) {
+    if (!r) return;
+    pagina = typeof r.pagina === 'string' ? r.pagina : '';
+    paginaSaputaAlle = performance.now();
+  }
+
+  function adattoPagina(a) {
+    if (!pagina || fermo || spento() || !/^https?:/i.test(a.href) || giudizioDi(a) !== 'pagina' || !adatto(a)) return false;
+    if (pagina !== 'sempre' && R.reteARisparmio(navigator.connection)) return false;
+    // Chi non vuole dire da dove si arriva lo dice qui: la vista nuova manderebbe la provenienza lo stesso.
+    return !/(?:^|\s)noreferrer(?:\s|$)/i.test(a.getAttribute('rel') || '') && !a.hasAttribute('referrerpolicy')
+      && !document.querySelector('meta[name="referrer" i]');
+  }
+
+  // Vero se il link aspetta il mouse fermo per diventare la pagina pronta.
+  function aspettaFermo(a) {
+    if (!arrivato) return false;
+    if (performance.now() - paginaSaputaAlle > LIMITI.RIPROVA_PERMESSO_MS) { paginaSaputaAlle = performance.now(); chiediPermesso(); }
+    if (!adattoPagina(a)) return false;
+    clearTimeout(timerFermo);
+    const ora = performance.now();
+    const quando = Math.max(
+      Math.min(arrivato.mosso + LIMITI.PAGINA_FERMO_MS, arrivato.alle + LIMITI.PAGINA_FERMO_MAX_MS),
+      scrittoAlle + LIMITI.PAGINA_DOPO_SCRITTO_MS,
+    );
+    timerFermo = setTimeout(() => chiediPagina(a), Math.max(0, quando - ora));
+    return true;
+  }
+
+  async function chiediPagina(a) {
+    timerFermo = null;
+    if (sopra !== a || !adattoPagina(a)) return;
+    const href = a.href;
+    pronta = href;
+    clearTimeout(timerPronta);
+    timerPronta = setTimeout(() => { if (pronta === href) pronta = ''; }, LIMITI.PAGINA_VITA_MS);
+    let r = null;
+    try { r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_PAGINA, url: href })); } catch (_) {}
+    if ((r && r.ok) || pronta !== href) return;
+    pronta = '';
+    if (sopra === a) precarica(a, 'fermo');
+  }
+
+  function suMossa(e) {
+    if (!sopra || !arrivato || !e.isTrusted) return;
+    if (Math.hypot(e.clientX - arrivato.x, e.clientY - arrivato.y) <= LIMITI.PAGINA_TREMOLIO_PX) return;
+    const ora = performance.now();
+    Object.assign(arrivato, { x: e.clientX, y: e.clientY, mosso: ora });
+    if (timerFermo && pronta !== sopra.href) aspettaFermo(sopra);
+  }
+
+  // Quello che si scrive adesso non è nella pagina pronta: tornando indietro si perderebbe.
+  function suScritto() {
+    scrittoAlle = performance.now();
+    if (!pronta) return;
+    pronta = '';
+    dilloAllaPagina({ url: '' });
+  }
+
+  function dilloAllaPagina(cosa) {
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_PAGINA, ...cosa })).catch(() => {}); } catch (_) {}
+  }
+
+  // La pagina pronta vale solo per il clic sul suo link: il main vede un indirizzo, e un modulo mandato allo stesso (un
+  // prodotto messo nel carrello) sparirebbe. Un link può mandare un modulo anche lui: i dati che partono annullano il clic.
+  function suCliccato(e) {
+    if (!pronta || !e.isTrusted) return;
+    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    if (a && a.href === pronta) dilloAllaPagina({ url: pronta, clic: true });
+  }
+  function suModuloMandato() {
+    if (pronta) dilloAllaPagina({ url: pronta, clic: false });
   }
 
   // Col dito l'appoggio è anche l'inizio di uno scorrimento o del menu: un link non giudicato parte quando il tocco
@@ -339,7 +430,7 @@
 
   function chiediPermesso() {
     try {
-      return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_STATO })).catch(() => null);
+      return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_STATO })).then((r) => { segnaPagina(r); return r; }, () => null);
     } catch (_) { return Promise.resolve(null); }
   }
 
@@ -388,6 +479,10 @@
     const opz = { capture: true, passive: true };
     document.addEventListener('mouseover', suPassaggio, opz);
     document.addEventListener('mouseout', suUscita, opz);
+    document.addEventListener('mousemove', suMossa, opz);
+    document.addEventListener('input', suScritto, opz);
+    global.addEventListener('click', suCliccato, opz);
+    global.addEventListener('formdata', suModuloMandato, opz);
     document.addEventListener('pointerdown', suPressione, opz);
     document.addEventListener('pointerup', suSollevato, opz);
     document.addEventListener('pointercancel', suAnnullato, opz);

@@ -240,6 +240,13 @@ function registerIpcHandlers() {
   // #3179 — il tema delle pagine interne prima del loro primo disegno.
   require('./sfondoDelTema').ascolta(ipcMain);
 
+  // #1986 — la pagina costruita prima del clic sa se è ancora al buio, prima dei suoi script.
+  const PaginaPrecostruita = require('./tabs/paginaPrecostruita');
+  ipcMain.on('filo:pagina-al-buio', (event, href) => {
+    try { event.returnValue = PaginaPrecostruita.statoPerIlFrame(event, indirizzoDelFrame(event, href)); } catch (_) { event.returnValue = { buio: false }; }
+  });
+  ipcMain.on('filo:pagina-al-buio-scarta', (event, motivo) => { PaginaPrecostruita.scartaDi(event.sender, motivo === 'notifica' ? 'notifica' : 'dialogo'); });
+
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
   ipcMain.on('filo:youtube-regole', (event, href) => {
     try {

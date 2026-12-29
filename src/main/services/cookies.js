@@ -197,6 +197,10 @@ function urlDelFrame(details) {
   try { return (details.frame && details.frame.url) || ''; } catch (_) { return ''; }
 }
 
+// Le intestazioni della pagina costruita prima del clic (tabs/paginaPrecostruita.js): `fn(details, headers)` le aggiunge.
+let intestazioniFn = null;
+function aggiungiIntestazioni(fn) { intestazioniFn = typeof fn === 'function' ? fn : null; }
+
 // Registra il listener se manca, SENZA toccare lo stato GPC.
 function ensureHeaderHook(ses) {
   if (!ses || !ses.webRequest) return null;
@@ -210,6 +214,7 @@ function ensureHeaderHook(ses) {
         ? completaClientHints(details.requestHeaders, { chiesti: chiestiPer(ses, details) }) : { ...details.requestHeaders };
       if (s && s.enabled && !senzaGpc(details.url) && !senzaGpc(urlDelFrame(details))) headers['Sec-GPC'] = '1';
       Yt.provenienza(details, headers);
+      if (intestazioniFn) { try { intestazioniFn(details, headers); } catch (_) {} }
       callback({ requestHeaders: headers });
     });
   }
@@ -932,6 +937,7 @@ module.exports = {
   partitionForUrl,
   partitionForTab,
   ensureHeaderHook,
+  aggiungiIntestazioni,
   applyGpc,
   senzaGpc,
   urlDelFrame,

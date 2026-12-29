@@ -16,6 +16,7 @@ const TempiRisposta = require('../services/contatoriTempi');
 require('../../shared/tasti');
 const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
+const PaginaPrecostruita = require('./paginaPrecostruita');
 const ZoomPerSito = require('./zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
@@ -199,6 +200,7 @@ class AttivazioneSchede {
       }
     }
     for (const r of riserveDi(this)) r.posa();
+    PaginaPrecostruita.posa(this);
     // L'ordine conta: l'avviso del sito sta sopra la scheda, gli avvisi della barra sopra di lui.
     this.avvisoSito.posa();
     this.riquadri.posa();

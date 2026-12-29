@@ -31,6 +31,7 @@ const { SchedeInAlto } = require('./schedeInAlto');
 const { FilaSchermoIntero } = require('./filaSchermoIntero');
 const { AnteprimeSchede } = require('./tabs/anteprime');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./tabs/riservaNuovaScheda');
+const PaginaPrecostruita = require('./tabs/paginaPrecostruita');
 const VociMenuUsate = require('./services/vociMenuUsate');
 const { VisiteSchede } = require('./tabs/visite');
 const VisiteInAttesa = require('./tabs/visiteInAttesa');
@@ -237,6 +238,7 @@ class TabManager {
     if (window && typeof window.once === 'function') {
       window.once('closed', () => {
         this.visite.scriviTutte();
+        PaginaPrecostruita.finestraChiusa(this);
         this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
         for (const t of this.tabs) FileDelComputer.revoca(t._fileConcesso);
         for (const t of [...this.inGiudizio]) this._buttaInGiudizio(t);

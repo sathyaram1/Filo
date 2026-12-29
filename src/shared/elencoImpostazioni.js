@@ -174,6 +174,7 @@
       'creaImmagini.enabled': siNo('Filo può creare immagini in chat.'),
       'spiegaAnticipata.enabled': siNo('Filo prepara la spiegazione appena si seleziona un testo.'),
       'precarico.visibili': siNo('Filo prepara i link in vista, così si aprono subito.'),
+      'precarico.paginaPronta': scelta('Quando Filo apre già, di nascosto, la pagina del link sotto il mouse.', ['spina', 'sempre', 'mai']),
       'traduzionePagina.nascoste': scelta('Quando si traducono le parti chiuse di una pagina.', Object.values(C.NASCOSTE_TRADUZIONE)),
       'descriviImmagini.enabled': siNo('Filo descrive gli screenshot e le immagini copiate.'),
       'rifiutoModello.enabled': siNo('Sotto un rifiuto del modello compare il bottone per provarne un altro.'),
