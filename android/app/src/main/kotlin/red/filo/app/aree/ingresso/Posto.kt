@@ -57,7 +57,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
     @Volatile private var passi = 0
     @Volatile private var riaperto = false
     @Volatile private var daRileggere = false
-    private var regiaLetta = 0L
+    @Volatile private var regiaLetta = 0L
     private var rifiutoGuardato = 0L
 
     val chiaveTua: Flow<Boolean> get() = servizi.aree.domande?.chiaveTua ?: flowOf(false)
