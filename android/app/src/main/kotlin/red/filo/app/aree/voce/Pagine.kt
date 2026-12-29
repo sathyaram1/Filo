@@ -62,9 +62,9 @@ private val AllaBarra.spiegaLaChiave get() = "Con la sua chiave compare il micro
 
 internal fun AllaBarra.vociDiPagina(): List<VoceDiPagina> = listOf(
     VoceDiPagina(
-        Posto.MODELLO, "Chiave della voce, facoltativa", spiegaLaChiave,
+        Posto.MODELLO, "Chiave della voce", spiegaLaChiave,
         valore = combine(chiave.stato, impostazioni.flusso(SPESO)) { s, speso ->
-            if (s.coda == null) "Incolla" else listOf("…${s.coda}", if (s.rifiutata) "non va" else trascrittore.spesi(speso)?.let(::dollari) ?: "—").joinToString(" · ")
+            if (s.coda == null) "Facoltativa · Incolla" else listOf("…${s.coda}", if (s.rifiutata) "non va" else trascrittore.spesi(speso)?.let(::dollari) ?: "—").joinToString(" · ")
         },
         stato = { "Accanto alla chiave c'è quanto hai speso questo mese per la voce.".takeIf { chiave.leggi() != null } },
         menu = {
