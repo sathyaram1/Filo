@@ -166,8 +166,7 @@ class Registro(
 
     private suspend fun apriBuco(causa: Causa, da: Long) {
         ascolto.aggiungi(RigaBuco(da = da, causa = causa))
-        guardaDiNuovo()
-        aggiornaGiorno(da.giorno().toString(), soloSeCe = causa == Causa.SPENTO)
+        aggiornaGiorno(da.giorno().toString())
     }
 
     private suspend fun chiudiBuco() {
