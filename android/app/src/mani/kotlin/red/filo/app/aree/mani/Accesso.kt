@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.security.advancedprotection.AdvancedProtectionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import red.filo.app.comune.Partenze
 import red.filo.app.comune.Restrizioni
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Impostazione
