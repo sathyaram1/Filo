@@ -142,6 +142,7 @@ class NotteTest {
         // La stessa ricerca di nuovo a vuoto, e il modello che ci riprova.
         giorno = giorno.plusDays(1)
         cerca("bolletta", poi = "app/finta.voltaria/Principale")
+        modello.risponde = { it.impara("Voltaria", "bolletta", "bolletta") + "\n$FINE" }
         lavora()
         assertTrue("al modello si dice", "Annullate dalla persona" in modello.lette.last())
         assertFalse("Voltaria" in trova("bolletta"))
