@@ -13,7 +13,13 @@ internal val CHIAVE = Impostazione.testo("chiedi.chiave", segreta = true)
 internal val CHIAVE_DA_PROVARE = Impostazione.testo("chiedi.chiave_da_provare", segreta = true)
 internal val CHIAVE_RIFIUTATA = Impostazione.siNo("chiedi.chiave_rifiutata", false)
 
-/** Quanto ci mettono le prime parole di ogni modello, misurato qui, in millisecondi: `OPUS=1800;HAIKU=600`. */
+/** «Usa Filo senza chiave»: quella buona resta, e risponde il posto. */
+internal val CHIAVE_DA_PARTE = Impostazione.siNo("chiedi.chiave_da_parte", false)
+
+/** Uno dell'elenco dell'owner, col nome di OpenRouter. Vuoto: quello che ha scelto lui. */
+internal val MODELLO_DEL_POSTO = Impostazione.testo("chiedi.modello_del_posto")
+
+/** Quanto ci mettono le prime parole di ogni modello, misurato qui, in millisecondi: `OPUS=1800;anthropic/claude-haiku-5.5=600`. */
 internal val TEMPI = Impostazione.testo("chiedi.tempi")
 
 /** Una domanda è finita, bene o male, mentre l'utente era altrove: è il momento di proporre gli avvisi. */
