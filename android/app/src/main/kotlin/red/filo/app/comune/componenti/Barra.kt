@@ -129,7 +129,8 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
                 @Suppress("DEPRECATION")
                 BasicTextField(
                     valore,
-                    { valore = it; bozza.scrivi(it.text) },
+                    // Una finestra che si chiude ridà il testo che aveva: scriverlo riempirebbe una barra già svuotata.
+                    { nuovo -> val cambiato = nuovo.text != valore.text; valore = nuovo; if (cambiato) bozza.scrivi(nuovo.text) },
                     Modifier.fillMaxWidth().focusRequester(fuoco)
                         .onFocusChanged {
                             // Smesso di scrivere, «Rimetti» non serve più e non resta sulla casa.
