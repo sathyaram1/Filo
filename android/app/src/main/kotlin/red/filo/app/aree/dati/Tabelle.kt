@@ -221,6 +221,40 @@ internal val TABELLE: List<Tabella> = listOf(
         ),
         momento = null,
     ),
+    Tabella(
+        "imparate", "cosa imparata di notte", "cose imparate di notte", "Ciò che Filo ha imparato di notte, anche se poi è stato annullato.",
+        listOf("argomento", "fonte", "chiave", "testo"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("argomento", "da quale rilettura viene: ricerche o notifiche"),
+            Colonna("fonte", "da dove viene la voce: app, persone"),
+            Colonna("chiave", "la voce a cui porta la parola, o ciò che era stato corretto"),
+            Colonna("testo", "la parola, o la preferenza"),
+            Colonna("nome", "il nome di ciò che trova"),
+            Colonna("notte", "il giorno in cui è finita la notte"),
+            Colonna("quando", "ora in cui è stata imparata", Forma.DATA),
+            Colonna("peso", "quanto è sicura, da 1 a 3"),
+            Colonna("pesoPrima", "quanto lo era prima, vuota se era nuova"),
+            Colonna("cercata", "la ricerca che non aveva trovato niente"),
+            Colonna("perche", "perché Filo l'ha aggiunta"),
+            Colonna("suona", "per una preferenza: vero se fa suonare, falso se fa tacere", Forma.SI_NO),
+            Colonna("annullata", "vero se è stata annullata", Forma.SI_NO),
+        ),
+    ),
+    Tabella(
+        "notti", "notte di rilettura", "notti di rilettura", "Le notti in cui Filo ha riletto le ricerche, e la loro riga nel filo.",
+        listOf("giorno"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("giorno", "il giorno in cui è finita la notte"),
+            Colonna("da", "l'inizio", Forma.DATA),
+            Colonna("a", "la fine", Forma.DATA),
+            Colonna("evento", "l'id della sua riga in eventi", puntaA = EVENTI),
+            Colonna("finita", "vero se non restava altro da rileggere", Forma.SI_NO),
+            Colonna("ricerche", "quante ricerche ha riletto"),
+            Colonna("app", "per quante app ha cercato le parole"),
+            Colonna("correzioni", "quante correzioni sulle notifiche ha riletto"),
+        ),
+        momento = "da",
+    ),
 )
 
 /** Le tabelle che non entrano nel file, ognuna col motivo. «Cancella tutto» le toglie comunque, col resto dell'archivio. */
