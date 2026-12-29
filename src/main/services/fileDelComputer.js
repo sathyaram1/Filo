@@ -352,12 +352,12 @@ async function apriOAvvisa(win, m, gesto) {
 async function apriDaUnClic(win, url, { inFilo = false } = {}) {
   const g = await giudica(url);
   if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
-<<<<<<< 2bdded46b1
-  if (!inFilo && diDocumento(g)) return require('./documentiAperti').apriDaCollegamento(g.percorso, win);
-  if (diCodice(g) || diDocumento(g)) {
-    const r = await require(diDocumento(g) ? './documentiAperti' : './fileCodice').apriInSchede([g.percorso], win);
+  if (diDocumento(g)) {
+    const D = require('./documentiAperti');
+    if (!inFilo) return D.apriDaCollegamento(g.percorso, win);
+    const r = await D.apriInSchede([g.percorso], win);
     return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
-=======
+  }
   if (await perIlLettore(g)) {
     const r = await require('./fileCodice').apriInSchede([g.percorso], win, { avvisa: !g.ok });
     if (r.aperti.length) return { ok: true };
