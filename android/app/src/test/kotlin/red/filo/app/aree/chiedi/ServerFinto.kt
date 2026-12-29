@@ -48,6 +48,7 @@ internal class ServerFinto : AutoCloseable {
         server.start()
         val http = OkHttpClient.Builder().addInterceptor { if (rete) it.proceed(it.request()) else throw IOException("senza rete") }.build()
         anthropic = Anthropic(server.url("/"), http)
+        openRouter = Anthropic(server.url("/posto/"), http, delPosto = true)
     }
 
     fun poi(vararg risposte: MockResponse) { fila += risposte }
