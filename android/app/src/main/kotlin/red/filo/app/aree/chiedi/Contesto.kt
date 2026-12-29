@@ -217,6 +217,10 @@ private const val BLOCCO = 25_000L
 private const val SEI_ORE = 6 * 3_600_000L
 private const val TRE_GIORNI = 72 * 3_600_000L
 
+private const val SOPRA_UN_APP = "Ti ha chiamato da sopra un'altra app, in un riquadro piccolo: comincia dal risultato, e sotto una riga di spiegazione solo se serve. " +
+    "Non vedi il suo schermo e non sai quale app sta usando. Se la frase si capisce solo guardandolo («quanto viene?», «cosa rispondo?») e qui non c'è ciò che serve, " +
+    "non inventare: di' in una riga «Non vedo lo schermo: copia il messaggio e richiamami»."
+
 /** Il nome del campo in cui il modello dice cosa verrebbe dopo un'azione: vuoto, la risposta finisce lì e non si richiama. */
 internal const val RESTA = "resta_da_fare"
 
