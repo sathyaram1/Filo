@@ -181,19 +181,29 @@ private fun Una(servizi: Servizi, registro: Registro, stato: StatoElenco, chiave
     if (riga == null) return
     val ambito = rememberCoroutineScope()
     var dove by remember { mutableStateOf(Rect.Zero) }
-    val giudizi = Giudizio.entries.map { g -> VoceDiMenu((if (riga.giudizio == g) "✓ " else "") + g.parola) { ambito.launch { registro.giudica(riga.id, g) } } }
-    RigaDiTesto(
-        riga.inUnaRiga(dentro),
-        rientro.onGloballyPositioned { dove = it.boundsInRoot() },
-        sotto = stato.nonAperte[riga.id] ?: listOfNotNull(
-            riga.nomeDellApp.takeIf { !dentro && riga.daUnaPersona && it != riga.chi },
-            ora(riga.quando).takeIf { riga.riservata == null }, riga.giudizio?.parola, riga.comeFinita(),
-        ).joinToString(" · ").ifEmpty { null },
-        menu = Menu(riga.inTesta(), riga.perIntero(), giudizi + vociPerTogliere(registro, stato, chiave, listOf(riga)) { dove }),
-    ) {
-        ambito.launch { if (!registro.apri(riga)) stato.nonAperte[riga.id] = "Non riesco ad aprire ${riga.nomeDellApp}: forse non è più installata" }
+    val giudizi = Giudizio.entries.map { g -> VoceDiMenu((if (riga.giudizio == g) "✓ " else "") + g.parola) { ambito.launch { stato.capite[riga.id] = registro.giudica(riga.id, g) } } }
+    val altre = servizi.aree.filtro?.voci(riga) { stato.capite[riga.id] = it }.orEmpty()
+    // Con i caratteri ingranditi l'esito va sotto: accanto, al testo resterebbe una colonna stretta.
+    val grande = LocalDensity.current.fontScale >= CARATTERI_GRANDI
+    Column(rientro) {
+        RigaDiTesto(
+            riga.inUnaRiga(dentro),
+            Modifier.onGloballyPositioned { dove = it.boundsInRoot() },
+            valore = riga.esito?.parola?.takeIf { !grande },
+            sotto = stato.nonAperte[riga.id] ?: listOfNotNull(
+                riga.esito?.parola?.takeIf { grande },
+                riga.nomeDellApp.takeIf { !dentro && riga.daUnaPersona && it != riga.chi },
+                ora(riga.quando).takeIf { riga.riservata == null }, riga.giudizio?.parola, riga.comeFinita(),
+            ).joinToString(" · ").ifEmpty { null },
+            menu = Menu(riga.inTesta(), riga.perIntero(), giudizi + altre + vociPerTogliere(registro, stato, chiave, listOf(riga)) { dove }),
+        ) {
+            ambito.launch { if (!registro.apri(riga)) stato.nonAperte[riga.id] = "Non riesco ad aprire ${riga.nomeDellApp}: forse non è più installata" }
+        }
+        stato.capite[riga.id]?.let { RispostaAllaCorrezione(servizi, it) }
     }
 }
+
+private const val CARATTERI_GRANDI = 1.5f
 
 private fun RigaNotifica.inTesta() = riservata?.let { coperta(it, quando) } ?: chi
 
