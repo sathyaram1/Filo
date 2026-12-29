@@ -57,9 +57,9 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     await finche(async () => (await shell('getprop sys.boot_completed')) === '1', "l'accensione non è finita");
     if ((await shell('getprop sys.user.0.ce_available')) === 'true') throw new Error('Riavvio: i dati erano già aperti prima del codice, e la prova non vale.');
     if (await shell(`pidof ${PACCHETTO}`)) throw new Error('Riavvio: Filo è partita prima del codice di sblocco.');
-    await shell(`locksettings verify --old ${PIN}`);
-    await shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
-    await finche(async () => (await shell('dumpsys activity activities | grep -i resumedactivity')).includes(PACCHETTO), 'Filo non è la casa davanti');
+    // Il codice giusto apre i dati ma lascia su la schermata di blocco, che senza più un codice si lascia togliere.
+    await shell(`locksettings verify --old ${PIN}; locksettings clear --old ${PIN}`);
+    await finche(async () => (await shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; dumpsys window | grep mCurrentFocus')).includes(PACCHETTO), 'Filo non è la casa davanti');
     // Il tempo di rompersi, se deve: la rottura arriva dopo che la finestra è comparsa.
     await pausa(5000);
     await nonRotta();
