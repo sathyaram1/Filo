@@ -25,6 +25,7 @@ async function preparaServer(app, { automation = {}, contatore = null, contatore
     const risposta = (status, corpo) => ({ ok: status < 300, status, headers: new Map(), async json() { return corpo; }, async text() { return JSON.stringify(corpo); } });
     globalThis.fetch = async (url, init = {}) => {
       const u = new globalThis.URL(String(url));
+      if (cfg.costi && u.pathname.endsWith('/ownerManutentore') && JSON.parse(init.body).data.op === 'costi.modelli') return risposta(200, { result: { ok: true, ...cfg.costi } });
       const percorso = decodeURIComponent(u.pathname.split('/documents/')[1] || '');
       if (!['config/automation', 'identities/spesa-giudici'].includes(percorso)) return risposta(503, {});
       if ((init.method || 'GET') === 'PATCH') {
