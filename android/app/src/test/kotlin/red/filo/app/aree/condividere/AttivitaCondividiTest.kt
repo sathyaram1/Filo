@@ -40,6 +40,7 @@ import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.ferma
 import red.filo.app.comune.senzaAvvio
 
 class ConCondividere : FiloApp() {
