@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaImparata
+import red.filo.app.comune.archivio.RigaImparata.Con
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parola
