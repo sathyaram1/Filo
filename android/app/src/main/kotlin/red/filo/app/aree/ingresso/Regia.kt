@@ -34,7 +34,7 @@ internal fun regiaDa(config: JSONObject): Regia {
     val altri = (catena + delRegistro).ifEmpty { REGIA_DI_PARTENZA.modelli }
     val leggera = config.optJSONObject("profiloLeggero")?.let { leggeraDa(it.opt(CHAT)) } ?: REGIA_DI_PARTENZA.leggera
     val esclusi = config.optJSONArray("excludedProviders")?.let { tutti -> (0 until tutti.length()).map { tutti.optString(it) }.filter { it.isNotBlank() } } ?: ESCLUSI
-    return Regia((listOf(predefinito) + altri.sortedBy { it.consumaPoco }).distinctBy { it.id }, predefinito, leggero, esclusi)
+    return Regia((listOf(predefinito) + altri.sortedBy { it.consumaPoco }).distinctBy { it.id }, predefinito, leggera, esclusi)
 }
 
 private fun ragiona(registro: JSONObject, nome: String) = registro.optJSONObject(nome)?.optString("reasoning").orEmpty() in SFORZI
