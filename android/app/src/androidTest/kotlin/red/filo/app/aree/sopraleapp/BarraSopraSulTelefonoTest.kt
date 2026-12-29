@@ -140,8 +140,7 @@ class BarraSopraSulTelefonoTest {
             gesto()
             finche("la barra sopra il blocco") { campo() != null }
             assertTrue(blocco.isKeyguardLocked)
-            shell("input text $frase")
-            finche("la frase nella barra") { campo()?.text?.toString() == frase }
+            scrivi(frase)
             foto("bloccato")
             tocca(nodo(app.packageName) { it.contentDescription?.toString() == "Invia" }!!)
             finche("chiede lo sblocco") { nodo(app.packageName) { it.text?.toString() == "Sblocca per continuare" } != null }
