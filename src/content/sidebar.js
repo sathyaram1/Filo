@@ -168,7 +168,7 @@
   // `davvero`: anche con una risposta in arrivo (l'Aiuto spento in Preferenze).
   function close({ davvero = false } = {}) {
     if (!root) return;
-    // La casella di una pagina non si nasconde: la × ferma il lavoro e ricomincia da vuota.
+    // La casella di una pagina non si nasconde: chiusa da un'altra strada che la sua × si ferma e ricomincia da vuota.
     if (!davvero && inVolo > 0 && !inCasella()) {
       if (session) { session.chiusaPrima = true; segnaSessione(); }
       if (!nascosto) nascondi();
