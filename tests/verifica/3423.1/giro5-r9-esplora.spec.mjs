@@ -36,6 +36,8 @@ const CASI = {
   'dito giù sul vuoto, disegna, dito su': [{ intanto: T, dopo: 1000, apri: 'touchend' }, { dopo: 850, tieni: 350, poi: 600, dito: true }],
   'dito ben prima del disegno, su dopo': [{ intanto: T, dopo: 1100, apri: 'touchend' }, { dopo: 700, tieni: 440, poi: 600, dito: true }],
   'dito poco prima del disegno, su dopo': [{ intanto: T, dopo: 1100, apri: 'touchend' }, { dopo: 850, tieni: 440, poi: 600, dito: true }],
+  'scrive da sé, clic visto': [{ intanto: '<body><script>setTimeout(() => { fetch("/clic?disegno"+Math.round(performance.now())); document.body.innerHTML = "<h1>nuova</h1>"; }, 1400)</script>', apri: 'mousedown' }, { dopo: 1600, tieni: 15, poi: 600 }],
+  'scrive da sé, dito visto': [{ intanto: '<body><script>setTimeout(() => { fetch("/clic?disegno"+Math.round(performance.now())); document.body.innerHTML = "<h1>nuova</h1>"; }, 1400)</script>', apri: 'touchend' }, { dopo: 1150, tieni: 450, poi: 600, dito: true }],
   'dito sul vuoto': [{ intanto: T, apri: 'touchend' }, { dopo: 1000, tieni: 30, poi: 600, dito: true }],
 };
 
