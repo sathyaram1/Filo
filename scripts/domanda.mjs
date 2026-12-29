@@ -414,6 +414,8 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbi
       if (o.bozza) righe.push('     Bozza: ha una schermata, che l\'owner vede in Gestione');
     });
   }
+  const guida = D.righePassi(x);
+  if (guida.length) righe.push('', D.INTESTAZIONE_PASSI, ...guida.map((r) => rientro(r)));
   if (x.consiglio && Number.isInteger(x.consiglio.opzione)) {
     righe.push('', `Consiglio: opzione ${x.consiglio.opzione + 1}`, rientro(x.consiglio.perche || ''));
   }
@@ -526,6 +528,8 @@ export function formattaVive(vive, { altre = 0, conFeedback = true } = {}) {
       const consigliata = d.consiglio && d.consiglio.opzione === i ? '  [consigliata]' : '';
       righe.push(rientro(`${i + 1}. ${o && o.testo ? o.testo : ''}${consigliata}`, '    '));
     });
+    const guida = D.righePassi(d);
+    if (guida.length) righe.push(`    ${D.INTESTAZIONE_PASSI}:`, ...guida.map((r) => rientro(r, '    ')));
   }
   return righe.join('\n');
 }

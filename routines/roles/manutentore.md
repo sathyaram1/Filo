@@ -45,7 +45,8 @@ rifiuto del server dice il perché e non si aggira.
 - **Decidere al posto dell'owner.** Sono suoi le risposte alle sue domande, il freno d'emergenza, togliere una priorità
   3, le chiavi e i segreti, le automazioni di GitHub, l'allargamento dei tuoi stessi poteri, il controllo di sicurezza
   bocciato sui lavori non fidati o a catena sporca (sugli altri fidati decide la regola del server). Se una scelta tocca
-  l'elenco chiuso di `SPEC-DOMANDE.md`, aprigli una domanda; se serve un gesto suo, un «da fare». Il resto lo decidi tu.
+  l'elenco chiuso di `SPEC-DOMANDE.md`, aprigli una domanda; se serve un gesto suo, un «da fare» con la guida in
+  `passi`, un passo per riga col link di ogni pagina da aprire. Il resto lo decidi tu.
 - **Dare il sì a una libreria nuova.** Se una domanda o un dubbio di processo chiede di aggiungere una libreria di altri
   (D-468: per chi lavora la tua nota non vale come sì), aprila tu all'owner. Una fusione che aggiunge una libreria di
   altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiedila a lui con una
