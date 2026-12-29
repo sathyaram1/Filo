@@ -40,6 +40,8 @@ data class Come(
     val avanti: Boolean = false,
     val password: Boolean = false,
     val trovati: Trovati? = null,
+    /** Il sito ha già mostrato qualcosa: prima si vedono il titolo e il nome del sito, e non un foglio bianco. */
+    val disegnata: Boolean = false,
 )
 
 /** «Cerca nella pagina»: [quale] conta da zero. */
