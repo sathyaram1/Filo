@@ -244,6 +244,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
                 }
                 is Arrivo.Fine -> arrivata.fine = arrivo
                 is Arrivo.Guasto -> arrivata.guasto = arrivo
+                is Arrivo.Fuori -> fuori = arrivo.chi
                 // Cercando si arriva solo dentro [CercaSulWeb].
                 is Arrivo.Letta, is Arrivo.Cerca, is Arrivo.Fonte -> Unit
             }
