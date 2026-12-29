@@ -154,6 +154,15 @@ class ComponentiTest {
         faccia("Parla a Filo").assertDoesNotExist()
     }
 
+    @Test
+    @Config(fontScale = 2f)
+    fun `col carattere più grande dieci righe dette si vedono tutte prima che partano`() {
+        val microfono = MicrofonoFinto(Ascolto.InAttesa(DieciRighe))
+        mostra { Barra(bozza, {}, microfono = microfono) }
+        val testo = schermo.onNodeWithText("riga 0", substring = true, useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals(testo.size.height.toFloat(), testo.boundsInRoot.height, 1f)
+    }
+
     private fun argomento(nome: String) = schermo.onNodeWithContentDescription(nome, substring = true)
     private fun nellaBarra() = bozza.contenuto.value.allegati
 
