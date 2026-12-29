@@ -51,7 +51,7 @@ private fun Pagina.altreVoci(): List<VoceDiMenu> {
 }
 
 /** Le stesse voci per chi scrive: «ricarica», «cerca nella pagina». */
-internal fun Pagina.comandi(): List<VoceDiMenu> = if (indirizzo.isEmpty()) emptyList() else primeVoci() + altreVoci()
+internal fun Pagina.comandi(): List<VoceDiMenu> = if (!eWeb(indirizzo)) emptyList() else primeVoci() + altreVoci()
 
 private fun Pagina.permessi(): Menu {
     val origine = origineDi(indirizzo)
