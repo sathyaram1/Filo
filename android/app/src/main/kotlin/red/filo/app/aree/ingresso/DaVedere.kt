@@ -113,11 +113,11 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
             is StatoDelPosto.Sospeso -> delPosto("sospeso-${a.dal}", SOSPESO, "L'ha deciso chi gestisce Filo. App, ricerca, telefonate e sveglie funzionano lo stesso.")
             is StatoDelPosto.Dentro -> return listOfNotNull(
                 if (a.arrivato || ferme.isNotEmpty()) arrivato(a, ferme) else null,
-                if (!stato.leggera) null else delPosto("leggera-${stato.riparte}", restaPoco(stato.riparte, ora), "Quando resta poco Filo usa un modello che consuma meno, e ferma ciò che non hai chiesto tu.", Ordine.SCADE, stato.riparte)
-                else -> null
-            }
+                if (!stato.leggera) null else delPosto("leggera-${stato.riparte}", restaPoco(stato.riparte, ora), "Quando resta poco Filo usa un modello che consuma meno, e ferma ciò che non hai chiesto tu.", Ordine.SCADE, stato.riparte),
+            )
             is StatoDelPosto.InArrivo, is StatoDelPosto.Irraggiungibile, is StatoDelPosto.NonServe -> null
         }
+        return listOfNotNull(una)
     }
 
     /** Toccata è letta, come mandata via: porta dove si vede tutto, e in casa non torna. */
