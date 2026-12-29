@@ -139,9 +139,12 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         }
     } ?: false
 
-    override suspend fun finita() {
+    override suspend fun finita(): Boolean {
+        // Il rifiuto non dice se è finita o se quella domanda era troppo per ciò che resta: lo dice il conto.
+        if (leggiLaSettimana() && _ricordo.value.run { usato != null && usato * 100 < soglia }) return false.also { riguarda() }
         cambia { it.copy(finito = attrezzi.adesso()) }
         consumato()
+        return true
     }
 
     override fun consumato() {
