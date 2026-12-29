@@ -11,14 +11,32 @@ interface Azione {
     val costo: Costo
     val senzaRete: Boolean get() = false
 
+    /** Ha senso solo mentre la si chiede: aprire un'app, la torcia. Chiesta senza rete e arrivata dopo, resta da toccare. */
+    val soloSubito: Boolean get() = false
+
     /**
-     * La chiama solo `Servizi.esegui` (comune/Esecuzione.kt): scrive la riga nel filo e ferma ciò che viene da un testo di
+     * Appena parte, ciò che ha fra gli argomenti esce dal telefono e non si richiama: l'indirizzo di un sito, una meta cercata.
+     * Finché nel filo c'è un testo di altri chiede sempre un sì: potrebbe averle scelte lui, con dentro cose dette dall'utente.
+     */
+    val portaFuori: Boolean get() = false
+
+    /** Il suo esito riporta al modello parole scritte da altri: da lì in poi vale come un testo di altri. */
+    val portaDentro: Boolean get() = false
+
+    /** L'istante per cui vale, se ce l'ha: a momento passato non si esegue. */
+    fun momento(argomenti: JSONObject): Long? = null
+
+    /** Cosa sta per succedere, per chi usa il telefono: la forma semplice di [anteprima], che la usa se non è riscritta. */
+    fun cosaSuccede(argomenti: JSONObject): String = (listOf(descrizione) + parametri.mapNotNull { argomenti.opt(it.nome)?.takeIf { v -> v != JSONObject.NULL } }).joinToString("\n")
+
+    /**
+     * La chiama solo comune/Esecuzione.kt: `Servizi.esegui` scrive la riga nel filo e ferma ciò che viene da un testo di
      * altri. Fra gli argomenti c'è sempre [SCRITTA].
      */
     suspend fun esegui(argomenti: JSONObject): EsitoAzione
 
-    /** Cosa farebbe, senza farlo: è la riga che aspetta il tocco. Nullo se da [argomenti] non si capisce. */
-    suspend fun anteprima(argomenti: JSONObject): Anteprima? = Anteprima(descrizione, "Fallo", argomenti)
+    /** Cosa farebbe, senza farlo: è la riga che aspetta il tocco, e la domanda sopra il sì e il no. Nullo se da [argomenti] non si capisce. */
+    suspend fun anteprima(argomenti: JSONObject): Anteprima? = Anteprima(cosaSuccede(argomenti), "Fallo", argomenti)
 
     /** [ricevuta] è quella data da [esegui] quando l'azione è riuscita. Vero solo se adesso è davvero disfatta. */
     suspend fun annulla(ricevuta: String): Boolean = false
@@ -71,12 +89,17 @@ sealed interface EsitoAzione {
 
     /**
      * [frase] dice cosa non è andato, o cosa manca, con parole di chi usa il telefono. [seguiti]: l'altra strada; con
-     * [daScegliere] sono le risposte a una domanda.
+     * [daScegliere] sono le risposte a una domanda. [aspetta]: non ci ha provato, e parte col tocco sul primo seguito.
      */
-    data class NonRiuscita(override val frase: String, val seguiti: List<Seguito> = emptyList(), val daScegliere: Boolean = false) : EsitoAzione
+    data class NonRiuscita(
+        override val frase: String, val seguiti: List<Seguito> = emptyList(), val daScegliere: Boolean = false, val aspetta: Boolean = false,
+    ) : EsitoAzione
 }
 
-/** [frase]: tutto ciò che farebbe, per intero. [invito]: la parola che la fa partire, con [argomenti]. */
+/**
+ * [frase]: tutto ciò che farebbe, per intero e con parole di chi usa il telefono. Dopo un testo scritto da altri è l'unica
+ * cosa che si legge prima di dire sì. [invito]: la parola che la fa partire, con [argomenti].
+ */
 data class Anteprima(val frase: String, val invito: String, val argomenti: JSONObject)
 
 /** Fra gli argomenti: quando l'utente ha scritto la frase. «Fra dieci minuti» si conta da lì. */

@@ -1,5 +1,7 @@
 package red.filo.app.comune.componenti
 
+import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -34,8 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import red.filo.app.comune.PRIMA_DEL_TOCCO
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.VoceDiMenu
 
 /**
  * Il testo scritto dal modello, coi segni letti come sul PC (`src/shared/filoMarkdown.js`): grassetto, link, elenchi,
@@ -51,17 +56,19 @@ fun TestoDiFilo(
     cresce: Boolean = false,
     /** La pressione lunga su una tabella, un codice o un link vale per quello solo. Senza, è quella di ciò che sta attorno. */
     menuDi: MenuDiUnPezzo? = null,
+    /** Se il link si apre al primo tocco; se no si legge prima dove porta, e si apre dopo un sì. */
+    siApre: (indirizzo: String) -> Boolean = { true },
 ) {
     val blocchi = remember(testo, cresce) {
         blocchi(testo, cresce).let { if (cresce && it.last() !is Blocco.Frasi) it + Blocco.Frasi("") else it }
     }
-    blocchi.singleOrNull()?.let { if (it is Blocco.Frasi) return FrasiDiFilo(it.testo, modifier, style, cresce, menuDi) }
+    blocchi.singleOrNull()?.let { if (it is Blocco.Frasi) return FrasiDiFilo(it.testo, modifier, style, cresce, menuDi, siApre) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         blocchi.forEachIndexed { i, blocco ->
             when (blocco) {
-                is Blocco.Frasi -> FrasiDiFilo(blocco.testo, stile = style, cresce = cresce && i == blocchi.lastIndex, menuDi = menuDi)
+                is Blocco.Frasi -> FrasiDiFilo(blocco.testo, stile = style, cresce = cresce && i == blocchi.lastIndex, menuDi = menuDi, siApre = siApre)
                 is Blocco.Codice -> BloccoDiCodice(blocco.testo, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questo codice", Allegato.Testo(blocco.testo)), null))
-                is Blocco.Tabella -> BloccoTabella(blocco, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questa tabella", Allegato.Testo(blocco.daCopiare())), null), menuDi)
+                is Blocco.Tabella -> BloccoTabella(blocco, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questa tabella", Allegato.Testo(blocco.daCopiare())), null), menuDi, siApre)
             }
         }
     }
@@ -71,18 +78,20 @@ fun TestoDiFilo(
 typealias MenuDiUnPezzo = (nome: String, pezzo: Allegato) -> Menu
 
 @Composable
-internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: TextStyle, cresce: Boolean = false, menuDi: MenuDiUnPezzo? = null) {
+internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: TextStyle, cresce: Boolean, menuDi: MenuDiUnPezzo?, siApre: (String) -> Boolean) {
     val letto = remember(testo) { leggi(testo) }
     val ambiente = LocalAmbiente.current
     val vibra = LocalHapticFeedback.current
     val menuAdesso by rememberUpdatedState(menuDi)
+    val siApreAdesso by rememberUpdatedState(siApre)
     val pagine = LocalUriHandler.current
     var posato by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dove by remember { mutableStateOf(Rect.Zero) }
     fun posto(tocco: Tocco) = (posato?.righe(tocco.da until tocco.a)?.firstOrNull() ?: Rect.Zero).translate(dove.topLeft)
+    // Senza un'app che apra quell'indirizzo Android risponde con un errore: il testo resta lì, da copiare.
+    fun vai(indirizzo: String) { runCatching { pagine.openUri(indirizzo) } }
     fun apri(tocco: Tocco) = when (tocco) {
-        // Senza un'app che apra quell'indirizzo Android risponde con un errore: il testo resta lì, da copiare.
-        is Tocco.Link -> { runCatching { pagine.openUri(tocco.indirizzo) }; Unit }
+        is Tocco.Link -> if (siApreAdesso(tocco.indirizzo)) vai(tocco.indirizzo) else ambiente.apri(primaDiAprire(tocco.indirizzo, ::vai), posto(tocco))
         is Tocco.Spiegazione -> ambiente.apri(Menu(tocco.termine, tocco.testo), posto(tocco))
     }
     fun menuDelLink(tocco: Tocco) = (tocco as? Tocco.Link)?.let { menuAdesso?.invoke("Questo link", Allegato.Link(it.indirizzo, letto.testo.substring(it.da, it.a))) }
@@ -116,6 +125,22 @@ internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: Te
             },
         style = stile,
         onTextLayout = { posato = it },
+    )
+}
+
+/**
+ * Dove porta un link di cui non ci si fida: il sito da solo sul comando, e sopra l'indirizzo intero. Si apre ciò che si è letto,
+ * già riscritto come lo capisce chi apre: una chiocciola, una barra rovescia o un carattere invisibile non nascondono il sito.
+ */
+internal fun primaDiAprire(indirizzo: String, apri: (String) -> Unit): Menu {
+    val sito = indirizzo.toHttpUrlOrNull()
+    val vero = sito?.toString() ?: Uri.encode(indirizzo, "@:/?#&=%,;+!$'()*[]")
+    val comando = if (sito != null) "Apri ${sito.host}" else "Prepara la mail".takeIf { indirizzo.startsWith("mailto:", ignoreCase = true) }
+    val comparso = SystemClock.uptimeMillis()
+    return Menu(
+        "Questo link",
+        vero + if (comando != null) "\n\nFilo l'ha scritto dopo aver letto un testo di altri: controlla dove porta prima di aprirlo." else "\n\nÈ scritto male, e non si apre.",
+        listOfNotNull(comando?.let { VoceDiMenu(it) { if (SystemClock.uptimeMillis() - comparso >= PRIMA_DEL_TOCCO) apri(vero) } }),
     )
 }
 

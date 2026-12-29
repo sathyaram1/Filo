@@ -20,6 +20,8 @@ internal class Colonna(
     val siCompleta: Boolean = false,
     /** La tabella di cui porta l'id. */
     val puntaA: String? = null,
+    /** Lo stesso, per gli id scritti dentro un JSON: dove stanno, e di quale tabella sono. */
+    val dentroPuntaA: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -59,6 +61,7 @@ private const val PACCHETTO = "identificativo dell'app, lo stesso in notifiche e
 
 internal const val NOTIFICHE = "notifiche"
 internal const val EVENTI = "eventi"
+internal const val FRASI = "frasi_in_attesa"
 
 /** Chi è puntato da un'altra tabella sta prima di lei: al rientro i suoi id nuovi servono già. */
 internal val TABELLE: List<Tabella> = listOf(
@@ -69,7 +72,11 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("quando", "ora in cui è stata scritta", Forma.DATA),
             Colonna("tipo", "domanda, risposta, azione, gruppo o nota"),
             Colonna("testo", "ciò che si legge nel filo"),
-            Colonna("dati", "il resto: allegati, errori, come si annulla", Forma.JSON),
+            Colonna(
+                "dati", "il resto: allegati, errori, come si annulla", Forma.JSON,
+                // La domanda a cui una riga risponde, e la frase in attesa che un tocco fa al posto della domanda: è sempre la prima parola.
+                dentroPuntaA = mapOf("$.domanda" to EVENTI, "$.seguiti[0].frase" to FRASI),
+            ),
         ),
     ),
     Tabella(
@@ -141,7 +148,7 @@ internal val TABELLE: List<Tabella> = listOf(
         ),
     ),
     Tabella(
-        "frasi_in_attesa", "frase in attesa", "frasi in attesa", "Le frasi scritte e non ancora partite.", listOf("scritta"),
+        FRASI, "frase in attesa", "frasi in attesa", "Le frasi scritte e non ancora partite.", listOf("scritta"),
         colonne = listOf(
             Colonna("id", ID),
             Colonna("testo", "la frase"),
@@ -149,6 +156,7 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("scritta", "ora in cui è stata scritta", Forma.DATA),
             Colonna("evento", "l'id della sua domanda in eventi", puntaA = EVENTI),
             Colonna("perche", "cosa l'ha fermata", ammessi = ErroreModello.entries.map { it.name }),
+            Colonna("dati", "dove è arrivata la sua risposta", Forma.JSON, dentroPuntaA = mapOf("$.risposta" to EVENTI)),
         ),
         momento = "scritta",
     ),

@@ -39,6 +39,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowCameraCharacteristics
 import red.filo.app.aree.azioni.RubricaDiProva.Riga
+import red.filo.app.comune.Area
+import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.allegatiInTesto
 import red.filo.app.comune.contratti.CosaNelFilo
@@ -48,7 +50,10 @@ import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.esegui
+import red.filo.app.comune.fai
+import red.filo.app.comune.nelFilo
 import red.filo.app.comune.segui
+import red.filo.app.finti.DomandeFinte
 import red.filo.app.finti.ServiziFinti
 
 /** Ogni azione dall'inizio alla fine: cosa chiede ad Android, cosa scrive nel filo, cosa succede se l'app manca. */
@@ -56,7 +61,11 @@ import red.filo.app.finti.ServiziFinti
 class AzioniTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private var adesso = 0L
-    private val servizi = ServiziFinti(app, listOf(AzioniAllOra { adesso }))
+    private val domande = DomandeFinte()
+    private val servizi = ServiziFinti(app, listOf(AzioniAllOra { adesso }, object : Area {
+        override val nome = "chiedi"
+        override fun domande(servizi: Servizi) = domande
+    }))
     private val permessi = servizi.permessi
     private val fuso = TimeZone.getDefault()
 
@@ -84,8 +93,12 @@ class AzioniTest {
     private fun alle(momento: String) { adesso = millis(momento) }
     private fun millis(momento: String) = LocalDateTime.parse(momento).atZone(ZoneId.of("Europe/Rome")).toInstant().toEpochMilli()
 
-    private suspend fun fa(azione: String, vararg argomenti: Pair<String, Any>, daFuori: Boolean = false, scritta: Long = adesso) =
-        servizi.esegui(servizi.aree.azioni.first { it.nome == azione }, JSONObject(argomenti.toMap()), daFuori, scritta).evento.id
+    /** Senza [daFuori] è come dopo il sì: qui si guarda cosa fa l'azione, e non se chiede. */
+    private suspend fun fa(nome: String, vararg argomenti: Pair<String, Any>, daFuori: Boolean = false, scritta: Long = adesso): Long {
+        val azione = servizi.aree.azioni.first { it.nome == nome }
+        val detti = JSONObject(argomenti.toMap())
+        return if (daFuori) servizi.esegui(azione, detti, true, scritta).evento.id else servizi.filo.aggiungi(azione.fai(detti, scritta).nelFilo(nome, domanda = null)).id
+    }
 
     private suspend fun riga(id: Long) = servizi.filo.leggi(id)!!.cosa as CosaNelFilo.Azione
     private suspend fun testo(id: Long) = riga(id).testo
@@ -377,6 +390,15 @@ class AzioniTest {
     }
 
     @Test
+    fun `ciò che dura aspetta un sì da qualunque parte dell'app venga, come nelle domande`() = runTest {
+        val sveglia = servizi.aree.azioni.first { it.nome == "metti_sveglia" }
+        val id = servizi.esegui(sveglia, JSONObject().put("ora", "05:20"), daFuori = false, adesso).evento.id
+        assertNull(aperto())
+        servizi.segui(id, riga(id).seguiti.single())
+        assertEquals(AlarmClock.ACTION_SET_ALARM, aperto()!!.action)
+    }
+
+    @Test
     fun `un testo da fuori non fa partire niente, la riga dice tutto e il tocco la fa`() = runTest {
         installaWhatsApp()
         val audio = app.getSystemService(AudioManager::class.java)
@@ -435,6 +457,11 @@ class AzioniTest {
 
         // Partita da sé: la proposta sparisce con lei.
         val altra = ferma("avvisami fra un'ora")
+        filo(2)
+        // Torna la rete e il modello ci sta rispondendo: la proposta non deve farla una seconda volta. Se si ferma di nuovo, torna.
+        domande.inCorso.value = setOf(altra)
+        filo(1)
+        domande.inCorso.value = emptySet()
         filo(2)
         frasi.togli(altra)
         filo(1)

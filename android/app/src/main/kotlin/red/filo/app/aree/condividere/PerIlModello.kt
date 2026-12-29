@@ -1,18 +1,17 @@
 package red.filo.app.aree.condividere
 
 import java.io.File
-import java.util.UUID
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
+import red.filo.app.comune.SEGRETO_DELLA_BUSTA
+import red.filo.app.comune.apreBusta
+import red.filo.app.comune.chiudeBusta
 import red.filo.app.comune.contratti.Allegato
-import red.filo.app.comune.contratti.Impostazione
-import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.PezzoDiDomanda
 import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.intervallo
+import red.filo.app.comune.inBusta
 
 // Le domande come le riceve il modello. Ciò che hanno scritto altri sta in una busta col suo codice, nome del file compreso;
 // ciò che dice Filo («hai solo le pagine da 1 a 600») sta fuori, con la domanda.
@@ -58,11 +57,11 @@ internal fun prepara(
 }
 
 private fun imbusta(allegato: Allegato, codice: String, parte: (String, IntRange?) -> File, foto: (String) -> List<File>): List<PezzoDiDomanda> {
-    val inizio = "⟦INIZIO $codice⟧\n"
-    val fine = "\n⟦FINE $codice⟧"
+    val inizio = apreBusta(codice)
+    val fine = chiudeBusta(codice)
     return when (allegato) {
-        is Allegato.Testo -> listOf(PezzoDiDomanda.Testo("${inizio}Un testo:\n${allegato.testo}$fine"))
-        is Allegato.Link -> listOf(PezzoDiDomanda.Testo("${inizio}Un link: ${allegato.indirizzo}${allegato.titolo?.let { "\nCondiviso con questo titolo: $it" }.orEmpty()}$fine"))
+        is Allegato.Testo -> listOf(PezzoDiDomanda.Testo(inBusta("Un testo:\n${allegato.testo}", codice)))
+        is Allegato.Link -> listOf(PezzoDiDomanda.Testo(inBusta("Un link: ${allegato.indirizzo}${allegato.titolo?.let { "\nCondiviso con questo titolo: $it" }.orEmpty()}", codice)))
         is Allegato.Immagine -> {
             val pezzi = foto(allegato.chi).map { PezzoDiDomanda.Immagine(it.leggibile(), allegato.tipo) }
             val cosE = if (pezzi.size == 1) "Una foto:" else "Una foto sola, molto lunga, in ${pezzi.size} pezzi dall'alto in basso. Ognuno ripete in cima la fine di quello prima:"
@@ -77,7 +76,7 @@ private fun imbusta(allegato: Allegato, codice: String, parte: (String, IntRange
             } else {
                 val file = parte(allegato.chi, null)
                 val testo = allegato.intervallo?.let { PagineDiTesto(file).testo(it) } ?: file.readText()
-                listOf(PezzoDiDomanda.Testo("${inizio}Un file di testo, nome del file: ${allegato.nome}\n$testo$fine"))
+                listOf(PezzoDiDomanda.Testo(inBusta("Un file di testo, nome del file: ${allegato.nome}\n$testo", codice)))
             }
     }
 }
@@ -95,15 +94,4 @@ private const val SENZA_DOMANDA =
     "[L'utente ha mandato questo senza scrivere altro: guardalo e dagli ciò che gli serve di più. Per esempio spiega un paragrafo difficile, " +
         "traduci ciò che è in un'altra lingua, di' cosa chiede una lettera ed entro quando. Se non è chiaro, dai l'essenziale e chiedi.]"
 
-private val SEGRETO = Impostazione.testo("condividere.codice", segreta = true)
-internal val IMPOSTAZIONI_DEGLI_ARGOMENTI = listOf(SEGRETO)
-
-/**
- * Lo stesso a ogni domanda per la stessa cosa, o il fornitore la farebbe ripagare intera; e chi l'ha scritta non lo può
- * sapere, perché nasce da un segreto di questo telefono.
- */
-internal fun codice(impostazioni: Impostazioni, cosa: String): String {
-    val segreto = synchronized(SEGRETO) { impostazioni.leggi(SEGRETO).ifEmpty { impostazioni.scrivi(SEGRETO, UUID.randomUUID().toString()) } }
-    val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(segreto.toByteArray(), "HmacSHA256")) }
-    return mac.doFinal(cosa.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
-}
+internal val IMPOSTAZIONI_DEGLI_ARGOMENTI = listOf(SEGRETO_DELLA_BUSTA)

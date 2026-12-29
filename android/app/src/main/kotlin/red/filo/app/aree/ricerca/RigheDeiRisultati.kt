@@ -22,6 +22,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.RigaDiTesto
@@ -44,7 +46,7 @@ private const val FRASI_VICINE = 3
 class Comandi(
     val apri: (VoceDiRicerca) -> Unit = {},
     val chiedi: () -> Unit = {},
-    val menuDiChiedi: Menu? = null,
+    val menuDiChiedi: Flow<Menu?> = flowOf(null),
     val tutteLeApp: (() -> Unit)? = null,
     val riprendi: (Bozza.Contenuto) -> Unit = {},
     val togliFrase: (Bozza.Contenuto) -> Unit = {},
@@ -98,7 +100,9 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
             }
         }
         if (scritto) {
-            RigaDiTesto(CHIEDI_A_FILO, icona = segno(Segno.FILO), accesa = accesa == null, menu = comandi.menuDiChiedi, alTocco = comandi.chiedi)
+            // Il costo che dice è quello della frase di adesso: cambia mentre si scrive.
+            val menu by comandi.menuDiChiedi.collectAsState(null)
+            RigaDiTesto(CHIEDI_A_FILO, icona = segno(Segno.FILO), accesa = accesa == null, menu = menu, alTocco = comandi.chiedi)
         } else if (comandi.tutteLeApp != null) {
             RigaDiTesto(TUTTE_LE_APP, icona = segno(Segno.GRIGLIA), alTocco = comandi.tutteLeApp)
         }

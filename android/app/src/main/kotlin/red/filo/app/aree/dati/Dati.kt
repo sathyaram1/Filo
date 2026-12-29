@@ -106,6 +106,7 @@ object Dati : Area {
             override val descrizione = "Apre la schermata «${cosa.testo}». ${cosa.spiegazione} Lo fa e lo conferma chi usa il telefono, da lì."
             override val costo = Costo.IN_CHAT
             override val senzaRete = true
+            override fun cosaSuccede(argomenti: JSONObject) = "Aprire «${cosa.testo}»"
             override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
                 servizi.navigazione.apri(cosa.schermata)
                 return EsitoAzione.Fatta("Aperta «${cosa.testo}»")

@@ -59,7 +59,13 @@ function crea(corsia) {
     return !!(e && e.chiamata);
   }
 
-  return { passo, preso: () => preso, cerca, ricordi, arriva };
+  // Quante cose chiede il messaggio, null se la corsia non lo dice: a fine giro è quasi sempre già arrivata.
+  async function cose() {
+    const e = corsia ? await entroIl(corsia, ATTESA_CORSIA_MS, null) : null;
+    return (e && e.cose) || null;
+  }
+
+  return { passo, preso: () => preso, cerca, ricordi, arriva, cose };
 }
 
 module.exports = { crea, entroIl };

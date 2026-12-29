@@ -27,6 +27,9 @@ interface Argomenti {
      * Con almeno un argomento le istruzioni devono contenere [REGOLA_DEGLI_ARGOMENTI].
      */
     suspend fun perIlModello(domande: List<Messaggio.DellUtente>): List<Preparata>
+
+    /** I token che il modello legge se quell'argomento parte: solo le pagine scelte. Zero se non si legge, o si sta ancora copiando. */
+    suspend fun peso(allegato: Allegato): Token
 }
 
 private val NESSUNA_COPIA = MutableStateFlow(0)
@@ -75,4 +78,5 @@ object SenzaArgomenti : Argomenti {
     override fun voci(allegato: Allegato) = emptyList<VoceDiMenu>()
     override fun rimetti(allegato: Allegato) {}
     override suspend fun perIlModello(domande: List<Messaggio.DellUtente>) = domande.map { Preparata(listOf(PezzoDiDomanda.Testo(it.testo)), it.allegati) }
+    override suspend fun peso(allegato: Allegato) = Token()
 }

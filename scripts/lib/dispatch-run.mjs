@@ -5,6 +5,7 @@
 import { resolve } from 'node:path';
 import { allineaAMain, clearExpectation, currentBranch, headSha, lastCheckpoint, lavoroVivo, newWorkBranch, prepareBranch, ramoLegatoDaRiprendere, tentativiPrecedenti, testoLavoroVivo, USCITA_LAVORO_VIVO, withCheckpoint, writeExpectation } from './branch-integrity.mjs';
 import { clearRole, isRoutineInstance, writeRole } from './routine-role.mjs';
+import { baseDopoIlDaCapo } from './tentativi.mjs';
 import { proveAltruiDelRamo, proveRiparateNelGiro, riferimentoPrincipale, testoProveAltrui, testoRiparatePerChiVerifica } from './prove-tolte.mjs';
 import { contestazioniNelGiro, testoContestatePerChiVerifica } from './dichiarazioni-del-giro.mjs';
 import { numeroFeedback } from './su-main.mjs';
@@ -252,6 +253,8 @@ export function usageText() {
     '                         contesto, problema, almeno due opzioni con pro e contro, consiglio,',
     '                         notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
     '                         l\'owner, e riprende da lì quando ha risposto. Un difetto non è una domanda',
+    '  --riverifica           un rilievo resta da correggere: il lavoro torna in verifica anche se la sua',
+    '                         classe (visibile o nascosto) lo manderebbe al controllo di sicurezza',
     '  --ferma                accettato per chi lo scrive ancora: non serve, è la domanda',
     '                         che ferma il lavoro; da solo non consegna niente',
     '  --clear-state     <id> rimuove la copia locale dello stato',
@@ -383,6 +386,7 @@ export async function run() {
     num: w.num || '',
     branch: w.branch || '',
     ramoLegato: w.role === 'new-work' && w.payload && typeof w.payload.ramoLegato === 'string' ? w.payload.ramoLegato : '',
+    daCapoMs: w.role === 'new-work' && w.payload && w.payload.daCapo ? Number(w.payload.daCapo.atMs) || 0 : 0,
   };
   if (bucket.id) {
     // Lo stato locale resta il ripiego quando il server non risponde: si
@@ -458,10 +462,13 @@ function positionOnBranch(bucket) {
   // Un lavoro nuovo nasce dalla punta del tentativo precedente rimasto su origin, se c'è, se no dalla linea principale:
   // così non si rifà, e il ramo superato diventa antenato del nuovo e se ne va con lui alla fusione (#2152).
   // Le basi feature/N del Modello B restano abolite.
-  const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch }) : { ok: true, scelto: null, altri: [] };
+  // Rifatto da capo dal manutentore (#2712): i tentativi nati prima restano su origin, ma non fanno da base.
+  const daCapoMs = isNew ? Number(bucket.daCapoMs) || 0 : 0;
+  if (daCapoMs) process.stderr.write(`[dispatch] ${bucket.id}: rifatto da capo dal manutentore, i tentativi nati prima di ${new Date(daCapoMs).toISOString()} non fanno da base\n`);
+  const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch, daCapoMs }) : { ok: true, scelto: null, altri: [] };
   if (!precedenti.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin i tentativi precedenti di ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${precedenti.errore}` };
   // Il ramo legato al feedback prima della fermata (#2516): base se nessun tentativo lo supera, e se manca si dice.
-  const legato = isNew && !dalBiglietto
+  const legato = isNew && !dalBiglietto && (!daCapoMs || baseDopoIlDaCapo(bucket.ramoLegato, daCapoMs))
     ? ramoLegatoDaRiprendere({ root: ROOT, legato: bucket.ramoLegato, mainBranch: MAIN_BRANCH, escludi: branch })
     : { ok: true, stato: 'nessuno', ramo: '' };
   if (!legato.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin il ramo ${bucket.ramoLegato} a cui era legato ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${legato.errore}` };

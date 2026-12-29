@@ -133,6 +133,15 @@ class ArchivioTest {
             assertEquals("un mese senza spese è zero", 0L, da(0).first())
             for (quando in listOf(1L, 10L, 20L)) aggiungi(RigaSpesa(quando = quando, modello = "finto", perche = "chiedi", ingresso = 1, uscita = 1, microdollari = 7))
             assertEquals(14L, da(10).first())
+            suspend fun posto(tetto: Long) = prenota(quando = 30, modello = "finto", perche = "chiedi", microdollari = 6, da = 10, tetto = tetto)
+            val preso = posto(tetto = 20)
+            assertTrue("prenotato fino all'ultimo, il secondo non ci sta", preso > 0 && posto(tetto = 25) < 0)
+            assertEquals("ciò che è prenotato non è ancora speso", 14L, da(10).first())
+            chiudi(preso, ingresso = 1, uscita = 1, microdollari = 2, conto = RigaSpesa.Conto.VERO)
+            assertEquals("il resto torna libero", 16L to 0, da(10).first() to stimate(10).first())
+            posto(tetto = 22)
+            chiudiPrenotazioni()
+            assertEquals("lasciata a metà da una chiusura vale il massimo", 22L to 1, da(10).first() to stimate(10).first())
         }
         archivio.close()
     }

@@ -9,7 +9,9 @@ import kotlin.math.sqrt
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.StatoArgomento
+import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.inFrase
+import red.filo.app.comune.contratti.tokenDi
 
 // Quanto pesa ogni argomento per il modello, cosa ci sta e cosa si dice. Solo conti: chi li fa vedere è ArgomentiVeri.
 
@@ -19,35 +21,27 @@ internal const val PDF = "application/pdf"
 internal const val LETTERE_PER_PAGINA = 3_000
 
 /**
- * Cinque byte di testo contano quattro token, come nel testo più fitto: una tabella di numeri ne fa uno ogni 1,7 byte coi
- * contatori pubblici, e i modelli nuovi di Claude ne contano il 30% in più. L'italiano ne fa meno della metà, ma un conto
- * sotto il vero fa rifiutare la domanda. Byte e non lettere: un ideogramma ne prende tre.
- */
-private const val TOKEN_OGNI_CINQUE_BYTE = 4
-private fun tokenDi(byte: Long) = byte * TOKEN_OGNI_CINQUE_BYTE / 5
-
-/**
  * Di una pagina di PDF il modello legge il testo, da 1.500 a 3.000 token, e guarda l'immagine, fino a 1.568 (guida ai PDF di
  * Claude, dicembre 2026). Contata così, duecento pagine fitte stanno in un milione di token e lasciano posto ad altro.
  */
 private const val TOKEN_PER_PAGINA = 4_300L
 
-internal data class Peso(val pagine: Int = 0, val byte: Long = 0, val token: Long = 0) {
+internal data class Peso(val pagine: Int = 0, val byte: Long = 0, val token: Token = Token()) {
     operator fun plus(altro: Peso) = Peso(pagine + altro.pagine, byte + altro.byte, token + altro.token)
-    fun ciSta(limiti: LimitiDelModello) = pagine <= limiti.pagine && byte <= limiti.byte && token <= limiti.token
+    fun ciSta(limiti: LimitiDelModello) = pagine <= limiti.pagine && byte <= limiti.byte && token.alMassimo <= limiti.token
 }
 
 internal fun peso(allegato: Allegato, limiti: LimitiDelModello): Peso = when (allegato) {
-    is Allegato.Testo -> Peso(token = tokenDi(allegato.testo.toByteArray().size.toLong()))
-    is Allegato.Link -> Peso(token = 100)
+    is Allegato.Testo -> Peso(token = tokenDi(allegato.testo))
+    is Allegato.Link -> Peso(token = Token(100))
     // Già rimpicciolita, un JPEG di quella misura di rado arriva a tanto.
-    is Allegato.Immagine -> Peso(byte = 2_000_000L * allegato.pezzi, token = limiti.tokenFoto * allegato.pezzi)
+    is Allegato.Immagine -> Peso(byte = 2_000_000L * allegato.pezzi, token = Token(limiti.tokenFoto * allegato.pezzi))
     is Allegato.File -> {
         val byte = allegato.dimensione ?: 0
         val tutte = allegato.pagine
         val lette = tutte?.let { (allegato.a ?: it) - (allegato.da ?: 1) + 1 } ?: 1
         val parte = if (tutte == null) byte else byte * lette / tutte
-        if (allegato.tipo == PDF) Peso(lette, parte, lette * TOKEN_PER_PAGINA) else Peso(byte = parte, token = tokenDi(parte))
+        if (allegato.tipo == PDF) Peso(lette, parte, Token(lette * TOKEN_PER_PAGINA)) else Peso(byte = parte, token = tokenDi(parte))
     }
 }
 
@@ -55,7 +49,7 @@ internal fun peso(allegato: Allegato, limiti: LimitiDelModello): Peso = when (al
 internal fun pagineAllaVolta(file: Allegato.File, limiti: LimitiDelModello): Int {
     val tutte = file.pagine ?: return 1
     val byte = file.dimensione ?: 0
-    if (file.tipo != PDF) return (limiti.token * tutte / tokenDi(byte).coerceAtLeast(1)).coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
+    if (file.tipo != PDF) return (limiti.token * tutte / tokenDi(byte).alMassimo).coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
     val perByte = if (byte > limiti.byte) limiti.byte * tutte / byte else Long.MAX_VALUE
     // Alla decina: «200 per volta» si legge meglio di 209, e i pezzi cominciano a 201 e a 401.
     val perToken = (limiti.token / TOKEN_PER_PAGINA).let { if (it > 10) it / 10 * 10 else it }
@@ -104,7 +98,7 @@ private fun pagineInFrase(file: Allegato.File, limiti: LimitiDelModello): String
 /** Detto solo quando è molto più del solito: una domanda qualunque costa pochi centesimi. */
 private fun costoInFrase(allegato: Allegato, limiti: LimitiDelModello): String? {
     val prezzo = limiti.prezzo ?: return null
-    val dollari = peso(allegato, limiti).token * prezzo / 1_000_000 / 1_000_000.0
+    val dollari = peso(allegato, limiti).token.diSolito * prezzo / 1_000_000 / 1_000_000.0
     return when {
         dollari < 0.20 -> null
         dollari < 1 -> String.format(Locale.ITALY, "circa %.1f0 $", dollari)

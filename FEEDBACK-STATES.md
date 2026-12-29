@@ -30,6 +30,7 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 - Chi aspetta una risposta dell'owner non gira: una nuova valutazione non lo rimette in coda.
 - I permessi li dà `fiducia`, mai il nome del mittente, che chiunque può scrivere.
 - Il giro fra verifica e correzione lo decide `decideRound` (`src/shared/verifierRound.js`). Ciò che resta fuori diventa un feedback, aperto dal server. I rilievi interni nascono a priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore, o la fila (§ 3c).
+- Un lavoro fidato di classe visibile o nascosto ha una verifica sola: corretti i rilievi va in `revision_security`, sul commit corretto. Torna in verifica se il feedback o il biglietto di chi consegna non è fidato, se la classe ricalcolata è irreparabile o non si misura, se chi corregge lascia un rilievo aperto (`--riverifica`) o contesta una prova, se la consegna trova una prova del giro rossa o riparata o un rilievo spiegato in un commit vuoto (`scripts/lib/resta-aperto.mjs`), e se l'owner ha scelto per la classe le verifiche in catena.
 - Un conflitto di fusione non è una bocciatura: il ramo si riallinea e torna in verifica.
 
 ### 3a. Pacchetti, già risolto, piano, motivo del correttore
@@ -88,6 +89,7 @@ Il giro automatico si è fermato. Il perché sta in `statusReason` (frasi in `RE
 - **Controllo di sicurezza bocciato** (`secaudit`): decide l'owner, mai il manutentore. Un lavoro fidato a catena pulita, chiunque l'abbia aperto, non si ferma qui: la regola del server (`functions/src/routine/regolaDelServer.js`) lo fa proseguire se è bocciato per sole regole, e con un rilievo lo rimanda in correzione due volte; alla terza nasce una domanda. Aspettano l'owner alla prima bocciatura i sospetti di attacco su un lavoro che non ha chiesto lui (poteri nuovi al manutentore, la sua prova di tenuta, istruzioni a chi controlla, segreti, file binari, `.gitattributes`: `SOSPETTI` in `motiviSecaudit.js` del server) e un rilievo scritto da un controllo non fidato, che chi corregge non riceverebbe. Un lavoro già fermo con una domanda aperta riparte solo dopo la risposta (#3978).
 - **Fermo al cancello** (`l5`, il controllo sui file toccati prima di una fusione): decide sempre l'owner. Ci arrivano solo un lavoro non fidato, uno a catena sporca (sul ramo dell'app o su quello del server) e uno che tocca `.github/` di filo-security. Ogni altro lavoro fidato, chiunque l'abbia aperto, si fonde, e i file protetti che tocca vanno nel recap del giorno (#3314).
 - **Fiducia** (`fidato`, `chiede_fiducia`): l'owner lo segna fidato.
+- **Permesso** (`permesso`): un comando negato, col messaggio del rifiuto riportato da chi lavorava. Uno strumento rimasto senza risposta è un guasto.
 
 Un guasto non porta in `design`: il lavoro resta in coda finché il manutentore, se acceso, lo sblocca.
 

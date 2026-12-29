@@ -573,6 +573,18 @@ test('fixedReplyText: il fermo lo conferma il server; una domanda non fermata si
   assert.match(fixedReplyText('A', {}, false), /torna in coda/);
 });
 
+test('#4245: corretto un lavoro visibile o nascosto, la risposta dice che va al controllo di sicurezza; un rilievo aperto o una prova contestata lo dichiarano al server', () => {
+  const t = fixedReplyText('A', { outcome: 'fixed', status: 'revision_security', controlloUnico: true }, false, { ok: true, tolte: ['a'] });
+  assert.match(t, /controllo di sicurezza senza un'altra verifica/);
+  assert.match(t, /prove del giro sono già uscite/);
+  assert.doesNotMatch(t, /torna in coda/);
+  assert.match(fixedReplyText('A', { outcome: 'provvisoria', domanda: 'D-7', controlloUnico: true }, true), /controllo di sicurezza[\s\S]*D-7 non ferma/);
+  assert.equal(leggiOpzioniRegistrazione(['--record-fixed', 'A', 'report', '--riverifica']).valori['--riverifica'], true);
+  assert.equal(fixedPayload({ report: 'r', riverifica: true }).riverifica, true);
+  assert.equal(fixedPayload({ report: 'r', contestate: [{ prova: 'tests/verifica/1/a.spec.mjs', perche: 'x' }] }).riverifica, true);
+  assert.ok(!('riverifica' in fixedPayload({ report: 'r', riverifica: false, contestate: [] })));
+});
+
 test('#2590: dopo un riallineamento la risposta dice il giro deciso dal server', () => {
   assert.match(fixedReplyText('A', { outcome: 'fixed', status: 'revision_capability', giro: 'pieno' }), /chiede la verifica/);
   assert.match(fixedReplyText('A', { outcome: 'fixed', status: 'revision_security', giro: 'nessuno' }), /non chiede un giro nuovo/);

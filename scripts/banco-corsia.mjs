@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 const qui = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(qui, '..');
 const require = createRequire(import.meta.url);
-for (const f of ['constants', 'actionLevels', 'actionTools', 'manageSearch', 'stessoSito', 'urlNav', 'corsiaVeloce', 'domandeTurno']) {
+for (const f of ['constants', 'actionLevels', 'actionTools', 'manageSearch', 'stessoSito', 'urlNav', 'corsiaVeloce', 'domandeTurno', 'capabilities',
+  'autoFeedback']) {
   require(path.join(ROOT, 'src', 'shared', `${f}.js`));
 }
 const C = globalThis.SN_CORSIA_VELOCE;
@@ -24,7 +25,9 @@ export const CASI = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-corsi
 // `ricordi`: serve (true), non serve (false), va bene tutto (null). `chiede`: le famiglie chieste; `anche`: quelle che
 // una persona direbbe chieste a sua volta, e non contano né come giuste né come sbagliate.
 export const CASI_TURNO = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-domande-turno.json'), 'utf8'));
-const ENDPOINT = 'https://openrouter.ai/api/alpha/decisions';
+// `manca` e `basta`: [messaggio, azioni fatte], secondo che dopo quelle azioni resti o no qualcosa di chiesto (#3760).
+export const CASI_COSE = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-cose-chieste.json'), 'utf8'));
+const ENDPOINT ='https://openrouter.ai/api/alpha/decisions';
 // La lista di esclusione del codice, la stessa che l'app manda di serie; ritenzione zero e niente ripieghi fuori lista.
 const IGNORA = K.DEFAULT_EXCLUDED_PROVIDERS.slice();
 
@@ -71,6 +74,31 @@ export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
     if (!famiglie) throw new Error(`risposta non leggibile: ${r.testo.slice(0, 100)}`);
     return { senzaRicordi: null, famiglie, ms: r.ms, costoUsd: r.costoUsd };
   }, casi);
+}
+
+// Quante cose chiede il messaggio, come lo decide la chat: il classificatore dove è sicuro, se no la regola sulle parole.
+export async function coseDi(modello, chiedi, { casi = CASI_COSE } = {}) {
+  const lette = new Map();
+  const righe = [];
+  for (const [elenco, manca] of [[casi.manca, true], [casi.basta, false]]) {
+    for (const [m, azioni] of elenco) {
+      if (!lette.has(m)) lette.set(m, await conRitento(() => chiedi(modello, D.richiesta(m))));
+      const { r, errore } = lette.get(m);
+      const detto = r ? D.restaAltro(D.leggi(r.answers).cose, azioni) : null;
+      const finale = detto != null ? detto : globalThis.SN_AUTO_FEEDBACK.domandaOltreAlComando(m, { azioni });
+      righe.push({ m, azioni, manca, detto, finale, errore: r ? null : errore || 'nessuna risposta' });
+    }
+  }
+  return { modello, righe };
+}
+export function resocontoCose({ modello, righe }) {
+  const giuste = righe.filter((x) => x.finale === x.manca).length;
+  const out = [`-- quante cose chiede, ${modello}: giuste ${giuste}/${righe.length}, lasciate alla regola ${righe.filter((x) => x.detto == null).length} --`];
+  for (const x of righe.filter((y) => y.errore)) out.push(`  SENZA RISPOSTA «${x.m}»: ${x.errore.slice(0, 200)}`);
+  for (const x of righe.filter((y) => y.finale !== y.manca)) {
+    out.push(`  ${x.manca ? 'COSA PERSA' : 'chiamata in più'} «${x.m}» dopo ${x.azioni} (${x.detto == null ? 'regola' : 'classificatore'})`);
+  }
+  return out.join('\n');
 }
 
 // Un modello su tutti i casi, in fila (i tempi restano puliti). `chiedi(modello, richiesta)` → { answers, ms, servitoDa, costoUsd }.
@@ -208,9 +236,9 @@ async function main() {
     const lotto = await Promise.all(modelli.slice(i, i + INSIEME).map(async (m) => {
       // Una chiamata a vuoto prima: il primo colpo paga l'avvio dell'host, non è quello che vede l'utente a regime.
       try { await chiedi(m, D.richiesta('ciao')); } catch (_) {}
-      return [await bancoDi(m, chiedi, { soglia }), await turnoDi(m, chiedi)];
+      return [await bancoDi(m, chiedi, { soglia }), await turnoDi(m, chiedi), await coseDi(m, chiedi)];
     }));
-    for (const [b, t] of lotto) console.log(`${resoconto(b)}\n${resocontoTurno(t)}\n`);
+    for (const [b, t, c] of lotto) console.log(`${resoconto(b)}\n${resocontoTurno(t)}\n${resocontoCose(c)}\n`);
   }
   if (aParole) console.log(resocontoTurno(await paroleDi(aParole, scritturaVera(chiave))));
 }
