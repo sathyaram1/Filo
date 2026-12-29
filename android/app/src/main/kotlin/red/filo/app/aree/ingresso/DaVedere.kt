@@ -147,8 +147,11 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
         impostazioni.scrivi(DETTE, (impostazioni.leggi(DETTE).split(',') + chiave).filter { it.isNotEmpty() }.distinct().takeLast(12).joinToString(","))
     }
 
-    private fun diUnInvito(notizia: Notizia): Proposta {
-        fun letta() { posto.notizia.compareAndSet(notizia, null) }
+    private fun diUnInvito(notizia: Notizia, uguale: Proposta?): Proposta {
+        fun letta() {
+            uguale?.let { detta(it.chiave) }
+            posto.notizia.compareAndSet(notizia, null)
+        }
         val esito = notizia.esito
         val (azione, tocco) = when (esito) {
             EsitoInvito.NON_VALE_PIU, EsitoInvito.NON_LO_CONOSCO -> "Incolla un altro invito" to suspend { posto.appunti.incolla(posto) }
