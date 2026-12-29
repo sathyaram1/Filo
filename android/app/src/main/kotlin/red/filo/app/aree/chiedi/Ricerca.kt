@@ -76,7 +76,7 @@ internal class CercaSulWeb(private val qui: DomandeAFilo, private val modello: S
         val NON_TROVA = EsitoAzione.NonRiuscita("Non sono riuscito a cercare sul web")
 
         /** Fermerebbero anche la risposta. Gli altri no: chi amministra la chiave può aver spento la ricerca, e si risponde senza. */
-        val FERMA_TUTTO = setOf(Causa.RETE, Causa.CREDITI, Causa.TETTO, Causa.OCCUPATO)
+        val FERMA_TUTTO = setOf(Causa.RETE, Causa.CREDITI, Causa.TETTO, Causa.OCCUPATO, Causa.COLLEGAMENTO, Causa.LISTA, Causa.LIMITE, Causa.SOSPESO)
     }
 }
 
