@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
+import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
