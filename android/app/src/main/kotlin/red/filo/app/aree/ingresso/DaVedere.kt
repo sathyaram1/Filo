@@ -28,7 +28,6 @@ import red.filo.app.comune.contratti.quando
 import red.filo.app.comune.contratti.restaPoco
 import red.filo.app.comune.contratti.scritto
 import red.filo.app.comune.contratti.settimanaFinita
-import red.filo.app.comune.contratti.settimanaFinita
 
 // Ciò che si legge del posto: la riga sopra le quattro app e le voci della pagina di Filo. Mai dollari, mai com'è fatto.
 
