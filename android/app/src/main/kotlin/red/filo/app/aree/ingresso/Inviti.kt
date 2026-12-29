@@ -43,9 +43,10 @@ internal fun codiciDa(testo: String): List<String> = (listOf(normale(testo)) + d
 
 /**
  * Solo ciò che è un invito senza dubbi: per il resto della vita la barra serve ad altro, e «ciao come» non lo è. Un link, un
- * codice da solo scritto come lo scrive Filo, o col trattino vicino alla parola «invito».
+ * codice da solo, o col trattino vicino alla parola «invito». Tutto maiuscolo basta un segno (trattino o cifra); la tastiera
+ * però scrive minuscolo, e lì ne servono due, o uno solo se [inAttesa] di un posto: una domanda non avrebbe comunque risposta.
  */
-internal fun invitoEvidente(testo: String): List<String> {
+internal fun invitoEvidente(testo: String, inAttesa: Boolean = false): List<String> {
     val link = daiLink(testo).filter(::valido)
     if (link.isNotEmpty()) return link.distinct()
     val solo = testo.trim()
