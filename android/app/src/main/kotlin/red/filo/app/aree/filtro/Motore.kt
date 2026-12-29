@@ -285,7 +285,7 @@ class Motore(
             val perche = when {
                 via || v.esito == esito -> v.perche
                 esito == Esito.SENZA_SUONO -> "la sua app non la fa suonare"
-                g.insieme && d.stato.trattiene -> "è arrivata insieme a un messaggio che suona"
+                g.insieme && d.trattiene -> "è arrivata insieme a un messaggio che suona"
                 else -> "a questa fonte non avevo ancora tolto il suono"
             }
             scrivi(d.riga, Decisione(esito, perche, v.aspetta, v.frase))
