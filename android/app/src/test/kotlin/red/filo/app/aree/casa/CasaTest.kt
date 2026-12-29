@@ -40,8 +40,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
+import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.Area
 import red.filo.app.comune.Bozza
+import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
