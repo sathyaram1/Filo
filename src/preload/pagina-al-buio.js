@@ -16,7 +16,7 @@ function costruisciCorpo(scarta, accesa) {
   return `(function () {
   'use strict';
   var R = Reflect.apply, costruisci = Reflect.construct, D = Object.getOwnPropertyDescriptor, def = Object.defineProperty;
-  var P = Promise, DE = DOMException, CE = CustomEvent, Ev = Event, pagina = document, buio = true;
+  var P = Promise, Px = Proxy, DE = DOMException, CE = CustomEvent, Ev = Event, pagina = document, buio = true;
   var manda = EventTarget.prototype.dispatchEvent, ascolta = EventTarget.prototype.addEventListener;
   var bersaglio = D(Event.prototype, 'target').get;
   var nativo = typeof comeNativo === 'function' ? comeNativo : function (f) { return f; };
