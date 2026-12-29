@@ -56,6 +56,8 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     // Su una macchina lenta la barra di Android si blocca all'accensione, e il suo «non risponde» copre la casa finché qualcuno
     // lo tocca. Senza riquadri Android la riavvia da sé.
     await deve(['shell', 'settings put global hide_error_dialogs 1'], 'i riquadri di errore di Android non si spengono');
+    // Da qui gira l'app vera: con la rete chiederebbe un posto vero, e a ogni corsa ne occuperebbe uno.
+    await deve(['shell', 'svc wifi disable; svc data disable'], 'la rete non si spegne');
     await deve(['shell', `locksettings set-pin ${PIN}`], 'il PIN non si mette');
     // Come il tasto del telefono: `adb reboot` taglia la corrente prima che Android abbia scritto su disco il ruolo appena dato.
     await adb(['shell', 'svc power reboot']);
