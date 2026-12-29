@@ -32,7 +32,7 @@ import red.filo.app.comune.contratti.StatoPermesso
 
 /**
  * Ciò che resta scritto delle notifiche. Tutto passa da una fila sola, nell'ordine in cui è successo. Non tocca mai una
- * notifica: la legge e basta. Le regole su cosa si copre stanno in [Copertura].
+ * notifica: la legge, e la passa a chi filtra. Le regole su cosa si copre stanno in [Copertura].
  */
 class Registro(
     private val servizi: Servizi,
