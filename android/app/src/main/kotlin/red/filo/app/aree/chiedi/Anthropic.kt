@@ -256,7 +256,7 @@ private class Lettura(private val delPosto: Boolean, private val manda: (Arrivo)
 
 internal const val RICERCA_SUL_WEB = "web_search"
 
-private fun guastoDi(risposta: Response): Arrivo.Guasto {
+private fun guastoDi(risposta: Response, delPosto: Boolean): Arrivo.Guasto {
     val corpo = runCatching { JSONObject(risposta.peekBody(64_000).string()).optJSONObject("error") }.getOrNull()
     val fra = risposta.header("retry-after")?.trim()?.toDoubleOrNull()?.let { (it * 1000).toLong() }
     val guasto = guastoDi(risposta.code, corpo)
