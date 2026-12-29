@@ -73,7 +73,8 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
             azioni.firstOrNull()?.let { interi[it.getString("id")] = fine.contenuto }
             azioni.forEach { emit(Pezzo.VuoleAzione(it.getString("id"), it.getString("name"), it.optJSONObject("input") ?: JSONObject())) }
         }
-        emit(Pezzo.Fine(Consumo(modello.id, fine.uso.ingresso, fine.uso.uscita, modello.costo(fine.uso))))
+        // Col posto non ha speso niente lui.
+        emit(Pezzo.Fine(Consumo(strada.modello, fine.uso.ingresso, fine.uso.uscita, if (strada.delPosto) 0 else strada.claude?.costo(fine.uso) ?: 0)))
     }
 
     /** I messaggi, e quanto pesano i loro allegati. */
