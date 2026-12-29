@@ -122,6 +122,9 @@ private class StatoElenco {
     /** Cosa è stato tolto da quando l'elenco è aperto, per rimetterlo. */
     val tolte = mutableStateMapOf<String, List<Long>>()
     val nonAperte = mutableStateMapOf<Long, String>()
+
+    /** Cosa ha capito il filtro da un giudizio, o da una sua voce. */
+    val capite = mutableStateMapOf<Long, Evento?>()
 }
 
 @Composable
