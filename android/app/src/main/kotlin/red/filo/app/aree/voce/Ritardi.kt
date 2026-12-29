@@ -131,7 +131,7 @@ internal class Ritardi(private val qui: AllaBarra) {
         val domande = servizi.aree.domande.takeIf { d.parte }
         servizi.filo.togli(d.evento!!)
         // L'ora è quella in cui è stata detta: un timer di due ore fa non deve partire adesso.
-        if (domande != null) domande.manda(contenuto, d.quando)?.let(cassetto::dettaAVoce)
+        if (domande != null) domande.manda(contenuto, d.quando)
         else FrasiAMeta(servizi.contesto).lascia(contenuto, lettere = false)
         cassetto.togli(d.id)
     }
