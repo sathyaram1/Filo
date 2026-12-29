@@ -51,6 +51,8 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
         }
     }
 
+    val accesso: Accesso? by lazy { unoSolo("l'accesso") { it.accesso(servizi) } }
+
     suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
 
     fun avvia() = aree.forEach { it.avvia(servizi) }
