@@ -128,8 +128,8 @@ class NotteTest {
         modello.risponde = { it.impara("Voltaria", "bolletta", "bolletta") + "\n" + it.impara("Giulia", "coinqui", "coinqui") + "\n$FINE" }
         lavora()
         assertTrue("Voltaria" in trova("bolletta"))
-        assertEquals("anche con un errore", listOf("Voltaria"), trova("bolleta").filter { it == "Voltaria" })
         assertEquals(listOf("Giulia Inventata"), trova("coinqui"))
+        assertEquals("anche con un errore", listOf("Giulia Inventata"), trova("coniqui"))
         assertFalse("la rubrica non esce", "Dario" in modello.lette.single())
 
         val (id, riga) = righe().single()
