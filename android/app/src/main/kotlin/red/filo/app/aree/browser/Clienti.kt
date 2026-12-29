@@ -202,9 +202,16 @@ internal class Attorno(private val pagina: Pagina) : WebChromeClient() {
     override fun onPermissionRequestCanceled(richiesta: PermissionRequest) { chiesti?.cancel() }
 
     override fun onGeolocationPermissionsShowPrompt(origine: String, risposta: GeolocationPermissions.Callback) {
-        if (!pagina.davanti) return risposta.invoke(origine, false, false)
-        inFila { risposta.invoke(origine, consente(origineDi(origine), DelSito.POSIZIONE), false) }
+        val sua = diChi(origine)
+        if (!pagina.davanti || sua.isEmpty()) return risposta.invoke(origine, false, false)
+        inFila { risposta.invoke(origine, consente(sua, DelSito.POSIZIONE), false) }
     }
+
+    /**
+     * Il sì vale per il sito della pagina, che è quello nominato nella domanda e in «Permessi di questo sito»: a un riquadro di
+     * un altro sito l'ha passato lei. Una finestra senza indirizzo ha solo l'origine di chi chiede.
+     */
+    private fun diChi(origine: String) = origineDi(pagina.indirizzo).ifEmpty { origineDi(origine) }
 
     override fun onGeolocationPermissionsHidePrompt() { chiesti?.cancel() }
 
