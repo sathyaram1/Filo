@@ -2,6 +2,7 @@ package red.filo.app.aree.sopraleapp
 
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
