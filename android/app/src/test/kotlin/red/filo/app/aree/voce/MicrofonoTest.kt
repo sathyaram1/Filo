@@ -289,6 +289,38 @@ class MicrofonoTest {
     }
 
     @Test
+    fun `una voce normale si sente anche a un metro, e un furgone acceso non è una voce`() = conLaVoce {
+        server.sente = { affitti }
+        ascolta()
+        // 60 decibel: Android chiede ai microfoni 2.500 per 90.
+        orecchio.parla(2.0, forte = 112)
+        orecchio.taci(2.5)
+        aspetta("che parta") { mandate.isNotEmpty() }
+        aRiposo()
+        val sentite = server.sentite.size
+        ascolta()
+        orecchio.rumore(8.5, forte = 1_500)
+        aspetta("che si spenga") { riga() == "Non ho sentito parole · Riprova" }
+        assertEquals(sentite, server.sentite.size)
+    }
+
+    @Test
+    fun `un «sì» fermato subito, se non si capisce lo dice, e chi ci ripensa non legge niente`() = conLaVoce {
+        server.sente = { "" }
+        ascolta()
+        orecchio.parla(0.8)
+        aspetta("che senta") { barra.livello.value > 0.3f }
+        barra.tocca()
+        aRiposo()
+        assertEquals("Non ho sentito parole · Riprova", riga())
+        ascolta()
+        orecchio.taci(0.5)
+        barra.tocca()
+        aRiposo()
+        assertNull(riga())
+    }
+
+    @Test
     fun `la chiave che non va lo dice, e la frase parte con quella nuova`() = conLaVoce {
         server.codice = 401
         server.sente = { affitti }
