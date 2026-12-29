@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import red.filo.app.comune.Servizi
 import red.filo.app.comune.servizi
 
 /** Bussa ogni mezz'ora: se è notte e il telefono è in carica e fermo si lavora, finché lo resta. Interrotto, riprende alla prossima. */
