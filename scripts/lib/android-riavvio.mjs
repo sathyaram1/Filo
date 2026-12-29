@@ -15,7 +15,8 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     if (!r.ok || /\b(Error|Exception|Failure)\b/.test(r.uscita)) throw new Error(`Riavvio: ${cosa}.\n${r.uscita}`);
   };
   const finche = async (vale, cosa) => {
-    for (let i = 0; i < attesa; i += 1) {
+    const fine = Date.now() + attesa * 1000;
+    while (Date.now() < fine) {
       if (await vale()) return;
       await pausa(1000);
     }
