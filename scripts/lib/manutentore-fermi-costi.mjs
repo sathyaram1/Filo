@@ -98,6 +98,26 @@ export function righeCosti(r) {
   return righe;
 }
 
+/** Quante chiamate non hanno dato un verdetto e quanto si è aspettato, per la settimana di uno slot (#3435). PURA. */
+function risposte(c) {
+  const m = c && c.mute;
+  const attesa = c && Number.isFinite(c.attesaMs) ? `${(c.attesaMs / 1000).toFixed(1)} s` : TRATTINO;
+  return `senza verdetto ${m ? `errore ${m.errore}, tempo scaduto ${m.scaduto}, illeggibile ${m.illeggibile}` : TRATTINO}; attesa media ${attesa}`;
+}
+
+/** Il budget della settimana sulla chiave del server: spesa, segnalazioni giudicate, media, proiezione (#3435). PURA. */
+function righeConto(c) {
+  if (!c || !c.settimana) return [`Budget dei modelli del server: ${TRATTINO} (il server non lo dà ancora).`];
+  const intero = (n) => (Number.isFinite(n) ? n : TRATTINO);
+  const medio = (n) => (Number.isFinite(n) ? `${n.toFixed(4)} $` : TRATTINO);
+  const periodo = (p) => `${p && p.minimo ? 'almeno ' : ''}${soldi(p && p.spesa)}, ${intero(p && p.giudicati)} segnalazioni giudicate, in media ${medio(p && p.medio)} l'una; fuori dal budget (Opus sulla chiave dell'owner) ${soldi(p && p.aMonte)}`;
+  return [
+    `Budget dei modelli del server, settimana dal ${pulito(c.lunedi || TRATTINO, 10)}: ${soldi(c.budgetUsd)}, previsto a domenica ${soldi(c.proiezione)}.`,
+    `- settimana in corso: ${periodo(c.settimana)}`,
+    `- settimana prima: ${periodo(c.prima)}`,
+  ];
+}
+
 /** Le chiamate del server ai modelli, una riga per slot (#3431): la spesa conta anche il costo a monte. PURA. */
 function righeSlot(m) {
   if (!m || !m.ok || !Array.isArray(m.righe)) return [`Chiamate del server ai modelli, per slot: ${TRATTINO} (${m ? 'la lettura è fallita' : 'il server non le conta ancora'}).`];
