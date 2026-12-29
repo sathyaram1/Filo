@@ -8,7 +8,7 @@ import { fileRiscritti } from './su-main.mjs';
 import { baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto, proveDeiGiriPassatiCambiate, proveScritteDa, puliziaDelPass, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, riferimentoPrincipale, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto } from './prove-tolte.mjs';
 import { PROVE_GIRO, testoProveUscite, togliProveDelGiro } from './solo-tolte.mjs';
 import { cosaRestaAperto } from './resta-aperto.mjs';
-import { registraContestazioni,testoContestate, USO_CONTESTA } from './dichiarazioni-del-giro.mjs';
+import { registraContestazioni, testoContestate, USO_CONTESTA } from './dichiarazioni-del-giro.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { causaDelLimite, limiteDiGithub, testoVerificaAzzerata } from './motivi-del-server.mjs';
