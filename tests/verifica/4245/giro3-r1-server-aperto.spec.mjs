@@ -21,7 +21,7 @@ const scrivi = (cwd, f, t) => { mkdirSync(dirname(resolve(cwd, f)), { recursive:
 const commit = (cwd, m) => { git(cwd, 'add', '-A'); git(cwd, 'commit', '-q', '--allow-empty', '-m', m); return git(cwd, 'rev-parse', 'HEAD'); };
 
 /** La consegna di una correzione che sta solo nel clone del server: cosa riceve il server delle routine. */
-async function consegna(corregge) {
+async function consegna(corregge, { stato = {}, args = [] } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'giro3-4245-'));
   const app = resolve(base, 'app');
   const server = resolve(base, 'filo-security');
