@@ -37,7 +37,9 @@ internal class SullaPagina(private val pagine: Pagine) {
         preparo = pagina.ambito.launch {
             // Il sì e il testo sono di questa pagina: se intanto il sito ne ha aperta un'altra non valgono più.
             val dove = pagina.indirizzo
-            if (!pagina.siPuoMandare && chiedePrima(servizi.impostazioni.leggi(Browser.LIVELLO), pagina.eDelicata, pagina.come.value.password, pagina.incognito)) {
+            val vuoleIlSi = chiedePrima(servizi.impostazioni.leggi(Browser.LIVELLO), pagina.eDelicata, pagina.haUnaPassword(), pagina.incognito)
+            if (pagina.indirizzo != dove) return@launch
+            if (vuoleIlSi && !pagina.siPuoMandare) {
                 if (pagina.domanda(MANDA, "Per rispondere mando il testo di questa pagina al modello", listOf("Manda", "No")) != 0 || pagina.indirizzo != dove) return@launch
                 pagina.siPuoMandare = true
             }
