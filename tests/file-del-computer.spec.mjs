@@ -898,7 +898,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
   // Col mouse e coi punti presi prima, e il clic semplice per ultimo: dopo, un locator della pagina aspetterebbe per
   // sempre la navigazione che il main ha fermato.
   const punti = {};
-  for (const sel of ['#foglio', '#word', '#capitoli', '#privata']) {
+  for (const sel of ['#diapo', '#word', '#capitoli', '#privata']) {
     const b = await indice.locator(sel).boundingBox();
     punti[sel] = [b.x + b.width / 2, b.y + b.height / 2];
   }
@@ -929,7 +929,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
     return ultimo;
   };
 
-  const foglio = await prova('#foglio', /^Questo tipo di file non si mostra in una scheda: .*spese\.pptx$/m);
+  const foglio = await prova('#diapo', /^Questo tipo di file non si mostra in una scheda: .*spese\.pptx$/m);
   expect(foglio.opts.actions.map((a) => a.label)).toEqual(['Apri col suo programma']);
   const carta = (await avvisi()).locator('.shell-notif.show', { hasText: /spese\.pptx/ });
   await expect(carta).toBeVisible({ timeout: 8000 });
@@ -941,7 +941,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
 
   const cartella = await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m);
   expect(cartella.opts.actions, 'una cartella non ha un programma da offrire').toBeUndefined();
-  await prova('#foglio', /^Questo tipo di file non si mostra in una scheda: .*spese\.pptx$/m, { semplice: true });
+  await prova('#diapo', /^Questo tipo di file non si mostra in una scheda: .*spese\.pptx$/m, { semplice: true });
   await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m, { semplice: true });
   expect(await schedeFile(app), 'nessuna scheda nuova').toBe(prima);
   await expect.poll(() => app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
