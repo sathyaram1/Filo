@@ -7,7 +7,7 @@ import red.filo.app.comune.contratti.ErroreModello
 
 /** Perché una domanda è ferma. Il nome si salva: non si cambia più. */
 internal enum class Fermo(val errore: ErroreModello) {
-    /** L'unica che riparte da sola. */
+    /** Riparte da sola, come [COLLEGAMENTO]: sono le due che si dicono [ErroreModello.RETE]. */
     RETE(ErroreModello.RETE),
     CHIAVE(ErroreModello.CHIAVE),
     CREDITI(ErroreModello.CREDITI),
