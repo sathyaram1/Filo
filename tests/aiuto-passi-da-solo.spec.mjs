@@ -28,6 +28,7 @@ async function prepara(app, porta) {
     });
     globalThis.__aiuto = [];
     globalThis.__fineDopo = Infinity;
+    globalThis.__porta = porta;
     const risposta = ({ attempts, messages }) => {
       const fatto = (text) => ({ text, finishReason: 'stop', model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] });
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
