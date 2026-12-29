@@ -352,18 +352,6 @@ async function main() {
   // Un verde trovato basta; senza, un errore nel leggere i lavori può essere il motivo, e si dice.
   if (!verde && erroreLavori && !erroreApi) erroreApi = erroreLavori;
 
-  // I due avvisi di importanti.yml: i commit sospetti del rosso, da mettere nel feedback.
-  if (process.argv.includes('--commit-dopo')) {
-    if (erroreApi) console.error(`[verde] corse non lette: ${erroreApi}`);
-    const dopo = `${verde}..HEAD`;
-    console.log(testoDopoIlVerde({
-      verde,
-      righe: verde ? gitForse('log', '--first-parent', `--max-count=${TETTO_COMMIT}`, '--format=%h %s', dopo).split('\n').filter(Boolean) : [],
-      totale: verde ? Number(gitForse('rev-list', '--count', '--first-parent', dopo) || 0) : 0,
-    }));
-    return;
-  }
-
   const testa = gitForse('rev-parse', 'HEAD');
   const tag = gitForse('describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD');
   const tagSha = tag ? gitForse('rev-parse', `${tag}^{commit}`) : '';
