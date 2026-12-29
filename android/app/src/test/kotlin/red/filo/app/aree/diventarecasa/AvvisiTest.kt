@@ -23,8 +23,9 @@ import red.filo.app.comune.Area
 import red.filo.app.comune.SenzaAree
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.VoceDiPagina
+import red.filo.app.comune.archivio.RigaBuco
+import red.filo.app.comune.archivio.RigaBuco.Causa
 import red.filo.app.comune.archivio.RigaScelta
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Proposta
