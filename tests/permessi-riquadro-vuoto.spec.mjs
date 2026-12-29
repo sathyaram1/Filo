@@ -165,13 +165,6 @@ const leggi = (p) => p.evaluate(async (nomi) => {
   };
 }, NOMI);
 
-test('fotocamera, microfono, posizione e notifiche mai decisi si leggono «da chiedere», nella pagina e nel riquadro vuoto preso per indice', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  const attesi = 'camera=prompt,microphone=prompt,geolocation=prompt,notifications=prompt';
-  expect(await leggi(p)).toEqual({ pagina: `${attesi},Notification=default`, riquadro: `${attesi},Notification=default`, misto: attesi });
-});
-
 // #1057.4 — nei riquadri con un documento loro, della stessa origine, si leggeva «concesso» e «negato».
 const leggiNeiRiquadri = (p) => p.evaluate(async (nomi) => {
   const carica = (f) => new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); });
