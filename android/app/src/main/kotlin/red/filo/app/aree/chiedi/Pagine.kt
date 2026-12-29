@@ -109,16 +109,20 @@ internal fun SceltaDelTetto(adesso: Int, alTocco: (Int) -> Unit) = Elenco {
     }
 }
 
-internal class RigaModello(val modello: ModelloClaude, val tempo: String, val alMese: Long?)
+internal const val SPIEGA_CHI_PAGA = "La stima al mese viene da quanto hai usato Filo negli ultimi trenta giorni, il tempo dalle risposte arrivate su questo telefono."
+internal const val SPIEGA_COL_POSTO = "Quelli che consumano poco fanno durare di più la tua settimana. Il tempo viene dalle risposte arrivate su questo telefono."
+
+/** [id]: ciò che si salva scegliendola. */
+internal class RigaModello(val id: String, val nome: String, val adatto: String?, val costo: String, val tempo: String)
+
+internal fun ModelloClaude.riga(tempo: String, alMese: Long?) = RigaModello(name, nome, adatto, alMese?.let { "${circa(it)} al mese" } ?: "—", tempo)
 
 @Composable
-internal fun SceltaDelModello(righe: List<RigaModello>, scelto: ModelloClaude, alTocco: (ModelloClaude) -> Unit) = Elenco {
+internal fun SceltaDelModello(righe: List<RigaModello>, scelto: String, spiega: String, alTocco: (String) -> Unit) = Elenco {
     righe.forEach { r ->
-        val costo = r.alMese?.let { "${circa(it)} al mese" } ?: "—"
-        val spiega = "$SPIEGA_IL_MODELLO La stima al mese viene da quanto hai usato Filo negli ultimi trenta giorni, il tempo dalle risposte arrivate su questo telefono."
         // Costo e tempo stanno nel valore, che va a capo: sotto il nome, col carattere grande, si taglierebbero.
-        val menu = Menu("${r.modello.nome} · ${r.modello.adatto}", spiega)
-        RigaDiTesto(r.modello.nome, sotto = r.modello.adatto, valore = "$costo\n${r.tempo}", accesa = r.modello == scelto, menu = menu) { alTocco(r.modello) }
+        val menu = Menu(listOfNotNull(r.nome, r.adatto).joinToString(" · "), "$SPIEGA_IL_MODELLO $spiega")
+        RigaDiTesto(r.nome, sotto = r.adatto, valore = "${r.costo}\n${r.tempo}", accesa = r.id == scelto, menu = menu) { alTocco(r.id) }
     }
 }
 
