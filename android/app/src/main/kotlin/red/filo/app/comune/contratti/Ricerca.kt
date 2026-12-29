@@ -16,6 +16,12 @@ interface FonteDiRicerca {
      * in ordine e già quelle giuste: non si filtrano di nuovo. Risponde anche senza rete, in pochi millisecondi.
      */
     suspend fun cerca(frase: String): List<VoceDiRicerca> = emptyList()
+
+    /** Le righe che fanno qualcosa con [contenuto], anche vuoto, dalla più vicina alla barra. Subito: si chiama a ogni lettera. */
+    fun mosse(contenuto: Bozza.Contenuto): List<Mossa> = emptyList()
+
+    /** Il menu della pressione lunga di una sua voce, se ne ha uno suo. */
+    fun menu(voce: VoceDiRicerca): Menu? = null
 }
 
 interface TabellaDiRicerca {
