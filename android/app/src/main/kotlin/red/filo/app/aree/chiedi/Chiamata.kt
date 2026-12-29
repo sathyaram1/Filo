@@ -76,7 +76,7 @@ internal class Chiamata(
             if (stato !is StatoDelPosto.Dentro) return emit(Arrivo.Guasto(stato.causa))
             val segreta = accesso.chiave() ?: return emit(Arrivo.Guasto(Causa.COLLEGAMENTO))
             val regia = accesso.regia.value
-            val modello = if (stato.leggera) regia.leggero else regia.modelli.scelto(scelto) ?: regia.predefinito
+            val modello = if (stato.leggera) regia.leggero else regia.scelto(scelto)
             val richiesta = corpo(Strada(modello.id, modello.id, riserva, delPosto = true, sforzo = modello.sforzo, claude = ModelloClaude.di(modello.id)))
                 .let { it.put("provider", soloAnthropic(regia.esclusi, conStrumenti = it.has("tools"))) }
             var guasto: Arrivo.Guasto? = null
