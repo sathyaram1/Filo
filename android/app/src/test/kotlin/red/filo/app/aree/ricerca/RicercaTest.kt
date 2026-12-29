@@ -48,7 +48,6 @@ import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.SCRIVI_A_FILO
 import red.filo.app.comune.contratti.Allegato
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
