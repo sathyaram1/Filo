@@ -83,7 +83,7 @@ internal class Chiamata(
             var arrivata = false
             openRouter.chiedi(segreta, richiesta).collect { arrivo ->
                 if (arrivo is Arrivo.Guasto) guasto = arrivo else { arrivata = true; emit(arrivo) }
-                if (arrivo is Arrivo.Letta && !accesso.haServito(arrivo.chi, modello.id)) emit(Arrivo.Fuori(arrivo.chi.orEmpty()))
+                if (arrivo is Arrivo.Letta && !accesso.haServito(arrivo.chi, modello.id)) emit(Arrivo.Fuori("«${arrivo.chi.orEmpty().filter { it.isLetterOrDigit() || it in " .-" }.take(48)}»"))
                 if (arrivo is Arrivo.Fine || arrivo is Arrivo.Guasto && arrivo.spesa) accesso.consumato()
             }
             val rotto = guasto ?: return
