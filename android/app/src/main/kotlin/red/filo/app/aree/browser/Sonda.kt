@@ -130,7 +130,8 @@ object Sonda {
             else if (e.type === 'checkbox' || e.type === 'radio') { if (e.checked !== !!d.v) e.click(); }
             else { var p = e.tagName === 'SELECT' ? HTMLSelectElement : e.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement;
               Object.getOwnPropertyDescriptor(p.prototype, 'value').set.call(e, d.v); }
-            e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); fatti++; });
+            e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true }));
+            if (window.$CHIAVE) window.$CHIAVE(e); fatti++; });
           return String(fatti);
         } catch (x) { return '0'; } })()
     """.trimIndent()
