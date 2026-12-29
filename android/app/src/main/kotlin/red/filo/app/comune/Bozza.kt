@@ -31,11 +31,13 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
         val allegati: List<Allegato> = emptyList(),
         /** Mandata dalla barra sopra un'altra app: chi risponde lo deve sapere. Lo mette solo [prendi]. */
         val sopraUnApp: Boolean = false,
+        /** Il testo, o un suo pezzo, è stato detto al microfono. Va con la frase ovunque: sotto la risposta c'è «Ascolta». */
+        val aVoce: Boolean = false,
     ) {
         val vuoto get() = testo.isBlank() && allegati.isEmpty()
 
         /** Ciò che ne resta, mandata o ricordata: di una barra con la sola chiave, niente. */
-        fun senzaLeChiavi() = Contenuto(if (soloChiavi(testo)) "" else senzaChiavi(testo), senzaChiavi(allegati))
+        fun senzaLeChiavi() = copy(testo = if (soloChiavi(testo)) "" else senzaChiavi(testo), allegati = senzaChiavi(allegati))
     }
 
     /** Una frase rimasta a metà quando si è usciti da Filo. */
