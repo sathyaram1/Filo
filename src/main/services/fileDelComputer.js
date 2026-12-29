@@ -385,7 +385,6 @@ async function apriDalSistema(percorsi, win) {
       const inScheda = VISIBILI.has(path.extname(p).slice(1).toLowerCase());
       const r = await require('./fileCodice').apriInSchede([p], win, { avvisa: !inScheda });
       if (inScheda && r.errori.length) await apriDaUnClic(win, indirizzoDi(p));
->>>>>>> origin/main
     } catch (e) { console.warn('[Filo] file dal sistema non aperto:', e?.message || e); }
   }
 }
