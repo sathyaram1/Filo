@@ -168,7 +168,7 @@ test('il main legge tetto, lunghezza e spesa di oggi; documento vuoto = di fabbr
     'identities/spesa-giudici': { giorno: '2026-10-22', spesoUsd: 1.25, prenotatoUsd: 0.1, stimaUsd: 0.3 },
   }, async () => {
     const r = await Defaults.getJudgeBudget('token');
-    assert.deepEqual(r, { tettoUsd: 3, maxCaratteri: 50000, spesa: { spesoUsd: 1.25, prenotatoUsd: 0.1, stimaUsd: 0.3 }, oraMs: ORA });
+    assert.deepEqual(r, { ...FABBRICA, tettoUsd: 3, maxCaratteri: 50000, spesa: { spesoUsd: 1.25, prenotatoUsd: 0.1, stimaUsd: 0.3 }, oraMs: ORA });
   });
 });
 
