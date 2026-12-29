@@ -154,6 +154,11 @@ Le cose che non si vedono dal codice:
   schermata che si chiama `Navigazione.FILO`. Una parola scritta nella barra lo copre coi
   risultati; tolta, il filo è dov'era. Chiederlo per nome mette da parte ciò che si scriveva.
 - **Dopo una domanda il filo lo apre chi l'ha mandata**: chi porta `domande` non naviga.
+- **Una finestra di Filo sopra un'altra app** estende `comune/DentroUnAltraApp.kt`: «indietro»
+  dalla base la chiude e riporta all'app di prima, invece che in casa.
+- **`bozza.sopraUnApp`** dice che la barra è aperta sopra un'altra app: viaggia con la domanda,
+  e chi risponde sa di non vedere lo schermo. Filo non lo legge mai, nemmeno se il telefono lo
+  manda col gesto dell'assistente.
 - **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
   del testo li sceglie la chiarezza della foto, non il tema.
 - **Gli allegati arrivano al modello solo da `servizi.argomenti.perIlModello`**: aspetta le
