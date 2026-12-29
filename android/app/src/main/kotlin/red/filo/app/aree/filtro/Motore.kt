@@ -271,7 +271,7 @@ class Motore(
 
     /** Il giudizio di una che il telefono ha trattato da sé: serve alla prossima. Tolta dalla tendina solo se non aveva suonato e la fonte è già zittita. */
     private suspend fun dopo(g: InCoda, verdetti: List<Giudicata>) {
-        val zitta = !g.arrivo.disturba && verdetti.all { it.stato.trattiene }
+        val zitta = !g.arrivo.disturba && verdetti.all { it.trattiene }
         val tutte = verdetti.all { it.verdetto?.esito == Esito.DA_PARTE } && verdetti.size == g.arrivo.righe.size
         val sbn = g.arrivo.sbn
         val via = zitta && tutte && sbn.isClearable && acceso && g.arrivo.tendina.adesso().any { it.key == sbn.key && it.postTime == sbn.postTime }
