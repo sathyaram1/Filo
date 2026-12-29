@@ -127,8 +127,12 @@ function righeSlot(m) {
     const mute = Number(p.senzaCosto) > 0 ? `, ${Number(p.senzaCosto)} senza costo` : '';
     return `${soldi(p.spesa)} (${Number.isFinite(Number(p.chiamate)) ? Number(p.chiamate) : TRATTINO} chiamate${mute})`;
   };
-  return ['Chiamate del server ai modelli, per slot:', ...m.righe.map((s) => `- ${pulito(s.nome || s.slot, 60)}: ieri ${cella(s.ieri)}; settimana in corso ${cella(s.settimana)}; settimana prima ${cella(s.prima)}`
-    + `${Array.isArray(s.modelli) && s.modelli.length ? `; modelli ${s.modelli.map((x) => pulito(x, 80)).join(', ')}` : ''}`)];
+  return [...righeConto(m.conto), 'Chiamate del server ai modelli, per slot:', ...m.righe.flatMap((s) => [
+    `- ${pulito(s.nome || s.slot, 60)}: ieri ${cella(s.ieri)}; settimana in corso ${cella(s.settimana)}; settimana prima ${cella(s.prima)}`
+      + `${Array.isArray(s.modelli) && s.modelli.length ? `; modelli ${s.modelli.map((x) => pulito(x, 80)).join(', ')}` : ''}`,
+    `    settimana in corso: ${risposte(s.settimana)}`,
+    `    settimana prima: ${risposte(s.prima)}`,
+  ])];
 }
 
 const MOTIVI_STIMA = Object.freeze({
