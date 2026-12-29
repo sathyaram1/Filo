@@ -287,13 +287,13 @@ class Registro(
         return messaggi.mapIndexed { i, m -> Pronta(m, riga(m.quando, nomi[3 + i], null, testi[2 + i])) }
     }
 
-    private suspend fun scriviUna(a: Arrivata): List<String?> {
+    private suspend fun scriviUna(a: Arrivata): RigaNotifica? {
         val prima = notifiche.ultima(a.chiave)?.takeIf { it.fine == null || it.quando == a.quando }
         if (copertura.cancellato(a.testo)) {
-            if (prima == null) return emptyList()
+            if (prima == null) return null
             notifiche.togli(prima.id)
             aggiornaGiorno(prima.giorno)
-            return emptyList()
+            return null
         }
         val nuova = pronte(a, emptyList()).single().riga
         val altra = prima != null && altraCosa(prima, a, nuova)
