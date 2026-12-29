@@ -200,11 +200,20 @@ class Registro(
 
     // --- Le notifiche ---
 
-    /** [ritardo]: quanto è passato da quando Android l'ha avuta. */
-    fun arriva(apri: PendingIntent?, ritardo: Long, schermoAcceso: Boolean, leggi: () -> Arrivata) = metti {
-        if (!agganciato) return@metti
-        vivo = adesso()
-        if (scrivi(leggi(), apri) == 0) return@metti
+    /**
+     * [ritardo]: quanto è passato da quando Android l'ha avuta. [arrivo]: c'è se qualcuno filtra, e allora sa sempre com'è
+     * finita, anche se niente è nato; [tolta] se l'ha già tolta dalla tendina.
+     */
+    fun arriva(apri: PendingIntent?, ritardo: Long, schermoAcceso: Boolean, arrivo: Arrivo? = null, tolta: Boolean = false, leggi: () -> Arrivata) = metti {
+        var nuove = emptyList<RigaNotifica>()
+        try {
+            if (!agganciato) return@metti
+            vivo = adesso()
+            nuove = scrivi(leggi(), apri)
+        } finally {
+            if (arrivo != null) servizi.aree.filtro?.registrata(arrivo, nuove, tolta)
+        }
+        if (nuove.isEmpty()) return@metti
         ascolto.misura(RigaTempo.Cosa.ARRIVO, schermoAcceso, ritardo.coerceAtLeast(0))
         dopoUnArrivo?.invoke(schermoAcceso)
     }
