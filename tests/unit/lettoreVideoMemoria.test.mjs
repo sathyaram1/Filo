@@ -46,6 +46,20 @@ test('senza un gesto sulla pagina esce solo la copia chiesta in chat', async () 
   assert.equal(Lettore.copiaChiestaInChat({ ...sender, frame: {} }, url), false, 'un riquadro della pagina no');
   assert.equal(Lettore.copiaChiestaInChat(sender, url), true);
   assert.equal(Lettore.copiaChiestaInChat(sender, url), false, 'una volta sola');
-  for (const id of [1, 2]) Lettore.esito(wc, { id, esito: { ok: true } });
-  await Promise.all([vai, copia]);
+  assert.equal(Lettore.chiestoInChat(wc, 'foto'), false, 'nessun comando ha chiesto un fotogramma');
+  const foto = chiesto('fotogramma');
+  assert.deepEqual(['chiedi', 'esce', 'foto', 'foto'].map((op) => Lettore.chiestoInChat(wc, op)), [false, false, true, false]);
+  for (const id of [1, 2, 3]) Lettore.esito(wc, { id, esito: { ok: true } });
+  await Promise.all([vai, copia, foto]);
+});
+
+// La pagina che ha aperto il video di un sito può scrivere nel suo documento: da lì alla chat non arriva un testo.
+test('dal video di un sito si apre la chat, ma non parte un messaggio', () => {
+  const arrivati = [];
+  const win = { _filoTabs: { chatAccanto: { apri: (x) => { arrivati.push(x); return { ok: true }; } } } };
+  const sito = { id: 'w:1', url: 'https://video.corso.it/uno.mp4', percorso: null, win };
+  assert.equal(Lettore.chiedi(sito, 'scritto dal sito', {}).ok, false);
+  assert.equal(Lettore.chiedi(sito, undefined, { t: 65 }).ok, true);
+  assert.equal(Lettore.chiedi({ id: 'f:1', url: 'file:///home/anna/festa.mp4', percorso: '/home/anna/festa.mp4', win }, 'chi balla?', {}).ok, true);
+  assert.deepEqual(arrivati.map((x) => x.invia), ['', 'chi balla?']);
 });
