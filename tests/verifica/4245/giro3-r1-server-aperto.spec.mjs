@@ -53,7 +53,7 @@ async function consegna(corregge, { stato = {}, args = [] } = {}) {
     const criticaServer = commit(server, 'critica');
     writeTicket(app, 'f'.repeat(43));
     writeBranchState(app, withCheckpoint({
-      id: ID, num: '#9001', branch: RAMO, verifierVerdict: 'fix-pending', verifierSha: critica, verifierShaServer: criticaServer, unaVerificaSola: true, criticaNelGiro: true,
+      id: ID, num: '#9001', branch: RAMO, verifierVerdict: 'fix-pending', verifierSha: critica, verifierShaServer: criticaServer, unaVerificaSola: true, criticaNelGiro: true, ...stato,
     }, critica, 'verifier:fix'));
     writeExpectation(app, { branch: RAMO, id: ID });
     corregge(server);
