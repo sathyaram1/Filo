@@ -101,7 +101,6 @@ test('la trappola dell\'import di un percorso si riconosce', () => {
 
 test('nessun test o script importa un percorso invece di un URL di file', () => {
   const RADICE = join(TESTS, '..');
-  const VERIFICA = join(TESTS, 'verifica');
   const colpevoli = [];
   for (const cartella of ['tests', 'scripts']) {
     for (const p of fileDiTest(join(RADICE, cartella), [], /\.(mjs|cjs|js)$/)) {
