@@ -72,7 +72,7 @@ class CoseImparateTest {
     fun `nella pagina di Filo il generale spegne tutto, e toccare un argomento spento lo riaccende davvero`() = runBlocking {
         val voci = Riflessione.vociDiPagina(servizi)
         val (generale, parole) = voci.first() to voci.single { it.testo == "Parole con cui cerchi" }
-        suspend fun stato() = listOf(generale, parole).map { it.valore.first().substringBefore(" ·") }
+        suspend fun stato() = listOf(generale, parole).map { it.valore.first()!!.substringBefore(" ·") }
         assertEquals(listOf("Acceso", "Acceso"), stato())
         generale.alTocco()
         assertEquals(listOf("Spento", "Spento"), stato())
