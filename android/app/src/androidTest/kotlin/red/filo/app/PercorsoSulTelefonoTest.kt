@@ -159,7 +159,7 @@ class PercorsoSulTelefonoTest {
         tastoCasa()
         scrivi("e quanto dista il sole")
         tocca("Chiedi a Filo")
-        finche("la chiave c'è ancora, e risponde") { true.takeIf { tutti().count { RISPOSTA_FINTA in it.text?.toString().orEmpty() } > 1 } }
+        finche("il posto c'è ancora, e risponde") { true.takeIf { tutti().count { RISPOSTA_FINTA in it.text?.toString().orEmpty() } > 1 } }
     }
 
     private fun registrate() = runBlocking { servizi.archivio.notifiche().pagina(0, 1000) }.count { it.pacchetto == "com.android.shell" }
