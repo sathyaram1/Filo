@@ -276,7 +276,10 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
             togli(FINESTRE, ALTRA_APP, RIMESSO, SCRITTE)
         }
         if (scordaIlSeguito) { scordaIlSeguito = false; _vista.value?.clearHistory() }
-        _come.update { it.copy(indirizzo = nuovo, sicura = eProtetto(nuovo), avanti = _vista.value?.canGoForward() == true, password = if (altra) false else it.password) }
+        _come.update {
+            // Una pagina vuota non manda un titolo suo: resterebbe quello del sito di prima.
+            it.copy(indirizzo = nuovo, titolo = if (eWeb(nuovo)) it.titolo else "", sicura = eProtetto(nuovo), avanti = _vista.value?.canGoForward() == true, password = if (altra) false else it.password, di = "")
+        }
         if (GOOGLE_NON_FA_ENTRARE.containsMatchIn(nuovo)) mostra(Avviso(ALTRO_BROWSER, Avviso.Ordine.AVVISO, "Google non fa entrare da qui · Apri in un altro browser") { inUnAltro() })
     }
 
