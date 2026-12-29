@@ -37,6 +37,7 @@ import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.inTesta
 
