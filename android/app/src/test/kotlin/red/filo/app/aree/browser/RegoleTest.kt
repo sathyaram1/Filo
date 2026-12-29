@@ -28,7 +28,7 @@ class RegoleTest {
     fun `un indirizzo si apre, il resto si cerca o si chiede`() {
         for ((scritto, atteso) in listOf(
             "affitti.it" to "https://affitti.it/", " «comune.lodi.it/mensa?a=1» " to "https://comune.lodi.it/mensa?a=1", "http://vecchio.it" to "http://vecchio.it/",
-            "localhost:8080" to "http://localhost:8080/", "192.168.1.1" to "http://192.168.1.1/",
+            "localhost:8080" to "http://localhost:8080/", "192.168.1.1" to "http://192.168.1.1/", "fritz.box" to "http://fritz.box/", "nas.local/foto" to "http://nas.local/foto",
             "3.50" to null, "caldaia" to null, "rosi caldaie.it" to null, "javascript:alert(1)" to null, "file:///etc/hosts" to null, "intent://x#Intent;end" to null, "" to null,
         )) assertEquals(scritto, atteso, indirizzoScritto(scritto))
         for (domanda in listOf("cosa vuol dire E4", "riassumi", "quanto costa la mensa?", "di chi è questo sito")) assertTrue(domanda, sembraUnaDomanda(domanda))
