@@ -62,7 +62,7 @@ class InTestoTest {
         assertEquals(Apertura.Intento("intent:#Intent;end"), aperturaDaTesto("""{"tipo":"intento","uri":"intent:#Intent;end"}"""))
         assertEquals(Apertura.Scorciatoia("finta.chat", "1"), aperturaDaTesto("""{"tipo":"scorciatoia","pacchetto":"finta.chat","id":"1"}"""))
         assertEquals(Apertura.Schermata("dati"),aperturaDaTesto("""{"tipo":"schermata","nome":"dati"}"""))
-        val tutti = listOf(Allegato.Testo("con \"virgolette\"\ne a capo €"), Allegato.File("content://2", "a.pdf", "application/pdf"), Allegato.Immagine("file:///3", "image/jpeg", pezzi = 5))
+        val tutti = listOf(Allegato.Testo("con \"virgolette\"\ne a capo €"), Allegato.File("content://2", "a.pdf", "application/pdf"), Allegato.File("file:///4", "Il conto", "text/plain", unaVolta = true), Allegato.Immagine("file:///3", "image/jpeg", pezzi = 5))
         assertEquals(tutti, allegatiDaTesto(allegatiInTesto(tutti)))
     }
 
