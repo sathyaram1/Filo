@@ -157,8 +157,13 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
 }
 
 /** Col carattere grande va a capo fra una parte e l'altra: né un punto né un trattino restano soli in cima a una riga. */
-internal fun voceDelModello(modello: ModelloClaude, costo: String, tempo: String) =
-    listOf(modello.nome, modello.adatto, costo, tempo).joinToString("\u00A0· ") { it.replace("— ", "—\u00A0") }
+internal fun voceDelModello(nome: String, adatto: String?, costo: String, tempo: String) =
+    listOfNotNull(nome, adatto, costo, tempo).joinToString("\u00A0· ") { it.replace("— ", "—\u00A0") }
+
+internal val ModelloDelPosto.consumo get() = if (consumaPoco) "consuma poco" else "consuma di più"
+
+/** L'owner può togliere un modello dal suo elenco dopo che l'utente l'ha scelto. */
+internal fun Regia.scelto(id: String): ModelloDelPosto = modelli.scelto(id) ?: predefinito
 
 /** Quanto ci mettono le prime parole di ogni modello su questo telefono. */
 internal class Tempi(private val impostazioni: Impostazioni) {
