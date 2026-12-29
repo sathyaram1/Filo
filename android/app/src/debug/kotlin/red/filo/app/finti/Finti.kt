@@ -31,6 +31,7 @@ import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.ModelloDelPosto
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
