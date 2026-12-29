@@ -47,6 +47,12 @@ data class RigaNotifica(
     val riservata: Riservata? = null,
     /** Tolta dall'utente. Il testo se ne va poco dopo, la riga resta: se la notifica è ancora nella tendina non deve rientrare. */
     @ColumnInfo(defaultValue = "0") val nascosta: Boolean = false,
+    /** Perché quell'[esito], detto a chi usa il telefono. */
+    val perche: String? = null,
+    /** Se qualcuno aspetta una risposta. Nullo se nessuno l'ha giudicata. */
+    val aspetta: Boolean? = null,
+    /** Cosa dice, in breve. */
+    val frase: String? = null,
 ) {
     // In tabella ci sono i nomi: non si cambiano più (InTestoTest).
     enum class Esito { SUONA, SENZA_SUONO, DA_PARTE }
