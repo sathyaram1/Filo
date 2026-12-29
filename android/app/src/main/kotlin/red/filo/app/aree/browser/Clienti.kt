@@ -203,7 +203,7 @@ internal class Attorno(private val pagina: Pagina) : WebChromeClient() {
 
     override fun onGeolocationPermissionsShowPrompt(origine: String, risposta: GeolocationPermissions.Callback) {
         val sua = diChi(origine)
-        if (!pagina.davanti || sua.isEmpty()) return risposta.invoke(origine, false, false)
+        if (!pagina.davanti || pagina.staCambiando || sua.isEmpty()) return risposta.invoke(origine, false, false)
         inFila { risposta.invoke(origine, consente(sua, DelSito.POSIZIONE), false) }
     }
 
