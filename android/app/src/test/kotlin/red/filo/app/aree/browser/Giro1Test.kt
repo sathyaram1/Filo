@@ -5,7 +5,8 @@ import android.os.Looper
 import android.webkit.ValueCallback
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
