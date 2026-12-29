@@ -85,6 +85,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         }
     }
 
+    val siAspetta get() = stato.value.siAspetta
     private val StatoDelPosto.siAspetta get() = this is StatoDelPosto.InLista || this is StatoDelPosto.InArrivo || this is StatoDelPosto.Irraggiungibile
 
     /** Dal lavoro in sottofondo, con Filo chiuso. */
