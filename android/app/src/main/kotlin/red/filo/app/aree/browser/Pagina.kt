@@ -238,6 +238,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
             stato = Stato()
             scrittoNelRiquadro = false
             siPuoMandare = false
+            risposta.value = null
             letteLe = 0
             fermate = 0
             ultimaFermata = null
