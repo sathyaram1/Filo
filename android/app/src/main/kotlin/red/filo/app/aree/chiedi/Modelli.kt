@@ -1,8 +1,9 @@
 package red.filo.app.aree.chiedi
 
 import kotlin.math.ceil
+import red.filo.app.comune.UN_DOLLARO
 import red.filo.app.comune.circa as circaInDollari
-import red.filo.app.comune.dollari as inDollari
+import red.filo.app.comune.dollari
 
 /** Dollari per milione di token, cioè milionesimi di dollaro per token. */
 internal data class Prezzi(val ingresso: Double, val scrittura: Double, val lettura: Double, val uscita: Double)
@@ -48,10 +49,6 @@ enum class ModelloClaude(
         fun di(id: String?): ModelloClaude? = entries.find { it.name == id || it.id == id }
     }
 }
-
-internal const val UN_DOLLARO = 1_000_000L
-
-internal fun dollari(micro: Long): String = inDollari(micro)
 
 /** Il tetto è in dollari interi. */
 internal fun dollari(tetto: Int): String = dollari(tetto * UN_DOLLARO)
