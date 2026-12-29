@@ -89,16 +89,15 @@ class Motore(
         servizi.ambito.launch {
             regole.first { it != null }
             servizi.impostazioni.flusso(Filtro.ACCESO).collect { adesso ->
+                val sue = copie.nellaTendina()
+                // Prima di accendersi si riprende ciò che c'è già nella tendina: il messaggio dopo non deve prenderne il posto.
+                val ignote = synchronized(ferme) { sue.keys.filter { ferme.putIfAbsent(it, Copia(copie.messaggi(it), resta = true)) == null } }
                 acceso = adesso
-                _fermo.value = null
+                guasto = null
                 // Spento, o ripartito dopo che Android l'ha chiuso: ciò che aspettava un giudizio non resta muto.
-                for ((impronta, aspettava) in copie.nellaTendina()) {
-                    val nota = synchronized(ferme) { ferme[impronta] != null }
-                    if (aspettava && (!adesso || !nota)) copie.suona(impronta)
-                    if (!nota) synchronized(ferme) { ferme.getOrPut(impronta) { Copia(emptyList(), resta = true) } }
-                }
+                for ((impronta, aspettava) in sue) if (aspettava && (!adesso || impronta in ignote)) copie.suona(impronta)
                 // Un giudizio ancora in viaggio non la fa suonare una seconda volta.
-                if (!adesso) synchronized(ferme) { ferme.clear() }
+                if (!adesso) synchronized(ferme) { ferme.clear(); pieno = false }
             }
         }
         servizi.ambito.launch { raccogli(urgenti, tempi.raccolta) { gruppo -> servizi.ambito.launch { giudica(gruppo, urgente = true) } } }
