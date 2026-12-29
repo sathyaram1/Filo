@@ -105,7 +105,7 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
             val sotto = if (a.riga.id in vive) {
                 SottoIlMessaggio(vive[a.riga.id], voci = listOf(VoceDiMenu("Ferma") { motore.ferma(a.riga.id) }))
             } else {
-                sotto(a, motore)
+                sotto(a, this, chiave, posto)
             }
             sotto?.let { dove to it }
         }.toMap()
