@@ -200,6 +200,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
             Permesso.NON_DISTURBARE -> contesto.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
             Permesso.INSTALLARE -> contesto.packageManager.canRequestPackageInstalls()
             Permesso.CASA -> ruolo(CASA) ?: (casaDiAdesso() == contesto.packageName)
+            Permesso.LINK -> ruolo(LINK) ?: (chiApreILink() == contesto.packageName)
             Permesso.ASSISTENTE -> ruolo(ASSISTENTE) ?: (Settings.Secure.getString(contesto.contentResolver, "assistant")?.startsWith("${contesto.packageName}/") == true)
             else -> false
         }
