@@ -48,7 +48,6 @@ internal class DaBloccato(private val servizi: Servizi) {
 
     val bozza = Bozza()
     var fatta by mutableStateOf<Fatta?>(null)
-        private set
 
     /** La frase per cui serve lo sblocco. Cambiata una lettera è un'altra frase, e si riprova. */
     var daSbloccare by mutableStateOf<String?>(null)
