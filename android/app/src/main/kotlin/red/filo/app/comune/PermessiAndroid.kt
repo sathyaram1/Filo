@@ -72,12 +72,12 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
             attivita.registerForActivityResult(RequestMultiplePermissions()) { risposta?.complete(Unit) },
             attivita.registerForActivityResult(StartActivityForResult()) { risposta?.complete(Unit) },
         )
-        finestra = nuova
+        finestre += nuova
         attivita.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
-                if (finestra !== nuova) return
-                finestra = null
-                if (!attivita.isChangingConfigurations) risposta?.complete(Unit)
+                val davanti = finestra === nuova
+                finestre -= nuova
+                if (davanti && !attivita.isChangingConfigurations) risposta?.complete(Unit)
             }
         })
     }
