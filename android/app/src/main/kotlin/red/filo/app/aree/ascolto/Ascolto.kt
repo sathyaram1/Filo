@@ -53,7 +53,7 @@ object Ascolto : Area {
             ) {},
             VoceDiPagina(
                 Posto.COSA_VEDE_FILO, "Tempo per riceverne una",
-                "Il tempo fra l'arrivo di una notifica e quando la vedo, con lo schermo acceso e spento. Servirà a sapere se posso zittirne una prima che suoni.",
+                "Il tempo fra l'arrivo di una notifica e quando la vedo, con lo schermo acceso e spento. Se tolgo il suono a una fonte, per questo tempo ne senti l'inizio.",
                 ascolto().tempi().map { tempi(it, Cosa.ARRIVO) },
             ) {},
             VoceDiPagina(
