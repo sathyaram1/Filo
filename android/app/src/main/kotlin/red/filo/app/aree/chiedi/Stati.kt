@@ -12,12 +12,19 @@ import red.filo.app.comune.contratti.CERCA_NEL_BROWSER
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.FonteDiProposte
+import red.filo.app.comune.contratti.NON_MI_COLLEGO
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Proposta.Ordine
+import red.filo.app.comune.contratti.SOSPESO
 import red.filo.app.comune.contratti.SottoIlMessaggio
+import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.USA_UNA_CHIAVE
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.inLista
+import red.filo.app.comune.contratti.senzaChiavi
+import red.filo.app.comune.contratti.settimanaFinita
 import red.filo.app.comune.contratti.spesoIlTetto
 
 // Le frasi della tabella «Gli stati»: sotto una domanda ferma, e nella riga sopra le quattro app.
