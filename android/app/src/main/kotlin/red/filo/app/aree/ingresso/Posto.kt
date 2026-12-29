@@ -161,20 +161,44 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
 
     // ---- Gli inviti
 
-    /** [nellaRiga]: chi l'ha chiesto in un altro posto la risposta la legge lì. */
-    suspend fun entra(inviti: List<String>, nellaRiga: Boolean): EsitoInvito {
+    /**
+     * [nellaRiga]: chi l'ha chiesto in un altro posto la risposta la legge lì. [alPostoDellaChiave]: l'ha scelto chi ne ha una
+     * sua, che si mette da parte solo quando l'invito è valso.
+     */
+    suspend fun entra(inviti: List<String>, nellaRiga: Boolean, alPostoDellaChiave: Boolean = false): EsitoInvito {
         conChiaveTua = chiaveTua.first()
         riguarda()
-        val esito = when {
-            conChiaveTua == true -> EsitoInvito.C_E_UNA_CHIAVE
-            _ricordo.value.fase == Fase.DENTRO && chiave() != null -> EsitoInvito.GIA_DENTRO
+        val conLaSua = conChiaveTua == true
+        val lavoro = when {
+            conLaSua && !alPostoDellaChiave -> CompletableDeferred(EsitoInvito.C_E_UNA_CHIAVE)
+            !conLaSua && _ricordo.value.fase == Fase.DENTRO && chiave() != null -> CompletableDeferred(EsitoInvito.GIA_DENTRO)
             else -> {
-                cambia { it.copy(inviti = inviti) }
-                aspettando { unoAllaVolta.withLock { if (_ricordo.value.inviti.isEmpty()) comeStai() else riscatta().also { riguarda() } } } ?: EsitoInvito.SENZA_RETE
+                // Quelli di prima restano: possono aspettare ancora la rete.
+                cambia { it.copy(inviti = (inviti + it.inviti).distinct()) }
+                servizi.ambito.async { unoAllaVolta.withLock { usa(inviti, conLaSua) } }
             }
         }
-        notizia.value = Notizia(esito, inviti).takeIf { nellaRiga || esito == EsitoInvito.SENZA_RETE }
-        return esito
+        val esito = withTimeoutOrNull(PAZIENZA) { lavoro.await() }
+        val detto = esito ?: if (conLaSua) EsitoInvito.RESTA_LA_CHIAVE else EsitoInvito.SENZA_RETE
+        notizia.value = Notizia(detto, inviti).takeIf { nellaRiga || detto == EsitoInvito.SENZA_RETE }
+        // La rete era solo lenta: ciò che si è appena letto non è più vero.
+        if (esito == null) servizi.ambito.launch { lavoro.await().let { if (it != detto) notizia.value = Notizia(it, inviti) } }
+        return detto
+    }
+
+    private suspend fun usa(inviti: List<String>, conLaSua: Boolean): EsitoInvito {
+        val esito = if (inviti.any { it in _ricordo.value.inviti }) riscatta(conLaSua) else ultima?.takeIf { u -> inviti.any { it in u.inviti } }?.esito ?: comeStai()
+        if (conLaSua) {
+            if (esito == EsitoInvito.DENTRO || esito == EsitoInvito.GIA_DENTRO) {
+                servizi.aree.domande?.senzaChiave()
+                conChiaveTua = false
+            } else {
+                // Finché risponde la sua chiave nessuno riprova da solo.
+                cambia { it.copy(inviti = it.inviti - inviti.toSet(), falliti = 0, ritenta = 0) }
+            }
+        }
+        riguarda()
+        return if (conLaSua && (esito == EsitoInvito.SENZA_RETE || esito == EsitoInvito.IN_LISTA)) EsitoInvito.RESTA_LA_CHIAVE else esito
     }
 
     /** Un link rovinato lungo la strada. */
