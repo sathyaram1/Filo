@@ -151,9 +151,23 @@ async function spentoSulSito(url) {
 
 const taglia = () => require('./funzioniBuild').salvaVideoInStreaming;
 
+// Il tipo che il sito ha dichiarato per la pagina della scheda, da homeNetwork.js: che sia un video lo dice la risposta,
+// non solo il content script. Una risposta che non è passata di lì, o senza tipo, non si sa e non si rifiuta.
+const tipi = new WeakMap();
+function tipoInArrivo(d) {
+  if (!d || d.resourceType !== 'mainFrame' || !d.webContents) return;
+  const h = Object.entries(d.responseHeaders || {}).find(([n]) => n.toLowerCase() === 'content-type');
+  tipi.set(d.webContents, { url: senzaPunto(d.url), tipo: String((h && h[1] && h[1][0]) || '').trim() });
+}
+function eUnVideo(wc, url) {
+  if (/^file:/i.test(url)) return L().eVideo(FD().percorsoDi(url) || '');
+  const x = tipi.get(wc);
+  return !(x && x.url === senzaPunto(url) && x.tipo) || /^video\//i.test(x.tipo);
+}
+
 async function apri(sender) {
   const url = indirizzoDellaScheda(sender);
-  if (!url) return { ok: false };
+  if (!url || !eUnVideo(sender.wc, url)) return { ok: false };
   const imp = await impostazioni();
   if (!imp.attivo || await spentoSulSito(url)) return { ok: true, attivo: false };
   const { wc, win, tab } = sender;
