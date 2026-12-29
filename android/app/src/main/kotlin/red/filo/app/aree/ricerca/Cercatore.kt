@@ -333,7 +333,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     fun riprendi(frase: Bozza.Contenuto) {
         aMeta.togli(frase)
         frase.allegati.forEach(bozza::allega)
-        bozza.scrivi(frase.testo)
+        bozza.scrivi(frase.testo, frase.aVoce)
     }
 
     fun togliFrase(frase: Bozza.Contenuto) {
