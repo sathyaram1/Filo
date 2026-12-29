@@ -58,7 +58,7 @@ class ServizioAscolto : NotificationListenerService(), Tendina {
         val leggi by lazy { arrivata(this, sbn, posto, dalVivo = true) }
         // Chi filtra viene prima di ogni altra cosa: il telefono sta già suonando.
         val filtro = servizi.aree.filtro?.takeIf { it.riguarda(sbn.packageName) && sbn.packageName !in registro.escluse() }
-        val arrivo = filtro?.let { runCatching { Arrivo(sbn, registro.righe(leggi), disturba(sbn, posto), this) }.getOrNull() }
+        val arrivo = filtro?.let { runCatching { Arrivo(sbn, registro.righe(leggi), disturba(sbn, posto), riservata(sbn, posto), this) }.getOrNull() }
         val tolta = arrivo != null && filtro.subito(arrivo)
         registro.arriva(sbn.notification.contentIntent, ritardo, schermoAcceso, arrivo, tolta) { leggi }
     }
