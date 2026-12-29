@@ -71,7 +71,7 @@ for (const [titolo, intanto, gesto, finisce] of [
     test.setTimeout(120000);
     let ricevuti = 0;
     for (let giro = 0; giro < 5 && !ricevuti; giro++) {
-      const s = await sito(intanto);
+      const s = await sito(intanto, finisce);
       try {
         await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
         await testServer.openReady(openTab, `<a href="${s.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
