@@ -74,7 +74,7 @@ class PercorsoTest {
         tocca("Chrome"); guarda("aperta Chrome")
         scorri(0.4f, 0.9f); guarda("giù: il filo"); indietro(); guarda("indietro dal filo")
         scorri(0.7f, 0.3f); guarda("su: tutte le app"); premi("Amazon Alexa"); guarda("menu di un'app dell'elenco"); indietro(); indietro(); guarda("di nuovo casa")
-        prova("vuoto") { schermo.onAllNodes(androidx.compose.ui.test.isRoot())[0].let { r -> with(androidx.compose.ui.test.junit4.AndroidComposeTestRule::class) {}; premiVuoto() } }; guarda("pressione lunga sul vuoto")
+        premiIlVuoto(); guarda("pressione lunga sul vuoto")
     }
 
     @Test
