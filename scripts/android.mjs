@@ -408,8 +408,10 @@ const COMANDI = {
     const collegati = [...String(devices).matchAll(/^(\S+)\tdevice\s*$/gm)].map((m) => m[1]);
     // Chi sceglie quali prove correre non aspetta un riavvio; a un telefono vero non si mette un PIN.
     if (args.length || collegati.length !== 1 || !collegati[0].startsWith('emulator-')) return;
-    const apk = join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
-    await provaRiavvio({ adb: (a) => lancia(adb, a, { cwd: qui.sdk }), apk, pausa }).catch((e) => { throw new Fermo(e.message); });
+    const uscite = join(PROGETTO, 'app', 'build', 'outputs', 'apk');
+    const apk = join(uscite, 'debug', 'app-debug.apk');
+    const apkDiProva = join(uscite, 'androidTest', 'debug', 'app-debug-androidTest.apk');
+    await provaRiavvio({ adb: (a) => lancia(adb, a, { cwd: qui.sdk }), apk, apkDiProva, pausa }).catch((e) => { throw new Fermo(e.message); });
   },
 };
 
