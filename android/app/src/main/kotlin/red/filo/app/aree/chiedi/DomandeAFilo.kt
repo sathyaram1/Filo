@@ -67,7 +67,7 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
 
     // ---- Per chi disegna
 
-    override suspend fun manda(contenuto: Bozza.Contenuto) = motore.manda(contenuto, servizi.impostazioni.leggi(MODELLO))
+    override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? = motore.manda(contenuto, servizi.impostazioni.leggi(MODELLO), quando).await()
 
     override val stati: Flow<Map<Long, SottoIlMessaggio>> = combine(motore.aperte, motore.vive) { aperte, vive ->
         aperte.mapNotNull { a ->
