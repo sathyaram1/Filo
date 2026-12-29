@@ -50,7 +50,12 @@ data class VoceDiRicerca(
     val apri: Apertura,
     /** Come per [CosaNelFilo.Gruppo]: non si copia, non si condivide e non va al modello. Solo per ciò che una fonte trova al momento. */
     val soloQui: Boolean = false,
-)
+) {
+    /** Dice qual è fra tutte: è la `cosa` delle scelte fatte nella ricerca, e non cambia. */
+    val id get() = idDellaVoce(fonte, chiave)
+}
+
+fun idDellaVoce(fonte: String, chiave: String) = "$fonte/$chiave"
 
 /** In tabella c'è il nome: non si cambia più (InTestoTest). */
 enum class TipoDiVoce { APP, PERSONA, CHAT, IMPOSTAZIONE, FILE, PAGINA, FILO }
