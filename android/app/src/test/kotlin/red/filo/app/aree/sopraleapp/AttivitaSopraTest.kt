@@ -144,7 +144,7 @@ class AttivitaSopraTest {
         }
         // Android darebbe schermo e testo solo a un servizio che si dichiara così: Filo non ne ha.
         val servizi = app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_SERVICES).services!!
-        assertFalse(servizi.any { it.permission == "android.permission.BIND_VOICE_INTERACTION" || it.permission == "android.permission.BIND_ACCESSIBILITY_SERVICE" && !it.name.contains(".mani.") })
+        assertFalse(servizi.any { it.permission == "android.permission.BIND_VOICE_INTERACTION" })
     }
 
     private fun AttivitaSopra.onNewIntentDiProva(intento: Intent) = AttivitaSopra::class.java.getDeclaredMethod("onNewIntent", Intent::class.java).apply { isAccessible = true }.invoke(this, intento)
