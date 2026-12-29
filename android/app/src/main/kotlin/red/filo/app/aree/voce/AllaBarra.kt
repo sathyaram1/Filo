@@ -253,9 +253,6 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
 
         private inner class Volo(val fino: Int, val esito: Deferred<Trascritto>)
 
-        /** Fino alla fine della voce: mandare il silenzio che la segue fa inventare parole a chi trascrive. */
-        private fun finoAllaVoce() = (silenzio.ultimaVoce + AL_SECONDO / 4).coerceAtMost(silenzio.campioni)
-
         private suspend fun ascolta(qui: CoroutineScope): Pair<Fine, Volo?> {
             val orecchio = qui.launch {
                 attrezzi.orecchio.ascolta().collect { passi.send(if (it is Suono.Pezzo) Passo.Sentito(it.campioni) else Passo.Ferma(Fine.PRESO)) }
