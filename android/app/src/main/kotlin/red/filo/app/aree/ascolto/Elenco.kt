@@ -202,7 +202,7 @@ private fun Una(servizi: Servizi, registro: Registro, stato: StatoElenco, chiave
                 riga.nomeDellApp.takeIf { !dentro && riga.daUnaPersona && it != riga.chi },
                 ora(riga.quando).takeIf { riga.riservata == null }, riga.giudizio?.parola, riga.comeFinita(),
             ).joinToString(" · ").ifEmpty { null },
-            menu = Menu(riga.inTesta(), riga.perIntero(), giudizi + altre + vociPerTogliere(registro, stato, chiave, listOf(riga)) { dove }),
+            menu = Menu(riga.inTesta(), riga.perIntero(), giudizi + altre, registro.daChiedere(riga), inFondo = vociPerTogliere(registro, stato, chiave, listOf(riga)) { dove }),
         ) {
             ambito.launch { if (!registro.apri(riga)) stato.nonAperte[riga.id] = "Non riesco ad aprire ${riga.nomeDellApp}: forse non è più installata" }
         }
