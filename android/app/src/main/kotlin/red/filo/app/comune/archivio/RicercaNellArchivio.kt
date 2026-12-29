@@ -20,7 +20,7 @@ class RicercaNellArchivio(private val tabella: TabellaRicerca) : TabellaDiRicerc
 
     override suspend fun leggi(): List<VoceDiRicerca> {
         val (voci, parole) = tabella.tutto()
-        val perVoce = parole.groupBy({ it.fonte to it.chiave }) { Parola(it.testo, Origine.valueOf(it.origine)) }
+        val perVoce = parole.groupBy({ it.fonte to it.chiave }) { Parola(it.testo, Origine.valueOf(it.origine), it.peso) }
         return voci.map {
             VoceDiRicerca(
                 it.fonte, it.chiave, TipoDiVoce.valueOf(it.tipo), it.nome, it.sottotitolo, it.icona?.let(::iconaDaTesto),
