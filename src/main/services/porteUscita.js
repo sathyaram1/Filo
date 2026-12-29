@@ -662,7 +662,7 @@ async function primaVoltaDelTerminale() {
 // Volume (#2406): il modello scriverebbe un nome nella riga e ne comanderebbe un altro, o resterebbe fuori dal filo.
 function richiestaDiSistema(type, action) {
   const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, idProgramma, idUscita, idMicrofono, intanto, ...resto } = action || {};
-  return { ...resto, cosa: type === 'VOLUME' ? 'volume' : type === 'WIFI' ? 'wifi' : 'bluetooth' };
+  return { ...resto, cosa: { VOLUME: 'volume', WIFI: 'wifi', BATTERIA: 'batteria' }[type] || 'bluetooth' };
 }
 
 // Parte la rete o il dispositivo che la conferma ha nominato: il nome vero, non le parole del modello, e per il
@@ -671,6 +671,7 @@ function richiestaDaEseguire(type, action) {
   const r = richiestaDiSistema(type, action);
   const nome = action && action._nomeSistema;
   if (nome && type === 'WIFI') return { ...r, rete: nome };
+  if (nome && type === 'BATTERIA') return { cosa: r.cosa, [(action._richiestaSistema || {}).chiudi ? 'chiudi' : 'sospendi']: nome };
   if (nome && type === 'BLUETOOTH') {
     const ind = action._indirizzoSistema;
     return { ...r, dispositivo: nome, ...(typeof ind === 'string' && ind ? { indirizzo: ind } : {}) };

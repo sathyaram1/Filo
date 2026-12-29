@@ -1,4 +1,4 @@
-package red.filo.app.aree.ascolto
+package red.filo.app.comune
 
 import android.content.Context
 import java.text.Normalizer
@@ -43,6 +43,7 @@ class Copertura(regole: JSONObject) {
     private val daRefuso = lunghe(nominati)
     private val passwordDaRefuso = lunghe(codici.testi("password"))
     private val nonCodice = codici.testi("nonSonoIlCodice")
+    private val dopoLaPassword = uno(codici.testi("dopoLaPassword"))
     private val sigle = codici.testi("sigleInnocue").toSet()
     private val unita = Regex("(?<![\\d.,])\\d+(?:[.,]\\d+)*+\\s?${uno(codici.testi("unita")).pattern}", RegexOption.IGNORE_CASE)
     private val aParole = codici.testi("cifreAParole").joinToString("|").let { Regex("$PRIMA(?:$it)$DOPO(?:[\\s,.\\-]{1,3}(?:$it)$DOPO){2,}+") }
@@ -108,7 +109,30 @@ class Copertura(regole: JSONObject) {
         return fatti.take(testi.size) to fatti.drop(testi.size)
     }
 
-    private inner class Campo(grezzo: String, val nome: Boolean, ripasso: Boolean) {
+    /** Una scritta di una schermata. [tasto]: si preme e dice cosa fa, quindi non è un codice anche se è tutta maiuscola. */
+    class Scritta(val testo: String, val tasto: Boolean = false)
+
+    /**
+     * Le scritte di una schermata, in ordine. Una schermata parla di tante cose insieme, e «accedi» o «conferma» ci sono quasi
+     * sempre: un codice è solo quello della scritta che lo nomina, o che le sta accanto da solo.
+     */
+    fun copriSchermata(scritte: List<Scritta?>): List<Coperto> {
+        val campi = scritte.map { s -> s?.let { Campo(it.testo, nome = false, ripasso = false, schermata = true, tasto = it.tasto) } }
+        val pieni = campi.filterNotNull()
+        pieni.forEachIndexed { i, c ->
+            if (c.intero) return@forEachIndexed
+            val accanto = c.daSolo && pieni.subList(maxOf(0, i - ACCANTO), minOf(pieni.size, i + ACCANTO + 1)).any { it.nomina }
+            val nominato = c.nomina || accanto
+            c.copri(nominato || c.vicina, nominato, c.parlaDiAccount)
+            if (!c.trovato && c.passwordSeguita()) c.intero = true
+        }
+        return campi.map { it?.fatto() ?: Coperto(null) }
+    }
+
+    /** Se [testo] nomina una password, una frase di recupero, una chiave: il segreto può essere fatto di parole qualunque. */
+    fun nominaPassword(testo: String): Boolean = password.containsMatchIn(piatto(pulito(testo)))
+
+    private inner class Campo(grezzo: String, val nome: Boolean, ripasso: Boolean, private val schermata: Boolean = false, private val tasto: Boolean = false) {
         // Android accorcia i testi molto prima: uno così lungo non si esamina, e non si scrive.
         var intero = grezzo.length > MASSIMO
         val testo = if (intero) "" else pulito(grezzo).let { if (it.length > MASSIMO) "".also { intero = true } else it }
@@ -129,7 +153,19 @@ class Copertura(regole: JSONObject) {
         private val link = link(resto.toString())
         val nomina = segreti.containsMatchIn(piatto) || refuso(piatto, daRefuso)
         val parlaDiAccount = linkSe.containsMatchIn(piatto)
-        val annuncia = annunci.containsMatchIn(piatto) || !nome && senzaInnocui().let { t -> vicini.any { it.containsMatchIn(t) } }
+        val vicina = !nome && senzaInnocui().let { t -> vicini.any { it.containsMatchIn(t) } }
+        val annuncia = vicina || annunci.containsMatchIn(piatto)
+
+        /** Una parola o un numero, e basta. */
+        val daSolo get() = !tasto && testo.trim().let { DA_SOLO.matches(it) }
+
+        /** «La password del wifi girasole» la dice; «ho dimenticato la password» e «password obbligatoria» no. */
+        fun passwordSeguita(): Boolean {
+            if (tasto) return false
+            val fine = password.findAll(piatto).lastOrNull()?.range?.last ?: return refuso(piatto, passwordDaRefuso)
+            val dopo = piatto.substring(fine + 1).trimStart { !it.isLetterOrDigit() }
+            return dopo.isNotEmpty() && '?' !in dopo && !dopoLaPassword.matchesAt(dopo, 0) && nonCodice.none(dopo::startsWith)
+        }
 
         private fun senzaInnocui(): String {
             val t = StringBuilder(piatto)
@@ -141,11 +177,13 @@ class Copertura(regole: JSONObject) {
             for (l in link) if (annunciato || chiaviDeiLink.containsMatchIn(piatto.substring(l)) || account && opaco(testo.substring(l))) copri(l, LINK_COPERTO) else via(l)
             // Il numero di chi manda un SMS sta anche nel titolo: lì si riconosce dal prefisso.
             if ((nome || testo.startsWith('+')) && TELEFONO.matches(testo.trim())) return
-            val solo = !nome && testo.trim().let { it.length <= 24 && SOLO_CODICE.matches(it) }
+            // In una schermata un numero da solo è quasi sempre una quantità, un anno o un telefono.
+            val solo = !nome && !schermata && testo.trim().let { it.length <= 24 && SOLO_CODICE.matches(it) }
             if (!annunciato && !solo) {
                 // Nessuno ne parla, ma sei cifre in fila sono la forma dei codici: quelle innocue si riconoscono, il resto si copre.
                 if (nome) return
                 via(innocui + unita + PREFISSO)
+                if (schermata) via(listOf(CELLULARE))
                 SEI_CIFRE.findAll(resto.toString()).forEach { copri(it.range, CODICE_COPERTO) }
                 return
             }
@@ -157,7 +195,8 @@ class Copertura(regole: JSONObject) {
                 val parola = v.groups[1]!!
                 if (!annunci.matches(parola.value) && nonCodice.none(parola.value::startsWith)) copri(parola.range, CODICE_COPERTO)
             }
-            maiuscole(nominato)
+            // «CODICE SCONTO» è scritto grande, non è un codice.
+            if (!schermata || !tasto && (testo.any(Char::isLowerCase) || testo.trim().none(Char::isWhitespace))) maiuscole(nominato)
             // «Il codice è …» seguito da qualcosa che non si riconosce: non si sa dove finisce, si copre tutto. Lo stesso per «… è il tuo codice».
             for (d in dirette.findAll(piatto)) {
                 val poi = d.range.last + 1
@@ -285,6 +324,13 @@ class Copertura(regole: JSONObject) {
 
         /** Un telefono col prefisso staccato: «02 5551234», «+39 333 …». */
         private val PREFISSO = Regex("(?<![\\p{L}\\p{N}])(?:\\+|0)\\d{1,4}[\\s./\\-]{1,2}\\d{3,8}(?:[\\s.\\-]\\d{2,4})*+")
+
+        /** «333 1234567», «333 123 4567»: dieci cifre, più di quante ne abbia un codice. */
+        private val CELLULARE = Regex("${PRIMA}3\\d\\d[\\s./\\-]?\\d{3}[\\s.\\-]?\\d{3,4}$DOPO")
+
+        /** Quante scritte più in là può stare un codice da quella che lo nomina. */
+        private const val ACCANTO = 2
+        private val DA_SOLO = Regex("\\S{3,24}|\\p{Nd}[\\p{Nd}\\s\\-–.]{2,22}")
 
         /** «482913», «482 913», «482-913», senza altre cifre attaccate. */
         private val SEI_CIFRE = Regex("$PRIMA(?<!\\p{Nd}[.,:/\\-])(?:\\p{Nd}{6,8}|(?<!\\p{Nd}\\s)\\p{Nd}{3}[ \\-]\\p{Nd}{3}(?![ \\-]\\p{Nd}))$DOPO(?![.,:/\\-]\\p{Nd})")

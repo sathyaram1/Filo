@@ -93,7 +93,7 @@ test('una descrizione fuori misura si rifiuta col numero, senza tagliarla', asyn
 });
 
 test('l\'interruttore è acceso di serie e si cambia a parole', () => {
-  assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.creaImmagini, { enabled: true });
+  assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.creaImmagini, { enabled: true, quattroProposte: false });
   const r = globalThis.SN_PREF.buildPreferencePartial('creazione di immagini', 'false');
   assert.deepEqual(r.partial, { creaImmagini: { enabled: false } });
 });

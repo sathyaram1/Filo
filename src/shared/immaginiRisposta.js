@@ -15,7 +15,7 @@
   const PRIVATI = /[]/g;
   const POSTO = /(\d+)/g;
   const RIGA_POSTO = /^(\d+)$/;
-  const TIPI = new Set(['IMMAGINI_WEB', 'GENERA_IMMAGINE']);
+  const TIPI = new Set(['IMMAGINI_WEB', 'GENERA_IMMAGINE', 'CERCA_FOTO']);
   const MAX_GALLERIE = 50;
   const MAX_VOCI = 24;
   // I formati che una risposta mostra: chi scarica le foto tiene solo questi (src/main/services/immaginiDelleRisposte.js).
@@ -46,6 +46,9 @@
     const originale = v.generata === true ? '' : web(v.originale);
     const l = Math.round(Number(v.larghezza));
     const a = Math.round(Number(v.altezza));
+    const autore = unaRiga(v.autore, 120);
+    const licenza = unaRiga(v.licenza, 60);
+    const file = unaRiga(v.file, 1000);
     return {
       src,
       titolo: unaRiga(v.titolo, 200),
@@ -53,6 +56,10 @@
       ...(pagina ? { pagina } : {}),
       ...(originale ? { originale } : {}),
       ...(v.generata === true ? { generata: true } : {}),
+      ...(autore ? { autore } : {}),
+      ...(licenza ? { licenza } : {}),
+      ...(file ? { file } : {}),
+      ...(v.sfondo === true ? { sfondo: true } : {}),
       ...(l > 0 && l < 100000 ? { larghezza: l } : {}),
       ...(a > 0 && a < 100000 ? { altezza: a } : {}),
     };
@@ -85,6 +92,8 @@
     const src = testo(text).replace(PRIVATI, '').replace(A_META, '');
     const gallerie = [];
     const usate = new Set();
+    // Le immagini per lo sfondo (#3498) stanno insieme in fondo alla risposta, comunque le citi il modello.
+    const sfondi = [...mappa.values()].filter((v) => v.sfondo);
     let out = '';
     let ultimo = 0;
     // Un marcatore su una riga sua lascia due a capo di qua e due di là: ne restano due, un paragrafo.
@@ -104,16 +113,18 @@
       for (const pezzo of m[1].split(/[\s,;|]+/)) {
         const id = pezzo.trim().toLowerCase();
         const v = id && (mappa.get(id) || vecchie.get(id));
-        if (!v || usate.has(id) || voci.length >= MAX_VOCI) continue;
+        if (!v || sfondi.includes(v) || usate.has(id) || voci.length >= MAX_VOCI) continue;
         usate.add(id);
         voci.push(togliId(v));
       }
       if (voci.length && gallerie.length < MAX_GALLERIE) gallerie.push({ pos: out.length, voci });
     }
     out += attacca(src.slice(ultimo));
-    const restano = [...mappa.values()].filter((v) => !usate.has(v.id) && (v.generata || !usate.size));
-    for (let i = 0; i < restano.length && gallerie.length < MAX_GALLERIE; i += MAX_VOCI) {
-      gallerie.push({ pos: out.length, voci: restano.slice(i, i + MAX_VOCI).map(togliId) });
+    const restano = [...mappa.values()].filter((v) => !v.sfondo && !usate.has(v.id) && (v.generata || !usate.size));
+    for (const gruppo of [restano, sfondi]) {
+      for (let i = 0; i < gruppo.length && gallerie.length < MAX_GALLERIE; i += MAX_VOCI) {
+        gallerie.push({ pos: out.length, voci: gruppo.slice(i, i + MAX_VOCI).map(togliId) });
+      }
     }
     const testa = out.length - out.replace(/^\s+/, '').length;
     const finale = out.trim();
@@ -237,7 +248,7 @@
     for (const a of Array.isArray(azioni) ? azioni : []) {
       const o = a && String(a.type || '').toUpperCase() === 'GENERA_IMMAGINE' ? a._output : null;
       if (!o || !testo(o.descrizione)) continue;
-      const d = { descrizione: testo(o.descrizione), proporzioni: testo(o.proporzioni) };
+      const d = { descrizione: testo(o.descrizione), proporzioni: testo(o.proporzioni), ...(o.sfondo ? { sfondo: testo(o.sfondo) } : {}) };
       const chiave = JSON.stringify(d);
       if (o.riprova) fallite.set(chiave, d);
       else if (Array.isArray(o.immagini) && o.immagini.length) fallite.delete(chiave);
@@ -248,7 +259,7 @@
   function chiediDiRifare(lista) {
     if (!lista.length) return '';
     const una = lista.length === 1;
-    const righe = lista.map((d) => `- descrizione: ${JSON.stringify(d.descrizione)}${d.proporzioni ? `; proporzioni: ${d.proporzioni}` : ''}`);
+    const righe = lista.map((d) => `- descrizione: ${JSON.stringify(d.descrizione)}${d.proporzioni ? `; proporzioni: ${d.proporzioni}` : ''}${d.sfondo ? `; sfondo: ${d.sfondo}` : ''}`);
     return `[L'utente ha premuto «Riprova» su ${una ? 'un\'immagine non riuscita. Crea di nuovo solo quella' : 'delle immagini non riuscite. Crea di nuovo solo quelle'}, con la descrizione parola per parola:\n${righe.join('\n')}]`;
   }
 
@@ -258,10 +269,23 @@
 
   function fumetto(v) {
     const righe = [];
+    if (v.file) return v.file;
     if (v.titolo) righe.push(v.titolo);
-    if (v.generata) righe.push('Immagine creata con l’AI su tua richiesta');
+    if (v.autore || v.licenza) righe.push([v.autore, v.licenza].filter(Boolean).join(' · '));
+    if (v.generata) righe.push(v.sfondo ? 'Creata da Filo' : 'Immagine creata con l’AI su tua richiesta');
     else if (v.sito) righe.push(`Da ${v.sito}`);
     return righe.join('\n');
+  }
+  const DATI = Object.freeze(['titolo', 'autore', 'licenza', 'sito', 'file']);
+  // Ogni immagine porta addosso chi è: da qui passa allo sfondo e al carosello. Il contrario lo fa `voceDi`.
+  const dati = (v) => (v.sfondo ? ' data-sfondo="1"' : '') + DATI.map((k) => (v[k] ? ` data-voce-${k}="${esc(v[k])}"` : '')).join('');
+  function voceDi(img) {
+    const src = srcSicuro(img && img.getAttribute('src'));
+    if (!src) return null;
+    const originale = web(img.dataset.originale);
+    const out = { src, ...(img.dataset.generata ? { generata: true } : {}), ...(img.dataset.sfondo ? { sfondo: true } : {}), ...(originale ? { originale } : {}) };
+    for (const k of DATI) { const t = img.getAttribute(`data-voce-${k}`); if (t) out[k] = t; }
+    return out;
   }
 
   // Una galleria: un'immagine sola, o un carosello che scorre di lato.
@@ -275,11 +299,13 @@
       // Sempre presente: il tasto destro copia o cerca da qui, mai dal rimando interno alla copia (vuoto se creata).
       + ' data-originale="' + esc(v.originale || '') + '"'
       + (v.generata ? ' data-generata="1"' : '')
+      + dati(v)
       + (v.larghezza && v.altezza ? ' width="' + v.larghezza + '" height="' + v.altezza + '"' : '')
       + ' data-tip="' + esc(fumetto(v)) + '">'
-      + '<figcaption>' + esc(didascalia(v)) + '</figcaption></figure>').join('');
+      + (v.sfondo ? '' : '<figcaption>' + esc(didascalia(v)) + '</figcaption>') + '</figure>').join('');
     const una = voci.length === 1;
-    return '<div class="filo-galleria' + (una ? ' filo-galleria-una' : '') + '" data-voci="' + voci.length + '">'
+    const perSfondo = voci.every((v) => v.sfondo);
+    return '<div class="filo-galleria' + (perSfondo ? ' filo-galleria-sfondi' : una ? ' filo-galleria-una' : '') + '" data-voci="' + voci.length + '">'
       + '<div class="filo-galleria-scorre">' + figure + '</div>'
       + (una ? '' : '<button type="button" class="filo-galleria-freccia filo-galleria-prima" aria-label="Immagini prima" data-tip="Prima" hidden>‹</button>'
         + '<button type="button" class="filo-galleria-freccia filo-galleria-dopo" aria-label="Immagini dopo" data-tip="Dopo" hidden>›</button>')
@@ -304,9 +330,16 @@
     setTimeout(() => frecce(gal), 400);
   }
 
+  // Con la fila del suo carosello: ingrandita, le frecce passano alle altre foto.
+  function grande(img, ingrandisci) {
+    const gal = img.closest('.filo-galleria');
+    const fila = gal ? [...gal.querySelectorAll('.filo-galleria-img')].map((x) => x.currentSrc || x.src) : [];
+    ingrandisci(img.currentSrc || img.src, img, fila);
+  }
+
   // Le frecce compaiono solo dove si può ancora scorrere; la rotella verticale sopra il carosello lo fa scorrere di
   // lato finché c'è strada, poi torna alla pagina.
-  function aggancia(root, { apriPagina, ingrandisci } = {}) {
+  function aggancia(root, { apriPagina, ingrandisci, sfondo } = {}) {
     if (!root || typeof root.addEventListener !== 'function') return () => {};
     const alClic = (e) => {
       const f = e.target && e.target.closest && e.target.closest('.filo-galleria-freccia');
@@ -321,14 +354,12 @@
         return;
       }
       const img = e.target && e.target.closest && e.target.closest('.filo-galleria-img');
-      if (img && root.contains(img) && typeof ingrandisci === 'function') {
-        e.preventDefault();
-        e.stopPropagation();
-        // Con la fila del suo carosello: ingrandita, le frecce passano alle altre foto.
-        const gal = img.closest('.filo-galleria');
-        const fila = gal ? [...gal.querySelectorAll('.filo-galleria-img')].map((x) => x.currentSrc || x.src) : [];
-        ingrandisci(img.currentSrc || img.src, img, fila);
-      }
+      if (!img || !root.contains(img)) return;
+      const metti = img.dataset.sfondo && typeof sfondo === 'function' ? sfondo : null;
+      if (!metti && typeof ingrandisci !== 'function') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (metti) metti(img); else grande(img, ingrandisci);
     };
     const allaRotella = (e) => {
       const s = e.target && e.target.closest && e.target.closest('.filo-galleria-scorre');
@@ -377,6 +408,6 @@
 
   global.SN_IMMAGINI_RISPOSTA = Object.freeze({
     FORMATI, POSTO, RIGA_POSTO, PRIVATI, sorgenti, controlla, controllaConFonti, nascondi, perIlDisco, copieDi, conPosti, html,
-    srcSicuro, voce, aggancia, vociMenu, frecce, daRifare, chiediDiRifare,
+    srcSicuro, voce, voceDi, fumetto, grande, aggancia, vociMenu, frecce, daRifare, chiediDiRifare,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

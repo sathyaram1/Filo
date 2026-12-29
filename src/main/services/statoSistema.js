@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFile, spawn } = require('node:child_process');
 const { PS_COMANDI, filaComandi } = require('./comandiNelLettore');
+const { batterieLinux } = require('./batteriaSistema');
 
 const GIRO_MS = 3000;
 // Si legge finché qualcuno guarda: una home aperta chiede ogni 30 s, un turno di chat chiede una volta.
@@ -68,25 +69,21 @@ function batteriaLinux(radice = '/') {
   const base = ['sys', 'class', 'power_supply'];
   const batterie = [];
   let corrente = null;
-  for (const nome of cartella(radice, ...base)) {
-    const voce = (f) => leggiFile(radice, ...base, nome, f);
-    const tipo = voce('type');
-    if (tipo === 'Battery') {
-      // Mouse, cuffie e tastiere hanno una batteria «Device»: non è quella del computer.
-      if (voce('scope') === 'Device' || voce('present') === '0') continue;
-      const pieno = numero(voce('energy_full') ?? voce('charge_full'));
-      let livello = numero(voce('capacity'));
-      if (!Number.isFinite(livello)) {
-        const ora = numero(voce('energy_now') ?? voce('charge_now'));
-        livello = pieno > 0 && ora >= 0 ? (ora / pieno) * 100 : NaN;
-      }
-      if (!Number.isFinite(livello)) continue;
-      batterie.push({ livello, stato: String(voce('status') || '').toLowerCase(), pieno: pieno > 0 ? pieno : 0 });
-    } else if (ALIMENTATORI.has(tipo)) {
-      const online = voce('online');
-      if (online === '1') corrente = true;
-      else if (online === '0' && corrente === null) corrente = false;
+  for (const voce of batterieLinux(radice)) {
+    const pieno = numero(voce('energy_full') ?? voce('charge_full'));
+    let livello = numero(voce('capacity'));
+    if (!Number.isFinite(livello)) {
+      const ora = numero(voce('energy_now') ?? voce('charge_now'));
+      livello = pieno > 0 && ora >= 0 ? (ora / pieno) * 100 : NaN;
     }
+    if (!Number.isFinite(livello)) continue;
+    batterie.push({ livello, stato: String(voce('status') || '').toLowerCase(), pieno: pieno > 0 ? pieno : 0 });
+  }
+  for (const nome of cartella(radice, ...base)) {
+    if (!ALIMENTATORI.has(leggiFile(radice, ...base, nome, 'type'))) continue;
+    const online = leggiFile(radice, ...base, nome, 'online');
+    if (online === '1') corrente = true;
+    else if (online === '0' && corrente === null) corrente = false;
   }
   return sintesiBatterie(batterie, corrente);
 }
@@ -969,6 +966,8 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
         require('./retiWifi').collegataLetta(rete).catch(() => {});
       }
     } catch (_) {}
+    // #2407 — il livello con la sua ora: da qui si stima quanto dura.
+    if (nuovo.batteria) { try { require('./batteria').livelloLetto(nuovo.batteria).catch(() => {}); } catch (_) {} }
   }
   const f = JSON.stringify(nuovo);
   stato = { ...nuovo, letto: fresco ? Date.now() : (stato ? stato.letto : 0) };
@@ -1268,7 +1267,9 @@ async function statoPerChat() {
   if (!frescoPer(chiesto)) {
     await Promise.race([leggiAdesso(), new Promise((r) => setTimeout(r, ATTESA_PRIMA_LETTURA_MS + 500))]);
   }
-  return frescoPer(chiesto) ? stato : null;
+  if (!frescoPer(chiesto)) return null;
+  const durata = stato && stato.batteria ? require('./batteria').durataPerChat() : null;
+  return durata ? { ...stato, batteriaDurata: durata } : stato;
 }
 
 // #2394 — su Windows gli elenchi di comandiSistema.js li legge il PowerShell di questo lettore, già acceso: si tiene

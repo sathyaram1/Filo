@@ -120,6 +120,8 @@
     SCACCHISSIMI_PARTITA: 'scacchissimi_partita',
     // La barra dei siti della nuova scheda (#1803): array di voci; forma e mosse in src/shared/barraSiti.js.
     FILO_BARRA_SITI: 'filo_barra_siti',
+    // Quando il carosello dello sfondo (#3498) ha cambiato immagine l'ultima volta: { src, ultimo }.
+    SFONDO_CAROSELLO: 'sfondo_carosello',
     // Stato sessione corrente dashboard: ultima interazione, contatori, ecc.
     FILO_SESSION: 'filo_session',
     // True quando la micro-intervista di benvenuto è FINITA (#524), non quando è cominciata:
@@ -246,6 +248,9 @@
     HELP: 'help',
     DESCRIBE_IMAGE: 'describe_image',
     TRANSCRIBE_IMAGE: 'transcribe_image',
+    // #3489 — le foto: trovare i dati personali da coprire, e fare a parole ciò che fanno gli strumenti.
+    PHOTO_DATA: 'photo_data',
+    PHOTO_EDIT: 'photo_edit',
     // Serve un modello di TRASCRIZIONE, che ascolta e risponde col testo, non una chat.
     TRANSCRIBE_AUDIO: 'transcribe_audio',
     // Un modello di testo piccolo che ripulisce la frase trascritta sapendo dove andrà (#1369).
@@ -338,6 +343,8 @@
     RIFLESSIONE: 'riflessione',
     // Un compito che l'utente fa rifare a Filo ogni tanto (#3452): cerca sul web, legge, riporta solo il nuovo.
     COMPITO_RICORRENTE: 'compito_ricorrente',
+    // Il suggerimento dell'app Batteria (#2407): fra le mosse che allungano la durata sceglie se e quale proporre.
+    BATTERIA_CONSIGLIO: 'battery_advice',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
@@ -1100,6 +1107,9 @@
     strumentiSviluppo: { enabled: false },
     // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
     editorCodice: { predefinito: false },
+    // #3495 — i fogli di calcolo e i CSV si aprono nel lettore di Filo; spento, un foglio va al suo programma e un CSV
+    // si vede come testo.
+    fogli: { inFilo: true },
     // #1450 — `righeSelezione`: su un testo selezionato il menu si apre accanto alla selezione se il lato libero sta
     // entro queste righe dal puntatore, se no al puntatore; 0 lo apre sempre al puntatore.
     menuNelloStrato: { righeSelezione: 2 },
@@ -1107,6 +1117,8 @@
     aiutoCommenti: { enabled: true },
     // #3063 — cosa legge Filo quando gli si chiedono tutti i commenti di una pagina: SN_CONST.COMMENTI_TUTTI.
     commentiTutti: { modo: 'riassunto' },
+    // #2407 — nell'app Batteria della home un modello propone la mossa che allunga la durata: spento, non parte niente.
+    batteriaSuggerimenti: true,
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
     // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le traduce da sole quando l'utente le apre.
     traduzionePagina: { nascoste: 'subito' },
@@ -1114,7 +1126,12 @@
     // riga della cronologia appunti. Spenta, l'immagine resta qui e il file prende data e ora.
     descriviImmagini: { enabled: true },
     // #3497 — disegnare un'immagine chiesta in chat. Spenta, la descrizione non parte e Filo dice dove si riaccende.
-    creaImmagini: { enabled: true },
+    // #3498 — uno sfondo creato è uno solo: con `quattroProposte` ne nascono 4 insieme, al quadruplo del costo.
+    creaImmagini: { enabled: true, quattroProposte: false },
+    // #3498 — il giro delle immagini di sfondo della home: forma e regole in src/shared/sfondoHome.js.
+    caroselloSfondo: { immagini: [], ogni: 'giorno' },
+    // #3489 — le proposte sopra una foto aperta: ognuna si spegne da sola, anche con «Non proporlo più».
+    foto: { proponiDati: true, proponiLimite: true, proponiRaddrizza: true, proponiBordi: true, proponiSchiarisci: true },
     // #2923 — sotto un rifiuto del modello, la riga che lo attribuisce al modello e il bottone per cercare o aprire da sé.
     rifiutoModello: { enabled: true },
     // #969 — i contatori giornalieri anonimi (decisione dell'owner D52: accesi di serie). Spenti, non si conta niente
@@ -1310,6 +1327,14 @@
   // 'filo'; 'spenta' è security.cronologiaAppunti a false.
   const APPUNTI_DA = Object.freeze({ TUTTI: 'tutti', FILO: 'filo', SPENTA: 'spenta' });
   const APPUNTI_DETTI = Object.freeze({ tutti: 'da Filo e dagli altri programmi', filo: 'solo da Filo', spenta: 'spenta' });
+  // #3489 — le proposte sotto una foto aperta (settings.foto): il nome che si legge e come le si chiama a parole.
+  const PROPOSTE_FOTO = Object.freeze({
+    proponiDati: { nome: 'Copri i dati personali', aiuto: 'cerca nomi, indirizzi e numeri nelle foto con delle scritte; per le foto che non sono catture fatte con Filo le legge un modello', nomi: ['copri i dati nelle foto', 'dati personali nelle foto', 'cerca i dati nelle foto'] },
+    proponiLimite: { nome: 'Riduci al limite del sito', aiuto: 'legge nella pagina il peso massimo e i formati ammessi', nomi: ['riduci le foto al limite', 'limite di peso delle foto'] },
+    proponiRaddrizza: { nome: 'Raddrizza', aiuto: 'quando la foto pende', nomi: ['raddrizza le foto'] },
+    proponiBordi: { nome: 'Taglia i bordi', aiuto: 'quando attorno c\'è una cornice di un colore solo', nomi: ['taglia i bordi delle foto'] },
+    proponiSchiarisci: { nome: 'Schiarisci', aiuto: 'quando la foto è scura', nomi: ['schiarisci le foto'] },
+  });
   function sceltaAppunti(s) {
     if (s && s.security && s.security.cronologiaAppunti === false) return APPUNTI_DA.SPENTA;
     return s && s.appuntiDa === APPUNTI_DA.FILO ? APPUNTI_DA.FILO : APPUNTI_DA.TUTTI;
@@ -1838,6 +1863,7 @@
     accesiPerDispositivo,
     APPUNTI_DA,
     APPUNTI_DETTI,
+    PROPOSTE_FOTO,
     sceltaAppunti,
     NOME_DISPOSITIVO_MAX,
     testoDaTradurre,

@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="filo-attesa.css" />
   <link rel="stylesheet" href="dashboard-bluetooth.css" />
   <link rel="stylesheet" href="dashboard-wifi.css" />
+  <link rel="stylesheet" href="dashboard-batteria.css" />
   <link rel="stylesheet" href="dashboard-volume.css" />
   <link rel="stylesheet" href="filo://style/voce.css" />
-  <link rel="stylesheet" href="filo://style/pannelloDestro.css" />
   <link rel="stylesheet" href="filo://style/fotoRitocco.css" />
   <script src="filo://shared/themeTokens.js"></script>
   <script src="filo://shared/aestheticRefiner.js"></script>
@@ -39,9 +39,18 @@
   <script src="filo://shared/i18n.js"></script>
   <script src="filo://shared/tasti.js"></script>
   <script src="filo://shared/pannelliApp.js"></script>
-  <script src="filo://shared/pannelloDestro.js"></script>
   <script src="filo://shared/fotoModifiche.js"></script>
+  <script src="filo://shared/fotoMetadati.js"></script>
+  <script src="filo://shared/fotoDisegno.js"></script>
+  <script src="filo://shared/fotoUscita.js"></script>
+  <script src="filo://shared/fotoMisure.js"></script>
+  <script src="filo://shared/fotoBox.js"></script>
+  <script src="filo://shared/fotoPiano.js"></script>
   <script src="filo://shared/fotoRitocco.js"></script>
+  <script src="filo://shared/fotoColonna.js"></script>
+  <script src="filo://shared/datiPersonali.js"></script>
+  <script src="filo://shared/fotoAgente.js"></script>
+  <script src="filo://shared/fotoProposte.js"></script>
   <script src="filo://shared/fotoVista.js"></script>
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/formeAppunti.js"></script>
@@ -61,6 +70,7 @@
   <script src="filo://shared/azioniMessaggio.js"></script>
   <script src="filo://shared/confirmUi.js"></script>
   <script src="filo://shared/nomiFile.js"></script>
+  <script src="filo://shared/foglioLettura.js"></script>
   <script src="filo://shared/azioniScaricamento.js"></script>
   <script src="filo://shared/rinominaUi.js"></script>
   <script src="filo://shared/autonomia.js"></script>
@@ -81,6 +91,7 @@
   <script src="filo://shared/filoCoda.js"></script>
   <script src="filo://shared/paroleBarra.js"></script>
   <script src="filo://shared/sistema.js"></script>
+  <script src="filo://shared/batteria.js"></script>
   <script src="filo://shared/carteHome.js"></script>
   <script src="filo://shared/doppioTocco.js"></script>
   <script src="filo://shared/campoTesto.js"></script>
@@ -123,6 +134,8 @@
       <div class="dash-bt" id="bluetoothApp" hidden></div>
       <!-- L'app Wi-Fi (#2400): aperta dalla voce della rete, prende la colonna come il Bluetooth (dashboard-wifi.js). -->
       <div class="dash-bt dash-wifi" id="wifiApp" hidden></div>
+      <!-- L'app Batteria (#2407): aperta dalla sua voce, prende la colonna come le altre (dashboard-batteria.js). -->
+      <div class="dash-bt dash-bat" id="batteriaApp" hidden></div>
       <!-- L'app Volume (#2406), allo stesso modo (dashboard-volume.js). -->
       <div class="dash-bt" id="volumeApp" hidden></div>
       <!-- La griglia delle app (#2781) in cima, le carte sotto. -->
@@ -172,6 +185,8 @@
   <script src="filo://shared/actionLevels.js"></script> <!-- dice al filo dell'attesa se un'azione legge o esce (#1374) -->
   <script src="filo://shared/gomitolo.js"></script>
   <script src="filo://shared/riflessione.js"></script>
+  <script src="filo://shared/sfondoHome.js"></script>
+  <script src="filo://shared/sfondoProposte.js"></script>
   <script src="filo-attesa.js"></script>
   <script src="filo-tasti-file.js"></script>
   <script src="dashboard-attivita-verbi.js"></script>
@@ -203,6 +218,7 @@
   <script src="dashboard-sistema.js"></script>
   <script src="dashboard-bluetooth.js"></script>
   <script src="dashboard-wifi.js"></script>
+  <script src="dashboard-batteria.js"></script>
   <script src="dashboard-volume.js"></script>
   <script src="dashboard-rispondi.js"></script>
   <script src="dashboard-tastiera.js"></script>

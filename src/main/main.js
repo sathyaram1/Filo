@@ -446,6 +446,8 @@ app.whenReady().then(async () => {
   // solo se la newtab è aperta.
   try { require('./services/alarmWatcher').start(); } catch (_) {}
   try { require('./services/correttoreSpinte').avvia(); } catch (_) {}
+  // #3498 — l'immagine di sfondo della home che cambia quando tocca, anche con la home chiusa.
+  try { require('./services/caroselloSfondo').avvia(); } catch (_) {}
 
   // Controlla le GitHub Releases e scarica in sottofondo; quando installare lo dice updater.js (no-op in dev/test).
   initAutoUpdater(impostazioniAvvio);

@@ -1,6 +1,7 @@
 package red.filo.app.aree.dati
 
 import red.filo.app.comune.archivio.RigaBuco
+import red.filo.app.comune.archivio.RigaCodice
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.contratti.ErroreModello
@@ -47,6 +48,10 @@ internal class Tabella(
 ) {
     val file = "$nome.jsonl"
     fun quante(numero: Long) = if (numero == 1L) "1 $una" else "${numero.scritto()} $tante"
+
+    /** [soloDove], con le colonne di quell'archivio: in uno di prima ciò che esclude una riga può non esserci ancora. */
+    fun escono(vere: List<ColonnaVera>) =
+        if (colonne.any { c -> vere.none { it.nome == c.nome } && Regex("\\b${c.nome}\\b") in soloDove }) "1" else soloDove
 }
 
 private const val ID = "numero della riga in questa tabella"
@@ -184,10 +189,34 @@ internal val TABELLE: List<Tabella> = listOf(
         // Uno ancora aperto è di questo telefono: su un altro sembrerebbe che anche lì Filo non veda le notifiche.
         soloDove = "a IS NOT NULL",
     ),
+    Tabella(
+        "codici_letti", "codice QR letto", "codici QR letti", "I codici QR letti. Le password delle reti non ci sono.", listOf("quando", "da"),
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("quando", "ora in cui è stato letto", Forma.DATA),
+            Colonna("giorno", "il giorno, dov'era il telefono"),
+            Colonna("da", "da dove: FOTOCAMERA, SCHERMATA, FOTO", ammessi = RigaCodice.Da.entries.map { it.name }),
+            Colonna("testo", "ciò che c'era scritto"),
+            Colonna("fatto", "cosa ne ha fatto il tocco: APERTO, PREPARATO, COPIATO, vuota se niente", ammessi = RigaCodice.Fatto.entries.map { it.name }, siCompleta = true),
+        ),
+    ),
+    Tabella(
+        "giorni_qr", "giorno di codici QR", "giorni di codici QR", "Quanto è stata accesa la fotocamera ogni giorno, e la riga del filo coi codici di quel giorno.",
+        listOf("giorno"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("giorno", "il giorno"),
+            Colonna("accensioni", "quante volte si è accesa la fotocamera"),
+            Colonna("conQr", "quante di quelle hanno trovato un codice"),
+            Colonna("millis", "per quanti millesimi di secondo è rimasta accesa"),
+            Colonna("evento", "l'id della sua riga in eventi", puntaA = EVENTI),
+        ),
+        momento = null,
+    ),
 )
 
 /** Le tabelle che non entrano nel file, ognuna col motivo. «Cancella tutto» le toglie comunque, col resto dell'archivio. */
 internal val FUORI_DAL_FILE = mapOf(
     "voci_di_ricerca" to "la riscrivono le sue fonti da ciò che c'è sul telefono: app, persone, impostazioni",
+    "testi_dei_file" to "le prime righe dei documenti di questo telefono: si rileggono da lì",
     "tempi_ascolto" to "misura quanto ci mette questo telefono: sommata a quella di un altro non direbbe niente",
 )

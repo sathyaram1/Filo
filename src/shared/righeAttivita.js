@@ -155,6 +155,15 @@
     // Il testo cercato dalla stessa regola di chi cerca (#2272.2); senza actionLevels (i Mazzi) la ricerca non c'è.
     IMMAGINI_WEB: (a) => aPezzi(['Cerco immagini: ', suo(global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.ricercaImmaginiDi(a) : '')]),
     GENERA_IMMAGINE: () => ({ text: 'Disegno un’immagine' }),
+    CERCA_FOTO: (a) => {
+      const f = (a._output && a._output.foto) || {};
+      return aPezzi(['Cerco fra le tue foto: ', suo(a.cosa), ...(f.guardate ? [` · guardate ${f.guardate}${f.resto ? ` di ${f.totale}` : ''}`] : [])]);
+    },
+    CAROSELLO: (a) => {
+      const c = (a._output && a._output.carosello) || {};
+      if (c.spento) return { text: 'Carosello dello sfondo fermato' };
+      return { text: c.quante ? `Carosello dello sfondo · ${c.quante} immagini, ogni ${global.SN_SFONDO_HOME ? global.SN_SFONDO_HOME.nomeOgni(c.ogni) : c.ogni}` : 'Carosello dello sfondo' };
+    },
     ESPANDI_FILO: (a) => {
       const o = a._output || {};
       return { text: o.righe ? `Rileggo il filo di quelle ore · ${o.righe} cose` : 'Rileggo il filo di quelle ore' };
@@ -495,6 +504,14 @@
     },
     BLUETOOTH: (a) => rigaRadio(a, 'Bluetooth'),
     WIFI: (a) => rigaRadio(a, 'Wi-Fi'),
+    BATTERIA: (a) => {
+      const o = a._output || {};
+      if (o.modalita && !o.letto) return { text: `${o.gia ? 'Già in modalità' : 'Modalità'} ${globalThis.SN_BATTERIA.nomeModalita(o.modalita).toLowerCase()}` };
+      if (o.luminosita != null && !o.letto) return { text: `Luminosità dello schermo${o.gia ? ' già' : ''} al ${o.luminosita}%` };
+      if (o.programma) return aPezzi([o.chiuso ? 'Chiuso · ' : o.sfondo ? 'Resta acceso in sottofondo · ' : 'Chiesto di chiudersi · ', suo(o.programma)]);
+      if (o.sospesa) return aPezzi(['Scheda sospesa · ', suo(o.scheda)]);
+      return { text: 'Letti durata e consumi' };
+    },
     BLOCCA_PC: () => ({ text: 'Computer bloccato' }),
     PROGRAMMA_PREDEFINITO: () => ({ text: 'Aperte le App predefinite di Windows' }),
     REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { text: 'Registrazione fermata' } : { text: 'Registrazione dello schermo avviata' }),
@@ -584,6 +601,7 @@
       const id = P ? P.risolvi('editor', a.elemento) : null;
       const nome = id ? P.nome('editor', id) : '';
       const testo = {
+        foto: 'Modifica della foto avviata',
         apri: 'Pannello degli strumenti aperto', chiudi: 'Pannello degli strumenti chiuso',
         blocca: 'Pannello degli strumenti tenuto aperto', sblocca: 'Pannello degli strumenti sbloccato',
         aggiungi: `Nel pannello degli strumenti · ${nome}`, togli: `Tolto dal pannello degli strumenti · ${nome}`,
@@ -660,7 +678,7 @@
     TOGLI_APPUNTI: 'Nessuna voce degli appunti da togliere', RIMETTI_APPUNTI: 'Nessuna voce nascosta degli appunti da rimettere',
     VAI_ALLA_CHAT: 'Conversazione non trovata nel filo',
     CORREGGI_MEMORIA: 'Niente da correggere',
-    CERCA_WEB: 'Ricerca non riuscita', IMMAGINI_WEB: 'Nessuna immagine trovata', GENERA_IMMAGINE: 'Immagine non creata', LEGGI_FILE: 'File non letto', RINOMINA_FILE: 'Nessun file rinominato',
+    CERCA_WEB: 'Ricerca non riuscita', IMMAGINI_WEB: 'Ricerca di immagini non riuscita', GENERA_IMMAGINE: 'Immagine non creata', CERCA_FOTO: 'Foto non trovata', CAROSELLO: 'Carosello non cambiato', LEGGI_FILE: 'File non letto', RINOMINA_FILE: 'Nessun file rinominato',
     ELIMINA_FILE: 'Niente cancellato', RIMETTI_FILE: 'Niente rimesso al suo posto',
     CERCA_CHAT: 'Conversazione non ritrovata', ESPANDI_FILO: 'Filo di quelle ore non riletto', LEGGI_ESITO: 'Seguito non più disponibile',
     LEGGI_DOCUMENTO: 'Documento non letto', LEGGI_TRASPARENZA: 'Documento non disponibile',
@@ -699,7 +717,7 @@
     CANCELLA_PAGINE: 'Pagine non cancellate', SVUOTA_CACHE: 'Cache non svuotata', ZOOM_PAGINA: 'Zoom non cambiato', TRADUCI_PAGINA: 'Traduzione non cambiata',
     EVENTO_CALENDARIO: 'Evento non proposto', ONBOARDING: 'Accoglienza non aggiornata',
     VOLUME: 'Volume non cambiato', BLUETOOTH: 'Bluetooth non cambiato', WIFI: 'Wi-Fi non cambiato',
-    ORDINA_DESKTOP: 'Icone del desktop non spostate', BLOCCA_PC: 'Computer non bloccato',
+    BATTERIA: 'Batteria: niente di cambiato', ORDINA_DESKTOP: 'Icone del desktop non spostate', BLOCCA_PC: 'Computer non bloccato',
     PROGRAMMA_PREDEFINITO: 'Scelta del programma non aperta',
     REGISTRA_SCHERMO: 'Registrazione non avviata',
     ESEGUI_COMANDO: 'Comando non eseguito', CANCELLA_MEMORIA: 'Memoria non cancellata',
@@ -983,7 +1001,7 @@
   // #874 — un comando del sistema fermato da un permesso che manca: il tasto apre il posto delle impostazioni.
   function permessoDaConcedere(a) {
     const o = a && a._output;
-    return ['VOLUME', 'BLUETOOTH', 'WIFI', 'VEDI_SCHERMO', 'ORDINA_DESKTOP'].some((t) => isType(a, t)) && a._executed === false
+    return ['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'VEDI_SCHERMO', 'ORDINA_DESKTOP'].some((t) => isType(a, t)) && a._executed === false
       && !!o && typeof o.apri === 'string' && !!o.apri;
   }
   // #845 — le pagine salvate che la risposta nomina.

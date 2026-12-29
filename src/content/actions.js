@@ -1755,8 +1755,16 @@
     } catch (_) { return false; }
   }
 
+  // I dati personali nel testo della pagina, letti nel momento dello scatto (#3489): il lettore delle foto propone di coprirli.
+  function datiInVista() {
+    try { return global.SN_DATI_PERSONALI && window.top === window ? global.SN_DATI_PERSONALI.inPagina(window) : []; } catch (_) { return []; }
+  }
+  const comeCattura = (dati, vista, pezzo = null) => ({ dati: global.SN_DATI_PERSONALI ? global.SN_DATI_PERSONALI.inFrazioni(dati, vista, pezzo) : [] });
+
   async function takeScreenshot() {
     try {
+      const dati = datiInVista();
+      const vista = { w: window.innerWidth, h: window.innerHeight };
       const cap = await captureVisibleTab();
       if (!cap?.dataUrl) {
         Popup.toastErrore('err_provider_failed');
@@ -1770,6 +1778,7 @@
         chrome.runtime.sendMessage({
           type: MSG.PUSH_CLIPBOARD_ENTRY,
           entry: { type: 'image', dataUrl: cap.dataUrl, description: desc || imagePlaceholderLabel(cap.dataUrl) },
+          cattura: comeCattura(dati, vista),
         }).catch(() => {});
       } catch (_) {}
       const a = document.createElement('a');
@@ -1792,6 +1801,7 @@
   // Risolve con { dataUrl, rect } — ritaglio PNG e rettangolo in pixel CSS — o null se
   // l'utente annulla. Gli errori escono come reject, non loggati.
   async function selectScreenRegion() {
+    const dati = datiInVista();
     const cap = await captureVisibleTab();
     if (!cap?.dataUrl) throw new Error('capture failed');
 
@@ -1882,7 +1892,7 @@
         canvas.toBlob((blob) => {
           if (!blob) { resolve(null); return; }
           const r = new FileReader();
-          r.onload = () => resolve({ dataUrl: r.result, blob, rect, vista, perModello: cap.perModello });
+          r.onload = () => resolve({ dataUrl: r.result, blob, rect, vista, dati, perModello: cap.perModello });
           r.onerror = () => resolve(null);
           r.readAsDataURL(blob);
         }, 'image/png');
@@ -1932,6 +1942,7 @@
         chrome.runtime.sendMessage({
           type: MSG.PUSH_CLIPBOARD_ENTRY,
           entry: { type: 'image', dataUrl, description: desc || imagePlaceholderLabel(dataUrl) },
+          cattura: comeCattura(region.dati, region.vista, region.rect),
         }).catch(() => {});
       } catch (_) {}
       const a = document.createElement('a');

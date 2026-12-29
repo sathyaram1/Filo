@@ -33,6 +33,10 @@
   const RIPETI = { anyOf: [LISTA(), S()] };
   const CHIAVI_FREQUENTI = ['tema', 'dimensione_testo', 'colore_tab', 'blocco_pubblicita', 'gestione_cookie', 'modalita_terminale', 'guarda_schermo', 'stile_agente'];
 
+  const SFONDO = () => S({ enum: ['metti', 'alternative', 'carosello'] });
+  const OGNI_GIRO = (modulo('SN_SFONDO_HOME', './sfondoHome.js') || { OGNI: [] }).OGNI.map((o) => o.id);
+  const OGNI = () => S({ enum: OGNI_GIRO });
+
   // Ogni azione: lo strumento e il nome con cui il modello la chiama, una riga d'uso, i parametri (tipi soli) e i
   // campi obbligatori. `risultato`: l'esito torna al modello per intero, non come riga di conferma.
   const TOOLS = {
@@ -75,8 +79,14 @@
     },
     IMPOSTA_ESTETICA: {
       via: ['impostazioni', 'aspetto'],
-      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato.',
+      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato, o id di un\'immagine mostrata (i3); a parole, subito: web(immagini), web(disegna) o file(foto) con sfondo.',
       properties: { token: S(), valore: S() }, required: ['token', 'valore'],
+    },
+    // #3498 — il giro di immagini sullo sfondo: gli id sono quelli che danno web(immagini), web(disegna) e file(foto).
+    CAROSELLO: {
+      via: ['impostazioni', 'carosello'], risultato: true,
+      description: 'lo sfondo della home gira fra più immagini: id già trovati o una cartella.',
+      properties: { immagini: LISTA(), cartella: S(), aggiungi: B(), ogni: OGNI(), spegni: B() }, required: [],
     },
     PULSANTE_PREFERENZE: {
       via: ['impostazioni', 'pulsante'],
@@ -305,9 +315,9 @@
         const P = global.SN_PANNELLI_APP;
         const cat = P ? P.catalogo('editor') : null;
         const ids = cat ? cat.elementi.map((e) => e.id).join(', ') : '';
-        return 'il pannello a destra dell\'Editor: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento' + (ids ? ` (${ids})` : '') + '.';
+        return 'il pannello a destra dell\'Editor: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento' + (ids ? ` (${ids})` : '') + '. operazione foto: modifica la foto aperta, o l\'ultima della chat, con la richiesta dell\'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).';
       },
-      properties: { operazione: S(), elemento: S() }, required: ['operazione'],
+      properties: { operazione: S(), elemento: S(), richiesta: S() }, required: ['operazione'],
     },
 
     // ── promemoria ──
@@ -356,6 +366,12 @@
       via: ['file', 'cerca'], risultato: true,
       description: 'cerca i documenti dell\'utente per contenuto: cosa con le parole che il documento contiene; cartella solo se detta.',
       properties: { cosa: S(), cartella: S() }, required: ['cosa'],
+    },
+    // #3498 — quante guardarne, e se chiedere prima, lo decide il codice: al modello resta cosa cercare e dove.
+    CERCA_FOTO: {
+      via: ['file', 'foto'], risultato: true,
+      description: 'fra le foto dell\'utente, se la cosa è sua (il suo gatto). parole: nomi probabili di file o cartella, anche in inglese; dal, al: AAAA-MM-GG; da: il seguito. L\'OK lo chiede Filo.',
+      properties: { cosa: S(), parole: LISTA(), cartella: S(), dal: S(), al: S(), da: I(), sfondo: SFONDO(), ogni: OGNI() }, required: ['cosa'],
     },
     LEGGI_DOCUMENTO: {
       via: ['file', 'leggi'], risultato: true,
@@ -426,6 +442,11 @@
       description: 'abbinati; cerca e abbina i nuovi; accensione: collega|chiedi|niente|predefinita.',
       properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), accensione: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
     },
+    BATTERIA: {
+      via: ['computer', 'batteria'],
+      description: 'senza argomenti: quanto dura, cosa consuma, salute. modalita: risparmio|bilanciata|prestazioni; luminosita: 0-100, più, meno; chiudi: un programma; sospendi: una scheda.',
+      properties: { modalita: S(), luminosita: S(), chiudi: S(), sospendi: S() }, required: [],
+    },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
       description: 'mette in ordine le icone del desktop (ordine nome|tipo|data|dimensione, verso righe|colonne).',
@@ -456,13 +477,13 @@
     // #2272 — come metterle nella risposta lo dice l'esito: qui solo quando servono.
     IMMAGINI_WEB: {
       via: ['web', 'immagini'], risultato: true,
-      description: 'foto da mettere nella risposta, se l\'utente vuole vedere qualcosa o una foto spiega meglio.',
-      properties: { query: S() }, required: ['query'],
+      description: 'foto di cose che esistono, da mettere nella risposta se l\'utente vuole vedere qualcosa o una foto spiega meglio. Per lo sfondo della home (query in inglese) sfondo: metti la prima, alternative da scegliere, carosello (ogni quanto cambia).',
+      properties: { query: S(), sfondo: SFONDO(), ogni: OGNI() }, required: ['query'],
     },
     GENERA_IMMAGINE: {
       via: ['web', 'disegna'], risultato: true,
-      description: 'un\'immagine nuova, solo se l\'utente chiede di crearla: descrizione con le sue parole, nella sua lingua; proporzioni (16:9, 3:4) se servono.',
-      properties: { descrizione: S(), proporzioni: S() }, required: ['descrizione'],
+      description: 'un\'immagine nuova, se l\'utente chiede di crearla o vuole vedere una cosa che non può esistere: descrizione con le sue parole, nella sua lingua; proporzioni (16:9, 3:4) se servono. quante: solo se ne chiede più d\'una.',
+      properties: { descrizione: S(), proporzioni: S(), sfondo: SFONDO(), ogni: OGNI(), quante: I() }, required: ['descrizione'],
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
@@ -504,7 +525,7 @@
     },
     CANCELLA_MEMORIA: {
       via: ['memoria', 'cancella_tutto'],
-      description: 'cancella tutta la memoria.',
+      description: 'cancella tutta la memoria, diario compreso.',
       properties: {}, required: [],
     },
 

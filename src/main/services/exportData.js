@@ -607,6 +607,7 @@ const REGOLE_IMPORT = {
   // Il riflesso della partita che il gioco tiene da sé, e che non viaggia nel backup.
   SCACCHISSIMI_PARTITA: 'stato',
   FILO_BARRA_SITI: 'contenuto',
+  SFONDO_CAROSELLO: 'stato',
   FILO_SESSION: 'stato',
   FILO_WELCOMED: 'stato',
   FILO_ONBOARDING: 'stato',

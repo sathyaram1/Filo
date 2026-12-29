@@ -6,6 +6,11 @@
 
   const { parsePrefBool, parseItalianNumber, cifre, dentro } = global.SN_PREFERENZE_COMUNI;
 
+  function proposteFoto() {
+    if (!global.SN_CONST && typeof require === 'function') require('./constants.js');
+    return global.SN_CONST.PROPOSTE_FOTO;
+  }
+
   const VOCI_AIUTO = [
     {
       scrive: ['featureFlags.help'],
@@ -254,6 +259,31 @@
       },
     },
     {
+      scrive: ['creaImmagini.quattroProposte'],
+      aiuto: 'true | false (uno sfondo della home da creare arriva in quattro proposte invece di una: costa quattro volte tanto)',
+      costo: 1,
+      keys: ['quattro_proposte_sfondo', 'quattro proposte sfondo', 'quattro proposte', '4 proposte', 'crea subito 4 proposte', 'proposte di sfondo',
+        'creaimmagini.quattroproposte'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { creaImmagini: { quattroProposte: b } }, label: `Quattro proposte per uno sfondo creato → ${b ? 'attive' : 'spente'}` };
+      },
+    },
+    {
+      scrive: ['caroselloSfondo.ogni'],
+      aiuto: '30m | 1h | 6h | giorno | settimana (ogni quanto cambia lo sfondo della home quando gira fra più immagini)',
+      costo: 1,
+      keys: ['carosello_sfondo_ogni', 'ogni quanto cambia lo sfondo', 'intervallo del carosello', 'intervallo carosello', 'carosellosfondo.ogni'],
+      build(v) {
+        if (!global.SN_SFONDO_HOME && typeof require === 'function') require('./sfondoHome.js');
+        const S = global.SN_SFONDO_HOME;
+        const id = S ? S.ogniValido(v) : '';
+        if (!id) return null;
+        return { partial: { caroselloSfondo: { ogni: id } }, label: `Lo sfondo del carosello cambia ogni ${S.nomeOgni(id)}` };
+      },
+    },
+    {
       scrive: ['rifiutoModello.enabled'],
       aiuto: 'true | false (quando il modello della chat rifiuta una cosa per un limite suo, sotto la risposta compaiono la riga che dice che il limite è del modello e non di Filo e il bottone per cercare su Google le parole dell\'utente o aprire l\'indirizzo che ha scritto)',
       costo: 1,
@@ -265,6 +295,18 @@
         return { partial: { rifiutoModello: { enabled: b } }, label: `Bottone sotto i rifiuti del modello → ${b ? 'attivo' : 'spento'}` };
       },
     },
+    // #3489 — ogni proposta sotto una foto aperta si spegne e si riaccende da sola.
+    ...Object.entries(proposteFoto()).map(([chiave, { nome, aiuto, nomi }]) => ({
+      scrive: [`foto.${chiave}`],
+      aiuto: `true | false (sotto una foto aperta Filo propone «${nome}»: ${aiuto})`,
+      costo: 1,
+      keys: [`foto.${chiave.toLowerCase()}`, `proposta ${nome.toLowerCase()}`, ...nomi],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { foto: { [chiave]: b } }, label: `Proposta «${nome}» sulle foto → ${b ? 'attiva' : 'spenta'}` };
+      },
+    })),
     {
       scrive: ['security.riquadriRotti.modello'],
       aiuto: 'true | false (un contenuto incorporato di un altro sito rimasto vuoto, che Filo non riconosce da solo, va in foto a un modello per capire se sono i cookie rifiutati; spento, nessuna foto parte e quel riquadro si riattiva col tasto destro)',

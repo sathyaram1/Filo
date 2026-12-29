@@ -20,7 +20,7 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 - Un **lavoro non fidato** che tocca una parte delicata (L5) si ferma e aspetta il sì dell'owner.
 - Un **lavoro fidato** a catena pulita non si ferma per L5, che resta registrato: la regola è nel server, in `routine/regolaDelServer.js` (#3314).
 - Le **automazioni di GitHub** (`.github/`) del server vogliono il sì dell'owner anche su un lavoro fidato. Quelle dell'app lo vogliono se il lavoro non è fidato.
-- Il manutentore pulito salta un controllo di sicurezza bocciato su alcuni lavori fidati, mai su automazioni del server, chiavi, permessi e proprie guardie (server, `routine/manutentoreApprova.js`).
+- Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, chiunque l'abbia aperto: per sole regole prosegue, per un rilievo torna in correzione due volte, alla terza chiede all'owner. Un sospetto di attacco su un lavoro che non ha chiesto l'owner aspetta lui alla prima bocciatura (quali: `FEEDBACK-STATES.md`, #3978).
 
 **1.6 Nascita.** Un feedback fidato salta i giudici, uno non fidato no. Se arriva da un processo dell'owner ma non è fidato, aspetta il sì in Ricevuti. Un lavoro server parte solo se è fidato.
 
@@ -32,18 +32,33 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 **2.1 Sezioni.** Sono in `src/shared/manageReview.js`.
 
-**2.2 Ricevuti e Domande.** In Ricevuti l'owner giudica la sicurezza sul testo originale, in Domande fa scelte di prodotto. Un feedback fermo per sicurezza non si sblocca da una domanda: il suo testo può averlo scritto chi attacca.
+**2.2 Ricevuti e Domande.** In Ricevuti l'owner giudica la sicurezza sul testo originale, in Domande fa scelte di prodotto. Un feedback fermo per sicurezza non si sblocca da una domanda: il suo testo può averlo scritto chi attacca. Fa eccezione un lavoro fidato a catena pulita, che per la sicurezza decide la regola del server (server, `regolaDelServer.js`): la risposta vale, un lavoro bocciato torna in correzione e uno fermo alla fusione ripassa dalla verifica.
 
 ## 3. Domande
 
-**3.1 Forma.** Campi, limiti e azioni sono in `src/shared/domande.js`. Una domanda **blocca** se andare avanti farebbe un danno che dopo non si rimedia, o se manca un fatto che sa solo l'owner. Nel dubbio blocca. Altrimenti si prosegue con l'opzione consigliata. Un **«da fare»** è un passo che può compiere solo l'owner. Il testo dei tasti lo genera il codice dall'azione, mai chi chiede: un'etichetta falsa farebbe approvare altro. In una scelta visiva ogni opzione porta una `bozza`, la schermata di come verrebbe: lo strumento la carica cifrata e il server accetta solo il link di un caricamento di Filo. Una riscrittura dello smistamento che le perde tutte si rifiuta.
+**3.1 Forma.** Campi, limiti e azioni sono in `src/shared/domande.js`. Una domanda **blocca** se andare avanti farebbe un danno che dopo non si rimedia, o se manca un fatto che sa solo l'owner. Nel dubbio blocca. Altrimenti si prosegue con l'opzione consigliata. Un **«da fare»** è un passo che può compiere solo l'owner (quali, in fondo all'elenco chiuso). Il testo dei tasti lo genera il codice dall'azione, mai chi chiede: un'etichetta falsa farebbe approvare altro. In una scelta visiva ogni opzione porta una `bozza`, la schermata di come verrebbe: lo strumento la carica cifrata e il server accetta solo il link di un caricamento di Filo. Una riscrittura dello smistamento che le perde tutte si rifiuta.
+
+**L'elenco chiuso** (#3412, decisione dell'owner del 18/12/2026). Sta solo qui: ruoli e CLAUDE.md rimandano a questa voce, non la copiano. All'owner arriva solo una domanda che tocca:
+
+- soldi (una spesa sua: un abbonamento, un servizio a pagamento, i crediti degli utenti);
+- dati degli utenti e privacy;
+- sicurezza, segreti e permessi, compresa una libreria di altri da aggiungere (D-468);
+- terzi e account: siti, servizi esterni, licenze, credenziali;
+- un modello o un fornitore fuori dalla politica sui modelli: un modello stretto non elencato, un fornitore nuovo;
+- la direzione del prodotto: cosa fare o non fare, non come farlo;
+- un fatto che sa solo l'owner.
+
+«Tocca» ha il criterio di «blocca»: scegliere male lascia un danno che un altro giro non rimedia. Un riquadro che mostra dei prezzi non tocca i soldi. Una domanda che mescola le due cose tocca l'elenco: meno chiamate al modello, ma un testo cancellato che il modello vede ancora (D-427), resta dell'owner. Nel dubbio su sicurezza, soldi e dati decide l'owner, e lo stesso in ogni dubbio su una domanda non fidata; negli altri dubbi decide l'agente.
+
+Tutto il resto lo decide l'agente col consiglio, senza chiedere: l'interfaccia; la sola ottimizzazione, un compromesso fra risorse tecniche in cui ogni opzione dà lo stesso risultato all'utente (memoria contro tempo, durata delle prove, spazio su disco, banda, numero di chiamate, quota degli agenti; D-339); le scelte tecniche; un modello dentro la politica; il processo. Chi lavora scrive la scelta in una riga nel report; una domanda nata lo stesso la chiude lo smistamento (§ 3.5).
+
+Un «da fare» arriva all'owner solo se chiede le sue mani: un segreto, un'impostazione di GitHub o di Firebase, una prova dal suo PC, un gesto di fiducia o di approvazione. Un passo che può fare un agente o una sessione locale, come impostare un modello predefinito, è un lavoro: lo smistamento lo passa a un feedback.
 
 **3.2 Note per agenti.** Stanno chiuse in fondo alla domanda. Se non sono fidate, sporcano chi le riceve.
 
 **3.4 Risposta.** Una scelta applica la sua azione. Le sole parole non applicano niente: nasce il compito «Gestisci la risposta». Se il feedback non è fermo, la decisione si accoda e lo stato non cambia. Una risposta diversa dalla provvisoria su un lavoro già fuso continua in un figlio, e il fuso resta chiuso.
 
-**3.5 Prima dell'owner.** Ogni domanda passa dallo smistamento (`routines/roles/smistamento.md`), che ferma guasti, doppioni, cose già decise e cose del manutentore. Prima di aprire il feedback di un guasto, se la chiave non ne trova uno, il server elenca quelli aperti da Filo nelle ultime 24 ore: lo smistamento ne sceglie uno o li dichiara guardati, e due smistamenti insieme si vedono (#3737). All'owner restano dati, sicurezza, gusto, prodotto e spesa. Se non riesce, la domanda esce com'è. «Gestisci la risposta» non esegue mai azioni di consenso.
-
+**3.5 Prima dell'owner.** Ogni domanda passa dallo smistamento (`routines/roles/smistamento.md`), che ferma guasti, doppioni, cose già decise, cose fuori dall'elenco chiuso e cose del manutentore. Prima di aprire il feedback di un guasto, se la chiave non ne trova uno, il server elenca quelli aperti da Filo nelle ultime 24 ore: lo smistamento ne sceglie uno o li dichiara guardati, e due smistamenti insieme si vedono (#3737). All'owner resta l'elenco chiuso (§ 3.1). Se non riesce, la domanda esce com'è. Fuori dall'elenco risponde il consiglio di chi chiedeva, senza un principio: è una risposta automatica che l'owner può riaprire, e il recap del manutentore conta quante sono e quante ne riapre, il dato che dice se l'elenco è giusto. Che una domanda tocchi l'elenco lo giudica il compito, non il server: per questo può scegliere solo il consiglio, mai una mail o un gesto dell'owner. «Gestisci la risposta» non esegue mai azioni di consenso.
 **3.6 Registro.** Una risposta può lasciare un principio, e prima di chiedere si guarda lì. Un principio non fidato non arriva a un biglietto pulito; uno contestato non si riusa; nessuno chiude un «da fare». Una risposta scritta da una sessione locale vale come dell'owner; su un lavoro server lui la conferma.
 
 La revisione può assorbire in una domanda quelle che sono casi dello stesso problema, mai una che ferma un lavoro: solo la sua risposta lo riprende. Il ripensamento che le chiude tutte sta in `proposta`, e la fiducia della domanda scende a quella di chi l'ha scritto. Un'opzione, o il consiglio, decide solo il primo caso: per questo una domanda con `proposta` resta fuori dal consiglio in blocco, e le parole dell'owner passano sempre da «Gestisci la risposta».

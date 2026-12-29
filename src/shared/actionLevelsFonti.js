@@ -45,6 +45,7 @@
           case 'volume': return { ...NOMI_VOLUME };
           case 'pagine': return fonteDiPagine([{}], 'visitate', MOTIVI_VISITATE);
           case 'etichette': return { ...PAGINA_AGITA };
+          case 'batteria': return { ...NOMI_BATTERIA };
           case 'timer': return ignota('timer.scattato');
           default: return ignota(ev.tipo);
         }
@@ -82,8 +83,9 @@
   function nomiDiSistema(a, out, cosa) {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     if (!global.SN_SISTEMA.nomiLetti(out).length && !(a && a._nomeTrovato === true)) return null;
-    return { ...{ wifi: NOMI_WIFI, bluetooth: NOMI_BLUETOOTH, volume: NOMI_VOLUME }[cosa] };
+    return { ...{ wifi: NOMI_WIFI, bluetooth: NOMI_BLUETOOTH, volume: NOMI_VOLUME, batteria: NOMI_BATTERIA }[cosa] };
   }
+  const NOMI_BATTERIA = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:batteria', motivo: 'ho letto i nomi dei programmi aperti e delle schede, che non hai scritto tu' });
   const NOMI_VOLUME = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:volume', motivo: 'ho letto i nomi di chi suona, scritti dai siti e dai programmi' });
   const NOMI_WIFI = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:wifi', motivo: 'ho letto i nomi delle reti Wi-Fi, che non hai scritto tu' });
   const NOMI_BLUETOOTH = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:bluetooth', motivo: 'ho letto i nomi dei dispositivi Bluetooth, che non hai scritto tu' });

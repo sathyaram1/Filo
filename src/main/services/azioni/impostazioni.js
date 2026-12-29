@@ -218,10 +218,22 @@ async function azioneImpostaPreferenza(action, { sender }) {
   return { executed: true, kept: true, output: { etichetta: built.label, ...fatto, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
 }
 
+// Un'immagine che Filo ha mostrato in una risposta (#3498), per id: la copia la conosce il main.
+async function sfondoGiaMostrato(id) {
+  const Immagini = require('../immaginiDelleRisposte');
+  const vista = Immagini.giaViste().get(id);
+  if (!vista) return { executed: false, kept: false, output: { error: 'quell\'immagine non ce l\'ho più in mano: un clic sulla sua miniatura la mette, o la cerco di nuovo' } };
+  const piena = await Immagini.perSfondo(vista);
+  const r = await require('../sfondoHome').metti(piena.src, piena);
+  return r.ok ? { executed: true, kept: true } : { executed: false, kept: false, output: { error: r.frase } };
+}
+
 // L'immagine di sfondo della home (#2649): il modello dice quale immagine dell'utente in questa conversazione (1 la
-// prima), i byte li prende il main dalla conversazione, mai dal modello.
+// prima) o l'id di una già mostrata; i byte li prende il main dalla conversazione, mai dal modello.
 async function impostaSfondoDallaChat(valore, chatId) {
   const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
+  const id = String(valore ?? '').trim().toLowerCase();
+  if (globalThis.SN_ACTION_LEVELS.eIdImmagine(id)) return sfondoGiaMostrato(id);
   const quale = { allegati: [String(valore ?? '').trim()] };
   if (!AS.richiesti(quale).immagini.length) {
     return { executed: false, kept: false, output: { error: 'il valore è il numero di un\'immagine che l\'utente ha allegato in questa conversazione (1 la prima). Se non ne ha allegate, la incolla o la trascina nel campo della chat, oppure la sceglie nelle Preferenze, alla voce «Sfondo della home»' } };
@@ -389,6 +401,13 @@ async function azionePannelloApp(action, { sender }) {
   const davanti = lista.find((t) => t.id === tabs?.activeId) || null;
   const scheda = [daChi, davanti].find((t) => t && t.pannelloApp) || null;
   const app = scheda ? scheda.pannelloApp.app : (P && P.catalogo(String(action.app || '')) ? String(action.app) : 'editor');
+  if (op === 'foto') {
+    const richiesta = String(action.richiesta ?? '').trim();
+    if (!richiesta || !tabs?.barra?.destro) return { executed: false, kept: false, output: { error: 'manca la richiesta' } };
+    const esito = await require('../fotoParole').chiedi({ tabs, daChi, davanti, richiesta });
+    if (esito === 'si') return { executed: true, kept: false, output: { foto: 'al lavoro' } };
+    return { executed: false, kept: false, output: { foto: esito === 'quale' ? 'nel documento ce n\'è più d\'una: l\'utente deve cliccare quella da modificare' : 'nessuna foto aperta: l\'utente deve aprirne una' } };
+  }
   if (op === 'aggiungi' || op === 'togli') {
     const id = P ? P.risolvi(app, action.elemento ?? action.id) : null;
     if (!id) return { executed: false, kept: false, output: { elemento: 'sconosciuto', disponibili: P ? P.catalogo(app).elementi.map((e) => e.nome) : [] } };

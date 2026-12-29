@@ -16,6 +16,7 @@ import {
   PER_SISTEMA, aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
 } from './lib/android-deposito.mjs';
 import { provaRiavvio } from './lib/android-riavvio.mjs';
+import { TRACCE, tracceDelleMani } from './lib/android-senza-mani.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROGETTO = join(ROOT, CARTELLA);
@@ -352,12 +353,41 @@ async function conImmagini(qui, versioni, compiti) {
   console.log(`✓ ${png.length} ${png.length === 1 ? 'immagine' : 'immagini'} da guardare in ${dir}`);
 }
 
+/** Le tracce, nell'app appena costruita, del modulo che usa le altre app. `dove`: la sua cartella sotto app/build. */
+async function tracceNellApp({ jar }, dove = '') {
+  const temp = mkdtempSync(join(PROGETTO, 'app', 'build', 'mani-'));
+  try {
+    const apk = join(PROGETTO, 'app', 'build', dove, 'outputs', 'apk', 'debug', 'app-debug.apk');
+    const r = await lancia(jar, ['xf', apk], { cwd: temp });
+    if (!r.ok) throw new Fermo(`Non riesco ad aprire ${apk}: ${coda(r.uscita, 30)}`);
+    return tracceDelleMani(temp);
+  } finally {
+    rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
+/** L'app costruita senza il modulo che usa le altre app non ne ha traccia. Quella che ce l'ha dice se la ricerca sa trovarlo. */
+function senzaMani({ con, senza }) {
+  const nonViste = TRACCE.filter((t) => !con.some((v) => v.startsWith(`${t} in `)));
+  if (nonViste.length) throw new Fermo(`Nell'app intera non trovo ${nonViste.join(', ')}: la ricerca delle tracce non vale più (scripts/lib/android-senza-mani.mjs).`);
+  if (senza.length) throw new Fermo(`L'app costruita con -PfiloSenzaMani tiene tracce del modulo che usa le altre app:\n${senza.join('\n')}`);
+  console.log('✓ Senza il modulo che usa le altre app non ne resta traccia');
+}
+
 const COMANDI = {
   prepara,
   // --rerun: un verde preso dalla cache non è una prova eseguita adesso. La prova sul telefono si compila anche lei: dove
   // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra. Le prove per
   // ultime: le opzioni in coda, come --tests, valgono per loro.
-  test: (qui, versioni, args) => conImmagini(qui, versioni, ['--continue', 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]),
+  async test(qui, versioni, args) {
+    // Chi sceglie quali prove correre non aspetta le due costruzioni da confrontare.
+    const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'mani'));
+    if (confronta) await offline(qui, versioni, ['-PfiloSenzaMani', ':app:assembleDebug']);
+    // Letta subito: la costruzione che segue svuota questa cartella.
+    const senza = confronta ? await tracceNellApp(qui, 'senza-mani') : [];
+    await conImmagini(qui, versioni, ['--continue', ...(confronta ? [':app:assembleDebug'] : []), 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]);
+    if (confronta) senzaMani({ con: await tracceNellApp(qui), senza });
+  },
   immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
   async costruisci(qui, versioni, args) {
     await offline(qui, versioni, ['assembleDebug', ...args]);

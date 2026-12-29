@@ -29,6 +29,8 @@
   /* L'immagine di sfondo (#2649), token home.sfondo e home.sfondo.opacita: senza immagine resta la carta. */
   --dash-sfondo: none;
   --dash-sfondo-opacita: 0.6;
+  /* Da un'immagine all'altra (#3498), token home.sfondo.dissolvenza. */
+  --dash-sfondo-dissolvenza: 1200ms;
 }
 
 [data-sn-theme="dark"] {
@@ -57,12 +59,16 @@ html, body {
   overflow-x: hidden;
 }
 /* La carta resta sopra l'immagine, velata quanto basta perché il testo si legga; ferma mentre la home scorre. */
-html {
-  background:
-    linear-gradient(var(--dash-sfondo-velo), var(--dash-sfondo-velo)) fixed,
-    var(--dash-sfondo) center / cover no-repeat fixed,
-    var(--dash-paper);
-  --dash-sfondo-velo: color-mix(in srgb, var(--dash-paper) calc((1 - var(--dash-sfondo-opacita)) * 100%), transparent);
+/* Uno strato suo e non lo sfondo di html: un'immagine sola in lista si dissolve nell'altra, con un gradiente accanto no. */
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--dash-sfondo) center / cover no-repeat;
+  opacity: var(--dash-sfondo-opacita);
+  transition: background-image calc(var(--dash-sfondo-dissolvenza) * var(--sn-motion, 1)) ease;
+  pointer-events: none;
 }
 body { background: transparent; }
 /* Le soglie delle colonne si misurano qui e non sulla finestra: col testo ingrandito (`zoom`) la home dispone come in
@@ -1902,16 +1908,9 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .dash-bubble-rif .dash-file-chip:focus-visible { background: rgba(var(--sn-accent-rgb), 0.3); }
 .dash-bubble-rif .dash-rif-anteprima { left: auto; right: 0; }
 
-.dash-lightbox {
-  position: fixed; inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-  display: none; align-items: center; justify-content: center;
-  cursor: zoom-out; z-index: 1000;
-}
-.dash-lightbox.open { display: flex; }
-/* Con gli strumenti della foto bloccati aperti (#2347) la foto si fa da parte: nessun pezzo resta sotto il pannello. */
-.dash-lightbox { padding-right: var(--pd-spinta, 0px); box-sizing: border-box; }
-.dash-lightbox img { max-width: calc(95vw - var(--pd-spinta, 0px)); max-height: 95vh; border-radius: 8px; }
+/* La foto ingrandita: il resto lo disegna il lettore (fotoRitocco.css). */
+.dash-lightbox { position: fixed; inset: 0; display: none; z-index: 1000; }
+.dash-lightbox.open { display: block; }
 
 /* Le scelte a livelli nell'intervista, autonomia (#1188) e privacy (#1589): i livelli come pillole con le tacche di
    una carica; sotto, la frase del livello su cui si passa (o di quello scelto). */

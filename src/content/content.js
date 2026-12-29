@@ -334,8 +334,8 @@
       // Il campo dentro un componente chiuso lo vede solo la regola intera (src/shared/campoTesto.js).
       if (self.SN_CAMPO_TESTO && self.SN_CAMPO_TESTO.scriveQui(document) === true) return;
       // Una pagina di Filo in cui l'utente ha dato Ctrl+Z a un suo comando (un
-      // modulo dell'Editor) se lo tiene: vince la scelta esplicita (#545).
-      if (PAGINA_DI_FILO && document.documentElement.dataset.filoCtrlZ === 'pagina') return;
+      // modulo dell'Editor) se lo tiene: vince la scelta esplicita (#545). Lo stesso con una foto in mano (#3489).
+      if (PAGINA_DI_FILO && (document.documentElement.dataset.filoCtrlZ === 'pagina' || document.documentElement.dataset.filoFoto)) return;
       e.preventDefault();
       e.stopPropagation();
       // `daAnnulla`: subito dopo un'azione di Filo è anche il suo annullo, per i contatori (#1461).
@@ -506,10 +506,7 @@
       const tag = t.tagName.toUpperCase();
       if (tag === 'TEXTAREA') return t;
       if (tag === 'INPUT') return TIPI_DI_TESTO.test(String(t.type || 'text').toLowerCase()) ? t : null;
-      if (!t.isContentEditable) return null;
-      // Col documento tutto modificabile (designMode) il testo dell'utente è il corpo: sopra stanno gli strati di Filo.
-      while (t.parentElement && t.parentElement.isContentEditable && t !== t.ownerDocument.body) t = t.parentElement;
-      return t;
+      return globalThis.SN_CAMPO_TESTO.radiceModificabile(t);
     }
     // Una ricerca non è una bozza: si riscrive in un attimo, e quella dal vivo ha già
     // dato i risultati senza un invio da riconoscere. Senza la regola, nel dubbio è un messaggio.
@@ -549,11 +546,7 @@
       if (area.isContentEditable) return area.textContent || '';
       return area.innerText || area.textContent || '';
     }
-    // Gli editor ricchi lasciano spazi a larghezza zero anche quando sono vuoti.
-    const pulito = (s) => String(s).replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g, '');
-    // Solo lettere e cifre minuscole, come il main riduce il testo delle richieste: il sito pu\u00F2
-    // averlo mandato in Markdown, in HTML o con le maiuscole sue.
-    const essenziale = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+    const { compatto: pulito, essenziale, porta } = globalThis.SN_TESTO_SCRITTO;
     // Casella a pi\u00F9 righe \u2192 il suo testo all'ultima richiesta riuscita che lo portava al sito.
     const ricevuti = new WeakMap();
     // Campo di una riga \u2192 il suo testo dopo l'ultima scrittura dell'utente: se la pagina lo cambia
@@ -646,12 +639,6 @@
     }
     // Ricevuto = una richiesta riuscita ne porta ogni riga. Una casella a più righe protegge finché il
     // testo è lì (un'anteprima lo porta come un salvataggio); tolta dalla pagina, non lascia un orfano.
-    function porta(inviato, t, righe) {
-      const tutto = essenziale(t);
-      if (tutto && inviato.includes(tutto)) return true;
-      const r = righe.map(essenziale).filter(Boolean);
-      return r.length > 0 && r.every((x) => inviato.includes(x));
-    }
     // Un campo di una riga ancora pieno protegge come una casella anche dopo una richiesta riuscita: il sito l'ha
     // ricevuto, non per forza tenuto (#824.1, scelta B dell'owner). Restano fuori l'accesso e la ricerca chiesta a mano.
     function partito(inviato, lettura) {
@@ -2544,9 +2531,7 @@
       if (!isEditable(campo) || Extract.campoSegreto?.(campo)) return null;
       const tipo = String(campo.getAttribute('type') || '').toLowerCase();
       if (campo.tagName === 'INPUT' && !['', 'text', 'search'].includes(tipo)) return null;
-    } else {
-      for (let el = target.nodeType === 1 ? target : target.parentElement; el && el.isContentEditable; el = el.parentElement) campo = el;
-    }
+    } else campo = globalThis.SN_CAMPO_TESTO.radiceModificabile(target);
     if (campo) campo = self.SN_CAMPO_VALUTATO.da(campo);
     // Il testo vero si legge al clic: qui basta sapere che non è vuoto, senza misurare ogni riga del campo.
     return campo && String(campo.value ?? campo.textContent ?? '').trim() ? campo : null;
@@ -2630,14 +2615,29 @@
   // la stessa cosa. Un'immagine senza un indirizzo del web (creata da Filo, #2272) non ha indirizzo da copiare o cercare.
   function azioniDellImmagine(imgEl) {
     const fuori = Actions.indirizzoDellImmagine(imgEl);
+    const intera = (fa) => () => fotoFinita(imgEl, fa);
     return {
-      copy: () => Actions.copyImage(imgEl),
-      save: () => Actions.downloadImage(imgEl),
-      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true, imgEl }), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
-      transcribe: () => Actions.transcribeImage(imgEl),
-      ask: () => chiediDellImmagine(imgEl),
+      copy: intera(() => Actions.copyImage(imgEl)),
+      save: intera(() => Actions.downloadImage(imgEl)),
+      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true, imgEl }), search: intera(() => Actions.searchImageOnWeb(imgEl)) } : {}),
+      transcribe: intera(() => Actions.transcribeImage(imgEl)),
+      ask: intera(() => chiediDellImmagine(imgEl)),
       edit: () => modificaFoto(imgEl),
     };
+  }
+  // Subito dopo una copertura la foto a schermo può essere ancora quella di prima (shared/fotoRitocco.js, segnaAttesa):
+  // da qui escono i suoi byte, e si aspetta quella giusta. Se non arriva non esce niente.
+  function fotoFinita(imgEl, fa) {
+    const manca = () => location.protocol === 'filo:' && imgEl.hasAttribute('data-foto-attesa');
+    if (!manca()) return fa();
+    document.dispatchEvent(new CustomEvent('filo-foto-finisci'));
+    return new Promise((ok) => {
+      const fine = () => { clearTimeout(tempo); osserva.disconnect(); ok(manca() ? Popup.showToast(I18n.t('menu_image_unreadable')) : fa()); };
+      const osserva = new MutationObserver(() => { if (!manca()) fine(); });
+      const tempo = setTimeout(fine, 8000);
+      osserva.observe(imgEl, { attributes: true, attributeFilter: ['data-foto-attesa'] });
+      if (!manca()) fine();
+    });
   }
 
   // «Modifica» su una foto (#2347): una pagina di Filo che ha già gli strumenti per lei (la home ingrandita, l'Editor) la
@@ -2834,10 +2834,8 @@
   // Il campo dove si scrive con la formattazione (il foglio dell'Editor, un campo ricco di un sito): lì la fila mette
   // grassetto e corsivo. Un campo «solo testo» non ne ha, e resta una casella.
   function campoRicco(target) {
-    let el = target && (target.nodeType === 1 ? target : target.parentElement);
-    if (!el || !el.isContentEditable) return null;
-    while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
-    return String(el.getAttribute('contenteditable') || '').toLowerCase() === 'plaintext-only' ? null : el;
+    const el = globalThis.SN_CAMPO_TESTO.radiceModificabile(target);
+    return !el || String(el.getAttribute('contenteditable') || '').toLowerCase() === 'plaintext-only' ? null : el;
   }
 
   // Un comando di formattazione sulla selezione catturata al tasto destro: il clic sulla fila non sposta il fuoco, il

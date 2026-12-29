@@ -511,6 +511,7 @@ module.exports = function register(on, ctx) {
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
     const scarica = () => {
       try {
+        require('../fogli').soloSalvare(url);
         wc.downloadURL(url);
         return { ok: true };
       } catch (e) {
@@ -559,7 +560,13 @@ module.exports = function register(on, ctx) {
   // senza, il main risponde needsConfirm e non tocca shell.openPath. Il sì alla conferma è lo stesso gesto: non conta.
   on(MSG.DOWNLOAD_OPEN_FILE, internalOnly(async (msg, s) => {
     if (!msg.confirmed) require('../contatoriFinestra').misura('download', luogoDownload(msg, s), 'apri_file', { incognito: !!ambito(s) });
-    return DL().openFile(msg.id, { confirmed: !!msg.confirmed }, ambito(s));
+    const inScheda = (percorso) => {
+      const schede = s.win && s.win._filoTabs;
+      const Foto = require('../fotoFile');
+      const id = schede && Foto.registra(percorso, { privata: !!ambito(s) });
+      return !!id && !!schede.openTab(Foto.indirizzo(id), {});
+    };
+    return DL().openFile(msg.id, { confirmed: !!msg.confirmed, inScheda }, ambito(s));
   }));
   on(MSG.DOWNLOAD_CONFIRM, internalOnly(async (msg, s) => DL().confirmDownload(msg.id, !!msg.allow, ambito(s))));
   on(MSG.DOWNLOAD_OPEN_FOLDER, internalOnly(contata('apri_cartella', async (msg, s) => DL().openFolder(msg.id, ambito(s)))));

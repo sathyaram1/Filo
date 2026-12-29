@@ -399,7 +399,7 @@ const SEGNO_DAI_TASTI = {
   gesto: ['INVIA_FEEDBACK', 'TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
     'NON_TENERE_APERTA', 'CARTA_HOME', 'BARRA_SITI', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO', 'SVUOTA_CACHE'],
   // Chat e tasti passano dallo stesso punto, che scrive l'azione: aprire un file, dargli un nome, instradare una scheda.
-  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
+  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
     'DIMENTICA_SITO'],
   // Dai tasti passa dalla porta delle azioni, come la chat.
   porta: ['PULISCI_TAB'],
@@ -409,7 +409,7 @@ const SEGNO_DAI_TASTI = {
   stato: ['NAVIGA', 'TIMER', 'SVEGLIA', 'CANCELLA_SVEGLIA', 'MODIFICA_SVEGLIA', 'SALVA_APPUNTO', 'CERCA_WEB', 'APRI_SALVATA', 'TOGLI_SALVATA',
     'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'TOGLI_APPUNTI', 'RIMETTI_APPUNTI', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
     'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
-    'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA', 'COMPITO_RICORRENTE',
+    'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA', 'COMPITO_RICORRENTE', 'CAROSELLO',
     // #3072 — dalla Gestione lascia la riga nel registro delle partenze.
     'PARTENZA_PER_TUTTI'],
   // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
@@ -423,7 +423,7 @@ const SEGNO_DAI_TASTI = {
     // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
     'USA_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',
-    'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE',
+    'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE', 'CERCA_FOTO',
     // #2249 — nella pagina Gestione l'owner salva coi suoi controlli, che non lasciano un segno nel filo.
     'LEGGI_GESTIONE', 'IMPOSTA_GESTIONE',
     // #2871 — la scelta la fa l'utente nelle impostazioni del sistema, non con un tasto di Filo.

@@ -15,6 +15,7 @@ import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TabellaDiRicerca
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.comune.normalizza
 
 /** Una strada per arrivare a una persona. [id] resta scritto fra le scelte (`RigaScelta.tipo`): è così che la prossima volta si riapre quella. */
 class Modo(val id: String, val nome: String, val intento: Intent, val pacchetto: String? = null)

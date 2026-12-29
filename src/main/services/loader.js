@@ -48,11 +48,16 @@ require(path.join(SHARED, 'tasti.js'));
 require(path.join(SHARED, 'disposizioneIcone.js'));
 require(path.join(SHARED, 'appEsterne.js')); // #482.1 — le app che una pagina può aprire dopo un sì
 require(path.join(SHARED, 'pannelliApp.js')); // #1433 — il pannello di destra delle app: cataloghi e mosse (logica pura)
+require(path.join(SHARED, 'fotoModifiche.js')); // #3489 — le modifiche a una foto come dati: i passi salvati e il nome della copia
+require(path.join(SHARED, 'datiPersonali.js')); // #3489 — dove stanno i dati personali in una foto: tipi noti e riquadri
+require(path.join(SHARED, 'limiteFile.js')); // #3489 — il peso massimo e i formati scritti accanto al campo di un sito
 require(path.join(SHARED, 'linguaggiCodice.js')); // #1435 — i tipi dei file di codice: vista codice e associazioni
+require(path.join(SHARED, 'foglioLettura.js')); // #3495 — quali file apre il lettore dei fogli (li legge la sua pagina)
 // "Il cursore è in un campo di testo?": la regola che decide se Ctrl/Cmd+Z
 // annulla o torna indietro. La barra dei menu la manda a valutare nelle pagine
 // (src/main/menu.js), i content script la chiamano direttamente.
 require(path.join(SHARED, 'campoTesto.js'));
+require(path.join(SHARED, 'testoScritto.js')); // #2378.4 — quando un testo è arrivato al sito, e i caratteri che non si vedono
 require(path.join(SHARED, 'schedeInChat.js')); // #2085 — la forma delle schede lasciate in una chat
 require(path.join(SHARED, 'timeFormat.js'));
 require(path.join(SHARED, 'numeri.js')); // #1261 — importi, dimensioni e durate in italiano: PRIMA di chi li scrive
@@ -63,6 +68,7 @@ require(path.join(SHARED, 'ordineHost.js')); // #1371 — il tempo atteso per mo
 require(path.join(SHARED, 'modelUsage.js'));
 require(path.join(SHARED, 'profiloLeggero.js')); // #3148 — il profilo della modalità leggera, dopo le azioni
 require(path.join(SHARED, 'immaginiModelli.js')); // #3497 — i modelli di partenza per creare immagini, prima di chi fonde la configurazione
+require(path.join(SHARED, 'sfondoHome.js')); // #3498 — lo sfondo della home chiesto a parole: misure, tetti, carosello (logica pura)
 require(path.join(SHARED, 'contatoriGiornalieri.js')); // #969 — i contatori giornalieri: elenchi chiusi e forma del documento
 require(path.join(SHARED, 'contatoriFinestra.js')); // #1470 — i contatori della finestra, dopo quelli che ne danno gli errori
 require(path.join(SHARED, 'contatoriSicurezza.js')); // #1474 — i contatori della sicurezza, dopo quelli che ne danno le funzioni
@@ -107,6 +113,7 @@ require(path.join(SHARED, 'memorie.js')); // #1565 — indice delle memorie per 
 require(path.join(SHARED, 'filoMemory.js'));
 // Ora, batteria, rete e Bluetooth a parole: lo legge filoState per lo STATO, e la home per le sue voci.
 require(path.join(SHARED, 'sistema.js'));
+require(path.join(SHARED, 'batteria.js')); // #2407 — quanto dura, la curva, chi consuma (logica pura)
 require(path.join(SHARED, 'filoState.js'));
 require(path.join(SHARED, 'azioniScaricamento.js')); // #2817 — azioni e stati di un file scaricato: li legge carteHome
 require(path.join(SHARED, 'carteHome.js')); // #870 — carte della home: catalogo e mosse (logica pura)
@@ -294,7 +301,8 @@ require(path.join(SHARED, 'serviziEsterni.js'));  // #849 — i servizi esterni 
 require(path.join(SHARED, 'transparency.js'));
 require(path.join(SHARED, 'segnalazioneAnonima.js'));  // #1669 — chi è l'utente non entra nelle segnalazioni scritte da Filo
 require(path.join(SHARED, 'lamentele.js'));  // chi dice che una funzione non gli va, e quale: gli attrezzi glieli dà autoFeedback
-require(path.join(SHARED, 'autoFeedback.js'));  // F4 — dipende da capabilities e da segnalazioneAnonima
+require(path.join(SHARED, 'propostaSegnalazione.js'));  // #360 — dipende da segnalazioneAnonima
+require(path.join(SHARED, 'autoFeedback.js'));  // F4 — dipende da capabilities e da propostaSegnalazione
 require(path.join(SHARED, 'novitaInArrivo.js'));  // #3487 — cosa porta la versione uscita e non installata; dipende da patchNotes
 require(path.join(SHARED, 'feedbackPublicKey.js'));
 require(path.join(SHARED, 'feedbackCrypto.js'));

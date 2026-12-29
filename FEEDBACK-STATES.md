@@ -49,13 +49,16 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 ### 3b. Il manutentore
 
-Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al posto dell'owner. Fermo su un guasto suo, lo accendono solo la decisione del mattino e l'owner. Il resto in `routines/roles/manutentore.md`.
+Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al posto dell'owner. Il resto in `routines/roles/manutentore.md`.
+
+**Fermo su un guasto suo** (#3706). Battito, segnali degli altri e sveglia non lo accendono. Lo accendono la riprova, dopo un'attesa che cresce a ogni guasto di fila; il canale tornato, se il guasto era del canale e un altro ruolo dopo ha ricevuto il lavoro e l'ha chiuso bene; la decisione del mattino; l'owner. Al terzo guasto di fila dello stesso gruppo la riprova si ferma fino al mattino. Una sessione chiusa bene azzera il conto, il rilascio tardivo di una accesa prima no. Un fermo lungo coi segnali non letti apre subito la domanda del controllo. Attese e soglie: `manutentoreFermo.js` e `manutentoreRegole.js` (filo-security).
 
 ### 3c. Priorità e fila
 
 **La scala** dice il posto: 3 emergenza, 2 fila, 1 fuori, 0 catalogo (`POSTI`). Senza priorità vale 1 «da giudicare», non 0: lo 0 è una scelta.
 
 - Una 3 la toglie solo l'owner (`src/shared/prioritaTre.js`).
+- Un allarme di prova rossa nasce senza priorità, e la classe gliela dà il manutentore, che il segnale sveglia. Nasce a 3 fissata (`priorityManual`) solo quello che dice che qualcosa è fermo per gli utenti o riguarda la sicurezza: l'elenco è `A_TRE` in `functions/src/routine/buildAlarm.js` (filo-security).
 - Una 3 parte appena entra in coda, anche insieme a un'altra sugli stessi file: un conflitto lo risolve il riallineamento.
 - Una 2 senza file probabili va una alla volta per mittente: la seconda aspetta che la prima abbia file nel ramo o nella scheda. Non trattiene chi è fermo, chi ha il ramo che non si legge o un mittente che non si sa (`senzaFile.js`, filo-security).
 - Chi è aspettato (`waitsFor`) sale alla priorità di chi lo aspetta (`src/shared/feedbackAttese.js`). Resta sospesa finché l'aspettato è a 1 `fermo` o chi aspetta non è fidato, e la nota lo dice (#3587); un fermo messo dalla fila per un'attesa non la trattiene.
@@ -83,9 +86,10 @@ I fidati e i processi dell'owner con la prova del mittente: i giudici servono pe
 Il giro automatico si è fermato. Il perché sta in `statusReason` (frasi in `REASON_TEXTS`, `manageReview.js`). I motivi crescono: il codice guardi lo stato, non un elenco.
 
 - **Domanda** (`domandaId`): si risponde lì e il lavoro riprende dal suo ramo, se c'è. Regole in `SPEC-DOMANDE.md` § 3.8; le attese vecchie si migrano con `npm run domande:migra`.
-- **Controllo di sicurezza bocciato** (`secaudit`): decide l'owner. Sui lavori fidati a catena pulita può farlo la regola del server (`functions/src/routine/regolaDelServer.js`), se li ha chiesti l'owner, o il manutentore; mai lui se il controllo dice che il lavoro gli allarga i poteri.
+- **Controllo di sicurezza bocciato** (`secaudit`): decide l'owner, mai il manutentore. Un lavoro fidato a catena pulita, chiunque l'abbia aperto, non si ferma qui: la regola del server (`functions/src/routine/regolaDelServer.js`) lo fa proseguire se è bocciato per sole regole, e con un rilievo lo rimanda in correzione due volte; alla terza nasce una domanda. Aspettano l'owner alla prima bocciatura i sospetti di attacco su un lavoro che non ha chiesto lui (poteri nuovi al manutentore, la sua prova di tenuta, istruzioni a chi controlla, segreti, file binari, `.gitattributes`: `SOSPETTI` in `motiviSecaudit.js` del server) e un rilievo scritto da un controllo non fidato, che chi corregge non riceverebbe. Un lavoro già fermo con una domanda aperta riparte solo dopo la risposta (#3978).
 - **Fermo al cancello** (`l5`, il controllo sui file toccati prima di una fusione): decide sempre l'owner. Ci arrivano solo un lavoro non fidato, uno a catena sporca (sul ramo dell'app o su quello del server) e uno che tocca `.github/` di filo-security. Ogni altro lavoro fidato, chiunque l'abbia aperto, si fonde, e i file protetti che tocca vanno nel recap del giorno (#3314).
 - **Fiducia** (`fidato`, `chiede_fiducia`): l'owner lo segna fidato.
+- **Permesso** (`permesso`): un comando negato, col messaggio del rifiuto riportato da chi lavorava. Uno strumento rimasto senza risposta è un guasto.
 
 Un guasto non porta in `design`: il lavoro resta in coda finché il manutentore, se acceso, lo sblocca.
 

@@ -4,6 +4,7 @@
 
 import { createHash } from 'node:crypto';
 import { setTimeout as pausa } from 'node:timers/promises';
+import { aggiornaDallaRiga } from './android-aggiorna-dalla-riga.mjs';
 
 export const TAG = 'android';
 export const SCHEDA = 'filo-android.json';
@@ -15,6 +16,9 @@ export const nomeVersione = (versione) => `0.0.${versione}`;
 const APK = /^Filo-(\d+)\.apk$/;
 // Quello di prima resta: un telefono può aver letto la scheda un attimo prima del cambio.
 const APK_TENUTI = 2;
+const SENZA_NOVITA = 'Correzioni e miglioramenti';
+// L'app rifiuta una scheda oltre 256 KB: anche tutta di lettere accentate, così ci sta.
+const MASSIMO = 60_000;
 
 const ESADECIMALE = /^[0-9a-f]{64}$/;
 
@@ -46,7 +50,17 @@ export function rigaNovita({ adesso = '', prima = '', messaggi = '', primaVersio
   if (nuove.length) return nuove.join(' ');
   if (primaVersione) return 'La prima versione di Filo per Android.';
   const numeri = [...new Set(String(messaggi).match(/#\d+(?:\.\d+)?/g) || [])];
-  return `Correzioni e miglioramenti${numeri.length ? ` (${numeri.join(', ')})` : ''}.`;
+  return `${SENZA_NOVITA}${numeri.length ? ` (${numeri.join(', ')})` : ''}.`;
+}
+
+/**
+ * Le novità scritte di ogni versione, dalla più nuova: un telefono guarda una volta al giorno e ne salta diverse, e sceglie
+ * da qui quelle che non ha. Oltre MASSIMO caratteri escono le più vecchie: la scheda deve restare breve da leggere. PURA.
+ */
+export function novitaScritte({ versione, novita }, pubblicata) {
+  const nuova = novita.startsWith(SENZA_NOVITA) ? [] : [{ versione, novita }];
+  let spazio = MASSIMO;
+  return [...nuova, ...(pubblicata?.scritte || [])].filter((v) => (spazio -= v.novita.length) >= 0);
 }
 
 /** Cosa dichiara un APK (`aapt2 dump badging`). PURA. */
@@ -223,4 +237,6 @@ export async function provaAggiornamento({ adb, base, nuova, altraFirma, pacchet
   if (altra.ok || !/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(altra.uscita)) throw new Error(`un file con un'altra firma non viene rifiutato per la firma: ${altra.uscita.trim()}`);
   if (intatti(prima, 'dopo il file con un\'altra firma').versione !== versione) throw new Error('il file con un\'altra firma ha cambiato la versione');
   log('✓ un file con un\'altra firma viene rifiutato, e l\'app resta com\'era');
+
+  await aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione, nome: nomeVersione(versione), installata, log, attendi });
 }

@@ -77,6 +77,8 @@ fun Barra(
     alFuoco: (Boolean) -> Unit = {},
     /** Per aprire la tastiera da fuori: una cosa appena incollata, una frase ripresa. */
     fuoco: FocusRequester = remember { FocusRequester() },
+    /** Ciò che si legge quando è vuota, dove quello che si scrive non va a Filo. */
+    invito: String = SCRIVI_A_FILO,
     aRiposo: @Composable () -> Unit = {},
 ) = Column(modifier.fillMaxWidth()) {
     val tolti by bozza.tolti.collectAsState()
@@ -86,11 +88,11 @@ fun Barra(
             contentAlignment = Alignment.CenterStart,
         ) { Rimetti(tolti.singleOrNull()?.nomeBreve ?: "tutti e ${tolti.size}") }
     }
-    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, fuoco, aRiposo)
+    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, fuoco, invito, aRiposo)
 }
 
 @Composable
-private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFuoco: (Boolean) -> Unit, fuoco: FocusRequester, aRiposo: @Composable () -> Unit) {
+private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFuoco: (Boolean) -> Unit, fuoco: FocusRequester, invito: String, aRiposo: @Composable () -> Unit) {
     val contenuto by bozza.contenuto.collectAsState()
     var valore by remember { mutableStateOf(contenuto.testo.colCursoreInFondo()) }
     // Si confronta con la bozza di adesso, non con quella disegnata: una lettera appena battuta verrebbe tolta.
@@ -142,7 +144,7 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
                             ultimo?.let(bozza::togli) != null
                         }
                         .semantics {
-                            contentDescription = SCRIVI_A_FILO
+                            contentDescription = invito
                             menu?.let { customActions = listOf(CustomAccessibilityAction("Apri il menu") { ambiente.apri(it, dove); true }) }
                         }
                         .padding(start = 20.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
@@ -153,7 +155,7 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
                     keyboardActions = KeyboardActions(onSend = { if (piena) alInvio() }),
                 ) { campo ->
                     Box(contentAlignment = Alignment.CenterStart) {
-                        if (valore.text.isEmpty()) BasicText(SCRIVI_A_FILO, style = Tema.testo.copy(color = Tema.coloreTenue), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (valore.text.isEmpty()) BasicText(invito, style = Tema.testo.copy(color = Tema.coloreTenue), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         campo()
                     }
                 }

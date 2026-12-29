@@ -151,17 +151,25 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     }
 }
 
+private fun fileDellaBozza(contesto: Context) = contesto.getSharedPreferences("bozza", Context.MODE_PRIVATE)
+
+/** Ciò che era nella barra, e le frasi messe da parte, come stanno nel file. */
+internal fun bozzaSalvata(contesto: Context): Pair<Bozza.Contenuto, List<Bozza.Lasciata>> {
+    val file = fileDellaBozza(contesto)
+    // Allegati che non si leggono più non devono portarsi via la frase, né fermare l'app a ogni avvio.
+    val allegati = runCatching { allegatiDaTesto(file.getString("allegati", null) ?: "[]") }.getOrDefault(emptyList())
+    val lasciate = runCatching { lasciateDaTesto(file.getString("lasciate", null) ?: "[]") }.getOrDefault(emptyList())
+    return Bozza.Contenuto(file.getString("testo", null).orEmpty(), allegati) to lasciate
+}
+
 /**
  * La bozza com'era quando Android ha chiuso l'app, salvata a ogni lettera: una frase a metà non si perde. Si rilegge prima
  * che arrivi una richiesta nuova, che così ci si aggiunge.
  */
 fun bozzaRicordata(contesto: Context, ambito: CoroutineScope): Bozza {
-    val file = contesto.getSharedPreferences("bozza", Context.MODE_PRIVATE)
-    val testo = file.getString("testo", null).orEmpty()
-    // Allegati che non si leggono più non devono portarsi via la frase, né fermare l'app a ogni avvio.
-    val allegati = runCatching { allegatiDaTesto(file.getString("allegati", null) ?: "[]") }.getOrDefault(emptyList())
-    val lasciate = runCatching { lasciateDaTesto(file.getString("lasciate", null) ?: "[]") }.getOrDefault(emptyList())
-    val bozza = Bozza(Bozza.Contenuto(testo, allegati), lasciate)
+    val file = fileDellaBozza(contesto)
+    val (nellaBarra, lasciate) = bozzaSalvata(contesto)
+    val bozza = Bozza(nellaBarra, lasciate)
     val letta = bozza.contenuto.value to bozza.lasciate.value
     ambito.launch {
         // Riscrivere ciò che si è appena letto può solo passare sopra a una lettera scritta nel frattempo.

@@ -102,9 +102,9 @@
           const t = testo(x && x.testo);
           if (t.trim()) { nonFidato = true; daFuori(t, testo(x.fonte) || 'dalle pagine visitate'); }
         }
-      } else if (type === 'BLUETOOTH' || type === 'WIFI' || type === 'VOLUME') {
+      } else if (type === 'BLUETOOTH' || type === 'WIFI' || type === 'VOLUME' || type === 'BATTERIA') {
         // I nomi di reti e dispositivi li sceglie chi li possiede, anche un vicino (#2305), e quello di una scheda che
-        // suona il suo sito (#2406): come nella sezione SISTEMA.
+        // suona il suo sito (#2406): come nella sezione SISTEMA. Quelli di programmi e schede che consumano (#2407), chi li ha fatti.
         if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
         const nomi = global.SN_SISTEMA.nomiLetti(out);
         if (nomi.length) { nonFidato = true; daFuori(nomi.join('\n'), global.SN_SISTEMA.fonteNomi(type)); }
@@ -230,6 +230,10 @@
         if (novita.length) nonFidato = true;
         for (const n of novita) { const u = /https?:\/\/\S+$/.exec(n); if (u) linkNoti.add(chiaveLink(u[0])); }
         daFuori(novita.join('\n'), 'da quello che hanno trovato i compiti ricorrenti');
+      } else if (type === 'CERCA_FOTO') {
+        // Il nome di una foto può averlo scritto chi l'ha mandata, come quello di un documento trovato.
+        const nomi = (Array.isArray(out.immagini) ? out.immagini.filter(Boolean) : []).map((i) => testo(i.file) || testo(i.titolo));
+        if (nomi.length) { nonFidato = true; leggi({ da: 'dai nomi delle foto trovate' }, ...nomi); daFuori(nomi.join('\n'), 'dai nomi delle foto trovate'); }
       }
     }
     // Lo stesso tetto di calcolo per le letture una per una: restano le più recenti.

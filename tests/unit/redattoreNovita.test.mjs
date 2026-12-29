@@ -51,8 +51,11 @@ describe('i punti del giorno', () => {
   });
 
   test('una frase che manda a Filo dove serve allegare la foto lo dice, e dove la chat non può nulla non ci manda', () => {
+    // Finta: dopo lo sfondo chiesto a parole (#3498) nessuna voce vera vuole per forza un allegato.
+    const voce = { id: 'sfondo-home', title: 'Sfondo', desc: 'x', invoke: 'Chiedendolo a Filo in chat con l’immagine allegata.' };
+    const manifesto = { SOLO_A_MANO: globalThis.SN_CAPABILITIES.SOLO_A_MANO, STRUMENTO: { 'sfondo-home': 'impostazioni(aspetto)' }, get: () => voce };
     for (const falsa of ['Ora la home può avere una tua foto come sfondo: chiedilo a Filo.', 'Vuoi una foto dietro la home? Basta chiedere a Filo.', 'Scrivilo a Filo e la home cambia sfondo.']) {
-      assert.match(errori(consegna([punto(falsa)])), /non che serve allegare qualcosa in chat/, falsa);
+      assert.match(errori(controllaNovita({ versione: '0.3.38', punti: [punto(falsa)] }, { blocco, manifesto })), /non che serve allegare qualcosa in chat/, falsa);
     }
     assert.match(errori(consegna([punto('Per una finestra in incognito chiedi a Filo.', { capacita: 'incognito' })])), /dalla chat non si comanda/);
     assert.equal(consegna([punto('Trascini una scheda e la metti dove vuoi.', { capacita: 'drag-tab' })]).ok, true, 'un gesto si racconta senza la chat');
@@ -218,7 +221,7 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   assert.deepEqual(corpi, [['mese', '0.3.0']]);
   assert.match(out.join('\n'), /1\. Riga del 30\./);
   const file = join(root, 'c.json');
-  writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto('Chiedilo a Filo.')] }));
+  writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto('Chiedilo a Filo.', { capacita: 'incognito' })] }));
   assert.equal(await main(['consegna', file], opz), 1);
   assert.equal(corpi.some(([op]) => op === 'consegna'), false);
   writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto(SFONDO)] }));
@@ -228,5 +231,5 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   assert.equal(await main([], opz), 3, 'senza il mese la minor non si scrive a metà');
   out.length = 0;
   assert.equal(await main(['capacita', 'sfondo-home'], opz), 0);
-  assert.match(out.join('\n'), /Come si attiva: .*immagine allegata/);
+  assert.match(out.join('\n'), /Come si attiva: .*uno sfondo/);
 });

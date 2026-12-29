@@ -54,6 +54,9 @@
   <script src="filo://shared/appPermesse.js"></script>
   <script src="filo://shared/precarico.js"></script>
   <script src="filo://shared/immaginiChat.js"></script>
+  <script src="filo://shared/immaginiRisposta.js"></script>
+  <script src="filo://shared/sfondoHome.js"></script>
+  <script src="filo://shared/sfondoProposte.js"></script>
   <script src="filo://shared/stimaCosto.js"></script>
   <link rel="stylesheet" href="preferences.css" />
 </head>
@@ -85,7 +88,21 @@
         <span id="sfondoHomeHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
       </div>
       <input type="file" id="sfondoHomeFile" accept="image/*" hidden />
+      <form id="sfondoHomeRichiesta" class="sfondo-home-riga sfondo-home-richiesta">
+        <input type="text" id="sfondoHomeParole" autocomplete="off" aria-label="Descrivi lo sfondo che vuoi" placeholder="Descrivi lo sfondo che vuoi: un lago all'alba, la foto del mio gatto…" />
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeMetti" type="submit">Metti</button>
+      </form>
+      <p id="sfondoHomeStato" class="sfondo-home-stato" role="status" hidden></p>
       <p id="sfondoHomeErrore" class="sfondo-home-errore" role="alert" hidden></p>
+      <div id="sfondoHomeProposte" class="sfondo-home-proposte"></div>
+      <div id="sfondoHomeGiro" class="sfondo-home-giro" hidden>
+        <div id="sfondoHomeImmagini" class="sfondo-home-immagini" role="group" aria-label="Immagini del carosello"></div>
+        <div class="sfondo-home-riga">
+          <label for="sfondoHomeOgni">Cambia ogni</label>
+          <select id="sfondoHomeOgni"></select>
+          <span id="sfondoHomeFermo" class="sn-muted"></span>
+        </div>
+      </div>
     </section>
 
     <section>
@@ -122,6 +139,13 @@
         <label>
           <input type="checkbox" id="homeSisBatteria" />
           <span>Batteria</span>
+        </label>
+      </div>
+      <!-- #2407 — stima: 75 chiamate al mese da ~600 token in e ~300 out, coi modelli aperti economici di OpenRouter. -->
+      <div class="sn-toggle-row">
+        <label title="Con l'app Batteria aperta e il computer senza spina, al più ogni 5 minuti un modello guarda cosa consuma, l'ora e il livello. Se una mossa vale davvero (mettere il risparmio, chiudere un programma, sospendere una scheda) te la propone col suo tasto. Al modello vanno i nomi dei programmi e i siti delle schede, mai i titoli. Spento, durata e consumi restano.">
+          <input type="checkbox" id="batteriaSuggerimenti" />
+          <span>L'app Batteria suggerisce come farla durare (circa 0,01 $ al mese, risposta in 1 o 2 s)</span>
         </label>
       </div>
       <div class="sn-toggle-row">
@@ -549,6 +573,12 @@
             <span>Crea immagini in chat <span id="creaImmaginiStima">(costo al mese —)</span></span>
           </label>
         </div>
+        <div class="sn-toggle-row">
+          <label title="Quando chiedi uno sfondo da disegnare Filo ne crea uno solo, e altri se glieli chiedi. Acceso, ne crea subito quattro diversi: scegli senza aspettare ancora, ma ognuno si paga. Il conto è su dieci sfondi al mese.">
+            <input type="checkbox" id="sfondoQuattro" />
+            <span>Crea subito 4 proposte di sfondo <span id="sfondoQuattroStima">(costo al mese —)</span></span>
+          </label>
+        </div>
         <!-- #1985 (D-284) — stima: 100 pagine al giorno, 1,5 giudizi a pagina da ~1.400 token in e ~600 out, Haiku 5.5 a
              ragionamento medio (0,10/0,50 $ per milione). Il perché del medio: tests/banco/precarico.mjs. -->
         <div class="sn-toggle-row">
@@ -577,6 +607,12 @@
           <label title="I file di codice del computer (.js, .py, .json e simili) si aprono con un doppio clic nella vista codice dell'Editor di Filo. Spento, tornano ad aprirsi coi programmi di prima.">
             <input type="checkbox" id="editorCodicePredefinito" />
             <span>Apri i file di codice con Filo</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="I fogli di calcolo e i CSV che apri da Filo (un download, un link, un file trovato in chat) si vedono come tabella, da ordinare, filtrare e sommare. Spento, i fogli si aprono col loro programma e i CSV come testo.">
+            <input type="checkbox" id="fogliInFilo" />
+            <span>Apri i fogli di calcolo in Filo</span>
           </label>
         </div>
       </section>
@@ -949,6 +985,41 @@
         </label>
       </section>
 
+      <!-- #3489 — le ultime quattro si misurano sul computer: nessun modello, nessun costo. -->
+      <section id="sec-foto">
+        <h2>Proposte sulle foto</h2>
+        <div class="sn-toggle-row">
+          <label title="In una foto con delle scritte Filo cerca nomi, indirizzi, email, telefoni, IBAN e carte, e propone di coprirli. In una cattura fatta con Filo quasi tutti li riconosce sul computer. Per le altre foto le legge un modello: da sola la foto parte solo col livello di privacy «Tutto in anticipo», con gli altri aspetta il tuo clic. Il modello si cambia in Opzioni, Modelli.">
+            <input type="checkbox" id="fotoDati" />
+            <span>Copri i dati personali <span id="fotoDatiStima">(costo al mese —)</span></span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Se la foto viene da una pagina con un campo per caricare file, o quella pagina è aperta accanto, Filo legge lì il peso massimo e i formati ammessi. Quando la foto non ci sta propone di ridurla.">
+            <input type="checkbox" id="fotoLimite" />
+            <span>Riduci al limite del sito (nessun costo)</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Compare quando la foto pende e l'inclinazione si misura con sicurezza.">
+            <input type="checkbox" id="fotoRaddrizza" />
+            <span>Raddrizza (nessun costo)</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Compare quando attorno alla foto c'è una cornice di un colore solo.">
+            <input type="checkbox" id="fotoBordi" />
+            <span>Taglia i bordi (nessun costo)</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Compare quando la foto è scura e il dettaglio c'è ancora.">
+            <input type="checkbox" id="fotoSchiarisci" />
+            <span>Schiarisci (nessun costo)</span>
+          </label>
+        </div>
+      </section>
+
       <!-- #2395 — nessun modello: i tempi sono un giro su 8 dispositivi abbinati (pausa più una sonda, fino a 8 s). -->
       <section id="sec-bluetooth" class="solo-windows">
         <h2>Dispositivi Bluetooth</h2>
@@ -1122,6 +1193,7 @@
   <script src="preferences-altreApp.js"></script>
   <script src="preferences-in-prova.js"></script>
   <script src="preferences-coloreSchede.js"></script>
+  <script src="preferences-immagini.js"></script>
   <script src="preferences-sfondo.js"></script>
   <script src="preferences-testoCampi.js"></script>
   <script src="preferences-aspetto.js"></script>

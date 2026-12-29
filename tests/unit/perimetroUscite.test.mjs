@@ -63,6 +63,26 @@ test('chi non dichiara e poi legge resta con la sola chat; leggere resta libero'
     'un testo con un tuo dato dentro non è una proposta');
 });
 
+test('cercare immagini per lo sfondo o il carosello è un\'uscita e resta nel registro; cercarle e mostrarle è una lettura', () => {
+  const { uscitaFatta } = require(join(ROOT, 'src/main/services/perimetroCompiti.js'));
+  const cerca = (sfondo) => ({ type: 'IMMAGINI_WEB', query: 'lake', ...(sfondo == null ? {} : { sfondo }) });
+  for (const sfondo of ['metti', 'carosello', true]) {
+    const c = letto(null);
+    const v = P.verdetto(c, cerca(sfondo), { costo: 1 });
+    assert.equal(v.dentro, false, `sfondo ${sfondo}: partiva da sé dopo una lettura`);
+    assert.equal(v.famiglia, 'impostazioni');
+    assert.equal(P.verdetto(letto(['impostazioni']), cerca(sfondo), { costo: 1 }).dentro, true, 'chi l\'ha chiesto non riceve il riquadro');
+    uscitaFatta(c, cerca(sfondo));
+    assert.equal(P.riassunto(c).fatte, 1);
+  }
+  for (const sfondo of [null, '', 'alternative']) {
+    const c = letto(null);
+    assert.equal(P.verdetto(c, cerca(sfondo)).dentro, true, `sfondo ${sfondo}: non cambia niente`);
+    uscitaFatta(c, cerca(sfondo));
+    assert.equal(P.riassunto(c).fatte, 0);
+  }
+});
+
 test('prima della prima lettura il perimetro non morde: l\'unica autorità è l\'utente', () => {
   const c = P.nuovo({});
   for (const tipo of ['SALVA_LEZIONE', 'NAVIGA', 'ESEGUI_COMANDO']) assert.equal(P.verdetto(c, tipo).dentro, true);

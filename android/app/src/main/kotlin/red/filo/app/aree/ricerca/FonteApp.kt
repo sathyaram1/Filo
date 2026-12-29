@@ -19,6 +19,7 @@ import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.TabellaDiRicerca
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.comune.normalizza
 
 const val UN_GIORNO = 24 * 60 * 60 * 1000L
 

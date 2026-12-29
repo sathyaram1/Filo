@@ -34,6 +34,14 @@ test('la firma descrive solo i campi di testo libero', () => {
   assert.equal(R.firmaPulita({ tag: 'input', id: 'x'.repeat(5000) }).id.length, 200);
 });
 
+// #3727 — riscritto a mano, chi lo allunga in un posto lascia una casella tenuta che la ricerca del pulsante non vede.
+test('i tipi di casella in cui si scrive stanno solo fra le regole comuni', () => {
+  for (const f of ['testoDeiCampi', 'firmaDeiCampi', 'editorDelSito']) {
+    const codice = readFileSync(new URL(`../../src/content/${f}.js`, import.meta.url), 'utf8');
+    assert.doesNotMatch(codice, /\b(email|tel)\b/, f);
+  }
+});
+
 // #2378.2 — gli editor dei siti.
 test('un editor ha una firma sua, che non si abbina mai a una casella con la stessa etichetta', () => {
   assert.deepEqual(R.firmaPulita({ tag: 'EDITOR', tipo: 'text', etichetta: 'Scrivi un messaggio', ordine: 1 }),
@@ -90,7 +98,57 @@ test('a un editor il nome non basta: quello che aveva sopra si deve ritrovare, m
   assert.equal(R.ritrova('due parole', 'qui ci sono due parole'), true);
 });
 
+// #2378.4 — conversazioni corte, con la stessa lista delle altre a fianco: la lista non dice quale è aperta, decide il nome
+// in cima.
+const scritte = (...x) => x.join(` ${R.STACCO} `);
+test('un editor non torna nella conversazione di un altro, anche con messaggi corti e la stessa lista a fianco', () => {
+  const lista = scritte('Conversazioni', 'Anna Rossi', 'Ufficio tecnico', 'Mamma', 'Palestra', 'Condominio via Verdi', 'Gruppo calcetto');
+  const chat = (nome, messaggi) => {
+    const livelli = [messaggi, nome, lista];
+    return firma({ tag: 'editor', etichetta: 'Scrivi', sola: 'e', contesto: [...livelli].reverse().join(' '), livelli });
+  };
+  const torna = (da, a) => R.abbina([{ firma: da, valore: 'x' }], [{ indice: 0, firma: { ...a, sopra: a.contesto } }]).length === 1;
+  const anna = chat('Anna Rossi', 'ciao');
+  assert.equal(torna(anna, chat('Anna Rossi', 'ciao')), true);
+  assert.equal(torna(anna, chat('Ufficio tecnico', 'ok')), false);
+  assert.equal(torna(anna, chat('Ufficio tecnico', 'ciao')), false);
+  assert.equal(R.stessaFirma(anna, chat('Ufficio tecnico', 'ok')), false, 'sul disco restano due testi');
+  assert.equal(R.stessaFirma(anna, chat('Anna Rossi', 'ciao')), true);
+  // Arrivati altri messaggi è ancora la stessa; l'ora che passa anche.
+  assert.equal(R.stessoPosto(anna, chat('Anna Rossi', 'ciao come stai ci vediamo dopo')), true);
+  assert.equal(R.stessoPosto({ livelli: ['3 min fa', 'La torta di mele'] }, { livelli: ['un min fa', 'La torta di mele'] }), true);
+  // Una firma tenuta da una versione di prima non li ha, e vale come allora.
+  assert.equal(R.stessoPosto({}, chat('Anna Rossi', 'ciao')), true);
+  assert.equal('livelli' in firma({ livelli: ['x'] }), false, 'una casella non li ha');
+});
+
+// #3727 — la forma vera del testo sopra: un pezzo per riquadro dal più interno, le scritte separate.
+test('una scritta del sito che cambia vicino all\'editor non è un altro posto; un nome in cima che cambia sì', () => {
+  const posto = (a, b) => R.stessoPosto(firma({ tag: 'editor', livelli: a }), { livelli: b });
+  const ricetta = scritte('La torta di mele della nonna', 'Si sbucciano le mele, si tagliano a fette sottili e si mescolano con lo zucchero.');
+  const stessi = [
+    ['«Nessun commento» diventa «1 commento»', ['Nessun commento', ricetta], [scritte('1 commento', 'Luca: buonissima, la rifaccio'), ricetta]],
+    ['«Sii il primo a commentare» sparisce', ['Sii il primo a commentare', ricetta], ['Luca: buonissima, la rifaccio', ricetta]],
+    ['«sta scrivendo» sparisce', ['Anna sta scrivendo', scritte('Anna Bianchi', 'Vieni a cena da noi stasera?')], [scritte('Anna Bianchi', 'Vieni a cena da noi stasera?')]],
+    ['un avviso compare', [scritte('Anna Bianchi', 'Vieni a cena?')], ['Sei di nuovo in linea', scritte('Anna Bianchi', 'Vieni a cena?')]],
+    ['una testata del sito cambiata, sopra un post intero', [ricetta, `${R.TESTATA}3 notifiche nuove`], [ricetta, `${R.TESTATA}Benvenuto`]],
+  ];
+  for (const [cosa, a, b] of stessi) assert.equal(posto(a, b), true, cosa);
+  const chat = (nome) => [scritte('Oggi', 'ciao', 'Visualizzato'), scritte(nome, 'Attivo ora')];
+  const altri = [
+    ['stesse scritte e stesso «ciao»', chat('Anna Bianchi'), chat('Marco Rossi')],
+    ['nessun messaggio ancora', [scritte('Anna Bianchi', 'Scrivi il primo messaggio')], [scritte('Luca Rossi', 'Scrivi il primo messaggio')]],
+    ['il nome nella testata', [scritte('Oggi', 'ciao'), `${R.TESTATA}Messaggi ${R.STACCO} ${R.TESTATA}Anna Bianchi`], [scritte('Oggi', 'ciao'), `${R.TESTATA}Messaggi ${R.STACCO} ${R.TESTATA}Marco Rossi`]],
+    ['niente sopra', chat('Anna Bianchi'), []],
+  ];
+  for (const [cosa, a, b] of altri) assert.equal(posto(a, b), false, cosa);
+  // Due risposte aperte una alla volta sotto due commenti: intorno c'è la stessa pagina, sopra un commento diverso.
+  assert.equal(R.stessoVicino({ livelli: ['Marta: io la cannella', ricetta] }, { livelli: ['Luca: burro', ricetta] }), false);
+  assert.equal(R.stessoVicino({ livelli: ['Marta: io la cannella', ricetta] }, { livelli: ['Marta: io la cannella'] }), true);
+});
+
 test('un testo lungo si taglia in pezzi corti, in mezzo a una parola e mai dentro un\'emoji, senza perdere niente', () => {
+  require('../../src/shared/testoScritto.js');
   require('../../src/content/editorDelSito.js');
   const { aPezzi } = globalThis.SN_EDITOR_SITO;
   assert.deepEqual(aPezzi('corto'), ['corto']);
@@ -492,4 +550,96 @@ test('un messaggio inviato mentre l\'indirizzo cambiava lascia la pagina di part
   assert.equal((await leggi(nuova)).campi.length, 1);
   await parte('https://chat.esempio.it/c/12');
   assert.equal((await leggi(nuova)).campi.length, 0);
+});
+
+test('la prova dell\'invio arrivata tardi toglie solo quel testo, non quello scritto intanto al suo posto', async () => {
+  impostazioni = {};
+  Testo._test.usaFile(join(cartella, 'partito-tardi.json'));
+  const s = mittente('https://blog.esempio.it/post/3');
+  const parte = (valore) => Testo.daContenuto({ fase: 'partito', pagina: 'https://blog.esempio.it/post/3', firme: [campo('').firma], valore }, s);
+  await scrivi(s, [campo('il secondo commento')]);
+  await parte('il primo commento');
+  assert.deepEqual((await leggi(s)).campi.map((c) => c.valore), ['il secondo commento']);
+  await parte('il secondo commento');
+  assert.deepEqual((await leggi(s)).campi, []);
+});
+
+// #3727 — la richiesta decide quando il campo o la pagina non ci sono più.
+function inAttesa(nome, { url = 'https://blog.esempio.it/post/9', firma = campo('').firma, ospite = url } = {}) {
+  impostazioni = {};
+  Testo._test.usaFile(join(cartella, nome));
+  const Partito = require('../../src/main/services/testoPartito.js');
+  const s = { ...mittente(url), url: ospite };
+  const giro = () => new Promise((r) => setTimeout(r, 20));
+  const attende = (valore, attesa) => Testo.daContenuto({ fase: 'partito', pagina: url, firme: [firma], valore,
+    attesa: { da: Date.now(), testo: valore, mandato: true, tolto: false, ...attesa } }, s);
+  const richiesta = (testo, x) => Partito.richiesta(s.wc.id, { partita: Date.now(), testo: globalThis.SN_TESTO_SCRITTO.essenziale(testo), ...x });
+  return {
+    s, firma, giro, attende, richiesta,
+    tenuti: async () => (await Testo.elenco()).testi.map((c) => c.valore),
+    // Scritto, e svuotato dal sito sul gesto d'invio.
+    mandato: async (valore) => {
+      await scrivi(s, [{ firma, valore }]);
+      await scrivi(s, [{ firma, valore: '' }]);
+      await attende(valore, { tolto: true });
+    },
+    respinge: async (valore) => { richiesta(valore, { respinto: true }); await giro(); },
+  };
+}
+
+test('un testo in attesa della prova lascia il disco quando la richiesta riesce, e ci torna se il sito la respinge', async () => {
+  const { s, giro, attende, richiesta, tenuti, mandato, respinge } = inAttesa('attesa.json');
+  await scrivi(s, [campo('la torta della nonna')]);
+  assert.equal(Testo.tiene(s.wc.id), true);
+  await attende('la torta della nonna');
+  await giro();
+  assert.deepEqual(await tenuti(), ['la torta della nonna'], 'senza prova resta');
+  richiesta('la torta della nonna', { respinto: true });
+  await giro();
+  assert.deepEqual(await tenuti(), ['la torta della nonna'], 'respinto resta');
+  richiesta('{"corpo":"la torta della nonna"}');
+  await giro();
+  assert.deepEqual(await tenuti(), []);
+
+  // Tolto sulla parola del gesto, e il sito dice di no: torna.
+  await mandato('con la cannella e le mele');
+  assert.deepEqual(await tenuti(), []);
+  assert.equal(Testo.tiene(s.wc.id), true, 'la richiesta che può dire di no si guarda ancora');
+  await respinge('con la cannella e le mele');
+  assert.deepEqual(await tenuti(), ['con la cannella e le mele']);
+});
+
+test('un no del sito rimette solo un testo che era conservato, mai uno che la pagina aveva taciuto', async () => {
+  const { s, firma, attende, tenuti, respinge } = inAttesa('taciuto.json');
+  await scrivi(s, [{ firma, valore: 'il numero è' }]);
+  await scrivi(s, [{ firma, valore: '' }]);
+  await attende('4111 1111 1111 1111', { tolto: true });
+  await respinge('4111 1111 1111 1111');
+  assert.deepEqual(await tenuti(), []);
+});
+
+test('il no del sito arrivato dopo non riporta un testo cancellato, né dove adesso non si conserva', async () => {
+  const T = 'la torta della nonna';
+  const casi = {
+    'cancellati tutti': () => Testo.cancellaTutto(),
+    'cancellato dall\'elenco': (a) => Testo.togli('https://blog.esempio.it/post/9', a.firma),
+    'funzione spenta': () => { impostazioni = { testoDeiCampi: { attivo: false } }; Testo.impostazioni(impostazioni); },
+    'spenta e riaccesa': () => { Testo.impostazioni({ testoDeiCampi: { attivo: false } }); Testo.impostazioni({}); },
+    'sito spento': () => { impostazioni = { blocklist: ['blog.esempio.it'] }; },
+  };
+  for (const [nome, fai] of Object.entries(casi)) {
+    const a = inAttesa('annullato.json');
+    await a.mandato(T);
+    await fai(a);
+    await a.respinge(T);
+    impostazioni = {};
+    assert.deepEqual(await a.tenuti(), [], nome);
+  }
+  // Un riquadro vale quanto la pagina che lo ospita, spenta nel frattempo.
+  const r = inAttesa('ospite.json', { ospite: 'https://negozio.esempio.it/' });
+  await r.mandato(T);
+  impostazioni = { blocklist: ['negozio.esempio.it'] };
+  await r.respinge(T);
+  impostazioni = {};
+  assert.deepEqual(await r.tenuti(), []);
 });

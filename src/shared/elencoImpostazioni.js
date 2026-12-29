@@ -45,6 +45,8 @@
         themeTokens: { nome: 'colori, caratteri e misure', spiega: 'Ogni colore, carattere e misura dell\'aspetto di Filo.' },
       }),
       ...coloriTab(),
+      'caroselloSfondo.ogni': scelta('Ogni quanto cambia lo sfondo della home quando gira fra più immagini.', global.SN_SFONDO_HOME.OGNI.map((o) => o.id)),
+      ...fuori(PERSONALE, { 'caroselloSfondo.immagini': 'Le immagini fra cui gira lo sfondo della home.' }),
     } },
     { nome: 'Home', voci: {
       showHomeMessage: siNo('All\'apertura della home Filo scrive la prima riga.'),
@@ -57,6 +59,9 @@
       bluetoothSondaggio: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home aperta.', Object.values(C.SONDAGGIO_BT)),
       bluetoothSondaggioFuori: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home chiusa.', Object.values(C.SONDAGGIO_BT)),
       bluetoothAccesi: scelta('Cosa fa Filo quando un dispositivo conosciuto si accende.', Object.values(C.ACCESI_BT)),
+      ...protette(USCITA, {
+        batteriaSuggerimenti: 'Nell\'app Batteria un modello propone come farla durare, dai programmi e dai siti che consumano.',
+      }),
       ...fuori(PERSONALE, {
         bluetoothPreferiti: 'I dispositivi Bluetooth messi fra i preferiti.',
         bluetoothNomi: { nome: 'nomi dei dispositivi Bluetooth', spiega: 'I nomi dati a mano ai dispositivi Bluetooth.' },
@@ -172,6 +177,13 @@
       'traduzionePagina.nascoste': scelta('Quando si traducono le parti chiuse di una pagina.', Object.values(C.NASCOSTE_TRADUZIONE)),
       'descriviImmagini.enabled': siNo('Filo descrive gli screenshot e le immagini copiate.'),
       'rifiutoModello.enabled': siNo('Sotto un rifiuto del modello compare il bottone per provarne un altro.'),
+      'foto.proponiLimite': siNo('Sotto una foto aperta Filo propone di ridurla al limite di peso del sito.'),
+      'foto.proponiRaddrizza': siNo('Sotto una foto che pende Filo propone di raddrizzarla.'),
+      'foto.proponiBordi': siNo('Sotto una foto con una cornice di un colore solo Filo propone di tagliarla.'),
+      'foto.proponiSchiarisci': siNo('Sotto una foto scura Filo propone di schiarirla.'),
+      ...protette(USCITA, {
+        'foto.proponiDati': 'Filo cerca i dati personali nelle foto e propone di coprirli; alcune foto le legge un modello.',
+      }),
       'testoDeiCampi.attivo': siNo('Il testo scritto in un sito torna se la pagina si ricarica o si chiude.'),
       'testoDeiCampi.giorni': scelta('Per quanti giorni Filo tiene quel testo.', global.SN_TESTO_CAMPI.GIORNI),
       'propostaEmail.attiva': siNo('Nel campo email di un sito Filo propone quella dell\'account.'),
@@ -184,6 +196,7 @@
       'osserva.attesaMs': numero('Millisecondi che Filo aspetta dopo l\'ultimo messaggio di una scheda osservata.', limiti(C.OSSERVA_LIMITI.attesaMs), 100),
       'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),
       'ricercaFilo.pausaMs': numero('Millisecondi di pausa prima che la ricerca nella chat porti al risultato.', limiti(C.RICERCA_FILO_LIMITI.pausaMs), 100),
+      'fogli.inFilo': siNo('I fogli di calcolo e i CSV si aprono in Filo come tabella.'),
       blocklist: siti('Siti dove Filo non fa niente.'),
     } },
     { nome: 'Aggiornamenti', voci: {
@@ -279,6 +292,7 @@
         apiKeys: { nome: 'chiavi dei servizi', spiega: 'Le chiavi personali dei servizi.' },
         'apiKeys.openrouter': 'La chiave personale dei modelli.',
         'apiKeys.tavily': 'La chiave personale della ricerca sul web.',
+        'creaImmagini.quattroProposte': 'Uno sfondo da creare arriva in quattro proposte: costa quattro volte tanto.',
         ownKeyAllProviders: 'Con la chiave propria valgono anche i fornitori che Filo esclude.',
       }),
       ...fuori(MODELLI, {

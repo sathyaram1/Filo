@@ -9,6 +9,30 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.55', date: '2026-12-28',
+      fixes: [
+        { testo: 'Se in chat chiedi due comandi insieme, come «metti il tema scuro e chiudi la scheda», Filo li fa tutti e due o ti dice cosa non ha fatto. «Svegliami alle 7 e un quarto» finisce appena la sveglia è messa, senza secondi di attesa in più.', segnalazione: 2371 },
+      ],
+    },
+    {
+      version: '0.3.54', date: '2026-12-28',
+      features: [
+        { testo: 'Apri una foto e hai accanto gli strumenti per mandarla: copri i dati, metti una freccia con due parole, ritaglia, ruota. Filo propone da sé di raddrizzarla, schiarirla, coprire email e IBAN o stare nel limite del sito, e nella casella sotto la foto glielo chiedi a parole. L\'originale non cambia.', segnalazione: 3489 },
+        { testo: 'Ora puoi chiedere a Filo uno sfondo a parole: lo cerca, lo crea o lo prende dalle tue foto.', segnalazione: 3498 },
+      ],
+      fixes: [
+        { testo: 'Un messaggio o un commento già inviato non ricompare più nella casella del sito. Uno mai arrivato lo ritrovi, anche se il sito ti manda alla pagina di accesso o se chiudi il riquadro e lo riapri. Negli editor col testo formattato torna solo nella conversazione in cui l\'hai scritto.', segnalazione: 2378 },
+        { testo: '«Cancella tutto quello che sai di me» svuota anche il diario delle tue giornate. Se correggi una cosa di un giorno il resto rimane, e l\'errore non torna quando cancelli o nascondi una conversazione di quel giorno.', segnalazione: 1563 },
+      ],
+    },
+    {
+      version: '0.3.53', date: '2026-12-28',
+      features: [
+        { testo: 'I fogli di calcolo e i CSV si aprono in Filo come tabella: clic su un titolo per ordinare, filtro per valore, ricerca in tutti i fogli del file, e di quello che scegli vedi subito somma e media. Il file originale non cambia. Si spegne in Preferenze, Impostazioni avanzate, Funzioni.', segnalazione: 3495 },
+        { testo: 'Un clic sulla batteria nella home apre la sua app: fino a che ora dura con quello che stai facendo, cosa la consuma adesso (con un tasto per chiudere un programma che non usi più, sospendere una scheda o abbassare lo schermo), la modalità e la salute. Puoi anche chiederlo a Filo: «quanto mi dura?», «metti il risparmio».', segnalazione: 2407 },
+      ],
+    },
+    {
       version: '0.3.51', date: '2026-12-27',
       features: [
         { testo: 'Nella pagina nuova «Ricorrenti» Filo tiene d\'occhio per te quello che gli scrivi («ogni settimana guarda se escono concerti a Torino») e ti dice solo le novità, col link. C\'è già un cerca bonus: trova bonus e agevolazioni di stato, regione e comune e ti dice quali ti spettano o cosa manca da verificare. I tuoi dati sono cifrati sul computer e li cancelli con un tasto.', segnalazione: 3452 },

@@ -15,6 +15,7 @@ import red.filo.app.comune.contratti.VoceDiRicerca
 fun Cercatore.comandi(contesto: Context) = Comandi(
     apri = { apri(it) }, chiedi = ::chiedi, menuDiChiedi = menuDiChiedi, tutteLeApp = if (tutteLeApp) ::apriTutteLeApp else null,
     riprendi = ::riprendi, togliFrase = ::togliFrase, cercaFraLePersone = ::cercaFraLePersone, nonCercareFraLePersone = { nonCercareFraLePersone() },
+    segui = ::segui, delTrovatore = ::delTrovatore,
     menu = { voce, nascosta, altro ->
         val ultima = if (nascosta) VoceDiMenu("Rimettila fra i risultati") { rimetti(voce) } else VoceDiMenu("Non mostrarlo più") { nascondi(voce) }
         Menu(voce.nome, voci = proprie(voce, contesto, altro) + ultima, cosa = if (voce.soloQui) null else CosaTrascinabile(voce.nome, voce.comeArgomento))

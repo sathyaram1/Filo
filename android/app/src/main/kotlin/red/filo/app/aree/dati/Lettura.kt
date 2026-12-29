@@ -18,13 +18,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONObject
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.CosaScritta
+import red.filo.app.comune.archivio.allegatiDaTesto
 import red.filo.app.comune.archivio.letta
 import red.filo.app.comune.archivio.scritta
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.piena
 
 internal enum class Rifiuto(val frase: String) {
     ROVINATO("Questo file è incompleto, non posso usarlo. I tuoi dati sono come prima."),
@@ -37,26 +40,31 @@ internal enum class Rifiuto(val frase: String) {
 
 internal class FileRifiutato(val perche: Rifiuto, causa: Throwable? = null) : Exception(perche.name, causa)
 
-internal class CopiaLetta(val scritta: Long, val righe: Map<Tabella, Long>, val impostazioni: Map<String, String>)
+/** [piuNuova]: scritta da un Filo più recente, e ciò che qui non si conosce non è entrato. */
+internal class CopiaLetta(val scritta: Long, val righe: Map<Tabella, Long>, val impostazioni: Map<String, String>, val frasi: List<Bozza.Contenuto>, val piuNuova: Boolean)
 
 /**
  * Legge tutta la copia e la controlla prima che l'archivio venga toccato: ciò che è buono finisce in [appoggio], un
  * database a parte. Un file che non va lancia [FileRifiutato].
  */
-internal suspend fun Servizi.leggiCopia(copia: File, appoggio: File, avanza: (Avanzamento) -> Unit): CopiaLetta = try {
-    val colonne = archivio.useReaderConnection { c -> TABELLE.associateWith { c.colonne(it.nome) } }
-    apriZip(copia).use { zip ->
-        val db = BundledSQLiteDriver().open(appoggio.path)
-        try { Lettore(zip, db, colonne, avanza).leggi() } finally { db.close() }
+internal suspend fun Servizi.leggiCopia(copia: File, appoggio: File, avanza: (Avanzamento) -> Unit): CopiaLetta {
+    var piuNuova = false
+    try {
+        val colonne = archivio.useReaderConnection { c -> TABELLE.associateWith { c.colonne(it.nome) } }
+        return apriZip(copia).use { zip ->
+            val db = BundledSQLiteDriver().open(appoggio.path)
+            val lettore = Lettore(zip, db, colonne, avanza)
+            try { lettore.leggi() } finally { piuNuova = lettore.piuNuova; db.close() }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: FileRifiutato) {
+        throw e
+    } catch (e: Throwable) {
+        // Un campo del tipo sbagliato, una data storta, un JSON a metà: per chi l'ha scelto è lo stesso file rovinato. Anche
+        // gli Error: mille parentesi una dentro l'altra finiscono la pila, e chiuderebbero l'app.
+        throw FileRifiutato(if (spazioFinito(e)) Rifiuto.SENZA_POSTO else if (piuNuova) Rifiuto.PIU_NUOVO else Rifiuto.ROVINATO, e)
     }
-} catch (e: CancellationException) {
-    throw e
-} catch (e: FileRifiutato) {
-    throw e
-} catch (e: Throwable) {
-    // Un campo del tipo sbagliato, una data storta, un JSON a metà: per chi l'ha scelto è lo stesso file rovinato. Anche gli
-    // Error: mille parentesi una dentro l'altra finiscono la pila, e chiuderebbero l'app.
-    throw FileRifiutato(if (spazioFinito(e)) Rifiuto.SENZA_POSTO else Rifiuto.ROVINATO, e)
 }
 
 private fun apriZip(copia: File): ZipFile = try {
@@ -77,13 +85,19 @@ private fun InputStream.readNBytesOvunque(quanti: Int): ByteArray {
 }
 
 private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection, private val colonne: Map<Tabella, List<ColonnaVera>>, private val avanza: (Avanzamento) -> Unit) {
+    /** L'archivio da cui viene è di una versione che qui non c'è ancora. */
+    var piuNuova = false
+        private set
+
     private fun rovinato(): Nothing = throw FileRifiutato(Rifiuto.ROVINATO)
 
     suspend fun leggi(): CopiaLetta {
         val descrizione = zip.getEntry(DESCRIZIONE)?.let(::descrizione) ?: throw FileRifiutato(
             if (zip.getEntry("data.json") != null && zip.getEntry("manifest.json") != null) Rifiuto.DEL_COMPUTER else Rifiuto.NON_DI_FILO,
         )
-        if (descrizione.getInt("versione") > VERSIONE_FORMATO || descrizione.getInt("archivio") > Archivio.VERSIONE) throw FileRifiutato(Rifiuto.PIU_NUOVO)
+        if (descrizione.getInt("versione") > VERSIONE_FORMATO) throw FileRifiutato(Rifiuto.PIU_NUOVO)
+        // Chi torna alla versione di prima ha in mano proprio un file così: ciò che questo Filo conosce entra.
+        piuNuova = descrizione.getInt("archivio") > Archivio.VERSIONE
         val vecchio = descrizione.getInt("versione") < VERSIONE_FORMATO || descrizione.getInt("archivio") < Archivio.VERSIONE
         val dette = descrizione.getJSONArray("tabelle").let { a -> List(a.length()) { a.getJSONObject(it) } }.associate { it.getString("nome") to it.getLong("righe") }
         val tutte = dette.values.sum().coerceAtLeast(1)
@@ -97,7 +111,7 @@ private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection
             db.execSQL("CREATE TABLE `${tabella.nome}` (${colonne.getValue(tabella).joinToString { if (it.nome == "id") "`id` INTEGER PRIMARY KEY" else "`${it.nome}` ${it.tipo}" }})")
             if (tabella.chiaveUnica) db.execSQL("CREATE UNIQUE INDEX `unica_${tabella.nome}` ON `${tabella.nome}` (${tabella.chiave.joinToString()})")
             // Una versione di prima può non averla ancora avuta.
-            val quante = dette[tabella.nome] ?: if (vecchio) return@associateWith 0L else rovinato()
+            val quante = dette[tabella.nome] ?: if (vecchio) return@associateWith 0L else throw FileRifiutato(if (piuNuova) Rifiuto.PIU_NUOVO else Rifiuto.ROVINATO)
             tabella(tabella, quante, vecchio, prima, tutte)
             prima += quante
             quante
@@ -106,8 +120,14 @@ private class Lettore(private val zip: ZipFile, private val db: SQLiteConnection
             val lette = righe(FILE_IMPOSTAZIONI) { o -> put(o.getString("chiave"), o.getString("valore")) }
             if (lette != dette["impostazioni"]) rovinato()
         }
+        // Le copie di prima non le avevano.
+        val frasi = buildList {
+            val quante = dette[FRASI_A_META] ?: return@buildList
+            val lette = righe(FILE_FRASI) { o -> add(Bozza.Contenuto(o.getString("testo"), allegatiDaTesto(o.getJSONArray("allegati").toString()))) }
+            if (lette != quante) rovinato()
+        }
         db.execSQL("COMMIT")
-        return CopiaLetta(DataInTesto.leggi(descrizione.getString("scritto")), righe, impostazioni)
+        return CopiaLetta(DataInTesto.leggi(descrizione.getString("scritto")), righe, impostazioni, frasi.filter { it.piena }, piuNuova)
     }
 
     private fun descrizione(voce: ZipEntry): JSONObject {

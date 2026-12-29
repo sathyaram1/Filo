@@ -6,6 +6,8 @@ import android.os.ParcelFileDescriptor
 import androidx.room.immediateTransaction
 import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
@@ -17,6 +19,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,10 +33,13 @@ import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
 import red.filo.app.ServiziVeri
 import red.filo.app.comune.Area
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.Componente
 import red.filo.app.comune.ComponentiAndroid
+import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.RigaBuco
+import red.filo.app.comune.archivio.RigaCodice
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.RigaGiorno
 import red.filo.app.comune.archivio.RigaNotifica
@@ -97,7 +103,7 @@ class CopiaTest {
         val restano = contesto.dataDir.walkTopDown().filter { it.isFile }.map { it.name }.toList()
         assertEquals(emptyList<String>(), restano)
         // Sul telefono il processo riparte; qui è lo stesso, e Android si ricorda i file già letti.
-        listOf("impostazioni", "copia_dei_dati").forEach(contesto::deleteSharedPreferences)
+        listOf("impostazioni", "copia_dei_dati", "bozza", "ricerca").forEach(contesto::deleteSharedPreferences)
         cartella.mkdirs()
         salvata?.let(copia::writeBytes)
         nuovo()
@@ -115,11 +121,18 @@ class CopiaTest {
         servizi.archivio.spesa().aggiungi(RigaSpesa(quando = 7, modello = "finto", perche = "chiedi", ingresso = 1, uscita = 2, microdollari = 3))
         servizi.archivio.ascolto().scrivi(RigaGiorno("2026-09-21", domanda.id, 1_790_000_000_000, "3 notifiche"))
         servizi.archivio.ascolto().aggiungi(RigaBuco(da = 1_790_000_200_000, a = 1_790_000_900_000, causa = RigaBuco.Causa.CHIUSO))
+        servizi.archivio.codici().aggiungi(RigaCodice(quando = 1_790_000_300_000, giorno = "2026-09-21", da = RigaCodice.Da.FOTOCAMERA, testo = "https://menu.esempio.it", fatto = RigaCodice.Fatto.APERTO))
+        servizi.archivio.codici().conta("2026-09-21", 1, 900)
+        servizi.archivio.codici().scriviEvento("2026-09-21", domanda.id)
         servizi.ricerca.impara("app", "it.mappe", Parola("strada", Origine.UTENTE))
         servizi.impostazioni.scrivi(SFONDO, "foto")
         servizi.impostazioni.scrivi(TETTO, 50)
         servizi.impostazioni.scrivi(CHIAVE, CHIAVE_INVENTATA)
+        FrasiAMeta(contesto).lascia(aMeta(CHIAVE_DI_UN_ALTRO), lettere = false)
     }
+
+    /** Scritta nella barra e mai mandata: sta fuori dall'archivio. */
+    private fun aMeta(chiave: String) = Bozza.Contenuto("dille che $chiave non va", listOf(Allegato.Link("https://esempio.it/b", "Un'altra")))
 
     private fun notifica(numero: Int) = RigaNotifica(
         chiave = "0|it.chat|$numero", pacchetto = "it.chat", canale = null, conversazione = "Calcetto", mittente = "Persona $numero", titolo = null,
@@ -142,6 +155,8 @@ class CopiaTest {
     private fun leggi(file: File = copia): Rimessa = runBlocking { lavori.leggi(Uri.fromFile(file)); lavori.aspetta(); lavori.rimessa.value }
     private fun aggiungi(): Rimessa = runBlocking { lavori.aggiungi(); lavori.aspetta(); lavori.rimessa.value }
     private fun anteprima() = (leggi() as Rimessa.DaConfermare).anteprima
+    private fun frasiNelTelefono() = FrasiAMeta(contesto).tutte
+    private fun dentro(file: File) = ZipFile(file).use { zip -> zip.entries().asSequence().associate { it.name to zip.getInputStream(it).readBytes().decodeToString() } }
 
     @Test
     fun `salvo, cancello tutto e rimetto, e ritrovo tutto com'era senza la chiave`() = runBlocking {
@@ -175,6 +190,7 @@ class CopiaTest {
             righe.map { riga -> riga.map { it?.replace(CHIAVE_INVENTATA, CHIAVE_TOLTA)?.replace(CHIAVE_DI_UN_ALTRO, CHIAVE_TOLTA)?.replace("\"finita\":false", "\"finita\":true")?.replace("RETE", "ALTRO") } }
         }
         assertEquals(atteso, tutto())
+        assertEquals("la frase a metà", listOf(aMeta(CHIAVE_TOLTA)), frasiNelTelefono())
         assertEquals(listOf("foto", 50, ""), listOf(SFONDO, TETTO, CHIAVE).map { servizi.impostazioni.leggi(it) })
     }
 
@@ -226,6 +242,55 @@ class CopiaTest {
         assertEquals(EsitoAnnulla.ANNULLATA, servizi.filo.annulla(evento))
         assertEquals(prima.getValue(NOTIFICHE).size + 1, tutto().getValue(NOTIFICHE).size)
         assertEquals(prima - NOTIFICHE, tutto() - NOTIFICHE)
+        assertEquals(emptyList<Bozza.Contenuto>(), frasiNelTelefono())
+    }
+
+    /** Chi torna alla versione di prima disinstalla Filo: di suo resta solo questo file. */
+    @Test
+    fun `il file della casa di riserva è la stessa copia, e rientra anche se l'archivio era rimasto a una versione fa`() = runBlocking {
+        riempi()
+        servizi.archivio.notifiche().aggiungi(notifica(8).copy(testo = "da non rivedere", nascosta = true))
+        val diRiserva = nuovoFile().apply { outputStream().use { scriviCopiaDiRiserva(contesto, it) } }
+        salva()
+        fun senzaOra(file: File) = dentro(file).toMutableMap().apply { put(DESCRIZIONE, JSONObject(getValue(DESCRIZIONE)).apply { remove("scritto") }.toString()) }
+        assertEquals(senzaOra(copia), senzaOra(diRiserva))
+        assertTrue(dentro(diRiserva).values.none { "da non rivedere" in it || CHIAVE_INVENTATA in it || CHIAVE_DI_UN_ALTRO in it })
+
+        servizi.archivio.close()
+        contesto.deleteDatabase(Archivio.FILE)
+        val prima = Archivio.VERSIONE - 1
+        val schema = JSONObject(File(File(System.getProperty("filo.schemi")!!, Archivio::class.java.name), "$prima.json").readText()).getJSONObject("database").getJSONArray("entities")
+        BundledSQLiteDriver().open(contesto.getDatabasePath(Archivio.FILE).path).run {
+            repeat(schema.length()) { schema.getJSONObject(it).run { execSQL(getString("createSql").replace("\${TABLE_NAME}", getString("tableName"))) } }
+            execSQL("INSERT INTO notifiche (chiave, pacchetto, testo, coperta, quando) VALUES ('0|it.chat|1', 'it.chat', 'ci sei alle 8?', 0, 1790000000000)")
+            execSQL("PRAGMA user_version = $prima")
+            close()
+        }
+        copia.outputStream().use { scriviCopiaDiRiserva(contesto, it) }
+        contesto.deleteDatabase(Archivio.FILE)
+        nuovo()
+        telefonoVuoto()
+        leggi()
+        assertTrue(aggiungi() is Rimessa.Fatta)
+        assertEquals("ci sei alle 8?", servizi.archivio.notifiche().fra(0, Long.MAX_VALUE).first().single().testo)
+        assertEquals(listOf(aMeta(CHIAVE_TOLTA)) to "foto", frasiNelTelefono() to servizi.impostazioni.leggi(SFONDO))
+    }
+
+    @Test
+    fun `il file di un Filo più recente entra per ciò che qui si conosce, e si rifiuta solo se qualcosa non si legge`() = runBlocking {
+        riempi()
+        salva()
+        telefonoVuoto()
+        rifatta(DESCRIZIONE) { JSONObject(it).put("archivio", Archivio.VERSIONE + 1).toString() }.copyTo(copia, overwrite = true)
+        rifatta("notifiche.jsonl") { it.replace("{\"id\":", "{\"umore\":\"buono\",\"id\":") }.copyTo(copia, overwrite = true)
+        val strani = listOf(
+            rifatta("scelte.jsonl") { it.replace(Regex("\"quando\":\"[^\"]*\""), "\"quando\":5") },
+            rifatta(DESCRIZIONE) { d -> JSONObject(d).run { put("tabelle", getJSONArray("tabelle").let { t -> JSONArray(List(t.length(), t::getJSONObject).filter { it.getString("nome") != "scelte" }) }).toString() } },
+        )
+        for (strano in strani) assertEquals(Rifiuto.PIU_NUOVO.frase, (leggi(strano) as? Rimessa.Rifiutata)?.frase)
+        assertTrue(anteprima().piuNuova)
+        aggiungi()
+        assertEquals(3, tutto().getValue(NOTIFICHE).size)
     }
 
     @Test
@@ -375,7 +440,7 @@ class CopiaTest {
             "un evento che il filo non leggerebbe" to (rifatta("eventi.jsonl") { it.replace("\"tipo\":\"risposta\"", "\"tipo\":\"altro\"") } to Rifiuto.ROVINATO),
             "parentesi senza fine" to (rifatta("scelte.jsonl") { "[".repeat(200_000) + "\n" } to Rifiuto.ROVINATO),
             "formato più nuovo" to (manifesto("versione", VERSIONE_FORMATO + 1) to Rifiuto.PIU_NUOVO),
-            "archivio più nuovo" to (manifesto("archivio", Archivio.VERSIONE + 1) to Rifiuto.PIU_NUOVO),
+            "una frase a metà in meno" to (rifatta(FILE_FRASI) { "" } to Rifiuto.ROVINATO),
             "la copia del computer" to (zip("data.json", "manifest.json", "filo/eventi.jsonl") to Rifiuto.DEL_COMPUTER),
             "un altro zip" to (zip("foto.txt") to Rifiuto.NON_DI_FILO),
             "non uno zip" to (con("ciao".toByteArray()) to Rifiuto.NON_DI_FILO),

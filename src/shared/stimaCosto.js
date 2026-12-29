@@ -18,6 +18,8 @@
     testo: { prompt: 3000, completion: 500 },
     breve: { prompt: 1500, completion: 150 },
     immagine: { prompt: 3000, completion: 500 },
+    // La foto, gli strumenti e cosa c'è già sopra; il modello ragiona sulle posizioni prima di rispondere.
+    foto: { prompt: 5000, completion: 1200 },
     vettori: { prompt: 2000, completion: 0 },
     // Un'immagine creata: i modelli che disegnano la contano come circa 1.300 token d'uscita al prezzo delle immagini.
     generazione: { prompt: 400, completion: 100, immagini: 1300 },
@@ -75,9 +77,12 @@
     [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
+    [A.PHOTO_DATA]: ['immagine', U('foto', 'foto')],
+    [A.PHOTO_EDIT]: ['foto', U('passo', 'passi')],
     [A.FILE_NAME]: ['immagine', U('file', 'file')],
     [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
+    [A.BATTERIA_CONSIGLIO]: ['breve', U('suggerimento', 'suggerimenti')],
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
     [A.RIFLESSIONE]: ['riflessione', U('passo', 'passi')],
     [A.COMPITO_RICORRENTE]: ['compito', U('passo', 'passi')],
@@ -248,9 +253,11 @@
 
   // Una al giorno: nessuno le ha ancora contate, e il conto al mese serve a confrontare due modelli.
   const IMMAGINI_AL_MESE = 30;
+  // Gli sfondi creati si chiedono più di rado delle immagini in chat (#3498).
+  const SFONDI_AL_MESE = 10;
 
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta }
+  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta, risoluzione? }
   // entry: la voce del registro dei modelli ({ provider, model }).
   // → { ok: true, usd, pagaFilo, unita, fonte, breve, perUso, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
@@ -281,7 +288,7 @@
       const C = global.SN_CONST;
       if (funzione(action).tipo === 'generazione' && IM && ((prezzo && prezzo.immagini) || (C && C.imageProducerRule && C.imageProducerRule(model)))) {
         // Si paga a immagine: il prezzo a token del catalogo è quello della variante più economica, e mentirebbe.
-        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality));
+        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality), c.risoluzione);
         if (usd == null) return nonNota('modello', 'Il prezzo per immagine di questo modello non è arrivato da OpenRouter: Filo non stima il costo senza.');
         fonte = 'immagine';
       } else {
@@ -307,7 +314,7 @@
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
     };
     if (fonte !== 'immagine') return s;
-    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model);
+    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model, c.risoluzione);
     return {
       ...s,
       attesa,
@@ -385,7 +392,7 @@
   }
 
   global.SN_STIMA_COSTO = {
-    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE,
+    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE, SFONDI_AL_MESE,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
     stima, soglia, avviso, voceDi, valuta, confronto, alMese, quanto, cifraDollari,
   };

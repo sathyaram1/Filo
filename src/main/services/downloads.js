@@ -36,6 +36,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { spingiAllaScheda } = require('./impostazioniPerOrigine');
 const { vistePerAnnunci } = require('../tabs/riservaNuovaScheda');
+const { stessoPercorso } = require('./stessoPercorso');
 const { marcaOrigine, indirizzoPerMarca, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
 const schedaDellaPagina = require('../schedaDellaPagina');
 
@@ -763,14 +764,17 @@ function completa(rec) {
 function annunciaArrivato(rec) {
   if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) { try { globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo: rec.filename }); } catch (_) {} }
   avvisaArrivato(rec);
+  if (rec._foglioDa) require('./fogli').apriArrivato(rec._foglioDa, rec.savePath).catch(() => {});
   if (nomeDaSolo) nominaDaSolo(rec);
 }
 
 // Le azioni dichiarative le traduce la shell in api.downloads.openFile / openFolder (shell.js onToast).
 function avvisaArrivato(rec) {
+  // Una cattura dello schermo nasce nella pagina (data:) e si apre nel lettore delle foto: il tasto dice cosa ci si fa.
+  const cattura = /^data:image\//i.test(String(rec.url || '')) && require('./fotoFile').adatta(rec.filename);
   shellToast(`Scaricato: ${shortName(rec.filename)}`, {
     ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 8, tipo: 'download_finito', indirizzo: rec.url,
-    actions: [{ label: 'Apri file', openDownloadId: rec.id }, { label: 'Apri cartella', revealDownloadId: rec.id }],
+    actions: [{ label: cattura ? 'Modifica' : 'Apri file', openDownloadId: rec.id },{ label: 'Apri cartella', revealDownloadId: rec.id }],
   }, scopeOf(rec));
 }
 
@@ -849,10 +853,6 @@ function senzaNome(rec, esito) {
     ],
   }, '');
 }
-
-const stessoPercorso = (a, b) => (process.platform === 'win32' || process.platform === 'darwin'
-  ? String(a).toLowerCase() === String(b).toLowerCase()
-  : String(a) === String(b));
 
 // #950 — un file dell'elenco cambiato di nome da Filo (da qualunque strada): la voce lo segue, invece di
 // dichiararlo sparito, e ricorda il nome di arrivo per poterlo rimettere.
@@ -978,6 +978,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     ...(attesa || trattenuto ? { _nomeChiesto: filename } : {}),
     _piuFile: perPiuFile,
     ...(perPiuFile ? { _piuFileScheda: schedaDiPagina(webContents) } : {}),
+    // #3495 — un foglio di calcolo cliccato su un sito si apre nel suo lettore appena è sceso.
+    _foglioDa: rifatto || attesa ? null : require('./fogli').chiestoCol(filename, [url, primo], { gesto: gestoDi(item, webContents), ambito: scope || '' }),
     _scope: scope || '',
     _sessione: ses || (webContents && !webContents.isDestroyed?.() ? webContents.session : null),
   };
@@ -1855,7 +1857,16 @@ function apriScaricato(rec, opts) {
   }
   // Aperto col sì alla domanda di prima: un «no» non arriva fin qui (si chiude, o si apre la cartella).
   if (rec.exe && opts && opts.confirmed && chiedeConferma(cliccatoDi(rec), rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
+  if (globalThis.SN_FOGLIO_LETTURA?.eFoglio(rec.savePath)) {
+    return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec, opts)), () => colProgramma(rec, opts));
+  }
+  return colProgramma(rec, opts);
+}
+
+function colProgramma(rec, opts) {
   try {
+    // Una foto si apre nel lettore di Filo, come da ogni altra strada (#3489); se non la sa aprire, dal suo programma.
+    if (!rec.exe && opts && opts.inScheda && opts.inScheda(rec.savePath)) return { ok: true };
     const r = electron().shell.openPath(rec.savePath);
     // openPath ritorna una stringa d'errore (non vuota) se non riesce.
     if (r && typeof r.then === 'function') {

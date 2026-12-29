@@ -48,7 +48,7 @@ fun daDire(proposte: List<Proposta>, rifiuti: List<RigaScelta>, finiti: Set<Stri
     no.size < RIFIUTI && (questa.isEmpty() || when (p.ordine) {
         Ordine.FILO_NON_RISPONDE -> p.chiave in finiti
         Ordine.PRIMO_AVVIO -> questa.maxOf { it.quando } < adesso - 7 * GIORNO
-        Ordine.SCADE, Ordine.PER_TE -> false
+        Ordine.ADESSO, Ordine.SCADE, Ordine.PER_TE, Ordine.AGGIORNAMENTO -> false
     })
 }.perLaRiga(adesso).firstOrNull()
 
@@ -108,6 +108,7 @@ class LaRiga(private val servizi: Servizi, private val ricordo: SharedPreference
 
     suspend fun mandaVia(cosa: NellaRiga) {
         val proposta = cosa.proposta ?: return zittisci()
+        proposta.alVia?.let { return it() }
         rifiuta(proposta, 1)
     }
 

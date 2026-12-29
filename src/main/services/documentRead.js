@@ -63,7 +63,7 @@ const KNOWN_BINARY = {
   '.exe': 'è un programma eseguibile', '.dll': 'è una libreria di programma',
   '.msi': 'è un installatore', '.bin': 'è un file binario', '.iso': 'è un\'immagine disco',
   '.doc': 'è un documento Word nel formato vecchio (.doc), che Filo non sa ancora leggere: aperto in Word e salvato come .docx si legge',
-  '.xls': 'è un foglio di calcolo Excel', '.xlsx': 'è un foglio di calcolo Excel',
+  '.xls': 'è un foglio di calcolo Excel', '.xlsx': 'è un foglio di calcolo Excel', '.xlsm': 'è un foglio di calcolo Excel',
   '.ppt': 'è una presentazione PowerPoint', '.pptx': 'è una presentazione PowerPoint',
   '.ods': 'è un foglio OpenDocument', '.odp': 'è una presentazione OpenDocument',
   '.epub': 'è un ebook', '.mobi': 'è un ebook',

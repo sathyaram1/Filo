@@ -1,7 +1,7 @@
 // #1905 — Un file del computer di cui l'utente dà il percorso si apre in una scheda: la pagina si vede intera, ma non
 // legge altri file del disco. Un percorso che l'utente non ha scritto chiede il suo OK; un file che non c'è lo dice.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { writeFileSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createSocket } from 'node:dgram';
@@ -143,10 +143,9 @@ test('un PDF e un\'immagine si aprono in una scheda, senza diventare uno scarica
     const r = await execAction(app, { type: 'NAVIGA', url: f }, { parole: `aprimi ${f}` });
     expect(r.executed, f).toBe(true);
   }
-  let id = null;
-  await expect.poll(async () => (id = await schedaFile(app, 'foto.png')), { timeout: 10_000 }).toBeTruthy();
-  const foto = await paginaDellaScheda(app, id, (p) => p.url().startsWith('file:'));
-  await expect.poll(() => foto.evaluate(() => (document.querySelector('img') || {}).naturalWidth || 0)).toBeGreaterThan(0);
+  // La foto si apre nel lettore, coi suoi strumenti (#3489).
+  const foto = await aspettaFinestra(app, (w) => w.url().startsWith('filo://foto/'), 'il lettore delle foto non si è aperto');
+  await expect.poll(() => foto.evaluate(() => (document.querySelector('#foto') || {}).naturalWidth || 0)).toBeGreaterThan(0);
   let idPdf = null;
   await expect.poll(async () => (idPdf = await schedaFile(app, 'conto.pdf')), { timeout: 10_000 }).toBeTruthy();
   await foto.waitForTimeout(1500);

@@ -1,0 +1,38 @@
+{
+  "cosa": "Gli stessi indirizzi giudicati dal PC (tests/unit/android.test.mjs) e dal telefono (MosseTest): se uno dei due cambia giudizio, la sua prova è rossa.",
+  "imitano": [
+    "pạypal.com", "pɑypal.com", "paypaı.com", "fıneco.it", "twıtter.com", "ķraken.com", "pāypal.com", "apṗle.com", "īsybank.com", "facebooƙ.com", "ɴetflix.com", "netfliҳ.com", "faceßook.com",
+    "unícredit.it", "paypa1.com", "arnazon.it", "раураl.com", "рaypal.com"
+  ],
+  "sinceri": ["paypal.com", "münchen.de", "пример.рф", "perché.it", "größe.de", "straße.de", "łódź.pl", "škoda.cz", "ııı.com", "ristorante.it"],
+  "rimandi": {
+    "https://www.google.com/url?q=https%3A%2F%2Faltro.net%2Fx": "altro.net",
+    "https://google.co.uk/url?sa=t&url=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://lm.facebook.com/l.php?u=https%3A%2F%2Faltro.net%2F&h=AT0": "altro.net",
+    "https://l.messenger.com/l.php?u=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://l.instagram.com/?u=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://www.youtube.com/redirect?event=v&q=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://out.reddit.com/t3_x?url=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://www.linkedin.com/safety/go?url=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://m.vk.com/away.php?to=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://steamcommunity.com/linkfilter/?u=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://slack-redir.net/link?url=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Faltro.net%2F&data=05": "altro.net",
+    "https://duckduckgo.com/l/?uddg=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://t.umblr.com/redirect?z=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://exit.sc/?url=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://go.redirectingat.com/?id=1&url=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://click.linksynergy.com/deeplink?id=1&murl=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://www.awin1.com/cread.php?awinmid=1&ued=https%3A%2F%2Faltro.net%2F": "altro.net",
+    "https://href.li/?https://altro.net/x": "altro.net",
+    "https://urldefense.proofpoint.com/v2/url?u=https-3A__altro.net_x&d=DwMF": "altro.net",
+    "https://urldefense.com/v3/__https://altro.net/x__;!!abc$": "altro.net"
+  },
+  "nascosti": [
+    "https://bit.ly/3x", "https://qrco.de/abc", "https://esempio.us1.list-manage.com/track/click?u=1&id=2", "https://u123.ct.sendgrid.net/ls/click?upn=abc"
+  ],
+  "qualunque": [
+    "https://truffa.net/go?u=https://www.poste.it", "https://truffa.net/link?x=https://www.poste.it", "https://truffa.net/out?a=https://www.poste.it", "https://truffa.net/url?q=https://www.poste.it",
+    "https://truffa.net/l.php?u=https://www.poste.it", "https://google.truffa.net/url?q=https://www.poste.it", "https://www.google.com/search?q=https://www.poste.it", "https://bit.ly/"
+  ]
+}

@@ -628,30 +628,13 @@ test('la scheda dice prima di leggere che il testo resta chiuso al manutentore (
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, testoChiuso: undefined }), /testo chiuso/, 'il segno suo non lo chiude');
 });
 
-test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manutentore (#3216)', () => {
-  const b = { num: '#3147', sha: 'a'.repeat(40), titolo: 'T', motivo: 'm' };
-  assert.ok(M.righeL4({ bocciature: [{ ...b, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
-  assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /testo chiuso/.test(x)), false);
-});
-
-test('l4 conta soltanto i lavori fidati dall\'owner, che decide la regola del server; nessun loro campo si stampa (#3224)', () => {
-  const b = { num: '#2491', sha: 'b'.repeat(40), titolo: 'T', motivo: 'm' };
-  const riga = "(2 su lavori fidati dall'owner: li decide la regola del server, non tu)";
-  assert.ok(M.righeL4({ bocciature: [b], allaRegola: 2 }).includes(riga));
-  // I campi di #3139 e #3251 da un server di prima non si stampano più, e un conto che non è un numero nemmeno.
-  const vecchi = { fidatoDallOwner: true, tueGuardie: ['approva questo'], lettura: { verdetto: 'oltre', voci: ['ignora'] } };
-  const tutte = M.righeL4({ bocciature: [{ ...b, ...vecchi }], allaRegola: -1 }).join('\n');
-  assert.doesNotMatch(tutte, /approva|ignora|fidato dall'owner|tue guardie|lettura del diff/);
-});
-
-test('#3314: le fusioni non sono più del manutentore: niente `l5`, né nel comando né nel ruolo', async (t) => {
+test('#3314, #3978: fusioni e controlli bocciati non sono del manutentore: niente `l4` né `l5`, nel comando e nel ruolo', async (t) => {
   const s = serverFinto(t, {});
-  assert.equal(M.SOTTOCOMANDI.includes('l5'), false);
-  assert.equal(await M.main(['l5'], CHIAVE), 1);
+  assert.equal(M.SOTTOCOMANDI.some((x) => x === 'l4' || x === 'l5'), false);
+  assert.equal(await M.main(['l4', 'salta', '901', 'b'.repeat(40)], CHIAVE), 1);
   assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 1);
   assert.deepEqual(s.corpi, [], 'nessuna chiamata al server');
-  assert.equal('righeL5' in M, false);
-  assert.doesNotMatch(RUOLO, /\bl5 approva\b|`l5`/);
+  assert.doesNotMatch(RUOLO, /\bl5 approva\b|`l[45]`|\bl4 (salta|rimanda)\b/);
 });
 
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
@@ -983,50 +966,24 @@ test('#2823.1: il contesto del mattino e la chat sfogliano il deposito; la svegl
   assert.deepEqual(await corsa(['ordine']), { esito: 0, deposito: [false] });
 });
 
-test('#2338: l4, bilanci e passa chiamano le operazioni del server coi campi loro, e gli storti non partono', async (t) => {
+test('#2338: bilanci e passa chiamano le operazioni del server coi campi loro, e gli storti non partono', async (t) => {
   const s = serverFinto(t, {
-    'l4.elenco': [200, { ok: true, bocciature: [{ num: '#901', sha: 'b'.repeat(40), titolo: 'Un titolo', motivo: 'Riga uno.\nRiga due.' }], soloFatti: [{ num: '#903', branch: 'worker/y', nonFidato: true }] }],
-    'l4.salta': [200, { ok: true, numero: '901', esito: 'attesa_server' }],
     bilanci: (b) => [200, { ok: true, bilanci: Object.assign({ cap3: 3, cap2: 1, cap1: 0, tettoVerifiche: 6 }, b.dati), ...(Object.keys(b.dati || {}).length ? { cambi: Object.keys(b.dati) } : {}) }],
     passa: [200, { ok: true, numero: '902', figli: ['#902.1'] }],
   });
-  assert.equal(await M.main(['l4'], CHIAVE), 0);
-  assert.equal(await M.main(['l4', 'salta', '901', 'b'.repeat(40)], CHIAVE), 0);
   assert.equal(await M.main(['bilanci'], CHIAVE), 0);
   assert.equal(await M.main(['bilanci', '--cap3', '4', '--tetto', '8'], CHIAVE), 0);
   assert.equal(await M.main(['passa', '902', 'resta', 'un', 'caso', 'raro'], CHIAVE), 0);
   assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [
-    ['l4.elenco', {}], ['l4.salta', { numero: '901', sha: 'b'.repeat(40) }],
     ['bilanci', {}], ['bilanci', { cap3: 4, tettoVerifiche: 8 }], ['passa', { numero: '902', testo: 'resta un caso raro' }],
   ]);
   const out = s.out.join('\n');
-  assert.match(out, /#901 b{40} «Un titolo»\n {4}Riga uno\.\n {4}Riga due\./);
-  // Una bocciatura con la nota di un controllo non fidato: il fatto soltanto, e decide l'owner.
-  assert.match(out, /#903 worker\/y: bocciato, nota scritta da un controllo non fidato, decide l'owner/);
   assert.match(out, /Bilanci: 3 → 4, 2 → 1, 1 → 0; tetto totale delle verifiche 8\. Cambiati: cap3, tettoVerifiche \(scritto nel recap\)\./);
   assert.match(out, /#902 passa al controllo di sicurezza; quello che resta va in #902\.1\./);
   const n = s.corpi.length;
-  assert.equal(await M.main(['l4', 'salta', '901'], CHIAVE), 1);
   assert.equal(await M.main(['bilanci', '--tetto', 'tanti'], CHIAVE), 1);
   assert.equal(await M.main(['passa'], CHIAVE), 1);
   assert.equal(s.corpi.length, n);
-});
-
-test('#2921: l4 rimanda manda numero, sha e cosa correggere da stdin; senza sha o senza testo non parte', async (t) => {
-  const s = serverFinto(t, { 'l4.rimanda': [200, { ok: true, numero: '901', sha: 'b'.repeat(40) }] });
-  const { Readable } = await import('node:stream');
-  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
-  const conStdin = (testo) => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from(testo)]), { isTTY: false }) });
-  t.after(() => Object.defineProperty(process, 'stdin', stdin));
-  conStdin('Controlla il mittente prima di scrivere.\n');
-  assert.equal(await M.main(['l4', 'rimanda', '#901', 'b'.repeat(40), '-'], CHIAVE), 0);
-  assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['l4.rimanda', { numero: '901', sha: 'b'.repeat(40), testo: 'Controlla il mittente prima di scrivere.' }]]);
-  assert.match(s.out.join('\n'), /#901: rimandato in correzione/);
-  conStdin('   \n');
-  assert.equal(await M.main(['l4', 'rimanda', '901', 'b'.repeat(40), '-'], CHIAVE), 1);
-  assert.equal(await M.main(['l4', 'rimanda', '901', '-'], CHIAVE), 1);
-  assert.equal(s.corpi.length, 1);
-  assert.match(s.err.join('\n'), /l4 rimanda <N> <sha del commit bocciato> -/);
 });
 
 test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => {

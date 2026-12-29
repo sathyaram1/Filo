@@ -18,6 +18,7 @@ const FiloState = globalThis.SN_FILO_STATE;
 const { cancelliAperti } = require('./broadcast');
 const { winOf, schedeLeggibili } = require('./handlersComuni');
 const { noteDellaVoce } = require('./schermo');
+const { immaginiForPrompt } = require('./osservazioniImmagini');
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { analizzaPer, chiamataPerModello, apriDaFilo, esitoSistemaPerModello } = require('./porteUscita');
 const { segnaLetturaAiuto, lettureGettoniAiuto } = require('./autonomiaFonti');
@@ -57,6 +58,10 @@ const NON_RIPETERE_LA_RISPOSTA = 'Il testo che hai scritto insieme a questa chia
   + 'annunciare il bottone. Se non hai altro da fare, chiudi senza scrivere altro.';
 const RISPOSTA_FRA_LE_NOTE = 'Il testo che hai scritto insieme a queste chiamate l\'utente lo vede fra le note di lavoro, non come risposta: '
   + `se conteneva la risposta, riscrivila per intero nel prossimo messaggio. ${RISCRIVI_SENZA_DIRLO}`;
+// Il comando è riuscito e il messaggio sembra chiedere anche altro: senza dirglielo, un modello richiamato per sbaglio ha
+// tolto e rimesso la stessa sveglia per 17 giri (#3760).
+const RESTA_ALTRO = '[Queste azioni sono già riuscite: non rifarle, non annullarle e non verificarle. Rileggi il messaggio dell\'utente: se chiede '
+  + 'anche altro, fallo o rispondi adesso; se una parte non la puoi fare, dillo. Se non manca niente, chiudi con una frase breve, senza altre azioni.]';
 const doveStaIlTesto = (giro) => (giro && giro.risposta ? ` ${NON_RIPETERE_LA_RISPOSTA}` : '');
 const unisciTesti = (parti) => parti.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n');
 // L'esito al modello di un'azione che il tetto ha tagliato a metà degli argomenti.
@@ -64,7 +69,7 @@ const ARGOMENTI_TAGLIATI = 'la tua risposta ha raggiunto la lunghezza massima me
   + 'se l\'utente ti chiede di continuare, rifalla più corta o dividila in più azioni';
 // Letture (elenco in SN_ACTION_LEVELS.LETTURE): una che aspetta l'OK, o fermata per un segreto, ha già la sua parola
 // sotto la risposta.
-const soloLetture = (azioni) => azioni.every((a) => !a || a._auto || (globalThis.SN_ACTION_LEVELS.diSolaLettura(a.type)
+const soloLetture = (azioni) => azioni.every((a) => !a || a._auto || (globalThis.SN_ACTION_LEVELS.diSolaLettura(a)
   && !a._confirm && !a._domanda && !(a._output && a._output.blocked)));
 const fraseSenzaRisposta = (passi) => `Mi sono fermato dopo ${passi === 1 ? 'un passo' : `${passi} passi`} senza arrivare a una risposta.`;
 
@@ -217,47 +222,6 @@ function webSearchResultsForPrompt(actions) {
       continue;
     }
     blocks.push(PROMPTS.ricercaWebImbustata({ query, provider: out.provider || '', results }));
-  }
-  return blocks.join('\n\n').trim();
-}
-
-// #2272 — le immagini trovate o create nel turno: l'id è di Filo, titolo e sito li scrive chi pubblica l'immagine (busta).
-function immaginiForPrompt(actions) {
-  if (!Array.isArray(actions)) return '';
-  const E = globalThis.SN_ESTERNO;
-  const blocks = [];
-  for (const a of actions) {
-    const tipo = String((a && a.type) || '').toUpperCase();
-    const out = a && a._output;
-    if (!out || (tipo !== 'IMMAGINI_WEB' && tipo !== 'GENERA_IMMAGINE')) continue;
-    const lista = Array.isArray(out.immagini) ? out.immagini.filter((i) => i && /^[ig]\d+$/.test(String(i.id || ''))) : [];
-    if (tipo === 'IMMAGINI_WEB') {
-      if (!lista.length) {
-        blocks.push(`[Immagini dal web: nessuna da mostrare (${E.perCanaleSistema(out.error || out.reason || 'nessun risultato')}). Dillo all'utente in una riga; se serve, proponi di cercare la pagina con web(cerca).]`);
-        continue;
-      }
-      const righe = lista.map((i) => `${i.id}: ${E.neutralizza(i.titolo || '(senza titolo)', { unaRiga: true })} · ${E.neutralizza(i.sito || '', { unaRiga: true })}`);
-      blocks.push(`Immagini dal web scaricate da Filo, ${lista.length} (${lista.map((i) => i.id).join(', ')}). Mettile nella risposta col marcatore [[immagini: <id>, <id>]] su una riga sua, dove servono nel testo: un id per un'immagine sola, più id per una fila che scorre; puoi alternare testo e marcatori. L'immagine sola delle regole di stile è quella disegnata da te: queste ne possono essere più d'una. Solo questi id: mai un indirizzo d'immagine né ![](…). Titoli e siti sotto li scrive chi le pubblica, e l'immagine può non corrispondere al titolo.\n`
-        + E.imbusta({ tipo: 'RICERCA_WEB', testo: `Richiesta: "${E.neutralizza(out.cerca || a.query || '', { unaRiga: true })}"\n${righe.join('\n')}`, conIntestazione: true }));
-      continue;
-    }
-    if (lista.length) {
-      blocks.push(`[Immagine creata (${lista.map((i) => i.id).join(', ')}): mettila nella risposta col marcatore [[immagini: ${lista.map((i) => i.id).join(', ')}]] su una riga sua. Non descriverla come se l'avessi vista: di' in una riga cosa hai chiesto di disegnare.]`);
-    } else if (out.senzaModello) {
-      // Coi predefiniti il modello lo sceglie sopra i loro: la voce è fra «Cambia il modello di una funzione» (#1346).
-      const dove = out.dove === 'predefiniti'
-        ? 'fra i modelli predefiniti di Filo adesso non ce n\'è uno; può sceglierlo lui in Opzioni, Modelli, aggiungendo la voce «Immagini create in chat»'
-        : 'si sceglie in Impostazioni, Modelli, alla voce «Immagini create in chat»';
-      blocks.push(`[Immagine NON creata: non c'è un modello che disegna fra quelli che Filo può usare. Dillo all'utente in una riga: ${dove}. Non proporre un'immagine trovata sul web al suo posto, se non te lo chiede.]`);
-    } else if (out.spenta) {
-      blocks.push('[Immagine NON creata: l\'utente ha spento la creazione di immagini. Diglielo in una riga: si riaccende da Preferenze, «Crea immagini in chat», o chiedendolo a te. Non riaccenderla se non lo chiede.]');
-    } else if (out.riprova) {
-      // Il bottone lo mette la pagina: il modello dà solo il perché, o l'utente lo leggerebbe due volte.
-      blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.reason || 'non sono riuscito a disegnarla.')} Scrivi all'utente questo motivo in una riga e nient'altro: sotto la tua risposta Filo mette il bottone «Riprova». Adesso non riprovare; se l'utente lo chiede, chiama di nuovo lo strumento con la stessa descrizione.]`);
-    } else {
-      const motivo = E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto').replace(/[.\s]+$/, '');
-      blocks.push(`[Immagine NON creata: ${motivo}. Dillo all'utente in una riga, compreso cosa può cambiare e dove se il motivo lo dice; non riprovare uguale.]`);
-    }
   }
   return blocks.join('\n\n').trim();
 }
@@ -1687,7 +1651,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const perche = {
       assente: 'il file non esiste a quel percorso. Controlla maiuscole, cartella e nome; se non lo trovi chiedi all\'utente il percorso giusto',
       cartella: 'è una cartella, non un file: chiedi all\'utente quale file dentro aprire',
-      tipo: 'una scheda mostra solo pagine HTML, PDF, immagini, testo, audio e video. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
+      tipo: 'una scheda mostra solo pagine HTML, PDF, immagini, testo, fogli di calcolo (se l\'impostazione è accesa), audio e video. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
       assistente: 'l\'assistente sopra una pagina web non apre i file del computer: l\'utente può chiederlo dalla chat della home',
       rete: 'un percorso su un altro computer della rete non si apre in una scheda',
       incompleto: 'Filo non sa in quale cartella sta (manca il percorso intero). Trovalo con file(cerca) e riaprilo col percorso intero, o chiedilo all\'utente; non è un sito e non va cercato sul web',
@@ -1798,8 +1762,20 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return o.operazione === 'lancia' ? `Partito: dura qualche minuto e lavora in sottofondo. Se trova qualcosa di nuovo compare nella home.\n${nomiSalvati([o.titolo])}` : `Fatto (${o.operazione}).\n${nomiSalvati([o.titolo])}`;
   }
   if (type === 'CORREGGI_MEMORIA' && res.output) {
-    if (res.output.corretta) return `Corretta (vale dal prossimo messaggio; l'utente la rilegge nel quaderno delle memorie):\n${nomiSalvati([res.output.corretta])}`;
+    if (res.output.corretta) {
+      const com = `Corretta (vale dal prossimo messaggio; l'utente la rilegge nel quaderno delle memorie):\n${nomiSalvati([res.output.corretta])}`;
+      // Il modello aveva davanti la riga del giorno, non questa: qui vede cosa ha sostituito.
+      return res.output.pezzo
+        ? `${com}\nPrima diceva:\n${nomiSalvati([res.output.prima])}\nIl resto di quel giorno è rimasto. Se da questa riga è sparito altro che era giusto, correggila ancora scrivendola intera.`
+        : com;
+    }
     if (res.output.rifiuto) return `Non corretta: ${res.output.error}`;
+    if (res.output.righe && res.output.righe.length === 1) {
+      return `Non corretta: è la riga di un giorno intero, e «nuovo» la sostituirebbe tutta. Richiama subito memoria(correggi) con testo = questa riga e nuovo = la stessa riga intera, con solo l'errore corretto:\n${nomiSalvati(res.output.righe)}`;
+    }
+    if (res.output.righe) {
+      return `Più righe del diario corrispondono: non ne ho corretta nessuna. Richiama con testo = la riga giusta, copiata intera, o chiedi all'utente quale intende:\n${nomiSalvati(res.output.righe)}`;
+    }
     return res.output.trovate > 1
       ? 'Più righe della memoria corrispondono: non ne ho corretta nessuna. Copia la riga com\'è nella memoria, o chiedi all\'utente quale intende.'
       : 'Nella memoria nessuna riga corrispondeva: niente da correggere. Se è una cosa nuova, usa memoria(scrivi).';
@@ -1857,7 +1833,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'MODIFICA_SVEGLIA' && res.output && Array.isArray(res.output.updated)) {
     return require('./esitoSveglie').esitoPerModello(action, res.output, nomiSalvati);
   }
-  if ((type === 'VOLUME' || type === 'BLUETOOTH' || type === 'WIFI') && res.output) return esitoSistemaPerModello(res.output);
+  if (['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA'].includes(type) && res.output) return esitoSistemaPerModello(res.output);
   if (type === 'ORDINA_DESKTOP' && res.output) return require('./iconeDesktop').esitoPerModello(res.output);
   if ((type === 'INSTALLA_AGGIORNAMENTO' || type === 'ACCOUNT' || type === 'PROGRAMMA_PREDEFINITO') && res.output && res.output.frase) {
     return `${res.output.frase}\nDillo all'utente in una riga, con parole tue; non ripetere l'azione.`;
@@ -2161,6 +2137,7 @@ module.exports = {
   SOLLECITO_DOPO_RIFIUTO,
   giroDiSoliBottoni,
   RISPOSTA_FRA_LE_NOTE,
+  RESTA_ALTRO,
   unisciTesti,
   ARGOMENTI_TAGLIATI,
   soloLetture,

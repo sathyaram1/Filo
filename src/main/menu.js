@@ -286,6 +286,14 @@ async function assistenteLaterale() {
   try { if (win) require('./shortcuts').dispatch('open-help-sidebar', win, 'menu_app'); } catch (_) {}
 }
 
+// Una foto aperta in una pagina di Filo si prende Annulla e Ripeti: la pagina non vede il tasto, glielo si chiede (#3489).
+async function eraPerLaFoto(wc, verso) {
+  try {
+    if (!/^filo:/i.test(wc.getURL())) return false;
+    return await wc.executeJavaScript(`!!(window.SN_FOTO_RITOCCO && window.SN_FOTO_RITOCCO.daMenu(${JSON.stringify(verso)}))`);
+  } catch (_) { return false; }
+}
+
 // Ctrl/Cmd+Z: nel campo di testo annulla, fuori torna indietro. Stessa regola di
 // src/content/content.js, che vale quando il tasto arriva alla pagina.
 async function annulla() {
@@ -293,6 +301,7 @@ async function annulla() {
   if (!finestrellaDavanti()) portalaDavanti(finestra());
   const wc = contenutoAFuoco();
   if (!wc) return;
+  if (await eraPerLaFoto(wc, 'indietro')) return;
   const win = finestra();
   const incognito = !!(win && win._filoIncognito);
   if (await staScrivendo(wc)) {
@@ -315,7 +324,7 @@ async function annulla() {
 // tasto, e una voce che non fa niente è meglio di una che sorprende.
 async function ripeti() {
   const wc = contenutoAFuoco();
-  if (!wc) return;
+  if (!wc || await eraPerLaFoto(wc, 'avanti')) return;
   if (await staScrivendo(wc)) { try { wc.redo(); } catch (_) {} }
 }
 

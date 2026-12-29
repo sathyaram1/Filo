@@ -177,13 +177,13 @@ function righeDiPrezzo(data) {
 
 // La stima di un uso di `action` col primo modello della catena che la funzione usa adesso (scelte dell'utente comprese):
 // la stessa cifra della pagina Modelli, per un'opzione che la mostra altrove. null se la funzione non ha un modello.
-async function stimaFunzione(action, { Defaults } = {}) {
+async function stimaFunzione(action, { Defaults, risoluzione, prompt } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const C = globalThis.SN_CONST;
   const eff = await require('./impostazioniEffettive').getEffectiveSettings();
   const ref = C.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
   if (!ref) return null;
-  return S.stima(action, S.voceDi(ref, (eff && eff.modelRegistry) || {}), await contesto({ Defaults }));
+  return S.stima(action, S.voceDi(ref, (eff && eff.modelRegistry) || {}), { ...await contesto({ Defaults }), ...(risoluzione ? { risoluzione } : {}), ...(prompt ? { prompt } : {}) });
 }
 
 // Un cambio di modello chiesto in chat (#819), prima della conferma: deve poter partire come dalla griglia delle

@@ -1,6 +1,6 @@
 // F4 — feedback autonomo di Filo, logica PURA: compone una segnalazione quando l'agente
 // rileva un buco fra ciò che gli chiedono e il manifesto delle capacità.
-// compose() non porta URL né testo utente; composeProposal() cita, ma l'utente legge prima.
+// compose() non porta URL né testo utente; composeProposal() (propostaSegnalazione.js) cita, ma l'utente legge prima.
 
 (function (global) {
   'use strict';
@@ -306,7 +306,7 @@
   // la sua risposta compare due volte (#3964).
   const RIPENSAMENTO = 'anzi|certo|esatto|aspetta|d\'accordo|hai ragione|ho cambiato idea|ci ho ripensato|ripensandoci|(?:mi sono|ho) sbagliat[oa]|come non detto|meglio di (?:si|no)';
   const SOLO_CORTESIA_RE = new RegExp(`^(?:(?:${APERTURE}|${RIPENSAMENTO}|si|no|basta|lascia (?:stare|perdere)|davvero|tutto qui|e tutto|gentilmente|molto gentile|quando (?:puoi|vuoi|riesci|hai tempo)|appena (?:puoi|riesci)`
-    + '|se (?:puoi|riesci|vuoi|ti va|non ti dispiace)|cosi|per (?:ora|adesso|sempre)|vero|giusto|intesi|presto|veloce|velocemente|in fretta|con calma|a dopo|buon[ao] (?:giornata|serata|notte))(?:\\s+|$))+$');
+    + '|se (?:puoi|riesci|vuoi|ti va|non ti dispiace)|cosi|per (?:ora|adesso|sempre)|vero|giusto|intesi|presto|veloce|velocemente|in fretta|con calma|a dopo|a domani|buonanotte|buon[ao] (?:giornata|serata|notte)|please|thanks|thank you)(?:\\s+|$))+$');
   // Dice o chiede qualcosa, invece di continuare il comando («… e la barra a sinistra»).
   const DICE_RE = /ɛ|\b(?:non|ho|hai|ha|abbiamo|hanno|sono|sei|era|erano|sta|stai|mi|ti|si|vorrei|voglio|volevo|puoi|penso|credo|sembra|pare|interessa|serve|quel(?:lo|la|li|le)?|quest[oaie]|perche|cos'|cosa|che cos|come|chi|dove|dov'|quando|quant[aeio]|qual[ei]?|dimmi|elenca)(?![a-z])/;
   // Attaccato al comando senza un segno in mezzo.
@@ -334,8 +334,11 @@
     + '|di\'? (?:la tua|qualcosa)|(?:mostra(?:mi)?|fammi vedere|ricordami)\\s+(?:come|cosa|perche|chi|quant[aeio]|qual[ei]?)(?![a-z])|fammi rider)';
   // La pagina intera la traduce un'azione; una frase, il modello.
   const TRADUCI = '(?:traduci(?:mi)?|tradurre|tradurmi)(?![a-z])(?!\\s*$|(?:\\s+(?:tutt[ao]|la|il|lo|quest[ao]|sta|sto|intera|in|[a-z]+ese))*\\s+(?:pagina|sito|scheda|articolo|[a-z]+ese|italiano|tedesco)(?![a-z]))';
+  const CALCOLO = '\\d+(?:[.,]\\d+)? ?(?:per|x|\\*|piu|\\+|meno|diviso(?: per)?) ?\\d';
+  const COSA_DA_DIRE = '(?:ricett|barzellett|battut|poesi|storiell|indovinell|curiosit|spiegazion|definizion|consigl|parer|opinion)[a-z]*';
   const VUOLE_PAROLE_RE = new RegExp(`^(?:(?:${APERTURE}|dopo|prima|infine|inoltre|intanto)\\s+)*(?:`
-    + `(?:${CORTESE}\\s+)*(?:(?:${RADICI_DI_PAROLE})[a-z]*(?![a-z])|${DAMMI}|${TRADUCI})`
+    + `(?:${CORTESE}\\s+)*(?:(?:${RADICI_DI_PAROLE})[a-z]*(?![a-z])|${DAMMI}|${TRADUCI})|${CALCOLO}`
+    + `|(?:il |lo |la |l'|i |gli |le |altr[ie] |un altro |un'altra )${COSA_DA_DIRE}`
     + `|${INDEFINITO}${NOMI_DI_PAROLE}|(?:il |la |lo |l')(?:riassunt|sintesi|spiegazion|significat|differenz|tu[oa] )[a-z]*)`);
   // Dopo «cerca …» o «scrivi …» solo un ordine netto non è contenuto: «cerca frutta e consigli» no.
   const ORDINA_PAROLE_RE = new RegExp(`^${TESTA}(?:${DICE_A_PAROLE}${ENCLITICHE}|da(?:mmi|cci))(?![a-z])`);
@@ -390,7 +393,35 @@
     + '|nuov[oaie]|ultim[oaie]|prim[oaie]|second[oaie]|prossim[oaie]|precedent[ei]|stess[oaie]|grand[ei]|piccol[oaie]|fort[ei]|pian[oaie]|alt[oaie]|bass[oaie]'
     + '|scur[oaie]|chiar[oaie]|acces[oaie]|spent[oaie]|chius[oaie]|apert[oaie]|massimo|minimo|centro|destra|sinistra|indietro|avanti|pausa|muto|intero|dopo'
     + '|domani|oggi|stasera|stanotte|domattina|mattina|mattino|sera|notte|mezzogiorno|mezzanotte|lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica'
-    + '|second[oi]|minut[oi]|or[ae]|giorn[oi]|settiman[ae]|fa)$');
+    + '|second[oi]|minut[oi]|or[ae]|quart[oi]|giorn[oi]|settiman[ae]|fa)$');
+  // Il resto di un orario o di una durata, non un'altra cosa: «alle 7 e un quarto», «alle 6 e 30 per la palestra».
+  const ORA = '(?:\\d{1,2}|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|mezzogiorno|mezzanotte|or[ae]|minut[oi])';
+  const RESTO_DELL_ORA_RE = new RegExp(`(?<=(?<![a-z0-9])${ORA}) (?:e|ed) (?=(?:(?:un|tre) quart[oi]|mezz[oa]|\\d{1,2}`
+    + '|cinque|dieci|quindici|venti|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|cinquantacinque)'
+    + '(?=$|[,.;:!?\\n]| (?:minut|second|(?:di|del|della|da|dal|con|in|a|al|domani|domattina|oggi|stasera|stanotte|ogni|e|ed|che|poi|per(?! \\d))(?![a-z]))))', 'g');
+  // Due orari sono due sveglie: «alle 7 e alle 8», «una alle 7 e una alle 8».
+  const A_UN_ORA_RE = /(?<![a-z])all(?:e |')\s?[a-z0-9]/;
+  const UN_ALTRA_RE = /^(?:un|uno|una|un altro|un'altra) (?:all(?:e|'|a)|di|da|tra|fra|per)(?![a-z])/;
+  // Una qualità in più della cosa di prima: «sfondo blu e nero», «più piccola e trasparente».
+  const QUALITA_RE = new RegExp('^(?:(?:piu|meno|molto|poco|un po|tutt[oaie]|anche|quasi) )*(?:bianc|ner|ross|verd|blu|azzurr|celest|giall|arancion|viola?|rosa|marron|grigi|beige|turches'
+    + '|dorat|argentat|tond|cald|fredd|tenu|morbid|semplic|sottil|leggibil|spess|larg|strett|vivac|scur|chiar|grand|piccol|pulit|elegant|trasparent|brillant|opac)[a-z]{0,3}(?: (?:chiar|scur)[oaie])?$');
+  // Il motivo di un comando non aspetta risposta: «aumenta la luminosità, non vedo niente».
+  const MOTIVO_RE = new RegExp(`^(?:(?:${APERTURE}|che|perche|tanto) )*(?:`
+    + 'non (?:ci |si |lo |la |li |le )?(?:(?:vedo|sento|leggo|vede|sente|legge)|riesco a (?:veder|legger|sentir|dormir|concentrar)[a-z]*)(?: (?:niente|nulla|bene|piu|quasi|molto|tanto))*'
+    + '|mi (?:brucia|bruciano|fa male|fanno male|stanca|stancano|da fastidio|danno fastidio|distrae|distraggono|acceca)(?: [a-z\']+){0,3}'
+    + '|ho (?:sonno|freddo|fretta|(?:un po di )?mal di testa|gli occhi stanchi|una riunione|ospiti)'
+    + '|(?:devo|vado a|sto per) (?:dormire|uscire|andare|lavorare|studiare|leggere|riposare|concentrarmi|partire|telefonare|mangiare|cucinare|pagare)(?: [a-z\']+){0,3}'
+    + '|sto (?:telefonando|dormendo|lavorando|studiando|leggendo|registrando|parlando)(?: [a-z\']+){0,3}'
+    + '|(?:(?:e|c\'e|fa) )(?:troppo|troppa|molto) [a-z]+(?: [a-z\']+){0,2}|(?:e|sono) (?:tardi|buio|notte|stanc[oa]|di fretta|in riunione|al telefono|al buio|a letto))$');
+  const nonChiede = (p) => SOLO_CORTESIA_RE.test(p) || MOTIVO_RE.test(p.replace(/ɛ/g, 'e'));
+  // Verbi che fanno una cosa per ogni nome («apri youtube e gmail»), e verbi che un'azione sola fa su tutto l'elenco.
+  const UNO_PER_NOME_RE = new RegExp(`^(?:(?:${APERTURE}|mi) )*(?:apri|riapri|vai|passa|accendi|riaccendi|spegni|attiva|disattiva|avvia)${ENCLITICHE}(?! (?:l[aei] )?(?:tutt[ei] l[ei] )?sched[ae] d)(?![a-z])`);
+  const SU_TUTTO_L_ELENCO_RE = new RegExp(`^(?:(?:${APERTURE}|mi) )*(?:blocca|blocchi|sblocca|nascondi|mostra|togli|leva|disattiva|attiva|rimuovi|elimina|cancella|silenzia|chiudi|ferma)(?![a-z])`);
+  const NOME_COL_SUO_ARTICOLO_RE = new RegExp(`^(?:il |lo |la |l'|i |gli |le )(?!${NOMI_DI_PAROLE})[^\\s']+(?: [^\\s']+)?$`);
+  const VERSO_UN_POSTO_RE = /^(?:su|a|in) [^\s']+$/;
+  // Dice meglio il comando di prima («alza il volume, mettilo al massimo»); «salva per dopo» chiude già la scheda.
+  const PRECISA_RE = /^(?:(?:metti|porta|tieni|lascia|fal)l[oaei](?![a-z])(?! a schermo)|chiudil[ao]$)/;
+  const precisa = (s, prima) => PRECISA_RE.test(s) && (!s.startsWith('chiudi') || /\bper dopo$/.test(prima));
   const CHIEDE_CORTESE_RE = new RegExp(`^(?:${CORTESE}|mi serv[a-z]*|ho bisogno)\\s`);
   const VA_IN_UN_POSTO_RE = /^(?:apri|riapri|chiudi|richiudi|(?:vai|passa|torna|porta(?:mi)?) (?:su|a|in))\s+[^\s']+(?:\s+[^\s']+)?$/;
   const IMPERATIVO_IGNOTO_RE = /^[a-z]{3,}\s+/;
@@ -410,8 +441,7 @@
     const parole = resto.split(/[\s']+/).filter(Boolean);
     const piene = parole.filter((w) => !PAROLA_VUOTA_RE.test(w));
     const daSola = !verbo && SOLO_PREPOSIZIONE_RE.test(parole[0] || '');
-    // Il solo pronome parla della cosa di prima: «salva la pagina e chiudila».
-    if (!piene.length) return verbo && (parole.length || VERBI_SECCHI.includes(verbo[0].trim())) ? 'filo' : 'coda';
+    if (!piene.length) return verbo ? 'filo' : 'coda';
     if (COSA_DI_FILO_RE.test(piene[0]) || nominaFunzione(resto, titoli, { nuda: true })) return daSola ? 'coda' : 'filo';
     if (verbo && COSA_COL_VERBO_RE.test(piene[0])) return 'filo';
     if (verbo) return VA_IN_UN_POSTO_RE.test(s) && !COMPLEMENTO_RE.test(resto.replace(/^(?:su|a|in)\s+/, '')) ? 'filo' : '';
@@ -428,6 +458,33 @@
   }
   const dopoUnVerbo = (p, verbo, titoli) => verbo.test(p) && cheParte(p.replace(verbo, ''), titoli) === 'filo';
 
+  // «mi metti, se riesci, il tema scuro?»: il verbo e la sua cosa, divisi dalla cortesia, sono un comando solo, e si
+  // leggono come senza («mi metti il tema scuro»).
+  const VERBO_SENZA_COSA_RE = new RegExp(`^(?:(?:${APERTURE}|${CORTESE}) )*(?:${VERBI_DI_COMANDO.join('|')}|(?<=(?:mi|ci) )[a-z]+i|[a-z]+eresti|${INFINITO_NUDO})(?: (?:${APERTURE}))*$`);
+  const PREGO_IN_TESTA_RE = /^(?:(?:per (?:favore|piacere|cortesia)|perfavore|ti prego) )+/;
+  const COSA_RE = new RegExp(`^(?!(?:${APERTURE})(?![a-z]))(?!${INFINITO_NUDO})`);
+  function unisciVerboECosa(frase, cortesia) {
+    const pezzi = frase.split(/,\s+|,(?=[a-z])/).map((p) => p.trim());
+    const uniti = [];
+    for (let i = 0; i < pezzi.length; i += 1) {
+      let dopo = i + 1;
+      // Il tetto tiene lineare la ricerca del verbo su un testo incollato.
+      if (pezzi[i].length <= 80 && VERBO_SENZA_COSA_RE.test(pezzi[i])) {
+        while (dopo < pezzi.length && cortesia(pezzi[dopo])) dopo += 1;
+        const cosa = (pezzi[dopo] || '').replace(PREGO_IN_TESTA_RE, '');
+        const pregato = dopo > i + 1 || cosa !== pezzi[dopo] || / (?:per (?:favore|piacere|cortesia)|perfavore|ti prego)$/.test(pezzi[i]);
+        if (cosa && pregato && COSA_RE.test(cosa) && !COMANDO_RE.test(cosa) && !VUOLE_PAROLE_RE.test(cosa) && !APRE_DOMANDA_RE.test(cosa)
+          && !DICE_RE.test(cosa.replace(/^quest(?:[oaie] |')/, ''))) {
+          uniti.push(`${pezzi[i]} ${cosa}`);
+          i = dopo;
+          continue;
+        }
+      }
+      uniti.push(pezzi[i]);
+    }
+    return uniti.join(', ');
+  }
+
   // Una parte del messaggio che non è il comando, il suo seguito né una cortesia: un'azione secca non le risponde
   // (#2349, #2371.1, #2371.2). Sbagliare per eccesso costa una chiamata in più; per difetto, una domanda senza risposta.
   // Senza un comando la domanda è la richiesta stessa, e l'azione scelta le risponde: «dov'è la ricevuta?» col file
@@ -436,7 +493,8 @@
     if (SPIEGAZIONE_RE.test(normalizzaDomanda(text))) return true;
     const titoli = titoliDi();
     // «è» diventa «ɛ»: senza accento sarebbe la congiunzione che divide le parti.
-    const norm = normalizzaDomanda(normalize(text).replace(/(^|[^a-zà-ÿ])(?:è|é|e')(?![a-zà-ÿ0-9])/g, '$1ɛ'));
+    const norm = normalizzaDomanda(normalize(text).replace(/(^|[^a-zà-ÿ])(?:è|é|e')(?![a-zà-ÿ0-9])/g, '$1ɛ'))
+      .replace(RESTO_DELL_ORA_RE, ' ').replace(/(?<=\d) ?\+ ?(?=\d)/g, '+');
     const eComando = (t) => {
       const s = t.replace(/ɛ/g, 'e');
       const sapere = s.search(VUOLE_SAPERE_RE);
@@ -444,15 +502,15 @@
       return !!prima && (azioneIn(prima, titoli) || nominaSolo(prima, titoli));
     };
     // «…, se è possibile» è cortesia qui come in una richiesta: da sola non richiama il modello.
-    const cortesia = (t) => SOLO_CORTESIA_RE.test(t) || !senzaCortesia(t.replace(/ɛ/g, 'e')).trim();
+    const cortesia = (t) => nonChiede(t) || !senzaCortesia(t.replace(/ɛ/g, 'e')).trim();
     const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => /[\p{L}\p{N}]/u.test(f) && !cortesia(f));
-    const inParti = frasi.map((f) => f.split(/[,:]\s+|,(?=[a-z])|\s+(?:e|ed|ma|poi|pero|anzi|invece|quindi|infine|inoltre|&|\+)\s+/).map((p) => p.trim()).filter((p) => /[\p{L}\p{N}]/u.test(p))
+    const inParti = frasi.map((f) => unisciVerboECosa(f, cortesia).split(/[,:]\s+|,(?=[a-z])|\s+(?:e|ed|ma|poi|pero|anzi|invece|quindi|infine|inoltre|&|\+)\s+/).map((p) => p.trim()).filter((p) => /[\p{L}\p{N}]/u.test(p))
       .map((p) => ({ p, comando: eComando(p), parole: VUOLE_PAROLE_RE.test(p) })));
     const tutte = inParti.flat();
     if (!tutte.some((x) => x.comando)) {
-      const muto = tutte.find((x) => !x.parole && comandoNonDetto(x.p, titoli));
-      if (muto) muto.comando = true;
-      else return tutte.some((x) => x.parole) && tutte.some((x) => !x.parole && ![DICE_RE, APRE_DOMANDA_RE, GUARDA_RE, SOLO_CORTESIA_RE].some((re) => re.test(x.p)));
+      const muto = tutte.find((x) => !x.parole && comandoNonDetto(x.p, titoli)) || comandoIgnoto(tutte);
+      if (!muto) return false;
+      muto.comando = true;
     }
     const unAzione = tutte.some((x) => x.comando && !x.parole);
     let diFilo = 0;
@@ -468,26 +526,51 @@
       if (primo < 0) return true;
       const contenuto = PORTA_CONTENUTO_RE.test(parti[primo].p);
       let dopoUnNome = false;
+      let unoPerNome = false;
+      let elenco = false;
       return parti.some(({ p, comando, parole }, i) => {
         const nomePrima = dopoUnNome;
-        dopoUnNome = comando && finisceNudo(p);
+        // Un nome da solo può essere metà di una coppia: «romeo e giulietta».
+        dopoUnNome = comando && (finisceNudo(p) || !/\s/.test(p));
+        if (comando) {
+          unoPerNome = UNO_PER_NOME_RE.test(p);
+          elenco = SU_TUTTO_L_ELENCO_RE.test(p) && !cheParte(p, titoli);
+        }
         if (VUOLE_SAPERE_RE.test(p)) return true;
         if (cortesia(p)) return false;
         if (contenuto && i > primo) {
           return APRE_DOMANDA_RE.test(p) || (unAzione && ORDINA_PAROLE_RE.test(p)) || (comando && conta(p, { soloVerbi: true }));
         }
         if (parole && unAzione) return true;
+        const s = p.replace(PRIMA_DEL_SEGUITO_RE, '');
+        const prima = i ? parti[i - 1].p : '';
+        if (i > primo && precisa(s, prima)) return false;
         if (comando) return (!contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p))) || conta(p);
         const seguito = dopoUnVerbo(p, INFINITO_IN_TESTA_RE, titoli) ? 'si' : seguitoDelComando(p, nomePrima);
         dopoUnNome = seguito === 'nudo';
+        if (i > primo && (QUALITA_RE.test(s) || (elenco && NOME_COL_SUO_ARTICOLO_RE.test(s) && !cheParte(s, titoli)))) return false;
+        if (UN_ALTRA_RE.test(s) || (A_UN_ORA_RE.test(s) && A_UN_ORA_RE.test(prima)) || (unoPerNome && VERSO_UN_POSTO_RE.test(s))) {
+          diFilo += 1;
+          return false;
+        }
         // «tema scuro e accento verde»: senza articolo né verbo può essere una cosa in più da fare, e lo dicono le azioni.
         if (!seguito) return DICE_RE.test(p) || p.split(/\s+/).length > 6 || conta(p);
-        return !(seguito === 'nudo' && !COMPLEMENTO_RE.test(p)) && conta(p);
+        if (seguito !== 'nudo' || COMPLEMENTO_RE.test(p)) return conta(p);
+        if (unoPerNome) diFilo += 1;
+        return false;
       });
     });
-    if (altro) return true;
-    // Una parte da contare può essere il comando stesso, se nessun'altra lo è: «apri il corriere e la repubblica».
-    return diFilo + daContare > azioni && daContare > (diFilo ? 0 : 1);
+    return altro || diFilo + daContare > azioni;
+  }
+
+  // Un comando detto con parole che nessuna regola conosce («dark mode e che ore sono»): l'azione è partita, quindi c'è.
+  // È la prima parte che non chiede parole; dopo una domanda serve più di un nome solo («la bolletta di luce e gas»).
+  function comandoIgnoto(tutte) {
+    const utili = tutte.filter((x) => !nonChiede(x.p));
+    const domanda = (x) => x.parole || DICE_RE.test(x.p) || APRE_DOMANDA_RE.test(x.p);
+    if (utili.length < 2 || utili.some((x) => GUARDA_RE.test(x.p))) return null;
+    if (!domanda(utili[0])) return utili[0];
+    return utili.find((x) => !domanda(x) && (utili[0].parole || (/\s/.test(x.p) && !COMPLEMENTO_RE.test(x.p.replace(PRIMA_DEL_SEGUITO_RE, ''))))) || null;
   }
 
   // La voce del manifesto ha uno strumento della chat che la comanda? (capabilities.js, mappa STRUMENTO: SOLO_A_MANO
@@ -765,94 +848,9 @@
     return { invia: true, registro: { versione: v, chiavi: [...chiavi, chiave] } };
   }
 
-  // Proposta in chat (#360): a differenza di compose() questo testo CITA la richiesta
-  // dell'utente, che la legge prima di autorizzare — è ciò che la rende utile.
-
-  // Prima frase sensata: cita l'ammissione senza trascinarsi dietro tutta la risposta.
-  function firstSentence(s, max) {
-    const t = String(s || '').replace(/\s+/g, ' ').trim();
-    if (!t) return '';
-    const m = /^(.{20,}?[.!?])(\s|$)/.exec(t);
-    const out = m ? m[1] : t;
-    return out.length > max ? `${out.slice(0, max - 1).trimEnd()}…` : out;
-  }
-
-  // Titolo breve (2-6 parole) ricavato dalla richiesta dell'utente.
-  function shortTitle(userMessage, fallback) {
-    const words = String(userMessage || '')
-      .replace(/\s+/g, ' ')
-      .replace(/["“”`]/g, '')
-      // L'apostrofo dentro una parola resta: «l'utente» della rete non diventa «lutente».
-      .replace(/(^|[^\p{L}])['’]+|['’]+(?![\p{L}])/gu, '$1')
-      .trim()
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 6);
-    if (!words.length) return fallback;
-    let t = words.join(' ').replace(/[,;:.!?]+$/, '');
-    if (t.length > 60) t = `${t.slice(0, 59).trimEnd()}…`;
-    return t.charAt(0).toUpperCase() + t.slice(1);
-  }
-
-  function anonima() {
-    if (!global.SN_SEGNALAZIONE_ANONIMA && typeof require === 'function') require('./segnalazioneAnonima.js');
-    return global.SN_SEGNALAZIONE_ANONIMA;
-  }
-
   function composeProposal(analysis, options) {
-    if (!analysis || !analysis.kind) return null;
-    const opts = options || {};
-    const grezzo = String(opts.userMessage || '').replace(/\s+/g, ' ').trim();
-    // Senza la richiesta dell'utente la segnalazione non dice niente di azionabile: meglio
-    // nessuna proposta che una vuota.
-    if (!grezzo) return null;
-    // Chi è l'utente esce prima di tagliare, o un'email tagliata a metà sfuggirebbe alla rete (#1669).
-    const pulito = (s) => anonima().ripulisci(s, opts.identita);
-    const userMessage = pulito(grezzo);
-    const asked = userMessage.length > 400 ? `${userMessage.slice(0, 399).trimEnd()}…` : userMessage;
-    const admitted = firstSentence(pulito(opts.textReply || ''), 260);
-
-    if (analysis.kind === 'capability-gap') {
-      const parts = [`Ho chiesto a Filo: "${asked}"`];
-      parts.push(admitted
-        ? `Filo mi ha risposto che non può farlo: "${admitted}"`
-        : 'Filo mi ha risposto che non può farlo.');
-      parts.push('Mi piacerebbe che Filo sapesse fare questa cosa.');
-      return {
-        type: 'INVIA_FEEDBACK',
-        testo: parts.join('\n').slice(0, 1500),
-        titolo: shortTitle(userMessage, 'Funzione mancante'),
-      };
-    }
-
-    if (analysis.kind === 'capability-uncommandable') {
-      // La funzione per nome (#2348): una proposta che non la nomina non si capisce.
-      const funzione = analysis.capabilityTitle ? `«${analysis.capabilityTitle}»` : 'questa cosa';
-      const parts = [`Ho chiesto a Filo: "${asked}"`];
-      parts.push(admitted
-        ? `Filo sa fare ${funzione}, ma l'assistente non ha uno strumento per farlo e mi ha spiegato come farlo a mano ("${admitted}")`
-        : `Filo sa fare ${funzione}, ma l'assistente non ha uno strumento per farlo e mi ha spiegato come farlo a mano.`);
-      parts.push('Mi piacerebbe poterlo chiedere all\'assistente e basta.');
-      return {
-        type: 'INVIA_FEEDBACK',
-        testo: parts.join('\n').slice(0, 1500),
-        titolo: shortTitle(userMessage, 'Funzione non azionabile'),
-      };
-    }
-
-    if (analysis.kind === 'complaint') {
-      const parts = analysis.dallUtente
-        ? [`Ho scritto a Filo: "${asked}"`, `Filo mi ha risposto solo a parole${admitted ? `: "${admitted}"` : '.'}`,
-          analysis.capabilityTitle ? `Mi piacerebbe che «${analysis.capabilityTitle}» funzionasse.` : 'Mi piacerebbe che funzionasse.']
-        : [`Stavo facendo questo in Filo: "${asked}"`, admitted ? `Qualcosa non ha funzionato: "${admitted}"` : 'Qualcosa non ha funzionato.'];
-      return {
-        type: 'INVIA_FEEDBACK',
-        testo: parts.join('\n').slice(0, 1500),
-        titolo: analysis.dallUtente && analysis.capabilityTitle ? `Non va: ${analysis.capabilityTitle}`.slice(0, 100) : shortTitle(userMessage, 'Qualcosa non funziona'),
-      };
-    }
-
-    return null;
+    if (!global.SN_PROPOSTA_SEGNALAZIONE && typeof require === 'function') require('./propostaSegnalazione.js');
+    return global.SN_PROPOSTA_SEGNALAZIONE.composeProposal(analysis, options);
   }
 
   global.SN_AUTO_FEEDBACK = {

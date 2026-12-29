@@ -198,7 +198,8 @@ interface TabellaNuova {
     entities = [
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
-        RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class, RigaNuova::class,
+        RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
+        RigaCodice::class, RigaGiornoQr::class, RigaTestoDiFile::class, RigaNuova::class,
     ],
 )
 abstract class ArchivioDiDomani : RoomDatabase() {

@@ -18,7 +18,8 @@ già sul ramo del lavoro: non cambiarlo, e non fondere su `main`.
 - **Riprendi dopo una fermata?** `payload.ripresa` porta la domanda e la risposta dell'owner (vuota: vale ciò che era
   proposto).
   <!-- includi: _ripresa-bocciatura.md -->
-- **Serve una scelta dell'owner per cominciare?** Fermati con la domanda del contratto:
+- **È ambiguo, o serve una scelta per cominciare?** Decidi tu con l'opzione che consiglieresti e scrivila nel report. Solo
+  se tocca l'elenco chiuso (`SPEC-DOMANDE.md` § 3.1) fermati con la domanda del contratto:
   `node scripts/routine-channel.mjs deliver status --status design --reason clarify --notes "[in breve]" --domanda <file.json>`.
 - **Serve il codice del server** e non hai le istruzioni del lavoro server: stesso comando con `--reason locale`, senza
   domanda.
@@ -58,6 +59,8 @@ E le due domande della lettura del diff:
 <!-- includi: _criteri-struttura.md -->
 
 <!-- includi: _consegna-con-prova.md -->
+
+<!-- includi: _libreria-nuova.md -->
 
 ## Consegna
 

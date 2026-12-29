@@ -136,6 +136,7 @@ const percorsiImmagini = new Map();
 //   SN_DASH_COLONNA     la colonna destra presa da un'app: entrata e uscite comuni (#2396)
 //   SN_DASH_BLUETOOTH   l'app Bluetooth della colonna: abbinati, nuovi, gestione (#2396)
 //   SN_DASH_WIFI        l'app Wi-Fi della colonna: conosciute, nuove con la password, gestione (#2400)
+//   SN_DASH_BATTERIA    l'app Batteria della colonna: durata, consumi, modalità, salute (#2407)
 //   SN_DASH_VOLUME      l'app Volume della colonna: uscite, chi suona, microfono (#2406)
 //   SN_DASH_TASTIERA   un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
@@ -292,6 +293,8 @@ Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat:
 // #2400 — il Wi-Fi allo stesso modo, dalla voce della rete.
 const Wifi = self.SN_DASH_WIFI;
 Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
+const Batteria = self.SN_DASH_BATTERIA;
+Batteria.init({ send, MSG, ICONS: self.SN_ICONS, host: $('batteriaApp'), chat: inputEl, chiedi: (t, opz) => chiediDallaColonna(t, opz) });
 const Volume = self.SN_DASH_VOLUME;
 Volume.init({ ICONS: self.SN_ICONS, host: $('volumeApp'), chat: inputEl });
 Term.init({
@@ -486,7 +489,9 @@ const testoSenzaRiferimenti = (text) => self.SN_RIFERIMENTI_CHAT.separa(text).te
 // L'etichetta di una fonte apre la pagina sulla frase dalla stessa porta dei collegamenti della chat (#2383).
 self.SN_FONTI_CITATE?.aggancia(document, (url, el) => apriProposta(url, el));
 // Le immagini delle risposte (#2272): clic per ingrandire, il carosello scorre, la pagina d'origine dalla stessa porta.
-self.SN_IMMAGINI_RISPOSTA?.aggancia(document, { apriPagina: (url, el) => apriProposta(url, el), ingrandisci: (src, _img, fila) => openLightbox(src, fila) });
+const ingrandisciFoto = (src, _img, fila) => openLightbox(src, fila);
+self.SN_IMMAGINI_RISPOSTA?.aggancia(document, { apriPagina: (url, el) => apriProposta(url, el), ingrandisci: ingrandisciFoto, sfondo: self.SN_SFONDO_PROPOSTE.metti });
+self.SN_SFONDO_PROPOSTE.init({ ingrandisci: ingrandisciFoto });
 
 bubblesEl.addEventListener('click', (e) => {
   const a = e.target && e.target.closest && e.target.closest('a.filo-md-link');
@@ -634,23 +639,11 @@ inputForm.addEventListener('drop', (e) => {
 let lightboxEl = null;
 // `fila`: le foto dello stesso carosello (#2272), che le frecce della tastiera scorrono restando ingrandite.
 let filaLightbox = [];
+// Esc e frecce li gestisce il lettore finché la foto si legge; una foto che non si apre deve chiudersi lo stesso.
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && lightboxEl?.classList.contains('open')) {
-    // Esc chiude prima gli strumenti della foto aperti sopra di lei, poi la foto.
-    const p = fotoLightbox && fotoLightbox.pannello();
-    if (p && p.aperto() && !p.bloccato()) return;
-    e.preventDefault();
-    closeLightbox();
-    return;
-  }
-  // Le frecce su un cursore degli strumenti lo muovono, non cambiano foto.
-  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
-  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && filaLightbox.length && lightboxEl?.classList.contains('open')) {
-    e.preventDefault();
-    const n = filaLightbox.length;
-    const i = filaLightbox.indexOf(srcLightbox());
-    openLightbox(filaLightbox[(Math.max(0, i) + (e.key === 'ArrowRight' ? 1 : n - 1)) % n], filaLightbox);
-  }
+  if (e.key !== 'Escape' || e.defaultPrevented || !lightboxEl?.classList.contains('open')) return;
+  e.preventDefault();
+  closeLightbox();
 });
 // «Modifica la foto» dal tasto destro su una foto della chat o su quella ingrandita (#2347): ingrandita qui, con gli strumenti.
 document.addEventListener('filo-ritocca', (e) => {
@@ -658,8 +651,15 @@ document.addEventListener('filo-ritocca', (e) => {
   if (!img || img.tagName !== 'IMG' || !img.closest('.dash-bubble, #lightbox')) return;
   e.preventDefault();
   if (!img.closest('#lightbox')) openLightbox(img.currentSrc || img.src);
-  const p = fotoLightbox && fotoLightbox.pannello();
-  if (p) p.apri('tasto');
+});
+// Chiesta in chat, la modifica va alla foto ingrandita o all'ultima della conversazione. Le icone dei siti non sono foto.
+self.SN_FOTO_PROPOSTE?.daChat(() => {
+  if (!lightboxEl?.classList.contains('open')) {
+    const ultima = [...document.querySelectorAll('.dash-bubble img')].filter((i) => i.naturalWidth >= 96 && i.naturalHeight >= 96).pop();
+    if (!ultima) return null;
+    openLightbox(ultima.currentSrc || ultima.src);
+  }
+  return fotoLightbox.proposte;
 });
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.

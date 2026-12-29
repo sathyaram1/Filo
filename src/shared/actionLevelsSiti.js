@@ -8,7 +8,7 @@
   if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
   const {
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
-    ricercaImmaginiDi, descrizioneImmagineDi, alOriginale,
+    ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale,
   } = global.SN_LIVELLI_COMUNI;
   const { fonteAgita } = global.SN_LIVELLI_FONTI;
 
@@ -112,8 +112,9 @@
       },
     },
     // #2272 — come CERCA_WEB: la ricerca porta fuori la sua query, e il main alza il costo se ci viaggia un segreto.
+    // Con `sfondo` cambia anche lo sfondo della home (#3498): costo 1, come IMPOSTA_ESTETICA.
     IMMAGINI_WEB: {
-      costo: (a) => (a && a._exfil ? 2 : 0),
+      costo: (a) => (a && a._exfil ? 2 : modoSfondo(a) ? 1 : 0),
       campo: 'web',
       uscita: (a) => ricercaImmaginiDi(a),
       fonte: (a, out) => (Array.isArray(out.immagini) && out.immagini.length
@@ -125,14 +126,14 @@
           return [`Cercare immagini sul web con un testo${why}:\n`, cit(q),
             '\n\nPotrebbe inviare tuoi dati a un motore di ricerca. Cerca solo se l\'hai chiesto tu.'];
         }
-        return ['Cercare immagini di ', cit(q)];
+        return [`Cercare immagini ${modoSfondo(a) ? 'per lo sfondo della home' : 'di'} `, cit(q)];
       },
     },
     // Disegnare costa qualche centesimo e non tocca niente dell'utente: si annulla ignorando l'immagine.
     GENERA_IMMAGINE: {
       costo: 1,
       campo: null,
-      describe: (a) => ['Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
+      describe: (a) => [modoSfondo(a) ? 'Disegnare lo sfondo della home: ' : 'Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
     },
     // #949 — togliere una risposta ricordata non concede niente: il sito torna a chiedere.
     TOGLI_PERMESSO_SITO: {

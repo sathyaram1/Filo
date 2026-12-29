@@ -6,6 +6,7 @@ const { randomUUID } = require('node:crypto');
 const Cookies = require('../services/cookies');
 const { spingiAllaScheda } = require('../services/impostazioniPerOrigine');
 const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('../services/testoInviato');
+const TestoPartito = require('../services/testoPartito');
 const Permessi = require('../services/permessiPagine');
 const FileDelComputer = require('../services/fileDelComputer');
 const { avvisoIndirizzoFermato, avvisoSenzaRete, avvisoDallaPagina } = require('../services/indirizzoFermato');
@@ -174,7 +175,8 @@ const ricevute = [];
 let leggendo = false;
 function accodaRicevuta(r) {
   if (ricevute.length >= 8) return;
-  ricevute.push(r);
+  // `partita`: quella di prima del gesto d'invio salvava la bozza. Un collegamento sempre aperto non la dice.
+  ricevute.push({ partita: Date.now(), ...r });
   if (!leggendo) { leggendo = true; setImmediate(leggiRicevuta); }
 }
 function leggiRicevuta() {
@@ -184,7 +186,8 @@ function leggiRicevuta() {
     const testo = testoDellaRichiesta(r);
     const type = globalThis.SN_MSG?.MSG?.FORM_SENT || 'form_sent';
     const inVista = !!(r.w._filoTabs && r.w._filoTabs.activeId === r.tab.id);
-    if (testo) spingiAllaScheda(r.tab.view.webContents, { type, testo, respinto: r.respinto === true, lettura: r.lettura === true }, { inVista, soloFrame: (url) => Cookies.registrableOf(url) === r.sito });
+    if (testo && !r.lettura) TestoPartito.richiesta(r.tab.view.webContents.id, { testo, partita: r.partita, respinto: r.respinto === true });
+    if (testo) spingiAllaScheda(r.tab.view.webContents, { type, testo, partita: r.partita, respinto: r.respinto === true, lettura: r.lettura === true }, { inVista, soloFrame: (url) => Cookies.registrableOf(url) === r.sito });
   } catch (_) {}
   setImmediate(leggiRicevuta);
 }

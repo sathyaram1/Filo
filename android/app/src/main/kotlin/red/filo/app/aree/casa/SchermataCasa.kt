@@ -220,6 +220,8 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
                     }
                 }
             }
+            // Ciò che parla di una cosa appena arrivata nella barra: i risultati, che le stanno sopra, la coprirebbero.
+            if (cerca && vista.riga?.proposta?.nellaBarra == true) Riga(casa, vista.riga, coperta = false)
             Barra(
                 servizi.bozza,
                 alInvio = { if (risultati != null) risultati.invio() else { gestoreFuoco.clearFocus(); casa.manda() } },
@@ -328,7 +330,8 @@ private fun Riga(casa: StatoDellaCasa, adesso: NellaRiga?, coperta: Boolean) {
                     }
                 }
             },
-            menu = voce.proposta?.let { p -> Menu(p.testo, p.perche, listOf(VoceDiMenu("Non dirmelo più") { ambito.launch { casa.riga.maiPiu(p) } })) },
+            evidenza = voce.proposta?.evidenza,
+            menu = voce.proposta?.let { p -> p.menu ?: Menu(p.testo, p.perche, listOf(VoceDiMenu("Non dirmelo più") { ambito.launch { casa.riga.maiPiu(p) } })) },
             righe = RIGHE_DELLA_RIGA,
             alVia = { ambito.launch { casa.riga.mandaVia(voce) } },
         ) { ambito.launch { voce.alTocco?.invoke() ?: casa.riga.zittisci() } }

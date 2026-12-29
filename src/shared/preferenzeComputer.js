@@ -98,6 +98,17 @@
       },
     },
     {
+      scrive: ['fogli.inFilo'],
+      aiuto: 'true | false (fogli di calcolo e CSV si aprono come tabella in Filo; spento, col loro programma e i CSV come testo)',
+      costo: 1,
+      keys: ['fogli_in_filo', 'apri i fogli di calcolo in filo', 'fogli di calcolo in filo', 'fogli di calcolo', 'lettore dei fogli', 'fogli.infilo'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { fogli: { inFilo: b } }, label: `Fogli di calcolo aperti in Filo → ${b ? 'sì' : 'no'}` };
+      },
+    },
+    {
       scrive: ['altreApp.enabled'],
       aiuto: 'true | false (accesa scarica e installa il componente con cui Filo legge e usa le altre applicazioni; spenta lo toglie)',
       keys: ['altre_applicazioni', 'filo può usare le altre applicazioni', 'filo puo usare le altre applicazioni', 'altre applicazioni',
@@ -223,6 +234,18 @@
         if (h && h.rifiuto) return h;
         if (!ore.includes(h)) return { rifiuto: `Filo può cercare le versioni nuove ogni ${ore.join(', ')} ore: scegline uno.` };
         return { partial: { aggiornamenti: { ogniOre: h } }, label: `Cerca versioni nuove → ${h === 1 ? 'ogni ora' : `ogni ${h} ore`}` };
+      },
+    },
+    {
+      scrive: ['batteriaSuggerimenti'],
+      aiuto: 'true | false (nell\'app Batteria della home un modello guarda cosa consuma, l\'ora e il livello, e quando vale la pena propone come far durare di più la batteria: circa 0,01 $ al mese; spenta, durata e consumi restano e il suggerimento no)',
+      costo: 1,
+      keys: ['suggerimenti_batteria', 'suggerimenti della batteria', 'suggerimento della batteria', 'consigli della batteria',
+        'consigli sulla batteria', 'batteriasuggerimenti'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { batteriaSuggerimenti: b }, label: `Suggerimenti dell'app Batteria → ${b ? 'attivi' : 'spenti'}` };
       },
     },
   ];

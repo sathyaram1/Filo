@@ -24,6 +24,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `risultati` | le righe sopra la barra mentre si scrive: le porta la ricerca, le mostra chi ha una barra |
 | `domande` | dove va una frase mandata a Filo, e il menu di «Chiedi a Filo»: lo porta un'area sola |
 | `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: `PrimaLeFrasi` la prova davanti a ogni domanda |
+| `trovatore` | chi cerca fra cose troppo numerose per la tabella della ricerca (i file): risponde a ogni lettera, e dice anche menu, icona e apertura. Lo porta un'area sola |
 | `argomenti` | chi apre, tiene e prepara per il modello ciò che si allega a una domanda: lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
@@ -33,6 +34,12 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 - Due nomi uguali fra fonti, azioni, schermate o impostazioni fermano l'app alla
   prima prova, invece di coprirsi.
 - Un'area nuova è una cartella e una riga nell'elenco.
+- **L'area `mani` (usare le altre app) sta fuori da `src/main`**, in `android/app/src/mani/`,
+  col suo pezzo di manifesto, i suoi testi e le sue regole: Google vieta alle app di agire da
+  sole con quel permesso, e la versione per il Play Store si costruisce con `-PfiloSenzaMani`.
+  Niente in `src/main` la nomina, e tutto ciò che guida le altre app nasce lì dentro.
+  `android:test` costruisce anche senza, e cerca le tracce nell'APK. Le sue prove usano
+  l'app finta in `android/prova/`.
 - **La pagina di Filo** si apre con `Navigazione.PAGINA_DI_FILO`: la casa lo fa con la
   pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
   dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
@@ -93,6 +100,11 @@ Le cose che non si vedono dal codice:
 - **`Menu.inFondo`** è per ciò che va dopo «Chiedi a Filo», come «Togli dal filo».
 - **Un testo scritto da altri fa nascere una proposta, mai un'azione**: `alTocco` è
   l'unica strada.
+- **Una proposta `ADESSO` passa davanti a tutto**, anche a un problema di Filo: è solo per la
+  risposta a un gesto che si sta facendo, e deve avere una scadenza o sparire col gesto. Con
+  `alVia` i rifiuti li conta l'area: mandare via un codice non vuol dire non volerne altri.
+  Quella che parla di una cosa messa nella barra dice `nellaBarra`: passa davanti alle altre
+  dello stesso ordine, e i risultati non la coprono.
 - **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
   cosa è la cosa premuta, e la stessa risposta la rende trascinabile sulla barra.
 - **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni. Ciò che
@@ -125,6 +137,9 @@ Le cose che non si vedono dal codice:
   salta, chi lo mostra non mette copia né condivisione, nemmeno fra i risultati della
   ricerca (`VoceDiRicerca.soloQui`). Con `schermata` il tocco apre
   quella pagina, e l'elenco lungo resta alla sua area invece che nel filo.
+- **Mandare via una proposta si conta fra i rifiuti**, e dopo due quel tipo tace. Se un no
+  vuol dire altro (un permesso non ancora dato, una funzione da spegnere) lo decide la
+  proposta con `alVia` e un `menu` suo. Un tipo che cambia a ogni volta non si somma mai a quello di prima.
 - **«Togli dal filo» su un gruppo toglie anche il contenuto**: l'area che l'ha scritto se
   ne accorge da `filo.flusso()`, e lo rimette se l'evento torna.
 
@@ -168,8 +183,14 @@ Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.
 
 Sono dichiarati tutti nel manifesto, che le aree non toccano. I componenti (tasto casa,
 ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nascono
-spenti. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
-che ne dice il motivo, mai all'avvio.
+spenti; `EsitoInstallazione` no, perché lo chiama solo Android quando Filo si aggiorna, e la
+prova dell'aggiornamento lo cerca per nome. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
+che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
+apre tutti i file del telefono.
+
+Foto e documenti sono due permessi: `FOTO` può valere `IN_PARTE` (Android ne mostra solo
+alcune), `FOTO_E_FILE` è l'accesso a tutti i file, e apre anche le foto. Chi li usa tiene
+fuori le foto che l'utente non ha dato, anche quando l'altro permesso le farebbe vedere.
 
 Chi accende un componente dipende da una cosa sola:
 
@@ -217,6 +238,16 @@ Due chiusure improvvise in un minuto e al terzo avvio c'è un elenco di app
 (`aree/diventarecasa/Riserva.kt`). Lì `servizi` non si tocca, e `avvia` delle aree non
 parte. Un'area che lancia un errore da `avvia` o da una lista (`schermate`, `fonti`…)
 porta a quell'elenco: un errore che si può prevedere si gestisce dentro l'area.
+
+Sotto l'elenco ci sono le uscite (`aree/aggiornamenti/UsciteDiRiserva.kt`): una versione
+corretta, o quella di prima. Usano solo viste e file, perché il resto può non aprirsi. La
+copia di quella di prima si fa quando la nuova è pronta, mai se la casa di riserva è accesa.
+
+Chi torna alla versione di prima salva i dati nello stesso formato di «Salva i dati in un
+file» (`scriviCopiaDiRiserva`, `aree/dati/Copia.kt`): formato e lettore sono uno solo,
+o il file non rientra. L'archivio si legge dal suo file, com'è rimasto: nessun passo di
+aggiornamento parte da lì. Ciò che l'utente ha scritto e sta fuori dall'archivio (le frasi
+a metà) va nella copia con lui.
 
 ## Le librerie, e perché queste
 

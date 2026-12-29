@@ -10,8 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Telephony
 import android.telecom.TelecomManager
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
@@ -22,16 +20,24 @@ import android.widget.Toast
 import java.text.Collator
 import java.util.concurrent.Executors
 import red.filo.app.R
+import red.filo.app.comune.componenti.comandoNudo
+import red.filo.app.comune.componenti.dp
+import red.filo.app.comune.componenti.rigaNuda
 
 /** Un'app nell'elenco di riserva. [icona] nulla: non si legge, e resta il nome. */
 class AppNuda(val nome: String, val cosa: ComponentName, val icona: Drawable? = null)
 
 /**
- * La casa quando quella di Filo si rompe: un elenco di app e due uscite. Solo viste di Android, niente Compose, archivio,
- * servizi o componenti dell'app: di quelli, uno è rotto e non si sa quale. Per questo non ha nemmeno la pressione lunga.
+ * La casa quando quella di Filo si rompe: un elenco di app e le uscite, le sue due e le [altre]. Solo viste di Android,
+ * niente Compose, archivio o servizi: di quelli, uno è rotto e non si sa quale. Per questo non ha nemmeno la pressione lunga.
  */
 @SuppressLint("ViewConstructor")
-class ElencoDiRiserva(contesto: Context, private val riprova: () -> Unit, private val leggi: (Context) -> List<AppNuda> = ::leggiApp) : LinearLayout(contesto) {
+class ElencoDiRiserva(
+    private val contesto: Context,
+    private val riprova: () -> Unit,
+    altre: () -> View? = { null },
+    private val leggi: (Context) -> List<AppNuda> = ::leggiApp,
+) : LinearLayout(contesto) {
     private var app = emptyList<AppNuda>()
     private val elenco = ListView(contesto)
     private val lettore = Executors.newSingleThreadExecutor()
@@ -41,10 +47,10 @@ class ElencoDiRiserva(contesto: Context, private val riprova: () -> Unit, privat
         override fun getCount() = app.size
         override fun getItem(posto: Int) = app[posto]
         override fun getItemId(posto: Int) = posto.toLong()
-        override fun getView(posto: Int, vecchia: View?, padre: ViewGroup): View = (vecchia as? TextView ?: riga(R.color.testo)).apply {
+        override fun getView(posto: Int, vecchia: View?, padre: ViewGroup): View = (vecchia as? TextView ?: contesto.rigaNuda()).apply {
             text = app[posto].nome
-            compoundDrawablePadding = dp(12)
-            app[posto].icona?.setBounds(0, 0, dp(32), dp(32))
+            compoundDrawablePadding = contesto.dp(12)
+            app[posto].icona?.setBounds(0, 0, contesto.dp(32), contesto.dp(32))
             setCompoundDrawablesRelative(app[posto].icona, null, null, null)
         }
     }
@@ -53,14 +59,16 @@ class ElencoDiRiserva(contesto: Context, private val riprova: () -> Unit, privat
         orientation = VERTICAL
         fitsSystemWindows = true
         setBackgroundColor(contesto.getColor(R.color.sfondo))
-        addView(riga(R.color.testo_tenue).apply { text = AVVISO })
+        addView(contesto.rigaNuda(R.color.testo_tenue).apply { text = AVVISO })
         elenco.adapter = righe
         elenco.divider = null
         elenco.setOnItemClickListener { _, _, posto, _ -> apri(app[posto]) }
         addView(elenco, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-        addView(View(contesto).apply { setBackgroundColor(contesto.getColor(R.color.bordo)) }, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
-        addView(comando("Torna alla casa di prima", ::tornaIndietro))
-        addView(comando("Riprova Filo") { riprova() })
+        addView(View(contesto).apply { setBackgroundColor(contesto.getColor(R.color.bordo)) }, LayoutParams(LayoutParams.MATCH_PARENT, contesto.dp(1)))
+        addView(contesto.comandoNudo("Torna alla casa di prima", ::tornaIndietro))
+        addView(contesto.comandoNudo("Riprova Filo") { riprova() })
+        // Portate da fuori: se si rompono loro, l'elenco resta.
+        runCatching { altre() }.getOrNull()?.let { addView(it) }
     }
 
     override fun onAttachedToWindow() {
@@ -100,24 +108,6 @@ class ElencoDiRiserva(contesto: Context, private val riprova: () -> Unit, privat
 
     private fun dici(testo: String) = Toast.makeText(context, testo, Toast.LENGTH_LONG).show()
 
-    private fun riga(colore: Int) = TextView(context).apply {
-        setTextColor(context.getColor(colore))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(56)
-        setPadding(dp(16), dp(8), dp(16), dp(8))
-    }
-
-    private fun comando(testo: String, alTocco: () -> Unit) = riga(R.color.accento).apply {
-        text = testo
-        isClickable = true
-        isFocusable = true
-        TypedValue().let { if (context.theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)) setBackgroundResource(it.resourceId) }
-        setOnClickListener { alTocco() }
-    }
-
-    private fun dp(quanti: Int) = (quanti * resources.displayMetrics.density).toInt()
-
     companion object {
         const val AVVISO = "Filo ha avuto un problema. Il telefono funziona."
 
@@ -140,4 +130,4 @@ class ElencoDiRiserva(contesto: Context, private val riprova: () -> Unit, privat
 }
 
 /** Al posto di tutto il resto, dentro la finestra dell'app: così il tasto casa ritrova lei, e il ruolo non si tocca. */
-fun Activity.mostraLaRiserva(riprova: () -> Unit): ElencoDiRiserva = ElencoDiRiserva(this, riprova).also(::setContentView)
+fun Activity.mostraLaRiserva(riprova: () -> Unit, altre: () -> View? = { null }): ElencoDiRiserva = ElencoDiRiserva(this, riprova, altre).also(::setContentView)

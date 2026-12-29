@@ -67,8 +67,12 @@
     user('translate-page', 'Traduci la pagina', 'Pagine web', A.TRANSLATE_PAGE),
     user('edit-text', 'Riscrivi il testo selezionato', 'Pagine web', A.EDIT_TEXT),
     user('describe-image', 'Descrivi un\'immagine', 'Pagine web', A.DESCRIBE_IMAGE,
-      'Lo stesso modello legge le finestre che Filo guarda quando glielo chiedi in chat.'),
+      'Lo stesso modello legge le finestre che Filo guarda quando glielo chiedi in chat, e sceglie fra le tue foto quando ne cerchi una.'),
     user('transcribe-image', 'Leggi il testo di un\'immagine', 'Pagine web', A.TRANSCRIBE_IMAGE),
+    user('photo-data', 'Foto — trova i dati personali da coprire', 'Pagine web', A.PHOTO_DATA,
+      'Parte da sola solo col livello di privacy «Tutto in anticipo» e se nella foto ci sono scritte; con gli altri livelli aspetta il tuo clic. Senza un modello suo usa quello che legge il testo delle immagini. Una foto è una chiamata: con cento foto al mese moltiplica per cento la stima qui accanto; la risposta arriva in 2-5 secondi.'),
+    user('photo-edit', 'Foto — modifica a parole', 'Pagine web', A.PHOTO_EDIT,
+      'La casella sotto la foto: il modello guarda la foto e usa gli stessi strumenti. Senza un modello suo usa quello che legge il testo delle immagini. Una richiesta è una o due chiamate, da 2 a 6 secondi ognuna.'),
     user('spellcheck-semantic', 'Errori del correttore (controllo rapido)', 'Scrittura', A.SPELLCHECK_SEMANTIC),
     user('spellcheck-context', 'Suggerimenti del correttore (controllo ragionato)', 'Scrittura', A.SPELLCHECK_CONTEXT),
     user('transcribe-audio', 'Dettatura dal microfono', 'Scrittura', A.TRANSCRIBE_AUDIO),
@@ -94,7 +98,7 @@
       'Rifà da solo, ogni giorno, settimana o mese, quello che gli hai chiesto di tenere d\'occhio: cerca sul web, legge le pagine e riporta solo il nuovo. Lo usa anche il cerca bonus, che accetta solo fornitori che non conservano i dati: un modello che si compra solo dal suo produttore lì non parte. Ogni giro ha un tetto di spesa. Vuoto: il modello della chat.'),
     // `facoltativa`: senza modello la funzione è spenta e non ferma niente; il registro di prova non gliene dà uno.
     { ...user('filo-chat-corsia', 'Corsia veloce della chat', 'Home', A.FILO_CHAT_CORSIA,
-      'Un classificatore a domande chiuse legge il messaggio mentre il modello della chat pensa: con un comando semplice riconosciuto con sicurezza (tema, zoom, volume, timer, sveglia, un sito scritto per intero) Filo lo esegue subito; con un saluto o una domanda da una frase fa rispondere il modello senza ragionamento. Dice anche se serve una conversazione passata e quali azioni hai chiesto, così quelle partono senza conferma. Riceve solo il testo del messaggio. Vuoto: la corsia è spenta e risponde sempre il modello della chat.'),
+      'Un classificatore a domande chiuse legge il messaggio mentre il modello della chat pensa: con un comando semplice riconosciuto con sicurezza (tema, zoom, volume, timer, sveglia, un sito scritto per intero) Filo lo esegue subito; con un saluto o una domanda da una frase fa rispondere il modello senza ragionamento. Dice anche se serve una conversazione passata e quali azioni hai chiesto e quante, così quelle partono senza conferma e nessuna resta indietro. Riceve solo il testo del messaggio: circa 0,08 $ ogni mille messaggi, in un terzo di secondo mentre il modello già lavora. Vuoto: la corsia è spenta e risponde sempre il modello della chat.'),
     facoltativa: true },
 
     user('tab-triage', 'Riordino automatico delle schede', 'Schede', A.FILO_TAB_TRIAGE),
@@ -115,6 +119,8 @@
       'Una volta per ogni dispositivo abbinato nuovo: dal nome del prodotto e dalla classe dichiarata sceglie l\'icona e un nome che si capisce. Senza modello restano l\'icona della classe e il nome vero.'),
     user('wifi-network', 'Icona e nome delle reti Wi-Fi', 'Home', A.WIFI_RETE,
       'Una volta per ogni rete che l\'app Wi-Fi mostra (le conosciute e le nuove più forti in vista), e una seconda quando l\'hai usata qualche volta: dal nome della rete e da quando la usi sceglie l\'icona (casa, ufficio, hotspot, locale, viaggio) e un nome che si capisce («Casa» per TIM-12345678). Senza modello resta il nome vero.'),
+    user('battery-advice', 'Suggerimento della batteria', 'Home', A.BATTERIA_CONSIGLIO,
+      'Con l\'app Batteria della home aperta e il computer a batteria, al più ogni 5 minuti: legge cosa consuma, l\'ora e il livello, e decide se vale la pena proporre una mossa (risparmio, chiudere un programma, sospendere una scheda). Senza modello non arriva nessun suggerimento.'),
 
     user('prefetch-link-judge', 'Pagine pronte prima del clic: link che fanno un\'azione', 'Pagine web', A.PRECARICO_LINK,
       'A pagina ferma e dopo uno scorrimento legge testo e indirizzo dei link dello stesso sito che hai sullo schermo e dice quali fanno un\'azione (uscire, disdire, aggiungere al carrello): quelli non si scaricano in anticipo. Un giudizio per link, ricordato sul computer. Senza modello i link partono solo quando premi il tasto.'),

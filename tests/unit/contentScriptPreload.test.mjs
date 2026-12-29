@@ -37,6 +37,7 @@ const DIFFERENZE = {
     'src/content/campiDelModulo.js': 'quale dato salvato chiede un campo di un sito: le pagine di Filo non ne ricevono',
     'src/content/credenziali.js': 'un accesso appena fatto su un sito, da proporre di salvare: sulle pagine di Filo non si propone',
     'src/shared/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
+    'src/content/firmaDeiCampi.js': 'come si riconosce un campo, per il testo che non si perde: si conserva solo su http e https',
     'src/content/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
     'src/content/riquadriSopraLaScheda.js': 'i riquadri nello strato sopra la scheda: sulle pagine di Filo restano nella pagina',
     'src/shared/precarico.js': 'il precarico dei link (#1985): solo le pagine dei siti, quelle di Filo sono già sul computer',
@@ -55,6 +56,8 @@ const FUORI_DALLO_STRATO = {
   'src/content/pageColor.js': 'il colore della scheda: lo strato parla come la pagina ma non la descrive',
   'tests/fixtures/testModels.js': 'modelli di prova delle pagine interne',
   'src/shared/trascinoInterno.js': 'l’Aiuto nello strato serve un sito: lì un riferimento trascinato entra come testo',
+  'src/shared/datiPersonali.js': 'i dati di una cattura li cerca la pagina catturata: lo strato non fotografa niente',
+  'src/shared/pathsSafety.js': 'la forma del codice fiscale serve a datiPersonali.js, che lo strato non carica',
   'src/shared/menuDescritto.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
   'src/content/menuNelloStrato.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
 };

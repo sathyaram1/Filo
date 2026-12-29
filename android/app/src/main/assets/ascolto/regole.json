@@ -1,5 +1,5 @@
 {
-  "versione": 2,
+  "versione": 3,
   "spiegazione": "Cosa Filo copre prima di scrivere una notifica. Tutto in minuscolo e senza accenti. Chi cambia una regola alza la versione: le notifiche già scritte si ricontrollano al prossimo avvio. Le legge aree/ascolto/Copertura.kt. Una voce è una parola intera; «~» in testa o in fondo: lì può essere attaccata ad altro; «=» in testa: il nome è tutto lì; «#»: una cifra, anche con la valuta davanti. Le «frasi», «linkSe» e «dopoIlCodice» valgono anche come inizio di parola. «pezziDelNome» si cerca dentro il nome dell'app e il suo identificativo, «nomi» nel nome dell'app e in chi manda un SMS o una mail.",
   "riservate": {
     "BANCA": {
@@ -8,7 +8,9 @@
         "it.popso", "it.bper", "com.bper", "it.credem", "com.credem", "it.sella", "com.sella", "com.mediolanum", "it.widiba", "it.mps", "it.crelan",
         "it.hype", "de.number26", "com.revolut", "com.transferwise", "com.bunq", "it.buddybank", "it.isybank", "com.illimity", "it.phoenixspa",
         "it.tinaba", "com.flowe", "com.db", "com.americanexpress", "com.starlingbank", "co.uk.getmondo", "com.coinbase", "com.binance", "piuk.blockchain",
-        "com.traderepublic", "de.traderepublic", "com.etoro", "com.scalable"
+        "com.traderepublic", "de.traderepublic", "com.etoro", "com.scalable", "de.dkb", "com.trading212", "com.xtb", "com.plus500", "com.freetrade", "atws.app", "com.robinhood",
+        "io.metamask", "com.ledger.live", "io.trezor", "com.bybit", "com.okinc.okex", "com.okx", "com.kraken", "co.mona.android", "com.bitpanda", "at.bitpanda", "com.bitget", "com.kubi.kucoin", "com.gateio",
+        "com.bitfinex", "net.bitstamp", "app.phantom", "exodusmovement.exodus", "io.atomicwallet", "com.nexowallet", "com.uphold", "com.youngplatform"
       ],
       "pezziDelNome": ["bank", "banca", "banco", "bancario", "credito cooperativo", "credit union", "unicredit", "revolut", "fineco"],
       "nomi": [
@@ -18,7 +20,9 @@
         "~compass~", "~findomestic~", "agos", "agosducato", "~cofidis~", "~hsbc~", "~barclays~", "~santander~", "bnp~", "~credit agricole~", "~creditagri~", "~cariparma~", "~friuladria~",
         "~carispezia~", "~sparkasse~", "~popso~", "popolare di sondrio", "~carige~", "~fideuram~", "bpm", "infobpm", "~youapp~", "bps", "~cassa di risparmio~", "~cassa risp~", "cr asti", "crasti",
         "~cassa rurale~", "~cassarurale~", "~raiffeisen~", "~moneyfarm~", "~degiro~", "~trade republic~", "~traderepublic~", "~etoro~", "~kraken~", "~coinbase~", "~binance~", "~bitpanda~", "crypto.com",
-        "=curve", "=chase", "=monzo", "=starling", "~wells fargo~", "~capital one~", "natwest", "lloyds", "vivid money", "=flowe", "~qonto~", "~younited~", "=telepass", "telepass pay"
+        "=curve", "=chase", "=monzo", "=starling", "~wells fargo~", "~capital one~", "natwest", "lloyds", "vivid money", "=flowe", "~qonto~", "~younited~", "=telepass", "telepass pay",
+        "=dkb", "trading 212", "=xtb", "~plus500~", "~freetrade~", "interactive brokers", "=ibkr", "~robinhood~", "~metamask~", "ledger live", "~trezor~", "~bybit~", "=okx", "~bitget~", "~kucoin~", "gate.io", "~bitfinex~", "~bitstamp~",
+        "=phantom", "=exodus", "=nexo", "=uphold", "young platform"
       ],
       "frasi": [
         "la tua carta", "sua carta", "vostra carta", "carta di credito", "carta di debito", "carta n.", "carta nr", "carta numero", "carta #", "carta *", "carta che termina", "carta che finisce",
@@ -48,7 +52,8 @@
     },
     "SALUTE": {
       "app": [
-        "com.google.android.apps.healthdata", "com.sec.android.app.shealth", "org.iggymedia.periodtracker", "com.clue.android", "com.biowink.clue",
+        "com.google.android.apps.healthdata", "com.sec.android.app.shealth", "org.iggymedia.periodtracker", "com.flo", "com.clue", "com.biowink.clue",
+        "com.google.android.apps.fitness", "com.fitbit", "com.huawei.health", "com.xiaomi.wearable", "com.withings", "com.headspace", "com.calm",
         "it.miodottore", "com.docplanner", "pl.znanylekarz", "com.doctolib", "fr.doctolib", "com.babylon", "com.mysugr", "com.dexcom", "com.freestylelibre",
         "com.medisafe", "eu.smartpatient", "com.unobravo", "com.serenis", "com.betterhelp", "com.talkspace"
       ],
@@ -59,7 +64,8 @@
       "nomi": [
         "asl~", "ats", "ausl~", "ulss~", "asst~", "aulss~", "=cup", "~prenotacup~", "cupweb", "cuponline", "cup online", "cup regione", "cup regionale", "cup asl", "~ospedale~", "~policlinico~", "fascicolo~", "sanita~", "sanitar~",
         "medico", "dottor~", "dott", "poliambulator~", "laboratorio analisi", "farmacia~", "dentista", "clinica~", "psicolog~", "hospital", "clinic", "nhs", "pharmacy", "~santagostino~", "~tuotempo~", "~synlab~",
-        "~unobravo~", "~doctolib~", "~miodottore~", "~humanitas~"
+        "~unobravo~", "~doctolib~", "~miodottore~", "~humanitas~",
+        "il mio ciclo", "calendario del ciclo", "diario del ciclo", "~fitbit~", "~withings~", "~headspace~"
       ],
       "frasi": [
         "referto", "referti", "esito del tampone", "esito degli esami", "esito dell'esame", "esami del sangue", "esame del sangue", "visita medica", "visita specialistica",
@@ -75,7 +81,7 @@
     "me.bluemail.mail", "com.readdle.spark", "com.easilydo.mail"
   ],
   "codici": {
-    "spiegazione": "Ogni parola sta in un elenco solo. «password»: il segreto può essere una parola qualunque, e se non si trova si copre tutto il testo. «segreti»: danno il nome al codice, e ciò che segue «è» o i due punti si copre. «altri»: fanno soltanto cercare un codice. «primaDelCodice» e «dopoIlCodice» valgono attaccate a un numero, o quando si parla già di un accesso.",
+    "spiegazione": "Ogni parola sta in un elenco solo. «password»: il segreto può essere una parola qualunque, e se non si trova si copre tutto il testo. «segreti»: danno il nome al codice, e ciò che segue «è» o i due punti si copre. «altri»: fanno soltanto cercare un codice. «primaDelCodice» e «dopoIlCodice» valgono attaccate a un numero, o quando si parla già di un accesso. «dopoLaPassword»: in una schermata, ciò che la segue senza dirla.",
     "password": [
       "password", "passwords", "passwd", "pwd", "psw", "pw", "passphrase", "parola d'ordine", "parola chiave", "contrasena", "mot de passe", "passwort", "kennwort",
       "frase di recupero", "frase segreta", "recovery phrase", "seed phrase", "secret phrase", "chiave privata", "private key", "chiave api", "api key",
@@ -99,6 +105,10 @@
     "nonSonoIlCodice": [
       "valid", "valevole", "scad", "expire", "stat", "inviat", "sent", "been", "in arrivo", "necessari", "required", "richiest", "personal", "ready", "pront", "cambiat", "changed", "about", "only", "solo per", "confidential", "riservat",
       "segret", "secret", "questo", "questa", "this", "ecco", "qual", "here", "what"
+    ],
+    "dopoLaPassword": [
+      "e", "o", "ma", "per", "se", "non", "and", "or", "for", "to", "di nuovo", "again", "dimenticata", "dimenticate", "forgotten", "obbligatoria", "obbligatorio", "errata", "sbagliata", "wrong", "incorrect", "salvate", "saved",
+      "attuale", "current", "nuova", "new", "manager", "sicura", "debole", "weak", "strong", "reset", "protected", "protetto", "protetta"
     ],
     "cifreAParole": [
       "zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove",

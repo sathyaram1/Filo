@@ -43,7 +43,10 @@ const TETTO_PARTE_FISSA = 9040;
 // +110 per il volume di un programma, le uscite audio e il microfono (#2406): quattro parametri e mezza riga, in cache.
 // +70 per la partenza di un'impostazione cambiata per tutti dall'owner (#3072): una riga senza parametri nuovi, in cache.
 // +250 per i compiti ricorrenti (#3452): una riga e tre parametri nuovi, nella parte in cache.
-const TETTO_STRUMENTI = 11240;
+// +180 per la batteria dalla chat (#2407): una riga e quattro parametri, nella parte in cache.
+// +20 per modificare a parole la foto aperta (#3489): una riga e un parametro, nella parte in cache.
+// +700 per lo sfondo chiesto a parole, le foto dell'utente e il carosello (#3498): due righe e quattordici parametri, in cache.
+const TETTO_STRUMENTI = 12140;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa

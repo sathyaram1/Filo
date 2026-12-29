@@ -38,6 +38,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.inTesta
 
 /** Un pezzo dell'elenco del giorno: chi ha scritto, con le sue notifiche dalla più vecchia, o un'interruzione. */
 sealed interface PezzoDelGiorno {
@@ -84,7 +85,7 @@ internal fun Elenco(servizi: Servizi, data: LocalDate, righe: List<RigaNotifica>
     nuove.forEach { if (it.id !in nuoveViste) nuoveViste += it.id }
 
     Column(Modifier.fillMaxSize()) {
-        MessaggioDelFilo(CosaNelFilo.Nota("${giornoInParole(data)} · " + quanteNotifiche(righe.size)))
+        MessaggioDelFilo(CosaNelFilo.Nota("${data.inTesta()} · " +quanteNotifiche(righe.size)))
         LazyColumn(Modifier.weight(1f)) {
             forma.forEach { pezzo ->
                 when (pezzo) {

@@ -51,7 +51,7 @@ function foglie(o, base = '', out = []) {
 const CAMPIONI = ['scuro', 'grande', 'sì', 'no', '12', '0,5', '1', 'privacy', 'automatico', 'off', 'openrouter',
   'sk-or-v1-abcdefgh1234', '20 euro', 'più vivaci', 'delicata', 'media', 'powershell', 'Rispondi breve.', 'automatica',
   'aggiungi esempio.it', 'nessuno', 'Excel: usa', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor',
-  'non guardare più le ricerche della home', 'bollette = enel energia'];
+  'non guardare più le ricerche della home', 'bollette = enel energia', 'settimana'];
 // Gli argomenti della riflessione li conosce il processo principale, che ne legge i testi.
 const ARGOMENTI = path.join(radice, 'src', 'argomenti');
 globalThis.SN_RIFLESSIONE.conosci(fs.readdirSync(ARGOMENTI).filter((f) => f.endsWith('.txt'))
@@ -98,7 +98,7 @@ test('nessuna voce punta a un controllo che la pagina non ha più', () => {
 // Una sezione che la pagina costruisce da dati suoi (i permessi dei siti) non ha controlli nell'HTML: la si vede dai
 // canali che la pagina usa. Ognuno ha lo strumento della chat che fa lo stesso, o dice perché non serve.
 const JS = {
-  preferences: fileDellaPagina(),
+  preferences: [...fileDellaPagina(), 'src/shared/sfondoProposte.js'],
   security: ['src/pages/security/security.js', 'src/pages/security/security-appunti.js'],
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
@@ -197,6 +197,7 @@ const FUORI_DALLA_CHAT = {
   bluetoothNomi: 'i nomi dei dispositivi Bluetooth si danno dalla chat con l\'azione BLUETOOTH (rinomina), che trova l\'indirizzo vero dal nome detto (#2395)',
   wifiNomi: 'i nomi delle reti Wi-Fi si danno dalla chat con l\'azione WIFI (rinomina), che trova il nome vero della rete da quello detto (#2400)',
   bluetoothAccesiPer: 'la scelta all\'accensione di un dispositivo solo si dà dalla chat con l\'azione BLUETOOTH (accensione), che trova l\'indirizzo vero dal nome detto (#2398)',
+  'caroselloSfondo.immagini': 'le immagini del carosello si mettono e si tolgono dalla chat con l\'azione CAROSELLO, che conosce quelle trovate nel filo (#3498)',
   themeTokens: 'i token dell\'aspetto li scrive IMPOSTA_ESTETICA, con la sua descrizione e la sua sentinella',
   'security.safeBrowse.safeBrowsingKey': 'la chiave di Google Safe Browsing arriva con la configurazione di Filo e nessuna pagina la mostra',
   'security.cookies.bozza': 'è il testo a metà nella casella dei siti fidati: diventa una scelta quando entra nell\'elenco',

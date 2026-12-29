@@ -422,8 +422,8 @@ export { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText };
 // Il testo della fase 2 lo scrive l'owner e può non nominarla: la regola che
 // ferma la dice lo strumento, o chi corregge non la scopre mai.
 export const FERMA_NOTE = [
-  'Se un rilievo non si può correggere senza una decisione dell\'owner (un trade-off vero, una scelta di',
-  'prodotto), scrivi la domanda in JSON (titolo, almeno due opzioni con pro e contro, consiglio) e consegna',
+  'Se un rilievo non si può correggere senza una decisione dell\'owner (l\'elenco chiuso di',
+  'SPEC-DOMANDE § 3.1), scrivi la domanda in JSON (titolo, almeno due opzioni con pro e contro, consiglio) e consegna',
   'quello che hai fatto:',
   '  node scripts/dispatch.mjs --record-fixed <id> "<report>" --domanda <file.json>',
   'Una domanda che blocca FERMA il lavoro: non torna in verifica, aspetta l\'owner, e riprende da lì quando ha',
@@ -803,7 +803,7 @@ export async function recordPulizia(id) {
   sealTransition(r.state, 'pulizia');
   return { ...r.state, files: r.files, sha: controllo.sha, dopo: !!controllo.dopo };
 }
-export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo = '') {
+export async function recordSecaudit(id, verdict, testo = '', motivi = []) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
   // Un pass senza nota si ferma QUI, prima del server (che comunque lo
@@ -831,7 +831,7 @@ export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo 
   // Il server prima dello stato locale: vedi il commento in recordVerifier.
   // La nota (L4) va nel payload: il server la cifra in `livelli.l4`, anche su
   // pass, così il pentagono in dashboard ha qualcosa da mostrare.
-  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato, motivi, tipo }));
+  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato, motivi }));
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `verdetto non accettato (${motivoRifiuto(sent)})` };
   }

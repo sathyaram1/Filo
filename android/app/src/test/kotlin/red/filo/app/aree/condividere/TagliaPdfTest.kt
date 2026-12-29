@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import red.filo.app.comune.PdfIncomprensibile
 
 /** Un PDF di cinque pagine, con le ultime tre in un gruppo che dà loro il carattere, e in ogni pagina un link alla prima. */
 internal object PdfDiProva {

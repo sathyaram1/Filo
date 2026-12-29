@@ -18,6 +18,8 @@ const IMPOSTAZIONI = {
   'win-fotocamera': 'ms-settings:privacy-webcam',
   'win-wifi': 'ms-settings:network-wifi',
   'win-audio': 'ms-settings:sound',
+  'win-energia': 'ms-settings:powersleep',
+  'mac-batteria': 'x-apple.systempreferences:com.apple.Battery-Settings.extension',
   'mac-bluetooth-dispositivi': 'x-apple.systempreferences:com.apple.BluetoothSettings',
   'mac-audio': 'x-apple.systempreferences:com.apple.Sound-Settings.extension',
 };
@@ -246,6 +248,7 @@ function nonLetto(o) {
 // L'esito col numero e i nomi VERI, per il modello. I nomi di reti e dispositivi li sceglie chi li gestisce: tornano in
 // busta, e la frase per un errore si compone senza di loro. Il nome CHIESTO (`chiesto`) sì: senza, la frase dice il falso (#874.2).
 function perModello(o) {
+  if (o.cosa === 'batteria') return require('./batteria').perModello(o);
   const E = globalThis.SN_ESTERNO;
   const busta = (righe) => E.imbusta({ tipo: 'NOMI_DISPOSITIVI', testo: righe.map((r) => `- ${E.neutralizza(r, { unaRiga: true })}`).join('\n') });
   if (!o.ok) {

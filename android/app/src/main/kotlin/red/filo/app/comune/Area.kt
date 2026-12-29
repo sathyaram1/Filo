@@ -12,6 +12,7 @@ import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 
 /**
@@ -35,6 +36,9 @@ interface Area {
 
     /** Le righe sopra la barra mentre si scrive: le porta un'area sola. */
     fun risultati(servizi: Servizi): Risultati? = null
+
+    /** Chi cerca fra le cose troppo numerose per la tabella: lo porta un'area sola. */
+    fun trovatore(servizi: Servizi): Trovatore? = null
 
     /** Dove va una frase mandata a Filo: lo porta un'area sola. */
     fun domande(servizi: Servizi): Domande? = null
@@ -70,6 +74,8 @@ class VoceDiPagina(
     /** Quella della pressione lunga. */
     val spiegazione: String,
     val valore: Flow<String?> = flowOf(null),
+    /** Ciò che di quella cambia, come l'ora dell'ultimo controllo: si legge dopo la spiegazione. */
+    val stato: () -> String? = { null },
     /** Cosa toccare nella pagina di Android che il tocco apre: si legge prima di uscire da Filo. Nullo: il tocco fa e basta. */
     val prima: () -> String? = { null },
     /** Le altre voci della pressione lunga, sotto la spiegazione. */
@@ -79,5 +85,5 @@ class VoceDiPagina(
     val alTocco: suspend () -> Unit,
 ) {
     /** L'ordine della pagina (punto 6.11 della pagina di disegno). */
-    enum class Posto { CASA, MODELLO, COSA_VEDE_FILO, COPIA_DEI_DATI, CANCELLA_TUTTO, ASPETTO }
+    enum class Posto { CASA, MODELLO, COSA_VEDE_FILO, COPIA_DEI_DATI, CANCELLA_TUTTO, AGGIORNAMENTI, ASPETTO }
 }

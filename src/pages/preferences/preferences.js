@@ -274,7 +274,7 @@
   // Un cambio arrivato da altrove: si riscrive solo quello che è davvero
   // cambiato e che l'utente non sta toccando qui, così il cursore non salta.
   function riallinea(settings) {
-    Funzioni.stimaImmagini();
+    window.SN_PREF_IMMAGINI.stima();
     if (!caricato || !settings) return;
     Autonomia.riallinea(settings);
     riempi(settings, (k) => !toccati.has(k) && valoreDelCampo(k) !== valoreSalvato(settings, k));
@@ -313,7 +313,7 @@
       });
     } catch (_) {}
     load();
-    Funzioni.stimaImmagini();
+    window.SN_PREF_IMMAGINI.stima();
     $('apriQuaderno').addEventListener('click', apriQuaderno);
     $('apriNovita').addEventListener('click', apriNovita);
     Cartelle.ascolta();

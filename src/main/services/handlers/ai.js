@@ -406,10 +406,11 @@ module.exports = function register(on, ctx) {
       ? ricordaLettoDallAiuto(sender, msg.payload).catch(() => {})
       : null;
     // `diceRipiego`: la superficie scrive da sé la riga del ripiego sotto la risposta (#662).
-    // Il correttore ripete una volta la domanda la cui risposta era illeggibile (#1580): la cache la ridarebbe uguale.
+    // Il correttore ripete una volta la domanda la cui risposta era illeggibile (#1580), e così la ricerca dei dati in una
+    // foto (#3489): la cache la ridarebbe uguale.
     // «Rigenera titolo» e «Rigenera riassunto» dell'Editor vogliono una risposta nuova anche a documento uguale (#1433).
     const rigenera = msg && msg.rigenera === true && [SN_CONST.ACTIONS.EDITOR_TITLE, SN_CONST.ACTIONS.EDITOR_SUMMARY].includes(msg.action);
-    const noCache = Boolean(msg && ((msg.riprova === true && DEL_CORRETTORE.has(msg.action)) || rigenera));
+    const noCache = Boolean(msg && ((msg.riprova === true && (DEL_CORRETTORE.has(msg.action) || msg.action === SN_CONST.ACTIONS.PHOTO_DATA)) || rigenera));
     const valuta = msg && msg.action === SN_CONST.ACTIONS.HELP && msg.payload && msg.payload.valuta === true;
     // `intera`: la pagina usa la risposta come dato (un riassunto salvato, un nome, una traduzione, una scelta) e un
     // pezzo fermato dal tetto torna come errore che lo dice, mai come risposta (#1302).
@@ -1148,7 +1149,9 @@ module.exports = function register(on, ctx) {
     try {
       const action = String((msg && msg.action) || '');
       if (!Object.values(SN_CONST.ACTIONS).includes(action)) return { ok: false, error: 'funzione sconosciuta' };
-      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, { Defaults }) };
+      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, {
+        Defaults, risoluzione: msg.sfondo === true ? globalThis.SN_IMMAGINI_MODELLI.RISOLUZIONE_SFONDO : undefined,
+      }) };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }

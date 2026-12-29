@@ -24,6 +24,7 @@
 
   const {
     cit, costoIndirizzo, piatto, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, alOriginale, traduzioneFatta,
+    cartellaFotoFuori, modoSfondo, eIdImmagine,
   } = global.SN_LIVELLI_COMUNI;
   const { fonteDiAccaduto, fonteDellaConversazione, chiaveDiFile } = global.SN_LIVELLI_FONTI;
   const { spiegazioneComando, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando } = global.SN_LIVELLI_TERMINALE;
@@ -85,12 +86,16 @@
     'CERCA_WEB', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'CERCA_CHAT', 'CERCA_DOCUMENTI', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_IMPOSTAZIONI', 'LEGGI_GESTIONE', 'LEGGI_TRASPARENZA', 'CAPACITA_DETTAGLIO',
     'LEGGI_MEMORIA', 'VEDI_SCHERMO', 'CERCA_SALVATE', 'SCHEDE_CHIUSE', 'ESPANDI_FILO', 'LEGGI_ESITO', 'IMMAGINI_WEB',
   ]);
-  const diSolaLettura = (type) => LETTURE.includes(String(type || '').toUpperCase());
+  // Si chiede dell'azione intera: cercare immagini per metterle come sfondo o nel carosello cambia la home (#3498).
+  function diSolaLettura(a) {
+    const t = String((a && typeof a === 'object' ? a.type : a) || '').trim().toUpperCase();
+    return LETTURE.includes(t) && !(t === 'IMMAGINI_WEB' && !['', 'alternative'].includes(modoSfondo(a)));
+  }
   // Il segno del nodo nel filo dell'attesa (#1374): una lettura, un'azione che porta fuori qualcosa (la sua `uscita`
   // con questi argomenti), o nessuna delle due. Un'uscita che non si sa leggere si tiene per esterna.
   function natura(a) {
     const t = String((a && a.type) || '').toUpperCase();
-    if (diSolaLettura(t)) return 'lettura';
+    if (diSolaLettura(a)) return 'lettura';
     const u = REGISTRY[t] && REGISTRY[t].uscita;
     if (typeof u !== 'function') return '';
     try { return String(u(a) || '').trim() ? 'esterno' : ''; } catch (_) { return 'esterno'; }
@@ -195,5 +200,5 @@
     return d.filter((p) => (typeof p === 'string' ? p : riquadro(p)));
   }
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, fonteDiAccaduto, fonteDellaConversazione, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, fonteDiAccaduto, fonteDellaConversazione, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, eIdImmagine, cartellaFotoFuori, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -21,6 +21,8 @@ const stati = { normale: null, incognito: vuoto() };
 let caricando = null;
 const inCorso = { normale: null, incognito: null };
 const giroGiorni = { normale: null, incognito: null };
+// Quante volte il diario è stato svuotato: una compattazione partita prima non lo riempie di nuovo (`svuota`).
+const svuotati = { normale: 0, incognito: 0 };
 let scrittura = Promise.resolve();
 const ascoltatori = new Set();
 const ascoltatoriDiario = new Set();
@@ -231,6 +233,8 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, fontiRiga: await fontiDelleRighe(pezzo), ...g,
   });
   const messages = L().richiesta({ parteUtente, righe });
+  const volta = svuotati[lato(incognito)];
+  const svuotato = () => svuotati[lato(incognito)] !== volta;
   let testo = '';
   try {
     testo = String(await _dip.chiama({ messages, motivo, incognito }) || '');
@@ -274,6 +278,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       lega(ev, [rigaDellOra(t0)]);
     }
   } catch (_) {}
+  if (svuotato()) return { fatto: false, motivo: 'svuotato' };
   const prima = { a: s.a, da: s.da, fontiDa: s.fontiDa };
   s.ore.push(...letto.ore);
   // Il pezzo comincia dal suo primo messaggio, citato o no: è quello che il tratto conta come compattato.
@@ -294,6 +299,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     let tuttoIlPezzo = null;
     for (const m of letto.memorie) {
       const origine = m.fonti.length ? await eventiDeiMessaggi(m.fonti) : [];
+      if (svuotato()) break;
       if (sospetto) {
         const p = {
           id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(origine, lette), origine,
@@ -322,12 +328,11 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     // Per id: intanto l'utente può aver corretto o tolto una riga nel quaderno.
     const nuove = new Set(letto.ore.map((r) => r.id));
     s.ore = s.ore.filter((r) => !nuove.has(r.id));
-    s.a = prima.a;
-    s.da = prima.da;
-    s.fontiDa = prima.fontiDa;
+    if (!svuotato()) Object.assign(s, prima);
     console.warn('[Filo] livelli del filo non salvati, il tratto resta com\'è:', e?.message || e);
     return { fatto: false, motivo: 'disco' };
   }
+  if (svuotato()) return { fatto: false, motivo: 'svuotato' };
   CF().riparti(incognito);
   for (const fn of ascoltatori) { try { fn({ incognito, fino: s.a, motivo, inAttesa: inAttesa.length }); } catch (_) {} }
   diarioCambiato();
@@ -356,13 +361,63 @@ function diarioCambiato() { for (const fn of ascoltatoriDiario) { try { fn(); } 
 // Il livello «giorni»: una riga per ogni giorno passato, rifatta con tutte le sue ore se ne arrivano di nuove dopo.
 // Un giro per volta: due insieme pagherebbero due volte lo stesso giorno.
 function riassumiGiorni({ incognito = false, ora = Date.now() } = {}) {
+  return inGiro(incognito, () => riassumiOra(incognito, ora));
+}
+function inGiro(incognito, fn) {
   const k = lato(incognito);
   const prima = giroGiorni[k] || Promise.resolve();
-  const p = prima.catch(() => {}).then(() => riassumiOra(incognito, ora));
+  const p = prima.catch(() => {}).then(fn);
   giroGiorni[k] = p;
   return p;
 }
+
+// Un giorno corretto dall'utente le cui ore dicono ancora l'errore: caduto lui, quelle non tornano davanti al modello.
+// Un modello che risponde senza farsi leggere non si richiama a ogni giro.
+const PROVE_ORE = 3;
+const oreVecchie = (g) => !!(g && g.corretta && !g.oreGiuste);
+const statoOre = (v) => (v ? { daCorreggere: v.daCorreggere, prove: v.prove } : { oreGiuste: true });
+async function correggiOre(incognito) {
+  const s = await stato(incognito);
+  if (typeof _dip.chiama !== 'function') return;
+  let cambiate = false;
+  for (const { id: idGiorno } of s.giorni.filter((g) => oreVecchie(g) && !(g.prove >= PROVE_ORE))) {
+    const leggi = () => { const g = conId(s.giorni, idGiorno); return g ? { g, ore: s.ore.filter(L().coperte(s.ore, [g])) } : null; };
+    const letto = leggi();
+    if (!letto) continue;
+    const { g, ore } = letto;
+    let nuove = new Map();
+    if (ore.length) {
+      try {
+        nuove = L().leggiOre(await _dip.chiama({
+          messages: L().richiestaOre({ prima: g.daCorreggere || (g.prima || [])[0], dopo: g.testo, ore }), motivo: 'correzione', incognito,
+        }), ore);
+      } catch (e) {
+        console.warn('[Filo] ore di un giorno corretto, riprovo al prossimo giro:', e?.message || e);
+        break;
+      }
+    }
+    // Corretto di nuovo, tolto o cancellato intanto: la risposta parla di un giorno che non c'è più.
+    if (JSON.stringify(leggi()) !== JSON.stringify(letto)) continue;
+    const { daCorreggere, prove, ...resto } = g;
+    s.giorni = s.giorni.map((x) => (x.id !== idGiorno ? x : (nuove ? { ...resto, oreGiuste: true } : { ...g, prove: (prove || 0) + 1 })));
+    if (nuove) {
+      s.ore = s.ore.map((r) => {
+        if (!nuove.has(r.id)) return r;
+        const { smentita, ...com } = r;
+        const t = nuove.get(r.id);
+        return t ? conPrima({ ...com, testo: t }, [r]) : { ...com, smentita: true };
+      });
+    }
+    cambiate = true;
+  }
+  if (cambiate) {
+    try { await salva(incognito); } catch (e) { console.warn('[Filo] livelli del filo non salvati:', e?.message || e); }
+    diarioCambiato();
+  }
+}
+
 async function riassumiOra(incognito, ora) {
+  await correggiOre(incognito);
   const s = await stato(incognito);
   if (typeof _dip.chiama !== 'function') return 0;
   let fatti = 0;
@@ -373,7 +428,7 @@ async function riassumiOra(incognito, ora) {
       const dette = L().coperte(s.ore, corrette);
       // In ordine di tempo: una rimessa dall'utente è in fondo alla lista.
       const ore = s.ore.filter((r) => L().giornoDi(r.a) === giorno).sort((x, y) => Date.parse(x.da) - Date.parse(y.da));
-      return { corrette, ore, nuove: ore.filter((r) => !dette(r)) };
+      return { corrette, ore, nuove: ore.filter((r) => !dette(r) && !r.smentita) };
     };
     const { corrette, ore, nuove } = leggi();
     const firma = JSON.stringify([corrette, ore]);
@@ -394,7 +449,7 @@ async function riassumiOra(incognito, ora) {
     s.giorni.push(conPrima({
       id: vecchie.length ? vecchie[0].id : id(), giorno, testo: riga, ore: ore.map((r) => r.id),
       fonti: [...new Set([...corrette, ...ore].flatMap((r) => r.fonti || []))],
-      ...(corrette.length ? { corretta: corrette[corrette.length - 1].corretta } : {}),
+      ...(corrette.length ? { corretta: corrette[corrette.length - 1].corretta, ...statoOre(corrette.find(oreVecchie)) } : {}),
     }, vecchie));
     fatti++;
   }
@@ -415,7 +470,7 @@ function conPrima(r, vecchie) {
 }
 
 // I testi che il modello ha ancora davanti dal diario: una riga cancellata che ne ridice uno non lo porta via.
-const testiVivi = () => [stati.normale, stati.incognito].flatMap((s) => (s ? [...s.ore, ...s.giorni].map((r) => r && r.testo) : [])).filter(Boolean);
+const testiVivi = () => [stati.normale, stati.incognito].flatMap((s) => (s ? [...s.ore, ...s.giorni].map((r) => r && !r.smentita && r.testo) : [])).filter(Boolean);
 
 const chatDellaFonte = (f) => (String(f).includes('|') ? String(f).split('|')[0] : null);
 
@@ -431,7 +486,9 @@ async function vive(incognito) {
   const eventi = await eventiDopoCancellazione(s, incognito);
   await togli(s, incognito, (f) => (chatDellaFonte(f) != null ? chats.has(chatDellaFonte(f)) : (!eventi || eventi.has(f))));
   const visibile = (f) => !nascoste.has(chatDellaFonte(f));
-  return { ore: L().senzaCancellate(s.ore, visibile), giorni: L().senzaCancellate(s.giorni, visibile), nascoste: L().senzaCancellate(s.nascoste, visibile) };
+  const giorni = L().senzaCancellate(s.giorni, visibile);
+  const vecchie = L().coperte(s.ore, s.giorni.filter((g) => oreVecchie(g) && !giorni.includes(g)));
+  return { ore: L().senzaCancellate(s.ore, visibile).filter((r) => !r.smentita && !vecchie(r)), giorni, nascoste: L().senzaCancellate(s.nascoste, visibile) };
 }
 
 // La sezione del CONTESTO.
@@ -460,7 +517,11 @@ async function togli(s, incognito, vivo) {
   const restano = new Set(L().senzaCancellate(tutte, vivo));
   const via = tutte.filter((r) => !restano.has(r));
   if (!via.length) return 0;
+  const vecchie = L().coperte(s.ore, s.giorni.filter((g) => oreVecchie(g) && !restano.has(g)));
   for (const k of ['ore', 'giorni', 'nascoste']) s[k] = s[k].filter((r) => restano.has(r));
+  // Il resto di un giorno corretto, se le sue ore dicono ancora l'errore: fra le nascoste, dove l'utente lo ritrova.
+  s.nascoste = [...s.nascoste, ...s.ore.filter(vecchie).map(nascostaDi)];
+  s.ore = s.ore.filter((r) => !vecchie(r));
   try { await salva(incognito); } catch (e) { console.warn('[Filo] diario non salvato dopo una cancellazione:', e?.message || e); }
   try { await globalThis.SN_FILO_CHATS?.dimenticaMemoria([], { diario: soli(via.flatMap(detti)) }); } catch (e) { console.warn('[Filo] copie del diario dopo una cancellazione:', e?.message || e); }
   diarioCambiato();
@@ -580,14 +641,17 @@ function scopri(s, r) {
 async function cambia(incognito, fn) {
   incognito = inIncognito(incognito);
   const s = await stato(incognito);
-  const prima = { ore: s.ore, giorni: s.giorni, nascoste: s.nascoste };
+  const com = { ...s };
   const r = fn(s);
   if (!r) return null;
-  try { await salva(incognito); } catch (e) { Object.assign(s, prima); throw e; }
+  const toccate = Object.keys(s).filter((k) => s[k] !== com[k]);
+  try { await salva(incognito); } catch (e) { for (const k of toccate) s[k] = com[k]; throw e; }
   diarioCambiato();
   if (r.rifai) riassumiGiorni({ incognito }).catch((e) => console.warn('[Filo] giro dei giorni:', e?.message || e));
+  else if (r.ore) inGiro(incognito, () => correggiOre(incognito)).catch((e) => console.warn('[Filo] ore di un giorno corretto:', e?.message || e));
   return r.esito;
 }
+const nascostaDi = (r) => ({ id: r.id, testo: r.testo, tolta: new Date().toISOString(), giorno: null, ora: r, ore: [], fonti: r.fonti || [] });
 const conId = (l, idRiga) => l.find((x) => x && x.id === idRiga) || null;
 const senza = (l, x) => l.filter((y) => y !== x);
 
@@ -597,8 +661,11 @@ const correggiRiga = (idRiga, testo, incognito = null) => cambia(incognito, (s) 
   const r = g || conId(s.ore, idRiga);
   const t = r && L().conTesta(r.testo, testo);
   if (!t) return null;
-  const nuova = (l) => l.map((x) => (x.id === r.id ? conPrima({ ...x, testo: t, corretta: new Date().toISOString() }, [r]) : x));
-  if (g) { s.giorni = nuova(s.giorni); return { esito: t }; }
+  const nuova = (l, altro) => l.map((x) => (x.id === r.id ? conPrima({ ...x, testo: t, corretta: new Date().toISOString(), ...altro }, [r]) : x));
+  if (g) {
+    s.giorni = nuova(s.giorni, { oreGiuste: false, daCorreggere: (oreVecchie(g) && g.daCorreggere) || g.testo, prove: 0 });
+    return { esito: t, ore: true };
+  }
   const rifai = scopri(s, r);
   s.ore = nuova(s.ore);
   return { esito: t, rifai };
@@ -647,6 +714,27 @@ const cancellaRiga = (idRiga, incognito = null) => cambia(incognito, (s) => {
   return { esito: soli(detti(n)) };
 });
 
+// «Cancella tutto quello che sai di me»: righe, nascoste e memorie proposte se ne vanno, e il tratto riparte dalla domanda
+// di `chat` che lo chiede, come dopo una compattazione: il grezzo rimasto davanti le riscriverebbe al giro dopo.
+// → i testi che se ne sono andati, da togliere anche dalle copie.
+async function svuota({ chat = null, incognito = null } = {}) {
+  incognito = inIncognito(incognito);
+  const s = await stato(incognito);
+  const tratto = await daCompattare(incognito, { ora: Date.now(), tetti: FC().tetti(null, null) });
+  const domande = tratto.filter((m) => m.role === 'user' && !m.riga);
+  const ultima = domande.filter((m) => chat && m.chat === chat).at(-1) || domande.at(-1);
+  svuotati[lato(incognito)]++;
+  const testi = await cambia(incognito, () => {
+    const via = soli([...s.ore, ...s.giorni, ...s.nascoste, ...s.inAttesa].flatMap(detti));
+    Object.assign(s, { ore: [], giorni: [], nascoste: [], inAttesa: [] });
+    if (ultima) Object.assign(s, { da: s.da || tratto[0].ts, a: ultima.ts });
+    return { esito: via };
+  });
+  CF().riparti(incognito);
+  for (const fn of ascoltatori) { try { fn({ incognito, fino: s.a, motivo: 'svuotato', inAttesa: 0 }); } catch (_) {} }
+  return testi;
+}
+
 // ── Le memorie proposte da un tratto sospetto: aspettano l'utente ──────────
 async function inAttesa() {
   return (await stato(false)).inAttesa.slice();
@@ -694,7 +782,7 @@ function imposta(dip) { Object.assign(_dip, dip || {}); }
 
 module.exports = {
   _dip, imposta, carica, compattato, fonteScaduta, compatta, riassumiGiorni, sezione, dimenticaChat, dimenticaPagine, righe, tokenDelTratto,
-  diario, aParole, testiVivi, correggiRiga, togliRiga, rimettiRiga, cancellaRiga, suDiario,
+  diario, aParole, testiVivi, correggiRiga, togliRiga, rimettiRiga, cancellaRiga, svuota, suDiario,
   segnaBase, base, limiti, scriviMemoria, inAttesa, decidi, suCompattazione, programmaFermo, avvia, dimenticaIncognito, azzera,
 };
 globalThis.SN_COMPATTAZIONE = module.exports;

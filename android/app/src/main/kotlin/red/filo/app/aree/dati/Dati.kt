@@ -222,7 +222,7 @@ private fun Vuoto(servizi: Servizi) {
         return
     }
     // Quello della casa resta apposta: senza, il telefono avrebbe il tasto casa di un altro.
-    val permessi = remember { Permesso.entries.any { it != Permesso.CASA && servizi.permessi.stato(it) == StatoPermesso.DATO } }
+    val permessi = remember { Permesso.entries.any { it != Permesso.CASA && servizi.permessi.stato(it) in listOf(StatoPermesso.DATO, StatoPermesso.IN_PARTE) } }
     DisposableEffect(Unit) { onDispose { if (servizi.navigazione.pila.value.none { it.schermata == SCHERMATA_VUOTO }) Cancellazione.esito = null } }
     PaginaVuoto(
         esito, permessi,
