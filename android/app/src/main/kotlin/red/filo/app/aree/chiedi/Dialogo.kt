@@ -195,6 +195,10 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         Causa.OCCUPATO -> Stop(Fermo.OCCUPATO)
         Causa.MODELLO -> Stop(Fermo.MODELLO)
         Causa.LUNGA -> Stop(Fermo.LUNGA)
+        Causa.COLLEGAMENTO -> Stop(Fermo.COLLEGAMENTO)
+        Causa.LISTA -> Stop(Fermo.LISTA)
+        Causa.LIMITE -> Stop(Fermo.LIMITE)
+        Causa.SOSPESO -> Stop(Fermo.SOSPESO)
         // Riprovare darebbe lo stesso rifiuto: chi ha chiesto deve sapere cosa togliere.
         Causa.ALTRO -> if (allegatiInDubbio) Stop(Fermo.LUNGA, "Non ci sono riuscito, forse per ${diChi()}") else Stop(Fermo.ALTRO)
         Causa.CHIAVE -> {
