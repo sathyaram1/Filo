@@ -24,7 +24,7 @@ const STORIA = Array.from({ length: N_COMMIT }, (_, i) => {
 const GH = [
   '#!/usr/bin/env bash',
   'case "$*" in',
-  '  *jobs*) echo \'{"jobs":[{"name":"unit-windows","conclusion":"success"}]}\' ;;',
+  '  *jobs*) echo \'{"jobs":[{"name":"unit-windows","conclusion":"success"},{"name":"importanti","conclusion":"success"},{"name":"aggiornamenti","conclusion":"success"}]}\' ;;',
   '  *) echo "{\\"workflow_runs\\":[{\\"id\\":1,\\"conclusion\\":\\"success\\",\\"head_sha\\":\\"$(git rev-list --max-parents=0 HEAD)\\"}]}" ;;',
   'esac',
 ].join('\n');
