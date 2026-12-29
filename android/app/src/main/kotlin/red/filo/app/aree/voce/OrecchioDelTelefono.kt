@@ -25,7 +25,7 @@ internal class OrecchioDelTelefono(private val contesto: Context) : Orecchio {
     private val suono = contesto.getSystemService(AudioManager::class.java)
 
     override fun ascolta(): Flow<Suono> = flow {
-        var preso = false
+        val preso = AtomicBoolean()
         val richiesta = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(ASCOLTO)
             // Un avviso che chiede solo di abbassare non è una chiamata.
             .setOnAudioFocusChangeListener { if (it == AudioManager.AUDIOFOCUS_LOSS || it == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) preso = true }.build()
