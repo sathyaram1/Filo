@@ -163,6 +163,7 @@ class DomandeTest {
         fermo()
         val prima = server.richieste[0].toString()
         assertTrue(prima, "ore 10:00" in prima && "Adesso: lunedì 14 dicembre 2026, ore 12:00" in prima && "120 minuti fa" in prima)
+        assertEquals("chiesta da sopra un'altra app, sa di non vederla", listOf(true, false), server.richieste.map { "Non vedo lo schermo" in it.toString() })
         assertTrue("nell'ordine in cui sono state scritte", "e il pane" in server.richieste[1].toString() && "e il pane" !in prima)
         assertFalse("tolta non parte più", "questa non la voglio" in server.uscito)
         assertEquals(emptyList<Any>(), aperte().filter { it.testo != "questa non la voglio più" })
