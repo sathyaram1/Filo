@@ -151,7 +151,7 @@ class Motore(
         synchronized(ferme) {
             val copia = ferme[impronta]
             if (copia == null && ferme.size >= POSTI) { pieno = true; return false }
-            val messaggi = copie.metti(sbn, impronta, riga.app, copia?.messaggi.orEmpty())
+            val messaggi = copie.metti(arrivo, impronta, riga.app, copia?.messaggi.orEmpty())
             ferme.getOrPut(impronta) { Copia(messaggi) }.also { it.messaggi = messaggi; it.aspettano++ }
             tolte[impronta] = true
             gruppi[sbn.groupKey] = t.da
