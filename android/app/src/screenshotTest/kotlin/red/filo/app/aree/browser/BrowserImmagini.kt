@@ -40,7 +40,6 @@ private fun UnSito() = Column(Modifier.fillMaxSize().background(Color(0xFFFFFFFF
 private fun Prova(
     come: Come = Comune,
     incognito: Boolean = false,
-    quante: Int = 40,
     tirata: Float = 0f,
     menu: Menu? = null,
     barra: @Composable (invito: String) -> Unit = { Barra(remember { Bozza() }, {}, Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 8.dp), invito = it) },
