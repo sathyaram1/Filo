@@ -15,8 +15,10 @@ import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parola
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.comune.contratti.idDellaVoce
 import red.filo.app.comune.normalizza
 import red.filo.app.comune.pulito
+import red.filo.app.comune.usoVisibile
 
 /**
  * Un pezzo di notte: si rilegge tutto o niente. Il modello vede [testo] e risponde coi codici che ci trova: un codice che
