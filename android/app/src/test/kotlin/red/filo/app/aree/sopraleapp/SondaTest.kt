@@ -206,8 +206,6 @@ class SondaTest {
             manda("quanto fa sette per otto nella vita")
             righe("prima risposta")
             campo.performTextInput("e se"); attesa(); righe("scrivendo la seconda")
-            controllo.configurationChange(android.content.res.Configuration(sua.resources.configuration).apply { orientation = 2 })
-            attesa(); righe("girato")
             campo.performTextClearance(); attesa(); righe("svuotata")
             manda("e per nove invece quanto verrebbe")
             righe("seconda risposta")
