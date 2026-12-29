@@ -29,10 +29,6 @@ class SegnoDiVita(contesto: Context, parametri: WorkerParameters) : CoroutineWor
         fun accendi(contesto: Context) {
             WorkManager.getInstance(contesto).enqueueUniquePeriodicWork(NOME, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<SegnoDiVita>(30, TimeUnit.MINUTES).build())
         }
-
-        fun spegni(contesto: Context) {
-            WorkManager.getInstance(contesto).cancelUniqueWork(NOME)
-        }
     }
 }
 
