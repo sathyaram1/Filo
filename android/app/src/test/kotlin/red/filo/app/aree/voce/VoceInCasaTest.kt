@@ -42,7 +42,7 @@ import red.filo.app.comune.davanti
 import red.filo.app.comune.ferma
 
 /** L'app com'è, con tutte le sue aree: finti sono solo il microfono, la voce che legge, la rete e l'orologio della voce. */
-class AppConLaVoce : FiloApp() {
+class AppDellaVoce : FiloApp() {
     internal val server = ServerDellaVoce()
     internal val orecchio = OrecchioFinto()
     val rete = MutableSharedFlow<Unit>()
@@ -78,12 +78,12 @@ class AppConLaVoce : FiloApp() {
 
 /** Dove la voce incontra il resto dell'app: la barra vera, chi risponde davvero, e il filo sullo schermo. */
 @RunWith(AndroidJUnit4::class)
-@Config(application = AppConLaVoce::class, qualifiers = "w411dp-h891dp-mdpi")
+@Config(application = AppDellaVoce::class, qualifiers = "w411dp-h891dp-mdpi")
 class VoceInCasaTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
-    private val app get() = schermo.activity.application as AppConLaVoce
+    private val app get() = schermo.activity.application as AppDellaVoce
     private val servizi get() = app.servizi
     private val stato get() = servizi.allaBarra!!.stato.value
 
