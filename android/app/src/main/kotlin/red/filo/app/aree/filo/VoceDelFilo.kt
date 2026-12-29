@@ -24,8 +24,9 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.componenti.Tema
+import red.filo.app.comune.componenti.menuDelMessaggio
+import red.filo.app.comune.componenti.menuDelPezzo
 import red.filo.app.comune.componenti.premibile
-import red.filo.app.comune.componenti.testoDaCopiare
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
