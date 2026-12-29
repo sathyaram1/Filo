@@ -195,7 +195,7 @@ class Dito(val s: Regola) {
     fun viaDi(testo: String) = prova("via $testo") { nodo(testo).performTouchInput { swipeRight() } }
     fun barra() = s.onAllNodes(hasSetTextAction()).onFirst()
     fun toccaBarra() = prova("barra") { barra().performClick() }
-    fun scrivi(testo: String) = prova("scrivi $testo") { barra().performClick(); barra().performTextReplacement(testo) }
+    fun scrivi(testo: String) = prova("scrivi $testo") { if (barra().fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) != true) barra().performClick(); barra().performTextReplacement(testo) }
     fun indietro() = prova("indietro") { s.runOnUiThread { s.activity.onBackPressedDispatcher.onBackPressed() } }
     /** Il tasto casa del telefono, dopo essere stati in un'altra app o in Filo stesso. */
     fun casa() = prova("casa") {
