@@ -2,11 +2,7 @@ package red.filo.app.aree.condividere
 
 import android.content.Intent
 import android.os.Bundle
-import android.os.PowerManager
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import red.filo.app.AttivitaPrincipale
+import red.filo.app.comune.DentroUnAltraApp
 import red.filo.app.comune.servizi
 
 /**
