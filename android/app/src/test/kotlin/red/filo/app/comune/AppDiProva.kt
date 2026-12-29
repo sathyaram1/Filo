@@ -11,6 +11,19 @@ class SenzaAree : FiloApp() {
     override val elenco = emptyList<Area>()
 }
 
+/** Le aree vere, ma chi dà i posti non si raggiunge: con la rete ogni prova ne chiederebbe uno vero, e lo occuperebbe. */
+val AREE_SENZA_INTERNET = AREE.map { area ->
+    if (area !== Ingresso) area else AreaIngresso { servizi ->
+        val nessuno = OkHttpClient.Builder().addInterceptor { throw IOException("senza rete") }.build()
+        attrezziVeri(servizi).run { Attrezzi(indirizzi, nessuno, versione, cifra, tornaLaRete, davanti, telefono, avvisa, sottofondo) }
+    }
+}
+
+/** L'app com'è al primo avvio di chi non ha Internet. */
+class SenzaInternet : FiloApp() {
+    override val elenco = AREE_SENZA_INTERNET
+}
+
 /**
  * La stessa area senza i suoi lavori in sottofondo, per chi ne vuole solo le schermate e le voci. Il telefono inventato non
  * regge chi lo legge mentre la prova ci installa un'app, e l'errore cadrebbe su una prova dopo.
