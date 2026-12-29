@@ -66,8 +66,8 @@ internal class Avvisi(
         return combine(mandateVia, fissi, combine(tolti) { it.filterNotNull() }) { via, uno, due -> (uno + due).filterNot { it.chiave in via } }
     }
 
-    private fun problema(chiave: String, tipo: String, testo: String, perche: String, alTocco: suspend () -> Unit) =
-        Proposta(chiave, tipo, testo, perche, Proposta.Ordine.PRIMO_AVVIO, alTocco = alTocco)
+    private fun problema(chiave: String, tipo: String, testo: String, perche: String, scade: Long? = null, alTocco: suspend () -> Unit) =
+        Proposta(chiave, tipo, testo, perche, Proposta.Ordine.PRIMO_AVVIO, scade, alTocco = alTocco)
 
     private fun guarita(): Proposta? = riserva.guarita()?.let { quando ->
         problema("guarita.$quando", "guarita", "${momento(quando, adesso()).replaceFirstChar(Char::uppercase)} mi ero bloccato, ora funziono · Cosa è successo", "Al posto della casa hai visto un elenco di app. Il motivo resta nella pagina di Filo.") {
