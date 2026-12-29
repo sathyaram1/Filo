@@ -19,7 +19,6 @@ import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parola
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.Richiesta
-import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.senzaChiavi
 import red.filo.app.comune.inBusta
 import red.filo.app.comune.normalizza
