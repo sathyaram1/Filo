@@ -235,7 +235,7 @@ class Motore(
         var verdetti = emptyMap<Long, Verdetto>()
         try {
             val adesso = giudice.prepara(gruppo.flatMap { it.righe })
-            if (servizi.impostazioni.leggi(Filtro.ACCESO)) pronte = adesso
+            pronte = adesso
             if (pronte.voci.isNotEmpty()) verdetti = chiedi(pronte.voci, if (urgente) tempi.attesa - (ora() - gruppo.minOf { it.trattenuto!!.da }) else tempi.limite, urgente)
         } catch (e: CancellationException) {
             throw e
