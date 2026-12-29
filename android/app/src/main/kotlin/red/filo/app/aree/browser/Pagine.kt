@@ -191,6 +191,12 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
     internal fun biscotti(incognito: Boolean): CookieManager? =
         runCatching { if (incognito) ProfileStore.getInstance().getProfile(PROFILO)?.cookieManager else CookieManager.getInstance() }.getOrNull()
 
+    /** Una sua pagina non si vede più. Passare a un'altra, o scegliere un file per il sito, non è uscire. */
+    internal fun lasciato(pagina: Pagina, ancoraInFilo: Boolean) {
+        val nellaStessaStanza = ancoraInFilo && inCima()?.incognito == true
+        if (pagina.chiave in _aperte.value && !nellaStessaStanza && !allegati.aspetta) fuoriDallIncognito.value = true
+    }
+
     fun chiudiLIncognito() {
         val aperte = _aperte.value.values.filter { it.incognito }
         while (servizi.navigazione.pila.value.last().let { p -> p.schermata == Browser.PAGINA && aperte.any { it.chiave == p.argomento } }) servizi.navigazione.indietro()
