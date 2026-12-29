@@ -14,10 +14,10 @@ import red.filo.app.comune.archivio.improntaDellaChiave
 import red.filo.app.comune.servizi
 
 /**
- * Android lo tiene acceso finché l'utente lascia leggere le notifiche. Nel manifesto è spento. Legge e passa al [Registro]:
- * l'unica notifica che toglie è la sua, per misurare quanto ci vuole.
+ * Android lo tiene acceso finché l'utente lascia leggere le notifiche. Nel manifesto è spento. Legge e passa al [Registro];
+ * di suo toglie solo la notifica con cui misura quanto ci vuole, le altre solo se lo chiede chi filtra.
  */
-class ServizioAscolto : NotificationListenerService() {
+class ServizioAscolto : NotificationListenerService(), Tendina {
     private val registro get() = Ascolto.registro(servizi)
     private val schermoAcceso get() = getSystemService(PowerManager::class.java).isInteractive
     @Volatile private var prova: Prova? = null
