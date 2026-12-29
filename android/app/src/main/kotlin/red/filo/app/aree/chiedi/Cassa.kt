@@ -40,16 +40,9 @@ private val LA_PIU_ECONOMICA = ModelloClaude.entries.minOf { RISERVE.last().micr
 internal class Cassa(private val tabella: TabellaSpesa, private val impostazioni: Impostazioni, private val adesso: () -> Long) {
     fun mese() = Mese(adesso())
 
-    /** Chi lo guarda può restare aperto per giorni: a mese nuovo riparte da zero da sé. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun speso(): Flow<Speso> = flow {
-        while (true) {
-            val mese = mese()
-            emit(mese.inizio)
-            delay((mese.fine - adesso()).coerceAtLeast(1_000))
-        }
-    }.flatMapLatest { da ->
-        combine(tabella.da(da), tabella.stimate(da), impostazioni.flusso(TETTO)) { micro, stimate, tetto -> Speso(micro, stimate > 0, tetto) }
+    fun speso(): Flow<Speso> = mesi(adesso).flatMapLatest { mese ->
+        combine(tabella.da(mese.inizio), tabella.stimate(mese.inizio), impostazioni.flusso(TETTO)) { micro, stimate, tetto -> Speso(micro, stimate > 0, tetto) }
     }
 
     suspend fun prenota(modello: ModelloClaude, perche: String, micro: Long): Long? {
