@@ -89,7 +89,7 @@ internal class SullaPagina(private val pagine: Pagine) {
     private suspend fun senzaTracce(pagina: Pagina, bozza: Bozza, testo: String?) {
         val contenuto = bozza.prendi()
         if (contenuto.vuoto) return
-        val allegati = contenuto.allegati + listOfNotNull(testo?.let { Allegato.Testo("Pagina web: ${pagina.come.value.titolo}\nIndirizzo: ${pagina.indirizzo}\n\n$it") })
+        val allegati = contenuto.allegati + listOfNotNull(testo?.let(Allegato::Testo))
         pagina.risposta.value = Qui(contenuto.testo)
         pagina.seguo = pagina.ambito.launch {
             var detto = ""
