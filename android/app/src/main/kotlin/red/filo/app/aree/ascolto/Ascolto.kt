@@ -34,6 +34,8 @@ object Ascolto : Area {
     private val registri = WeakHashMap<Servizi, Registro>()
     fun registro(servizi: Servizi): Registro = synchronized(registri) { registri.getOrPut(servizi) { Registro(servizi) } }
 
+    override fun registroNotifiche(servizi: Servizi) = registro(servizi)
+
     override fun avvia(servizi: Servizi) = registro(servizi).avvio()
 
     override fun schermate(servizi: Servizi) = listOf(
