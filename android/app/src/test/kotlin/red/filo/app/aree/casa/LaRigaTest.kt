@@ -28,8 +28,8 @@ import red.filo.app.finti.ServiziFinti
 
 private const val ORA = 1_000_000_000L
 
-private fun proposta(chiave: String, ordine: Ordine, tipo: String = chiave, scade: Long? = null, passo: Passo? = null) =
-    Proposta(chiave, tipo, "Testo di $chiave", "Perché $chiave", ordine, scade, passo) {}
+private fun proposta(chiave: String, ordine: Ordine, tipo: String = chiave, scade: Long? = null) =
+    Proposta(chiave, tipo, "Testo di $chiave", "Perché $chiave", ordine, scade) {}
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = SenzaAree::class)
