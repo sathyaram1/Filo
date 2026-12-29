@@ -38,21 +38,27 @@ internal class Silenzio {
         val forza = sqrt(finestra.sumOf { it.toDouble() * it } / finestra.size)
         ultimi.addLast(forza)
         if (ultimi.size > RICORDA) ultimi.removeFirst()
-        // Chi comincia a parlare subito non deve sembrare il fondo: finché si è sentito poco, il fondo ha un tetto.
-        val fondo = ultimi.sorted()[ultimi.size / 10].let { if (ultimi.size < POCHE) it.coerceAtMost(300.0) else it }
-        val soglia = (fondo * 2.5).coerceAtLeast(180.0)
+        // Fra una sillaba e l'altra una voce cala quasi a niente, un rumore no: il fondo sono i momenti più bassi.
+        val fondo = ultimi.sorted()[ultimi.size / 10]
+        val soglia = (fondo * 2.5).coerceAtLeast(MINIMA)
         // Un colpo o un clic riempie una finestra sola.
-        forti = (forti shl 1 or if (forza > soglia) 1 else 0) and 0b111
+        forti = if (campioni <= VIBRA) 0 else (forti shl 1 or if (forza > soglia) 1 else 0) and 0b111
         if (Integer.bitCount(forti) >= 2) ultimaVoce = campioni
-        livello = ((20 * log10(forza.coerceAtLeast(1.0) / 180)) / 35).toFloat().coerceIn(0f, 1f)
+        livello = ((20 * log10(forza.coerceAtLeast(1.0) / soglia)) / 35).toFloat().coerceIn(0f, 1f)
     }
 
     private companion object {
         /** Cinque secondi. */
         const val RICORDA = 100
 
-        /** Un secondo e mezzo. */
-        const val POCHE = 30
+        /**
+         * 54 decibel, coi 2.500 che Android chiede ai microfoni per 90 (CDD, 5.4.2): una voce normale a un metro ne ha 60, il
+         * telefono appoggiato la sente così.
+         */
+        const val MINIMA = 40.0
+
+        /** Il telefono vibra appena comincia ad ascoltare, e il suo microfono lo sente: non è una voce. Si trascrive lo stesso. */
+        const val VIBRA = AL_SECONDO * 3 / 10
     }
 }
 
