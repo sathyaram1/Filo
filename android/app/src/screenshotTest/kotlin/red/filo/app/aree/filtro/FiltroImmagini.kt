@@ -76,6 +76,7 @@ fun MentreGuardaESeNonCiRiesce() = Foglio {
         MessaggioDelFilo(CosaNelFilo.Azione("Calcetto suona solo se parlano di te", Disfa("", "")))
         RigaDiTesto(Filtro.TITOLO, valore = "Acceso") {}
         RigaDiTesto(Filtro.TITOLO, valore = "Acceso, ma adesso suona tutto. ${ErroreModello.CREDITI.frase}") {}
+        RigaDiTesto(Filtro.TITOLO, valore = "Acceso. ${Motore.PIENO}") {}
     }
 }
 
