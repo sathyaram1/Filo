@@ -170,9 +170,8 @@ class AttivitaSopraTest {
             assertTrue("un colpo solo", sua.isFinishing)
         }
         assertEquals(listOf("scrivi a Marta che"), frasi)
-        println("CHIUSA ${servizi.bozza.contenuto.value}")
+        assertTrue("chiudendosi non rimette nella barra ciò che si è messo da parte", servizi.bozza.contenuto.value.vuoto)
         chiama { sua ->
-            println("DOPO APERTA $frasi ${servizi.bozza.contenuto.value} " + schermo.onAllNodes(androidx.compose.ui.test.isRoot()).printToString(50).lines().filter { "Text" in it })
             schermo.onNodeWithText("scrivi a Marta che").performClick()
             schermo.waitForIdle()
             println("DOPO IL TOCCO $frasi ${servizi.bozza.contenuto.value}")
