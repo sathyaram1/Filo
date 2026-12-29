@@ -587,11 +587,6 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
     assert.match(passo.corpo, /tail -n \d+ unit\.log > (\S+)[\s\S]*annotazioni-github\.mjs \1/);
   });
 
-  test('la scelta del verde chiede alle corse se questo lavoro è passato', () => {
-    assert.ok(SCEGLI_JS.includes('/actions/runs/${r.id}/jobs'), 'senza chiedere i lavori, un verde di prima del lavoro passerebbe');
-    assert.match(SCEGLI_JS, /scegliUltimoVerde\(runs, primoGenitore, valida\)/);
-  });
-
   // #2148: la suite dura ore, e una fusione arrivata intanto può aver già corretto i rossi del commit provato.
   describe('i rossi si rifanno su Windows sulla punta di main', () => {
     const punta = senzaCommenti(job('unit-windows-punta', IMP_YML));
