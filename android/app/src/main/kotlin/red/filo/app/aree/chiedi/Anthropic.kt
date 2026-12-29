@@ -265,7 +265,30 @@ private fun guastoDi(risposta: Response, delPosto: Boolean): Arrivo.Guasto {
     return guasto.copy(causa = if (occupato) Causa.OCCUPATO else guasto.causa, fra = fra)
 }
 
-private fun guastoDi(codice: Int, errore: JSONObject?): Arrivo.Guasto {
+private fun guastoDi(codice: Int, errore: JSONObject?, delPosto: Boolean): Arrivo.Guasto = if (delPosto) guastoDelPosto(codice, errore) else guastoDiAnthropic(codice, errore)
+
+/** Le parole sono quelle che riconosce il PC (`src/main/services/gestoreCrediti.js`): lì il limite di una chiave non ha un codice suo. */
+private fun guastoDelPosto(codice: Int, errore: JSONObject?): Arrivo.Guasto {
+    val testo = errore?.optString("message").orEmpty()
+    // In mezzo a una risposta il numero non sta nell'intestazione, ma nell'errore.
+    val numero = if (codice != 0) codice else errore?.optInt("code") ?: 0
+    val tipo = errore?.optString("type").orEmpty()
+    return when {
+        numero == 402 || LIMITE_FINITO.containsMatchIn(testo) ->
+            Arrivo.Guasto(Causa.LIMITE, bastano = CI_STANNO.find(testo)?.groupValues?.get(1)?.filter(Char::isDigit)?.toIntOrNull())
+        numero == 401 || tipo == "authentication_error" -> Arrivo.Guasto(Causa.CHIAVE)
+        numero == 403 -> Arrivo.Guasto(if (NON_VUOLE.containsMatchIn(testo)) Causa.ALTRO else Causa.CHIAVE)
+        // Nessuno fra quelli ammessi può rispondere adesso. Il modello lo sceglie l'owner: chi chiede non ha niente da cambiare.
+        numero == 404 -> Arrivo.Guasto(Causa.OCCUPATO)
+        else -> guastoDiAnthropic(numero, errore)
+    }
+}
+
+private val CI_STANNO = Regex("can only afford\\s+([\\d.,]+)", RegexOption.IGNORE_CASE)
+private val LIMITE_FINITO = Regex("insufficient credits|key limit exceeded", RegexOption.IGNORE_CASE)
+private val NON_VUOLE = Regex("moderat|flagged|guardrail|content policy", RegexOption.IGNORE_CASE)
+
+private fun guastoDiAnthropic(codice: Int, errore: JSONObject?): Arrivo.Guasto {
     val tipo = errore?.optString("type").orEmpty()
     val dettaglio = errore?.optJSONObject("details")?.optString("error_code").orEmpty()
     val causa = when {
