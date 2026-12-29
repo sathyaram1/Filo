@@ -38,7 +38,7 @@ private fun Righe(testi: List<String>) = Foglio { Column(verticalArrangement = A
 @PreviewTest
 @Aspetti
 @Composable
-fun LaRigaDelPosto() = Righe(listOf(AL_COMPLETO, ADESSO_POSSO, restaPoco(Lunedi, Adesso), settimanaFinita(Lunedi, Adesso), SOSPESO))
+fun LaRigaDelPosto() = Righe(listOf(AL_COMPLETO, ADESSO_POSSO, RestaPoco.piuSemplici(Adesso)!!, settimanaFinita(Lunedi, Adesso), SOSPESO))
 
 @PreviewTest
 @Aspetti
