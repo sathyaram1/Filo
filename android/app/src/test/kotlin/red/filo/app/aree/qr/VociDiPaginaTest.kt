@@ -69,8 +69,11 @@ class VociDiPaginaTest {
     fun `la misura dice volte, codici, secondi e batteria, e un trattino se il telefono non dice quanta ne ha`() = runBlocking {
         val codici = Qr.di(servizi).codici
         assertEquals("Mai", valore("Fotocamera accesa oggi"))
+        // Il conto si scrive in sottofondo: letto subito, su una macchina lenta non c'era ancora.
+        suspend fun aspetta(quante: String) = withTimeout(10_000) { voce("Fotocamera accesa oggi").valore.first { it.startsWith(quante) } }
         codici.conta(true, 1_400)
-        assertEquals("1 volta, 1 con un QR, 1 s, batteria –", misura("1 volta"))
+        aspetta("1 volta")
+        assertEquals("1 volta, 1 con un QR, 1 s, batteria –", valore("Fotocamera accesa oggi"))
         repeat(30) { codici.conta(false, 2_000) }
         // Il conto si scrive in sottofondo: letto subito, su una macchina lenta ne mancava uno.
         withTimeout(10_000) { voce("Fotocamera accesa oggi").valore.first { it.startsWith("31 volte") } }
