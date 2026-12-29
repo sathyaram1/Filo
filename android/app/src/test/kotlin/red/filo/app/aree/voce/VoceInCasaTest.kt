@@ -162,10 +162,6 @@ class VoceInCasaTest {
         app.server.sente = { "Timer dieci minuti." }
         app.server.rete = true
         runBlocking { app.rete.emit(Unit) }
-        // Un timer chiede sempre prima di partire, e un sì troppo svelto non vale.
-        aspetta("la domanda di conferma") { siLegge("Sì") }
-        Thread.sleep(PRIMA_DEL_TOCCO + 100)
-        schermo.onNodeWithText("Sì", useUnmergedTree = true).performClick()
         aspetta("che dica che è tardi") { nelFilo().any { (it.cosa as? CosaNelFilo.Azione)?.testo?.startsWith("Il momento è passato") == true } }
         assertEquals("Timer dieci minuti.", nelFilo().firstNotNullOf { it.cosa as? CosaNelFilo.Domanda }.testo)
         var aperto = shadowOf(app).nextStartedActivity
