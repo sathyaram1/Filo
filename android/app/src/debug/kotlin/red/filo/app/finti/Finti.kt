@@ -178,7 +178,9 @@ class AccessoFinto(iniziale: StatoDelPosto = StatoDelPosto.InArrivo, var chiave:
     override suspend fun pronto() = stato.value
     override fun chiave() = chiave
     override suspend fun rifiutata(chiave: String): Boolean = nuova?.also { this.chiave = it } != null
-    override suspend fun finita() { stato.value = StatoDelPosto.Finito(FRA_POCO) }
+    /** Cosa dice il conto quando il servizio rifiuta una domanda per ciò che resta. */
+    var eFinita = true
+    override suspend fun finita(): Boolean = eFinita.also { if (it) stato.value = StatoDelPosto.Finito(FRA_POCO) }
     override fun consumato() { consumi++ }
     override fun haServito(chi: String?, modello: String): Boolean {
         visti += chi
