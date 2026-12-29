@@ -7,6 +7,7 @@ import { vistaAvviso } from './helpers/avvisoSito.mjs';
 import { TRE_PX } from './helpers/bordi.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { chiudiLaRete } from './helpers/reteChiusa.mjs';
+import { inVista } from './helpers/schedeGiudicate.mjs';
 
 const EXE = 'MZ finto eseguibile di prova\n' + 'z'.repeat(2048);
 
