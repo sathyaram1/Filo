@@ -98,10 +98,12 @@ fun senzaCarte(testo: String): String {
     var scritto = 0
     var i = 0
     while (i < tutti.size) {
-        val (dove, dopo) = carta(i) ?: run { i++; null } ?: continue
-        pulito.append(testo, scritto, dove.first).append("[numero di carta tolto]")
-        scritto = dove.last + 1
-        i = dopo
+        val trovata = carta(i)
+        if (trovata != null) {
+            pulito.append(testo, scritto, trovata.first.first).append("[numero di carta tolto]")
+            scritto = trovata.first.last + 1
+        }
+        i = trovata?.second ?: (i + 1)
     }
     return pulito.append(testo, scritto, testo.length).toString()
 }
