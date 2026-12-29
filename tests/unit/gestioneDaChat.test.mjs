@@ -123,6 +123,17 @@ test('la soglia del conto Google si trova, prende euro e centesimi, e si toglie 
   assert.deepEqual(scritture, [{ type: MSG.AUTOMATION_CAPS_SET, googleSogliaGiorno: 2.5 }, { type: MSG.AUTOMATION_CAPS_SET, googleSogliaGiorno: false }]);
 });
 
+test('il budget dei giudici si cambia a parole, e la spesa della settimana si legge posto per posto (#3435)', async () => {
+  const { a, esegui } = await chiedi({ chiave: 'budget dei giudici', valore: '30 dollari' });
+  assert.match(AL.describe(a), /Budget dei modelli del server[^\n]* → 30 \$[\s\S]*Adesso: 20 \$/);
+  assert.equal((await esegui()).output.dopo, '30 $');
+  assert.deepEqual(scritture, [{ type: MSG.AUTOMATION_JUDGE_BUDGET_SET, settimanaUsd: 30 }]);
+  const leggi = async () => (await Azioni.LEGGI_GESTIONE({ cerca: 'spesa giudici settimana' })).output.righe.join('\n');
+  assert.match(await leggi(), /Speso questa settimana: 4,40 \$, previsto a domenica: 12,00 \$\. giudice 1: 4,10 \$; riassunto: 0,30 \$/);
+  guasti.add(MSG.COSTI_MODELLI_GET);
+  assert.match(await leggi(), /La spesa non si è letta/);
+});
+
 test('il riquadro mostra il valore di adesso e quello nuovo, e il sì scrive coi messaggi della pagina', async () => {
   const { a, no, esegui } = await chiedi({ chiave: 'tetto elargibile', valore: '15 dollari' });
   assert.equal(no, null);
