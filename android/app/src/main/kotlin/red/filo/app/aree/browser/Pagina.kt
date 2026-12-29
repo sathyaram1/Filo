@@ -625,10 +625,15 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     }
 }
 
-/** Se il dito ha toccato proprio quel link. Di un numero o di una mail la vista dà solo il numero o la mail. */
+/**
+ * Se il dito ha toccato proprio quel link. Di un numero, di una mail o di un punto sulla mappa la vista dà ciò che viene dopo
+ * lo schema: la mail con o senza il suo oggetto, il punto senza le coordinate vuote davanti.
+ */
 internal fun stessoLink(toccato: String?, aperto: String): Boolean {
     if (toccato.isNullOrBlank()) return false
     if (toccato == aperto) return true
-    val dentro = runCatching { java.net.URLDecoder.decode(aperto.substringAfter(':').substringBefore('?').replace("+", "%2B"), "UTF-8") }.getOrNull()
-    return !eWeb(aperto) && dentro == toccato
+    if (eWeb(aperto)) return false
+    fun letto(testo: String) = runCatching { java.net.URLDecoder.decode(testo.replace("+", "%2B"), "UTF-8") }.getOrDefault(testo)
+    val dentro = aperto.substringAfter(':')
+    return letto(toccato) in listOf(dentro, dentro.substringBefore('?'), dentro.removePrefix("0,0?q=")).map(::letto)
 }
