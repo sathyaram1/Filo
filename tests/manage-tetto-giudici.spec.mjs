@@ -45,7 +45,7 @@ async function preparaServer(app, { automation = {}, contatore = null, contatore
       for (const [k, v] of Object.entries(g.docs[percorso])) fields[k] = toFs(v);
       return risposta(200, { fields });
     };
-  }, { automation, contatore, contatoreGiu });
+  }, { automation, contatore, contatoreGiu, costi });
 }
 
 const sulServer = (app) => app.evaluate(() => globalThis.__g1515.docs['config/automation']);
