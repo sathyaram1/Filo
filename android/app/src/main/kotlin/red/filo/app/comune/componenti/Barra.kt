@@ -132,7 +132,8 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
 
     Column(
         Modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
-            .border(2.dp, if (sopra) Tema.accento else Color.Transparent, forma),
+            .background(if (ascolto is Ascolto.InAscolto) Tema.accento.copy(alpha = Tema.VELO_ACCESO) else Color.Transparent)
+            .border(2.dp, if (sopra || ascolto is Ascolto.InAscolto) Tema.accento else Color.Transparent, forma),
     ) {
         // Il campo si misura per primo: con la tastiera aperta e i caratteri grandi cedono posto gli argomenti.
         if (contenuto.allegati.isNotEmpty()) ArgomentiInBarra(bozza, contenuto.allegati, Modifier.weight(1f, fill = false))
