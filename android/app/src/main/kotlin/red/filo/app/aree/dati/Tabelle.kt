@@ -238,7 +238,18 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("perche", "perché Filo l'ha aggiunta"),
             Colonna("suona", "per una preferenza: vero se fa suonare, falso se fa tacere", Forma.SI_NO),
             Colonna("annullata", "vero se è stata annullata", Forma.SI_NO),
+            Colonna("annullataCon", "se annullata: DA_SOLA, con tutta LA_SUA_APP o con tutta LA_NOTTE", ammessi = RigaImparata.Con.entries.map { it.name }),
         ),
+    ),
+    Tabella(
+        "rilette", "cosa già riletta", "cose già rilette", "Ciò che Filo ha già riletto di notte: non lo rilegge e non lo ripaga.",
+        listOf("argomento", "cosa"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("argomento", "quale rilettura: ricerche o notifiche"),
+            Colonna("cosa", "le ricerche, un'app, una correzione, o l'ultima risposta andata male"),
+            Colonna("fino", "fin dove è arrivata, o quando", Forma.DATA),
+        ),
+        momento = null,
     ),
     Tabella(
         "notti", "notte di rilettura", "notti di rilettura", "Le notti in cui Filo ha riletto le ricerche, e la loro riga nel filo.",
