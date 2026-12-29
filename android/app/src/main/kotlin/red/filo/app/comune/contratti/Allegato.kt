@@ -23,6 +23,7 @@ sealed interface Allegato {
         val pagine: Int? = null,
         val da: Int? = null,
         val a: Int? = null,
+        val unaVolta: Boolean = false,
     ) : Allegato
 }
 
