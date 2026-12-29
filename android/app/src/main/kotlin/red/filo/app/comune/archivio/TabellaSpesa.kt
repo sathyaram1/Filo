@@ -77,9 +77,13 @@ interface TabellaSpesa {
     @Query("UPDATE spesa SET conto = 'STIMATO' WHERE conto = 'PRENOTATO'")
     suspend fun chiudiPrenotazioni()
 
+    /** Solo le domande dell'utente. */
     @Query(
         "SELECT modello, SUM(microdollari) AS microdollari, SUM(uscita) AS uscita, COUNT(*) AS quante, MIN(quando) AS prima, " +
-            "MAX(quando) AS ultima FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO' GROUP BY modello",
+            "MAX(quando) AS ultima FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO' AND perche != '${RigaSpesa.DI_NOTTE}' GROUP BY modello",
     )
     fun usoDa(da: Long): Flow<List<UsoDelModello>>
+
+    @Query("SELECT COALESCE(MAX(quando), 0) FROM spesa WHERE conto != 'PRENOTATO'")
+    fun ultimaPagata(): Flow<Long>
 }
