@@ -87,7 +87,7 @@ fun NellaPaginaDiFilo() = Foglio {
     Column {
         RigaDiTesto("Chiave", valore = "…0001") {}
         RigaDiTesto("Chiave della voce", valore = "Facoltativa · Incolla") {}
-        RigaDiTesto("Chiave della voce", valore = "…0001 · 0,0153 $") {}
+        RigaDiTesto("Chiave della voce", valore = "…0001 · meno di 0,01 $") {}
         RigaDiTesto("Microfono", valore = "Parte da sola") {}
     }
 }
