@@ -34,6 +34,8 @@ const CASI = {
   'scheda nuova da target=_blank, doppio clic a 600ms': [{ intanto: T, apri: 'mousedown' }, { dopo: 600, poi: 600, blank: true }],
   'scheda nuova da target=_blank, doppio clic a 1200ms': [{ intanto: T, apri: 'mousedown' }, { dopo: 1200, poi: 600, blank: true }],
   'dito giù sul vuoto, disegna, dito su': [{ intanto: T, dopo: 1000, apri: 'touchend' }, { dopo: 850, tieni: 350, poi: 600, dito: true }],
+  'dito ben prima del disegno, su dopo': [{ intanto: T, dopo: 1100, apri: 'touchend' }, { dopo: 700, tieni: 440, poi: 600, dito: true }],
+  'dito poco prima del disegno, su dopo': [{ intanto: T, dopo: 1100, apri: 'touchend' }, { dopo: 850, tieni: 440, poi: 600, dito: true }],
   'dito sul vuoto': [{ intanto: T, apri: 'touchend' }, { dopo: 1000, tieni: 30, poi: 600, dito: true }],
 };
 
