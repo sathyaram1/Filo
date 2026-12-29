@@ -199,6 +199,9 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
         }
 
         suspend fun fai() = coroutineScope {
+            quando = attrezzi.adesso()
+            guardaLaBarra()
+            giro.value = Ascolto.InAscolto(false, componi(prima, "", dopo))
             launch { trascrittore.prepara() }
             launch { attrezzi.davanti.first { !it }; passi.send(Passo.Ferma(Fine.USCITO)) }
             fraseIntera(this)
