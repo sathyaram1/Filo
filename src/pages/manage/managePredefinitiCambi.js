@@ -32,7 +32,10 @@
   const servizio = (campo) => String(campo || '').startsWith('supportModels.');
   const assente = (campo) => (String(campo || '').startsWith('profiloLeggero.') ? '«come il normale»'
     : servizio(campo) ? '«modello di partenza del server»' : '«modello di partenza»');
-  const mostra = (v, campo) => (v === null || v === undefined || v === '' ? assente(campo) : typeof v === 'string' ? `«${v}»` : `«${[v.model, v.reasoning && `ragionamento ${v.reasoning}`, v.quality && `qualità ${v.quality}`].filter(Boolean).join(', ')}»`);
+  const mostra = (v, campo) => (v === null || v === undefined || v === '' ? assente(campo) : typeof v === 'string' ? `«${v}»` : `«${[v.model, v.reasoning && `ragionamento ${v.reasoning}`, v.sort && `ordine dei fornitori ${v.sort}`, v.quality && `qualità ${v.quality}`].filter(Boolean).join(', ')}»`);
+  // Una voce del registro riscritta cambia il modello di ogni funzione che la usa (#3435): la sua storia è anche la loro.
+  const VOCE = 'modelRegistry.';
+  const voceDi = (campo) => (String(campo || '').startsWith(VOCE) ? campo.slice(VOCE.length) : '');
   function quando(ms) {
     if (!Number.isFinite(ms)) return '';
     const d = new Date(ms);
