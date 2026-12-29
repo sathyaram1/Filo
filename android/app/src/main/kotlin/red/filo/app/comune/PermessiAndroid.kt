@@ -190,7 +190,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     private fun haDaAndroid(nome: String) = ContextCompat.checkSelfPermission(contesto, nome) == PackageManager.PERMISSION_GRANTED
 
     private fun dato(permesso: Permesso): Boolean {
-        permesso.diAndroid().ifEmpty { null }?.let { nomi -> return (nomi - SOLO_ALCUNE).all(::haDaAndroid) }
+        permesso.diAndroid().ifEmpty { null }?.let { nomi -> return (nomi - SOLO_ALCUNE - PUNTO_ESATTO).all(::haDaAndroid) }
         return when (permesso) {
             Permesso.AVVISI -> NotificationManagerCompat.from(contesto).areNotificationsEnabled()
             // Finché la memoria non è montata, Android qui lancia invece di dire di no.
