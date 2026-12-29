@@ -3,6 +3,7 @@
 // config/automation e si ritrova riaprendo, un valore storto che non parte, una spesa ignota che non è uno zero.
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const URL = 'filo://manage/manage.html';
 
