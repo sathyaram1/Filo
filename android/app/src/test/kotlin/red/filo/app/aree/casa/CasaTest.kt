@@ -295,8 +295,11 @@ class CasaTest {
         assertTrue(servizi.bozza.contenuto.value.vuoto)
         schermo.onNodeWithText("Telefono").assertIsDisplayed()
 
+        fun giu(n: androidx.compose.ui.semantics.SemanticsNode, p: Int) { println(" ".repeat(p) + n.boundsInRoot + n.config.filter { it.key.name in setOf("Text", "EditableText", "InputText", "ContentDescription", "Focused") }.map { it.key.name + "=" + it.value }); n.children.forEach { f -> giu(f, p + 1) } }
+        fun guarda(cosa: String) { schermo.waitForIdle(); println("GUARDA $cosa bozza=${servizi.bozza.contenuto.value}"); giu(generateSequence(barra.fetchSemanticsNode()) { n -> n.parent }.last(), 0) }
+        guarda("prima")
         barra.performClick()
-        schermo.waitForIdle(); println("GUARDA " + FrasiAMeta(servizi.contesto).tutte); barra.let { fun giu(n: androidx.compose.ui.semantics.SemanticsNode, p: Int) { println(" ".repeat(p) + n.boundsInRoot + n.config.toString().take(300)); n.children.forEach { f -> giu(f, p + 1) } }; giu(generateSequence(it.fetchSemanticsNode()) { n -> n.parent }.last(), 0) }
+        guarda("dopo")
         aspetta("ricordami di chiamare la")
         schermo.onNodeWithText("ricordami di chiamare la").performClick()
         assertEquals("ricordami di chiamare la", servizi.bozza.contenuto.value.testo)
