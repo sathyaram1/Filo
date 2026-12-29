@@ -56,7 +56,7 @@ private fun Prova(
 fun UnaPagina() = Prova()
 
 @PreviewTest @AspettiInteri @Composable
-fun NonSicuraEDalNomeLungo() = Prova(Comune.copy(indirizzo = "http://accesso.sicuro.banca.it.pagina-di-servizio.truffa.ru/", sicura = false, quanto = 0.6f), quante = 34, tirata = 0.8f)
+fun NonSicuraEDalNomeLungo() = Prova(Comune.copy(indirizzo = "http://accesso.sicuro.banca.it.pagina-di-servizio.truffa.ru/", sicura = false, quanto = 0.6f), incognito = true, tirata = 0.8f)
 
 @PreviewTest @AspettiInteri @Composable
 fun InIncognitoColVideoFermo() = Prova(incognito = true) { RigaDellAvviso(Avviso("f", Avviso.Ordine.AVVISO, "Fermate 5 finestre · Apri l'ultima") {}) {} }
