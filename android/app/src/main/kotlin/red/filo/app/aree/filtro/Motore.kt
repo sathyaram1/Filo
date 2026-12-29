@@ -85,6 +85,8 @@ class Motore(
                     if (aspettava && (!adesso || !nota)) copie.suona(impronta)
                     if (!nota) synchronized(ferme) { ferme.getOrPut(impronta) { Copia(emptyList(), resta = true) } }
                 }
+                // Un giudizio ancora in viaggio non la fa suonare una seconda volta.
+                if (!adesso) synchronized(ferme) { ferme.clear() }
             }
         }
         servizi.ambito.launch { raccogli(urgenti, tempi.raccolta) { gruppo -> servizi.ambito.launch { giudica(gruppo, urgente = true) } } }
