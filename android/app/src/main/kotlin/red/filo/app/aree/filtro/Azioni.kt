@@ -93,8 +93,11 @@ class FiltroFonte(private val servizi: Servizi, private val fonti: Fonti) : Azio
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
 
+    /** Una condizione detta non si perde, comunque sia stato scelto il resto. */
+    private fun come(argomenti: JSONObject) = if (argomenti.testo("condizione") != null) Come.SOLO_SE else Come.entries.find { it.parola == argomenti.testo("come") }
+
     override fun cosaSuccede(argomenti: JSONObject): String {
-        val come = Come.entries.find { it.parola == argomenti.testo("come") }
+        val come = come(argomenti)
         val cosa = when (come) {
             Come.SUONA_SEMPRE -> "suona sempre"
             Come.ZITTA -> "non suona più"
