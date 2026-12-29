@@ -481,6 +481,8 @@ class Registro(
 
     override fun inUnaRiga(riga: RigaNotifica) = riga.inUnaRiga(dentro = false)
     override fun perIntero(riga: RigaNotifica) = riga.perIntero()
+    override fun daChiedere(riga: RigaNotifica) = if (riga.riservata != null || riga.coperta || servizi.aree.filtro?.siPuoChiedere(riga) == false) null
+    else CosaTrascinabile(riga.chi, Allegato.Testo("${riga.inUnaRiga(dentro = false)} (notifica di ${riga.nomeDellApp}, ${riga.quando.giorno().inTesta().lowercase()} alle ${ora(riga.quando)})"))
 
     suspend fun togli(id: List<Long>) = cambia(id, true)
     suspend fun rimetti(id: List<Long>) = cambia(id, false)
