@@ -78,26 +78,22 @@ internal class Materiale(private val servizi: Servizi, private val adesso: () ->
         }
         if (aVuoto.isEmpty()) return null
         val app = voci.filter { it.apri is Apertura.App && it.tipo == TipoDiVoce.APP }
-        val uso = servizi.archivio.uso().da(aVuoto.values.minOf { it.first().quando })
-        fun dopo(s: RigaScelta): List<VoceDiRicerca> {
-            val poi = s.quando..s.quando + SUBITO_DOPO
-            val scelta = scelte.firstOrNull { it.scelta == Gesto.APERTA && it.quando in poi }?.cosa
-            val usata = uso.firstOrNull { it.quando in poi }?.pacchetto
-            return listOfNotNull(voci.find { it.id == scelta }, app.find { it.chiaveUso == usata })
-        }
-        val aperte = aVuoto.mapValues { (_, volte) -> volte.flatMap(::dopo).distinctBy { it.id } }
-        // La rubrica non esce: le persone sono solo quelle aperte dopo una di queste ricerche.
-        val persone = aperte.values.flatten().filter { it.tipo == TipoDiVoce.PERSONA || it.tipo == TipoDiVoce.CHAT }.distinctBy { it.id }
-        val codici = app.withIndex().associate { "a${it.index + 1}" to it.value } + persone.withIndex().associate { "p${it.index + 1}" to it.value }
+        val aperteDopo = Aperte(voci, app, scelte, servizi.archivio.scelte().di(Dove.AZIONI).first(), servizi.usoVisibile(aVuoto.values.minOf { it.first().quando }))
+        val aperte = aVuoto.mapValues { (_, volte) -> volte.flatMap(aperteDopo::subito).distinctBy { it.id } }
+        // La rubrica non esce: oltre alle app c'è solo ciò che si è aperto dopo una di queste ricerche.
+        val altre = aperte.values.flatten().filter { it !in app }.distinctBy { it.id }
+        val codiciApp = app.withIndex().associate { "a${it.index + 1}" to it.value }
+        val codiciAltre = altre.withIndex().associate { "p${it.index + 1}" to it.value }
+        val codici = codiciApp + codiciAltre
         val codiceDi = codici.entries.associate { it.value.id to it.key }
         val cercate = aVuoto.entries.withIndex().associate { (i, voce) ->
-            "r${i + 1}" to Cercata(voce.value.last().frase!!.pulito(), aperte.getValue(voce.key).mapNotNull { codiceDi[it.id] }.filter { it.startsWith("p") }.toSet())
+            "r${i + 1}" to Cercata(voce.value.last().frase!!.pulito(), codiciApp.keys + aperte.getValue(voce.key).mapNotNull { codiceDi[it.id] })
         }
         val righe = buildList {
             add("App del telefono:")
-            codici.filterKeys { it.startsWith("a") }.forEach { (codice, voce) -> add("$codice ${voce.presentata()}") }
-            if (persone.isNotEmpty()) add("\nPersone aperte dopo una di queste ricerche:")
-            codici.filterKeys { it.startsWith("p") }.forEach { (codice, voce) -> add("$codice ${voce.nome.pulito()}") }
+            codiciApp.forEach { (codice, voce) -> add("$codice ${voce.presentata()}") }
+            if (altre.isNotEmpty()) add("\nPersone, impostazioni e altro che ha aperto, o fatto aprire a Filo, dopo una di queste ricerche:")
+            codiciAltre.forEach { (codice, voce) -> add("$codice ${if (voce.tipo == TipoDiVoce.PERSONA || voce.tipo == TipoDiVoce.CHAT) voce.nome.pulito() else voce.presentata()}") }
             add("\nRicerche che non hanno portato a niente:")
             for ((codice, volte) in cercate.keys.zip(aVuoto.entries)) {
                 val (come, righe) = volte
