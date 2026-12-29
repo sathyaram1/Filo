@@ -218,11 +218,17 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     /** Ciò che è arrivato con una chiamata. [prima]: com'era il testo. */
     private class Arrivata(val prima: String, var fine: Arrivo.Fine? = null, var guasto: Arrivo.Guasto? = null, var cominciata: Boolean = false)
 
-    private suspend fun chiama(modello: ModelloClaude, pronto: Contesto.Pronto): Arrivata {
+    private suspend fun chiama(pronto: Contesto.Pronto): Arrivata {
         val arrivata = Arrivata(testo)
-        val partita = System.nanoTime()
+        var partita = System.nanoTime()
         var daMisurare = testo.isEmpty() && dati.fatti.isEmpty()
-        qui.chiamata.manda(modello, "chiedi", pronto.ingresso) { r -> corpo(modello, r, ISTRUZIONI, qui.perIlModello(azioni), pronto.messaggi) }.collect { arrivo ->
+        var strada: Strada? = null
+        qui.chiamata.manda(dati.modello, "chiedi", pronto.ingresso) { s ->
+            strada = s
+            // Da qui: aspettare il posto non dice quanto è veloce il modello.
+            partita = System.nanoTime()
+            corpo(s, ISTRUZIONI, qui.perIlModello(azioni), pronto.messaggi)
+        }.collect { arrivo ->
             if (arrivo !is Arrivo.Guasto && !arrivata.cominciata) {
                 arrivata.cominciata = true
                 if (!dati.accettata) salva(dati.copy(accettata = true))
