@@ -447,7 +447,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     private fun esci(intento: Intent) {
         if (pagine.contesto.esce(intento)) return
         val altrove = ripiegoDi(intento)
-        if (altrove != null) vai(altrove) else mostra(Avviso(ALTRA_APP, Avviso.Ordine.AVVISO, "Nel telefono manca l'app per questo link"))
+        // Lo sceglie il sito: come un link, sulla barra ci va quando arriva.
+        if (altrove != null) prepara().loadUrl(altrove) else mostra(Avviso(ALTRA_APP, Avviso.Ordine.AVVISO, "Nel telefono manca l'app per questo link"))
     }
 
     /** «Apri» dalla pressione lunga: l'ha scelto l'utente, qualunque cosa sia. */
