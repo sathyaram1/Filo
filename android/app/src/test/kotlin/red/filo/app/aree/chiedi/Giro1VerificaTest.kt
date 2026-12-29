@@ -154,6 +154,7 @@ class Giro1VerificaTest {
     fun `r5 una domanda che non ci sta dice che è lei, e non promette di rispondere adesso`() = conBanco {
         ServerDeiPosti().use { posti ->
             posti.usato = 0.7
+            this@Giro1VerificaTest.ora = ora
             val area = ingresso(posti) { it.proceed(it.request()) }
             servizi.impostazioni.azzera(CHIAVE)
             inPiu = listOf(area)
