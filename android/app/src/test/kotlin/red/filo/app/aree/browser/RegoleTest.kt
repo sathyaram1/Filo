@@ -107,13 +107,18 @@ class RegoleTest {
 
     @Test
     fun `la pubblicità si ferma con le liste, e senza rete valgono quelle di prima`() = runBlocking {
-        val lista = "0.0.0.0 traccia.net\n||annunci.com^\$third-party\n||solo-qui.com^\$domain=a.it\n||google.com^\n! commento\n"
-        val server = MockWebServer().apply { start(); enqueue(MockResponse.Builder().body(lista).build()) }
+        val lista = "0.0.0.0 traccia.net\n||annunci.com^\$third-party\n||solo-qui.com^\$domain=a.it\n||google.com^\n||metrics.giornale.it^\n! commento\n"
+        val server = MockWebServer().apply { start(); enqueue(MockResponse.Builder().body(lista).build()); enqueue(MockResponse.Builder().code(404).build()) }
         val file = File(cartella.root, "domini")
-        val indirizzo = server.url("/hosts").toString()
-        Blocco(file, liste = listOf(indirizzo)).run {
+        val liste = listOf(server.url("/hosts").toString(), server.url("/sparita").toString())
+        Blocco(file, liste = liste).run {
             prepara()
+            // Una lista che non arriva più non butta l'altra, e non fa riscaricare a ogni pagina.
+            prepara()
+            assertEquals(2, server.requestCount)
             assertTrue(ferma("cdn.traccia.net", "giornale.it"))
+            assertTrue("una parte del sito che segue ciò che guardi", ferma("metrics.giornale.it", "giornale.it"))
+            assertFalse(ferma("foto.giornale.it", "giornale.it"))
             assertTrue(ferma("annunci.com", "giornale.it"))
             assertFalse("chi lo apre apposta lo vede", ferma("annunci.com", "annunci.com"))
             assertFalse(ferma("solo-qui.com", "giornale.it"))
