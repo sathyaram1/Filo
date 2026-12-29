@@ -125,6 +125,75 @@ class PostoTest {
         }
     }
 
+    /** Il link che apre Filo la prima volta arriva quando Filo sta già chiedendo il posto da solo. */
+    @Test
+    fun `un invito che arriva mentre Filo sta già chiedendo il posto si usa, e se non vale lo si legge`() {
+        fun arriva(invito: String, atteso: EsitoInvito) = conPosto {
+            val chiesto = CountDownLatch(1)
+            val rispondi = CountDownLatch(1)
+            server.pieno = true
+            server.buoni += INVITO
+            server.esauriti += "WXYZ6789"
+            server.mentreRisponde = { if (it.isEmpty()) { chiesto.countDown(); rispondi.await(10, TimeUnit.SECONDS) } }
+            apri()
+            aspetta("la prima richiesta") { chiesto.count == 0L }
+            coroutineScope {
+                val esito = async { posto.entra(listOf(invito), nellaRiga = true) }
+                aspetta("che l'invito sia in coda") { invito in posto.ricordo.value.inviti }
+                rispondi.countDown()
+                assertEquals(atteso, esito.await())
+            }
+            assertEquals(atteso == EsitoInvito.DENTRO, posto.stato.value is StatoDelPosto.Dentro)
+            assertTrue(riga().first().testo.startsWith(atteso.frase))
+        }
+        arriva(INVITO, EsitoInvito.DENTRO)
+        arriva("WXYZ6789", EsitoInvito.NON_VALE_PIU)
+    }
+
+    @Test
+    fun `su una rete lenta, quando l'invito è valso Filo non dice più che non si collega`() = conPosto(pazienza = 200) {
+        server.pieno = true
+        server.buoni += INVITO
+        server.mentreRisponde = { Thread.sleep(600) }
+        assertEquals(EsitoInvito.SENZA_RETE, posto.entra(listOf(INVITO), nellaRiga = true))
+        aspetta("la frase vera") { riga().single().testo == "Sei dentro" }
+    }
+
+    @Test
+    fun `la chiave propria si mette da parte solo se l'invito è valso`() = conPosto(conChiaveTua = true) {
+        server.pieno = true
+        server.esauriti += "WXYZ6789"
+        server.buoni += INVITO
+        apri()
+        suspend fun usa(invito: String): String {
+            posto.entra(listOf(invito), nellaRiga = true)
+            riga().single().alTocco()
+            return riga().single().testo
+        }
+        assertEquals("Questo invito non è più valido · Incolla un altro invito", usa("WXYZ6789"))
+        server.rete = false
+        assertEquals("Non sono riuscito a usare l'invito, e rispondo ancora con la tua chiave · Usa l'invito", usa(INVITO))
+        assertTrue(domande.chiaveTua.value)
+        assertNull("nessuno l'ha messo in coda", server.posto)
+        server.rete = true
+        riga().single().alTocco()
+        assertEquals("Sei dentro", riga().single().testo)
+        assertFalse(domande.chiaveTua.value)
+        dentro()
+    }
+
+    @Test
+    fun `la stessa notizia si legge una volta sola`() = conPosto {
+        server.pieno = true
+        apri()
+        inLista()
+        server.sospeso = true
+        assertEquals(EsitoInvito.SOSPESO, posto.entra(listOf(INVITO), nellaRiga = true))
+        assertEquals(SOSPESO, riga().single().testo)
+        riga().single().alTocco()
+        assertEquals("letta, non ricompare", emptyList<Any>(), riga())
+    }
+
     @Test
     fun `un messaggio con l'invito scritto nella barra o condiviso diventa «Entra con questo invito»`() = conPosto {
         server.pieno = true
