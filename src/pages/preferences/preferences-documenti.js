@@ -14,6 +14,7 @@
   // Le righe tolte restano al loro posto, sbiadite, con «Rimetti», finché la pagina non si riapre.
   let righe = [];
   let no = [];
+  let cifre = String;
 
   function daStato(r) {
     const out = [];
