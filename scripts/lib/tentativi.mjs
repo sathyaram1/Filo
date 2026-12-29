@@ -21,6 +21,17 @@ export function stampoDi(ms) {
 }
 
 /**
+ * Il tentativo `ramo` può fare da base a un lavoro nuovo rifatto da capo dal manutentore al momento `daCapoMs`
+ * (`payload.daCapo`, #2712)? Solo se è nato dopo. Senza da capo tutti; un nome fuori forma mai.
+ */
+export function baseDopoIlDaCapo(ramo, daCapoMs) {
+  const t = leggiTentativo(ramo);
+  if (!t) return false;
+  const dal = Number(daCapoMs) > 0 ? stampoDi(Number(daCapoMs)) : '';
+  return !dal || t.stampo >= dal;
+}
+
+/**
  * I rami superati fra `tentativi` ([{ ramo, fuso, vuoto }]): un tentativo non fuso più vecchio dell'ultimo lavoro dello
  * stesso feedback arrivato su main è morto anche se nessuno l'ha fuso. Arrivato è un tentativo fuso che non sia `vuoto`
  * (nato da main e mai scritto: sta su main senza averci portato niente), o la fusione del feedback letta su main,
