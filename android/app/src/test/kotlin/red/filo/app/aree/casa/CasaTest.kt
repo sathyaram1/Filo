@@ -182,9 +182,9 @@ class CasaTest {
         schermo.onNodeWithContentDescription("Invia").performClick()
         aspetta("Il filo di prova")
         assertEquals(listOf(rotto), servizi.bozza.contenuto.value.allegati)
-        servizi.bozza.mettiDaParte()
+        servizi.mettiDaParte()
         assertTrue("la barra è vuota", servizi.bozza.contenuto.value.vuoto)
-        assertEquals(listOf(rotto), servizi.bozza.lasciate.value.first().contenuto.allegati)
+        assertEquals(listOf(rotto), FrasiAMeta(servizi.contesto).tutte.first().allegati)
     }
 
     @Test
