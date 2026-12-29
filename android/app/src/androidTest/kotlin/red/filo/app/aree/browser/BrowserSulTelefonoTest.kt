@@ -98,6 +98,8 @@ class BrowserSulTelefonoTest {
         runBlocking { salvate().forEach { pagine.ricordo.togli(it.id) } }
         filo.close()
         server.close()
+        // Scrivere coi tasti lascia il telefono come con una tastiera attaccata: alle prove dopo la barra si aprirebbe da sé.
+        telefono.setInTouchMode(true)
     }
 
     private fun <T> sulPrimo(fai: () -> T): T {
