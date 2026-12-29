@@ -80,7 +80,7 @@ function costruisciCorpo(scarta, accesa) {
       if (!buio) return;
       var m = R(bersaglio, e, []);
       try { R(pausa, m, []); } catch (x) { return; }
-      dopo.metti(function () { suona.call(m).catch(function () {}); });
+      dopo.metti(function () { R(suona, m, []).catch(function () {}); });
     }, true]);
     try {
       def(d, 'prerendering', { __proto__: null, get: function () { return buio; }, configurable: true, enumerable: true });
