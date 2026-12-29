@@ -205,23 +205,14 @@ test('la pagina e i suoi riquadri (vuoto, arrivato, srcdoc) leggono «da chieder
 const SRCDOC = `const f = document.createElement('iframe'); f.srcdoc = '<p>scritto dalla pagina</p>';
   await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); }); const w = f.contentWindow;`;
 
-test('le notifiche chieste dal riquadro srcdoc dopo un clic passano dalla domanda di Filo col nome del sito', async () => {
+test('le notifiche chieste dal riquadro vuoto passano dalla domanda di Filo col nome del sito; concesse, un riquadro srcdoc le ha senza altre domande', async () => {
   test.setTimeout(60_000);
   const p = await apri();
-  await alClic(p, `${SRCDOC} return 'notifiche:' + (await w.Notification.requestPermission()) + '/' + w.Notification.permission;`);
+  await alClic(p, `const w = ${VUOTO}; return 'notifiche:' + (await w.Notification.requestPermission()) + '/' + w.Notification.permission;`);
   await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
   await expect(barra()).toContainText(new URL(origine).host);
   await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted/granted']);
-});
-
-test('con le notifiche concesse alla pagina, un riquadro srcdoc le ha: le legge concesse da Chromium e chiedendo non apre domande', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  await alClic(p, `return 'pagina:' + (await Notification.requestPermission());`);
-  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
-  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['pagina:granted']);
   // Il «concesso» del riquadro viene da Chromium: senza il suo sì vero si leggerebbe «da chiedere».
   await alClic(p, `${SRCDOC} return 'riquadro:' + w.Notification.permission + '/' + (await w.Notification.requestPermission());`);
   await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['riquadro:granted/granted']);
