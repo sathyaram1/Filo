@@ -285,4 +285,4 @@ private fun incolla(bozza: Bozza): (() -> Unit)? {
 
 /** Quante lettere stanno sulla barra: oltre, il nome del sito si accorcia. */
 @Composable
-private fun quanteLettere(): Int = with(LocalDensity.current) { ((LocalWindowInfo.current.containerSize.width.toDp() - 60.dp) / (Tema.testo.fontSize.toDp() * 0.56f)).toInt() }
+internal fun quanteLettere(): Int = with(LocalDensity.current) { ((LocalWindowInfo.current.containerSize.width.toDp() - 60.dp) / (Tema.testo.fontSize.toDp() * 0.56f)).toInt() }
