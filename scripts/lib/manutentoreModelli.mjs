@@ -82,7 +82,7 @@ export function datiCambio(campo, testo) {
   if (!campo || campo === '-') return { errore: 'modelli cambia <campo> - (il campo: models.<funzione>, profiloLeggero.<funzione>, modelRegistry.<nome> o supportModels.<slot>)' };
   let j;
   try { j = JSON.parse(String(testo || '')); } catch (e) { return { errore: `stdin non è JSON: ${e.message}` }; }
-  if (!j || typeof j !== 'object' || Array.isArray(j)) return { errore: 'stdin è un oggetto { valore, motivo, misura }' };
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return { errore: 'stdin è un oggetto { valore, motivo } (misura solo per una funzione che cambia famiglia o fascia)' };
   return { dati: Object.assign({}, j, { campo }) };
 }
 
