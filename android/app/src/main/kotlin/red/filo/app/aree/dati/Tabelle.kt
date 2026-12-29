@@ -226,7 +226,7 @@ internal val TABELLE: List<Tabella> = listOf(
         listOf("argomento", "fonte", "chiave", "testo"), chiaveUnica = true,
         colonne = listOf(
             Colonna("argomento", "da quale rilettura viene: ricerche o notifiche"),
-            Colonna("fonte", "da dove viene la voce: app, persone"),
+            Colonna("fonte", "da dove viene la voce: app, persone, impostazioni"),
             Colonna("chiave", "la voce a cui porta la parola, o ciò che era stato corretto"),
             Colonna("testo", "la parola, o la preferenza"),
             Colonna("nome", "il nome di ciò che trova"),
