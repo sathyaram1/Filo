@@ -122,8 +122,8 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
     val vuoleLaTastiera by bozza.vuoleLaTastiera.collectAsState()
     val davanti = LocalWindowInfo.current.isWindowFocused
     val tastiera = LocalSoftwareKeyboardController.current
-    LaunchedEffect(vuoleLaTastiera, davanti) {
-        if (vuoleLaTastiera && davanti) {
+    LaunchedEffect(vuoleLaTastiera, davanti, ascolto.attivo) {
+        if (vuoleLaTastiera && davanti && !ascolto.attivo) {
             fuoco.requestFocus()
             tastiera?.show()
             bozza.tastieraAperta()
