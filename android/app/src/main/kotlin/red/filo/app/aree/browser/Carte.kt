@@ -64,19 +64,24 @@ fun senzaCarte(testo: String): String {
     fun carta(da: Int): Pair<IntRange, Int>? {
         var quante = 0
         var semplice = true
+        var aCapo = false
         var trovata: Pair<IntRange, Int>? = null
         for (i in da until tutti.size) {
             val g = tutti[i]
-            if (i > da && g.prima == Legame.NESSUNO) break
+            if (i > da) {
+                if (g.prima == Legame.NESSUNO) break
+                if (g.prima != Legame.SEMPLICE) semplice = false
+                if (g.prima == Legame.A_CAPO) aCapo = true
+            }
             quante += g.lungo
             if (quante > 19) break
-            if (i > da && g.prima != Legame.SEMPLICE) semplice = false
+            if (quante < 13) continue
             val suoi = tutti.subList(da, i + 1)
-            val aCapo = suoi.drop(1).any { it.prima == Legame.A_CAPO }
-            val cifre = cifreDi(testo, tutti[da].da, g.a)
             // Tutta la fila, con spazi o trattini semplici: qui basta la cifra di controllo, chiunque l'abbia fatta.
-            val intera = semplice && (da == 0 || tutti[da].prima != Legame.SEMPLICE) && (i == tutti.lastIndex || tutti[i + 1].prima != Legame.SEMPLICE)
+            val intera = semplice && tutti[da].prima != Legame.SEMPLICE && tutti.getOrNull(i + 1)?.prima != Legame.SEMPLICE
             val scritta = if (aCapo) suoi.map { it.lungo } in FORME else suoi.all { it.lungo >= 3 }
+            if (!intera && !scritta) continue
+            val cifre = cifreDi(testo, tutti[da].da, g.a)
             if (intera && controlla(cifre) || scritta && eUnaCarta(cifre)) trovata = tutti[da].da until g.a to i + 1
         }
         if (trovata != null) return trovata
