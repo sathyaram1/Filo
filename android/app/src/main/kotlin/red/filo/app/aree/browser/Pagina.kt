@@ -266,7 +266,10 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     }
 
     internal fun sbaglia(errore: Errore) {
-        _come.update { it.copy(errore = errore, quanto = null, sicura = it.sicura && errore !is Errore.NonSicuro) }
+        _come.update {
+            if (errore is Errore.NonSicuro) it.copy(indirizzo = errore.indirizzo, titolo = "", errore = errore, quanto = null, sicura = false)
+            else it.copy(errore = errore, quanto = null)
+        }
         if (errore is Errore.SenzaRete) {
             pagine.quandoTornaLaRete(this)
             ambito.launch {
