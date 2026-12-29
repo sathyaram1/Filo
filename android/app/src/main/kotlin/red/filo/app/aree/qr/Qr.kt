@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import red.filo.app.comune.Area
 import red.filo.app.comune.Navigazione
+import red.filo.app.comune.Partenze
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.VoceDiPagina
