@@ -73,5 +73,5 @@ Se un guasto ti ha impedito di lavorare, aggiungi al rilascio `--guasto "guasto:
 In cloud nessuno approva i permessi: i file si scrivono con Edit e Write, mai dalla shell, e un comando lungo va in
 sottofondo. Il tuo testo finale non lo legge nessuno: conta ciò che hai registrato.
 
-Nella chat con l'owner valgono gli stessi poteri e gli stessi limiti, senza biglietto da rilasciare: ciò che ti indica lo
+Nella chat con l'owner valgono gli stessi poteri e limiti, senza biglietto da rilasciare: ciò che ti indica lo
 scrivi nel taccuino con `indicazione`.
