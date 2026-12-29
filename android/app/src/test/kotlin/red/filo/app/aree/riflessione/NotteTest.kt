@@ -399,6 +399,11 @@ class NotteTest {
     }
 
     @Test
+    fun `chi legge cosa resta sul telefono sa anche cosa esce di notte`() = DiventareCasa.vociDiPagina(servizi).let { voci ->
+        for (quale in listOf("Vede quali app usi", "Cerca fra le persone")) assertTrue(quale, "«Impara di notte»" in voci.single { it.testo == quale }.spiegazione)
+    }
+
+    @Test
     fun `riaccendere un argomento non riaccende l'altro, che manda fuori altro`() = runBlocking {
         filtro.acceso.value = true
         val voci = Riflessione.vociDiPagina(servizi)
