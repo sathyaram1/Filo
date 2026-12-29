@@ -332,7 +332,7 @@ test('le impronte prendono anche i descrittori che Gradle ha scaricato e non ha 
   assert.match(dopo, /<component group="a\.y" name="bom" version="2">\s*<artifact name="bom-2\.pom">\s*<sha256 value="dd"/);
 });
 
-test('sul telefono le pagine delicate, i livelli e il blocco della pubblicità sono gli stessi del PC', () => {
+test('sul telefono le pagine delicate, i livelli, il blocco della pubblicità e i nomi di casa sono gli stessi del PC', () => {
   require('../../src/shared/pagineDelicate.js');
   require('../../src/shared/livelliPrivacy.js');
   const browser = (f) => leggi(`android/app/src/main/kotlin/red/filo/app/aree/browser/${f}.kt`);
