@@ -41,6 +41,10 @@ internal fun DomandeAFilo.vociDiPagina(): List<VoceDiPagina> = listOf(
             if (chiave.leggi() == null && !chiave.daProvare()) emptyList()
             else listOf(VoceDiMenu("Cambia") { inDisparte { incollaChiave() } }, VoceDiMenu("Togli la chiave") { chiave.togli() })
         },
+        passo = PassoDiAvvio(
+            PassoDiAvvio.Quale.CHIAVE, chiave.stato.map { if (it.daProvare) "Chiave incollata: la provo appena c'è rete" else "Incolla la chiave di Filo" },
+            fatto = chiave.stato.map { it.coda != null }, conferma = "Fatto: la chiave va",
+        ) { incollaChiave() },
     ) { incollaChiave() },
     VoceDiPagina(
         Posto.MODELLO, "Speso questo mese",
