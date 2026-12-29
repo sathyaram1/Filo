@@ -38,9 +38,7 @@ private const val SPIEGA_PARTE = "Cosa succede quando hai finito di parlare. Se 
 private const val SPIEGA_SILENZIO = "Quanto silenzio serve perché Filo capisca che hai finito. Se ti fermi spesso a pensare, alzalo."
 private const val SPIEGA_ATTESA = "Quanto tempo hai per leggere ciò che Filo ha capito, e fermarlo, prima che la richiesta parta."
 
-internal fun secondi(quanti: Int) = when (quanti) { 0 -> "Niente"; 1 -> "1 secondo"; else -> "$quanti secondi" }
-
-private fun dollari(micro: Long) = String.format(Locale.ITALY, if (micro in 1..9_999) "%.4f $" else "%.2f $", micro / 1_000_000.0)
+internal fun secondi(quanti: Int) = durataDetta(quanti).ifEmpty { "Niente" }
 
 /** La pressione lunga sul microfono e sull'invio (6.15): ciò che si cambia mentre si detta. */
 internal fun AllaBarra.menuDelMicrofono(): Flow<Menu> = combine(
