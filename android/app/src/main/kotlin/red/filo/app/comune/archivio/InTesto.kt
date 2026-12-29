@@ -50,7 +50,7 @@ fun lasciateInTesto(lasciate: List<Bozza.Lasciata>): String =
 fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elenco { i ->
     runCatching {
         val o = getJSONObject(i)
-        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono()))
+        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono(), o.optBoolean("aVoce")))
     }.getOrNull()
 }.filterNotNull()
 
