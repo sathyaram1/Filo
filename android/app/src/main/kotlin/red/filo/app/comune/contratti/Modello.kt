@@ -13,7 +13,13 @@ interface Modello {
 
     /** Quanto ci sta in una domanda sola, per il modello che risponde adesso. */
     val limiti: LimitiDelModello get() = LimitiDelModello()
+
+    /** Quelli fra cui può scegliere chi chiede un [Richiesta.modello]. */
+    val offerti: List<Offerto> get() = emptyList()
 }
+
+/** [id]: per [Richiesta.modello]. [ingresso] e [uscita]: microdollari per milione di token. */
+data class Offerto(val id: String, val nome: String, val ingresso: Long, val uscita: Long)
 
 /** I valori di partenza sono quelli dei modelli Claude da un milione di token (platform.claude.com, dicembre 2026). */
 data class LimitiDelModello(
