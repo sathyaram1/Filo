@@ -75,6 +75,9 @@ interface Area {
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null
 
+    /** Un indirizzo del web toccato in qualunque parte di Filo. Falso: lo apre il browser del telefono. */
+    fun apriIlLink(servizi: Servizi, indirizzo: String): Boolean = false
+
     /** Una volta, quando l'app parte e prima che si veda la casa: qui si lancia lavoro in [Servizi.ambito], non si aspetta. */
     fun avvia(servizi: Servizi) {}
 }
