@@ -60,7 +60,7 @@ function dueGesti(app, { dopo, tieni, poi, come = 'left' }) {
 const LAVORA = (evento) => `<script>addEventListener("${evento}",()=>{const f=performance.now()+3500;while(performance.now()<f);},true)</script>`;
 const FINTO = '<a href="/aperta" target="_blank" style="position:fixed;inset:0;outline:0" autofocus></a>';
 
-for (const [titolo, intanto, gesto] of [
+for (const [titolo, intanto, gesto, finisce] of [
   ['r1 premuto prima dei quattro secondi e rilasciato dopo, a schermo ancora bianco, non cancella il dizionario', '<body><div id="root"></div>', { dopo: 3800, tieni: 350, poi: 400 }],
   ['r1 il collegamento invisibile sotto il clic non si apre se il sito lavora dentro il rilascio', `<body style="margin:0">${FINTO}${LAVORA('mouseup')}`, { dopo: 1200, tieni: 15, poi: 5000 }],
   ['r1 il menu del tasto destro premuto sul vuoto non conta se il sito lavora dentro la pressione', `<body>${LAVORA('mousedown')}`, { dopo: 1200, tieni: 15, poi: 4500, come: 'right' }],
