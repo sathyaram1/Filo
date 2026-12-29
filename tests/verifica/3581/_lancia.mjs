@@ -19,9 +19,3 @@ export function lancia(casi) {
     rmSync(join(DOVE, file), { force: true });
   }
 }
-
-if (process.argv[2]) {
-  const r = lancia(process.argv[2]);
-  console.log(r.uscita);
-  process.exitCode = r.ok ? 0 : 1;
-}
