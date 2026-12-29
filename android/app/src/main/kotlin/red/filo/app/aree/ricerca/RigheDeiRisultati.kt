@@ -129,7 +129,7 @@ private fun RigaDelTrovatore(comandi: Comandi, riga: RigaInPiu) {
 @Composable
 private fun FraseLasciata(comandi: Comandi, frase: Bozza.Contenuto) {
     val contesto = LocalContext.current
-    val testo = frase.testo.trim().ifEmpty { "Allegati: ${frase.allegati.size}" }
+    val testo = frase.testo.trim().ifEmpty { frase.allegati.joinToString { it.nomeBreve } }
     val menu = Menu(testo, voci = listOf(VoceDiMenu("Copia") { contesto.copia(testo) }, VoceDiMenu("Togli") { comandi.togliFrase(frase) }))
     RigaDiTesto(testo, icona = segno(Segno.MATITA), menu = menu) { comandi.riprendi(frase) }
 }
