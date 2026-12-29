@@ -33,6 +33,13 @@ interface Dita {
     fun chiediDelTesto(testo: String) {}
 }
 
+/** Chi disegna la pagina davanti: oltre ai gesti, ciò che il suo menu gli chiede. */
+interface Schermo : Dita {
+    fun cercaQui() {}
+    fun apriMenu(menu: red.filo.app.comune.contratti.Menu) {}
+    fun chiudiLIncognito() {}
+}
+
 /**
  * La pagina del sito. In più di una `WebView`: tirata giù dalla cima ricarica, la pressione lunga e il trascinamento sono quelli
  * di Filo, e si sa cosa ha toccato il dito per ultimo.
