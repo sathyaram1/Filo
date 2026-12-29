@@ -35,8 +35,12 @@ private val Notte = listOf(
 private val Prima = Notte.take(1) + listOf("luce", "corrente", "contatore").map { parola(it, "Voltaria") } +
     listOf("treno", "biglietto", "orari", "stazione", "binario").map { parola(it, "Rotaie") } + listOf("tempo", "pioggia").map { parola(it, "Nuvolario", annullata = true) }
 
-@Composable
-private fun argomenti() = LocalContext.current.let { remember { Argomento.tutti(it) } }
+/** Nelle immagini i file dell'app non si leggono: qui sta ciò che di un argomento si vede. */
+private fun argomento(nome: String, titolo: String, esce: String, fonte: Fonte) = Argomento(nome, titolo, listOf(fonte), esce, "", "Non imparare più", "", "")
+private val Argomenti = listOf(
+    argomento("ricerche", "Parole con cui cerchi", "le parole che non hanno trovato niente, i nomi delle app e le persone che hai aperto subito dopo", Fonte.RICERCHE),
+    argomento("notifiche", "Notifiche che correggi", "le notifiche che hai corretto", Fonte.CORREZIONI),
+)
 
 @PreviewTest
 @Aspetti
