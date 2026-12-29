@@ -36,7 +36,7 @@ class BancoDelFiltroTest {
         repeat(4) { giro ->
             val da = System.nanoTime()
             // La chiave passa dall'ingresso: fra gli argomenti la leggerebbe chiunque guardi i processi.
-            val p = ProcessBuilder("curl", "-sS", "--max-time", "120", "-K", "-", "-H", "Content-Type: application/json", "--data-binary", "@$file", "https://openrouter.ai/api/v1/chat/completions").redirectErrorStream(true).start()
+            val p = ProcessBuilder("curl", "-sS", "--max-time", "120", "-K", "-", "-H", "Content-Type: application/json", "--data-binary", "@$file", "https://openrouter.ai/api/v1/messages").redirectErrorStream(true).start()
             p.outputStream.use { it.write("header = \"Authorization: Bearer ${System.getenv("OPENROUTER_API_KEY")}\"\n".toByteArray()) }
             val testo = p.inputStream.bufferedReader().readText()
             val millis = (System.nanoTime() - da) / 1_000_000
