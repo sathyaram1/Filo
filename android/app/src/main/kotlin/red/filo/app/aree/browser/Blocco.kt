@@ -101,55 +101,66 @@ class Blocco(
         if (!uno.tryLock()) return
         try {
             withContext(Dispatchers.IO) {
-                if (domini == null && file.exists()) domini = runCatching { Domini.leggi(file) }.getOrNull()
-                val eta = adesso() - file.lastModified()
-                // La prima volta scende con qualunque rete: sono pochi mega, meno della pubblicità di una mattina.
-                if (domini == null || eta > SETTIMANA && !aConsumo() || eta > 4 * SETTIMANA) scarica()
+                cartella.mkdirs()
+                for (lista in liste) {
+                    val file = File(cartella, "${Domini.numero(lista)}")
+                    if (lista !in domini && file.exists()) runCatching { Domini.leggi(file) }.onSuccess { domini += lista to it }
+                    val eta = adesso() - file.lastModified()
+                    // La prima volta scende con qualunque rete: sono pochi mega, meno della pubblicità di una mattina.
+                    val vuole = lista !in domini || eta > SETTIMANA && !aConsumo() || eta > 4 * SETTIMANA
+                    // Se non ce n'è nessuna si ritenta a ogni pagina. Una sola che manca non deve consumare a ogni pagina.
+                    val aspetta = domini.isNotEmpty() && adesso() - (mancate[lista] ?: Long.MIN_VALUE / 2) < GIORNO
+                    if (vuole && !aspetta) scarica(lista, file)
+                }
             }
         } finally {
             uno.unlock()
         }
     }
 
-    private fun scarica() {
-        val numeri = HashSet<Long>()
-        var arrivate = 0
-        for (lista in liste) {
-            try {
-                rete.newCall(Request.Builder().url(lista).build()).execute().use { r ->
-                    if (!r.isSuccessful) throw IOException("${r.code}")
-                    leggi(r.body.charStream().buffered(), numeri)
-                }
-                arrivate++
-            } catch (e: IOException) {
-                Log.w("Browser", "Lista non scaricata", e)
+    private fun scarica(lista: String, file: File) {
+        try {
+            val nuovi = rete.newCall(Request.Builder().url(lista).build()).execute().use { r ->
+                if (!r.isSuccessful) throw IOException("${r.code}")
+                Domini(leggi(r.body.charStream().buffered()))
             }
+            domini += lista to nuovi
+            mancate -= lista
+            nuovi.scrivi(file)
+            file.setLastModified(adesso())
+        } catch (e: IOException) {
+            mancate[lista] = adesso()
+            Log.w("Browser", "Lista non scaricata", e)
         }
-        // Una lista che manca non deve far tornare metà della pubblicità: si tiene ciò che c'era, e si riprova alla prossima pagina.
-        if (numeri.isEmpty() || domini != null && arrivate < liste.size) return
-        val nuovi = Domini(numeri)
-        runCatching { nuovi.scrivi(file) }.onFailure { Log.w("Browser", "Lista non salvata", it) }
-        domini = nuovi
     }
 
-    private fun leggi(da: BufferedReader, numeri: MutableSet<Long>) {
+    private fun leggi(da: BufferedReader): Set<Long> {
+        val numeri = HashSet<Long>()
         var letti = 0L
         while (true) {
-            val riga = da.readLine() ?: return
+            val riga = da.readLine() ?: break
             letti += riga.length + 1
             if (letti > MASSIMO) throw IOException("Una lista supera ${MASSIMO / 1_048_576} MB")
             dominioDi(riga)?.let { numeri += Domini.numero(it) }
         }
+        // La pagina d'accesso di una rete pubblica arriva come fosse la lista.
+        return numeri.ifEmpty { throw IOException("Una lista senza domini") }
     }
 
-    /** Se [ospite], chiesto da una pagina di [pagina], si ferma. Un sito aperto apposta non si blocca da sé. */
+    /**
+     * Se [ospite], chiesto da una pagina di [pagina], si ferma. Un sito aperto apposta non si blocca da sé: se è in lista lui,
+     * passano anche le sue parti. Una sua parte che in lista ci sta col suo nome si ferma.
+     */
     fun ferma(ospite: String, pagina: String): Boolean {
-        if (ospite.isEmpty() || ospite == pagina || ospite.endsWith(".$pagina")) return false
-        return domini?.ferma(ospite) == true
+        val nomi = suffissi(ospite).toList()
+        if (nomi.any { it in MAI_BLOCCATI }) return false
+        val suoi = suffissi(pagina).toSet()
+        return nomi.any { nome -> nome !in suoi && domini.values.any { nome in it } }
     }
 
     private companion object {
-        const val SETTIMANA = 7 * 24 * 3_600_000L
+        const val GIORNO = 24 * 3_600_000L
+        const val SETTIMANA = 7 * GIORNO
         const val MASSIMO = 16L * 1024 * 1024
     }
 }
