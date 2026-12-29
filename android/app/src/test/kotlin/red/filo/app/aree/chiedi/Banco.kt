@@ -111,6 +111,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
             telefono = object : Telefono {
                 override suspend fun copiato() = this@Banco.copiato
                 override fun apriPagina(indirizzo: String) { pagine += indirizzo }
+                override fun cercaSulWeb(parole: String) { cercate += parole }
                 override suspend fun dici(testo: String) { detti += testo }
             },
             adesso = { ora },
