@@ -41,6 +41,10 @@ const CASI = {
   'sola cancellazione, clic a pagina ancora in arrivo': [{ intanto: '<body><script>setTimeout(() => { fetch("/clic?disegno"+Math.round(performance.now())); document.body.innerHTML = "<h1>nuova</h1>"; }, 700)</script>' }, { dopo: 1800, tieni: 15, poi: 600 }],
   'sola cancellazione, clic a pagina arrivata': [{ intanto: T, dopo: 700 }, { dopo: 1800, tieni: 15, poi: 600 }],
   'sola cancellazione, dito a pagina ancora in arrivo': [{ intanto: '<body><script>setTimeout(() => { fetch("/clic?disegno"+Math.round(performance.now())); document.body.innerHTML = "<h1>nuova</h1>"; }, 700)</script>' }, { dopo: 1800, tieni: 100, poi: 600, dito: true }],
+  'fine presto: lavora dentro la pressione': [{ intanto: `${T}${lavora('mousedown', 3500)}`, dopo: 5000, fine: '' }, { dopo: 1200, poi: 4500 }],
+  'fine presto: lavora dentro il rilascio': [{ intanto: `${T}${lavora('mouseup', 3500)}`, dopo: 5000, fine: '' }, { dopo: 1200, poi: 4500 }],
+  'fine presto: lavora un po\' dentro la pressione': [{ intanto: `${T}${lavora('mousedown', 1500)}`, dopo: 3000, fine: '' }, { dopo: 1200, poi: 2500 }],
+  'fine presto: clic vero in arrivo': [{ intanto: '<body><h1>c</h1>', dopo: 3000 }, { dopo: 1800, tieni: 15, poi: 2000 }],
   'dito sul vuoto': [{ intanto: T, apri: 'touchend' }, { dopo: 1000, tieni: 30, poi: 600, dito: true }],
 };
 
