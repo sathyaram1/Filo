@@ -186,6 +186,34 @@ class AttivitaSopraTest {
     }
 
     @Test
+    fun `usa e getta, le lettere in fila`() {
+        val codici = "domani".map { KeyEvent.KEYCODE_A + (it - 'a') }
+        val esiti = mutableListOf<String>()
+        for (giro in 0 until 12) chiama { sua ->
+            when (giro % 4) {
+                0 -> schermo.runOnUiThread { for (k in codici) for (cosa in 0..1) sua.window.decorView.dispatchKeyEvent(KeyEvent(cosa, k)) }
+                1 -> for (k in codici) { schermo.runOnUiThread { for (cosa in 0..1) sua.window.decorView.dispatchKeyEvent(KeyEvent(cosa, k)) }; schermo.waitForIdle() }
+                2 -> schermo.runOnUiThread { val c = connessione(sua); for (l in "domani") c.commitText("$l", 1) }
+                else -> { val c = connessione(sua); for (n in 1..6) { schermo.runOnUiThread { c.setComposingText("domani".take(n), 1) }; schermo.waitForIdle() } }
+            }
+            schermo.waitForIdle()
+            esiti += "$giro=${servizi.bozza.contenuto.value.testo}"
+            servizi.bozza.prendiTutto()
+            schermo.waitForIdle()
+        }
+        assertEquals(List(12) { "$it=domani" }, esiti)
+    }
+
+    private fun connessione(sua: AttivitaSopra): android.view.inputmethod.InputConnection {
+        fun cerca(v: android.view.View): android.view.inputmethod.InputConnection? =
+            (if (v.onCheckIsTextEditor()) v.onCreateInputConnection(android.view.inputmethod.EditorInfo()) else null)
+                ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { cerca(g.getChildAt(it)) } }
+        lateinit var c: android.view.inputmethod.InputConnection
+        schermo.runOnUiThread { c = cerca(sua.window.decorView)!! }
+        return c
+    }
+
+    @Test
     fun `la risposta breve si legge sopra la barra, quella lunga apre il filo, e indietro torna all'app di prima`() {
         chiama { sua ->
             manda("36 per 7,40 meno il 15%")
