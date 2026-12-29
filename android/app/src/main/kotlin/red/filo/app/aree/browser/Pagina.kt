@@ -307,7 +307,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         if (vero == indirizzo) return
         sito = ospiteDi(vero)
         aggiornaIlBlocco()
-        _come.update { it.copy(indirizzo = vero, titolo = "", sicura = eProtetto(vero)) }
+        _come.update { it.copy(indirizzo = vero, titolo = _vista.value?.title?.takeUnless(::eWeb).orEmpty(), sicura = eProtetto(vero)) }
     }
 
     internal fun sbaglia(errore: Errore) {
