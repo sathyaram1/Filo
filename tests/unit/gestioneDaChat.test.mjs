@@ -24,7 +24,12 @@ const LETTI = {
   [MSG.WALLET_OWNER_KNOBS_SET]: (m) => { Object.assign(stato.utenti, m.patch); return { ok: true, knobs: { ...stato.utenti }, applicate: { ok: true, errori: [] } }; },
   [MSG.AUTOMATION_GET]: () => ({ ok: true, ...stato.auto }),
   [MSG.AUTOMATION_SET]: ({ type, ...m }) => { Object.assign(stato.auto, m); return { ok: true, ...stato.auto }; },
-  [MSG.AUTOMATION_JUDGE_BUDGET_GET]: () => ({ ok: true, tettoUsd: 2, maxCaratteri: 5000 }),
+  [MSG.AUTOMATION_JUDGE_BUDGET_GET]: () => ({ ok: true, tettoUsd: 2, maxCaratteri: 5000, settimanaUsd: 20 }),
+  [MSG.AUTOMATION_JUDGE_BUDGET_SET]: ({ type, ...m }) => ({ ok: true, tettoUsd: 2, maxCaratteri: 5000, settimanaUsd: 20, ...m }),
+  [MSG.COSTI_MODELLI_GET]: () => ({
+    ok: true, righe: [{ nome: 'giudice 1', settimana: { chiamate: 9, chiave: 4.1 } }, { nome: 'riassunto', settimana: { chiamate: 2, chiave: 0.3 } }],
+    conto: { settimana: { spesa: 4.4 }, proiezione: 12 },
+  }),
   [MSG.AUTOMATION_SESSIONS_GET]: () => ({ ok: true, ...stato.sessioni }),
   [MSG.AUTOMATION_SESSIONS_SET]: ({ type, ...m }) => { Object.assign(stato.sessioni, m); return { ok: true, ...stato.sessioni }; },
   [MSG.AUTOMATION_CAPS_GET]: () => ({ ok: true, ...stato.caps }),
