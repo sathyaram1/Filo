@@ -29,9 +29,43 @@ internal fun sotto(a: Aperta, qui: DomandeAFilo, chiave: Chiave.Stato, posto: St
         )
     }
     if (dati.fermo == Fermo.RETE) return SottoIlMessaggio(if (dati.risposta == null) "parte appena c'è rete" else "si è interrotta, continua appena c'è rete")
+    val altrove = VoceDiMenu(CERCA_NEL_BROWSER) { qui.attrezzi.telefono.cercaSulWeb(parole(a)) }
+    if (dati.fermo == Fermo.COLLEGAMENTO) {
+        val ora = Instant.ofEpochMilli(a.riga.scritta).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+        return ferma("$NON_MI_COLLEGO · scritta alle $ora", VoceDiMenu("Riprova") { motore.riprova(id) }, altrove)
+    }
+    if (dati.fermo == Fermo.CHIAVE && chiave.tua && chiave.rifiutata) {
+        return ferma(LA_CHIAVE_NON_VA, listOfNotNull(VoceDiMenu("Cambia chiave") { motore.riprova(id) }, posto?.let { VoceDiMenu(SENZA_CHIAVE) { motore.senzaChiave(id) } }))
+    }
+    if (dati.fermo in SENZA_POSTO || dati.fermo == Fermo.CHIAVE && posto != null) {
+        val adesso = if (chiave.tua) StatoDelPosto.NonServe else posto ?: StatoDelPosto.NonServe
+        return senzaPosto(a, qui, adesso, altrove)
+    }
     val (successo, tocco) = cosaESuccesso(dati)
     return SottoIlMessaggio("$successo · $tocco", alTocco = { motore.riprova(id) })
 }
+
+private fun ferma(testo: String, vararg risposte: VoceDiMenu) = ferma(testo, risposte.toList())
+private fun ferma(testo: String, risposte: List<VoceDiMenu>) = SottoIlMessaggio(testo, risposte, chiede = false)
+
+/** Il motivo è quello di adesso, non quello di quando si è fermata: intanto il posto può essere arrivato, o la settimana finita. */
+private fun senzaPosto(a: Aperta, qui: DomandeAFilo, posto: StatoDelPosto, altrove: VoceDiMenu): SottoIlMessaggio {
+    val chiave = VoceDiMenu(USA_UNA_CHIAVE) { qui.servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
+    fun riprova(come: String) = VoceDiMenu(come) { qui.motore.riprova(a.riga.id) }
+    val (motivo, azioni) = when (posto) {
+        is StatoDelPosto.NonServe, is StatoDelPosto.Dentro -> ADESSO_POSSO to listOf(riprova("Chiedi adesso"), altrove)
+        is StatoDelPosto.InLista -> "$AL_COMPLETO\n${inLista(posto.posizione)}" to
+            listOfNotNull(VoceDiMenu("Avvisami") { qui.chiediGliAvvisi() }.takeIf { qui.servizi.permessi.stato(Permesso.AVVISI) != StatoPermesso.DATO }, altrove)
+        is StatoDelPosto.Finito -> settimanaFinita(posto.riparte, qui.attrezzi.adesso()) to listOf(altrove, chiave)
+        is StatoDelPosto.Sospeso -> SOSPESO to listOf(altrove, chiave)
+        is StatoDelPosto.InArrivo, is StatoDelPosto.Irraggiungibile -> ErroreModello.POSTO.frase to listOf(riprova("Riprova"), altrove)
+    }
+    // Un riassunto fermo a metà non deve sembrare intero.
+    return ferma(if (a.dati.risposta == null) motivo else "La risposta è incompleta. $motivo", azioni)
+}
+
+/** Ciò che un browser accetta: un messaggio incollato di pagine intere non è una ricerca, e si vede già scritto nella sua barra. */
+private fun parole(a: Aperta) = senzaChiavi((a.domanda.cosa as CosaNelFilo.Domanda).testo).trim().take(300)
 
 /** Cosa si legge di una domanda ferma, e cosa fa il tocco. */
 private fun cosaESuccesso(dati: Dati): Pair<String, String> = when (dati.fermo) {
