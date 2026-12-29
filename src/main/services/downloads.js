@@ -155,22 +155,6 @@ function storageKey() {
   return (globalThis.SN_CONST && globalThis.SN_CONST.STORAGE_KEYS.DOWNLOADS) || 'downloads';
 }
 
-// Nome file sicuro: niente separatori, caratteri di controllo o traversal. Chromium ha già
-// cambiato le barre in `_`, quindi ogni fila di due o più punti si comprime a uno, ovunque.
-// Regola unica per i due cammini: anche «Salva immagine come…» propone nel dialogo questo nome (#1510).
-function safeName(name, ripiego = 'download') {
-  // I caratteri di direzione (U+202E & co.) non cambiano l'estensione vera ma
-  // capovolgono come si LEGGE il nome: «fattura<RLO>txt.exe» si mostra come
-  // «fatturaexe.txt». Il file su disco non deve poterlo fare (#588).
-  let s = String(name || '');
-  try { s = ESE().nomeVisibile(s); } catch (_) {}
-  s = s.trim().replace(/[\x00-\x1f]/g, '');
-  s = s.split(/[\\/]/).pop() || '';
-  s = s.replace(/[<>:"|?*]/g, '_').replace(/\.{2,}/g, '.').replace(/^\.+/, '').trim();
-  if (!s || s === '.' || s === '..') s = ripiego;
-  return s.slice(0, 180);
-}
-
 // HostUrl è chi ha servito i byte (dopo i rimandi), ReferrerUrl la pagina da cui è partito lo scaricamento.
 function marcaDi(rec) {
   if (!rec || !rec.savePath) return Promise.resolve(false);
