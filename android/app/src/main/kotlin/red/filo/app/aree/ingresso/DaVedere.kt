@@ -172,6 +172,7 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
     private fun nellaBarra(allegati: List<Allegato>): Proposta? {
         fun inviti(di: Allegato) = if (di is Allegato.Testo || di is Allegato.Link) invitoEvidente(di.scritto, posto.siAspetta) else emptyList()
         val suoi = allegati.filter { inviti(it).isNotEmpty() }.ifEmpty { return null }
+        val trovati = suoi.flatMap(::inviti).distinct().take(5)
         return Proposta("invito-nella-barra", tipo = "posto-invito-barra", testo = ENTRA, perche = SPIEGA_L_INVITO, ordine = Ordine.ADESSO, nellaBarra = true) {
             val trovati = suoi.flatMap(::inviti).distinct().take(5)
             servizi.bozza.togli(suoi)
