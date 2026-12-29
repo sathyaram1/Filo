@@ -61,11 +61,11 @@ fun CasaVuota() = InCasa(Quattro)
 @Composable
 fun CasaConLaRiga() = InCasa(Quattro, NellaRiga(Permesso.USO_DELLE_APP.motivo))
 
-/** La frase più lunga che la riga dice: deve leggersi fino a «Tocca per continuare» anche nella più stretta. */
+/** La frase più lunga che la riga dice: deve leggersi fino ad «Apri» anche nella più stretta. */
 @PreviewTest
 @AspettiInteri
 @Composable
-fun CasaConLaRigaPiuLunga() = InCasa(Quattro, NellaRiga("Così in casa trovi le app giuste per ogni ora. Senza, tutto funziona come adesso. Tocca per continuare"))
+fun CasaConLaRigaPiuLunga() = InCasa(Quattro, NellaRiga("${Permesso.NOTIFICHE.guida} · Apri"))
 
 @PreviewTest
 @AspettiInteri
