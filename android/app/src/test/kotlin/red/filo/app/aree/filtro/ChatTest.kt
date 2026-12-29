@@ -185,8 +185,9 @@ class ChatTest {
         assertNotNull(registro.daChiedere(riga(due.testo)))
 
         regola("Mamma", Come.SUONA_SEMPRE)
-        posta(m("Mamma", "sono in ospedale"), m("Marco", "ahah tre"), chat = "Famiglia")
-        assertEquals(Esito.SUONA, esito(M("Mamma", "sono in ospedale", 0)))
+        val mamma = m("Mamma", "ahah chiamami")
+        assertTrue(posta(mamma, m("Marco", "ahah tre")))
+        assertEquals(Esito.SUONA, esito(mamma))
     }
 
     @Test
