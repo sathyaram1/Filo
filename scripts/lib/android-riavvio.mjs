@@ -64,11 +64,6 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     await finche(async () => (await shell('getprop sys.boot_completed')) === '1', "l'accensione non è finita");
     if ((await shell('getprop sys.user.0.ce_available')) === 'true') throw new Error('Riavvio: i dati erano già aperti prima del codice, e la prova non vale.');
     if (await shell(`pidof ${PACCHETTO}`)) throw new Error('Riavvio: Filo è partita prima del codice di sblocco.');
-    // PROVOCAZIONE, da togliere: la barra di Android ferma, come sulla macchina lenta.
-    const guarda = 'dumpsys window | grep mCurrentFocus; pidof com.android.systemui; settings get global hide_error_dialogs; logcat -d -b events | grep am_anr';
-    log(`PROVA prima: ${await shell(guarda)}`);
-    await shell('kill -STOP $(pidof com.android.systemui); input keyevent KEYCODE_WAKEUP; input text 9; input tap 500 1500');
-    for (let i = 0; i < 6; i += 1) { await pausa(5000); log(`PROVA dopo ${i * 5 + 5} s: ${await shell(guarda)}`); }
     // Come una persona: `locksettings verify` apre i dati ma lascia su la schermata di blocco. Si scrive solo se è ancora lì.
     const sblocca = `input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 3; dumpsys window | grep mCurrentFocus | grep -q NotificationShade && input text ${PIN} && input keyevent KEYCODE_ENTER; sleep 4`;
     await finche(async () => (await shell(`dumpsys window | grep mCurrentFocus | grep -q ${PACCHETTO} && echo casa || { ${sblocca}; }`)) === 'casa', 'Filo non è la casa davanti');
