@@ -34,6 +34,7 @@ import red.filo.app.comune.contratti.Parola
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
 
+/** Va in `android/app/src/test/kotlin/red/filo/app/aree/dati/`. */
 class AppConNotte : FiloApp() {
     override val elenco = listOf(Riflessione, Dati)
 }
