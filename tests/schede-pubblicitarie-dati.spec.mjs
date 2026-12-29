@@ -126,6 +126,7 @@ test('spento, il riconoscimento resta spento quando Filo si riapre', async ({ ap
     const url = testServer.html(`<title>Pagina</title><button id="b" style="width:200px;height:60px" onclick="window.open('${meta}')">apri</button>`, { pubblico: true });
     await dopo.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u); }, url);
     await expect.poll(() => dopo.windows().some((w) => w.url() === url), { timeout: 15_000 }).toBe(true);
+    await inVista(dopo, url);
     await dopo.windows().find((w) => w.url() === url).click('#b');
     await expect.poll(() => stato(dopo), { timeout: 8000 }).toMatchObject({ davanti: meta, maiNascoste: 0 });
     expect(await domande(dopo)).toEqual([]);
