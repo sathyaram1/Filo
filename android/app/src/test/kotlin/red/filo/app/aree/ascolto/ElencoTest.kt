@@ -39,7 +39,7 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.ServiziFinti
 
-/** L'elenco di un giorno sotto il dito, e la voce che accende e spegne. */
+/** L'elenco di un giorno sotto il dito, e quando si registra. */
 @RunWith(AndroidJUnit4::class)
 class ElencoTest {
     @get:Rule
