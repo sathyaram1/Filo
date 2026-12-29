@@ -124,7 +124,7 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
             if (com.testo.isBlank() && buoni.isEmpty()) return Contenuto()
             if (_contenuto.compareAndSet(com, Contenuto(allegati = rotti))) {
                 _tolti.value = emptyList()
-                return com.copy(allegati = buoni)
+                return com.copy(allegati = buoni, sopraUnApp = sopraUnApp)
             }
         }
     }
