@@ -131,7 +131,7 @@ class FiltroTest {
     private fun Mandata.suona() = finche("la copia suona: ${riga.testo}") { copia() == Copie.SUONA }
     private fun regole(prova: (List<red.filo.app.comune.archivio.RigaFonte>) -> Boolean) { finche("regole") { runBlocking { prova(motore.fonti.tutte()) } }; Thread.sleep(150) }
     private fun zittisci() { manda("ahah").let { assertFalse("la prima di ogni fonte suona", it.tolta) }; regole { f -> f.any { it.zittitaIl != null } } }
-    private fun azioni() = servizi.filo.cose.filterIsInstance<CosaNelFilo.Azione>()
+    private fun azioni() = filo.cose.filterIsInstance<CosaNelFilo.Azione>()
 
     @Test
     fun `la prima di una fonte suona sempre, poi il rumore va da parte e ciò che conta suona`() {
