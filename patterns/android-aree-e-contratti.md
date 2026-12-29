@@ -203,6 +203,17 @@ Le cose che non si vedono dal codice:
   salta, chi lo mostra non mette copia né condivisione, nemmeno fra i risultati della
   ricerca (`VoceDiRicerca.soloQui`). Con `schermata` il tocco apre
   quella pagina, e l'elenco lungo resta alla sua area invece che nel filo.
+- **`Azione.soloQui`** è la stessa promessa per una riga sola: ciò che nomina una fonte delle
+  notifiche. Vale anche per l'esito di un'azione (`EsitoAzione.Fatta.soloQui`).
+- **Un'area che fa scegliere un modello lo prende da `servizi.modello.offerti`**, col prezzo: i
+  nomi e i prezzi stanno in un posto solo, in `chiedi`. `Richiesta.subito` spegne il
+  ragionamento dove si può (oggi Haiku): sul filtro la risposta passa da circa 3 secondi a 1.
+- **Il suono a una notifica di un'altra app si toglie togliendola**, e mettendo al suo posto una
+  copia muta di Filo; se poi deve suonare, la copia passa sul canale che suona (`aree/filtro/Copie.kt`).
+  Android non dà altro a chi ascolta: rimandarla la fa risuonare quando torna, il silenzio di
+  tutto il telefono zittirebbe le fonti nuove. La copia si pubblica prima di togliere
+  l'originale, e un conto alla rovescia la fa suonare se il giudizio non arriva: a Filo fermo
+  il telefono suona da sé.
 - **Mandare via una proposta si conta fra i rifiuti**, e dopo due quel tipo tace. Se un no
   vuol dire altro (un permesso non ancora dato, una funzione da spegnere) lo decide la
   proposta con `alVia` e un `menu` suo. Un tipo che cambia a ogni volta non si somma mai a quello di prima.
