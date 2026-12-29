@@ -61,6 +61,14 @@ test('ambito: mandato corto al primo giro della verifica, chiusura dopo una corr
   assert.equal(C.ambitoDellaVerifica('catena', 'correzione'), 'pieno');
 });
 
+test('una verifica sola: visibile e nascosto con la parte «verifica»; mai un irreparabile né un lavoro senza classe (#4245)', () => {
+  const sola = (regole, classe) => C.unaVerificaSola(C.regolaDelGiro(regole, classe, GENERALI));
+  assert.deepEqual(['visibile', 'nascosto', 'irreparabile', '', undefined].map((c) => sola({}, c)), [true, true, false, false, false]);
+  assert.equal(sola({ nascosto: { parte: 'catena' } }, 'nascosto'), false, 'l\'owner ha scelto la catena');
+  assert.equal(sola({ irreparabile: { parte: 'verifica' } }, 'irreparabile'), false);
+  assert.equal(C.unaVerificaSola(null), false);
+});
+
 test('una scelta in Automazioni: valida una foglia per volta; un bilancio vuoto torna a quello generale', () => {
   assert.deepEqual(C.validaSceltaClasse({ classe: 'nascosto', campo: 'parte', valore: 'catena' }), { ok: true, classe: 'nascosto', campo: 'parte', valore: 'catena' });
   assert.deepEqual(C.validaSceltaClasse({ classe: 'nascosto', campo: 'cap3', valore: '4' }), { ok: true, classe: 'nascosto', campo: 'cap3', valore: 4 });

@@ -28,8 +28,10 @@ pagina, e dove te ne stacchi lo scrivi in `scostamenti`.
 ## Il lavoro
 
 Se il lavoro era appena cominciato lo fai intero, col piano (`node scripts/routine-channel.mjs deliver piano --piano
-<file.md>`). Dei giri lanci solo la prova del rilievo che chiudi: le altre le corre chi verifica. **Niente oltre al
-chiesto.** I criteri della verifica:
+<file.md>`). Dei giri lanci solo la prova del rilievo che chiudi: le altre le corre chi verifica. Con
+`ripresa.ruolo` «verifier» un'altra verifica può non esserci (classe visibile o nascosto): a correzione finita rilanci tutta
+`tests/verifica/<numero>` e `npm run finish:check`, e un rilievo che resta aperto lo consegni con `--riverifica`. **Niente
+oltre al chiesto.** I criteri della verifica:
 
 <!-- includi: _criteri-verifica.md -->
 

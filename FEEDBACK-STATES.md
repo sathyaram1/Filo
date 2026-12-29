@@ -30,6 +30,7 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 - Chi aspetta una risposta dell'owner non gira: una nuova valutazione non lo rimette in coda.
 - I permessi li dà `fiducia`, mai il nome del mittente, che chiunque può scrivere.
 - Il giro fra verifica e correzione lo decide `decideRound` (`src/shared/verifierRound.js`). Ciò che resta fuori diventa un feedback, aperto dal server. I rilievi interni nascono a priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore, o la fila (§ 3c).
+- Un lavoro fidato di classe visibile o nascosto ha una verifica sola: corretti i rilievi va in `revision_security`, sul commit corretto. Torna in verifica se il feedback o il biglietto di chi consegna non è fidato, se la classe ricalcolata è irreparabile o non si misura, se chi corregge lascia un rilievo aperto (`--riverifica`) o contesta una prova, se la consegna trova una prova del giro rossa o riparata o un rilievo spiegato in un commit vuoto (`scripts/lib/resta-aperto.mjs`), e se l'owner ha scelto per la classe le verifiche in catena.
 - Un conflitto di fusione non è una bocciatura: il ramo si riallinea e torna in verifica.
 
 ### 3a. Pacchetti, già risolto, piano, motivo del correttore

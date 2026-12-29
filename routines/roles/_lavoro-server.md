@@ -21,8 +21,8 @@ pubblico.
 - Prove: `npm ci`, poi `npm test` in `<CLONE>/functions` con `FILO_PUBLIC_REPO` uguale al checkout di Filo.
 - Le prove dei giri sul server stanno in `functions/test/`, col nome e i titoli delle
   prove del giro dell'app, preceduti da `verifica-<numero>-` e con `.test.js` in fondo. Si tolgono quando si tolgono quelle
-  dell'app; quelle che escono con la critica si spingono e registrano prima di registrarla. Dopo un pass le togli tutte
-  tu, in un commit di sola rimozione.
+  dell'app; quelle che escono con la critica si spingono e registrano prima di registrarla. Dopo un pass, o una
+  correzione che va dritta al controllo di sicurezza, le togli tutte tu, in un commit di sola rimozione.
 - Con `payload.ripartenza` il lavoro di prima si porta come un commit tuo:
   `git -C "<CLONE>" merge --squash origin/<ripartenza.ramo>`, poi commit.
 - Chi riallinea porta ogni volta tutti e due i rami sopra il loro main e risolve i conflitti che trova, anche se la critica

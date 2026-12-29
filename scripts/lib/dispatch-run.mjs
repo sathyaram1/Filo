@@ -253,6 +253,8 @@ export function usageText() {
     '                         contesto, problema, almeno due opzioni con pro e contro, consiglio,',
     '                         notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
     '                         l\'owner, e riprende da lì quando ha risposto. Un difetto non è una domanda',
+    '  --riverifica           un rilievo resta da correggere: il lavoro torna in verifica anche se la sua',
+    '                         classe (visibile o nascosto) lo manderebbe al controllo di sicurezza',
     '  --ferma                accettato per chi lo scrive ancora: non serve, è la domanda',
     '                         che ferma il lavoro; da solo non consegna niente',
     '  --clear-state     <id> rimuove la copia locale dello stato',
