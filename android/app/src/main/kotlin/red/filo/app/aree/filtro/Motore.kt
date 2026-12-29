@@ -49,7 +49,7 @@ class Motore(
     val fermo: StateFlow<String?> = _fermo.asStateFlow()
 
     @Volatile private var acceso = false
-    @Volatile private var regole: Regole? = null
+    private val regole = MutableStateFlow<Regole?>(null)
 
     /** Una copia nella tendina: [aspettano] quanti suoi arrivi non hanno ancora un esito, [resta] se uno di quelli decisi ci deve restare. */
     private class Copia(var messaggi: List<Copie.Messaggio>, var aspettano: Int = 0, var resta: Boolean = false)
