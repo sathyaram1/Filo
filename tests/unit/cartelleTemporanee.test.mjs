@@ -104,7 +104,7 @@ test('nessun test o script importa un percorso invece di un URL di file', () => 
   const colpevoli = [];
   for (const cartella of ['tests', 'scripts']) {
     for (const p of fileDiTest(join(RADICE, cartella), [], /\.(mjs|cjs|js)$/)) {
-      if (p === fileURLToPath(import.meta.url) || !fuoriDa(VERIFICA, p)) continue;
+      if (p === fileURLToPath(import.meta.url)) continue;
       if (IMPORT_DI_PERCORSO.test(readFileSync(p, 'utf8'))) colpevoli.push(relative(RADICE, p));
     }
   }
