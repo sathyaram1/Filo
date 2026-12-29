@@ -326,7 +326,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         chiudiAVuoto(contenuto.testo)
         _chiuse.update { it + 1 }
         // La risposta arriva lì.
-        if (servizi.aree.domande != null && servizi.aree.schermate.any { it.nome == Navigazione.FILO }) servizi.navigazione.apri(Navigazione.FILO)
+        if (servizi.aree.schermate.any { it.nome == Navigazione.FILO }) servizi.navigazione.apri(Navigazione.FILO)
         if (contenuto.testo.isNotBlank()) segna(Gesto.CHIESTA, contenuto.testo)
     }
 
