@@ -275,7 +275,7 @@
           const valore = typeof v === 'string' ? v : '';
           smChains[slot].imposta(valore);
           smMostrati[slot] = smChains[slot].getValue();
-        });
+        }, [], vociCondivise(smChains[slot]));
       });
     }
 
