@@ -235,12 +235,12 @@ class Registro(
         }
     }
 
-    /** → quanti arrivi nuovi c'erano dentro. Un aggiornamento della stessa notifica non lo è. */
-    private suspend fun scrivi(a: Arrivata, apri: PendingIntent?): Int {
-        if (a.pacchetto == contesto.packageName || a.diAndroid || a.pacchetto in escluse()) return 0
+    /** → gli arrivi nuovi che c'erano dentro. Un aggiornamento della stessa notifica non lo è. */
+    private suspend fun scrivi(a: Arrivata, apri: PendingIntent?): List<RigaNotifica> {
+        if (a.pacchetto == contesto.packageName || a.diAndroid || a.pacchetto in escluse()) return emptyList()
         if (a.gruppo != null) {
             if (a.riepilogo) {
-                if (!figli[a.gruppo].isNullOrEmpty()) return 0
+                if (!figli[a.gruppo].isNullOrEmpty()) return emptyList()
                 riepiloghi[a.gruppo] = a.chiave
             } else {
                 figli.getOrPut(a.gruppo) { mutableSetOf() } += a.chiave
