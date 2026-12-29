@@ -153,6 +153,58 @@ class NotteTest {
     }
 
     @Test
+    fun `si insegna ciò che si è aperto davvero, anche con Filo e fra le impostazioni, e solo ciò che si può vedere`() = runBlocking {
+        servizi.ricerca.scrivi("impostazioni", listOf(VoceDiRicerca("impostazioni", "suoneria", TipoDiVoce.IMPOSTAZIONE, "Suoneria", apri = Apertura.Intento("intent:#Intent;end"))))
+        suspend fun scelta(quando: Long, gesto: Gesto, cosa: String, dove: Dove = Dove.RICERCA) = servizi.archivio.scelte().aggiungi(RigaScelta(quando = quando, dove = dove, scelta = gesto, cosa = cosa))
+        suspend fun vista(quando: Long, pacchetto: String) = servizi.archivio.uso().aggiungi(listOf(RigaUso(pacchetto = pacchetto, quando = quando)))
+        fun String.dopo(frase: String) = lines().dropWhile { "«$frase»" !in it }.getOrNull(1)?.takeIf { "subito dopo" in it }?.substringAfter("ha aperto ")
+        cerca("scrivi a mio fratello")
+        scelta(laSera + 40_000, Gesto.APERTA, RigaScelta.persona("dario inventato"), Dove.AZIONI)
+        cerca("squillo", poi = "impostazioni/suoneria", quando = laSera + 600_000)
+        servizi.permessi.stati[Permesso.USO_DELLE_APP] = StatoPermesso.DATO
+        val sbagliando = laSera + 1_200_000
+        cerca("bolletta", poi = "app/finta.turnario/Principale", quando = sbagliando)
+        vista(sbagliando + 31_000, "finta.turnario")
+        scelta(sbagliando + 50_000, Gesto.SBAGLIATA, "app/finta.turnario/Principale")
+        scelta(sbagliando + 60_000, Gesto.APERTA, "app/finta.voltaria/Principale")
+        modello.risponde = { it.impara("Dario", "scrivi a mio fratello", "fratello") + "\n" + it.impara("Suoneria", "squillo", "squillo") + "\n$FINE" }
+        lavora()
+        val letta = modello.lette.single()
+        assertEquals(listOf("Dario Inventato", "Suoneria"), trova("fratello") + trova("squillo"))
+        assertEquals("quella giusta, non quella da cui è tornato indietro", letta.codice("Voltaria"), letta.dopo("bolletta"))
+
+        // La stessa apertura, vista solo da Android: tolto il permesso non esce più, nemmeno se era già registrata.
+        for ((stato, atteso) in listOf(StatoPermesso.DATO to letta.codice("Meteo"), StatoPermesso.NEGATO to null)) {
+            giorno = giorno.plusDays(1)
+            servizi.permessi.stati[Permesso.USO_DELLE_APP] = stato
+            cerca("ombrello")
+            vista(laSera + 30_000, "finta.meteo")
+            lavora()
+            assertEquals("$stato", atteso, modello.lette.last().dopo("ombrello"))
+        }
+    }
+
+    @Test
+    fun `Rimetti riporta solo ciò che lo stesso gesto aveva tolto`() = runBlocking {
+        cerca("bolletta", poi = "app/finta.voltaria/Principale")
+        cerca("corrente", poi = "app/finta.voltaria/Principale", quando = laSera + 600_000)
+        cerca("turni", poi = "app/finta.turnario/Principale", quando = laSera + 1_200_000)
+        modello.risponde = { listOf("Voltaria" to "bolletta", "Voltaria" to "corrente", "Turnario" to "turni").joinToString("\n") { (app, parola) -> it.impara(app, parola, parola) } + "\n$FINE" }
+        lavora()
+        suspend fun valgono() = imparate().filterNot { it.annullata }.map { it.testo }.toSet()
+        suspend fun tocca(seguito: String) = righe().single().let { (id, riga) -> servizi.segui(id, riga.seguiti.single { it.testo == seguito }) }
+        servizi.annulla(imparate().filter { it.testo == "corrente" }, annullata = true)
+        servizi.annulla(imparate().filter { it.nome == "Voltaria" }, annullata = true, Con.LA_SUA_APP)
+        tocca("Annulla tutto")
+        assertEquals(emptySet<String>(), valgono())
+        tocca("Rimetti tutto")
+        assertEquals(setOf("turni"), valgono())
+        assertEquals(emptyList<String>(), trova("bolletta"))
+        servizi.annulla(imparate().filter { it.nome == "Voltaria" }.daRimettere(Con.LA_SUA_APP), annullata = false)
+        assertEquals("«corrente» era stata tolta da sola", setOf("turni", "bolletta"), valgono())
+    }
+
+    @Test
     fun `una parola imparata non supera un nome vero né la scelta dell'utente, e fra due imparate vince la più sicura`() = runBlocking {
         cerca("bollettino", poi = "app/finta.voltaria/Principale")
         cerca("turni", poi = "app/finta.turnario/Principale")
