@@ -130,6 +130,7 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("chiave", "la voce a cui porta"),
             Colonna("testo", "la parola"),
             Colonna("origine", "chi l'ha insegnata: UTENTE o MODELLO", ammessi = listOf(Origine.UTENTE.name, Origine.MODELLO.name)),
+            Colonna("peso", "quanto è sicura, da 1 a 3"),
         ),
         momento = null,
         // Le altre sono i nomi delle voci: le riscrive la loro fonte.
