@@ -152,7 +152,7 @@ internal fun invito(come: Come, incognito: Boolean, quante: Int): String {
 internal fun BarraSottile(testo: String, menu: Menu, alTocco: () -> Unit) = Box(
     Modifier.fillMaxWidth().premibile(menu, alTocco).semantics { contentDescription = "Scrivi a Filo, $testo" }.heightIn(min = 32.dp).padding(horizontal = 32.dp, vertical = 4.dp),
     Alignment.CenterStart,
-) { BasicText(testo, style = Tema.testoTenue, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+) { BasicText(testo, style = Tema.testoTenue, maxLines = 3, overflow = TextOverflow.Ellipsis) }
 
 /** La riga sopra la barra: un avviso, uno scaricamento, o una domanda del sito con le sue risposte. */
 @Composable
