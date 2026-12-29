@@ -96,7 +96,7 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
 
     override val proposte: Flow<List<Proposta>> = combine(
         combine(posto.stato, posto.ricordo, posto.notizia) { stato, r, notizia -> Adesso(stato, r.arrivato, r.dal, notizia) },
-        servizi.aree.domande?.senzaRisposta ?: kotlinx.coroutines.flow.flowOf(emptyList()),
+        servizi.aree.domande?.senzaRisposta ?: flowOf(emptyList()),
         posto.chiaveTua, impostazioni.flusso(DETTE), servizi.bozza.contenuto,
     ) { adesso, ferme, chiaveTua, dette, bozza ->
         val delPosto = if (chiaveTua) null else diAdesso(adesso, ferme)?.takeIf { it.chiave !in dette.split(',') }
