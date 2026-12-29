@@ -61,7 +61,7 @@ function chiama(type, extra = {}) {
   return h(Object.assign({ type }, extra), { isShell: true }, 'filo://manage/manage.html');
 }
 
-test('il registro arriva alla pagina: solo le funzioni, coi valori e il motivo', async () => {
+test('il registro arriva alla pagina: le funzioni e le voci riscritte, coi valori e il motivo', async () => {
   const righe = [
     { id: 'r2', campo: 'models.filo_chat', tipo: 'cambio', chi: 'manutentore', atMs: 5, prima: 'a', dopo: 'b', motivo: 'Meglio.', misura: { casi: 3 } },
     { id: 'r1', campo: 'modelRegistry.nuovo', tipo: 'cambio', chi: 'manutentore', atMs: 4, prima: null, dopo: { model: 'x/y' }, motivo: '' },
