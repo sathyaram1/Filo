@@ -50,6 +50,9 @@ interface Area {
     /** Le correzioni sulle notifiche che possono uscire dal telefono: le porta un'area sola, quella che le filtra. */
     fun correzioni(servizi: Servizi): CorrezioniDelleNotifiche? = null
 
+    /** Chi ascolta dalla barra: lo porta un'area sola. */
+    fun microfono(servizi: Servizi): Microfono? = null
+
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null
 
