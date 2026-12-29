@@ -196,7 +196,8 @@ private val Evento.diAltri get() = when (val c = cosa) {
 }
 
 private val Evento.siManda get() = when (val c = cosa) {
-    is CosaNelFilo.Domanda, is CosaNelFilo.Azione -> true
+    is CosaNelFilo.Domanda -> true
+    is CosaNelFilo.Azione -> !c.soloQui
     is CosaNelFilo.Risposta -> c.finita && c.testo.isNotBlank()
     is CosaNelFilo.Gruppo, is CosaNelFilo.Nota -> false
 }
