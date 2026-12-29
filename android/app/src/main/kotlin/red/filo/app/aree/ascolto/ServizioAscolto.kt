@@ -11,6 +11,8 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
 import red.filo.app.comune.archivio.improntaDellaChiave
+import red.filo.app.comune.contratti.Arrivo
+import red.filo.app.comune.contratti.Tendina
 import red.filo.app.comune.servizi
 
 /**
