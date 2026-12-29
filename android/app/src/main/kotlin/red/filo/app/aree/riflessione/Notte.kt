@@ -114,7 +114,7 @@ internal class Notte(private val servizi: Servizi, private val adesso: () -> Lon
         val voce = lavoro.voci[codice] ?: return emptyList()
         val cercata = lavoro.cercate[riga.optString("cercata")]
         if (lavoro.fonte == Fonte.RICERCHE && cercata == null) return emptyList()
-        if (voce.tipo != TipoDiVoce.APP && codice !in cercata?.persone.orEmpty()) return emptyList()
+        if (cercata != null && codice !in cercata.porta) return emptyList()
         val scritte = cercata?.frase?.let { normalizza(it).split(' ') }
         val parole = riga.optJSONObject("parole") ?: return emptyList()
         return parole.keys().asSequence().mapNotNull { scritta ->
