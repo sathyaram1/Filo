@@ -13,6 +13,7 @@ import red.filo.app.comune.Bozza
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Componenti
 import red.filo.app.comune.componente
+import red.filo.app.comune.contratti.Accesso
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Ascolto
