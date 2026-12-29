@@ -192,10 +192,7 @@ class DomandeTest {
             assertEquals(1, luce.fatte.size)
             assertEquals(listOf("luce", "Fatto: luce"), cose().map { (it as? CosaNelFilo.Azione)?.testo ?: (it as CosaNelFilo.Domanda).testo })
             chiediEAspetta("timer 5")
-            assertEquals("Timer di 5 minuti", sotto()!!.testo)
-            val scritta = ora
-            tocca("Sì")
-            assertEquals("si conta da quando l'ha scritta", scritta, timer.fatte.single().getLong(SCRITTA))
+            assertEquals("parte da sé, e si conta da quando l'ha scritta", ora, timer.fatte.single().getLong(SCRITTA))
             val riga = cose().last() as CosaNelFilo.Azione
             assertEquals("Quale orologio?" to listOf("Il primo"), riga.testo to riga.seguiti.map { it.testo })
             assertEquals(emptyList<Any>(), aperte())
