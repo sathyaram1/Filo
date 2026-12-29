@@ -171,8 +171,9 @@ private fun ConLaTastiera(chiudi: () -> Unit) {
         when {
             // Un'altra finestra davanti la toglie da sé: un permesso, la scelta della tastiera.
             !davanti -> vista = false
-            alta -> vista = true
-            vista -> { delay(150); chiudi() }
+            // Chiamata mentre si scriveva di là: quella tastiera può andarsene un attimo prima che arrivi la nostra.
+            alta -> { delay(600); vista = true }
+            vista -> { delay(250); chiudi() }
         }
     }
 }
