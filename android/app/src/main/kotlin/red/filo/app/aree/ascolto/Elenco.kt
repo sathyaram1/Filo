@@ -230,12 +230,13 @@ fun RigaNotifica.perIntero(): String = listOfNotNull(
         Riservata.SALUTE -> "Della salute scrivo solo che è arrivata una notifica. Il testo è nell'app."
     },
     listOfNotNull(nomeDellApp.takeIf { riservata == null }, canale).joinToString(" · ").ifEmpty { null },
-    when (suonata) {
-        true -> "Ha suonato"
-        false -> "Non ha suonato"
-        null -> "Se ha suonato: $NON_SI_SA"
+    when {
+        esito != null -> null
+        suonata == true -> "Ha suonato"
+        suonata == false -> "Non ha suonato"
+        else -> "Se ha suonato: $NON_SI_SA"
     },
-    comeFinita()?.replaceFirstChar { it.uppercase() } ?: if (fine == null) "È ancora nella tendina" else "Com'è finita: $NON_SI_SA",
+    comeFinita()?.replaceFirstChar { it.uppercase() } ?: if (fine == null) "È ancora nella tendina" else if (esito == Esito.DA_PARTE) "L'ho tolta io dalla tendina" else "Com'è finita: $NON_SI_SA",
 ).joinToString("\n")
 
 @Composable
