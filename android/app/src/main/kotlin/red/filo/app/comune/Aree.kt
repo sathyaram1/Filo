@@ -8,8 +8,10 @@ import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.Trovatore
 
 /** Ciò che portano tutte le aree insieme, ognuno chiesto una volta sola. L'elenco delle aree sta in `aree/Elenco.kt`. */
