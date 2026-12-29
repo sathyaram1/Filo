@@ -56,8 +56,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.Bozza
+import red.filo.app.comune.contratti.Ascolto
+import red.filo.app.comune.contratti.CONTINUA_A_VOCE
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Microfono
+import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.attivo
 import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.nomeBreve
 
