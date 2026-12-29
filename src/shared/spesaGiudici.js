@@ -138,8 +138,34 @@
     };
   }
 
+  /**
+   * La riga di Gestione sul budget della settimana (#3435). `conto` è quello del server (settimana: { spesa, minimo,
+   * giudicati, medio, aMonte }, proiezione), null se non si è letto: ogni numero che manca è un trattino.
+   * @returns {{speso:string, previsto:string, sopra:boolean, dettaglio:string}}
+   */
+  function rigaBudget(conto, budgetUsd) {
+    const c = conto && typeof conto === 'object' ? conto : {};
+    const s = c.settimana && typeof c.settimana === 'object' ? c.settimana : {};
+    const budget = numero(budgetUsd);
+    const spesa = numero(s.spesa);
+    const proiezione = numero(c.proiezione);
+    const medio = numero(s.medio) || numero(c.prima && c.prima.medio);
+    const oltre = (n) => n !== null && budget !== null && n > budget;
+    return {
+      speso: `Speso questa settimana: ${s.minimo && spesa !== null ? 'almeno ' : ''}${usd(spesa)}`,
+      previsto: `previsto a domenica: ${usd(proiezione)}`,
+      sopra: oltre(spesa) || oltre(proiezione),
+      dettaglio: [
+        'La settimana va da lunedì a domenica, ora di Greenwich.',
+        medio && budget !== null ? `In ${usd(budget)} stanno circa ${cifra(Math.floor(budget / medio), 0)} segnalazioni coi modelli di adesso.` : '',
+        `La spesa di Opus passa dalla tua chiave Anthropic e resta fuori, tranne la commissione${numero(s.aMonte) ? `: questa settimana ${usd(s.aMonte)}` : ''}.`,
+        'Qui si fermano i cambi di modello troppo cari; la spesa la ferma il tetto della chiave su OpenRouter, che imposti là alla stessa cifra.',
+      ].filter(Boolean).join(' '),
+    };
+  }
+
   global.SN_SPESA_GIUDICI = Object.freeze({
-    CAMPI, DOC_SPESA, MOTIVI, REGOLE, REGOLE_CAMPO,
-    leggiImpostazioni, valida, giorno, prossimoGiornoMs, spesaDiOggi, tettoRaggiunto, usd, rigaSpesa,
+    CAMPI, CHIAVI, DOC_SPESA, MOTIVI, REGOLE, REGOLE_CAMPO,
+    leggiImpostazioni, valida, giorno, prossimoGiornoMs, spesaDiOggi, tettoRaggiunto, usd, rigaSpesa, rigaBudget,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
