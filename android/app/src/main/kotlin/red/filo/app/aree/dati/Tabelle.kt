@@ -191,6 +191,25 @@ internal val TABELLE: List<Tabella> = listOf(
         soloDove = "evento IN (SELECT id FROM eventi)",
     ),
     Tabella(
+        "fonti_notifiche", "regola sulle notifiche", "regole sulle notifiche", "A chi Filo ha tolto il suono, e cosa ne ha detto chi usa il telefono.",
+        listOf("chiave"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("chiave", "genere, app e nome insieme"),
+            Colonna("genere", "cos'è: PERSONA, CHAT, CANALE (un tipo di notifica dell'app), APP", ammessi = RigaFonte.Genere.entries.map { it.name }),
+            Colonna("pacchetto", PACCHETTO),
+            Colonna("app", "nome dell'app"),
+            Colonna("nome", "come si chiama"),
+            Colonna("zittitaIl", "quando Filo le ha tolto il suono, vuota se mai", Forma.DATA),
+            Colonna("perche", "perché gliel'ha tolto"),
+            Colonna("regola", "cosa ha detto chi usa il telefono: SEMPRE, MAI, SE, RIMESSA, FUORI", ammessi = RigaFonte.Regola.entries.map { it.name }),
+            Colonna("parole", "la condizione, con parole sue"),
+            Colonna("scade", "fin quando vale quella regola, vuota se non finisce", Forma.DATA),
+            Colonna("cambiata", "ora dell'ultimo cambio", Forma.DATA),
+        ),
+        momento = "cambiata",
+    ),
+    Tabella(
         "buchi_ascolto", "periodo senza notifiche", "periodi senza notifiche", "Quando Filo non ha visto le notifiche.", listOf("da", "causa"),
         colonne = listOf(
             Colonna("id", ID),
