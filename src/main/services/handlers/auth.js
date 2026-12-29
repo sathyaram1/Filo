@@ -866,7 +866,8 @@ module.exports = function register(on, ctx) {
     try {
       const r = await callSecurityFunction('ownerManutentore', { op: 'modelli.annulla', campo });
       if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non l’ha riportata a prima.') };
-      return { ok: true, campo, prima: valoreModello(r.prima), dopo: valoreModello(r.dopo) };
+      // Il server può aver riportato la voce del registro che la funzione usa: lo dice lui.
+      return { ok: true, campo: campoDeiModelli(String(r.campo)) ? String(r.campo) : campo, prima: valoreModello(r.prima), dopo: valoreModello(r.dopo) };
     } catch (e) {
       return { ok: false, error: erroreDomande(e) };
     }
