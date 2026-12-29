@@ -27,6 +27,7 @@ import red.filo.app.comune.Area
 val AREE: List<Area> = listOf(
     Casa,
     DiventareCasa,
+    Ingresso,
     Ricerca,
     IlFilo,
     Chiedi,
