@@ -32,6 +32,7 @@ class BancoDelFiltroTest {
         val corpo = JSONObject().put("model", modello).put("provider", JSONObject().put("only", JSONArray().put("anthropic"))).put("output_config", JSONObject().put("effort", r.sforzo))
             .put("max_tokens", 16_000).put("system", JSONArray().put(JSONObject().put("type", "text").put("text", r.istruzioni).put("cache_control", JSONObject().put("type", "ephemeral"))))
             .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", (r.messaggi.single() as Messaggio.DellUtente).testo)))
+        if (r.subito && "haiku" in modello && System.getenv("FILO_BANCO_RAGIONA") == null) corpo.put("thinking", JSONObject().put("type", "disabled"))
         val file = File.createTempFile("banco", ".json").apply { writeText(corpo.toString()) }
         repeat(4) { giro ->
             val da = System.nanoTime()
