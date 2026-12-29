@@ -63,6 +63,7 @@ class StradeSulTelefonoTest {
         note.append(shell("dumpsys audio").lines().filter { "player piid" in it || "event:" in it }.takeLast(60).joinToString("\n") { it.trim().take(170) }).append("\n")
         note.append(shell("dumpsys notification").lines().filter { "shell_cmd" in it || "mSound" in it || "mVibr" in it }.take(12).joinToString("\n") { it.trim().take(250) })
         shell("cmd notification disallow_listener $chi")
+        app.packageManager.setComponentEnabledSetting(ComponentName(app, ProvaStrade::class.java), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
         audio.unregisterAudioPlaybackCallback(sente)
         fail(note.toString().replace("\n", " ¶ "))
     }
