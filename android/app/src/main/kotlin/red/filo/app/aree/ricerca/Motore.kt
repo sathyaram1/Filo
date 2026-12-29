@@ -181,9 +181,20 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
             val migliore = (nomi + p.comuni.mapNotNull { n -> n.correggendo(q.parole)?.let { it.errori to false } }).minWithOrNull(compareBy({ it.first }, { !it.second }))
             migliore?.let { it to p }
         }
-        val meno = if (giusti > 0) 1 else simili.minOfOrNull { it.first.first } ?: return emptyList()
+        val meno = if (giusti > 0) 1 else simili.minOfOrNull { it.first.first } ?: return correggiAggiunte(q, trovati)
         return simili.filter { it.first.first <= meno }
             .map { (come, p) -> Risultato(p.voce, if (come.second) Legame.CORRETTA else Legame.CORRETTA_DENTRO, 20.0 - come.first * 5 + p.punti) }
+    }
+
+    /** Le parole aggiunte dal modello, solo se nessun nome somiglia a ciò che si è scritto. */
+    private fun correggiAggiunte(q: Nome, trovati: List<Risultato>): List<Risultato> {
+        if (trovati.any { it.legame < Legame.FILO }) return emptyList()
+        val simili = pronte.mapNotNull { p ->
+            if (p.voce.id in nascoste) null
+            else p.delModello.mapNotNull { (parola, peso) -> parola.correggendo(q.parole)?.let { it.errori to peso } }.minWithOrNull(compareBy({ it.first }, { -it.second }))?.let { it to p }
+        }
+        val meno = simili.minOfOrNull { it.first.first } ?: return emptyList()
+        return simili.filter { it.first.first == meno }.map { (come, p) -> Risultato(p.voce, Legame.CORRETTA_MODELLO, come.second + p.punti) }
     }
 
     private fun nellaFrase(q: Nome): List<Risultato> {
