@@ -53,7 +53,7 @@ test('chi scrive la domanda dà il file, chi la riscrive il numero dell\'opzione
   for (const no of ['larga.svg', 'https://esempio.it/larga.png', 1]) assert.match(scritta(no).errore, /il percorso della schermata .*opzioni\[0\]\.bozza|opzioni\[0\]\.bozza.*il percorso della schermata/);
   assert.equal(scritta(2, { formaOwner: true }).domanda.opzioni[0].bozza, 2);
   for (const no of [0, 9, 1.5, '/tmp/larga.png', link(1)]) assert.match(scritta(no, { formaOwner: true }).errore, /il numero \(da 1\)/);
-  const fare = { titolo: 'Metti il segreto', tipo: 'da_fare', priorita: 'importante', problema: 'Apri la pagina.', opzioni: [{ testo: 'Messo', azione: { tipo: 'nessuna' }, bozza: link(1) }] };
+  const fare = { titolo: 'Metti il segreto', tipo: 'da_fare', priorita: 'importante', passi: [{ testo: 'Apri la pagina.' }], opzioni: [{ testo: 'Messo', azione: { tipo: 'nessuna' }, bozza: link(1) }] };
   assert.match(D.validaDomanda(fare).dettaglio, /non ha bozze/);
 });
 
