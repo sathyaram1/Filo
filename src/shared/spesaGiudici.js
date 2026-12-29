@@ -59,7 +59,7 @@
   function valida(patch) {
     const p = patch && typeof patch === 'object' ? patch : {};
     const valori = {};
-    for (const [chiave, tipo] of [['tettoUsd', 'tetto'], ['maxCaratteri', 'caratteri']]) {
+    for (const [tipo, chiave] of Object.entries(CHIAVI)) {
       if (!(chiave in p) || p[chiave] === undefined) continue;
       const v = p[chiave];
       const campo = CAMPI[tipo];
