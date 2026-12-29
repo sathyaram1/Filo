@@ -38,7 +38,7 @@ private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("ti
     "immagine" -> Allegato.Immagine(o.getString("indirizzo"), o.getString("mime"), o.testo("nome"), o.optBoolean("senzaPosizione"), o.intero("pezzi") ?: 1)
     "file" -> Allegato.File(
         o.getString("indirizzo"), o.getString("nome"), o.getString("mime"), o.numero("dimensione"),
-        o.intero("pagine"), o.intero("da"), o.intero("a"),
+        o.intero("pagine"), o.intero("da"), o.intero("a"), o.optBoolean("unaVolta"),
     )
     else -> error("Allegato di un tipo sconosciuto: $tipo")
 }
