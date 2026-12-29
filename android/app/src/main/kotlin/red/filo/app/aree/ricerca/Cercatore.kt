@@ -75,11 +75,15 @@ class Righe(
     val prima = if (davanti) risultati.filter { it.legame <= Legame.SCELTA_PRIMA } else risultati
     val dopo = if (davanti) risultati - prima.toSet() else emptyList()
 
-    /** Ciò che fa Invio; nulla vuol dire «Chiedi a Filo». */
+    private val sicura = mosse.find { it.accesa == Mossa.Accesa.SEMPRE }
+
+    /** Ciò che fa Invio; se non c'è nemmeno una [mossa] è «Chiedi a Filo». */
     val accesa: VoceDiRicerca? = when {
+        sicura != null -> null
         davanti -> esito?.accesa?.takeIf { it in prima }?.voce ?: trovate.accesa
         else -> esito?.accesa?.voce ?: trovate.accesa?.takeIf { risultati.isEmpty() }
     }
+    val mossa: Mossa? = sicura ?: mosse.find { accesa == null && it.accesa == Mossa.Accesa.SE_NIENT_ALTRO }
 
     private val soloQueste = trovate.voci.isEmpty() && risultati.isEmpty()
     val sotto = trovate.sotto.filter { soloQueste || !it.seNonCEAltro }
