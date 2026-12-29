@@ -225,6 +225,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
             scrittoNelRiquadro = false
             siPuoMandare = false
             letteLe = 0
+            fermate = 0
+            ultimaFermata = null
             togli(FINESTRE, ALTRA_APP, RIMESSO, SCRITTE)
         }
         if (scordaIlSeguito) { scordaIlSeguito = false; _vista.value?.clearHistory() }
