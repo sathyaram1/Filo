@@ -39,8 +39,10 @@ import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.PezzoDiDomanda
 import red.filo.app.comune.contratti.Preparata
 import red.filo.app.comune.contratti.Proposta
+import red.filo.app.comune.contratti.Regia
 import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.SottoIlMessaggio
+import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.VoceDiMenu
