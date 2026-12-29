@@ -198,13 +198,14 @@ test('un programma voluto con un clic sulla pagina non dà avvisi: diretto, dopo
     'menu-programmi.it/grazie': GRAZIE('menu.exe'),
   });
   await annotaSchede(app);
-  await (await openTab('https://programmi-diretti.it/')).click('#s');
+  const vista = daCliccare(app, openTab);
+  await (await vista('https://programmi-diretti.it/')).click('#s');
   await chiesto(shell, 'installa.exe');
-  await (await openTab('https://ponte-programmi.it/')).click('#s');
+  await (await vista('https://ponte-programmi.it/')).click('#s');
   await chiesto(shell, 'ponte.exe');
-  await clicNelRiquadro(await openTab('https://pagina-con-riquadro.it/'), 'widget-download.it', '#d');
+  await clicNelRiquadro(await vista('https://pagina-con-riquadro.it/'), 'widget-download.it', '#d');
   await chiesto(shell, 'editor.exe');
-  const p = await openTab('https://menu-programmi.it/');
+  const p = await vista('https://menu-programmi.it/');
   await p.locator('#s').click({ button: 'right' });
   await menuDi(p).scegli('Apri in nuova tab');
   await chiesto(shell, 'menu.exe');
