@@ -52,11 +52,14 @@ internal class SullaPagina(private val pagine: Pagine) {
                 val parte = pagina.stato.lettere.takeIf { it > TESTO_MASSIMO }?.let { ", circa il ${(TESTO_MASSIMO * 100L / it).coerceAtLeast(1)}%" }.orEmpty()
                 pagina.mostra(Avviso(MANDA, Avviso.Ordine.AVVISO, "La pagina è molto lunga: leggo solo l'inizio$parte"))
             }
-            manda(pagina, bozza, senzaCarte(senzaChiavi(testo.take(TESTO_MASSIMO))))
+            val com = pagina.come.value
+            val parte = withContext(Dispatchers.Default) { comeParte(com.titolo, if (eWeb(com.indirizzo)) com.indirizzo else com.diChiE, testo.take(TESTO_MASSIMO)) }
+            if (pagina.indirizzo == dove) manda(pagina, bozza, parte, unaVolta = vuoleIlSi)
         }
     }
 
-    private suspend fun manda(pagina: Pagina, bozza: Bozza, testo: String?) {
+    /** [unaVolta]: il sì valeva per questa domanda, e il testo non resta. */
+    private suspend fun manda(pagina: Pagina, bozza: Bozza, testo: String?, unaVolta: Boolean = false) {
         pagina.chiudiLaRisposta()
         if (pagina.incognito) return senzaTracce(pagina, bozza, testo)
         val domande = servizi.aree.domande ?: return pagina.mostra(Avviso(MANDA, Avviso.Ordine.AVVISO, ErroreModello.ALTRO.frase))
