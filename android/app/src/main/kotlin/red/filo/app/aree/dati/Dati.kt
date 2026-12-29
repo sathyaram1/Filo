@@ -143,6 +143,7 @@ private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
     val contesto = LocalContext.current
     val contenuto by lavori.contenuto.collectAsState()
     val stato by lavori.salvataggio.collectAsState()
+    val chiaveTua by remember { servizi.chiaveTua }.collectAsState(false)
     val scelta = rememberLauncherForActivityResult(CreateDocument("application/zip")) { dove -> dove?.let(lavori::salva) }
     LaunchedEffect(Unit) { lavori.conta() }
     LasciaUscendo(servizi, SCHERMATA_SALVA)
