@@ -89,7 +89,8 @@ internal fun DisegnoPagina(
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             val alPiu = maxHeight / 2
             vista()
-            if (!come.disegnata && come.errore == null) StaArrivando(come, incognito)
+            // Una finestra che il sito riempie da sé non dice mai di essere arrivata.
+            if (!come.disegnata && come.errore == null && come.di.isEmpty()) StaArrivando(come, incognito)
             Tirata(tirata)
             if (copre != null) Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) {}, Alignment.BottomStart) { copre() }
             Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Tema.sfondo)) { appoggiati(alPiu) }
