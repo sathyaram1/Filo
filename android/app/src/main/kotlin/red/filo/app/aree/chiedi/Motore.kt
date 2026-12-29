@@ -219,7 +219,7 @@ internal class Motore(private val qui: DomandeAFilo) {
             }
             Fermo.RIFIUTO, Fermo.LUNGA -> {
                 val cosa = aperta.domanda.cosa as CosaNelFilo.Domanda
-                return@tocco rimettiNellaBarra(cosa.testo, cosa.allegati)
+                return@tocco rimettiNellaBarra(Bozza.Contenuto(cosa.testo, cosa.allegati, dati.aVoce))
             }
             else -> Unit
         }
