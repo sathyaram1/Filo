@@ -83,7 +83,7 @@ class CasaTest {
     private val altre = object : Area {
         override val nome = "finta"
         override fun schermate(servizi: Servizi) = listOf(Schermata(Navigazione.FILO) { BasicText("Il filo di prova", Modifier.fillMaxSize()) })
-        override fun domande(servizi: Servizi) = object : Domande { override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto } }
+        override fun domande(servizi: Servizi) = object : Domande { override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? = null.also { mandate += contenuto } }
         override fun proposte(servizi: Servizi) = listOf(daDire)
     }
     private val daDire = FonteDiProposteFinta()
