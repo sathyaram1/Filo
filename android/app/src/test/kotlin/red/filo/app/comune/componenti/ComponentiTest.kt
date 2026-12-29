@@ -49,6 +49,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Ascolto
 import red.filo.app.comune.contratti.CHIEDI_A_FILO
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
