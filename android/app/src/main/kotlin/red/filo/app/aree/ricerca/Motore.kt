@@ -71,6 +71,9 @@ const val STACCO = 20.0
 /** Quanto pesa al massimo l'uso: fra due nomi che cominciano uguali, solo chi si apre quasi ogni giorno stacca l'altro. */
 private const val USO_MASSIMO = 29.0
 
+/** I punti di un grado di sicurezza in più: due gradi superano [STACCO] e accendono la più sicura, uno solo no. */
+private const val PESO_DEL_MODELLO = 12.0
+
 /** Più corta, una parola corretta somiglia a troppe: si mostra e non si accende. */
 private const val LETTERE_PER_FIDARSI = 5
 
