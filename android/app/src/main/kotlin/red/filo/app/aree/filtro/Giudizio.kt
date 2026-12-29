@@ -137,7 +137,7 @@ class Giudice(private val servizi: Servizi) {
         val vive = servizi.aree.registroNotifiche?.comeSono(righe.map { it.id }).orEmpty()
         val regole = Regole(servizi.archivio.fonti().tutte().first())
         val adesso = System.currentTimeMillis()
-        val stati = vive.associate { it.id to regole.stato(it, adesso) }
+        val stati = righe.associate { it.id to Stato.Giudica(true, null, true) }
         return DaChiedere(vive.mapNotNull { riga ->
             val stato = stati[riga.id] as? Stato.Giudica ?: return@mapNotNull null
             val fonte = fonteDaZittire(riga).chiave
