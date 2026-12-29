@@ -18,7 +18,7 @@ internal val ESCLUSI = listOf(
 )
 
 /** Finché non se n'è letta una. */
-internal val REGIA_DI_PARTENZA = Regia(listOf(ModelloDelPosto(OPUS), ModelloDelPosto(SONNET), ModelloDelPosto(HAIKU)), ModelloDelPosto(OPUS), ModelloDelPosto(HAIKU), ESCLUSI)
+internal val REGIA_DI_PARTENZA = Regia(listOf(ModelloDelPosto(OPUS), ModelloDelPosto(SONNET), ModelloDelPosto(HAIKU)), ModelloDelPosto(OPUS), Leggera(HAIKU), ESCLUSI)
 
 private const val CHAT = "filo_chat"
 private val SFORZI = setOf("low", "medium", "high", "xhigh", "max")
