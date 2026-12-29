@@ -53,6 +53,7 @@ class VociDiPaginaTest {
 
             // Senza permesso il tocco è preso da «Attiva»: per spegnere c'è la pressione lunga.
             servizi.permessi.stati[permesso] = StatoPermesso.NEGATO
+            assertEquals(nome, true to "Manca il permesso · Attiva", stato())
             voce(nome).menu().single { it.testo == "Spegni" }.alTocco()
             assertEquals(nome, false to "Spento", stato())
             voce(nome).alTocco()
