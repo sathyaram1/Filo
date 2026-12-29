@@ -102,6 +102,8 @@ class BarraSopraSulTelefonoTest {
             finche("la barra pronta a scrivere", ogni = 10) { campo() != null }
             val tempo = SystemClock.uptimeMillis() - via
             if (volta == 0) {
+                // Una mano ci mette di più: la tastiera di là, già aperta, passa a Filo un istante dopo che il campo c'è.
+                SystemClock.sleep(700)
                 shell("input text domani")
                 finche("la frase nella barra") { campo()?.text?.toString() == "domani" }
                 finche("l'altra app si vede com'era") { foto("barra")!!.colTitolo().contentEquals(prima) }
