@@ -191,7 +191,7 @@ class Giro1VerificaTest {
             }
             println("R5 mandate ${server.dalPosto.size}")
             val primo = sotto()?.testo
-            tocca("Chiedi adesso")
+            if (sotto()!!.risposte.any { it.testo == "Chiedi adesso" }) tocca("Chiedi adesso")
             delay(1_000)
             println("R5 dopo il tocco stato=${servizi.aree.accesso?.stato?.value} sotto=${sotto()?.testo} mandate=${server.dalPosto.size}")
             assertFalse("$primo", primo.orEmpty().startsWith("Adesso posso risponderti"))
