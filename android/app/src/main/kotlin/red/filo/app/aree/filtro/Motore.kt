@@ -176,7 +176,7 @@ class Motore(
             if (t != null) servizi.ambito.launch { decidi(t, if (synchronized(ferme) { ferme[t.impronta]?.resta == true }) Esito.SENZA_SUONO else Esito.DA_PARTE) }
             return
         }
-        val stato = if (passaSempre(arrivo.sbn)) Stato.Passa(null) else regole?.stato(nuove.last(), System.currentTimeMillis()) ?: return
+        val stato = if (passaSempre(arrivo.sbn)) Stato.Passa(null) else regole.value?.stato(nuove.last(), System.currentTimeMillis()) ?: return
         when (stato) {
             is Stato.Giudica -> InCoda(arrivo, nuove, stato, t).let { if (t != null) urgenti.trySend(it) else lente.trySend(it) }
             is Stato.Muta -> servizi.ambito.launch {
