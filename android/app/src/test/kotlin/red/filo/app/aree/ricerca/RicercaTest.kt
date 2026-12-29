@@ -213,7 +213,7 @@ class RicercaTest {
         scrivi("agno?")
         riga("Chiedi a Filo").assertIsSelected()
         barra.performImeAction()
-        aspetta("la domanda nel filo") { filo.cose.firstOrNull() == CosaNelFilo.Domanda("quanto costa rifare il bagno?") }
+        aspetta("la domanda") { domande.mandate.map { it.testo } == listOf("quanto costa rifare il bagno?") }
         aspettaScelta(Gesto.CHIESTA)
         assertEquals(listOf(Gesto.ABBANDONATA to "quanto costa rifare il b", Gesto.CHIESTA to "quanto costa rifare il bagno?"), scelte().map { it.scelta to it.frase })
         barra.performClick()
