@@ -392,7 +392,7 @@ class Registro(
         val gruppo = CosaNelFilo.Gruppo(titolo, righe.size, emptyList(), riferimento = giorno, schermata = Ascolto.ELENCO, soloQui = true)
         if (prima != null) {
             if (servizi.filo.aggiorna(prima.evento, gruppo)) ascolto.scrivi(prima.copy(titolo = titolo))
-        } else if (!soloSeCe) {
+        } else {
             val quando = maxOf(data.inizio(), minOf(righe.firstOrNull()?.quando ?: Long.MAX_VALUE, buchi.firstOrNull()?.da ?: Long.MAX_VALUE))
             val evento = servizi.filo.aggiungi(gruppo, quando)
             ascolto.scrivi(RigaGiorno(giorno, evento.id, evento.quando, titolo))
