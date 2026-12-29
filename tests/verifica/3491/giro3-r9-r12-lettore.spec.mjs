@@ -53,9 +53,7 @@ test('r9: un pezzo di un video che il sito dà solo a chi è entrato si salva', 
 
 test('r10: in un video senza durata scritta la barra porta al punto', async ({ app }) => {
   test.setTimeout(90_000);
-  const f = join(base, 'riunione.webm');
-  writeFileSync(f, execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-i', file, '-an', '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '500k', '-f', 'webm', '-live', '1', '-'], { maxBuffer: 1e9 }));
-  const p = await apriCon(app, f);
+  const p = await apriCon(app, riunione);
   await dormi(2500);
   await p.keyboard.press(' ');
   const b = await trova(p, classe('lv-binario'));
