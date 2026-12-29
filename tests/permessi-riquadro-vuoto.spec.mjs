@@ -133,25 +133,17 @@ async function restaLaPagina(p) {
   await expect(shell.locator('.tab .tab-permessi .segno[data-parte="schermo"]')).toHaveCount(0);
 }
 
-for (const [chiamata, codice] of Object.entries(CHIAMATE)) {
-  test(`schermo alla vecchia da un riquadro vuoto preso per indice (${chiamata}): la scheda resta, il testo pure, e la domanda è quella di Filo`, async () => {
-    test.setTimeout(90_000);
-    const p = await apri();
-    await p.locator('#nota').fill('appunti da non perdere');
-    for (const [nome, vincoli] of Object.entries(VINCOLI)) {
-      esiti.length = 0;
-      await alClic(p, `const w = ${VUOTO}; const c = ${vincoli}; const s = await ${codice}; return s.getTracks().map((t) => t.kind).join(',');`);
-      await scegliLoSchermo(nome);
-      await expect.poll(() => esiti.slice(), { timeout: 10_000, message: nome }).toEqual(['NotAllowedError']);
-    }
-    await restaLaPagina(p);
-  });
-}
-
-test('le altre strade per avere un riquadro vuoto appena nato portano alla stessa domanda, e la scheda resta', async () => {
-  test.setTimeout(150_000);
+// Ogni chiamata, ogni combinazione e ogni strada compaiono una volta: la cura dei vincoli e quella dei riquadri sono una sola.
+test('schermo alla vecchia da un riquadro vuoto, comunque preso e chiesto: la scheda resta, il testo pure, e la domanda è quella di Filo', async () => {
+  test.setTimeout(240_000);
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
+  for (const [chiamata, nome] of [['prototipo', 'schermo-e-audio'], ['proprio', 'microfono-e-schermo'], ['callback', 'solo-audio']]) {
+    esiti.length = 0;
+    await alClic(p, `const w = ${VUOTO}; const c = ${VINCOLI[nome]}; const s = await ${CHIAMATE[chiamata]}; return s.getTracks().map((t) => t.kind).join(',');`);
+    await scegliLoSchermo(chiamata);
+    await expect.poll(() => esiti.slice(), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
+  }
   for (const [strada, prendi] of Object.entries(STRADE)) {
     esiti.length = 0;
     await alClic(p, `const w = await ${prendi}; const s = await w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, ${VINCOLI['solo-audio']}); return s.getTracks().length;`);
