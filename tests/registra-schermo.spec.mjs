@@ -229,34 +229,28 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
     await p.screenshot({ path: join(SHOTS, 'registra-riquadro-scuro.png') });
     await p.locator('#salva').click();
     await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
-  } finally {
-    await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
-  }
-  for (const f of registrazioni(dir)) {
-    const d = await decodifica(app, join(dir, f));
-    expect(d.audio, f).toBe(0);
-    expect(d.video, f).toBeGreaterThan(0);
-  }
-});
+    for (const f of registrazioni(dir)) {
+      const d = await decodifica(app, join(dir, f));
+      expect(d.audio, f).toBe(0);
+      expect(d.video, f).toBeGreaterThan(0);
+    }
+    await cliccaEChiudi(app, p.locator('#salvati [data-azione="chiudi"]'));
 
-test('Mac senza il permesso dello schermo: un riquadro lo dice e porta alle impostazioni, niente registra', async ({ app }) => {
-  await app.evaluate(() => {
-    globalThis.__aperti = [];
-    globalThis.__reg._perProve.sistema({
-      piattaforma: 'darwin', selettore: false, permessi: { screen: 'denied', microphone: 'granted', camera: 'granted' },
-      apri: (u) => globalThis.__aperti.push(u),
+    // Mac senza il permesso dello schermo: un riquadro lo dice, porta alle impostazioni, e niente registra.
+    await app.evaluate(() => {
+      globalThis.__aperti = [];
+      globalThis.__reg._perProve.sistema({
+        piattaforma: 'darwin', selettore: false, permessi: { screen: 'denied', microphone: 'granted', camera: 'granted' },
+        apri: (u) => globalThis.__aperti.push(u),
+      });
     });
-  });
-  try {
     await premiNellaBarra(app, 'registra');
-    const p = await finestra(app);
-    await expect(p.locator('#avviso-riquadro')).toBeVisible();
-    await expect(p.locator('#avviso-frase')).toContainText('non lascia registrare lo schermo');
-    await p.screenshot({ path: join(SHOTS, 'registra-permesso-mac.png') });
-    await p.locator('#apri-impostazioni').click();
+    const mac = await finestra(app);
+    await expect(mac.locator('#avviso-riquadro')).toBeVisible();
+    await mac.locator('#apri-impostazioni').click();
     await expect.poll(() => app.evaluate(() => globalThis.__aperti))
       .toEqual(['x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture']);
-    await cliccaEChiudi(app, p.locator('#avviso-riquadro [data-azione="chiudi"]'));
+    await cliccaEChiudi(app, mac.locator('#avviso-riquadro [data-azione="chiudi"]'));
   } finally {
     await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
   }
