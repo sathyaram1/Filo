@@ -15,8 +15,9 @@ import red.filo.app.comune.contratti.spesoIlTetto
 
 // Le frasi della tabella «Gli stati»: sotto una domanda ferma, e nella riga sopra le quattro app.
 
-/** Sotto una domanda che non gira. Si tocca solo dove il tocco fa qualcosa. */
-internal fun sotto(a: Aperta, motore: Motore): SottoIlMessaggio? {
+/** Sotto una domanda che non gira. Si tocca solo dove il tocco fa qualcosa. [posto]: com'è adesso, per chi non ha una chiave sua. */
+internal fun sotto(a: Aperta, qui: DomandeAFilo, chiave: Chiave.Stato, posto: StatoDelPosto?): SottoIlMessaggio? {
+    val motore = qui.motore
     val id = a.riga.id
     val dati = a.dati
     if (dati.fermo == Fermo.CONFERMA) {
