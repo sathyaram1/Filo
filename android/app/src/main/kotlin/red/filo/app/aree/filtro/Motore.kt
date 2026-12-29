@@ -121,7 +121,7 @@ class Motore(
     /** Solo il tipo: il messaggio dell'errore può contenere il testo di una notifica. */
     private fun rotto(e: Throwable) {
         Log.w("Filo", "Filtro: ${e.javaClass.simpleName} in ${e.stackTrace.firstOrNull { it.className.startsWith("red.filo.") }?.let { "${it.fileName}:${it.lineNumber}" }}")
-        _fermo.value = NON_VA
+        guasto = NON_VA
     }
 
     // --- Quando arriva ---
