@@ -187,7 +187,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
         allegati.forEach(servizi.bozza::allega)
         if (allegati.any { it is Allegato.File || it is Allegato.Immagine }) runBlocking {
             aspetta("la copia nella barra") { servizi.bozza.contenuto.value.allegati.all { it is Allegato.Testo || it is Allegato.Link || argomenti.nostra(it.chi) } }
-            argomenti.finiteLeCopie()
+            girando { argomenti.finiteLeCopie() }
         }
         invio()
     }
