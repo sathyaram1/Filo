@@ -1,5 +1,5 @@
-// Il tetto di spesa dei giudici per i mittenti non fidati (#1515): tetto e lunghezza giudicabile in config/automation,
-// la spesa del giorno nel contatore del server. Logica pura, dopo campoNumero.js: Gestione, main e server usano gli stessi intervalli.
+// I soldi dei modelli del server, in config/automation: il tetto al giorno e la lunghezza per i mittenti non fidati (#1515),
+// e il budget della settimana (#3435). Logica pura, dopo campoNumero.js: Gestione, main e server usano gli stessi intervalli.
 // Il server la incorpora al deploy (bake-shared): un cambio qui va su main solo con un lavoro server. Prove: tests/unit/spesaGiudici.test.mjs.
 
 (function (global) {
