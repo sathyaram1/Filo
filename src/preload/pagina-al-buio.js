@@ -3,8 +3,6 @@
 // tests/pagina-precostruita.spec.mjs.
 'use strict';
 
-const { firmato } = require('./sembraNativa.js');
-
 // L'argomento delle sole viste nate nascoste: le altre non chiedono niente al main.
 const ARGOMENTO = '--filo-al-buio';
 // Filo si monta comunque, anche se l'avviso del main non arriva: più di quanto il main aspetti il disegno.
