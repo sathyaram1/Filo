@@ -31,9 +31,7 @@ class ServizioAscolto : NotificationListenerService() {
     }
 
     override fun onListenerConnected() {
-        // Dopo un riavvio Android lo riaggancia anche se l'utente l'aveva spento. Il permesso qui non si guarda: se Android
-        // chiama c'è, e appena dato non risulta ancora; staccarsi lì lascerebbe Filo senza notifiche.
-        if (!servizi.impostazioni.leggi(Ascolto.ACCESO)) return requestUnbind()
+        // Il permesso qui non si guarda: se Android chiama c'è, e appena dato non risulta ancora.
         registro.dopoUnArrivo = ::misura
         val tendina = runCatching { activeNotifications }.getOrNull()
         val posto = runCatching { currentRanking }.getOrNull()
