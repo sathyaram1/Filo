@@ -331,7 +331,7 @@ async function main() {
     if (!repo) throw new Error('GITHUB_REPOSITORY assente');
     runs = leggiCorse(repo, 'status=success&per_page=100');
   } catch (e) {
-    erroreApi = String(e.stderr || e.message || e).trim().split('\n')[0];
+    erroreApi = primaRiga(e);
   }
   const passate = new Map();
   let erroreLavori = '';
