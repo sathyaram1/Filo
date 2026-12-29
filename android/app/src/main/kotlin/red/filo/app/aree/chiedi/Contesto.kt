@@ -93,7 +93,8 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
     private fun pesoFisso() = tokenDi(ISTRUZIONI + strumenti(servizi.aree.azioni).joinToString(""), altri = 1_500)
 
     /** Ciò che di quegli eventi si rimanda, con quanto pesa: degli allegati pesanti resta il nome. */
-    private suspend fun pesati(eventi: List<Evento>) = eventi.filter { it.siManda }.map { evento ->
+    private suspend fun pesati(eventi: List<Evento>) = eventi.filter { it.siManda }.map { intero ->
+        val evento = intero.senzaAllegati { it is Allegato.File && it.unaVolta }
         val allegati = (evento.cosa as? CosaNelFilo.Domanda)?.allegati.orEmpty()
         val peso = pesoAllegati(allegati)
         if (peso > ALLEGATI_PESANTI) evento.senzaAllegati().let { it to pesoDelTesto(it).diSolito } else evento to pesoDelTesto(evento).diSolito + peso
