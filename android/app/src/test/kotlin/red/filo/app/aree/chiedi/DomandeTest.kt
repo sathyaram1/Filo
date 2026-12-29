@@ -37,6 +37,7 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.USA_UNA_CHIAVE
 import red.filo.app.comune.contratti.tokenDi
 
 /** Una domanda dalla barra alla risposta, con un server finto: ciò che arriva, ciò che cade, ciò che costa. */
