@@ -25,6 +25,7 @@ import red.filo.app.aree.condividere.FotoPronta
 import red.filo.app.aree.condividere.IMPOSTAZIONI_DEGLI_ARGOMENTI
 import red.filo.app.aree.condividere.Officina
 import red.filo.app.comune.Area
+import red.filo.app.comune.Cifra
 import red.filo.app.comune.Intesa
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Allegato
