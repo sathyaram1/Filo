@@ -64,6 +64,9 @@ interface RegistroDelleNotifiche {
 
     suspend fun decisa(id: Long, decisione: Decisione)
 
+    /** Come sono adesso, nello stesso ordine. Mancano quelle tolte dall'utente, di un'app che non si registra più, o cancellate da chi le ha scritte. */
+    suspend fun comeSono(id: List<Long>): List<RigaNotifica>
+
     /** Lo stesso giudizio due volte lo toglie. → vedi [FiltroDelleNotifiche.giudicata]. */
     suspend fun giudica(id: Long, giudizio: Giudizio): Evento?
 
