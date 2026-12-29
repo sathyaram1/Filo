@@ -286,10 +286,11 @@ test('l\'origine del link arriva al giudizio AI: cliccato, in una scheda nuova, 
     // Senza un clic la finestra la ferma il blocco: è lei che arriva all'avviso con «Apri».
     'apre-popup.it/': '<p>Accedi</p><script>addEventListener(\'load\', () => window.open(\'http://popup-accesso.it/accesso\',\'p\',\'width=400,height=400\'));</script>',
   });
+  const vista = daCliccare(app, openTab);
   const righe = [
-    ['scheda-nuova.it', 'link cliccato su un altro sito (partenza-notizie.it)', async () => (await openTab('https://partenza-notizie.it/')).click('#nuova')],
-    ['area-clienti.it', 'link cliccato su un altro sito (partenza-notizie.it)', async () => (await openTab('https://partenza-notizie.it/')).click('#vai')],
-    ['offerta-riquadro.it', 'link cliccato su un altro sito (annunci-riquadro.it)', async () => clicNelRiquadro(await openTab('https://giornale-riquadro.it/'), 'annunci-riquadro.it', '#d')],
+    ['scheda-nuova.it', 'link cliccato su un altro sito (partenza-notizie.it)', async () => (await vista('https://partenza-notizie.it/')).click('#nuova')],
+    ['area-clienti.it', 'link cliccato su un altro sito (partenza-notizie.it)', async () => (await vista('https://partenza-notizie.it/')).click('#vai')],
+    ['offerta-riquadro.it', 'link cliccato su un altro sito (annunci-riquadro.it)', async () => clicNelRiquadro(await vista('https://giornale-riquadro.it/'), 'annunci-riquadro.it', '#d')],
     ['dest-assistente.it', 'link cliccato su un altro sito (pagina-con-link.it)', async () => {
       await openTab('https://pagina-con-link.it/');
       expect((await assistenteApre(app, 'pagina-con-link.it', 'http://dest-assistente.it/accesso')).opened).toBe(true);
