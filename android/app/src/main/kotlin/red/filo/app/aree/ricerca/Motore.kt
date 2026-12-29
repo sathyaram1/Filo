@@ -118,7 +118,8 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         }
         val giusti = trovati.count { it.legame <= Legame.DENTRO }
         val corretti = correggi(cercato, trovati, giusti)
-        val nomi = trovati + corretti
+        // Il nome scritto male vale più della parola aggiunta: la voce resta una, col legame più forte.
+        val nomi = (corretti + trovati).distinctBy { it.voce.id }
         val frase = if (nomi.none { it.legame < Legame.FILO }) nellaFrase(cercato) else emptyList()
         val tutti = (nomi + frase).sortedWith(compareBy({ it.legame }, { -it.punti }, { it.voce.nome.length }, { it.voce.nome }))
         return Esito(testo, tutti, tutti.firstOrNull()?.takeIf { sicuro(cercato, testo, tutti) }, giusti == 0 && sembraUnNome(testo, cercato))
