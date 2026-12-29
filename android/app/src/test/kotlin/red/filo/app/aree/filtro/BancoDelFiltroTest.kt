@@ -54,6 +54,9 @@ class BancoDelFiltroTest {
         error("mai")
     }
 
+    /** «Aste Finte» il modello la prendeva per una truffa. */
+    private fun RigaNotifica.senzaFinto(): RigaNotifica = Regex(" (Fint|Inventat)[oaie]\\b").let { r -> copy(app = app?.replace(r, ""), conversazione = conversazione?.replace(r, ""), mittente = mittente?.replace(r, ""), titolo = titolo?.replace(r, ""), testo = testo?.replace(r, "")) }
+
     /** Un po' di storia per ogni fonte, sempre la stessa: per una su cinque anche una correzione. */
     private fun storia(caso: Caso): List<RigaNotifica> = Random(fonteDaZittire(caso.riga).chiave.hashCode()).let { r ->
         List(r.nextInt(0, 60)) { i -> caso.riga.copy(id = 1000L + i, testo = "ciao a tutti", quando = -1L - i, fine = Fine.TOLTA.takeIf { r.nextBoolean() }, giudizio = Giudizio.NON_DOVEVA_SUONARE.takeIf { i == 0 && r.nextInt(5) == 0 && !caso.deveSuonare }) }
