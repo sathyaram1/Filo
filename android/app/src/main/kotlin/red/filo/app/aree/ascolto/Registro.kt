@@ -336,7 +336,7 @@ class Registro(
      * due modi: al suo posto c'è la frase dell'app, o manca. Il più vecchio può mancare anche perché ha fatto posto a uno nuovo;
      * se ne mancano tanti insieme sono stati letti altrove.
      */
-    private suspend fun scriviChat(a: Arrivata): List<String?> {
+    private suspend fun scriviChat(a: Arrivata): List<RigaNotifica> {
         val (tolti, vivi) = a.messaggi.partition { copertura.cancellato(it.testo) }
         val libere = notifiche.dellaChiave(a.chiave, a.messaggi.minOf { it.quando }).toMutableList()
         val ultimo = libere.maxOfOrNull { it.quando } ?: Long.MAX_VALUE
