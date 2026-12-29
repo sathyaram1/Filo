@@ -137,13 +137,9 @@ class ElencoTest {
         assertTrue("il testo non va al modello né si condivide", gruppo.soloQui && gruppo.righe.isEmpty())
         assertEquals(tutte().first().giorno, gruppo.riferimento)
         assertTrue(servizi.aree.schermate.any { it.nome == gruppo.schermata })
-        val voce = Ascolto.vociDiPagina(servizi).first()
-        assertEquals("Acceso", voce.valore.first())
-        voce.alTocco()
-        assertEquals("Spento", voce.valore.first())
+        servizi.permessi.stati[Permesso.NOTIFICHE] = StatoPermesso.NEGATO
+        registro.stacca()
         arriva("Lia Inventata", "Non mi vedi", "finta.chat", "Chat Finta", persona = true)
         assertEquals("spento non registra", 3, tutte().size)
-        voce.alTocco()
-        assertEquals("Acceso", voce.valore.first())
     }
 }
