@@ -54,9 +54,12 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.mettiDaParte
 import red.filo.app.finti.AppFinte
+import red.filo.app.finti.FonteDiProposteFinta
 import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.appFinta
+import red.filo.app.finti.propostaFinta
 
 class SenzaAree : FiloApp() {
     override val elenco = emptyList<Area>()
