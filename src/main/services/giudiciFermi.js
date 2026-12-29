@@ -13,7 +13,7 @@ const DA_SOLE = 'Le segnalazioni in attesa ripartono da sole entro un’ora, o s
 const COSA = Object.freeze({
   credit: {
     titolo: 'I giudici sono senza credito',
-    fai: `Ricarica il credito della chiave dei giudici. ${DA_SOLE}`,
+    fai: 'Ricarica il credito della chiave dei giudici.',
     apri: 'filo://manage/manage.html#rivaluta', etichetta: 'Apri Ri-valuta',
   },
   key_limit: {
