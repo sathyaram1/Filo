@@ -12,7 +12,7 @@
     try { return Promise.resolve(chrome.runtime.sendMessage(msg)).catch(() => null); } catch (_) { return Promise.resolve(null); }
   };
 
-  // strumenti: { [id]: { icona, nome?(), hover?(), clic(), destro?() → [[etichetta, fn, verbo?]], pronto?() → bool, acceso?() → bool,
+  // strumenti: { [id]: { icona, nome?(), hover?(), clic(), destro?() → [[etichetta, fn, verbo?] | { label, icona, onClick }], pronto?() → bool, acceso?() → bool,
   //                      riquadro?(host) → { fuoco?, chiudi?, aggiorna? } } }. Con `riquadro` il clic lo apre e lo richiude.
   function crea({ app, colonna, fianco, strumenti, suFianco = () => {} }) {
     const P = global.SN_PANNELLI_APP;
