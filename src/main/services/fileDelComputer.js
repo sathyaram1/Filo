@@ -428,7 +428,6 @@ async function apriNelLettore(percorso, win, opz) {
   return (await require('./fileCodice').apriInSchede([percorso], win, { avvisa: false })).aperti.length > 0;
 }
 
-<<<<<<< 2bdded46b1
 // Un documento Word o LibreOffice: si legge nella sua pagina (#3494, documentiAperti.js).
 const diDocumento = (g) => !!(g && !g.ok && g.motivo === 'tipo' && require('./documentiAperti').eDocumento(g.percorso));
 
