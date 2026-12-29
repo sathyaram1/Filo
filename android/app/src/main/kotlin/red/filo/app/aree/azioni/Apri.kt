@@ -115,7 +115,7 @@ internal class ApriApp(telefono: Telefono, val installate: AppInstallate) : Azio
     }
 
     private suspend fun quanto(app: App): Int =
-        uso.di(app.chiave) + servizi.archivio.uso().da(telefono.adesso() - UN_MESE).count { it.pacchetto == app.pacchetto }
+        uso.di(app.chiave) + servizi.usoVisibile(telefono.adesso() - UN_MESE).count { it.pacchetto == app.pacchetto }
 
     private suspend fun nelNegozio(detto: String): EsitoAzione {
         val cosa = Uri.encode(detto)
