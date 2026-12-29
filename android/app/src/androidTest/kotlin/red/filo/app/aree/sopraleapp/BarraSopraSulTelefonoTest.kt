@@ -81,7 +81,7 @@ class BarraSopraSulTelefonoTest {
 
     @Before
     fun prepara() {
-        dita.serviceInfo = dita.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
+        dita.serviceInfo = dita.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
         app.servizi.componenti.accendi(Componente.ASSISTENTE)
         // L'uno in fondo dice ad Android di non chiudere Filo, che è anche chi prova.
         val detto = shell("cmd role add-role-holder --user 0 $RUOLO ${app.packageName} 1")
