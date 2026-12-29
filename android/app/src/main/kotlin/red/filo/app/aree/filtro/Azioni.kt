@@ -198,6 +198,8 @@ class FiltroNome(private val servizi: Servizi) : Azione {
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
 
+    override fun cosaSuccede(argomenti: JSONObject) = argomenti.testo("nome")?.let { "Ti riconosco come $it nei messaggi" } ?: "Dimentico il tuo nome"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val prima = servizi.impostazioni.leggi(Filtro.NOME)
         val detto = argomenti.testo("nome").orEmpty().take(100)
