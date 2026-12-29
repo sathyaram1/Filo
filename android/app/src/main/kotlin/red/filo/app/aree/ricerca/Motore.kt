@@ -59,7 +59,6 @@ class Esito(val testo: String, val risultati: List<Risultato>, val accesa: Risul
     }
 }
 
-val VoceDiRicerca.id get() = "$fonte/$chiave"
 val TipoDiVoce.diPersona get() = this == TipoDiVoce.PERSONA || this == TipoDiVoce.CHAT
 
 /**
