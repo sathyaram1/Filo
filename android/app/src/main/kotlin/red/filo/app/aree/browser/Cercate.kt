@@ -31,9 +31,9 @@ internal class Cercate(private val tabella: TabellaPagine) {
             for (p in nuove) {
                 val testo = "${p.titolo} ${p.sito} ${tabella.leggi(p.id)?.testo?.take(TESTO_CHE_SI_IMPARA).orEmpty()}"
                 normalizza(testo).split(' ').filterTo(tutte) { it.length >= 3 }
-                lette[p.id] = p.quando
             }
             parole = tutte
+            nuove.forEach { lette[it.id] = it.quando }
         }
     }
 
