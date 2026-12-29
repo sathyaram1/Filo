@@ -16,7 +16,6 @@ import android.webkit.ValueCallback
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
