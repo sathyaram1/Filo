@@ -12,6 +12,7 @@ import red.filo.app.comune.contratti.Accesso
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.ModelloDelPosto
+import red.filo.app.comune.contratti.Regia
 import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.perIlModello
 import red.filo.app.comune.contratti.senzaChiavi
