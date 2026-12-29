@@ -19,9 +19,14 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowBitmapFactory
 import red.filo.app.FiloApp
+import red.filo.app.aree.casa.Casa
+import red.filo.app.aree.chiedi.Chiedi
+import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.Area
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.Icone
+import red.filo.app.comune.ferma
+import red.filo.app.comune.senzaAvvio
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.LimitiDelModello
