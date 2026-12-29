@@ -49,6 +49,9 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
     override val regia: StateFlow<Regia> = _regia.asStateFlow()
     val notizia = MutableStateFlow<Notizia?>(null)
 
+    /** Com'è andata l'ultima volta che si è provato un invito: chi aspettava il suo turno può trovarlo già usato. */
+    @Volatile private var ultima: Notizia? = null
+
     /** Nullo finché non si è guardato se c'è una chiave propria. */
     @Volatile private var conChiaveTua: Boolean? = null
     private val _stato = MutableStateFlow(_ricordo.value.stato(chiave() != null, attrezzi.adesso()))
