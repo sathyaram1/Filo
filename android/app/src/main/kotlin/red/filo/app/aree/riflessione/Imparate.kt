@@ -33,10 +33,13 @@ internal suspend fun Servizi.annulla(righe: List<RigaImparata>, annullata: Boole
         val peso = if (annullata) r.pesoPrima else r.peso
         if (peso == null) ricerca.dimentica(r.fonte, r.chiave, r.testo) else ricerca.impara(r.fonte, r.chiave, Parola(r.testo, Origine.MODELLO, peso))
     }
-    archivio.riflessione().scrivi(cambiano.map { it.copy(annullata = annullata) })
+    archivio.riflessione().scrivi(cambiano.map { it.copy(annullata = annullata, annullataCon = con) })
     val argomenti = Argomento.tutti(contesto)
     cambiano.map { it.notte }.distinct().forEach { aggiornaLaRiga(it, argomenti) }
 }
+
+/** Ciò che torna rimettendo tutta un'app, o tutta la notte: non ciò che si era tolto a parte, salvo che non ci sia altro. */
+internal fun List<RigaImparata>.daRimettere(con: Con) = filter { it.annullata }.let { a -> a.filter { it.annullataCon >= con }.ifEmpty { a } }
 
 /** Una parola che trovava già prima della notte: annullata torna com'era, e così se ne va del tutto. */
 internal suspend fun Servizi.dimentica(riga: RigaImparata) {
