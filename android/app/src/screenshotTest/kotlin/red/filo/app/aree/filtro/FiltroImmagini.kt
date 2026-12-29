@@ -100,6 +100,6 @@ fun MenuDiUnaNotifica() = Pagina { servizi ->
     val ambiente = LocalAmbiente.current
     ElencoGuardato(servizi, Guarda.Vista("2026-03-11", 5, 5, Esiti), Righe)
     remember {
-        ambiente.apri(Menu("Chat Finta", "L'avrei messa da parte: sono solo saluti\nche gol", Filtro.di(servizi).motore.correzioni(Righe[4]) {} + VoceDiMenu("Togli") {}), Rect(0f, 500f, 1000f, 650f))
+        ambiente.apri(Menu("Chat Finta", "L'avrei messa da parte: sono solo saluti\nche gol", giudizi(servizi, Righe[4]) {} + Filtro.di(servizi).motore.correzioni(Righe[4]) {}), Rect(0f, 500f, 1000f, 650f))
     }
 }
