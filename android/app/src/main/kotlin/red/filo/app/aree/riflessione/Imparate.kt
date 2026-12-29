@@ -24,9 +24,9 @@ internal val RigaImparata.frase: String
 
 /**
  * Annulla o rimette. Una parola torna com'era la notte prima; quella uguale scelta dall'utente è un'altra riga della tabella, e
- * non si tocca.
+ * non si tocca. [con]: se il gesto è su una cosa sola, su tutta un'app o su tutta la notte.
  */
-internal suspend fun Servizi.annulla(righe: List<RigaImparata>, annullata: Boolean) {
+internal suspend fun Servizi.annulla(righe: List<RigaImparata>, annullata: Boolean, con: Con = Con.DA_SOLA) {
     val cambiano = righe.filter { it.annullata != annullata }
     if (cambiano.isEmpty()) return
     for (r in cambiano.filter { it.suona == null }) {
