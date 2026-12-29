@@ -170,16 +170,60 @@ export function testoFermoDopoIlVerde({ tag, oreDallUltima, commitDopoTag, verde
   return { titolo: `Pubblicazione ferma${tag ? ` alla ${tag}` : ''} da ${giorni} giorni: c'è un commit verde ma la versione non esce`, testo: righe.join('\n') };
 }
 
-/** Quanti commit sospetti entrano in un avviso: il testo di un feedback ha un tetto, e il taglio si dice. */
+/** Quanti commit sospetti entrano in un avviso, fra tutti i suoi elenchi: il testo di un feedback ha un tetto, e il taglio si dice. */
 export const TETTO_COMMIT = 40;
 
-/** I commit entrati dopo l'ultimo verde, per il feedback di un rosso su main: `righe` i più nuovi, `totale` quanti sono. PURA. */
-export function testoDopoIlVerde({ verde = '', righe = [], totale = 0 } = {}) {
-  if (!verde) return 'Nessun commit verde su main fra le ultime cento corse riuscite: da quale commit parta il guasto non si sa da qui.';
-  const out = [`Commit entrati su main dopo l ultimo verde (${verde}), ${totale}:`, ...righe];
+/** I lavori di importanti.yml che fanno un allarme: come si dicono, e i file di prova che lanciano (gli unit li dice il registro). */
+export const CONTROLLI = Object.freeze({
+  importanti: { nome: 'delle prove importanti', file: [SPEC] },
+  aggiornamenti: { nome: 'della catena degli aggiornamenti', file: CATENA_AGGIORNAMENTI },
+  [LAVORO_UNIT_WINDOWS]: { nome: 'degli unit su Windows', file: [] },
+});
+
+/**
+ * L'ultimo commit di main su cui il solo controllo `nome` è passato, o '': la corsa può essere rossa per un altro
+ * controllo, che non deve allungare l'elenco dei sospetti (#1184.4). `lavoriDi(corsa)` i suoi lavori. PURA (con la domanda iniettata).
+ */
+export function ultimoVerdeDelControllo(nome, runs, primoGenitore, lavoriDi) {
+  const finite = corseFinite(runs);
+  for (const sha of primoGenitore) {
+    if (finite.some((r) => r.head_sha === sha && lavoroPassato(lavoriDi(r), nome))) return sha;
+  }
+  return '';
+}
+
+/**
+ * I commit entrati dopo l'ultimo verde dei `controlli`, per il feedback di un rosso su main: `righe` i più nuovi, `totale`
+ * quanti sono, `errore` perché le corse non si sono lette: allora «nessun verde» sarebbe falso. PURA.
+ */
+export function testoDopoIlVerde({ controlli = [], verde = '', righe = [], totale = 0, errore = '' } = {}) {
+  const chi = controlli.map((c) => CONTROLLI[c].nome).join(' e ');
+  if (!verde) {
+    return errore
+      ? `L'ultimo verde ${chi} su main non si è letto (${errore}): da quale commit parta il guasto non si sa da qui.`
+      : `Nessun verde ${chi} su main fra le ultime cento corse finite: da quale commit parta il guasto non si sa da qui.`;
+  }
+  const out = [`Commit entrati su main dopo l'ultimo verde ${chi} (${verde}), ${totale}:`, ...righe];
   const fuori = totale - righe.length;
   if (fuori > 0) out.push(`… elenco tagliato: altri ${fuori} commit, git log --first-parent ${verde}..HEAD`);
   return out.join('\n');
+}
+
+/** Quante fusioni arrivate dopo il commit provato si nominano nell'avviso. */
+const TETTO_DOPO = 10;
+
+/**
+ * Le fusioni arrivate su main dopo il commit provato che toccano un file rosso: forse una correzione, ma non provata, quindi
+ * l'allarme si apre lo stesso (#1229). `fusioni`: { riga, file }, dalla più nuova. '' se non ce n'è. PURA.
+ */
+export function testoGiaEntrati(fusioni) {
+  if (!fusioni.length) return '';
+  const fuori = fusioni.length - TETTO_DOPO;
+  return [
+    'Dopo il commit provato sono già entrati su main commit che toccano le prove rosse: può essere la correzione, rifalle sulla punta di main prima di lavorarci.',
+    ...fusioni.slice(0, TETTO_DOPO).map((f) => `${f.riga} · tocca ${f.file.slice(0, 3).join(', ')}${f.file.length > 3 ? ` e altri ${f.file.length - 3} file rossi` : ''}`),
+    ...(fuori > 0 ? [`… elenco tagliato: altri ${fuori} commit`] : []),
+  ].join('\n');
 }
 
 /** Il tetto di una risposta di `gh api`: quello di Node (1 MB) le cento corse intere l'hanno superato, ENOBUFS (#1989). */
