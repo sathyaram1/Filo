@@ -138,9 +138,8 @@ class BarraSopraSulTelefonoTest {
             assertTrue("niente parte prima", mandate(frase) == 0)
             tocca(nodo(app.packageName) { it.text?.toString() == "Sblocca per continuare" }!!)
             finche("Android chiede il PIN") { davanti(app.packageName) == null }
-            shell("input text 1379")
-            shell("input keyevent KEYCODE_ENTER")
-            finche("sbloccato") { !blocco.isKeyguardLocked }
+            // Il tastierino compare prima di ascoltare, e ciò che arriva intanto si perde: si riprova.
+            finche("sbloccato", ogni = 3_000) { !blocco.isKeyguardLocked || false.also { digitaIlPin() } }
             finche("la frase parte da sola") { mandate(frase) == 1 }
             foto("sbloccato")
         } finally {
