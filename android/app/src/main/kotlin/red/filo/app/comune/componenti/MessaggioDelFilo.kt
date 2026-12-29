@@ -120,7 +120,7 @@ fun MessaggioDelFilo(
                     if (comando != null && ciSta) Parola(comando, alTocco = alAnnulla)
                     if (accanto != null && !vaSotto) Parola(accanto.testo) { alSeguito?.invoke(accanto) }
                 }
-                if (cosa.annullata && !ciSta) BasicText("Annullata", style = Tema.testoTenue)
+                if (cosa.annullata && comando == null && !ciSta) BasicText("Annullata", style = Tema.testoTenue)
                 if (comando != null && !ciSta) Parola(comando, Modifier.offset(x = (-16).dp).fillMaxWidth(), Alignment.CenterStart, alAnnulla)
             }
             is CosaNelFilo.Gruppo -> {
