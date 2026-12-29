@@ -38,18 +38,20 @@ export const LAVORO_UNIT_WINDOWS = 'unit-windows';
  * lavoro saltato) il cancello di release.yml può rifiutare quel commit a ogni giro, e nessuno lo sistema più (#1184). PURA.
  */
 export function passaIlCancello(lavori) {
-  return (Array.isArray(lavori) ? lavori : []).some((j) => j?.name === LAVORO_UNIT_WINDOWS && j.conclusion === 'success');
+  return lavoroPassato(lavori, LAVORO_UNIT_WINDOWS);
 }
+
+const lavoroPassato = (lavori, nome) => (Array.isArray(lavori) ? lavori : []).some((j) => j?.name === nome && j.conclusion === 'success');
+
+/** Le corse finite del workflow del verde su main, con qualunque esito. */
+const corseFinite = (runs) => (Array.isArray(runs) ? runs : []).filter((r) => r?.head_sha
+  && (!r.status || r.status === 'completed') && (!r.event || EVENTI.has(r.event)) && (!r.head_branch || r.head_branch === 'main'));
 
 /** Le corse riuscite del workflow del verde su main, per commit (la più nuova per prima). PURA. */
 export function corseVerdi(runs) {
   const perSha = new Map();
-  for (const r of Array.isArray(runs) ? runs : []) {
-    if (!r || r.conclusion !== 'success' || !r.head_sha) continue;
-    if (r.status && r.status !== 'completed') continue;
-    if (r.event && !EVENTI.has(r.event)) continue;
-    if (r.head_branch && r.head_branch !== 'main') continue;
-    if (!perSha.has(r.head_sha)) perSha.set(r.head_sha, r);
+  for (const r of corseFinite(runs)) {
+    if (r.conclusion === 'success' && !perSha.has(r.head_sha)) perSha.set(r.head_sha, r);
   }
   return perSha;
 }
