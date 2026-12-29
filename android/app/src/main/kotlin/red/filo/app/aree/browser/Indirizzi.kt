@@ -3,6 +3,7 @@ package red.filo.app.aree.browser
 import java.net.URLEncoder
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import red.filo.app.comune.diCasa
 import red.filo.app.comune.normalizza
 
 // Cosa vuol dire ciò che si scrive nella barra, e come si legge un indirizzo. Le regole sono quelle di src/shared/urlNav.js.
