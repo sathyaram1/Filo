@@ -157,6 +157,8 @@ class FiltroPerche(private val servizi: Servizi, private val fonti: Fonti) : Azi
     /** Un perché riassume un messaggio scritto da altri. */
     override val portaDentro = true
 
+    override fun cosaSuccede(argomenti: JSONObject) = argomenti.testo("fonte")?.let { "Dico perché $it ha suonato o no" } ?: "Dico a chi ho tolto il suono"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         argomenti.testo("apri")?.let { dove ->
             servizi.navigazione.apri(dove, argomenti.testo("argomento"))
