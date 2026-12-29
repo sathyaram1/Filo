@@ -100,6 +100,14 @@ fun QuestaSettimana() = Foglio {
         Settimana(dentro, 0.4, letto = Adesso - 26 * 3_600_000L)
         Settimana(StatoDelPosto.Dentro(leggera = true, riparte = Lunedi), 0.92, sotto = restaPoco(Lunedi, Adesso))
         Settimana(StatoDelPosto.Finito(Lunedi))
+    }
+}
+
+@PreviewTest
+@Aspetti
+@Composable
+fun QuestaSettimanaSenzaPosto() = Foglio {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Settimana(StatoDelPosto.InArrivo)
         Settimana(StatoDelPosto.Irraggiungibile)
         Settimana(StatoDelPosto.Sospeso, sotto = "Chiedi a chi ti ha dato Filo")
