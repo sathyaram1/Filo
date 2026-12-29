@@ -5,9 +5,9 @@ spiegazione: Rilegge le ricerche che non hanno portato a niente, e guarda cosa h
 smetti: Non imparare più parole
 spento: Non imparo più parole di notte
 ---
-La persona cerca app e persone scrivendo in una barra. A volte usa una parola sua, e la cosa sul telefono si chiama in un altro modo.
+La persona cerca app, persone e impostazioni scrivendo in una barra. A volte usa una parola sua, e la cosa sul telefono si chiama in un altro modo.
 
-Ricerche che non hanno portato a niente: per ognuna decidi se poteva trovare un'app o una persona dell'elenco. Se sì, insegna a quella voce la parola che la persona aveva scritto.
+Ricerche che non hanno portato a niente: per ognuna decidi se poteva trovare qualcosa dell'elenco. Se sì, insegna a quella voce la parola che la persona aveva scritto.
 - L'indizio migliore è ciò che ha aperto subito dopo.
 - Se due app sono plausibili, insegnala a tutte e due.
 - Una persona si insegna solo dalla ricerca dopo la quale è stata aperta.
