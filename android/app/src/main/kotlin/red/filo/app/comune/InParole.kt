@@ -22,6 +22,9 @@ fun dollari(micro: Long): String = when {
 
 fun circa(micro: Long): String = dollari(micro).let { if (it.startsWith("meno")) it else "circa $it" }
 
+/** Una spesa già fatta. [stimato]: dentro c'è una risposta interrotta, di cui il conto vero non è arrivato. */
+fun speso(micro: Long, stimato: Boolean): String = if (stimato) circa(micro) else dollari(micro)
+
 /** Come si mostra un testo di altri: senza i segni che non si vedono, e senza quelli che girano la scrittura e fanno leggere «fdp.exe» al contrario. */
 fun String.pulito(): String = buildString {
     var i = 0
