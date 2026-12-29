@@ -310,7 +310,8 @@ class MicrofonoTest {
     fun `un «sì» fermato subito, se non si capisce lo dice, e chi ci ripensa non legge niente`() = conLaVoce {
         server.sente = { "" }
         ascolta()
-        orecchio.parla(0.8)
+        // Finisce su una parola, non fra due: il livello resta alto finché non arriva altro.
+        orecchio.parla(0.7)
         aspetta("che senta") { barra.livello.value > 0.3f }
         barra.tocca()
         aRiposo()
