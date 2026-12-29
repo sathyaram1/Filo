@@ -40,6 +40,7 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
     val siti = Siti(contesto)
     internal val scarichi = Scarichi(this)
     internal val allegati = AllegatiAlSito(this)
+    internal val immagini = Immagini(this)
     val ricordo = Ricordo(servizi, ambito, { "$it" in _aperte.value }, { id -> _aperte.value["$id"]?.takeIf { !it.davanti }?.let(::scorda) }, adesso)
     internal val blocco = Blocco(File(contesto.filesDir, "domini_da_fermare"), aConsumo = { contesto.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered != false })
 
