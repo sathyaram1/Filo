@@ -373,23 +373,11 @@ async function apriDaUnClic(win, url, { inFilo = false } = {}) {
 const siMostra = (percorso) => VISIBILI.has(path.extname(String(percorso || '')).slice(1).toLowerCase());
 function daSistemaInScheda(percorso) {
   const e = path.extname(String(percorso || '')).slice(1).toLowerCase();
-<<<<<<< 2bdded46b1
-  return (VISIBILI.has(e) && !DAL_SISTEMA_NELL_EDITOR.has(e)) || require('./documentiAperti').eDocumento(String(percorso || ''));
+  return (VISIBILI.has(e) && !TESTI_IN_SCHEDA.has(e)) || require('./documentiAperti').eDocumento(String(percorso || ''));
 }
 
-// I file dati a Filo dal sistema o lasciati sulla fila delle schede, nell'ordine in cui arrivano: in una scheda con le
-// regole della chat (#2871), o nell'Editor. Chi chiama ha la finestra.
-async function apriDalSistema(percorsi, win) {
-  for (const p of Array.isArray(percorsi) ? percorsi : []) {
-    try {
-      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA?.eFoglio(p)) await apriDaUnClic(win, indirizzoDi(p), { inFilo: true });
-      else await require('./fileCodice').apriInSchede([p], win);
-=======
-  return VISIBILI.has(e) && !TESTI_IN_SCHEDA.has(e);
-}
-
-// I file che il sistema dà a Filo, nell'ordine in cui arrivano: in una scheda con le regole della chat (#2871), o
-// nel lettore. Chi chiama ha la finestra.
+// I file dati a Filo dal sistema o lasciati sulla barra laterale, nell'ordine in cui arrivano: in una scheda con le
+// regole della chat (#2871), o nel lettore. Chi chiama ha la finestra.
 async function apriDalSistema(percorsi, win) {
   for (const p of Array.isArray(percorsi) ? percorsi : []) {
     try {
