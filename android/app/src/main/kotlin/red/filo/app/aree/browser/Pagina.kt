@@ -406,6 +406,17 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         if (altrove != null) vai(altrove) else mostra(Avviso(ALTRA_APP, Avviso.Ordine.AVVISO, "Nel telefono manca l'app per questo link"))
     }
 
+    /** «Apri» dalla pressione lunga: l'ha scelto l'utente, qualunque cosa sia. */
+    internal fun apri(link: String) {
+        if (eWeb(link)) pagine.apri(link, incognito) else versoUnAltraApp(link, pagine.contesto.packageName)?.let(::esci)
+    }
+
+    /** «Apri lo stesso»: per questa visita, e la barra continua a dire che non è sicura. */
+    internal fun accetta() {
+        accettati += ospiteDi(indirizzo)
+        ricarica()
+    }
+
     internal fun inUnAltro() {
         togli(ALTRO_BROWSER)
         if (!pagine.contesto.inUnAltroBrowser(indirizzo)) mostra(Avviso(ALTRO_BROWSER, Avviso.Ordine.AVVISO, "Nel telefono non c'è un altro browser"))
