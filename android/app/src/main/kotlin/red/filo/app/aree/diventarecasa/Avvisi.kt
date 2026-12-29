@@ -77,7 +77,7 @@ internal class Avvisi(
     }
 
     private fun tolto(permesso: Permesso, quando: Long, testo: String, passo: PassoPermesso) =
-        problema("tolto.$permesso.$quando", "tolto.$permesso", testo, "Il permesso c'era e adesso non c'è più. Senza, tutto il resto funziona.", passo::avanti)
+        problema("tolto.$permesso.$quando", "tolto.$permesso", testo, "Il permesso c'era e adesso non c'è più. Senza, tutto il resto funziona.", alTocco = passo::avanti)
 
     /** Da quando un permesso che c'era non c'è più. */
     private fun quandoTolto(permesso: Permesso, dato: Boolean): Long? {
