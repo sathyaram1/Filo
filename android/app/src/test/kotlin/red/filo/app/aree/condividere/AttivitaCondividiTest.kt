@@ -45,7 +45,7 @@ import red.filo.app.comune.ferma
 import red.filo.app.comune.senzaAvvio
 
 class ConCondividere : FiloApp() {
-    override val elenco = listOf<Area>(Casa, Ricerca, Condividere)
+    override val elenco = listOf(Casa, Ricerca, Condividere, Chiedi.senzaAvvio())
 }
 
 /** Parte solo quella che accende la voce nel menu «Condividi». */
