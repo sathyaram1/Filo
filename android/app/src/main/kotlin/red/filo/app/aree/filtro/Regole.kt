@@ -38,7 +38,7 @@ sealed interface Stato {
     data class Passa(val perche: String?) : Stato
 
     /** L'ha detto l'utente: non suona, e nessuno la giudica. */
-    data class Muta(val fonte: RigaFonte) : Stato
+    data class Muta(val fonte: RigaFonte) : Stato { val perche get() = "hai detto che ${fonte.nome} non deve suonare" }
 
     /** [zittita]: Filo le ha già tolto il suono. [condizione]: quella dell'utente. [siZittisce]: se Filo può togliere il suono alla fonte da sé. */
     data class Giudica(val zittita: Boolean, val condizione: String?, val siZittisce: Boolean) : Stato
