@@ -47,7 +47,7 @@ private fun Prova(
 ) = AmbienteFilo(remember { Bozza() }) {
     val ambiente = LocalAmbiente.current
     remember { menu?.let { ambiente.apri(it, Rect(60f, 2100f, 800f, 2200f)) } }
-    DisegnoPagina(come, incognito, { tirata }, null, appoggiati, { barra(invito(come, incognito, quante)) }) {
+    DisegnoPagina(come, incognito, { tirata }, null, appoggiati, { barra(invito(come, incognito, quanteLettere())) }) {
         come.errore?.let { PaginaCheManca(it, Rimedi({}, {}, {}, {})) } ?: UnSito()
     }
 }
