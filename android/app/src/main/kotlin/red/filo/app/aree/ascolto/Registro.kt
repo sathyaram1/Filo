@@ -505,8 +505,7 @@ class Registro(
         servizi.impostazioni.scrivi(Ascolto.ESCLUSE, (if (esclusa) escluse() + pacchetto else escluse() - pacchetto).joinToString("\n"))
     }
 
-    /** Il messaggio nella sua app, o l'app se il collegamento non c'è più. → falso se non c'è nemmeno quella. */
-    suspend fun apri(riga: RigaNotifica): Boolean {
+    override suspend fun apri(riga: RigaNotifica): Boolean {
         val fatto = inFila { aperture[riga.chiave] }?.let(::manda) == true || contesto.packageManager.getLaunchIntentForPackage(riga.pacchetto)
             ?.let { runCatching { contesto.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess } == true
         // Una già tolta senza aprirla resta così: è un esempio per il filtro.
