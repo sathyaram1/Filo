@@ -877,7 +877,7 @@ module.exports = function register(on, ctx) {
     const nonRiuscito = 'Il server non ha dato la spesa dei modelli.';
     try {
       const r = await callSecurityFunction('ownerManutentore', { op: 'costi.modelli' });
-      return r && r.ok !== false ? { ok: true, righe: righeSpesa(r.righe) } : { ok: false, error: nonRiuscito };
+      return r && r.ok !== false ? { ok: true, righe: righeSpesa(r.righe), conto: contoSpesa(r.conto) } : { ok: false, error: nonRiuscito };
     } catch (e) {
       return { ok: false, error: erroreOwner(e, { cosa: 'la spesa dei modelli', nonAncora: 'Il server non conta ancora la spesa dei modelli.', nonRiuscito }) };
     }
