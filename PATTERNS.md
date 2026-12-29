@@ -16,6 +16,7 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[Estetica: ogni variabile visiva è un token del registro, mai un valore sparso](patterns/estetica-ogni-variabile-visiva-e-un-token-del-registro.md)** — Sta in `src/shared/themeTokens.js`; le durate passano da `--sn-motion`.
 - **[Un numero si apre su cosa ha contato](patterns/un-numero-si-apre-su-cosa-ha-contato.md)** — Con clic, tastiera e tasto destro; senza righe non sembra cliccabile.
 - **[Il contesto è la coda del filo, e il prefisso non si muove](patterns/il-contesto-e-la-coda-del-filo-e-il-prefisso-non-si-muove.md)** — Ultimi giorni entro due tetti; si aggiunge solo in coda.
+- **[Il ricordo si stacca dal rumore, non supera una soglia fissa](patterns/il-ricordo-si-stacca-dal-rumore.md)** — Entra solo con un sì della corsia veloce, e uno solo.
 - **[Il filo cresce solo in coda, e cancellare è un evento](patterns/il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md)** — Lo scrive solo `ilFilo.js`; dopo una cancellazione il file si riscrive senza quelle righe.
 - **[La home è la coda del filo](patterns/la-home-e-la-coda-del-filo.md)** — Filo scrive per primo solo quando succede qualcosa.
 - **[Una scansione chiede i campi che usa, e si paga una volta](patterns/una-scansione-chiede-i-campi-che-usa-e-si-paga-una-volta.md)** — Conta sul server e dice quanti documenti ha letto.

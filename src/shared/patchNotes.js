@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.62', date: '2026-12-29',
+      features: [
+        { testo: 'La chat della home risponde prima: capisce i comandi mentre li scrivi e non aspetta più i dati che non servono al tuo messaggio. A «quanta batteria ho?» rilegge il computer in quel momento. La preparazione mentre scrivi si spegne nelle Preferenze avanzate, o chiedendolo a Filo.', segnalazione: 3271 },
+      ],
+    },
+    {
       version: '0.3.61', date: '2026-12-29',
       features: [
         { testo: 'I file di testo e di codice si aprono nella forma in cui si leggono: Markdown impaginato, JSON a voci, log dall\'ultima riga; un CSV aperto dall\'Editor è una tabella che si modifica. In fondo chiedi al file cosa dice o cosa cambiare, «Cosa è cambiato» elenca ogni modifica e «Torna com\'era» rimette l\'originale. Ci arrivi anche dai Download e trascinando il file sulle schede.', segnalazione: 3493 },

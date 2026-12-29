@@ -242,19 +242,31 @@
   }
 
   // Le righe del prompt: `righe` sono parole di Filo, `nomi` li sceglie chi gestisce la rete o il dispositivo e
-  // vanno recintati da chi compone il prompt.
-  function righePrompt(stato) {
+  // vanno recintati da chi compone il prompt. `solo`: la sola 'batteria', 'rete' o 'bluetooth', così una domanda sulla
+  // batteria non fa entrare nomi scelti da altri.
+  function righePrompt(stato, { solo = '' } = {}) {
     const s = normalizza(stato);
     const righe = [];
     const nomi = [];
-    const b = s.batteria;
-    if (!b) righe.push('Batteria: nessuna (computer fisso, o il sistema non la dice).');
-    else if (b.inCarica) righe.push(`Batteria: ${b.livello}%, in carica.`);
-    else if (b.collegata) righe.push(`Batteria: ${b.livello}%, collegata alla corrente (non in carica).`);
-    else righe.push(`Batteria: ${b.livello}%, non collegata alla corrente.`);
+    const con = (voce) => !solo || solo === voce;
+    if (con('batteria')) righe.push(rigaBatteria(s.batteria));
     // #2407 — quanto dura, stimato dal main: «quanto mi dura?» si risponde da qui, senza un'azione.
-    if (b && stato && typeof stato.batteriaDurata === 'string' && stato.batteriaDurata) righe.push(`Durata: ${stato.batteriaDurata}.`);
-    const r = s.rete;
+    if (s.batteria && con('batteria') && typeof stato.batteriaDurata === 'string' && stato.batteriaDurata) righe.push(`Durata: ${stato.batteriaDurata}.`);
+    if (con('rete')) righeRete(s, righe, nomi);
+    if (con('bluetooth')) righeBluetooth(s.bluetooth, righe, nomi);
+    if (s.wifi && con('rete')) righe.push(`Wi-Fi: ${s.wifi.acceso ? 'acceso' : 'spento'}.`);
+    if (!solo) righe.push(s.volume ? `Volume: ${s.volume.livello}%${s.volume.muto ? ', in muto' : ''}.` : 'Volume: il sistema non lo dice.');
+    return { righe, nomi };
+  }
+
+  function rigaBatteria(b) {
+    if (!b) return 'Batteria: nessuna (computer fisso, o il sistema non la dice).';
+    if (b.inCarica) return `Batteria: ${b.livello}%, in carica.`;
+    if (b.collegata) return `Batteria: ${b.livello}%, collegata alla corrente (non in carica).`;
+    return `Batteria: ${b.livello}%, non collegata alla corrente.`;
+  }
+
+  function righeRete({ rete: r }, righe, nomi) {
     if (!r) righe.push('Rete: il sistema non lo dice.');
     else if (!r.online) righe.push('Rete: OFFLINE, il computer non è collegato a nessuna rete.');
     else if (r.tipo === 'wifi') {
@@ -262,7 +274,9 @@
       if (r.nome) nomi.push(`Rete Wi-Fi: ${r.nome}`);
     } else if (r.tipo === 'cavo') righe.push('Rete: collegato via cavo.');
     else righe.push('Rete: collegato.');
-    const bt = s.bluetooth;
+  }
+
+  function righeBluetooth(bt, righe, nomi) {
     if (!bt) righe.push('Bluetooth: nessun adattatore (o il sistema non lo dice).');
     else if (bt.acceso === null) righe.push('Bluetooth: c\'è, ma il sistema non dice se è acceso.');
     else if (!bt.acceso) righe.push('Bluetooth: spento.');
@@ -275,11 +289,6 @@
       const resto = n > DISPOSITIVI_MAX ? ` e altri ${n - DISPOSITIVI_MAX}` : '';
       nomi.push(`Dispositivi Bluetooth collegati: ${elenco}${resto}`);
     }
-    if (s.wifi) righe.push(`Wi-Fi: ${s.wifi.acceso ? 'acceso' : 'spento'}.`);
-    const v = s.volume;
-    if (!v) righe.push('Volume: il sistema non lo dice.');
-    else righe.push(`Volume: ${v.livello}%${v.muto ? ', in muto' : ''}.`);
-    return { righe, nomi };
   }
 
   // Le voci che l'utente tiene nella home (Preferenze, chat, tasto destro): senza scelta, tutte.
@@ -290,16 +299,17 @@
     return out;
   }
 
-  // I nomi che un esito di VOLUME, BLUETOOTH o WIFI fa leggere al modello senza che li abbia chiesti (l'elenco, i
-  // candidati di un nome ambiguo, i dispositivi nuovi e le reti nuove in vista, chi suona di #2406): una regola per le
-  // uscite e per l'autonomia (#2305). Il nome di un collegamento è quello chiesto.
+  // I nomi che un esito di VOLUME, BLUETOOTH, WIFI o LEGGI_COMPUTER fa leggere al modello senza che li abbia chiesti
+  // (l'elenco, i candidati di un nome ambiguo, i dispositivi nuovi e le reti nuove in vista, chi suona di #2406, chi è
+  // collegato): una regola per le uscite e per l'autonomia (#2305). Il nome di un collegamento è quello chiesto.
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
     const di = (l) => (Array.isArray(l) ? l.map((x) => x && (x.alModello || x.nome)) : []);
+    const nudi = (l) => (Array.isArray(l) ? l : []);
     const audio = o.audio || {};
     const consuma = o.consumi && Array.isArray(o.consumi.righe) ? o.consumi.righe.filter((x) => x && (x.tipo === 'programma' || x.tipo === 'scheda')) : [];
     return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...di(audio.uscite), ...di(audio.ingressi), ...di(audio.programmi), ...di(consuma),
-      ...(Array.isArray(o.candidati) ? o.candidati : []), ...(Array.isArray(o.trovati) ? o.trovati : [])]
+      ...nudi(o.candidati), ...nudi(o.trovati), ...nudi(o.nomi)]
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
@@ -334,6 +344,7 @@
   const FONTI_NOMI = Object.freeze({
     VOLUME: 'dai nomi di chi suona e delle uscite audio', BLUETOOTH: 'dai nomi di reti e dispositivi', WIFI: 'dai nomi di reti e dispositivi',
     BATTERIA: 'dai nomi di programmi e schede',
+    LEGGI_COMPUTER: 'dai nomi di reti e dispositivi',
   });
   const fonteNomi = (tipo) => FONTI_NOMI[String(tipo || '').toUpperCase()] || null;
 

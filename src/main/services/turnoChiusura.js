@@ -7,6 +7,7 @@ const ContatoriServizio = require('./contatoriServizio');
 const GiroAzioni = require('./giroAzioni');
 const ContestoFilo = require('./contestoFilo');
 const Compattazione = require('./compattazioneFilo');
+const RicordiFilo = require('./ricordiFilo');
 const { MSG } = globalThis.SN_MSG;
 const Calc = globalThis.SN_CALC;
 const APezzi = globalThis.SN_RISPOSTA_A_PEZZI;     // #1167.2 — la risposta scritta in più giri
@@ -330,6 +331,7 @@ async function chiudiTurno(T) {
     }
     if (!internal && filo) {
       compattaDaFermo(incognitoTurno, tettiChat);
+      RicordiFilo.programma();
       // L'anticipo si misura col turno appena finito dentro il tratto: la stessa regola della soglia e del taglio.
       if (tettiChat) {
         const stima = ultimaStima;

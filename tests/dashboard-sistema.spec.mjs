@@ -31,6 +31,9 @@ async function cambia(app, lettura) {
   await app.evaluate((_, l) => { globalThis.__sistemaFinto = l; }, lettura);
 }
 
+// Quello che arriva a un turno di chat: le sezioni dell'ultima lettura, senza aspettarne una (#3271).
+const perLaChat = (app) => app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ subito: true })).sezioniChat.map((s) => s.testo).join('\n'));
+
 const PIENO = {
   batteria: { livello: 42, inCarica: false, collegata: false },
   rete: { online: true, tipo: 'wifi', nome: 'Casa di Anna' },
@@ -146,8 +149,9 @@ test('un nome di rete con dentro HTML resta testo, e uno lunghissimo non allarga
 
 test('la chat sa batteria, rete e Bluetooth dallo STATO, coi nomi recintati, e offline lo dice', async ({ app }) => {
   await finto(app, PIENO);
-  const testo = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ settimanaFresca: true })).stateText);
-  expect(testo).toContain('SISTEMA');
+  await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
+  const testo = await perLaChat(app);
+  expect(testo).toMatch(/SISTEMA \(letto dal computer \d\d\/\d\d \d\d:\d\d;/);
   expect(testo).toContain('Batteria: 42%, non collegata alla corrente.');
   expect(testo).toContain('Rete: collegato via Wi-Fi');
   expect(testo).toContain('Bluetooth: acceso, 1 dispositivo collegato');
@@ -161,7 +165,7 @@ test('la chat sa batteria, rete e Bluetooth dallo STATO, coi nomi recintati, e o
 
   await cambia(app, { ...PIENO, rete: { online: false } });
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
-  const offline = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ settimanaFresca: true })).stateText);
+  const offline = await perLaChat(app);
   expect(offline).toContain('Rete: OFFLINE');
   // Un turno che fallisce perché la rete non c'è dice che il computer è offline, non «problema di rete».
   const frase = await app.evaluate(() => globalThis.SN_CHAT_ERRORS.sentence(new Error('fetch failed')));
@@ -447,19 +451,21 @@ test('dopo una pausa del lettore, se la lettura nuova tarda, la chat non riceve 
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN.ferma());
   const giro = await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.GIRO_MS);
   await new Promise((r) => setTimeout(r, giro * 2 + 1_000));
-  const testo = await app.evaluate(async () => {
+  await app.evaluate(() => {
     globalThis.__sistemaFinto = { batteria: { livello: 30, inCarica: false, collegata: false }, rete: null, bluetooth: null };
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => {
       await new Promise((r) => setTimeout(r, 5_000));
       return globalThis.__sistemaFinto;
     });
-    return (await globalThis.SN_FILO_STATE.assemble({ settimanaFresca: true })).stateText;
   });
-  expect(testo).not.toContain('Batteria: 80%');
-  expect(testo).toContain('il computer non ha risposto');
+  const t0 = Date.now();
+  const testo = await perLaChat(app);
+  expect(Date.now() - t0, 'il turno non aspetta la lettura').toBeLessThan(1_500);
+  expect(testo).not.toMatch(/letto dal computer adesso/);
+  if (testo.includes('Batteria: 80%')) expect(testo).toMatch(/letto dal computer \d\d\/\d\d \d\d:\d\d/);
+  else expect(testo).toMatch(/mai letto finora/);
   // Quando la lettura arriva, il turno dopo la sa.
-  await expect.poll(async () => app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ settimanaFresca: true })).stateText),
-    { timeout: 10_000 }).toContain('Batteria: 30%');
+  await expect.poll(() => perLaChat(app), { timeout: 10_000 }).toContain('Batteria: 30%');
 });
 
 test('con batteria, rete, Bluetooth e volume nascoste la home non sveglia il lettore, neanche tornando davanti; rimettendone una riparte', async ({ app, openTab, testServer }) => {

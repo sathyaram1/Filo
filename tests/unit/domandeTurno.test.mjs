@@ -31,16 +31,7 @@ test('le domande viaggiano nella chiamata della corsia, e di stato portano solo 
   assert.ok(r.questions.r_ricordi);
   assert.deepEqual(r.state, corsia.state);
   assert.equal(r.state.messaggio, 'timer 10 minuti');
-  assert.equal(D.richiesta('a'.repeat(501)), null);
   assert.equal(D.richiesta('  '), null);
-});
-
-test('valgono solo le risposte sicure; nel dubbio, o senza risposta, il turno resta com\'era', () => {
-  const cose = { parole: null, almeno: { 2: null, 3: null, 4: null } };
-  assert.deepEqual(D.leggi(risposte(0.05, { promemoria: 0.97 })), { senzaRicordi: true, famiglie: ['promemoria'], cose });
-  assert.deepEqual(D.leggi(risposte(0.5, { promemoria: 0.8, home: 0.6 })), { senzaRicordi: false, famiglie: [], cose });
-  assert.deepEqual(D.leggi({}), { senzaRicordi: false, famiglie: null, cose });
-  assert.deepEqual(D.leggi(null), { senzaRicordi: false, famiglie: null, cose });
 });
 
 test('#3760: dopo N azioni resta altro se le cose chieste sono di più; dove non è sicuro non lo dice', () => {
@@ -55,6 +46,36 @@ test('#3760: dopo N azioni resta altro se le cose chieste sono di più; dove non
   for (const vuote of [null, undefined, D.leggi({}).cose]) assert.equal(D.restaAltro(vuote, 1), null);
 });
 
+test('un messaggio lungo porta la sola domanda sui ricordi, e oltre il limite niente', () => {
+  const r = D.richiesta('a'.repeat(501));
+  assert.deepEqual(Object.keys(r.questions), ['r_ricordi']);
+  assert.deepEqual(r.voci, []);
+  assert.equal(r.state.messaggio.length, 501);
+  assert.ok(D.richiesta('a'.repeat(D.MAX_MESSAGGIO)));
+  assert.equal(D.richiesta('a'.repeat(D.MAX_MESSAGGIO + 1)), null);
+  // La corsia non ha niente da eseguire in quella risposta.
+  assert.equal(globalThis.SN_CORSIA_VELOCE.leggi(r, { r_ricordi: n(0.9) }).chiamata, null);
+});
+
+test('un ricordo entra solo con un sì, le famiglie solo se sicure; senza risposta né l\'uno né le altre', () => {
+  const cose = { parole: null, almeno: { 2: null, 3: null, 4: null } };
+  assert.deepEqual(D.leggi(risposte(0.05, { promemoria: 0.97 })), { ricordi: false, famiglie: ['promemoria'], cose });
+  assert.deepEqual(D.leggi(risposte(0.69, { promemoria: 0.8, home: 0.6 })), { ricordi: false, famiglie: [], cose });
+  assert.deepEqual(D.leggi(risposte(0.7)), { ricordi: true, famiglie: [], cose });
+  assert.deepEqual(D.leggi({}), { ricordi: false, famiglie: null, cose });
+  assert.deepEqual(D.leggi(null), { ricordi: false, famiglie: null, cose });
+});
+
+test('soglia e numero dei ricordi li sceglie l\'utente; vuoti o fuori dai limiti valgono quelli di partenza', () => {
+  assert.equal(D.leggi(risposte(0.5), { ricordi: 0.3 }).ricordi, true);
+  assert.equal(D.leggi(risposte(0.8), { ricordi: '90%' }).ricordi, false);
+  for (const v of [null, '', 0, 0.01, 'boh', true]) assert.equal(D.sogliaRicordi(v), D.SI_RICORDI, String(v));
+  assert.equal(D.massimoRicordi(0), 0);
+  assert.equal(D.massimoRicordi('3'), 3);
+  for (const v of [null, '', ' ', -1, 11, 1.5, 'tanti', false]) assert.equal(D.massimoRicordi(v), FC.MAX_RICORDI, String(v));
+  assert.equal(FC.MAX_RICORDI, 1);
+});
+
 test('il modello linguistico riceve solo il messaggio, e una risposta che non si legge non vale come «nessuna»', () => {
   const p = D.prompt('sveglia alle 7');
   assert.equal(p.length, 2);
@@ -66,7 +87,7 @@ test('il modello linguistico riceve solo il messaggio, e una risposta che non si
   for (const rotta of ['', 'promemoria', '{"chiede": "promemoria"}', '{rotto}', null]) assert.equal(D.leggiTesto(rotta), null, String(rotta));
 });
 
-test('il banco misura le domande sul turno: no sbagliati sui ricordi e sì sbagliati sulle famiglie, per nome', async () => {
+test('il banco misura le domande sul turno: sì persi e inutili sui ricordi, e sì sbagliati sulle famiglie, per nome', async () => {
   const noti = new Set(Object.keys(D.FAMIGLIE));
   for (const c of CASI_TURNO) for (const f of [...c.chiede, ...(c.anche || [])]) assert.ok(noti.has(f), `${c.m}: ${f}`);
   const serve = CASI_TURNO.find((c) => c.ricordi === true).m;
@@ -77,7 +98,8 @@ test('il banco misura le domande sul turno: no sbagliati sui ricordi e sì sbagl
     return { answers: risposte(c.ricordi === false || c.m === serve ? 0.01 : 0.9, fam), ms: 100 };
   };
   const t = resocontoTurno(await turnoDi('finto', perfetto));
-  assert.match(t, /no sbagliati 1\/\d+/);
+  const quanti = CASI_TURNO.filter((c) => c.ricordi === true).length;
+  assert.ok(t.includes(`ricordi: sì giusti ${quanti - 1}/${quanti}, sì inutili 0/`));
   assert.ok(t.includes(`RICORDO PERSO «${serve}»`));
   assert.ok(t.includes(`SÌ SBAGLIATO «${serve}» → computer`));
   const p = resocontoTurno(await paroleDi('finto', async () => ({ testo: '{"chiede": []}', ms: 10 })));

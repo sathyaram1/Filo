@@ -99,6 +99,7 @@
     BLUETOOTH: 'bluetooth',
     WIFI: 'wifi',
     BATTERIA: 'battery',
+    LEGGI_COMPUTER: 'desktopIcons',
     ORDINA_DESKTOP: 'desktopIcons',
     BLOCCA_PC: 'lock',
     PROGRAMMA_PREDEFINITO: 'options',

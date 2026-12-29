@@ -663,10 +663,11 @@
   }
 
   const SOGLIA_RICORDO = 0.45;
-  const MAX_RICORDI = 3;
+  // Un ricordo sbagliato in coda costa più di uno mancato: di partenza ne entra uno (`ricordi.massimo`, 0 = nessuno).
+  const MAX_RICORDI = 1;
   const CARATTERI_RICORDO = 3000;
 
-  // Tiene i più vicini alla domanda sopra la soglia, al massimo tre: un ricordo sbagliato in coda costa più di uno mancato.
+  // Tiene i più vicini alla domanda sopra la soglia.
   function scegliRicordi(punteggi, { soglia = SOGLIA_RICORDO, max = MAX_RICORDI } = {}) {
     return (Array.isArray(punteggi) ? punteggi : [])
       .filter((p) => p && p.tratto && Number(p.score) >= soglia)
@@ -680,13 +681,13 @@
   // dice il rumore: null, e decide il ricordo per parole.
   const MARGINE_RICORDO = 0.25;
   const MIN_CONFRONTI_RICORDO = 8;
-  function ricordiPerVicinanza(punteggi) {
+  function ricordiPerVicinanza(punteggi, { max = MAX_RICORDI } = {}) {
     const validi = (Array.isArray(punteggi) ? punteggi : []).filter((p) => p && p.tratto && Number.isFinite(Number(p.score)));
     if (validi.length < MIN_CONFRONTI_RICORDO) return null;
     const ordinati = validi.map((p) => Number(p.score)).sort((a, b) => a - b);
     const meta = ordinati.length >> 1;
     const fondo = ordinati.length % 2 ? ordinati[meta] : (ordinati[meta - 1] + ordinati[meta]) / 2;
-    return scegliRicordi(validi, { soglia: Math.max(SOGLIA_RICORDO, fondo + MARGINE_RICORDO) });
+    return scegliRicordi(validi, { soglia: Math.max(SOGLIA_RICORDO, fondo + MARGINE_RICORDO), max });
   }
 
   // Quanto, non di che cosa (#3269): «timer 10 minuti» ripescava la bottarga perché «la pasta cuoce 10 minuti».
@@ -739,10 +740,10 @@
     'ahahah', 'haha', 'hahaha', 'thanks', 'thank', 'great', 'cool', 'sure',
   ]);
   const diCortesia = (p) => PAROLE_DI_CORTESIA.has(String(p).replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, ''));
-  function ricordiPerParole(domanda, tratti) {
+  function ricordiPerParole(domanda, tratti, { max = MAX_RICORDI } = {}) {
     const CA = global.SN_CHAT_ARCHIVE;
     const lista = Array.isArray(tratti) ? tratti : [];
-    if (!CA || !lista.length) return [];
+    if (!CA || !lista.length || !(max > 0)) return [];
     const pagliai = lista.map((t) => CA.pagliaio(`${t.titolo || ''} ${t.testo || ''}`));
     const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p) && !quantita(p));
     const pesi = CA.pesiDelleParole(parole, pagliai, (i) => lista[i].chat);
@@ -755,7 +756,7 @@
     const migliore = punti.reduce((m, n) => Math.max(m, n), 0);
     if (!migliore) return [];
     const presi = lista.filter((_t, i) => punti[i] >= migliore - 1e-9);
-    return scegliRicordi(presi.slice(-MAX_RICORDI).map((t) => ({ tratto: t, score: 1 })));
+    return scegliRicordi(presi.slice(-max).map((t) => ({ tratto: t, score: 1 })), { max });
   }
 
   // ── La finestra del modello ───────────────────────────────────────────────

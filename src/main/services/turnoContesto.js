@@ -31,12 +31,12 @@ const LETTURE_COL_TETTO_DELL_EDITOR = new Set(['LEGGI_FILE', 'LEGGI_DOCUMENTO'])
 async function preparaContesto(T) {
   const {
     userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, inVista, sender, sitoOsservato, doveOsservato,
-    onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni, comando, ripresa,
+    onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni, vettore, comando, ripresa,
   } = T;
 
   // I cambi partono subito, in parallelo al resto del contesto: una volta al
   // giorno vanno presi in rete, e non devono sommarsi all'attesa (#724.1).
-  const cambiP = Fx.get().then((fx) => Fx.formatForPrompt(fx)).catch(() => '');
+  const cambiP = Fx.perMessaggio(userMessage).then((fx) => Fx.formatForPrompt(fx)).catch(() => '');
   const cleanHistory = Array.isArray(threadHistory) ? threadHistory.slice(-20) : [];
   // #868 — il modello ha davanti il filo, non la sola scheda: gli ultimi giorni di conversazioni di ogni scheda, con
   // le ore, entro i due tetti. Quello che la scheda ha e il filo no (un turno interrotto, una ripresa) viene dopo.
@@ -133,8 +133,10 @@ async function preparaContesto(T) {
     vecchi: f.vecchi,
     davanti: f.visti,
     esiti: [...f.azioni, ...codaScheda.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []))],
+    max: globalThis.SN_DOMANDE_TURNO.massimoRicordi(settingsChat && settingsChat.ricordi && settingsChat.ricordi.massimo),
+    vettore,
   });
-  const ricordiP = filo && !internal && !onbActive && !ripresa && !comando.preso() && RicordiFilo
+  const ricordiP = filo && !internal && !onbActive && !ripresa && !comando.preso()
     ? comando.cerca(() => cercaRicordi(filo)).catch(() => [])
     : Promise.resolve([]);
   // #592.2 — nell'intervista di benvenuto lo stile proposto si imposta senza riquadro finché nella conversazione non
@@ -144,7 +146,7 @@ async function preparaContesto(T) {
   const { profilo, preferenze, espansioni } = memoriaNascosta ? {} : await comando.passo(() => memoriaPerModello(), {});
   // Nel benvenuto delle schede aperte arriva solo il sito: un titolo scritto da una pagina non detta lo stile (#1297).
   const { state: statoDelTurno, stateText, sezioniChat: sezioniDelTurno, attese: attesePrimaDelModello } = await comando.passo(() => FiloState.assemble({
-    settimanaFresca: true, soloSiti: onbActive, finestra: winOf(sender)?.id ?? null, schedaChat: sender?.tab?.id ?? null,
+    subito: true, soloSiti: onbActive, finestra: winOf(sender)?.id ?? null, schedaChat: sender?.tab?.id ?? null,
   }), { state: null, stateText: '', sezioniChat: [], attese: {} });
   // I numeri delle schede che il modello vede valgono per tutto il turno: CHIUDI_SCHEDE li legge da qui (#413).
   const schedeViste = ((statoDelTurno && statoDelTurno.tabs) || []).map((t) => t.id);
