@@ -52,6 +52,10 @@ interface TabellaSpesa {
     @Query("SELECT COALESCE(SUM(microdollari), 0) FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO'")
     fun da(da: Long): Flow<Long>
 
+    /** Lo stesso, per una parte sola di Filo. */
+    @Query("SELECT COALESCE(SUM(microdollari), 0) FROM spesa WHERE quando >= :da AND perche = :perche AND conto != 'PRENOTATO'")
+    suspend fun di(perche: String, da: Long): Long
+
     @Query("SELECT COUNT(*) FROM spesa WHERE quando >= :da AND conto = 'STIMATO'")
     fun stimate(da: Long): Flow<Int>
 
