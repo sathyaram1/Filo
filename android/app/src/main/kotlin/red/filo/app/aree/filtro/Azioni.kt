@@ -110,7 +110,7 @@ class FiltroFonte(private val servizi: Servizi, private val fonti: Fonti) : Azio
     }
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
-        val come = Come.entries.find { it.parola == argomenti.testo("come") } ?: return EsitoAzione.NonRiuscita("Non ho capito se deve suonare: scrivilo in un altro modo")
+        val come = come(argomenti) ?: return EsitoAzione.NonRiuscita("Non ho capito se deve suonare: scrivilo in un altro modo")
         val condizione = argomenti.testo("condizione")
         if (come == Come.SOLO_SE && condizione == null) return EsitoAzione.NonRiuscita("Quando deve suonare? Scrivi la condizione, come «solo se parlano di me»")
         val scade = argomenti.testo("fino_a")?.let { finoA(it) ?: return EsitoAzione.NonRiuscita("Non ho capito fino a quando: scrivi il giorno") }
