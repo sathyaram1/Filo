@@ -256,8 +256,9 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             return
         }
         // Chi scrive e preme in fretta non deve aprire la riga delle lettere di prima.
-        val accesa = (righe.value.takeIf { it.contenuto == c } ?: righe(c)).accesa
-        if (accesa != null) apri(accesa) else chiedi()
+        val righe = righe.value.takeIf { it.contenuto == c } ?: righe(c)
+        righe.mossa?.let { return segui(it.riga) }
+        righe.accesa?.let { apri(it) } ?: chiedi()
     }
 
     /** [modo]: un altro modo di raggiungere una persona, scelto dal menu. */
