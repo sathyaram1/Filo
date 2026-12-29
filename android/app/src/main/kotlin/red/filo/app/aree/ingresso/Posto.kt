@@ -35,7 +35,7 @@ internal class Notizia(val esito: EsitoInvito, val inviti: List<String>)
  * Il posto di questo telefono. Lo chiede da solo, aspetta in lista, tiene il conto della settimana: gli stessi passi del PC
  * (`src/shared/ingressoLibero.js`), decisi dal server. Con una chiave propria non chiede niente, e il posto resta di altri.
  */
-internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezzi) : Accesso {
+internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezzi, val appunti: Appunti) : Accesso {
     private val impostazioni = servizi.impostazioni
     private val servizio = Servizio(attrezzi.indirizzi, attrezzi.http, attrezzi.versione, object : Custodia {
         override fun leggi() = impostazioni.leggi(IDENTITA).ifEmpty { null }?.let(attrezzi.cifra::apri)
