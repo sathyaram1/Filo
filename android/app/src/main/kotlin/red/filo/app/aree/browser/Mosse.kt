@@ -145,7 +145,7 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
     }
 
     private fun pagina(p: PaginaBreve, testo: String, inPiu: List<VoceDiMenu> = emptyList()) =
-        mossa(testo, p.sito, Segno.GLOBO, menu = menuDi(p.id, p.titolo, p.indirizzo, inPiu = inPiu)) { servizi.navigazione.apri(Browser.PAGINA, "${p.id}") }
+        mossa(testo, p.sito, Segno.GLOBO, menu = menuDi(p.id, p.titolo, p.indirizzo, inPiu = inPiu, delicata = p.delicata)) { servizi.navigazione.apri(Browser.PAGINA, "${p.id}") }
 
     /** Dalla più vicina alla barra. [vai]: apre un indirizzo, dove dice chi chiama. */
     fun scrivendo(testo: String, qui: Pagina?, vai: (String) -> Unit): List<Mossa> {
