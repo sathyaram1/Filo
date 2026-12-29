@@ -1,5 +1,5 @@
-// La pagina costruita prima del clic (#1986) finché nessuno la guarda: niente media, stampe, notifiche né richieste di
-// passkey, e i content script di Filo aspettano. Avvisi e permessi li ferma il main, con la vista
+// La pagina costruita prima del clic (#1986) finché nessuno la guarda: niente media, dialoghi, notifiche né richieste di
+// passkey, e i content script di Filo aspettano. Avvisi, notifiche e permessi li ferma anche il main, con la vista
 // (src/main/tabs/paginaPrecostruita.js). Prove: tests/pagina-precostruita.spec.mjs.
 'use strict';
 
