@@ -81,6 +81,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     val avvisi = CopyOnWriteArrayList<Pair<Long, String>>()
     val detti = CopyOnWriteArrayList<String>()
     val pagine = CopyOnWriteArrayList<String>()
+    val cercate = CopyOnWriteArrayList<String>()
     val dormite = CopyOnWriteArrayList<Long>()
     @Volatile var copiato: String? = null
     @Volatile var sveglie = 0
