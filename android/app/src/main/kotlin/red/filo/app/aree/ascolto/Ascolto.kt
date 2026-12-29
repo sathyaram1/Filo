@@ -5,7 +5,6 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.core.net.toUri
 import java.util.WeakHashMap
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import red.filo.app.comune.Area
 import red.filo.app.comune.Schermata
@@ -50,10 +49,7 @@ object Ascolto : Area {
                 Posto.COSA_VEDE_FILO, "Notifiche al giorno, in media",
                 "Conto le notifiche nuove e i messaggi nuovi in una chat. Non conto gli aggiornamenti, come un download che avanza o una canzone che cambia. " +
                     "Valgono solo i giorni interi, senza ore in cui non ho visto.",
-                combine(servizi.archivio.notifiche().perGiorno(), ascolto().buchiFra(0, Long.MAX_VALUE)) { conti, buchi ->
-                    mediaAlGiorno(conti.associate { it.giorno to it.quante }, buchi, registro.primo, System.currentTimeMillis())
-                        ?.let { (media, giorni) -> "$media, su ${if (giorni == 1) "1 giorno" else "$giorni giorni"}" } ?: NON_SI_SA
-                },
+                registro.media.map { conto -> conto?.let { (media, giorni) -> "$media, su ${if (giorni == 1) "1 giorno" else "$giorni giorni"}" } ?: NON_SI_SA },
             ) {},
             VoceDiPagina(
                 Posto.COSA_VEDE_FILO, "Tempo per riceverne una",
