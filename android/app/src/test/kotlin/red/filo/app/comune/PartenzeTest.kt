@@ -18,6 +18,10 @@ class PartenzeTest {
     private fun impostazioni() = ImpostazioniAndroid(contesto)
     private fun avvio() = impostazioni().also { Partenze.tieniQuelleDiPrima(contesto, it, prima) }
 
+    /** L'app di prova è già partita una volta, e se lo ricorda. */
+    @Before
+    fun maiAperto() = listOf("partenze", "impostazioni").forEach { contesto.getSharedPreferences(it, Context.MODE_PRIVATE).edit(commit = true) { clear() } }
+
     @Test
     fun `su un telefono nuovo i QR sono spenti, anche al secondo avvio`() {
         assertEquals(listOf(false, false), prima.map(avvio()::leggi))
