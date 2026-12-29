@@ -37,6 +37,7 @@ class InTestoTest {
                 CosaNelFilo.Azione("Quale luce?", Disfa("accendi_luce", "cucina", "Spegni", "Era accesa"), false, Seguito("Apri", "a", "{}", resta = true), listOf(Seguito("Sala", "accendi_luce", """{"stanza":"sala"}""", frase = 7)), true),
             CosaScritta("azione", "Timer di 5 minuti", """{"annullata":false,"seguiti":[],"daScegliere":false,"aspetta":true}""") to CosaNelFilo.Azione("Timer di 5 minuti", aspetta = true),
             CosaScritta("azione", "Evento preparato", """{"annullata":false,"haLetto":true}""") to CosaNelFilo.Azione("Evento preparato", haLetto = true),
+            CosaScritta("azione", "Tolto il suono", """{"annullata":false,"perche":"Scherzano","soloQui":true}""") to CosaNelFilo.Azione("Tolto il suono", perche = "Scherzano", soloQui = true),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":["Posta"],"riferimento":"2026-12-22"}""") to CosaNelFilo.Gruppo("64 notifiche", 64, listOf("Posta"), "2026-12-22"),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":[],"riferimento":"2026-12-22","schermata":"notifiche","soloQui":true}""") to
                 CosaNelFilo.Gruppo("64 notifiche", 64, emptyList(), "2026-12-22", schermata = "notifiche", soloQui = true),
