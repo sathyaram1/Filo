@@ -150,8 +150,29 @@ class Giro1VerificaTest {
         assertTrue("la chiave propria c'è ancora", domande.chiaveTua.value)
     }
 
+    /** Chi usa una chiave sua apre il link dell'owner e sceglie «Usa l'invito». */
     @Test
-    fun `r5 una domanda che non ci sta dice che è lei, e non promette di rispondere adesso`() = conBanco {
+    fun `r1 chi passa dalla chiave propria al posto con un invito buono entra`() {
+        val esiti = (1..15).map {
+            var dentro = false
+            conPosto(conChiaveTua = true) {
+                server.pieno = true
+                server.buoni += INVITO
+                apri()
+                aspetta("che ci sia la chiave") { posto.stato.value is StatoDelPosto.NonServe }
+                posto.entra(listOf(INVITO), nellaRiga = true)
+                riga().first().alTocco()
+                delay(300)
+                dentro = posto.stato.value is StatoDelPosto.Dentro
+                println("R1b $dentro ${posto.stato.value} ${riga().map { it.testo }} ${server.chiamate.map { it.first + it.second.optString("code") }}")
+            }
+            dentro
+        }
+        assertTrue("$esiti", esiti.all { it })
+    }
+
+    @Test
+    fun `r5una domanda che non ci sta dice che è lei, e non promette di rispondere adesso`() = conBanco {
         ServerDeiPosti().use { posti ->
             posti.usato = 0.7
             this@Giro1VerificaTest.ora = ora
