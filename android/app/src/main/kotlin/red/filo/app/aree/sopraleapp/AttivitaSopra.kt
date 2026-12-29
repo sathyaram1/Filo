@@ -62,11 +62,12 @@ class AttivitaSopra : ComponentActivity() {
         buttaLoSchermo()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if ((application as FiloApp).riserva.accesa) {
+        val app = application as FiloApp
+        if (app.riserva.accesa) {
             startActivity(Intent(this, AttivitaPrincipale::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return finish()
+            return super.finish()
         }
-        servizi.permessi.collega(this)
+        app.servizi.permessi.collega(this)
         if (sessione.apertura == 0L) apri()
         if (isFinishing) return
         sopraIlBlocco(sessione.daBloccato != null)
