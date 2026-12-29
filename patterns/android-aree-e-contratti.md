@@ -130,8 +130,11 @@ Le cose che non si vedono dal codice:
 - **Tre conti si fanno in un posto solo**: cosa è una chiave (`comune/contratti/Chiavi.kt`), quanti
   token pesa un testo (`Token.kt`: `diSolito` per il costo, `alMassimo` dove un conto sotto il
   vero farebbe rifiutare o sforare il tetto), la busta di ciò che hanno scritto altri (`comune/Busta.kt`).
-- **Chi disegna il filo passa `sotto = stati[evento.id]`** (da `servizi.aree.domande.stati`) a
-  `MessaggioDelFilo`: ci stanno «parte appena c'è rete», il sì e il no, «Ferma». Senza, una
+  Una frase detta e mandata in ritardo porta `quando` è stata detta: con quell'ora si decide
+  se ha ancora senso.
+- **Chi disegna il filo passa `sotto = sotto[evento.id]`** (da `servizi.aree.sotto`, che unisce chi
+  manda le domande e il microfono) a `MessaggioDelFilo`: ci stanno «parte appena c'è rete», il
+  sì e il no, «Ferma», «Ascolta». Senza, una
   conferma non si può dare. La sua schermata si chiama `Navigazione.FILO`, e l'argomento è
   l'id dell'evento su cui aprirsi: ce lo porta il tocco sulla notifica.
 - **Il costo di un'azione decide se chiede** (`comune/Regola.kt`, una regola sola per tutta
