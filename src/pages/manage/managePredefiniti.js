@@ -629,6 +629,16 @@
       if (Object.prototype.hasOwnProperty.call(ora, chiave)) mostrati[radice][chiave] = copia(ora[chiave]);
       else delete mostrati[radice][chiave];
     },
+    // Una voce del registro riportata a prima (#3435): la sua riga mostra il valore tornato, coi costi di chi la usa.
+    voce(nome, entry) {
+      const riga = [...$('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)')]
+        .find((x) => x.querySelector('.sn-model-nick').value.trim() === nome);
+      if (!riga || !entry) return;
+      riga.replaceWith(makeModelRow(nome, entry));
+      ricontrollaAvvisi();
+      renderOpenWeightsImpact();
+      if (modelChains) ModelChain.aggiornaCosti(modelChains);
+    },
   };
 
   // Cosa trova chi accende «Solo modelli a pesi aperti» con la config com'è sulla pagina, non salvata: lo stesso calcolo
