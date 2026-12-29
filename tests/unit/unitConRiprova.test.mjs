@@ -120,6 +120,16 @@ describe('la corsa vera, contro un lanciatore finto', () => {
     assert.doesNotMatch(r.stdout, /::warning::[^\n]*a\.test\.mjs/);
   });
 
+  // #1184.4: chi si blocca alla riprova passava per ripassato, e l'allarme non lo nominava.
+  test('una riprova che non arriva in fondo non scagiona nessuno, e l\'allarme nomina tutti i file', async () => {
+    for (const riprova of [`${rosso(A)}${testoFermo([join(ROOT, B)], 4000)}\n`, '[test:unit] non sono riuscito a lanciare node\n', 'rossa senza un file\n']) {
+      const r = await lancia([{ codice: 1, testo: rosso(A) + rosso(B, 2) }, { codice: 1, testo: riprova }]);
+      assert.equal(r.codice, 1, riprova);
+      assert.doesNotMatch(r.stdout, /::warning::/, riprova);
+      assert.deepEqual(chiaviDelRegistroUnit(r.registro, ROOT), [`unit:${A}`, `unit:${B}`], riprova);
+    }
+  });
+
   test('un flaky e un file appeso: nessuna riprova, rosso, e il registro tiene la prima corsa intera', async () => {
     const r = await lancia([{ codice: 1, testo: `${rosso(A)}${testoFermo([join(ROOT, B)], 4000)}\n` }, { codice: 0, testo: 'ok 1 - ripassato\n' }]);
     assert.equal(r.codice, 1, 'i file dopo quello appeso non hanno detto niente: verde non si può dire');
