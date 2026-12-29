@@ -283,7 +283,7 @@ class CasaTest {
         barra.performClick()
         barra.performTextInput("ricordami di chiamare la")
         // Un'altra app, poi di nuovo la casa.
-        schermo.runOnUiThread { servizi.bozza.mettiDaParte(); servizi.navigazione.allaBase() }
+        schermo.runOnUiThread { servizi.mettiDaParte(); servizi.navigazione.allaBase() }
         schermo.waitForIdle()
         barra.assertIsNotFocused()
         assertTrue(servizi.bozza.contenuto.value.vuoto)
