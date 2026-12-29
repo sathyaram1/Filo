@@ -394,7 +394,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     /** Una pagina di cui si è letto qualcosa entra fra le viste, e ci resta aggiornata. */
     internal fun ricorda() {
         val ricordo = ricordo ?: return
-        if (rimessa != null || rimettendo != null || come.value.errore != null || !eWeb(indirizzo)) return
+        // Finché quella chiesta non arriva, ciò che si è letto è della pagina di prima.
+        if (rimessa != null || rimettendo != null || come.value.errore != null || !eWeb(indirizzo) || indirizzo != arrivata) return
         val punto = if (soloIlNome) Punto(stato.punto.y) else stato.punto
         val nuova = ricordo.riga(id, indirizzo, come.value.titolo, if (soloIlNome) "" else testo, punto, storia(), eDelicata != null || stato.password)
         if (nuova.copy(quando = 0) == riga?.copy(quando = 0)) return
