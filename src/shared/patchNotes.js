@@ -11,7 +11,7 @@
     {
       version: '0.3.71', date: '2026-12-31',
       features: [
-        { testo: 'I video del computer e i link a un file video si aprono nel lettore di Filo. Riparte da dove eri, ripete un pezzo quante volte vuoi, rallenta, copia un fotogramma, salva solo la parte che ti serve, e apre anche .mkv e .avi. Le stesse cose le chiedi a parole nella casella sotto il video.', segnalazione: 3491 },
+        { testo: 'I video del computer e i link a un file video si aprono nel lettore di Filo. Riparte da dove eri, ripete un pezzo quante volte vuoi, rallenta, copia un fotogramma, salva solo la parte che ti serve, e apre anche .mkv e .avi. Le stesse cose le chiedi a parole da «Chiedi a Filo», sotto il video.', segnalazione: 3491 },
       ],
     },
     {
