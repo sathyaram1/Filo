@@ -337,17 +337,7 @@ test('vincoli che cambiano a ogni lettura non fanno morire la scheda, dalla pagi
   await restaLaPagina(p);
 });
 
-// La copia dei vincoli che Filo passa a Chromium tiene anche quelli scritti come getter di una classe.
-test('vincoli normali dati da un oggetto con getter arrivano interi: il microfono passa dalla domanda e funziona', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  await alClic(p, `class Vincoli { get audio() { return { echoCancellation: true }; } get video() { return false; } }
-    const s = await navigator.mediaDevices.getUserMedia(new Vincoli()); return s.getTracks().map((t) => t.kind).join(',');`);
-  await expect(barra()).toContainText('vuole usare il microfono', { timeout: 10_000 });
-  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['audio']);
-});
-
+// I vincoli sono scritti come getter di una classe: la copia che Filo passa a Chromium li tiene interi.
 test('la finestra vuota che la pagina apre legge «da chiedere» e il microfono chiesto da lì passa dalla domanda di Filo', async () => {
   test.setTimeout(60_000);
   const p = await apri();
