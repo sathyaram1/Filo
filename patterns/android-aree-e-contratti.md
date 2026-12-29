@@ -45,6 +45,12 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
   pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
   dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
   sta in `diventarecasa`; un'area che si rompe perde solo le sue voci.
+  Una voce che per ora non può funzionare sparisce con `siVede`; ciò che manda fuori dal
+  telefono sta scritto `sotto`, sempre in vista.
+- **La notte impara dati, mai regole** (area `riflessione`): un argomento nuovo è un file in
+  `assets/riflessione/`. Chi giudica le notifiche legge le preferenze da
+  `archivio.riflessione().preferenze()`; una parola imparata sta nella tabella della ricerca
+  con origine `MODELLO`, e non supera mai un nome vero.
 - **Un passo del primo avvio** è una voce con `passo`: testo, quando è fatto, conferma.
   L'ordine lo decide `PassoDiAvvio.Quale`, e la riga ne mostra uno per volta. Chi disegna
   la riga scrive il rifiuto fra le scelte (`Dove.RIGA`, `RIFIUTATA`, la `chiave` della
