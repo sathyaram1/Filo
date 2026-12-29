@@ -130,7 +130,7 @@ class AttivitaCondividiTest {
             runBlocking { Condividere.argomentiDi(servizi).finiteLeCopie() }
             schermo.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); sua.isFinishing }
         }
-        val lasciato = servizi.bozza.lasciate.value.single().contenuto.allegati.single()
+        val lasciato = FrasiAMeta(app).tutte.single().allegati.single()
         assertEquals("tutto intero", Condividere.argomentiDi(servizi).copia(lasciato.chi).readText())
     }
 
