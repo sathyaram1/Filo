@@ -96,6 +96,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     private val attrezzi: (Servizi) -> Attrezzi = {
         Attrezzi(
             anthropic = server.anthropic,
+            openRouter = server.openRouter,
             cifra = object : Cifra {
                 override fun chiudi(testo: String) = "chiusa:" + testo.reversed()
                 override fun apri(chiuso: String) = chiuso.takeIf { it.startsWith("chiusa:") }?.removePrefix("chiusa:")?.reversed()
