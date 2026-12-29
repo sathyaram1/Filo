@@ -170,6 +170,24 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         return esito
     }
 
+    /** Un link rovinato lungo la strada. */
+    fun nonLoConosco() { notizia.value = Notizia(EsitoInvito.NON_LO_CONOSCO, emptyList()) }
+
+    fun adesso() = attrezzi.adesso()
+
+    /** Se l'utente ha chiesto di guardare adesso, e non si è ancora finito. */
+    val guarda = MutableStateFlow(false)
+
+    /** Chiesto a mano: il conto della settimana, o a che punto è la lista. */
+    suspend fun aggiorna() {
+        guarda.value = true
+        try {
+            aspettando { passo(forza = true) }
+        } finally {
+            guarda.value = false
+        }
+    }
+
     private fun comeStai() = when (_ricordo.value.fase) {
         Fase.DENTRO -> EsitoInvito.DENTRO
         Fase.IN_LISTA -> EsitoInvito.IN_LISTA
