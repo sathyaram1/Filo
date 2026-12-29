@@ -176,9 +176,7 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
     // --- L'incognito ---
 
     /** Uscendo senza chiuderlo, per rientrare serve lo sblocco del telefono. */
-    var fuoriDallIncognito = false
-
-    val incognitoAperto: Flow<Boolean> get() = _aperte.map { tutte -> tutte.values.any { it.incognito } }.distinctUntilChanged()
+    val fuoriDallIncognito = MutableStateFlow(false)
 
     /** Accessi e dati dei siti separati da quelli normali: senza, l'incognito sarebbe una promessa falsa, e non si offre. */
     val incognitoSiPuo: Boolean by lazy { runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }.getOrDefault(false) }
