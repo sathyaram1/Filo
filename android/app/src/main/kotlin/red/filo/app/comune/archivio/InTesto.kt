@@ -138,6 +138,8 @@ internal fun CosaScritta.letta(): CosaNelFilo {
             o.numero("domanda"),
             o.optBoolean("aspetta"),
             o.optBoolean("haLetto"),
+            o.testo("perche"),
+            o.optBoolean("soloQui"),
         )
         "gruppo" -> CosaNelFilo.Gruppo(
             o.testo("solo") ?: testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"), o.testo("schermata"), o.optBoolean("soloQui", false),
