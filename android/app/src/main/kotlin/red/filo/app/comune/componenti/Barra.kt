@@ -185,19 +185,21 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
                     Box(Modifier.matchParentSize().clearAndSetSemantics {}.premibile(menu) { fuoco.requestFocus() })
                 }
             }
-            if (piena) {
+            if (microfono != null && (ascolto.attivo || ascolto == Ascolto.Riposo && contenuto.testo.isBlank())) {
+                FacciaDelMicrofono(microfono, ascolto, voce)
+            } else if (piena) {
+                val sua = if (microfono == null || ascolto == Ascolto.Assente) null
+                else voce?.let { m -> m.copy(voci = listOf(VoceDiMenu(CONTINUA_A_VOCE) { microfono.continua(valore.selection.end) }) + m.voci) }
                 Box(
-                    Modifier.size(Tema.riga).clip(forma).premibile(alTocco = alInvio).semantics { contentDescription = "Invia" },
+                    Modifier.size(Tema.riga).clip(forma).premibile(sua, alInvio).semantics { contentDescription = "Invia" },
                     contentAlignment = Alignment.Center,
                 ) { Image(Invio, contentDescription = null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Tema.accento)) }
-            } else {
-                aRiposo()
             }
         }
     }
 }
 
-private fun String.colCursoreInFondo() = TextFieldValue(this, TextRange(length))
+private fun String.colCursore(dove: Int? = null) = TextFieldValue(this, TextRange((dove ?: length).coerceIn(0, length)))
 
 /** L'aeroplanino di carta. */
 private val Invio: ImageVector = ImageVector.Builder("Invio", 24.dp, 24.dp, 24f, 24f).apply {
