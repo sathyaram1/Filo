@@ -38,8 +38,8 @@ async function prepara(app, porta) {
       globalThis.__aiuto.push({ ultimo, fermato: tutto.includes('Filo ti ha fermato') });
       const n = globalThis.__aiuto.length;
       if (n > globalThis.__fineDopo) return fatto(JSON.stringify({ text: 'Fatto.', status: 'done' }));
-      if (porta === 'ricerca') return fatto(JSON.stringify({ action: 'web_search', query: 'sezione successiva' }));
-      const selector = porta === 'rifiutato' ? '#non-esiste' : `#sez${n - 1}`;
+      if (globalThis.__porta === 'ricerca') return fatto(JSON.stringify({ action: 'web_search', query: 'sezione successiva' }));
+      const selector = globalThis.__porta === 'rifiutato' ? '#non-esiste' : `#sez${n - 1}`;
       return fatto(JSON.stringify({ highlight: { selector, action: 'reveal' }, status: 'continue' }));
     };
     const P = globalThis.SN_PROVIDERS;
