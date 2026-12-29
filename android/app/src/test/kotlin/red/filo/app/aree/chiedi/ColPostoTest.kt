@@ -125,6 +125,17 @@ class ColPostoTest {
     }
 
     @Test
+    fun `una domanda che non sta in ciò che resta lo dice, e il tocco la rimette nella barra per cambiarla`() = conBanco {
+        val posto = colPosto(dentro)
+        posto.eFinita = false
+        server.poi(rifiuto(402, "billing_error", "This request requires more credits, or fewer max_tokens. You requested up to 32000 tokens, but can only afford 12."))
+        chiediEAspetta("riassumi questo lungo documento")
+        assertEquals("Per questa domanda non basta ciò che restava della settimana. Accorciala o scegli un modello che consuma poco · Cambia la domanda", sotto()!!.testo)
+        sotto()!!.alTocco!!()
+        aspetta("che torni nella barra") { servizi.bozza.contenuto.value.testo == "riassumi questo lungo documento" }
+    }
+
+    @Test
     fun `senza collegamento la domanda parte da sola appena c'è il posto`() = conBanco {
         val posto = colPosto(StatoDelPosto.Irraggiungibile)
         chiediEAspetta("che ore sono")
