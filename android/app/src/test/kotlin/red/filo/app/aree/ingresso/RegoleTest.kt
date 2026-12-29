@@ -15,7 +15,7 @@ import red.filo.app.comune.contratti.ModelloDelPosto
 class RegoleTest {
     @Test
     fun `un invito si riconosce, e una frase qualunque resta una domanda`() {
-        for (testo in listOf("https://filo.red/i/ABCD-2345", "filo.red/i/abcd2345?x=1", "filo://invito/ABCD2345", "ABCD-2345", " abcd-2345 ".uppercase(), "il tuo invito è ABCD-2345, a presto")) {
+        for (testo in listOf("https://filo.red/i/ABCD-2345", "filo.red/i/abcd2345?x=1", "filo://invito/ABCD2345", "ABCD-2345", " abcd-2345 ", "Abcd-2345", "il tuo invito è ABCD-2345, a presto")) {
             assertEquals(testo, listOf("ABCD2345"), invitoEvidente(testo))
         }
         for (testo in listOf("", "   ", "ciao come", "chiama Anna 3331-2222", "codice ABCD-2345 del pacco", "invito a cena", "buon anno", "ABCDEFGH", "https://altro.esempio.it/i/ABCD-2345", "ABCD-0O1I", "🎉".repeat(5_000))) {
