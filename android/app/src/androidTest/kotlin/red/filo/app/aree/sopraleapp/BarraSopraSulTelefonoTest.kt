@@ -58,6 +58,17 @@ class BarraSopraSulTelefonoTest {
     private fun davanti(pacchetto: String) = dita.rootInActiveWindow?.takeIf { it.packageName == pacchetto }
     private fun nodo(pacchetto: String, quale: (AccessibilityNodeInfo) -> Boolean) = davanti(pacchetto)?.let { cerca(it, quale) }
     private fun campo() = nodo(app.packageName) { it.isEditable && it.isFocused }
+    private fun tastiera() = dita.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+
+    /** Una mano ci mette di più: la tastiera passa a Filo un istante dopo che il campo c'è, e fin lì le lettere si perdono. */
+    private fun scrivi(testo: String) {
+        finche("la tastiera aperta") { tastiera() }
+        SystemClock.sleep(1_000)
+        shell("input text $testo")
+        finche("la frase nella barra") { campo()?.text?.toString() == testo }
+        assertTrue("la tastiera resta", tastiera())
+    }
+
     private fun messaggio() = nodo(PROVA) { it.viewIdResourceName == "$PROVA:id/messaggio" }
 
     private fun tocca(n: AccessibilityNodeInfo) = Rect().also(n::getBoundsInScreen).let { shell("input tap ${it.centerX()} ${it.centerY()}") }
