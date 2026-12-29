@@ -78,7 +78,7 @@ internal class Chiamata(
             val regia = accesso.regia.value
             val modello = if (stato.leggera) regia.leggero else regia.modelli.scelto(scelto) ?: regia.predefinito
             val richiesta = corpo(Strada(modello.id, modello.id, riserva, delPosto = true, sforzo = modello.sforzo, claude = ModelloClaude.di(modello.id)))
-                .put("provider", soloAnthropic(regia.esclusi))
+                .let { it.put("provider", soloAnthropic(regia.esclusi, conStrumenti = it.has("tools"))) }
             var guasto: Arrivo.Guasto? = null
             var arrivata = false
             openRouter.chiedi(segreta, richiesta).collect { arrivo ->
