@@ -48,6 +48,7 @@ internal class Chiave(private val impostazioni: Impostazioni, private val cifra:
         if (esito == EsitoProva.BUONA) {
             impostazioni.scrivi(CHIAVE, cifra.chiudi(nuova))
             impostazioni.scrivi(CHIAVE_RIFIUTATA, false)
+            impostazioni.azzera(CHIAVE_DA_PARTE)
         } else if (leggi() == null) {
             impostazioni.scrivi(CHIAVE_RIFIUTATA, true)
         }
