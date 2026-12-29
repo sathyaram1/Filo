@@ -282,7 +282,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         val sbagliata = tornata?.voce?.takeIf { it.id != voce.id }
         val conLeLettere = tornata?.testo.takeIf { sbagliata != null }
         val testo = bozza.prendi().testo
-        aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() }
+        // Tornando dentro una schermata si vuole rivedere quella: le lettere aprirebbero i risultati sopra.
+        aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() && luogo == null }
         tornata = null
         chiudiAVuoto(testo)
         _chiuse.update { it + 1 }
