@@ -65,6 +65,8 @@ class Righe(
     val ultime: List<VoceDiRicerca> = emptyList(),
     val frasi: List<Bozza.Contenuto> = emptyList(),
     val trovate: Trovate = Trovate(),
+    val mosse: List<Mossa> = emptyList(),
+    val luogo: LuogoDellaBarra? = null,
 ) {
     private val risultati = esito?.risultati.orEmpty()
 
