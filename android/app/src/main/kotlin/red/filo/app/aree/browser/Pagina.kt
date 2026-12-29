@@ -247,7 +247,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     /** Il sito è arrivato a un indirizzo, anche da sé: quella che c'era prima resta fra le pagine viste. */
     internal fun arrivata(nuovo: String, ricaricata: Boolean) {
-        if (!eWeb(nuovo)) return
+        // Una finestra appena aperta e ancora vuota. Dopo, su una pagina vuota può aver scritto chiunque: il sito di prima no.
+        if (!eWeb(nuovo) && arrivata == null) return
         // Dove si era davvero: l'indirizzo che si legge è già quello chiesto.
         val prima = arrivata ?: indirizzo
         arrivata = nuovo
