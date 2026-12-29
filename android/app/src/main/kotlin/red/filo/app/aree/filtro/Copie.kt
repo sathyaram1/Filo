@@ -19,8 +19,9 @@ import red.filo.app.R
  * toglie, e la sua copia arriva su un canale muto. Se poi deve suonare, la stessa copia passa sul canale che suona.
  */
 class Copie(private val contesto: Context) {
-    private val avvisi = contesto.getSystemService(NotificationManager::class.java)
-    private val reti = contesto.getSystemService(ConnectivityManager::class.java)
+    // Pigri: chi disegna le immagini delle prove non ha questi servizi.
+    private val avvisi by lazy { contesto.getSystemService(NotificationManager::class.java) }
+    private val reti by lazy { contesto.getSystemService(ConnectivityManager::class.java) }
 
     class Messaggio(val quando: Long, val chi: String?, val testo: String)
 
