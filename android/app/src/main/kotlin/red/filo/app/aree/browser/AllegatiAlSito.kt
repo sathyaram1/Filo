@@ -21,6 +21,9 @@ internal class AllegatiAlSito(private val pagine: Pagine) {
     private var risposta: ValueCallback<Array<Uri>>? = null
     private var foto: File? = null
 
+    /** Si sta scegliendo un file: chi è uscito da Filo sta per tornare. */
+    val aspetta get() = risposta != null
+
     fun chiedi(cosa: FileChooserParams, a: ValueCallback<Array<Uri>>) {
         rispondi(null)
         risposta = a
