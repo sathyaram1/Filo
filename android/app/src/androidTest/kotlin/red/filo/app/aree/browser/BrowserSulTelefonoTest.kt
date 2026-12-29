@@ -224,7 +224,10 @@ class BrowserSulTelefonoTest {
 
         sulPrimo { pagine.mancaMemoria() }
         aspetta("si richiude") { aperte().isEmpty() }
-        val trovata = runBlocking { Browser.di(servizi).mosse.cerca("balconata") }.single()
+        fun trovate() = runBlocking { Browser.di(servizi).mosse.cerca("balconata") }
+        // Chiudendola si scrive nell'archivio, e chi cerca nello stesso istante arriva prima.
+        aspetta("si ritrova") { trovate().isNotEmpty() }
+        val trovata = trovate().single()
         assertEquals("Bilocale in centro", trovata.nome)
         sulPrimo { servizi.navigazione.apri(Browser.PAGINA, trovata.chiave) }
         aspetta("allo stesso punto") { aperte().singleOrNull()?.let { it.come.value.disegnata && js(it, "Math.abs(scrollY - 3000) < 60") == "true" } == true }
