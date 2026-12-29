@@ -104,7 +104,10 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
             is StatoDelPosto.Finito -> ora - maxOf(r.letto, r.finito) < UN_MINUTO
             is StatoDelPosto.InArrivo, is StatoDelPosto.Irraggiungibile -> false
         }
-        if (!basta) aspettando { passo(forza = true) }
+        if (basta) return stato.value
+        val lavoro = servizi.ambito.launch { passo(forza = true) }
+        // Appena c'è il posto la domanda parte: il conto della settimana si legge dopo.
+        withTimeoutOrNull(PAZIENZA) { merge(stato.filter { it is StatoDelPosto.Dentro }.map {}, flow { emit(lavoro.join()) }).first() }
         return stato.value
     }
 
