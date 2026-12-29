@@ -313,8 +313,11 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             } finally {
                 chiede = false
             }
-            if (servizi.navigazione.pila.value.size > postiSotto) {
-                aperta = Aperta(bozza.prendi().testo, null, adesso(), servizi.navigazione.mosse.value, postiSotto)
+            // Anche se quella schermata era già davanti: ciò che si era scritto è servito.
+            if (servizi.navigazione.mosse.value != mosse) {
+                val testo = bozza.prendi().testo
+                aperta = if (servizi.navigazione.pila.value.size > postiSotto && luogo == null) Aperta(testo, null, adesso(), servizi.navigazione.mosse.value, postiSotto) else null
+                chiudiAVuoto(testo)
                 _chiuse.update { it + 1 }
             }
             rifai()
