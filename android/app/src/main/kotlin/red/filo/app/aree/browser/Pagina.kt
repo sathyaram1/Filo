@@ -544,7 +544,12 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         vecchia?.butta()
         _come.update { it.copy(disegnata = false) }
         if (chiusaDaBloccata) return pagine.esci(this)
-        if (!davanti) return pagine.scorda(this)
+        if (!davanti) {
+            // Ciò che si è scritto qui non sta nell'archivio: chiudendola andrebbe perso.
+            if (campiScritti == null || ricordo != null && eDelicata == null) return pagine.scorda(this)
+            rimessa = Rimessa(stato.punto, campiScritti)
+            return
+        }
         val adesso = SystemClock.elapsedRealtime()
         val ancora = !uccisa && adesso - ultimaRottura < ANCORA
         ultimaRottura = adesso
