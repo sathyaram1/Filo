@@ -29,17 +29,22 @@ import red.filo.app.comune.contratti.settimanaFinita
 private val Adesso = LocalDateTime.of(2026, 12, 16, 10, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 private val Lunedi = fineDellaSettimana(Adesso)
 
-/** Ogni frase che la riga può dire sul posto, sulle righe che le dà la casa. */
+/** Le frasi della riga, sulle righe che le dà la casa. Poche per immagine: oltre uno schermo il disegno si taglia. */
+@Composable
+private fun Righe(testi: List<String>) = Foglio { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { testi.forEach { RigaDiTesto(it, righe = 8) {} } } }
+
 @PreviewTest
 @Aspetti
 @Composable
-fun LaRigaDelPosto() = Foglio {
-    val inviti = listOf(EsitoInvito.DENTRO, EsitoInvito.GIA_DENTRO, EsitoInvito.SENZA_RETE).map { it.frase } +
-        listOf(EsitoInvito.NON_VALE_PIU, EsitoInvito.NON_LO_CONOSCO).map { "${it.frase} · Incolla un altro invito" } + "${EsitoInvito.C_E_UNA_CHIAVE.frase} · $USA_L_INVITO"
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        (listOf(AL_COMPLETO, ADESSO_POSSO, restaPoco(Lunedi, Adesso), settimanaFinita(Lunedi, Adesso), SOSPESO, ENTRA) + inviti).forEach { RigaDiTesto(it, righe = 8) {} }
-    }
-}
+fun LaRigaDelPosto() = Righe(listOf(AL_COMPLETO, ADESSO_POSSO, restaPoco(Lunedi, Adesso), settimanaFinita(Lunedi, Adesso), SOSPESO))
+
+@PreviewTest
+@Aspetti
+@Composable
+fun LaRigaDegliInviti() = Righe(
+    listOf(ENTRA) + listOf(EsitoInvito.DENTRO, EsitoInvito.GIA_DENTRO, EsitoInvito.SENZA_RETE).map { it.frase } +
+        listOf(EsitoInvito.NON_VALE_PIU, EsitoInvito.NON_LO_CONOSCO).map { "${it.frase} · Incolla un altro invito" } + "${EsitoInvito.C_E_UNA_CHIAVE.frase} · $USA_L_INVITO",
+)
 
 @Composable
 private fun Ferma(domanda: String, motivo: String, vararg azioni: String) =
