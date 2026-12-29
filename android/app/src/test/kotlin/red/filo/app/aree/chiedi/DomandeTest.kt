@@ -251,7 +251,7 @@ class DomandeTest {
             assertEquals(emptyList<Any>(), aperte())
             assertEquals(2, cose().count { it is CosaNelFilo.Risposta && it.copy(domanda = null) == CosaNelFilo.Risposta("Va bene.", finita = true) })
         }
-        val punti = listOf<suspend Banco.() -> Unit>({ domande.vociDiPagina()[0].alTocco() }, { proposte().single { "mi serve la chiave" in it.testo }.alTocco() })
+        val punti = listOf<suspend Banco.() -> Unit>({ domande.vociDiPagina().single { it.testo == USA_UNA_CHIAVE }.alTocco() }, { proposte().single { "mi serve la chiave" in it.testo }.alTocco() })
         for (dove in punti) conBanco {
             domande.chiave.togli()
             chiediEAspetta("come si spurga una caldaia")
