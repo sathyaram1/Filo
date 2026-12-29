@@ -15,10 +15,17 @@ const VISIBILI = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'avif', 'apng',
   'mp4', 'webm', 'ogv', 'ogg', 'mp3', 'wav', 'm4a', 'flac', 'opus',
 ]);
+<<<<<<< 2bdded46b1
+// Dal sistema («Apri con», doppio clic) testo e codice vanno nell'Editor, che li modifica (#1435); il resto in una scheda.
+const DAL_SISTEMA_NELL_EDITOR = new Set(['txt', 'log', 'json', 'xml']);
+// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, i fogli e i documenti nel loro lettore.
+const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'docx', 'odt',
+=======
 // Fra questi, quelli che hanno il loro posto nel lettore (#3493): la scheda li mostra solo se il lettore non li regge.
 const TESTI_IN_SCHEDA = new Set(['txt', 'log', 'json', 'xml']);
 // I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, i fogli nel loro lettore.
 const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp',
+>>>>>>> origin/main
   ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
@@ -347,14 +354,22 @@ async function apriOAvvisa(win, m, gesto) {
 }
 
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
-// o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
-async function apriDaUnClic(win, url) {
+// o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. `inFilo`: l'utente l'ha dato a Filo, e un
+// documento resta qui anche con «Aprili in Filo» spento. { ok, motivo? }.
+async function apriDaUnClic(win, url, { inFilo = false } = {}) {
   const g = await giudica(url);
   if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
+<<<<<<< 2bdded46b1
+  if (!inFilo && diDocumento(g)) return require('./documentiAperti').apriDaCollegamento(g.percorso, win);
+  if (diCodice(g) || diDocumento(g)) {
+    const r = await require(diDocumento(g) ? './documentiAperti' : './fileCodice').apriInSchede([g.percorso], win);
+    return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
+=======
   if (await perIlLettore(g)) {
     const r = await require('./fileCodice').apriInSchede([g.percorso], win, { avvisa: !g.ok });
     if (r.aperti.length) return { ok: true };
     if (!g.ok) return { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
+>>>>>>> origin/main
   }
   if (!g.ok) {
     avvisaNonAperto(win, g);
@@ -366,6 +381,18 @@ async function apriDaUnClic(win, url) {
 const siMostra = (percorso) => VISIBILI.has(path.extname(String(percorso || '')).slice(1).toLowerCase());
 function daSistemaInScheda(percorso) {
   const e = path.extname(String(percorso || '')).slice(1).toLowerCase();
+<<<<<<< 2bdded46b1
+  return (VISIBILI.has(e) && !DAL_SISTEMA_NELL_EDITOR.has(e)) || require('./documentiAperti').eDocumento(String(percorso || ''));
+}
+
+// I file dati a Filo dal sistema o lasciati sulla fila delle schede, nell'ordine in cui arrivano: in una scheda con le
+// regole della chat (#2871), o nell'Editor. Chi chiama ha la finestra.
+async function apriDalSistema(percorsi, win) {
+  for (const p of Array.isArray(percorsi) ? percorsi : []) {
+    try {
+      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA?.eFoglio(p)) await apriDaUnClic(win, indirizzoDi(p), { inFilo: true });
+      else await require('./fileCodice').apriInSchede([p], win);
+=======
   return VISIBILI.has(e) && !TESTI_IN_SCHEDA.has(e);
 }
 
@@ -378,6 +405,7 @@ async function apriDalSistema(percorsi, win) {
       const inScheda = VISIBILI.has(path.extname(p).slice(1).toLowerCase());
       const r = await require('./fileCodice').apriInSchede([p], win, { avvisa: !inScheda });
       if (inScheda && r.errori.length) await apriDaUnClic(win, indirizzoDi(p));
+>>>>>>> origin/main
     } catch (e) { console.warn('[Filo] file dal sistema non aperto:', e?.message || e); }
   }
 }
@@ -421,5 +449,12 @@ async function apriNelLettore(percorso, win, opz) {
   return (await require('./fileCodice').apriInSchede([percorso], win, { avvisa: false })).aperti.length > 0;
 }
 
+<<<<<<< 2bdded46b1
+// Un documento Word o LibreOffice: si legge nella sua pagina (#3494, documentiAperti.js).
+const diDocumento = (g) => !!(g && !g.ok && g.motivo === 'tipo' && require('./documentiAperti').eDocumento(g.percorso));
+
+module.exports = { diDocumento, siMostra, PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diCodice, diFoglio, apriOAvvisa, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
+=======
 module.exports = { PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diFoglio, nelLettore, perIlLettore, apriNelLettore, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, apriOAvvisa, preparaSessione, senzaConcessione,
+>>>>>>> origin/main
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

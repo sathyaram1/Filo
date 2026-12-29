@@ -128,7 +128,11 @@
   }
   function segnaSessione() {
     const s = session;
+<<<<<<< 2bdded46b1
+    if (!s || s.contata || maiUsata(s)) return;
+=======
     if (!s || s.contata || (inCasella() && !s.rawUserMessages.length)) return;
+>>>>>>> origin/main
     try { Popup?.conta?.({ misura: 'in-corso', cosa: 'aiuto', ...datiSessione(s) }); } catch (_) {}
   }
   try { window.addEventListener('pagehide', () => contaSessione()); } catch (_) {}
@@ -160,10 +164,15 @@
     const a = location.protocol === 'filo:' ? global.SN_AIUTO_APP : null;
     return a && typeof a.documento === 'function' ? a : null;
   }
+<<<<<<< 2bdded46b1
+  // `casella`: la pagina tiene l'Aiuto in basso al centro, sempre lì, e non di lato (#3494).
+  const inCasella = () => !!appDellaPagina()?.casella;
+=======
   // Nei lettori di Filo (#3493) la chat è la casella in fondo al file: sempre lì, si allarga solo quando c'è qualcosa da
   // leggere, e finché nessuno ha chiesto niente non è una sessione.
   const inCasella = () => !!(appDellaPagina() || {}).casella;
   const mutaInCasella = () => inCasella() && !!session && !session.rawUserMessages.length && !history.some((h) => h && h.kind === 'real');
+>>>>>>> origin/main
 
   // `davvero`: anche con una risposta in arrivo (l'Aiuto spento in Preferenze).
   function close({ davvero = false } = {}) {
@@ -448,13 +457,20 @@
     docClickHandler = (e) => {
       if (!root || collapsed || nascosto) return;
       if (root.contains(e.target)) return;
-      if (aiPrefersOpen) return;
+      // In fondo alla pagina copre il foglio: toccarlo vuol dire volerlo vedere.
+      if (aiPrefersOpen && !inCasella()) return;
       collapse({ ai: false });
     };
     document.addEventListener('mousedown', docClickHandler, true);
 
+<<<<<<< 2bdded46b1
+    // Aperta dalla pagina, non dall'utente: resta ridotta e non ruba il cursore.
+    if (session.apertaDaSola) { collapse({ ai: false }); return; }
+    ta.focus();
+=======
     if (inCasella()) { root.dataset.spostata = '1'; collapsed = true; root.classList.add('sn-sidebar-casella', 'sn-sidebar-collapsed'); }
     if (!context || context.source !== 'casella') ta.focus();
+>>>>>>> origin/main
     cambiato();
   }
 
@@ -2845,8 +2861,15 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const conFormati = !!(appPagina && typeof appPagina.applica === 'function' && parsed.formatta && parsed.formatta.length);
       let toccati = 0;
       if (conFormati) {
+<<<<<<< 2bdded46b1
+        try { toccati = appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
+        if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
+        // Un'app con strumenti suoi dice lei cosa non le è riuscito, tutto o in parte.
+        else if (typeof appPagina.nonFatto === 'function' && appPagina.nonFatto()) parsed.display = [toccati ? parsed.display : '', appPagina.nonFatto()].filter(Boolean).join('\n\n');
+=======
         try { toccati = await appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
         if (typeof toccati === 'string') { parsed.display = toccati; toccati = 0; } else if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
+>>>>>>> origin/main
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'sostituisci')) parsed.display = 'Non ho cambiato il file: il pezzo da sostituire non c\'è più com\'era, o c\'è più di una volta. Chiedimelo di nuovo.';
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'riscrivi')) parsed.display = 'Non ho cambiato il testo: la parte selezionata non è più com\'era. Selezionala di nuovo e chiedimelo.';
         else if (!toccati) parsed.display = 'Non ho trovato testo a cui applicare la formattazione.';

@@ -198,9 +198,15 @@ async function percorsoDi(id) {
 
 const FRASI = {
   assente: (n) => `«${n}» non c'è più: forse è stato spostato o cancellato.`,
+<<<<<<< 2bdded46b1
+  cartella: (n) => `«${n}» è una cartella: l'Editor apre i file.`,
+  binario: (n) => require('./indirizzoFermato').fraseFormatoVecchio(n) || `«${n}» non è un file di testo: l'Editor apre testo e codice.`,
+  grande: (n, b) => `«${n}» pesa ${Math.round((b || 0) / 1048576)} MB: l'Editor apre file fino a ${Math.round(Formato.MAX_BYTE / 1048576)} MB.`,
+=======
   cartella: (n) => `«${n}» è una cartella: qui si aprono i file.`,
   binario: (n) => `«${n}» non è un file di testo: qui si aprono testo e codice.`,
   grande: (n, b) => `«${n}» pesa ${Math.round((b || 0) / 1048576)} MB: qui si aprono file fino a ${Math.round(Formato.MAX_BYTE / 1048576)} MB.`,
+>>>>>>> origin/main
   permessi: (n) => `Il sistema non lascia leggere «${n}» a Filo.`,
   occupato: (n) => `«${n}» è bloccato da un altro programma.`,
 };
@@ -223,6 +229,17 @@ async function altrove(r, percorso, win) {
 
 // Apre i percorsi nella vista codice, una scheda ciascuno (quella già aperta sullo stesso file torna davanti). Chi
 // chiama ha già deciso che li ha scelti l'utente. { aperti: [id], errori: [{ motivo, nome, frase }] }.
+<<<<<<< 2bdded46b1
+async function apriInSchede(percorsi, win, { avvisa = true, rimanda = avvisa } = {}) {
+  const aperti = [];
+  const errori = [];
+  for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
+    const r = await registra(p);
+    if (!r.ok) {
+      if (!rimanda || !await altrove(r, p, win)) errori.push({ motivo: r.motivo, nome: r.nome, frase: frase(r) });
+      continue;
+    }
+=======
 function apriInSchede(percorsi, win, opz = {}) {
   // L'elenco è quello della finestra che apre: da un'altra strada (la fila, i Download) un file di una finestra in
   // incognito finirebbe scritto su disco, e la sua scheda non lo troverebbe.
@@ -235,6 +252,7 @@ async function apriQui(percorsi, win, { avvisa = true, comeTesto = false }) {
   for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
     const r = await registra(p, { comeTesto });
     if (!r.ok) { errori.push({ motivo: r.motivo, nome: r.nome, frase: frase(r) }); continue; }
+>>>>>>> origin/main
     aperti.push(r.id);
     const tabs = win && !win.isDestroyed() && win._filoTabs;
     if (!tabs) continue;
@@ -273,4 +291,8 @@ function fileDaArgv(argv, { sviluppo = !!process.defaultApp } = {}) {
   return out;
 }
 
+<<<<<<< 2bdded46b1
+module.exports = { CHIAVE, URL_VISTA, MAX_ELENCO, urlDi, registra, leggi, scrivi, stato, elenco, togli, rimetti, percorsoDi, frase, altrove, apriInSchede, scegli, fileDaArgv };
+=======
 module.exports = { CHIAVE, URL_VISTA, MAX_ELENCO, urlDi, registra, leggi, scrivi, originale, versione, dimentica, salvaCopia, stato, elenco, togli, rimetti, percorsoDi, frase, apriInSchede, scegli, fileDaArgv };
+>>>>>>> origin/main

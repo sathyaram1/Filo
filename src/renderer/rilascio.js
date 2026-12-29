@@ -46,7 +46,11 @@
   function ascolta(doc, { percorsoDi, manda, apri = null }) {
     for (const tipo of ['dragenter', 'dragover']) {
       doc.addEventListener(tipo, (e) => {
+<<<<<<< 2bdded46b1
+        if (!e.isTrusted || e.defaultPrevented || !(conFile(e.dataTransfer) || conImmagini(e.dataTransfer) || forseDaPagina(e))) return;
+=======
         if (!e.isTrusted || e.defaultPrevented || !(conImmagini(e.dataTransfer) || forseDaPagina(e) || (apri && soloFile(e.dataTransfer)))) return;
+>>>>>>> origin/main
         e.preventDefault();
         try { e.dataTransfer.dropEffect = 'copy'; } catch (_) {}
       });

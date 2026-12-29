@@ -21,6 +21,7 @@
   // I preferiti Bluetooth, le scelte all'accensione e i nomi dati a dispositivi e reti (#2096, #2398, #2395, #2400):
   // preferences-dispositivi.js.
   const Dispositivi = window.SN_PREF_DISPOSITIVI;
+  const Documenti = window.SN_PREF_DOCUMENTI;
   const Funzioni = window.SN_PREF_FUNZIONI;
   // Le prove aperte e i loro comandi, copie di quelli di Avanzate (#3073): preferences-in-prova.js.
   const InProva = window.SN_PREF_IN_PROVA;
@@ -38,7 +39,11 @@
   const Voce = window.SN_PREF_VOCE;
 
   // Le parti coi campi che persist() manda: ognuna sa leggere, confrontare e scrivere i suoi.
+<<<<<<< 2bdded46b1
+  const CAMPI = [Aspetto, Schede, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Documenti, Siti, Suoni, Voce, Contesto, Funzioni, Correttore];
+=======
   const CAMPI = [Aspetto, Schede, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore];
+>>>>>>> origin/main
 
   function $(id) { return document.getElementById(id); }
   // I numeri che la pagina scrive: 1.234 e 1,5 (regola in tests/unit/numeriItaliani.test.mjs).
