@@ -47,8 +47,8 @@ private val Argomenti = listOf(
 @Composable
 fun RigaDelMattino() = Foglio {
     Column {
-        MessaggioDelFilo(rigaDelMattino(GIORNO, Prima, argomenti()), alSeguito = {})
-        MessaggioDelFilo(rigaDelMattino(GIORNO, Notte.map { it.copy(annullata = true) }, argomenti()), alSeguito = {})
+        MessaggioDelFilo(rigaDelMattino(GIORNO, Prima, Argomenti), alSeguito = {})
+        MessaggioDelFilo(rigaDelMattino(GIORNO, Notte.map { it.copy(annullata = true) }, Argomenti), alSeguito = {})
     }
 }
 
@@ -85,8 +85,8 @@ fun PercheDiUnaNotte() = AmbienteFilo(remember { red.filo.app.comune.Bozza() }) 
 @Composable
 fun VociDellaPagina() = Foglio {
     Column {
-        RigaDiTesto("Impara di notte", sotto = "Manda ad Anthropic ${argomenti().joinToString(", e ") { it.esce }}", intera = true, valore = "Acceso · 0,72 $ questo mese") {}
-        argomenti().forEach { RigaDiTesto(it.titolo, valore = "Acceso") {} }
+        RigaDiTesto("Impara di notte", sotto = "Manda ad Anthropic ${Argomenti.joinToString(", e ") { it.esce }}", intera = true, valore = "Acceso · 0,72 $ questo mese") {}
+        Argomenti.forEach { RigaDiTesto(it.titolo, valore = "Acceso") {} }
         RigaDiTesto("Cose imparate", valore = "43") {}
     }
 }
