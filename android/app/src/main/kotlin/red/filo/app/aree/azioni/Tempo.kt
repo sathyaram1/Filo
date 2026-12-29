@@ -33,12 +33,6 @@ internal fun LocalDate.detto(oggi: LocalDate): String = when (ChronoUnit.DAYS.be
     else -> format(DateTimeFormatter.ofPattern(if (year == oggi.year) "EEEE d MMMM" else "EEEE d MMMM yyyy", Locale.ITALIAN))
 }
 
-internal fun durataDetta(secondi: Int): String {
-    val pezzi = listOf(secondi / 3600 to ("ora" to "ore"), secondi / 60 % 60 to ("minuto" to "minuti"), secondi % 60 to ("secondo" to "secondi"))
-        .filter { it.first > 0 }.map { (n, nomi) -> "$n ${if (n == 1) nomi.first else nomi.second}" }
-    return if (pezzi.size < 2) pezzi.joinToString() else pezzi.dropLast(1).joinToString(", ") + " e " + pezzi.last()
-}
-
 /** «7», «07:30», «7.30». */
 internal fun leggiOra(testo: String?): LocalTime? {
     val (ore, minuti) = Regex("""(\d{1,2})(?:[:.](\d{2}))?""").matchEntire(testo?.trim().orEmpty())?.destructured ?: return null
