@@ -179,9 +179,6 @@ internal class Materiale(private val servizi: Servizi, private val adesso: () ->
 
 internal fun VoceDiRicerca.imparata(parola: String): Parola? = parole.find { it.origine == Origine.MODELLO && normalizza(it.testo) == normalizza(parola) }
 
-/** Come sta nella tabella dell'uso: vedi `AppInstallata.chiaveUso`. */
-private val VoceDiRicerca.chiaveUso get() = (apri as? Apertura.App)?.let { it.pacchetto + it.profilo?.let { p -> "@$p" }.orEmpty() }
-
 private fun VoceDiRicerca.presentata() = listOfNotNull(nome.pulito(), sottotitolo?.pulito()?.ifEmpty { null }, (apri as? Apertura.App)?.pacchetto?.let { "($it)" }).joinToString(" ")
 
 /** Tagliato si vede che è tagliato. */
