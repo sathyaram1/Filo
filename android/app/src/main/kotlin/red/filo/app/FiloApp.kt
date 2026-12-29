@@ -24,10 +24,6 @@ import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.FiloNellArchivio
 import red.filo.app.comune.archivio.RicercaNellArchivio
 import red.filo.app.comune.bozzaRicordata
-import red.filo.app.comune.contratti.ErroreModello
-import red.filo.app.comune.contratti.Modello
-import red.filo.app.comune.contratti.Pezzo
-import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.SenzaArgomenti
 
 open class FiloApp : Application(), ConServizi {
