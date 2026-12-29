@@ -275,10 +275,7 @@ class Motore(
 
     // --- Le correzioni ---
 
-    override suspend fun giudicata(riga: RigaNotifica) {
-        if (!acceso) return
-        fonti.corretta(riga)
-    }
+    override suspend fun giudicata(riga: RigaNotifica): Evento? = if (acceso) fonti.corretta(riga) else null
 
     override fun voci(riga: RigaNotifica, detto: (Evento) -> Unit): List<VoceDiMenu> = if (acceso) correzioni(riga, detto) else emptyList()
 
