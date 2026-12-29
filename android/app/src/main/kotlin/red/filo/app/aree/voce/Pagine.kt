@@ -26,6 +26,8 @@ import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.dollari
+import red.filo.app.comune.durataDetta
 
 internal const val MICROFONO = "microfono"
 internal const val SILENZIO_DEL_MICROFONO = "microfono_silenzio"
