@@ -19,8 +19,7 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
 
     private val soloNumeri = ':' in url.host || url.host.substringAfterLast('.').let { it.all(Char::isDigit) || it.startsWith("0x") }
 
-    /** Un apparecchio di casa: il modem, la stampante. Lì i numeri e l'assenza di protezione sono normali. */
-    private val inCasa = url.host == "localhost" || url.host.endsWith(".local") || IN_CASA.containsMatchIn(url.host)
+    private val inCasa = diCasa(url.host)
 
     /** Come si legge, lettere straniere comprese. */
     val host: String = (if ("xn--" in url.host) nelleSueLettere(url.host) else url.host).removePrefix("www.")
