@@ -113,7 +113,7 @@ private fun Riga(
         menu = Menu(
             frase,
             voci = listOfNotNull(
-                VoceDiMenu(if (annullata) RIMETTI else Disfa.ANNULLA, ::cambia),
+                VoceDiMenu(if (annullata) RIMETTI else Disfa.ANNULLA, cambia),
                 primaTrovava?.let { VoceDiMenu("Togli la parola") { servizi.ambito.launch { servizi.dimentica(it) } } },
                 VoceDiMenu("Perché") { ambiente.apri(Menu(frase, righe.perche()), dove) },
                 argomento?.let { VoceDiMenu(NON_FARLO_PIU, smetti) },
