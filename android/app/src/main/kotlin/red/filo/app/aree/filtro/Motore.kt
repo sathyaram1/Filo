@@ -76,7 +76,9 @@ class Motore(
     private class Trattenuto(val impronta: String, val da: Long) { var deciso = false }
     private val trattenuti = mutableMapOf<Arrivo, Trattenuto>()
 
-    private class InCoda(val arrivo: Arrivo, val righe: List<RigaNotifica>, val stato: Stato.Giudica, val trattenuto: Trattenuto?)
+    /** [insieme]: ha suonato perché è arrivata nella stessa notifica di una che suona. */
+    private class InCoda(val arrivo: Arrivo, val righe: List<Pair<RigaNotifica, Stato.Giudica>>, val trattenuto: Trattenuto?, val insieme: Boolean)
+    private class Giudicata(val riga: RigaNotifica, val stato: Stato.Giudica, val verdetto: Verdetto?)
     private val urgenti = Channel<InCoda>(Channel.UNLIMITED)
     private val lente = Channel<InCoda>(Channel.UNLIMITED)
 
