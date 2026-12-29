@@ -78,8 +78,12 @@ class Motore(
     private val trattenuti = mutableMapOf<Arrivo, Trattenuto>()
 
     /** [insieme]: ha suonato perché è arrivata nella stessa notifica di una che suona. */
-    private class InCoda(val arrivo: Arrivo, val righe: List<Pair<RigaNotifica, Stato.Giudica>>, val trattenuto: Trattenuto?, val insieme: Boolean)
-    private class Giudicata(val riga: RigaNotifica, val stato: Stato.Giudica, val verdetto: Verdetto?)
+    private class InCoda(val arrivo: Arrivo, val righe: List<RigaNotifica>, val trattenuto: Trattenuto?, val insieme: Boolean)
+
+    /** [stato]: com'era quando è toccato a lei; nullo se intanto non c'è più, o il filtro si è spento. */
+    private class Giudicata(val riga: RigaNotifica, val stato: Stato?, val verdetto: Verdetto?) {
+        val trattiene get() = stato?.trattiene == true
+    }
     private val urgenti = Channel<InCoda>(Channel.UNLIMITED)
     private val lente = Channel<InCoda>(Channel.UNLIMITED)
 
