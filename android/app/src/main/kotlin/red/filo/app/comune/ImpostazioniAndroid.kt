@@ -14,7 +14,7 @@ import red.filo.app.comune.contratti.Impostazioni
 
 /** Le impostazioni vere, in un file dell'app che non esce dal telefono (res/xml/regole_dati.xml). */
 class ImpostazioniAndroid(contesto: Context) : Impostazioni {
-    private val file = contesto.getSharedPreferences("impostazioni", Context.MODE_PRIVATE)
+    private val file = fileDi(contesto)
 
     override fun <T : Any> leggi(impostazione: Impostazione<T>): T =
         impostazione.daTesto(runCatching { file.getString(impostazione.chiave, null) }.getOrNull())
