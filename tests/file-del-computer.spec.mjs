@@ -934,7 +934,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
   const carta = (await avvisi()).locator('.shell-notif.show', { hasText: /spese\.pptx/ });
   await expect(carta).toBeVisible({ timeout: 8000 });
   mkdirSync(SHOTS, { recursive: true });
-  await (await avvisi()).screenshot({ path: join(SHOTS, 'file-del-computer-foglio.png') });
+  await (await avvisi()).screenshot({ path: join(SHOTS, 'file-del-computer-presentazione.png') });
   await carta.locator('.shell-notif-action', { hasText: 'Apri col suo programma' }).click();
   await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'la presentazione va al suo programma' })
     .toEqual([join(dir, 'spese.pptx')]);
