@@ -119,9 +119,9 @@ class PercorsoTest {
         gira(500); guarda("quasi al tetto")
         runBlocking { servizi.archivio.spesa().aggiungi(RigaSpesa(quando = System.currentTimeMillis(), modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 4_000_000)) }
         scrivi("quattro"); invia(); gira(1_500); guarda("tetto nel filo"); indietro(); guarda("tetto nella riga"); premi("Alza"); guarda("perché la vedo"); indietro(); tocca("Alza"); guarda("scelta del tetto"); tocca("50"); guarda("alzato"); indietro(); indietro()
-        app.server.buone.clear()
-        scrivi("cinque"); invia(); gira(1_500); guarda("chiave rifiutata"); indietro(); guarda("chiave rifiutata nella riga")
-        servizi.impostazioni.scrivi(TETTO, 20)
+        app.server.buone.clear(); app.server.poi(ServerFinto.rifiuto(401, "authentication_error"))
+        scrivi("cinque"); tocca("Chiedi a Filo"); gira(1_500); guarda("chiave rifiutata"); indietro(); guarda("chiave rifiutata nella riga")
+        servizi.impostazioni.scrivi(TETTO, 200)
         app.daiNotifiche(false); esci(); rientra(); guarda("permesso tolto")
         app.server.buone += ServerFinto.BUONA; app.copia(ServerFinto.BUONA); tocca("Incolla"); gira(1_000); guarda("e sotto c'è")
         app.daiNotifiche(true); esci(); rientra(); gira(500)
