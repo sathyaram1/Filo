@@ -172,7 +172,7 @@ internal class Scarichi(private val pagine: Pagine) {
                 else -> {
                     val quanto = if (stato.tutti > 0) "${pesoInFrase(stato.letti)} di ${pesoInFrase(stato.tutti)}" else pesoInFrase(stato.letti)
                     Avviso(
-                        chi(id), Avviso.Ordine.SCARICO, "${cosa.nome} · " + if (stato.fermo) "riprende appena torna la rete" else quanto,
+                        chi(id), Avviso.Ordine.SCARICO, "${cosa.nome} · " + (if (stato.fermo) "riprende appena torna la rete" else quanto) + resta,
                         quanto = if (stato.tutti > 0) (stato.letti.toFloat() / stato.tutti).coerceIn(0f, 1f) else null, alVia = via, menu = Menu(cosa.nome, voci = listOf(annulla, link)),
                     )
                 }
