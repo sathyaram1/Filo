@@ -355,7 +355,7 @@ if (!IS_SUBFRAME) try {
 // #1986 — la pagina costruita prima del clic: Filo ci si monta quando l'utente la apre (preload/pagina-al-buio.js).
 let alBuio = { dopo: (fn) => fn() };
 try {
-  alBuio = require('./pagina-al-buio.js').crea({ ipcRenderer, webFrame, finestra: window, argomenti: process.argv, sottoriquadro: IS_SUBFRAME });
+  alBuio = require('./pagina-al-buio.js').crea({ ipcRenderer, finestra: window, argomenti: process.argv, sottoriquadro: IS_SUBFRAME });
 } catch (e) { console.error('[Filo CS] pagina al buio', e); }
 
 // Nel mondo della pagina, e nei riquadri vuoti che lei si crea (#1057, regole in preload/riquadri-vuoti.js): GPC, lo schermo
