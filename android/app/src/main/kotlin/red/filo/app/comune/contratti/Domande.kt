@@ -23,6 +23,15 @@ interface Domande {
 
     /** Le righe di `frasi_in_attesa` a cui si sta rispondendo adesso: sono segnate ferme per la rete, ma non aspettano. */
     val inCorso: Flow<Set<Long>> get() = flowOf(emptySet())
+
+    /** Risponde una chiave dell'utente, anche se adesso non va: finché c'è, il posto non si chiede ([Accesso]). */
+    val chiaveTua: Flow<Boolean> get() = flowOf(false)
+
+    /** Gli eventi delle domande rimaste senza risposta perché non c'era un posto, o la settimana era finita. Dalla più vecchia. */
+    val senzaRisposta: Flow<List<Long>> get() = flowOf(emptyList())
+
+    /** «Usa Filo senza chiave»: quella dell'utente resta da parte, e risponde il posto. */
+    fun senzaChiave() {}
 }
 
 /** Lo stato di un messaggio, e cosa ci si può fare. */
