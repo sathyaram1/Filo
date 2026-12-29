@@ -139,6 +139,16 @@ class VerificaCasaTest {
         inviaECercaAscolta()
     }
 
+    /** Giro 2: girare il telefono fa chiudere e riaprire la finestra, e non è uscire da Filo. */
+    @Test
+    fun `r4 girare il telefono mentre si parla non ferma l'ascolto`() {
+        parla()
+        aspetta("che ascolti") { (barra.stato.value as? Ascolto.InAscolto)?.registra == true }
+        schermo.activityRule.scenario.recreate()
+        Thread.sleep(500)
+        assertTrue("l'ascolto si è fermato: ${barra.stato.value}, barra «${servizi.bozza.contenuto.value.testo}»", orecchioDellaCasa.aperto)
+    }
+
     private fun tieneAcceso(v: View): Boolean = v.keepScreenOn || v is ViewGroup && (0 until v.childCount).any { tieneAcceso(v.getChildAt(it)) }
 
     @Test
