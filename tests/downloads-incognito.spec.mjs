@@ -22,7 +22,8 @@ async function apriServer(biscotti = []) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': 'finestra=sua; Path=/' });
       res.end(`<!doctype html><html><body style="padding:40px">
         <a id="exe" href="/setup.exe">Scarica il programma</a>
-        <a id="pdf" href="/report.pdf">Scarica il report</a></body></html>`);
+        <a id="pdf" href="/report.pdf">Scarica il report</a>
+        <a id="txt" href="/referto.txt">Scarica il referto</a></body></html>`);
       return;
     }
     biscotti.push(String(req.headers.cookie || ''));
