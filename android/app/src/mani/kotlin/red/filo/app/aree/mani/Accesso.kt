@@ -29,7 +29,7 @@ internal object Accesso {
     private const val RIGHE = "1"
 
     /** Non esce col file dei dati: un sì così si dà su questo telefono. */
-    val CONSENSO = Impostazione.testo("mani.consenso", segreta = true)
+    val CONSENSO = Impostazione.testo("mani.consenso", if (Partenze.USO_DELLE_ALTRE_APP) RIGHE else "", segreta = true)
 
     enum class Come { SPENTO, ACCESO, VIETATO }
 
