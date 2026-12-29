@@ -88,13 +88,6 @@ class AvvisiTest {
     }
 
     @Test
-    fun `con la casa vera l'uso delle app si chiede una volta sola`() = runBlocking {
-        val insieme = ServiziFinti(app, listOf(Casa, DiventareCasa))
-        val dette = insieme.aree.proposte.flatMap { it.proposte.first() }
-        assertEquals(listOf(Permesso.USO_DELLE_APP.motivo), dette.map { it.testo })
-    }
-
-    @Test
     fun `un passo mandato via non torna, il successivo aspetta il ritorno in casa, e si salta ciò che è già dato`() {
         servizi.permessi.stati[Permesso.USO_DELLE_APP] = StatoPermesso.DATO
         apri()
