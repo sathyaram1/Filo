@@ -105,8 +105,6 @@ async function consegna(win, voci) {
   }
   const tabs = win && win._filoTabs;
   const tab = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
-  const fogli = await soloFogli(voci);
-  if (fogli && await require('./services/fogli').apriInSchede(fogli, win)) return true;
   return allaScheda(tab, voci, { incognito: !!(win && win._filoIncognito) });
 }
 
