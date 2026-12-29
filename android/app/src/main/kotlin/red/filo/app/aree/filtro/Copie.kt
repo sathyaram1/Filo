@@ -42,12 +42,17 @@ class Copie(private val contesto: Context) {
         ))
     }
 
+    private fun messaggi(chat: NotificationCompat.MessagingStyle?) = chat?.messages.orEmpty().map { Messaggio(it.timestamp, it.person?.name?.toString(), it.text?.toString() ?: "Foto") }
+
+    /** Quelli dentro una copia già nella tendina: chiuso e riaperto Filo, è l'unico posto dove sono ancora scritti. */
+    fun messaggi(impronta: String): List<Messaggio> = messaggi(sua(impronta)?.let { NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(it.notification) })
+
     /** → i messaggi che ci sono dentro adesso, coi [prima]: l'app, vista togliere la sua, spesso manda solo i nuovi. */
     fun metti(sbn: StatusBarNotification, impronta: String, app: String?, prima: List<Messaggio>): List<Messaggio> {
         val n = sbn.notification
         fun testo(nome: String) = n.extras.getCharSequence(nome)?.toString()?.takeIf { it.isNotBlank() }
         val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
-        val suoi = chat?.messages.orEmpty().map { Messaggio(it.timestamp, it.person?.name?.toString(), it.text?.toString() ?: "Foto") }
+        val suoi = messaggi(chat)
         // Dello stesso momento vale ciò che dice adesso: può averlo cancellato chi l'ha scritto.
         val messaggi = (prima.filter { p -> suoi.none { it.quando == p.quando } } + suoi).sortedBy { it.quando }.takeLast(NELLA_COPIA)
         val righe = testo(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n")?.ifBlank { null } ?: testo(Notification.EXTRA_TEXT)
