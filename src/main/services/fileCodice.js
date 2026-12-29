@@ -223,17 +223,6 @@ async function altrove(r, percorso, win) {
 
 // Apre i percorsi nella vista codice, una scheda ciascuno (quella già aperta sullo stesso file torna davanti). Chi
 // chiama ha già deciso che li ha scelti l'utente. { aperti: [id], errori: [{ motivo, nome, frase }] }.
-<<<<<<< 2bdded46b1
-async function apriInSchede(percorsi, win, { avvisa = true, rimanda = avvisa } = {}) {
-  const aperti = [];
-  const errori = [];
-  for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
-    const r = await registra(p);
-    if (!r.ok) {
-      if (!rimanda || !await altrove(r, p, win)) errori.push({ motivo: r.motivo, nome: r.nome, frase: frase(r) });
-      continue;
-    }
-=======
 function apriInSchede(percorsi, win, opz = {}) {
   // L'elenco è quello della finestra che apre: da un'altra strada (la fila, i Download) un file di una finestra in
   // incognito finirebbe scritto su disco, e la sua scheda non lo troverebbe.
