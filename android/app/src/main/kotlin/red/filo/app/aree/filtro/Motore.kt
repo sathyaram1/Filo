@@ -201,7 +201,10 @@ class Motore(
             rotto(e)
             null
         }
-        if (risposta != null) _fermo.value = risposta.errore?.frase ?: _fermo.value.takeIf { ora() - da > tempi.attesa }
+        // Un gruppo grande ci mette di più anche quando va tutto bene.
+        val adagio = ora() - da > tempi.attesa + PER_OGNUNA * voci.size
+        if (risposta != null) _fermo.value = risposta.errore?.frase ?: _fermo.value.takeIf { adagio }
+        else if (!urgente) _fermo.value = LENTO
         val verdetti = voci.withIndex().groupBy({ (_, voce) -> voce.first }) { (i, voce) -> voce.second to risposta?.verdetti?.get(i) }
         for ((g, suoi) in verdetti) if (g.trattenuto != null) chiudi(g, suoi) else dopo(g, suoi)
     }
