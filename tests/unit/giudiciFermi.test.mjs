@@ -61,7 +61,7 @@ const GIORNO = 24 * 60 * 60 * 1000;
 test('chiave al suo tetto di spesa: la causa vera, e cosa fare è alzarlo, non reimpostare la chiave', async () => {
   const f = finti({ letture: [{ risposto: true, raw: { ...EP1, causa: 'key_limit' } }] });
   await f.g.colpo('avvio');
-  assert.match(f.barre[0].testo, /ha raggiunto il suo tetto di spesa.*Alza il tetto della chiave su OpenRouter/);
+  assert.match(f.barre[0].testo, /ha raggiunto il suo tetto di spesa.*Alza il tetto della chiave su OpenRouter.*ripartono da sole entro un’ora/);
   assert.doesNotMatch(f.barre[0].testo, /Reimposta|rifiutata/);
   assert.equal(f.vive()[0].action.titolo, 'La chiave dei giudici ha raggiunto il suo tetto di spesa');
   assert.equal(f.vive()[0].action.apri, 'filo://manage/manage.html#rivaluta');
