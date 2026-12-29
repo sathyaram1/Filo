@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,15 +33,19 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
 import red.filo.app.aree.AREE
-import red.filo.app.comune.Area
+import red.filo.app.aree.casa.Casa
+import red.filo.app.aree.chiedi.Chiedi
+import red.filo.app.aree.ricerca.Ricerca
+import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.ferma
 import red.filo.app.comune.senzaAvvio
 
 class ConCondividere : FiloApp() {
-    override val elenco = listOf<Area>(Condividere)
+    override val elenco = listOf(Casa, Ricerca, Condividere, Chiedi.senzaAvvio())
 }
 
 /** Parte solo quella che accende la voce nel menu «Condividi». */
@@ -57,6 +62,9 @@ class AttivitaCondividiTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val servizi get() = (app as FiloApp).servizi
     private val nellaBarra get() = servizi.bozza.contenuto.value.allegati
+
+    @After
+    fun chiudi() = (app as FiloApp).ferma()
 
     private fun arriva(azione: String, riempi: Intent.() -> Unit) =
         ActivityScenario.launch<AttivitaCondividi>(Intent(app, AttivitaCondividi::class.java).setAction(azione).apply(riempi))
@@ -127,7 +135,7 @@ class AttivitaCondividiTest {
             runBlocking { Condividere.argomentiDi(servizi).finiteLeCopie() }
             schermo.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); sua.isFinishing }
         }
-        val lasciato = servizi.bozza.lasciate.value.single().contenuto.allegati.single()
+        val lasciato = FrasiAMeta(app).tutte.single().allegati.single()
         assertEquals("tutto intero", Condividere.argomentiDi(servizi).copia(lasciato.chi).readText())
     }
 

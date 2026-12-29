@@ -95,8 +95,9 @@ fun Barra(
 private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFuoco: (Boolean) -> Unit, fuoco: FocusRequester, invito: String, aRiposo: @Composable () -> Unit) {
     val contenuto by bozza.contenuto.collectAsState()
     var valore by remember { mutableStateOf(contenuto.testo.colCursoreInFondo()) }
-    // Si confronta con la bozza di adesso, non con quella disegnata: una lettera appena battuta verrebbe tolta.
-    LaunchedEffect(contenuto.testo) { bozza.contenuto.value.testo.let { if (it != valore.text) valore = it.colCursoreInFondo() } }
+    // Si confronta con la bozza di adesso, non con quella disegnata: una lettera appena battuta verrebbe tolta. Guarda anche il
+    // campo: scritta e messa da parte prima di un disegno, la bozza torna vuota senza che qui si veda cambiare.
+    LaunchedEffect(contenuto.testo, valore.text) { bozza.contenuto.value.testo.let { if (it != valore.text) valore = it.colCursoreInFondo() } }
     var scrive by remember { mutableStateOf(false) }
     val ambiente = LocalAmbiente.current
     var dove by remember { mutableStateOf(Rect.Zero) }

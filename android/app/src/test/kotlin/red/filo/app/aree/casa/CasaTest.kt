@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -29,8 +28,10 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -40,8 +41,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
+import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.Area
 import red.filo.app.comune.Bozza
+import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
@@ -54,9 +57,12 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.mettiDaParte
 import red.filo.app.finti.AppFinte
+import red.filo.app.finti.FonteDiProposteFinta
 import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.appFinta
+import red.filo.app.finti.propostaFinta
 
 class SenzaAree : FiloApp() {
     override val elenco = emptyList<Area>()
@@ -78,12 +84,14 @@ class CasaTest {
         override val nome = "finta"
         override fun schermate(servizi: Servizi) = listOf(Schermata(Navigazione.FILO) { BasicText("Il filo di prova", Modifier.fillMaxSize()) })
         override fun domande(servizi: Servizi) = object : Domande { override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto } }
+        override fun proposte(servizi: Servizi) = listOf(daDire)
     }
+    private val daDire = FonteDiProposteFinta()
     private lateinit var servizi: ServiziFinti
 
     @Before
     fun apri() {
-        servizi = ServiziFinti(schermo.activity, listOf(Casa, altre), app = telefono)
+        servizi = ServiziFinti(schermo.activity.application, listOf(Casa, Ricerca, altre), app = telefono)
         servizi.aree.avvia()
         val casa = Casa.schermate(servizi).single()
         schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(servizi.bozza, sfondo = null) { casa.contenuto(null) } } }
@@ -91,6 +99,9 @@ class CasaTest {
         // L'elenco si prepara quando la casa è ferma.
         schermo.mainClock.advanceTimeBy(1_000)
     }
+
+    @After
+    fun chiudi() = servizi.ambito.cancel()
 
     private fun aspetta(testo: String) = schermo.waitUntil(testo, 5_000) { schermo.onNodeWithText(testo).isDisplayed() }
     private fun nonSiVede(testo: String) = schermo.waitUntil("$testo non si vede più", 5_000) { !schermo.onNodeWithText(testo).isDisplayed() }
@@ -177,9 +188,9 @@ class CasaTest {
         schermo.onNodeWithContentDescription("Invia").performClick()
         aspetta("Il filo di prova")
         assertEquals(listOf(rotto), servizi.bozza.contenuto.value.allegati)
-        servizi.bozza.mettiDaParte()
+        servizi.mettiDaParte()
         assertTrue("la barra è vuota", servizi.bozza.contenuto.value.vuoto)
-        assertEquals(listOf(rotto), servizi.bozza.lasciate.value.first().contenuto.allegati)
+        assertEquals(listOf(rotto), FrasiAMeta(servizi.contesto).tutte.first().allegati)
     }
 
     @Test
@@ -278,14 +289,15 @@ class CasaTest {
         barra.performClick()
         barra.performTextInput("ricordami di chiamare la")
         // Un'altra app, poi di nuovo la casa.
-        schermo.runOnUiThread { servizi.bozza.mettiDaParte(); servizi.navigazione.allaBase() }
+        schermo.runOnUiThread { servizi.mettiDaParte(); servizi.navigazione.allaBase() }
         schermo.waitForIdle()
         barra.assertIsNotFocused()
         assertTrue(servizi.bozza.contenuto.value.vuoto)
         schermo.onNodeWithText("Telefono").assertIsDisplayed()
 
         barra.performClick()
-        schermo.onNodeWithText("Lasciata a metà").performClick()
+        aspetta("ricordami di chiamare la")
+        schermo.onNodeWithText("ricordami di chiamare la").performClick()
         assertEquals("ricordami di chiamare la", servizi.bozza.contenuto.value.testo)
         barra.assertIsFocused()
         indietro()
@@ -325,21 +337,18 @@ class CasaTest {
     }
 
     @Test
-    fun `la riga compare senza spostare le app, dice a cosa serve prima di chiedere, e spinta via sparisce`() {
-        val passo = Casa.stato(servizi).let { "Fai vedere a Filo quali app usi" }
-        aspetta(passo)
+    fun `la riga compare senza spostare le app, il tocco fa ciò che dice, e spinta via sparisce`() {
         val app = dove("Telefono")
-        schermo.onNodeWithText(passo).performClick()
-        aspetta("Così in casa trovi le app giuste per ogni ora. Senza, tutto funziona come adesso. Tocca per continuare")
-        assertEquals("il tocco spiega, non chiede ancora", 0, servizi.permessi.chiesti.size)
+        val testo = "Filo ha finito i crediti · Ricarica"
+        var toccata = 0
+        daDire.proposte.value = listOf(propostaFinta(testo) { toccata++ })
+        aspetta(testo)
         assertEquals(app, dove("Telefono"))
-        val spiegazione = schermo.onNode(hasText("Così in casa", substring = true))
-        spiegazione.performTouchInput { swipeRight() }
-        // Mandarla via è già il no alla proposta: non torna a chiederlo.
+        schermo.onNodeWithText(testo).performClick()
+        schermo.waitUntil(5_000) { toccata == 1 }
+        schermo.onNodeWithText(testo).performTouchInput { swipeRight() }
         schermo.waitUntil(5_000) { runBlocking { servizi.archivio.scelte().di(RigaScelta.Dove.RIGA).first() }.size == 1 }
-        schermo.waitUntil(5_000) { !spiegazione.isDisplayed() }
-        repeat(5) { Thread.sleep(100); schermo.mainClock.advanceTimeBy(500) }
-        nonSiVede(passo)
+        nonSiVede(testo)
         assertEquals(app, dove("Telefono"))
     }
 

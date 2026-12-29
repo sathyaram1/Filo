@@ -48,7 +48,6 @@ import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.SCRIVI_A_FILO
 import red.filo.app.comune.contratti.Allegato
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
@@ -67,7 +66,12 @@ class RicercaTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val telefono = TelefonoDiProva(app)
-    private var servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca))
+    private val domande = DomandeFinte()
+    private val chiRisponde = object : Area {
+        override val nome = "chi_risponde"
+        override fun domande(servizi: Servizi) = domande
+    }
+    private var servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca, chiRisponde))
     private val permessi get() = servizi.permessi
     private val filo get() = servizi.filo as FiloFinto
 
@@ -213,7 +217,7 @@ class RicercaTest {
         scrivi("agno?")
         riga("Chiedi a Filo").assertIsSelected()
         barra.performImeAction()
-        aspetta("la domanda nel filo") { filo.cose.firstOrNull() == CosaNelFilo.Domanda("quanto costa rifare il bagno?") }
+        aspetta("la domanda") { domande.mandate.map { it.testo } == listOf("quanto costa rifare il bagno?") }
         aspettaScelta(Gesto.CHIESTA)
         assertEquals(listOf(Gesto.ABBANDONATA to "quanto costa rifare il b", Gesto.CHIESTA to "quanto costa rifare il bagno?"), scelte().map { it.scelta to it.frase })
         barra.performClick()
@@ -250,12 +254,6 @@ class RicercaTest {
 
     @Test
     fun `una domanda col modello scelto dal menu segue la stessa strada, e una chiave lasciata nella barra non resta scritta`() {
-        val domande = DomandeFinte()
-        val chiede = object : Area {
-            override val nome = "chiede"
-            override fun domande(servizi: Servizi) = domande
-        }
-        servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca, chiede))
         accendi()
         val chiave = "sk-ant-api03-" + "x1Y2".repeat(6)
         scrivi("la mia chiave è $chiave")

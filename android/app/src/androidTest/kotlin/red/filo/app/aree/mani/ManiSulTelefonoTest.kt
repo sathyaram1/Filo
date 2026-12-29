@@ -136,6 +136,7 @@ class ManiSulTelefonoTest {
         assertEquals("Niente", successo())
 
         // Un programma che prova a premerla da sé non ci riesce: non c'è niente da premere.
+        finche("la conferma è disegnata") { nodo("Manda a Giulia Bruni") != null }
         val conferma = nodo("Manda a Giulia Bruni")!!
         assertFalse(conferma.isClickable)
         conferma.performAction(AccessibilityNodeInfo.ACTION_CLICK)

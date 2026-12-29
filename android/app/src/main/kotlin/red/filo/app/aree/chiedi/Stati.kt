@@ -98,12 +98,12 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
         ) { servizi.navigazione.apri(TETTO_DI_SPESA) }
     }
 
+    /** Finché nessuna domanda la aspetta, la chiede il passo del primo avvio (`vociDiPagina`). */
     private fun chiave(aperte: List<Aperta>, chiavi: Chiavi): Proposta? {
         if ((chiavi.stato.coda != null && !chiavi.stato.rifiutata) || chiavi.stato.daProvare || chiavi.trovata != null) return null
-        val ferma = aperte.lastOrNull { it.dati.fermo == Fermo.CHIAVE }
+        val ferma = aperte.lastOrNull { it.dati.fermo == Fermo.CHIAVE } ?: return null
         return Proposta(
-            chiave = ferma?.let { "chiave-${it.riga.id}" } ?: "chiave", tipo = "chiave", testo = if (ferma != null) "${ErroreModello.CHIAVE.frase} · Incolla" else "Incolla la chiave di Filo",
-            ordine = if (ferma != null) Ordine.FILO_NON_RISPONDE else Ordine.PRIMO_AVVIO, passo = Proposta.Passo.CHIAVE.takeIf { ferma == null }, perche = SPIEGA_LA_CHIAVE,
+            chiave = "chiave-${ferma.riga.id}", tipo = "chiave", testo = "${ErroreModello.CHIAVE.frase} · Incolla", ordine = Ordine.FILO_NON_RISPONDE, perche = SPIEGA_LA_CHIAVE,
         ) { qui.incollaChiave() }
     }
 

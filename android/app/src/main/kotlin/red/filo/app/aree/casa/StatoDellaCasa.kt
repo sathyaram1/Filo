@@ -7,11 +7,8 @@ import android.content.IntentFilter
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.Icone
 import red.filo.app.comune.contratti.Allegato
@@ -21,14 +18,9 @@ import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.EsitoApertura
-import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Menu
-import red.filo.app.comune.contratti.PassoDiAvvio
-import red.filo.app.comune.contratti.Permesso
-import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.Scorciatoia
-import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
 
 /** Ciò che la casa tiene anche quando non si vede, e cosa succede quando si tocca qualcosa. */
@@ -65,10 +57,8 @@ class StatoDellaCasa(
     fun comparsa() {
         quattro.casaComparsa()
         riga.riguarda()
-        usoDaChiedere.value = daChiedere()
-        // Il permesso si dà anche dal primo avvio e dalla pagina di Filo: la scelta dopo deve già tenerne conto.
         val vede = uso.siVede
-        if (vede && vedevaLUso == false) servizi.ambito.launch { quattro.prepara() }
+        if (vede && vedevaLUso == false) servizi.ambito.launch { quattro.orVedeLUso() }
         vedevaLUso = vede
     }
 
@@ -123,42 +113,5 @@ class StatoDellaCasa(
         return Menu(app.nome, if (app.lavoro) "lavoro" else null, voci, CosaTrascinabile(app.nome, Allegato.Testo(app.nome), origine = app))
     }
 
-    /** Ciò che è scritto nella barra va a chi risponde. Senza nessuno, la frase non si perde. */
-    fun manda() {
-        val domande = servizi.aree.domande
-        if (domande == null) {
-            servizi.bozza.mettiDaParte()
-            return riga.avvisa("Filo non sa ancora rispondere: la frase la ritrovi toccando la barra")
-        }
-        val domanda = servizi.bozza.prendi().takeUnless { it.vuoto } ?: return
-        servizi.ambito.launch { domande.manda(domanda) }
-        if (haSchermata(Navigazione.FILO)) servizi.navigazione.apri(Navigazione.FILO)
-    }
-
     fun haSchermata(nome: String) = servizi.aree.schermate.any { it.nome == nome }
-
-    private val loChiedeUnAltra by lazy { servizi.aree.vociDiPagina.any { it.passo?.quale == PassoDiAvvio.Quale.USO_DELLE_APP } }
-    private fun daChiedere() = !loChiedeUnAltra && servizi.permessi.stato(Permesso.USO_DELLE_APP) == StatoPermesso.MAI_CHIESTO
-    private val usoDaChiedere = MutableStateFlow(true)
-
-    /** Il passo del primo avvio che riguarda la casa, se nessuna voce della pagina di Filo lo porta già: due volte la stessa richiesta è insistenza. */
-    val passoUso = object : FonteDiProposte {
-        override val proposte = usoDaChiedere.map { serve -> if (serve && daChiedere()) listOf(PASSO) else emptyList() }
-    }
-
-    private val PASSO: Proposta by lazy {
-        Proposta(
-            chiave = "uso_delle_app", tipo = "uso_delle_app", testo = Permesso.USO_DELLE_APP.motivo, ordine = Proposta.Ordine.PRIMO_AVVIO, passo = Proposta.Passo.USO_DELLE_APP,
-            perche = "Filo sceglie le quattro app guardando quali usi. Per ora conosce solo quelle che apri da qui",
-        ) {
-            riga.avvisa("Così in casa trovi le app giuste per ogni ora. Senza, tutto funziona come adesso. Tocca per continuare", quanto = 60_000, di = PASSO) {
-                riga.zittisci()
-                if (servizi.permessi.chiedi(Permesso.USO_DELLE_APP) == StatoPermesso.DATO) {
-                    riga.avvisa("Fatto: da qui in poi le quattro app seguono ciò che usi")
-                    quattro.prepara()
-                }
-                usoDaChiedere.value = daChiedere()
-            }
-        }
-    }
 }

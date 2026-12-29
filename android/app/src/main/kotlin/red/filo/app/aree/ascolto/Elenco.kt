@@ -37,6 +37,7 @@ import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.inTesta
 
@@ -229,7 +230,7 @@ private fun RigaDelBuco(servizi: Servizi, buco: RigaBuco) {
     MessaggioDelFilo(CosaNelFilo.Nota(buco.frase()), menu = Menu(buco.frase(), buco.perche())) {
         when {
             buco.causa == Causa.CHIUSO -> Ascolto.apriPaginaDiFilo(servizi.contesto)
-            buco.causa == Causa.PERMESSO && buco.a == null -> ambito.launch { Ascolto.accendi(servizi) }
+            buco.causa == Causa.PERMESSO && buco.a == null -> ambito.launch { servizi.permessi.chiedi(Permesso.NOTIFICHE) }
         }
     }
 }

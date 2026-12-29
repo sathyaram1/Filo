@@ -15,18 +15,17 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import red.filo.app.aree.casa.Casa
 import red.filo.app.comune.Area
 import red.filo.app.comune.SenzaAree
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.VoceDiPagina
+import red.filo.app.comune.archivio.RigaBuco
+import red.filo.app.comune.archivio.RigaBuco.Causa
 import red.filo.app.comune.archivio.RigaScelta
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Proposta
@@ -88,13 +87,6 @@ class AvvisiTest {
     }
 
     @Test
-    fun `con la casa vera l'uso delle app si chiede una volta sola`() = runBlocking {
-        val insieme = ServiziFinti(app, listOf(Casa, DiventareCasa))
-        val dette = insieme.aree.proposte.flatMap { it.proposte.first() }
-        assertEquals(listOf(Permesso.USO_DELLE_APP.motivo), dette.map { it.testo })
-    }
-
-    @Test
     fun `un passo mandato via non torna, il successivo aspetta il ritorno in casa, e si salta ciò che è già dato`() {
         servizi.permessi.stati[Permesso.USO_DELLE_APP] = StatoPermesso.DATO
         apri()
@@ -124,35 +116,19 @@ class AvvisiTest {
     }
 
     @Test
-    fun `le ore in cui il telefono ha chiuso Filo vanno nella riga e nel filo, e un riavvio non conta`() = runBlocking {
+    fun `le ore in cui il telefono ha chiuso Filo si dicono una volta, la notte intera, e un riavvio non conta`() = runBlocking<Unit> {
         AreaConLaChiave.data.value = true
         for (dato in listOf(Permesso.USO_DELLE_APP, Permesso.NOTIFICHE, Permesso.CASA)) servizi.permessi.stati[dato] = StatoPermesso.DATO
-        val minuto = 60_000L
-        var ora = Segno(1_767_000_000_000, 100 * minuto, 7)
-        fun passano(minuti: Long, avvio: Int = ora.avvio) { ora = Segno(ora.quando + minuti * minuto, ora.acceso + minuti * minuto, avvio) }
-        suspend fun riparte(uscita: Uscita?) = Battito(servizi, { ora }, { uscita }).let { battito ->
-            withTimeoutOrNull(200) { battito.batti() }
-            battito.buco()
-        }
-
-        assertNull("il primo avvio", riparte(null))
-        passano(200, avvio = 8)
-        assertNull("il telefono era spento", riparte(null))
-        passano(200)
-        assertNull("Filo si era rotto, o l'ha chiuso l'utente", riparte(Uscita(ora.quando - 100 * minuto, perColpaSua = false)))
-        passano(230)
-        val buco = riparte(Uscita(ora.quando - 220 * minuto, perColpaSua = true))!!
-        assertEquals(220 * minuto, buco.a - buco.da)
-        passano(60)
-        val intero = riparte(Uscita(ora.quando - 30 * minuto, perColpaSua = true))!!
-        assertEquals("la stessa notte è un buco solo", buco.da to ora.quando, intero.da to intero.a)
-
-        val note = servizi.filo.flusso().first().map { it.cosa }.filterIsInstance<CosaNelFilo.Nota>()
-        assertEquals(1, note.size)
-        assertTrue(note.single().testo, note.single().testo.contains(intero.ore()))
+        val adesso = System.currentTimeMillis()
+        fun fa(minuti: Long) = adesso - minuti * 60_000
+        val ascolto = servizi.archivio.ascolto()
+        ascolto.aggiungi(RigaBuco(da = fa(700), a = fa(600), causa = Causa.TELEFONO_SPENTO))
+        ascolto.aggiungi(RigaBuco(da = fa(500), a = fa(495), causa = Causa.CHIUSO))
         apri()
-        mandaVia(dice("Il telefono mi ha chiuso ${intero.ore()} · Evita"))
         tace()
-        Unit
+        ascolto.aggiungi(RigaBuco(da = fa(300), a = fa(240), causa = Causa.CHIUSO))
+        ascolto.aggiungi(RigaBuco(da = fa(200), a = fa(120), causa = Causa.CHIUSO))
+        mandaVia(dice("Il telefono mi ha chiuso ${Buco(fa(300), fa(120)).ore()} · Evita"))
+        tace()
     }
 }

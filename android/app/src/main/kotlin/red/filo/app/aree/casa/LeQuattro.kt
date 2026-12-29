@@ -133,6 +133,12 @@ class LeQuattro(
         uso.casaVista(usi(com.posti), usi(com.otto))
     }
 
+    /** L'unico cambio a schermo acceso che non chiede nessuno: chi ha appena dato il permesso l'ha dato per avere quelle giuste. */
+    suspend fun orVedeLUso() {
+        prepara()
+        applica()
+    }
+
     private fun applica() {
         val ore = ((adesso() - stato.value.preparato) / ORA).toInt().coerceAtLeast(0)
         cambia { com -> com.piano.getOrNull(ore % ORE)?.let { com.copy(posti = it.posti, otto = it.otto) } ?: com }

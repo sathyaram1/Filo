@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -19,9 +20,14 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowBitmapFactory
 import red.filo.app.FiloApp
+import red.filo.app.aree.casa.Casa
+import red.filo.app.aree.chiedi.Chiedi
+import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.Area
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.Icone
+import red.filo.app.comune.ferma
+import red.filo.app.comune.senzaAvvio
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.LimitiDelModello
@@ -39,7 +45,7 @@ private object CondividereSenzaPosizione : Area by Condividere {
 }
 
 class ConFotoSenzaPosizione : FiloApp() {
-    override val elenco = listOf<Area>(CondividereSenzaPosizione)
+    override val elenco = listOf(Casa, Ricerca, CondividereSenzaPosizione, Chiedi.senzaAvvio())
 }
 
 @RunWith(AndroidJUnit4::class)
@@ -55,6 +61,9 @@ class AnteprimaTest {
         Robolectric.buildContentProvider(AltraApp::class.java).create("altra.app")
         ShadowBitmapFactory.setAllowInvalidImageData(true)
     }
+
+    @After
+    fun chiudi() = (app as FiloApp).ferma()
 
     /** Le immagini lette finora: quelle disegnate, qui, non si possono guardare. */
     private fun lette() = Icone::class.java.getDeclaredField("pronte").apply { isAccessible = true }.get(Icone).let { (it as LruCache<*, *>).snapshot() }

@@ -29,10 +29,6 @@ class SegnoDiVita(contesto: Context, parametri: WorkerParameters) : CoroutineWor
         fun accendi(contesto: Context) {
             WorkManager.getInstance(contesto).enqueueUniquePeriodicWork(NOME, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<SegnoDiVita>(30, TimeUnit.MINUTES).build())
         }
-
-        fun spegni(contesto: Context) {
-            WorkManager.getInstance(contesto).cancelUniqueWork(NOME)
-        }
     }
 }
 
@@ -46,7 +42,10 @@ fun fermataDiAndroid(contesto: Context): Fermata? {
         .firstOrNull { it.processName == contesto.packageName } ?: return null
     val causa = when (ultima.reason) {
         ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR,
-        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE, ApplicationExitInfo.REASON_EXIT_SELF -> Causa.NON_SI_SA
+        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE, ApplicationExitInfo.REASON_EXIT_SELF,
+        // L'utente, un aggiornamento, un permesso cambiato: non è il telefono che risparmia batteria.
+        ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED, ApplicationExitInfo.REASON_PERMISSION_CHANGE,
+        ApplicationExitInfo.REASON_PACKAGE_UPDATED, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> Causa.NON_SI_SA
         else -> Causa.CHIUSO
     }
     return Fermata(ultima.timestamp, causa)

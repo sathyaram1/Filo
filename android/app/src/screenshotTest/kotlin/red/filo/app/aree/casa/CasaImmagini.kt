@@ -45,9 +45,9 @@ private fun FotoDelTelefono(contenuto: @Composable (scuro: Boolean) -> Unit) {
 }
 
 @Composable
-private fun InCasa(quattro: List<AppInstallata?>, riga: NellaRiga? = null, prima: ServiziFinti.() -> Unit = {}) {
+private fun InCasa(quattro: List<AppInstallata?>, riga: NellaRiga? = null) {
     val contesto = LocalContext.current
-    val casa = remember { StatoDellaCasa(ServiziFinti(contesto, app = AppFinte(Quattro)).apply(prima)) }
+    val casa = remember { StatoDellaCasa(ServiziFinti(contesto, app = AppFinte(Quattro))) }
     FotoDelTelefono { scuro -> AmbienteFilo(casa.servizi.bozza, sfondo = null) { DisegnoCasa(casa, VistaDellaCasa(quattro, riga), scuro) } }
 }
 
@@ -61,25 +61,16 @@ fun CasaVuota() = InCasa(Quattro)
 @Composable
 fun CasaConLaRiga() = InCasa(Quattro, NellaRiga(Permesso.USO_DELLE_APP.motivo))
 
-/** La frase più lunga che la riga dice: deve leggersi fino a «Tocca per continuare» anche nella più stretta. */
+/** La frase più lunga che la riga dice: deve leggersi fino ad «Apri» anche nella più stretta. */
 @PreviewTest
 @AspettiInteri
 @Composable
-fun CasaConLaRigaPiuLunga() = InCasa(Quattro, NellaRiga("Così in casa trovi le app giuste per ogni ora. Senza, tutto funziona come adesso. Tocca per continuare"))
+fun CasaConLaRigaPiuLunga() = InCasa(Quattro, NellaRiga("${Permesso.NOTIFICHE.guida} · Apri"))
 
 @PreviewTest
 @AspettiInteri
 @Composable
 fun CasaConNomiLunghi() = InCasa(Lunghi.take(3) + null, NellaRiga("Calcolatrice scie… ora sta qui · Rimetti"))
-
-@PreviewTest
-@AspettiInteri
-@Composable
-fun CasaMentreSiScrive() = InCasa(Quattro) {
-    bozza.scrivi("Chiedi al geometra se per la perizia serve anche la planimetria, e quando")
-    bozza.mettiDaParte()
-    bozza.scrivi("geometra")
-}
 
 @PreviewTest
 @AspettiInteri

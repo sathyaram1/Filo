@@ -37,17 +37,18 @@ import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.comune.contratti.nomeBreve
 import red.filo.app.comune.piena
 
 private const val TUTTE_LE_APP = "Tutte le app"
 private const val FRASI_VICINE = 3
 
-/** Cosa succede toccando le righe. [tutteLeApp] nullo: nessuna area porta l'elenco. */
+/** Cosa succede toccando le righe. */
 class Comandi(
     val apri: (VoceDiRicerca) -> Unit = {},
     val chiedi: () -> Unit = {},
     val menuDiChiedi: Flow<Menu?> = flowOf(null),
-    val tutteLeApp: (() -> Unit)? = null,
+    val tutteLeApp: () -> Unit = {},
     val riprendi: (Bozza.Contenuto) -> Unit = {},
     val togliFrase: (Bozza.Contenuto) -> Unit = {},
     val cercaFraLePersone: () -> Unit = {},
@@ -103,7 +104,7 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
             // Il costo che dice è quello della frase di adesso: cambia mentre si scrive.
             val menu by comandi.menuDiChiedi.collectAsState(null)
             RigaDiTesto(CHIEDI_A_FILO, icona = segno(Segno.FILO), accesa = accesa == null, menu = menu, alTocco = comandi.chiedi)
-        } else if (comandi.tutteLeApp != null) {
+        } else {
             RigaDiTesto(TUTTE_LE_APP, icona = segno(Segno.GRIGLIA), alTocco = comandi.tutteLeApp)
         }
     }
@@ -129,7 +130,7 @@ private fun RigaDelTrovatore(comandi: Comandi, riga: RigaInPiu) {
 @Composable
 private fun FraseLasciata(comandi: Comandi, frase: Bozza.Contenuto) {
     val contesto = LocalContext.current
-    val testo = frase.testo.trim().ifEmpty { "Allegati: ${frase.allegati.size}" }
+    val testo = frase.testo.trim().ifEmpty { frase.allegati.joinToString { it.nomeBreve } }
     val menu = Menu(testo, voci = listOf(VoceDiMenu("Copia") { contesto.copia(testo) }, VoceDiMenu("Togli") { comandi.togliFrase(frase) }))
     RigaDiTesto(testo, icona = segno(Segno.MATITA), menu = menu) { comandi.riprendi(frase) }
 }

@@ -76,6 +76,21 @@ class LeQuattroTest {
         assertEquals(DiMattina.toSet(), adesso.toSet())
     }
 
+    @Test
+    fun `dato il permesso dell'uso, tornando in casa ci sono già quelle giuste`() = runBlocking {
+        servizi.permessi.stati[Permesso.USO_DELLE_APP] = StatoPermesso.NEGATO
+        val casa = StatoDellaCasa(servizi, { da, a -> passaggi.filter { it.quando in da..a } }, { true }) { ora }
+        casa.quattro.avvia()
+        casa.comparsa()
+        val prima = casa.quattro.appAdesso()
+        assertTrue(prima.toSet() != DiSera.toSet())
+        servizi.permessi.stati[Permesso.USO_DELLE_APP] = StatoPermesso.DATO
+        casa.comparsa()
+        val fine = System.currentTimeMillis() + 10_000
+        while (casa.quattro.appAdesso() == prima && System.currentTimeMillis() < fine) Thread.sleep(20)
+        assertEquals(DiSera.toSet(), casa.quattro.appAdesso().toSet())
+    }
+
     /** Finché non è la casa del telefono, in disparte Filo non riceve l'avviso dello spegnimento. */
     @Test
     fun `anche senza l'avviso dello spegnimento, la mattina dopo ci sono quelle della mattina`() = runBlocking {

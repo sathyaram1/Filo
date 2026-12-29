@@ -47,9 +47,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 - **Un passo del primo avvio** è una voce con `passo`: testo, quando è fatto, conferma.
   L'ordine lo decide `PassoDiAvvio.Quale`, e la riga ne mostra uno per volta. Chi disegna
   la riga scrive il rifiuto fra le scelte (`Dove.RIGA`, `RIFIUTATA`, la `chiave` della
-  proposta in `cosa`): è da lì che un passo non torna. Un'area che lo propone da sé, con
-  una `Proposta` col suo `passo`, tace se una voce lo porta già: la casa fa così con l'uso
-  delle app.
+  proposta in `cosa`): è da lì che un passo non torna. Un'area non propone mai un passo da
+  sé, con una sua `Proposta`: si leggerebbe due volte, e un no non basterebbe.
 - Una schermata sta da sé fra le barre di Android e sopra la tastiera. Con
   `finoAiBordi` disegna anche sotto, e fa posto lei a ciò che si tocca.
 

@@ -8,23 +8,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.sp
 import red.filo.app.aree.aggiornamenti.UsciteDiRiserva
 import red.filo.app.aree.dati.scriviCopiaDiRiserva
 import red.filo.app.aree.diventarecasa.ElencoDiRiserva
@@ -33,7 +26,6 @@ import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.apriIlFilo
 import red.filo.app.comune.componenti.AmbienteFilo
-import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.eventoDelFilo
@@ -91,16 +83,6 @@ open class AttivitaPrincipale : ComponentActivity() {
         servizi.navigazione.allaBase()
     }
 
-    /**
-     * Un'altra app, una chiamata, lo schermo spento. Il telefono che gira no: lì si sta ancora scrivendo. Chi porta i
-     * risultati lo fa da sé: sa quando davanti c'è solo un permesso chiesto da lui, e la frase deve restare.
-     */
-    override fun onStop() {
-        super.onStop()
-        if (elencoDiRiserva != null || isChangingConfigurations) return
-        if (servizi.aree.risultati == null) servizi.mettiDaParte()
-    }
-
     /** Un avviso porta a un punto del filo, o a una schermata. */
     private fun apriDaUnAvviso(intent: Intent) {
         intent.eventoDelFilo()?.let { return servizi.apriIlFilo(it) }
@@ -143,20 +125,7 @@ private fun SchermataInCima(servizi: Servizi) {
                 schermata.contenuto(posto.argomento)
             }
         }
-        // La casa la porta la sua area: finché non c'è, il nome dell'app.
-        posto.schermata == Navigazione.CASA -> SchermataIniziale(servizi) {servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
         // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
-        else -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
-    }
-}
-
-@Composable
-private fun SchermataIniziale(servizi: Servizi, alPremutoLungo: () -> Unit) {
-    val bozza by servizi.bozza.contenuto.collectAsState()
-    val tolti by servizi.bozza.tolti.collectAsState()
-    Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) { detectTapGestures(onLongPress = { alPremutoLungo() }) }.safeDrawingPadding(), contentAlignment = Alignment.Center) {
-        BasicText(stringResource(R.string.nome_app), style = Tema.testo.copy(fontSize = 40.sp))
-        // Ciò che un'altra app ha condiviso deve vedersi anche prima che ci sia la casa.
-        if (bozza.allegati.isNotEmpty() || tolti.isNotEmpty()) Barra(servizi.bozza, {}, Modifier.align(Alignment.BottomCenter).padding(Tema.margine))
+        posto != Navigazione.BASE -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
     }
 }
