@@ -175,7 +175,7 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         noti[chi] = allegato
         val lavoro = servizi.ambito.launch(lettori, CoroutineStart.LAZY) {
             try {
-                val copiato = copia(
+                val copiato = servizi.aree.testoDi("$da")?.let { daTesto(it, copia(chi), noti.getValue(chi) as Allegato.File) } ?: copia(
                     da, copia(chi), chi, contesto.contentResolver, officina, servizi.modello.limiti,
                     nome = { nome -> impara(noti.getValue(chi).colNome(nome)) },
                     aChePunto = { frase -> arrivi[chi] = StatoArgomento(frase, StatoArgomento.Tipo.ARRIVA); segna() },
