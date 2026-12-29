@@ -186,7 +186,7 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
     /** Una frase, dal tocco a quando parte o resta nella barra. */
     private inner class Giro(private val passi: Channel<Passo>, private val prima: String, private val dopo: String) {
         private val id = UUID.randomUUID().toString()
-        private val quando = attrezzi.adesso()
+        private var quando = 0L
         private val silenzio = Silenzio()
         private var audio = ShortArray(AL_SECONDO * 10)
         private var provvisorio = ""
