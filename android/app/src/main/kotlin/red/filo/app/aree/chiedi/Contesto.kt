@@ -139,7 +139,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
     }
 
     /** [aperte]: le domande di prima senza la loro risposta intera. Sta in fondo, che cambia a ogni domanda: più su costerebbe la memoria. */
-    private fun adessoE(scritta: Long, storia: List<Evento>, aperte: List<Evento>, aspettano: List<Conferma>): String {
+    private fun adessoE(scritta: Long, storia: List<Evento>, aperte: List<Evento>, aspettano: List<Conferma>, sopraUnApp: Boolean): String {
         val ora = adesso()
         val altre = aperte.joinToString("\n") { "[${ora(it.quando)}] ${(it.cosa as CosaNelFilo.Domanda).testo.let { t -> if (t.length > 200) t.take(200) + "…" else t }}" }
         return listOfNotNull(
