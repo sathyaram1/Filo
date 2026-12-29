@@ -113,7 +113,22 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
 
     override val inCorso: Flow<Set<Long>> = motore.vive.map { it.keys }
 
-    override val menu: Flow<Menu> = combine(servizi.bozza.contenuto, contesto.eventi(), cassa.speso(), cassa.ultimiGiorni(), servizi.impostazioni.flusso(TEMPI)) { bozza, eventi, speso, usati, _ ->
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val menu: Flow<Menu> = chiave.stato.map { it.tua || accesso == null }.distinctUntilChanged().flatMapLatest { sua -> if (sua) menuDiChiPaga() else menuDelPosto(accesso!!) }
+
+    /** Col posto non si paga, e i dollari non dicono niente: si dice quanto pesa sulla settimana. */
+    private fun menuDelPosto(accesso: Accesso) = combine(accesso.stato, accesso.regia, servizi.impostazioni.flusso(TEMPI)) { stato, regia, _ ->
+        val leggera = (stato as? StatoDelPosto.Dentro)?.takeIf { it.leggera }
+        Menu(
+            CHIEDI_A_FILO,
+            spiegazione = leggera?.let { restaPoco(it.riparte, attrezzi.adesso()) },
+            voci = (if (leggera != null) listOf(regia.leggero) else regia.modelli).map { m ->
+                VoceDiMenu(voceDelModello(m.nome, ModelloClaude.di(m.id)?.adatto, m.consumo, tempi.scritto(m.id))) { motore.manda(servizi.bozza.prendi(), m.id) }
+            },
+        )
+    }
+
+    private fun menuDiChiPaga() = combine(servizi.bozza.contenuto, contesto.eventi(), cassa.speso(), cassa.ultimiGiorni(), servizi.impostazioni.flusso(TEMPI)) { bozza, eventi, speso, usati, _ ->
         val prima = contesto.pesoPrima(eventi)
         val adesso = contesto.peso(bozza.testo, bozza.allegati)
         Menu(
