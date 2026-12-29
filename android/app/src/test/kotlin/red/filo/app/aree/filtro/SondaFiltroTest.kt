@@ -247,7 +247,7 @@ class SondaFiltroTest {
     }
 
     @Test
-    fun `r5 con quaranta notifiche mute nella tendina la quarantunesima tace ancora, o la pagina lo dice`() {
+    fun `r4 con quaranta notifiche mute nella tendina la quarantunesima tace ancora, o la pagina lo dice`() {
         val uno = m("Marco", "ahah")
         posta(uno); esito(uno.testo)
         runBlocking { veloce.motore.fonti.cambia(Fonte(Genere.APP, "finta.chat", null, "Chat"), Come.ZITTA) }
