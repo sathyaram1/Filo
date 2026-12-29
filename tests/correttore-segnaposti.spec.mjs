@@ -280,7 +280,8 @@ test('fonti che non rispondono: «Cerca di nuovo», che tornata la rete trova il
 test('trovato un dato, la frase ritoccata altrove o riletta con altre parole non lo ricerca', async ({ app, openTab, testServer }) => {
   test.setTimeout(150_000);
   const ALTRE_PAROLE = '[di soli xx][][Google P/E ratio][cerca][web]';
-  // [scritto, com'è chiesto il dato, il ritocco, la frase riletta, cosa ne dice il modello]
+  // [scritto, com'è chiesto il dato, il ritocco, la frase riletta, cosa ne dice il modello]. Frasi diverse: una già
+  // riletta non torna al modello.
   const righe = [
     ['Google ha un p/e di soli xx, ', 'soli xx,', (p) => p.keyboard.type('davvero basso per una azienda così. '), 'davvero basso', ALTRE_PAROLE],
     ['Gogle ha un p/e di soli xx, davvero basso. ', 'Gogle ha', (p) => sostituisci(p, 'Gogle', 'Google'), 'Google ha', null],
