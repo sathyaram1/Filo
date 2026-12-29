@@ -95,6 +95,10 @@ class VoceDiPagina(
     val menu: () -> List<VoceDiMenu> = { emptyList() },
     /** Se la riga la propone anche al primo avvio: mandata via da lì, si ritrova qui. */
     val passo: PassoDiAvvio? = null,
+    /** Una frase tenue sotto il testo, finché vale. */
+    val sotto: Flow<String?> = flowOf(null),
+    /** Falso finché la voce non ha niente da fare. Nullo: c'è sempre. */
+    val visibile: Flow<Boolean>? = null,
     val alTocco: suspend () -> Unit,
 ) {
     /** L'ordine della pagina (punto 6.11 della pagina di disegno). */
