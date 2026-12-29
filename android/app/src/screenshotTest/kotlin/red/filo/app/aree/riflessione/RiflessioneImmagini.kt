@@ -11,6 +11,7 @@ import red.filo.app.AspettiInteri
 import red.filo.app.Foglio
 import red.filo.app.comune.archivio.RigaImparata
 import red.filo.app.comune.archivio.RigaNotte
+import red.filo.app.comune.archivio.Spesa
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.MessaggioDelFilo
