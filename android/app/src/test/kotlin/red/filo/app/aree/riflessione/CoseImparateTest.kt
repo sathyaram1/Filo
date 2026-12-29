@@ -57,6 +57,7 @@ class CoseImparateTest {
     fun `annullarne una la toglie alla ricerca senza spostare le righe, e nello stesso punto si rimette`() {
         for (quale in listOf(giorno, null)) {
             schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(servizi.bozza) { CoseImparate(servizi, quale) } } }
+            aspetta(if (quale == null) "Cose imparate di notte" else "ho imparato")
             aspetta("turni")
             val prima = posto("«bolletta»") to posto("«turni»")
             schermo.onAllNodesWithText("Annulla").onFirst().performClick()
