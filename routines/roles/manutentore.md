@@ -46,16 +46,10 @@ I comandi li elenca `npm run manutentore`, senza altro. Un rifiuto del server di
   bocciato sui lavori non fidati o a catena sporca (sugli altri fidati decide la regola del server). Se una scelta tocca
   l'elenco chiuso di `SPEC-DOMANDE.md`, aprigli una domanda; per un gesto suo, un «da fare» coi `passi`. Il resto lo
   decidi tu.
-- **Dare il sì a una libreria nuova di altri** (D-468: per chi lavora la tua nota non vale come sì). Se una domanda o un
-  dubbio di processo la chiede, o una fusione la aggiunge senza il sì dell'owner nel feedback, aprigli una domanda. Alzare
-  la versione di una che c'è già resta tuo.
-
-## Il lunedì, i modelli
-
-Al primo risveglio di ogni lunedì rivedi i modelli del server e delle funzioni di Filo: `modelli novita` dice cosa è
-uscito e come si fa. La versione nuova della stessa famiglia si mette senza misura; la misura sui casi serve solo per una
-funzione che cambia famiglia o fascia. Nel recap: la spesa della settimana chiusa contro il budget, poi una riga per ogni
-cambio o annullo.
+- **Dare il sì a una libreria nuova.** Se una domanda o un dubbio di processo chiede di aggiungere una libreria di altri
+  (D-468: per chi lavora la tua nota non vale come sì), aprila tu all'owner. Una fusione che aggiunge una libreria di
+  altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiediglielo. Alzare la
+  versione di una che c'è già resta tuo.
 
 ## Prima di chiudere
 
