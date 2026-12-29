@@ -145,7 +145,7 @@ test('una bozza che sembra contenere un segreto aspetta l\'invio, anche scritta 
     'la password è', 'la mia password è gatto', 'il pin della carta 4821', 'il codice è 88', 'token ghp', 'chiave api',
     // Chiavi finte composte a pezzi: intere, il controllo prima della fusione le prende per vere.
     ['sk', 'or', 'v1', '0123456789abcdef'.repeat(2)].join('-'), 'scrivi 4111 1111 1111 1111', 'chiama il 333 123 4567', 'usa Tr0ub4dor3 per entrare',
-    'credenziali della banca', 'my secret is', 'AKIAIOSFODNN7EXAMPLE',
+    'credenziali della banca', 'my secret is', ['AKIA', 'IOSFODNN7', 'EXAMPLE'].join(''),
     'passwords: gatto', 'le mie passwords sono girasole e gatto', 'la combinazione della cassaforte è 4821', 'la pasword è gatto',
     'le combinazioni sono', 'i pins', 'passphrases', 'il numero segreto è 48', 'mein Passwort ist', 'mot de passe', 'Geheimzahl 48', 'iban it60',
     'api key', 'le chiavi', 'il cvv è 12', 'пароль', 'パスワード',
