@@ -381,12 +381,13 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     }
 
     private fun salvaICampi(stato: Stato) {
-        val scritti = if (stato.aMeta && eDelicata == null) campiInTesto(stato.campi, stato.file) else null
+        val scritti = if (stato.aMeta) campiInTesto(stato.campi, stato.file) else null
         if (scritti == campiScritti) return
         // Ciò che non si è potuto rimettere resta salvato finché non si scrive altro.
         if (scritti == null && avvisi.value.any { it.chi == RIMESSO }) return
         campiScritti = scritti
-        ricordo?.campi(id, scritti)
+        // Di una pagina delicata resta solo in memoria, finché è aperta.
+        ricordo?.campi(id, scritti.takeIf { eDelicata == null })
     }
 
     /** Una pagina di cui si è letto qualcosa entra fra le viste, e ci resta aggiornata. */
