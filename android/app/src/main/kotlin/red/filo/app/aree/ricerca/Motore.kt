@@ -229,8 +229,9 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         if (primo.legame >= Legame.FILO) return false
         if (q.parole.size > 1 && q.parole[0] in DOMANDE && primo.legame != Legame.NOME_INTERO) return false
         if (primo.legame == Legame.SCELTA_PRIMA) return true
-        val altri = tutti.drop(1).filter { it.legame < Legame.FILO }
-        if (primo.legame == Legame.CORRETTA || primo.legame == Legame.CORRETTA_DENTRO) return altri.none { it.legame == primo.legame } && q.parole.maxOf { it.length } >= LETTERE_PER_FIDARSI
+        // Una parola aggiunta non spegne un nome vero: conta solo contro le altre aggiunte.
+        val altri = tutti.drop(1).filter { it.legame < if (primo.legame < Legame.MODELLO) Legame.MODELLO else Legame.FILO }
+        if (primo.legame == Legame.CORRETTA || primo.legame == Legame.CORRETTA_DENTRO || primo.legame == Legame.CORRETTA_MODELLO) return altri.none { it.legame == primo.legame } && q.parole.maxOf { it.length } >= LETTERE_PER_FIDARSI
         if (altri.isEmpty()) return true
         // Un'app scritta per intero è quella, anche se «Google Maps» si usa di più di «Google». Di una persona no: «Giulia» può
         // essere una in rubrica senza cognome, e un'altra quella a cui si scrive.
