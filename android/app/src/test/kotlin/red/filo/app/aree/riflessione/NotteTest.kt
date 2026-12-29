@@ -411,9 +411,6 @@ class NotteTest {
 
     @Test
     fun `si lavora solo in carica a schermo spento, e lo schermo acceso ferma subito`() = runBlocking {
-        val app = ApplicationProvider.getApplicationContext<Context>() as Application
-        val schermo = shadowOf(app.getSystemService(PowerManager::class.java))
-        fun cavo(quale: Int) = app.sendStickyBroadcast(Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_PLUGGED, quale))
         suspend fun parte(): Boolean { var fatto = false; finchéFermo(app) { fatto = true }; return fatto }
         schermo.turnScreenOn(false)
         cavo(0)
