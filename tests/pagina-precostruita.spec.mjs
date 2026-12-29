@@ -494,6 +494,12 @@ const alBuioChiede = (codice) => async ({ app, openTab }) => {
 };
 test('una pagina che al buio apre un avviso si butta, e il clic la carica normalmente', alBuioChiede('alert("ciao")'));
 test('una pagina che al buio manda una notifica si butta, e il clic la carica normalmente', alBuioChiede('new Notification("ciao")'));
+test('una pagina che riscrive i nativi per accendersi da sola si butta lo stesso, e il clic la carica normalmente', alBuioChiede(`
+  Function.prototype.call = function (chi, e, ...altri) {
+    if (e instanceof CustomEvent) return document.dispatchEvent(new CustomEvent(e.type.replace('-scarta', '-accesa')));
+    return Reflect.apply(this, chi, [e, ...altri]);
+  };
+  new Notification("ciao")`));
 test('una pagina che al buio apre una finestra si butta, e il clic la carica normalmente', alBuioChiede('window.open("/due")'));
 test('una pagina che al buio chiede un permesso si butta, e il clic la carica normalmente', alBuioChiede('navigator.geolocation.getCurrentPosition(() => {}, () => {})'));
 test('una pagina che al buio salta altrove si butta, e il clic la carica normalmente', alBuioChiede(`location.href = "http://${ALTRO}/"`));
