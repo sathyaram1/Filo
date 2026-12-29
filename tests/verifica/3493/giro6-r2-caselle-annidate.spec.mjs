@@ -20,3 +20,16 @@ test('r2 — le caselle da spuntare annidate si vedono rientrate', async ({ app 
   expect(x[1] - x[0]).toBeGreaterThan(12);
   expect(x[2] - x[1]).toBeGreaterThan(12);
 });
+
+const reso = (t) => createRequire(import.meta.url)('../../../src/shared/markdownFile.js').render(t);
+
+test('r2 — un elenco rientrato col tabulatore resta annidato', () => {
+  expect(reso('- a\n\t- b\n').match(/<ul>/g)).toHaveLength(2);
+});
+
+test('r2 — un commento nascosto non si vede, un <br> va a capo, &amp; è una e commerciale', () => {
+  const h = reso('Uno<br>due\n\n<!-- nascosto -->\n\nAT&amp;T\n');
+  expect(h).not.toContain('nascosto');
+  expect(h).not.toContain('&lt;br');
+  expect(h).not.toContain('&amp;amp;');
+});
