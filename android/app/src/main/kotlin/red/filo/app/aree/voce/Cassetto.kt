@@ -110,13 +110,4 @@ internal class Cassetto(contesto: Context) {
     )
 }
 
-/** Quanto è durata, come la direbbe chi l'ha detta. */
-internal fun Detta.durata(): String {
-    val secondi = ((campioni + AL_SECONDO / 2) / AL_SECONDO).coerceAtLeast(1)
-    val minuti = secondi / 60
-    return when {
-        secondi == 1 -> "un secondo"
-        secondi < 60 -> "$secondi secondi"
-        else -> listOfNotNull(if (minuti == 1) "un minuto" else "$minuti minuti", (secondi % 60).takeIf { it > 0 }?.let { if (it == 1) "un secondo" else "$it secondi" }).joinToString(" e ")
-    }
-}
+internal fun Detta.durata(): String = durataDetta(((campioni + AL_SECONDO / 2) / AL_SECONDO).coerceAtLeast(1))
