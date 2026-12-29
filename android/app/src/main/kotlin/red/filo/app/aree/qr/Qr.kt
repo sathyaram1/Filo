@@ -37,11 +37,8 @@ import red.filo.app.comune.contratti.VoceDiRicerca
 object Qr : Area {
     override val nome = "qr"
 
-    /** Il valore di partenza di tutti e due gli interruttori: per gli amici si mette falso qui, e in nessun altro posto. */
-    private const val PARTENZA = true
-
-    val INQUADRATI = Impostazione.siNo("qr.inquadrati", PARTENZA)
-    val SCHERMATE = Impostazione.siNo("qr.schermate", PARTENZA)
+    val INQUADRATI = Impostazione.siNo("qr.inquadrati", Partenze.QR)
+    val SCHERMATE = Impostazione.siNo("qr.schermate", Partenze.QR)
     override val impostazioni = listOf(INQUADRATI, SCHERMATE)
 
     /** L'argomento è il giorno, `AAAA-MM-GG`; senza, gli ultimi. */
