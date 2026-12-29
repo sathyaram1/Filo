@@ -207,7 +207,7 @@
   });
   // I tetti di caratteri delle chiavi unite e dei conti uniti: almeno il doppio dell'elenco intero di oggi, e per i gesti
   // spazio per gli identificatori che verranno (ogni elemento nuovo porta 28 chiavi).
-  const TETTI = Object.freeze({ gesti: [400000, 140000], attese: [130000, 40000] });
+  const TETTI = Object.freeze({ gesti: [400000, 140000], attese: [140000, 40000] });
 
   // ── L'ora, in memoria: sta nell'ora dei contatori sotto `tempi` ─────────────────────────────────────────────
   function vuota() {
