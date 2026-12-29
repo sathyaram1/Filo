@@ -49,6 +49,8 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
   await adb(['uninstall', PACCHETTO]);
   await deve(['install', '-r', apk], "l'app non si installa");
   try {
+    // Appena è la casa parte l'app vera: con la rete chiederebbe un posto vero, e a ogni corsa ne occuperebbe uno.
+    await deve(['shell', 'svc wifi disable; svc data disable'], 'la rete non si spegne');
     await deve(['install', '-r', apkDiProva], 'le prove non si installano');
     await deve(['shell', `pm enable ${PACCHETTO}/${PACCHETTO}.aree.diventarecasa.CasaDelTelefono`], 'il tasto casa di Filo non si accende');
     await deve(['shell', `cmd role add-role-holder android.app.role.HOME ${PACCHETTO}`], 'Filo non prende il ruolo di casa');
