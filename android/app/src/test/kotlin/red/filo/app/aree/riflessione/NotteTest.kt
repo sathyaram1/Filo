@@ -277,6 +277,7 @@ class NotteTest {
         val (id, riga) = righe().single()
         servizi.segui(id, riga.seguiti.single { it.testo == "Non farlo più" })
         giorno = giorno.plusDays(1)
+        modello.risponde = { FINE }
         cerca("luce")
         lavora()
         assertEquals(1, modello.lette.size)
