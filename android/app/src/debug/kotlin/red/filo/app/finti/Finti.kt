@@ -154,27 +154,39 @@ class DomandeFinte : Domande {
     override val menu = MutableStateFlow<Menu?>(null)
     override val stati = MutableStateFlow(emptyMap<Long, SottoIlMessaggio>())
     override val inCorso = MutableStateFlow(emptySet<Long>())
-
-    /** Come si risponde a chi manda: l'id del messaggio nato nel filo. */
-    var nasce: suspend (Bozza.Contenuto, Long?) -> Long? = { _, _ -> null }
-
-    override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? {
-        mandate += contenuto
-        return nasce(contenuto, quando)
-    }
+    override val chiaveTua = MutableStateFlow(false)
+    override val senzaRisposta = MutableStateFlow(emptyList<Long>())
+    override fun senzaChiave() { chiaveTua.value = false }
+    override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto }
 }
 
-/** Sta come gli dici: [stato], [livello] e [menu] si cambiano dal loro `value`. [fatti]: i tocchi che ha ricevuto. */
-class MicrofonoFinto(iniziale: Ascolto = Ascolto.Riposo, forte: Float = 0f) : Microfono {
+/** Un posto che è come gli si dice, da `stato.value`. [visti]: chi ha risposto, com'è stato riferito. */
+class AccessoFinto(iniziale: StatoDelPosto = StatoDelPosto.InArrivo, var chiave: String? = null, regia: Regia = REGIA) : Accesso {
     override val stato = MutableStateFlow(iniziale)
-    override val livello = MutableStateFlow(forte)
-    override val menu = MutableStateFlow<Menu?>(null)
-    override val sotto = MutableStateFlow(emptyMap<Long, SottoIlMessaggio>())
-    val fatti = mutableListOf<String>()
+    override val regia = MutableStateFlow(regia)
+    val visti = CopyOnWriteArrayList<String?>()
+    @Volatile var consumi = 0
 
-    override fun tocca() { fatti += "tocca" }
-    override fun trattieni() { fatti += "trattieni" }
-    override fun continua(dove: Int) { fatti += "continua $dove" }
+    /** Cosa succede quando la chiave viene rifiutata: quella nuova, se ce n'è una. */
+    var nuova: String? = null
+
+    override suspend fun pronto() = stato.value
+    override fun chiave() = chiave
+    override suspend fun rifiutata(chiave: String): Boolean = nuova?.also { this.chiave = it } != null
+    override suspend fun finita() { stato.value = StatoDelPosto.Finito(FRA_POCO) }
+    override fun consumato() { consumi++ }
+    override fun haServito(chi: String?, modello: String): Boolean {
+        visti += chi
+        return chi == null || chi == "Anthropic"
+    }
+
+    companion object {
+        /** Lunedì 21 dicembre 2026, a mezzogiorno. */
+        const val FRA_POCO = 1_797_854_400_000L
+        val GRANDE = ModelloDelPosto("anthropic/claude-opus-5.6", "high")
+        val PICCOLO = ModelloDelPosto("anthropic/claude-haiku-5.5")
+        val REGIA = Regia(listOf(GRANDE, PICCOLO), GRANDE, PICCOLO, listOf("Escluso Inventato"))
+    }
 }
 
 /** Le proposte che le dai: si cambiano da `proposte.value`. */
