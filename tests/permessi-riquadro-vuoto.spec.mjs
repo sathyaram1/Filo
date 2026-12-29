@@ -179,17 +179,25 @@ const leggiNeiRiquadri = (p) => p.evaluate(async (nomi) => {
   return { arrivato: await giro(arrivato.contentWindow), srcdoc: await giro(scritto.contentWindow) };
 }, NOMI);
 
-test('nei riquadri della stessa origine già arrivati, srcdoc compreso, i permessi mai decisi si leggono «da chiedere» e il sì dato si legge', async () => {
+test('la pagina e i suoi riquadri (vuoto, arrivato, srcdoc) leggono «da chiedere» finché non si è deciso, poi le risposte date', async () => {
   test.setTimeout(60_000);
   const p = await apri();
-  const attesi = 'camera=prompt,microphone=prompt,geolocation=prompt,notifications=prompt,Notification=default';
-  expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: attesi, srcdoc: attesi });
+  const ovunque = async (attesi) => {
+    const conNotifiche = `${attesi},Notification=default`;
+    expect(await leggi(p)).toEqual({ pagina: conNotifiche, riquadro: conNotifiche, misto: attesi });
+    expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: conNotifiche, srcdoc: conNotifiche });
+  };
+  await ovunque('camera=prompt,microphone=prompt,geolocation=prompt,notifications=prompt');
   await alClic(p, `const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); return 'microfono';`);
   await expect(barra()).toBeVisible({ timeout: 10_000 });
   await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['microfono']);
-  const dopo = attesi.replace('microphone=prompt', 'microphone=granted');
-  expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: dopo, srcdoc: dopo });
+  // La fotocamera chiesta dal riquadro vuoto passa dalla stessa domanda della pagina.
+  await alClic(p, `const w = ${VUOTO}; await w.navigator.mediaDevices.getUserMedia({ video: true }); return 'fotocamera';`);
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['microfono', 'NotAllowedError']);
+  await ovunque('camera=denied,microphone=granted,geolocation=prompt,notifications=prompt');
 });
 
 // #1726.1 — Chi decide sulle notifiche tratta il riquadro srcdoc come la pagina, come ciò che il riquadro legge: la sua
