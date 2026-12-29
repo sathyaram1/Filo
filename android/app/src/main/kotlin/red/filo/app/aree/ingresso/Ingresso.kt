@@ -95,6 +95,7 @@ internal class QuantoMiResta(private val servizi: Servizi) : Azione {
     override val descrizione = "Dice quanto è stato usato del limite di questa settimana di Filo e quando riparte"
     override val costo = Costo.IN_CHAT
     override val senzaRete = true
+    override fun cosaSuccede(argomenti: JSONObject) = "Leggere quanto resta di questa settimana"
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val posto = servizi.posto
         if (posto.chiaveTua.first()) return EsitoAzione.Fatta("Usi una chiave tua, e non hai il limite della settimana")
