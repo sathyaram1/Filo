@@ -22,7 +22,7 @@ import red.filo.app.comune.pulito
 
 // Cosa si chiede al modello, e come si legge la risposta. Ciò che non torna, o torna storto, suona.
 
-const val PERCHE_DELLA_SPESA = "filtro"
+const val PERCHE_DELLA_SPESA = RigaSpesa.DEL_FILTRO
 
 /** A venti per volta sbagliava il triplo (12 su 334 zittite a torto), e la risposta arrivava in sei secondi. */
 const val PER_VOLTA = 8
