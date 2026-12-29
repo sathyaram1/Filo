@@ -1,9 +1,5 @@
 package red.filo.app.aree.casa
 
-import android.content.ClipboardManager
-import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
