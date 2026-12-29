@@ -20,7 +20,7 @@ for (const porta of ['doppio clic', '«Modifica»']) {
     if (porta === 'doppio clic') await cella.dblclick();
     else {
       await cella.click({ button: 'right' });
-      await menuDi(page).locator('[aria-label="Modifica"]').first().click();
+      await menuDi(page).locator('.sn-menu-item', { hasText: 'Modifica' }).first().click({ timeout: 5000 });
     }
     await expect(page.locator('.lf-t-riga input')).toBeVisible({ timeout: 4000 });
     await page.keyboard.type('nuova');
