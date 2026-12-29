@@ -123,7 +123,7 @@ class NotteTest {
     @Test
     fun `una ricerca a vuoto di giorno trova la mattina dopo, e Annulla la riporta com'era per sempre`() = runBlocking {
         cerca("bolletta", poi = "app/finta.voltaria/Principale")
-        cerca("coinqui", poi = "persone/giulia inventata", gesto = Gesto.ABBANDONATA)
+        cerca("coinqui", poi = "persone/giulia inventata", quando = laSera + 600_000, gesto = Gesto.ABBANDONATA)
         assertFalse("Voltaria" in trova("bolletta"))
         modello.risponde = { it.impara("Voltaria", "bolletta", "bolletta") + "\n" + it.impara("Giulia", "coinqui", "coinqui") + "\n$FINE" }
         lavora()
