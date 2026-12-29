@@ -16,8 +16,6 @@ import red.filo.app.aree.AREE
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Impostazione
-import red.filo.app.comune.contratti.Pezzo
-import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.finti.AzioneFinta
 import red.filo.app.finti.FonteDiProposteFinta
 import red.filo.app.finti.FonteFinta
