@@ -278,7 +278,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
     }
 
     /** Chi aspetta, o è dentro da un po': com'è adesso. */
-    private suspend fun guarda() {
+    private suspend fun chiediComeVa() {
         val s = servizio.chiama("walletState")
         if (s == null || s.opt("configured") == false) { fallito(); return }
         cambia {
