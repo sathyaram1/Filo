@@ -453,11 +453,6 @@
     };
     document.addEventListener('mousedown', docClickHandler, true);
 
-<<<<<<< 2bdded46b1
-    // Aperta dalla pagina, non dall'utente: resta ridotta e non ruba il cursore.
-    if (session.apertaDaSola) { collapse({ ai: false }); return; }
-    ta.focus();
-=======
     if (inCasella()) { root.dataset.spostata = '1'; collapsed = true; root.classList.add('sn-sidebar-casella', 'sn-sidebar-collapsed'); }
     if (!context || context.source !== 'casella') ta.focus();
 >>>>>>> origin/main
