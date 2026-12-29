@@ -161,6 +161,12 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     // --- Dove si va ---
 
+    /** Finché non ha un indirizzo suo la riempie chi l'ha aperta, e ne ha la protezione. */
+    internal fun apertaDa(madre: Pagina) {
+        val com = madre.come.value
+        _come.update { it.copy(di = sitoDi(com.indirizzo).ifEmpty { com.di }, sicura = com.sicura) }
+    }
+
     /** La vista c'è appena serve: quella di una finestra aperta da un sito la riempie lui. */
     internal fun prepara(): Vista = _vista.value ?: nuova().also { _vista.value = it }
 
