@@ -187,8 +187,9 @@ private class Lettura(private val delPosto: Boolean, private val manda: (Arrivo)
         when (e.optString("type")) {
             "message_start" -> {
                 cominciata = true
-                uso = usoDi(e.getJSONObject("message").optJSONObject("usage"))
-                manda(Arrivo.Letta(uso))
+                val messaggio = e.getJSONObject("message")
+                uso = usoDi(messaggio.optJSONObject("usage"))
+                manda(Arrivo.Letta(uso, messaggio.optString("provider").takeIf { it.isNotBlank() }))
             }
             "content_block_start" -> inizia(e.getInt("index"), e.getJSONObject("content_block"))
             "content_block_delta" -> cresce(e.getInt("index"), e.getJSONObject("delta"))
