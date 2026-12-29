@@ -32,6 +32,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import red.filo.app.aree.diventarecasa.DiventareCasa
 import red.filo.app.aree.ricerca.Motore
 import red.filo.app.comune.Area
 import red.filo.app.comune.Mese
