@@ -91,6 +91,16 @@ abstract class Archivio : RoomDatabase() {
                         "ricerche INTEGER NOT NULL, app INTEGER NOT NULL, correzioni INTEGER NOT NULL, PRIMARY KEY(giorno))",
                 )
             },
+            passo(8) {
+                execSQL("ALTER TABLE notifiche ADD COLUMN perche TEXT")
+                execSQL("ALTER TABLE notifiche ADD COLUMN aspetta INTEGER")
+                execSQL("ALTER TABLE notifiche ADD COLUMN frase TEXT")
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS fonti_notifiche (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, chiave TEXT NOT NULL, genere TEXT NOT NULL, pacchetto TEXT NOT NULL, " +
+                        "app TEXT, nome TEXT NOT NULL, zittitaIl INTEGER, perche TEXT, regola TEXT, parole TEXT, scade INTEGER, cambiata INTEGER NOT NULL DEFAULT 0)",
+                )
+                execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_fonti_notifiche_chiave ON fonti_notifiche (chiave)")
+            },
         )
 
         private fun passo(da: Int, fai: SQLiteConnection.() -> Unit) = object : Migration(da, da + 1) {
