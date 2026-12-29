@@ -25,7 +25,7 @@
   }
   function misura() {
     const a = document.querySelector('html > .sn-sidebar-casella');
-    const r = a && !a.dataset.spostata ? a.getBoundingClientRect() : null;
+    const r = a ? a.getBoundingClientRect() : null;
     const html = document.documentElement;
     html.style.setProperty('--dc-casella', `${r ? Math.round(innerHeight - r.top) : 16}px`);
     // Con la conversazione aperta le proposte coprirebbero il foglio che resta.
