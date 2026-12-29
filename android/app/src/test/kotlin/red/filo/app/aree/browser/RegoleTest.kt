@@ -87,7 +87,22 @@ class RegoleTest {
 
     @Test
     fun `un numero di carta non esce mai, un altro numero lungo resta`() {
-        assertEquals("Carta [numero di carta tolto], ordine 1234567890123", senzaCarte("Carta 4111 1111 1111 1111, ordine 1234567890123"))
+        val via = "[numero di carta tolto]"
+        for ((scritto, atteso) in listOf(
+            "Carta 4111 1111 1111 1111, ordine 1234567890123" to "Carta $via, ordine 1234567890123",
+            // Accanto ha la scadenza, il codice o un altro numero.
+            "4111 1111 1111 1111 12/28" to "$via 12/28", "4111 1111 1111 1111 123" to "$via 123", "Carta 1 4111 1111 1111 1111" to "Carta 1 $via",
+            "4111.1111.1111.1111" to via, "4111\u00a01111\u00a01111\u00a01111" to via, "4111\n1111\n1111\n1111" to via, "3782 822463 10005" to via, "4111111111111111123" to "${via}123",
+            "Ordine 1234 5678 9012 3456" to "Ordine 1234 5678 9012 3456", "+39 02 1234 5678" to "+39 02 1234 5678", "2026-12-14 10:00 2026-12-15" to "2026-12-14 10:00 2026-12-15",
+        )) assertEquals(scritto, atteso, senzaCarte(scritto))
+    }
+
+    @Test
+    fun `la pubblicità lasciata passare su un sito si ferma da qualunque sua parte`() {
+        val siti = Siti(ApplicationProvider.getApplicationContext())
+        siti.lasciaPassare("giornale.it", true)
+        siti.lasciaPassare("video.giornale.it", false)
+        assertEquals(emptySet<String>(), siti.conPubblicita())
     }
 
     @Test
