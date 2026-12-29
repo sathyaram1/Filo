@@ -106,8 +106,8 @@ internal fun SiSente(microfono: Microfono, ascolto: Ascolto, invito: String, mod
     // Molto lungo scorre, e si vede la fine: tagliato, quello che si controlla in due secondi non ci sarebbe.
     val scorre = rememberScrollState()
     LaunchedEffect(testo, scorre.maxValue) { scorre.scrollTo(scorre.maxValue) }
-    // Prima la misura di una riga, poi quante: Android ingrandisce poco i caratteri già grandi, e dieci righe insieme lo sembrano.
-    val alPiu = with(LocalDensity.current) { Tema.testo.lineHeight.toDp() * RIGHE } + 32.dp
+    // Dal carattere, mai da una misura più grande: Android ingrandisce meno le misure già grandi, e l'altezza non terrebbe dietro alle righe.
+    val alPiu = with(LocalDensity.current) { Tema.testo.run { fontSize.toDp() * (lineHeight / fontSize) } * RIGHE } + 33.dp
     Box(
         modifier.fillMaxWidth().heightIn(max = alPiu).verticalScroll(scorre)
             .padding(start = 20.dp, top = 16.dp, bottom = 16.dp, end = 8.dp)
