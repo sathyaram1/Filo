@@ -26,35 +26,48 @@ internal const val MODELLO_DI_FILO = "modello_di_filo"
 private const val SPIEGA_IL_TETTO = "Quanto può spendere Filo in un mese. Arrivato lì si ferma, anche per le domande che aspettavano, finché non lo alzi o il mese non finisce."
 private const val SPIEGA_IL_MODELLO = "Chi risponde quando chiedi qualcosa a Filo. Per una domanda sola lo scegli tenendo premuto «Chiedi a Filo»."
 
-/** Le quattro righe nella pagina di Filo. */
-internal fun DomandeAFilo.vociDiPagina(): List<VoceDiPagina> = listOf(
-    VoceDiPagina(
-        Posto.MODELLO, "Chiave", SPIEGA_LA_CHIAVE,
-        valore = chiave.stato.map { s ->
-            val buona = s.coda?.let { "…$it" }
-            when {
-                s.daProvare -> listOfNotNull(buona, "la provo appena c'è rete").joinToString(" · ")
-                s.rifiutata -> listOfNotNull(buona, "non va").joinToString(" · ")
-                else -> buona ?: "Incolla"
-            }
-        },
-        menu = {
-            if (chiave.leggi() == null && !chiave.daProvare()) emptyList()
-            else listOf(VoceDiMenu("Cambia") { inDisparte { incollaChiave() } }, VoceDiMenu("Togli la chiave") { chiave.togli() })
-        },
-        passo = PassoDiAvvio(
-            PassoDiAvvio.Quale.CHIAVE, chiave.stato.map { if (it.daProvare) "Chiave incollata: la provo appena c'è rete" else "Incolla la chiave di Filo" },
-            fatto = chiave.stato.map { it.coda != null }, conferma = "Fatto: la chiave va",
-        ) { incollaChiave() },
-    ) { incollaChiave() },
-    VoceDiPagina(
-        Posto.MODELLO, "Speso questo mese",
-        "Lo conta il telefono, risposta per risposta. «Circa» vuol dire che una si è interrotta e il suo costo è stimato. Il conto ufficiale è quello di Anthropic.",
-        valore = cassa.speso().map { it.scritto },
-    ) {},
-    VoceDiPagina(Posto.MODELLO, "Tetto", SPIEGA_IL_TETTO, valore = servizi.impostazioni.flusso(TETTO).map { "${dollari(it)} al mese" }) { servizi.navigazione.apri(TETTO_DI_SPESA) },
-    VoceDiPagina(Posto.MODELLO, "Modello", SPIEGA_IL_MODELLO, valore = servizi.impostazioni.flusso(MODELLO).map { it.nome }) { servizi.navigazione.apri(MODELLO_DI_FILO) },
-)
+/** Chi non ha una chiave sua vede solo il modello, e in fondo dove metterne una: chiave, speso e tetto non sono affar suo. */
+internal fun DomandeAFilo.vociDiPagina(): List<VoceDiPagina> {
+    val ceNeUna = chiave.stato.map { it.coda != null || it.daProvare }
+    val pagaLui = chiave.stato.map { it.tua || accesso == null }
+    return listOf(
+        VoceDiPagina(
+            Posto.MODELLO, "La tua chiave", SPIEGA_LA_CHIAVE,
+            valore = chiave.stato.map { s ->
+                val come = when {
+                    s.daProvare -> "la provo appena c'è rete"
+                    !s.tua -> "non la uso"
+                    s.rifiutata -> "non va"
+                    else -> null
+                }
+                listOfNotNull(s.coda?.let { "…$it" }, come).joinToString(" · ")
+            },
+            menu = {
+                listOfNotNull(
+                    VoceDiMenu("Cambia") { inDisparte { incollaChiave() } },
+                    VoceDiMenu(SENZA_CHIAVE) { senzaChiave() }.takeIf { chiave.tua && accesso != null },
+                    VoceDiMenu("Togli la chiave") { chiave.togli() },
+                )
+            },
+            visibile = ceNeUna,
+        ) { if (chiave.tua) incollaChiave() else chiave.mettiDaParte(false) },
+        VoceDiPagina(
+            Posto.MODELLO, "Speso questo mese",
+            "Lo conta il telefono, risposta per risposta. «Circa» vuol dire che una si è interrotta e il suo costo è stimato. Il conto ufficiale è quello di Anthropic.",
+            valore = cassa.speso().map { it.scritto }, visibile = pagaLui,
+        ) {},
+        VoceDiPagina(
+            Posto.MODELLO, "Tetto", SPIEGA_IL_TETTO, valore = servizi.impostazioni.flusso(TETTO).map { "${dollari(it)} al mese" }, visibile = pagaLui,
+        ) { servizi.navigazione.apri(TETTO_DI_SPESA) },
+        VoceDiPagina(Posto.MODELLO, "Modello", SPIEGA_IL_MODELLO, valore = modelloDiSempre()) { servizi.navigazione.apri(MODELLO_DI_FILO) },
+        VoceDiPagina(Posto.MODELLO, USA_UNA_CHIAVE, SPIEGA_LA_CHIAVE, visibile = ceNeUna.map { !it }) { incollaChiave() },
+    )
+}
+
+private fun DomandeAFilo.modelloDiSempre(): Flow<String> {
+    val scritti = servizi.impostazioni.run { combine(flusso(MODELLO), flusso(MODELLO_DEL_POSTO), ::Pair) }
+    return combine(scritti, chiave.stato, accesso?.regia ?: flowOf(null)) { (suo, delPosto), chiave, regia -> if (chiave.tua || regia == null) suo.nome else regia.scelto(delPosto).nome }
+}
 
 internal fun DomandeAFilo.schermate(): List<Schermata> = listOf(
     Schermata(TETTO_DI_SPESA) {
