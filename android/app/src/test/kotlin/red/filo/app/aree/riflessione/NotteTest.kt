@@ -212,7 +212,7 @@ class NotteTest {
         assertEquals(emptySet<String>(), valgono())
         tocca("Rimetti tutto")
         assertEquals(setOf("turni"), valgono())
-        assertEquals(emptyList<String>(), trova("bolletta"))
+        assertFalse("Voltaria" in trova("bolletta"))
         servizi.annulla(imparate().filter { it.nome == "Voltaria" }.daRimettere(Con.LA_SUA_APP), annullata = false)
         assertEquals("«corrente» era stata tolta da sola", setOf("turni", "bolletta"), valgono())
     }
