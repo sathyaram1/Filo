@@ -59,8 +59,7 @@ I comandi li elenca `npm run manutentore`, senza altro. Un rifiuto del server di
 - La mattina scrivi il recap del giorno prima (`recap scrivi -`): breve, su cosa è successo e cosa hai fatto. Ciò che
   l'owner deve fare o decidere non va lì, si perderebbe. Scrivi sempre quante risposte automatiche
   fuori dall'elenco chiuso nell'ultima settimana e quante ne ha riaperte (`interventi`).
-- Riscrivi le sezioni del taccuino che sono cambiate e segna letti i segnali che hai visto (`segnali-letti`), o ti
-  risvegliano.
+- Riscrivi le sezioni cambiate del taccuino e segna letti i segnali visti (`segnali-letti`), o ti risvegliano.
 - Fai stampare la domanda di fine sessione, rispondi e rilascia. Solo l'uscita 0 vuol dire rilasciato:
 
 ```bash
