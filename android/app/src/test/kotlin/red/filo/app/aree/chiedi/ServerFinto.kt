@@ -27,9 +27,18 @@ internal class ServerFinto : AutoCloseable {
     @Volatile var rete = true
     val anthropic: Anthropic
 
+    /** La strada del posto: lo stesso formato, con la chiave messa in un altro modo e il nome di chi ha risposto. */
+    val openRouter: Anthropic
+    val dalPosto = CopyOnWriteArrayList<JSONObject>()
+
     init {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.url.encodedPath == "/posto/v1/messages") {
+                    if (request.headers["Authorization"] !in buone.map { "Bearer $it" } || request.headers["x-api-key"] != null) return rifiuto(401, "authentication_error")
+                    dalPosto += JSONObject(request.body!!.utf8())
+                    return fila.poll() ?: pezzi(parole("Va bene."), chi = "Anthropic")
+                }
                 val buona = request.headers["x-api-key"] in buone
                 if (request.url.encodedPath == "/v1/models") return MockResponse.Builder().code(if (buona) 200 else 401).body("{}").build()
                 richieste += JSONObject(request.body!!.utf8())
