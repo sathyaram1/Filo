@@ -61,6 +61,12 @@ fun NonSicuraEDalNomeLungo() = Prova(Comune.copy(indirizzo = "http://accesso.sic
 @PreviewTest @AspettiInteri @Composable
 fun InIncognitoColVideoFermo() = Prova(incognito = true) { RigaDellAvviso(Avviso("f", Avviso.Ordine.AVVISO, "Fermate 5 finestre · Apri l'ultima") {}) {} }
 
+/** Il sito che l'ha aperta la riempie da sé: di un indirizzo non ce n'è, e la barra lo dice. */
+@PreviewTest @AspettiInteri @Composable
+fun UnaFinestraSenzaIndirizzo() = Prova(Come("", "Accedi", disegnata = true, quanto = null, di = "offerte-del-giorno.com"), incognito = true) {
+    RigaDellAvviso(Avviso("s", Avviso.Ordine.SCARICO, "manuale.pdf · Resta nel telefono anche dopo l'incognito", risposte = listOf(VoceDiMenu("Apri") {}))) {}
+}
+
 @PreviewTest @AspettiInteri @Composable
 fun UnFileCheScende() = Prova { RigaDellAvviso(Avviso("s", Avviso.Ordine.SCARICO, "manuale.pdf · 3 di 12 MB", quanto = 0.25f)) {} }
 
