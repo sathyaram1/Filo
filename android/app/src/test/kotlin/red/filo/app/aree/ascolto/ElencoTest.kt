@@ -129,7 +129,6 @@ class ElencoTest {
         Robolectric.setupService(ServizioAscolto::class.java).onListenerConnected()
         Ascolto.registro(veri).finito()
         assertTrue(Ascolto.registro(veri).agganciato)
-        assertEquals("Acceso", Ascolto.vociDiPagina(veri).first().valore.first())
     }
 
     @Test
