@@ -182,6 +182,7 @@ fun bozzaRicordata(contesto: Context, ambito: CoroutineScope): Bozza {
                 val pulita = adesso.senzaLeChiavi()
                 putString("testo", pulita.testo)
                 putString("allegati", allegatiInTesto(pulita.allegati))
+                putBoolean("a_voce", pulita.aVoce)
                 putString("lasciate", lasciateInTesto(messeDaParte.map { it.copy(contenuto = it.contenuto.senzaLeChiavi()) }.filterNot { it.contenuto.vuoto }))
             }
         }
