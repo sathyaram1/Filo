@@ -73,6 +73,9 @@ object Browser : Area {
 
     override fun apriIlLink(servizi: Servizi, indirizzo: String): Boolean = eWeb(indirizzo).also { if (it) apri(servizi, indirizzo) }
 
+    override suspend fun testoDi(servizi: Servizi, indirizzo: String): String? =
+        if (indirizzo.startsWith(Mosse.PAGINA_VISTA)) di(servizi).mosse.testoDi(indirizzo.removePrefix(Mosse.PAGINA_VISTA)) else null
+
     override fun avvia(servizi: Servizi) {
         val p = di(servizi)
         (servizi.contesto.applicationContext as? Application)?.registerActivityLifecycleCallbacks(Ritorni(p.ritorni))
