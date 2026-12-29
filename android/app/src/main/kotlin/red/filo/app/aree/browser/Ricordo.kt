@@ -129,8 +129,8 @@ class Ricordo(
                 for (g in tabella.giorni()) {
                     val evento = g.evento ?: continue
                     if (eventi.any { it.id == evento } || servizi.filo.leggi(evento) != null) continue
-                    val pagine = tabella.intere(g.giorno).filterNot { aperta(it.id) }.map { Tolta(it, tabella.campi(it.id)) }
-                    pagine.forEach { tabella.togli(it.riga.id); tabella.togliCampi(it.riga.id) }
+                    val pagine = tabella.intere(g.giorno).map { Tolta(it, tabella.campi(it.id)) }
+                    pagine.forEach { chiudi(it.riga.id); tabella.togli(it.riga.id); tabella.togliCampi(it.riga.id) }
                     tabella.scriviGiorno(RigaGiornoPagine(g.giorno))
                     scritti -= g.giorno
                     tolti[evento] = g.giorno to pagine
