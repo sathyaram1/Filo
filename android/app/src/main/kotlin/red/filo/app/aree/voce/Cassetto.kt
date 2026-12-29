@@ -14,6 +14,7 @@ import org.json.JSONObject
 import red.filo.app.comune.archivio.allegatiDaTesto
 import red.filo.app.comune.archivio.allegatiInTesto
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.senzaChiavi
 import red.filo.app.comune.durataDetta
 
 /** Una frase detta e non ancora arrivata a chi la aspetta. */
