@@ -898,7 +898,7 @@
       if (r && r.ok !== false) return;
       // Ciò che ha scritto non si perde: torna nella casella.
       if (!campo.value) { campo.value = testo; cresci(); }
-      Popup().showToast('Non sono riuscito ad aprire la chat. Riprova.');
+      Popup().showToast(NIENTE_CHAT);
     });
 
     // ── I comandi dati in chat ─────────────────────────────────────────────
