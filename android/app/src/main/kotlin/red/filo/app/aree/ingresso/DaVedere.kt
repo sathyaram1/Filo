@@ -24,6 +24,7 @@ import red.filo.app.comune.contratti.Proposta.Ordine
 import red.filo.app.comune.contratti.SOSPESO
 import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.inLista
+import red.filo.app.comune.contratti.piuSemplici
 import red.filo.app.comune.contratti.quando
 import red.filo.app.comune.contratti.scritto
 import red.filo.app.comune.contratti.settimanaFinita
