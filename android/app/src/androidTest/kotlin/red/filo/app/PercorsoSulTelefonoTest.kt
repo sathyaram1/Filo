@@ -174,14 +174,16 @@ class PercorsoSulTelefonoTest {
         misura("dal tasto casa alla casa disegnata: ${casa.sorted()[3]} ms di mezzo, $casa")
         barra().premi()
         val cercatore = servizi.aree.risultati as Cercatore
+        val pronti = mutableListOf<Long>()
         val lettere = "whatsapp".indices.map { "whatsapp".take(it + 1) }.map { testo ->
             val via = SystemClock.uptimeMillis()
             servizi.bozza.scrivi(testo)
             while (cercatore.righe.value.contenuto.testo != testo) Thread.sleep(1)
+            pronti += SystemClock.uptimeMillis() - via
             finestra.disegnata() - via
         }
         servizi.bozza.scrivi("")
-        misura("da una lettera ai risultati disegnati: ${lettere.sorted()[4]} ms di mezzo, $lettere")
+        misura("da una lettera ai risultati disegnati: ${lettere.sorted()[4]} ms di mezzo, $lettere; trovati in $pronti")
         tastoCasa()
     }
 
