@@ -42,10 +42,11 @@ class BancoDelFiltroTest {
             val testo = p.inputStream.bufferedReader().readText()
             val millis = (System.nanoTime() - da) / 1_000_000
             val o = runCatching { JSONObject(testo) }.getOrNull()
-            val risposta = o?.optJSONArray("choices")?.getJSONObject(0)?.getJSONObject("message")?.optString("content")
+            val risposta = o?.optJSONArray("content")?.let { c -> List(c.length()) { c.getJSONObject(it).optString("text") }.joinToString("") }
             if (risposta != null) {
                 val uso = o.getJSONObject("usage")
-                return Chiamata(leggiVerdetti(risposta, voci.size), millis, uso.optDouble("cost", 0.0), uso.getLong("prompt_tokens"), uso.getLong("completion_tokens"), risposta)
+                val ingresso = uso.getLong("input_tokens") + uso.optLong("cache_creation_input_tokens") + uso.optLong("cache_read_input_tokens")
+                return Chiamata(leggiVerdetti(risposta, voci.size), millis, uso.getJSONObject("cost_details").getDouble("upstream_inference_cost"), ingresso, uso.getLong("output_tokens"), risposta)
             }
             Thread.sleep(2_000L * (giro + 1))
             if (giro == 3) error(testo.take(500))
