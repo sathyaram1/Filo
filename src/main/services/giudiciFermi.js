@@ -18,7 +18,7 @@ const COSA = Object.freeze({
   },
   key_limit: {
     titolo: 'La chiave dei giudici ha raggiunto il suo tetto di spesa',
-    fai: `Alza il tetto della chiave su OpenRouter, o aspetta che si azzeri. ${DA_SOLE}`,
+    fai: 'Alza il tetto della chiave su OpenRouter, o aspetta che si azzeri.',
     apri: 'filo://manage/manage.html#rivaluta', etichetta: 'Apri Ri-valuta',
   },
   auth: {
