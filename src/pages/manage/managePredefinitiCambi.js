@@ -86,13 +86,18 @@
       if (status) { status.classList.add('sn-error'); status.textContent = `Non l’ho ${su} a prima: ${(r && r.error) || 'il server non ha risposto'}. Riprova dal tasto destro.`; }
       return;
     }
-    if (typeof applica === 'function') applica(r.dopo);
-    window.SN_PREDEFINITI_LETTI?.segna(campo);
-    if (status) status.textContent = servizio(campo) ? `Riportato a ${mostra(r.dopo, campo)}.` : `Riportata a ${mostra(r.dopo, campo)} per tutti.`;
+    const tornato = r.campo || cambiato;
+    const voce = voceDi(tornato);
+    if (voce) window.SN_PREDEFINITI_LETTI?.voce(voce, r.dopo);
+    else if (typeof applica === 'function') applica(r.dopo);
+    window.SN_PREDEFINITI_LETTI?.segna(tornato);
+    const a = mostra(r.dopo, tornato);
+    if (status) status.textContent = voce ? `Riportata la voce «${voce}» a ${a}, per tutto ciò che la usa.` : servizio(campo) ? `Riportato a ${a}.` : `Riportata a ${a} per tutti.`;
     await carica();
   }
 
-  async function apri(e, campo, applica, altre = []) {
+  // `nomi`: le voci del registro che la riga usa adesso.
+  async function apri(e, campo, applica, altre = [], nomi = []) {
     const menu = window.SN_MANAGE_MENU;
     if (!menu) return;
     const { clientX: x, clientY: y } = e;
