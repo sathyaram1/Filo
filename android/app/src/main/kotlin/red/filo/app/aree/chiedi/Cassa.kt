@@ -66,8 +66,8 @@ internal class Cassa(private val tabella: TabellaSpesa, private val impostazioni
 
     /**
      * Quanto costerebbe al mese, con l'uso vero degli ultimi giorni, se rispondesse sempre [modello]: i prezzi dei modelli
-     * stanno fra loro quasi come quelli di ciò che leggono. Niente, finché non c'è una domanda. La notte ha il suo modello e
-     * il suo conto, e qui non entra.
+     * stanno fra loro quasi come quelli di ciò che leggono. Niente, finché non c'è una domanda. La notte e il filtro delle
+     * notifiche hanno il loro modello e il loro conto, e qui non entrano.
      */
     fun alMese(modello: ModelloClaude, usati: List<UsoDelModello>): Long? {
         val prima = usati.minOfOrNull { it.prima } ?: return null
