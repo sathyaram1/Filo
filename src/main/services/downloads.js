@@ -186,16 +186,6 @@ function apertaDa(webContents) {
   return '';
 }
 
-// Un nome lunghissimo farebbe dell'avviso un riquadro enorme: si taglia in MEZZO, così
-// restano leggibili sia l'inizio sia l'estensione.
-function shortName(name, max = 44) {
-  const s = String(name || '');
-  if (s.length <= max) return s;
-  const ext = path.extname(s).slice(0, 12);
-  const head = s.slice(0, Math.max(4, max - ext.length - 4));
-  return `${head}…${ext}`;
-}
-
 // Cartella Download di sistema (ripiego: home). Nei test un hook d'ambiente la porta sotto
 // lo userData isolato, così uno spec fa un download vero senza il dialogo nativo.
 function downloadsDir() {
