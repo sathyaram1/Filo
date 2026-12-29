@@ -470,7 +470,12 @@ class DomandeTest {
         servizi.impostazioni.scrivi(MODELLO, ModelloClaude.FABLE)
         chiediEAspetta("uno")
         assertEquals("Può superare il tetto di dicembre, 1\u00A0$ · Riprova", sotto()!!.testo)
-        assertEquals("Una domanda può superare il tetto di dicembre, 1\u00A0$ · Alza", proposte().single().testo)
+        val avviso = "Una domanda può superare il tetto di dicembre, 1\u00A0$ · Alza"
+        assertEquals(avviso, proposte().single().testo)
+        servizi.archivio.spesa().aggiungi(RigaSpesa(quando = ora + 1_000, modello = "claude-opus-5-6", perche = RigaSpesa.DI_NOTTE, ingresso = 1, uscita = 1, microdollari = 1))
+        delay(50)
+        assertEquals("ciò che Filo rilegge di notte non è una domanda che ha avuto risposta", avviso, proposte().single().testo)
+        assertEquals("né entra nel costo al mese di chi risponde", 850_000L, Cassa(servizi.archivio.spesa(), servizi.impostazioni) { ora }.ultimiGiorni().first().sumOf { it.microdollari })
         servizi.impostazioni.scrivi(MODELLO, ModelloClaude.HAIKU)
         ora += 60_000
         chiediEAspetta("due")
