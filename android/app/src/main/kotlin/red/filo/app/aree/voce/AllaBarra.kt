@@ -78,7 +78,7 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
     private val uno = Dispatchers.Default.limitedParallelism(1)
     private val giro = MutableStateFlow<Ascolto>(Ascolto.Riposo)
     private var corrente: Job? = null
-    private var passi = Channel<Passo>(Channel.UNLIMITED)
+    @Volatile private var passi = Channel<Passo>(Channel.UNLIMITED)
 
     override val stato: StateFlow<Ascolto> = combine(giro, chiave.cE) { g, cE -> if (g.attivo || cE) g else Ascolto.Assente }
         // Subito quello vero: un microfono che compare un attimo dopo la barra sposterebbe il tocco.
