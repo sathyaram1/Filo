@@ -68,6 +68,13 @@ class ServizioAscolto : NotificationListenerService(), Tendina {
         return rango.importance >= NotificationManager.IMPORTANCE_DEFAULT && rango.matchesInterruptionFilter() && rango.channel?.let { it.sound != null || it.shouldVibrate() } == true
     }
 
+    private fun riservata(sbn: StatusBarNotification, posto: RankingMap?): Boolean {
+        val rango = Ranking().takeIf { posto?.getRanking(sbn.key, it) == true } ?: return true
+        // Un altro profilo (il lavoro, un'app doppia) ha le sue scelte sulla schermata di blocco, e quelle di Filo non le vedono.
+        val delProfilo = if (sbn.user == Process.myUserHandle()) null else rango.lockscreenVisibilityOverride
+        return listOf(rango.channel?.lockscreenVisibility, delProfilo).any { it == Notification.VISIBILITY_PRIVATE || it == Notification.VISIBILITY_SECRET }
+    }
+
     override fun togli(chiave: String) = cancelNotification(chiave)
 
     override fun adesso(): List<StatusBarNotification> = runCatching { activeNotifications?.toList() }.getOrNull().orEmpty()
