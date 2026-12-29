@@ -51,8 +51,17 @@ sealed interface StatoDelPosto {
     data object Sospeso : StatoDelPosto
 }
 
-/** [predefinito] risponde se l'utente non ne sceglie un altro fra i [modelli]; [leggero] quando resta poco. */
-data class Regia(val modelli: List<ModelloDelPosto>, val predefinito: ModelloDelPosto, val leggero: ModelloDelPosto, val esclusi: List<String>)
+/** [predefinito] risponde se l'utente non ne sceglie un altro fra i [modelli]; [leggera] dice cosa cambia quando resta poco. */
+data class Regia(val modelli: List<ModelloDelPosto>, val predefinito: ModelloDelPosto, val leggera: Leggera, val esclusi: List<String>) {
+    /** Chi risponde quando resta poco a chi ha scelto [normale], con le regole del PC (`applica` in `profiloLeggero.js`). */
+    fun quandoRestaPoco(normale: ModelloDelPosto) = ModelloDelPosto(
+        leggera.id ?: normale.id,
+        leggera.sforzo ?: when (leggera.id) { null -> normale.sforzo; normale.id -> "low"; else -> "medium" },
+    )
+}
+
+/** Ciò che manca è come nel modello normale: senza niente non cambia nulla. */
+data class Leggera(val id: String? = null, val sforzo: String? = null)
 
 /** [id]: come lo chiama OpenRouter. [sforzo]: quanto pensa prima di rispondere. */
 data class ModelloDelPosto(val id: String, val sforzo: String = "medium") {
