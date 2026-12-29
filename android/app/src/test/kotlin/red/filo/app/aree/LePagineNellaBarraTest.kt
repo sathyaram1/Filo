@@ -130,7 +130,8 @@ class LePagineNellaBarraTest {
     fun ferma() = app.ferma()
 
     private fun siVede(testo: String) = schermo.onAllNodes(hasText(testo, substring = true)).fetchSemanticsNodes().any { it.layoutInfo.isPlaced && it.boundsInRoot.height > 0 }
-    private fun aspetta(cosa: String, vero: () -> Boolean) = schermo.waitUntil(cosa, 10_000) { shadowOf(Looper.getMainLooper()).idle(); vero() }
+    /** Il tempo del telefono finto va avanti solo da qui: la pagina si guarda un secondo dopo l'ultimo gesto. */
+    private fun aspetta(cosa: String, vero: () -> Boolean) = schermo.waitUntil(cosa, 10_000) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vero() }
     private fun tocca(testo: String) {
         aspetta("«$testo»") { siVede(testo) }
         schermo.onNode(hasText(testo, substring = true)).performClick()
