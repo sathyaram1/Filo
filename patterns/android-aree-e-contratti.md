@@ -216,6 +216,9 @@ Le cose che non si vedono dal codice:
   di farlo partire (`FiltroSulTelefonoTest`). La copia si pubblica prima di togliere
   l'originale, e un conto alla rovescia la fa suonare se il giudizio non arriva: a Filo fermo
   il telefono suona da sé.
+- **La notifica di una chat porta anche i messaggi di prima, e di più persone.** Toglierla li
+  toglie tutti: si guarda se uno è ancora da leggere. Le regole si guardano messaggio per
+  messaggio, mai solo sull'ultimo, anche negli esempi che vanno al modello.
 - **Mandare via una proposta si conta fra i rifiuti**, e dopo due quel tipo tace. Se un no
   vuol dire altro (un permesso non ancora dato, una funzione da spegnere) lo decide la
   proposta con `alVia` e un `menu` suo. Un tipo che cambia a ogni volta non si somma mai a quello di prima.
