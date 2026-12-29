@@ -101,9 +101,12 @@ private fun vocePersone(servizi: Servizi) = vocePermesso(
     "Scrivi un nome e Filo trova la persona nella rubrica. I nomi restano sul telefono. Senza, la ricerca trova app e impostazioni.",
 )
 
-/** Le impostazioni: le voci di tutte le aree, e in fondo perché Filo si è chiuso l'ultima volta, se è successo. */
+/**
+ * Le impostazioni: le voci di tutte le aree, e in fondo perché Filo si è chiuso l'ultima volta, se è successo. [arrivo]: il
+ * testo della voce che si cercava, da portare in vista.
+ */
 @Composable
-internal fun PaginaDiFilo(servizi: Servizi) {
+internal fun PaginaDiFilo(servizi: Servizi, arrivo: String? = null) {
     val riserva = remember { Riserva(servizi.contesto) }
     var chiusura by remember { mutableStateOf(riserva.chiusura()) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
