@@ -186,6 +186,7 @@ class NotteTest {
         assertEquals("quella giusta, non quella da cui è tornato indietro", letta.codice("Voltaria"), letta.dopo("bolletta"))
 
         // La stessa apertura, vista solo da Android: tolto il permesso non esce più, nemmeno se era già registrata.
+        modello.risponde = { FINE }
         for ((stato, atteso) in listOf(StatoPermesso.DATO to letta.codice("Meteo"), StatoPermesso.NEGATO to null)) {
             giorno = giorno.plusDays(1)
             servizi.permessi.stati[Permesso.USO_DELLE_APP] = stato
