@@ -105,8 +105,8 @@
     // pagina aperta ci sono già (#3180).
     await carica();
     if (servizio(campo) && !errore && !servizi.includes(campo.slice('supportModels.'.length)) && !altre.length) return;
-    menu.apri(x, y, [...altre, ...voci(campo, applica)], { spiegazione: storia(campo) });
+    menu.apri(x, y, [...altre, ...voci(campo, applica, nomi)], { spiegazione: storia(campo, nomi) });
   }
 
-  window.SN_PREDEFINITI_CAMBI = { carica, apri, voci, storia };
+  window.SN_PREDEFINITI_CAMBI = { carica, apri };
 })();
