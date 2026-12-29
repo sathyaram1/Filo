@@ -29,7 +29,7 @@
 
   function scriviConto() {
     const n = righe.filter((v) => !v.tolta).length;
-    conto.textContent = !n ? 'Niente conservato' : n === 1 ? 'Una cosa conservata' : `${n.toLocaleString('it-IT', { useGrouping: true })} cose conservate`;
+    conto.textContent = !n ? 'Niente conservato' : n === 1 ? 'Una cosa conservata' : `${cifre(n)} cose conservate`;
     conto.disabled = !righe.length;
     if (conto.disabled) apri(false);
   }
