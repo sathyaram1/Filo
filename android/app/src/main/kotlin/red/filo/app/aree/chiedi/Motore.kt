@@ -133,10 +133,11 @@ internal class Motore(private val qui: DomandeAFilo) {
     }
 
     /** Ciò che c'è già non si scrive una seconda volta: il tocco si può ripetere. */
-    private fun rimettiNellaBarra(testo: String, allegati: List<Allegato>) {
+    private fun rimettiNellaBarra(presa: Bozza.Contenuto) {
+        val testo = presa.testo.trim()
         val adesso = servizi.bozza.contenuto.value.testo
-        if ("\n$testo\n" !in "\n$adesso\n") servizi.bozza.scrivi(listOf(adesso, testo).filter { it.isNotBlank() }.joinToString("\n"))
-        allegati.forEach(servizi.bozza::allega)
+        if ("\n$testo\n" !in "\n$adesso\n") servizi.bozza.scrivi(listOf(adesso, testo).filter { it.isNotBlank() }.joinToString("\n"), presa.aVoce)
+        presa.allegati.forEach(servizi.bozza::allega)
     }
 
     // ---- Le corse
