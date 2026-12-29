@@ -26,6 +26,8 @@ class RegistroFinto(private val servizi: Servizi) : RegistroDelleNotifiche {
         notifiche.aggiorna(riga.copy(esito = decisione.esito, perche = decisione.perche, aspetta = decisione.aspetta, frase = decisione.frase, fine = riga.fine ?: Fine.NON_SI_SA.takeIf { decisione.esito == Esito.DA_PARTE }))
     }
 
+    override suspend fun comeSono(id: List<Long>) = id.mapNotNull { notifiche.leggi(it) }.filter { !it.nascosta }
+
     override suspend fun giudica(id: Long, giudizio: Giudizio): Evento? {
         val riga = notifiche.leggi(id)!!.let { r -> r.copy(giudizio = giudizio.takeIf { it != r.giudizio }) }
         notifiche.aggiorna(riga)
