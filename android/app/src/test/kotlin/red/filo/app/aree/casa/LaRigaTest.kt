@@ -45,7 +45,7 @@ class LaRigaTest {
 
     @Test
     fun `una cosa per volta, nell'ordine della pagina, e una scaduta non si dice più`() {
-        val tutte = mutableListOf(uso, perTe, tardi, chiave, problema, presto)
+        val tutte = mutableListOf(chiave, perTe, tardi, uso, problema, presto)
         val dette = generateSequence { daDire(tutte, emptyList(), emptySet(), ORA)?.also { tutte -= it } }.toList()
         assertEquals(listOf(problema, presto, tardi, perTe, chiave, uso), dette)
         assertEquals(tardi, daDire(listOf(presto, tardi), emptyList(), emptySet(), ORA + 1_000))
