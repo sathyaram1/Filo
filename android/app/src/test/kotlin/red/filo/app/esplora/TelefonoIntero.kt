@@ -212,6 +212,7 @@ class Dito(val s: Regola) {
             if (lascia) up()
         }
     }
+    fun premiIlVuoto() = prova("vuoto") { s.onAllNodes(isRoot()).onFirst().performTouchInput { longClick(androidx.compose.ui.geometry.Offset(200f, 250f)) } }
     fun lascia() = prova("lascia") { s.onAllNodes(isRoot()).onFirst().performTouchInput { up() } }
 
     /** La risposta alla domanda di Android su un permesso. */
