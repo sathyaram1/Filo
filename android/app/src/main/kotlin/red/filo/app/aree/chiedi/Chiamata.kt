@@ -118,10 +118,11 @@ internal class Chiamata(
         /** Sotto, una risposta finirebbe prima di dire qualcosa. */
         const val RISPOSTA_CORTA = 1_024
 
-        /** Le stesse regole di `src/shared/openProviders.js` (`noFallbacks`): se Anthropic non può, non risponde nessun altro. */
-        fun soloAnthropic(esclusi: List<String>): JSONObject {
+        /** Il blocco che manda il PC (`providerBlock` in `openrouter.js`, `PRODUCER_ONLY_MODELS`): se Anthropic non può, non risponde nessun altro. */
+        fun soloAnthropic(esclusi: List<String>, conStrumenti: Boolean): JSONObject {
             val chi = JSONArray(listOf("anthropic", "claude-on-aws"))
-            return JSONObject().put("ignore", JSONArray(esclusi)).put("only", chi).put("order", chi).put("allow_fallbacks", false).put("require_parameters", true)
+            return JSONObject().put("ignore", JSONArray(esclusi)).put("only", chi).put("order", chi).put("allow_fallbacks", false)
+                .apply { if (conStrumenti) put("require_parameters", true) }
         }
     }
 }
