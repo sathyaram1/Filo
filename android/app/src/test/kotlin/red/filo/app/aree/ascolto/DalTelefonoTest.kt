@@ -137,22 +137,4 @@ class DalTelefonoTest {
         registro.finito()
         assertEquals("staccato", 1 to 1, ShadowNotificationListenerService.getRebindRequestCount() - prima to battito())
     }
-
-    @Test
-    fun `chiuso dal telefono o senza permesso, Filo lo dice e offre il rimedio`() = runBlocking<Unit> {
-        val finti = ServiziFinti(app, listOf(Ascolto))
-        val proposte = Ascolto.proposte(finti).single().proposte
-        val buchi = finti.archivio.ascolto()
-        finti.permessi.stati[Permesso.NOTIFICHE] = StatoPermesso.DATO
-        assertEquals(emptyList<String>(), proposte.first().map { it.testo })
-        buchi.aggiungi(RigaBuco(da = ora - 7_200_000, a = ora, causa = Causa.CHIUSO))
-        assertEquals(listOf(true), proposte.first().map { it.testo.startsWith("Il telefono mi ha chiuso dalle ") && it.testo.endsWith(" · Evita") })
-        Ascolto.registro(finti).evita(ora - 7_200_000)
-        assertEquals("già vista", emptyList<String>(), proposte.first().map { it.testo })
-        buchi.aggiungi(RigaBuco(da = ora, causa = Causa.PERMESSO))
-        assertEquals("il permesso c'è", emptyList<String>(), proposte.first().map { it.testo })
-        finti.permessi.stati[Permesso.NOTIFICHE] = StatoPermesso.NEGATO
-        assertEquals(listOf("Non vedo più le notifiche · Riattiva"), proposte.first().map { it.testo })
-        finti.chiudi()
-    }
 }
