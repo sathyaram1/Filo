@@ -1,11 +1,13 @@
 package red.filo.app.comune.archivio
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import red.filo.app.comune.contratti.Parola
 
 /** Le voci di ricerca, riscritte dalle loro fonti: vedi `TabellaDiRicerca`. */
 @Entity(tableName = "voci_di_ricerca", primaryKeys = ["fonte", "chiave"])
