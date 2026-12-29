@@ -316,7 +316,7 @@ class NotteTest {
         spendi(alleTre, 50_000)
         assertEquals(Spesa(50_000, stimata = false), servizi.spesaDellaNotte(giorno.toString()).first())
 
-        var ora = Mese(alleTre).fine - 1
+        var ora = Mese(adesso).fine - 1
         val visti = mutableListOf<Long>()
         val guarda = launch { Riflessione.spesoQuestoMese(servizi) { ora++ }.collect { visti += it.microdollari } }
         withTimeout(10_000) { while (visti.size < 2) yield() }
