@@ -162,10 +162,11 @@ internal class Scarichi(private val pagine: Pagine) {
         val link = VoceDiMenu("Copia link") { pagine.copia(cosa.indirizzo) }
         val annulla = VoceDiMenu("Annulla") { seguiti.remove(id)?.cancel(); gestore.remove(id); memoria.edit { remove("$id") }; via() }
         mostra(
+            cosa,
             when {
                 stato.riuscito -> Avviso(
-                    chi(id), Avviso.Ordine.SCARICO, "${cosa.nome} · Apri", alVia = via,
-                    menu = Menu(cosa.nome, if (cosa.incognito) "Il file resta nel telefono anche dopo l'incognito." else null, listOf(VoceDiMenu("Condividi") { condividi(id) }, link)),
+                    chi(id), Avviso.Ordine.SCARICO, "${cosa.nome}$resta · Apri", alVia = via,
+                    menu = Menu(cosa.nome, null, listOf(VoceDiMenu("Condividi") { condividi(id) }, link)),
                 ) { via(); if (!apri(id)) pagine.dici(NON_SI_APRE) }
                 stato.finito -> Avviso(chi(id), Avviso.Ordine.SCARICO, "${cosa.nome} non è arrivato · Riprova", alVia = via, menu = Menu(cosa.nome, voci = listOf(link))) { via(); gestore.remove(id); parti(cosa) }
                 else -> {
