@@ -127,7 +127,8 @@ class NotteTest {
         assertFalse("Voltaria" in trova("bolletta"))
         modello.risponde = { it.impara("Voltaria", "bolletta", "bolletta") + "\n" + it.impara("Giulia", "coinqui", "coinqui") + "\n$FINE" }
         lavora()
-        assertTrue("Voltaria" in trova("bolletta"))
+        for (come in listOf("bolletta", "la bolletta", "apri la bolletta")) assertTrue(come, "Voltaria" in trova(come))
+        assertEquals("il nome vero resta prima", "Bollettino Meteo", trova("apri bollettino").first())
         assertEquals(listOf("Giulia Inventata"), trova("coinqui"))
         assertEquals("anche con un errore", listOf("Giulia Inventata"), trova("coniqui"))
         assertFalse("la rubrica non esce", "Dario" in modello.lette.single())
