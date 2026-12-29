@@ -64,7 +64,7 @@ class BancoDelFiltroTest {
 
     private fun prova(gruppi: List<List<Caso>>): Pair<List<Pair<Caso, Verdetto?>>, List<Chiamata>> {
         val mani = Executors.newFixedThreadPool(6)
-        val fatte = gruppi.map { g -> mani.submit(Callable { chiama(g.map { DaGiudicare(it.riga, it.regola, storia(it)) }) }) }.map { it.get() }
+        val fatte = gruppi.map { g -> mani.submit(Callable { chiama(g.map { DaGiudicare(it.riga.senzaFinto(), it.regola, storia(it)) }) }) }.map { it.get() }
         mani.shutdown()
         return gruppi.zip(fatte).flatMap { (g, c) -> g.mapIndexed { i, caso -> caso to c.verdetti[i] } } to fatte
     }
