@@ -13,13 +13,7 @@ import red.filo.app.comune.servizi
  * Riceve ciò che un'altra app condivide, e il testo selezionato (`TestoSelezionato` nel manifesto). Sta sopra quell'app e
  * non nella finestra di Filo: «Indietro» riporta al punto esatto in cui si era.
  */
-class AttivitaCondividi : AttivitaPrincipale() {
-    override val dentroUnAltraApp get() = true
-    private var siChiude: Job? = null
-
-    /** Un permesso, o un'altra finestra aperta da qui: si torna, e chi l'ha chiesta aspetta la risposta. */
-    private var aspetta = false
-
+class AttivitaCondividi : DentroUnAltraApp() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // La provenienza scritta nell'intento la può scrivere chiunque: vale solo quella che dice Android.
