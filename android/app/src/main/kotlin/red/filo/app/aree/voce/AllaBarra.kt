@@ -354,10 +354,12 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
         private suspend fun manda(testo: String) {
             val domande = servizi.aree.domande ?: return nellaBarra(testo)
             val presa = prendiLaBarra()
-            riposa()
             apriIlFilo()
-            domande.manda(presa.copy(testo = testo))?.let(cassetto::dettaAVoce)
-            cassetto.togli(id)
+            // Per conto suo: finché questo giro non finisce, un altro tocco sul microfono non farebbe niente.
+            servizi.ambito.launch {
+                domande.manda(presa.copy(testo = testo))?.let(cassetto::dettaAVoce)
+                cassetto.togli(id)
+            }
         }
 
         private suspend fun nellaBarra(testo: String) {
