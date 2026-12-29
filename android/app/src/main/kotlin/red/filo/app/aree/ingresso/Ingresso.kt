@@ -110,7 +110,7 @@ private class InvitoFraIRisultati(private val servizi: Servizi) : FonteDiRicerca
     override suspend fun aggiorna(tabella: TabellaDiRicerca) = tabella.scrivi(nome, emptyList())
 
     override suspend fun cerca(frase: String): List<VoceDiRicerca> {
-        val codice = invitoEvidente(frase).firstOrNull() ?: return emptyList()
+        val codice = invitoEvidente(frase, servizi.posto.siAspetta).firstOrNull() ?: return emptyList()
         val apri = Intent(Intent.ACTION_VIEW, "$LINK_DI_FILO$codice".toUri()).setPackage(servizi.contesto.packageName).toUri(Intent.URI_INTENT_SCHEME)
         return listOf(VoceDiRicerca(nome, codice, TipoDiVoce.IMPOSTAZIONE, ENTRA, scritto(codice), apri = Apertura.Intento(apri), soloQui = true))
     }
