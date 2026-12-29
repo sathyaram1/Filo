@@ -177,7 +177,8 @@ test('nel file dei dati non resta nessuna chiave che il Filo per computer sa ric
 test('il telefono chiede il posto allo stesso server del computer, ed esclude gli stessi fornitori', () => {
   const ingresso = (nome) => leggi(`android/app/src/main/kotlin/red/filo/app/aree/ingresso/${nome}.kt`);
   const esclusi = [...ingresso('Regia').split('val ESCLUSI = listOf(')[1].split('\n)')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(esclusi, require('../../src/shared/politicaModelli.js').DEFAULT_EXCLUDED_PROVIDERS);
+  require('../../src/shared/politicaModelli.js');
+  assert.deepEqual(esclusi, globalThis.SN_POLITICA_MODELLI.DEFAULT_EXCLUDED_PROVIDERS);
   const [chiave] = leggi('src/main/auth/config.js').match(/AIza[\w-]+/);
   assert.ok(ingresso('Servizio').includes(`"${chiave}"`));
   assert.ok(ingresso('Inviti').includes(leggi('src/shared/wallet.js').match(/CODE_ALPHABET = '(\w+)'/)[1]));
