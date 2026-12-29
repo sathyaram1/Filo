@@ -106,7 +106,7 @@ internal data class Destinatario(
     val omonimi: Boolean = false,
     val indovinato: Boolean = false,
 ) {
-    val uso get() = "persona ${chiave ?: numero}"
+    val uso get() = RigaScelta.persona(chiave ?: numero)
     val usoDelNumero get() = "numero $numero"
 }
 
