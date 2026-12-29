@@ -28,6 +28,8 @@ internal class ModelloAnthropic(private val chiamata: Chiamata, private val serv
     /** La prima lettura costa quanto scrivere nella memoria di Anthropic; di un modello che ha due prezzi vale il più alto. */
     override val limiti get() = impostazioni.leggi(MODELLO).let { m -> LimitiDelModello(prezzo = ((m.prezziLunghi ?: m.prezzi).scrittura * UN_DOLLARO).toLong()) }
 
+    override val offerti get() = ModelloClaude.entries.map { m -> Offerto(m.name, m.nome, (m.prezzi.ingresso * UN_DOLLARO).toLong(), (m.prezzi.uscita * UN_DOLLARO).toLong()) }
+
     /** I blocchi com'erano, per la prima azione di ognuno: Anthropic li rivuole intatti insieme all'esito. */
     private val interi = Collections.synchronizedMap(object : LinkedHashMap<String, JSONArray>() {
         override fun removeEldestEntry(eldest: Map.Entry<String, JSONArray>) = size > 50
