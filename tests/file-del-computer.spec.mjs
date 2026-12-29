@@ -35,7 +35,7 @@ function preparaReport() {
     <h1 id="t">Riquadro di conferma</h1><img id="i" src="foto.png" width="120"><img id="o" src="${pathToFileURL(join(fuori, 'privata.png')).href}" width="10">
     <p><a id="due" href="pagina2.html">seconda</a></p>
     <script>document.body.dataset.js = 'si';</script></body></html>`);
-  writeFileSync(join(dir, 'conti.xlsx'), 'PK finto');
+  writeFileSync(join(dir, 'conti.pptx'), 'PK finto');
   return { file: join(dir, '2026-10-30-riquadro.html'), dir, fuori };
 }
 
@@ -122,7 +122,7 @@ test('un percorso che l\'utente non ha scritto chiede il suo OK, e confermato si
 test('un file che non c\'è, una cartella o un tipo che la scheda non mostra non aprono niente e lo dicono', async ({ app }) => {
   const { dir } = preparaReport();
   await home(app);
-  for (const [percorso, motivo] of [[join(dir, 'manca.html'), 'assente'], [dir, 'cartella'], [join(dir, 'conti.xlsx'), 'tipo']]) {
+  for (const [percorso, motivo] of [[join(dir, 'manca.html'), 'assente'], [dir, 'cartella'], [join(dir, 'conti.pptx'), 'tipo']]) {
     const r = await execAction(app, { type: 'NAVIGA', url: percorso }, { parole: `apri ${percorso}` });
     expect(r.output, percorso).toMatchObject({ blocked: 'file', motivo });
   }
@@ -1075,7 +1075,7 @@ test('quando un file non si apre, al modello arriva il perché da dire all\'uten
   test.setTimeout(60_000);
   const { dir, file } = preparaReport();
   const page = await home(app);
-  const percorsi = [join(dir, 'manca.html'), dir, join(dir, 'conti.xlsx')];
+  const percorsi = [join(dir, 'manca.html'), dir, join(dir, 'conti.pptx')];
   await modelloFinto(app, [
     { toolCalls: percorsi.map((p, i) => ({ id: `f${i}`, name: 'NAVIGA', arguments: JSON.stringify({ url: p }) })) },
     { text: 'Non si aprono.' },
