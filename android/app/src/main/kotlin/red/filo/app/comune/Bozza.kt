@@ -162,7 +162,7 @@ internal fun bozzaSalvata(contesto: Context): Pair<Bozza.Contenuto, List<Bozza.L
     // Allegati che non si leggono più non devono portarsi via la frase, né fermare l'app a ogni avvio.
     val allegati = runCatching { allegatiDaTesto(file.getString("allegati", null) ?: "[]") }.getOrDefault(emptyList())
     val lasciate = runCatching { lasciateDaTesto(file.getString("lasciate", null) ?: "[]") }.getOrDefault(emptyList())
-    return Bozza.Contenuto(file.getString("testo", null).orEmpty(), allegati) to lasciate
+    return Bozza.Contenuto(file.getString("testo", null).orEmpty(), allegati, file.getBoolean("a_voce", false)) to lasciate
 }
 
 /**
