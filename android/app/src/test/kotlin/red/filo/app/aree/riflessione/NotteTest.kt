@@ -34,10 +34,15 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import red.filo.app.aree.ricerca.Motore
 import red.filo.app.comune.Area
+import red.filo.app.comune.Mese
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.RigaImparata.Con
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaScelta.Dove
 import red.filo.app.comune.archivio.RigaScelta.Gesto
+import red.filo.app.comune.archivio.RigaSpesa
+import red.filo.app.comune.archivio.RigaUso
+import red.filo.app.comune.archivio.Spesa
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.Correzione
