@@ -1,0 +1,300 @@
+package red.filo.app.aree.filtro
+
+import android.app.Notification
+import android.os.SystemClock
+import android.service.notification.NotificationListenerService.REASON_CANCEL
+import android.service.notification.NotificationListenerService.REASON_CANCEL_ALL
+import android.service.notification.NotificationListenerService.REASON_CLICK
+import android.service.notification.StatusBarNotification
+import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.RigaFonte.Regola
+import red.filo.app.comune.archivio.RigaNotifica
+import red.filo.app.comune.archivio.RigaNotifica.Esito
+import red.filo.app.comune.archivio.RigaNotifica.Giudizio
+import red.filo.app.comune.archivio.improntaDellaChiave
+import red.filo.app.comune.contratti.Arrivo
+import red.filo.app.comune.contratti.Decisione
+import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.FiltroDelleNotifiche
+import red.filo.app.comune.contratti.VoceDiMenu
+
+/** [attesa]: quanto può tacere una notifica che forse conta, dall'arrivo al suono. Le altre si giudicano con calma, insieme. */
+class Tempi(val raccolta: Long = 150, val attesa: Long = 5_000, val insieme: Long = 15_000, val limite: Long = 60_000)
+
+/**
+ * Il filtro acceso. Il telefono suona da sé: qui si ferma solo ciò che viene da una fonte già zittita, e per ognuna parte un
+ * conto alla rovescia che la fa suonare se il giudizio non arriva. Ciò che si rompe lascia suonare.
+ */
+class Motore(
+    private val servizi: Servizi,
+    private val copie: Copie = Copie(servizi.contesto),
+    private val tempi: Tempi = Tempi(),
+    private val passaSempre: (StatusBarNotification) -> Boolean = { passaSempre(servizi.contesto, it) },
+) : FiltroDelleNotifiche {
+    private val giudice = Giudice(servizi)
+    val fonti = Fonti(servizi)
+    private val registro get() = servizi.aree.registroNotifiche
+
+    /** Perché adesso il filtro lascia suonare tutto; nullo se lavora. Il primo giudizio che riesce in tempo lo rimette al lavoro. */
+    private val _fermo = MutableStateFlow<String?>(null)
+    val fermo: StateFlow<String?> = _fermo.asStateFlow()
+
+    @Volatile private var acceso = false
+    @Volatile private var regole: Regole? = null
+
+    /** Una copia nella tendina: [aspettano] quanti suoi arrivi non hanno ancora un esito, [resta] se uno di quelli decisi ci deve restare. */
+    private class Copia(var messaggi: List<Copie.Messaggio>, var aspettano: Int = 0, var resta: Boolean = false)
+    private val ferme = mutableMapOf<String, Copia>()
+
+    private class Ultime<V> : LinkedHashMap<String, V>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > 1000
+    }
+    private val tolte = Ultime<Boolean>()
+
+    /** Quando si è fermata l'ultima di un gruppo: il suo riepilogo arriva subito dopo, e a volte è lui che suona. */
+    private val gruppi = Ultime<Long>()
+
+    /** Un arrivo trattenuto. Si decide una volta sola: vince chi arriva prima, il giudizio o il conto alla rovescia. */
+    private class Trattenuto(val impronta: String, val da: Long) { var deciso = false }
+    private val trattenuti = mutableMapOf<Arrivo, Trattenuto>()
+
+    private class InCoda(val arrivo: Arrivo, val righe: List<RigaNotifica>, val stato: Stato.Giudica, val trattenuto: Trattenuto?)
+    private val urgenti = Channel<InCoda>(Channel.UNLIMITED)
+    private val lente = Channel<InCoda>(Channel.UNLIMITED)
+
+    private fun ora() = SystemClock.elapsedRealtime()
+
+    fun avvia() {
+        servizi.ambito.launch { servizi.archivio.fonti().tutte().collect { regole = Regole(it) } }
+        servizi.ambito.launch {
+            servizi.impostazioni.flusso(Filtro.ACCESO).collect { adesso ->
+                acceso = adesso
+                _fermo.value = null
+                // Spento, o ripartito dopo che Android l'ha chiuso: ciò che aspettava un giudizio non resta muto.
+                for ((impronta, aspettava) in copie.nellaTendina()) {
+                    val nota = synchronized(ferme) { ferme[impronta] != null }
+                    if (aspettava && (!adesso || !nota)) copie.suona(impronta)
+                    if (!nota) synchronized(ferme) { ferme.getOrPut(impronta) { Copia(emptyList(), resta = true) } }
+                }
+            }
+        }
+        servizi.ambito.launch { raccogli(urgenti, tempi.raccolta) { gruppo -> servizi.ambito.launch { giudica(gruppo, urgente = true) } } }
+        servizi.ambito.launch { raccogli(lente, tempi.insieme) { gruppo -> giudica(gruppo, urgente = false) } }
+    }
+
+    private suspend fun raccogli(da: Channel<InCoda>, quanto: Long, fai: suspend (List<InCoda>) -> Unit) {
+        for (primo in da) {
+            val gruppo = mutableListOf(primo)
+            withTimeoutOrNull(quanto) { while (gruppo.sumOf { it.righe.size } < PER_VOLTA) gruppo += da.receive() }
+            try {
+                fai(gruppo)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                rotto(e)
+            }
+        }
+    }
+
+    /** Solo il tipo: il messaggio dell'errore può contenere il testo di una notifica. */
+    private fun rotto(e: Throwable) {
+        Log.w("Filo", "Filtro: ${e.javaClass.simpleName} in ${e.stackTrace.firstOrNull { it.className.startsWith("red.filo.") }?.let { "${it.fileName}:${it.lineNumber}" }}")
+        _fermo.value = NON_VA
+    }
+
+    // --- Quando arriva ---
+
+    override fun riguarda(pacchetto: String) = acceso
+
+    override fun subito(arrivo: Arrivo): Boolean = try {
+        trattieni(arrivo)
+    } catch (e: Exception) {
+        rotto(e)
+        false
+    }
+
+    private fun trattieni(arrivo: Arrivo): Boolean {
+        val sbn = arrivo.sbn
+        if (!acceso || _fermo.value != null || !arrivo.disturba) return false
+        if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return riepilogo(arrivo)
+        val riga = arrivo.righe.lastOrNull() ?: return false
+        if (regole?.stato(riga, System.currentTimeMillis())?.trattiene != true || passaSempre(sbn) || !copie.possono()) return false
+        val impronta = improntaDellaChiave(sbn.key)
+        val t = Trattenuto(impronta, ora())
+        synchronized(ferme) {
+            val copia = ferme[impronta]
+            if (copia == null && ferme.size >= POSTI) return false
+            val messaggi = copie.metti(sbn, impronta, riga.app, copia?.messaggi.orEmpty())
+            ferme.getOrPut(impronta) { Copia(messaggi) }.also { it.messaggi = messaggi; it.aspettano++ }
+            tolte[impronta] = true
+            gruppi[sbn.groupKey] = t.da
+            trattenuti[arrivo] = t
+        }
+        arrivo.tendina.togli(sbn.key)
+        servizi.ambito.launch {
+            delay(tempi.attesa)
+            // Non è arrivata nemmeno in archivio, o il giudizio è lento: suona, e finché non torna veloce suona tutto.
+            if (decidi(t, Esito.SUONA)) _fermo.value = LENTO
+        }
+        togliIlRiepilogoVuoto(arrivo)
+        return true
+    }
+
+    /** Toglierlo porterebbe via anche le altre del gruppo: si toglie solo se è rimasto senza. */
+    private fun riepilogo(arrivo: Arrivo): Boolean {
+        val gruppo = arrivo.sbn.groupKey
+        val fermata = synchronized(ferme) { gruppi[gruppo] } ?: return false
+        if (ora() - fermata > tempi.attesa || arrivo.tendina.adesso().any { it.groupKey == gruppo && it.key != arrivo.sbn.key }) return false
+        synchronized(ferme) { tolte[improntaDellaChiave(arrivo.sbn.key)] = true }
+        arrivo.tendina.togli(arrivo.sbn.key)
+        return true
+    }
+
+    private fun togliIlRiepilogoVuoto(arrivo: Arrivo) {
+        val sue = arrivo.tendina.adesso().filter { it.groupKey == arrivo.sbn.groupKey && it.key != arrivo.sbn.key }
+        val solo = sue.singleOrNull()?.takeIf { it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0 && it.isClearable } ?: return
+        synchronized(ferme) { tolte[improntaDellaChiave(solo.key)] = true }
+        arrivo.tendina.togli(solo.key)
+    }
+
+    override fun registrata(arrivo: Arrivo, nuove: List<RigaNotifica>, tolta: Boolean) {
+        val t = synchronized(ferme) { trattenuti.remove(arrivo) }
+        if (nuove.isEmpty()) {
+            // Un aggiornamento di ciò che è già stato deciso: resta com'era, e non suona due volte.
+            if (t != null) servizi.ambito.launch { decidi(t, if (synchronized(ferme) { ferme[t.impronta]?.resta == true }) Esito.SENZA_SUONO else Esito.DA_PARTE) }
+            return
+        }
+        val stato = if (passaSempre(arrivo.sbn)) Stato.Passa(null) else regole?.stato(nuove.last(), System.currentTimeMillis()) ?: return
+        when (stato) {
+            is Stato.Giudica -> InCoda(arrivo, nuove, stato, t).let { if (t != null) urgenti.trySend(it) else lente.trySend(it) }
+            is Stato.Muta -> servizi.ambito.launch {
+                val zitta = t != null && decidi(t, Esito.SENZA_SUONO) || !arrivo.disturba
+                nuove.forEach { scrivi(it, Decisione(if (zitta) Esito.SENZA_SUONO else Esito.SUONA, "hai detto che ${stato.fonte.nome} non deve suonare")) }
+            }
+            is Stato.Passa -> servizi.ambito.launch {
+                t?.let { decidi(it, Esito.SUONA) }
+                nuove.forEach { scrivi(it, Decisione(Esito.SUONA, stato.perche)) }
+            }
+        }
+    }
+
+    // --- Il giudizio ---
+
+    private suspend fun giudica(gruppo: List<InCoda>, urgente: Boolean) {
+        val voci = gruppo.flatMap { g -> g.righe.map { g to it } }
+        val limite = if (urgente) tempi.attesa - (ora() - gruppo.minOf { it.trattenuto!!.da }) else tempi.limite
+        val da = ora()
+        val risposta = try {
+            withTimeoutOrNull(limite) { giudice.giudica(giudice.prepara(voci.map { (g, r) -> r to g.stato })) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            rotto(e)
+            null
+        }
+        if (risposta != null) _fermo.value = risposta.errore?.frase ?: _fermo.value.takeIf { ora() - da > tempi.attesa }
+        val verdetti = voci.withIndex().groupBy({ (_, voce) -> voce.first }) { (i, voce) -> voce.second to risposta?.verdetti?.get(i) }
+        for ((g, suoi) in verdetti) if (g.trattenuto != null) chiudi(g, suoi) else dopo(g, suoi)
+    }
+
+    /** Il giudizio di una che si è fermata: se una sola delle sue conta, suona. */
+    private suspend fun chiudi(g: InCoda, verdetti: List<Pair<RigaNotifica, Verdetto?>>) {
+        val esito = verdetti.map { it.second?.esito ?: Esito.SUONA }.minBy { it.ordinal }
+        // Nella copia ci sono altri messaggi da leggere: allora non va da parte nessuno.
+        val messo = if (esito == Esito.DA_PARTE && synchronized(ferme) { ferme[g.trattenuto!!.impronta]?.resta == true }) Esito.SENZA_SUONO else esito
+        val inTempo = decidi(g.trattenuto!!, messo)
+        for ((riga, v) in verdetti) {
+            val suo = if (!inTempo) Esito.SUONA else if (v == null) Esito.SUONA else maxOf(messo, v.esito).let { if (messo == Esito.SENZA_SUONO) messo else it }
+            scrivi(riga, v?.takeIf { inTempo }?.let { Decisione(suo, it.perche, it.aspetta, it.frase) } ?: Decisione(Esito.SUONA, NON_IN_TEMPO, v?.aspetta, v?.frase))
+        }
+    }
+
+    /** Il giudizio di una che il telefono ha trattato da sé: serve alla prossima. Tolta dalla tendina solo se non aveva suonato e la fonte è già zittita. */
+    private suspend fun dopo(g: InCoda, verdetti: List<Pair<RigaNotifica, Verdetto?>>) {
+        val zitta = !g.arrivo.disturba && g.stato.trattiene
+        val tutte = verdetti.all { it.second?.esito == Esito.DA_PARTE } && verdetti.size == g.arrivo.righe.size
+        val sbn = g.arrivo.sbn
+        val via = zitta && tutte && sbn.isClearable && acceso && g.arrivo.tendina.adesso().any { it.key == sbn.key && it.postTime == sbn.postTime }
+        if (via) {
+            synchronized(ferme) { tolte[improntaDellaChiave(sbn.key)] = true }
+            g.arrivo.tendina.togli(sbn.key)
+        }
+        for ((riga, v) in verdetti) {
+            if (v == null) continue
+            val esito = if (via) Esito.DA_PARTE else if (!g.arrivo.disturba) Esito.SENZA_SUONO else Esito.SUONA
+            val prima = g.arrivo.disturba && v.esito != Esito.SUONA
+            scrivi(riga, Decisione(esito, if (prima) "Filo non aveva ancora tolto il suono a questa fonte" else v.perche, v.aspetta, v.frase))
+            if (acceso && v.rumore && v.esito != Esito.SUONA && !v.aspetta && g.stato.siZittisce) fonti.zittisci(riga, v.perche)
+        }
+    }
+
+    private suspend fun scrivi(riga: RigaNotifica, decisione: Decisione) {
+        registro?.decisa(riga.id, decisione)
+    }
+
+    /** → se l'esito l'ha deciso questa chiamata. */
+    private suspend fun decidi(t: Trattenuto, esito: Esito): Boolean {
+        val fai: suspend () -> Unit = synchronized(ferme) {
+            if (t.deciso) return false
+            t.deciso = true
+            val copia = ferme[t.impronta] ?: return true // L'utente l'ha già aperta o tolta.
+            copia.aspettano--
+            copia.resta = copia.resta || esito != Esito.DA_PARTE
+            when {
+                esito == Esito.SUONA -> ({ copie.suona(t.impronta) { synchronized(ferme) { ferme[t.impronta] === copia } } })
+                copia.aspettano > 0 -> return true
+                copia.resta -> ({ copie.lasciaMuta(t.impronta) })
+                else -> { ferme -= t.impronta; { copie.togli(t.impronta) } }
+            }
+        }
+        fai()
+        return true
+    }
+
+    // --- La tendina ---
+
+    override fun haTolto(impronta: String) = synchronized(ferme) { tolte.containsKey(impronta) }
+
+    override fun sparita(sbn: StatusBarNotification, motivo: Int): String? {
+        val impronta = Copie.improntaDi(sbn) ?: return null
+        if (motivo != REASON_CLICK && motivo != REASON_CANCEL && motivo != REASON_CANCEL_ALL) return null
+        synchronized(ferme) { ferme -= impronta }
+        return impronta
+    }
+
+    override fun nellaTendina(): Set<String> = copie.nellaTendina().keys
+
+    // --- Le correzioni ---
+
+    override suspend fun giudicata(riga: RigaNotifica) {
+        if (!acceso) return
+        fonti.corretta(riga)
+    }
+
+    override fun voci(riga: RigaNotifica, detto: (Evento) -> Unit): List<VoceDiMenu> = if (acceso) correzioni(riga, detto) else emptyList()
+
+    /** Le stesse voci anche a filtro spento, dove si guarda cosa farebbe: valgono quando si accende. */
+    fun correzioni(riga: RigaNotifica, detto: (Evento) -> Unit): List<VoceDiMenu> {
+        if (riga.riservata != null || riga.coperta) return emptyList()
+        val chi = fontiDi(riga).first()
+        fun voce(testo: String, regola: Regola) = VoceDiMenu(testo) { servizi.ambito.launch { detto(fonti.correggi(chi, regola)) } }
+        return listOf(voce("${chi.nome} suona sempre", Regola.SEMPRE), voce("Non mandarla fuori: ${chi.nome} suonerà sempre", Regola.FUORI))
+    }
+
+    private companion object {
+        /** Android ne tiene cinquanta per app, e quelle in più le scarta in silenzio. */
+        const val POSTI = 40
+        const val LENTO = "Le risposte arrivano tardi"
+        const val NON_VA = "Qualcosa non ha funzionato"
+        const val NON_IN_TEMPO = "Non sono riuscito a giudicarla in tempo"
+    }
+}
