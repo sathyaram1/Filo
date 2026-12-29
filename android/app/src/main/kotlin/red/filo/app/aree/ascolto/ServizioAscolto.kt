@@ -88,12 +88,5 @@ class ServizioAscolto : NotificationListenerService() {
     companion object {
         private const val PROVA = "ascolto_misura"
         private const val OGNI = 3 * 3_600_000L
-
-        @Volatile private var vivo: ServizioAscolto? = null
-
-        /** Android smette di mandare notifiche a Filo. */
-        fun sgancia() {
-            vivo?.let { runCatching { it.requestUnbind() } }
-        }
     }
 }
