@@ -29,6 +29,9 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
   const nonRotta = async () => {
     const rotta = await shell(`logcat -d -b crash | grep -A20 "Process: ${PACCHETTO}"`);
     if (rotta) throw new Error(`Riavvio: Filo si è rotta.\n${rotta}`);
+    // Coi riquadri di errore spenti un blocco di Filo non si vede più davanti: si legge qui.
+    const bloccata = await shell(`logcat -d -b events | grep "am_anr.*,${PACCHETTO},"`);
+    if (bloccata) throw new Error(`Riavvio: Filo non rispondeva più.\n${bloccata}`);
   };
   const percorso = async (meta) => {
     const uscita = await shell(`am instrument -w -e timeout_msec 180000 -e class ${PACCHETTO}.PercorsoSulTelefonoTest#${meta} ${PROVE}/${PACCHETTO}.Corridore`);
