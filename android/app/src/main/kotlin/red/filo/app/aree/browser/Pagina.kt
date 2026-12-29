@@ -289,9 +289,10 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         guardaFraPoco()
     }
 
-    internal fun finita() {
+    internal fun finita(quale: String) {
         carica(100)
         if (come.value.errore != null) return
+        if (quale.toHttpUrlOrNull() == indirizzo.toHttpUrlOrNull()) restaDovEra()
         _vista.value?.evaluateJavascript(Sonda.ASCOLTA, null)
         val r = rimessa
         if (r == null) return guardaFraPoco()
