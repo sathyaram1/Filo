@@ -60,8 +60,11 @@ class VerificaVoceTest {
     /** Un suono dalla forza vera: 2.500 è un suono da 90 dB per il microfono di Android (CDD, 5.4). */
     private fun forza(decibel: Int) = 2_500 * Math.pow(10.0, (decibel - 90) / 20.0)
 
+    @Suppress("UNCHECKED_CAST")
     private suspend fun OrecchioFinto.suona(secondi: Double, decibel: Int) {
         val caso = Random(1)
+        val suoni = OrecchioFinto::class.java.getDeclaredField("suoni").apply { isAccessible = true }.get(this) as Channel<Suono>
+        suspend fun manda(campioni: ShortArray) = suoni.send(Suono.Pezzo(campioni))
         repeat((secondi * 20).toInt()) { n ->
             val piccolo = forza(35)
             // Sillabe: forte, poi quasi niente, come `parla`.
