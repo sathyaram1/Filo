@@ -529,7 +529,8 @@ function gestoPer(wc, chiede) {
 // `punto`: dove è caduto il clic, nel frame che lo riferisce, col pulsante. Il gesto che apre il menu di Filo resta
 // dell'utente ma non apre finestre alla pagina: la pubblicità aperta alla pressione portava via il menu (#3086).
 // `da`: quanti ms fa è stato dato, che non è quando arriva.
-function gestoDellaPagina(wc, frame, tasto, punto = null, da = 0) {
+// `su`: su cosa è caduto (preload/gesto-su.js), per giudicare la scheda che la pagina apre con questo gesto (#3254).
+function gestoDellaPagina(wc, frame, tasto, punto = null, da = 0, su = null) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
     if (clicSulVuoto(wc, da)) return false;
