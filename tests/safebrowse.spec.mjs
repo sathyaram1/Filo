@@ -554,7 +554,11 @@ const BLOB_MODULO = MODULO + '<script>window.__k="";addEventListener("keydown",f
   + 'setTimeout(function(){document.getElementById("pw").focus()},300)<\/script>';
 const IN_JS = JSON.stringify(BLOB_MODULO).replace(/<\//g, '<\\/');
 const paginaCon = (app, pezzo) => app.windows().find((w) => { try { return w.url().includes(pezzo); } catch (_) { return false; } });
-const rubato = (page) => page.evaluate(() => ({ k: window.__k, pw: document.getElementById('pw').value }));
+// Prima che lo script della pagina sia girato non c'è niente da leggere: si aspetta che ascolti i tasti.
+const rubato = async (page) => {
+  await page.waitForFunction(() => typeof window.__k === 'string' && document.getElementById('pw'));
+  return page.evaluate(() => ({ k: window.__k, pw: document.getElementById('pw').value }));
+};
 // La mossa della pagina parte quando lo dice la prova: a tempo fisso, su un Windows lento l'indirizzo cambiava prima
 // che la prova trovasse la scheda (#1326). Senza gesto, perché `evaluate` di Playwright vale come un clic.
 const muoviLaPagina = (app) => app.evaluate(({ BrowserWindow }) => {
