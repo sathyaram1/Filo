@@ -143,20 +143,7 @@ private fun SchermataInCima(servizi: Servizi) {
                 schermata.contenuto(posto.argomento)
             }
         }
-        // La casa la porta la sua area: finché non c'è, il nome dell'app.
-        posto.schermata == Navigazione.CASA -> SchermataIniziale(servizi) {servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
         // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
-        else -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
-    }
-}
-
-@Composable
-private fun SchermataIniziale(servizi: Servizi, alPremutoLungo: () -> Unit) {
-    val bozza by servizi.bozza.contenuto.collectAsState()
-    val tolti by servizi.bozza.tolti.collectAsState()
-    Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) { detectTapGestures(onLongPress = { alPremutoLungo() }) }.safeDrawingPadding(), contentAlignment = Alignment.Center) {
-        BasicText(stringResource(R.string.nome_app), style = Tema.testo.copy(fontSize = 40.sp))
-        // Ciò che un'altra app ha condiviso deve vedersi anche prima che ci sia la casa.
-        if (bozza.allegati.isNotEmpty() || tolti.isNotEmpty()) Barra(servizi.bozza, {}, Modifier.align(Alignment.BottomCenter).padding(Tema.margine))
+        posto != Navigazione.BASE -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
     }
 }
