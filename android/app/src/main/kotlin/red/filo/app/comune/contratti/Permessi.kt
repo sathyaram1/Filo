@@ -29,7 +29,7 @@ enum class Permesso(val motivo: String, val guida: String? = null) {
     FOTO("Cerca anche fra le foto"),
     AVVISI("Fatti avvisare quando la risposta è pronta"),
     USO_DELLE_APP("Fai vedere a Filo quali app usi", "Tocca Filo nell'elenco e accendi l'interruttore"),
-    NOTIFICHE("Fai leggere a Filo le notifiche: per ora le conta soltanto, restano qui", "Tocca Filo nell'elenco e accendi l'interruttore"),
+    NOTIFICHE("Fai leggere a Filo le notifiche: restano qui finché non accendi il filtro", "Tocca Filo nell'elenco e accendi l'interruttore"),
     NON_DISTURBARE("Fai cambiare a Filo «Non disturbare»", "Tocca Filo nell'elenco e accendi l'interruttore"),
     INSTALLARE("Fai installare a Filo i suoi aggiornamenti", "Accendi l'interruttore per Filo"),
     CASA("Fai di Filo la casa", "Scegli Filo come app iniziale"),
