@@ -47,6 +47,17 @@ const TRATTINO = '–';
 /** I prezzi di un modello, per milione di token. PURA. */
 const listino = (p) => (p ? `${[p.ingresso, p.uscita, p.cache].map((n) => (Number.isFinite(n) ? n : TRATTINO)).join(' / ')} $` : TRATTINO);
 
+// La revisione del lunedì: sta qui e non nel ruolo, così la legge solo chi la fa (#3435).
+const REVISIONE = `Come si rivedono, un campo alla volta:
+1. I numeri: \`costi\` dà per slot spesa, chiamate senza verdetto e attesa, della settimana chiusa e di quella prima. Per una
+   funzione: \`modelli uso\`. Un cambio che li ha peggiorati si annulla (\`modelli annulla\`); con troppo poche chiamate per
+   dirlo resta, e il recap lo dice.
+2. La versione successiva della stessa famiglia si mette, sugli slot e sulle funzioni. Se il campo è una voce del registro,
+   si riscrive quella voce; se il nome della voce porta la versione, si aggiunge la voce nuova e si cambia la funzione.
+3. Uno slot del server prende anche un modello più capace di un'altra famiglia, se sta nel budget: la fascia di prezzo è il
+   budget diviso per le segnalazioni attese, quelle della settimana chiusa. Se il volume cresce si scende di fascia.
+4. Un cambio annullato non si rimette: aspetta la versione dopo. L'owner chiama gli slot per ciò che fanno («primo giudice»).`;
+
 /** Le righe delle novità del catalogo: prima i modelli in uso, poi gli usciti di recente. PURA. */
 export function righeNovita(x) {
   const voce = (m) => `${m.model} (uscito il ${m.uscito || TRATTINO}; ${listino(m.prezzi)})`;
