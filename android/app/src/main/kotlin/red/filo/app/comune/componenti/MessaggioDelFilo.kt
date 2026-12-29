@@ -148,13 +148,11 @@ fun MessaggioDelFilo(
             BasicText(it, Modifier.padding(bottom = RESPIRO - respiro), style = if (domandaDiFilo) Tema.testo.copy(fontWeight = FontWeight.SemiBold) else Tema.testoTenue.copy(textAlign = if (domanda) TextAlign.End else TextAlign.Start))
         }
         if (!sotto?.risposte.isNullOrEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                sotto.risposte.forEach { risposta ->
-                    Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = risposta.alTocco).heightIn(min = Tema.riga),
-                        contentAlignment = Alignment.CenterStart,
-                    ) { BasicText(risposta.testo, style = Tema.testoComando) }
-                }
+            // Due affiancate hanno mezza riga l'una: una più lunga, o coi caratteri grandi, si spezzerebbe.
+            if (sotto.risposte.any { it.testo.length * LocalDensity.current.fontScale > LETTERE_A_META }) {
+                sotto.risposte.forEach { UnaRisposta(it, Modifier.fillMaxWidth()) }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) { sotto.risposte.forEach { UnaRisposta(it, Modifier.weight(1f)) } }
             }
         }
     }
