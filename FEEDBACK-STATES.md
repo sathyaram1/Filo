@@ -16,7 +16,7 @@ Lista chiusa in `src/shared/feedbackTransitions.js`, nomi e colori in `src/share
 | `todo` | approvato, in coda |
 | `working` | in lavorazione |
 | `revision_capability` | corretto, da verificare |
-| `revision_security` | verificato: controllo di sicurezza, poi fusione |
+| `revision_security` | verificato: controllo di sicurezza se serve (§ 3a), poi fusione |
 | `done` | risolto su main, forse non ancora uscito |
 | `archived` | visto dall'owner, assorbito o da non fare |
 | `attack_confirmed`, `spam_confirmed` | confermato dall'owner |
