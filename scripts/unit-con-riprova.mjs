@@ -38,16 +38,6 @@ export function corsaIncompleta(registro) {
   return riepiloghi < gruppi ? 'manca il riepilogo di node: la corsa non è arrivata in fondo' : '';
 }
 
-/**
- * I rossi della prima corsa passati alla riprova. Una riprova rossa senza file riconoscibili (lancio fallito, tetto
- * di tempo) non scagiona nessuno. PURA.
- */
-export function ripassati(rossi, { codice, rossiRiprova }) {
-  if (codice !== 0 && !rossiRiprova.length) return [];
-  const ancora = new Set(rossiRiprova);
-  return rossi.filter((f) => !ancora.has(f));
-}
-
 /** Il lanciatore degli unit, con l'uscita sia qui sia nel registro. */
 function corsa(argomenti, registro, lanciatore = LANCIATORE) {
   return new Promise((ok) => {
