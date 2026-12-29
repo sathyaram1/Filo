@@ -216,6 +216,12 @@ Le cose che non si vedono dal codice:
   di farlo partire (`FiltroSulTelefonoTest`). La copia si pubblica prima di togliere
   l'originale, e un conto alla rovescia la fa suonare se il giudizio non arriva: a Filo fermo
   il telefono suona da sé.
+- **Ciò che l'utente nasconde sulla schermata di blocco per una sola app sta sul canale di
+  quell'app**, non nella notifica, e una copia lo perde (`Arrivo.riservata`). Un'app non può
+  metterlo sui propri canali, e «privata» si copre solo se il telefono copre tutto: la copia
+  va «segreta», e a telefono bloccato non compare.
+- **Il permesso di mandare fuori un testo si riguarda un attimo prima di mandarlo**
+  (`Giudice.prepara`), non quando si mette in coda: intanto l'utente può averlo tolto.
 - **La notifica di una chat porta anche i messaggi di prima, e di più persone.** Toglierla li
   toglie tutti: si guarda se uno è ancora da leggere. Le regole si guardano messaggio per
   messaggio, mai solo sull'ultimo, anche negli esempi che vanno al modello.
