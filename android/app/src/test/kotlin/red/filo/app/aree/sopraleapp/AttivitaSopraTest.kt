@@ -75,9 +75,9 @@ private object ChiRisponde : Area {
     }
 }
 
-/** Le aree vere, tranne chi chiama il modello. */
+/** Le aree vere, tranne chi chiama il modello. La ricerca parte: senza, Invio la aspetta. */
 class ConLaBarraSopra : FiloApp() {
-    override val elenco = AREE.map { if (it === SopraLeApp) it else if (it === Chiedi) ChiRisponde else it.senzaAvvio() }
+    override val elenco = AREE.map { if (it === SopraLeApp || it === Ricerca) it else if (it === Chiedi) ChiRisponde else it.senzaAvvio() }
 }
 
 @RunWith(AndroidJUnit4::class)
