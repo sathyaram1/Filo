@@ -24,13 +24,7 @@ class ServizioAscolto : NotificationListenerService() {
 
     private class Prova(val da: Long, val schermoAcceso: Boolean)
 
-    override fun onCreate() {
-        super.onCreate()
-        vivo = this
-    }
-
     override fun onDestroy() {
-        vivo = null
         registro.dopoUnArrivo = null
         registro.staccato()
         super.onDestroy()
