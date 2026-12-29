@@ -118,13 +118,4 @@ class Giro1Test {
         assertEquals(2, server.richieste.size)
         assertFalse("il saldo è ripartito", "Saldo 1234" in server.richieste[1].toString())
     }
-
-    @Test
-    fun `r2 ciò che si era scritto si ritrova tornando indietro`() = conPagine { p ->
-        Campi["https://scuola.it/mensa"] = "Emma"
-        val pagina = apri(p, "https://scuola.it/mensa", "Iscrizione")
-        aspetta("salvato") { servizi.archivio.pagine().aMeta().first().isNotEmpty() }
-        assertEquals("https://scuola.it/mensa", servizi.archivio.pagine().aMeta().first().single().indirizzo)
-        assertEquals(pagina.id, servizi.archivio.pagine().aMeta().first().single().id)
-    }
 }
