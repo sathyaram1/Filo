@@ -61,7 +61,7 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
 
     override val proposte: Flow<List<Proposta>> = combine(
         qui.motore.aperte,
-        combine(qui.cassa.speso(), qui.cassa.ultimiGiorni()) { speso, usati -> Conti(speso, usati.maxOfOrNull { it.ultima } ?: 0) },
+        combine(qui.cassa.speso(), qui.cassa.ultimiGiorni(), qui.cassa.ultimaPagata()) { speso, usati, pagata -> Conti(speso, usati.maxOfOrNull { it.ultima } ?: 0, pagata) },
         combine(qui.chiave.stato, qui.motore.chiaveTrovata, servizi.impostazioni.flusso(ARRIVATA_FUORI), ::Chiavi),
     ) { aperte, conti, chiavi ->
         val tetto = tetto(aperte, conti) ?: quasiAlTetto(conti)
