@@ -14,6 +14,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Origine
 
 // La copia letta sta in un database a parte, attaccato a quello vero col nome `copia`: il confronto e l'unione li fa SQLite.
 // Finita l'unione, di quel database resta ciò che serve ad «Annulla».
