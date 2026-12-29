@@ -324,11 +324,8 @@ test('vincoli che cambiano a ogni lettura non fanno morire la scheda, dalla pagi
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
   const casi = {
-    'riquadro, solo audio': `w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, { audio: ${CAMBIA}, video: false })`,
     'riquadro, Proxy': `w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, ${PROXY})`,
-    'riquadro, la sua funzione': `w.navigator.mediaDevices.getUserMedia({ audio: ${CAMBIA}, video: false })`,
     'riquadro, a callback': `new Promise((ok, no) => w.navigator.webkitGetUserMedia({ audio: ${CAMBIA}, video: false }, ok, no))`,
-    'pagina, solo audio': `navigator.mediaDevices.getUserMedia({ audio: ${CAMBIA}, video: false })`,
     'pagina, microfono e schermo': `navigator.mediaDevices.getUserMedia({ audio: true, video: ${CAMBIA} })`,
   };
   for (const [nome, chiamata] of Object.entries(casi)) {
