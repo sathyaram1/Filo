@@ -164,8 +164,19 @@
     };
   }
 
+  /**
+   * La spesa della settimana che conta nel budget, posto per posto e dalla più alta. `righe`: quelle del server, dove
+   * `chiave` è quanto ha pagato la chiave del budget e `suaChiave` segna chi ne usa un'altra. Null se non si sono lette.
+   */
+  function perPosto(righe) {
+    if (!Array.isArray(righe)) return null;
+    const conta = (r) => numero(r.settimana && r.settimana.chiave);
+    return righe.filter((r) => r && !r.suaChiave && r.settimana && r.settimana.chiamate > 0)
+      .sort((a, b) => (conta(b) || 0) - (conta(a) || 0)).map((r) => `${r.nome}: ${usd(conta(r))}`);
+  }
+
   global.SN_SPESA_GIUDICI = Object.freeze({
     CAMPI, CHIAVI, DOC_SPESA, MOTIVI, REGOLE, REGOLE_CAMPO,
-    leggiImpostazioni, valida, giorno, prossimoGiornoMs, spesaDiOggi, tettoRaggiunto, usd, rigaSpesa, rigaBudget,
+    leggiImpostazioni, valida, giorno, prossimoGiornoMs, spesaDiOggi, tettoRaggiunto, usd, rigaSpesa, rigaBudget, perPosto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
