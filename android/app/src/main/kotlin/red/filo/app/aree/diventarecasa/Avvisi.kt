@@ -31,7 +31,6 @@ import red.filo.app.comune.contratti.Proposta
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class Avvisi(
     private val servizi: Servizi,
-    private val battito: Battito = Battito(servizi),
     private val riserva: Riserva = Riserva(servizi.contesto),
     private val attivo: RestareAttivo = RestareAttivo(servizi.contesto),
     private val adesso: () -> Long = System::currentTimeMillis,
