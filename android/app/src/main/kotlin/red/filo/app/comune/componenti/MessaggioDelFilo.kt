@@ -116,7 +116,7 @@ fun MessaggioDelFilo(
                 val ciSta = LocalDensity.current.fontScale < CARATTERI_GRANDI
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Scritta(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
-                    if (cosa.annullata && ciSta) BasicText("Annullata", style = Tema.testoTenue)
+                    if (cosa.annullata && comando == null && ciSta) BasicText("Annullata", style = Tema.testoTenue)
                     if (comando != null && ciSta) Parola(comando, alTocco = alAnnulla)
                     if (accanto != null && !vaSotto) Parola(accanto.testo) { alSeguito?.invoke(accanto) }
                 }
