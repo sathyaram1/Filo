@@ -100,18 +100,25 @@ describe('ogni avviso parte dall\'ultimo verde del suo controllo e dice le corre
   ].join('\n');
   const REGISTRO_A = "not ok 1 - a\n  ---\n  location: 'D:\\\\a\\\\Filo\\\\Filo\\\\tests\\\\unit\\\\a.test.mjs:3:1'\n  ...\n";
 
-  for (const [nome, sospetti, tocca, opzioni] of [
-    ['Prove importanti rosse su main - apri un feedback', ['c5', 'c4', 'c3'], 'tests/importanti.spec.mjs', { env: { ESITO_IMPORTANTI: 'failure', ESITO_CATENA: 'success' } }],
-    ['Unit rossi su Windows in main - apri un feedback', ['c5'], 'tests/unit/a.test.mjs', { file: { 'esiti-unit/unit.log': REGISTRO_A } }],
-  ]) {
-    test(nome, () => {
-      const r = gira(nome, { prima: PRIMA, ...opzioni, file: { 'bin/gh': GH_DIVISO, ...opzioni.file } });
-      assert.ok(r.titolo, `l'allarme si apre comunque: ${r.registro}`);
-      const [dopo, elenco] = r.testo.split('Commit entrati su main dopo l\'ultimo verde');
-      assert.deepEqual([...elenco.matchAll(/fusione (c\d)/g)].map((m) => m[1]), sospetti, r.testo);
-      assert.match(dopo, new RegExp(`fusione c6 · tocca ${tocca.replace(/\./g, '\\.')}$`, 'm'));
+  const controlla = (nome, { sospetti, tocca, file = {}, env }) => {
+    const r = gira(nome, { prima: PRIMA, env, file: { 'bin/gh': GH_DIVISO, ...file } });
+    assert.ok(r.titolo, `l'allarme si apre comunque: ${r.registro}`);
+    const [dopo, elenco = ''] = r.testo.split('Commit entrati su main dopo l\'ultimo verde');
+    assert.deepEqual([...elenco.matchAll(/fusione (c\d)/g)].map((m) => m[1]), sospetti, r.testo);
+    assert.ok(dopo.includes(`fusione c6 · tocca ${tocca}\n`), dopo);
+  };
+
+  test('le prove importanti: dal loro verde, anche con gli unit rossi su quel commit', () => {
+    controlla('Prove importanti rosse su main - apri un feedback', {
+      sospetti: ['c5', 'c4', 'c3'], tocca: 'tests/importanti.spec.mjs', env: { ESITO_IMPORTANTI: 'failure', ESITO_CATENA: 'success' },
     });
-  }
+  });
+
+  test('gli unit su Windows: dal loro verde, anche con le prove importanti rosse su quel commit', () => {
+    controlla('Unit rossi su Windows in main - apri un feedback', {
+      sospetti: ['c5'], tocca: 'tests/unit/a.test.mjs', file: { 'esiti-unit/unit.log': REGISTRO_A },
+    });
+  });
 });
 
 describe('il passo che chiude rossi gli unit su Windows', { skip: !haBash && 'serve bash' }, () => {
