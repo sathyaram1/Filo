@@ -14,7 +14,6 @@ import red.filo.app.FiloApp
 import red.filo.app.ServiziVeri
 import red.filo.app.aree.AREE
 import red.filo.app.comune.contratti.CosaNelFilo
-import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Pezzo
