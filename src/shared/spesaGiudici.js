@@ -42,6 +42,7 @@
     return {
       tettoUsd: dentro(t, REGOLE.tetto) ? centesimi(t) : REGOLE.tetto.fabbrica,
       maxCaratteri: dentro(c, REGOLE.caratteri) ? Math.round(c) : REGOLE.caratteri.fabbrica,
+      settimanaUsd: dentro(s, REGOLE.settimana) ? centesimi(s) : REGOLE.settimana.fabbrica,
     };
   }
 
