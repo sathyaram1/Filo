@@ -104,6 +104,14 @@ internal suspend fun copia(
     }
 }
 
+/** Lo stesso, di un testo che un'area di Filo ha già. */
+internal fun daTesto(testo: String, tenuto: File, file: Allegato.File): Copiato {
+    val byte = testo.toByteArray()
+    scrivendo { tenuto.writeBytes(byte) }
+    val impronta = MessageDigest.getInstance("SHA-256").digest(byte).joinToString("") { "%02x".format(it) }
+    return Copiato(file.copy(tipo = "text/plain", dimensione = tenuto.length(), pagine = PagineDiTesto(tenuto).quante), impronta)
+}
+
 /** Il tipo vero si guarda prima di copiare: di un video non si copiano due giga per poi dire di no. */
 private suspend fun porta(da: InputStream, a: File, impronta: MessageDigest, grande: Long?, aChePunto: (String) -> Unit): Tipo {
     val inizio = leggendo { da.primi(INIZIO) }
