@@ -55,7 +55,12 @@ data class VoceDiRicerca(
 /** In tabella c'è il nome: non si cambia più (InTestoTest). */
 enum class TipoDiVoce { APP, PERSONA, CHAT, IMPOSTAZIONE, FILE, PAGINA, FILO }
 
-data class Parola(val testo: String, val origine: Origine)
+/** [peso]: quanto è sicura una parola del modello, da 1 (forse) a 3 (certa). Fra due voci con la stessa parola vince la più sicura. */
+data class Parola(val testo: String, val origine: Origine, val peso: Int = PESO) {
+    companion object {
+        const val PESO = 2
+    }
+}
 
 /**
  * Da dove viene una parola a cui la voce risponde: quelle dell'utente vincono, quelle del modello si annullano. In tabella
