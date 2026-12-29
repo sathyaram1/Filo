@@ -48,8 +48,12 @@ class Copie(private val contesto: Context) {
     fun messaggi(impronta: String): List<Messaggio> = messaggi(sua(impronta)?.let { NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(it.notification) })
 
     /** → i messaggi che ci sono dentro adesso, coi [prima]: l'app, vista togliere la sua, spesso manda solo i nuovi. */
-    fun metti(sbn: StatusBarNotification, impronta: String, app: String?, prima: List<Messaggio>): List<Messaggio> {
+    fun metti(arrivo: Arrivo, impronta: String, app: String?, prima: List<Messaggio>): List<Messaggio> {
+        val sbn = arrivo.sbn
         val n = sbn.notification
+        // «Privata» Android la copre solo se copre tutto; la scelta per una sola app vive sul canale di quella, e sul proprio
+        // Filo non la può scrivere. A telefono bloccato la copia allora non compare: suona, e si legge dopo lo sblocco.
+        val visibile = if (arrivo.riservata) Notification.VISIBILITY_SECRET else n.visibility
         fun testo(nome: String) = n.extras.getCharSequence(nome)?.toString()?.takeIf { it.isNotBlank() }
         val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val suoi = messaggi(chat)
