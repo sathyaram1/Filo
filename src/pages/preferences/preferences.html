@@ -44,6 +44,7 @@
   <script src="filo://shared/prove.js"></script>
   <script src="filo://shared/pagineDelicate.js"></script>
   <script src="filo://shared/livelliPrivacy.js"></script>
+  <script src="filo://shared/preferenzeLettore.js"></script>
   <script src="filo://shared/cambi.js"></script>
   <script src="filo://shared/menuImpostazioni.js"></script>
   <script src="filo://shared/filoFinestraModello.js"></script>
@@ -612,18 +613,86 @@
             <span>Strumenti per sviluppatori sui siti</span>
           </label>
         </div>
-        <!-- #1435 — cambia il sistema: accesa registra Filo, spenta rimette i programmi di prima (associazioniCodice.js). -->
-        <div class="sn-toggle-row">
-          <label title="I file di codice del computer (.js, .py, .json e simili) si aprono con un doppio clic nella vista codice dell'Editor di Filo. Spento, tornano ad aprirsi coi programmi di prima.">
-            <input type="checkbox" id="editorCodicePredefinito" />
-            <span>Apri i file di codice con Filo</span>
-          </label>
-        </div>
         <div class="sn-toggle-row">
           <label title="I fogli di calcolo e i CSV che apri da Filo (un download, un link, un file trovato in chat) si vedono come tabella, da ordinare, filtrare e sommare. Spento, i fogli si aprono col loro programma e i CSV come testo.">
             <input type="checkbox" id="fogliInFilo" />
             <span>Apri i fogli di calcolo in Filo</span>
           </label>
+        </div>
+      </section>
+
+      <section id="sec-lettore">
+        <h2>File di testo e di codice</h2>
+        <!-- #3493 — stima: 60 file al mese da ~4.000 token letti e ~100 scritti, Haiku 5.5 (0,10/0,50 $ per milione). -->
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="In cima al file un modello scrive in una frase cos'è. Ne legge l'inizio, senza le password e le chiavi; nomi e indirizzi che stanno nel file invece li vede. Da sola parte solo col livello di privacy «Tutto in anticipo», e mai per log e tabelle, che spesso contengono dati di altre persone: per quelli la riga la conta il computer.">
+          <span>Filo spiega cos'è il file</span>
+          <select id="lettoreSpiega" style="width:460px;max-width:100%;">
+            <option value="livello">Segue il livello di privacy (circa 0,03 $ al mese, nessun clic)</option>
+            <option value="clic">Quando premo «Spiega» (2 s, meno di un centesimo a file)</option>
+            <option value="mai">Mai</option>
+          </select>
+        </label>
+        <div class="sn-toggle-row">
+          <label title="Password e chiavi si vedono come puntini. Un clic sopra le mostra, e copiando esce il testo vero.">
+            <input type="checkbox" id="lettorePassword" />
+            <span>Copri le password</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Se una modifica rompe il file, per esempio toglie una virgoletta, sopra la casella compare il tasto che la rimette.">
+            <input type="checkbox" id="lettoreAggiusta" />
+            <span>Proponi di aggiustare un file rotto</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Se incolli un valore, per esempio una password, con uno spazio in fondo, compare il tasto che lo toglie.">
+            <input type="checkbox" id="lettoreSpazio" />
+            <span>Proponi di togliere lo spazio incollato</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Un file .md si apre impaginato. Spento, si apre come testo; la seconda icona a destra passa dall'uno all'altro.">
+            <input type="checkbox" id="lettoreMarkdown" />
+            <span>Apri i Markdown come pagina</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Un file .csv o .tsv aperto dall'Editor si vede in tabella, e le celle si modificano. Spento, si apre come testo; la seconda icona a destra passa dall'uno all'altro.">
+            <input type="checkbox" id="lettoreTabella" />
+            <span>Nell'Editor apri i CSV come tabella</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Un file .json si apre a voci che si aprono e si chiudono. Spento, si apre come testo; la seconda icona a destra passa dall'uno all'altro.">
+            <input type="checkbox" id="lettoreVoci" />
+            <span>Apri i JSON a voci</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Un file .log si apre dall'ultima riga e in sola lettura, perché un altro programma può starci scrivendo. Spento, si apre come testo da modificare.">
+            <input type="checkbox" id="lettoreLog" />
+            <span>Apri i log dal fondo, in sola lettura</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Mentre un altro programma scrive nel log, la pagina resta sull'ultima riga. Mentre leggi più in alto non si muove.">
+            <input type="checkbox" id="lettoreSegui" />
+            <span>Segui un log che cresce</span>
+          </label>
+        </div>
+        <!-- #1435 — cambia il sistema: accesa registra Filo, spenta rimette i programmi di prima (associazioniCodice.js). -->
+        <div class="sn-toggle-row">
+          <label title="I file di codice del computer (.js, .py, .php e simili) si aprono in Filo con un doppio clic. Spento, tornano ad aprirsi coi programmi di prima.">
+            <input type="checkbox" id="editorCodicePredefinito" />
+            <span>Apri i file di codice con Filo</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row" id="editorCodiceTipi" style="padding-left:24px;" hidden>
+          <label title="Col doppio clic si aprono in Filo anche i Markdown (.md)."><input type="checkbox" id="editorCodiceMd" /><span>.md</span></label>
+          <label title="Col doppio clic si aprono in Filo anche i JSON."><input type="checkbox" id="editorCodiceJson" /><span>.json</span></label>
+          <label title="Col doppio clic si aprono in Filo anche i CSV."><input type="checkbox" id="editorCodiceCsv" /><span>.csv</span></label>
+          <label title="Col doppio clic si aprono in Filo anche i log."><input type="checkbox" id="editorCodiceLog" /><span>.log</span></label>
+          <label title="Col doppio clic si aprono in Filo anche i file di testo."><input type="checkbox" id="editorCodiceTxt" /><span>.txt</span></label>
         </div>
       </section>
 
@@ -1216,6 +1285,7 @@
   <script src="preferences-funzioni.js"></script>
   <script src="preferences-intervista.js"></script>
   <script src="preferences-lettere.js"></script>
+  <script src="preferences-lettore.js"></script>
   <script src="preferences-schede.js"></script>
   <script src="preferences-scorciatoie.js"></script>
   <script src="preferences-siti.js"></script>

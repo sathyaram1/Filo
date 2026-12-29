@@ -36,7 +36,6 @@
       case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
       case 'contatori.attivi': return $('contatoriAttivi').checked;
       case 'strumentiSviluppo.enabled': return $('strumentiSviluppo').checked;
-      case 'editorCodice.predefinito': return $('editorCodicePredefinito').checked;
       default: return undefined;
     }
   }
@@ -56,7 +55,6 @@
       case 'creaImmagini.quattroProposte': return !!(s.creaImmagini && s.creaImmagini.quattroProposte === true);
       case 'caroselloSfondo.ogni': return window.SN_SFONDO_HOME.giro(s.caroselloSfondo).ogni;
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
-      case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
       case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
       case 'contatori.attivi': return !(s.contatori && s.contatori.attivi === false);
       default: return undefined;
@@ -81,7 +79,6 @@
     if (vuole('creaImmagini.quattroProposte')) $('sfondoQuattro').checked = valoreSalvato(settings, 'creaImmagini.quattroProposte');
     if (vuole('caroselloSfondo.ogni')) $('sfondoHomeOgni').value = valoreSalvato(settings, 'caroselloSfondo.ogni');
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
-    if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
     if (vuole('filoParla.downloadOgniMin')) $('filoParlaDownload').value = String(minutiFraDownload(settings.filoParla));
     if (vuole('contatori.attivi')) $('contatoriAttivi').checked = !(settings.contatori && settings.contatori.attivi === false);
   }
@@ -98,7 +95,6 @@
     $('sfondoQuattro').addEventListener('change', persist);
     $('sfondoHomeOgni').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
-    $('editorCodicePredefinito').addEventListener('change', persist);
     {
       const [f, scorciatoia] = window.SN_TASTI.etichetteStrumentiSviluppo();
       $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `

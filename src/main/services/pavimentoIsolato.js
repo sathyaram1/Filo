@@ -16,9 +16,9 @@ const CORPO_THREAD = `
 const { parentPort, workerData } = require('node:worker_threads');
 const P = require(workerData.modulo);
 require(workerData.prove).scalda((s) => P.oscura(s));
-parentPort.on('message', ({ id, testi, comuni }) => {
+parentPort.on('message', ({ id, testi, comuni, tratti }) => {
   let fuori = null;
-  try { P.imparaNomiComuni(comuni); fuori = testi.map((s) => { const x = P.oscuraRicordata(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
+  try { P.imparaNomiComuni(comuni); fuori = testi.map((s) => { if (tratti) return P.tratti(s); const x = P.oscuraRicordata(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
   parentPort.postMessage({ id, fuori });
 });
 `;
@@ -57,7 +57,7 @@ function avvia() {
 }
 
 // → per ogni testo il testo oscurato, o null se resta com'è; null intero se il thread non ha risposto.
-function nelThread(testi, comuni = []) {
+function nelThread(testi, comuni = [], { tratti = false } = {}) {
   if (!thread) thread = avvia();
   const w = thread;
   if (!w) return Promise.resolve(null);
@@ -68,7 +68,7 @@ function nelThread(testi, comuni = []) {
       w.terminate().catch(() => {});
     }, TEMPO_MAX_MS);
     attese.set(id, { resolve, timer, w });
-    try { w.postMessage({ id, testi, comuni }); } catch (_) { attese.delete(id); clearTimeout(timer); resolve(null); }
+    try { w.postMessage({ id, testi, comuni, tratti }); } catch (_) { attese.delete(id); clearTimeout(timer); resolve(null); }
   });
 }
 
@@ -80,19 +80,34 @@ function prepara() {
 
 const pavimento = () => globalThis.SN_PAVIMENTO || require(MODULO);
 
-// Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
 // Le parole accanto a un codice si chiedono prima al dizionario (nomiComuni.js): le impara anche il pavimento di qui,
-// che risponde se il thread manca. `thread` lo cambiano solo le prove.
+// che risponde se il thread manca.
+async function nomiComuniDi(elenco) {
+  const P = pavimento();
+  const parole = [...new Set(elenco.flatMap((s) => P.paroleDaRiconoscere(s)))];
+  let comuni = [];
+  if (parole.length) try { comuni = await require('./nomiComuni').comuni(parole); } catch (_) { comuni = []; }
+  P.imparaNomiComuni(comuni);
+  return comuni;
+}
+
+// Dove il pavimento toglierebbe qualcosa da un testo: [[inizio, fine]].
+async function tratti(testo, { thread = nelThread } = {}) {
+  const comuni = await nomiComuniDi([testo]);
+  let fuori = null;
+  try { fuori = await thread([testo], comuni, { tratti: true }); } catch (_) { fuori = null; }
+  return Array.isArray(fuori) && Array.isArray(fuori[0]) ? fuori[0] : pavimento().tratti(testo);
+}
+
+// Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
+// `thread` lo cambiano solo le prove.
 async function oscuraTutto(valore, { thread = nelThread } = {}) {
   const P = pavimento();
   const testi = new Set();
   P.oscuraTutto(valore, (s) => { if (s) testi.add(s); return s; });
   if (!testi.size) return valore;
   const elenco = [...testi];
-  const parole = [...new Set(elenco.flatMap((s) => P.paroleDaRiconoscere(s)))];
-  let comuni = [];
-  if (parole.length) try { comuni = await require('./nomiComuni').comuni(parole); } catch (_) { comuni = []; }
-  P.imparaNomiComuni(comuni);
+  const comuni = await nomiComuniDi(elenco);
   let fuori = null;
   try { fuori = await thread(elenco, comuni); } catch (_) { fuori = null; }
   const buona = Array.isArray(fuori) && fuori.length === elenco.length && fuori.every((x) => x === null || typeof x === 'string');
@@ -103,4 +118,4 @@ async function oscuraTutto(valore, { thread = nelThread } = {}) {
   return P.oscuraTutto(valore, (s) => (mappa.has(s) ? mappa.get(s) : s));
 }
 
-module.exports = { oscuraTutto, prepara, TEMPO_MAX_MS };
+module.exports = { oscuraTutto, tratti, prepara, TEMPO_MAX_MS };

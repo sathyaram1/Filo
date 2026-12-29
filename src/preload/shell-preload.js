@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('filoShell', {
   // #1623 — le immagini lasciate sulla fila delle schede vanno alla chat della scheda davanti.
   percorsoDelFile: (f) => { try { return (webUtils && webUtils.getPathForFile(f)) || ''; } catch (_) { return ''; } },
   rilascioNellaChat: (voci) => ipcRenderer.send('shell:rilascio-nella-chat', Array.isArray(voci) ? voci : []),
+  // #3493 — gli altri file si aprono, ognuno nella sua scheda.
+  fileSullaFila: (percorsi) => ipcRenderer.send('shell:file-sulla-fila', Array.isArray(percorsi) ? percorsi : []),
   // #2393 — un collegamento lasciato sulla fila: { url, id } su una scheda, { url, indice } per una nuova.
   linkSuScheda: (dati) => ipcRenderer.send('shell:link-su-scheda', dati && typeof dati === 'object' ? dati : {}),
   // #2084 — una scheda trascinata fuori dalla fila: `fase` sopra, lascia o esci, coi punti della finestra.

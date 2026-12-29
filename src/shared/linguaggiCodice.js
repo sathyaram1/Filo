@@ -168,12 +168,19 @@
   }
 
   // I tipi di cui Filo diventa il programma predefinito quando l'utente lo chiede (Preferenze, o a parole).
-  function associazioni() {
+  // `scelti`: i tipi che si accendono uno per uno (#3493); md e json ci sono finché non si tolgono, gli altri si aggiungono.
+  const DI_TESTO = {
+    csv: { ext: ['csv', 'tsv'], mime: ['text/csv', 'text/tab-separated-values'], uti: ['public.comma-separated-values-text', 'public.tab-separated-values-text'] },
+    log: { ext: ['log'], mime: ['text/x-log'], uti: ['com.apple.log'] },
+    txt: { ext: ['txt', 'text'], mime: ['text/plain'], uti: ['public.plain-text'] },
+  };
+  function associazioni(scelti = {}) {
     const ext = [];
     const mime = [];
     const uti = [];
-    for (const l of Object.values(LINGUE)) {
-      if (l.associa === false) continue;
+    const lingue = Object.entries(LINGUE).filter(([id, l]) => l.associa !== false
+      && !(id === 'json' && scelti.json === false) && !(id === 'markdown' && scelti.md === false)).map(([, l]) => l);
+    for (const l of [...lingue, ...Object.keys(DI_TESTO).filter((t) => scelti[t] === true).map((t) => DI_TESTO[t])]) {
       for (const e of l.associaExt || l.ext) if (!ext.includes(e)) ext.push(e);
       for (const m of l.mime || []) if (!mime.includes(m)) mime.push(m);
       for (const u of l.uti || []) if (!uti.includes(u)) uti.push(u);

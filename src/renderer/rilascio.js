@@ -38,10 +38,13 @@
     return out;
   }
 
-  function ascolta(doc, { percorsoDi, manda }) {
+  const soloFile = (dt) => { try { const t = Array.from(dt.types || []); return t.includes('Files') && !t.includes('text/uri-list'); } catch (_) { return false; } };
+
+  // `apri` (facoltativo): dove finiscono i file che non sono immagini (#3493).
+  function ascolta(doc, { percorsoDi, manda, apri = null }) {
     for (const tipo of ['dragenter', 'dragover']) {
       doc.addEventListener(tipo, (e) => {
-        if (!e.isTrusted || e.defaultPrevented || !(conImmagini(e.dataTransfer) || forseDaPagina(e))) return;
+        if (!e.isTrusted || e.defaultPrevented || !(conImmagini(e.dataTransfer) || forseDaPagina(e) || (apri && soloFile(e.dataTransfer)))) return;
         e.preventDefault();
         try { e.dataTransfer.dropEffect = 'copy'; } catch (_) {}
       });
@@ -52,6 +55,12 @@
         e.preventDefault();
         const lista = await voci(e.dataTransfer.files, percorsoDi);
         if (lista.length) manda(lista);
+        return;
+      }
+      if (apri && soloFile(e.dataTransfer)) {
+        e.preventDefault();
+        const percorsi = Array.from(e.dataTransfer.files || []).map((f) => { try { return percorsoDi(f) || ''; } catch (_) { return ''; } }).filter(Boolean);
+        if (percorsi.length) apri(percorsi);
         return;
       }
       // #1623.1 — un'immagine presa da una pagina porta solo il suo indirizzo: la scarica il main.

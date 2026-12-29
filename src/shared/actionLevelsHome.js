@@ -22,9 +22,8 @@
   function descriviPannello(a, fatto) {
     const P = global.SN_PANNELLI_APP;
     const op = String((a && a.operazione) || '').trim().toLowerCase();
-    const app = String((a && a.app) || 'editor');
-    const id = P ? P.risolvi(app, a && a.elemento) : null;
-    const nome = id ? `«${P.nome(app, id)}»` : (a && a.elemento ? `«${String(a.elemento).slice(0, 60)}»` : 'uno strumento');
+    const noto = P ? P.nomeDetto(a && a.elemento, a && a.app) : '';
+    const nome = noto ? `«${noto}»` : (a && a.elemento ? `«${String(a.elemento).slice(0, 60)}»` : 'uno strumento');
     if (op === 'aggiungi') return fatto ? `${nome} ora sta nel pannello degli strumenti` : `Mettere ${nome} nel pannello degli strumenti`;
     if (op === 'togli') return fatto ? `${nome} non sta più nel pannello degli strumenti` : `Togliere ${nome} dal pannello degli strumenti`;
     const frasi = {

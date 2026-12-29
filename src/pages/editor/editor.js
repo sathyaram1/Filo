@@ -1687,6 +1687,7 @@
     return ['left', 'center', 'right', 'justify'].includes(a) ? a : '';
   }
 
+  const TABELLA = window.SN_EDITOR_TABELLA;
   function htmlToPM(container) {
     const content = [];
     container.childNodes.forEach((node) => {
@@ -1714,6 +1715,8 @@
         content.push({ type: 'paragraph', ...(align ? { attrs: { align } } : {}), content: inlineToPM(el, []) });
       } else if (tag === 'PRE') {
         content.push({ type: 'codeBlock', content: inlineToPM(el, []) });
+      } else if (tag === 'TABLE') {
+        content.push(TABELLA.inPM(el, inlineToPM));
       } else if (tag === 'IMG') {
         // contenteditable lascia spesso l'immagine incollata fuori da qualsiasi paragrafo:
         // incapsularla dà al modello un blocco che la contiene.
@@ -1787,6 +1790,7 @@
         }
         // Il primo a capo dopo <pre> l'HTML lo butta via: ce ne va uno, o si perderebbe quello dell'utente.
         case 'codeBlock': return `<pre>\n${inner}</pre>`;
+        case 'table': return TABELLA.inHtml(b, inlineToHtml);
         default: return `<p${alignStyle}>${inner}</p>`;
       }
     }).join('') || '<p></p>';
@@ -1795,8 +1799,8 @@
   function renderDocBody() {
     docEl.innerHTML = pmToHtml(doc.content);
     // Documento vuoto → paragrafo con <br> così il caret ha dove posarsi. Un foglio con la sola
-    // immagine NON è vuoto: senza il controllo sull'<img> verrebbe azzerato e l'immagine persa.
-    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img'))) docEl.innerHTML = '<p><br></p>';
+    // immagine o una tabella da riempire NON è vuoto: azzerarlo le perderebbe.
+    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img, table'))) docEl.innerHTML = '<p><br></p>';
     refreshCollapseToggles();
     applyCommentHighlights();
   }
@@ -2387,7 +2391,9 @@
     if (!/^history/.test(e.inputType || '')) handleMarkdownBlock();
     onDocInput();
   });
-  // ── Incolla: testo coi suoi collegamenti, o un'immagine ─────────────
+  window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+  window.SN_VOCI_PAGINA.push(TABELLA.vociMenu(docEl));
+  // ── Incolla: testo coi suoi collegamenti, una tabella, o un'immagine ─────────────
   // Il foglio è un documento pulito: sfondi, colori e font della sorgente restano fuori, i collegamenti entrano (#2557).
   // `insertText` e `insertHTML` passano dall'annulla e mandano l'input che salva.
   docEl.addEventListener('paste', (e) => {
@@ -2398,6 +2404,7 @@
     if (d.cosa === 'immagine' && (file || d.immagini.length)) { e.preventDefault(); incollaImmagine(file, d); return; }
     if (!d.testo && !d.letto) return;
     e.preventDefault();
+    if (TABELLA.incolla(docEl, cd.getData('text/html'), { buono: (u) => LINK_OK.test(u), avviso: showEditorToast })) return;
     if (!d.collegamenti.some((c) => LINK_OK.test(c.url))) { incollaTesto(d.testo || d.letto); return; }
     const righe = window.SN_FORME.conCollegamenti(d.html, { rendi: spaziVisibili, buono: (u) => LINK_OK.test(u) });
     if (righe.length === 1) document.execCommand('insertHTML', false, righe[0]);
@@ -2762,6 +2769,8 @@
         } else if (child.nodeType === 1) {
           if (child.tagName === 'BR') { out += '\n'; continue; }
           const block = BLOCK.test(child.tagName);
+          // Le celle di una riga restano divise: attaccate, due numeri ne farebbero uno.
+          if (/^T[DH]$/.test(child.tagName) && child.previousElementSibling) out += '\t';
           walk(child);
           if (block && !out.endsWith('\n')) out += '\n';
         }

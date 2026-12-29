@@ -141,7 +141,7 @@ async function apriInSchede(percorsi, win, { sfondo = false, avvisa = false } = 
   if (!tabs) return 0;
   for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
     if (await doveVa(p) === 'testo') {
-      const apre = () => require('./fileCodice').apriInSchede([p], win, { avvisa });
+      const apre = () => require('./fileCodice').apriInSchede([p], win, { avvisa, comeTesto: true });
       // L'Editor tiene l'elenco dei file aperti: in incognito vive in memoria, da qualunque strada si arrivi qui.
       aperti += (await (win._filoIncognito ? storage.runIncognito(apre) : apre())).aperti.length;
       continue;

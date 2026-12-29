@@ -682,6 +682,11 @@
     `<rect x="3" y="7.5" width="18" height="9" rx="2"/>` +
     `<path d="M7 10.5v3"/>`;
 
+  // Il testo com'è scritto nel file: le due parentesi angolari di ogni sorgente.
+  const testoGrezzo =
+    `<path d="M9 7l-5 5 5 5"/>` +
+    `<path d="M15 7l5 5-5 5"/>`;
+
   // PREVISTE: modifica un file (matita).
   const pencil =
     `<path d="M4 20l4.5-1L19 8.5a2 2 0 0 0-3-3L5.5 15.5z"/>` +
@@ -1031,7 +1036,7 @@
       filoLogo, image, close, colorPicker, transparency, novita, incognito, user, dizionario, minimize, home, models,
       openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
-      readPage, typeText, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
+      readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
       blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
       // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.

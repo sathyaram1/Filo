@@ -48,7 +48,7 @@ test('Filo si offre per ogni tipo in «Apri con» e nelle App predefinite, senza
   assert.equal(Apertura.PAGINA_PREDEFINITE, 'ms-settings:defaultapps?registeredAppUser=Filo');
 });
 
-test('i tipi offerti al sistema si aprono tutti in una scheda; testo e codice dati dal sistema vanno nell\'Editor', () => {
+test('i tipi offerti al sistema si aprono tutti in una scheda; testo e codice dati dal sistema vanno nel lettore', () => {
   assert.ok(FileDelComputer.OFFERTI_AL_SISTEMA.includes('html') && FileDelComputer.OFFERTI_AL_SISTEMA.includes('htm'));
   require(join(ROOT, 'src', 'shared', 'foglioLettura.js'));
   const siApre = (p) => FileDelComputer.daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p);

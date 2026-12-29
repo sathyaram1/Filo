@@ -1,6 +1,6 @@
-// Gli strumenti della vista codice nel pannello di destra (#1435): riga e colonna, linguaggio, esegui, rientro, cerca
-// e sostituisci, indietro e avanti. Parte di codice.html: lo stato (file, vista) lo possiede codice.js e qui si
-// chiede con le funzioni di `init`. Il catalogo: src/shared/pannelliApp.js.
+// Gli strumenti del lettore nella colonna di destra (#1435, #3493): cerca, forma, esegui, cosa è cambiato, porta fuori e
+// quelli dietro il «+». Lo stato (file, vista, forma) lo possiede codice.js e qui si chiede con le funzioni di `init`.
+// La colonna: src/shared/colonnaStrumenti.js; il catalogo: src/shared/pannelliApp.js.
 
 (function (global) {
   'use strict';
@@ -11,73 +11,161 @@
   const L = () => global.SN_LINGUAGGI_CODICE;
   // Le ultime righe di quello che il comando scrive: oltre, si dice quante se ne sono tolte in testa.
   const USCITA_MAX = 200000;
+  const ELENCO_MAX = 1000;
+  const n = (x) => Number(x).toLocaleString('it-IT', { useGrouping: true });
 
   function pad(host, cls = '') {
     const p = document.createElement('div');
-    p.className = `ed-mod-pad cd-el ${cls}`.trim();
+    p.className = `cd-el ${cls}`.trim();
     host.appendChild(p);
     return p;
   }
+  function tasto(testo, fa, titolo) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cd-tasto';
+    b.textContent = testo;
+    if (titolo) b.title = titolo;
+    b.addEventListener('click', fa);
+    return b;
+  }
+  function scelta(host, { etichetta, titolo = '', voci, valore, suCambio }) {
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', etichetta);
+    if (titolo) sel.title = titolo;
+    for (const [v, t] of voci) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
+    sel.value = valore;
+    sel.addEventListener('change', () => suCambio(sel.value));
+    host.appendChild(sel);
+    return sel;
+  }
 
-  function posizione(host) {
+  // ── cerca ─────────────────────────────────────────────────────────────────
+  const cercato = { testo: '', sostituisci: false, esatte: null };
+  function cerca(host) {
     const p = pad(host);
-    p.innerHTML = '<div class="cd-el-dato" data-c="dove"></div>'
-      + '<input type="text" inputmode="numeric" placeholder="Vai alla riga…" aria-label="Vai alla riga" data-c="vai" />';
-    const dove = p.querySelector('[data-c="dove"]');
-    const vai = p.querySelector('[data-c="vai"]');
-    host._aggiorna = (pos) => {
-      if (!pos) return;
-      dove.textContent = `Riga ${pos.riga}, colonna ${pos.colonna}${pos.selezionati ? ` · ${pos.selezionati} selezionati` : ''}`;
-      dove.title = `${pos.righe} righe in tutto`;
+    p.innerHTML = '<div class="cd-cerca-campo"><input type="text" placeholder="Cerca" aria-label="Cerca" data-sr="find" /><span class="cd-cerca-conto" data-sr="count" aria-live="polite"></span></div>'
+      + '<div class="cd-el-riga"><button type="button" class="cd-tasto" data-sr="prev">‹ Prec</button><button type="button" class="cd-tasto" data-sr="next">Succ ›</button></div>'
+      + '<div data-sr="con"></div><div class="cd-elenco" data-sr="elenco"></div>';
+    const q = (x) => p.querySelector(`[data-sr="${x}"]`);
+    const trova = q('find');
+    const conto = q('count');
+    const elenco = q('elenco');
+    const nelTesto = document.activeElement === d.vista().textarea;
+    let attesa = 0;
+
+    const mostra = (r) => {
+      conto.textContent = r && r.totale ? `${n(r.ora + 1)}/${n(r.totale)}` : (trova.value ? 'nessun risultato' : '');
+      clearTimeout(attesa);
+      attesa = setTimeout(righe, 60);
     };
-    host._fuoco = () => { vai.focus(); vai.select(); };
-    vai.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const n = parseInt(vai.value, 10);
-        if (Number.isFinite(n)) { d.vista().vaiARiga(n); vai.value = ''; }
-      } else if (e.key === 'Escape') { e.preventDefault(); vai.value = ''; d.vista().fuoco(); }
+    const vai = (passo) => { const r = d.vista().vai(passo); if (r.colpo) d.mostraNellaForma(r.colpo.s, r.colpo.e); mostra(r); };
+    const chiedi = () => { cercato.testo = trova.value; mostra(d.vista().trova(trova.value, { esatte: cercato.esatte })); };
+
+    // Le sole righe trovate, una volta ognuna: si leggono senza saltare nel file.
+    function righe() {
+      const v = d.vista();
+      const { colpi, ora } = v.ricerca();
+      const pezzi = document.createDocumentFragment();
+      const testo = v.righe();
+      let ultima = 0;
+      let quante = 0;
+      let oraEl = null;
+      for (let k = 0; k < colpi.length && quante <= ELENCO_MAX; k++) {
+        const riga = v.rigaDi(colpi[k].s);
+        if (riga === ultima) { if (k === ora && pezzi.lastChild) oraEl = pezzi.lastChild; continue; }
+        ultima = riga;
+        if (++quante > ELENCO_MAX) break;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cd-voce';
+        const col = colpi[k].s - v.inizioRiga(riga);
+        const t = document.createElement('span');
+        t.className = 'cd-voce-riga';
+        const num = document.createElement('span');
+        num.className = 'cd-voce-n';
+        num.textContent = `${riga}  `;
+        const da = Math.max(0, col - 24);
+        t.append(num, `${da ? '…' : ''}${d.copriRiga(riga, testo[riga - 1]).slice(da, da + 160).trimStart()}`);
+        b.appendChild(t);
+        b.addEventListener('click', () => { const c = v.vaiAColpo(k); if (c) d.mostraNellaForma(c.s, c.e); mostra({ totale: colpi.length, ora: k }); });
+        if (k === ora) oraEl = b;
+        pezzi.appendChild(b);
+      }
+      elenco.replaceChildren(pezzi);
+      if (oraEl) { oraEl.classList.add('cd-voce-ora'); oraEl.scrollIntoView({ block: 'nearest' }); }
+      if (quante > ELENCO_MAX) {
+        const nota = document.createElement('div');
+        nota.className = 'cd-el-nota';
+        nota.textContent = `Si vedono le prime ${n(ELENCO_MAX)} righe trovate.`;
+        elenco.appendChild(nota);
+      }
+    }
+
+    function conCosa() {
+      const posto = q('con');
+      posto.replaceChildren();
+      if (!cercato.sostituisci) return;
+      posto.className = 'cd-el';
+      const con = document.createElement('input');
+      con.type = 'text';
+      con.placeholder = 'Sostituisci con';
+      con.setAttribute('aria-label', 'Sostituisci con');
+      con.dataset.sr = 'repl';
+      const riga = document.createElement('div');
+      riga.className = 'cd-el-riga';
+      const uno = tasto('Sostituisci', () => { if (d.primaDiScrivere()) mostra(d.vista().sostituisciUno(con.value)); });
+      uno.dataset.sr = 'one';
+      const tutti = tasto('Tutto', () => {
+        if (!d.primaDiScrivere()) return;
+        const k = d.vista().sostituisciTutti(con.value);
+        chiedi();
+        if (k) d.avviso(`${n(k)} ${k === 1 ? 'sostituzione' : 'sostituzioni'}.`, { annulla: true });
+      });
+      tutti.dataset.sr = 'all';
+      riga.append(uno, tutti);
+      posto.append(con, riga);
+      con.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); uno.click(); } else if (e.key === 'Escape') { e.preventDefault(); d.chiudi(); } });
+    }
+
+    trova.value = cercato.testo;
+    trova.addEventListener('input', () => { chiedi(); const r = d.vista().ricerca(); if (r.ora >= 0) { const c = d.vista().vaiAColpo(r.ora); if (c) d.mostraNellaForma(c.s, c.e); } });
+    trova.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); vai(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') { e.preventDefault(); d.chiudi(); }
     });
-    host._aggiorna(d.vista() && d.vista().posizione());
-  }
-
-  function lingua(host) {
-    const p = pad(host);
-    const sel = document.createElement('select');
-    sel.setAttribute('aria-label', 'Linguaggio del file');
-    sel.title = 'Decide i colori e il comando che esegue il file';
-    p.appendChild(sel);
-    const riempi = () => {
-      const f = d.file();
-      const auto = L().lingua(f.linguaRiconosciuta);
-      const voci = Object.entries(L().LINGUE).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
-      sel.innerHTML = `<option value="">Riconosciuto: ${auto ? auto.nome : 'Testo'}</option>`
-        + voci.map(([id, l]) => `<option value="${id}">${l.nome}</option>`).join('');
-      sel.value = f.linguaScelta || '';
+    q('prev').addEventListener('click', () => vai(-1));
+    q('next').addEventListener('click', () => vai(1));
+    conCosa();
+    if (trova.value) chiedi();
+    const apertura = () => {
+      const sel = d.vista().selezione();
+      if (sel.testo && !sel.testo.includes('\n') && nelTesto) { trova.value = sel.testo; chiedi(); }
+      trova.focus();
+      trova.select();
     };
-    host._aggiorna = riempi;
-    sel.addEventListener('change', () => d.cambiaLingua(sel.value));
-    riempi();
-  }
-
-  function rientro(host) {
-    const p = pad(host);
-    const sel = document.createElement('select');
-    sel.setAttribute('aria-label', 'Rientro');
-    sel.title = 'Quello che scrive il tasto Tab, e il rientro di una riga nuova';
-    p.appendChild(sel);
-    const nomeDi = (u) => (u === '\t' ? 'Tab' : `${u.length} spazi`);
-    const riempi = () => {
-      const f = d.file();
-      sel.innerHTML = `<option value="">Come nel file: ${nomeDi(f.rientroRiconosciuto)}</option>`
-        + '<option value="2">2 spazi</option><option value="4">4 spazi</option><option value="8">8 spazi</option><option value="tab">Tab</option>';
-      sel.value = f.rientroScelto || '';
+    return {
+      fuoco: apertura,
+      aggiorna: () => { if (trova.value) { const r = d.vista().ricerca(); mostra({ totale: r.colpi.length, ora: r.ora }); } },
+      dato: () => { conCosa(); if (trova.value) chiedi(); },
+      chiudi: () => { clearTimeout(attesa); d.vista().fineRicerca(); if (nelTesto && d.vista().textarea.offsetParent) d.vista().fuoco(); },
     };
-    host._aggiorna = riempi;
-    sel.addEventListener('change', () => d.cambiaRientro(sel.value));
-    riempi();
   }
 
+  // ── forma ─────────────────────────────────────────────────────────────────
+  const SEPARATORI = [[',', 'la virgola'], [';', 'il punto e virgola'], ['\t', 'la tabulazione'], ['|', 'la barra verticale']];
+  const NOME_FORMA = { markdown: 'pagina', tabella: 'tabella', voci: 'voci', log: 'registro' };
+  function opzioniTesto() {
+    if (d.mostrata() && d.mostrata() !== 'log') return [];
+    const m = d.modo();
+    return [
+      [m.aCapo ? 'Non mandare a capo le righe lunghe' : 'Manda a capo le righe lunghe', () => d.cambiaModo({ aCapo: !m.aCapo }), 'edit'],
+      ...(d.file().codice ? [[m.numeri ? 'Nascondi i numeri di riga' : 'Mostra i numeri di riga', () => d.cambiaModo({ numeri: !m.numeri })]] : []),
+    ];
+  }
+  const separatori = () => (d.mostrata() !== 'tabella' ? [] : SEPARATORI.filter(([s]) => s !== d.separatore())
+    .map(([s, nome]) => [`Separa con ${nome}`, () => d.tieni({ separatore: s }, true), 'setAs']));
+
+  // ── esegui ────────────────────────────────────────────────────────────────
   function cartellaDi(percorso) {
     const s = String(percorso || '');
     const i = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
@@ -98,10 +186,11 @@
     return { via: true, gettone: v.gettone };
   }
 
-  function esegui(host) {
-    const p = pad(host);
+  function creaEsegui() {
+    const p = document.createElement('div');
+    p.className = 'cd-el';
     p.innerHTML = '<input type="text" class="cd-comando" spellcheck="false" aria-label="Comando" data-c="cmd" />'
-      + `<div class="cd-el-riga"><button type="button" data-c="via">${icona('play', 14)}<span>Esegui</span></button>`
+      + '<div class="cd-el-riga"><button type="button" class="cd-tasto" data-c="via"></button>'
       + '<span class="cd-esito" data-c="esito" aria-live="polite"></span></div>'
       + '<pre class="cd-uscita" data-c="out"></pre>';
     const cmd = p.querySelector('[data-c="cmd"]');
@@ -115,6 +204,7 @@
     const testiDiAltri = global.SN_TESTO_DI_ALTRI.crea();
     let incollato = false;
     const riempi = () => {
+      if (document.activeElement === cmd) return;
       const f = d.file();
       cmd.value = f.comando || '';
       incollato = !f.comandoAMano;
@@ -122,13 +212,13 @@
       cmd.placeholder = 'Il comando che esegue il file';
       cmd.title = `Parte dalla cartella del file: ${cartellaDi(f.percorso) || '-'}`;
     };
-    host._aggiorna = () => { if (document.activeElement !== cmd) riempi(); };
     cmd.addEventListener('input', (e) => { incollato = testiDiAltri.dopoInput(e.inputType, cmd.value, incollato); });
     const salvaComando = () => d.cambiaComando(cmd.value, { aMano: !incollato });
     cmd.addEventListener('change', salvaComando);
     cmd.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); salvaComando(); parti(); } });
     const mostraVia = (inCorsa) => {
       via.innerHTML = inCorsa ? `${icona('close', 14)}<span>Ferma</span>` : `${icona('play', 14)}<span>Esegui</span>`;
+      d.aggiornaColonna();
     };
     const scrivi = (testo, errore) => {
       if (!testo) return;
@@ -138,7 +228,7 @@
       out.appendChild(span);
       scritto += testo.length;
       while (scritto > USCITA_MAX) {
-        const vecchio = [...out.childNodes].find((n) => !(n.dataset && n.dataset.taglio));
+        const vecchio = [...out.childNodes].find((x) => !(x.dataset && x.dataset.taglio));
         if (!vecchio || vecchio === span) break;
         scritto -= vecchio.textContent.length;
         vecchio.remove();
@@ -146,108 +236,183 @@
           const nota = document.createElement('span');
           nota.dataset.taglio = '1';
           nota.className = 'cd-el-nota';
-          nota.textContent = `(si vedono le ultime ${USCITA_MAX.toLocaleString('it-IT', { useGrouping: true })} lettere)\n`;
+          nota.textContent = `(si vedono le ultime ${n(USCITA_MAX)} lettere)\n`;
           out.insertBefore(nota, out.firstChild);
         }
       }
       out.scrollTop = out.scrollHeight;
     };
+    const male = (t) => { esito.textContent = t; esito.className = 'cd-esito cd-male'; };
     async function parti() {
       if (corsa) { try { corsa.abort(); } catch (_) {} return; }
       const command = cmd.value.trim();
-      if (!command) { esito.textContent = 'Scrivi il comando che esegue il file.'; esito.className = 'cd-esito cd-male'; cmd.focus(); return; }
-      if (!global.filo || typeof global.filo.shellExec !== 'function') { esito.textContent = 'Qui il terminale di Filo non c\'è.'; esito.className = 'cd-esito cd-male'; return; }
+      if (!command) { male('Scrivi il comando che esegue il file.'); cmd.focus(); return; }
+      if (!global.filo || typeof global.filo.shellExec !== 'function') { male('Qui il terminale di Filo non c\'è.'); return; }
       const daFuori = incollato ? undefined : false;
       const f = d.file();
       // Il file si esegue com'è sullo schermo: prima si salva quello che manca.
       const salvo = await d.salvaSubito();
-      if (!salvo) { esito.textContent = 'Il file non si è salvato: lo eseguo dopo.'; esito.className = 'cd-esito cd-male'; return; }
+      if (!salvo) { male('Il file non si è salvato: lo eseguo dopo.'); return; }
       const cwd = cartellaDi(f.percorso);
       const ok = await permesso(command, cwd, daFuori);
-      if (!ok.via) { esito.textContent = ok.no || 'Non eseguito.'; esito.className = 'cd-esito cd-male'; return; }
+      if (!ok.via) { male(ok.no || 'Non eseguito.'); return; }
       out.textContent = '';
       scritto = 0;
       esito.textContent = 'In corso…';
       esito.className = 'cd-esito';
-      mostraVia(true);
-      const finita = (testo, male) => { corsa = null; mostraVia(false); esito.textContent = testo; esito.className = `cd-esito${male ? ' cd-male' : ''}`; };
+      const finita = (testo, brutta) => { corsa = null; mostraVia(false); esito.textContent = testo; esito.className = `cd-esito${brutta ? ' cd-male' : ''}`; };
       corsa = global.filo.shellExec({
         command, cwd, gettone: ok.gettone, daFuori,
         onData: ({ chunk, stream }) => scrivi(chunk, stream === 'stderr'),
         onExit: ({ code }) => finita(code === 0 ? 'Finito.' : `Uscito con codice ${code}.`, code !== 0),
         onError: ({ message }) => { scrivi(`${message || 'Il comando non è partito.'}\n`, true); finita('Non partito.', true); },
       });
+      mostraVia(true);
     }
     via.addEventListener('click', parti);
-    host._esegui = parti;
-    mostraVia(false);
+    via.innerHTML = `${icona('play', 14)}<span>Esegui</span>`;
     riempi();
+    return { el: p, riempi, inCorso: () => !!corsa };
+  }
+  // Un nodo solo, tolto e rimesso: chiudere il riquadro non ferma lo script e non ne perde l'uscita.
+  let corsaEl = null;
+  const esecutore = () => (corsaEl || (corsaEl = creaEsegui()));
+
+  // ── porta fuori ───────────────────────────────────────────────────────────
+  const conNumeri = (testo, da = 1) => { const r = testo.split('\n'); const w = String(da + r.length - 1).length; return r.map((x, i) => `${String(da + i).padStart(w)}  ${x}`).join('\n'); };
+  function portaFuori(host) {
+    const p = pad(host);
+    const f = d.file();
+    const file = document.createElement('div');
+    file.className = 'cd-tasto cd-file-fuori';
+    file.draggable = true;
+    file.title = `${f.percorso}\nTrascinalo dove serve: esce com'è adesso`;
+    file.innerHTML = `${icona('move', 16)}<span></span>`;
+    file.querySelector('span').textContent = f.nome;
+    file.addEventListener('mousedown', () => { d.salvaSubito(); });
+    file.addEventListener('dragstart', (e) => { e.preventDefault(); d.manda({ type: d.MSG.CODICE_TRASCINA, id: f.id }); });
+    const riga = document.createElement('div');
+    riga.className = 'cd-el-riga';
+    riga.append(tasto('Copia tutto', () => d.copia(d.vista().valore())), tasto('Salva una copia…', () => d.salvaCopia()));
+    p.append(file, riga);
+    const quanti = d.vista().segreti().length;
+    if (quanti) {
+      const nota = document.createElement('div');
+      nota.className = 'cd-el-nota';
+      nota.textContent = quanti === 1 ? 'Dentro c\'è una password o una chiave, ed esce com\'è.' : `Dentro ci sono ${n(quanti)} password o chiavi, ed escono come sono.`;
+      p.append(nota, tasto('Copia senza password', () => d.copia(global.SN_SEGRETI_FILE.oscura(d.vista().valore()))));
+    }
   }
 
-  function cerca(host) {
-    const p = pad(host, 'ed-sr');
-    p.innerHTML = '<div class="ed-sr-campo"><input type="text" placeholder="Cerca" data-sr="find" /><span class="ed-sr-count" data-sr="count"></span></div>'
-      + '<input type="text" placeholder="Sostituisci" data-sr="repl" />'
-      + '<div class="ed-sr-row"><button type="button" data-sr="prev">‹ Prec</button><button type="button" data-sr="next">Succ ›</button></div>'
-      + '<div class="ed-sr-row"><button type="button" data-sr="one">Sostituisci</button><button type="button" data-sr="all">Tutto</button></div>';
-    const trova = p.querySelector('[data-sr="find"]');
-    const con = p.querySelector('[data-sr="repl"]');
-    const conto = p.querySelector('[data-sr="count"]');
-    const mostra = (r) => { conto.textContent = r && r.totale ? `${r.ora + 1}/${r.totale}` : (trova.value ? 'nessun risultato' : ''); };
-    host._fuoco = () => {
-      const sel = d.vista().selezione();
-      if (sel.testo && !sel.testo.includes('\n')) trova.value = sel.testo;
-      trova.focus();
-      trova.select();
-      if (trova.value) mostra(d.vista().trova(trova.value));
+  // ── gli altri, dietro il «+» ──────────────────────────────────────────────
+  function posizione(host) {
+    const p = pad(host);
+    p.innerHTML = '<input type="text" inputmode="numeric" placeholder="Vai alla riga…" aria-label="Vai alla riga" data-c="vai" /><div class="cd-el-dato" data-c="dove"></div>';
+    const vai = p.querySelector('[data-c="vai"]');
+    const dove = p.querySelector('[data-c="dove"]');
+    const aggiorna = () => {
+      const pos = d.vista().posizione();
+      dove.textContent = `Riga ${n(pos.riga)} di ${n(pos.righe)}, colonna ${n(pos.colonna)}${pos.selezionati ? ` · ${n(pos.selezionati)} selezionati` : ''}`;
     };
-    const fine = () => { trova.value = ''; d.vista().fineRicerca(); mostra(null); d.vista().fuoco(); };
-    trova.addEventListener('input', () => mostra(d.vista().trova(trova.value)));
-    trova.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); mostra(d.vista().vai(e.shiftKey ? -1 : 1)); } else if (e.key === 'Escape') { e.preventDefault(); fine(); }
+    vai.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const k = parseInt(vai.value.replace(/\D/g, ''), 10);
+        if (Number.isFinite(k)) { d.vaiARiga(k); vai.value = ''; aggiorna(); }
+      } else if (e.key === 'Escape') { e.preventDefault(); d.chiudi(); }
     });
-    con.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); fine(); } else if (e.key === 'Enter') { e.preventDefault(); mostra(d.vista().sostituisciUno(con.value)); } });
-    p.querySelector('[data-sr="prev"]').addEventListener('click', () => mostra(d.vista().vai(-1)));
-    p.querySelector('[data-sr="next"]').addEventListener('click', () => mostra(d.vista().vai(1)));
-    p.querySelector('[data-sr="one"]').addEventListener('click', () => mostra(d.vista().sostituisciUno(con.value)));
-    p.querySelector('[data-sr="all"]').addEventListener('click', () => {
-      const n = d.vista().sostituisciTutti(con.value);
-      mostra(d.vista().trova(trova.value));
-      if (n) d.avviso(`${n} ${n === 1 ? 'sostituzione' : 'sostituzioni'}.`, { annulla: () => d.vista().annulla() });
+    aggiorna();
+    return { fuoco: () => { vai.focus(); vai.select(); }, aggiorna };
+  }
+
+  function lingua(host) {
+    const f = d.file();
+    const auto = L().lingua(f.linguaRiconosciuta);
+    scelta(pad(host), {
+      etichetta: 'Linguaggio del file', titolo: 'Decide i colori e il comando che esegue il file', valore: f.linguaScelta || '',
+      voci: [['', `Riconosciuto: ${auto ? auto.nome : 'Testo'}`], ...Object.entries(L().LINGUE).map(([id, l]) => [id, l.nome]).sort((a, b) => a[1].localeCompare(b[1]))],
+      suCambio: (v) => d.cambiaLingua(v),
     });
   }
 
-  function tasto(host, nome, glifo, fa) {
-    const p = pad(host, 'ed-fmt');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'ed-fmt-btn ed-fmt-largo';
-    b.title = nome;
-    b.innerHTML = `<span class="ed-fmt-glifo">${glifo}</span><span class="ed-fmt-nome">${nome}</span>`;
-    b.addEventListener('mousedown', (e) => { if (e.button === 0) e.preventDefault(); });
-    b.addEventListener('click', fa);
-    p.appendChild(b);
+  function rientro(host) {
+    const f = d.file();
+    const nomeDi = (u) => (u === '\t' ? 'Tab' : `${u.length} spazi`);
+    scelta(pad(host), {
+      etichetta: 'Rientro', titolo: 'Quello che scrive il tasto Tab, e il rientro di una riga nuova', valore: f.rientroScelto || '',
+      voci: [['', `Come nel file: ${nomeDi(f.rientroRiconosciuto)}`], ['2', '2 spazi'], ['4', '4 spazi'], ['8', '8 spazi'], ['tab', 'Tab']],
+      suCambio: (v) => d.cambiaRientro(v),
+    });
   }
 
-  const ICONA = { posizione: 'list', lingua: 'globe', esegui: 'play', rientro: 'list', 'search-replace': 'search', undo: 'undo', redo: 'redo' };
+  function codifica(host) {
+    const f = d.file().formato || {};
+    const p = pad(host);
+    scelta(p, {
+      etichetta: 'Codifica', titolo: 'Come sono scritte le lettere accentate nel file', valore: `${f.codifica}${f.codifica === 'utf8' && f.bom ? '-bom' : ''}`,
+      voci: [['utf8', 'UTF-8'], ['utf8-bom', 'UTF-8 con BOM'], ['utf16le', 'UTF-16'], ['latin1', 'Windows occidentale']],
+      suCambio: (v) => d.cambiaFormato({ codifica: v.replace('-bom', ''), bom: v === 'utf8-bom' || v === 'utf16le' }),
+    });
+    scelta(p, {
+      etichetta: 'A capo', titolo: 'Come il file segna la fine di ogni riga', valore: f.misti ? 'misti' : f.eol,
+      voci: [...(f.misti ? [['misti', 'A capo di tipi diversi']] : []), ['\n', 'A capo di Linux e Mac'], ['\r\n', 'A capo di Windows'], ...(f.eol === '\r' ? [['\r', 'A capo dei vecchi Mac']] : [])],
+      suCambio: (v) => { if (v !== 'misti') d.cambiaFormato({ eol: v, misti: undefined }); },
+    });
+  }
 
-  function elementi() {
-    const disegni = {
-      posizione,
-      lingua,
-      esegui,
-      rientro,
-      'search-replace': cerca,
-      undo: (h) => tasto(h, 'Indietro', icona('undo', 16), () => d.vista().annulla()),
-      redo: (h) => tasto(h, 'Avanti', icona('redo', 16), () => d.vista().ripeti()),
+  function dimensione(host) {
+    const p = pad(host, 'cd-el-riga');
+    const dato = document.createElement('span');
+    dato.className = 'cd-el-dato';
+    const mostra = () => { dato.textContent = `${d.corpo()} px`; };
+    p.append(tasto('A−', () => { d.cambiaCorpo(d.corpo() - 1); mostra(); }, 'Più piccolo'), dato, tasto('A+', () => { d.cambiaCorpo(d.corpo() + 1); mostra(); }, 'Più grande'));
+    mostra();
+  }
+
+  function strumenti() {
+    const T = global.SN_TASTI;
+    const conTasto = (nome, combo) => (T && T.etichetta ? `${nome} (${T.etichetta(combo)})` : nome);
+    return {
+      'search-replace': {
+        icona: 'search', hover: () => conTasto('Cerca', 'Ctrl+F'), riquadro: cerca,
+        destro: () => [
+          [cercato.sostituisci ? 'Nascondi «Sostituisci»' : 'Sostituisci', () => { cercato.sostituisci = !cercato.sostituisci; d.apri('search-replace', { dato: 1 }); }],
+          [cercato.esatte ? 'Cerca senza badare alle maiuscole' : 'Cerca con le stesse maiuscole', () => { cercato.esatte = cercato.esatte ? null : true; d.apri('search-replace', { dato: 1 }); }],
+        ],
+      },
+      forma: {
+        icona: () => (d.mostrata() ? 'testoGrezzo' : 'readPage'),
+        nome: () => (d.mostrata() ? 'Mostra come testo' : `Mostra come ${NOME_FORMA[d.tipo()] || 'testo'}`),
+        hover: () => (d.mostrata() ? 'Mostra come testo' : `Mostra come ${NOME_FORMA[d.tipo()] || 'testo'}`),
+        pronto: () => !!d.tipo(), clic: () => d.cambiaForma(),
+        destro: () => [...separatori(), ...opzioniTesto()],
+      },
+      esegui: {
+        icona: 'play', pronto: () => !!d.file().comando || !!corsaEl, acceso: () => !!corsaEl && corsaEl.inCorso(),
+        hover: () => (corsaEl && corsaEl.inCorso() ? 'In corso…' : `Esegui: ${d.file().comando}`),
+        riquadro: (host) => { const x = esecutore(); x.riempi(); host.appendChild(x.el); return { aggiorna: x.riempi }; },
+        destro: () => [['Modifica il comando', () => { d.apri('esegui'); esecutore().el.querySelector('input').focus(); }]],
+      },
+      cambi: {
+        icona: 'history', pronto: () => d.cambi.serve(), hover: () => (d.cambi.elenco().length ? `Cosa è cambiato: ${d.cambi.quanti()}` : 'Cosa è cambiato'),
+        riquadro: (host, dato) => d.cambi.riquadro(host, dato), destro: () => d.cambi.destro(),
+      },
+      'porta-fuori': {
+        icona: 'export', riquadro: portaFuori,
+        destro: () => [
+          ['Copia coi numeri di riga', () => d.copia(conNumeri(d.vista().valore()))],
+          ...(d.apribileFuori() ? [['Apri con un altro programma', () => d.apriFuori()]] : []),
+        ],
+      },
+      posizione: { icona: 'list', hover: () => conTasto('Vai alla riga', 'Ctrl+G'), riquadro: posizione },
+      undo: { icona: 'undo', hover: () => conTasto('Indietro', 'Ctrl+Z'), pronto: () => d.vista().puoAnnullare(), clic: () => d.vista().annulla() },
+      redo: { icona: 'redo', hover: () => conTasto('Avanti', 'Ctrl+Y'), pronto: () => d.vista().puoRipetere(), clic: () => d.vista().ripeti() },
+      testo: { icona: 'zoomPagina', riquadro: dimensione, destro: opzioniTesto },
+      lingua: { icona: 'palette', riquadro: lingua, destro: opzioniTesto },
+      rientro: { icona: 'expand', riquadro: rientro, pronto: () => d.file().codice },
+      codifica: { icona: 'globe', riquadro: codifica },
     };
-    const out = {};
-    for (const id of Object.keys(disegni)) out[id] = { disegna: disegni[id], icona: (n) => icona(ICONA[id], n), voci: () => [] };
-    return out;
   }
 
-  global.SN_CODICE_PANNELLO = Object.freeze({
-    init(deps) { d = deps; return elementi(); },
-    cartellaDi,
-  });
+  global.SN_CODICE_PANNELLO = Object.freeze({ init(deps) { d = deps; return strumenti(); }, cartellaDi, conNumeri });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

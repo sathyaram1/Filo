@@ -171,7 +171,7 @@ const leggeLaScheda = (app, id, url) => app.evaluate(async ({ BrowserWindow, ses
 }, { id, url });
 
 test('un XML con uno script e un file senza estensione con dentro HTML non leggono gli altri file della cartella', async ({ app }) => {
-  const { dir } = preparaReport();
+  const { file, dir } = preparaReport();
   writeFileSync(join(dir, 'fattura.xml'), `<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Fattura</title></head><body><p>Fattura 12</p>
 <script>document.documentElement.setAttribute('data-js', 'si');
@@ -179,12 +179,14 @@ fetch('vicino.txt').then(function (r) { return r.text(); }).then(function (t) { 
   function () { document.documentElement.setAttribute('data-letto', 'NO'); });</script></body></html>`);
   writeFileSync(join(dir, 'pagina'), '<!doctype html><title>Senza estensione</title><script>fetch("vicino.txt").then((r) => r.text()).then((t) => { document.title = t; });</script>');
   await home(app);
-  const xml = join(dir, 'fattura.xml');
-  expect((await execAction(app, { type: 'NAVIGA', url: xml }, { parole: `aprimi ${xml}` })).executed).toBe(true);
+  // Chiesto da sé un XML si apre nel lettore, che non lo esegue: in una scheda ci porta una pagina della stessa cartella.
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
   let id = null;
-  await expect.poll(async () => (id = await schedaFile(app, 'fattura.xml')), { timeout: 10_000 }).toBeTruthy();
+  await expect.poll(async () => (id = await schedaFile(app, '2026-10-30-riquadro.html')), { timeout: 10_000 }).toBeTruthy();
   await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(i), id);
   const pagina = await paginaDellaScheda(app, id, (p) => p.url().startsWith('file:'));
+  await pagina.evaluate((u) => { location.href = u; }, pathToFileURL(join(dir, 'fattura.xml')).href);
+  await expect.poll(() => schedaFile(app, 'fattura.xml'), { timeout: 10_000 }).toBe(id);
   await expect(pagina.locator('html')).toHaveAttribute('data-js', 'si', { timeout: 10_000 });
   await expect(pagina.locator('html'), 'lo script del file XML non legge il file accanto').toHaveAttribute('data-letto', 'NO');
   mkdirSync(SHOTS, { recursive: true });
@@ -1474,14 +1476,13 @@ test('una pagina del computer mostra nella cornice la pagina accanto, senza legg
   await pagina.screenshot({ path: join(SHOTS, 'file-del-computer-cornici.png') });
 });
 
-// #1905.14 — un file senza titolo suo (un testo, un HTML senza <title>) si chiama col suo nome, anche per Filo.
-test('un file di testo e una pagina senza titolo hanno sulla linguetta il loro nome, non «Nuova scheda»', async ({ app }) => {
+// #1905.14 — un file senza titolo suo (un'immagine, un HTML senza <title>) si chiama col suo nome, anche per Filo.
+test('una pagina senza titolo ha sulla linguetta il suo nome, non «Nuova scheda»', async ({ app }) => {
   const dir = join(cartellaTemporanea('titoli-'), 'note');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'lista della spesa.txt'), 'latte\npane\n');
-  writeFileSync(join(dir, 'senza-titolo.html'), '<!doctype html><p>niente titolo</p>');
+  for (const n of ['lista della spesa.html', 'senza-titolo.html']) writeFileSync(join(dir, n), '<!doctype html><p>niente titolo</p>');
   await home(app);
-  for (const nome of ['lista della spesa.txt', 'senza-titolo.html']) {
+  for (const nome of ['lista della spesa.html', 'senza-titolo.html']) {
     const file = join(dir, nome);
     expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `apri ${file}` })).executed).toBe(true);
     let id = null;
@@ -1498,7 +1499,7 @@ test('un file col cancelletto o la percentuale nel nome ha il suo nome sulla lin
   const dir = join(cartellaTemporanea('segni-'), 'documenti');
   mkdirSync(dir, { recursive: true });
   await home(app);
-  const nomi = ['Fattura #12.txt', 'sconto 50%.txt'];
+  const nomi = ['Fattura #12.html', 'sconto 50%.html'];
   const titoliFile = () => tm(app, (t) => t.tabs.filter((x) => /^file:/.test(x.url || '')).map((x) => x.title));
   for (const [i, nome] of nomi.entries()) {
     writeFileSync(join(dir, nome), 'x');
@@ -1518,7 +1519,7 @@ test('riaperto Filo, le schede dei file che aspettano di caricarsi hanno sulla l
   test.setTimeout(60_000);
   const dir = join(cartellaTemporanea('attesa-'), 'appunti');
   mkdirSync(dir, { recursive: true });
-  const nomi = ['primo.txt', 'secondo #2.txt', 'terzo 100%.txt'];
+  const nomi = ['primo.html', 'secondo #2.html', 'terzo 100%.html'];
   await home(app);
   for (const [i, nome] of nomi.entries()) {
     writeFileSync(join(dir, nome), `testo ${i}`);

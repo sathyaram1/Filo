@@ -122,13 +122,13 @@
   // main ne tiene l'ultimo stato, e la conta lui se la scheda si chiude (chiudere non dà alla pagina nessun evento).
   function contaSessione() {
     const s = session;
-    if (!s || s.contata) return;
+    if (!s || s.contata || (inCasella() && !s.rawUserMessages.length)) return;
     s.contata = true;
     try { Popup?.conta?.({ misura: 'aiuto', ...datiSessione(s) }); } catch (_) {}
   }
   function segnaSessione() {
     const s = session;
-    if (!s || s.contata) return;
+    if (!s || s.contata || (inCasella() && !s.rawUserMessages.length)) return;
     try { Popup?.conta?.({ misura: 'in-corso', cosa: 'aiuto', ...datiSessione(s) }); } catch (_) {}
   }
   try { window.addEventListener('pagehide', () => contaSessione()); } catch (_) {}
@@ -160,6 +160,10 @@
     const a = location.protocol === 'filo:' ? global.SN_AIUTO_APP : null;
     return a && typeof a.documento === 'function' ? a : null;
   }
+  // Nei lettori di Filo (#3493) la chat è la casella in fondo al file: sempre lì, si allarga solo quando c'è qualcosa da
+  // leggere, e finché nessuno ha chiesto niente non è una sessione.
+  const inCasella = () => !!(appDellaPagina() || {}).casella;
+  const mutaInCasella = () => inCasella() && !!session && !session.rawUserMessages.length && !history.some((h) => h && h.kind === 'real');
 
   // `davvero`: anche con una risposta in arrivo (l'Aiuto spento in Preferenze).
   function close({ davvero = false } = {}) {
@@ -239,7 +243,7 @@
     ripiegoDetto = false;
     ripiegoDaDire = '';
     collapsed = false;
-    aiPrefersOpen = true;
+    aiPrefersOpen = !inCasella();
     passiDaSolo = 0;
     continuaAperto = null;
     seguitoAperto = null;
@@ -305,9 +309,14 @@
     // Con uno z-index fisso altissimo finiva sopra al modale feedback, aperto dopo di lei.
     stackEntry = Popup?.registerStack?.(root) || null;
 
-    root.querySelector('.sn-sidebar-close').addEventListener('click', close);
+    root.querySelector('.sn-sidebar-close').addEventListener('click', () => {
+      if (!inCasella()) { close(); return; }
+      if (inVolo > 0) { collapse({ ai: false }); return; }
+      close();
+      apri({ source: 'casella' });
+    });
     root.querySelector('.sn-sidebar-collapse').addEventListener('click', () => collapse({ ai: false }));
-    makeDraggable(root.querySelector('.sn-sidebar-header'));
+    if (!inCasella()) makeDraggable(root.querySelector('.sn-sidebar-header'));
     const form = root.querySelector('.sn-sidebar-input');
     const ta = form.querySelector('textarea');
     // #2085 — una scheda lasciata sul campo diventa un gettone; all'invio il main ne legge la pagina.
@@ -438,12 +447,13 @@
     };
     document.addEventListener('mousedown', docClickHandler, true);
 
-    ta.focus();
+    if (inCasella()) { root.dataset.spostata = '1'; collapsed = true; root.classList.add('sn-sidebar-casella', 'sn-sidebar-collapsed'); }
+    if (!context || context.source !== 'casella') ta.focus();
     cambiato();
   }
 
   function expand({ ai = false } = {}) {
-    if (!root) return;
+    if (!root || mutaInCasella()) return;
     // La scelta dell'utente vince su quella del modello: la risposta resta da aprire, e la barra la annuncia.
     if (ai && (ridottoDallUtente || nascosto)) { aiPrefersOpen = true; return; }
     collapsed = false;
@@ -2515,6 +2525,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // Salva il messaggio raw per il "judge" lato server (vedi pathsCollector).
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
+      if (collapsed && inCasella()) expand({ ai: false });
     }
     if (testoCampo !== null) {
       const tetto = global.SN_CONST.VALUTA_MAX_CARATTERI;
@@ -2806,8 +2817,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const conFormati = !!(appPagina && typeof appPagina.applica === 'function' && parsed.formatta && parsed.formatta.length);
       let toccati = 0;
       if (conFormati) {
-        try { toccati = appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
-        if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
+        try { toccati = await appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
+        if (typeof toccati === 'string') { parsed.display = toccati; toccati = 0; } else if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'sostituisci')) parsed.display = 'Non ho cambiato il file: il pezzo da sostituire non c\'è più com\'era, o c\'è più di una volta. Chiedimelo di nuovo.';
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'riscrivi')) parsed.display = 'Non ho cambiato il testo: la parte selezionata non è più com\'era. Selezionala di nuovo e chiedimelo.';
         else if (!toccati) parsed.display = 'Non ho trovato testo a cui applicare la formattazione.';

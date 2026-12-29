@@ -15,8 +15,8 @@ const VISIBILI = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'avif', 'apng',
   'mp4', 'webm', 'ogv', 'ogg', 'mp3', 'wav', 'm4a', 'flac', 'opus',
 ]);
-// Dal sistema («Apri con», doppio clic) testo e codice vanno nell'Editor, che li modifica (#1435); il resto in una scheda.
-const DAL_SISTEMA_NELL_EDITOR = new Set(['txt', 'log', 'json', 'xml']);
+// Fra questi, quelli che hanno il loro posto nel lettore (#3493): la scheda li mostra solo se il lettore non li regge.
+const TESTI_IN_SCHEDA = new Set(['txt', 'log', 'json', 'xml']);
 // I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, i fogli nel loro lettore.
 const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp',
   ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
@@ -351,9 +351,10 @@ async function apriOAvvisa(win, m, gesto) {
 async function apriDaUnClic(win, url) {
   const g = await giudica(url);
   if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
-  if (diCodice(g)) {
-    const r = await require('./fileCodice').apriInSchede([g.percorso], win);
-    return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
+  if (await perIlLettore(g)) {
+    const r = await require('./fileCodice').apriInSchede([g.percorso], win, { avvisa: !g.ok });
+    if (r.aperti.length) return { ok: true };
+    if (!g.ok) return { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
   }
   if (!g.ok) {
     avvisaNonAperto(win, g);
@@ -364,18 +365,31 @@ async function apriDaUnClic(win, url) {
 
 function daSistemaInScheda(percorso) {
   const e = path.extname(String(percorso || '')).slice(1).toLowerCase();
-  return VISIBILI.has(e) && !DAL_SISTEMA_NELL_EDITOR.has(e);
+  return VISIBILI.has(e) && !TESTI_IN_SCHEDA.has(e);
 }
 
 // I file che il sistema dà a Filo, nell'ordine in cui arrivano: in una scheda con le regole della chat (#2871), o
-// nell'Editor. Chi chiama ha la finestra.
+// nel lettore. Chi chiama ha la finestra.
 async function apriDalSistema(percorsi, win) {
   for (const p of Array.isArray(percorsi) ? percorsi : []) {
     try {
-      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA?.eFoglio(p)) await apriDaUnClic(win, indirizzoDi(p));
-      else await require('./fileCodice').apriInSchede([p], win);
+      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p)) { await apriDaUnClic(win, indirizzoDi(p)); continue; }
+      const inScheda = VISIBILI.has(path.extname(p).slice(1).toLowerCase());
+      const r = await require('./fileCodice').apriInSchede([p], win, { avvisa: !inScheda });
+      if (inScheda && r.errori.length) await apriDaUnClic(win, indirizzoDi(p));
     } catch (e) { console.warn('[Filo] file dal sistema non aperto:', e?.message || e); }
   }
+}
+
+const TESTA_PROVA = 64 * 1024;
+async function sembraTesto(percorso) {
+  let fh = null;
+  try {
+    fh = await fs.promises.open(percorso, 'r');
+    const buf = Buffer.alloc(TESTA_PROVA);
+    const { bytesRead } = await fh.read(buf, 0, TESTA_PROVA, 0);
+    return bytesRead > 0 && require('./fileCodiceFormato').decodifica(buf.subarray(0, bytesRead)).ok;
+  } catch (_) { return false; } finally { if (fh) await fh.close().catch(() => {}); }
 }
 
 // Un foglio di calcolo o un CSV che Filo apre, nel lettore o come testo (#3495, fogli.js).
@@ -383,11 +397,28 @@ async function diFoglio(g) {
   return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso) && require('./fogli').inFilo(g.percorso);
 }
 
-// Un file che la scheda non mostra ma è codice: il suo posto è la vista codice dell'Editor (#1435, fileCodice.js).
-function diCodice(g) {
+// Il lettore dei file di testo e di codice (#3493), una regola per ogni strada: i tipi che conosce; un tipo ignoto se
+// dentro è testo (`prova`), purché non abbia un programma suo. Una pagina HTML e un SVG restano pagina e immagine.
+async function nelLettore(percorso, { prova = true } = {}) {
+  const e = path.extname(String(percorso || '')).slice(1).toLowerCase();
+  if (TESTI_IN_SCHEDA.has(e)) return true;
+  if (VISIBILI.has(e)) return false;
   const L = globalThis.SN_LINGUAGGI_CODICE;
-  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso && L && L.riconosci(g.percorso).codice);
+  if (L.riconosci(percorso).codice || L.LINGUE.testo.ext.includes(e)) return true;
+  if (require('./documentiTesto').apribileColProgramma(percorso)) return false;
+  return prova || !e ? sembraTesto(percorso) : false;
+}
+const perIlLettore = async (g) => !!(g && g.percorso && (g.ok || g.motivo === 'tipo')) && nelLettore(g.percorso);
+
+// Da una porta che oggi dà il file al suo programma (Scaricamenti, i bottoni dei file trovati): vero se è finito nel
+// lettore, falso se resta a lei (un foglio o un CSV, che apre fogli.js). Aprire qui non esegue niente, nemmeno uno
+// script scaricato.
+async function apriNelLettore(percorso, win, opz) {
+  if (!win || win.isDestroyed?.() || !win._filoTabs || !percorso) return false;
+  if (require('./documentRead').percorsoDiRete(percorso) || require('./datiFilo').dentro(percorso)) return false;
+  if (await require('./fogli').inFilo(percorso) || !(await nelLettore(percorso, opz))) return false;
+  return (await require('./fileCodice').apriInSchede([percorso], win, { avvisa: false })).aperti.length > 0;
 }
 
-module.exports = { PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diCodice, diFoglio, apriOAvvisa, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
+module.exports = { PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diFoglio, nelLettore, perIlLettore, apriNelLettore, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, apriOAvvisa, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

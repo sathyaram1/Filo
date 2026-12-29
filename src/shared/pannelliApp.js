@@ -28,18 +28,26 @@
         { id: 'underline', nome: 'Sottolineato', azione: true, parole: ['sottolinea'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
-    // La vista codice dell'Editor (#1435, src/pages/editor/codice.html): un file del computer, non un documento.
+    // Il lettore dei file di testo e di codice (#3493, src/pages/editor/codice.html): qui il pannello è una colonna di icone.
     codice: Object.freeze({
-      nome: 'Editor di codice',
-      partenza: Object.freeze(['posizione', 'lingua', 'esegui']),
+      nome: 'Lettore dei file',
+      partenza: Object.freeze(['search-replace', 'forma', 'esegui', 'cambi']),
+      // La colonna è la seconda forma di questi strumenti: chi ne aveva aggiunti alla prima li ritrova sotto i nuovi.
+      forma: 2,
+      partenzaPrima: Object.freeze(['posizione', 'lingua', 'esegui']),
       elementi: Object.freeze([
-        { id: 'posizione', nome: 'Riga e colonna', parole: ['riga', 'colonna', 'vai alla riga', 'posizione del cursore'] },
-        { id: 'lingua', nome: 'Linguaggio', parole: ['lingua', 'linguaggio di programmazione', 'evidenziazione', 'colori della sintassi'] },
+        { id: 'search-replace', nome: 'Cerca', parole: ['cerca e sostituisci', 'sostituisci', 'trova', 'ricerca'] },
+        { id: 'forma', nome: 'Forma o testo', parole: ['forma', 'mostra come testo', 'testo grezzo', 'tabella', 'pagina impaginata'] },
         { id: 'esegui', nome: 'Esegui', parole: ['esegui nel terminale', 'lancia', 'avvia', 'terminale', 'esegui il file'] },
-        { id: 'rientro', nome: 'Rientro', parole: ['indentazione', 'tab', 'spazi', 'rientri'] },
-        { id: 'search-replace', nome: 'Cerca e sostituisci', parole: ['cerca', 'sostituisci', 'trova', 'ricerca'] },
+        { id: 'cambi', nome: 'Cosa è cambiato', parole: ['cambi', 'modifiche', 'originale', 'differenze', 'versioni'] },
+        { id: 'porta-fuori', nome: 'Porta fuori', parole: ['copia tutto', 'salva una copia', 'esporta'] },
+        { id: 'posizione', nome: 'Vai alla riga', parole: ['riga', 'colonna', 'riga e colonna', 'posizione del cursore'] },
         { id: 'undo', nome: 'Indietro', parole: ['annulla'] },
         { id: 'redo', nome: 'Avanti', parole: ['ripeti', 'rifai'] },
+        { id: 'testo', nome: 'Dimensione del testo', parole: ['dimensione', 'grandezza del testo', 'ingrandisci il testo'] },
+        { id: 'lingua', nome: 'Linguaggio', parole: ['lingua', 'linguaggio di programmazione', 'evidenziazione', 'colori della sintassi'] },
+        { id: 'rientro', nome: 'Rientro', parole: ['indentazione', 'tab', 'spazi', 'rientri'] },
+        { id: 'codifica', nome: 'Codifica', parole: ['utf-8', 'fine riga', 'a capo del file', 'charset'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
     // Una foto aperta (#3489): la colonna di icone di src/shared/fotoColonna.js. Gli elementi sono quelli in vista; gli
@@ -48,6 +56,7 @@
       nome: 'Foto',
       etichetta: 'Strumenti della foto',
       partenza: Object.freeze(['copri', 'segna', 'ritaglia', 'ruota']),
+      forma: 2,
       elementi: Object.freeze([
         { id: 'copri', nome: 'Copri', parole: ['censura', 'nascondi', 'oscura', 'copertura'] },
         { id: 'segna', nome: 'Segna', parole: ['penna', 'freccia', 'riquadro', 'testo', 'evidenzia', 'scrivi'] },
@@ -124,8 +133,11 @@
     if (!c) return null;
     const o = v && typeof v === 'object' ? v : null;
     const elementi = [];
-    const salvati = o && Array.isArray(o.elementi) ? (app === 'foto' && !o.forma ? daiGruppiDiPrima(o) : o.elementi) : c.partenza;
-    for (const id of salvati) {
+    const vecchia = !!(c.forma && o && Array.isArray(o.elementi) && o.forma !== c.forma);
+    const scelti = !(o && Array.isArray(o.elementi)) ? c.partenza
+      : app === 'foto' ? (o.forma ? o.elementi : daiGruppiDiPrima(o))
+        : vecchia ? [...c.partenza, ...o.elementi.filter((id) => !c.partenzaPrima.includes(id))] : o.elementi;
+    for (const id of scelti) {
       if (typeof id === 'string' && noto(app, id) && !elementi.includes(id)) elementi.push(id);
     }
     const config = {};
@@ -135,14 +147,7 @@
       const pulita = pulisciConfig(app, e.id, grezza[e.id]);
       if (Object.keys(pulita).length) config[e.id] = pulita;
     }
-    return { elementi, config, migrato: !!(o && o.migrato), ...(app === 'foto' ? { forma: 2 } : {}) };
-  }
-
-  // Uno strumento lasciato su un altro: si scambiano di posto.
-  function scambia(app, stato, id, con) {
-    const s = normalizza(app, stato);
-    if (!s || !s.elementi.includes(id) || !s.elementi.includes(con)) return null;
-    return { ...s, elementi: s.elementi.map((x) => (x === id ? con : x === con ? id : x)) };
+    return { elementi, config, migrato: !!(o && o.migrato), ...(c.forma ? { forma: c.forma } : {}) };
   }
 
   // La disposizione di partenza, senza perdere le regolazioni degli strumenti.
@@ -160,6 +165,13 @@
     if (i >= 0) resto.splice(i, 0, id);
     else resto.push(id);
     return { ...s, elementi: resto };
+  }
+
+  // `id` e `con` si danno il posto: due che stanno già dentro si scambiano, uno che viene da fuori prende il posto dell'altro.
+  function scambia(app, stato, id, con) {
+    const s = normalizza(app, stato);
+    if (!s || !noto(app, id) || id === con || !s.elementi.includes(con)) return null;
+    return { ...s, elementi: s.elementi.map((x) => (x === con ? id : x === id ? con : x)) };
   }
 
   function togli(app, stato, id) {
@@ -250,7 +262,17 @@
     return contiene.length === 1 ? contiene[0].id : null;
   }
 
+  // Il nome di uno strumento detto a parole, quando chi racconta la mossa non sa quale app aveva davanti.
+  function nomeDetto(detto, app) {
+    for (const a of catalogo(app) ? [app] : ['editor', 'codice']) {
+      const id = risolvi(a, detto);
+      if (id) return nome(a, id);
+    }
+    return '';
+  }
+
   global.SN_PANNELLI_APP = Object.freeze({
+    nomeDetto,
     CATALOGHI, CONTI, catalogo, elemento, noto, nome, normalizza, posa, togli, scambia, rimetti, configura, configDaModuli, migra, migraConfig,
     scorciatoie, risolvi,
   });

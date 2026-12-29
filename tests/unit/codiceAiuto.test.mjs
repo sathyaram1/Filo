@@ -15,7 +15,7 @@ const PROMPTS = globalThis.SN_CONST.PROMPTS;
 
 test('un file di codice ha il suo prompt: sostituzioni esatte, il file dentro la busta', () => {
   const p = PROMPTS.documentoEditorAiuto({ tipo: 'codice', lingua: 'Python', titolo: 'conta.py', testo: 'def conta(x):\n    return x\n' });
-  assert.match(p, /file del computer scritto in Python/);
+  assert.match(p, /file del computer \(Python\)/);
   assert.match(p, /"op":"sostituisci","cerca":/);
   assert.match(p, /File: conta\.py/);
   assert.match(p, /def conta\(x\):/);

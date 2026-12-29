@@ -10,6 +10,7 @@ import { cartellaDellaProva, BOLLETTA_MARZO } from './helpers/documentiFinti.mjs
 import { confermaSopraPagina, confirmState, clickConfirm, nelMondoDiFilo } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
+import { fileNelLettore } from './helpers/lettore.mjs';
 
 const RICHIESTA = 'mi serve la bolletta della luce di marzo';
 const PAGINA = `<!doctype html><html><head><title>Fornitore Energia</title></head>
@@ -199,7 +200,8 @@ test('dopo due ricerche il numero della prima apre ancora il suo documento, e il
     const tagliato = await file.last().locator('.sn-sidebar-file-nome').evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(tagliato, 'nella prova il nome è davvero lungo per il bottone').toBe(true);
     await file.last().click();
-    await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([join(dir, LUCE)]);
+    // Un testo si apre nel lettore di Filo.
+    await expect.poll(() => fileNelLettore(app)).toEqual([join(dir, LUCE)]);
     await aiuto.screenshot({ path: 'tests/.shots/aiuto-cerca-documenti-due-ricerche.png' });
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -264,8 +266,9 @@ test('le porte dell’Aiuto: chiavi a caso valide solo nella loro scheda, mai un
     }, chiave);
     expect(riquadro.error).toBe('forbidden');
     expect(await app.evaluate(() => globalThis.__aperti)).toEqual([]);
+    expect(await fileNelLettore(app)).toEqual([]);
     expect((await dalMondo('127.0.0.1', { type: 'aiuto_apri_file', chiave })).ok).toBe(true);
-    expect(await app.evaluate(() => globalThis.__aperti)).toEqual([join(dir, 'fattura-luce.txt')]);
+    expect(await fileNelLettore(app)).toEqual([join(dir, 'fattura-luce.txt')]);
     // Senza webContents (una chiamata che non viene da una scheda) la porta non risponde.
     const senza = await app.evaluate((_e, m) => globalThis.SN_HANDLE_MESSAGE(m, { tab: { id: 9, url: 'http://sito-ostile.example/' }, url: 'http://sito-ostile.example/' }), { type: 'aiuto_cerca_documenti', cosa: 'fattura' });
     expect(senza.error).toBe('forbidden');

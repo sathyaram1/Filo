@@ -1107,7 +1107,10 @@
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
     strumentiSviluppo: { enabled: false },
     // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
-    editorCodice: { predefinito: false },
+    // I tipi accanto contano solo con `predefinito` acceso.
+    editorCodice: { predefinito: false, md: true, json: true, csv: false, log: false, txt: false },
+    // #3493 — il lettore dei file. `spiega`: la frase in cima che dice cos'è il file ('clic' | 'livello' | 'mai').
+    lettore: { spiega: 'livello',password: true, aggiusta: true, spazio: true, segui: true, markdown: true, tabella: true, voci: true, log: true },
     // #3495 — i fogli di calcolo e i CSV si aprono nel lettore di Filo; spento, un foglio va al suo programma e un CSV
     // si vede come testo.
     fogli: { inFilo: true },

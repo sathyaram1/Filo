@@ -37,6 +37,7 @@ const fs = require('node:fs');
 const { spingiAllaScheda } = require('./impostazioniPerOrigine');
 const { vistePerAnnunci } = require('../tabs/riservaNuovaScheda');
 const { stessoPercorso } = require('./stessoPercorso');
+const { fileExists, forgetExists, isMissing } = require('./presenzaFile');
 const { marcaOrigine, indirizzoPerMarca, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
 const schedaDellaPagina = require('../schedaDellaPagina');
 
@@ -137,6 +138,7 @@ function windowsOf(scope) {
       .filter((w) => w && !w.isDestroyed?.() && scopeOfWindow(w) === String(scope || ''));
   } catch (_) { return []; }
 }
+const nelLettore = (rec, opz) => require('./fileDelComputer').apriNelLettore(rec.savePath, finestraDi(null, rec), opz).catch(() => false);
 
 let loaded = false;
 
@@ -277,44 +279,6 @@ function rimuoviQuarantena(rec) {
   if (require('./dentroCartella').dentro(percorsoQuarantena(), p, { stretto: true })) { try { fs.unlinkSync(p); } catch (_) {} }
   forgetExists(p);
   rec._quarantena = false;
-}
-
-// ─── il file può sparire DOPO lo scaricamento ───────────────────────────
-// Uno scaricamento finito è una voce che punta a un percorso su disco, ma quel
-// percorso è dell'utente: può spostare il file, rinominarlo, cestinarlo. Da quel
-// momento "Apri file" non ha più niente da aprire, e va detto invece di fingere.
-//
-// Non ci si fida dell'esito dell'apertura: su Windows il sistema segnala il
-// fallimento, su Linux `shell.openPath` risponde "riuscito" anche su un percorso
-// inesistente. L'unica risposta uguale ovunque è guardare il disco PRIMA.
-//
-// La presenza passa da una cache a scadenza breve: la lista viene ri-lette a
-// ogni avanzamento (fino a ~8 volte al secondo, fino a 200 voci), e senza cache
-// ogni tacca di una barra di avanzamento costerebbe centinaia di stat.
-const EXIST_TTL_MS = 1500;
-const existCache = new Map();   // savePath → { at, ok }
-
-function fileExists(p) {
-  if (!p) return false;
-  const now = Date.now();
-  const hit = existCache.get(p);
-  if (hit && now - hit.at < EXIST_TTL_MS) return hit.ok;
-  let ok = false;
-  try { ok = fs.existsSync(p); } catch (_) { ok = false; }
-  if (existCache.size > 512) existCache.clear();   // tetto: è solo una cache
-  existCache.set(p, { at: now, ok });
-  return ok;
-}
-
-// Prima di un'azione dell'utente la cache non vale: può averlo spostato un istante fa,
-// e su un'azione singola lo stat costa zero.
-function forgetExists(p) { if (p) existCache.delete(p); }
-
-// Solo per gli scaricamenti COMPLETATI: per uno interrotto il file non è mai esistito,
-// e marcarlo «sparito» direbbe una cosa falsa.
-function isMissing(r) {
-  if (!r || r.state !== 'completed') return false;
-  return !r.savePath || !fileExists(r.savePath);
 }
 
 // La sola forma che esce verso la shell e lo storage (niente riferimenti nativi).
@@ -1841,6 +1805,10 @@ function apriScaricato(rec, opts) {
     if (rec.state !== 'completed' || !rec.savePath) return sparito(false);
     return ritrova(rec).then((c) => (c === true ? apriScaricato(rec, opts) : sparito(c === 'scaduto')));
   }
+  // Un testo o uno script si legge nel lettore (#3493): lì aprirlo non lo esegue, e la domanda non serve.
+  if (!(opts && (opts.confirmed || opts.fuori))) {
+    return nelLettore(rec, { prova: false }).then((si) => (si ? { ok: true, lettore: true } : apriScaricato(rec, { ...opts, fuori: true })));
+  }
   // #588 — l'UNICA porta verso shell.openPath: aprire un programma è eseguirlo,
   // e qui non si passa senza una seconda risposta. Il gate sta nel main perché
   // le superfici che offrono "Apri file" sono tre (avviso, barra, pagina) e una
@@ -1872,7 +1840,8 @@ function colProgramma(rec, opts) {
     const r = electron().shell.openPath(rec.savePath);
     // openPath ritorna una stringa d'errore (non vuota) se non riesce.
     if (r && typeof r.then === 'function') {
-      return r.then((msg) => (msg ? { ok: false, error: msg } : { ok: true }));
+      // Se nessun programma lo apre e dentro è testo, si legge nel lettore.
+      return r.then(async (msg) => (!msg ? { ok: true } : await nelLettore(rec) ? { ok: true, lettore: true } : { ok: false, error: msg }));
     }
     return { ok: true };
   } catch (e) { return { ok: false, error: e?.message || 'apertura fallita' }; }

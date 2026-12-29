@@ -80,6 +80,11 @@ html, body {
   color: var(--sn-muted);
 }
 .ed-doc ul, .ed-doc ol { margin: 0 0 0.7em; padding-left: 1.4em; }
+/* Una tabella larga quanto serve: le celle vanno a capo invece di uscire dal foglio. */
+.ed-doc table { max-width: 100%; margin: 0 0 0.7em; border-collapse: collapse; font-size: 0.94em; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.ed-doc :is(th, td) { min-width: 2.5em; padding: 5px 10px; border: 1px solid var(--sn-border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.ed-doc th { font-weight: 600; background: rgba(var(--sn-accent-rgb), 0.08); }
+.ed-doc :is(th, td) > p { margin: 0; }
 /* Immagini incollate nel foglio: non sforare la larghezza del testo e mantenere
    le proporzioni. Il round-trip salva/ricostruisce le tiene identiche. */
 .ed-doc img { max-width: 100%; height: auto; border-radius: 6px; margin: 0.2em 0; cursor: pointer; transition: outline-color calc(150ms * var(--sn-motion, 1)); outline: 2px solid transparent; outline-offset: 2px; }

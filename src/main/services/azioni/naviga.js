@@ -47,7 +47,8 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
       const r = await require('../fileCodice').apriInSchede([action._fileDelComputer], winOf(sender), { avvisa: false });
       if (r.aperti.length) return { executed: true, kept: true, output: { opened: true, vistaCodice: true, file: action._fileDelComputer } };
       const e = r.errori[0] || {};
-      return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
+      // Troppo grande per il lettore, ma di un tipo che la scheda mostra: lì si guarda.
+      if (action._fileInScheda !== true) return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
     }
     url = require('../fileDelComputer').indirizzoDi(action._fileDelComputer);
   } else {
@@ -738,6 +739,7 @@ async function preparaNaviga(action, opzioni) {
   delete action._fileRichiesto;
   delete action._fileNonScritto;
   delete action._fileCodice;
+  delete action._fileInScheda;
   delete action._fileFoglio;
   const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
@@ -746,12 +748,13 @@ async function preparaNaviga(action, opzioni) {
   const g = await FileDelComputer.giudica(indirizzo);
   // #810.14 — un file interno di Filo: fermo fisso, a ogni livello.
   if (g.motivo === 'datiFilo') return require('../datiFilo').fermo('NAVIGA', { url: indirizzo });
-  // Un foglio di calcolo si apre dove dice fogli.js (#3495), un file di codice che la scheda non mostra nella vista codice
-  // dell'Editor (#1435): con lo stesso gate.
+  // Un foglio di calcolo si apre dove dice fogli.js (#3495), un file di testo o di codice nel lettore (#3493): con lo
+  // stesso gate.
   if (await FileDelComputer.diFoglio(g)) {
     g.ok = true;
     action._fileFoglio = true;
-  } else if (!g.ok && FileDelComputer.diCodice(g)) {
+  } else if (await FileDelComputer.perIlLettore(g)) {
+    if (g.ok) action._fileInScheda = true;
     g.ok = true;
     action._fileCodice = true;
   }

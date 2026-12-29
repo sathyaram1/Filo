@@ -218,6 +218,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 | `readPage` | Finestra con righe di testo: legge la pagina aperta (prevista) |
 | `click` | Freccia del puntatore: clicca nella pagina (prevista) |
 | `typeText` | Casella con cursore: scrive in un campo (prevista) |
+| `testoGrezzo` | Due parentesi angolari: mostra il testo com'è scritto nel file (lettore) |
 | `pencil` | Matita: modifica un file (prevista) |
 | `fileNew` | Foglio con "+": crea un file (prevista) |
 | `attach` | Graffetta: allega (prevista) |
