@@ -153,6 +153,45 @@ test('un valore storto non parte e dice perché; uno vuoto chiede un numero', as
   expect(await scritture(app)).toEqual([]);
 });
 
+// #3435: il budget della settimana, con accanto lo speso e il previsto; sopra il budget cambia il colore del previsto.
+test('il budget della settimana: speso e previsto accanto, il colore sopra il budget, la spesa per posto e il ritorno a 20', async ({ app, openTab }) => {
+  const riga = (slot, nome, chiave, extra = {}) => ({ slot, nome, settimana: { chiamate: 5, spesa: chiave, chiave }, ...extra });
+  await preparaServer(app, {
+    costi: {
+      righe: [riga('judge1', 'giudice 1', 1.8), riga('judge2', 'giudice 2', 4.6), riga('menuSito', 'menu di filo.red', 3, { suaChiave: true })],
+      conto: { settimana: { spesa: 6.4, minimo: false, giudicati: 100, medio: 0.064, aMonte: 1.2 }, prima: {}, proiezione: 14.93 },
+    },
+  });
+  const page = await apri(openTab);
+  const blocco = page.locator('#mgModelBudgetBlock');
+  const previsto = page.locator('#mgModelBudgetPrevisto');
+  await expect(page.locator('#mgModelBudget')).toHaveValue('20');
+  await expect(page.locator('#mgModelBudgetSpesa')).toHaveText('Speso questa settimana: 6,40 $, previsto a domenica: 14,93 $');
+  await expect(page.locator('#mgModelBudgetSpesa')).toHaveAttribute('title', /circa 312 segnalazioni/);
+  await expect(previsto).not.toHaveClass(/is-sopra/);
+  await blocco.screenshot({ path: 'tests/.shots/3435-budget.png' });
+
+  // Un budget sotto la spesa già fatta si accetta, e si vede subito.
+  await page.locator('#mgModelBudget').fill('5');
+  await page.locator('#mgModelBudget').press('Enter');
+  await expect(page.locator('#mgModelBudgetMsg')).toHaveText('Salvato.');
+  await expect(previsto).toHaveClass(/is-sopra/);
+  expect((await sulServer(app)).modelsWeeklyBudgetUsd).toBe(5);
+  await blocco.screenshot({ path: 'tests/.shots/3435-budget-sopra.png' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await blocco.screenshot({ path: 'tests/.shots/3435-budget-sopra-scuro.png' });
+
+  await page.locator('#mgModelBudgetBlock .mg-auto-field-label').click({ button: 'right' });
+  const menu = page.locator('.sn-menu');
+  await expect(menu).toContainText('giudice 2: 4,60 $\ngiudice 1: 1,80 $');
+  await expect(menu).not.toContainText('menu di filo.red');
+  await page.screenshot({ path: 'tests/.shots/3435-budget-destro.png' });
+  await menu.locator('[aria-label*="Torna a 20"]').click();
+  await expect(page.locator('#mgModelBudget')).toHaveValue('20');
+  await expect(previsto).not.toHaveClass(/is-sopra/);
+  expect((await sulServer(app)).modelsWeeklyBudgetUsd).toBe(20);
+});
+
 test('la spesa che non si è potuta leggere è un trattino, non uno zero', async ({ app, openTab }) => {
   await preparaServer(app, { contatoreGiu: true });
   const page = await apri(openTab);
