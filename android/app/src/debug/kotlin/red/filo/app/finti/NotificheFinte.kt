@@ -33,6 +33,7 @@ class RegistroFinto(private val servizi: Servizi) : RegistroDelleNotifiche {
     override suspend fun apri(riga: RigaNotifica): Boolean = aperte.add(riga)
     override fun inUnaRiga(riga: RigaNotifica) = "${riga.conversazione ?: riga.app}: ${listOfNotNull(riga.mittente.takeIf { it != riga.conversazione }, riga.titolo, riga.testo).joinToString(": ")}"
     override fun perIntero(riga: RigaNotifica) = riga.testo.orEmpty()
+    override fun daChiedere(riga: RigaNotifica) = CosaTrascinabile(riga.conversazione ?: riga.pacchetto, Allegato.Testo(inUnaRiga(riga)))
 }
 
 /** L'area che porta il [RegistroFinto]. */
