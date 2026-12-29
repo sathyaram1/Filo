@@ -71,6 +71,8 @@ class InTestoTest {
         val lette = lasciateDaTesto(scritte)
         assertEquals(listOf(Bozza.Lasciata(7, Bozza.Contenuto("ricordami", listOf(Allegato.Testo("ciao")))), Bozza.Lasciata(5, Bozza.Contenuto("il latte"))), lette)
         assertEquals(lette, lasciateDaTesto(lasciateInTesto(lette)))
+        val detta = listOf(Bozza.Lasciata(9, Bozza.Contenuto("detta al microfono", aVoce = true)))
+        assertEquals("ripresa dopo, sotto la risposta c'è ancora «Ascolta»", detta, lasciateDaTesto(lasciateInTesto(detta)))
     }
 
     /** Si salvano col nome che hanno nel codice: uno nuovo si aggiunge qui, uno che sparisce o cambia ferma la lettura. */
