@@ -42,7 +42,7 @@ import red.filo.app.comune.piena
 private const val TUTTE_LE_APP = "Tutte le app"
 private const val FRASI_VICINE = 3
 
-/** Cosa succede toccando le righe. [tutteLeApp] nullo: nessuna area porta l'elenco. */
+/** Cosa succede toccando le righe. */
 class Comandi(
     val apri: (VoceDiRicerca) -> Unit = {},
     val chiedi: () -> Unit = {},
