@@ -170,7 +170,7 @@ class Registro(
         val ora = adesso()
         // Il tempo di riagganciarsi non è un buco: ciò che è arrivato è ancora nella tendina.
         if (ora - buco.da < UN_ATTIMO) ascolto.togliBuco(buco.id) else ascolto.chiudi(buco.id, ora)
-        for (g in setOf(buco.da.giorno(), ora.giorno())) aggiornaGiorno(g.toString(), soloSeCe = buco.causa == Causa.SPENTO)
+        for (g in setOf(buco.da.giorno(), ora.giorno())) aggiornaGiorno(g.toString())
     }
 
     fun staccato() = metti {
