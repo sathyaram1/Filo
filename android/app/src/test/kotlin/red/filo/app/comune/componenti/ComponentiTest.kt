@@ -122,6 +122,35 @@ class ComponentiTest {
         assertTrue(schermo.onNodeWithText(valore, useUnmergedTree = true).fetchSemanticsNode().size.width <= riga / 2)
     }
 
+    @Test
+    fun `a destra c'è il microfono finché non si scrive, e in attesa la parola toccata la ferma e ci mette il cursore`() {
+        val microfono = MicrofonoFinto()
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, { fatti += "inviata" }, microfono = microfono) } }
+        fun faccia(nome: String) = schermo.onNodeWithContentDescription(nome)
+        val posto = faccia("Parla a Filo").fetchSemanticsNode().boundsInRoot
+        faccia("Parla a Filo").performClick()
+        assertEquals(listOf("tocca"), microfono.fatti)
+
+        microfono.stato.value = Ascolto.InAscolto(true)
+        schermo.onNodeWithText("Ti ascolto").performClick()
+        assertEquals("un tocco ovunque smette", listOf("tocca", "tocca"), microfono.fatti)
+
+        val detto = "Zamboni a 560 euro"
+        microfono.stato.value = Ascolto.InAttesa(detto)
+        assertEquals("il secondo tocco cade dov'è caduto il primo", posto, faccia("Non mandare").fetchSemanticsNode().boundsInRoot)
+        schermo.onNodeWithText(detto).performTouchInput { click(Offset(1f, centerY)) }
+        assertEquals("trattieni", microfono.fatti.last())
+        schermo.runOnUiThread { bozza.scrivi(detto); microfono.stato.value = Ascolto.Riposo }
+        schermo.onNode(hasSetTextAction()).assertIsFocused()
+        assertEquals(TextRange(0), schermo.onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        faccia("Parla a Filo").assertDoesNotExist()
+        faccia("Invia").performClick()
+        assertEquals(listOf("inviata"), fatti)
+
+        schermo.runOnUiThread { bozza.scrivi(""); microfono.stato.value = Ascolto.Assente }
+        faccia("Parla a Filo").assertDoesNotExist()
+    }
+
     private fun argomento(nome: String) = schermo.onNodeWithContentDescription(nome, substring = true)
     private fun nellaBarra() = bozza.contenuto.value.allegati
 
