@@ -36,13 +36,9 @@ import org.robolectric.shadows.ShadowTelephony
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 import red.filo.app.FiloApp
-import red.filo.app.comune.archivio.RigaBuco
-import red.filo.app.comune.archivio.RigaBuco.Causa
 import red.filo.app.comune.archivio.RigaNotifica.Riservata
 import red.filo.app.comune.contratti.Permesso
-import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.servizi
-import red.filo.app.finti.ServiziFinti
 
 /** Il servizio con le notifiche come le costruisce Android, e il modo in cui si rialza da solo. Persone e testi sono inventati. */
 @RunWith(AndroidJUnit4::class)
