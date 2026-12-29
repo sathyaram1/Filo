@@ -47,7 +47,7 @@ class FrasiAMeta(contesto: Context) {
 
     private fun scrivi(frasi: List<Lasciata>) = file.edit {
         putString("frasi", JSONArray(frasi.map {
-            JSONObject().put("testo", it.contenuto.testo).put("allegati", allegatiInTesto(it.contenuto.allegati)).put("lettere", it.lettere)
+            JSONObject().put("testo", it.contenuto.testo).put("allegati", allegatiInTesto(it.contenuto.allegati)).put("lettere", it.lettere).put("aVoce", it.contenuto.aVoce)
         }).toString())
     }
 
