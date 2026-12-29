@@ -64,7 +64,11 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     /** Chi ha appena messo qui una cosa sta per chiedere qualcosa su di lei. */
     val vuoleLaTastiera: StateFlow<Boolean> = _vuoleLaTastiera.asStateFlow()
 
-    fun scrivi(testo: String) = _contenuto.update { it.copy(testo = testo) }
+    /** La barra che si vede adesso sta sopra un'altra app. */
+    @Volatile
+    var sopraUnApp = false
+
+    fun scrivi(testo: String) =_contenuto.update { it.copy(testo = testo) }
 
     fun allega(allegato: Allegato) {
         _tolti.update { prima -> prima.filterNot { it.chi == allegato.chi } }
