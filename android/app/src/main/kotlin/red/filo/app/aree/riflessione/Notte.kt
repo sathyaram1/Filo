@@ -92,7 +92,7 @@ internal class Notte(private val servizi: Servizi, private val adesso: () -> Lon
                 c.immediateTransaction {
                     nuove.filter { it.suona == null }.forEach { servizi.ricerca.impara(it.fonte, it.chiave, Parola(it.testo, Origine.MODELLO, it.peso)) }
                     tabella.scrivi(nuove)
-                    tabella.segnaRilette(lavoro.rilette)
+                    tabella.segnaRilette(lavoro.rilette + lavoro.andataMale(0))
                     val notte = tabella.notte(giorno) ?: RigaNotte(giorno, adesso())
                     tabella.scrivi(
                         when (lavoro.fonte) {
