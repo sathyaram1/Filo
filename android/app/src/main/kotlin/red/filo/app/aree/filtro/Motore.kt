@@ -137,7 +137,7 @@ class Motore(
 
     private fun trattieni(arrivo: Arrivo): Boolean {
         val sbn = arrivo.sbn
-        if (!acceso || _fermo.value != null || !arrivo.disturba) return false
+        if (!acceso || guasto != null || !arrivo.disturba) return false
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return riepilogo(arrivo)
         val riga = arrivo.righe.lastOrNull() ?: return false
         if (regole.value?.stato(riga, System.currentTimeMillis())?.trattiene != true || passaSempre(sbn) || !copie.possono()) return false
