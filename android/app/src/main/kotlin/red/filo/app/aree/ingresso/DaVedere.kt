@@ -84,7 +84,7 @@ internal fun vociDelPosto(servizi: Servizi, posto: Posto): List<VoceDiPagina> = 
 /** L'invito fra le cose copiate, letto solo quando l'utente tocca. Se non c'è, la barra lo aspetta. */
 internal class Appunti(private val servizi: Servizi, private val telefono: Telefono) {
     suspend fun incolla(posto: Posto) {
-        val inviti = invitoEvidente(telefono.copiato().orEmpty())
+        val inviti = invitoEvidente(telefono.copiato().orEmpty(), posto.siAspetta)
         servizi.navigazione.allaBase()
         if (inviti.isEmpty()) servizi.bozza.apriLaTastiera() else posto.entra(inviti, nellaRiga = true)
     }
