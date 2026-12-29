@@ -2,6 +2,8 @@ package red.filo.app.aree.voce
 
 import red.filo.app.comune.Area
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Microfono
 
