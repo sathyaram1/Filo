@@ -71,7 +71,6 @@ for (const [nome, [o, g]] of Object.entries(CASI)) {
           } else await clic(wc, tieni);
           await pausa(poi);
           await Promise.race([pausa(3000), wc.executeJavaScriptInIsolatedWorld(999, [{ code: "chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)" }])]);
-          if (dito) wc.debugger.detach();
           return `${wc.getURL().slice(-8)} colorati=${n}`;
         }, g);
         const diz = await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
