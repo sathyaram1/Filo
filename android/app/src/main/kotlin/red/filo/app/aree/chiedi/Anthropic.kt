@@ -98,7 +98,7 @@ internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClie
             }
 
             override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) {
-                lettura.guasto(if (response == null || response.isSuccessful) Arrivo.Guasto(Causa.RETE, spesa = partita.tutta) else guastoDi(response))
+                lettura.guasto(if (response == null || response.isSuccessful) Arrivo.Guasto(Causa.RETE, spesa = partita.tutta) else guastoDi(response, delPosto))
                 close()
             }
         })
