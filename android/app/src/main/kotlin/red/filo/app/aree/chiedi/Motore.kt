@@ -119,12 +119,13 @@ internal class Motore(private val qui: DomandeAFilo) {
                 val domanda = servizi.filo.aggiungi(CosaNelFilo.Domanda(testo, allegati), scritta)
                 val dati = Dati(modello = modello.name, sopraUnApp = presa.sopraUnApp)
                 val riga = RigaFrase(testo = testo, allegati = allegatiInTesto(allegati), scritta = scritta, evento = domanda.id, perche = ErroreModello.RETE, dati = dati.inTesto())
-                frasi.aggiungi(riga).also { segna(it); note = note?.plus(it) }
+                frasi.aggiungi(riga).also { segna(it); note = note?.plus(it); nata.complete(domanda.id) }
             }
             attrezzi.sveglia()
             pronto.await()
             corri(id)
-        }
+        }.invokeOnCompletion { nata.complete(null) }
+        return nata
     }
 
     /** Ciò che c'è già non si scrive una seconda volta: il tocco si può ripetere. */
