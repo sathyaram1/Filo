@@ -26,6 +26,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withTimeoutOrNull
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.archivio.RigaPagina
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Messaggio
