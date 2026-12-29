@@ -144,7 +144,7 @@ fun MessaggioDelFilo(
         if (azione?.daScegliere == true) seguiti.forEach { Parola(it.testo, Modifier.offset(x = (-16).dp)) { alSeguito?.invoke(it) } }
         if (azione?.annullata == true && azione.disfa?.dopo != null) BasicText(azione.disfa.dopo, Modifier.padding(bottom = RESPIRO), style = Tema.testoTenue)
         (sotto?.testo ?: stato)?.let {
-            val domandaDiFilo = sotto?.risposte.orEmpty().isNotEmpty()
+            val domandaDiFilo = sotto?.chiede == true && sotto.risposte.isNotEmpty()
             BasicText(it, Modifier.padding(bottom = RESPIRO - respiro), style = if (domandaDiFilo) Tema.testo.copy(fontWeight = FontWeight.SemiBold) else Tema.testoTenue.copy(textAlign = if (domanda) TextAlign.End else TextAlign.Start))
         }
         if (!sotto?.risposte.isNullOrEmpty()) {
