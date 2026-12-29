@@ -251,10 +251,17 @@ class Registro(
         if (apri != null) aperture[a.chiave] = apri
         if (a.sms && a.pacchetto !in conSms()) memoria.edit { putStringSet(SMS, conSms() + a.pacchetto) }
         vediSeTolto(a.quando.giorno().toString())
-        val chat = a.messaggi.any { it.quando > 0 }
-        val giorni = if (chat) scriviChat(a) else scriviUna(a)
-        for (g in giorni.filterNotNull().toSet()) aggiornaGiorno(g)
-        return giorni.count { it != null }
+        val nuove = if (a.chat) scriviChat(a) else listOfNotNull(scriviUna(a))
+        for (g in nuove.map { it.giorno }.toSet()) aggiornaGiorno(g)
+        return nuove
+    }
+
+    private val Arrivata.chat get() = messaggi.any { it.quando > 0 }
+
+    /** Ciò che si può leggere di una notifica, coperto come lo sarà in archivio: vedi [Arrivo.righe]. */
+    fun righe(a: Arrivata): List<RigaNotifica> {
+        val ricevuti = a.messaggi.filter { it.da != null && !copertura.cancellato(it.testo) }.sortedBy { it.quando }
+        return if (a.chat && ricevuti.isEmpty()) emptyList() else pronte(a, if (a.chat) ricevuti else emptyList()).map { it.riga }
     }
 
     private class Pronta(val messaggio: Arrivata.Messaggio?, val riga: RigaNotifica)
