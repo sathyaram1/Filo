@@ -291,6 +291,7 @@ async function scambia(v) {
   const vecchia = tab.view;
   const nata = nate.get(wc);
   nata.buio = false;
+  wc._filoInGiudizio = null;
   ricordaSessione(tab, v.posto.url, foto.sessione);
   nata.sessioni = tab._sessioni;
 
