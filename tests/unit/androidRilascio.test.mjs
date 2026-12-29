@@ -241,7 +241,8 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     if (c.startsWith('cat')) return app?.dati ? ok(`${app.dati}\n`) : no('No such file or directory');
     return ok();
   };
-  return { adb, get app() { return app; } };
+  // La prova alla fine la toglie: conta com'era allora.
+  return { adb, get app() { return app ?? tolta; } };
 }
 const FILE = {
   prima: { versione: 6, firma: 'una', siApre: true },
