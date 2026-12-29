@@ -343,7 +343,8 @@ test('la finestra vuota che la pagina apre legge «da chiedere» e il microfono 
   const p = await apri();
   await alClic(p, `const w = window.open('', '_blank', 'width=200,height=200'); const o = [];
     for (const n of ['camera', 'microphone', 'geolocation']) o.push(n + '=' + (await w.navigator.permissions.query({ name: n })).state);
-    m(o.join(' ')); const s = await w.navigator.mediaDevices.getUserMedia({ audio: true }); return s.getTracks().map((t) => t.kind).join(',');`);
+    class Vincoli { get audio() { return { echoCancellation: true }; } get video() { return false; } }
+    m(o.join(' ')); const s = await w.navigator.mediaDevices.getUserMedia(new Vincoli()); return s.getTracks().map((t) => t.kind).join(',');`);
   await expect.poll(() => esiti.slice(0, 1), { timeout: 10_000 }).toEqual(['camera=prompt microphone=prompt geolocation=prompt']);
   await expect(barra()).toContainText('vuole usare il microfono', { timeout: 10_000 });
   await expect(barra()).toContainText(new URL(origine).host);
