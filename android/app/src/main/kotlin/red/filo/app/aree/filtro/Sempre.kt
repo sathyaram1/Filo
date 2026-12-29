@@ -20,6 +20,8 @@ private val PEZZI = listOf("clock", "alarm", "cellbroadcast", "emergency", "dial
 fun passaSempre(contesto: Context, sbn: StatusBarNotification): Boolean {
     val n = sbn.notification
     return !sbn.isClearable || n.category in SEMPRE || n.fullScreenIntent != null || n.extras.getString(Notification.EXTRA_TEMPLATE)?.endsWith("CallStyle") == true ||
-        sbn.packageName in DEL_TELEFONO || PEZZI.any { it in sbn.packageName } ||
-        sbn.packageName == runCatching { contesto.getSystemService(TelecomManager::class.java).defaultDialerPackage }.getOrNull()
+        suonaSempre(contesto, sbn.packageName)
 }
+
+fun suonaSempre(contesto: Context, pacchetto: String) = pacchetto in DEL_TELEFONO || PEZZI.any { it in pacchetto } ||
+    pacchetto == runCatching { contesto.getSystemService(TelecomManager::class.java).defaultDialerPackage }.getOrNull()
