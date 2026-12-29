@@ -34,8 +34,8 @@ open class AreaVoce internal constructor(private val attrezzi: (Servizi) -> Attr
     override val impostazioni = listOf(CHIAVE, RIFIUTATA, PARTE_DA_SOLA, SILENZIO, ATTESA, VELOCITA, SPESO, MODELLI_FERMI, CHI_TRASCRIVE)
 
     override fun microfono(servizi: Servizi): Microfono = AllaBarra(servizi, attrezzi(servizi))
-    override fun proposte(servizi: Servizi) = listOfNotNull(servizi.allaBarra?.riga)
-    override fun azioni(servizi: Servizi) = listOf(CambiaMicrofono(servizi.impostazioni))
+    override fun proposte(servizi: Servizi): List<FonteDiProposte> = listOfNotNull(servizi.allaBarra?.riga)
+    override fun azioni(servizi: Servizi): List<Azione> = listOf(CambiaMicrofono(servizi.impostazioni))
     override fun vociDiPagina(servizi: Servizi) = servizi.allaBarra?.vociDiPagina().orEmpty()
     override fun schermate(servizi: Servizi) = servizi.allaBarra?.schermate().orEmpty()
     override fun avvia(servizi: Servizi) { servizi.allaBarra?.ritardi?.avvia() }
