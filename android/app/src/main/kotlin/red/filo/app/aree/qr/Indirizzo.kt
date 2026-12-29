@@ -82,7 +82,6 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
         private const val LUNGO = 60
         private const val TANTO = 500
         private val ESTENSIONI = listOf("apk", "apks", "apkm", "xapk", "aab")
-        private val IN_CASA = Regex("""^((10|127|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+(\.\d+)?$|f[cd][0-9a-f]{2}:|fe80:)""")
         private val CON_NOME = Regex("^https?://", RegexOption.IGNORE_CASE)
         private val CON_SPAZI = Regex("""^https?://[^\s/?#]+[/?#][^\r\n]*$""", RegexOption.IGNORE_CASE)
         private val NUDO = Regex("""^(?:www\.\S+\.\S+|(?:[^\s./?#:@]+\.)+([^\s./?#:@]{2,})\.?(?::\d+)?(?:[/?#]\S*)?)$""", RegexOption.IGNORE_CASE)
