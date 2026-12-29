@@ -23,7 +23,7 @@ fun dollari(micro: Long): String = when {
 
 fun circa(micro: Long): String = dollari(micro).let { if (it.startsWith("meno")) it else "circa $it" }
 
-val Spesa.scritta: String get() = if (stimate > 0) circa(microdollari) else dollari(microdollari)
+val Spesa.scritta: String get() = if (stimata) circa(microdollari) else dollari(microdollari)
 
 /** Come si mostra un testo di altri: senza i segni che non si vedono, e senza quelli che girano la scrittura e fanno leggere «fdp.exe» al contrario. */
 fun String.pulito(): String = buildString {
