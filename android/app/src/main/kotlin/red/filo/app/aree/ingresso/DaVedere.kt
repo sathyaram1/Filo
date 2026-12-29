@@ -100,7 +100,7 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
         servizi.aree.domande?.senzaRisposta ?: flowOf(emptyList()),
         posto.chiaveTua, impostazioni.flusso(DETTE), servizi.bozza.contenuto,
     ) { adesso, ferme, chiaveTua, dette, bozza ->
-        val delPosto = if (chiaveTua) null else diAdesso(adesso, ferme)?.takeIf { it.chiave !in dette.split(',') }
+        val delPosto = if (chiaveTua) null else diAdesso(adesso, ferme).find { it.chiave !in dette.split(',') }
         listOfNotNull(adesso.notizia?.let(::diUnInvito), nellaBarra(bozza.allegati), delPosto)
     }
 
