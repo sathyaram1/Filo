@@ -141,6 +141,8 @@ internal fun corpo(modello: ModelloClaude, riserva: Riserva, istruzioni: String,
     .put("max_tokens", riserva.massimoUscita)
     .put("stream", true)
     .put("output_config", JSONObject().put("effort", sforzo))
+    // Gli altri modelli rifiutano la richiesta (29/12/2026).
+    .apply { if (subito && modello == ModelloClaude.HAIKU) put("thinking", JSONObject().put("type", "disabled")) }
     .apply { if (istruzioni.isNotBlank()) put("system", JSONArray().put(testo(istruzioni).daRicordare())) }
     .apply { if (strumenti.isNotEmpty()) put("tools", JSONArray(strumenti)) }
     .put("messages", JSONArray(messaggi))
