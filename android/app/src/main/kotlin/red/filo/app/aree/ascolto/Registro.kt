@@ -221,7 +221,7 @@ class Registro(
         } finally {
             if (arrivo != null) servizi.aree.filtro?.registrata(arrivo, nuove, tolta)
         }
-        if (nuove.isEmpty()) return@metti
+        if (nuove.isNullOrEmpty()) return@metti
         ascolto.misura(RigaTempo.Cosa.ARRIVO, schermoAcceso, ritardo.coerceAtLeast(0))
         dopoUnArrivo?.invoke(schermoAcceso)
     }
