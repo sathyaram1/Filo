@@ -61,7 +61,7 @@ internal class Notte(private val servizi: Servizi, private val adesso: () -> Lon
             listOf(Messaggio.DellUtente(inBusta(senzaChiavi(lavoro.testo), codice))),
             istruzioni = "$COMUNI\n\n${lavoro.argomento.istruzioni}\n\n$forma",
             modello = servizi.impostazioni.leggi(MODELLO),
-            perche = SPESA,
+            perche = RigaSpesa.DI_NOTTE,
             // Per le parole di un'app non c'è da ragionare: è tutto nel nome.
             sforzo = if (lavoro.fonte == Fonte.APP) "low" else "medium",
         )
