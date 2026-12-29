@@ -110,7 +110,7 @@ internal class RigheInIncognito(private val pagina: Pagina, private val mosse: M
         Column {
             LazyColumn(Modifier.weight(1f, fill = false), reverseLayout = true) {
                 items(righe) { m -> RigaDiTesto(m.riga.testo, sotto = m.riga.dettaglio, icona = m.riga.icona?.invoke(), accesa = m === accesa, menu = m.riga.menu) { alFatto(); fai(m) } }
-                if (scritto.vuoto && come.indirizzo.isNotEmpty()) item {
+                if (scritto.vuoto && eWeb(come.indirizzo)) item {
                     val menu = Menu(come.indirizzo, voci = listOf(VoceDiMenu("Copia") { pagina.pagine.copia(come.indirizzo, segreto = true) }))
                     RigaDiTesto(come.indirizzo, sotto = "L'indirizzo di questa pagina", icona = segno(Segno.GLOBO), menu = menu) { bozza.scrivi(come.indirizzo) }
                 }
