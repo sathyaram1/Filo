@@ -37,6 +37,7 @@ import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.comune.contratti.nomeBreve
 import red.filo.app.comune.piena
 
 private const val TUTTE_LE_APP = "Tutte le app"
