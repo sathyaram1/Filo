@@ -263,21 +263,27 @@ class Motore(
             synchronized(ferme) { tolte[improntaDellaChiave(sbn.key)] = true }
             g.arrivo.tendina.togli(sbn.key)
         }
-        for ((riga, v) in verdetti) {
-            if (v == null) continue
+        for (d in verdetti) {
+            val v = d.verdetto ?: continue
             val esito = if (via) Esito.DA_PARTE else if (!g.arrivo.disturba) Esito.SENZA_SUONO else Esito.SUONA
             val perche = when {
                 via || v.esito == esito -> v.perche
                 esito == Esito.SENZA_SUONO -> "la sua app non la fa suonare"
+                g.insieme && d.stato.trattiene -> "è arrivata insieme a un messaggio che suona"
                 else -> "a questa fonte non avevo ancora tolto il suono"
             }
-            scrivi(riga, Decisione(esito, perche, v.aspetta, v.frase))
-            if (acceso && v.rumore && v.esito != Esito.SUONA && !v.aspetta && g.stato.siZittisce) fonti.zittisci(riga, v.perche)
+            scrivi(d.riga, Decisione(esito, perche, v.aspetta, v.frase))
+            if (acceso && v.rumore && v.esito != Esito.SUONA && !v.aspetta && d.stato.siZittisce) fonti.zittisci(d.riga, v.perche)
         }
     }
 
-    private suspend fun scrivi(riga: RigaNotifica, decisione: Decisione) {
-        registro?.decisa(riga.id, decisione)
+    /** Un esito che non si riesce a scrivere, a telefono pieno, non ferma l'app: il suono è già deciso. */
+    private suspend fun scrivi(riga: RigaNotifica, decisione: Decisione) = try {
+        registro?.decisa(riga.id, decisione) ?: Unit
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        rotto(e)
     }
 
     /** → se l'esito l'ha deciso questa chiamata. */
