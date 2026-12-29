@@ -106,7 +106,7 @@ internal class Motore(private val qui: DomandeAFilo) {
         val scritti = listOf(presa.testo) + presa.allegati.map { it.scritto }
         if (scritti.any(::haChiavi)) {
             scritti.firstNotNullOfOrNull(CHIAVE_DI_ANTHROPIC::find)?.let { chiaveTrovata.value = it.value }
-            presa.senzaLeChiavi().let { rimettiNellaBarra(it.testo.trim(), it.allegati) }
+            rimettiNellaBarra(presa.senzaLeChiavi())
             servizi.ambito.launch { attrezzi.telefono.dici("Questa è una chiave: non l'ho mandata") }
             // Col nome del parametro: senza, è un'attesa che non finisce mai.
             return CompletableDeferred(value = null)
