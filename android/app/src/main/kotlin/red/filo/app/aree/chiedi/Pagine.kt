@@ -20,7 +20,7 @@ import red.filo.app.comune.VoceDiPagina.Posto
 import red.filo.app.comune.archivio.UsoDelModello
 import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.contratti.Menu
-import red.filo.app.comune.contratti.PassoDiAvvio
+import red.filo.app.comune.contratti.USA_UNA_CHIAVE
 import red.filo.app.comune.contratti.VoceDiMenu
 
 internal const val TETTO_DI_SPESA = "tetto_di_spesa"
