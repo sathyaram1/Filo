@@ -160,7 +160,7 @@ private fun UnaNotifica(servizi: Servizi, riga: RigaNotifica, esito: Esito?, per
         RigaDiTesto(
             testo, valore = esito?.parola?.takeIf { !grande },
             sotto = if (nonAperta) "Non riesco ad aprirla: forse la sua app non c'è più" else listOfNotNull(esito?.parola?.takeIf { grande }, riga.app?.takeIf { it !in testo }, ora(riga.quando).takeIf { it !in testo }).joinToString(" · ").ifEmpty { null },
-            menu = Menu(riga.app ?: riga.pacchetto, listOfNotNull(perche, registro?.perIntero(riga)).joinToString("\n"), giudizi(servizi, riga) { detta = it } + Filtro.di(servizi).motore.correzioni(riga) { detta = it }),
+            menu = Menu(riga.app ?: riga.pacchetto, listOfNotNull(perche, registro?.perIntero(riga)).joinToString("\n"), giudizi(servizi, riga) { detta = it } + Filtro.di(servizi).motore.correzioni(riga) { detta = it }, registro?.daChiedere(riga)),
         ) { ambito.launch { nonAperta = registro?.apri(riga) != true } }
         detta?.let { RispostaAllaCorrezione(servizi, it) }
     }
