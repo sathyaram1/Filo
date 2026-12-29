@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { expect, chiudiApp, argomentiScala, aspettaFinestraDelleSchede } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
-import { test, RETE, NEGOZIO, su, modello, domande, stato, aperte } from './helpers/schedeGiudicate.mjs';
+import { test, inVista, RETE, NEGOZIO, su, modello, domande, stato, aperte } from './helpers/schedeGiudicate.mjs';
 
 test.use({ hostInPiu: [RETE, NEGOZIO] });
 
