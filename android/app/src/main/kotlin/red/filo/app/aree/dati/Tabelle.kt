@@ -245,8 +245,7 @@ internal val TABELLE: List<Tabella> = listOf(
         listOf("giorno"), chiaveUnica = true,
         colonne = listOf(
             Colonna("giorno", "il giorno in cui è finita la notte"),
-            Colonna("da", "l'inizio", Forma.DATA),
-            Colonna("a", "la fine", Forma.DATA),
+            Colonna("da", "quando è cominciata", Forma.DATA),
             Colonna("evento", "l'id della sua riga in eventi", puntaA = EVENTI),
             Colonna("finita", "vero se non restava altro da rileggere", Forma.SI_NO),
             Colonna("ricerche", "quante ricerche ha riletto"),
