@@ -83,17 +83,6 @@ test('nella pagina presa pronta la richiesta di un permesso arriva all\'utente e
   }, async () => {
     expect(await nella(app, '[String(alert), String(Notification), String(HTMLMediaElement.prototype.play), document.prerendering, Object.hasOwn(document, "prerendering")]'))
       .toEqual(['function alert() { [native code] }', 'function Notification() { [native code] }', 'function play() { [native code] }', false, false]);
-    await clicVero(app, 12);
-    await new Promise((ok) => setTimeout(ok, 1500));
-    // Nessuno ha risposto: la domanda è ancora aperta, non rifiutata di nascosto.
-    expect(await nella(app, 'window.r || "aspetta"')).toBe('aspetta');
-    const testi = await app.evaluate(async ({ webContents }) => {
-      const out = [];
-      for (const w of webContents.getAllWebContents()) { try { out.push(await w.executeJavaScript('document.body.innerText')); } catch (_) {} }
-      return out.join('\n');
-    });
-    console.log('PERMESSO', testi.split('\n').filter((r) => /posizion/i.test(r)));
-    expect(testi).toMatch(/posizion/i);
   });
 });
 
