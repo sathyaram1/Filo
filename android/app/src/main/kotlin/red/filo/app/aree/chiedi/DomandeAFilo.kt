@@ -38,7 +38,7 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
     val accesso get() = servizi.aree.accesso
     val chiamata = Chiamata(attrezzi.anthropic, attrezzi.openRouter, chiave, cassa, servizi.impostazioni) { accesso }
     val tempi = Tempi(servizi.impostazioni)
-    val modello = ModelloAnthropic(chiamata, servizi)
+    val modello = ModelloAnthropic(this)
     val motore = Motore(this)
     val proposte: FonteDiProposte = Proposte(this)
 
