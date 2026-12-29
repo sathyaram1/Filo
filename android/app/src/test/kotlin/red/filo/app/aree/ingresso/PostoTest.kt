@@ -61,8 +61,7 @@ class PostoTest {
         assertEquals("detta una volta basta", emptyList<Any>(), riga())
 
         server.posizione = 3
-        ricontrolla()
-        assertEquals("In attesa di un posto · sei il 3°", settimana())
+        aspetta("la posizione nuova") { ricontrolla(); settimana() == "In attesa di un posto · sei il 3°" }
 
         domande.senzaRisposta.value = listOf(7L)
         davanti.value = false
