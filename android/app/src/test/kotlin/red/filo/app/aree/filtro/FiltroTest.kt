@@ -118,10 +118,10 @@ class FiltroTest {
             chiave = improntaDellaChiave(sbn.key), pacchetto = "finta.$nome", app = nome, canale = "Messaggi", conversazione = chat, mittente = chi, titolo = null, testo = testo.takeIf { riservata == null },
             coperta = riservata != null, riservata = riservata, quando = ora, giorno = LocalDate.now().toString(), suonata = disturba,
         )
-        val arrivo = Arrivo(sbn, listOf(riga), disturba, tendina)
-        val tolta = motore.subito(arrivo)
+        val arrivo = Arrivo(sbn, listOf(riga), disturba, coperta, tendina)
+        val tolta = a.subito(arrivo)
         val scritta = riga.copy(id = servizi.archivio.notifiche().aggiungi(riga))
-        motore.registrata(arrivo, listOf(scritta), tolta)
+        a.registrata(arrivo, listOf(scritta), tolta)
         Mandata(scritta, sbn, tolta)
     }
 
