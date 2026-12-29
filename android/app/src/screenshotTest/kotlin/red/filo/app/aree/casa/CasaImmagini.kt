@@ -45,9 +45,9 @@ private fun FotoDelTelefono(contenuto: @Composable (scuro: Boolean) -> Unit) {
 }
 
 @Composable
-private fun InCasa(quattro: List<AppInstallata?>, riga: NellaRiga? = null, prima: ServiziFinti.() -> Unit = {}) {
+private fun InCasa(quattro: List<AppInstallata?>, riga: NellaRiga? = null) {
     val contesto = LocalContext.current
-    val casa = remember { StatoDellaCasa(ServiziFinti(contesto, app = AppFinte(Quattro)).apply(prima)) }
+    val casa = remember { StatoDellaCasa(ServiziFinti(contesto, app = AppFinte(Quattro))) }
     FotoDelTelefono { scuro -> AmbienteFilo(casa.servizi.bozza, sfondo = null) { DisegnoCasa(casa, VistaDellaCasa(quattro, riga), scuro) } }
 }
 
