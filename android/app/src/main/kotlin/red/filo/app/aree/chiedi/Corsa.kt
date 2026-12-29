@@ -23,7 +23,18 @@ internal enum class Fermo(val errore: ErroreModello) {
     /** Aspetta un sì o un no. */
     CONFERMA(ErroreModello.ALTRO),
     ALTRO(ErroreModello.ALTRO),
+
+    /** Il posto non è ancora arrivato, o chi li dà non risponde. */
+    COLLEGAMENTO(ErroreModello.RETE),
+
+    // Da queste tre si riparte solo con un tocco: quando torna il posto la domanda può non servire più, e consumerebbe la settimana.
+    LISTA(ErroreModello.POSTO),
+    LIMITE(ErroreModello.LIMITE),
+    SOSPESO(ErroreModello.POSTO),
 }
+
+/** Ferme finché non c'è un posto, o finché non riparte la settimana. */
+internal val SENZA_POSTO = setOf(Fermo.LISTA, Fermo.LIMITE, Fermo.SOSPESO)
 
 /** Un'azione già cominciata. Senza [esito] l'app si è chiusa a metà: non si sa com'è finita, e non si rifà. [aspetta]: resta da toccare nel filo. */
 internal data class Fatto(val nome: String, val argomenti: String, val esito: String?, val riuscita: Boolean = false, val aspetta: Boolean = false) {
