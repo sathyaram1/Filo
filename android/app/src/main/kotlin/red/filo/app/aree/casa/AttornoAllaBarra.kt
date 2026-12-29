@@ -35,46 +35,6 @@ import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.nomeBreve
 
-/** «Incolla e chiedi», finché c'è qualcosa di copiato. [incollata]: da qui si scrive; [illeggibile]: ciò che è copiato non si apre. */
-@Composable
-fun menuDellaBarra(servizi: Servizi, volte: Int, incollata: () -> Unit, illeggibile: () -> Unit): Menu? {
-    if (LocalInspectionMode.current) return null
-    val appunti = remember { servizi.contesto.getSystemService(ClipboardManager::class.java) }
-    // Android lascia guardare gli appunti solo a chi è davanti: si riguarda ogni volta che la finestra torna attiva.
-    val davanti = LocalWindowInfo.current.isWindowFocused
-    var copiato by remember { mutableStateOf(false) }
-    DisposableEffect(davanti, volte) {
-        val ascolto = ClipboardManager.OnPrimaryClipChangedListener { copiato = appunti.hasPrimaryClip() }
-        copiato = appunti.hasPrimaryClip()
-        appunti.addPrimaryClipChangedListener(ascolto)
-        onDispose { appunti.removePrimaryClipChangedListener(ascolto) }
-    }
-    if (!copiato) return null
-    return Menu(SCRIVI_A_FILO, voci = listOf(VoceDiMenu("Incolla e chiedi") {
-        servizi.ambito.launch {
-            val cosa = withContext(Dispatchers.IO) { copiato(servizi.contesto, appunti) } ?: return@launch illeggibile()
-            servizi.bozza.allega(cosa)
-            withContext(Dispatchers.Main) { incollata() }
-        }
-    }))
-}
-
-private fun copiato(contesto: Context, appunti: ClipboardManager): Allegato? = runCatching {
-    val cosa = appunti.primaryClip?.getItemAt(0) ?: return null
-    cosa.uri?.takeIf { it.scheme == "content" }?.let { return daIndirizzo(contesto, it) }
-    val testo = (cosa.uri?.toString() ?: cosa.coerceToText(contesto).toString()).trim().ifEmpty { return null }
-    if (Regex("https?://\\S+").matches(testo)) Allegato.Link(testo) else Allegato.Testo(testo)
-}.getOrNull()
-
-private fun daIndirizzo(contesto: Context, indirizzo: Uri): Allegato {
-    val tipo = contesto.contentResolver.getType(indirizzo) ?: "application/octet-stream"
-    if (tipo.startsWith("image/")) return Allegato.Immagine(indirizzo.toString(), tipo)
-    val scheda = contesto.contentResolver.query(indirizzo, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use {
-        if (it.moveToFirst()) it.getString(0) to (if (it.isNull(1)) null else it.getLong(1)) else null
-    }
-    return Allegato.File(indirizzo.toString(), scheda?.first ?: "File copiato", tipo, scheda?.second)
-}
-
 /**
  * Sopra la barra, finché nessuna area porta i risultati: la frase lasciata a metà, vicino al pollice, e «Tutte le app».
  * Scrivendo una parola si ritrovano anche le frasi più vecchie.
