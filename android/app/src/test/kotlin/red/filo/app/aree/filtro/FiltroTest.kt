@@ -221,6 +221,52 @@ class FiltroTest {
         assertEquals(prima, modello.uscito.size)
     }
 
+    /** Uno che raccoglie abbastanza a lungo da poterci ripensare mentre le notifiche aspettano. */
+    private fun conCalma() = Motore(servizi, tempi = Tempi(raccolta = 1_000, attesa = 8_000, insieme = 1_000, limite = 1_500)).also { m -> m.avvia(); finche("acceso anche lui") { m.riguarda("") } }
+
+    @Test
+    fun `ciò che si dice mentre una notifica aspetta il suo turno vale anche per lei`() = runBlocking {
+        zittisci()
+        val calmo = conCalma()
+        val ferma = manda("Nina hai firmato?", a = calmo)
+        assertEquals(Copie.MUTO, ferma.copia())
+        manda("il fascicolo è pronto", chat = null, chi = "Bianchi Finto", nome = "Posta", a = calmo)
+        val tolta = manda("ho perso le chiavi", chat = "Vicini", a = calmo)
+        manda("ci vediamo lunedì", chat = "Lavoro", a = calmo)
+        motore.fonti.cambia(Fonte(Genere.CHAT, "finta.Chat", "Chat", "Calcetto"), Come.NON_FUORI)
+        motore.fonti.cambia(Fonte(Genere.PERSONA, "", null, "Bianchi"), Come.NON_FUORI)
+        servizi.archivio.notifiche().nascondi(listOf(tolta.riga.id), true)
+        ferma.suona()
+        assertEquals(Esito.SUONA, ferma.esito())
+        assertEquals("il testo di Calcetto non lo mando fuori, quindi suona sempre", ferma.adesso().perche)
+        finche("quella rimasta esce") { modello.uscito.any { "lunedì" in it } }
+        assertTrue("${modello.uscito}", modello.uscito.none { u -> listOf("firmato", "fascicolo", "chiavi").any { it in u } })
+    }
+
+    @Test
+    fun `spento mentre delle notifiche aspettano il loro turno, non ne esce nessuna`() {
+        zittisci()
+        val calmo = conCalma()
+        val prima = modello.uscito.size
+        val ferma = manda("Nina hai firmato?", a = calmo)
+        manda("il fascicolo è pronto", chat = null, chi = "Bianchi Finto", nome = "Posta", a = calmo)
+        servizi.impostazioni.scrivi(Filtro.ACCESO, false)
+        ferma.suona()
+        Thread.sleep(2_000)
+        assertEquals("${modello.uscito}", prima, modello.uscito.size)
+    }
+
+    @Test
+    fun `ciò che l'utente nasconde sulla schermata di blocco resta nascosto nella copia, anche quando suona`() {
+        zittisci()
+        fun Mandata.visibile() = avvisi.activeNotifications.single { it.tag == "filtro:${riga.chiave}" }.notification.visibility
+        modello.tace = true
+        val m = manda("Nina rispondi?", coperta = true)
+        assertEquals(Notification.VISIBILITY_SECRET, m.visibile())
+        m.suona()
+        assertEquals(Notification.VISIBILITY_SECRET, m.visibile())
+    }
+
     @Test
     fun `una correzione vale dalla notifica dopo, batte il giudizio e si annulla`() = runBlocking<Unit> {
         zittisci()
