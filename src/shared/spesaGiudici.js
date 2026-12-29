@@ -18,7 +18,10 @@
   const REGOLE = Object.freeze({
     tetto: Object.freeze({ min: 0, max: 1000, fabbrica: 2, etichetta: 'Tetto di spesa dei giudici' }),
     caratteri: Object.freeze({ min: 1000, max: 130000, fabbrica: 40000, etichetta: 'Lunghezza giudicata' }),
+    settimana: Object.freeze({ min: 1, max: 1000, fabbrica: 20, etichetta: 'Budget dei modelli del server' }),
   });
+  // Il nome di ogni campo nei messaggi dell'app.
+  const CHIAVI = Object.freeze({ tetto: 'tettoUsd', caratteri: 'maxCaratteri', settimana: 'settimanaUsd' });
 
   const numero = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   const centesimi = (n) => Math.round(n * 100) / 100;
