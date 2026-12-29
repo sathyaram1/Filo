@@ -231,8 +231,12 @@ class Motore(
         for ((riga, v) in verdetti) {
             if (v == null) continue
             val esito = if (via) Esito.DA_PARTE else if (!g.arrivo.disturba) Esito.SENZA_SUONO else Esito.SUONA
-            val prima = g.arrivo.disturba && v.esito != Esito.SUONA
-            scrivi(riga, Decisione(esito, if (prima) "Filo non aveva ancora tolto il suono a questa fonte" else v.perche, v.aspetta, v.frase))
+            val perche = when {
+                via || v.esito == esito -> v.perche
+                esito == Esito.SENZA_SUONO -> "la sua app non la fa suonare"
+                else -> "a questa fonte non avevo ancora tolto il suono"
+            }
+            scrivi(riga, Decisione(esito, perche, v.aspetta, v.frase))
             if (acceso && v.rumore && v.esito != Esito.SUONA && !v.aspetta && g.stato.siZittisce) fonti.zittisci(riga, v.perche)
         }
     }
