@@ -37,6 +37,7 @@ const fs = require('node:fs');
 const { spingiAllaScheda } = require('./impostazioniPerOrigine');
 const { vistePerAnnunci } = require('../tabs/riservaNuovaScheda');
 const { stessoPercorso } = require('./stessoPercorso');
+const { fileExists, forgetExists, isMissing } = require('./presenzaFile');
 const { marcaOrigine, indirizzoPerMarca, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
 const schedaDellaPagina = require('../schedaDellaPagina');
 
