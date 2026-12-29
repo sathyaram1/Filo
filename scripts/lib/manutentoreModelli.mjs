@@ -120,7 +120,7 @@ export async function comandoModelli(argv, { chiama, cred, stdin, esito }) {
   if (sotto === 'novita') {
     const i = argv.indexOf('--giorni');
     const r = await chiama(cred, 'modelli.novita', i >= 0 ? { giorni: Number(argv[i + 1]) } : {});
-    return esito(r, (x) => righeNovita(x).join('\n'));
+    return esito(r, (x) => [...righeNovita(x), '', REVISIONE].join('\n'));
   }
   if (sotto === 'annulla') {
     const motivo = argv.slice(3).filter((a) => !String(a).startsWith('--')).join(' ').trim();
