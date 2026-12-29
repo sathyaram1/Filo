@@ -86,6 +86,7 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
 
     Column(modifier) {
         LazyColumn(Modifier.weight(1f, fill = false), lista, reverseLayout = true) {
+            items(righe.mosse) { RigaDelTrovatore(comandi, it.riga, accesa = it === righe.mossa) }
             if (scritto) {
                 items(righe.sotto) { RigaDelTrovatore(comandi, it) }
                 if (righe.proponiPersone) item("persone") { CercaFraLePersone(comandi) }
