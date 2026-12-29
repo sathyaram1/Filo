@@ -198,8 +198,83 @@ class Giro1VerificaTest {
         }
     }
 
+    private fun insieme(come: ServerDeiPosti.() -> Unit, prova: suspend Banco.(ServerDeiPosti, () -> StatoDelPosto?, suspend (String) -> Unit) -> Unit) = conBanco {
+        ServerDeiPosti().use { posti ->
+            posti.come()
+            this@Giro1VerificaTest.ora = ora
+            servizi.impostazioni.azzera(CHIAVE)
+            inPiu = listOf(ingresso(posti) { it.proceed(it.request()) })
+            spegni()
+            accendi()
+            prova(posti, { servizi.aree.accesso?.stato?.value }) { quando ->
+                val riga = servizi.aree.proposte.flatMap { it.proposte.first() }.map { it.testo }
+                println("E $quando stato=${servizi.aree.accesso?.stato?.value} risposta=${risposta()} sotto=${sotto()?.testo?.replace("\n", " / ")} azioni=${sotto()?.risposte?.map { it.testo }} proposte=$riga mandate=${server.dalPosto.size}")
+            }
+        }
+    }
+
     @Test
-    fun `r6 col freno dell'owner non si dice che resta poco a chi ha usato poco`() = conRete({ giro ->
+    fun `e1 marta scrive prima che il posto arrivi`() = insieme({}) { _, _, dici ->
+        chiedi("scrivi a Bianchi")
+        dici("subito")
+        aspetta("la risposta") { risposta() != null }
+        dici("dopo")
+    }
+
+    @Test
+    fun `e2 marta senza rete al primo avvio`() = insieme({ rete = false }) { posti, _, dici ->
+        chiediEAspetta("scrivi a Bianchi")
+        dici("senza rete")
+        posti.rete = true
+        tocca("Riprova")
+        delay(500)
+        dici("dopo Riprova")
+    }
+
+    @Test
+    fun `e3 aldo in lista, poi tocca a lui`() = insieme({ pieno = true }) { posti, _, dici ->
+        chiediEAspetta("a che ora passa l'autobus")
+        dici("in lista")
+        chiediEAspetta("e quello di ritorno")
+        dici("seconda domanda")
+        posti.toccaALui()
+        this@Giro1VerificaTest.ora += 3_600_000
+        (servizi.aree.accesso as Posto).ricontrolla()
+        delay(500)
+        dici("tocca a lui")
+        val riga = servizi.aree.proposte.flatMap { it.proposte.first() }.first { it.testo.startsWith("Adesso") }
+        riga.alTocco()
+        println("E dove ${servizi.navigazione.pila.value.last()}")
+        dici("riga toccata")
+        tocca("Chiedi adesso")
+        dici("chiesta")
+        println("E tutti ${domande.stati.first().mapValues { it.value.testo }}")
+    }
+
+    @Test
+    fun `e4 noor finisce la settimana e torna lunedì`() = insieme({ usato = 0.95 }) { posti, _, dici ->
+        aspetta("la lettura") { servizi.aree.accesso?.stato?.value.let { it is StatoDelPosto.Dentro && it.leggera } }
+        dici("leggera")
+        chiediEAspetta("riassumi il primo")
+        println("E modello ${server.dalPosto.last().getString("model")}")
+        posti.usato = 1.0
+        server.poi(rifiuto(402, "billing_error", "Key limit exceeded (weekly limit)."))
+        chiediEAspetta("riassumi il secondo")
+        delay(500)
+        dici("finita")
+        posti.usato = 0.0
+        ora += 6 * 24 * 3_600_000L
+        this@Giro1VerificaTest.ora = ora
+        (servizi.aree.accesso as Posto).ricontrolla()
+        delay(500)
+        dici("lunedì")
+        tocca("Chiedi adesso")
+        delay(300)
+        dici("richiesta")
+    }
+
+    @Test
+    fun `r6col freno dell'owner non si dice che resta poco a chi ha usato poco`() = conRete({ giro ->
         if (giro.request().url.pathSegments.last() != "walletState") giro.proceed(giro.request())
         else Response.Builder().request(giro.request()).protocol(Protocol.HTTP_1_1).code(200).message("ok").body(
             JSONObject().put("result", JSONObject().put("configured", true).put("posto", "si").put("sogliaLeggera", 90).put("frenoComune", JSONObject().put("acceso", true).put("fino", ora + 6 * 3_600_000L)))
