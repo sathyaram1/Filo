@@ -30,13 +30,19 @@ import okio.utf8Size
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Perché Anthropic non ha risposto. Il testo del servizio e il numero dell'errore non escono da questo file. */
-internal enum class Causa { RETE, CHIAVE, CREDITI, TETTO, OCCUPATO, MODELLO, LUNGA, ALTRO }
+/**
+ * Perché il servizio non ha risposto. Il suo testo e il numero dell'errore non escono da questo file. Le ultime quattro
+ * riguardano il posto, di chi non ha una chiave sua: non ci si arriva, si è in lista, la settimana è finita, è sospeso.
+ */
+internal enum class Causa { RETE, CHIAVE, CREDITI, TETTO, OCCUPATO, MODELLO, LUNGA, ALTRO, COLLEGAMENTO, LISTA, LIMITE, SOSPESO }
 
 /** Ciò che arriva da una chiamata, nell'ordine in cui arriva. Finisce sempre con [Fine] o [Guasto]. */
 internal sealed interface Arrivo {
-    /** Cosa è costato leggere la domanda: arriva prima delle parole. */
-    data class Letta(val uso: Uso) : Arrivo
+    /** Cosa è costato leggere la domanda: arriva prima delle parole. [chi]: chi sta rispondendo, se il servizio lo dice. */
+    data class Letta(val uso: Uso, val chi: String? = null) : Arrivo
+
+    /** Ha risposto [chi], che non doveva. La risposta va avanti: chi ha chiesto lo deve sapere. */
+    data class Fuori(val chi: String) : Arrivo
     data class Testo(val testo: String) : Arrivo
 
     /** Ha fatto una ricerca sul web, che si paga. */
