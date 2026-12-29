@@ -78,7 +78,7 @@
     if (status) { status.classList.remove('sn-error'); status.textContent = 'Riporto a prima…'; }
     let r;
     try {
-      r = await chrome.runtime.sendMessage({ type: MSG.MODELLI_CAMBI_ANNULLA || 'modelli_cambi_annulla', campo });
+      r = await chrome.runtime.sendMessage({ type: MSG.MODELLI_CAMBI_ANNULLA || 'modelli_cambi_annulla', campo: cambiato });
     } catch (e) {
       r = { ok: false, error: (e && e.message) || String(e) };
     }
