@@ -3,6 +3,7 @@ package red.filo.app.comune
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import red.filo.app.comune.archivio.Archivio
+import red.filo.app.comune.archivio.RigaUso
 import red.filo.app.comune.contratti.AppDelTelefono
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Filo
