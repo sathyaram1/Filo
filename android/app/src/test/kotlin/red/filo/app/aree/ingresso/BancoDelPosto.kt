@@ -112,6 +112,7 @@ internal class ServerDeiPosti : AutoCloseable {
             "walletReissue" -> ok()
             "walletPendingInvite" -> linkGiaToccato?.let { JSONObject().put("status", "ok").put("code", it) } ?: JSONObject().put("status", "none")
             "walletState" -> (if (posto == "attesa") attesa() else JSONObject()).put("configured", true).put("posto", posto).put("disabled", sospeso).put("sogliaLeggera", 90).put("chiaveDaRitirare", daRitirare)
+                .put("frenoComune", freno?.let { JSONObject().put("acceso", true).put("fino", it) })
             else -> error(nome)
         }
     }
