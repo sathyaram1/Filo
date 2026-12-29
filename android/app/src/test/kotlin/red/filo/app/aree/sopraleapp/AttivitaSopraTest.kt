@@ -45,6 +45,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.aree.AREE
