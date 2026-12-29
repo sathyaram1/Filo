@@ -49,6 +49,7 @@ internal class CercaSulWeb(private val qui: DomandeAFilo, private val modello: S
                     is Arrivo.Fonte -> fonti += it.indirizzo
                     is Arrivo.Guasto -> guasto = it
                     is Arrivo.Fine -> fine = it
+                    is Arrivo.Fuori -> arriva(it)
                     else -> Unit
                 }
             }
