@@ -212,10 +212,7 @@ class Motore(
         // Nella copia ci sono altri messaggi da leggere: allora non va da parte nessuno.
         val messo = if (esito == Esito.DA_PARTE && synchronized(ferme) { ferme[g.trattenuto!!.impronta]?.resta == true }) Esito.SENZA_SUONO else esito
         val inTempo = decidi(g.trattenuto!!, messo)
-        for ((riga, v) in verdetti) {
-            val suo = if (!inTempo) Esito.SUONA else if (v == null) Esito.SUONA else maxOf(messo, v.esito).let { if (messo == Esito.SENZA_SUONO) messo else it }
-            scrivi(riga, v?.takeIf { inTempo }?.let { Decisione(suo, it.perche, it.aspetta, it.frase) } ?: Decisione(Esito.SUONA, NON_IN_TEMPO, v?.aspetta, v?.frase))
-        }
+        for ((riga, v) in verdetti) scrivi(riga, if (inTempo && v != null) Decisione(messo, v.perche, v.aspetta, v.frase) else Decisione(Esito.SUONA, NON_IN_TEMPO, v?.aspetta, v?.frase))
     }
 
     /** Il giudizio di una che il telefono ha trattato da sé: serve alla prossima. Tolta dalla tendina solo se non aveva suonato e la fonte è già zittita. */
