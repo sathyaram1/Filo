@@ -74,6 +74,10 @@ class VoceDiPagina(
     /** Quella della pressione lunga. */
     val spiegazione: String,
     val valore: Flow<String?> = flowOf(null),
+    /** Una frase da leggere prima di toccare, come cosa esce dal telefono: sta sotto il nome, per intero. */
+    val sotto: Flow<String?>? = null,
+    /** Nullo: c'è sempre. Falso finché quella riga non può fare niente. */
+    val siVede: Flow<Boolean>? = null,
     /** Ciò che di quella cambia, come l'ora dell'ultimo controllo: si legge dopo la spiegazione. */
     val stato: () -> String? = { null },
     /** Cosa toccare nella pagina di Android che il tocco apre: si legge prima di uscire da Filo. Nullo: il tocco fa e basta. */
