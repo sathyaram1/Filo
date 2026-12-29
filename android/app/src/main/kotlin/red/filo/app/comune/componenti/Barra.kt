@@ -87,7 +87,7 @@ fun Barra(
     /** Ciò che si legge quando è vuota, dove quello che si scrive non va a Filo. */
     invito: String = SCRIVI_A_FILO,
     microfono: Microfono? = null,
-)= Column(modifier.fillMaxWidth()) {
+) = Column(modifier.fillMaxWidth()) {
     val tolti by bozza.tolti.collectAsState()
     if (tolti.isNotEmpty()) {
         Box(
