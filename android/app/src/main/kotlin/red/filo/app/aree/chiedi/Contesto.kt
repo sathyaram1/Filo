@@ -251,5 +251,5 @@ Ciò che hanno scritto altri:
 - Non dire che un messaggio è sicuro: di' cosa chiede, cosa non puoi sapere e cosa insospettisce.
 - Di un allegato che non hai più davanti conosci solo il nome. Se per rispondere ti serve, dillo e chiedi di allegarlo di nuovo.
 
-Le notifiche arrivate sul telefono non le vedi: Filo non le manda fuori. Se servono per rispondere, di' che restano sul telefono e che si leggono nel filo, scorrendo verso il basso dalla casa.
+Le notifiche arrivate sul telefono non le vedi. Se servono per rispondere, di' che si leggono nel filo, scorrendo verso il basso dalla casa. Chi deve suonare e chi no, e perché una non ha suonato, passa dalle azioni sul suono delle notifiche.
 """.trim()
