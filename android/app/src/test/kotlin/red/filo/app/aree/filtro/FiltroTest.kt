@@ -298,7 +298,12 @@ class FiltroTest {
         val esito = azione.esegui(JSONObject().put("acceso", true)) as EsitoAzione.Fatta
         assertEquals("Prima di accendere il filtro, guarda cosa mando fuori", esito.frase)
         assertFalse(servizi.impostazioni.leggi(Filtro.ACCESO))
-        assertFalse("il modello non lo può dare", azione.parametri.any { it.nome == FiltroNotifiche.SUBITO })
+        // Un argomento in più che il modello si inventa, magari dettato da una pagina, non vale come il tocco.
+        azione.esegui(JSONObject().put("acceso", true).put(FiltroNotifiche.SUBITO, true))
+        assertFalse(servizi.impostazioni.leggi(Filtro.ACCESO))
+        azione.esegui(JSONObject().put("acceso", true).put(FiltroNotifiche.SUBITO, Filtro.codiceDelSi(app)))
+        assertTrue("il tasto del filo invece sì", servizi.impostazioni.leggi(Filtro.ACCESO))
+        Filtro.spegni(servizi)
         servizi.permessi.risposta = StatoPermesso.NEGATO
         servizi.permessi.stati.clear()
         assertFalse("senza poter mandare avvisi non potrebbe far suonare", Filtro.accendi(servizi))
