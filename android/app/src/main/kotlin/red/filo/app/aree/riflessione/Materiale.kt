@@ -174,11 +174,9 @@ internal class Materiale(private val servizi: Servizi, private val adesso: () ->
         const val APP_PER_VOLTA = 30
         private const val FRASE = 200
         private const val TESTO = 600
-        private const val SUBITO_DOPO = 3 * 60_000L
     }
 }
 
-internal val VoceDiRicerca.id get() = "$fonte/$chiave"
 internal fun VoceDiRicerca.imparata(parola: String): Parola? = parole.find { it.origine == Origine.MODELLO && normalizza(it.testo) == normalizza(parola) }
 
 /** Come sta nella tabella dell'uso: vedi `AppInstallata.chiaveUso`. */
