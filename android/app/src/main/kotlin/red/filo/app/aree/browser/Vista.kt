@@ -57,6 +57,9 @@ class Vista(private val attorno: MutableContextWrapper, private val incognito: B
     var tocco: Tocco? = null
         private set
 
+    /** Chi va altrove dalla barra o con «Indietro» non l'ha fatto toccando la pagina. */
+    internal fun scordaIlTocco() { tocco = null }
+
     private val soglia = ViewConfiguration.get(context).scaledTouchSlop
     private val strada = 96 * resources.displayMetrics.density
     private var giuX = 0f
