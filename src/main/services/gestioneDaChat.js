@@ -42,6 +42,13 @@ async function leggiGruppi(gruppi) {
   return out;
 }
 
+/** I numeri veri accanto a un valore (`voce.numeri`): la frase, o perché non si sono letti; '' se la voce non ne ha. */
+async function numeri({ voce, valore }) {
+  if (!voce.numeri || valore === undefined) return '';
+  const r = await manda({ type: voce.numeri.type });
+  return r.ok ? voce.numeri.frase(r, valore) : `La spesa non si è letta: ${perche(r)}.`;
+}
+
 /** Le voci che c'entrano con `cerca`, coi valori di adesso. */
 async function leggi(cerca) {
   const { voci, trovate } = G().cerca(cerca);
