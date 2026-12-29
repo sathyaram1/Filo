@@ -6,11 +6,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import red.filo.app.comune.Mese
 import red.filo.app.comune.archivio.RigaSpesa.Conto
+import red.filo.app.comune.archivio.Spesa
 import red.filo.app.comune.archivio.TabellaSpesa
 import red.filo.app.comune.archivio.UsoDelModello
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.mesi
-import red.filo.app.comune.speso as inSpeso
+import red.filo.app.comune.scritta
 
 /** Lo speso di questo mese. [stimato]: dentro c'è una risposta interrotta, e il numero è circa. */
 internal data class Speso(val micro: Long, val stimato: Boolean, val tetto: Int) {
