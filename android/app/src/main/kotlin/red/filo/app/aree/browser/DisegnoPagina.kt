@@ -206,7 +206,7 @@ internal fun RispostaSulPosto(
                 val risposta = evento.cosa as? CosaNelFilo.Risposta
                 MessaggioDelFilo(
                     evento.cosa, menu = menu.takeIf { risposta != null }, sotto = qui.sotto[evento.id], alAnnulla = { alAnnulla(evento.id) }, alSeguito = { alSeguito(evento.id, it) },
-                    alTocco = alTocco.takeIf { risposta && (evento.cosa as CosaNelFilo.Risposta).let { it.finita && it.testo.isNotBlank() } },
+                    alTocco = alTocco.takeIf { risposta != null && risposta.finita && risposta.testo.isNotBlank() },
                 )
             }
             attesa != null -> MessaggioDelFilo(CosaNelFilo.Domanda(qui.chiesto), sotto = attesa)
