@@ -97,13 +97,19 @@ class AttivitaSopraTest {
     @After
     fun ferma() = (app as FiloApp).ferma()
 
-    private fun chiama(riempi: Intent.() -> Unit = {}, prova: (AttivitaSopra) -> Unit) =
-        ActivityScenario.launch<AttivitaSopra>(Intent(app, AttivitaSopra::class.java).setAction(Intent.ACTION_ASSIST).apply(riempi)).use { finestra ->
-            lateinit var sua: AttivitaSopra
-            finestra.onActivity { sua = it }
+    /** Non [ActivityScenario]: riconosce la finestra dall'intento, e questa il suo lo svuota. */
+    private fun chiama(riempi: Intent.() -> Unit = {}, prova: (AttivitaSopra) -> Unit) {
+        val finestra = Robolectric.buildActivity(AttivitaSopra::class.java, Intent(app, AttivitaSopra::class.java).setAction(Intent.ACTION_ASSIST).apply(riempi)).create()
+        val aperta = !finestra.get().isFinishing
+        if (aperta) finestra.start().postCreate(null).resume().visible().topActivityResumed(true)
+        try {
             schermo.waitForIdle()
-            prova(sua)
+            prova(finestra.get())
+        } finally {
+            if (aperta) finestra.pause().stop()
+            finestra.destroy()
         }
+    }
 
     private fun siLegge(testo: String) = schermo.waitUntil(5_000) { schermo.onAllNodesWithText(testo, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun nonSiLegge(testo: String) = assertEquals(testo, 0, schermo.onAllNodesWithText(testo, substring = true).fetchSemanticsNodes().size)
