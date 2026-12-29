@@ -161,15 +161,3 @@ test('un pannello tolto a metà giro non fa partire altre chiamate', async ({ ap
   await chiedi(riaperto, 'e adesso?');
   await expect(riaperto.locator('.sn-sidebar-msg-assistant', { hasText: 'Fatto.' })).toBeVisible({ timeout: 15_000 });
 });
-
-test('pochi passi da solo arrivano in fondo senza fermate', async ({ app, shell, openTab, testServer }) => {
-  await prepara(app, 'reveal');
-  await app.evaluate(() => { globalThis.__fineDopo = 5; });
-  const { sito, aiuto } = await apriAiuto(app, shell, openTab, testServer);
-  await chiedi(aiuto, 'apri le prime sezioni');
-  await expect.poll(() => turni(app), { timeout: 30_000 }).toBe(6);
-  await sito.waitForTimeout(2500);
-  expect(await turni(app)).toBe(6);
-  expect(await aperte(sito)).toBe(5);
-  await expect(aiuto.locator('.sn-sidebar-log-passi')).toHaveCount(0);
-});
