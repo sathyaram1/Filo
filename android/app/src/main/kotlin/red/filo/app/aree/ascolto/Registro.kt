@@ -478,7 +478,7 @@ class Registro(
 
     /** → la media, e su quanti giorni. */
     val media: Flow<Pair<Int, Int>?> by lazy {
-        combine(attivoOra, notifiche.perGiorno(), ascolto.buchiFra(0, Long.MAX_VALUE)) { _, conti, buchi -> mediaAlGiorno(conti.associate { it.giorno to it.quante }, buchi, primo, adesso()) }
+        combine(notifiche.perGiorno(), ascolto.buchiFra(0, Long.MAX_VALUE)) { conti, buchi -> mediaAlGiorno(conti.associate { it.giorno to it.quante }, buchi, primo, adesso()) }
     }
     override val alGiorno: Flow<Int?> by lazy { media.map { it?.first } }
 
