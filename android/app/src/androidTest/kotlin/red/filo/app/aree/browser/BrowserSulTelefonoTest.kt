@@ -250,6 +250,22 @@ class BrowserSulTelefonoTest {
         val richiesta = chieste.first { it.startsWith("GET /segreto") }
         assertFalse(richiesta, "segno=1" in richiesta)
         assertTrue(dopo.incognito)
+
+        // Cercata dalla barra di sempre, la frase va via con chi l'ha chiesta.
+        sulPrimo { pagine.chiudiLIncognito() }
+        aspetta("chiuso di nuovo") { aperte().isEmpty() }
+        val frase = "regalo per la coinquilina"
+        try {
+            sulPrimo {
+                servizi.bozza.scrivi(frase)
+                Browser.di(servizi).mosse.scrivendo(frase, null) {}.first { it.riga.testo == "Cerca sul web" }.riga.menu!!.voci.first { it.testo == "Cerca in incognito" }.alTocco()
+            }
+            aspetta("cercata in incognito") { aperte().any { it.incognito } }
+            assertEquals("nella barra di sempre", "", sulPrimo { servizi.bozza.contenuto.value.testo })
+            assertTrue("fra le frasi a metà", sulPrimo { servizi.bozza.lasciate.value }.none { frase in it.contenuto.testo })
+        } finally {
+            sulPrimo { servizi.bozza.prendiTutto() }
+        }
     }
 
     @Test
