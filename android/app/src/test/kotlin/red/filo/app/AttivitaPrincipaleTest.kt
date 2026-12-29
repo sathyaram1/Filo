@@ -114,7 +114,7 @@ class AttivitaPrincipaleTest {
         val risponde = object : Area {
             override val nome = "finta"
             override fun schermate(servizi: Servizi) = listOf(Schermata(Navigazione.FILO) { BasicText("Il filo di prova", Modifier.fillMaxSize()) })
-            override fun domande(servizi: Servizi) = object : Domande { override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto.testo } }
+            override fun domande(servizi: Servizi) = object : Domande { override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? = null.also { mandate += contenuto.testo } }
         }
         val finti = ServiziFinti(schermo.activity.application, listOf(Casa, Ricerca, risponde))
         finti.aree.avvia()
