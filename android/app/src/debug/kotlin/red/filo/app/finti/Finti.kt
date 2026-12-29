@@ -162,6 +162,19 @@ class DomandeFinte : Domande {
     }
 }
 
+/** Sta come gli dici: [stato], [livello] e [menu] si cambiano dal loro `value`. [fatti]: i tocchi che ha ricevuto. */
+class MicrofonoFinto(iniziale: Ascolto = Ascolto.Riposo, forte: Float = 0f) : Microfono {
+    override val stato = MutableStateFlow(iniziale)
+    override val livello = MutableStateFlow(forte)
+    override val menu = MutableStateFlow<Menu?>(null)
+    override val sotto = MutableStateFlow(emptyMap<Long, SottoIlMessaggio>())
+    val fatti = mutableListOf<String>()
+
+    override fun tocca() { fatti += "tocca" }
+    override fun trattieni() { fatti += "trattieni" }
+    override fun continua(dove: Int) { fatti += "continua $dove" }
+}
+
 /** Le proposte che le dai: si cambiano da `proposte.value`. */
 class FonteDiProposteFinta(iniziali: List<Proposta> = emptyList()) : FonteDiProposte {
     override val proposte = MutableStateFlow(iniziali)
