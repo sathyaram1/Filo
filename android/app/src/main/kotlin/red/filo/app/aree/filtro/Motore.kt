@@ -20,6 +20,7 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaFonte.Regola
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaNotifica.Esito
+import red.filo.app.comune.archivio.RigaNotifica.Fine
 import red.filo.app.comune.archivio.RigaNotifica.Giudizio
 import red.filo.app.comune.archivio.improntaDellaChiave
 import red.filo.app.comune.contratti.Arrivo
