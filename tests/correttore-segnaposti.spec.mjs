@@ -285,7 +285,7 @@ test('trovato un dato, la frase ritoccata altrove o riletta con altre parole non
   const righe = [
     ['Google ha un p/e di soli xx, ', 'soli xx,', (p) => p.keyboard.type('davvero basso per una azienda così. '), 'davvero basso', ALTRE_PAROLE],
     ['Gogle ha un p/e di soli xx, davvero basso. ', 'Gogle ha', (p) => sostituisci(p, 'Gogle', 'Google'), 'Google ha', null],
-    ['Google a un p/e di soli xx, davvero basso. ', 'Google a un', (p) => sostituisci(p, ' a ', ' ha '), 'Google ha un', ALTRE_PAROLE],
+    ['Google a un p/e di soli xx, molto basso oggi. ', 'Google a un', (p) => sostituisci(p, ' a ', ' ha '), 'Google ha un', ALTRE_PAROLE],
   ];
   for (const [scritto, prima, ritocco, dopo, riga] of righe) {
     const page = await apri(app, openTab, testServer, { ...P_E, ragionato: { [prima]: [CHIEDI_PE] }, webLento: true });
