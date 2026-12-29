@@ -123,7 +123,7 @@ class SondaFiltroTest {
         val arrivo = Arrivo(sbn, registro.righe(letta), true, tendina)
         val tolta = veloce.motore.subito(arrivo)
         if (tolta) check(veloce.motore.haTolto(improntaDellaChiave(sbn.key))) { "$REASON_LISTENER_CANCEL" }
-        registro.arriva(n.contentIntent, 0, true, arrivo, tolta) { letta }
+        registro.arriva(n.contentIntent, 0, true, arrivo, tolta) { if (discoPieno) throw android.database.sqlite.SQLiteFullException() else letta }
         runBlocking { registro.finito() }
         return tolta
     }
