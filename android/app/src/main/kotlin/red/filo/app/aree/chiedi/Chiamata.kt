@@ -136,9 +136,9 @@ internal fun Regia.scelto(nome: String?): ModelloDelPosto =
     modelli.find { it.id == nome } ?: ModelloClaude.di(nome)?.let { claude -> modelli.find { ModelloClaude.di(it.id) == claude } } ?: predefinito
 
 /** Il corpo di una richiesta. L'ordine conta: ciò che non cambia sta davanti, e la memoria di Anthropic lo fa pagare un decimo. */
-internal fun corpo(strada: Strada, istruzioni: String, strumenti: List<JSONObject>, messaggi: List<JSONObject>, sforzo: String = strada.sforzo): JSONObject = JSONObject()
-    .put("model", strada.modello)
-    .put("max_tokens", strada.riserva.massimoUscita)
+internal fun corpo(modello: ModelloClaude, riserva: Riserva, istruzioni: String, strumenti: List<JSONObject>, messaggi: List<JSONObject>, sforzo: String = "medium", subito: Boolean = false): JSONObject = JSONObject()
+    .put("model", modello.id)
+    .put("max_tokens", riserva.massimoUscita)
     .put("stream", true)
     .put("output_config", JSONObject().put("effort", sforzo))
     .apply { if (istruzioni.isNotBlank()) put("system", JSONArray().put(testo(istruzioni).daRicordare())) }
