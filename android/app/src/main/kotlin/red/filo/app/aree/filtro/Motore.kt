@@ -239,25 +239,24 @@ class Motore(
         }
         // Un gruppo grande ci mette di più anche quando va tutto bene.
         val adagio = ora() - da > tempi.attesa + PER_OGNUNA * voci.size
-        if (risposta != null) _fermo.value = risposta.errore?.frase ?: _fermo.value.takeIf { adagio }
-        else if (!urgente) _fermo.value = LENTO
-        val verdetti = voci.withIndex().groupBy({ (_, voce) -> voce.first }) { (i, voce) -> voce.second to risposta?.verdetti?.get(i) }
+        if (risposta != null) guasto = risposta.errore?.frase ?: guasto.takeIf { adagio }
+        else if (!urgente) guasto = LENTO
+        val verdetti = voci.withIndex().groupBy({ (_, voce) -> voce.first }) { (i, voce) -> Giudicata(voce.second.first, voce.second.second, risposta?.verdetti?.get(i)) }
         for ((g, suoi) in verdetti) if (g.trattenuto != null) chiudi(g, suoi) else dopo(g, suoi)
     }
 
     /** Il giudizio di una che si è fermata: se una sola delle sue conta, suona. */
-    private suspend fun chiudi(g: InCoda, verdetti: List<Pair<RigaNotifica, Verdetto?>>) {
-        val esito = verdetti.map { it.second?.esito ?: Esito.SUONA }.minBy { it.ordinal }
-        // Nella copia ci sono altri messaggi da leggere: allora non va da parte nessuno.
-        val messo = if (esito == Esito.DA_PARTE && synchronized(ferme) { ferme[g.trattenuto!!.impronta]?.resta == true }) Esito.SENZA_SUONO else esito
+    private suspend fun chiudi(g: InCoda, verdetti: List<Giudicata>) {
+        val esito = verdetti.map { it.verdetto?.esito ?: Esito.SUONA }.minBy { it.ordinal }
+        val messo = if (esito == Esito.DA_PARTE && altriDaLeggere(g.arrivo, verdetti.map { it.riga })) Esito.SENZA_SUONO else esito
         val inTempo = decidi(g.trattenuto!!, messo)
-        for ((riga, v) in verdetti) scrivi(riga, if (inTempo && v != null) Decisione(messo, v.perche, v.aspetta, v.frase) else Decisione(Esito.SUONA, NON_IN_TEMPO, v?.aspetta, v?.frase))
+        for (d in verdetti) d.verdetto.let { v -> scrivi(d.riga, if (inTempo && v != null) Decisione(messo, v.perche, v.aspetta, v.frase) else Decisione(Esito.SUONA, NON_IN_TEMPO, v?.aspetta, v?.frase)) }
     }
 
     /** Il giudizio di una che il telefono ha trattato da sé: serve alla prossima. Tolta dalla tendina solo se non aveva suonato e la fonte è già zittita. */
-    private suspend fun dopo(g: InCoda, verdetti: List<Pair<RigaNotifica, Verdetto?>>) {
-        val zitta = !g.arrivo.disturba && g.stato.trattiene
-        val tutte = verdetti.all { it.second?.esito == Esito.DA_PARTE } && verdetti.size == g.arrivo.righe.size
+    private suspend fun dopo(g: InCoda, verdetti: List<Giudicata>) {
+        val zitta = !g.arrivo.disturba && verdetti.all { it.stato.trattiene }
+        val tutte = verdetti.all { it.verdetto?.esito == Esito.DA_PARTE } && verdetti.size == g.arrivo.righe.size
         val sbn = g.arrivo.sbn
         val via = zitta && tutte && sbn.isClearable && acceso && g.arrivo.tendina.adesso().any { it.key == sbn.key && it.postTime == sbn.postTime }
         if (via) {
