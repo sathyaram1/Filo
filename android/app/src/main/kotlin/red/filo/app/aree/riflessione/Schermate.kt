@@ -148,7 +148,7 @@ private fun giornoInTesta(giorno: String): String = runCatching { LocalDate.pars
 @Composable
 internal fun PercheDiNotte(servizi: Servizi, giorno: String) {
     val notte by produceState<RigaNotte?>(null) { value = servizi.archivio.riflessione().notte(giorno) }
-    val costo by produceState<Long?>(null) { value = servizi.spesaDellaNotte(giorno).first() }
+    val costo by produceState<Spesa?>(null) { value = servizi.spesaDellaNotte(giorno).first() }
     notte?.let { Perche(it, costo) }
 }
 
