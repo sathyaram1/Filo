@@ -57,7 +57,7 @@ class Regole(private val fonti: List<RigaFonte>) {
         val attive = fonti.filter { it.regola != null && (it.scade == null || it.scade > adesso) && it.riguarda(riga, chiavi) }
             // Fra due uguali quella della stessa app: la stessa persona può scrivere da due.
             .sortedWith(compareBy({ it.genere }, { it.pacchetto != riga.pacchetto }))
-        attive.find { it.regola == Regola.FUORI }?.let { return Stato.Passa("Hai chiesto di non mandare fuori ciò che viene da ${it.nome}: suona sempre") }
+        attive.find { it.regola == Regola.FUORI }?.let { return Stato.Passa("il testo di ${it.nome} non lo mando fuori, quindi suona sempre") }
         val vince = attive.firstOrNull()
         return when (vince?.regola) {
             Regola.SEMPRE -> Stato.Passa("Hai detto che ${vince.nome} suona sempre")
