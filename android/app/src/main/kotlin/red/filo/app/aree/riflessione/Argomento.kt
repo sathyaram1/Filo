@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.Rientro
 
 /** Ciò che un argomento può leggere. Il codice sa soltanto portarglielo: cosa farne sta scritto nell'argomento. */
 internal enum class Fonte { RICERCHE, APP, CORREZIONI }
