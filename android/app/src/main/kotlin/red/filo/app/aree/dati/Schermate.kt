@@ -154,6 +154,7 @@ internal fun PaginaCancella(contenuto: Contenuto?, ultima: UltimaCopia?, salva: 
                     } ?: NON_SI_SA,
                     spiega("Sparisce", "Tutto ciò che Filo tiene su questo telefono, comprese le frasi non ancora partite e i permessi che Android gli lascia togliere. Poi Filo riparte come appena installato."),
                 )
+                if (colPosto) Riga("Anche il tuo posto in Filo", "Per rispondere Filo ne chiede un altro. Se siamo al completo, torni in lista")
                 Riga(
                     "Resta",
                     "Sveglie, eventi, messaggi già mandati, i file che hai salvato",
