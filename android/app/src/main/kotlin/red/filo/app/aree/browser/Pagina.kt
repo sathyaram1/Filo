@@ -364,7 +364,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     private fun riferisciFermate() {
         val dove = ultimaFermata
         val quante = if (fermate == 1) "Fermata una finestra" else "Fermate $fermate finestre"
-        mostra(Avviso(FINESTRE, Avviso.Ordine.AVVISO, if (dove == null) quante else "$quante · Apri ${if (fermate == 1) "" else "l'ultima"}".trim().removeSuffix("Apri") + if (fermate == 1) "Aprila" else "", alTocco = dove?.let { { togli(FINESTRE); pagine.apri(it, incognito) } }))
+        val invito = if (dove == null) "" else if (fermate == 1) " · Aprila" else " · Apri l'ultima"
+        mostra(Avviso(FINESTRE, Avviso.Ordine.AVVISO, quante + invito, menu = dove?.let { Menu(quante, "L'ultima portava a ${it.take(500)}") }, alTocco = dove?.let { { togli(FINESTRE); pagine.apri(it, incognito) } }))
     }
 
     /** Un indirizzo che non è una pagina: lo apre un'altra app, e solo se il dito ha appena toccato proprio quel link. */
