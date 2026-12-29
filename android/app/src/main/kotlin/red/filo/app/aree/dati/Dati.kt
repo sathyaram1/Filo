@@ -44,6 +44,7 @@ import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parola
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TabellaDiRicerca
 import red.filo.app.comune.contratti.TipoDiVoce
