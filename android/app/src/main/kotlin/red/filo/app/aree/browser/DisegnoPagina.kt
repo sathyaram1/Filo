@@ -139,9 +139,11 @@ private fun Avanzamento(quanto: Float?) {
 
 /** Il sito vero, com'è sulla barra a riposo. Accorciato da sinistra: di chi è il sito lo dice la fine. */
 internal fun invito(come: Come, incognito: Boolean, quante: Int): String {
-    val sito = sitoDi(come.indirizzo)
-    val prima = listOfNotNull("Incognito".takeIf { incognito }, "Non sicura".takeIf { !come.sicura && sito.isNotEmpty() }).joinToString("") { "$it · " }
-    if (sito.isEmpty()) return prima.removeSuffix(" · ")
+    val suo = sitoDi(come.indirizzo)
+    val sito = suo.ifEmpty { come.di }
+    val stato = listOfNotNull("Incognito".takeIf { incognito }, "Non sicura".takeIf { !come.sicura && sito.isNotEmpty() }).joinToString("") { "$it · " }
+    if (sito.isEmpty()) return (stato + come.diChiE).removeSuffix(" · ")
+    val prima = if (suo.isEmpty()) stato + FINESTRA_DI else stato
     // Dove non ci sta accanto a ciò che lo precede va a capo, e ha una riga sua.
     val posto = (quante - prima.length).takeIf { it >= 16 } ?: quante
     return prima + if (sito.length <= posto) sito else "…" + sito.takeLast(posto - 1)
