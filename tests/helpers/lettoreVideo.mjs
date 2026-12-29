@@ -51,6 +51,11 @@ export async function strumento(p, id) {
   if (!(await premi(p, suo))) throw new Error(`lo strumento «${id}» non c'è`);
 }
 
+// Un tasto col suo nome scritto sopra.
+export async function tasto(p, nome) {
+  if (!(await premi(p, (n) => n.testo === nome))) throw new Error(`il tasto «${nome}» non c'è`);
+}
+
 // Tutto ciò che si legge a schermo adesso, anche nell'ombra chiusa.
 export async function scritte(p) {
   const { documents, strings } = await (await cdp(p)).send('DOMSnapshot.captureSnapshot', { computedStyles: [] });
