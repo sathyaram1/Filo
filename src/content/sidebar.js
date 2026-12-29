@@ -455,7 +455,6 @@
 
     if (inCasella()) { root.dataset.spostata = '1'; collapsed = true; root.classList.add('sn-sidebar-casella', 'sn-sidebar-collapsed'); }
     if (!context || context.source !== 'casella') ta.focus();
->>>>>>> origin/main
     cambiato();
   }
 
