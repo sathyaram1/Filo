@@ -75,7 +75,7 @@ fun MentreGuardaESeNonCiRiesce() = Foglio {
         MessaggioDelFilo(CosaNelFilo.Azione("Ieri avrei messo da parte 64 notifiche e tolto il suono ad altre 9", seguiti = listOf(Seguito("Accendi", "", ""))), alSeguito = {})
         MessaggioDelFilo(CosaNelFilo.Azione("Ho tolto il suono a Calcetto", seguiti = listOf(Seguito("Rimetti", "", ""))), alSeguito = {})
         MessaggioDelFilo(CosaNelFilo.Azione("Calcetto suona solo se parlano di te", Disfa("", "")))
-        RigaDiTesto(Filtro.TITOLO, valore = "Acceso", menu = Menu("", servizi.contesto.packageName)) {}
+        RigaDiTesto(Filtro.TITOLO, valore = "Acceso") {}
         RigaDiTesto(Filtro.TITOLO, valore = "Acceso, ma adesso suona tutto. ${ErroreModello.CREDITI.frase}") {}
     }
 }
