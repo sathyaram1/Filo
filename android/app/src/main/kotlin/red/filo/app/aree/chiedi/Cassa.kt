@@ -61,7 +61,7 @@ internal class Cassa(private val tabella: TabellaSpesa, private val impostazioni
 
     fun ultimiGiorni(): Flow<List<UsoDelModello>> = tabella.usoDa(adesso() - GIORNI * UN_GIORNO)
 
-    /** L'ultima risposta pagata, di una domanda o della notte: dice che i crediti ci sono. */
+    /** L'ultima risposta pagata, di una domanda, della notte o del filtro: dice che i crediti ci sono. */
     fun ultimaPagata(): Flow<Long> = tabella.ultimaPagata()
 
     /**
