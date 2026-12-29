@@ -77,4 +77,7 @@ fun CancellaPrima() = Schermo { PaginaCancella(Pieno, copia(trovata = true), {},
 fun CancellaSenzaLaCopia() = Schermo { PaginaCancella(Pieno, copia(trovata = false), {}, {}) }
 
 @PreviewTest @AspettiInteri @Composable
+fun CancellaColPosto() = Schermo { PaginaCancella(Pieno, copia(trovata = true), {}, {}, chiaveTua = false, colPosto = true) }
+
+@PreviewTest @AspettiInteri @Composable
 fun CancellaVuoto() = Schermo { PaginaVuoto(Cancellazione.Esito(emptyList(),"Filo 2025-12-12 21.14.zip"), true, {}, {}, {}, {}, {}) }
