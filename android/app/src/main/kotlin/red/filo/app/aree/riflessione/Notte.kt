@@ -34,7 +34,8 @@ internal class Notte(private val servizi: Servizi, private val adesso: () -> Lon
     private val materiale = Materiale(servizi, adesso)
     private val argomenti = Argomento.tutti(servizi.contesto)
 
-    fun oggi(): LocalDate = Instant.ofEpochMilli(adesso()).atZone(zona).toLocalDate()
+    fun oggi(): LocalDate = giorno(adesso())
+    private fun giorno(quando: Long) = Instant.ofEpochMilli(quando).atZone(zona).toLocalDate()
 
     suspend fun lavora() {
         val giorno = oggi().toString()
