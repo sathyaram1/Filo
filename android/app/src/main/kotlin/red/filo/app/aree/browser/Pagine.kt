@@ -93,10 +93,12 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
         if (pagina.incognito && _aperte.value.values.none { it.incognito }) { fuoriDallIncognito.value = false; buttaIlProfilo() }
     }
 
+    /** La pagina che la schermata mostra, o sta per mostrare. */
+    internal fun inCima(): Pagina? = servizi.navigazione.pila.value.last().let { if (it.schermata == Browser.PAGINA) _aperte.value[it.argomento] else null }
+
     /** Si chiude, e se è quella davanti si torna da dove si veniva. */
     internal fun esci(pagina: Pagina) {
-        val davanti = servizi.navigazione.pila.value.last().let { it.schermata == Browser.PAGINA && it.argomento == pagina.chiave }
-        if (davanti) servizi.navigazione.indietro()
+        if (inCima() == pagina) servizi.navigazione.indietro()
         pagina.ricorda()
         scorda(pagina)
     }
