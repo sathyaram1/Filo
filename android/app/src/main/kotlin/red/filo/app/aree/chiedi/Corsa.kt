@@ -61,6 +61,8 @@ internal data class Dati(
     val fonti: List<String> = emptyList(),
     val mese: String? = null,
     val tetto: Int = 0,
+    /** Chiesta dalla barra sopra un'altra app. */
+    val sopraUnApp: Boolean = false,
 ) {
     fun inTesto(): String = JSONObject().apply {
         put("modello", modello)
