@@ -107,7 +107,9 @@ class Guarda(private val servizi: Servizi, private val giudice: Giudice = Giudic
             }.awaitAll().filterNotNull()
         }
         if (errori.isNotEmpty()) return _vista.update { it?.copy(errore = errori.first()) }
-        val esiti = simula(righe, verdetti) { stati.getValue(it) }.mapValues { (id, d) ->
+        // Una regola detta mentre guardava vale già qui.
+        val adesso = stati()
+        val esiti = simula(righe, verdetti) { adesso.getValue(it) }.mapValues { (id, d) ->
             // Il telefono non l'ha fatta suonare: il filtro non l'avrebbe riaccesa.
             if (d.esito == Esito.SUONA && righe.find { it.id == id }?.suonata == false) Decisione(Esito.SENZA_SUONO, "la sua app non la fa suonare") else d
         }
