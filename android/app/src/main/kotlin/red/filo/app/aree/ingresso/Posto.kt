@@ -286,11 +286,15 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
                     dentro(nuova, conInvito = invito != null)
                     return EsitoInvito.DENTRO
                 }
-                "already_in" -> return rifaiLaChiave()
+                "already_in" -> {
+                    if (!conLaSua || chiave() == null) return rifaiLaChiave()
+                    passaA(Fase.DENTRO) { it.copy(inviti = emptyList()) }
+                    return EsitoInvito.GIA_DENTRO
+                }
                 "attesa" -> {
                     inLista(r)
-                    cambia { it.copy(inviti = emptyList()) }
-                    return if (invito == null) cercaUnInvito() else EsitoInvito.IN_LISTA
+                    provati()
+                    return if (_ricordo.value.inviti.isEmpty() && invito == null) cercaUnInvito() else EsitoInvito.IN_LISTA
                 }
                 "disabled" -> { sospeso(); return EsitoInvito.SOSPESO }
                 "invalid_code" -> Unit
