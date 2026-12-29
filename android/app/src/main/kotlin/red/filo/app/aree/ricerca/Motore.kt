@@ -144,7 +144,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         p.comuni.mapNotNull { perParola(it, q) }.maxOrNull()?.let { return Legame.COMUNE to it }
         val bastano = q.attaccato.length >= 3
         if (bastano && p.nomi.any { nome -> nome.parole.any { q.attaccato in it } || nome.code.any { it.startsWith(q.attaccato) } }) return Legame.DENTRO to 20.0
-        p.delModello.mapNotNull { perParola(it, q) }.maxOrNull()?.let { return Legame.MODELLO to it - 30 }
+        p.delModello.mapNotNull { (parola, peso) -> perParola(parola, q)?.plus(peso) }.maxOrNull()?.let { return Legame.MODELLO to it - 30 }
         return (Legame.FILO to 0.0).takeIf { bastano && p.testo.isNotEmpty() && q.parole.all { parola -> p.testo.any { it.startsWith(parola) } } }
     }
 
