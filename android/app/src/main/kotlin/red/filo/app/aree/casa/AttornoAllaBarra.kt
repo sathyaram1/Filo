@@ -74,27 +74,3 @@ private fun daIndirizzo(contesto: Context, indirizzo: Uri): Allegato {
     }
     return Allegato.File(indirizzo.toString(), scheda?.first ?: "File copiato", tipo, scheda?.second)
 }
-
-/**
- * Sopra la barra, finché nessuna area porta i risultati: la frase lasciata a metà, vicino al pollice, e «Tutte le app».
- * Scrivendo una parola si ritrovano anche le frasi più vecchie.
- */
-@Composable
-fun SenzaRicerca(servizi: Servizi) {
-    val lasciate by servizi.bozza.lasciate.collectAsState()
-    val scritto by servizi.bozza.contenuto.collectAsState()
-    var tolta by remember { mutableStateOf<Bozza.Lasciata?>(null) }
-    LaunchedEffect(tolta) { if (tolta != null) { delay(10_000); tolta = null } }
-    val cercato = scritto.testo.trim()
-    val trovate = if (cercato.isEmpty()) lasciate.take(1) else lasciate.filter { it.inUnaRiga().contains(cercato, ignoreCase = true) }.take(5)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), reverseScrolling = true), Arrangement.Bottom) {
-        RigaDiTesto("Tutte le app") { servizi.navigazione.apri(Navigazione.TUTTE_LE_APP) }
-        trovate.asReversed().forEach { frase ->
-            val menu = Menu(frase.inUnaRiga(), "L'hai lasciata a metà", listOf(VoceDiMenu("Togli") { servizi.bozza.scorda(frase); tolta = frase }))
-            RigaDiTesto(frase.inUnaRiga(), sotto = "Lasciata a metà", menu = menu) { servizi.bozza.riprendi(frase) }
-        }
-        tolta?.let { frase -> RigaDiTesto("Frase tolta · $RIMETTI") { servizi.bozza.rimetti(frase); tolta = null } }
-    }
-}
-
-private fun Bozza.Lasciata.inUnaRiga() = (listOf(contenuto.testo.trim()) + contenuto.allegati.map { it.nomeBreve }).filter { it.isNotEmpty() }.joinToString(" · ")
