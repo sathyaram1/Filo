@@ -109,8 +109,8 @@ internal class Ritardi(private val qui: AllaBarra) {
                 is Trascritto.Testo -> {
                     val detto = pulisci(esito.testo)
                     if (detto.isEmpty()) return perso(d, "In una frase a voce di ${d.durata()} non ho sentito parole")
-                    // Tolta mentre si trascriveva: non parte.
-                    if (nelFilo(d)) manda(d, componi(d.prima, detto, d.dopo)) else cassetto.togli(id)
+                    // Tolta mentre si trascriveva: non parte, e se la rimette l'audio c'è ancora.
+                    if (nelFilo(d)) manda(d, componi(d.prima, detto, d.dopo))
                 }
             }
         } finally {
