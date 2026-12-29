@@ -141,7 +141,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             combine(bozza.contenuto, giro) { c, _ -> c }.collectLatest { c ->
                 val righe = righe(c)
                 // Insieme, o le righe si sposterebbero sotto il dito quando arrivano le seconde.
-                _righe.value = if (righe.esito == null) righe else Righe(c, righe.esito.con(chiediAlleFonti(c.testo)), righe.proponiPersone, trovate = righe.trovate)
+                _righe.value = if (righe.esito == null) righe else Righe(c, righe.esito.con(chiediAlleFonti(c.testo)), righe.proponiPersone, trovate = righe.trovate, mosse = righe.mosse, luogo = righe.luogo)
             }
         }
         servizi.ambito.launch(Dispatchers.Main) { bozza.contenuto.collect(::cambiato) }
