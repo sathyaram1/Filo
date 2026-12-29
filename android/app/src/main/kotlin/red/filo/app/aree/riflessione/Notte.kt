@@ -25,9 +25,6 @@ import red.filo.app.comune.inBusta
 import red.filo.app.comune.normalizza
 import red.filo.app.comune.pulito
 
-/** Con che nome la spesa della notte sta nel conto (`RigaSpesa.perche`): non si cambia. */
-internal const val SPESA = "riflessione"
-
 /**
  * Il lavoro di una notte, un pezzo alla volta. Ogni pezzo si scrive insieme al segno che è stato riletto: fermata in un punto
  * qualunque, la volta dopo riprende da ciò che manca, senza rifarlo e senza ripagarlo.
