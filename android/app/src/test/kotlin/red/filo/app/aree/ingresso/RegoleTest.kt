@@ -21,6 +21,23 @@ class RegoleTest {
         for (testo in listOf("", "   ", "ciao come", "chiama Anna 3331-2222", "codice ABCD-2345 del pacco", "invito a cena", "buon anno", "ABCDEFGH", "https://altro.esempio.it/i/ABCD-2345", "ABCD-0O1I", "🎉".repeat(5_000))) {
             assertEquals(testo.take(40), emptyList<String>(), invitoEvidente(testo))
         }
+        // La tastiera scrive minuscolo: chi aspetta un posto non ha altro da fare con un codice, chi ce l'ha potrebbe chiederne.
+        assertEquals(emptyList<String>(), invitoEvidente("abcd2345"))
+        for (testo in listOf("abcd2345", "Abcd 2345")) assertEquals(testo, listOf("ABCD2345"), invitoEvidente(testo, inAttesa = true))
+        for (testo in listOf("ciao come", "che ore sono", "stazione")) assertEquals(testo, emptyList<String>(), invitoEvidente(testo, inAttesa = true))
+    }
+
+    /** Le scelte della schermata «Modelli predefiniti» del PC, com'è scritta ognuna in config/models. */
+    @Test
+    fun `quando resta poco risponde il modello che l'owner ha scelto, anche se è quello di sempre`() {
+        fun quando(profilo: String) = regiaDa(JSONObject("""{"models":{"filo_chat":"grande"},"modelRegistry":{"grande":{"provider":"openrouter","model":"$GRANDE","reasoning":"high"}}$profilo}"""))
+            .also { assertEquals("salvata e riletta è la stessa", it, regiaDaTesto(it.inTesto())) }
+            .run { quandoRestaPoco(predefinito).let { it.id to it.sforzo } }
+        assertEquals("niente di scritto", REGIA_DI_PARTENZA.leggera.id to "medium", quando(""))
+        assertEquals("Come il normale", GRANDE to "high", quando(""","profiloLeggero":{"altro":"spenta"}"""))
+        assertEquals("Stesso modello, meno ragionamento", GRANDE to "low", quando(""","profiloLeggero":{"filo_chat":{"reasoning":"off"}}"""))
+        assertEquals("un altro modello", "anthropic/claude-sonnet-9" to "medium", quando(""","profiloLeggero":{"filo_chat":"anthropic/claude-sonnet-9"}"""))
+        assertEquals("una domanda ha sempre risposta", REGIA_DI_PARTENZA.leggera.id to "medium", quando(""","profiloLeggero":{"filo_chat":"spenta"}"""))
     }
 
     @Test
