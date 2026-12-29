@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.60', date: '2026-12-29',
+      features: [
+        { testo: 'Fermi il mouse su un link e la sua pagina si apre già di nascosto: al clic è lì, senza attesa. Col portatile lo fa quando la spina è attaccata; nelle Preferenze, sotto «Prepara i link prima del clic», «Niente attesa» lo fa sempre e «Mai» lo spegne.', segnalazione: 1986 },
+      ],
+    },
+    {
       version: '0.3.55', date: '2026-12-28',
       fixes: [
         { testo: 'Se in chat chiedi due comandi insieme, come «metti il tema scuro e chiudi la scheda», Filo li fa tutti e due o ti dice cosa non ha fatto. «Svegliami alle 7 e un quarto» finisce appena la sveglia è messa, senza secondi di attesa in più.', segnalazione: 2371 },

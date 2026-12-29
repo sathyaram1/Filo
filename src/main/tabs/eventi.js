@@ -35,6 +35,7 @@ const RisposteInAttesa = require('../risposteInAttesa');
 const { recuperaScheda } = require('./recuperoCrash');
 const LogPagine = require('./logPagine');
 const EscAiPezziDiFilo = require('../escAiPezziDiFilo');
+const PaginaPrecostruita = require('./paginaPrecostruita');
 const ZoomPerSito = require('./zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
@@ -129,6 +130,7 @@ class EventiSchede {
     this._registraPermessoRichieste(tab);
     try { wc.once('destroyed', () => this.visite.chiusa(wc)); } catch (_) {}
     this._seguiPercorso(tab, wc);
+    PaginaPrecostruita.seguiScheda(this, tab, wc);
     const update = (patch) => {
       Object.assign(tab, patch);
       this._broadcast();
@@ -348,7 +350,7 @@ class EventiSchede {
         event.preventDefault();
         this._sbOrigineDelSalto(tab, wc, event);
         this._recreateView(tab, url, { nuova: true });
-      }
+      } else if (PaginaPrecostruita.tentaScambio(this, tab, wc, url, event)) return;
       // #152 — niente preventDefault: la navigazione prosegue e l'instradamento
       // arriva dopo, così senza proxy configurato la pagina resta diretta.
       this._maybeApplyDomainRule(tab, url);

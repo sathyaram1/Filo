@@ -21,7 +21,9 @@ android {
         targetSdk = libs.versions.sdk.get().toInt()
         versionCode = 1
         versionName = "0.0.1"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "red.filo.app.Corridore"
+        // Ha un riavvio in mezzo: la lancia scripts/lib/android-riavvio.mjs.
+        testInstrumentationRunnerArguments["notClass"] = "red.filo.app.PercorsoSulTelefonoTest"
         // Una prova ferma sul telefono terrebbe ferma l'uscita dell'app senza dire quale: oltre, è rossa e si vede dove aspetta.
         testInstrumentationRunnerArguments["timeout_msec"] = "180000"
     }

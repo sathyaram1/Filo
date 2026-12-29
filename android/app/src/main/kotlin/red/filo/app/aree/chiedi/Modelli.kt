@@ -1,7 +1,8 @@
 package red.filo.app.aree.chiedi
 
-import java.util.Locale
 import kotlin.math.ceil
+import red.filo.app.comune.circa as circaInDollari
+import red.filo.app.comune.dollari as inDollari
 
 /** Dollari per milione di token, cioè milionesimi di dollaro per token. */
 internal data class Prezzi(val ingresso: Double, val scrittura: Double, val lettura: Double, val uscita: Double)
@@ -50,14 +51,9 @@ enum class ModelloClaude(
 
 internal const val UN_DOLLARO = 1_000_000L
 
-/** «0,03 $», «20 $», con lo spazio che non va a capo. Sotto il centesimo non si scrive zero: qualcosa è costato. */
-internal fun dollari(micro: Long): String = when {
-    micro in 1 until UN_DOLLARO / 100 -> "meno di 0,01\u00A0$"
-    micro % UN_DOLLARO == 0L -> "${micro / UN_DOLLARO}\u00A0$"
-    else -> String.format(Locale.ITALY, "%.2f\u00A0$", micro / UN_DOLLARO.toDouble())
-}
+internal fun dollari(micro: Long): String = inDollari(micro)
 
 /** Il tetto è in dollari interi. */
 internal fun dollari(tetto: Int): String = dollari(tetto * UN_DOLLARO)
 
-internal fun circa(micro: Long): String = dollari(micro).let { if (it.startsWith("meno")) it else "circa $it" }
+internal fun circa(micro: Long): String = circaInDollari(micro)

@@ -1383,6 +1383,8 @@ function attachSession(ses, { scope = '' } = {}) {
   };
   try {
     ses.on('will-download', (e, item, webContents) => {
+      // #1986 — il link sotto il mouse era un file: scende solo col clic.
+      if (require('../tabs/paginaPrecostruita').scartaDi(webContents, 'scaricamento')) { e.preventDefault(); return; }
       // Una scheda ancora nascosta (#3254) non scarica: il file si tiene fermo in quarantena finché non si sa se è voluta.
       if (webContents && webContents._filoInGiudizio) {
         const sospeso = sospendi(item, webContents);

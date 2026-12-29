@@ -52,6 +52,18 @@ Cookies.trattieniRichieste((d) => {
   return sua && seguite.has(sua.tab) ? sua.tm._vuotaCheParte(sua.tab, String(d.url || '')) : null;
 });
 
+// alert() e confirm() sono finestre del sistema: da una pagina che nessuno vede comparirebbero dal nulla.
+function trattieniDialoghi(wc) {
+  const veri = wc.listeners('-run-dialog');
+  if (!veri.length) return;
+  wc.removeAllListeners('-run-dialog');
+  wc.on('-run-dialog', (info, rispondi) => {
+    const mostra = () => { for (const f of veri) f.call(wc, info, rispondi); };
+    if (wc._filoInGiudizio) wc._filoInGiudizio.aspetta(mostra, () => rispondi(false, ''));
+    else mostra();
+  });
+}
+
 class SchedeInGiudizio {
 
   _viva(tab) { return schede(this).includes(tab); }
@@ -101,16 +113,7 @@ class SchedeInGiudizio {
     };
     this.visite.sospendi(wc);
     try { wc.setAudioMuted(true); } catch (_) {}
-    // alert() e confirm() sono finestre del sistema: da una scheda che nessuno vede comparirebbero dal nulla.
-    const veri = wc.listeners('-run-dialog');
-    if (veri.length) {
-      wc.removeAllListeners('-run-dialog');
-      wc.on('-run-dialog', (info, rispondi) => {
-        const mostra = () => { for (const f of veri) f.call(wc, info, rispondi); };
-        if (wc._filoInGiudizio) wc._filoInGiudizio.aspetta(mostra, () => rispondi(false, ''));
-        else mostra();
-      });
-    }
+    trattieniDialoghi(wc);
     // La pagina che l'ha aperta la chiude mentre è ancora nascosta: se ne va senza dire niente. Con un file che aspetta
     // decide il giudizio: chi scarica con una finestra spesso la richiude da sé.
     wc.once('destroyed', () => setImmediate(() => {
@@ -280,4 +283,4 @@ class SchedeInGiudizio {
   }
 }
 
-module.exports = { SchedeInGiudizio };
+module.exports = { SchedeInGiudizio, trattieniDialoghi };

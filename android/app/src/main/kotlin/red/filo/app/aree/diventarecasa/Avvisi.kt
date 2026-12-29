@@ -31,7 +31,6 @@ import red.filo.app.comune.contratti.Proposta
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class Avvisi(
     private val servizi: Servizi,
-    private val battito: Battito = Battito(servizi),
     private val riserva: Riserva = Riserva(servizi.contesto),
     private val attivo: RestareAttivo = RestareAttivo(servizi.contesto),
     private val adesso: () -> Long = System::currentTimeMillis,
@@ -62,12 +61,13 @@ internal class Avvisi(
         val tolti = riattiva.map { (permesso, frase, passo) ->
             combine(ritorni, passo.testo("$frase · Riattiva")) { _, testo -> quandoTolto(permesso, passo.dato)?.let { tolto(permesso, it, testo, passo) } }
         }
-        val fissi = combine(ritorni, evita) { _, fase -> listOfNotNull(guarita(), battito.daDire()?.let { chiuso(it, fase) }) }
+        val chiusura = servizi.archivio.ascolto().buchiFra(adesso() - UN_GIORNO, Long.MAX_VALUE).map(::ultimaChiusura)
+        val fissi = combine(ritorni, evita, chiusura) { _, fase, buco -> listOfNotNull(guarita(), buco?.takeIf { it.da != file.getLong(EVITATA, -1) }?.let { chiuso(it, fase) }) }
         return combine(mandateVia, fissi, combine(tolti) { it.filterNotNull() }) { via, uno, due -> (uno + due).filterNot { it.chiave in via } }
     }
 
-    private fun problema(chiave: String, tipo: String, testo: String, perche: String, alTocco: suspend () -> Unit) =
-        Proposta(chiave, tipo, testo, perche, Proposta.Ordine.PRIMO_AVVIO, alTocco = alTocco)
+    private fun problema(chiave: String, tipo: String, testo: String, perche: String, scade: Long? = null, alTocco: suspend () -> Unit) =
+        Proposta(chiave, tipo, testo, perche, Proposta.Ordine.PRIMO_AVVIO, scade, alTocco = alTocco)
 
     private fun guarita(): Proposta? = riserva.guarita()?.let { quando ->
         problema("guarita.$quando", "guarita", "${momento(quando, adesso()).replaceFirstChar(Char::uppercase)} mi ero bloccato, ora funziono · Cosa è successo", "Al posto della casa hai visto un elenco di app. Il motivo resta nella pagina di Filo.") {
@@ -77,7 +77,7 @@ internal class Avvisi(
     }
 
     private fun tolto(permesso: Permesso, quando: Long, testo: String, passo: PassoPermesso) =
-        problema("tolto.$permesso.$quando", "tolto.$permesso", testo, "Il permesso c'era e adesso non c'è più. Senza, tutto il resto funziona.", passo::avanti)
+        problema("tolto.$permesso.$quando", "tolto.$permesso", testo, "Il permesso c'era e adesso non c'è più. Senza, tutto il resto funziona.", alTocco = passo::avanti)
 
     /** Da quando un permesso che c'era non c'è più. */
     private fun quandoTolto(permesso: Permesso, dato: Boolean): Long? {
@@ -96,10 +96,10 @@ internal class Avvisi(
             Evita.FATTO -> "Fatto: ora posso restare attivo"
             Evita.NON_SI_SA -> "Da qui non vedo se è bastato: se mi chiude ancora te lo dico"
         }
-        return problema("chiuso.${buco.da}", "chiuso", testo, "In quelle ore non ho potuto contare le notifiche. Il telefono chiude le app per risparmiare batteria.") { evitaAncora() }
+        return problema("chiuso.${buco.da}", "chiuso", testo, "In quelle ore non ho potuto contare le notifiche. Il telefono chiude le app per risparmiare batteria.", scade = buco.a + UN_GIORNO) { evitaAncora(buco) }
     }
 
-    private suspend fun evitaAncora() {
+    private suspend fun evitaAncora(buco: Buco) {
         if (evita.value == Evita.FATTO || evita.value == Evita.NON_SI_SA) return
         if (evita.value == Evita.PROPOSTA && attivo.guida != null) { evita.value = Evita.GUIDA; return }
         val siVede = !attivo.senzaLimiti
@@ -107,7 +107,7 @@ internal class Avvisi(
         evita.value = if (!siVede) Evita.NON_SI_SA else if (attivo.senzaLimiti) Evita.FATTO else Evita.ANCORA
         if (evita.value == Evita.ANCORA) return
         delay(CONFERMA)
-        battito.detto()
+        file.edit { putLong(EVITATA, buco.da) }
         evita.value = Evita.PROPOSTA
         Ritorni.segna()
     }
@@ -155,5 +155,7 @@ internal class Avvisi(
     companion object {
         val CONFERMA = 5.seconds
         const val CHIUSURA = "ultima_chiusura"
+        private const val EVITATA = "chiusura_evitata"
+        private const val UN_GIORNO = 86_400_000L
     }
 }

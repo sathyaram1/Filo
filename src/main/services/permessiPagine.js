@@ -12,6 +12,7 @@ const { apreIlMenu, inputDelMenu: tastoDelMenu } = require('../tastoDelMouse');
 const NomiPermessi = require('../../shared/nomiPermessi.js');
 const { dentro } = require('./dentroCartella');
 const nomiUscite = require('./nomiUscite');
+const { primoDisegno } = require('./primoDisegno');
 
 // Ciò che Chrome chiede all'utente: si chiede anche qui. Ogni nome che Electron può mandare sta in uno dei gruppi sotto,
 // e la sentinella in tests/unit/permessiPagine.test.mjs lo confronta con quelli che Electron dichiara.
@@ -359,6 +360,7 @@ function seguiGesti(wc) {
     // Il menu tiene anche il riquadro dove l'utente l'ha aperto: un evento finto della pagina non arriva qui (#589.4).
     // Lo manda il documento che ha ricevuto il clic: è anche la sua ricevuta.
     wc.on('context-menu', (_e, params) => {
+      if (clicPrimaDelDisegno(wc)) return;
       ricevutaDellaPagina(wc, params && params.frame);
       wc._filoGestoAlle = Date.now();
       segnaMenu(wc, params && params.frame);
@@ -412,9 +414,10 @@ function contaInput(wc, { type, menu = false, tasto = false }, alle = Date.now()
   if (menu) segnaMenu(wc, wc.mainFrame);
 }
 
-// Il documento arrivato finché non disegna non riceve input: Chromium tiene a schermo quello di prima e scarta i clic
-// dati lì (il secondo di un doppio clic, #1822.3). Il main li vede lo stesso, e li conta solo quando il documento nuovo
-// dice dal preload di averne ricevuto uno. Una pagina senza preload smette di aspettare quando Chromium la mostra comunque.
+// Finché il documento arrivato non disegna, il clic dell'utente è per quello di prima (il secondo di un doppio clic,
+// #1822.3). Chromium lo scarta solo per qualche decimo di secondo, poi lo dà al documento ancora vuoto (#3423.1): il main
+// lo conta quando il preload dice di averlo ricevuto e se la scheda mostrava già qualcosa (primoDisegno.js). Una pagina che
+// non lo dice, o che resta vuota, smette di aspettare quando Chromium la mostra comunque.
 // La ricevuta la manda solo il preload dei siti: le pagine di Filo (filo://, vista ricreata al confine) non aspettano,
 // o perderebbero i loro clic (#1822.3 giro 1).
 const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
@@ -422,11 +425,18 @@ const RICEVUTA_MS = 1000;
 function inAttesaDellaRicevuta(wc) {
   const documento = (wc._filoDocumento || 0) + 1;
   wc._filoDocumento = documento;
+  wc._filoClicSulVuoto = 0;
+  wc._filoVuotaFinoA = 0;
   if (/^filo:/i.test(urlDi(wc))) { fineAttesa(wc); return; }
+  const fine = Date.now() + PAGINA_DI_PRIMA_TENUTA_MS;
   wc._filoSenzaRicevuta = true;
+  wc._filoVuotaFinoA = fine;
   wc._filoInputSospesi = [];
-  const timer = setTimeout(() => { if (wc._filoDocumento === documento) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
+  const suo = () => wc._filoDocumento === documento;
+  const timer = setTimeout(() => { if (suo()) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
   timer.unref?.();
+  primoDisegno(wc, () => suo() && Date.now() < fine && !wc.isDestroyed())
+    .then((alle) => { if (alle && suo()) wc._filoVuotaFinoA = alle; }).catch(() => {});
 }
 
 function fineAttesa(wc) {
@@ -441,6 +451,24 @@ function ricevutaDellaPagina(wc, frame) {
   if (!wc || !wc._filoSenzaRicevuta || !delDocumentoInVista(wc, frame)) return;
   const ora = Date.now();
   for (const s of fineAttesa(wc)) if (ora - s.alle < RICEVUTA_MS) contaInput(wc, s, s.alle);
+}
+
+// Il clic dato (`da` ms fa) quando la scheda era ancora vuota non è del documento arrivato, anche se glielo consegnano
+// dopo: mentre il sito lavora resta in fila. Fra i sospesi non deve restare, o la ricevuta del clic dopo lo conterebbe.
+function clicSulVuoto(wc, da) {
+  const ora = Date.now();
+  const dato = ora - da;
+  if (!wc || !(dato < (wc._filoVuotaFinoA || 0))) return false;
+  wc._filoClicSulVuoto = ora;
+  wc._filoInputSospesi = (wc._filoInputSospesi || []).filter((s) => s.alle > dato + STESSO_GESTO_MS);
+  return true;
+}
+
+// L'ultimo input dato alla scheda è caduto su un documento ancora vuoto: quello che ne segue (il menu, il collegamento
+// scelto) non l'ha chiesto l'utente a questa pagina.
+function clicPrimaDelDisegno(wc) {
+  const t = wc && wc._filoClicSulVuoto;
+  return Boolean(t && (wc._filoSenzaRicevuta || Date.now() - t < RICEVUTA_MS));
 }
 
 function delDocumentoInVista(wc, frame) {
@@ -500,10 +528,13 @@ function gestoPer(wc, chiede) {
 // mezzo (#737.1 giro 7). Un tasto che Filo si tiene non arriva al preload; uno riservato che ci arriva non conta.
 // `punto`: dove è caduto il clic, nel frame che lo riferisce, col pulsante. Il gesto che apre il menu di Filo resta
 // dell'utente ma non apre finestre alla pagina: la pubblicità aperta alla pressione portava via il menu (#3086).
+// `da`: quanti ms fa è stato dato, che non è quando arriva.
 // `su`: su cosa è caduto (preload/gesto-su.js), per giudicare la scheda che la pagina apre con questo gesto (#3254).
-function gestoDellaPagina(wc, frame, tasto, punto = null, su = null) {
+function gestoDellaPagina(wc, frame, tasto, punto = null, da = 0, su = null) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
+    if (clicSulVuoto(wc, da)) return false;
+    if (wc) wc._filoClicSulVuoto = 0;
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
     ricevutaDellaPagina(wc, frame);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
@@ -652,7 +683,7 @@ function gestoSuFilo(wc, entro = GESTO_FILO_MS) {
 // che la pagina apra: vale per quell'indirizzo, una volta, subito.
 function aperturaScelta(wc, url, azione = null) {
   const u = indirizzoPieno(url);
-  if (!wc || !u) return;
+  if (!wc || !u || clicPrimaDelDisegno(wc)) return;
   const ora = Date.now();
   wc._filoAperture = (wc._filoAperture || []).filter((x) => x.fino > ora && x.url !== u).slice(-7);
   // L'azione del menu che apre (#1461): solo un nome breve e un istante del minuto appena passato.

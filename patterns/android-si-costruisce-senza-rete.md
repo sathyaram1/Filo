@@ -12,7 +12,7 @@ rete va un comando solo, che insiste, e gli altri girano su ciò che ha portato:
 | `npm run android:test` | prove sulla JVM (Robolectric), disegna le viste, e compila le prove sul telefono; offline |
 | `npm run android:immagini` | solo le viste, in PNG da guardare; offline |
 | `npm run android:costruisci` | l'APK di debug, offline |
-| `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato |
+| `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato; sull'emulatore anche il percorso intero con un riavvio in mezzo, che scrive le misure (righe `MISURA`) |
 
 I nomi li chiamano `finish:check` e `.github/workflows/android.yml`: non cambiano. Serve Java 21, anche in
 GitHub Actions, e curl 7.84. L'SDK va in `ANDROID_HOME`, o dove lo mette Android

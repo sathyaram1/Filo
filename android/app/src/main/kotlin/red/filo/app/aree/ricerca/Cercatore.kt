@@ -39,7 +39,6 @@ import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
-import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Permesso
@@ -317,16 +316,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         val contenuto = bozza.prendi()
         if (!contenuto.piena) return
         chiesto(contenuto)
-        val domande = servizi.aree.domande
-        servizi.ambito.launch {
-            if (domande != null) {
-                domande.manda(contenuto)
-            } else {
-                // Finché nessuna area risponde la frase non si perde: resta nel filo, come senza la chiave.
-                servizi.filo.aggiungi(CosaNelFilo.Domanda(contenuto.testo, contenuto.allegati))
-                servizi.filo.aggiungi(CosaNelFilo.Risposta("", finita = true, errore = ErroreModello.CHIAVE))
-            }
-        }
+        servizi.ambito.launch { servizi.aree.domande?.manda(contenuto) }
     }
 
     /** Ciò che segue ogni domanda, con Invio o con un modello scelto dal menu. */
@@ -335,7 +325,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         chiudiAVuoto(contenuto.testo)
         _chiuse.update { it + 1 }
         // La risposta arriva lì.
-        if (servizi.aree.domande != null && servizi.aree.schermate.any { it.nome == Navigazione.FILO }) servizi.navigazione.apri(Navigazione.FILO)
+        if (servizi.aree.schermate.any { it.nome == Navigazione.FILO }) servizi.navigazione.apri(Navigazione.FILO)
         if (contenuto.testo.isNotBlank()) segna(Gesto.CHIESTA, contenuto.testo)
     }
 
@@ -429,7 +419,6 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     fun persona(voce: VoceDiRicerca): Persona? = if (voce.tipo == TipoDiVoce.PERSONA) tabella.persone[voce.chiave] else null
     fun scorciatoie(pacchetto: String) = tabella.dentro(pacchetto)
-    val tutteLeApp get() = servizi.aree.schermate.any { it.nome == Navigazione.TUTTE_LE_APP }
     fun apriTutteLeApp() = servizi.navigazione.apri(Navigazione.TUTTE_LE_APP).also { _chiuse.update { it + 1 } }
 
     /** Le sue voci mandano da sé ciò che sta nella barra. */

@@ -42,7 +42,9 @@ import red.filo.app.comune.archivio.RigaBuco
 import red.filo.app.comune.archivio.RigaCodice
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.RigaGiorno
+import red.filo.app.comune.archivio.RigaImparata
 import red.filo.app.comune.archivio.RigaNotifica
+import red.filo.app.comune.archivio.RigaRiletta
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaSpesa
 import red.filo.app.comune.archivio.RigaUso
@@ -310,6 +312,27 @@ class CopiaTest {
         leggi()
         assertTrue(aggiungi() is Rimessa.Fatta)
         assertEquals(3, tutto().getValue(NOTIFICHE).size)
+    }
+
+    @Test
+    fun `una parola annullata dopo aver salvato non torna a trovare, e le ricerche già rilette non si ripagano`() = runBlocking {
+        val notte = servizi.archivio.riflessione()
+        val imparata = RigaImparata("ricerche", "app", "it.luce", "bolletta", "Luce", "2026-09-21", 1_790_000_000_000, 3, cercata = "bolletta")
+        servizi.ricerca.impara("app", "it.luce", Parola("bolletta", Origine.MODELLO, 3))
+        notte.scrivi(listOf(imparata))
+        notte.segnaRilette(listOf(RigaRiletta("ricerche", "ricerche", 1_790_000_000_000)))
+        salva()
+        servizi.ricerca.dimentica("app", "it.luce", "bolletta")
+        notte.scrivi(listOf(imparata.copy(annullata = true)))
+        assertTrue("non c'è niente da aggiungere", anteprima().niente)
+        aggiungi()
+        assertEquals(emptyList<Any>(), tutto().getValue("parole"))
+
+        telefonoVuoto()
+        leggi()
+        aggiungi()
+        assertEquals("dove non è annullata, trova", 1, tutto().getValue("parole").size)
+        assertEquals(listOf(1_790_000_000_000), servizi.archivio.riflessione().rilette("ricerche").map { it.fino })
     }
 
     @Test

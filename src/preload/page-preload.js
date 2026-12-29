@@ -352,6 +352,12 @@ if (!IS_SUBFRAME) try {
   if (/^https?:/i.test(loc)) require('./memoria-del-sito.js').sistemaMemoria(window, AVVIO && AVVIO.cookie);
 } catch (e) { /* come sopra: mai bloccare il caricamento */ }
 
+// #1986 — la pagina costruita prima del clic: Filo ci si monta quando l'utente la apre (preload/pagina-al-buio.js).
+let alBuio = { dopo: (fn) => fn() };
+try {
+  alBuio = require('./pagina-al-buio.js').crea({ ipcRenderer, finestra: window, argomenti: process.argv, sottoriquadro: IS_SUBFRAME });
+} catch (e) { console.error('[Filo CS] pagina al buio', e); }
+
 // Nel mondo della pagina, e nei riquadri vuoti che lei si crea (#1057, regole in preload/riquadri-vuoti.js): GPC, lo schermo
 // alla maniera vecchia fa la domanda di sempre e poi riceve un no, senza far morire la scheda (#586, preload/
 // schermo-vecchio.js; un avviso finto della pagina fa negare solo la sua prossima domanda), e nel frame principale i
@@ -362,6 +368,7 @@ try {
     const { buildSchermoVecchioCorpo, EVENTO_SCHERMO_VECCHIO } = require('./schermo-vecchio.js');
     const { buildRiquadriVuotiSource } = require('./riquadri-vuoti.js');
     const corpi = [buildSchermoVecchioCorpo()];
+    if (alBuio.corpo) corpi.push(alBuio.corpo);
     // window.chrome uguale nella pagina e nei riquadri vuoti che si crea (#1616.1); un srcdoc ha il preload suo.
     if (/^https?:/i.test(loc) || (IS_SUBFRAME && /^about:srcdoc$/i.test(loc))) corpi.push(require('./mondo-chrome.js').buildChromeCorpo());
     // GPC dal primo script in ogni frame (#753, preload/gpc.js): il frame principale l'ha nella risposta di avvio.
@@ -750,6 +757,12 @@ try {
       return false;
     });
   };
+  // Quanti ms fa è stato dato: mentre il sito esegue il suo codice resta in fila, e se la scheda era vuota non è suo
+  // (#3423.1). `timeStamp` parte dalla nascita del documento che lo riceve, che in un riquadro è un'altra.
+  const daQuando = (e) => {
+    const p = e.currentTarget.performance;
+    return Math.max(0, p.now() - e.timeStamp);
+  };
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
@@ -772,7 +785,7 @@ try {
     // Mac Ctrl+clic è il tasto destro, Cmd+clic apre il collegamento in una scheda.
     const punto = /^(pointer|mouse)down$/.test(e.type)
       ? { x: e.clientX, y: e.clientY, pulsante: e.button, ctrl: e.getModifierState('Control') } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto, gestoSu(e)); } catch (_) {}
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto, daQuando(e), gestoSu(e)); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);
@@ -1191,6 +1204,7 @@ function loadScripts() {
   });
   suRichiesta(['SN_REDTEAM_ATTACK_UI'], () => { try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo CS] redteamAttack content', e); } });
   try { require(path.join(SHARED_DIR, 'tabColor.js')); } catch (e) { console.error('[Filo CS] tabColor', e); }
+  try { require(path.join(SHARED_DIR, 'aStileFatto.js')); } catch (e) { console.error('[Filo CS] aStileFatto', e); } // #3423.1 — PRIMA di pageColor
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'pageColor.js')); } catch (e) { console.error('[Filo CS] pageColor', e); }
   try { require(path.join(CONTENT_DIR, 'riquadriDaTradurre.js')); } catch (e) { console.error('[Filo CS] riquadriDaTradurre', e); } // #1290.5 — PRIMA di translatePage
   try { require(path.join(CONTENT_DIR, 'blocchiTradotti.js')); } catch (e) { console.error('[Filo CS] blocchiTradotti', e); }
@@ -1282,6 +1296,12 @@ function waitForContentScripts(fn, entroMs = 3000) {
   tick();
 }
 
+// Una pagina costruita al buio (#1986) si accende spesso già caricata.
+function aPaginaCaricata(fn) {
+  if (document.readyState === 'complete') fn();
+  else window.addEventListener('load', fn, { once: true });
+}
+
 // Il modulo di pagamento o di accesso di un altro sito, in un riquadro, rende delicata la pagina che lo contiene (#1004):
 // il content script della pagina non lo vede. Si guarda a pagina caricata e quando si entra in un campo, e si dice una volta.
 function vediCampiDelicati() {
@@ -1295,7 +1315,7 @@ function vediCampiDelicati() {
     filoMessage({ type: 'campi_delicati', hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment }).catch(() => {});
   };
   try {
-    window.addEventListener('load', guarda, { once: true });
+    aPaginaCaricata(guarda);
     window.addEventListener('focusin', (e) => { if (e.target && e.target.tagName === 'INPUT') guarda(); }, { capture: true, passive: true });
   } catch (_) {}
 }
@@ -1313,7 +1333,7 @@ function testoDaRimettere() {
       .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
   };
   try {
-    window.addEventListener('load', () => { for (const ms of [0, 1000, 3000, 8000]) setTimeout(guarda, ms); }, { once: true });
+    aPaginaCaricata(() => { for (const ms of [0, 1000, 3000, 8000]) setTimeout(guarda, ms); });
   } catch (_) {}
 }
 
@@ -1345,17 +1365,21 @@ try { require('./gestoDiAvvio.js')(); } catch (e) { console.error('[Filo CS] ges
 
 if (!IS_SUBFRAME) {
   contentScriptsStarted = true;
-  startSafebrowse();
-  startColoreSito();
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start, { once: true });
-  } else {
-    start();
-  }
+  alBuio.dopo(() => {
+    startSafebrowse();
+    startColoreSito();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start, { once: true });
+    } else {
+      start();
+    }
+  });
 } else {
-  startCookiesInFrame();
-  vediCampiDelicati();
-  testoDaRimettere();
+  alBuio.dopo(() => {
+    startCookiesInFrame();
+    vediCampiDelicati();
+    testoDaRimettere();
+  });
   // Un clic, un tasto premuto o il fuoco su un campo dentro il riquadro dicono
   // "sto usando questa cosa": da lì in poi il riquadro deve rispondere come il
   // resto della pagina. Il tasto destro ha il suo cammino (il bridge qui sopra),

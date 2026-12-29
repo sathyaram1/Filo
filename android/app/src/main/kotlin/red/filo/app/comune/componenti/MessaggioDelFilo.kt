@@ -50,7 +50,10 @@ fun MessaggioDelFilo(
     menuDi: MenuDiUnPezzo? = null,
     /** Un gruppo che nasce aperto: ci si è arrivati cercando una cosa che sta dentro. */
     giaAperto: Boolean = false,
-    /** Se il comando che disfa non si chiama con la parola dell'azione: «Riprova», dopo un tentativo andato male. */
+    /**
+     * Se il comando che disfa non si chiama con la parola dell'azione: «Riprova», dopo un tentativo andato male. Su una riga già
+     * annullata prende il posto di «Annullata»: «Rimetti».
+     */
     annulla: String? = null,
     /** Falso se adesso non si disfa, o non lo si offre ancora: il resto della riga resta com'è. */
     siAnnulla: Boolean = true,
@@ -108,16 +111,16 @@ fun MessaggioDelFilo(
             }
             is CosaNelFilo.Azione -> {
                 val barrata = if (cosa.annullata) Tema.testo.copy(color = Tema.coloreTenue, textDecoration = TextDecoration.LineThrough) else Tema.testo
-                val comando = cosa.disfa?.takeIf { siAnnulla && !cosa.annullata }?.let { annulla ?: it.parola }
+                val comando = cosa.disfa?.takeIf { siAnnulla && (!cosa.annullata || annulla != null) }?.let { annulla ?: it.parola }
                 // Coi caratteri grandi una parola accanto lascerebbe al testo una colonna di due lettere: va sotto, larga.
                 val ciSta = LocalDensity.current.fontScale < CARATTERI_GRANDI
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Scritta(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
-                    if (cosa.annullata && ciSta) BasicText("Annullata", style = Tema.testoTenue)
+                    if (cosa.annullata && comando == null && ciSta) BasicText("Annullata", style = Tema.testoTenue)
                     if (comando != null && ciSta) Parola(comando, alTocco = alAnnulla)
                     if (accanto != null && !vaSotto) Parola(accanto.testo) { alSeguito?.invoke(accanto) }
                 }
-                if (cosa.annullata && !ciSta) BasicText("Annullata", style = Tema.testoTenue)
+                if (cosa.annullata && comando == null && !ciSta) BasicText("Annullata", style = Tema.testoTenue)
                 if (comando != null && !ciSta) Parola(comando, Modifier.offset(x = (-16).dp).fillMaxWidth(), Alignment.CenterStart, alAnnulla)
             }
             is CosaNelFilo.Gruppo -> {

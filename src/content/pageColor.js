@@ -74,8 +74,8 @@
       scheduled = true;
       const since = performance.now() - lastTime;
       const delay = Math.max(0, 100 - since); // almeno ~100ms fra due campionamenti
-      if (delay > 0) setTimeout(() => requestAnimationFrame(sample), delay);
-      else requestAnimationFrame(sample);
+      if (delay > 0) setTimeout(() => global.SN_A_STILE_FATTO(window, sample), delay);
+      else global.SN_A_STILE_FATTO(window, sample);
     }
 
     window.addEventListener('scroll', schedule, { passive: true });

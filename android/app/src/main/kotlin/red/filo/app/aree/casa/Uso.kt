@@ -19,6 +19,7 @@ import red.filo.app.comune.archivio.RigaUso
 import red.filo.app.comune.contratti.AppInstallata
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.usoVisibile
 
 /** Una cosa successa sullo schermo, come la conserva Android. */
 data class Passaggio(val pacchetto: String, val tipo: Tipo, val quando: Long) {
@@ -72,8 +73,7 @@ class Uso(
 
     private suspend fun ultima(quando: Long) = tabella.da(quando - ANCORA_CALDA).lastOrNull()?.pacchetto
 
-    /** Le aperture di [da] in poi che si possono usare: tolto il permesso, resta solo ciò che è passato da Filo. */
-    suspend fun righe(da: Long): List<RigaUso> = tabella.da(da).let { righe -> if (siVede) righe else righe.filter { it.daFilo } }
+    suspend fun righe(da: Long): List<RigaUso> = servizi.usoVisibile(da)
 
     fun quanteGiuste() = tabella.quanteGiuste(soloDaFilo = !siVede)
 

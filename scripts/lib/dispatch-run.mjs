@@ -251,7 +251,7 @@ export function usageText() {
     '  --domanda <file.json>  una scelta dell\'elenco chiuso di SPEC-DOMANDE § 3.1 trovata lavorando: NON',
     '                         deciderla, chiedila; ogni altra la decidi tu (titolo fino a 10 parole,',
     '                         contesto, problema, almeno due opzioni con pro e contro, consiglio,',
-    '                         notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
+    '                         passi se l\'owner deve fare qualcosa di persona, notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
     '                         l\'owner, e riprende da lì quando ha risposto. Un difetto non è una domanda',
     '  --riverifica           un rilievo resta da correggere: il lavoro torna in verifica anche se la sua',
     '                         classe (visibile o nascosto) lo manderebbe al controllo di sicurezza',

@@ -13,12 +13,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.completeWith
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import red.filo.app.comune.Coperto
 import red.filo.app.comune.Copertura
@@ -119,25 +115,10 @@ class Registro(
     /** Aspetta che sia finito tutto ciò che è già in fila. */
     suspend fun finito() = inFila {}
 
-    // --- Acceso, spento, fermo ---
+    // --- Acceso e fermo ---
 
     /** Agganciato vale quanto il permesso: Android lo scrive un attimo dopo aver cominciato a mandare. */
-    fun attivo() = servizi.impostazioni.leggi(Ascolto.ACCESO) && (agganciato || servizi.permessi.stato(Permesso.NOTIFICHE) == StatoPermesso.DATO)
-
-    private val cambi = MutableStateFlow(0)
-
-    /** Il permesso si dà e si toglie fuori da Filo, senza che nessuno avvisi: si rilegge a ogni cosa che succede qui. */
-    val attivoOra: Flow<Boolean> = combine(servizi.impostazioni.flusso(Ascolto.ACCESO), cambi) { _, _ -> attivo() }
-
-    fun guardaDiNuovo() = cambi.update { it + 1 }
-
-    /** L'inizio dell'ultima interruzione per cui l'utente ha già aperto la pagina della batteria. */
-    val evitato: Long get() = memoria.getLong(EVITATO, 0)
-
-    fun evita(buco: Long) {
-        memoria.edit { putLong(EVITATO, buco) }
-        guardaDiNuovo()
-    }
+    fun attivo() = agganciato || servizi.permessi.stato(Permesso.NOTIFICHE) == StatoPermesso.DATO
 
     val primo: Long get() = memoria.getLong(PRIMO, 0)
     private var vivo: Long
@@ -161,7 +142,7 @@ class Registro(
     }
 
     private suspend fun controlla() {
-        if (!servizi.impostazioni.leggi(Ascolto.ACCESO) || primo == 0L) return
+        if (primo == 0L) return
         val senza = servizi.permessi.stato(Permesso.NOTIFICHE) != StatoPermesso.DATO
         if (agganciato && !senza) { vivo = adesso(); return }
         val aperto = ascolto.aperto()
@@ -181,8 +162,7 @@ class Registro(
 
     private suspend fun apriBuco(causa: Causa, da: Long) {
         ascolto.aggiungi(RigaBuco(da = da, causa = causa))
-        guardaDiNuovo()
-        aggiornaGiorno(da.giorno().toString(), soloSeCe = causa == Causa.SPENTO)
+        aggiornaGiorno(da.giorno().toString())
     }
 
     private suspend fun chiudiBuco() {
@@ -190,22 +170,7 @@ class Registro(
         val ora = adesso()
         // Il tempo di riagganciarsi non è un buco: ciò che è arrivato è ancora nella tendina.
         if (ora - buco.da < UN_ATTIMO) ascolto.togliBuco(buco.id) else ascolto.chiudi(buco.id, ora)
-        for (g in setOf(buco.da.giorno(), ora.giorno())) aggiornaGiorno(g.toString(), soloSeCe = buco.causa == Causa.SPENTO)
-    }
-
-    /** Il permesso c'è già: chi chiama ha chiesto quello. */
-    suspend fun accendi() = inFila {
-        servizi.impostazioni.scrivi(Ascolto.ACCESO, true)
-        guardaDiNuovo()
-    }
-
-    suspend fun spegni() = inFila {
-        servizi.impostazioni.scrivi(Ascolto.ACCESO, false)
-        if (primo != 0L) {
-            if (ascolto.aperto() != null) chiudiBuco()
-            apriBuco(Causa.SPENTO, adesso())
-        }
-        agganciato = false
+        for (g in setOf(buco.da.giorno(), ora.giorno())) aggiornaGiorno(g.toString())
     }
 
     fun staccato() = metti {
@@ -224,7 +189,6 @@ class Registro(
         seguiIlFilo()
         chiudiBuco()
         vivo = adesso()
-        guardaDiNuovo()
         val lette = tendina.orEmpty().mapNotNull { runCatching(it).onFailure(::annota).getOrNull() }
         for ((a, apri) in lette.sortedBy { it.first.riepilogo }) senzaFermare { scrivi(a, apri) }
         if (tendina != null && lette.size == tendina.size) {
@@ -414,8 +378,7 @@ class Registro(
 
     // --- La riga del giorno nel filo ---
 
-    /** [soloSeCe]: non fa nascere una riga per un giorno che non ne ha. */
-    private suspend fun aggiornaGiorno(giorno: String, soloSeCe: Boolean = false) {
+    private suspend fun aggiornaGiorno(giorno: String) {
         val data = LocalDate.parse(giorno)
         val righe = notifiche.delGiorno(giorno).first()
         val buchi = ascolto.buchiFra(data.inizio(), data.plusDays(1).inizio()).first().filter { it.causa != Causa.SPENTO }
@@ -429,7 +392,7 @@ class Registro(
         val gruppo = CosaNelFilo.Gruppo(titolo, righe.size, emptyList(), riferimento = giorno, schermata = Ascolto.ELENCO, soloQui = true)
         if (prima != null) {
             if (servizi.filo.aggiorna(prima.evento, gruppo)) ascolto.scrivi(prima.copy(titolo = titolo))
-        } else if (!soloSeCe) {
+        } else {
             val quando = maxOf(data.inizio(), minOf(righe.firstOrNull()?.quando ?: Long.MAX_VALUE, buchi.firstOrNull()?.da ?: Long.MAX_VALUE))
             val evento = servizi.filo.aggiungi(gruppo, quando)
             ascolto.scrivi(RigaGiorno(giorno, evento.id, evento.quando, titolo))
@@ -532,7 +495,6 @@ class Registro(
 
     private companion object {
         const val PRIMO = "primo"
-        const val EVITATO = "evitato"
         const val VIVO = "vivo"
         const val REGOLE = "regole"
         const val SMS = "app_degli_sms"

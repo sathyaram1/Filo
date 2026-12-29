@@ -1098,7 +1098,8 @@
     // solo dal tasto destro: si aspetta un po' e si spende meno.
     spiegaAnticipata: { enabled: true },
     // #1985 — a rete ferma Filo precarica i link a schermo della pagina. Il precarico al passaggio del mouse non si spegne.
-    precarico: { visibili: true },
+    // `paginaPronta` (#1986): la pagina del link sotto il mouse già costruita, 'spina' (solo a corrente), 'sempre' o 'mai'.
+    precarico: { visibili: true, paginaPronta: 'spina' },
     // #3254 — le schede che una pagina apre da sé le giudica un modello prima che compaiano.
     schedePagine: { giudizio: true },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.

@@ -915,6 +915,8 @@
     DOMANDA_RIAPRI: 'domanda_riapri',       // { id } → { ok, domanda } (un'archiviata senza azioni o una risposta automatica) | { ok:false, error }
     DOMANDA_ANNULLA: 'domanda_annulla',     // { id } → { ok, domanda } (una risposta registrata da una sessione: riaperta, feedback com'erano prima) | { ok:false, error }
     DOMANDA_FIDUCIA: 'domanda_fiducia',     // { id, fidata?: false per toglierla } → { ok, fiducia, domanda } (aperta o chiusa, #2078, #2982) | { ok:false, error }
+    // Il link di un passo (`passi`, #1972) nel browser del computer: solo dalla Gestione, solo http e https.
+    DOMANDA_APRI_PASSO: 'domanda_apri_passo', // { link } → { ok } | { ok:false, error }
     // Il rimedio di #2982: le domande abbassate solo dal guasto della fiducia, e il gesto che le segna fidate.
     DOMANDE_RIMEDIO: 'domande_rimedio',     // {} → { ok, voci: [{ id, titolo, stato, cause, principi, nonConfermati, lavori }] } | { ok:false, error }
     DOMANDE_RIMEDIO_SANA: 'domande_rimedio_sana', // { ids } → { ok, sanate, saltate: [{ id, perche }] } | { ok:false, error }
@@ -1028,7 +1030,10 @@
     // Aperti alle pagine web di proposito: il content script chiede se i link a schermo possono partire adesso
     // (interruttore, scaricamenti in corso, spina staccata) e quali link a schermo fanno un'azione. Il giudizio spende:
     // il main lo nega in incognito, sulle pagine che i livelli di privacy tengono a casa e oltre il tetto per scheda.
-    PRECARICO_STATO: 'precarico_stato',             // {} → { ok, visibili, giudizio, motivo }
+    PRECARICO_STATO: 'precarico_stato',             // {} → { ok, visibili, giudizio, motivo, pagina }
+    // #1986 — il link su cui il mouse è fermo: il main ne costruisce la pagina nascosta. `url` vuoto: la butta.
+    // `clic`: l'utente ha cliccato quel link (true), o con quel clic sta partendo un modulo (false).
+    PRECARICO_PAGINA: 'precarico_pagina',           // { url, clic? } → { ok, motivo }
     PRECARICO_GIUDICA: 'precarico_giudica',         // { links: [{ url, testo }] } → { ok, giudizi: ['pagina'|'azione'|null], motivo }
 
     // === Pubblicità dei video da saltare (#737, src/content/adSkip.js) ===

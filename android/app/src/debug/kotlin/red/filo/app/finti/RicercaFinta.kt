@@ -41,12 +41,18 @@ class RicercaFinta(iniziali: List<VoceDiRicerca> = emptyList()) : TabellaDiRicer
 
     override suspend fun impara(fonte: String, chiave: String, parola: Parola) {
         require(parola.origine != Origine.NOME) { "Le parole del nome le scrive la fonte" }
-        synchronized(this) { parole += Riga(fonte, chiave, parola) }
+        synchronized(this) {
+            togli(fonte, chiave, parola.testo, parola.origine)
+            parole += Riga(fonte, chiave, parola)
+        }
     }
+
+    private fun togli(fonte: String, chiave: String, testo: String, origine: Origine) =
+        parole.removeAll { it.fonte == fonte && it.chiave == chiave && it.parola.testo == testo && it.parola.origine == origine }
 
     override suspend fun dimentica(fonte: String, chiave: String, testo: String, origine: Origine) {
         require(origine != Origine.NOME) { "Le parole del nome le toglie la fonte" }
-        synchronized(this) { parole -= Riga(fonte, chiave, Parola(testo, origine)) }
+        synchronized(this) { togli(fonte, chiave, testo, origine) }
     }
 }
 

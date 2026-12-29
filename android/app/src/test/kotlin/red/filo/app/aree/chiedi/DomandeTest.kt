@@ -195,10 +195,7 @@ class DomandeTest {
             assertEquals(1, luce.fatte.size)
             assertEquals(listOf("luce", "Fatto: luce"), cose().map { (it as? CosaNelFilo.Azione)?.testo ?: (it as CosaNelFilo.Domanda).testo })
             chiediEAspetta("timer 5")
-            assertEquals("Timer di 5 minuti", sotto()!!.testo)
-            val scritta = ora
-            tocca("Sì")
-            assertEquals("si conta da quando l'ha scritta", scritta, timer.fatte.single().getLong(SCRITTA))
+            assertEquals("parte da sé, e si conta da quando l'ha scritta", ora, timer.fatte.single().getLong(SCRITTA))
             val riga = cose().last() as CosaNelFilo.Azione
             assertEquals("Quale orologio?" to listOf("Il primo"), riga.testo to riga.seguiti.map { it.testo })
             assertEquals(emptyList<Any>(), aperte())
@@ -473,7 +470,12 @@ class DomandeTest {
         servizi.impostazioni.scrivi(MODELLO, ModelloClaude.FABLE)
         chiediEAspetta("uno")
         assertEquals("Può superare il tetto di dicembre, 1\u00A0$ · Riprova", sotto()!!.testo)
-        assertEquals("Una domanda può superare il tetto di dicembre, 1\u00A0$ · Alza", proposte().single().testo)
+        val avviso = "Una domanda può superare il tetto di dicembre, 1\u00A0$ · Alza"
+        assertEquals(avviso, proposte().single().testo)
+        servizi.archivio.spesa().aggiungi(RigaSpesa(quando = ora + 1_000, modello = "claude-opus-5-6", perche = RigaSpesa.DI_NOTTE, ingresso = 1, uscita = 1, microdollari = 1))
+        delay(50)
+        assertEquals("ciò che Filo rilegge di notte non è una domanda che ha avuto risposta", avviso, proposte().single().testo)
+        assertEquals("né entra nel costo al mese di chi risponde", 850_000L, Cassa(servizi.archivio.spesa(), servizi.impostazioni) { ora }.ultimiGiorni().first().sumOf { it.microdollari })
         servizi.impostazioni.scrivi(MODELLO, ModelloClaude.HAIKU)
         ora += 60_000
         chiediEAspetta("due")

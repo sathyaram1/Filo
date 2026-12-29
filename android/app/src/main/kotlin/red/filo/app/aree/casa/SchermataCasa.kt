@@ -208,7 +208,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
         Column(Modifier.fillMaxSize().windowInsetsPadding(bordi).trascina(slitta, acceso = !cerca)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (cerca) {
-                    if (risultati != null) risultati.Righe(Modifier.align(Alignment.BottomStart)) else SenzaRicerca(servizi)
+                    risultati?.Righe(Modifier.align(Alignment.BottomStart))
                 } else {
                     CompositionLocalProvider(LocalSfondoScuro provides sfondoScuro) {
                         InCasa(casa, vista, slitta, filo != null, volte, if (portata) Modifier else Modifier.finoAlPiano(slitta, bordi))
@@ -225,7 +225,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
             if (cerca && vista.riga?.proposta?.nellaBarra == true) Riga(casa, vista.riga, coperta = false)
             Barra(
                 servizi.bozza,
-                alInvio = { if (risultati != null) risultati.invio() else { gestoreFuoco.clearFocus(); casa.manda() } },
+                alInvio = { risultati?.invio() },
                 modifier = Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 8.dp),
                 menu = menuDellaBarra(servizi, volte, { runCatching { fuoco.requestFocus() } }, { casa.riga.avvisa("Ciò che hai copiato non si apre") }),
                 alFuoco = { preso ->

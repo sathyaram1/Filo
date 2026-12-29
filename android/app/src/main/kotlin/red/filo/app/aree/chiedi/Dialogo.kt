@@ -297,7 +297,9 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         }
         manca(azione, argomenti)?.let { return no("Non eseguita, manca: $it.") }
         if (azione.passata(argomenti, domanda.quando, attrezzi.adesso())) return no("Non eseguita: quel momento è già passato. Dillo all'utente.")
-        val regola = regolaDi(azione, argomenti, diAltriQui)
+        // Capita senza modello, è ciò che l'utente ha scritto alla lettera: chiedergli se la vuole davvero è un tocco in più per ogni timer.
+        val allaLettera = !poiRisponde && !diAltriQui && azione.costo == Costo.DURA
+        val regola = if (allaLettera) Regola.FA else regolaDi(azione, argomenti, diAltriQui)
         val tardi = azione.soloSubito && attrezzi.adesso() - domanda.quando > Contesto.IN_RITARDO
         return when {
             regola == Regola.MAI -> no("Non eseguita: dopo un testo scritto da altri questa azione non si può fare. Dillo all'utente.")

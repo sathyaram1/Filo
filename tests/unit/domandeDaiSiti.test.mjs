@@ -337,6 +337,12 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
     wc.emetti('did-navigate', {}, 'https://subito.example/', 200);
   };
 
+  // La pagina arrivata mette qualcosa a schermo, e Filo la fotografa.
+  const mostra = async (wc) => {
+    wc.schermo = 0xff000000;
+    while (wc._filoVuotaFinoA > ora) await new Promise((ok) => setTimeout(ok, 5));
+  };
+
   const scartato = schedaFinta(P);
   arriva(scartato);
   ora += 400;
@@ -347,6 +353,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   assert.equal(P.gestoPerFilo(scartato), false, 'il secondo clic di un doppio clic, scartato da Chromium');
   assert.equal(P.gestoPerUnaFinestra(scartato, 'https://subito.example/'), false);
   ora += 1500;
+  await mostra(scartato);
   assert.equal(P.gestoDellaPagina(scartato, scartato.mainFrame), true, 'la ricevuta di un clic nuovo');
   assert.equal(P.gestoPerFilo(scartato), false, 'non porta dietro il clic scartato');
   ora += 100;
@@ -355,6 +362,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
 
   const ricevuto = schedaFinta(P);
   arriva(ricevuto);
+  await mostra(ricevuto);
   ora += 600;
   clic(ricevuto);
   ricevuto.emetti('input-event', {}, { type: 'mouseUp', button: 'left' });
@@ -376,6 +384,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   // #1822.3 giro 1 — anche il tasto dato alla pagina arrivata conta con la sua ricevuta.
   const tasto = schedaFinta(P);
   arriva(tasto);
+  await mostra(tasto);
   ora += 500;
   tasto.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
   tasto.emetti('before-input-event', {}, { type: 'keyDown', key: 'Enter' });
@@ -399,9 +408,49 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   destro.emetti('context-menu', {}, { frame: destro.mainFrame });
   assert.equal(P.gestoPerFilo(destro), true, 'il menu lo apre il documento che ha ricevuto il tasto destro');
 
+  // #3423.1 — Chromium dà il clic anche a un documento ancora vuoto: riceverlo prima di disegnare non basta.
+  const vuoto = schedaFinta(P);
+  arriva(vuoto);
+  ora += 450;
+  clic(vuoto);
+  assert.equal(P.gestoDellaPagina(vuoto, vuoto.mainFrame), false, 'ricevuto senza aver disegnato');
+  P.aperturaScelta(vuoto, 'https://scelta.example/');
+  vuoto.emetti('context-menu', {}, { frame: vuoto.mainFrame });
+  assert.equal(P.gestoPerFilo(vuoto), false, 'né il clic né il menu che ne segue');
+  assert.equal(P.perUnaFinestra(vuoto, 'https://scelta.example/', 'https://subito.example/'), false, 'né una finestra, né il collegamento sotto il clic');
+  ora += 1200;
+  await mostra(vuoto);
+  ora += 100;
+  assert.equal(P.gestoDellaPagina(vuoto, vuoto.mainFrame, null, null, 150), false, 'dato prima del disegno e consegnato dopo');
+  clic(vuoto);
+  assert.equal(P.gestoDellaPagina(vuoto, vuoto.mainFrame, null, null, 50), true, 'dopo il disegno');
+  P.aperturaScelta(vuoto, 'https://scelta.example/');
+  assert.equal(P.gestoPerFilo(vuoto), true);
+  assert.equal(P.perUnaFinestra(vuoto, 'https://scelta.example/', 'https://subito.example/'), true);
+
+  // #3423.1 giro 2 — lo stesso per il tasto: il secondo Invio su un collegamento.
+  const invio = schedaFinta(P);
+  const premiInvio = async () => {
+    invio.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
+    invio.emetti('before-input-event', {}, { type: 'keyDown', key: 'Enter' });
+    await Promise.resolve();
+  };
+  arriva(invio);
+  ora += 500;
+  await premiInvio();
+  assert.equal(P.gestoDellaPagina(invio, invio.mainFrame, { key: 'Enter', code: 'Enter' }), false, 'l\'Invio sulla pagina vuota');
+  assert.equal(P.gestoPerFilo(invio), false);
+  assert.equal(P.gestoPerUnaFinestra(invio, 'https://sito.example/'), false);
+  ora += 1200;
+  await mostra(invio);
+  await premiInvio();
+  assert.equal(P.gestoDellaPagina(invio, invio.mainFrame, { key: 'Enter', code: 'Enter' }), true);
+  assert.equal(P.gestoPerFilo(invio), true, 'l\'Invio dopo il disegno');
+
   // La ricevuta di un documento lasciato, arrivata in ritardo, non vale per quello nuovo.
   const lasciata = schedaFinta(P);
   arriva(lasciata);
+  await mostra(lasciata);
   lasciata.mainFrame = { ...lasciata.mainFrame, processId: 7, routingId: 2 };
   clic(lasciata);
   const vecchio = { processId: 5, routingId: 1 };
@@ -419,7 +468,51 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   t.mock.timers.tick(200);
   clic(muta);
   assert.equal(P.gestoPerFilo(muta), true, 'passata l\'attesa a schermo c\'è lei');
+
+  // #3423.1 giro 1 — il clic dato alla pagina vuota resta in fila mentre il sito lavora: consegnato ad attesa finita non è
+  // suo lo stesso. Quello dato ad attesa finita sì, anche se la pagina è ancora vuota.
+  const inFila = schedaFinta(P);
+  arriva(inFila);
+  ora += 3500; t.mock.timers.tick(3500);
+  clic(inFila);
+  ora += 1500; t.mock.timers.tick(1500);
+  assert.equal(P.gestoDellaPagina(inFila, inFila.mainFrame, null, null, 1500), false, 'consegnato ad attesa finita');
+  P.aperturaScelta(inFila, 'https://scelta.example/');
+  inFila.emetti('context-menu', {}, { frame: inFila.mainFrame });
+  assert.equal(P.gestoPerFilo(inFila), false);
+  assert.equal(P.perUnaFinestra(inFila, 'https://scelta.example/', 'https://subito.example/'), false);
+  clic(inFila);
+  assert.equal(P.gestoDellaPagina(inFila, inFila.mainFrame, null, null, 5), true, 'dato ad attesa finita');
+  assert.equal(P.gestoPerFilo(inFila), true);
+  t.mock.timers.reset();
+
+  // Il clic rifiutato non torna a contare con la ricevuta del clic dopo.
+  const poi = schedaFinta(P);
+  arriva(poi);
+  ora += 600;
+  clic(poi);
+  ora += 200;
+  await mostra(poi);
+  ora += 100;
+  assert.equal(P.gestoDellaPagina(poi, poi.mainFrame, null, null, 300), false);
+  P.gestoDellaPagina(poi, poi.mainFrame);
+  assert.equal(P.gestoPerFilo(poi), false, 'il clic sulla pagina vuota');
 });
+
+// #3423.1 giro 4 — un documento vuoto e alto ha le barre di scorrimento, grigie: non è ancora la pagina.
+test('la foto di una scheda vuota resta vuota anche con le barre di scorrimento e un fondo quasi bianco', () => {
+  const { siVedeQualcosa } = require(join(ROOT, 'src', 'main', 'services', 'primoDisegno.js'));
+  const con = (dipingi) => fotoFinta(200, 200, 0xfffcfcfc, dipingi);
+  assert.equal(siVedeQualcosa(con(() => {})), false);
+  assert.equal(siVedeQualcosa(con((punti) => { for (let i = 0; i < 200; i++) for (let k = 0; k < 15; k++) punti[i * 200 + 199 - k] = punti[(199 - k) * 200 + i] = 0xff8b8b8b; })), false, 'le barre');
+  assert.equal(siVedeQualcosa(con((punti) => { for (let i = 0; i < 14; i++) punti[100 * 200 + 90 + i] = 0xff202020; })), true, 'una riga di testo');
+});
+
+function fotoFinta(w, h, fondo, dipingi = () => {}) {
+  const punti = new Uint32Array(w * h).fill(fondo);
+  dipingi(punti);
+  return { isEmpty: () => false, getSize: () => ({ width: w, height: h }), toBitmap: () => Buffer.from(punti.buffer) };
+}
 
 function schedaFinta(P, { url = 'https://sito.example/' } = {}) {
   const ascolti = {};
@@ -427,6 +520,7 @@ function schedaFinta(P, { url = 'https://sito.example/' } = {}) {
     isDestroyed: () => false, getURL: () => url, mainFrame: { frameTreeNodeId: 1, origin: 'https://sito.example' },
     on: (ev, fn) => { (ascolti[ev] ||= []).push(fn); }, once: (ev, fn) => { (ascolti[ev] ||= []).push(fn); },
     emetti: (ev, ...a) => { for (const fn of ascolti[ev] || []) fn(...a); },
+    schermo: 0xffffffff, capturePage: async () => fotoFinta(100, 100, wc.schermo),
   };
   P.seguiGesti(wc);
   return wc;

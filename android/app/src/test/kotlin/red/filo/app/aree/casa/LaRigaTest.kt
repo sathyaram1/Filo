@@ -21,15 +21,14 @@ import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Proposta.Ordine
-import red.filo.app.comune.contratti.Proposta.Passo
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.perLaRiga
 import red.filo.app.finti.ServiziFinti
 
 private const val ORA = 1_000_000_000L
 
-private fun proposta(chiave: String, ordine: Ordine, tipo: String = chiave, scade: Long? = null, passo: Passo? = null) =
-    Proposta(chiave, tipo, "Testo di $chiave", "Perché $chiave", ordine, scade, passo) {}
+private fun proposta(chiave: String, ordine: Ordine, tipo: String = chiave, scade: Long? = null) =
+    Proposta(chiave, tipo, "Testo di $chiave", "Perché $chiave", ordine, scade) {}
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = SenzaAree::class)
@@ -38,14 +37,14 @@ class LaRigaTest {
     private val tardi = proposta("ritiro", Ordine.SCADE, tipo = "promemoria", scade = ORA + 5_000)
     private val presto = proposta("mappe", Ordine.SCADE, tipo = "strada", scade = ORA + 1_000)
     private val perTe = proposta("per_te", Ordine.PER_TE)
-    private val uso = proposta("uso", Ordine.PRIMO_AVVIO, passo = Passo.USO_DELLE_APP)
-    private val chiave = proposta("chiave", Ordine.PRIMO_AVVIO, passo = Passo.CHIAVE)
+    private val uso = proposta("uso", Ordine.PRIMO_AVVIO)
+    private val chiave = proposta("chiave", Ordine.PRIMO_AVVIO)
 
     private fun no(p: Proposta, quando: Long = ORA) = RigaScelta(quando = quando, dove = RigaScelta.Dove.RIGA, scelta = RigaScelta.Gesto.RIFIUTATA, cosa = p.chiave, tipo = p.tipo)
 
     @Test
     fun `una cosa per volta, nell'ordine della pagina, e una scaduta non si dice più`() {
-        val tutte = mutableListOf(uso, perTe, tardi, chiave, problema, presto)
+        val tutte = mutableListOf(chiave, perTe, tardi, uso, problema, presto)
         val dette = generateSequence { daDire(tutte, emptyList(), emptySet(), ORA)?.also { tutte -= it } }.toList()
         assertEquals(listOf(problema, presto, tardi, perTe, chiave, uso), dette)
         assertEquals(tardi, daDire(listOf(presto, tardi), emptyList(), emptySet(), ORA + 1_000))

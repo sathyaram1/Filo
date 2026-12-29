@@ -3,6 +3,7 @@ package red.filo.app.aree.ricerca
 import kotlin.math.abs
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.Origine
+import red.filo.app.comune.contratti.Parola
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
 import red.filo.app.comune.erroriAllInizio
@@ -37,6 +38,9 @@ enum class Legame {
     /** Una parola aggiunta dal modello. */
     MODELLO,
 
+    /** Una parola aggiunta dal modello, perdonando un errore. */
+    CORRETTA_MODELLO,
+
     /** Il testo di un evento del filo contiene la parola, ma non si chiama così. */
     FILO,
 
@@ -55,7 +59,6 @@ class Esito(val testo: String, val risultati: List<Risultato>, val accesa: Risul
     }
 }
 
-val VoceDiRicerca.id get() = "$fonte/$chiave"
 val TipoDiVoce.diPersona get() = this == TipoDiVoce.PERSONA || this == TipoDiVoce.CHAT
 
 /**
@@ -67,6 +70,9 @@ const val STACCO = 20.0
 
 /** Quanto pesa al massimo l'uso: fra due nomi che cominciano uguali, solo chi si apre quasi ogni giorno stacca l'altro. */
 private const val USO_MASSIMO = 29.0
+
+/** I punti di un grado di sicurezza in più: due gradi superano [STACCO] e accendono la più sicura, uno solo no. */
+private const val PESO_DEL_MODELLO = 12.0
 
 /** Più corta, una parola corretta somiglia a troppe: si mostra e non si accende. */
 private const val LETTERE_PER_FIDARSI = 5
@@ -93,7 +99,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         val nomi = if (siChiama) (dellaFonte.filter { it == voce.nome || it == voce.sottotitolo } + voce.nome).distinct().map(::Nome) else emptyList()
         val comuni = if (siChiama) dellaFonte.filter { it != voce.nome && it != voce.sottotitolo }.map(::Nome) else emptyList()
         val testo = if (siChiama) emptyList() else dellaFonte.flatMap { normalizza(it).split(' ') }.distinct()
-        val delModello = voce.parole.filter { it.origine == Origine.MODELLO }.map { Nome(it.testo) }
+        val delModello = voce.parole.filter { it.origine == Origine.MODELLO }.map { Nome(it.testo) to (it.peso - Parola.PESO) * PESO_DEL_MODELLO }
         val insegnate = voce.parole.filter { it.origine == Origine.UTENTE }.map { normalizza(it.testo) }
 
         /** Di una persona ogni nome è l'inizio: chi la cerca per cognome non sa quale dei due viene prima in rubrica. */
@@ -115,7 +121,8 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         }
         val giusti = trovati.count { it.legame <= Legame.DENTRO }
         val corretti = correggi(cercato, trovati, giusti)
-        val nomi = trovati + corretti
+        // Il nome scritto male vale più della parola aggiunta: la voce resta una, col legame più forte.
+        val nomi = (corretti + trovati).distinctBy { it.voce.id }
         val frase = if (nomi.none { it.legame < Legame.FILO }) nellaFrase(cercato) else emptyList()
         val tutti = (nomi + frase).sortedWith(compareBy({ it.legame }, { -it.punti }, { it.voce.nome.length }, { it.voce.nome }))
         return Esito(testo, tutti, tutti.firstOrNull()?.takeIf { sicuro(cercato, testo, tutti) }, giusti == 0 && sembraUnNome(testo, cercato))
@@ -141,7 +148,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         p.comuni.mapNotNull { perParola(it, q) }.maxOrNull()?.let { return Legame.COMUNE to it }
         val bastano = q.attaccato.length >= 3
         if (bastano && p.nomi.any { nome -> nome.parole.any { q.attaccato in it } || nome.code.any { it.startsWith(q.attaccato) } }) return Legame.DENTRO to 20.0
-        p.delModello.mapNotNull { perParola(it, q) }.maxOrNull()?.let { return Legame.MODELLO to it - 30 }
+        p.delModello.mapNotNull { (parola, peso) -> perParola(parola, q)?.plus(peso) }.maxOrNull()?.let { return Legame.MODELLO to it - 30 }
         return (Legame.FILO to 0.0).takeIf { bastano && p.testo.isNotEmpty() && q.parole.all { parola -> p.testo.any { it.startsWith(parola) } } }
     }
 
@@ -170,16 +177,27 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
     /** Le voci che rispondono solo perdonando un errore: poche, e mai al posto di un nome giusto. */
     private fun correggi(q: Nome, trovati: List<Risultato>, giusti: Int): List<Risultato> {
         if (q.parole.all { erroriAmmessi(it.length) == 0 } || (giusti > 0 && q.attaccato.length < 4)) return emptyList()
-        val gia = trovati.filter { it.legame < Legame.FILO }.mapTo(HashSet()) { it.voce.id }
+        val gia = trovati.filter { it.legame < Legame.MODELLO }.mapTo(HashSet()) { it.voce.id }
         val simili = pronte.mapNotNull { p ->
             if (p.voce.tipo == TipoDiVoce.FILO || p.voce.id in gia || p.voce.id in nascoste) return@mapNotNull null
             val nomi = p.nomi.mapNotNull { n -> n.correggendo(q.parole)?.let { it.errori to (it.dallInizio || p.diPersona) } }
             val migliore = (nomi + p.comuni.mapNotNull { n -> n.correggendo(q.parole)?.let { it.errori to false } }).minWithOrNull(compareBy({ it.first }, { !it.second }))
             migliore?.let { it to p }
         }
-        val meno = if (giusti > 0) 1 else simili.minOfOrNull { it.first.first } ?: return emptyList()
+        val meno = if (giusti > 0) 1 else simili.minOfOrNull { it.first.first } ?: return correggiAggiunte(q, trovati)
         return simili.filter { it.first.first <= meno }
             .map { (come, p) -> Risultato(p.voce, if (come.second) Legame.CORRETTA else Legame.CORRETTA_DENTRO, 20.0 - come.first * 5 + p.punti) }
+    }
+
+    /** Le parole aggiunte dal modello, solo se nessun nome somiglia a ciò che si è scritto. */
+    private fun correggiAggiunte(q: Nome, trovati: List<Risultato>): List<Risultato> {
+        if (trovati.any { it.legame < Legame.FILO }) return emptyList()
+        val simili = pronte.mapNotNull { p ->
+            if (p.voce.id in nascoste) null
+            else p.delModello.mapNotNull { (parola, peso) -> parola.correggendo(q.parole)?.let { it.errori to peso } }.minWithOrNull(compareBy({ it.first }, { -it.second }))?.let { it to p }
+        }
+        val meno = simili.minOfOrNull { it.first.first } ?: return emptyList()
+        return simili.filter { it.first.first == meno }.map { (come, p) -> Risultato(p.voce, Legame.CORRETTA_MODELLO, come.second + p.punti) }
     }
 
     private fun nellaFrase(q: Nome): List<Risultato> {
@@ -202,7 +220,10 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
                 }
                 if (bastano && prese.any { it.length >= 4 && it !in VUOTE }) prese.sumOf(::lettere) else 0
             } ?: 0
-            if (lettere == 0) null else Risultato(p.voce, Legame.NELLA_FRASE, lettere * USO_MASSIMO + p.punti)
+            // Una parola del modello c'è solo se c'è tutta, e i suoi punti stanno sotto quelli di qualunque nome.
+            val delModello = p.delModello.filter { (parola, _) -> parola.parole.all(q.parole::contains) && parola.parole.any(cercate::contains) }.maxOfOrNull { it.second }
+            val punti = if (lettere > 0) lettere * USO_MASSIMO else delModello ?: return@mapNotNull null
+            Risultato(p.voce, Legame.NELLA_FRASE, punti + p.punti)
         }
     }
 
@@ -214,8 +235,9 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         if (primo.legame >= Legame.FILO) return false
         if (q.parole.size > 1 && q.parole[0] in DOMANDE && primo.legame != Legame.NOME_INTERO) return false
         if (primo.legame == Legame.SCELTA_PRIMA) return true
-        val altri = tutti.drop(1).filter { it.legame < Legame.FILO }
-        if (primo.legame == Legame.CORRETTA || primo.legame == Legame.CORRETTA_DENTRO) return altri.none { it.legame == primo.legame } && q.parole.maxOf { it.length } >= LETTERE_PER_FIDARSI
+        // Una parola aggiunta non spegne un nome vero: conta solo contro le altre aggiunte.
+        val altri = tutti.drop(1).filter { it.legame < if (primo.legame < Legame.MODELLO) Legame.MODELLO else Legame.FILO }
+        if (primo.legame == Legame.CORRETTA || primo.legame == Legame.CORRETTA_DENTRO || primo.legame == Legame.CORRETTA_MODELLO) return altri.none { it.legame == primo.legame } && q.parole.maxOf { it.length } >= LETTERE_PER_FIDARSI
         if (altri.isEmpty()) return true
         // Un'app scritta per intero è quella, anche se «Google Maps» si usa di più di «Google». Di una persona no: «Giulia» può
         // essere una in rubrica senza cognome, e un'altra quella a cui si scrive.

@@ -140,21 +140,7 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     /** Si esce da Filo: la barra torna vuota, e ciò che c'era scritto si ritrova fra le [lasciate]. */
     fun mettiDaParte() {
         val com = prendiTutto()
-        if (!com.vuoto) rimetti(Lasciata(adesso(), com))
-    }
-
-    /** Torna nella barra. Ciò che nel frattempo ci si era scritto prende il suo posto fra le [lasciate]. */
-    fun riprendi(lasciata: Lasciata) {
-        scorda(lasciata)
-        mettiDaParte()
-        _contenuto.value = lasciata.contenuto
-    }
-
-    fun scorda(lasciata: Lasciata) = _lasciate.update { it - lasciata }
-
-    /** Una frase appena scordata, dov'era. */
-    fun rimetti(lasciata: Lasciata) = _lasciate.update { prima ->
-        (prima.filter { it.contenuto != lasciata.contenuto } + lasciata).sortedByDescending { it.quando }.take(QUANTE)
+        if (!com.vuoto) _lasciate.update { prima -> (listOf(Lasciata(adesso(), com)) + prima.filter { it.contenuto != com }).take(QUANTE) }
     }
 
     fun siUsa(allegato: Allegato) = _stati.value[allegato.chi]?.siUsa != false

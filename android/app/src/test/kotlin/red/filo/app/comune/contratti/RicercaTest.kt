@@ -51,6 +51,9 @@ abstract class RicercaTest {
         repeat(2) { fonte.aggiorna(tabella) }
         assertEquals(setOf(Parola("Bussola", Origine.NOME), nord), parole("Bussola"))
         assertEquals(setOf(Parola("Calcolatrice", Origine.NOME)), parole("Calcolatrice"))
+        for (peso in 1..3) tabella.impara("finta", "bussola", Parola("sud", Origine.MODELLO, peso))
+        assertEquals("un peso nuovo prende il posto di quello di prima", setOf(Parola("Bussola", Origine.NOME), nord, Parola("sud", Origine.MODELLO, 3)), parole("Bussola"))
+        tabella.dimentica("finta", "bussola", "sud")
         tabella.dimentica("finta", "bussola", "nord", Origine.UTENTE)
         tabella.dimentica("finta", "bussola", "Bussola")
         assertEquals("il nome non si dimentica", setOf(Parola("Bussola", Origine.NOME)), parole("Bussola"))
