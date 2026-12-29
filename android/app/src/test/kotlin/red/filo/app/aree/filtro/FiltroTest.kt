@@ -80,8 +80,9 @@ class FiltroTest {
     private val modello = Giudicante()
     private val area = AreaDelRegistro()
     private val servizi = ServiziFinti(app, listOf(area, Filtro), modello = modello).also { it.permessi.stati[Permesso.AVVISI] = StatoPermesso.DATO }
+    private val filo = servizi.filo as FiloFinto
     private val tendina = TendinaFinta()
-    private var motore = nuovo()
+    private val motore = nuovo()
     private var ora = System.currentTimeMillis()
 
     private fun nuovo() = Motore(servizi, tempi = Tempi(raccolta = 20, attesa = 1_500, insieme = 20, limite = 1_500))
