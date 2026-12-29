@@ -143,7 +143,7 @@
     const box = el && el.closest ? el.closest('.filo-rifiuto') : null;
     if (!box) return [];
     const I = global.SN_ICONS || {};
-    return [{ type: 'item', icon: typeof I.eyeOff === 'function' ? I.eyeOff(16) : '', label: 'Non mostrare più questa riga', elemento: box, onClick: nonMostrarePiu }];
+    return [{ type: 'item', icon: typeof I.eyeOff === 'function' ? I.eyeOff(16) : '', label: 'Non mostrare più questa riga', verbo: 'hide', elemento: box, onClick: nonMostrarePiu }];
   }
   if (PAGINA_DI_FILO) {
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];

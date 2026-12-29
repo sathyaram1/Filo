@@ -300,6 +300,14 @@
   stroke: none !important;
 }
 
+/* La riga sotto un rifiuto (#2923), uguale in tutte le chat: piana come le note; i bottoni sono quelli della chat. */
+.filo-rifiuto { margin-top: 10px; }
+.filo-rifiuto-riga { font-size: 12px; color: var(--dash-ink-mute, var(--sn-muted)); }
+.filo-rifiuto-riga p { margin: 0; }
+.filo-rifiuto-tasti { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.filo-rifiuto-btn { max-width: 100%; margin: 0; text-align: left; overflow-wrap: anywhere; }
+.filo-rifiuto-btn:disabled { opacity: 0.6; cursor: default; }
+
 /* Spiegazioni al passaggio (#2388): il corsivo di Filo vuol dire «qui c'è una spiegazione», e nient'altro
    (sentinella tests/unit/corsivoConvenzione.test.mjs). Qui perché theme.css arriva a ogni superficie, siti compresi. */
 .filo-spiega {
