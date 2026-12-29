@@ -153,7 +153,7 @@ internal fun PercheDiNotte(servizi: Servizi, giorno: String) {
 }
 
 @Composable
-internal fun Perche(notte: RigaNotte, costo: Long?) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+internal fun Perche(notte: RigaNotte, costo: Spesa?) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     fun conta(quante: Int, una: String, tante: String) = when (quante) { 0 -> null; 1 -> una; else -> "$quante $tante" }
     val lette = listOfNotNull(
         conta(notte.ricerche, "una ricerca che non aveva portato a niente", "ricerche che non avevano portato a niente"),
