@@ -259,7 +259,7 @@ internal const val RICERCA_SUL_WEB = "web_search"
 private fun guastoDi(risposta: Response, delPosto: Boolean): Arrivo.Guasto {
     val corpo = runCatching { JSONObject(risposta.peekBody(64_000).string()).optJSONObject("error") }.getOrNull()
     val fra = risposta.header("retry-after")?.trim()?.toDoubleOrNull()?.let { (it * 1000).toLong() }
-    val guasto = guastoDi(risposta.code, corpo)
+    val guasto = guastoDi(risposta.code, corpo, delPosto)
     // Il servizio sa meglio di un elenco di codici se riprovare serve.
     val occupato = guasto.causa == Causa.ALTRO && risposta.header("x-should-retry") == "true"
     return guasto.copy(causa = if (occupato) Causa.OCCUPATO else guasto.causa, fra = fra)
