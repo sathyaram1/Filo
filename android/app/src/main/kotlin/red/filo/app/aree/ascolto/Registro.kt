@@ -30,8 +30,10 @@ import red.filo.app.comune.archivio.RigaNotifica.Esito
 import red.filo.app.comune.archivio.RigaNotifica.Fine
 import red.filo.app.comune.archivio.RigaNotifica.Giudizio
 import red.filo.app.comune.archivio.RigaTempo
+import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Arrivo
 import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Decisione
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Permesso
