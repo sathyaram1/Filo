@@ -91,16 +91,6 @@ open class AttivitaPrincipale : ComponentActivity() {
         servizi.navigazione.allaBase()
     }
 
-    /**
-     * Un'altra app, una chiamata, lo schermo spento. Il telefono che gira no: lì si sta ancora scrivendo. Chi porta i
-     * risultati lo fa da sé: sa quando davanti c'è solo un permesso chiesto da lui, e la frase deve restare.
-     */
-    override fun onStop() {
-        super.onStop()
-        if (elencoDiRiserva != null || isChangingConfigurations) return
-        if (servizi.aree.risultati == null) servizi.mettiDaParte()
-    }
-
     /** Un avviso porta a un punto del filo, o a una schermata. */
     private fun apriDaUnAvviso(intent: Intent) {
         intent.eventoDelFilo()?.let { return servizi.apriIlFilo(it) }
