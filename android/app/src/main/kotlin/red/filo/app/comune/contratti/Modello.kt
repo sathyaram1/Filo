@@ -44,6 +44,10 @@ data class Richiesta(
     val azioni: List<Azione> = emptyList(),
     /** Quale modello, se non quello delle impostazioni. */
     val modello: String? = null,
+    /** La parte di Filo che chiede: la spesa si conta anche per parte (`RigaSpesa.perche`). */
+    val perche: String = "modello",
+    /** Quanto ragiona prima di rispondere: low, medium, high. */
+    val sforzo: String = "medium",
 )
 
 sealed interface Messaggio {
