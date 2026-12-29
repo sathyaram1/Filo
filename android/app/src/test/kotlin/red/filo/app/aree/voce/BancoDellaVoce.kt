@@ -39,7 +39,6 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.DomandeFinte
-import red.filo.app.finti.PermessiFinti
 import red.filo.app.finti.ServiziFinti
 
 /** OpenRouter, finto: quello che sente lo decide [sente], dai secondi di audio che gli arrivano. */
