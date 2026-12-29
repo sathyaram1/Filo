@@ -202,7 +202,7 @@ private class Lettura(private val delPosto: Boolean, private val manda: (Arrivo)
                 finita = true
                 manda(Arrivo.Fine(perche.orEmpty(), JSONArray(blocchi.values), uso))
             }
-            "error" -> guasto(guastoDi(0, e.optJSONObject("error")).copy(spesa = cominciata))
+            "error" -> guasto(guastoDi(0, e.optJSONObject("error"), delPosto).copy(spesa = cominciata))
         }
     }
 
