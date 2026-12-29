@@ -66,6 +66,7 @@ test('il registro arriva alla pagina: solo le funzioni, coi valori e il motivo',
     { id: 'r2', campo: 'models.filo_chat', tipo: 'cambio', chi: 'manutentore', atMs: 5, prima: 'a', dopo: 'b', motivo: 'Meglio.', misura: { casi: 3 } },
     { id: 'r1', campo: 'modelRegistry.nuovo', tipo: 'cambio', chi: 'manutentore', atMs: 4, prima: null, dopo: { model: 'x/y' }, motivo: '' },
     { id: 'r0', campo: 'profiloLeggero.filo_chat', tipo: 'annullo', chi: 'owner', atMs: 3, prima: { model: 'x/y' }, dopo: null, motivo: 'Torna a prima, da Gestione.' },
+    { id: 'rv', campo: 'modelRegistry.opus', tipo: 'cambio', chi: 'manutentore', atMs: 2, prima: { model: 'x/y-1' }, dopo: { model: 'x/y-2' }, motivo: 'È uscita la versione dopo.' },
   ];
   rispondi = () => ({ status: 200, body: { result: { ok: true, righe } } });
   const r = await chiama(MSG.MODELLI_CAMBI_GET);
