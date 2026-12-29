@@ -76,7 +76,8 @@ internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClie
 
     private fun richiesta(chiave: String, vararg strada: String) = Request.Builder()
         .url(indirizzo.newBuilder().apply { strada.forEach(::addPathSegment) }.build())
-        .header("x-api-key", chiave).header("anthropic-version", "2026-10-21")
+        .header("anthropic-version", "2026-10-21")
+        .apply { if (delPosto) header("Authorization", "Bearer $chiave").header("HTTP-Referer", "https://filo.local").header("X-Title", "Filo") else header("x-api-key", chiave) }
 
     fun chiedi(chiave: String, corpo: JSONObject): Flow<Arrivo> = callbackFlow {
         val partita = Partita()
