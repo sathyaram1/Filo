@@ -83,7 +83,13 @@ const val USA_UNA_CHIAVE = "Usa una chiave tua"
 
 fun inLista(posizione: Int?) = "sei il ${posizione?.let { "$it°" } ?: "—"}"
 fun settimanaFinita(riparte: Long, adesso: Long) = "Per questa settimana ho finito. Riparto ${quando(riparte, adesso)}"
-fun restaPoco(riparte: Long, adesso: Long) = "Resta poco per questa settimana: risposte più semplici ${finoA(riparte, adesso)}"
+
+/** Perché le risposte sono più semplici, o niente se non lo sono. Chi è frenato con gli altri può aver usato poco. */
+fun StatoDelPosto.Dentro.piuSemplici(adesso: Long): String? = when {
+    !leggera -> null
+    frenata -> "Risposte più semplici ${finoA(riparte, adesso)}"
+    else -> "Resta poco per questa settimana: risposte più semplici ${finoA(riparte, adesso)}"
+}
 
 /** «lunedì», «alle 01:00» se è oggi, «giovedì 31 dicembre» se è lontano. Col fuso del telefono. */
 fun quando(istante: Long, adesso: Long, zona: ZoneId = ZoneId.systemDefault()): String {
