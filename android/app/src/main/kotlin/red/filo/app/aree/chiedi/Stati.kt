@@ -105,8 +105,9 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
         combine(qui.cassa.speso(), qui.cassa.ultimiGiorni(), qui.cassa.ultimaPagata()) { speso, usati, pagata -> Conti(speso, usati.maxOfOrNull { it.ultima } ?: 0, pagata) },
         combine(qui.chiave.stato, qui.motore.chiaveTrovata, servizi.impostazioni.flusso(ARRIVATA_FUORI), ::Chiavi),
     ) { aperte, conti, chiavi ->
-        val tetto = tetto(aperte, conti) ?: quasiAlTetto(conti)
-        listOfNotNull(trovata(chiavi), crediti(aperte, conti), tetto, chiave(aperte, chiavi), avvisi(chiavi))
+        // Crediti e tetto sono di chi paga da sé: col posto non dicono niente.
+        val suoi = if (chiavi.stato.tua || qui.accesso == null) listOf(crediti(aperte, conti), tetto(aperte, conti) ?: quasiAlTetto(conti)) else emptyList()
+        (listOf(trovata(chiavi)) + suoi + chiave(aperte, chiavi) + avvisi(chiavi)).filterNotNull()
     }
 
     private fun trovata(chiavi: Chiavi) = chiavi.trovata?.let { nuova ->
