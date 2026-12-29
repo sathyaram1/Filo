@@ -208,6 +208,8 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
                 throw e
             } catch (e: Exception) {
                 Log.w("Filo", "Il posto non si è potuto guardare: ${e.javaClass.simpleName}")
+                // Senza, riproverebbe ogni secondo: e con un deposito delle chiavi rotto sarebbe ogni volta un telefono nuovo.
+                fallito()
             } finally {
                 riguarda()
             }
