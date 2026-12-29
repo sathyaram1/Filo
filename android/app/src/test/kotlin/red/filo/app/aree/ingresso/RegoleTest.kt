@@ -1,11 +1,11 @@
 package red.filo.app.aree.ingresso
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import red.filo.app.comune.SenzaAree
 import red.filo.app.comune.contratti.ModelloDelPosto
 
