@@ -87,6 +87,14 @@ for (const [nome, corregge] of Object.entries(casi)) {
     expect(r.code !== 0 || r.riverifica[0] === true, `uscita ${r.code}, riverifica ${JSON.stringify(r.riverifica)}\n${r.testo}`).toBe(true);
   });
 }
+// Chi riprende un lavoro fermato da una verifica parte da una cartella nuova: lo stato non porta il commit della critica.
+const RIPRESA = { stato: { verifierVerdict: null, verifierSha: '', verifierShaServer: '', criticaNelGiro: false, unaVerificaSola: undefined }, args: ['--motivo', 'ripresa'] };
+for (const [nome, corregge] of [['un rilievo spiegato in un commit vuoto', (s, a) => { commit(a, 'r1: resta com\'è'); }], ['nessuna modifica', () => {}]]) {
+  test(`r1 in una ripresa, ${nome} chiede un'altra verifica, o la consegna si ferma`, async () => {
+    const r = await consegna(corregge, RIPRESA);
+    expect(r.code !== 0 || r.riverifica[0] === true, `uscita ${r.code}, riverifica ${JSON.stringify(r.riverifica)}\n${r.testo}`).toBe(true);
+  });
+}
 test('r1 corretto davvero nel clone del server, la consegna non chiede un\'altra verifica', async () => {
   const r = await consegna((s) => { scrivi(s, 'functions/saldo.js', 'module.exports = 2;\n'); commit(s, 'corretto'); });
   expect(r.code, r.testo).toBe(0);
