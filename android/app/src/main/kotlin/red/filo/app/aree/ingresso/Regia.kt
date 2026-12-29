@@ -32,7 +32,7 @@ internal fun regiaDa(config: JSONObject): Regia {
         .sortedByDescending { it.second }.map { it.first }
     val predefinito = catena.firstOrNull() ?: REGIA_DI_PARTENZA.predefinito
     val altri = (catena + delRegistro).ifEmpty { REGIA_DI_PARTENZA.modelli }
-    val leggero = config.optJSONObject("profiloLeggero")?.opt(CHAT)?.let { quello(it, registro) } ?: REGIA_DI_PARTENZA.leggero
+    val leggera = config.optJSONObject("profiloLeggero")?.let { leggeraDa(it.opt(CHAT)) } ?: REGIA_DI_PARTENZA.leggera
     val esclusi = config.optJSONArray("excludedProviders")?.let { tutti -> (0 until tutti.length()).map { tutti.optString(it) }.filter { it.isNotBlank() } } ?: ESCLUSI
     return Regia((listOf(predefinito) + altri.sortedBy { it.consumaPoco }).distinctBy { it.id }, predefinito, leggero, esclusi)
 }
