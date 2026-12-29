@@ -284,7 +284,7 @@ class SicurezzaTest {
         servizi.filo.togli(tolta.id)
         chiediEAspetta("cosa mi è arrivato?")
         for (parola in listOf("segret", "Mittente Inventato", "64", "finta.posta")) assertFalse(parola, parola in server.uscito.replace(Regex("⟦[^⟧]*⟧"), ""))
-        assertTrue("Filo non le manda fuori" in server.uscito)
+        assertTrue("Le notifiche arrivate sul telefono non le vedi" in server.uscito)
     }
 
     @Test
