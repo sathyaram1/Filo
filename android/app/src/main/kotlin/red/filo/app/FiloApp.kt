@@ -74,8 +74,3 @@ class ServiziVeri(override val contesto: Context, elenco: List<Area>) : Servizi 
     override val bozza by lazy { bozzaRicordata(contesto, ambito) }
     override val app by lazy { AppAndroid(contesto, ambito) }
 }
-
-/** Finché nessuna area porta il modello, è come non avere la chiave: tutto il resto funziona. */
-private object SenzaModello : Modello {
-    override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flowOf(Pezzo.Errore(ErroreModello.CHIAVE))
-}
