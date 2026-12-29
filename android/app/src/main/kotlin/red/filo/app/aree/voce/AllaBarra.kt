@@ -226,7 +226,7 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
             qui.launch {
                 val esito = withTimeoutOrNull(PAZIENZA + silenzio.campioni / 80L) {
                     // Quella partita all'ultima pausa ha già tutte le parole: aspettarla costa meno che rifarla.
-                    volo?.takeIf { it.fino == silenzio.ultimaVoce }?.esito?.await() as? Trascritto.Testo ?: trascrivi(audio, finoAllaVoce())
+                    volo?.takeIf { it.fino == silenzio.ultimaVoce }?.esito?.await() as? Trascritto.Testo ?: trascrivi(audio, silenzio.finoAllaVoce)
                 }
                 passi.send(Passo.Definitivo(esito ?: Trascritto.No(Causa.NON_RISPONDE)))
             }
