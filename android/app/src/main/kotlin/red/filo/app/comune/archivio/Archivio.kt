@@ -81,7 +81,7 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("ALTER TABLE parole ADD COLUMN peso INTEGER NOT NULL DEFAULT 2")
                 execSQL(
                     "CREATE TABLE IF NOT EXISTS imparate (argomento TEXT NOT NULL, fonte TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, nome TEXT NOT NULL, notte TEXT NOT NULL, " +
-                        "quando INTEGER NOT NULL, peso INTEGER NOT NULL, pesoPrima INTEGER, cercata TEXT, perche TEXT, suona INTEGER, annullata INTEGER NOT NULL, PRIMARY KEY(argomento, fonte, chiave, testo))",
+                        "quando INTEGER NOT NULL, peso INTEGER NOT NULL, pesoPrima INTEGER, cercata TEXT, perche TEXT, suona INTEGER, annullata INTEGER NOT NULL, daSola INTEGER NOT NULL, PRIMARY KEY(argomento, fonte, chiave, testo))",
                 )
                 execSQL("CREATE INDEX IF NOT EXISTS index_imparate_notte ON imparate (notte)")
                 execSQL("CREATE TABLE IF NOT EXISTS rilette (argomento TEXT NOT NULL, cosa TEXT NOT NULL, fino INTEGER NOT NULL, PRIMARY KEY(argomento, cosa))")
