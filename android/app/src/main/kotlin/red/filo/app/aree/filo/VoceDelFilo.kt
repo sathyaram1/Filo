@@ -88,7 +88,9 @@ private fun EventoDelFilo(
     val contesto = LocalContext.current
     val cosa = evento.cosa
     val quando = "${nome(giorno(evento.quando), oggi)}, ${ora(evento.quando)}"
-    val menu = remember(evento, quando) { menuDelMessaggio(contesto, evento.cosa, quando) { stato.togli(evento.id) } }
+    // Una nota con qualcosa sotto sta al posto di una cosa che deve ancora arrivare, come una frase da trascrivere: di suo non ha un testo.
+    val segnaposto = cosa is CosaNelFilo.Nota && sotto != null
+    val menu = remember(evento, quando, segnaposto) { menuDelMessaggio(contesto, evento.cosa, quando, { stato.togli(evento.id) }, segnaposto) }
     val menuDi = remember(quando) { { nome: String, pezzo: Allegato -> menuDelPezzo(contesto, nome, pezzo) } }
     if (cosa is CosaNelFilo.Azione) return AzioneDelFilo(evento.id, cosa, ora(evento.quando), chiesto, menu, stato, azioni)
     MessaggioDelFilo(
