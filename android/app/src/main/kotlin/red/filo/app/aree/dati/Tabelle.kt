@@ -103,6 +103,9 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("fine", "come è sparita dalla tendina: APERTA, TOLTA, TOLTA_DALL_APP, NON_SI_SA", ammessi = RigaNotifica.Fine.entries.map { it.name }, siCompleta = true),
             Colonna("riservata", "se è di quelle di cui non si scrive il testo: BANCA, PAGAMENTI, SALUTE", ammessi = RigaNotifica.Riservata.entries.map { it.name }),
             Colonna("nascosta", "vero se è stata tolta: quelle tolte non escono", Forma.SI_NO),
+            Colonna("perche", "perché Filo ha deciso così", siCompleta = true),
+            Colonna("aspetta", "vero se qualcuno aspetta una risposta, vuota se nessuno l'ha giudicata", Forma.SI_NO, siCompleta = true),
+            Colonna("frase", "cosa dice, in breve", siCompleta = true),
         ),
         // Di ciò che l'utente ha tolto il testo resta scritto finché può rimetterlo: in un file non ci deve finire.
         soloDove = "nascosta = 0",
