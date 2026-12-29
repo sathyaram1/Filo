@@ -7,6 +7,8 @@ const Cookies = require('../services/cookies');
 const Sito = require('../../shared/stessoSito');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const { ospiteDelSito } = require('./zoomPerSito');
+const { fermaInvitoNelRiquadro } = require('./comuni');
+const { trattieniDialoghi } = require('./schedeInGiudizio');
 if (!globalThis.SN_PRECARICO) require('../../shared/precarico');
 const { LIMITI } = globalThis.SN_PRECARICO;
 
