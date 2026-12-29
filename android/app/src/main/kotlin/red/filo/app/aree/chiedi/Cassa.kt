@@ -59,9 +59,13 @@ internal class Cassa(private val tabella: TabellaSpesa, private val impostazioni
 
     fun ultimiGiorni(): Flow<List<UsoDelModello>> = tabella.usoDa(adesso() - GIORNI * UN_GIORNO)
 
+    /** L'ultima risposta pagata, di una domanda o della notte: dice che i crediti ci sono. */
+    fun ultimaPagata(): Flow<Long> = tabella.ultimaPagata()
+
     /**
      * Quanto costerebbe al mese, con l'uso vero degli ultimi giorni, se rispondesse sempre [modello]: i prezzi dei modelli
-     * stanno fra loro quasi come quelli di ciò che leggono. Niente, finché non c'è una domanda.
+     * stanno fra loro quasi come quelli di ciò che leggono. Niente, finché non c'è una domanda. La notte ha il suo modello e
+     * il suo conto, e qui non entra.
      */
     fun alMese(modello: ModelloClaude, usati: List<UsoDelModello>): Long? {
         val prima = usati.minOfOrNull { it.prima } ?: return null
