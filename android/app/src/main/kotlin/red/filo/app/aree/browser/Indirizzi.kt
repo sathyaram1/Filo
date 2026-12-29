@@ -28,9 +28,6 @@ fun indirizzoScritto(scritto: String): String? {
 
 fun cercaSulWeb(testo: String): String = "https://www.google.com/search?q=" + URLEncoder.encode(testo.trim(), "UTF-8").replace("+", "%20")
 
-/** Le parole di una ricerca fatta con [cercaSulWeb]: una pagina di risultati si riconosce da qui. */
-fun cercatoIn(indirizzo: String): String? = indirizzo.toHttpUrlOrNull()?.takeIf { it.host == "www.google.com" && it.encodedPath == "/search" }?.queryParameter("q")?.takeIf { it.isNotBlank() }
-
 /**
  * Il sito com'è davvero. Un nome con lettere di altri alfabeti resta nella forma «xn--»: è l'unica in cui «аpple.com» con la
  * a russa non si legge come quello vero.
