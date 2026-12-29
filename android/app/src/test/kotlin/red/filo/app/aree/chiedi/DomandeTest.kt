@@ -393,7 +393,7 @@ class DomandeTest {
     @Test
     fun `ogni errore ha la sua frase, senza numeri, e un tocco rimanda la domanda`() {
         val casi = listOf(
-            rifiuto(401, "authentication_error") to "Per rispondere mi serve la chiave · Incolla",
+            rifiuto(401, "authentication_error") to "La tua chiave non funziona più",
             rifiuto(402, "billing_error") to "Filo ha finito i crediti · Riprova",
             rifiuto(400, "invalid_request_error", "Your credit balance is too low") to "Filo ha finito i crediti · Riprova",
             rifiuto(404, "not_found_error") to "Questo modello non c'è più · Scegline un altro",
