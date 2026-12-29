@@ -24,7 +24,8 @@ import red.filo.app.comune.contratti.TabellaDiRicerca
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.VoceDiRicerca
-import red.filo.app.comune.dollari
+import red.filo.app.comune.mesi
+import red.filo.app.comune.scritta
 
 /** Di notte, in carica: le ricerche andate a vuoto e le parole delle app (5.12). */
 object Riflessione : Area {
