@@ -68,7 +68,8 @@ object Riflessione : Area {
 
     private fun seAcceso(si: Boolean) = if (si) "Acceso" else "Spento"
 
-    private fun inizioDelMese() = LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal fun spesoQuestoMese(servizi: Servizi, adesso: () -> Long = System::currentTimeMillis) = mesi(adesso).flatMapLatest { servizi.archivio.riflessione().speso(it.inizio) }
 
     private fun modelli(servizi: Servizi) = servizi.modello.offerti.map { m ->
         VoceDiMenu((if (servizi.impostazioni.leggi(MODELLO) == m.id) "✓ " else "") + "${m.nome}: ${circa(alMese(m))} al mese" + SECONDI[m.id]?.let { ", $it secondi circa a notte" }.orEmpty()) {
