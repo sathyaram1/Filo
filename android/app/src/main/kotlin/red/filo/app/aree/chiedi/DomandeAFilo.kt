@@ -132,8 +132,8 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
         val leggera = (stato as? StatoDelPosto.Dentro)?.takeIf { it.leggera }
         Menu(
             CHIEDI_A_FILO,
-            spiegazione = leggera?.let { restaPoco(it.riparte, attrezzi.adesso()) },
-            voci = (if (leggera != null) listOf(regia.leggero) else regia.modelli).map { m ->
+            spiegazione = leggera?.piuSemplici(attrezzi.adesso()),
+            voci = (if (leggera != null) regia.modelli.map(regia::quandoRestaPoco).distinctBy { it.id } else regia.modelli).map { m ->
                 VoceDiMenu(voceDelModello(m.nome, ModelloClaude.di(m.id)?.adatto, m.consumo, tempi.scritto(m.id))) { motore.manda(servizi.bozza.prendi(), m.id) }
             },
         )
