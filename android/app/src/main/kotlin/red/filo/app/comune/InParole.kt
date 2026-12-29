@@ -13,6 +13,15 @@ fun LocalDate.inTesta(oggi: LocalDate = LocalDate.now()): String = when (this) {
     else -> format(DateTimeFormatter.ofPattern(if (year == oggi.year) "EEEE d MMMM" else "EEEE d MMMM yyyy", Locale.ITALIAN)).replaceFirstChar { it.uppercase() }
 }
 
+/** Da milionesimi di dollaro: «0,03 $», «20 $», con lo spazio che non va a capo. Sotto il centesimo non si scrive zero: qualcosa è costato. */
+fun dollari(micro: Long): String = when {
+    micro in 1 until 10_000 -> "meno di 0,01\u00A0$"
+    micro % 1_000_000 == 0L -> "${micro / 1_000_000}\u00A0$"
+    else -> String.format(Locale.ITALY, "%.2f\u00A0$", micro / 1e6)
+}
+
+fun circa(micro: Long): String = dollari(micro).let { if (it.startsWith("meno")) it else "circa $it" }
+
 /** Come si mostra un testo di altri: senza i segni che non si vedono, e senza quelli che girano la scrittura e fanno leggere «fdp.exe» al contrario. */
 fun String.pulito(): String = buildString {
     var i = 0
