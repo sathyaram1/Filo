@@ -10,6 +10,9 @@ import { apriCon, apriIndirizzo, aspetta, box, classe, dormi, mostra, nodi, scri
 const ffmpeg = await ffmpegDiProva();
 const base = cartellaInCasa('filo-test-g3-');
 const file = videoDiProva(ffmpeg, join(base, 'lezione.mp4'), { secondi: 60, w: 640, h: 360 });
+// Come la lascia un registratore del browser: in un flusso, senza la durata nel file.
+const riunione = join(base, 'riunione.webm');
+writeFileSync(riunione, execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=10', '-t', '60', '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '200k', '-f', 'webm', '-live', '1', '-'], { maxBuffer: 1e9 }));
 test.use({ envInPiu: { FILO_FFMPEG: ffmpeg } });
 
 const usciti = async (app) => { const d = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR); return existsSync(d) ? readdirSync(d).filter((f) => f.endsWith('.mp4')) : []; };
