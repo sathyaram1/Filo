@@ -171,7 +171,10 @@ class AttivitaSopraTest {
         assertEquals(listOf("scrivi a Marta che"), frasi)
         chiama { sua ->
             schermo.onNodeWithText("scrivi a Marta che").performClick()
+            schermo.waitForIdle()
+            println("DOPO IL TOCCO $frasi ${servizi.bozza.contenuto.value}")
             campo.performTextInput("e domani")
+            println("DOPO LE LETTERE $frasi ${servizi.bozza.contenuto.value}")
             schermo.onRoot().performTouchInput { click(Offset(200f, 60f)) }
             assertTrue(sua.isFinishing)
         }
