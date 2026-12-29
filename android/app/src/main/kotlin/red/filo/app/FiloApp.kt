@@ -49,7 +49,10 @@ open class FiloApp : Application(), ConServizi {
     }
 
     /** Con la casa di riserva accesa non parte niente: ciò che si è rotto è qui dentro. */
-    fun parti() = servizi.aree.avvia()
+    fun parti() {
+        Partenze.tieniQuelleDiPrima(this, servizi.impostazioni, accesePrima = listOf(Qr.INQUADRATI, Qr.SCHERMATE))
+        servizi.aree.avvia()
+    }
 }
 
 /** I servizi dell'app che gira. Nessuno si prepara finché non serve: la casa deve comparire subito. */
