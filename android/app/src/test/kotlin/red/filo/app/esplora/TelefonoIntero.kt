@@ -158,7 +158,7 @@ class Dito(val s: Regola) {
                 c.getOrNull(SemanticsProperties.ContentDescription).orEmpty().map { "<$it>" }).joinToString(" | ").replace("\n", " / ")
             val segni = listOfNotNull(
                 "T".takeIf { SemanticsActions.OnClick in c }, "P".takeIf { SemanticsActions.OnLongClick in c }, "ACCESA".takeIf { c.getOrNull(SemanticsProperties.Selected) == true },
-                "FUOCO".takeIf { c.getOrNull(SemanticsProperties.Focused) == true }, c.getOrNull(SemanticsActions.CustomActions)?.joinToString { it.label }, c.getOrNull(SemanticsProperties.PaneTitle)?.let { "PANNELLO $it" },
+                "FUOCO".takeIf { c.getOrNull(SemanticsProperties.Focused) == true }, c.getOrNull(SemanticsActions.CustomActions)?.map { it.label }?.filterNot { "Scambia" in it || it.startsWith("Apri") }?.joinToString()?.ifEmpty { null }, c.getOrNull(SemanticsProperties.PaneTitle)?.let { "PANNELLO $it" },
             )
             val b = n.boundsInRoot
             if (testo.isNotEmpty() || segni.isNotEmpty()) righe.append("  ${"%4.0f-%4.0f".format(b.top, b.bottom)} ${"%3.0f-%3.0f".format(b.left, b.right)} ${segni.joinToString(",")}  $testo\n")
