@@ -1,0 +1,84 @@
+package red.filo.app.aree.riflessione
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import red.filo.app.AttivitaPrincipale
+import red.filo.app.comune.archivio.RigaImparata
+import red.filo.app.comune.archivio.RigaNotte
+import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.contratti.Apertura
+import red.filo.app.comune.contratti.Origine
+import red.filo.app.comune.contratti.Parola
+import red.filo.app.comune.contratti.TipoDiVoce
+import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.finti.ServiziFinti
+
+/** L'elenco di una notte sotto il dito, e gli interruttori della pagina di Filo. */
+@RunWith(AndroidJUnit4::class)
+class CoseImparateTest {
+    @get:Rule
+    val schermo = createAndroidComposeRule<AttivitaPrincipale>()
+
+    private val servizi by lazy { ServiziFinti(schermo.activity, listOf(Riflessione)) }
+    private val giorno = "2026-03-11"
+
+    @Before
+    fun prepara() = runBlocking {
+        val app = listOf("Voltaria", "Turnario")
+        servizi.ricerca.scrivi("app", app.map { VoceDiRicerca("app", it, TipoDiVoce.APP, it, apri = Apertura.App("finta.$it", it)) })
+        app.zip(listOf("bolletta", "turni")).forEach { (nome, parola) -> servizi.ricerca.impara("app", nome, Parola(parola, Origine.MODELLO)) }
+        servizi.archivio.riflessione().run {
+            scrivi(RigaNotte(giorno, 0, ricerche = 2))
+            scrivi(listOf(RigaImparata("ricerche", "app", "Voltaria", "bolletta", "Voltaria", giorno, 1, 2, cercata = "bolletta"), RigaImparata("ricerche", "app", "Turnario", "turni", "Turnario", giorno, 2, 2, cercata = "turni")))
+        }
+    }
+
+    @After
+    fun chiudi() = servizi.chiudi()
+
+    private fun imparate() = runBlocking { servizi.ricerca.leggi() }.mapNotNull { it.parole.find { p -> p.origine == Origine.MODELLO }?.testo }.toSet()
+    private fun posto(testo: String) = schermo.onNodeWithText(testo, substring = true).fetchSemanticsNode().boundsInRoot
+    private fun aspetta(testo: String) = schermo.waitUntil(5_000) { schermo.onAllNodesWithText(testo, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun `annullarne una la toglie alla ricerca senza spostare le righe, e nello stesso punto si rimette`() {
+        for (quale in listOf(giorno, null)) {
+            schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(servizi.bozza) { CoseImparate(servizi, quale) } } }
+            aspetta("turni")
+            val prima = posto("«bolletta»") to posto("«turni»")
+            schermo.onAllNodesWithText("Annulla").onFirst().performClick()
+            aspetta("Rimetti")
+            schermo.waitUntil(5_000) { imparate().size == 1 }
+            assertEquals(prima, posto("«bolletta»") to posto("«turni»"))
+            schermo.onNodeWithText("Rimetti").performClick()
+            schermo.waitUntil(5_000) { imparate() == setOf("bolletta", "turni") }
+        }
+    }
+
+    @Test
+    fun `nella pagina di Filo il generale spegne tutto, e toccare un argomento spento lo riaccende davvero`() = runBlocking {
+        val voci = Riflessione.vociDiPagina(servizi)
+        val (generale, parole) = voci.first() to voci.single { it.testo == "Parole con cui cerchi" }
+        suspend fun stato() = listOf(generale, parole).map { it.valore.first().substringBefore(" ·") }
+        assertEquals(listOf("Acceso", "Acceso"), stato())
+        generale.alTocco()
+        assertEquals(listOf("Spento", "Spento"), stato())
+        parole.alTocco()
+        assertEquals(listOf("Acceso", "Acceso"), stato())
+        parole.alTocco()
+        assertEquals(listOf("Acceso", "Spento"), stato())
+    }
+}
