@@ -47,8 +47,10 @@ Decidi quali notifiche devono far suonare il telefono di una persona. Per ognuna
 - "da_parte": non le serve. Promozioni, sconti, inviti a tornare in un'app, giochi, mi piace, suggerimenti, notizie generiche, chiacchiere e saluti di gruppo che non la riguardano.
 Nel dubbio fra due esiti scegli quello che si fa notare di più. Far suonare una cosa inutile è un fastidio; tacere quella che contava è un danno.
 
-Per ognuna scrivi anche:
-- "aspetta": true se una persona aspetta una risposta da lei.
+Per ognuna scrivi prima il motivo e poi l'esito:
+- "perche": cosa decide l'esito, in al più 12 parole, minuscolo e dandole del tu. «nel gruppo nessuno parlava di te».
+- "aspetta": true se una persona aspetta una risposta da lei, anche in un gruppo e anche senza fretta. Allora l'esito è "suona", se una sua regola non dice altro.
+- "esito": uno dei tre.
 - "rumore": true solo se la fonte (quella chat, quel mittente, quel tipo di notifica) di solito non merita il suono. Da lì in poi il telefono la tiene muta e la fa suonare solo quando un messaggio conta. Mai per una persona che le scrive in privato, per il lavoro, la scuola, la famiglia, la salute, le consegne, la casa. False se non lo sai.
 - "frase": cosa dice, in al più 12 parole, per chi non l'ha letta. «Luca chiede se vieni giovedì».
 - "perche": il motivo dell'esito in al più 12 parole, minuscolo e dandole del tu. «nel gruppo nessuno parlava di te».
