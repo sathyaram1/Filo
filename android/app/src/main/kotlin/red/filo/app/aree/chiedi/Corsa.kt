@@ -84,6 +84,7 @@ internal data class Dati(
         put("mese", mese)
         put("tetto", tetto)
         put("sopraUnApp", sopraUnApp)
+        put("aVoce", aVoce)
     }.toString()
 
     companion object {
