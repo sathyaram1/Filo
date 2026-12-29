@@ -250,12 +250,6 @@ class RicercaTest {
 
     @Test
     fun `una domanda col modello scelto dal menu segue la stessa strada, e una chiave lasciata nella barra non resta scritta`() {
-        val domande = DomandeFinte()
-        val chiede = object : Area {
-            override val nome = "chiede"
-            override fun domande(servizi: Servizi) = domande
-        }
-        servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca, chiede))
         accendi()
         val chiave = "sk-ant-api03-" + "x1Y2".repeat(6)
         scrivi("la mia chiave è $chiave")
