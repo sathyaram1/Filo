@@ -58,6 +58,7 @@ internal fun Permesso.diAndroid(): List<String> = when (this) {
 
 /** Quello che resta dato quando si scelgono solo alcune foto: da solo non è il permesso intero. */
 private const val SOLO_ALCUNE = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+private const val PUNTO_ESATTO = Manifest.permission.ACCESS_FINE_LOCATION
 
 /** Se il manifesto di questa edizione lo chiede. */
 internal fun Context.dichiara(nome: String): Boolean =
