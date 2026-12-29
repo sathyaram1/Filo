@@ -67,7 +67,9 @@ export async function unitConRiprova(registro, { lanciatore = process.env.FILO_U
   writeFileSync(registro.replace(/(\.\w+)?$/, '-prima$1'), prima.testo);
   console.log(`\n[unit] riprova dei soli file rossi, una volta: ${rossi.join(', ')}`);
   const riprova = await corsa([SOLO, ...rossi], registro, lanciatore);
-  const aMeta = riprova.codice !== 0 && corsaIncompleta(riprova.testo);
+  if (riprova.codice === 0) return { codice: 0, rossi: [], flaky: rossi };
+  const rossiRiprova = fileRossi(riprova.testo, RADICE);
+  const aMeta = corsaIncompleta(riprova.testo) || (rossiRiprova.length ? '' : 'è rossa senza un file riconoscibile');
   if (aMeta) {
     // Un file bloccato alla riprova può non comparire fra i rossi: non è ripassato, e l'allarme deve nominarlo (#1184.4).
     // Al registro tornano i rossi della prima corsa, con le righe del lanciatore che dicono chi si è fermato.
