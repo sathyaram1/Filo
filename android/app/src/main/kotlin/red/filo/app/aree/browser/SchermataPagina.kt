@@ -61,6 +61,7 @@ import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.LuogoDellaBarra
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.segui
 
 /** Una pagina a tutto schermo, con la barra sotto. [chiave]: [Pagina.chiave]. */
 @Composable
