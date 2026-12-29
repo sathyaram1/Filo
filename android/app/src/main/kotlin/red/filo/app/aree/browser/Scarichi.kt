@@ -224,7 +224,7 @@ internal class Scarichi(private val pagine: Pagine) {
             }.isSuccess
         }
         pagina.mostra(
-            if (salvato) Avviso("salvato", Avviso.Ordine.SCARICO, "$nome è fra i file scaricati")
+            if (salvato) Avviso("salvato", Avviso.Ordine.SCARICO, "$nome è fra i file scaricati" + if (pagina.incognito) " · $RESTA" else "")
             else Avviso(Pagina.ALTRO_BROWSER, Avviso.Ordine.AVVISO, "Questo file scende solo da un altro browser · Apri") { pagina.inUnAltro() },
         )
     }
