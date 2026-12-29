@@ -1,10 +1,17 @@
 package red.filo.app.comune
 
 import android.os.Looper
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.job
+import okhttp3.OkHttpClient
 import org.robolectric.Shadows.shadowOf
 import red.filo.app.FiloApp
+import red.filo.app.aree.AREE
+import red.filo.app.aree.ingresso.AreaIngresso
+import red.filo.app.aree.ingresso.Attrezzi
+import red.filo.app.aree.ingresso.Ingresso
+import red.filo.app.aree.ingresso.attrezziVeri
 
 /** L'app di tutte le prove (robolectric.properties). Chi ha bisogno di un'area se ne scrive una, come `ConAree`. */
 class SenzaAree : FiloApp() {
