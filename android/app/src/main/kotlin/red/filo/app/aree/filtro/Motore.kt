@@ -198,7 +198,7 @@ class Motore(
         servizi.ambito.launch {
             val muta = t != null && (if (suona) decidi(t, Esito.SUONA) else daGiudicare.isNotEmpty() || decidi(t, Esito.SENZA_SUONO)) || !arrivo.disturba
             for ((riga, stato) in stati) when (stato) {
-                is Stato.Muta -> scrivi(riga, Decisione(if (muta) Esito.SENZA_SUONO else Esito.SUONA, "hai detto che ${stato.fonte.nome} non deve suonare"))
+                is Stato.Muta -> scrivi(riga, Decisione(if (muta) Esito.SENZA_SUONO else Esito.SUONA, stato.perche))
                 is Stato.Passa -> if (arrivo.disturba) scrivi(riga, Decisione(Esito.SUONA, stato.perche))
                 is Stato.Giudica -> Unit
             }
