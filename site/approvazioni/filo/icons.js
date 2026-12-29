@@ -693,6 +693,17 @@
     `<path d="M4 20l4.5-1L19 8.5a2 2 0 0 0-3-3L5.5 15.5z"/>` +
     `<path d="M14 7.5l3 3"/>`;
 
+  // Firma: lo svolazzo di un nome sopra la riga dove si firma.
+  const firma =
+    `<path d="M3.5 15c3-1.5 6.5-9 5-10.5S5 8 6.5 12.5s3 3.500 5-.5c.6 2 1.500 2.500 3 .5.6 1.500 2 1.700 5.500.5"/>` +
+    `<path d="M3.500 19.500h17"/>`;
+
+  // Stampa: la stampante col foglio che entra e quello che esce.
+  const stampa =
+    `<path d="M7 9V3.500h10V9"/>` +
+    `<path d="M7 17H4.500A1.500 1.500 0 0 1 3 15.500v-5A1.500 1.500 0 0 1 4.500 9h15a1.500 1.500 0 0 1 1.500 1.500v5a1.500 1.500 0 0 1-1.500 1.500H17"/>` +
+    `<path d="M7 14h10v6.500H7z"/>`;
+
   // PREVISTE: crea un file (foglio con «+»).
   const fileNew =
     `<path d="M14 3.5H6v17h12V7.5z"/>` +
@@ -1038,7 +1049,7 @@
       openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
       readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
-      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField,
+      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
       // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
       editor: note,
