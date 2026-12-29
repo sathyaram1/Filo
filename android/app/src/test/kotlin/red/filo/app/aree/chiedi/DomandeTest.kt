@@ -410,7 +410,7 @@ class DomandeTest {
                 "chiave" in frase -> copiato = "ecco: ${ServerFinto.BUONA}"
                 "modello" in frase -> servizi.impostazioni.scrivi(MODELLO, ModelloClaude.SONNET)
             }
-            tocca("")
+            tocca(if ("chiave" in frase) "Cambia chiave" else "")
             if ("Prova a chiederlo" in frase) {
                 tocca("")
                 assertEquals("torna nella barra una volta sola, da riscrivere", "come si spurga una caldaia", servizi.bozza.contenuto.value.testo)
