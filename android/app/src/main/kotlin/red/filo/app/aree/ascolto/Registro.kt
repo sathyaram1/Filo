@@ -476,6 +476,8 @@ class Registro(
         notifiche.aggiorna(riga.copy(esito = decisione.esito, perche = decisione.perche, aspetta = decisione.aspetta, frase = decisione.frase, fine = fine))
     }
 
+    override suspend fun comeSono(id: List<Long>) = inFila { escluse().let { fuori -> id.mapNotNull { notifiche.leggi(it) }.filter { !it.nascosta && it.pacchetto !in fuori } } }
+
     /** → la media, e su quanti giorni. */
     val media: Flow<Pair<Int, Int>?> by lazy {
         combine(notifiche.perGiorno(), ascolto.buchiFra(0, Long.MAX_VALUE)) { conti, buchi -> mediaAlGiorno(conti.associate { it.giorno to it.quante }, buchi, primo, adesso()) }
