@@ -139,6 +139,9 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     val aMeta get() = stato.aMeta || scrittoNelRiquadro
     val indirizzo get() = come.value.indirizzo
     val nome get() = come.value.titolo.ifBlank { sitoDi(indirizzo) }
+
+    /** L'indirizzo chiesto non è ancora arrivato: chi parla è il sito di prima, sotto il nome di quello nuovo. */
+    internal val staCambiando get() = arrivata != null && arrivata != indirizzo
     val eDelicata get() = delicata(if (eWeb(indirizzo)) indirizzo else "https://${come.value.di}")
 
     /** Di una pagina delicata, o con una password, si tengono solo il titolo e l'indirizzo. */
