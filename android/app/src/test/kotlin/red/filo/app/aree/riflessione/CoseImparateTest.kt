@@ -1,6 +1,7 @@
 package red.filo.app.aree.riflessione
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.key
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
