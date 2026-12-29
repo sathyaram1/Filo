@@ -172,14 +172,14 @@ internal class Tempi(private val impostazioni: Impostazioni) {
 
     /** Pesa di più ciò che è già stato misurato: una rete lenta una volta non dice com'è il modello. */
     @Synchronized
-    fun misurato(modello: ModelloClaude, ms: Long) {
+    fun misurato(modello: String, ms: Long) {
         val tutti = tutti()
-        val nuovo = tutti[modello.name]?.let { (it * 3 + ms) / 4 } ?: ms
-        impostazioni.scrivi(TEMPI, (tutti + (modello.name to nuovo)).entries.joinToString(";") { "${it.key}=${it.value}" })
+        val nuovo = tutti[modello]?.let { (it * 3 + ms) / 4 } ?: ms
+        impostazioni.scrivi(TEMPI, (tutti + (modello to nuovo)).entries.joinToString(";") { "${it.key}=${it.value}" })
     }
 
-    fun scritto(modello: ModelloClaude): String {
-        val ms = tutti()[modello.name] ?: return "— ${modello.velocita}"
+    fun scritto(modello: String): String {
+        val ms = tutti()[modello] ?: return "— ${ModelloClaude.di(modello)?.velocita.orEmpty()}".trim()
         return if (ms < 950) String.format(Locale.ITALY, "%.1f s", ms.coerceAtLeast(100) / 1000.0) else "${(ms + 500) / 1000} s"
     }
 }
