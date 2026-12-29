@@ -167,6 +167,13 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     /** → falso se prima di questa non c'è niente. */
     fun indietro(): Boolean {
         val vista = _vista.value
+        // Un sito non sicuro non è mai arrivato: sotto l'errore c'è ancora la pagina da cui si veniva.
+        val sotto = vista?.url
+        if (come.value.errore is Errore.NonSicuro && sotto != null && sotto == arrivata) {
+            riparti(sotto)
+            carica(100)
+            return true
+        }
         if (vista?.canGoBack() == true) {
             riparti(null)
             vista.goBack()
