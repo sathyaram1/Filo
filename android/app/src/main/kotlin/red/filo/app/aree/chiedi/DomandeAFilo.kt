@@ -22,8 +22,13 @@ import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.ModelloDelPosto
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.Regia
 import red.filo.app.comune.contratti.SottoIlMessaggio
+import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.restaPoco
 
 /** Tutto ciò che serve a una domanda, una volta sola per l'app. */
 internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Domande {
