@@ -936,7 +936,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
   mkdirSync(SHOTS, { recursive: true });
   await (await avvisi()).screenshot({ path: join(SHOTS, 'file-del-computer-foglio.png') });
   await carta.locator('.shell-notif-action', { hasText: 'Apri col suo programma' }).click();
-  await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'il foglio va al suo programma' })
+  await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'la presentazione va al suo programma' })
     .toEqual([join(dir, 'spese.pptx')]);
 
   const cartella = await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m);
