@@ -114,12 +114,12 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         if (basta) return stato.value
         val lavoro = servizi.ambito.launch { passo(forza = true) }
         // Appena c'è il posto la domanda parte: il conto della settimana si legge dopo.
-        withTimeoutOrNull(PAZIENZA) { merge(stato.filter { it is StatoDelPosto.Dentro }.map {}, flow { emit(lavoro.join()) }).first() }
+        withTimeoutOrNull(attrezzi.pazienza) { merge(stato.filter { it is StatoDelPosto.Dentro }.map {}, flow { emit(lavoro.join()) }).first() }
         return stato.value
     }
 
     /** Chi ha chiesto può stancarsi e andarsene: il posto si finisce di prendere lo stesso. */
-    private suspend fun <T> aspettando(cosa: suspend () -> T): T? = withTimeoutOrNull(PAZIENZA) { servizi.ambito.async { cosa() }.await() }
+    private suspend fun <T> aspettando(cosa: suspend () -> T): T? = withTimeoutOrNull(attrezzi.pazienza) { servizi.ambito.async { cosa() }.await() }
 
     override suspend fun rifiutata(chiave: String): Boolean = aspettando {
         unoAllaVolta.withLock {
@@ -179,7 +179,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
                 servizi.ambito.async { unoAllaVolta.withLock { usa(inviti, conLaSua) } }
             }
         }
-        val esito = withTimeoutOrNull(PAZIENZA) { lavoro.await() }
+        val esito = withTimeoutOrNull(attrezzi.pazienza) { lavoro.await() }
         val detto = esito ?: if (conLaSua) EsitoInvito.RESTA_LA_CHIAVE else EsitoInvito.SENZA_RETE
         notizia.value = Notizia(detto, inviti).takeIf { nellaRiga || detto == EsitoInvito.SENZA_RETE }
         // La rete era solo lenta: ciò che si è appena letto non è più vero.
