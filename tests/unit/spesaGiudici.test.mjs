@@ -17,17 +17,37 @@ const SG = globalThis.SN_SPESA_GIUDICI;
 
 const ORA = Date.UTC(2026, 9, 22, 15, 30);
 
-test('di fabbrica: 2 dollari al giorno e 40.000 caratteri', () => {
-  assert.deepEqual(SG.leggiImpostazioni({}), { tettoUsd: 2, maxCaratteri: 40000 });
-  assert.deepEqual(SG.leggiImpostazioni(null), { tettoUsd: 2, maxCaratteri: 40000 });
-  assert.deepEqual(SG.CAMPI, { tetto: 'judgeBudgetUsd', caratteri: 'judgeMaxChars' });
+const FABBRICA = { tettoUsd: 2, maxCaratteri: 40000, settimanaUsd: 20 };
+
+test('di fabbrica: 2 dollari al giorno, 40.000 caratteri e 20 dollari a settimana', () => {
+  assert.deepEqual(SG.leggiImpostazioni({}), FABBRICA);
+  assert.deepEqual(SG.leggiImpostazioni(null), FABBRICA);
+  assert.deepEqual(SG.CAMPI, { tetto: 'judgeBudgetUsd', caratteri: 'judgeMaxChars', settimana: 'modelsWeeklyBudgetUsd' });
 });
 
 test('un valore scritto nel documento vale, uno storto torna di fabbrica', () => {
-  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: 0.5, judgeMaxChars: 20000 }), { tettoUsd: 0.5, maxCaratteri: 20000 });
-  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: 0 }), { tettoUsd: 0, maxCaratteri: 40000 });
-  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: -1, judgeMaxChars: 999999 }), { tettoUsd: 2, maxCaratteri: 40000 });
-  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: '5', judgeMaxChars: 'tanti' }), { tettoUsd: 2, maxCaratteri: 40000 });
+  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: 0.5, judgeMaxChars: 20000, modelsWeeklyBudgetUsd: 30 }), { tettoUsd: 0.5, maxCaratteri: 20000, settimanaUsd: 30 });
+  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: 0 }), { ...FABBRICA, tettoUsd: 0 });
+  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: -1, judgeMaxChars: 999999, modelsWeeklyBudgetUsd: 0 }), FABBRICA);
+  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: '5', judgeMaxChars: 'tanti' }), FABBRICA);
+});
+
+// #3435: un numero che il server non dà è un trattino, e «sopra» lo dicono sia la previsione sia la spesa già fatta.
+test('il budget della settimana: speso, previsto, sopra il budget, e la spesa posto per posto', () => {
+  const conto = { settimana: { spesa: 6.4, minimo: false, giudicati: 100, medio: 0.064, aMonte: 1.2 }, prima: { medio: null }, proiezione: 14.93 };
+  const r = SG.rigaBudget(conto, 20);
+  assert.equal(`${r.speso}, ${r.previsto}`, 'Speso questa settimana: 6,40 $, previsto a domenica: 14,93 $');
+  assert.equal(r.sopra, false);
+  assert.match(r.dettaglio, /In 20,00 \$ stanno circa 312 segnalazioni/);
+  assert.match(r.dettaglio, /tranne la commissione: questa settimana 1,20 \$/);
+  assert.equal(SG.rigaBudget(conto, 10).sopra, true, 'previsto oltre');
+  assert.equal(SG.rigaBudget({ ...conto, proiezione: null }, 5).sopra, true, 'già speso oltre');
+  const vuoto = SG.rigaBudget(null, 20);
+  assert.deepEqual([vuoto.speso, vuoto.previsto, vuoto.sopra], ['Speso questa settimana: —', 'previsto a domenica: —', false]);
+  const riga = (nome, chiave, extra = {}) => ({ nome, settimana: { chiamate: 3, chiave }, ...extra });
+  assert.deepEqual(SG.perPosto([riga('giudice 1', 0.8), riga('menu', 9, { suaChiave: true }), riga('giudice 2', 2), { nome: 'fermo', settimana: { chiamate: 0, chiave: 0 } }, riga('riassunto', null)]),
+    ['giudice 2: 2,00 $', 'giudice 1: 0,80 $', 'riassunto: —']);
+  assert.equal(SG.perPosto(undefined), null);
 });
 
 test('valida: i numeri dell\'owner come li scrive, con la frase di rifiuto e niente aggiustato in silenzio', () => {
