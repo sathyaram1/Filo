@@ -29,6 +29,16 @@ data class RigaScelta(
     // AZIONI: la persona o l'app a cui è andata un'azione, e da lì si sceglie fra due con lo stesso nome.
     enum class Dove { RICERCA, QUATTRO_APP, RIGA, AZIONI }
     enum class Gesto { APERTA, SBAGLIATA, RIFIUTATA, TIENILA, ESCLUSA, CHIESTA, ABBANDONATA }
+
+    companion object {
+        /** La [cosa] di un'azione andata a una persona. [chiave]: la stessa che ha nella ricerca. Non si cambia. */
+        fun persona(chiave: String) = "persona $chiave"
+    }
+}
+
+/** Le aperture in ordine, senza quelle da cui si è tornati indietro per sceglierne un'altra. */
+fun List<RigaScelta>.aperte(): List<RigaScelta> = buildList {
+    for (s in this@aperte) if (s.scelta == RigaScelta.Gesto.APERTA) add(s) else if (s.scelta == RigaScelta.Gesto.SBAGLIATA) indexOfLast { it.cosa == s.cosa }.let { if (it >= 0) removeAt(it) }
 }
 
 @Dao
