@@ -512,6 +512,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     fun vieneDavanti(contesto: Context) {
         davanti = true
+        // Android l'aveva fermata mentre non la si guardava.
+        if (_vista.value == null && eWeb(indirizzo)) vai(indirizzo)
         prepara().run { sta(contesto); onResume() }
         pagine.davanti(this)
     }
