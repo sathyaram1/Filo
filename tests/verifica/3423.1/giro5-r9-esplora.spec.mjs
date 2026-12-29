@@ -64,7 +64,7 @@ for (const [nome, [o, g]] of Object.entries(CASI)) {
           const b = (await wc.capturePage()).toBitmap();
           let n = 0; for (let i = 0; i < b.length; i += 4) if (Math.min(b[i], b[i + 1], b[i + 2]) < 250) n++;
           if (dito) {
-            wc.debugger.attach('1.3');
+            if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
             wc.debugger.sendCommand('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 80, y: 80 }] }).catch(() => {});
             await pausa(tieni);
             wc.debugger.sendCommand('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {});
