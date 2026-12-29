@@ -260,7 +260,13 @@ class Motore(
         val esito = verdetti.map { it.verdetto?.esito ?: if (it.stato is Stato.Muta) Esito.SENZA_SUONO else Esito.SUONA }.minBy { it.ordinal }
         val messo = if (esito == Esito.DA_PARTE && altriDaLeggere(g.arrivo, verdetti.map { it.riga })) Esito.SENZA_SUONO else esito
         val inTempo = decidi(g.trattenuto!!, messo)
-        for (d in verdetti) d.verdetto.let { v -> scrivi(d.riga, if (inTempo && v != null) Decisione(messo, v.perche, v.aspetta, v.frase) else Decisione(Esito.SUONA, NON_IN_TEMPO, v?.aspetta, v?.frase)) }
+        val fatto = if (inTempo) messo else Esito.SUONA
+        for (d in verdetti) scrivi(d.riga, when (d.stato) {
+            is Stato.Giudica -> d.verdetto.let { v -> if (inTempo && v != null) Decisione(fatto, v.perche, v.aspetta, v.frase) else Decisione(Esito.SUONA, NON_IN_TEMPO, v?.aspetta, v?.frase) }
+            is Stato.Muta -> Decisione(fatto, d.stato.perche)
+            is Stato.Passa -> Decisione(fatto, d.stato.perche)
+            null -> Decisione(fatto)
+        })
     }
 
     /** Il giudizio di una che il telefono ha trattato da sé: serve alla prossima. Tolta dalla tendina solo se non aveva suonato e la fonte è già zittita. */
