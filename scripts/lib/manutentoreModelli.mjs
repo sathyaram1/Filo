@@ -120,7 +120,7 @@ export async function comandoModelli(argv, { chiama, cred, stdin, esito }) {
     const motivo = argv.slice(3).filter((a) => !String(a).startsWith('--')).join(' ').trim();
     if (!campo || !motivo) { console.error('RIFIUTATO: modelli annulla <campo> "<perché, coi numeri dell\'uso vero>". Non ho scritto niente.'); return 1; }
     const r = await chiama(cred, 'modelli.annulla', { campo, motivo });
-    return esito(r, (x) => `${x.campo} è tornato a ${mostra(x.dopo)} (era ${mostra(x.prima)}). L'avviso all'owner è nel recap.`);
+    return esito(r, (x) => `${x.campo} è tornato a ${mostra(x.dopo)} (era ${mostra(x.prima)}).${coda(x)} L'avviso all'owner è nel recap.`);
   }
   console.error(`RIFIUTATO: modelli ${sotto}: si usa così\n${USO_MODELLI}`);
   return 1;
