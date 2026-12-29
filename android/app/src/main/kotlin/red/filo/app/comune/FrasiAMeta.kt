@@ -34,7 +34,7 @@ class FrasiAMeta(contesto: Context) {
     fun togli(contenuto: Bozza.Contenuto) = cambia { mie -> mie.filter { it.contenuto != contenuto } }
 
     /** La ricerca scrive mentre si usa la barra, una copia rimessa mentre lavora in sottofondo. */
-    private fun cambia(come: (List<Lasciata>) -> List<Lasciata>) = synchronized(turno) { val p = leggi(); val d = come(p); println("CAMBIA ${p.map { it.contenuto }} -> ${d.map { it.contenuto }} " + Throwable().stackTrace.drop(1).filter { "red.filo" in it.className }.take(6)); scrivi(d) }
+    private fun cambia(come: (List<Lasciata>) -> List<Lasciata>) = synchronized(turno) { scrivi(come(leggi())) }
 
     private fun leggi(): List<Lasciata> = runCatching {
         val righe = JSONArray(file.getString("frasi", null) ?: "[]")
