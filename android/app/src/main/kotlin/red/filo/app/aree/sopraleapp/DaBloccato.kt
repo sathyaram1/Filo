@@ -130,6 +130,7 @@ internal fun BarraDaBloccato(stato: DaBloccato, chiudi: () -> Unit, sblocca: () 
 }
 
 private class NienteDaIncollare(vera: Clipboard) : Clipboard {
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION") // L'interfaccia lo chiede ancora.
     override val nativeClipboard = vera.nativeClipboard
     override suspend fun getClipEntry(): ClipEntry? = null
     override suspend fun setClipEntry(clipEntry: ClipEntry?) {}
