@@ -106,12 +106,13 @@ internal class Motore(private val qui: DomandeAFilo) {
             scritti.firstNotNullOfOrNull(CHIAVE_DI_ANTHROPIC::find)?.let { chiaveTrovata.value = it.value }
             presa.senzaLeChiavi().let { rimettiNellaBarra(it.testo.trim(), it.allegati) }
             servizi.ambito.launch { attrezzi.telefono.dici("Questa è una chiave: non l'ho mandata") }
-            return
+            return CompletableDeferred(null)
         }
-        if (presa.testo.isBlank() && presa.allegati.isEmpty()) return
+        if (presa.testo.isBlank() && presa.allegati.isEmpty()) return CompletableDeferred(null)
         val testo = presa.testo.trim().ifEmpty { "Cos'è e cosa mi chiede?" }
         val allegati = presa.allegati
-        val scritta = attrezzi.adesso()
+        val scritta = quando ?: attrezzi.adesso()
+        val nata = CompletableDeferred<Long?>()
         // Comincia subito, e in fila: due domande di seguito restano nell'ordine in cui sono state scritte.
         servizi.ambito.launch(start = CoroutineStart.UNDISPATCHED) {
             val id = inFila.withLock {
