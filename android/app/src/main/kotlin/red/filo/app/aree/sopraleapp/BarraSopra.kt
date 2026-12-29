@@ -166,14 +166,15 @@ private const val QUANTO = 0.6f
 private fun ConLaTastiera(chiudi: () -> Unit) {
     val alta = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val davanti = LocalWindowInfo.current.isWindowFocused
-    var vista by remember { mutableStateOf(false) }
+    var daQuando by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(alta, davanti) {
+        val vista = daQuando
         when {
             // Un'altra finestra davanti la toglie da sé: un permesso, la scelta della tastiera.
-            !davanti -> vista = false
+            !davanti -> daQuando = null
+            alta -> if (vista == null) daQuando = SystemClock.uptimeMillis()
             // Chiamata mentre si scriveva di là: quella tastiera può andarsene un attimo prima che arrivi la nostra.
-            alta -> { delay(600); vista = true }
-            vista -> { delay(250); chiudi() }
+            vista != null -> { delay(if (SystemClock.uptimeMillis() - vista < 600) 1_000 else 250); chiudi() }
         }
     }
 }
