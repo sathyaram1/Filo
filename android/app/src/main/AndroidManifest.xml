@@ -175,7 +175,7 @@
 
         <!-- La barra sopra un'altra app. Senza affinità sta in un posto suo: chiusa, sotto c'è l'app di prima e mai la casa.
              showWhenLocked qui perché il tasto della tendina, a telefono bloccato, non chieda subito lo sblocco: chi la apre
-             lo toglie quando il telefono è aperto. -->
+             lo toglie quando il telefono è aperto. stateAlwaysVisible: la tastiera già aperta nell'app sotto resta dov'è. -->
         <activity
             android:name=".aree.sopraleapp.AttivitaSopra"
             android:excludeFromRecents="true"
@@ -184,7 +184,7 @@
             android:showWhenLocked="true"
             android:taskAffinity=""
             android:theme="@style/TemaSenzaFinestra"
-            android:windowSoftInputMode="adjustResize"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize"
             tools:targetApi="27" />
         <activity-alias
             android:name=".aree.sopraleapp.AttivitaAssistente"
