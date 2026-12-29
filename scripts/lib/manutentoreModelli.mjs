@@ -97,7 +97,7 @@ export async function comandoModelli(argv, { chiama, cred, stdin, esito }) {
     const d = datiCambio(campo, await stdin());
     if (d.errore) { console.error(`RIFIUTATO: ${d.errore}. Non ho scritto niente.`); return 1; }
     const r = await chiama(cred, 'modelli.cambia', d.dati);
-    return esito(r, (x) => `${x.campo}: ${mostra(x.prima)} → ${mostra(x.dopo)}. L'avviso all'owner è nel recap; per tornare indietro: modelli annulla ${x.campo} "<perché>".`);
+    return esito(r, (x) => `${x.campo}: ${mostra(x.prima)} → ${mostra(x.dopo)}.${coda(x)} L'avviso all'owner è nel recap; per tornare indietro: modelli annulla ${x.campo} "<perché>".`);
   }
   if (sotto === 'uso') {
     const i = argv.indexOf('--giorni');
