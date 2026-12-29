@@ -61,8 +61,11 @@ internal sealed interface Arrivo {
 
 internal enum class EsitoProva { BUONA, NON_BUONA, NON_SO }
 
-/** L'API dei messaggi di Anthropic. La chiave viaggia solo nella sua intestazione, e nessun errore la porta con sé. */
-internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClient = OkHttpClient()) {
+/**
+ * L'API dei messaggi di Anthropic. La chiave viaggia solo nella sua intestazione, e nessun errore la porta con sé.
+ * [delPosto]: la stessa, servita da OpenRouter, che vuole la chiave in un altro modo e dice i rifiuti con altre parole.
+ */
+internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClient = OkHttpClient(), private val delPosto: Boolean = false) {
     // Senza seguire i rimandi: la chiave non deve arrivare a un indirizzo che non è questo.
     private val http = http.newBuilder().followRedirects(false).followSslRedirects(false)
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS)
