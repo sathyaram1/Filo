@@ -209,6 +209,12 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
         withTimeoutOrNull(15_000) { while (!vero()) { shadowOf(Looper.getMainLooper()).idle(); delay(10) } } ?: fail("Aspettavo: $cosa. Nel filo: ${cose()}. Sotto: ${sotto()?.testo}. Aperte: ${aperte()}")
     }
 
+    /** Aspetta un lavoro che può aver bisogno del filo principale: tenuto fermo, non finirebbe mai. */
+    private suspend fun girando(lavoro: suspend () -> Unit) = coroutineScope {
+        val fatto = launch { lavoro() }
+        while (fatto.isActive) { shadowOf(Looper.getMainLooper()).idle(); delay(10) }
+    }
+
     /** Nessuna domanda gira: hanno finito, o sono ferme. */
     suspend fun fermo() = aspetta("che nessuna domanda giri") { delay(20); domande.motore.vive.value.isEmpty() }
 
