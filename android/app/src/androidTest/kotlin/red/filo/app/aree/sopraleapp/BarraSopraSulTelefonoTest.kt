@@ -44,7 +44,7 @@ class BarraSopraSulTelefonoTest {
         while (!vero()) {
             if (SystemClock.uptimeMillis() > fine) {
                 foto("mai-successo")
-                fail("mai successo: $cosa | davanti: ${dita.rootInActiveWindow?.let { "${it.packageName} ${testi(it)}" }} | ${shell("logcat -d -s ActivityTaskManager AndroidRuntime").lines().takeLast(10)}".replace("\n", " ¶ "))
+                fail("mai successo: $cosa | davanti: ${dita.rootInActiveWindow?.let { "${it.packageName} ${testi(it)}" }} | ${shell("logcat -d -s ActivityTaskManager AndroidRuntime ImeTracker").lines().takeLast(25)}".replace("\n", " ¶ "))
             }
             SystemClock.sleep(ogni)
         }
