@@ -127,7 +127,20 @@ class VoceInCasaTest {
         schermo.onNodeWithContentDescription("Non mandare").performClick()
         aspetta("il testo nella barra") { servizi.bozza.contenuto.value.testo.isNotEmpty() }
         assertFalse("finito di parlare si spegne come sempre", restaAcceso())
+        correggeInviaELegge()
+    }
 
+    @Test
+    fun `chi vuole sempre rileggere prima di inviare legge «Ascolta» lo stesso`() {
+        app.server.sente = { "Quale dei due conviene a 650 euro" }
+        servizi.impostazioni.scrivi(PARTE_DA_SOLA, false)
+        parla()
+        app.orecchio.taci(2.5)
+        aspetta("il testo nella barra") { servizi.bozza.contenuto.value.testo.isNotEmpty() }
+        correggeInviaELegge()
+    }
+
+    private fun correggeInviaELegge() {
         schermo.onNode(hasSetTextAction()).performTextReplacement("Quale dei due conviene a 560 euro")
         schermo.onNodeWithContentDescription("Invia").performClick()
         aspetta("la domanda") { nelFilo().any { it.cosa is CosaNelFilo.Domanda } }
