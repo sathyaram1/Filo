@@ -19,7 +19,6 @@ import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.chi
-import red.filo.app.comune.contratti.senzaChiavi
 import red.filo.app.comune.piena
 
 /** Una domanda fatta su una pagina. [eventi]: ciò che ne è venuto, con [sotto] lo stato di ognuno. */
