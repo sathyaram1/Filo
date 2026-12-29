@@ -106,7 +106,6 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
 
     internal fun davanti(pagina: Pagina) {
         attese.remove(pagina.chiave)?.cancel()
-        fuoriDallIncognito = false
     }
 
     internal fun dietro(pagina: Pagina) {
