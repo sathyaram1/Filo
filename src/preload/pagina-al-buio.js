@@ -9,7 +9,7 @@ const ARGOMENTO = '--filo-al-buio';
 const DISEGNO_MS = 600;
 
 // Il corpo per la pagina e i riquadri vuoti che si crea (riquadri-vuoti.js), prima dei suoi script. Chi si è tenuto un
-// sostituto lo ritrova che fa come il nativo appena la pagina è davanti. Una stampa o una notifica non si possono
+// sostituto lo ritrova che fa come il nativo appena la pagina è davanti. Un dialogo o una notifica non si possono
 // rimandare: la pagina si butta, e il clic la ricarica.
 // Regole: patterns/il-codice-di-filo-nella-pagina-usa-solo-funzioni-prese-prima-di-lei.md
 function costruisciCorpo(scarta, accesa) {
