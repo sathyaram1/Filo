@@ -237,7 +237,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
             }
             when (arrivo) {
                 is Arrivo.Testo -> {
-                    if (daMisurare) qui.tempi.misurato(modello, (System.nanoTime() - partita) / 1_000_000)
+                    if (daMisurare) strada?.let { qui.tempi.misurato(it.nome, (System.nanoTime() - partita) / 1_000_000) }
                     daMisurare = false
                     dici(null)
                     aggiungi(arrivo.testo)
