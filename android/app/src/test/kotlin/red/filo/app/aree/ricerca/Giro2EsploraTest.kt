@@ -103,6 +103,32 @@ class Giro2EsploraTest {
     private fun Esito.breve() = "${accesa?.let { "INVIO→${it.voce.nome} ${it.legame}" } ?: "a Filo"} nomeIgnoto=$nomeIgnoto (${risultati.size}) ${risultati.take(5).map { "${it.voce.nome}/${it.legame}" }}"
 
     @Test
+    fun refusi() {
+        for (persone in listOf(true, false)) {
+            val m = motore(true, persone)
+            var prove = 0; var trova = 0; var altroAcceso = 0; var parolePerse = 0; var paroleProvate = 0
+            val esempi = mutableListOf<String>()
+            for (parola in parole.values.flatten().distinct().filter { ' ' !in it && '\'' !in it && it.length >= 5 }) {
+                val giuste = m.cerca(parola).risultati.filter { it.legame == Legame.MODELLO }.map { it.voce.id }.toSet()
+                if (giuste.isEmpty()) continue
+                paroleProvate++
+                val storte = (1 until parola.length).map { parola.removeRange(it, it + 1) } + (1 until parola.length - 1).map { parola.substring(0, it) + parola[it + 1] + parola[it] + parola.substring(it + 2) }
+                var perse = 0
+                val scritte = storte.distinct().filter { it != parola }
+                for (s in scritte) {
+                    val e = m.cerca(s)
+                    prove++
+                    if (e.risultati.any { it.voce.id in giuste }) trova++ else { perse++; if (e.accesa != null) altroAcceso++; if (esempi.size < 60) esempi += "$parola/$s→${e.accesa?.voce?.nome ?: "(${e.risultati.size})"}" }
+                }
+                if (perse * 2 > scritte.size) parolePerse++
+            }
+            println("REFUSI persone=$persone prove=$prove trova=$trova altroAcceso=$altroAcceso parole=$paroleProvate perse=$parolePerse")
+            println("REFUSI $esempi")
+            for (s in listOf("bolleta", "boletta", "bollette", "bolltta", "bolletat", "bollletta", "blletta", "bolletya", "lcue", "corente", "turno", "trni", "coinqi", "luce gas")) println("REFUSO «$s» ${m.cerca(s).breve()}")
+        }
+    }
+
+    @Test
     fun esplora() {
         val mancano = parole.keys - TelefonoInventato.app.toSet()
         println("ESPLORA mancano $mancano; parole ${parole.values.sumOf { it.size }}")
