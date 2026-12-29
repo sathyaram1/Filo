@@ -284,7 +284,7 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
                         val nuovo = silenzio.ultimaVoce - coperto
                         if (zitto >= AL_SECONDO / 2 && nuovo > coperto / 5 && volo?.esito?.isActive != true) {
                             coperto = silenzio.ultimaVoce
-                            val fin = finoAllaVoce()
+                            val fin = silenzio.finoAllaVoce
                             val copia = audio.copyOf(fin)
                             volo = Volo(coperto, qui.async { trascrivi(copia, fin) }).also { v -> qui.launch { passi.send(Passo.Provvisorio(v.esito.await())) } }
                         }
