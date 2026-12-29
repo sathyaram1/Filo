@@ -148,7 +148,7 @@ class Dito(val s: Regola) {
 
     fun gira(ms: Long = 1_500) {
         val fine = System.nanoTime() + ms * 1_000_000
-        while (System.nanoTime() < fine) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(15)); s.waitForIdle(); Thread.sleep(10) }
+        while (System.nanoTime() < fine) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(15)); s.mainClock.advanceTimeBy(16); s.waitForIdle(); Thread.sleep(10) }
     }
 
     fun guarda(titolo: String) {
