@@ -62,7 +62,7 @@ private fun diQuando(istante: Long, adesso: Long): String {
 }
 
 private fun sotto(stato: StatoDelPosto, adesso: Long): String? = when (stato) {
-    is StatoDelPosto.Dentro -> if (stato.leggera) restaPoco(stato.riparte, adesso) else null
+    is StatoDelPosto.Dentro -> stato.piuSemplici(adesso)
     is StatoDelPosto.InLista -> AL_COMPLETO
     is StatoDelPosto.Sospeso -> "Chiedi a chi ti ha dato Filo"
     else -> null
