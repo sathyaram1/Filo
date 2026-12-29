@@ -362,7 +362,6 @@ async function apriDaUnClic(win, url, { inFilo = false } = {}) {
     const r = await require('./fileCodice').apriInSchede([g.percorso], win, { avvisa: !g.ok });
     if (r.aperti.length) return { ok: true };
     if (!g.ok) return { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
->>>>>>> origin/main
   }
   if (!g.ok) {
     avvisaNonAperto(win, g);
