@@ -65,7 +65,7 @@ for (const [titolo, intanto, gesto] of [
   ['r1 il collegamento invisibile sotto il clic non si apre se il sito lavora dentro il rilascio', `<body style="margin:0">${FINTO}${LAVORA('mouseup')}`, { dopo: 1200, tieni: 15, poi: 5000 }],
   ['r1 il menu del tasto destro premuto sul vuoto non conta se il sito lavora dentro la pressione', `<body>${LAVORA('mousedown')}`, { dopo: 1200, tieni: 15, poi: 4500, come: 'right' }],
   ['r1 un Invio tenuto dal vuoto fin oltre i quattro secondi non conta', '<body><div id="root"></div>', { dopo: 3500, tieni: 800, poi: 300, come: 'invio' }],
-  ['r1 il dito appoggiato sul vuoto e alzato appena la pagina disegna non conta', '<body><script>setTimeout(() => { document.body.innerHTML = "<h1>nuova</h1>"; }, 1400)</script>', { dopo: 1200, tieni: 350, poi: 500, come: 'dito' }],
+  ['r1 il dito appoggiato sul vuoto e alzato appena la pagina disegna non conta', '<body><script>setTimeout(() => { document.body.innerHTML = "<h1>nuova</h1>"; }, 1400)</script>', { dopo: 1150, tieni: 450, poi: 500, come: 'dito' }],
 ]) {
   test(titolo, async ({ app, openTab, testServer }) => {
     test.setTimeout(120000);
