@@ -81,17 +81,14 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("ALTER TABLE spesa ADD COLUMN conto TEXT NOT NULL DEFAULT 'VERO'")
             },
             passo(7) {
-                execSQL("ALTER TABLE parole ADD COLUMN peso INTEGER NOT NULL DEFAULT 2")
                 execSQL(
-                    "CREATE TABLE IF NOT EXISTS imparate (argomento TEXT NOT NULL, fonte TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, nome TEXT NOT NULL, notte TEXT NOT NULL, " +
-                        "quando INTEGER NOT NULL, peso INTEGER NOT NULL, pesoPrima INTEGER, cercata TEXT, perche TEXT, suona INTEGER, annullata INTEGER NOT NULL, annullataCon TEXT NOT NULL, PRIMARY KEY(argomento, fonte, chiave, testo))",
+                    "CREATE TABLE IF NOT EXISTS pagine (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quando INTEGER NOT NULL, giorno TEXT NOT NULL, indirizzo TEXT NOT NULL, " +
+                        "sito TEXT NOT NULL, titolo TEXT NOT NULL, testo TEXT NOT NULL, punto TEXT, storia TEXT, delicata INTEGER NOT NULL)",
                 )
-                execSQL("CREATE INDEX IF NOT EXISTS index_imparate_notte ON imparate (notte)")
-                execSQL("CREATE TABLE IF NOT EXISTS rilette (argomento TEXT NOT NULL, cosa TEXT NOT NULL, fino INTEGER NOT NULL, PRIMARY KEY(argomento, cosa))")
-                execSQL(
-                    "CREATE TABLE IF NOT EXISTS notti (giorno TEXT NOT NULL, da INTEGER NOT NULL, evento INTEGER, finita INTEGER NOT NULL, " +
-                        "ricerche INTEGER NOT NULL, app INTEGER NOT NULL, correzioni INTEGER NOT NULL, PRIMARY KEY(giorno))",
-                )
+                for (colonna in listOf("giorno", "quando", "indirizzo")) execSQL("CREATE INDEX IF NOT EXISTS index_pagine_$colonna ON pagine ($colonna)")
+                execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `pagine_cercate` USING FTS4(`indirizzo` TEXT NOT NULL, `titolo` TEXT NOT NULL, `testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`pagine`)")
+                execSQL("CREATE TABLE IF NOT EXISTS campi_a_meta (pagina INTEGER NOT NULL, quando INTEGER NOT NULL, campi TEXT NOT NULL, PRIMARY KEY(pagina))")
+                execSQL("CREATE TABLE IF NOT EXISTS giorni_pagine (giorno TEXT NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
             },
             passo(8) {
                 execSQL("ALTER TABLE notifiche ADD COLUMN perche TEXT")
