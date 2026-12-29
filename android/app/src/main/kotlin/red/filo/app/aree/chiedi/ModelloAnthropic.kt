@@ -49,7 +49,7 @@ internal class ModelloAnthropic(private val chiamata: Chiamata, private val serv
         val conAllegati = richiesta.messaggi.any { it is Messaggio.DellUtente && it.allegati.isNotEmpty() }
         val istruzioni = if (conAllegati && REGOLA_DEGLI_ARGOMENTI !in richiesta.istruzioni) "${richiesta.istruzioni}\n\n$REGOLA_DEGLI_ARGOMENTI".trim() else richiesta.istruzioni
         val scritti = tokenDi(istruzioni + strumenti.joinToString("")) + richiesta.messaggi.map { it.peso() }.somma()
-        chiamata.manda(modello, "modello", (scritti + pesati).alMassimo) { r -> corpo(modello, r, istruzioni, strumenti, messaggi) }.collect { arrivo ->
+        chiamata.manda(modello, richiesta.perche, (scritti + pesati).alMassimo) { r -> corpo(modello, r, istruzioni, strumenti, messaggi, richiesta.sforzo) }.collect { arrivo ->
             when (arrivo) {
                 is Arrivo.Testo -> emit(Pezzo.Testo(arrivo.testo))
                 is Arrivo.Fine -> finisci(modello, arrivo)
