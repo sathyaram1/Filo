@@ -71,7 +71,7 @@ object Riflessione : Area {
     private fun inizioDelMese() = LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     private fun modelli(servizi: Servizi) = servizi.modello.offerti.map { m ->
-        VoceDiMenu((if (servizi.impostazioni.leggi(MODELLO) == m.id) "✓ " else "") + "${m.nome}: ${circa(alMese(m))} al mese" + SECONDI[m.id]?.let { ", $it secondi a notte" }.orEmpty()) {
+        VoceDiMenu((if (servizi.impostazioni.leggi(MODELLO) == m.id) "✓ " else "") + "${m.nome}: ${circa(alMese(m))} al mese" + SECONDI[m.id]?.let { ", $it secondi circa a notte" }.orEmpty()) {
             servizi.impostazioni.scrivi(MODELLO, m.id)
         }
     }

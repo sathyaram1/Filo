@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 8,
-    "identityHash": "022d60c55951ded8eab1fc14e30be019",
+    "identityHash": "9e5a4c577e891564adbc23304ed6f41f",
     "entities": [
       {
         "tableName": "eventi",
@@ -1022,7 +1022,7 @@
       },
       {
         "tableName": "notti",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`giorno` TEXT NOT NULL, `da` INTEGER NOT NULL, `a` INTEGER NOT NULL, `evento` INTEGER, `finita` INTEGER NOT NULL, `ricerche` INTEGER NOT NULL, `app` INTEGER NOT NULL, `correzioni` INTEGER NOT NULL, PRIMARY KEY(`giorno`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`giorno` TEXT NOT NULL, `da` INTEGER NOT NULL, `evento` INTEGER, `finita` INTEGER NOT NULL, `ricerche` INTEGER NOT NULL, `app` INTEGER NOT NULL, `correzioni` INTEGER NOT NULL, PRIMARY KEY(`giorno`))",
         "fields": [
           {
             "fieldPath": "giorno",
@@ -1033,12 +1033,6 @@
           {
             "fieldPath": "da",
             "columnName": "da",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "a",
-            "columnName": "a",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -1082,7 +1076,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '022d60c55951ded8eab1fc14e30be019')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9e5a4c577e891564adbc23304ed6f41f')"
     ]
   }
 }
