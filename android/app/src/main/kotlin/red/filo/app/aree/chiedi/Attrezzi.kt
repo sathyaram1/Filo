@@ -50,6 +50,7 @@ internal fun attrezziVeri(servizi: Servizi): Attrezzi {
     val contesto = servizi.contesto
     return Attrezzi(
         anthropic = Anthropic(),
+        openRouter = Anthropic(Anthropic.OPENROUTER, delPosto = true),
         cifra = CifraDelTelefono,
         tornaLaRete = tornaLaRete(contesto),
         sveglia = { LavoroInSottofondo.metti(contesto) },
