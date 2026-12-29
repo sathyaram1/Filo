@@ -9,7 +9,8 @@ import red.filo.app.comune.normalizza
 // Da dove viene una notifica, e cosa se ne è già deciso. È la regola del suono: sta nel codice, e il modello non la tocca.
 
 data class Fonte(val genere: Genere, val pacchetto: String, val app: String?, val nome: String) {
-    val chiave get() = "$genere $pacchetto ${normalizza(nome)}"
+    /** Il nome di un'app può mancare o cambiare: di lei basta il pacchetto. */
+    val chiave get() = "$genere $pacchetto" + if (genere == Genere.APP) "" else " ${normalizza(nome)}"
     fun riga() = RigaFonte(chiave = chiave, genere = genere, pacchetto = pacchetto, app = app, nome = nome)
 }
 
