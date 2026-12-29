@@ -18,8 +18,6 @@ data class Proposta(
     val perche: String,
     val ordine: Ordine,
     val scade: Long? = null,
-    /** Per un passo del primo avvio: quale. */
-    val passo: Passo? = null,
     /** Il pezzo di [testo] che pesa di più, com'è scritto lì. */
     val evidenza: String? = null,
     /** Il menu della pressione lunga, per chi ne ha uno suo. Senza, c'è [perche] con «Non dirmelo più». */
