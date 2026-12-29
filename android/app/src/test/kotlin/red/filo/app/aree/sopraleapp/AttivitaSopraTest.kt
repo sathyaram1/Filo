@@ -104,7 +104,7 @@ class AttivitaSopraTest {
     private fun chiama(riempi: Intent.() -> Unit = {}, prova: (AttivitaSopra) -> Unit) {
         val finestra = Robolectric.buildActivity(AttivitaSopra::class.java, Intent(app, AttivitaSopra::class.java).setAction(Intent.ACTION_ASSIST).apply(riempi)).create()
         val aperta = !finestra.get().isFinishing
-        if (aperta) finestra.start().postCreate(null).resume().visible().topActivityResumed(true)
+        if (aperta) finestra.start().postCreate(null).resume().visible().topActivityResumed(true).windowFocusChanged(true)
         try {
             schermo.waitForIdle()
             prova(finestra.get())
