@@ -67,9 +67,11 @@ class PercorsoSulTelefonoTest {
     private fun tutti(da: AccessibilityNodeInfo? = dito.rootInActiveWindow): List<AccessibilityNodeInfo> =
         if (da == null) emptyList() else listOf(da) + (0 until da.childCount).flatMap { i -> da.getChild(i)?.let(::tutti).orEmpty() }
 
-    private fun nodo(testo: String) = tutti().find { it.isVisibleToUser && !it.isEditable && testo in it.text?.toString().orEmpty() }
+    private fun nodo(testo: String) = tutti().filter { it.isVisibleToUser && !it.isEditable && testo in it.text?.toString().orEmpty() }
+        .run { find { it.text.toString() == testo } ?: firstOrNull() }
     private fun siLegge(testo: String) = finche("si legge «$testo»") { nodo(testo) }
-    private fun barra() = finche("la barra") { tutti().find { it.isEditable && it.contentDescription?.toString() == SCRIVI_A_FILO } }
+    // Sulla casa è l'unico campo. Il suo nome Compose lo mette su un nodo figlio.
+    private fun barra() = finche("la barra") { tutti().find { it.isEditable } }
 
     private fun AccessibilityNodeInfo.premi() =
         generateSequence(this) { it.parent }.firstOrNull { it.isClickable }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
