@@ -37,14 +37,20 @@ class FiltroSulTelefonoTest {
     private val racconto = CopyOnWriteArrayList<String>()
     private fun segna(cosa: String) { racconto += "${SystemClock.elapsedRealtime() - inizio} $cosa" }
 
-    /** Quando è cominciato a sentirsi il suono di una notifica. */
-    private val suoni = CopyOnWriteArrayList<Long>()
+    /** Da quando a quando si sente il suono di una notifica: ogni passo è l'ora e se suona. */
+    private val audioVisto = CopyOnWriteArrayList<Pair<Long, Boolean>>()
     private val orecchio = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: List<AudioPlaybackConfiguration>) {
             val suona = configs.any { it.audioAttributes.usage == AudioAttributes.USAGE_NOTIFICATION }
-            if (suona) suoni += SystemClock.elapsedRealtime()
+            audioVisto += SystemClock.elapsedRealtime() to suona
             segna(if (suona) "suona" else "tace")
         }
+    }
+
+    /** I millisecondi in cui si è sentito: sul telefono finto una notifica lasciata stare ne fa circa 1.800. */
+    private fun suonato(): Long {
+        val passi = audioVisto.toList() + (SystemClock.elapsedRealtime() to false)
+        return passi.zipWithNext().filter { (da, _) -> da.second }.sumOf { (da, a) -> a.first - da.first }
     }
 
     private fun shell(comando: String): String = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(comando)
