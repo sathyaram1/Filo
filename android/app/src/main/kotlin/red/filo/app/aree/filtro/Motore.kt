@@ -249,20 +249,21 @@ class Motore(
 
     /** → se l'esito l'ha deciso questa chiamata. */
     private suspend fun decidi(t: Trattenuto, esito: Esito): Boolean {
-        val fai: suspend () -> Unit = synchronized(ferme) {
+        val copia = synchronized(ferme) {
             if (t.deciso) return false
             t.deciso = true
             val copia = ferme[t.impronta] ?: return true // L'utente l'ha già aperta o tolta.
             copia.aspettano--
             copia.resta = copia.resta || esito != Esito.DA_PARTE
             when {
-                esito == Esito.SUONA -> ({ copie.suona(t.impronta) { synchronized(ferme) { ferme[t.impronta] === copia } } })
+                esito == Esito.SUONA -> Unit
                 copia.aspettano > 0 -> return true
-                copia.resta -> ({ copie.lasciaMuta(t.impronta) })
-                else -> { ferme -= t.impronta; { copie.togli(t.impronta) } }
+                copia.resta -> copie.lasciaMuta(t.impronta)
+                else -> { ferme -= t.impronta; copie.togli(t.impronta) }
             }
+            copia
         }
-        fai()
+        if (esito == Esito.SUONA) copie.suona(t.impronta) { synchronized(ferme) { ferme[t.impronta] === copia } }
         return true
     }
 
