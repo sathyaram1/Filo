@@ -40,9 +40,9 @@ data class RigaImparata(
 @Entity(tableName = "rilette", primaryKeys = ["argomento", "cosa"])
 data class RigaRiletta(val argomento: String, val cosa: String, val fino: Long)
 
-/** Una notte di lavoro. [evento]: la sua riga nel filo. [finita]: non c'è altro da fare fino alla prossima. */
+/** Una notte di lavoro. [evento]: la sua riga nel filo. [finita]: non c'è altro da fare fino alla prossima. [ricerche] e gli altri: quante cose ha riletto. */
 @Entity(tableName = "notti", primaryKeys = ["giorno"])
-data class RigaNotte(val giorno: String, val da: Long, val a: Long, val evento: Long? = null, val finita: Boolean = false, val ricerche: Int = 0, val app: Int = 0, val correzioni: Int = 0)
+data class RigaNotte(val giorno: String, val da: Long, val evento: Long? = null, val finita: Boolean = false, val ricerche: Int = 0, val app: Int = 0, val correzioni: Int = 0)
 
 @Dao
 interface TabellaRiflessione {
