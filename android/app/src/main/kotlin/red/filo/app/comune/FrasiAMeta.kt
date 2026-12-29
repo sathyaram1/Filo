@@ -41,7 +41,7 @@ class FrasiAMeta(contesto: Context) {
         List(righe.length()) { righe.getJSONObject(it) }.map { o ->
             // Allegati che non si leggono più non si portano via la frase.
             val allegati = runCatching { allegatiDaTesto(o.getString("allegati")) }.getOrDefault(emptyList())
-            Lasciata(Bozza.Contenuto(o.getString("testo"), allegati), o.getBoolean("lettere"))
+            Lasciata(Bozza.Contenuto(o.getString("testo"), allegati, o.optBoolean("aVoce")), o.getBoolean("lettere"))
         }.filter { it.contenuto.piena }
     }.getOrDefault(emptyList())
 
