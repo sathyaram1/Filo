@@ -39,8 +39,8 @@ import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.VoceDiMenu
-import red.filo.app.comune.dollari
 import red.filo.app.comune.inTesta
+import red.filo.app.comune.scritta
 
 internal const val SCHERMATA_COSE = "riflessione.cose"
 internal const val SCHERMATA_PERCHE = "riflessione.perche"
