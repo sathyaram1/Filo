@@ -183,24 +183,25 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         unoAllaVolta.withLock {
             if (passi != prima) return
             try {
-                if (conChiaveTua != true) faiUnPasso(forza)
+                if (conChiaveTua != true && faiUnPasso(forza)) passi++
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("Filo", "Il posto non si è potuto guardare: ${e.javaClass.simpleName}")
             } finally {
-                passi++
                 riguarda()
             }
         }
     }
 
-    private suspend fun faiUnPasso(forza: Boolean) {
+    /** → falso se era troppo presto per chiedere. */
+    private suspend fun faiUnPasso(forza: Boolean): Boolean {
         val r = _ricordo.value
         val ora = attrezzi.adesso()
         val tocca = forza || ora >= r.ritenta
+        if (ora - regiaLetta > MEZZ_ORA) servizi.ambito.launch { leggiLaRegia() }
         when {
-            r.inviti.isNotEmpty() -> if (tocca) riscatta().let { notizia.value = Notizia(it, r.inviti) }
+            r.inviti.isNotEmpty() -> if (tocca) riscatta().let { if (it != EsitoInvito.SENZA_RETE) notizia.value = Notizia(it, r.inviti) }
             r.fase == Fase.NUOVO || r.fase == Fase.DENTRO && chiave() == null -> if (tocca) riscatta()
             r.fase == Fase.IN_LISTA -> if (tocca) guarda()
             else -> if (ora - r.guardato > UN_ORA || forza && r.fase == Fase.SOSPESO) guarda()
