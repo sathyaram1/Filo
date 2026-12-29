@@ -39,7 +39,6 @@ internal class Notte(private val servizi: Servizi, private val adesso: () -> Lon
     suspend fun lavora() {
         val giorno = oggi().toString()
         if (tabella.notte(giorno)?.finita == true) return
-        // Un argomento andato male non si riprova fino alla notte dopo: ogni tentativo si paga.
         val fermi = HashSet<String>()
         while (true) {
             val lavoro = servizi.argomentiAccesi(argomenti).first().filter { it.nome !in fermi }.firstNotNullOfOrNull { materiale.prossimo(it) } ?: break
