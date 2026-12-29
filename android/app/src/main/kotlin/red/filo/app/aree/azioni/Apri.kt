@@ -18,6 +18,7 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.usoVisibile
 
 internal data class App(val nome: String, val pacchetto: String, val attivita: String) {
     val chiave get() = "app $pacchetto/$attivita"
