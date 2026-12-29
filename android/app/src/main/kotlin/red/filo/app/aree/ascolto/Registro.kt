@@ -454,10 +454,25 @@ class Registro(
 
     // --- Ciò che fa l'utente ---
 
-    /** Lo stesso giudizio due volte lo toglie. */
-    suspend fun giudica(id: Long, giudizio: Giudizio) = inFila {
-        notifiche.leggi(id)?.let { notifiche.aggiorna(it.copy(giudizio = giudizio.takeIf { g -> g != it.giudizio })) }
+    override suspend fun giudica(id: Long, giudizio: Giudizio): Evento? = inFila {
+        notifiche.leggi(id)?.let { r -> r.copy(giudizio = giudizio.takeIf { it != r.giudizio }).also { notifiche.aggiorna(it) } }
+    }?.let { servizi.aree.filtro?.giudicata(it) }
+
+    override suspend fun decisa(id: Long, decisione: Decisione) = inFila {
+        val riga = notifiche.leggi(id)?.takeIf { !it.nascosta } ?: return@inFila
+        // Da parte: nella tendina non c'è più, e nessuno l'ha aperta o tolta.
+        val fine = riga.fine ?: Fine.NON_SI_SA.takeIf { decisione.esito == Esito.DA_PARTE }
+        notifiche.aggiorna(riga.copy(esito = decisione.esito, perche = decisione.perche, aspetta = decisione.aspetta, frase = decisione.frase, fine = fine))
     }
+
+    /** → la media, e su quanti giorni. */
+    val media: Flow<Pair<Int, Int>?> by lazy {
+        combine(attivoOra, notifiche.perGiorno(), ascolto.buchiFra(0, Long.MAX_VALUE)) { _, conti, buchi -> mediaAlGiorno(conti.associate { it.giorno to it.quante }, buchi, primo, adesso()) }
+    }
+    override val alGiorno: Flow<Int?> by lazy { media.map { it?.first } }
+
+    override fun inUnaRiga(riga: RigaNotifica) = riga.inUnaRiga(dentro = false)
+    override fun perIntero(riga: RigaNotifica) = riga.perIntero()
 
     suspend fun togli(id: List<Long>) = cambia(id, true)
     suspend fun rimetti(id: List<Long>) = cambia(id, false)
