@@ -350,6 +350,8 @@ test('sul telefono le pagine delicate, i livelli, il blocco della pubblicità e 
   for (const [qui, la] of [['MAI_BLOCCATI', 'BASE_WHITELIST'], ['OPZIONI_DI_RETE', 'NET_OPTS']]) {
     assert.deepEqual(parole(dopo(blocco, `val ${qui}`, /"""([^"]*)"""/)), citate(dopo(pc, `const ${la}`, /\[([^\]]*)\]/)), qui);
   }
+  const casa = leggi('android/app/src/main/kotlin/red/filo/app/comune/DiCasa.kt');
+  assert.deepEqual(citate(dopo(casa, 'val FINALI_DI_CASA', /setOf\(([^)]*)\)/)), citate(dopo(leggi('src/shared/urlNav.js'), 'const LOCAL_NET_TLDS', /\[([^\]]*)\]/)));
 });
 
 test('ciò che Gradle e Android Studio rifanno da sé resta fuori da git e si pulisce col disco, i sorgenti no', () => {
