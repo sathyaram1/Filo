@@ -127,6 +127,7 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
 
     /** Dalla più vicina alla barra. [vai]: apre un indirizzo, dove dice chi chiama. */
     fun scrivendo(testo: String, qui: Pagina?, vai: (String) -> Unit): List<Mossa> {
+        if (testo.length > FRASE_CHE_SI_CERCA) return emptyList()
         val dove = indirizzoScritto(testo)
         val cerca = qui != null && dove == null && !sembraUnaDomanda(testo)
         val inIncognito = VoceDiMenu("Cerca in incognito") { pagine.apri(cercaSulWeb(testo), incognito = true) }.takeIf { pagine.incognitoSiPuo && qui?.incognito != true }
