@@ -69,7 +69,10 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     val schermoIntero: StateFlow<SchermoIntero?> = _schermoIntero
 
     /** Chi disegna la pagina, quando è davanti. */
-    var schermo: Dita? = null
+    var schermo: Schermo? = null
+
+    /** Ciò che si è chiesto su di lei, e la risposta: si legge sopra la barra. */
+    internal val risposta = MutableStateFlow<Qui?>(null)
     var davanti = false
         private set
     var stato = Stato()
