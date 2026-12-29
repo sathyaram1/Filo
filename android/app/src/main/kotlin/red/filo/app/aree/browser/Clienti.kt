@@ -192,7 +192,7 @@ internal class Attorno(private val pagina: Pagina) : WebChromeClient() {
             }
         }
         val origine = diChi(richiesta.origin.toString())
-        if (voluti.isEmpty() || !pagina.davanti || origine.isEmpty()) return richiesta.deny()
+        if (voluti.isEmpty() || !pagina.davanti || pagina.staCambiando || origine.isEmpty()) return richiesta.deny()
         inFila {
             val dati = voluti.filter { (cosa, _) -> consente(origine, cosa) }.map { it.second }
             if (dati.isEmpty()) richiesta.deny() else richiesta.grant(dati.toTypedArray())
