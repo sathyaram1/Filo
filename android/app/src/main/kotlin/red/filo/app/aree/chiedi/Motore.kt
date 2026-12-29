@@ -101,8 +101,8 @@ internal class Motore(private val qui: DomandeAFilo) {
 
     // ---- Mandare
 
-    /** L'id della domanda nel filo, appena c'è. */
-    fun manda(presa: Bozza.Contenuto, modello: ModelloClaude, quando: Long? = null): Deferred<Long?> {
+    /** [modello]: vedi [DomandeAFilo.scelto]. */
+    fun manda(presa: Bozza.Contenuto, modello: String) {
         // Ciò che si incolla nella barra entra come allegato: una chiave si cerca anche lì.
         val scritti = listOf(presa.testo) + presa.allegati.map { it.scritto }
         if (scritti.any(::haChiavi)) {
