@@ -142,7 +142,8 @@ internal fun invito(come: Come, incognito: Boolean, quante: Int): String {
     val sito = sitoDi(come.indirizzo)
     val prima = listOfNotNull("Incognito".takeIf { incognito }, "Non sicura".takeIf { !come.sicura && sito.isNotEmpty() }).joinToString("") { "$it · " }
     if (sito.isEmpty()) return prima.removeSuffix(" · ")
-    val posto = (quante - prima.length).coerceAtLeast(12)
+    // Dove non ci sta accanto a ciò che lo precede va a capo, e ha una riga sua.
+    val posto = (quante - prima.length).takeIf { it >= 16 } ?: quante
     return prima + if (sito.length <= posto) sito else "…" + sito.takeLast(posto - 1)
 }
 
