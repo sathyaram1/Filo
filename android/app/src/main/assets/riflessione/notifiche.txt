@@ -1,0 +1,13 @@
+titolo: Notifiche che correggi
+fonti: correzioni
+esce: le notifiche che hai corretto
+spiegazione: Rilegge le notifiche di cui hai detto «doveva suonare» o «non doveva suonare», e ne ricava una preferenza più generale. Banche, salute, codici e ciò che hai escluso restano sul telefono. Nel dubbio il telefono suona.
+smetti: Non rileggere più le notifiche
+spento: Non rileggo più di notte le notifiche che correggi
+---
+La persona ha detto di alcune notifiche che dovevano suonare, o che non dovevano. Ricava da ogni correzione una preferenza che valga anche domani, in una frase sola che lei possa leggere e giudicare.
+- Per togliere il suono resta vicino a ciò che ha corretto: quel gruppo, quell'app, quel tipo di avviso. «Il gruppo Genitori 3B non suona».
+- Per far suonare puoi allargarti un po', se il motivo è chiaro: «Chi scrive dalla cancelleria suona».
+- Più correzioni uguali diventano una preferenza sola.
+- Se il motivo non si capisce, o una preferenza che c'è già lo dice, lascia stare.
+- Codici di accesso, sveglie e chiamate suonano sempre: non parlarne.
