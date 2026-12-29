@@ -125,10 +125,13 @@ class Giudice(private val servizi: Servizi) {
 
     /** [righe] con ciò che serve per giudicarle. [stati]: accanto a ognuna, cosa se ne è già deciso. */
     suspend fun prepara(righe: List<Pair<RigaNotifica, Stato.Giudica>>): List<DaGiudicare> {
-        val recenti = righe.map { it.first.pacchetto }.distinct().associateWith { servizi.archivio.notifiche().ultimeDi(it, STORIA) }
+        val regole = Regole(servizi.archivio.fonti().tutte().first())
+        val adesso = System.currentTimeMillis()
+        // Un esempio porta fuori il testo quanto la notifica da giudicare: nella stessa chat può averlo scritto chi non va mandato fuori.
+        val recenti = righe.map { it.first.pacchetto }.distinct().associateWith { app -> servizi.archivio.notifiche().ultimeDi(app, STORIA).filter { regole.stato(it, adesso) is Stato.Giudica } }
         return righe.map { (riga, stato) ->
             val fonte = fonteDaZittire(riga).chiave
-            val prima = recenti.getValue(riga.pacchetto).filter { it.id != riga.id && it.quando <= riga.quando && it.riservata == null && !it.coperta && fonteDaZittire(it).chiave == fonte }
+            val prima = recenti.getValue(riga.pacchetto).filter { it.id != riga.id && it.quando <= riga.quando && fonteDaZittire(it).chiave == fonte }
             DaGiudicare(riga, stato.condizione, prima)
         }
     }
