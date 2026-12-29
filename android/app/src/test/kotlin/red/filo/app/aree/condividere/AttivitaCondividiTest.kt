@@ -50,7 +50,7 @@ class ConCondividere : FiloApp() {
 
 /** Parte solo quella che accende la voce nel menu «Condividi». */
 class ConLeAltreFerme : FiloApp() {
-    override val elenco = AREE.map { if (it === Condividere) it else it.senzaAvvio() }
+    override val elenco = AREE_SENZA_INTERNET.map { if (it === Condividere) it else it.senzaAvvio() }
 }
 
 @RunWith(AndroidJUnit4::class)
