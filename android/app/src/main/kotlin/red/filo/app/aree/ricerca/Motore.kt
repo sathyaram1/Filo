@@ -3,6 +3,7 @@ package red.filo.app.aree.ricerca
 import kotlin.math.abs
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.Origine
+import red.filo.app.comune.contratti.Parola
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
 import red.filo.app.comune.erroriAllInizio
