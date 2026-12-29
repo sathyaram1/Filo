@@ -250,6 +250,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     }
 
     internal fun siVede() {
+        _come.update { it.copy(disegnata = true) }
         _vista.value?.evaluateJavascript(Sonda.ASCOLTA, null)
         guardaFraPoco()
     }
