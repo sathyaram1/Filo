@@ -61,6 +61,9 @@ class AnteprimaTest {
         ShadowBitmapFactory.setAllowInvalidImageData(true)
     }
 
+    @After
+    fun chiudi() = (app as FiloApp).ferma()
+
     /** Le immagini lette finora: quelle disegnate, qui, non si possono guardare. */
     private fun lette() = Icone::class.java.getDeclaredField("pronte").apply { isAccessible = true }.get(Icone).let { (it as LruCache<*, *>).snapshot() }
 
