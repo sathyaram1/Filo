@@ -71,6 +71,9 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     private val _schermoIntero = MutableStateFlow<SchermoIntero?>(null)
     val schermoIntero: StateFlow<SchermoIntero?> = _schermoIntero
 
+    /** Ciò che si scrive nella barra: in incognito è solo suo, e se ne va con lei. */
+    internal val bozza: Bozza = if (incognito) Bozza() else pagine.servizi.bozza
+
     /** Chi disegna la pagina, quando è davanti. */
     var schermo: Schermo? = null
 
