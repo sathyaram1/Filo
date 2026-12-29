@@ -79,7 +79,7 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
     }
 
     /** Una risposta pagata dopo quel rifiuto dice che i crediti ci sono di nuovo. */
-    private fun crediti(aperte: List<Aperta>, conti: Conti) = aperte.lastOrNull { it.dati.fermo == Fermo.CREDITI && it.dati.fermaDal > conti.ultima }?.let {
+    private fun crediti(aperte: List<Aperta>, conti: Conti) = aperte.lastOrNull { it.dati.fermo == Fermo.CREDITI && it.dati.fermaDal > conti.pagata }?.let {
         Proposta(
             chiave = "crediti-${it.riga.id}", tipo = "crediti", testo = "${ErroreModello.CREDITI.frase} · Ricarica", ordine = Ordine.FILO_NON_RISPONDE,
             perche = "Le risposte si pagano ad Anthropic, e il credito della tua chiave è finito. Le domande restano nel filo e partono con un tocco.",
