@@ -79,8 +79,8 @@ fun Barra(
     fuoco: FocusRequester = remember { FocusRequester() },
     /** Ciò che si legge quando è vuota, dove quello che si scrive non va a Filo. */
     invito: String = SCRIVI_A_FILO,
-    aRiposo: @Composable () -> Unit = {},
-) = Column(modifier.fillMaxWidth()) {
+    microfono: Microfono? = null,
+)= Column(modifier.fillMaxWidth()) {
     val tolti by bozza.tolti.collectAsState()
     if (tolti.isNotEmpty()) {
         Box(
