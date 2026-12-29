@@ -18,7 +18,6 @@ import red.filo.app.comune.contratti.Ascolto
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
-import red.filo.app.comune.contratti.attivo
 
 /** Il microfono della barra, dal tocco a dove finisce ciò che si è detto. */
 @RunWith(AndroidJUnit4::class)
