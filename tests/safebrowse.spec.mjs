@@ -106,7 +106,7 @@ const urlAttiva = (app) => app.evaluate(({ BrowserWindow }) => {
 
 // `tardi`: il verdetto è pronto prima che la pagina mandi il primo byte.
 test('pagina segnalata da Google che resta in caricamento: l\'avviso copre il modulo prima che finisca, e si toglie solo con «confermo» (#813.1)', async ({ app, shell }) => {
-  await serviInCaricamento(app, { 'conto-paypa1.com/login': MODULO + LENTO, 'conto-tardi.com/login': MODULO + LENTO }, { gsbListed: true });
+  await serviInCaricamento(app, { 'conto-verifica-accesso.com/login': MODULO + LENTO, 'conto-tardi.com/login': MODULO + LENTO }, { gsbListed: true });
   try {
     let page; let avviso;
     for (const url of ['https://conto-tardi.com/login?tardi', 'https://conto-paypa1.com/login']) {
