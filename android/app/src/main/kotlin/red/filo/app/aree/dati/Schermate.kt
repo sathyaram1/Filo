@@ -119,7 +119,7 @@ private fun CosaAggiunge(a: Anteprima) {
 }
 
 @Composable
-internal fun PaginaCancella(contenuto: Contenuto?, ultima: UltimaCopia?, salva: () -> Unit, cancella: () -> Unit) {
+internal fun PaginaCancella(contenuto: Contenuto?, ultima: UltimaCopia?, salva: () -> Unit, cancella: () -> Unit, chiaveTua: Boolean = true, colPosto: Boolean = false) {
     var chiede by remember { mutableStateOf(false) }
     var pronta by remember { mutableStateOf(false) }
     var dove by remember { mutableStateOf(Rect.Zero) }
