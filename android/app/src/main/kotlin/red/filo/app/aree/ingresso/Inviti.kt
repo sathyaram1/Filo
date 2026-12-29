@@ -51,7 +51,8 @@ internal fun invitoEvidente(testo: String, inAttesa: Boolean = false): List<Stri
     if (link.isNotEmpty()) return link.distinct()
     val solo = testo.trim()
     val intero = normale(solo).takeIf { valido(it) && '/' !in solo && solo.length <= LUNGO + 1 }
-    if (intero != null && ('-' in solo || solo.any(Char::isDigit) && solo.any(Char::isLetter)) && solo.none(Char::isLowerCase)) return listOf(intero)
+    val segni = listOf('-' in solo, solo.any(Char::isDigit) && solo.any(Char::isLetter)).count { it }
+    if (intero != null && segni >= if (inAttesa || solo.none(Char::isLowerCase)) 1 else 2) return listOf(intero)
     if (!PARLA_DI_INVITI.containsMatchIn(testo)) return emptyList()
     return blocchi(testo).filter { it.peso >= 4 && valido(it.codice) }.map { it.codice }.distinct().take(5)
 }
