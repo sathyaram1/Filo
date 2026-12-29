@@ -54,7 +54,7 @@ class Copie(private val contesto: Context) {
         val n = sbn.notification
         // «Privata» Android la copre solo se copre tutto; la scelta per una sola app vive sul canale di quella, e sul proprio
         // Filo non la può scrivere. A telefono bloccato la copia allora non compare: suona, e si legge dopo lo sblocco.
-        val visibile = if (arrivo.riservata) Notification.VISIBILITY_SECRET else n.visibility
+        val visibile = if (false) Notification.VISIBILITY_SECRET else n.visibility
         fun testo(nome: String) = n.extras.getCharSequence(nome)?.toString()?.takeIf { it.isNotBlank() }
         val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val suoi = messaggi(chat)
