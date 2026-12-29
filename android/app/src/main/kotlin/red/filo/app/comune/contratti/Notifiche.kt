@@ -44,8 +44,8 @@ interface FiltroDelleNotifiche {
     /** L'utente ha detto se doveva suonare: [riga] è com'è adesso. */
     suspend fun giudicata(riga: RigaNotifica)
 
-    /** Le voci in più nel menu di una notifica. */
-    fun voci(riga: RigaNotifica): List<VoceDiMenu>
+    /** Le voci in più nel menu di una notifica. [detto]: la riga del filo che dice cosa Filo ha capito, con «Annulla». */
+    fun voci(riga: RigaNotifica, detto: (Evento) -> Unit): List<VoceDiMenu>
 }
 
 /** Cosa ha deciso chi filtra. [perche]: per chi ha perso qualcosa. [frase]: com'è in breve, per la pagina di ciò che aspetta. */
