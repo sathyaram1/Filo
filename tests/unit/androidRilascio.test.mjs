@@ -206,7 +206,7 @@ describe('la release Android', () => {
  * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma.
  */
 function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false } = {}) {
-  let app = null; let utente = 10000; let pronta = null; let davanti = 'casa';
+  let app = null; let tolta = null; let utente = 10000; let pronta = null; let davanti = 'casa';
   const VISTE = { casa: ['Telefono', ''], riga: ['Filo nuovo pronto · Installa', ''], conferma: ['Aggiorna', 'android:id/button1'] };
   const aggiorna = () => { app = { ...app, ...pronta, aggiornata: true }; pronta = null; davanti = 'casa'; };
   const ok = (uscita = '') => ({ ok: true, uscita });
