@@ -32,8 +32,8 @@ sealed interface Errore {
     /** [truffa]: segnalato come pericoloso; se no è il certificato che non garantisce chi è. */
     data class NonSicuro(val indirizzo: String, val truffa: Boolean) : Errore
 
-    /** [ancora]: è successo due volte di fila, e Filo non la riapre da sé. */
-    data class SiERotta(val ancora: Boolean) : Errore
+    /** Due volte di fila: la prima Filo la riapre da sé. */
+    data object SiERotta : Errore
 }
 
 fun Errore.frase(): String = when (this) {
