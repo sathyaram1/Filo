@@ -62,7 +62,7 @@ class Copie(private val contesto: Context) {
         val righe = testo(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n")?.ifBlank { null } ?: testo(Notification.EXTRA_TEXT)
         val copia = NotificationCompat.Builder(contesto, MUTO).setSmallIcon(R.drawable.avviso).setSubText(app)
             .setContentTitle(testo(Notification.EXTRA_TITLE)).setContentText(testo(Notification.EXTRA_TEXT) ?: righe)
-            .setWhen(sbn.postTime).setShowWhen(true).setAutoCancel(true).setContentIntent(n.contentIntent).setCategory(n.category).setVisibility(n.visibility)
+            .setWhen(sbn.postTime).setShowWhen(true).setAutoCancel(true).setContentIntent(n.contentIntent).setCategory(n.category).setVisibility(visibile)
             .addExtras(Bundle().apply { putBoolean(ATTESA, true) })
         // Un'immagine a indirizzo la può aprire solo l'app che l'ha mandata: la copia non comparirebbe.
         n.getLargeIcon()?.takeIf { it.type == Icon.TYPE_BITMAP || it.type == Icon.TYPE_ADAPTIVE_BITMAP }?.let { copia.setLargeIcon(it) }
