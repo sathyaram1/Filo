@@ -55,12 +55,13 @@ internal fun avvisoDi(dati: Dati): String? = when (dati.fermo) {
 internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
     private val servizi = qui.servizi
 
-    private class Conti(val speso: Speso, val ultima: Long)
+    /** [risposta]: l'ultima data a una domanda. [pagata]: l'ultima pagata, anche di notte. */
+    private class Conti(val speso: Speso, val risposta: Long, val pagata: Long)
     private class Chiavi(val stato: Chiave.Stato, val trovata: String?, val arrivataFuori: Boolean)
 
     override val proposte: Flow<List<Proposta>> = combine(
         qui.motore.aperte,
-        combine(qui.cassa.speso(), qui.cassa.ultimiGiorni()) { speso, usati -> Conti(speso, usati.maxOfOrNull { it.ultima } ?: 0) },
+        combine(qui.cassa.speso(), qui.cassa.ultimiGiorni(), qui.cassa.ultimaPagata()) { speso, usati, pagata -> Conti(speso, usati.maxOfOrNull { it.ultima } ?: 0, pagata) },
         combine(qui.chiave.stato, qui.motore.chiaveTrovata, servizi.impostazioni.flusso(ARRIVATA_FUORI), ::Chiavi),
     ) { aperte, conti, chiavi ->
         val tetto = tetto(aperte, conti) ?: quasiAlTetto(conti)
@@ -78,7 +79,7 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
     }
 
     /** Una risposta pagata dopo quel rifiuto dice che i crediti ci sono di nuovo. */
-    private fun crediti(aperte: List<Aperta>, conti: Conti) = aperte.lastOrNull { it.dati.fermo == Fermo.CREDITI && it.dati.fermaDal > conti.ultima }?.let {
+    private fun crediti(aperte: List<Aperta>, conti: Conti) = aperte.lastOrNull { it.dati.fermo == Fermo.CREDITI && it.dati.fermaDal > conti.pagata }?.let {
         Proposta(
             chiave = "crediti-${it.riga.id}", tipo = "crediti", testo = "${ErroreModello.CREDITI.frase} · Ricarica", ordine = Ordine.FILO_NON_RISPONDE,
             perche = "Le risposte si pagano ad Anthropic, e il credito della tua chiave è finito. Le domande restano nel filo e partono con un tocco.",
@@ -90,7 +91,7 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
         val tetto = conti.speso.tetto
         val ferma = aperte.lastOrNull { it.dati.fermo == Fermo.TETTO && it.dati.mese == mese.nome && it.dati.tetto >= tetto && it.dati.fermaDal >= mese.inizio } ?: return null
         // Non è speso: la riga vale finché un'altra domanda non ha avuto risposta.
-        if (!conti.speso.finito && ferma.dati.fermaDal <= conti.ultima) return null
+        if (!conti.speso.finito && ferma.dati.fermaDal <= conti.risposta) return null
         val (chiave, successo) = if (conti.speso.finito) "tetto" to spesoIlTetto(mese.nome, dollari(tetto)) else "tetto-${ferma.riga.id}" to "Una domanda può superare il tetto di ${mese.nome}, ${dollari(tetto)}"
         return Proposta(
             chiave = "$chiave-${mese.numero}-$tetto", tipo = "tetto", testo = "$successo · Alza", ordine = Ordine.FILO_NON_RISPONDE, scade = mese.fine,

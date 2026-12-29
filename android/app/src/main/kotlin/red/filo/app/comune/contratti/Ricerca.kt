@@ -26,7 +26,7 @@ interface TabellaDiRicerca {
 
     /**
      * Insegna una parola a una voce, da chi la usa o dal modello. Resta anche quando la fonte riscrive le sue righe, e
-     * aspetta la voce se ancora non c'è.
+     * aspetta la voce se ancora non c'è. Insegnata di nuovo dallo stesso, prende il peso nuovo.
      */
     suspend fun impara(fonte: String, chiave: String, parola: Parola)
 
@@ -50,12 +50,22 @@ data class VoceDiRicerca(
     val apri: Apertura,
     /** Come per [CosaNelFilo.Gruppo]: non si copia, non si condivide e non va al modello. Solo per ciò che una fonte trova al momento. */
     val soloQui: Boolean = false,
-)
+) {
+    /** Dice qual è fra tutte: è la `cosa` delle scelte fatte nella ricerca, e non cambia. */
+    val id get() = idDellaVoce(fonte, chiave)
+}
+
+fun idDellaVoce(fonte: String, chiave: String) = "$fonte/$chiave"
 
 /** In tabella c'è il nome: non si cambia più (InTestoTest). */
 enum class TipoDiVoce { APP, PERSONA, CHAT, IMPOSTAZIONE, FILE, PAGINA, FILO }
 
-data class Parola(val testo: String, val origine: Origine)
+/** [peso]: quanto è sicura una parola del modello, da 1 (forse) a 3 (certa). Fra due voci con la stessa parola vince la più sicura. */
+data class Parola(val testo: String, val origine: Origine, val peso: Int = PESO) {
+    companion object {
+        const val PESO = 2
+    }
+}
 
 /**
  * Da dove viene una parola a cui la voce risponde: quelle dell'utente vincono, quelle del modello si annullano. In tabella
@@ -71,7 +81,10 @@ sealed interface Icona {
 
 /** Come si apre una voce. È un dato e non una funzione: sta in tabella, e vale dopo un riavvio. */
 sealed interface Apertura {
-    data class App(val pacchetto: String, val attivita: String, val profilo: Long? = null) : Apertura
+    data class App(val pacchetto: String, val attivita: String, val profilo: Long? = null) : Apertura {
+        /** Come in `AppInstallata`. */
+        val chiaveUso get() = pacchetto + diProfilo(profilo)
+    }
 
     /** Un Intent scritto con `Intent.toUri(URI_INTENT_SCHEME)`. */
     data class Intento(val uri: String) : Apertura

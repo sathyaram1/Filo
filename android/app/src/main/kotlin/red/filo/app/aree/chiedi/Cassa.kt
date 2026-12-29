@@ -1,33 +1,21 @@
 package red.filo.app.aree.chiedi
 
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
+import red.filo.app.comune.Mese
 import red.filo.app.comune.archivio.RigaSpesa.Conto
+import red.filo.app.comune.archivio.Spesa
 import red.filo.app.comune.archivio.TabellaSpesa
 import red.filo.app.comune.archivio.UsoDelModello
 import red.filo.app.comune.contratti.Impostazioni
-
-/** Il mese del telefono: il tetto riparte da zero quando cambia il calendario di chi paga. */
-internal class Mese(adesso: Long, zona: ZoneId = ZoneId.systemDefault()) {
-    private val giorno: ZonedDateTime = Instant.ofEpochMilli(adesso).atZone(zona)
-    val inizio: Long = giorno.toLocalDate().withDayOfMonth(1).atStartOfDay(zona).toInstant().toEpochMilli()
-    val fine: Long = giorno.toLocalDate().withDayOfMonth(1).plusMonths(1).atStartOfDay(zona).toInstant().toEpochMilli()
-    val nome: String = giorno.month.getDisplayName(TextStyle.FULL, Locale.ITALIAN)
-    val numero: String = "${giorno.year}-${giorno.monthValue}"
-}
+import red.filo.app.comune.mesi
+import red.filo.app.comune.scritta
 
 /** Lo speso di questo mese. [stimato]: dentro c'è una risposta interrotta, e il numero è circa. */
 internal data class Speso(val micro: Long, val stimato: Boolean, val tetto: Int) {
-    val scritto get() = (if (stimato) "circa " else "") + dollari(micro)
+    val scritto get() = Spesa(micro, stimato).scritta
     val suTetto get() = "$scritto di $tetto"
 
     /** Non ci sta più nemmeno la domanda più economica. Prima il tetto non è speso, anche se una più cara si ferma. */
@@ -53,16 +41,9 @@ private val LA_PIU_ECONOMICA = ModelloClaude.entries.minOf { RISERVE.last().micr
 internal class Cassa(private val tabella: TabellaSpesa, private val impostazioni: Impostazioni, private val adesso: () -> Long) {
     fun mese() = Mese(adesso())
 
-    /** Chi lo guarda può restare aperto per giorni: a mese nuovo riparte da zero da sé. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun speso(): Flow<Speso> = flow {
-        while (true) {
-            val mese = mese()
-            emit(mese.inizio)
-            delay((mese.fine - adesso()).coerceAtLeast(1_000))
-        }
-    }.flatMapLatest { da ->
-        combine(tabella.da(da), tabella.stimate(da), impostazioni.flusso(TETTO)) { micro, stimate, tetto -> Speso(micro, stimate > 0, tetto) }
+    fun speso(): Flow<Speso> = mesi(adesso).flatMapLatest { mese ->
+        combine(tabella.da(mese.inizio), tabella.stimate(mese.inizio), impostazioni.flusso(TETTO)) { micro, stimate, tetto -> Speso(micro, stimate > 0, tetto) }
     }
 
     suspend fun prenota(modello: ModelloClaude, perche: String, micro: Long): Long? {
@@ -79,9 +60,13 @@ internal class Cassa(private val tabella: TabellaSpesa, private val impostazioni
 
     fun ultimiGiorni(): Flow<List<UsoDelModello>> = tabella.usoDa(adesso() - GIORNI * UN_GIORNO)
 
+    /** L'ultima risposta pagata, di una domanda o della notte: dice che i crediti ci sono. */
+    fun ultimaPagata(): Flow<Long> = tabella.ultimaPagata()
+
     /**
      * Quanto costerebbe al mese, con l'uso vero degli ultimi giorni, se rispondesse sempre [modello]: i prezzi dei modelli
-     * stanno fra loro quasi come quelli di ciò che leggono. Niente, finché non c'è una domanda.
+     * stanno fra loro quasi come quelli di ciò che leggono. Niente, finché non c'è una domanda. La notte ha il suo modello e
+     * il suo conto, e qui non entra.
      */
     fun alMese(modello: ModelloClaude, usati: List<UsoDelModello>): Long? {
         val prima = usati.minOfOrNull { it.prima } ?: return null

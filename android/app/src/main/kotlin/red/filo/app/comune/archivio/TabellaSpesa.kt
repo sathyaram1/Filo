@@ -31,7 +31,15 @@ data class RigaSpesa(
         /** Il massimo che una chiamata ancora in corso può costare: conta per il tetto, non per lo speso. */
         PRENOTATO,
     }
+
+    companion object {
+        /** Il [perche] di ciò che Filo rilegge di notte: non è una domanda dell'utente. Non si cambia, sta già nei conti. */
+        const val DI_NOTTE = "riflessione"
+    }
 }
+
+/** Quanto si è speso. [stimata]: dentro c'è una risposta interrotta, di cui il conto vero non è arrivato. */
+data class Spesa(val microdollari: Long, val stimata: Boolean)
 
 /** Quanto si è usato un modello in un periodo. [prima]: la prima volta. */
 data class UsoDelModello(val modello: String, val microdollari: Long, val uscita: Long, val quante: Long, val prima: Long, val ultima: Long)
@@ -69,9 +77,13 @@ interface TabellaSpesa {
     @Query("UPDATE spesa SET conto = 'STIMATO' WHERE conto = 'PRENOTATO'")
     suspend fun chiudiPrenotazioni()
 
+    /** Solo le domande dell'utente. */
     @Query(
         "SELECT modello, SUM(microdollari) AS microdollari, SUM(uscita) AS uscita, COUNT(*) AS quante, MIN(quando) AS prima, " +
-            "MAX(quando) AS ultima FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO' GROUP BY modello",
+            "MAX(quando) AS ultima FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO' AND perche != '${RigaSpesa.DI_NOTTE}' GROUP BY modello",
     )
     fun usoDa(da: Long): Flow<List<UsoDelModello>>
+
+    @Query("SELECT COALESCE(MAX(quando), 0) FROM spesa WHERE conto != 'PRENOTATO'")
+    fun ultimaPagata(): Flow<Long>
 }

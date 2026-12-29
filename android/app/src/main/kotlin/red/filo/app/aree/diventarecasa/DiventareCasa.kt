@@ -25,7 +25,7 @@ object DiventareCasa : Area {
     override fun proposte(servizi: Servizi): List<FonteDiProposte> = listOf(Avvisi(servizi))
     override fun fonti(servizi: Servizi): List<FonteDiRicerca> = listOf(PaginaFraIRisultati)
     override fun schermate(servizi: Servizi) = listOf(
-        Schermata(Navigazione.PAGINA_DI_FILO) { PaginaDiFilo(servizi) },
+        Schermata(Navigazione.PAGINA_DI_FILO) { PaginaDiFilo(servizi, it) },
         Schermata(Avvisi.CHIUSURA) { UltimaChiusura(servizi) },
     )
 

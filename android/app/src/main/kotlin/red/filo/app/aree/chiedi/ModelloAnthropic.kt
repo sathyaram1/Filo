@@ -13,6 +13,7 @@ import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.Offerto
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
 import red.filo.app.comune.contratti.Richiesta
@@ -26,6 +27,8 @@ internal class ModelloAnthropic(private val chiamata: Chiamata, private val serv
 
     /** La prima lettura costa quanto scrivere nella memoria di Anthropic; di un modello che ha due prezzi vale il più alto. */
     override val limiti get() = impostazioni.leggi(MODELLO).let { m -> LimitiDelModello(prezzo = ((m.prezziLunghi ?: m.prezzi).scrittura * UN_DOLLARO).toLong()) }
+
+    override val offerti get() = ModelloClaude.entries.map { m -> Offerto(m.name, m.nome, (m.prezzi.ingresso * UN_DOLLARO).toLong(), (m.prezzi.uscita * UN_DOLLARO).toLong()) }
 
     /** I blocchi com'erano, per la prima azione di ognuno: Anthropic li rivuole intatti insieme all'esito. */
     private val interi = Collections.synchronizedMap(object : LinkedHashMap<String, JSONArray>() {
@@ -46,7 +49,7 @@ internal class ModelloAnthropic(private val chiamata: Chiamata, private val serv
         val conAllegati = richiesta.messaggi.any { it is Messaggio.DellUtente && it.allegati.isNotEmpty() }
         val istruzioni = if (conAllegati && REGOLA_DEGLI_ARGOMENTI !in richiesta.istruzioni) "${richiesta.istruzioni}\n\n$REGOLA_DEGLI_ARGOMENTI".trim() else richiesta.istruzioni
         val scritti = tokenDi(istruzioni + strumenti.joinToString("")) + richiesta.messaggi.map { it.peso() }.somma()
-        chiamata.manda(modello, "modello", (scritti + pesati).alMassimo) { r -> corpo(modello, r, istruzioni, strumenti, messaggi) }.collect { arrivo ->
+        chiamata.manda(modello, richiesta.perche, (scritti + pesati).alMassimo) { r -> corpo(modello, r, istruzioni, strumenti, messaggi, richiesta.sforzo) }.collect { arrivo ->
             when (arrivo) {
                 is Arrivo.Testo -> emit(Pezzo.Testo(arrivo.testo))
                 is Arrivo.Fine -> finisci(modello, arrivo)

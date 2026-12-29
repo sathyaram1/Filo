@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.contratti.Anteprima
 import red.filo.app.comune.contratti.Apertura
@@ -18,9 +19,10 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.usoVisibile
 
 internal data class App(val nome: String, val pacchetto: String, val attivita: String) {
-    val chiave get() = "app $pacchetto/$attivita"
+    val chiave get() = RigaScelta.app("$pacchetto/$attivita")
 }
 
 /** Le app con un'icona. Leggerne i nomi costa mezzo secondo, quindi si tengono finché Android non dice che sono cambiate. */
@@ -115,7 +117,7 @@ internal class ApriApp(telefono: Telefono, val installate: AppInstallate) : Azio
     }
 
     private suspend fun quanto(app: App): Int =
-        uso.di(app.chiave) + servizi.archivio.uso().da(telefono.adesso() - UN_MESE).count { it.pacchetto == app.pacchetto }
+        uso.di(app.chiave) + servizi.usoVisibile(telefono.adesso() - UN_MESE).count { it.pacchetto == app.pacchetto }
 
     private suspend fun nelNegozio(detto: String): EsitoAzione {
         val cosa = Uri.encode(detto)

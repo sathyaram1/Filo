@@ -3,12 +3,15 @@ package red.filo.app.comune
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import red.filo.app.comune.archivio.Archivio
+import red.filo.app.comune.archivio.RigaUso
 import red.filo.app.comune.contratti.AppDelTelefono
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Filo
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Permessi
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TabellaDiRicerca
 
 /** Ciò che ogni area trova già fatto. Nelle prove c'è `ServiziFinti`. */
@@ -31,6 +34,10 @@ interface Servizi {
     val bozza: Bozza
     val app: AppDelTelefono
 }
+
+/** Le app aperte da [da] in poi che si possono usare: tolto il permesso, resta solo ciò che è passato da Filo. */
+suspend fun Servizi.usoVisibile(da: Long): List<RigaUso> =
+    archivio.uso().da(da).let { righe -> if (permessi.stato(Permesso.USO_DELLE_APP) == StatoPermesso.DATO) righe else righe.filter { it.daFilo } }
 
 /** Si va altrove con una frase a metà. La tiene chi porta i risultati, che è chi la fa ritrovare; senza, la bozza. */
 fun Servizi.mettiDaParte() = aree.risultati?.mettiDaParte() ?: bozza.mettiDaParte()

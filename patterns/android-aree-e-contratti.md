@@ -26,6 +26,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: chi porta `domande` la prova davanti a ognuna, `PrimaLeFrasi` davanti a `servizi.modello` |
 | `trovatore` | chi cerca fra cose troppo numerose per la tabella della ricerca (i file): risponde a ogni lettera, e dice anche menu, icona e apertura. Lo porta un'area sola |
 | `argomenti` | chi apre, tiene e prepara per il modello ciò che si allega a una domanda: lo porta un'area sola |
+| `correzioni` | le notifiche su cui l'utente ha corretto il filtro, da cui di notte si ricavano preferenze: già senza ciò che non può uscire dal telefono. Lo porta il filtro |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
@@ -44,6 +45,12 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
   pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
   dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
   sta in `diventarecasa`; un'area che si rompe perde solo le sue voci.
+  Una voce che per ora non può funzionare sparisce con `siVede`; ciò che manda fuori dal
+  telefono sta scritto `sotto`, sempre in vista.
+- **La notte impara dati, mai regole** (area `riflessione`): un argomento nuovo è un file in
+  `assets/riflessione/`. Chi giudica le notifiche legge le preferenze da
+  `archivio.riflessione().preferenze()`; una parola imparata sta nella tabella della ricerca
+  con origine `MODELLO`, e non supera mai un nome vero.
 - **Un passo del primo avvio** è una voce con `passo`: testo, quando è fatto, conferma.
   L'ordine lo decide `PassoDiAvvio.Quale`, e la riga ne mostra uno per volta. Chi disegna
   la riga scrive il rifiuto fra le scelte (`Dove.RIGA`, `RIFIUTATA`, la `chiave` della

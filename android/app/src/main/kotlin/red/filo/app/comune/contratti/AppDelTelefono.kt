@@ -49,9 +49,9 @@ data class AppInstallata(
     /** Con che nome sta nella tabella dell'uso, che conta per app e non per icona. */
     val chiaveUso: String get() = pacchetto + diProfilo(profilo)
     val icona: Icona.App get() = Icona.App(pacchetto, attivita, profilo)
-
-    private fun diProfilo(numero: Long?) = numero?.let { "@$it" }.orEmpty()
 }
+
+internal fun diProfilo(numero: Long?) = numero?.let { "@$it" }.orEmpty()
 
 enum class EsitoApertura {
     APERTA,

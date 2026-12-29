@@ -3,6 +3,7 @@ package red.filo.app.comune
 import android.util.Log
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.CorrezioniDelleNotifiche
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
@@ -30,6 +31,7 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val trovatore: Trovatore? by lazy { unoSolo("il trovatore") { it.trovatore(servizi) } }
     val domande: Domande? by lazy { unoSolo("le domande") { it.domande(servizi) } }
     val argomenti: Argomenti? by lazy { unoSolo("gli argomenti") { it.argomenti(servizi) } }
+    val correzioni: CorrezioniDelleNotifiche? by lazy { unoSolo("le correzioni sulle notifiche") { it.correzioni(servizi) } }
 
     suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
 

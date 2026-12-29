@@ -14,6 +14,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Origine
 
 // La copia letta sta in un database a parte, attaccato a quello vero col nome `copia`: il confronto e l'unione li fa SQLite.
 // Finita l'unione, di quel database resta ciò che serve ad «Annulla».
@@ -160,6 +161,11 @@ private suspend fun PooledConnection.abbina(): Novita {
     esegui("CREATE TABLE IF NOT EXISTS copia.completate (tabella TEXT, colonna TEXT, riga INTEGER, valore, PRIMARY KEY (tabella, colonna, riga)) WITHOUT ROWID")
     esegui("DELETE FROM copia.abbinate")
     esegui("DELETE FROM copia.completate")
+    // Annullata qui dopo aver salvato il file: tornerebbe a trovare, e l'elenco la direbbe ancora annullata.
+    esegui(
+        "DELETE FROM copia.parole WHERE origine = '${Origine.MODELLO.name}' AND (fonte, chiave, testo) IN " +
+            "(SELECT fonte, chiave, testo FROM main.imparate WHERE annullata AND pesoPrima IS NULL AND suona IS NULL)",
+    )
     val perTabella = TABELLE.associateWith { tabella ->
         val nome = tabella.nome
         val chiave = tabella.chiave.joinToString()

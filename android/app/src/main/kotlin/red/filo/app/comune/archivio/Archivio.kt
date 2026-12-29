@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
         RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
         RigaCodice::class, RigaGiornoQr::class, RigaTestoDiFile::class,
+        RigaImparata::class, RigaRiletta::class, RigaNotte::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
@@ -34,9 +35,10 @@ abstract class Archivio : RoomDatabase() {
     abstract fun ascolto(): TabellaAscolto
     abstract fun codici(): TabellaCodici
     abstract fun testiDeiFile(): TabellaTestiDeiFile
+    abstract fun riflessione(): TabellaRiflessione
 
     companion object {
-        const val VERSIONE = 7
+        const val VERSIONE = 8
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -74,6 +76,19 @@ abstract class Archivio : RoomDatabase() {
             passo(6) {
                 execSQL("ALTER TABLE frasi_in_attesa ADD COLUMN dati TEXT NOT NULL DEFAULT '{}'")
                 execSQL("ALTER TABLE spesa ADD COLUMN conto TEXT NOT NULL DEFAULT 'VERO'")
+            },
+            passo(7) {
+                execSQL("ALTER TABLE parole ADD COLUMN peso INTEGER NOT NULL DEFAULT 2")
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS imparate (argomento TEXT NOT NULL, fonte TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, nome TEXT NOT NULL, notte TEXT NOT NULL, " +
+                        "quando INTEGER NOT NULL, peso INTEGER NOT NULL, pesoPrima INTEGER, cercata TEXT, perche TEXT, suona INTEGER, annullata INTEGER NOT NULL, annullataCon TEXT NOT NULL, PRIMARY KEY(argomento, fonte, chiave, testo))",
+                )
+                execSQL("CREATE INDEX IF NOT EXISTS index_imparate_notte ON imparate (notte)")
+                execSQL("CREATE TABLE IF NOT EXISTS rilette (argomento TEXT NOT NULL, cosa TEXT NOT NULL, fino INTEGER NOT NULL, PRIMARY KEY(argomento, cosa))")
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS notti (giorno TEXT NOT NULL, da INTEGER NOT NULL, evento INTEGER, finita INTEGER NOT NULL, " +
+                        "ricerche INTEGER NOT NULL, app INTEGER NOT NULL, correzioni INTEGER NOT NULL, PRIMARY KEY(giorno))",
+                )
             },
         )
 

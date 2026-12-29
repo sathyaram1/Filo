@@ -26,6 +26,7 @@ suspend fun senzaModello(frase: String, allegati: List<Allegato>, capisci: suspe
  */
 class PrimaLeFrasi(private val vero: Modello, private val capisci: suspend (String) -> Intesa?) : Modello {
     override val limiti get() = vero.limiti
+    override val offerti get() = vero.offerti
 
     override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flow {
         val ultimo = richiesta.messaggi.lastOrNull()
