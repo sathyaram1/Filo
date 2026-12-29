@@ -74,8 +74,9 @@ class Motore(
     private fun ora() = SystemClock.elapsedRealtime()
 
     fun avvia() {
-        servizi.ambito.launch { servizi.archivio.fonti().tutte().collect { regole = Regole(it) } }
+        servizi.ambito.launch { servizi.archivio.fonti().tutte().collect { regole.value = Regole(it) } }
         servizi.ambito.launch {
+            regole.first { it != null }
             servizi.impostazioni.flusso(Filtro.ACCESO).collect { adesso ->
                 acceso = adesso
                 _fermo.value = null
