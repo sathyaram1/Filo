@@ -75,6 +75,45 @@ describe('i due avvisi aprono il feedback anche con migliaia di commit dopo l\'u
   });
 });
 
+// Un allarme coi sospetti sbagliati fa cercare il guasto nei commit di un altro controllo (#1184.4), e uno muto su una
+// correzione già entrata fa rifare un lavoro fatto (#1229).
+describe('ogni avviso parte dall\'ultimo verde del suo controllo e dice le correzioni già entrate', {
+  skip: (process.platform === 'win32' && '`avviso` gira su Linux, e qui `gh` è uno script bash') || (!haBash && 'serve bash'),
+}, () => {
+  // main: c1 … c6, provato c5. Su c2 rossi gli unit, su c4 rosse le prove importanti: nessuna corsa verde intera.
+  const PRIMA = [
+    'chmod +x bin/gh; mkdir -p tests/unit; git init -q -b main; git config user.email p@f; git config user.name p',
+    'for n in 1 2 3 4 5; do git commit -q --allow-empty -m "fusione c$n"; done',
+    'echo x > tests/unit/a.test.mjs; echo x > tests/importanti.spec.mjs; git add tests; git commit -q -m "fusione c6"',
+    'git remote add origin .; git checkout -q --detach main~1',
+  ].join('\n');
+  const lavori = (importanti, unit) => JSON.stringify({ jobs: [
+    { name: 'importanti', conclusion: importanti }, { name: 'aggiornamenti', conclusion: 'success' }, { name: 'unit-windows', conclusion: unit }] });
+  const GH_DIVISO = [
+    '#!/usr/bin/env bash',
+    'case "$*" in',
+    `  *runs/4/jobs*) echo '${lavori('failure', 'success')}' ;;`,
+    `  *runs/2/jobs*) echo '${lavori('success', 'failure')}' ;;`,
+    '  *status=success*) echo \'{"workflow_runs":[]}\' ;;',
+    '  *) echo "{\\"workflow_runs\\":[{\\"id\\":4,\\"conclusion\\":\\"failure\\",\\"head_sha\\":\\"$(git rev-parse main~2)\\"},{\\"id\\":2,\\"conclusion\\":\\"failure\\",\\"head_sha\\":\\"$(git rev-parse main~4)\\"}]}" ;;',
+    'esac',
+  ].join('\n');
+  const REGISTRO_A = "not ok 1 - a\n  ---\n  location: 'D:\\\\a\\\\Filo\\\\Filo\\\\tests\\\\unit\\\\a.test.mjs:3:1'\n  ...\n";
+
+  for (const [nome, sospetti, tocca, opzioni] of [
+    ['Prove importanti rosse su main - apri un feedback', ['c5', 'c4', 'c3'], 'tests/importanti.spec.mjs', { env: { ESITO_IMPORTANTI: 'failure', ESITO_CATENA: 'success' } }],
+    ['Unit rossi su Windows in main - apri un feedback', ['c5'], 'tests/unit/a.test.mjs', { file: { 'esiti-unit/unit.log': REGISTRO_A } }],
+  ]) {
+    test(nome, () => {
+      const r = gira(nome, { prima: PRIMA, ...opzioni, file: { 'bin/gh': GH_DIVISO, ...opzioni.file } });
+      assert.ok(r.titolo, `l'allarme si apre comunque: ${r.registro}`);
+      const [dopo, elenco] = r.testo.split('Commit entrati su main dopo l\'ultimo verde');
+      assert.deepEqual([...elenco.matchAll(/fusione (c\d)/g)].map((m) => m[1]), sospetti, r.testo);
+      assert.match(dopo, new RegExp(`fusione c6 · tocca ${tocca.replace(/\./g, '\\.')}$`, 'm'));
+    });
+  }
+});
+
 describe('il passo che chiude rossi gli unit su Windows', { skip: !haBash && 'serve bash' }, () => {
   const NOME = 'Unit rossi su Windows - la corsa resta rossa';
 
