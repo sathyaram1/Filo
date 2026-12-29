@@ -46,6 +46,9 @@ interface Area {
     /** Chi tiene e prepara le cose allegate: lo porta un'area sola. */
     fun argomenti(servizi: Servizi): Argomenti? = null
 
+    /** Le correzioni sulle notifiche che possono uscire dal telefono: le porta un'area sola, quella che le filtra. */
+    fun correzioni(servizi: Servizi): CorrezioniDelleNotifiche? = null
+
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null
 
