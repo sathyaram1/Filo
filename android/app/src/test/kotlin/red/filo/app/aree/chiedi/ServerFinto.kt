@@ -71,9 +71,9 @@ internal class ServerFinto : AutoCloseable {
          */
         fun pezzi(
             vararg blocchi: List<JSONObject>, perche: String = "end_turn", uscita: Int = 20, aspetta: CountDownLatch? = null, dopo: Int = 2, cade: Boolean = false,
-            uso: Map<String, Int> = mapOf("input_tokens" to 1_000), ricerche: Int = 0,
+            uso: Map<String, Int> = mapOf("input_tokens" to 1_000), ricerche: Int = 0, chi: String? = null,
         ): MockResponse {
-            val inizio = evento("message_start").put("message", JSONObject().put("usage", JSONObject(uso).put("output_tokens", 1)))
+            val inizio = evento("message_start").put("message", JSONObject().put("provider", chi).put("usage", JSONObject(uso).put("output_tokens", 1)))
             val fine = listOf(
                 evento("message_delta").put("delta", JSONObject().put("stop_reason", perche))
                     .put("usage", JSONObject().put("output_tokens", uscita).put("server_tool_use", JSONObject().put("web_search_requests", ricerche))),
