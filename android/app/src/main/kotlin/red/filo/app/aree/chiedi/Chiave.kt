@@ -7,14 +7,20 @@ import red.filo.app.comune.contratti.CHIAVE_DI_ANTHROPIC
 import red.filo.app.comune.contratti.Impostazioni
 
 /**
- * La chiave di chi paga. Una nuova si prova prima di prendere il posto di quella buona; senza rete aspetta da una parte.
+ * La chiave di chi paga da sé. Una nuova si prova prima di prendere il posto di quella buona; senza rete aspetta da una parte.
  * Non è una data class, e niente qui la mette in un testo: ciò che si può mostrare è [Stato].
  */
 internal class Chiave(private val impostazioni: Impostazioni, private val cifra: Cifra, private val anthropic: Anthropic) {
-    /** [coda]: le ultime lettere di quella buona. */
-    data class Stato(val coda: String?, val daProvare: Boolean, val rifiutata: Boolean)
+    /** [coda]: le ultime lettere di quella buona. [daParte]: c'è, ma l'utente ha scelto il posto. */
+    data class Stato(val coda: String?, val daProvare: Boolean, val rifiutata: Boolean, val daParte: Boolean) {
+        /** Risponde lei, anche se adesso non va: a cambiare strada è solo l'utente. */
+        val tua get() = (coda != null || daProvare) && !daParte
+    }
 
     enum class Esito { BUONA, NON_BUONA, ASPETTA_LA_RETE, NON_E_UNA_CHIAVE }
+
+    /** Vedi [Stato.tua]. */
+    val tua: Boolean get() = !impostazioni.leggi(CHIAVE_DA_PARTE) && (leggi() != null || daProvare())
 
     fun leggi(): String? = apri(CHIAVE)
     fun daProvare(): Boolean = apri(CHIAVE_DA_PROVARE) != null
