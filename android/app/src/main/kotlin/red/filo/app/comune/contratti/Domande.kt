@@ -6,8 +6,11 @@ import red.filo.app.comune.Bozza
 
 /** Chi manda a Filo ciò che si è scritto: lo porta un'area sola. Ciò che succede dopo si legge nel filo, e in [stati]. */
 interface Domande {
-    /** La frase intera coi suoi allegati, già tolta dalla barra: da qui in poi non si deve perdere, nemmeno senza rete. */
-    suspend fun manda(contenuto: Bozza.Contenuto)
+    /**
+     * La frase intera coi suoi allegati, già tolta dalla barra: da qui in poi non si deve perdere, nemmeno senza rete.
+     * [quando] è l'ora in cui è stata detta, se non è adesso. Dà l'id del messaggio nel filo, o niente se non ne è nato uno.
+     */
+    suspend fun manda(contenuto: Bozza.Contenuto, quando: Long? = null): Long?
 
     /**
      * La pressione lunga su «Chiedi a Filo»: quale modello risponde, con costo e tempo della frase che c'è adesso. Una sua
