@@ -23,8 +23,8 @@ const FC = globalThis.SN_FILO_CONTESTO;
 // +40 per la pagina delle password (#1762): il suo indirizzo e che non la può leggere, nella parte in cache.
 // +140 per il segno «chiesto» o «discusso» sotto una mancanza (#2371.1): una frase, nella parte in cache.
 // +10 per rileggere batteria, rete e settimana prima di dirne un numero (#3271): mezza frase, nella parte in cache.
-// +1.200 per i principi comuni a tutte le chat (#2187): da che parte sta Filo, il passo dopo e i limiti, nella parte in cache.
-const TETTO_PARTE_FISSA = 10250;
+// +1.310 per i principi comuni a tutte le chat (#2187): da che parte sta Filo, il passo dopo e i limiti, nella parte in cache.
+const TETTO_PARTE_FISSA = 10360;
 // +300 per guarda, clicca e scrivi nelle pagine (#575): tre righe già ridotte all'osso, nella parte in cache.
 // +100 per le chat di un'app di messaggi osservata (#2984): due parametri e mezza riga, nella parte in cache.
 // +200 per filo_su_di_se(dichiara) (#533): una riga e l'elenco delle famiglie, nella parte in cache.
