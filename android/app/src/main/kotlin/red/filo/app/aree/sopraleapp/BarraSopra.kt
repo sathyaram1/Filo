@@ -237,5 +237,5 @@ private fun riceveDaFuori(servizi: Servizi, avvisa: (String) -> Unit): Pair<Modi
 
 /** L'ultima cosa chiesta da qui, e ciò che ne è venuto. */
 internal data class Discorso(val domanda: Evento, val seguito: List<Evento>) {
-    val risposta get() = seguito.lastOrNull { (it.cosa as? red.filo.app.comune.contratti.CosaNelFilo.Risposta)?.testo?.isNotBlank() == true }?.id
+    val risposta get() = seguito.lastOrNull { (it.cosa as? CosaNelFilo.Risposta)?.testo?.isNotBlank() == true }?.id
 }
