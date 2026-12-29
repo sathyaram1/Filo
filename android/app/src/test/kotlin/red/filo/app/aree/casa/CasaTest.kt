@@ -296,6 +296,7 @@ class CasaTest {
         schermo.onNodeWithText("Telefono").assertIsDisplayed()
 
         barra.performClick()
+        schermo.waitForIdle(); println("GUARDA " + FrasiAMeta(servizi.contesto).tutte); schermo.onRoot().let { println(it.printToString(30)) }
         aspetta("ricordami di chiamare la")
         schermo.onNodeWithText("ricordami di chiamare la").performClick()
         assertEquals("ricordami di chiamare la", servizi.bozza.contenuto.value.testo)
