@@ -164,8 +164,8 @@ class PostoTest {
         ora += 5 * UN_GIORNO
         server.usato = 0.0
         assertTrue("chi chiede lunedì riceve risposta, senza premere altro", posto.pronto().let { it is StatoDelPosto.Dentro && !it.leggera })
-        ricontrolla()
-        aspetta("la settimana nuova") { settimana() == "Usato il 0% · riparte lunedì" }
+        // Oggi è lunedì: «lunedì» e basta sembrerebbe oggi.
+        aspetta("la settimana nuova") { ricontrolla(); settimana() == "Usato il 0% · riparte lunedì 28 dicembre" }
         assertEquals(emptyList<Any>(), riga())
     }
 
