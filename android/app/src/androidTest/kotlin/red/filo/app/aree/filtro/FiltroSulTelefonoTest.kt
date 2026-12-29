@@ -107,6 +107,8 @@ class FiltroSulTelefonoTest {
         manda("cinque")
         finche("cinque suona") { copia("cinque") == Copie.SUONA }
         Thread.sleep(3_000)
-        fail("$racconto | tendina: ${shell("dumpsys notification --noredact").lines().filter { "NotificationRecord(" in it }.map { it.trim().take(140) }}")
+        assertTrue("la fermata non si è sentita: $racconto", suonato() > 1_000)
+        val restate = shell("dumpsys notification --noredact").lines().filter { "NotificationRecord(" in it && "com.android.shell" in it }
+        assertTrue("l'originale resta accanto alla copia: $restate", restate.none { r -> listOf("due", "tre", "quattro", "cinque").any { "tag=$it " in r } })
     }
 }
