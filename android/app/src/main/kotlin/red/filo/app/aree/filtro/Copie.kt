@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
-import androidx.core.graphics.drawable.IconCompat
 import kotlinx.coroutines.delay
 import red.filo.app.R
 
