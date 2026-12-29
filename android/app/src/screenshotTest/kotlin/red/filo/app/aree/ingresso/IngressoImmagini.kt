@@ -59,6 +59,14 @@ fun LeDomandeSenzaPosto() = Foglio {
         Ferma("a che ora passa l'autobus per l'ospedale domattina", "$AL_COMPLETO\n${inLista(12)}", "Avvisami", CERCA_NEL_BROWSER)
         Ferma("e quello di ritorno", "$AL_COMPLETO\n${inLista(null)}", CERCA_NEL_BROWSER)
         Ferma("scrivi a Bianchi che giovedì non riesco", "$NON_MI_COLLEGO · scritta alle 13:05", "Riprova", CERCA_NEL_BROWSER)
+    }
+}
+
+@PreviewTest
+@Aspetti
+@Composable
+fun LeDomandeCheAspettanoUnTocco() = Foglio {
+    Column {
         Ferma("quanto dista la luna", ADESSO_POSSO, "Chiedi adesso", CERCA_NEL_BROWSER)
         Ferma("che tempo fa domani", SOSPESO, CERCA_NEL_BROWSER, USA_UNA_CHIAVE)
         Ferma("riassumi questi due capitoli", "La tua chiave non funziona più", "Cambia chiave", "Usa Filo senza chiave")
