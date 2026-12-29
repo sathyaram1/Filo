@@ -375,6 +375,16 @@ class ArgomentiTest {
         }
         inFretta.togliDalFilo(biglietto)
         aspetta("tolta dal filo, la copia sparisce") { !copiaDi(biglietto).exists() }
+
+        // Il saldo della banca: il sì valeva per una domanda, e finita la risposta non resta nemmeno se il filo la nomina.
+        val saldo = (nellaSuaBarra("saldo.txt") as Allegato.File).copy(unaVolta = true)
+        val sua = runBlocking { suoi.archivio.frasi().aggiungi(frase.copy(allegati = allegatiInTesto(listOf(saldo)))) }
+        runBlocking { suoi.filo.aggiungi(CosaNelFilo.Domanda("quanto ho?", listOf(saldo))) }
+        suoi.bozza.prendi()
+        runBlocking { delay(300) }
+        assertTrue("finché la domanda gira c'è", copiaDi(saldo).exists())
+        runBlocking { suoi.archivio.frasi().togli(sua) }
+        aspetta("poi sparisce") { !copiaDi(saldo).exists() }
     }
 
     @Test
