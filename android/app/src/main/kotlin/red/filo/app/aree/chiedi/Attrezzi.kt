@@ -62,7 +62,7 @@ internal fun attrezziVeri(servizi: Servizi): Attrezzi {
     return Attrezzi(
         anthropic = Anthropic(),
         cifra = CifraDelTelefono,
-        tornaLaRete = reteVera(contesto),
+        tornaLaRete = tornaLaRete(contesto),
         sveglia = { LavoroInSottofondo.metti(contesto) },
         avvisi = AvvisiDelTelefono(servizi),
         davanti = davanti(contesto.applicationContext as Application),
