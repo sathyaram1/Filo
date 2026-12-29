@@ -64,7 +64,6 @@ internal class Scarichi(private val pagine: Pagine) {
     fun arriva(pagina: Pagina, indirizzo: String, agente: String?, disposizione: String?, tipo: String?, quanto: Long) {
         // Una finestra aperta solo per scaricare resterebbe bianca.
         val vuota = pagina.indirizzo.isEmpty()
-        val chiLoDice = if (vuota) null else pagina
         if (!eWeb(indirizzo)) {
             val salva = indirizzo.startsWith("data:")
             if (salva) pagine.ambito.launch { salvaDati(indirizzo, disposizione, pagina) }
