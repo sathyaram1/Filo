@@ -125,7 +125,6 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     /** → perché si ferma, o niente se ha finito. */
     private suspend fun parla(): Stop? {
         if (capita()) return if (dati.conferme.isNotEmpty()) Stop(Fermo.CONFERMA) else null
-        val modello = ModelloClaude.di(dati.modello) ?: return Stop(Fermo.MODELLO)
         try {
             qui.contesto.controlla(domanda.cosa as CosaNelFilo.Domanda)
         } catch (e: NonSiManda) {
