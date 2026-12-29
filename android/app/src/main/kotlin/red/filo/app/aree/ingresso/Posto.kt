@@ -316,7 +316,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         if (r.invitoCercato || ora - dal > UN_GIORNO) return EsitoInvito.IN_LISTA
         cambia { it.copy(cercaInvitoDal = dal) }
         val codice = servizio.chiama("walletPendingInvite")?.takeIf { it.optString("status") == "ok" }?.optString("code")?.ifEmpty { null } ?: return EsitoInvito.IN_LISTA
-        cambia { it.copy(invitoCercato = true, inviti = listOf(codice)) }
+        cambia { it.copy(invitoCercato = true, inviti = (it.inviti + codice).distinct()) }
         return riscatta()
     }
 
