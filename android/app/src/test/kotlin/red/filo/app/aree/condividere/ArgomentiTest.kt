@@ -383,7 +383,8 @@ class ArgomentiTest {
         suoi.bozza.prendi()
         runBlocking { delay(300) }
         assertTrue("finché la domanda gira c'è", copiaDi(saldo).exists())
-        runBlocking { suoi.archivio.frasi().togli(sua) }
+        println("GUARDA sua=$sua tolte=${runBlocking { suoi.archivio.frasi().togli(sua) }} filo=${runBlocking { suoi.filo.conArgomento(saldo.chi).map { it.cosa } }} frasi=${runBlocking { suoi.archivio.frasi().quanteCon(copiaDi(saldo).name) }} barra=${suoi.bozza.contenuto.value} ${suoi.bozza.tolti.value}")
+        println("GUARDA prefs=${java.io.File(app.filesDir.parentFile, "shared_prefs").list()?.toList()}")
         aspetta("poi sparisce") { !copiaDi(saldo).exists() }
     }
 
