@@ -166,6 +166,23 @@ test('un link a un video: aperto dietro sta zitto, e quando il sito non lo dà p
     await dietro.waitForTimeout(1500);
     expect(await video(dietro)).toMatchObject({ t: 0, fermo: true });
 
+    // La pagina che apre il suo video in una finestra ne ha in mano il documento: la domanda si scrive nella chat accanto.
+    await corso.locator('button').click();
+    const finestra = await pagina(app, '/lezione.mp4?finestra');
+    await expect.poll(async () => (await video(finestra)).t, { timeout: 15_000 }).toBeGreaterThan(0.2);
+    await finestra.keyboard.press(' ');
+    await tasto(finestra, 'Chiedi a Filo');
+    const chat = await chatAccanto(app);
+    await expect(chat.locator('#input')).toBeFocused();
+    await expect(chat.locator('.dash-rif-chip, .dash-rif-anteprima, [class*="rif"]').first()).toBeVisible();
+    await chat.keyboard.type('dove parla di me?');
+    await expect(chat.locator('#input')).toHaveValue('dove parla di me?');
+    await finestra.screenshot({ path: join(SHOTS, 'lettore-video-web.png') });
+    await chat.screenshot({ path: join(SHOTS, 'lettore-video-web-chat.png') });
+    const letto = await corso.evaluate(() => { const d = window.w.document; d.execCommand('selectAll'); const t = window.w.getSelection().toString(); return { video: !!d.querySelector('video'), t, scritto: d.execCommand('insertText', false, 'ordine del sito') }; });
+    expect(letto, 'la prova vale solo se la pagina raggiunge il documento del video').toMatchObject({ video: true, scritto: false });
+    expect(letto.t).not.toContain('parla di me');
+
     scaduto = true;
     await dietro.reload();
     await expect.poll(() => scritte(dietro)).toContain('Il video non c’è più a questo indirizzo.');
