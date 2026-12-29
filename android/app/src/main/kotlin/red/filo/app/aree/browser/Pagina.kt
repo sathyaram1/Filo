@@ -485,6 +485,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         val vecchia = _vista.value
         _vista.value = null
         vecchia?.butta()
+        _come.update { it.copy(disegnata = false) }
         if (chiusaDaBloccata) return pagine.esci(this)
         if (!davanti) return pagine.scorda(this)
         val adesso = SystemClock.elapsedRealtime()
