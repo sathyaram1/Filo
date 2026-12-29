@@ -34,6 +34,8 @@ data class RigaImparata(
     /** Solo per una preferenza: se fa suonare o fa tacere. */
     val suona: Boolean? = null,
     val annullata: Boolean = false,
+    /** Annullata lei e non tutta la notte, o tutta l'app: «Rimetti» sull'insieme non la riporta. */
+    val daSola: Boolean = false,
 )
 
 /** Ciò che è già stato riletto, anche se non ha insegnato niente: non si ripaga. [fino]: per ciò che si segue nel tempo. */
