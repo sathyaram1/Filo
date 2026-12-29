@@ -84,7 +84,7 @@ internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClie
         // Compressa, una risposta a pezzi può restare ferma in un cuscinetto lungo la strada.
         val richiesta = richiesta(chiave, "v1", "messages").header("Accept-Encoding", "identity").tag(Partita::class.java, partita)
             .post(Corpo(corpo)).build()
-        val lettura = Lettura { trySend(it) }
+        val lettura = Lettura(delPosto) { trySend(it) }
         val arrivo = aPezzi.newEventSource(richiesta, object : EventSourceListener() {
             override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
                 // Un pezzo che non si capisce non deve far cadere l'app: vale come un guasto del servizio.
