@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.RigaImparata.Con
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
