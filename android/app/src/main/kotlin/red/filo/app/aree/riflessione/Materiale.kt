@@ -7,6 +7,8 @@ import red.filo.app.comune.archivio.RigaRiletta
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaScelta.Dove
 import red.filo.app.comune.archivio.RigaScelta.Gesto
+import red.filo.app.comune.archivio.RigaUso
+import red.filo.app.comune.archivio.aperte
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.Correzione
 import red.filo.app.comune.contratti.Origine
