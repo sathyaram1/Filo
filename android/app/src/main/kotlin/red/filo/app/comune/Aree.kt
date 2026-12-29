@@ -66,7 +66,7 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
 
     fun apriIlLink(indirizzo: String): Boolean = aree.any { it.apriIlLink(servizi, indirizzo) }
 
-    fun avvia() =aree.forEach { it.avvia(servizi) }
+    fun avvia() = aree.forEach { it.avvia(servizi) }
 
     private fun <T : Any> unoSolo(cosa: String, di: (Area) -> T?): T? =
         aree.mapNotNull(di).also { check(it.size < 2) { "Due aree portano $cosa" } }.firstOrNull()
