@@ -54,10 +54,22 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
 
     /** Se è già aperta torna quella, senza farne una seconda. */
     fun apri(indirizzo: String, incognito: Boolean = false): Pagina {
-        val pagina = _aperte.value.values.find { it.incognito == incognito && it.indirizzo == indirizzo && it.come.value.errore == null } ?: nuova(indirizzo, incognito).also { it.vai(indirizzo) }
+        val pagina = _aperte.value.values.find { it.incognito == incognito && it.indirizzo == indirizzo && it.come.value.errore == null } ?: nuova(indirizzo, incognito).also { if (indirizzo.isNotEmpty()) it.vai(indirizzo) }
         servizi.navigazione.apri(Browser.PAGINA, pagina.chiave)
         return pagina
     }
+
+    /** Appena tolta dal filo: «Rimetti» si legge dove si è, sopra la barra della pagina o della casa. */
+    internal val tolta = MutableStateFlow<Ricordo.Tolta?>(null)
+
+    internal fun tolta(cosa: Ricordo.Tolta) {
+        // Le righe sopra la barra la mostrerebbero ancora.
+        servizi.aree.risultati?.let { if (it.aperti.value) it.fuoco(true) }
+        tolta.value = cosa
+        ambito.launch { delay(10_000); tolta.compareAndSet(cosa, null) }
+    }
+
+    internal fun rimetti() { tolta.getAndUpdate { null }?.let(ricordo::rimetti) }
 
     internal fun figlia(madre: Pagina): Pagina = nuova("", madre.incognito).also { servizi.navigazione.apri(Browser.PAGINA, it.chiave) }
 
