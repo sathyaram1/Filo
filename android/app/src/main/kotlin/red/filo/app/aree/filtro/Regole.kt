@@ -50,13 +50,18 @@ sealed interface Stato {
 const val PERCHE_COPERTA = "banche, salute e codici suonano sempre, e il testo resta sul telefono"
 
 class Regole(private val fonti: List<RigaFonte>) {
+    private fun attive(riga: RigaNotifica, chiavi: List<String>, adesso: Long) = fonti.filter { it.regola != null && (it.scade == null || it.scade > adesso) && it.riguarda(riga, chiavi) }
+        // Fra due uguali quella della stessa app: la stessa persona può scrivere da due.
+        .sortedWith(compareBy({ it.genere }, { it.pacchetto != riga.pacchetto }))
+
+    /** Se il suo testo non esce dal telefono, nemmeno portato sulla barra. */
+    fun restaQui(riga: RigaNotifica, adesso: Long) =
+        riga.riservata != null || riga.coperta || attive(riga, fontiDi(riga).map { it.chiave }, adesso).any { it.regola == Regola.FUORI }
+
     fun stato(riga: RigaNotifica, adesso: Long): Stato {
         if (riga.riservata != null || riga.coperta) return Stato.Passa(PERCHE_COPERTA)
-        val sue = fontiDi(riga)
-        val chiavi = sue.map { it.chiave }
-        val attive = fonti.filter { it.regola != null && (it.scade == null || it.scade > adesso) && it.riguarda(riga, chiavi) }
-            // Fra due uguali quella della stessa app: la stessa persona può scrivere da due.
-            .sortedWith(compareBy({ it.genere }, { it.pacchetto != riga.pacchetto }))
+        val chiavi = fontiDi(riga).map { it.chiave }
+        val attive = attive(riga, chiavi, adesso)
         attive.find { it.regola == Regola.FUORI }?.let { return Stato.Passa("il testo di ${it.nome} non lo mando fuori, quindi suona sempre") }
         val vince = attive.firstOrNull()
         return when (vince?.regola) {
