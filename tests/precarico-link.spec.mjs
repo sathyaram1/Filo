@@ -429,6 +429,8 @@ test('un link di un menu aperto al passaggio del mouse si fa giudicare, e parte 
     const page = await openTab(`${sito.origin}/menu`);
     await pronta(page);
     await expect.poll(() => giudiziChiesti(app), { timeout: 15_000 }).toBe(1);
+    // Il giudizio della pagina deve essere arrivato: finché è in corso il menu non ne chiede un altro.
+    await page.waitForTimeout(3500);
     await page.hover('#account');
     await page.hover('#ordini');
     await expect.poll(() => linkGiudicati(app), { timeout: 10_000 }).toContain('/p/ordini');
