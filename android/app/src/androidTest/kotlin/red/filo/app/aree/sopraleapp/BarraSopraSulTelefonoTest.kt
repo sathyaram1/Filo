@@ -127,7 +127,7 @@ class BarraSopraSulTelefonoTest {
         val diMezzo = tempi.sorted()[tempi.size / 2]
         // Il tempo sta nel nome: della corsa in GitHub si leggono solo i nomi. Il telefono finto è molto più lento di uno vero.
         foto("aperta-in-$diMezzo-ms-la-prima-in-${tempi.first()}")
-        assertTrue("millisecondi: $tempi", diMezzo < 3_000)
+        assertTrue("millisecondi per aprirsi, cinque volte: $tempi", diMezzo < 3_000)
     }
 
     @Test
