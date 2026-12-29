@@ -54,9 +54,9 @@ internal sealed interface Arrivo {
 
     /**
      * [fra]: quanto chiede di aspettare il servizio, in millisecondi. [spesa]: falso se di sicuro non è costata niente.
-     * [bastano]: con [Causa.LIMITE], i token di risposta che ci starebbero ancora.
+     * [bastano]: con [Causa.LIMITE], i token di risposta che ci starebbero ancora. [nota]: con [Causa.LUNGA], per cosa è troppo lunga.
      */
-    data class Guasto(val causa: Causa, val fra: Long? = null, val spesa: Boolean = false, val bastano: Int? = null) : Arrivo
+    data class Guasto(val causa: Causa, val fra: Long? = null, val spesa: Boolean = false, val bastano: Int? = null, val nota: String? = null) : Arrivo
 }
 
 internal enum class EsitoProva { BUONA, NON_BUONA, NON_SO }
