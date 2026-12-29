@@ -410,7 +410,7 @@ internal fun componi(prima: String, detto: String, dopo: String): String {
     return prima + spazio + detto + altro + dopo
 }
 
-private val ESITAZIONI = Regex("""(?<![\p{L}\p{N}])(?:e+h+m+|u+h+m+|m+h+m+|e+m{2,}|h+m{2,})(?![\p{L}\p{N}])[,.…]*\s*""", RegexOption.IGNORE_CASE)
+private val ESITAZIONI = Regex("""(?<![\p{L}\p{N}])(?:e+h+m+|u+h+m+|m+h+m*|e+m{2,}|h+m{2,})(?![\p{L}\p{N}])[,.…]*\s*""", RegexOption.IGNORE_CASE)
 
 /** Senza gli «ehm», che farebbero mancare a «timer dieci minuti» la strada senza modello. Una frase di soli segni non ha parole. */
 internal fun pulisci(testo: String): String {
