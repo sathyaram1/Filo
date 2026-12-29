@@ -110,7 +110,7 @@ class BarraSopraSulTelefonoTest {
         val tempi = List(5) { volta ->
             val via = SystemClock.uptimeMillis()
             gesto()
-            finche("la barra pronta a scrivere", ogni = 10) { campo() != null }
+            finche("la barra pronta a scrivere", ogni = 10) { campo() != null && tastiera() }
             val tempo = SystemClock.uptimeMillis() - via
             if (volta == 0) {
                 scrivi("domani")
