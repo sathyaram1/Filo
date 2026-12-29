@@ -55,7 +55,8 @@ internal fun avvisoDi(dati: Dati): String? = when (dati.fermo) {
 internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
     private val servizi = qui.servizi
 
-    private class Conti(val speso: Speso, val ultima: Long)
+    /** [risposta]: l'ultima data a una domanda. [pagata]: l'ultima pagata, anche di notte. */
+    private class Conti(val speso: Speso, val risposta: Long, val pagata: Long)
     private class Chiavi(val stato: Chiave.Stato, val trovata: String?, val arrivataFuori: Boolean)
 
     override val proposte: Flow<List<Proposta>> = combine(
