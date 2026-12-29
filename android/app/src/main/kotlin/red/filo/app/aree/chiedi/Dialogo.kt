@@ -232,7 +232,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
             if (arrivo !is Arrivo.Guasto && !arrivata.cominciata) {
                 arrivata.cominciata = true
                 if (!dati.accettata) salva(dati.copy(accettata = true))
-                if (servizi.impostazioni.leggi(CHIAVE_RIFIUTATA)) servizi.impostazioni.scrivi(CHIAVE_RIFIUTATA, false)
+                if (strada?.delPosto != true && servizi.impostazioni.leggi(CHIAVE_RIFIUTATA)) servizi.impostazioni.scrivi(CHIAVE_RIFIUTATA, false)
                 mostra()
             }
             when (arrivo) {
