@@ -55,7 +55,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     private val scrittura = Mutex()
     private val apertura = Mutex()
     private val scritto = MutableStateFlow(testo)
-    private val azioni = servizi.aree.azioni + listOfNotNull(ModelloClaude.di(dati.modello)?.let { CercaSulWeb(qui, it, ::daUnaRicerca) })
+    private val azioni = servizi.aree.azioni + CercaSulWeb(qui, dati.modello, ::daUnaRicerca)
     private var davanti: HaDavanti? = null
 
     /** Una ricerca si è fermata per un motivo che ferma anche la risposta. */
