@@ -53,7 +53,7 @@ internal class Argomento(
     }
 }
 
-internal val ACCESA = Impostazione.siNo("riflessione.accesa", true)
+internal val ACCESA = Impostazione.siNo("riflessione.accesa", true, Rientro.DA_RIACCENDERE)
 
 /** I nomi degli argomenti spenti, con le virgole: uno che nasce dopo parte acceso, come l'interruttore generale. */
 internal val SPENTI = Impostazione.testo("riflessione.spenti")
