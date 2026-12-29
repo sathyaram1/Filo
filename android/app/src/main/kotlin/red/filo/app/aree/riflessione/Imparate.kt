@@ -44,7 +44,7 @@ internal fun List<RigaImparata>.daRimettere(con: Con) = filter { it.annullata }.
 /** Una parola che trovava già prima della notte: annullata torna com'era, e così se ne va del tutto. */
 internal suspend fun Servizi.dimentica(riga: RigaImparata) {
     ricerca.dimentica(riga.fonte, riga.chiave, riga.testo, Origine.MODELLO)
-    archivio.riflessione().scrivi(listOf(riga.copy(pesoPrima = null, annullata = true)))
+    archivio.riflessione().scrivi(listOf(riga.copy(pesoPrima = null, annullata = true, annullataCon = Con.DA_SOLA)))
 }
 
 /** La riga del mattino com'è adesso. Senza niente di imparato non nasce; tolta dal filo, non torna. */
