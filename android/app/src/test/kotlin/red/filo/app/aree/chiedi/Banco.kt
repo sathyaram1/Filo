@@ -137,6 +137,19 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
         servizi = ServiziVeri(contesto, listOf(AreaChiedi(attrezzi), altra, ArgomentiDelBanco) + inPiu).also { it.aree.avvia() }
     }
 
+    /** Un amico: nessuna chiave sua, e il posto com'è in [stato]. */
+    fun colPosto(stato: StatoDelPosto): AccessoFinto {
+        val posto = AccessoFinto(stato, ServerFinto.DEL_POSTO)
+        servizi.impostazioni.azzera(CHIAVE)
+        inPiu = inPiu + object : Area {
+            override val nome = "ingresso"
+            override fun accesso(servizi: Servizi) = posto
+        }
+        spegni()
+        accendi()
+        return posto
+    }
+
     /** Come quando Android chiude l'app: ciò che era a metà si ferma dov'è. */
     fun spegni() = runBlocking {
         servizi.ambito.coroutineContext.job.cancel()
