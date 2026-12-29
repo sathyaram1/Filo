@@ -114,6 +114,15 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
                 prima = adesso
             }
         }
+        servizi.ambito.launch {
+            // La frase se ne va quando la risposta è finita: di ciò che valeva una volta sola si cancella la copia.
+            var prima = emptySet<String>()
+            servizi.archivio.frasi().tutte().collect { frasi ->
+                val adesso = frasi.flatMap { runCatching { allegatiDaTesto(it.allegati) }.getOrDefault(emptyList()) }.filter { it is Allegato.File && it.unaVolta }.map { it.chi }.toSet()
+                (prima - adesso).filter(::nostra).forEach { servizi.ambito.launch { delay(attese.poco); cancellaSeNonServe(it) } }
+                prima = adesso
+            }
+        }
         servizi.ambito.launch(Dispatchers.IO) { pulisci() }
     }
 
