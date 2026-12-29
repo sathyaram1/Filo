@@ -223,8 +223,8 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         when {
             r.inviti.isNotEmpty() -> if (tocca) riscatta().let { if (it != EsitoInvito.SENZA_RETE) notizia.value = Notizia(it, r.inviti) }
             r.fase == Fase.NUOVO || r.fase == Fase.DENTRO && chiave() == null -> if (tocca) riscatta()
-            r.fase == Fase.IN_LISTA -> if (tocca) guarda()
-            else -> if (ora - r.guardato > UN_ORA || forza && r.fase == Fase.SOSPESO) guarda()
+            r.fase == Fase.IN_LISTA -> if (tocca) chiediComeVa()
+            else -> if (ora - r.guardato > UN_ORA || r.falliti > 0 && tocca || forza && r.fase == Fase.SOSPESO) chiediComeVa()
         }
         if (_ricordo.value.fase == Fase.DENTRO) {
             // La lettura non deve tenere fermo chi aspetta solo di sapere che può chiedere.
