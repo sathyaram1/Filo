@@ -149,6 +149,4 @@ class PercorsoTest {
         println(app.packageManager.queryIntentActivities(Intent(Intent.ACTION_SEND).setType("text/plain"), 0).map { it.activityInfo.name + " " + it.loadLabel(app.packageManager) })
         println(app.packageManager.queryIntentActivities(Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain"), 0).map { it.activityInfo.name + " " + it.loadLabel(app.packageManager) })
     }
-
-    private fun premiVuoto() = d.trascina("Scrivi a Filo", 0f, 0f, false)
 }
