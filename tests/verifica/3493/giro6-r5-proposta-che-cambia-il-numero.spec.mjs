@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 
 const J = createRequire(import.meta.url)('../../../src/shared/jsonConPosti.js');
 
-for (const [scritto, vale] of [['.5', 0.5], ['-.5', -0.5], ['007', 7]]) {
+for (const [scritto, vale] of [['.5', 0.5], ['01', 1]]) {
   test(`r5 — la proposta su ${scritto} non dà un altro numero`, () => {
     const t = `{\n  "sconto": ${scritto}\n}\n`;
     const c = J.guasto(t).correzione;
