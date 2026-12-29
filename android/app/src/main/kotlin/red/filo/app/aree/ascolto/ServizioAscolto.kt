@@ -77,7 +77,10 @@ class ServizioAscolto : NotificationListenerService() {
             prova = null
             return registro.misuraTolta(p.schermoAcceso, SystemClock.elapsedRealtime() - p.da)
         }
-        registro.sparisce(improntaDellaChiave(sbn.key), motivo, sbn.groupKey, sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0)
+        val impronta = improntaDellaChiave(sbn.key)
+        // Al suo posto c'è quella di Filo: com'è finita lo dirà lei.
+        if (motivo == REASON_LISTENER_CANCEL && servizi.aree.filtro?.haTolto(impronta) == true) return
+        registro.sparisce(impronta, motivo, sbn.groupKey,sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0)
     }
 
     /**
