@@ -40,7 +40,7 @@ class VerificaTorciaSpentaTest {
     private fun siLegge(testo: String) = schermo.waitUntil(5_000) { schermo.onAllNodesWithText(testo).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
-    fun `spenta la torcia da bloccato, lo schermo non dice più che è accesa`() {
+    fun `r1 spenta la torcia da bloccato, lo schermo non dice più che è accesa`() {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
         val luci = shadowOf(app.getSystemService(CameraManager::class.java))
         luci.addCamera("0", ShadowCameraCharacteristics.newCameraCharacteristics().also { shadowOf(it).set(CameraCharacteristics.FLASH_INFO_AVAILABLE, true) })
