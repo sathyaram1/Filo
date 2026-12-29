@@ -83,7 +83,7 @@ class PercorsoTest {
         app.copia("Che tempo fa a Bologna?"); premi("Scrivi a Filo"); guarda("menu della barra"); tocca("Incolla e chiedi"); guarda("incollato"); servizi.bozza.scrivi("")
         indietro(); indietro(); toccaBarra(); guarda("barra vuota toccata"); tocca("Tutte le app"); guarda("tutte le app"); indietro()
         scrivi("whats"); guarda("whats"); premi("WhatsApp"); guarda("menu del risultato"); tocca("Non mostrarlo"); guarda("nascosto")
-        scrivi("brnui"); guarda("brnui senza rubrica"); tocca("Cerca anche fra le persone"); rispondi(true); gira(1_500); guarda("brnui con la rubrica")
+        scrivi("esposito"); guarda("un nome senza rubrica"); tocca("Cerca anche fra le persone"); rispondi(true); gira(1_500); guarda("brnui con la rubrica")
         scrivi("bruni"); guarda("bruni"); premi("Giulia Bruni"); guarda("menu della persona"); tocca("Chiama"); guarda("chiama")
         tocca("Giulia Bruni"); guarda("aperta la persona"); esci(); rientra(); guarda("tornato: la parola c'è ancora")
         scrivi("fotoc"); invia(); guarda("invio apre")
