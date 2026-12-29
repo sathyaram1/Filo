@@ -151,7 +151,7 @@
   }
 
   window.SN_PREF_DOCUMENTI = {
-    init(deps) { ({ $, persist } = deps); },
+    init(deps) { ({ $, cifre, persist } = deps); },
     valoreDelCampo, valoreSalvato, riempi, ascolta,
   };
 })();
