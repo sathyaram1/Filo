@@ -21,7 +21,7 @@ internal class ServerFinto : AutoCloseable {
     private val server = MockWebServer()
     private val fila = LinkedBlockingQueue<MockResponse>()
     val richieste = CopyOnWriteArrayList<JSONObject>()
-    val buone = mutableSetOf(BUONA)
+    val buone = mutableSetOf(BUONA, DEL_POSTO)
 
     /** Come in galleria: la richiesta non esce nemmeno. */
     @Volatile var rete = true
