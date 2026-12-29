@@ -65,12 +65,3 @@ internal fun suffissi(ospite: String): Sequence<String> =
 fun chiedePrima(livello: Livello, delicata: Delicata?, password: Boolean, incognito: Boolean): Boolean =
     livello == Livello.SEMPRE || password || incognito || delicata == Delicata.BANCHE || delicata == Delicata.SANITA ||
         (livello == Livello.DELICATE && delicata != null)
-
-private val NUMERO = Regex("""\d(?:[ -]?\d){12,18}""")
-
-/** Un numero di carta non esce mai, nemmeno col sì: si riconosce dalla cifra di controllo. */
-fun senzaCarte(testo: String): String = NUMERO.replace(testo) { m ->
-    val cifre = m.value.filter { it.isDigit() }.map { it.digitToInt() }
-    val somma = cifre.reversed().mapIndexed { i, c -> if (i % 2 == 1) (c * 2).let { if (it > 9) it - 9 else it } else c }.sum()
-    if (somma % 10 == 0 && cifre.toSet().size > 1) "[numero di carta tolto]" else m.value
-}
