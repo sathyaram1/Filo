@@ -125,7 +125,10 @@ class AttivitaSopraTest {
         schermo.onNodeWithContentDescription("Invia").performClick()
     }
 
-    private fun indietro(sua: AttivitaSopra) = schermo.runOnUiThread { sua.onBackPressedDispatcher.onBackPressed() }
+    /** Come arriva a tastiera aperta: Android lo fa passare di qui, e se nessuno lo prende lo dà a lei. */
+    private fun indietro(sua: AttivitaSopra) = schermo.runOnUiThread {
+        for (cosa in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) assertTrue("se lo prende la tastiera", sua.window.decorView.dispatchKeyEventPreIme(KeyEvent(cosa, KeyEvent.KEYCODE_BACK)))
+    }
 
     @Test
     fun `ciò che c'è sullo schermo, se il telefono lo manda col gesto, non si guarda e non finisce da nessuna parte`() {
