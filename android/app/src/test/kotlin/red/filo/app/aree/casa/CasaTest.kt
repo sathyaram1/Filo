@@ -83,7 +83,7 @@ class CasaTest {
 
     @Before
     fun apri() {
-        servizi = ServiziFinti(schermo.activity, listOf(Casa, altre), app = telefono)
+        servizi = ServiziFinti(schermo.activity.application, listOf(Casa, Ricerca, altre), app = telefono)
         servizi.aree.avvia()
         val casa = Casa.schermate(servizi).single()
         schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(servizi.bozza, sfondo = null) { casa.contenuto(null) } } }
