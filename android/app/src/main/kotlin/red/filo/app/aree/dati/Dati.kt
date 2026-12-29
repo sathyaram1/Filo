@@ -165,6 +165,7 @@ private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
         apri = fatto?.takeIf { siApre }?.let { { siApre = contesto.vai(conIlFile(Intent.ACTION_VIEW, it.dove)) } },
         condividi = { fatto?.let { contesto.vai(Intent.createChooser(conIlFile(Intent.ACTION_SEND, it.dove), null)) } },
         copiaNome = { fatto?.let { contesto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(it.nome, it.nome)) } },
+        chiaveTua = chiaveTua,
     )
 }
 
