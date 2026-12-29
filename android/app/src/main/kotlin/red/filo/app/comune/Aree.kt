@@ -3,6 +3,7 @@ package red.filo.app.comune
 import android.util.Log
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.CorrezioniDelleNotifiche
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
