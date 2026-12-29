@@ -91,7 +91,7 @@ internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
         val tetto = conti.speso.tetto
         val ferma = aperte.lastOrNull { it.dati.fermo == Fermo.TETTO && it.dati.mese == mese.nome && it.dati.tetto >= tetto && it.dati.fermaDal >= mese.inizio } ?: return null
         // Non è speso: la riga vale finché un'altra domanda non ha avuto risposta.
-        if (!conti.speso.finito && ferma.dati.fermaDal <= conti.ultima) return null
+        if (!conti.speso.finito && ferma.dati.fermaDal <= conti.risposta) return null
         val (chiave, successo) = if (conti.speso.finito) "tetto" to spesoIlTetto(mese.nome, dollari(tetto)) else "tetto-${ferma.riga.id}" to "Una domanda può superare il tetto di ${mese.nome}, ${dollari(tetto)}"
         return Proposta(
             chiave = "$chiave-${mese.numero}-$tetto", tipo = "tetto", testo = "$successo · Alza", ordine = Ordine.FILO_NON_RISPONDE, scade = mese.fine,
