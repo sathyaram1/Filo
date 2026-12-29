@@ -39,7 +39,7 @@ class VerificaCopiatoTest {
     }
 
     @Test
-    fun `chi scrive e cancella in una sola apertura ritrova il testo copiato alla seconda`() {
+    fun `r2 chi scrive e cancella in una sola apertura ritrova il testo copiato alla seconda`() {
         val appunti = app.getSystemService(ClipboardManager::class.java)
         appunti.setPrimaryClip(ClipData.newPlainText("", "36 pezzi a 7,40"))
         ReflectionHelpers.callInstanceMethod<Unit>(appunti.primaryClipDescription!!, "setTimestamp", ReflectionHelpers.ClassParameter.from(Long::class.javaPrimitiveType, System.currentTimeMillis()))
