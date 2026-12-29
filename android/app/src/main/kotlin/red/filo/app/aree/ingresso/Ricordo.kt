@@ -59,7 +59,8 @@ internal data class Ricordo(
                 when {
                     rifiutato || usato != null && usato >= 1 -> StatoDelPosto.Finito(riparte)
                     usato != null && usato * 100 >= soglia -> StatoDelPosto.Dentro(leggera = true, riparte)
-                    else -> StatoDelPosto.Dentro(leggera = adesso < freno, if (adesso < freno) freno else riparte)
+                    adesso < freno -> StatoDelPosto.Dentro(leggera = true, freno, frenata = true)
+                    else -> StatoDelPosto.Dentro(leggera = false, riparte)
                 }
             }
             falliti > 0 -> StatoDelPosto.Irraggiungibile
