@@ -69,7 +69,7 @@ html[data-sn-theme="dark"] .dc-pagina { box-shadow: 0 6px 26px rgb(0 0 0 / .4); 
 .dc-tab[data-guida].dc-campo { background-color: var(--dc-campo); }
 .dc-tab[data-guida].dc-campo:is(:hover, .dc-vivo) { background-color: var(--dc-campo-vivo); }
 td:has(> .dc-cella) { background-image: linear-gradient(var(--dc-campo), var(--dc-campo)) !important; cursor: text; }
-td:has(> .dc-cella):hover, .dc-fogli.dc-accendi td:has(> .dc-cella) { background-image: linear-gradient(var(--dc-campo-vivo), var(--dc-campo-vivo)) !important; }
+td:has(> .dc-cella):hover { background-image: linear-gradient(var(--dc-campo-vivo), var(--dc-campo-vivo)) !important; }
 .dc-casella { cursor: pointer; border-radius: 3px; padding: 0 .08em; }
 .dc-casella:hover { background: var(--dc-campo-vivo); }
 .dc-esempio { color: #8a8780; }
