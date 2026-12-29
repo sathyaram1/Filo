@@ -37,8 +37,10 @@ interface Domande {
 /** Lo stato di un messaggio, e cosa ci si può fare. */
 data class SottoIlMessaggio(
     val testo: String? = null,
-    /** Il sì e il no di una conferma, in quest'ordine. */
+    /** Il sì e il no di una conferma, in quest'ordine, o cosa si può fare di una domanda ferma. */
     val risposte: List<VoceDiMenu> = emptyList(),
+    /** Il [testo] chiede qualcosa, e pesa come una domanda. Falso: dice solo perché è ferma. */
+    val chiede: Boolean = true,
     /** In più nella pressione lunga: «Ferma». */
     val voci: List<VoceDiMenu> = emptyList(),
     /** Perché lo si legge, in testa alla pressione lunga. */
