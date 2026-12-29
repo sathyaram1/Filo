@@ -31,7 +31,7 @@ class RicercaNellArchivio(private val tabella: TabellaRicerca) : TabellaDiRicerc
 
     override suspend fun impara(fonte: String, chiave: String, parola: Parola) {
         require(parola.origine != Origine.NOME) { "Le parole del nome le scrive la fonte" }
-        tabella.mettiParole(listOf(RigaParola(fonte, chiave, parola.testo, parola.origine.name)))
+        tabella.mettiParole(listOf(RigaParola(fonte, chiave, parola.testo, parola.origine.name, parola.peso)))
     }
 
     override suspend fun dimentica(fonte: String, chiave: String, testo: String, origine: Origine) {
