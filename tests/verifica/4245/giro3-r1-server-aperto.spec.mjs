@@ -61,7 +61,7 @@ async function consegna(corregge, { stato = {}, args = [] } = {}) {
     await new Promise((r) => srv.listen(0, '127.0.0.1', r));
     const env = { ...process.env, FILO_ROUTINE_API: `http://127.0.0.1:${srv.address().port}`, FILO_REPO_ROOT: app, FILO_TOOLS_ROOT: app, FILO_ROUTINE_TICKET: '', FILO_NO_BEAT: '1' };
     delete env.FILO_DISPATCH_STATE_DIR;
-    const p = spawn(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), '--record-fixed', ID, REPORT], { cwd: app, env });
+    const p = spawn(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), '--record-fixed', ID, REPORT, ...args],{ cwd: app, env });
     let testo = '';
     p.stdout.on('data', (c) => { testo += c; });
     p.stderr.on('data', (c) => { testo += c; });
