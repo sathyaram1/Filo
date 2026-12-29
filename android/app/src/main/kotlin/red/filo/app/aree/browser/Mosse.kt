@@ -101,7 +101,7 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
         val link = (contenuto.allegati.singleOrNull() as? Allegato.Link)?.takeIf { testo.isEmpty() && eWeb(it.indirizzo) }
         return when {
             link != null -> listOf(mossa("Apri", sitoDi(link.indirizzo), Segno.GLOBO) { pagine.apri(link.indirizzo) })
-            contenuto.allegati.isNotEmpty() || testo.length > FRASE_CHE_SI_CERCA -> emptyList()
+            contenuto.allegati.isNotEmpty() -> emptyList()
             testo.isEmpty() -> daVuota(davanti())
             else -> scrivendo(testo, davanti()) { pagine.apri(it) }
         }
