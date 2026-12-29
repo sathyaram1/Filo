@@ -52,7 +52,8 @@ function quando(iso) {
 
 /** Titolo, testo della carta, testo della barra e la pagina del tasto, per la causa. */
 function testi(stato) {
-  const { titolo, fai, apri, etichetta } = COSA[stato.causa];
+  const { titolo, apri, etichetta } = COSA[stato.causa];
+  const fai = stato.inAttesa ? `${COSA[stato.causa].fai} ${DA_SOLE}` : COSA[stato.causa].fai;
   const attesa = stato.inAttesa === 1 ? 'una segnalazione aspetta' : `${stato.inAttesa} segnalazioni aspettano`;
   // Il primo rifiuto può arrivare da una chiamata che non è un giudizio: nessuna segnalazione aspetta ancora.
   const effetto = stato.inAttesa ? `${attesa} il giudizio e le routine non ricevono lavoro nuovo` : 'i modelli del server non rispondono';
