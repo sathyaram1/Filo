@@ -82,7 +82,7 @@ class FiloIntero : FiloApp() {
         }
         WorkManagerTestInitHelper.initializeTestWorkManager(this, Configuration.Builder().setExecutor(SynchronousExecutor()).setWorkerFactory(fermo).build())
         riempi()
-        daiUso(false)
+        daiUso(false); daiNotifiche(false)
         super.onCreate()
     }
 
