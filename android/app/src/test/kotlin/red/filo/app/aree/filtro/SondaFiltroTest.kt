@@ -240,12 +240,21 @@ class SondaFiltroTest {
         val uno = m("Marco", "ahah")
         posta(uno); esito(uno.testo); zittita()
         tendina.dentro.clear()
-        servizi.archivio.openHelper.writableDatabase.execSQL("DROP TABLE giorni_ascolto".let { "CREATE TRIGGER pieno BEFORE INSERT ON notifiche BEGIN SELECT RAISE(ABORT, 'disco pieno'); END" })
+        servizi.archivio.close()
         val luca = m("Luca", "Nina ci sei giovedì?")
-        val tolta = posta(luca)
-        assertTrue(tolta)
+        assertTrue(posta(luca))
         Thread.sleep(3_000)
         assertTrue("sparita e muta: ${nellaTendina()}", avvisi.activeNotifications.any { it.notification.channelId == Copie.SUONA })
-        assertEquals(1, 1)
+    }
+
+    @Test
+    fun `r5 con quaranta notifiche mute nella tendina la quarantunesima tace ancora, o la pagina lo dice`() {
+        val uno = m("Marco", "ahah")
+        posta(uno); esito(uno.testo)
+        runBlocking { veloce.motore.fonti.cambia(Fonte(Genere.APP, "finta.chat", null, "Chat"), Come.ZITTA) }
+        regole { f -> f.any { it.regola == RigaFonte.Regola.MAI } }
+        val tolte = (1..42).map { posta(m("Marco", "ahah $it"), chat = "Gruppo $it") }
+        println("SONDA r5 ferme ${tolte.count { it }} di 42, pagina: ${veloce.motore.fermo.value}")
+        assertEquals(42, tolte.count { it })
     }
 }
