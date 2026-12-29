@@ -173,6 +173,12 @@ test('nel file dei dati non resta nessuna chiave che il Filo per computer sa ric
   assert.ok(telefono.includes(intestazione), intestazione);
 });
 
+test('la voce non va mai a un fornitore che il PC esclude', () => {
+  const politica = leggi('android/app/src/main/kotlin/red/filo/app/aree/voce/Politica.kt');
+  const esclusi = [...politica.split('val ESCLUSI = listOf(')[1].split('\n)')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(esclusi, globalThis.SN_POLITICA_MODELLI.DEFAULT_EXCLUDED_PROVIDERS);
+});
+
 test('file e foto si leggono su ogni Android: prima il permesso vecchio, dal 13 quello delle immagini', () => {
   const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
