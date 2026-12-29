@@ -290,7 +290,8 @@ class CasaTest {
         schermo.onNodeWithText("Telefono").assertIsDisplayed()
 
         barra.performClick()
-        schermo.onNodeWithText("Lasciata a metà").performClick()
+        aspetta("ricordami di chiamare la")
+        schermo.onNodeWithText("ricordami di chiamare la").performClick()
         assertEquals("ricordami di chiamare la", servizi.bozza.contenuto.value.testo)
         barra.assertIsFocused()
         indietro()
