@@ -283,4 +283,4 @@ class SchedeInGiudizio {
   }
 }
 
-module.exports = { SchedeInGiudizio };
+module.exports = { SchedeInGiudizio, trattieniDialoghi };
