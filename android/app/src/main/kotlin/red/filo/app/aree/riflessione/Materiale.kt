@@ -158,7 +158,7 @@ internal class Materiale(private val servizi: Servizi, private val adesso: () ->
     }
 
     private fun MutableList<String>.aggiungiAnnullate(annullate: List<RigaImparata>, codici: Map<String, String>) {
-        val sue = annullate.mapNotNull { a -> codici["${a.fonte}/${a.chiave}"]?.let { "«${a.testo}» per $it" } }
+        val sue = annullate.mapNotNull { a -> codici[idDellaVoce(a.fonte, a.chiave)]?.let { "«${a.testo}» per $it" } }
         if (sue.isNotEmpty()) { add("\nAnnullate dalla persona, da non proporre più:"); addAll(sue) }
     }
 
