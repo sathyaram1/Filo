@@ -73,7 +73,7 @@ fun ChiedePrimaDiMandare() = Prova { RigaDellAvviso(Avviso("m", Avviso.Ordine.DO
 
 @PreviewTest @AspettiInteri @Composable
 fun LaRispostaSuCioCheLeggi() = Prova { alPiu ->
-    val risposta = CosaNelFilo.Risposta("La domanda si presenta entro il **31 gennaio**. La pagina non dice quanto costa: di solito dipende dall'ISEE, ma questo non viene dalla pagina.", haLetto = true)
+    val risposta = CosaNelFilo.Risposta("La domanda si presenta entro il **31 gennaio**. La pagina non dice quanto costa: di solito dipende dall'ISEE, ma questo non viene dalla pagina.", finita = true, haLetto = true)
     RispostaSulPosto(Qui("entro quando?", listOf(Evento(1, 0, risposta))), alPiu, null, {}, {})
 }
 
