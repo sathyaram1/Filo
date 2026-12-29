@@ -1,15 +1,8 @@
 package red.filo.app.aree.chiedi
 
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.util.Base64
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import red.filo.app.comune.Cifra
 import red.filo.app.comune.contratti.CHIAVE_DI_ANTHROPIC
 import red.filo.app.comune.contratti.Impostazioni
 
