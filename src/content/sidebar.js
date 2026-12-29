@@ -287,7 +287,7 @@
       });
     }
     root = document.createElement('div');
-    root.className = `sn-sidebar${inCasella() ? ' sn-sidebar-casella' : ''}`;
+    root.className = 'sn-sidebar';
     global.SN_FILO_UI?.mark(root);
     // Fonte di invocazione osservabile per i test: c'è solo se aperta dal menu di una scheda.
     if (context && context.source) root.dataset.invokedFrom = context.source;
