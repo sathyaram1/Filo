@@ -527,15 +527,16 @@
     D.scelte = window.SN_DOC_SCELTE.crea(D);
     D.uscita = window.SN_DOC_MANDA.crea(D);
     const z = (nome, v) => ({ label: nome, icona: D.stato.zoom === v ? 'check' : 'zoomPagina', onClick: () => mettiZoom(v) });
+    const clic = (fa) => () => { fa(); D.colonna.aggiorna(); };
     D.colonna = window.SN_COLONNA_STRUMENTI.crea({
-      app: 'documento',
+      app: 'documento', colonna: document.getElementById('colonna'), fianco: document.getElementById('fianco'),
       strumenti: {
-        manda: { icona: 'share', fa: () => D.uscita.apri(), voci: () => D.uscita.voci() },
-        cerca: { icona: 'search', fa: () => D.cerca.alterna(), attivo: () => D.cerca.aperta(), voci: () => D.cerca.voci() },
-        firma: { icona: 'firma', fa: () => D.firma.usa(), attivo: () => document.documentElement.classList.contains('dc-posa'), voci: () => D.firma.voci() },
-        ingrandisci: { icona: 'zoomPagina', fa: () => mettiZoom(D.stato.zoom === LARGO ? null : LARGO), attivo: () => D.stato.zoom === LARGO, voci: () => [z('A tutta larghezza', LARGO), z('Automatico', null), z('75%', 0.75), z('100%', 1), z('150%', 1.5), z('200%', 2)] },
-        stampa: { icona: 'stampa', fa: stampa },
-        originale: { icona: 'history', fa: originale },
+        manda: { icona: 'share', clic: clic(() => D.uscita.apri()), destro: () => D.uscita.voci() },
+        cerca: { icona: 'search', clic: clic(() => D.cerca.alterna()), acceso: () => D.cerca.aperta(), destro: () => D.cerca.voci() },
+        firma: { icona: 'firma', clic: clic(() => D.firma.usa()), acceso: () => document.documentElement.classList.contains('dc-posa'), destro: () => D.firma.voci() },
+        ingrandisci: { icona: 'zoomPagina', clic: clic(() => mettiZoom(D.stato.zoom === LARGO ? null : LARGO)), acceso: () => D.stato.zoom === LARGO, destro: () => [z('A tutta larghezza', LARGO), z('Automatico', null), z('75%', 0.75), z('100%', 1), z('150%', 1.5), z('200%', 2)] },
+        stampa: { icona: 'stampa', clic: clic(stampa) },
+        originale: { icona: 'history', clic: clic(originale) },
       },
     });
   }
