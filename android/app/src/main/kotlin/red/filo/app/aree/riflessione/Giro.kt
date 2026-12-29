@@ -24,7 +24,7 @@ import red.filo.app.comune.servizi
 /** Bussa ogni mezz'ora: se è notte e il telefono è in carica e fermo si lavora, finché lo resta. Interrotto, riprende alla prossima. */
 class Giro(contesto: Context, parametri: WorkerParameters) : CoroutineWorker(contesto, parametri) {
     override suspend fun doWork(): Result {
-        if (applicationContext.servizi.impostazioni.leggi(ACCESA) && adesso().hour in NOTTE_FONDA) finchéFermo(applicationContext) { Notte(applicationContext.servizi).lavora() }
+        bussa(applicationContext.servizi, LocalTime.now())
         return Result.success()
     }
 
@@ -32,8 +32,9 @@ class Giro(contesto: Context, parametri: WorkerParameters) : CoroutineWorker(con
         private const val NOME = "riflessione_giro"
         private val NOTTE_FONDA = 0..6
 
-        /** Nelle prove l'ora si sceglie. */
-        internal var adesso: () -> LocalTime = LocalTime::now
+        internal suspend fun bussa(servizi: Servizi, ora: LocalTime) {
+            if (servizi.impostazioni.leggi(ACCESA) && ora.hour in NOTTE_FONDA) finchéFermo(servizi.contesto) { Notte(servizi).lavora() }
+        }
 
         fun accendi(contesto: Context) {
             val quando = Constraints.Builder().setRequiresCharging(true).setRequiresDeviceIdle(true).setRequiredNetworkType(NetworkType.CONNECTED).build()
