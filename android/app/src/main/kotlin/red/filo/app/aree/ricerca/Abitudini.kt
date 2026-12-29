@@ -4,6 +4,7 @@ import kotlin.math.exp
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.archivio.RigaUso
+import red.filo.app.comune.archivio.aperte
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
