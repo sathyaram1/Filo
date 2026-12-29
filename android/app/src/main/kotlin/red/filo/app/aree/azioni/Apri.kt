@@ -21,7 +21,7 @@ import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.usoVisibile
 
 internal data class App(val nome: String, val pacchetto: String, val attivita: String) {
-    val chiave get() = "app $pacchetto/$attivita"
+    val chiave get() = RigaScelta.app("$pacchetto/$attivita")
 }
 
 /** Le app con un'icona. Leggerne i nomi costa mezzo secondo, quindi si tengono finché Android non dice che sono cambiate. */
