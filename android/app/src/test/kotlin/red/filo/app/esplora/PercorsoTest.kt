@@ -98,6 +98,7 @@ class PercorsoTest {
         scrivi("quanto dista la luna"); premi("Chiedi a Filo"); guarda("menu dei modelli"); indietro(); invia(); gira(1_500); guarda("risposta")
         premi("La Luna dista"); guarda("menu della risposta"); tocca("Togli dal filo"); guarda("tolta"); tocca("Rimetti"); tocca("Annulla"); guarda("rimessa")
         trascina("La Luna dista", 200f, 850f); guarda("risposta sulla barra"); servizi.bozza.prendiTutto(); indietro()
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_CONTACTS); esci(); rientra()
         app.server.poi(ServerFinto.pezzi(ServerFinto.azione("prepara_messaggio", mapOf("persona" to "Giulia Bruni", "testo" to "Faccio tardi, arrivo alle 8")), perche = "tool_use"))
         scrivi("scrivi a Giulia Bruni che faccio tardi"); invia(); gira(2_000); guarda("messaggio preparato")
         scrivi("timer 10 minuti"); invia(); gira(1_000); guarda("timer")
