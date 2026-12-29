@@ -12,7 +12,7 @@ async function sito(intanto, finisce = 9000) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.write('<!doctype html><meta charset="utf-8"><title>arrivo</title>'
       + '<script>for (const t of ["mousedown", "keydown"]) addEventListener(t, () => { fetch("/clic"); }, true)</script>' + ' '.repeat(4096) + intanto);
-    setTimeout(() => res.end('<h1>nuova</h1>'), 9000);
+    setTimeout(() => res.end('<h1>nuova</h1>'), finisce);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   s.url = `http://sito-pubblico.test:${server.address().port}/arrivo`;
