@@ -192,4 +192,4 @@ internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_
     }
 }
 
-internal fun conPosto(conChiaveTua: Boolean = false, prova: suspend BancoDelPosto.() -> Unit) = BancoDelPosto(conChiaveTua).use { runBlocking { it.prova() } }
+internal fun conPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_000, prova: suspend BancoDelPosto.() -> Unit) = BancoDelPosto(conChiaveTua, pazienza).use { runBlocking { it.prova() } }
