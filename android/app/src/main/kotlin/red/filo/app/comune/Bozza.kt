@@ -68,7 +68,7 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     @Volatile
     var sopraUnApp = false
 
-    fun scrivi(testo: String) { println("SCRIVI $testo " + Throwable().stackTrace.drop(1).take(45)); _contenuto.update { it.copy(testo = testo) } }
+    fun scrivi(testo: String) = _contenuto.update { it.copy(testo = testo) }
 
     fun allega(allegato: Allegato) {
         _tolti.update { prima -> prima.filterNot { it.chi == allegato.chi } }
