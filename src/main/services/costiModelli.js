@@ -12,6 +12,7 @@ function periodo(x) {
   return {
     chiamate: numero(p.chiamate),
     spesa: typeof spesa === 'number' && Number.isFinite(spesa) && spesa >= 0 ? spesa : null,
+    chiave: oNulla(p.chiave),
     senzaCosto: numero(p.senzaCosto),
   };
 }
