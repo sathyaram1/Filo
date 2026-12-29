@@ -26,7 +26,12 @@ import red.filo.app.comune.contratti.soloChiavi
  * «Chiedi a Filo» arriva qui, dovunque sia la barra che si vede.
  */
 class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyList(), private val adesso: () -> Long = System::currentTimeMillis) {
-    data class Contenuto(val testo: String = "", val allegati: List<Allegato> = emptyList()) {
+    data class Contenuto(
+        val testo: String = "",
+        val allegati: List<Allegato> = emptyList(),
+        /** Mandata dalla barra sopra un'altra app: chi risponde lo deve sapere. Lo mette solo [prendi]. */
+        val sopraUnApp: Boolean = false,
+    ) {
         val vuoto get() = testo.isBlank() && allegati.isEmpty()
 
         /** Ciò che ne resta, mandata o ricordata: di una barra con la sola chiave, niente. */
