@@ -28,9 +28,10 @@ class BancoDelFiltroTest {
 
     private fun chiama(voci: List<DaGiudicare>): Chiamata {
         val r = richiesta(voci, "Nina", "HAIKU", "a1b2c3d4e5f60718")
-        val corpo = JSONObject().put("model", modello).put("provider", JSONObject().put("only", JSONArray().put("anthropic"))).put("reasoning", JSONObject().put("effort", r.sforzo))
-            .put("max_tokens", 16_000).put("usage", JSONObject().put("include", true))
-            .put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", r.istruzioni)).put(JSONObject().put("role", "user").put("content", (r.messaggi.single() as Messaggio.DellUtente).testo)))
+        // La stessa forma che manda l'app ad Anthropic: con un'altra lo sforzo peserebbe diverso, e i tempi non direbbero niente.
+        val corpo = JSONObject().put("model", modello).put("provider", JSONObject().put("only", JSONArray().put("anthropic"))).put("output_config", JSONObject().put("effort", r.sforzo))
+            .put("max_tokens", 16_000).put("system", JSONArray().put(JSONObject().put("type", "text").put("text", r.istruzioni).put("cache_control", JSONObject().put("type", "ephemeral"))))
+            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", (r.messaggi.single() as Messaggio.DellUtente).testo)))
         val file = File.createTempFile("banco", ".json").apply { writeText(corpo.toString()) }
         repeat(4) { giro ->
             val da = System.nanoTime()
