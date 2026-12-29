@@ -2069,6 +2069,10 @@
     .mg-judge-spesa-testo { font-size: 13px; color: var(--sn-fg); }
     .mg-judge-spesa-nota { font-size: 12px; color: var(--sn-muted); }
     .mg-judge-spesa.is-pieno .mg-judge-spesa-nota { color: #c0392b; }
+    /* Il previsto pesa più dello speso: è il numero che dice se la settimana sta nel budget. */
+    .mg-budget-previsto { font-weight: 600; }
+    .mg-budget-previsto.is-sopra { color: var(--sn-error); }
+    #mgModelBudgetBlock .mg-auto-field-row { flex-wrap: wrap; }
     .sn-page input.mg-auto-parola { max-width: 340px; padding: 7px 10px; border-radius: 8px; }
     .mg-parola-stato { font-weight: 400; font-size: 12px; color: var(--sn-muted); }
     /* Le istruzioni per chi corregge hanno la stessa pelle del campo numerico, ma larghe e a più righe. */
