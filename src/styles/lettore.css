@@ -120,7 +120,7 @@
 .lv-figurina canvas { display: block; max-width: 192px; max-height: 192px; border-radius: 5px; margin-bottom: 3px; }
 .lv-minuto { font-variant-numeric: tabular-nums; padding: 0 4px; }
 
-.lv-casella textarea {
+.lv-casella > * {
   all: unset;
   box-sizing: border-box;
   display: block;
