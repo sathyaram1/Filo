@@ -10,7 +10,8 @@ La persona cerca app, persone e impostazioni scrivendo in una barra. A volte usa
 Ricerche che non hanno portato a niente: per ognuna decidi se poteva trovare qualcosa dell'elenco. Se sì, insegna a quella voce la parola che la persona aveva scritto.
 - L'indizio migliore è ciò che ha aperto subito dopo.
 - Se due app sono plausibili, insegnala a tutte e due.
-- Una persona si insegna solo dalla ricerca dopo la quale è stata aperta.
+- Da una frase chiesta a Filo («scrivi a mio fratello») insegna la parola che indica la cosa («fratello»), non la frase.
+- Una persona o un'impostazione si insegna solo dalla ricerca dopo la quale è stata aperta.
 - Una domanda vera («che tempo fa domani»), una parola a caso, un errore di battitura, una cosa che sul telefono non c'è: lascia stare.
 - Se una parola è già imparata e la persona ha poi aperto altro, puoi cambiarne la sicurezza o insegnarla alla voce giusta.
 
