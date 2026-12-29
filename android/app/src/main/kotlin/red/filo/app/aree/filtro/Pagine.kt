@@ -29,6 +29,7 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaFonte
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaNotifica.Esito
+import red.filo.app.comune.archivio.RigaNotifica.Giudizio
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.componenti.RispostaAllaCorrezione
