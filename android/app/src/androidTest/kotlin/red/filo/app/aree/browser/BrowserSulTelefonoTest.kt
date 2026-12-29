@@ -201,7 +201,7 @@ class BrowserSulTelefonoTest {
         tocca(p, "apri")
         aspetta("la banca vera") { aperte().any { "localhost" in it.indirizzo && it.come.value.disegnata } }
         val finestra = aperte().single { it !== p }
-        assertEquals("Non sicura · localhost", invito(finestra.come.value, false, 80))
+        assertEquals("Non sicura · localhost:${server.localPort}", invito(finestra.come.value, false, 80))
         aspetta("la pagina falsa al suo posto") { js(finestra, "document.getElementById('falsa') ? 1 : 0") == "1" }
         SystemClock.sleep(1_500)
         val detto = invito(finestra.come.value, false, 80)
