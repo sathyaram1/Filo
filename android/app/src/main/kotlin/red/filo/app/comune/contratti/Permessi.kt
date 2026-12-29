@@ -54,6 +54,10 @@ enum class Permesso(val motivo: String, val guida: String? = null) {
     INSTALLARE("Fai installare a Filo i suoi aggiornamenti", "Accendi l'interruttore per Filo"),
     CASA("Fai di Filo la casa", "Scegli Filo come app iniziale"),
     ASSISTENTE("Chiama Filo da sopra le altre app", "Scegli Filo come assistente"),
+    LINK("Apri i link con Filo", "Scegli Filo come browser"),
+
+    /** Per un sito che la chiede, dopo il sì a quel sito. */
+    POSIZIONE("Fai sapere a Filo dove sei"),
 }
 
 /** Nulla dove non si legge niente di chi lo usa. Ogni frase è collegata al codice in android/play/garanzie.md. */
