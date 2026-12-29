@@ -333,12 +333,15 @@ class Motore(
         return listOf(voce("${chi.nome} suona sempre", Regola.SEMPRE), voce("Non mandarla fuori: ${chi.nome} suonerà sempre", Regola.FUORI))
     }
 
-    private companion object {
+    override fun siPuoChiedere(riga: RigaNotifica) = regole.value?.restaQui(riga, System.currentTimeMillis()) == false
+
+    companion object {
         /** Android ne tiene cinquanta per app, e quelle in più le scarta in silenzio. */
-        const val POSTI = 40
-        const val LENTO = "Le risposte arrivano tardi"
-        const val NON_VA = "Qualcosa non ha funzionato"
-        const val NON_IN_TEMPO = "non sono riuscito a giudicarla in tempo"
-        const val PER_OGNUNA = 400L
+        private const val POSTI = 40
+        const val PIENO = "Nella tendina ci sono già $POSTI notifiche senza suono: le altre suonano finché non ne apri qualcuna"
+        private const val LENTO = "Le risposte arrivano tardi"
+        private const val NON_VA = "Qualcosa non ha funzionato"
+        private const val NON_IN_TEMPO = "non sono riuscito a giudicarla in tempo"
+        private const val PER_OGNUNA = 400L
     }
 }
