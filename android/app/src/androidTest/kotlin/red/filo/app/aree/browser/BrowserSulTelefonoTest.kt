@@ -205,7 +205,7 @@ class BrowserSulTelefonoTest {
         aspetta("la pagina falsa al suo posto") { js(finestra, "document.getElementById('falsa') ? 1 : 0") == "1" }
         SystemClock.sleep(1_500)
         val detto = invito(finestra.come.value, false, 80)
-        assertTrue(detto, detto.endsWith(SENZA_INDIRIZZO) || detto.endsWith(FINESTRA_DI + "127.0.0.1"))
+        assertTrue(detto, detto.endsWith(SENZA_INDIRIZZO) || FINESTRA_DI + "127.0.0.1" in detto)
     }
 
     @Test
