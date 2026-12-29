@@ -65,7 +65,7 @@ class Giro1VerificaTest {
     private fun ingresso(server: ServerDeiPosti, inMezzo: Interceptor) = AreaIngresso {
         AttrezziDelPosto(
             server.indirizzi, server.http.newBuilder().addInterceptor(inMezzo).build(), "1.2.3", cifra, MutableSharedFlow(), MutableStateFlow(true), telefono,
-            avvisa = {}, sottofondo = {}, adesso = { ora },
+            avvisa = {}, sottofondo = {}, adesso = { ora++ },
         )
     }
 
