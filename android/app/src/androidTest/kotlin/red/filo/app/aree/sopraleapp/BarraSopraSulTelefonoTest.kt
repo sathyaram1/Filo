@@ -84,6 +84,7 @@ class BarraSopraSulTelefonoTest {
         shell("cmd role remove-role-holder --user 0 $RUOLO ${app.packageName} 1")
         app.servizi.componenti.spegni(Componente.ASSISTENTE)
         shell("am force-stop $PROVA")
+        FrasiAMeta(app).run { tutte.filter { it.testo == "domani" }.forEach(::togli) }
     }
 
     @Test
