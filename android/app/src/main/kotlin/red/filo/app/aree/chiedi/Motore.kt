@@ -65,6 +65,8 @@ internal class Motore(private val qui: DomandeAFilo) {
         servizi.ambito.launch { attrezzi.tornaLaRete.collect { lavora() } }
         servizi.ambito.launch { attrezzi.davanti.collect { if (it) attrezzi.avvisi.togliTutti() } }
         servizi.ambito.launch { quandoLaChiaveCe() }
+        // Un posto arrivato, o una chiave propria al suo posto: ciò che aspettava solo questo parte.
+        servizi.ambito.launch { qui.puoRispondere.distinctUntilChanged().collect { if (it) lavora() } }
         servizi.ambito.launch { quandoTornanoNelFilo() }
     }
 
