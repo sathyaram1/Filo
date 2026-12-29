@@ -19,18 +19,16 @@ object Partenze {
     /** Filo che tocca lo schermo al posto dell'utente. */
     const val USO_DELLE_ALTRE_APP = false
 
-    private const val FILE = "partenze"
-    private const val GIA_FATTO = "tenute"
-
     /**
-     * Su un telefono dove Filo c'era già, un interruttore mai toccato valeva la partenza di prima: chi lo usava se lo ritrova
-     * acceso. Una volta sola, e prima che un'area legga le sue impostazioni.
+     * Dove Filo si usava già, un interruttore mai toccato valeva la partenza di prima: chi ce l'aveva acceso se lo ritrova
+     * acceso. Una volta sola, prima che un'area legga o scriva le sue impostazioni: su un telefono nuovo non ce n'è nessuna.
      */
     fun tieniQuelleDiPrima(contesto: Context, impostazioni: Impostazioni, accesePrima: List<Impostazione<Boolean>>) {
-        val file = contesto.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        if (file.getBoolean(GIA_FATTO, false)) return
-        val pacchetto = contesto.packageManager.getPackageInfo(contesto.packageName, 0)
-        if (pacchetto.firstInstallTime < pacchetto.lastUpdateTime) accesePrima.filterNot(impostazioni::scritta).forEach { impostazioni.scrivi(it, true) }
-        file.edit { putBoolean(GIA_FATTO, true) }
+        val file = contesto.getSharedPreferences("partenze", Context.MODE_PRIVATE)
+        if (file.contains(GUARDATE)) return
+        if (ImpostazioniAndroid.usate(contesto)) accesePrima.filterNot(impostazioni::scritta).forEach { impostazioni.scrivi(it, true) }
+        file.edit { putBoolean(GUARDATE, true) }
     }
+
+    private const val GUARDATE = "guardate"
 }
