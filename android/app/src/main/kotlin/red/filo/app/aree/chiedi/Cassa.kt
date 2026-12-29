@@ -1,33 +1,20 @@
 package red.filo.app.aree.chiedi
 
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
+import red.filo.app.comune.Mese
 import red.filo.app.comune.archivio.RigaSpesa.Conto
 import red.filo.app.comune.archivio.TabellaSpesa
 import red.filo.app.comune.archivio.UsoDelModello
 import red.filo.app.comune.contratti.Impostazioni
-
-/** Il mese del telefono: il tetto riparte da zero quando cambia il calendario di chi paga. */
-internal class Mese(adesso: Long, zona: ZoneId = ZoneId.systemDefault()) {
-    private val giorno: ZonedDateTime = Instant.ofEpochMilli(adesso).atZone(zona)
-    val inizio: Long = giorno.toLocalDate().withDayOfMonth(1).atStartOfDay(zona).toInstant().toEpochMilli()
-    val fine: Long = giorno.toLocalDate().withDayOfMonth(1).plusMonths(1).atStartOfDay(zona).toInstant().toEpochMilli()
-    val nome: String = giorno.month.getDisplayName(TextStyle.FULL, Locale.ITALIAN)
-    val numero: String = "${giorno.year}-${giorno.monthValue}"
-}
+import red.filo.app.comune.mesi
+import red.filo.app.comune.speso as inSpeso
 
 /** Lo speso di questo mese. [stimato]: dentro c'è una risposta interrotta, e il numero è circa. */
 internal data class Speso(val micro: Long, val stimato: Boolean, val tetto: Int) {
-    val scritto get() = (if (stimato) "circa " else "") + dollari(micro)
+    val scritto get() = inSpeso(micro, stimato)
     val suTetto get() = "$scritto di $tetto"
 
     /** Non ci sta più nemmeno la domanda più economica. Prima il tetto non è speso, anche se una più cara si ferma. */
