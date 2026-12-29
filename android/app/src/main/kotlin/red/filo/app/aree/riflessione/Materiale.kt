@@ -39,9 +39,9 @@ internal class Cercata(val frase: String, val porta: Set<String>)
 
 /** Cosa si è aperto subito dopo una ricerca: dai risultati, chiedendolo a Filo, o a mano sul telefono. */
 private class Aperte(voci: List<VoceDiRicerca>, app: List<VoceDiRicerca>, ricerca: List<RigaScelta>, azioni: List<RigaScelta>, private val uso: List<RigaUso>) {
-    private val perCosa = voci.filter { it.tipo != TipoDiVoce.FILO }.flatMap { v ->
-        listOfNotNull(v.id to v, (RigaScelta.persona(v.chiave) to v).takeIf { v.tipo == TipoDiVoce.PERSONA }, (RigaScelta.app(v.chiave) to v).takeIf { v in app })
-    }.toMap()
+    // Come lo chiamano la ricerca, e poi le azioni. Il filo non ha un nome da insegnare.
+    private val perCosa = voci.filter { it.tipo != TipoDiVoce.FILO }.associateBy { it.id } +
+        voci.filter { it.tipo == TipoDiVoce.PERSONA }.associateBy { RigaScelta.persona(it.chiave) } + app.associateBy { RigaScelta.app(it.chiave) }
     private val perUso = app.associateBy { (it.apri as Apertura.App).chiaveUso }
     private val scelte = listOf(ricerca.aperte(), azioni.aperte().filter { it.cosa in perCosa })
 
