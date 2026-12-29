@@ -68,7 +68,9 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
     override suspend fun cerca(frase: String): List<VoceDiRicerca> {
         if (frase.length > FRASE_CHE_SI_CERCA) return emptyList()
         val meta = aMeta.mapTo(HashSet()) { it.id }
-        return cercate.cerca(frase, meta).map { p ->
+        val trovate = cercate.cerca(frase, meta)
+        taciteTrovate = trovate.filter { it.delicata }.mapTo(HashSet()) { it.id }
+        return trovate.map { p ->
             VoceDiRicerca(
                 nome, "${p.id}", TipoDiVoce.PAGINA, p.titolo, if (p.id in meta) "${p.sito} · a metà" else p.sito,
                 // L'indirizzo è ciò che si apre e si condivide dal menu.
