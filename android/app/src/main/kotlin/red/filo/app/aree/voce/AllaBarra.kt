@@ -370,11 +370,11 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
                     FrasiAMeta(servizi.contesto).togli(laBarra)
                     laBarra.allegati.forEach(bozza::allega)
                     bozza.tastieraAperta()
-                    bozza.scrivi(testo)
+                    bozza.scrivi(testo, aVoce = true)
                 }
-                adesso.testo.isBlank() || adesso.testo == prima + dopo -> bozza.scrivi(testo)
+                adesso.testo.isBlank() || adesso.testo == prima + dopo -> bozza.scrivi(testo, aVoce = true)
                 // Intanto nella barra è arrivato altro: nessuno dei due si perde.
-                else -> FrasiAMeta(servizi.contesto).lascia(Bozza.Contenuto(testo), lettere = false)
+                else -> FrasiAMeta(servizi.contesto).lascia(Bozza.Contenuto(testo, aVoce = true), lettere = false)
             }
             cassetto.togli(id)
         }
