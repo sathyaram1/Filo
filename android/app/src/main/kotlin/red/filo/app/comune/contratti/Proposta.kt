@@ -28,9 +28,6 @@ data class Proposta(
     val nellaBarra: Boolean = false,
     val alTocco: suspend () -> Unit,
 ) {
-    /** I passi del primo avvio, nell'ordine in cui la riga li propone. */
-    enum class Passo { CHIAVE, USO_DELLE_APP, NOTIFICHE, CASA }
-
     /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). [ADESSO]: la risposta a un gesto che si sta facendo. */
     enum class Ordine { ADESSO, FILO_NON_RISPONDE, SCADE, PER_TE, AGGIORNAMENTO, PRIMO_AVVIO }
 }
