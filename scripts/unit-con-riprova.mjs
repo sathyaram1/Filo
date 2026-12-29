@@ -78,8 +78,7 @@ export async function unitConRiprova(registro, { lanciatore = process.env.FILO_U
     writeFileSync(registro, [prima.testo, '[unit] alla riprova:', ...fermi, ''].join('\n'));
     return { codice: riprova.codice, rossi, flaky: [] };
   }
-  const rossiRiprova = fileRossi(riprova.testo, RADICE);
-  return { codice: riprova.codice, rossi: riprova.codice === 0 ? [] : rossiRiprova, flaky: ripassati(rossi, { codice: riprova.codice, rossiRiprova }) };
+  return { codice: riprova.codice, rossi: rossiRiprova, flaky: rossi.filter((f) => !rossiRiprova.includes(f)) };
 }
 
 async function main() {
