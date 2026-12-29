@@ -38,4 +38,4 @@ data class Proposta(
  */
 fun List<Proposta>.perLaRiga(adesso: Long): List<Proposta> =
     filter { it.scade == null || it.scade > adesso }
-        .sortedWith(compareBy({ it.ordine }, { !it.nellaBarra }, { it.scade ?: Long.MAX_VALUE }, { it.passo?.ordinal ?: Int.MAX_VALUE }))
+        .sortedWith(compareBy({ it.ordine }, { !it.nellaBarra }, { it.scade ?: Long.MAX_VALUE }))
