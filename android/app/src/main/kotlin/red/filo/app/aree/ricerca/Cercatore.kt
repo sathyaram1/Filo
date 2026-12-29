@@ -165,8 +165,19 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         val esito = pronto.motore.cerca(c.testo)
         val trovate = trovatore?.cerca(c.testo) ?: Trovate()
         val senzaPersone = servizi.permessi.stato(Permesso.PERSONE) != StatoPermesso.DATO && pronto.abitudini.rifiuti < RIFIUTI
-        return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null && !trovate.seNeParla, trovate = trovate)
+        return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null && !trovate.seNeParla, trovate = trovate, mosse = mosse, luogo = luogo)
     }
+
+    /** Dentro quale schermata sta la barra, se non è la casa. */
+    @Volatile
+    private var luogo: LuogoDellaBarra? = null
+
+    override fun sta(luogo: LuogoDellaBarra?) {
+        this.luogo = luogo
+        rifai()
+    }
+
+    fun menuDellaFonte(voce: VoceDiRicerca): Menu? = servizi.aree.fonti.find { it.nome == voce.fonte }?.menu(voce)
 
     fun delTrovatore(voce: VoceDiRicerca) = trovatore?.takeIf { it.nome == voce.fonte }
 
