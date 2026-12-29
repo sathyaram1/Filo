@@ -42,7 +42,7 @@ test('il primo 402 dei giudici: barra con la cosa da fare e il tasto per Ri-valu
   await f.g.colpo('avvio');
   assert.equal(f.barre.length, 1);
   assert.match(f.barre[0].testo, /senza credito/);
-  assert.match(f.barre[0].testo, /Ricarica il credito della chiave dei giudici, poi in Gestione premi «Ri-valuta i non filtrati»/);
+  assert.match(f.barre[0].testo, /Ricarica il credito della chiave dei giudici\. Le segnalazioni in attesa ripartono da sole entro un’ora, o subito con «Ri-valuta i non filtrati»/);
   assert.deepEqual(f.barre[0].opts.azioni, [{ label: 'Apri Ri-valuta', apriFilo: 'filo://manage/manage.html#rivaluta' }]);
   assert.equal(f.barre[0].opts.durataSec, undefined, 'la barra resta finché l\'owner non la chiude');
   assert.equal(f.barre[0].opts.chiave, 'giudici-fermi');
