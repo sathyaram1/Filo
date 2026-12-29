@@ -46,18 +46,28 @@ private fun modello(registro: JSONObject, nome: String): ModelloDelPosto? {
     return diAnthropic(id, voce.optString("reasoning"))
 }
 
-/** Nel profilo leggero: il nome, o `{ model, reasoning }`. «Spenta» no: una domanda dell'utente ha sempre una risposta. */
-private fun quello(valore: Any, registro: JSONObject): ModelloDelPosto? = when (valore) {
-    is String -> modello(registro, valore)
-    is JSONObject -> diAnthropic(valore.optString("model"), valore.optString("reasoning"))
-    else -> null
+/**
+ * Nel profilo leggero: il nome, o `{ model, reasoning }`; ciò che non c'è resta come il normale (`valoreLeggero` in `politicaModelli.js`).
+ * Per «spenta» e per i modelli di altri vale la partenza: una domanda dell'utente ha sempre una risposta.
+ */
+private fun leggeraDa(valore: Any?): Leggera {
+    val dati = valore as? JSONObject
+    val id = (dati?.optString("model") ?: valore as? String).orEmpty().trim()
+    val sforzo = dati?.optString("reasoning").orEmpty().trim().lowercase().let { if (it == "auto") "medium" else sforzoDi(it) }
+    return when {
+        id.lowercase() == "spenta" -> REGIA_DI_PARTENZA.leggera
+        !NOME_DI_MODELLO.matches(id) -> Leggera(sforzo = sforzo)
+        else -> diAnthropic(id, null)?.let { Leggera(it.id, sforzo) } ?: REGIA_DI_PARTENZA.leggera
+    }
+}
+
+private fun diAnthropic(id: String?, sforzo: String?): ModelloDelPosto? {
+    if (id == null || !id.startsWith("anthropic/") || !NOME_DI_MODELLO.matches(id)) return null
+    return ModelloDelPosto(id, sforzoDi(sforzo) ?: "medium")
 }
 
 /** Opus non accetta di non pensare: spento diventa il minimo. */
-private fun diAnthropic(id: String?, sforzo: String?): ModelloDelPosto? {
-    if (id == null || !id.startsWith("anthropic/") || !NOME_DI_MODELLO.matches(id)) return null
-    return ModelloDelPosto(id, when (sforzo) { in SFORZI -> sforzo!!; "off", "none", "minimal" -> "low"; else -> "medium" })
-}
+private fun sforzoDi(ragionamento: String?) = when (ragionamento) { in SFORZI -> ragionamento; "off", "none", "minimal" -> "low"; else -> null }
 
 // ---- Com'è salvata
 
