@@ -211,7 +211,8 @@ internal class Motore(private val qui: DomandeAFilo) {
         val dati = aperta.dati
         when (dati.fermo) {
             Fermo.RETE, Fermo.CONFERMA -> return@tocco
-            Fermo.CHIAVE -> if (!qui.chiaveBuona() && qui.incollaChiave() != Chiave.Esito.BUONA) return@tocco
+            // Messa da parte la chiave, risponde il posto.
+            Fermo.CHIAVE -> if (qui.rispondeLaChiave && !qui.chiaveBuona() && qui.incollaChiave() != Chiave.Esito.BUONA) return@tocco
             Fermo.MODELLO -> {
                 val scelto = servizi.impostazioni.leggi(MODELLO)
                 if (scelto.name == dati.modello) return@tocco servizi.navigazione.apri(MODELLO_DI_FILO)
