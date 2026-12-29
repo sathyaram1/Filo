@@ -100,7 +100,8 @@ class ColPostoTest {
     @Test
     fun `a settimana finita la risposta a metà resta, si vede che è incompleta, e c'è come andare avanti`() = conBanco {
         val posto = colPosto(dentro)
-        server.poi(pezzi(parole("Primo riassunto."), cade = true, chi = "Anthropic"), rifiuto(402, "billing_error", "Key limit exceeded"))
+        // L'ultima parola può essere arrivata a metà, e si toglie.
+        server.poi(pezzi(parole("Primo riassunto. Seco"), cade = true, chi = "Anthropic"), rifiuto(402, "billing_error", "Key limit exceeded"))
         chiediEAspetta("riassumi")
         assertEquals("Primo riassunto.", risposta())
         assertEquals("La risposta è incompleta. Per questa settimana ho finito. Riparto lunedì 21 dicembre", sotto()!!.testo)
