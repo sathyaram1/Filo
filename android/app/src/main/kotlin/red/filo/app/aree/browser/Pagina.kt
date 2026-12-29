@@ -44,7 +44,16 @@ data class Come(
     val trovati: Trovati? = null,
     /** Il sito ha già mostrato qualcosa: prima si vedono il titolo e il nome del sito, e non un foglio bianco. */
     val disegnata: Boolean = false,
+    /** Il sito che ha aperto questa finestra, finché lei non ha un indirizzo suo. */
+    val di: String = "",
 )
+
+/** Di chi è ciò che si vede: il sito, o chi ha aperto la finestra che non ne ha uno. Vuoto solo se non c'è ancora niente. */
+internal val Come.diChiE: String
+    get() = sitoDi(indirizzo).ifEmpty { if (di.isNotEmpty()) FINESTRA_DI + di else if (indirizzo.isNotEmpty()) SENZA_INDIRIZZO else "" }
+
+internal const val FINESTRA_DI = "Finestra aperta da "
+internal const val SENZA_INDIRIZZO = "Non so di chi è questa pagina"
 
 /** «Cerca nella pagina»: [quale] conta da zero. */
 data class Trovati(val parole: String, val quale: Int = 0, val quanti: Int = 0)
