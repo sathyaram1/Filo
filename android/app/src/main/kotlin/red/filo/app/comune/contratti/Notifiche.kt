@@ -29,8 +29,8 @@ interface FiltroDelleNotifiche {
     /** Appena arriva, sul filo principale: ogni istante è suono che si sente. → vero se l'ha tolta, e al suo posto ce n'è una di Filo. */
     fun subito(arrivo: Arrivo): Boolean
 
-    /** Dopo che è scritta. [nuove]: le righe nate da questo arrivo, nessuna per un aggiornamento. [tolta]: cosa ha risposto [subito]. */
-    fun registrata(arrivo: Arrivo, nuove: List<RigaNotifica>, tolta: Boolean)
+    /** Dopo che è scritta. [nuove]: le righe nate da questo arrivo, nessuna per un aggiornamento, nullo se non si è potuta scrivere. [tolta]: cosa ha risposto [subito]. */
+    fun registrata(arrivo: Arrivo, nuove: List<RigaNotifica>?, tolta: Boolean)
 
     /** Se quella notifica ([impronta]) è sparita per mano del filtro: allora non è finita. */
     fun haTolto(impronta: String): Boolean
