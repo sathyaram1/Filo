@@ -2,9 +2,12 @@ package red.filo.app.aree.sopraleapp
 
 import android.content.ClipDescription
 import android.content.ClipboardManager
-import android.os.SystemClock
+import android.os.Build
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
