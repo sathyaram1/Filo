@@ -41,7 +41,7 @@ fun RigaFonte.muta(adesso: Long): Boolean {
     return if (vale == null) zittitaIl != null else vale == Regola.MAI || vale == Regola.SE
 }
 
-private val FINO =DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALIAN)
+private val FINO = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALIAN)
 private val FINO_ORA = DateTimeFormatter.ofPattern("EEEE d MMMM 'alle' H:mm", Locale.ITALIAN)
 
 /** Le decisioni sulle fonti, e le righe del filo che le raccontano. */
