@@ -112,7 +112,7 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
         val taciute = memoria.getStringSet(TACIUTE, null).orEmpty()
         val moduli = aMeta.filter { !it.delicata && it.id != qui?.id && "${it.id}" !in taciute }.take(MODULI)
         return listOfNotNull(
-            qui?.takeIf { it.indirizzo.isNotEmpty() }?.let { p ->
+            qui?.takeIf { eWeb(it.indirizzo) }?.let { p ->
                 mossa(p.indirizzo, "L'indirizzo di questa pagina", Segno.GLOBO, menu = Menu(p.nome, p.indirizzo, listOf(VoceDiMenu("Copia") { pagine.copia(p.indirizzo) }))) { servizi.bozza.scrivi(p.indirizzo) }
             },
         ) + moduli.map { p ->
