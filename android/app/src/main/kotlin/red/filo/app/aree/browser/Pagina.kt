@@ -406,6 +406,12 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         return (precedenti + (0 until lista.currentIndex).mapNotNull { lista.getItemAtIndex(it)?.url }.filter(::eWeb)).takeLast(20)
     }
 
+    /** Guardato adesso: un modulo di accesso può essere comparso dopo l'ultima volta. */
+    internal suspend fun haUnaPassword(): Boolean {
+        Stato.da(crudo(Sonda.STATO))?.password?.let { c -> stato = stato.copy(password = c); _come.update { it.copy(password = c) } }
+        return come.value.password
+    }
+
     /** Il testo intero di adesso, per una domanda. */
     suspend fun testoDiAdesso(): String? = chiedi(Sonda.TESTO)
 
