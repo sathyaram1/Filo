@@ -81,16 +81,32 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
 
     override fun menu(voce: VoceDiRicerca): Menu? {
         val id = voce.chiave.toLongOrNull() ?: return null
-        return menuDi(id, voce.nome, voce.parole.last().testo, voce.sottotitolo)
+        return menuDi(id, voce.nome, voce.parole.last().testo, voce.sottotitolo, delicata = id in taciteTrovate)
     }
 
-    /** Il menu di una pagina vista, dovunque la si trovi. */
-    fun menuDi(id: Long, titolo: String, indirizzo: String, sotto: String? = null, inPiu: List<VoceDiMenu> = emptyList(), togli: () -> Unit = { togli(id) }) = Menu(
-        titolo, sotto ?: indirizzo,
+    /** Il menu di una pagina vista, dovunque la si trovi. [delicata]: di lei Filo tiene solo il nome, e lo dice. */
+    fun menuDi(
+        id: Long, titolo: String, indirizzo: String, sotto: String? = null, inPiu: List<VoceDiMenu> = emptyList(),
+        delicata: Boolean = delicata(indirizzo) != null, togli: () -> Unit = { togli(id) },
+    ) = Menu(
+        titolo, (sotto ?: indirizzo) + if (delicata || chiedeSempre()) "\nSe chiedi di lei, partono solo il titolo e l'indirizzo" else "",
         listOf(VoceDiMenu("Apri") { servizi.navigazione.apri(Browser.PAGINA, "$id") }, VoceDiMenu("Condividi") { pagine.condividi(indirizzo) }) + inPiu,
-        CosaTrascinabile(titolo, Allegato.Link(indirizzo, titolo)),
+        CosaTrascinabile(titolo, Allegato.File("$PAGINA_VISTA$id", nomeIntero(titolo, sitoDi(indirizzo)), "text/plain")),
         listOf(VoceDiMenu("Togli dal filo", togli)),
     )
+
+    private fun chiedeSempre() = servizi.impostazioni.leggi(Browser.LIVELLO) == Livello.SEMPRE
+
+    /** Ciò che di una pagina già vista parte con una domanda. Il sì che manca si dà dalla pagina aperta, e non da qui. */
+    suspend fun testoDi(id: String): String? {
+        val (riga) = pagine.ricordo.leggi(id.toLongOrNull() ?: return null) ?: return null
+        val testo = when {
+            riga.delicata || riga.testo.isBlank() -> "[Di questa pagina Filo non tiene il testo: qui ci sono solo il titolo e l'indirizzo. Se serve altro, l'utente può aprirla e chiedere da lì.]"
+            chiedeSempre() -> "[L'utente vuole un sì prima di mandare il testo di una pagina: qui ci sono solo il titolo e l'indirizzo. Se serve altro, può aprirla e chiedere da lì.]"
+            else -> riga.testo
+        }
+        return withContext(Dispatchers.Default) { comeParte(riga.titolo, riga.indirizzo, testo) }
+    }
 
     private fun togli(id: Long) {
         pagine.ambito.launch { pagine.ricordo.togli(id)?.let(pagine::tolta) }
