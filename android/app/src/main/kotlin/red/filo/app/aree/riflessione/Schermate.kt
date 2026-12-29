@@ -160,7 +160,7 @@ internal fun Perche(notte: RigaNotte, costo: Long?) = Column(Modifier.fillMaxSiz
         conta(notte.correzioni, "una notifica che avevi corretto", "notifiche che avevi corretto"),
     )
     listOfNotNull(
-        "${giornoInTesta(notte.giorno)} ho riletto ${lette.joinToString(", ")}.",
+        "${giornoInTesta(notte.giorno)} ho riletto ${lette.joinToString(" e ")}.",
         "Delle ricerche ho guardato cosa hai aperto subito dopo.".takeIf { notte.ricerche > 0 },
         "Il nome vero e ciò che scegli tu vengono sempre prima di una parola imparata così.".takeIf { notte.ricerche + notte.app > 0 },
         "Dove una tua correzione dice altro, vale la tua.".takeIf { notte.correzioni > 0 },
