@@ -235,6 +235,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
                     if (preso && navigazione.pila.value.last().schermata == Navigazione.TUTTE_LE_APP) { perScrivere[0] = true; navigazione.indietro() }
                 },
                 fuoco = fuoco,
+                microfono = servizi.aree.microfono,
             )
         }
     }
