@@ -22,12 +22,14 @@ import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.USA_UNA_CHIAVE
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.inLista
-import red.filo.app.comune.contratti.restaPoco
+import red.filo.app.comune.contratti.piuSemplici
 import red.filo.app.comune.contratti.settimanaFinita
 
 /** Mercoledì 16 dicembre 2026, le dieci. */
 private val Adesso = LocalDateTime.of(2026, 12, 16, 10, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 private val Lunedi = fineDellaSettimana(Adesso)
+private val RestaPoco = StatoDelPosto.Dentro(leggera = true, riparte = Lunedi)
+private val Frenata = StatoDelPosto.Dentro(leggera = true, riparte = Adesso + 8 * 3_600_000L, frenata = true)
 
 /** Le frasi della riga, sulle righe che le dà la casa. Poche per immagine: oltre uno schermo il disegno si taglia. */
 @Composable
