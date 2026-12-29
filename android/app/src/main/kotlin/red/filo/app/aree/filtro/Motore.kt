@@ -296,6 +296,7 @@ class Motore(
         const val POSTI = 40
         const val LENTO = "Le risposte arrivano tardi"
         const val NON_VA = "Qualcosa non ha funzionato"
-        const val NON_IN_TEMPO = "Non sono riuscito a giudicarla in tempo"
+        const val NON_IN_TEMPO = "non sono riuscito a giudicarla in tempo"
+        const val PER_OGNUNA = 400L
     }
 }
