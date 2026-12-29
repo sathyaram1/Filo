@@ -32,7 +32,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
-import red.filo.app.aree.AREE
 import red.filo.app.aree.casa.Casa
 import red.filo.app.aree.chiedi.Chiedi
 import red.filo.app.aree.ricerca.Ricerca
