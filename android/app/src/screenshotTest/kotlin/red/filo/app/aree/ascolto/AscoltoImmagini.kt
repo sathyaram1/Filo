@@ -31,8 +31,9 @@ private fun riga(id: Long, app: String, quando: Long, testo: String?, chi: Strin
 )
 
 private val Righe = listOf(
-    riga(1, "Negozio Finto", alle(8, 5), "Il pacco 2 di 3 arriva fra le 9 e le 13", titolo = "Consegna").copy(fine = Fine.TOLTA, toltaIl = alle(8, 9)),
-    riga(2, "Negozio Finto", alle(9, 40), "Download completato", titolo = "catalogo.pdf"),
+    riga(1, "Negozio Finto", alle(8, 5), "Il pacco 2 di 3 arriva fra le 9 e le 13", titolo = "Consegna").copy(fine = Fine.TOLTA, toltaIl = alle(8, 9), esito = Esito.SUONA),
+    riga(2, "Negozio Finto", alle(9, 40), "Download completato", titolo = "catalogo.pdf").copy(esito = Esito.SENZA_SUONO),
+    riga(8, "Supermercato Finto", alle(9, 50), "Solo oggi, tre per due su tutta la pasta", titolo = "Sconti del weekend").copy(esito = Esito.DA_PARTE, fine = Fine.NON_SI_SA),
     riga(3, "Banca Finta", alle(10, 12), null).copy(coperta = true, riservata = Riservata.BANCA, canale = null),
     riga(4, "Telefono", alle(12, 32), "Chiamata persa", chi = "Scuola Inventata").copy(fine = Fine.TOLTA, toltaIl = alle(12, 33), giudizio = Giudizio.DOVEVA_SUONARE),
     riga(5, "Chat Finta", alle(13, 58), "Ciao! Domani riesci a passare?", chi = "Lia Inventata").copy(fine = Fine.APERTA, apertaIl = alle(14, 14)),
