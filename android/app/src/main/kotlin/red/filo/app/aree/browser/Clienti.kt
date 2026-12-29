@@ -191,7 +191,7 @@ internal class Attorno(private val pagina: Pagina) : WebChromeClient() {
                 else -> null
             }
         }
-        val origine = origineDi(richiesta.origin.toString())
+        val origine = diChi(richiesta.origin.toString())
         if (voluti.isEmpty() || !pagina.davanti || origine.isEmpty()) return richiesta.deny()
         inFila {
             val dati = voluti.filter { (cosa, _) -> consente(origine, cosa) }.map { it.second }
