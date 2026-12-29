@@ -26,7 +26,7 @@ import red.filo.app.comune.contratti.Regia
 import red.filo.app.comune.contratti.StatoDelPosto
 
 /** Com'è andata con un invito. */
-internal enum class EsitoInvito { DENTRO, GIA_DENTRO, NON_VALE_PIU, NON_LO_CONOSCO, IN_LISTA, SOSPESO, SENZA_RETE, C_E_UNA_CHIAVE }
+internal enum class EsitoInvito { DENTRO, GIA_DENTRO, NON_VALE_PIU, NON_LO_CONOSCO, IN_LISTA, SOSPESO, SENZA_RETE, C_E_UNA_CHIAVE, RESTA_LA_CHIAVE }
 
 /** Una notizia per la riga: resta finché la si tocca o la si manda via. [inviti]: quelli di cui parla. */
 internal class Notizia(val esito: EsitoInvito, val inviti: List<String>)
