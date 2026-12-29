@@ -78,6 +78,8 @@ val preparaRobolectric = tasks.register<Sync>("preparaRobolectric") {
 }
 tasks.withType<Test>().configureEach {
     dependsOn(preparaRobolectric)
+    // Di suo Gradle dà 512 MB, e il plugin delle immagini si tiene circa 2 MB per ognuna che disegna: a 324 non bastavano più.
+    maxHeapSize = "4g"
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.path)
     systemProperty("robolectric.enabledSdks", libs.versions.sdk.get())
