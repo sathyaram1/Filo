@@ -85,7 +85,7 @@ class Tabella(private val servizi: Servizi, private val telefono: AppDelTelefono
     }
 
     suspend fun ricarica() = unoAllaVolta.withLock {
-        val abitudini = Abitudini(servizi.archivio.scelte().di(Dove.RICERCA).first(), servizi.archivio.uso().da(adesso() - 30 * UN_GIORNO), adesso())
+        val abitudini = Abitudini(servizi.archivio.scelte().di(Dove.RICERCA).first(), servizi.usoVisibile(adesso() - 30 * UN_GIORNO), adesso())
         // Una pagina di un'area che non c'è non si apre: la sua riga non compare.
         val schermate = servizi.aree.schermate.map { it.nome }
         tutte = servizi.ricerca.leggi().filter { v -> v.apri.let { it !is Apertura.Schermata || it.nome in schermate } }
