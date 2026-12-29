@@ -51,7 +51,7 @@ open class AreaIngresso internal constructor(private val attrezzi: (Servizi) -> 
     override fun avvia(servizi: Servizi) = servizi.posto.avvia()
 
     override suspend fun capisci(servizi: Servizi, frase: String): Intesa? = when {
-        invitoEvidente(frase).isNotEmpty() -> Intesa(servizi.aree.azioni.first { it is EntraConInvito }, JSONObject().put(INVITO, frase), sicura = true)
+        invitoEvidente(frase, servizi.posto.siAspetta).isNotEmpty() -> Intesa(servizi.aree.azioni.first { it is EntraConInvito }, JSONObject().put(INVITO, frase), sicura = true)
         // Anche a settimana finita, quando nessun modello può rispondere. Con una chiave propria non c'è una settimana.
         QUANTO.matches(normalizza(frase)) && !servizi.posto.chiaveTua.first() -> Intesa(servizi.aree.azioni.first { it is QuantoMiResta }, JSONObject(), sicura = true)
         else -> null
