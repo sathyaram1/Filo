@@ -212,9 +212,13 @@ class AttivitaSopraTest {
     @Test
     fun `propone il testo copiato adesso, mai una password, e lo legge solo al tocco`() {
         val appunti = app.getSystemService(ClipboardManager::class.java)
-        fun copia(segreta: Boolean) = appunti.setPrimaryClip(ClipData.newPlainText("", "36 pezzi a 7,40").apply {
-            if (segreta) description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-        })
+        fun copia(segreta: Boolean) {
+            appunti.setPrimaryClip(ClipData.newPlainText("", "36 pezzi a 7,40").apply {
+                if (segreta) description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+            })
+            // Il telefono inventato segna un'ora che non è la sua.
+            ReflectionHelpers.callInstanceMethod<Unit>(appunti.primaryClipDescription!!, "setTimestamp", ReflectionHelpers.ClassParameter.from(Long::class.javaPrimitiveType, System.currentTimeMillis()))
+        }
         copia(segreta = true)
         chiama { nonSiLegge("Incolla e chiedi") }
         copia(segreta = false)
