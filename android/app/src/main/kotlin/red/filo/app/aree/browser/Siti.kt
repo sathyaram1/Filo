@@ -26,7 +26,8 @@ class Siti(contesto: Context) {
 
     fun conPubblicita(): Set<String> = scritte.getStringSet(PUBBLICITA, null).orEmpty()
 
-    fun lasciaPassare(ospite: String, si: Boolean) = cambia { putStringSet(PUBBLICITA, if (si) conPubblicita() + ospite else conPubblicita() - ospite) }
+    /** Il sì di un sito vale per ogni sua parte: per fermarla in una si toglie a chi l'ha dato. */
+    fun lasciaPassare(ospite: String, si: Boolean) = cambia { putStringSet(PUBBLICITA, if (si) conPubblicita() + ospite else conPubblicita() - suffissi(ospite).toSet()) }
 
     fun dimentica(origine: String) = cambia { DelSito.entries.forEach { remove("$origine|${it.name}") } }
 
