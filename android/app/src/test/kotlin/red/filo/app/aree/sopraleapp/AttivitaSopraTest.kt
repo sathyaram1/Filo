@@ -174,7 +174,7 @@ class AttivitaSopraTest {
             schermo.onRoot().performTouchInput { click(Offset(200f, 60f)) }
             assertTrue(sua.isFinishing)
         }
-        assertEquals("ripresa e lasciata di nuovo è una sola", 1, frasi.size)
+        assertEquals("ripresa e lasciata di nuovo è una sola: $frasi", 1, frasi.size)
         assertTrue(servizi.bozza.contenuto.value.vuoto)
     }
 
