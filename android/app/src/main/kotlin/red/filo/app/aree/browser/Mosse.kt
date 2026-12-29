@@ -42,6 +42,10 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
     @Volatile
     private var ultime = emptyList<PaginaBreve>()
 
+    /** Fra le ultime trovate, quelle di cui si tiene solo il nome: una voce di ricerca non lo può dire. */
+    @Volatile
+    private var taciteTrovate = emptySet<Long>()
+
     /** Tenute pronte: le righe si fanno a ogni lettera, e non aspettano l'archivio. */
     suspend fun segui() = coroutineScope {
         launch { pagine.ricordo.aMeta.collect { aMeta = it } }
