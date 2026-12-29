@@ -63,9 +63,7 @@ private fun pulito(dominio: String): String? = dominio.lowercase().removePrefix(
 /** I domini come numeri: duecentomila nomi peserebbero quindici mega di memoria, così uno e mezzo. */
 class Domini(numeri: Collection<Long>) {
     private val ordinati = numeri.toLongArray().also { it.sort() }
-    val quanti get() = ordinati.size
-
-    fun ferma(ospite: String): Boolean = suffissi(ospite).toList().let { nomi -> nomi.none { it in MAI_BLOCCATI } && nomi.any { ordinati.binarySearch(numero(it)) >= 0 } }
+    operator fun contains(dominio: String): Boolean = ordinati.binarySearch(numero(dominio)) >= 0
 
     fun scrivi(file: File) {
         val accanto = File(file.path + ".nuovo")
