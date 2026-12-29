@@ -81,6 +81,7 @@ internal data class Dati(
         put("fonti", JSONArray(fonti))
         put("mese", mese)
         put("tetto", tetto)
+        put("sopraUnApp", sopraUnApp)
     }.toString()
 
     companion object {
