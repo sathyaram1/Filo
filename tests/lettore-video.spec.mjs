@@ -174,7 +174,10 @@ test('un link a un video: aperto dietro sta zitto, e quando il sito non lo dà p
     await tasto(finestra, 'Chiedi a Filo');
     const chat = await chatAccanto(app);
     await expect(chat.locator('#input')).toBeFocused();
-    await expect(chat.getByText('lezione.mp4')).toHaveCount(1);
+    await finestra.keyboard.press('l');
+    await tasto(finestra, 'Chiedi a Filo');
+    await expect(chat.locator('.dash-rif'), 'il video chiesto due volte resta uno, al punto di adesso').toHaveCount(1);
+    await expect(chat.locator('.dash-rif-anteprima')).toContainText('Punto: 0:1');
     await chat.keyboard.type('dove parla di me?');
     await expect(chat.locator('#input')).toHaveValue('dove parla di me?');
     await finestra.screenshot({ path: join(SHOTS, 'lettore-video-web.png') });
