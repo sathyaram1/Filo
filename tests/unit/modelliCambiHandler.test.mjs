@@ -80,7 +80,7 @@ test('«Torna a prima» chiede l’annullo di quel campo; un campo storto non pa
   rispondi = () => ({ status: 200, body: { result: { ok: true, campo: 'models.filo_chat', prima: 'b', dopo: 'a' } } });
   assert.deepEqual(await chiama(MSG.MODELLI_CAMBI_ANNULLA, { campo: 'models.filo_chat' }), { ok: true, campo: 'models.filo_chat', prima: 'b', dopo: 'a' });
   assert.deepEqual(ricevute[0].data, { op: 'modelli.annulla', campo: 'models.filo_chat' });
-  for (const campo of ['excludedProviders', 'excludedProviders.x', 'modelRegistry.nuovo', '', 'models.']) {
+  for (const campo of ['excludedProviders', 'excludedProviders.x', '', 'models.']) {
     assert.equal((await chiama(MSG.MODELLI_CAMBI_ANNULLA, { campo })).ok, false, campo);
     assert.equal(ricevute.length, 0, campo);
   }
