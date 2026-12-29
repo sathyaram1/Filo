@@ -93,6 +93,8 @@ class InTestoTest {
         assertEquals("BANCA PAGAMENTI SALUTE", nomi(RigaNotifica.Riservata.entries))
         assertEquals("SPENTO PERMESSO TELEFONO_SPENTO CHIUSO NON_SI_SA", nomi(RigaBuco.Causa.entries))
         assertEquals("ARRIVO TOLTA", nomi(RigaTempo.Cosa.entries))
+        assertEquals("PERSONA CHAT CANALE APP", nomi(RigaFonte.Genere.entries))
+        assertEquals("SEMPRE MAI SE RIMESSA FUORI", nomi(RigaFonte.Regola.entries))
         assertEquals("FOTOCAMERA SCHERMATA FOTO", nomi(RigaCodice.Da.entries))
         assertEquals("APERTO PREPARATO COPIATO", nomi(RigaCodice.Fatto.entries))
         assertEquals(
