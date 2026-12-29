@@ -75,6 +75,15 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     /** Ciò che si è chiesto su di lei, e la risposta: si legge sopra la barra. */
     internal val risposta = MutableStateFlow<Qui?>(null)
+    internal var seguo: Job? = null
+
+    /** Solo in incognito: fuori di lì la conversazione è il filo. */
+    internal var conversazione = emptyList<Messaggio>()
+
+    internal fun chiudiLaRisposta() {
+        seguo?.cancel()
+        risposta.value = null
+    }
     var davanti = false
         private set
     var stato = Stato()
