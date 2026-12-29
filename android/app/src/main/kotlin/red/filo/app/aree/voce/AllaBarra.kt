@@ -383,7 +383,6 @@ internal class AllaBarra(val servizi: Servizi, val attrezzi: Attrezzi) : Microfo
         private suspend fun parcheggia(causa: Causa, parte: Boolean) {
             // Se non parte da sé, ciò che era scritto resta dov'era: ce l'ha davanti chi lo sta scrivendo.
             if (parte) ritardi.parcheggia(id, causa, true, prima, dopo, prendiLaBarra()) else ritardi.parcheggia(id, causa, false)
-            riposa()
             apriIlFilo()
             if (causa != Causa.RETE) avvisa(causa, id)
         }
