@@ -116,8 +116,8 @@ internal class ProposteDelPosto(private val servizi: Servizi, private val posto:
             is StatoDelPosto.Dentro -> return listOfNotNull(
                 if (a.arrivato || ferme.isNotEmpty()) arrivato(a, ferme) else null,
                 stato.piuSemplici(ora)?.let {
-                    val quando = if (stato.frenata) "Quando Filo è usato tanto da tutti" else "Quando resta poco Filo"
-                    delPosto("leggera-${stato.riparte}", it, "$quando usa un modello che consuma meno, e ferma ciò che non hai chiesto tu.", Ordine.SCADE, stato.riparte)
+                    val perche = if (stato.frenata) "Adesso Filo lo usano in tanti, e per bastare a tutti usa" else "Quando resta poco Filo usa"
+                    delPosto("leggera-${stato.riparte}", it, "$perche un modello che consuma meno, e ferma ciò che non hai chiesto tu.", Ordine.SCADE, stato.riparte)
                 },
             )
             is StatoDelPosto.InArrivo, is StatoDelPosto.Irraggiungibile, is StatoDelPosto.NonServe -> null
