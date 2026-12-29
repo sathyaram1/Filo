@@ -61,7 +61,8 @@ internal class Avvisi(
         val tolti = riattiva.map { (permesso, frase, passo) ->
             combine(ritorni, passo.testo("$frase · Riattiva")) { _, testo -> quandoTolto(permesso, passo.dato)?.let { tolto(permesso, it, testo, passo) } }
         }
-        val fissi = combine(ritorni, evita) { _, fase -> listOfNotNull(guarita(), battito.daDire()?.let { chiuso(it, fase) }) }
+        val chiusura = servizi.archivio.ascolto().buchiFra(adesso() - UN_GIORNO, Long.MAX_VALUE).map(::ultimaChiusura)
+        val fissi = combine(ritorni, evita, chiusura) { _, fase, buco -> listOfNotNull(guarita(), buco?.takeIf { it.da != file.getLong(EVITATA, -1) }?.let { chiuso(it, fase) }) }
         return combine(mandateVia, fissi, combine(tolti) { it.filterNotNull() }) { via, uno, due -> (uno + due).filterNot { it.chiave in via } }
     }
 
