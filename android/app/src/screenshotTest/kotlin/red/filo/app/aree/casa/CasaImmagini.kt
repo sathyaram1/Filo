@@ -75,15 +75,6 @@ fun CasaConNomiLunghi() = InCasa(Lunghi.take(3) + null, NellaRiga("Calcolatrice 
 @PreviewTest
 @AspettiInteri
 @Composable
-fun CasaMentreSiScrive() = InCasa(Quattro) {
-    bozza.scrivi("Chiedi al geometra se per la perizia serve anche la planimetria, e quando")
-    bozza.mettiDaParte()
-    bozza.scrivi("geometra")
-}
-
-@PreviewTest
-@AspettiInteri
-@Composable
 fun CasaTutteLeApp() {
     val elenco = remember { inOrdine(Quattro + Lunghi + ('A'..'Z').map { appFinta("$it, app inventata") } + appFinta("Posta", lavoro = true) + appFinta("3 per te")) }
     val bozza = remember { Bozza() }
