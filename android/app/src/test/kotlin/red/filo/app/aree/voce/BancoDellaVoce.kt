@@ -120,12 +120,16 @@ internal class OrecchioFinto : Orecchio {
         }
     }
 
-    fun parla(secondi: Double) = suona(secondi, 4_000)
-    fun taci(secondi: Double) = suona(secondi, 20)
+    /** Una parola ogni quarto di secondo, e fra l'una e l'altra quasi niente: un suono sempre uguale non è una voce. */
+    fun parla(secondi: Double) = suona(secondi) { if (it % 5 == 0) 200 else 4_000 }
+    fun taci(secondi: Double) = suona(secondi) { 20 }
+
+    /** Un ventilatore, o una radio lontana. */
+    fun rumore(secondi: Double) = suona(secondi) { 400 }
     fun prendi() { suoni?.trySend(Suono.Preso) }
 
-    private fun suona(secondi: Double, forza: Int) = repeat((secondi * 20).toInt()) {
-        suoni?.trySend(Suono.Pezzo(ShortArray(AL_SECONDO / 20) { i -> (forza * sin(2 * PI * 220 * i / AL_SECONDO)).toInt().toShort() }))
+    private fun suona(secondi: Double, forza: (Int) -> Int) = repeat((secondi * 20).toInt()) { n ->
+        suoni?.trySend(Suono.Pezzo(ShortArray(AL_SECONDO / 20) { i -> (forza(n) * sin(2 * PI * 220 * i / AL_SECONDO)).toInt().toShort() }))
     }
 }
 
