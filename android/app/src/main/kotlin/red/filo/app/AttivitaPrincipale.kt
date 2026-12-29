@@ -60,7 +60,16 @@ open class AttivitaPrincipale : ComponentActivity() {
         // Rifatta, o ripresa dalle app recenti, porta ancora l'avviso toccato la prima volta.
         val giaVisto = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (!giaVisto) apriDaUnAvviso(intent)
-        setContent { AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi); DaDire(servizi.permessi) } }
+        setContent {
+            CompositionLocalProvider(LocalUriHandler provides link) {
+                AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) }
+            }
+        }
+    }
+
+    /** I link dentro un testo si aprono come tutti gli altri di Filo: vedi `FiloApp.startActivity`. */
+    private val link = object : UriHandler {
+        override fun openUri(uri: String) = servizi.contesto.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /** Se si rompe di nuovo il programma si chiude, e il prossimo avvio è di nuovo la riserva. */
