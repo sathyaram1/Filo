@@ -113,10 +113,11 @@ object Filtro : Area {
 
     // --- Quanto costa ---
 
-    // DA MISURARE col banco prima della consegna: token a notifica, e tempi di risposta.
-    private const val INGRESSO = 1_300L
-    private const val USCITA = 90L
-    private val TEMPI = emptyMap<String, String>()
+    // Misurati il 29/12/2026 su una giornata da 200 (BancoDelFiltroTest): 768 token letti a notifica, 96 scritti. I letti valgono un
+    // quarto in più, il prezzo di metterli nella memoria di Anthropic: fra una notifica e l'altra passano minuti, e di rado si riusa.
+    private const val INGRESSO = 960L
+    private const val USCITA = 96L
+    private val TEMPI = mapOf("HAIKU" to "1 s", "SONNET" to "2 s", "OPUS" to "2 s", "FABLE" to "2 s, a volte 9")
 
     /** Microdollari. */
     fun alMese(alGiorno: Int, modello: Offerto): Long = alGiorno * 30L * (INGRESSO * modello.ingresso + USCITA * modello.uscita) / 1_000_000
