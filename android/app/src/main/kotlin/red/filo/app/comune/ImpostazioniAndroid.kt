@@ -32,4 +32,11 @@ class ImpostazioniAndroid(contesto: Context) : Impostazioni {
     override fun azzera(impostazione: Impostazione<*>) = file.edit { remove(impostazione.chiave) }
 
     override fun scritta(impostazione: Impostazione<*>) = file.contains(impostazione.chiave)
+
+    companion object {
+        private fun fileDi(contesto: Context) = contesto.getSharedPreferences("impostazioni", Context.MODE_PRIVATE)
+
+        /** Qualcosa ci ha già scritto: Filo su questo telefono si è usato. */
+        internal fun usate(contesto: Context) = fileDi(contesto).all.isNotEmpty()
+    }
 }
