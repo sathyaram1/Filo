@@ -303,8 +303,8 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
             }
         }
         // Nessuno andava bene: si torna a chiedere senza, o si resta in lista allo stesso posto.
-        cambia { it.copy(inviti = emptyList()) }
-        if (inviti.isNotEmpty() && _ricordo.value.fase == Fase.NUOVO) riscatta()
+        provati()
+        if (inviti.isNotEmpty() && _ricordo.value.fase == Fase.NUOVO && !conLaSua) chiedi(emptyList())
         return if (usato) EsitoInvito.NON_VALE_PIU else EsitoInvito.NON_LO_CONOSCO
     }
 
