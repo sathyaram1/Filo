@@ -67,7 +67,9 @@ function prepara(msg, sender) {
   }
   if (!voce) return comeRisposta(errore('MEDIA_ILLEGGIBILE', 'Questo audio non si può leggere: la pagina non dà il file.'));
   const id = crypto.randomBytes(16).toString('hex');
-  MEDIA.set(id, { ...voce, scade: Date.now() + SCADENZA_MS });
+  let incognito = false;
+  try { incognito = !!(sender && require('./handlersComuni').winOf(sender)?._filoTabs?.incognito); } catch (_) {}
+  MEDIA.set(id, { ...voce, incognito, scade: Date.now() + SCADENZA_MS });
   while (MEDIA.size > IN_ATTESA_MAX) MEDIA.delete(MEDIA.keys().next().value);
   return { ok: true, id };
 }
