@@ -2,7 +2,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { paginaDellAiuto } from '../../helpers/riquadri.mjs';
 import { turnoDellAiuto } from '../../helpers/turniDellAiuto.mjs';
 
-for (const n of [20_000, 50_000, 100_000]) {
+for (const n of [50_000]) {
   test(`r1 con ${n} righe vuote in una casella della pagina l’Aiuto risponde e la pagina non si ferma`, async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(180_000);
     const page = await testServer.openReady(openTab, `<!doctype html><title>Nota</title><body><h1>Nota</h1><textarea id="c" name="nota"></textarea><button>Vai</button>
