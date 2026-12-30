@@ -364,11 +364,20 @@ function avvisaNonAperto(win, g) {
   try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato', actions } }); } catch (_) {}
 }
 
-// Il collegamento di una pagina locale a un file che la scheda non mostra: un foglio cliccato si apre, il resto (o senza
-// un clic) dice perché.
-async function apriOAvvisa(win, m, gesto) {
-  if (gesto && await diFoglio({ ok: false, ...m })) await require('./fogli').apriInSchede([m.percorso], win, { avvisa: true });
-  else avvisaNonAperto(win, m);
+// Un file che una scheda non mostra: un foglio va dove dice fogli.js (#3495), un archivio o un file sconosciuto ha la sua
+// pagina (#3496); per il resto l'avviso. Chi chiama ha già controllato che c'è il gesto dell'utente.
+async function apriOAvvisa(win, g, opzioni = {}) {
+  if (await diFoglio({ ok: false, ...g })) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
+  if (g.motivo === 'tipo') {
+    const r = await require('./archivi/contenuto').apri(g.percorso, win, opzioni);
+    if (r.ok) return r;
+    if (r.motivo !== 'programma') {
+      try { win.webContents.send('shell:toast', { text: r.frase || 'Il file non si è aperto. Riprova.', opts: { unica: `file:${g.percorso}`, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+      return { ok: false, motivo: r.motivo };
+    }
+  }
+  avvisaNonAperto(win, g);
+  return { ok: false, motivo: g.motivo };
 }
 
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,

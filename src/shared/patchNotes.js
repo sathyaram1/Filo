@@ -12,6 +12,8 @@
       version: '0.3.72', date: '2026-12-31',
       features: [
         { testo: 'I video del computer e i link a un file video si aprono nel lettore di Filo. Riparte da dove eri, ripete un pezzo quante volte vuoi, rallenta, copia un fotogramma, salva solo la parte che ti serve, e apre anche .mkv e .avi. Le stesse cose le chiedi a parole da «Chiedi a Filo», sotto il video.', segnalazione: 3491 },
+        { testo: 'Gli archivi .zip, .7z e .rar si aprono in Filo: vedi subito i file, ne apri o trascini fuori uno senza estrarre il resto, cerchi anche nei testi e chiedi a Filo cosa c\'è dentro. «Estrai» mette tutto in una cartella lì accanto, e si annulla.', segnalazione: 3496 },
+        { testo: 'Un file scaricato senza estensione o col nome sbagliato si apre lo stesso: Filo guarda cosa contiene. Un documento firmato .p7m mostra il documento, e di un file che non sa mostrare Filo ti dice cos\'è e con cosa si apre.', segnalazione: 3496 },
       ],
     },
     {

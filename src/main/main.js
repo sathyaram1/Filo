@@ -395,6 +395,8 @@ app.whenReady().then(async () => {
 
   // Dopo la prima scheda: niente di questo cambia come si apre.
   pronti.then(() => {
+    // Le copie dei file aperti da dentro un archivio (#3496) si tolgono quando sono vecchie.
+    setTimeout(() => require('./services/archivi/pulizia').pulisci().catch(() => {}), 30_000).unref?.();
     // Qualche secondo dopo, per prendere anche i moduli che l'avvio carica in ritardo.
     setTimeout(() => cacheCodice.scrivi(), 5000).unref?.();
     // I cookie dei tracker rimasti da una chiusura brusca (quella normale li toglie uscendo).
@@ -482,6 +484,9 @@ app.on('before-quit', () => {
     else Storage?.flushSync?.();
   } catch (_) {}
 });
+
+// Le copie uscite da un archivio con password (#3496) non restano sul disco dopo Filo.
+app.on('will-quit', () => { try { require('./services/archivi/pulizia').allUscita(); } catch (_) {} });
 
 // L'ultimo istante dell'uscita: il segno «chiusa» con quanto è durata, letto dall'avvio dopo (#1466).
 app.on('will-quit', () => {

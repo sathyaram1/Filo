@@ -268,18 +268,35 @@
     statoSalva('Non salvato', true);
     mostraErrore(fallito);
     clearTimeout(timer);
-    timer = setTimeout(salva, 10_000);
+    if (!SENZA_RIPROVA.has(fallito)) timer = setTimeout(salva, 10_000);
     return false;
+  }
+
+  // Dove riprovare non serve: la modifica resta qui ed esce con una copia.
+  const SENZA_RIPROVA = new Set(['archivio', 'solaLettura', 'permessi']);
+  async function salvaCopia() {
+    const testo = vista.valore();
+    const r = await manda({ type: MSG.CODICE_SALVA_COPIA, id: file.id, testo, formato: file.formato });
+    if (!r || !r.ok) {
+      if (r && r.motivo !== 'annullato') avviso(`${FRASI_SALVA[r.motivo] || 'Il file non si è salvato.'} La copia non c'è: riprova in un'altra cartella.`);
+      return;
+    }
+    try { localStorage.removeItem(CHIAVE_SOSPESO); } catch (_) {}
+    clearTimeout(timer);
+    salvato = testo;
+    fallito = null;
+    location.href = urlDi(r.id);
   }
 
   function mostraErrore(motivo) {
     avvisoSalva.innerHTML = '';
+    const copia = SENZA_RIPROVA.has(motivo);
     const s = document.createElement('span');
-    s.textContent = `${FRASI_SALVA[motivo] || 'Il file non si è salvato.'} Le modifiche restano qui e riprovo da solo.`;
+    s.textContent = `${FRASI_SALVA[motivo] || 'Il file non si è salvato.'} Le modifiche restano qui${copia ? '.' : ' e riprovo da solo.'}`;
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = 'Riprova';
-    b.addEventListener('click', () => salva());
+    b.textContent = copia ? 'Salva una copia' : 'Riprova';
+    b.addEventListener('click', () => (copia ? salvaCopia() : salva()));
     avvisoSalva.append(s, b);
     avvisoSalva.hidden = false;
   }

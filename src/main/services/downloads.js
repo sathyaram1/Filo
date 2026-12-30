@@ -1815,7 +1815,7 @@ function apriScaricato(rec, opts) {
   // Aperto col sì alla domanda di prima: un «no» non arriva fin qui (si chiude, o si apre la cartella).
   if (rec.exe && opts && opts.confirmed && chiedeConferma(cliccatoDi(rec), rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
   if (globalThis.SN_FOGLIO_LETTURA?.eFoglio(rec.savePath)) {
-    return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec, opts)), () => colProgramma(rec, opts));
+    return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : fuoriDaiFogli(rec, opts)), () => fuoriDaiFogli(rec, opts));
   }
   if (!(opts && opts.colProgramma) && require('./documentiAperti').eDocumento(rec.savePath)) {
     return require('./documentiScaricati').apri(rec, scopeOf(rec)).then((r) => (r.ok ? r : { ok: false, error: r.frase }));
@@ -1910,6 +1910,8 @@ module.exports = {
   HISTORY_LIMIT,
   rinominato,
   percorsoDi,
+  provenienzaDi,
+  chiedeConferma,
   scaricamentoDi,
   rimettiNome,
   attachSession,

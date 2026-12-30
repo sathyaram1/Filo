@@ -55,4 +55,24 @@ function marcaOrigine(file, { hostUrl, referrerUrl, incognito } = {}, sistema = 
   return Promise.resolve(false);
 }
 
-module.exports = { marcaOrigine, indirizzoPerMarca, testoZoneIdentifier, valoreQuarantena };
+// La marca di un archivio passa ai file che ne escono (#3496), o un programma scaricato dentro uno zip salterebbe gli
+// avvisi del sistema. `file`: le copie appena estratte. Senza marca sull'archivio non fa niente.
+async function propagaMarca(archivio, file, sistema = {}) {
+  const piattaforma = sistema.platform || process.platform;
+  if (piattaforma === 'win32') {
+    let marca;
+    try { marca = await fs.promises.readFile(`${archivio}:Zone.Identifier`); } catch (_) { return false; }
+    for (const f of file) { try { await fs.promises.writeFile(`${f}:Zone.Identifier`, marca); } catch (_) {} }
+    return true;
+  }
+  if (piattaforma !== 'darwin') return false;
+  const esegui = sistema.execFile || require('node:child_process').execFile;
+  const xattr = (argomenti) => new Promise((ok) => { esegui('/usr/bin/xattr', argomenti, { windowsHide: true }, (err, uscita) => ok(err ? null : String(uscita || ''))); });
+  const marca = ((await xattr(['-p', 'com.apple.quarantine', archivio])) || '').trim();
+  if (!marca) return false;
+  // A gruppi: la riga di comando ha un tetto, e un archivio può avere migliaia di file.
+  for (let i = 0; i < file.length; i += 200) await xattr(['-w', 'com.apple.quarantine', marca, ...file.slice(i, i + 200)]);
+  return true;
+}
+
+module.exports = { propagaMarca, marcaOrigine,indirizzoPerMarca, testoZoneIdentifier, valoreQuarantena };

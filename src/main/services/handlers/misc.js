@@ -550,7 +550,7 @@ module.exports = function register(on, ctx) {
       const id = schede && Foto.registra(percorso, { privata: !!ambito(s) });
       return !!id && !!schede.openTab(Foto.indirizzo(id), {});
     };
-    return DL().openFile(msg.id, { confirmed: !!msg.confirmed, inScheda }, ambito(s));
+    return DL().openFile(msg.id, { confirmed: !!msg.confirmed, inScheda, win: winOf(s) }, ambito(s));
   }));
   on(MSG.DOWNLOAD_CONFIRM, internalOnly(async (msg, s) => DL().confirmDownload(msg.id, !!msg.allow, ambito(s))));
   on(MSG.DOWNLOAD_OPEN_FOLDER, internalOnly(contata('apri_cartella', async (msg, s) => DL().openFolder(msg.id, ambito(s)))));

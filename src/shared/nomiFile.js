@@ -78,9 +78,7 @@
     s = s.replace(/\s+/g, ' ').replace(/\s*-\s*-+\s*/g, ' - ').trim();
     s = s.replace(/^[.\-\s]+/, '').replace(/[.\s]+$/, '');
     s = tagliaAllaParola(s, MAX_BASE).replace(/[.\s]+$/, '');
-    if (!s) return '';
-    if (RISERVATI_WIN.test(s)) s = `${s} (file)`;
-    return s;
+    return nonRiservato(s);
   }
 
   // Mai sovrascrivere: «Bolletta.pdf» c'è già → «Bolletta (2).pdf». `esiste(nome)` lo dice il disco.

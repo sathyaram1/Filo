@@ -1,0 +1,198 @@
+/* Un archivio o un file che Filo non mostra (#3496): il contenuto prende tutta la pagina, senza riquadri attorno. Il nome
+   del file è la cosa che si legge meglio; data e dimensione stanno in silenzio sulla destra. */
+html, body { margin: 0; height: 100%; background: var(--sn-bg); color: var(--sn-fg); font-family: var(--sn-font); }
+body {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh / var(--sn-zoom, 1));
+  box-sizing: border-box;
+  padding-right: calc(48px + var(--cs-destra, 0px));
+}
+[hidden] { display: none !important; }
+
+.ct-testa { flex: none; display: flex; align-items: center; gap: 16px; min-height: 30px; padding: 12px 8px 8px 22px; }
+.ct-passi { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--sn-muted); }
+.ct-passo {
+  min-width: 0;
+  max-width: 46ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background calc(140ms * var(--sn-motion, 1)), color calc(140ms * var(--sn-motion, 1));
+}
+.ct-passo:first-child { margin-left: -6px; }
+.ct-passo:hover, .ct-passo:focus-visible { background: var(--sn-hover); color: var(--sn-fg); outline: none; }
+.ct-passo[aria-current] { color: var(--sn-fg); cursor: default; }
+.ct-cerca {
+  flex: 0 1 300px;
+  min-width: 140px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border: 1px solid var(--sn-border);
+  border-radius: 999px;
+  background: var(--sn-hover);
+  color: var(--sn-fg);
+  font: inherit;
+  font-size: 13px;
+}
+.ct-cerca:focus { outline: none; border-color: var(--sn-accent); }
+.ct-cerca::-webkit-search-cancel-button { display: none; }
+
+.ct-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 2px 8px 24px 12px; outline: none; }
+
+/* ── l'elenco ── */
+.ct-riga {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 76px;
+  align-items: center;
+  column-gap: 14px;
+  min-height: 34px;
+  padding: 0 10px 0 calc(8px + var(--livello, 0) * 20px);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 34px;
+  transition: background calc(120ms * var(--sn-motion, 1));
+}
+.ct-riga:hover { background: var(--sn-hover); }
+.ct-riga:focus { outline: none; }
+.ct-riga:focus-visible { background: var(--sn-hover); box-shadow: inset 0 0 0 1px var(--sn-accent); }
+.ct-riga:active { background: color-mix(in srgb, var(--sn-accent) 10%, var(--sn-hover)); }
+.ct-riga.ct-scelta { background: color-mix(in srgb, var(--sn-accent) 14%, transparent); }
+.ct-cosa { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* Freccia della cartella e cerchio per scegliere un file stanno nella stessa colonna: il cerchio compare solo passandoci. */
+.ct-segno { flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--sn-muted); border-radius: 50%; }
+.ct-freccia svg { width: 14px; height: 14px; transition: transform calc(140ms * var(--sn-motion, 1)); transform: rotate(-90deg); }
+.ct-riga[aria-expanded="true"] .ct-freccia svg { transform: none; }
+.ct-tondo::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--sn-muted);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity calc(120ms * var(--sn-motion, 1)), border-color calc(120ms * var(--sn-motion, 1));
+}
+.ct-riga:hover .ct-tondo::before, .ct-riga:focus-visible .ct-tondo::before { opacity: 0.6; }
+.ct-tondo:hover::before { opacity: 1 !important; border-color: var(--sn-accent); }
+.ct-scelta .ct-tondo::before { opacity: 1; border-color: var(--sn-accent); background: var(--sn-accent); box-shadow: inset 0 0 0 2px var(--sn-bg); }
+.ct-nome { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; line-height: 1.35; }
+.ct-cartella .ct-nome { font-weight: 600; }
+.ct-visto .ct-nome { color: var(--sn-accent); }
+.ct-dove { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--sn-muted); }
+.ct-marca { flex: none; font-size: 12px; color: var(--sn-warn); }
+.ct-quando, .ct-byte { font-size: 12.5px; color: var(--sn-muted); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.ct-brano { grid-column: 1 / -1; padding: 0 0 7px 26px; font-size: 12.5px; line-height: 1.4; color: var(--sn-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-brano:empty { display: none; }
+.ct-attesa .ct-segno { visibility: hidden; }
+.ct-attesa::after {
+  content: "";
+  position: absolute;
+  left: calc(11px + var(--livello, 0) * 20px);
+  top: 11px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--sn-border);
+  border-top-color: var(--sn-accent);
+  border-radius: 50%;
+  animation: ct-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
+}
+@keyframes ct-gira { to { transform: rotate(360deg); } }
+.ct-nota { padding: 6px 10px 10px; font-size: 13px; line-height: 1.45; color: var(--sn-warn); }
+.ct-fuori { padding-top: 14px; color: var(--sn-muted); }
+.ct-niente + .ct-fuori { padding-top: 0; margin-top: -14px; }
+.ct-niente { padding: 24px 10px; font-size: 14px; color: var(--sn-muted); }
+
+/* ── un file che Filo non mostra, e la password: una frase e la cosa da fare ── */
+.ct-solo { height: 100%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 22px; max-width: 34em; margin: 0 auto; padding: 0 16px 6vh; box-sizing: border-box; }
+.ct-frase { margin: 0; font-size: 22px; line-height: 1.45; overflow-wrap: anywhere; text-wrap: pretty; }
+.ct-azioni { display: flex; flex-wrap: wrap; gap: 10px; }
+.ct-tasto {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--sn-btn-bg);
+  color: var(--sn-btn-fg);
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition: opacity calc(140ms * var(--sn-motion, 1)), transform calc(120ms * var(--sn-motion, 1));
+}
+.ct-tasto:hover { opacity: 0.86; }
+.ct-tasto:active { transform: translateY(1px); }
+.ct-tasto:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+.ct-tasto:disabled { opacity: 0.5; cursor: default; }
+.ct-tasto.ct-secondo { background: transparent; color: var(--sn-fg); box-shadow: inset 0 0 0 1px var(--sn-border); }
+.ct-tasto.ct-secondo:hover { background: var(--sn-hover); opacity: 1; }
+.ct-password { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; width: 100%; margin: 0; }
+.ct-password input {
+  flex: 1 1 240px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--sn-border);
+  border-radius: 10px;
+  background: var(--sn-hover);
+  color: var(--sn-fg);
+  font: inherit;
+  font-size: 15px;
+}
+.ct-password input:focus { outline: none; border-color: var(--sn-accent); }
+.ct-sbagliata { flex-basis: 100%; font-size: 13.5px; color: var(--sn-error); }
+
+/* ── la casella: sta sotto il contenuto e non lo copre ── */
+.ct-casella {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(680px, calc(100% - 32px));
+  margin: 0 auto max(14px, var(--filo-avvisi-barra, 0px));
+  padding: 9px 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--sn-border);
+  border-radius: 18px;
+  background: var(--sn-hover);
+  transition: border-color calc(140ms * var(--sn-motion, 1));
+}
+.ct-casella:focus-within { border-color: var(--sn-accent); }
+.ct-casella textarea { flex: 1 1 auto; min-width: 0; max-height: 120px; padding: 0; border: none; outline: none; resize: none; background: transparent; color: var(--sn-fg); font: inherit; font-size: 14.5px; line-height: 1.45; field-sizing: content; }
+.ct-casella textarea::placeholder { color: var(--sn-muted); }
+.ct-letti { flex: none; font-size: 12px; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.ct-letti:empty { display: none; }
+
+/* ── gli avvisi ── */
+.ct-avvisi { position: fixed; z-index: 30; left: 22px; bottom: max(72px, calc(var(--filo-avvisi-barra, 0px) + 58px)); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
+.ct-avviso {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(520px, calc(100vw - 120px));
+  padding: 10px 14px;
+  border: 1px solid var(--sn-border);
+  border-radius: 10px;
+  background: var(--sn-bg);
+  box-shadow: var(--sn-shadow);
+  font-size: 13.5px;
+  line-height: 1.4;
+  pointer-events: auto;
+  animation: ct-entra calc(160ms * var(--sn-motion, 1)) ease-out;
+}
+@keyframes ct-entra { from { opacity: 0; transform: translateY(6px); } }
+.ct-avviso > span { overflow-wrap: anywhere; }
+.ct-avviso button { flex: none; padding: 4px 10px; border: none; border-radius: 7px; background: transparent; color: var(--sn-accent); font: inherit; font-weight: 600; cursor: pointer; transition: background calc(120ms * var(--sn-motion, 1)); }
+.ct-avviso button:hover, .ct-avviso button:focus-visible { background: var(--sn-hover); outline: none; }
+.ct-barra { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--sn-accent); transition: width calc(200ms * var(--sn-motion, 1)) linear; }

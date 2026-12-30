@@ -4,6 +4,7 @@
 const ProxyTab = require('../services/proxyTab');
 const EditorDalCampo = require('../services/editorDalCampo');
 const GuardiaAppunti = require('../services/guardiaAppunti');
+const PuliziaArchivi = require('../services/archivi/pulizia');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const ContatoriFinestra = require('../services/contatoriFinestra');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
@@ -240,6 +241,7 @@ class ChiusuraSchede {
       try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
       ChiusuraConCaselle.chiudi(tab.view.webContents);
     }
+    PuliziaArchivi.schedaChiusa();
     this.tabs = [];
     this.activeId = null;
     this.openTab('filo://newtab/');
