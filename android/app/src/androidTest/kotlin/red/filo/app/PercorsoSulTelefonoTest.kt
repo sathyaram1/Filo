@@ -188,7 +188,7 @@ class PercorsoSulTelefonoTest {
     /** Quando ciò che c'è da vedere è arrivato allo schermo, non quando il codice ha finito. */
     private inner class Finestra : Application.ActivityLifecycleCallbacks {
         @Volatile private var attivita: Activity? = null
-        @Volatile private var comparsa: CountDownLatch? = null
+        private val comparsa = AtomicReference<CountDownLatch?>()
         @Volatile private var quando = 0L
 
         private fun Activity.alProssimoDisegno(fatto: () -> Unit) = window.decorView.run { viewTreeObserver.registerFrameCommitCallback(fatto); invalidate() }
