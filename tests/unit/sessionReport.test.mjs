@@ -1369,7 +1369,7 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
     JSON.stringify({ type: 'user', sessionId: 'sess-1', timestamp: H2869('13:00'), message: { role: 'user', content: notifica } }),
     assistant('r3', OPUS, uso(32000, 0), [usa('g1', 'Agent', { description: 'cerca chi legge il rapporto', prompt: 'x' })], H2869('13:02')),
     result('g1', 'trovato', H2869('13:30')),
-    // Non è scaduta: il contesto è cresciuto in un colpo più di quanto se ne leggeva.
+    // Non è scaduta: il contesto è cresciuto in un colpo più di quanto se ne leggeva, e non è un rewarm.
     assistant('r4', OPUS, uso(40000, 32000), [{ type: 'text', text: 'scrivo' }], H2869('13:31')),
     JSON.stringify({ type: 'system', subtype: 'compact_boundary', sessionId: 'sess-1', timestamp: H2869('14:00') }),
     assistant('r5', OPUS, uso(25000, 0), [{ type: 'text', text: 'riassunto' }], H2869('14:01')),
