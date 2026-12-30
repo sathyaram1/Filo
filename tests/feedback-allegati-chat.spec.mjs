@@ -262,3 +262,27 @@ test('dalla chat una foto grande e un AVIF presi dal computer partono preparati,
   await rimetti(app);
   await ripristina(app);
 });
+
+// #1664.2 — la registrazione di un difetto che si vede solo in movimento: se ne parte un fotogramma lo sanno l'utente,
+// prima dell'OK, e il modello, che se no dice di aver mandato la registrazione.
+test('dalla chat una GIF animata oltre i 4 MB parte ferma, e la conferma e il modello lo sanno', async ({ app }) => {
+  test.setTimeout(90_000);
+  const gif = join(cartellaTemporanea('filo-allegati-gif-'), 'menu-che-trema.gif');
+  writeFileSync(gif, gifAnimataGrande());
+  const page = await home(app);
+  await depositoFinto(app);
+  await modelloFinto(app, [{ text: '', toolCalls: [feedback({ allegati: [gif] })] }, { text: 'Inviata.' }]);
+  await chiedi(page, `manda questa registrazione con la segnalazione\nFile: ${gif}`);
+
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await confirmState(page))?.allegati?.[0]?.caricata, { timeout: 20_000 }).toBe(true);
+  expect((await confirmState(page)).notaAllegati).toMatch(/«menu-che-trema\.gif» parte ferma: pesa 4,\d MB.*accorciala/);
+  await page.screenshot({ path: 'tests/.shots/feedback-chat-gif-ferma.png' });
+  await conferma(page);
+
+  await expect.poll(async () => (await depositati(app)).length, { timeout: 15_000 }).toBe(1);
+  expect((await depositati(app))[0].images).toHaveLength(1);
+  expect(await esitoAlModello(app)).toMatch(/partita con 1 allegato; GIF partita ferma[^\n]*menu-che-trema\.gif/);
+  await rimetti(app);
+  await ripristina(app);
+});
