@@ -725,6 +725,12 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
   // Una cartella nascosta resta chiusa: lì il perché è proprio la sicurezza.
   const nascosta = await prova('#privata', 'clic', /File del computer bloccato per sicurezza: .*conti\.docx/);
   expect(nascosta.at(-1).opts?.actions).toBeUndefined();
+
+  await attiva(app, id);
+  await clic('#word');
+  await expect.poll(() => tm(app, (t) => t.tabs.some((x) => /^filo:\/\/documento\//.test(x.url || '') && x.title === 'lettera.docx')),
+    { timeout: 10_000, message: 'il Word si apre nella sua pagina' }).toBe(true);
+  expect(await app.evaluate(() => globalThis.__aperti), 'il Word non va al suo programma').toHaveLength(1);
 });
 
 // #1905.3 — col report locale davanti, «questa pagina» è lui, non l'ultimo sito guardato.
