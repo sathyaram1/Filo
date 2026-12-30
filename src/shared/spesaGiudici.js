@@ -126,9 +126,11 @@
     const pieno = tettoRaggiunto(spesa, tetto);
     const riparte = new Date(prossimoGiornoMs(oraMs)).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const prenotato = spesa.prenotatoUsd > 0 ? `, più ${usd(spesa.prenotatoUsd)} prenotati per i giudizi in corso` : '';
-    const dettaglio = pieno
-      ? `Tetto raggiunto. I nuovi feedback dei non fidati aspettano te fino alle ${riparte}.`
-      : `Il contatore riparte da zero alle ${riparte}.`;
+    // Un tetto sotto il primo giudizio del giorno resta fermo anche quando il contatore riparte: niente ora da promettere.
+    const sempre = STIMA_INIZIALE_USD > tetto;
+    const dettaglio = !pieno ? `Il contatore riparte da zero alle ${riparte}.`
+      : sempre ? 'Con questo tetto non parte nessun giudizio: i nuovi feedback dei non fidati aspettano te.'
+        : `Tetto raggiunto. I nuovi feedback dei non fidati aspettano te fino alle ${riparte}.`;
     return {
       testo: `Oggi: ${usd(spesa.spesoUsd)} su ${usd(tetto)}${prenotato}`,
       quota: tetto > 0 ? Math.min(1, impegnato / tetto) : 1,
