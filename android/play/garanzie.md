@@ -19,7 +19,10 @@ I file sono sotto `android/app/src/main/kotlin/red/filo/app/`, tranne quelli che
 | Un impegno si prepara, e lo salva il calendario | scheda, permessi | `aree/azioni/Aperture.kt` | `ACTION_INSERT` |
 | La barra sopra le altre app, senza leggere lo schermo | scheda, permessi | `aree/sopraleapp/AttivitaSopra.kt` | `ACTION_ASSIST` |
 | Filo non può leggere né usare le altre app | permessi | `scripts/lib/android-edizioni.mjs` | `BIND_ACCESSIBILITY_SERVICE` |
-| Le notifiche non arrivano mai al modello | scheda, permessi, dati | `aree/ascolto/Registro.kt` | `soloQui = true` |
+| La riga delle notifiche del giorno non arriva al modello | scheda, permessi, dati, informativa | `aree/ascolto/Registro.kt` | `soloQui = true` |
+| «Togli il rumore dalle notifiche», che le manda ad Anthropic, parte spento | scheda, permessi, dati, informativa | `aree/filtro/Filtro.kt` | `filtro.acceso` |
+| Prima di accenderlo Filo dice cosa manda | permessi, informativa | `aree/filtro/Pagine.kt` | `fraseDiConsenso` |
+| Una notifica esce anche se la si porta in una domanda, mai se è riservata o coperta | permessi, dati, informativa | `aree/ascolto/Registro.kt` | `daChiedere` |
 | I codici riconosciuti si coprono | scheda, permessi | `comune/Copertura.kt` | `CODICE_COPERTO` |
 | Di banche, pagamenti e salute si segna solo l'arrivo | scheda, permessi | `comune/Copertura.kt` | `riservata` |
 | Una notifica tolta si cancella dopo sette giorni | informativa | `aree/ascolto/Registro.kt` | `SETTE_GIORNI` |
