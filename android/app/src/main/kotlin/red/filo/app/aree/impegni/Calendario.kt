@@ -134,4 +134,4 @@ internal class LeggiCalendario(private val servizi: Servizi, private val calenda
 // manca una strada, che si può sempre chiedere.
 private val VIA = Regex("""\b(via|viale|v\.le|piazza|p\.za|piazzale|corso|c\.so|largo|vicolo|strada|lungo\w+|contrada|localita|rue|avenue|street|road|calle|avenida|rua|\w*stra(ss|ß)e|platz)\b|\b\d{5}\b""")
 
-internal fun eUnIndirizzo(luogo: String) = !haUnLink(luogo) && VIA.containsMatchIn(red.filo.app.comune.piano(luogo))
+internal fun eUnIndirizzo(luogo: String) = !haUnLink(luogo) && VIA.containsMatchIn(piano(luogo))
