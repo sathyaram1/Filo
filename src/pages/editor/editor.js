@@ -3844,9 +3844,10 @@
     { tasti: ['u'], cosa: 'sottolinea', suo: 'underline', nelFoglio: true, fa: () => exec('underline') },
     // Li serve il browser (fa: null): un modulo li toglierebbe al foglio. Su Mac il browser non
     // li fa: quelli che esistono sono della barra dei menu (già riservati), Cmd+Y non fa niente.
-    { tasti: ['z'], cosa: 'annulla l\'ultima modifica', suo: 'undo', delBrowser: true, fa: null },
-    { tasti: ['y'], cosa: 'ripete la modifica annullata', suo: 'redo', delBrowser: true, fa: null },
-    { tasti: ['z'], shift: true, cosa: 'ripete la modifica annullata', suo: 'redo', delBrowser: true, fa: null },
+    // `verso`: fuori da un campo di testo il browser non li fa, e annulla o ripete l'Editor.
+    { tasti: ['z'], cosa: 'annulla l\'ultima modifica', suo: 'undo', verso: 'indietro', delBrowser: true, fa: null },
+    { tasti: ['y'], cosa: 'ripete la modifica annullata', suo: 'redo', verso: 'avanti', delBrowser: true, fa: null },
+    { tasti: ['z'], shift: true, cosa: 'ripete la modifica annullata', suo: 'redo', verso: 'avanti', delBrowser: true, fa: null },
     { tasti: ['x'], cosa: 'taglia', delBrowser: true, fa: null },
     { tasti: ['c'], cosa: 'copia', delBrowser: true, fa: null },
     { tasti: ['v'], cosa: 'incolla', delBrowser: true, fa: null },
