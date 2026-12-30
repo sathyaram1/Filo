@@ -112,11 +112,10 @@
       // resterebbe in più (#1697.4). In testa la regge l'ancora, perché l'«a capo» dopo una selezione fra due blocchi
       // lascia un blocco vuoto.
       const frammento = (primo, { davanti = '', dopo = '', testa = '', coda = '' } = {}) => righe.map((x, i) => {
-        // Anche una riga che comincia con un a capo si unisce solo se davanti ha l'ancora.
-        if (testa && i === 0) return unita(testa, davanti ? ANCORA + davanti + riga(x) : x ? scritta(x) : ANCORA);
+        if (testa && i === 0) return unita(testa, x ? scritta(x) : ANCORA);
         if (coda && i === ultima) return x ? unita(coda, scritta(x)) : A_CAPO;
         const t = i === 0 || primo === 'blockquote' ? primo : 'p';
-        return `<${t}>${i === 0 ? davanti : ''}${i === ultima && dopo ? scritta(x) + dopo : riga(x)}</${t}>`;
+        return `<${t}${i === 0 && davanti ? attributi : ''}>${i === 0 ? davanti : ''}${i === ultima && dopo ? scritta(x) + dopo : riga(x)}</${t}>`;
       }).join('');
       const scegli = (range) => { sel.removeAllRanges(); sel.addRange(range); };
       const inserisci = (html) => document.execCommand('insertHTML', false, html);
