@@ -557,10 +557,9 @@
     const metti = async (x) => { await manda({ type: MSG.LETTORE_AUDIO_CARTELLA, id: d.id, scelte: x }); await leggiCoda(); racconta(); };
     pila.fai({ fa: () => metti(ora), disfa: () => metti(prima) });
   }
-  function saltaSempre(n, si) {
-    const prima = coda.scelte.salta;
-    cambiaCartella({ salta: si ? [...prima, n] : prima.filter((x) => x !== n) }, { salta: prima });
-  }
+  const saltaSempre = (n, si) => cambiaCartella({ salta: { nome: n, si } }, { salta: { nome: n, si: !si } });
+  const ordina = (brani) => cambiaCartella({ ordine: brani }, { ordine: coda.scelte.ordinata ? coda.brani : [] });
+  const registrazioni = (si) => cambiaCartella({ registrazioni: si }, { registrazioni: coda.scelte.registrazioni });
   function fermati(si = !S.fermati) { salva({ fermati: si }); mostraDopo(); racconta(); }
   function ripetiFile(si) {
     const metti = (x) => { salva({ ripetiTutto: x }); el.loop = x; mostraDopo(); racconta(); };
