@@ -367,7 +367,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     private suspend fun finisci(azione: Azione, cominciata: Fatto, esito: EsitoAzione, poiRisponde: Boolean): Fatto = withContext(NonCancellable) {
         val fatta = esito as? EsitoAzione.Fatta
         val soloQui = fatta?.soloQui == true
-        val fatto = cominciata.copy(esito = esito.frase, riuscita = esito is EsitoAzione.Fatta, aspetta = (esito as? EsitoAzione.NonRiuscita)?.aspetta == true, soloQui = soloQui)
+        val fatto = cominciata.copy(esito = esito.frase, riuscita = fatta != null, aspetta = (esito as? EsitoAzione.NonRiuscita)?.aspetta == true, soloQui = soloQui)
         // Non è una risposta: riprendendo si cerca di nuovo.
         if (guastoCercando != null && azione.nome == CERCA_SUL_WEB) return@withContext fatto
         if (azione.portaDentro && fatto.riuscita && !soloQui) dati = dati.copy(haLetto = true)
