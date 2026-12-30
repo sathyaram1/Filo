@@ -217,7 +217,7 @@ async function apri(sender) {
     parte: davanti && !tab.suppressAutoplay, minuto: minuto ? L().secondi(minuto[1]) : null,
     stato: incognito || !imp.riprendi ? null : ricordato(id, url),
     taglia: taglia(),
-    figurine: imp.figurine, nonProporre: imp.nonProporre, disposizione: imp.disposizione,
+    figurine: imp.figurine, nonProporre: imp.nonProporre, strumenti: await require('./pannelliApp').leggi('video'),
   };
 }
 
