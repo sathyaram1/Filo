@@ -255,15 +255,15 @@
       el.src = A.indirizzo(d.id);
       el.loop = !!S.ripetiTutto;
       el.playbackRate = S.velocita || 1;
-      const punto = S.punto || 0;
-      const fine = S.durata && punto > S.durata - 2;
-      const da = fine ? 0 : S.tipo === 'parlato' || S.tipoScelto === 'parlato' ? Math.max(0, punto - SALTO_S) : punto;
+      if (S.durata && da > S.durata - 2) da = 0;
+      else if (S.tipo === 'parlato' || S.tipoScelto === 'parlato') da = Math.max(0, da - SALTO_S);
       if (da) el.currentTime = da;
       onda.punto(da);
-      testo.a(da);
       mostraTempo(da);
     }
     mostra();
+    // Dopo mostra(): un testo nascosto non scorre.
+    testo.a(da, true);
     mostraPlay();
     leggiCoda(mia);
     if (d.manca) return true;
