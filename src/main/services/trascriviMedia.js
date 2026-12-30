@@ -289,7 +289,8 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
   } catch (e) {
     // Dopo un errore l'audio resta pronto per «Riprendi»; a riquadro chiuso non serve più.
     if (signal && signal.aborted) MEDIA.delete(payload.mediaId);
-    else meta({ avanzamento: { fermata: true, ...(dove && dove.qualcosa ? { fatti: dove.fatti, durata: dove.durata } : {}) } });
+    voce.scade = Date.now() + SCADENZA_MS;
+    if (!signal || !signal.aborted) meta({ avanzamento: { fermata: true, ...(dove && dove.qualcosa ? { fatti: dove.fatti, durata: dove.durata } : {}) } });
     throw e;
   }
 }
