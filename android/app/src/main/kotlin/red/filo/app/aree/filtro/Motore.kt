@@ -267,7 +267,7 @@ class Motore(
         for (d in verdetti) scrivi(d.riga, when (d.stato) {
             is Stato.Giudica -> d.verdetto.let { v -> if (inTempo && v != null) Decisione(fatto, v.perche, v.aspetta, v.frase) else Decisione(Esito.SUONA, NON_IN_TEMPO, v?.aspetta, v?.frase) }
             is Stato.Muta -> Decisione(fatto, d.stato.perche)
-            is Stato.Passa -> Decisione(fatto, d.stato.perche)
+            is Stato.Passa -> Decisione(fatto, d.stato.perche, d.verdetto?.aspetta, d.verdetto?.frase)
             null -> Decisione(fatto)
         })
     }
