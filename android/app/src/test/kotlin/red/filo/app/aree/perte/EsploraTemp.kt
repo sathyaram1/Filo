@@ -17,6 +17,7 @@ import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.componenti.SCRIVI_A_FILO
+import red.filo.app.comune.senzaAvvio
 
 class AppEsplora : FiloApp() {
     override val elenco = red.filo.app.comune.AREE_SENZA_INTERNET.map { if (it === red.filo.app.aree.ricerca.Ricerca) it else it.senzaAvvio() }
