@@ -50,7 +50,7 @@ open class FiloApp : Application(), ConServizi {
 
     override fun onCreate() {
         super.onCreate()
-        if (!riserva.accesa) parti()
+        if (!soloPerLoSblocco() && !riserva.accesa) parti()
     }
 
     /** Con la casa di riserva accesa non parte niente: ciò che si è rotto è qui dentro. */
