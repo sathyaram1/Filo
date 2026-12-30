@@ -18,7 +18,6 @@ import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.inOre
 import red.filo.app.comune.piano
-import red.filo.app.comune.pulito
 
 /** Una riga per giorno, com'è data a chi risponde alla domanda dell'utente: titolo, ore e posto, e di un evento privato solo che è occupato. */
 internal fun inParole(eventi: List<InCalendario>, da: LocalDate, a: LocalDate, zona: ZoneId = ZoneId.systemDefault()): String =
