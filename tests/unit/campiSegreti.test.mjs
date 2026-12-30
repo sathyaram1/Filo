@@ -78,6 +78,9 @@ test('il numero di carta si riconosce dal valore, qualunque nome abbia il campo'
   assert.equal(s.campoSegreto(campo({ name: 'number' }, '4111 1111 1111 1111')), true);
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '5500-0000-0000-0004')), true);
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '4111 1111 1111 1112')), true, 'con una cifra sbagliata resta una carta');
+  for (const v of ['4111 1111 1111 1111 12/27', '411111111111111112/27', '4111 1111 1111 1111 12/2027 123']) {
+    assert.equal(s.campoSegreto(campo({ id: 'n' }, v)), true, `${v}: con la scadenza resta una carta (#1840.11)`);
+  }
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '333 123 4567')), false, 'un telefono non è una carta');
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '8001234567890')), false, 'un codice a barre non è una carta');
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '0039 333 1234567')), false);
