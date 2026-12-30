@@ -94,7 +94,7 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
             if (pulito.any { it.isWhitespace() } && (!CON_SPAZI.matches(pulito) || "://" in pulito.substringAfter(' '))) return null
             if (CON_NOME.containsMatchIn(pulito)) return pulito.toHttpUrlOrNull()?.let(::di)
             val fine = (NUDO.matchEntire(pulito) ?: return null).groupValues[1]
-            return if (fine.isEmpty() || esiste(fine)) "https://$pulito".toHttpUrlOrNull()?.let(::di) else null
+            return if (fine.isEmpty() || finisceComeUnSito(fine)) "https://$pulito".toHttpUrlOrNull()?.let(::di) else null
         }
 
         /** Un punto in fondo al nome è ammesso e porta allo stesso sito: si toglie qui, o ogni giudizio dovrebbe ricordarsene. */
