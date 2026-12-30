@@ -52,7 +52,7 @@
       if (t.startsWith('--')) {
         const k = t.indexOf('=');
         const r = nomeIntero(tab, t.slice(2, k < 0 ? undefined : k));
-        if (!r) { out.ignota = true; continue; }
+        if (!r) { out.ignota = true; out.ignote.push(t.slice(2, k < 0 ? undefined : k).toLowerCase()); continue; }
         const valore = !tab.valore.has(r.nome) ? null : k >= 0 ? t.slice(k + 1) : String(testi[++i] ?? '');
         // Una `{{variabile}}` di curl vale come una della shell: cosa contiene non si sa.
         out.opzioni.push({ nome: r.nome, no: r.no, valore: r.espande ? valore.replace(/\{\{[^{}]*\}\}/g, '$ignota') : valore });
