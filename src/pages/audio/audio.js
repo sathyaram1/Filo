@@ -111,7 +111,7 @@
 
   const listaCoda = window.SN_AUDIO_CODA.crea($('coda'), {
     vai: (n) => passaA(n, { dallaCoda: true }),
-    ordina: (brani) => cambiaCartella({ ordine: brani }, { ordine: coda.scelte.ordinata ? coda.brani : [] }),
+    ordina: (brani) => ordina(brani),
     menu: (n, x, y, nodo) => A.menu(x, y, [
       coda.scelte.salta.includes(n)
         ? { label: 'Non saltarlo più', icona: 'putBack', onClick: () => saltaSempre(n, false) }
