@@ -8,7 +8,8 @@
 //   (6) chi torna dopo una pausa (chiave spenta, posto liberato, #3460): la stessa domanda risponde con la chiave nuova;
 //   (7) al completo legge perché, e il posto dopo arriva da solo;
 //   (8) accesso sospeso: la frase, niente chiave nuova, e riacceso Filo risponde;
-//   (9) con una chiave propria il posto non si richiede finché non serve.
+//   (9) con una chiave propria il posto non si richiede finché non serve;
+//   (10) persa la chiave, un «fra poco» del server non costa un giorno senza Filo (#1503).
 // Un HTTP locale finge identità, funzioni wallet* (FILO_FUNCTIONS_BASE) e OpenRouter (fetch del main ridiretto, come in
 // ripiego-crediti.spec.mjs). FILO_TEST_INGRESSO_LIBERO accende l'ingresso libero, spento nelle prove senza server finto.
 
