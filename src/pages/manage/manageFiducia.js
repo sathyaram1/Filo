@@ -117,7 +117,7 @@
     }
     async function impostaFiducia(id, valore) {
       const fb = pagina.allFeedbacks.find((f) => f._id === id);
-      if (!fb || !(valore ? MR.fiduciaCheck(fb) : MR.fiduciaTogliCheck(fb)).ok) return;
+      if (!fb || !(valore ? siPuoSegnare(fb) : siPuoTogliere(fb)).ok) return;
       const num = FB.formatNum(fb.seq, fb.subSeq);
       const chi = num ? ` (#${num})` : '';
       if (pagina.selectedId === id && mgFiduciaBtn) mgFiduciaBtn.disabled = true;
