@@ -557,9 +557,8 @@ function chiedi(a, domanda, s) {
 }
 
 // Il lettore su cui agisce la chat: la scheda davanti, o l'ultimo usato di quella finestra.
-function delLaFinestra(win, tabId = null) {
+function delLaFinestra(win) {
   const suoi = [...aperti.values()].filter((a) => a.win === win && !a.wc.isDestroyed());
-  if (tabId) return suoi.find((a) => a.tab.id === tabId) || null;
   const attiva = win && win._filoTabs ? win._filoTabs.activeId : null;
   return suoi.find((a) => a.tab.id === attiva) || suoi.sort((x, y) => y.usato - x.usato)[0] || null;
 }
