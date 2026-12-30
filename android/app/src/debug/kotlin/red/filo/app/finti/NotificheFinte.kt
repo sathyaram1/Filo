@@ -35,6 +35,18 @@ class RegistroFinto(private val servizi: Servizi) : RegistroDelleNotifiche {
     }
 
     override suspend fun apri(riga: RigaNotifica): Boolean = aperte.add(riga)
+
+    /** Come risponde l'app: per tutte la stessa. [partite]: a chi, e cosa. */
+    var strada = Strada(Porta.CHAT, siRisponde = true)
+    var esito: EsitoRisposta = EsitoRisposta.Affidata(CompletableDeferred(Unit))
+    val partite = mutableListOf<Pair<RigaNotifica, String>>()
+    override suspend fun strade(righe: List<RigaNotifica>) = righe.map { strada }
+    override suspend fun rispondi(riga: RigaNotifica, tocco: TestoToccato): EsitoRisposta {
+        if (!tocco.spendi()) return EsitoRisposta.Rifiutata
+        if (esito is EsitoRisposta.Affidata) partite += riga to tocco.testo
+        return esito
+    }
+
     override fun inUnaRiga(riga: RigaNotifica) = "${riga.conversazione ?: riga.app}: ${listOfNotNull(riga.mittente.takeIf { it != riga.conversazione }, riga.titolo, riga.testo).joinToString(": ")}"
     override fun perIntero(riga: RigaNotifica) = riga.testo.orEmpty()
     override fun daChiedere(riga: RigaNotifica) = CosaTrascinabile(riga.conversazione ?: riga.pacchetto, Allegato.Testo(inUnaRiga(riga)))
