@@ -119,12 +119,11 @@ test('sequenza — il livello è il MASSIMO dei pezzi', () => {
   assert.equal(lvl('cd x && node app.js'), 3, 'cd(1) && interprete(3) → 3');
 });
 
-test('mescolare sequenza e pipe NON è sicuro → resta 3', () => {
-  // Una pipeline di sole letture scende a 1 (vedi più sotto), ma MESCOLARLA con
-  // `&&`/`;`/`&`/redirezioni no: il comando non è più interamente riconoscibile.
+test('sequenza e pipe insieme: un pezzo pericoloso, `&` o una redirezione restano 3', () => {
   for (const cmd of [
-    'cat a && ls | cat', // pipe dentro una sequenza
-    'ls | cat && rm x',  // sequenza dentro una pipe
+    'ls | cat && rm x',
+    'cd x && ls | rm',
+    'cd x; ls | head & rm x',
     'ls & pwd',          // background
     'cd x && ls > out',  // redirezione
     'cd x && echo $(rm x)',
