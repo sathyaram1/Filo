@@ -1,5 +1,5 @@
 // Verifica #1815.1 giro 1, r1: dopo «Riprendi» nel riquadro si vede che la trascrizione lavora, anche mentre l'audio
-// scende di nuovo dal sito, e il punto in cui si leggeva non salta.
+// scende di nuovo dal sito.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
