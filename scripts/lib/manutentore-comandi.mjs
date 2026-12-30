@@ -262,7 +262,7 @@ export const COMANDI = Object.freeze({
   },
   leggi: {
     vuoleArg: true,
-    valida: (argv) => ignote('leggi', argv) || num(senzaOpzioni(argv.slice(1))[0], 'leggi'),
+    valida: (argv) => ignote('leggi', argv) || rif(senzaOpzioni(argv.slice(1))[0], 'leggi'),
     async esegui({ argv, cred }) {
       const breve = argv.includes('--breve');
       const r = await chiama(cred, 'leggi', { numero: numeroDi(senzaOpzioni(argv.slice(1))[0]), ...(breve ? { breve: true } : {}) });
