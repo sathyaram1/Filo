@@ -95,6 +95,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   ${USO_COMPITO}
                                            (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
   nota <N> - | sblocca <N> [nota] | archivia <N> <originale> | dacapo <N>   (nota e sblocca fanno ripartire un lavoro fermo su un guasto o su una domanda per te; archivia: solo un doppione mai cominciato; dacapo: un lavoro in coda per la ripresa, anche fermo per un guasto, riparte su un ramo nuovo da main; uno che aspetta l'owner è rifiutato)
+                                           (al posto di <N> va anche l'id del documento: serve col rifiuto numero_ambiguo, che dà gli id fra cui scegliere)
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
