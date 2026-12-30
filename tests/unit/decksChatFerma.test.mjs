@@ -182,7 +182,7 @@ test('a risposta arrivata commander e budget si scrivono insieme, sul mazzo rile
   libera();
   const r = await turno;
   assert.equal(r.ok, true);
-  assert.equal(puts, 1, 'una scrittura sola, alla fine');
+  assert.equal(disco.scritture(), 1,'una scrittura sola, alla fine');
   const saved = db.get(deck.id);
   assert.equal(saved.commander, 'niv-1');
   assert.equal(saved.budget, 40);
