@@ -11,7 +11,7 @@ import org.robolectric.Robolectric
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 
-/** Verifica #3580, giro 2: rosse finché il rilievo col loro numero non è corretto. */
+/** Verifica #3580, giro 2: rosse finché il rilievo col loro numero non è corretto. Per lanciarle si copia fra le prove dell'area impegni, col nome Giro2Test.kt. */
 @RunWith(AndroidJUnit4::class)
 class Giro2Test : ConUnTelefono() {
     private val calendario = Robolectric.buildContentProvider(CalendarioDiProva::class.java).create(CalendarContract.AUTHORITY).get()
