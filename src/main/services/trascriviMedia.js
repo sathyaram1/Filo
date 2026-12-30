@@ -454,7 +454,7 @@ const VOCALE_MANCANTE = (quale, totale) => ({
 // → { byte, da, media?, sorgente?, vocale? } | { sottotitoli, da } | { esito } (il perché per il modello) | { gia: true }.
 // `analizza`: il rilevatore della finestra di chi chiede, che ferma i siti pericolosi come la lettura delle pagine.
 // `sorgenteNota`: il media già trascritto di questa scheda; se è ancora lui, non si riscarica.
-async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNota = '', signal = null } = {}) {
+async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNota = '', signal = null, avanza = undefined } = {}) {
   const PageRead = require('./pageRead');
   const fermo = (u) => { const p = PageRead.pericoloso(u, analizza); return p ? { esito: PERICOLOSO(u, p) } : null; };
   const subito = fermo(url);
