@@ -207,7 +207,7 @@ test('svuotare la chat chiede conferma e non tocca il mazzo, anche se nello stes
   const r = await chat({ deckId: d.id, text: 'svuota la chat' });
   assert.equal(r.clearChat, true);
   assert.equal(chiamate.length, 1);
-  assert.equal(scritture, 0);
+  assert.equal(scritture(), 0);
 });
 
 test('ogni strumento ha il suo nome nel filo dell\'attesa: titolo del nodo, riga in corso e verbo del riassunto', () => {
