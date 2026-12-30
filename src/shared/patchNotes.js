@@ -11,6 +11,7 @@
     {
       version: '0.3.65', date: '2026-12-30',
       fixes: [
+        { testo: 'Se in chat rispondi a un pezzo della risposta di Filo che ha un link o una fonte in mezzo, la citazione riporta tutte le parole che avevi selezionato: prima si fermava al link. E il clic su una citazione presa da una conversazione dell\'Editor, dei Mazzi o dell\'Aiuto seleziona il testo citato.', segnalazione: 2346 },
         { testo: 'Nel quaderno delle memorie, se togli una riga proprio mentre Filo la sposta in un altro argomento, la riga se ne va davvero. Prima leggevi «Non c\'era più» e la ritrovavi nell\'altro argomento.', segnalazione: 3202 },
         { testo: 'Se in chat chiedi di togliere una pagina da «Aperti per dopo», come in «togli dalle pagine salvate quella del campeggio», Filo la toglie subito. Prima a volte ti chiedeva un OK in più. Lo stesso quando chiedi di aprirla o di rimetterla.', segnalazione: 3204 },
         { testo: 'Nel tema scuro la parte vuota dei cursori (volume, voce, suonerie, ritocco delle foto) non è più bianca: segue i colori del tema. Nel tasto destro sul volume «Metti muto» ha l\'altoparlante barrato, e i volumi pronti si distinguono dal disegno.', segnalazione: 2406 },
