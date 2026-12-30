@@ -308,6 +308,8 @@
     // `git@github.com:nome/progetto.git`
     const ssh = /^[\w.-]+@([\w.-]+):\/?([^/\s]+)/.exec(s);
     if (ssh) s = `ssh://${ssh[1]}/${ssh[2]}`;
+    // I gestori accettano anche una barra o nessuna (`http:sito/x`).
+    s = s.replace(/^(https?|ftp|git|ssh):[\\/]*/i, '$1://');
     const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]*@)?(\[[^\]/\s]*\]|[^/:?#\s]+)(?::\d+)?(\/[^?#\s]*)?/i.exec(s);
     if (!m) return '';
     const host = m[1].toLowerCase();
