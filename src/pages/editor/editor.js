@@ -597,8 +597,7 @@
       if (id !== doc.id && STORE.foglioIntatto(STORE.findFile(collection, id))) { STORE.removeFile(collection, id); fogliDaSoli.delete(id); }
     }
     // Stato di vista che non deve trascinarsi da un file all'altro.
-    commenting = false;
-    root.classList.remove('commenting');
+    smettiDiCommentare();
     renderDocBody();
     aggiornaElementi();
     renderDocSwitcher();
