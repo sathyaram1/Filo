@@ -216,8 +216,7 @@ async function chiudiTurno(T) {
   const Fonti = { nascondi: (t) => Rifiuto.nascondi(Immagini.nascondi(globalThis.SN_FONTI_CITATE.nascondi(t))) };
   // #2923 — un rifiuto del modello non è un limite di Filo: sotto la risposta la riga che lo dice e l'uscita, che si
   // costruiscono solo dalle parole scritte dall'utente. Il segno si toglie prima delle fonti, che contano i caratteri.
-  const uscitaAccesa = !(settingsChat && settingsChat.rifiutoModello && settingsChat.rifiutoModello.enabled === false);
-  const rifiuto = Rifiuto.leggi(textReply, { parole: uscitaAccesa && turnoDellUtente && !daFuori ? userMessage : '' });
+  const rifiuto = Rifiuto.leggi(textReply, { parole: turnoDellUtente && !daFuori ? userMessage : '' });
   // Se l'utente aveva chiesto la cosa che manca o ne ragionava, lo dice il modello col suo segno (#2371.1).
   const segnale = Rifiuto.richiesta(textReply);
   textReply = rifiuto.testo;
