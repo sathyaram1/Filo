@@ -231,7 +231,7 @@ export function motivoDaConsegnare(voci, nowMs = Date.now()) {
 
 /**
  * Consegna al server lo sporco annotato di `b`, più `aggiunta` se c'è (una lettura che non si è riuscita ad annotare).
- * Mai un'eccezione. → { consegnati, restano, errore? }: `restano` = voci ancora solo in locale.
+ * Mai un'eccezione. → { consegnati, restano, pulito?, esterne?, errore? }: `restano` = voci ancora solo in locale.
  */
 export async function consegnaSporchi(b, { deps = {}, nowMs = Date.now(), aggiunta = '', cosa = {} } = {}) {
   const voci = sporchiInAttesa(b);
