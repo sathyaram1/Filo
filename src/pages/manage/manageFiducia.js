@@ -57,7 +57,7 @@
       mgFiduciaBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
       mgFiduciaBtn.textContent = on ? '🤝 Fidato' : mgFiduciaBtn.dataset.larga;
       mgFiduciaBtn.title = on ? titoloTogliFiducia(fb) : titoloFiducia(fb);
-      reflectRadici(fb);
+      reflectRadici(fb, c.ok);
     }
 
     // ── Le radici della fiducia (#1918, SPEC-DOMANDE.md §1.8) ─────────────────
