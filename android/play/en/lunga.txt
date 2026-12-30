@@ -13,7 +13,7 @@ ON TOP OF OTHER APPS
 Choose Filo as your assistant and the bar opens over the app you are in, without leaving it. Filo does not read your screen.
 
 THE DAY'S NOTIFICATIONS
-If you allow it, Filo collects notifications into one line a day, so you can find the ones you dismissed by mistake. They stay on your phone. It hides the codes it recognises, and for banks, payments and health it only notes that a notification arrived.
+If you allow it, Filo collects notifications into one line a day, so you can find the ones you dismissed by mistake. They stay on your phone, unless you turn on the filter that silences the ones that do not matter: to decide, it sends them to Anthropic, and tells you first. It hides the codes it recognises, and for banks, payments and health it only notes that a notification arrived.
 
 WHAT FILO SEES
 It works even if you grant no permission. Before each one that reads something of yours, Filo tells you what it reads, why and where it goes, and you can say «Non ora» (not now). From Filo's page you can save your data to a file or erase all of it from the phone. No ads, no analytics, no account to create.
