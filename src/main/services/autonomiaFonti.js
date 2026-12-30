@@ -35,9 +35,11 @@ function fontiDelCompito(sender, contesto, fontiLette = null, assistente = false
 
 // #953 — la segnalazione che Filo scrive e l'owner conferma è sua (fidata, senza giudici) solo se il compito non ha
 // letto testo di altri: lo stato dei livelli di autonomia, mai più largo della classe 2; dall'Aiuto di un sito mai.
-function compitoSenzaTestoDiAltri(sender, { contesto = null, fontiLette = null, assistente = false, impostazioni = null } = {}) {
+// Nemmeno da «Segnala» sotto un rifiuto (`delRifiuto`): il motivo del no può averlo dettato una pagina, e la chat dei
+// Mazzi e una chat compattata non sanno più dire cosa hanno letto.
+function compitoSenzaTestoDiAltri(sender, { contesto = null, fontiLette = null, assistente = false, impostazioni = null, delRifiuto = false } = {}) {
   try {
-    if (daPaginaNonDiFilo(sender)) return false;
+    if (delRifiuto || daPaginaNonDiFilo(sender)) return false;
     const A = globalThis.SN_AUTONOMIA;
     const aut = (impostazioni && impostazioni.autonomia) || {};
     const attivo = A.livelloAttivo(aut.livello);
