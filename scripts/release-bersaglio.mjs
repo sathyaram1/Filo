@@ -9,7 +9,12 @@ import { fileURLToPath } from 'node:url';
 import { REPO, VERSIONE } from './release-pagina.mjs';
 import { SCARICABILI } from './release-impronte.mjs';
 
-const COMMIT = /^[0-9a-f]{40}$/;
+const require = createRequire(import.meta.url);
+require('../src/shared/firestoreValori.js');
+const { firebaseApiKey, firebaseProjectId } = require('../src/main/auth/config.js');
+const FV = globalThis.SN_FIRESTORE_VALORI;
+
+const COMMIT =/^[0-9a-f]{40}$/;
 const dormi = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Il numero scritto a mano, senza spazi e con la «v»: uno spazio incollato non deve costare un giro a vuoto. PURA. */
