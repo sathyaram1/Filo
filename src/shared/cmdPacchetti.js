@@ -140,13 +140,14 @@
   const lista = (s) => new Set(s.split(/\s+/).filter(Boolean));
   const PROPRIE = {
     npm: {
-      valore: lista(`-C --prefix -w --workspace -L --location -c --call -m --message --registry -reg --userconfig --globalconfig
-        --cache --cache-max --cache-min --tag --omit --include --loglevel --scope --otp --access --auth-type --audit-level --package
-        --install-strategy --before --depth --fetch-timeout --fetch-retries --fetch-retry-factor --fetch-retry-maxtimeout
-        --fetch-retry-mintimeout --cafile --ca --cert --key --proxy --https-proxy --noproxy --save-prefix --tag-version-prefix
-        --searchlimit --searchopts --searchexclude --searchstaleness --pack-destination --os --cpu --libc --maxsockets --umask
-        --user-agent --cidr --lockfile-version --diff --logs-max --heading --local-address --replace-registry-host --sbom-format
-        --sbom-type --preid --only --also --expect-result-count --script-shell --node-options --shell --editor --viewer --git --logs-dir`),
+      valore: lista(`-C --prefix -m --message --registry -reg --userconfig --globalconfig --cache --cache-max --cache-min --tag
+        --loglevel --scope --otp --access --auth-type --audit-level --before --depth --fetch-retries --fetch-retry-factor
+        --fetch-retry-maxtimeout --fetch-retry-mintimeout --cafile --ca --cert --key --proxy --https-proxy --noproxy --save-prefix
+        --tag-version-prefix --searchlimit --searchopts --searchexclude --searchstaleness --maxsockets --umask --user-agent --cidr
+        --logs-max --heading --local-address --preid --only --also --script-shell --node-options --shell --editor --viewer --git`),
+      recenti: lista(`-w --workspace -L --location -c --call --omit --include --package --install-strategy --fetch-timeout
+        --pack-destination --os --cpu --libc --lockfile-version --diff --replace-registry-host --sbom-format --sbom-type
+        --expect-result-count --logs-dir`),
       senza: lista(`-g --global -D --save-dev -S --save -O --save-optional -P --save-prod -E --save-exact -B --save-bundle --save-peer
         -y --yes -n -f --force -a --all -l --long -p --parseable --json -s --silent -q --quiet -d -dd -ddd --verbose -h --help -H -?
         --usage -v --version --versions --audit --fund --progress --timing --unicode --dry-run --offline --prefer-offline
