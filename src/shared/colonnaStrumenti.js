@@ -136,7 +136,8 @@
       altri.setAttribute('aria-label', 'Altri strumenti');
       altri.setAttribute('aria-expanded', String(piu));
       altri.hidden = !resto.length;
-      altri.addEventListener('click', () => { piu = !piu; disegna(); });
+      altri.addEventListener('click', (e) => { if (vale(e)) apriPiu(!piu); });
+      vesti(altri, '');
       colonna.appendChild(altri);
       if (piu && resto.length) {
         const lista = document.createElement('div');
