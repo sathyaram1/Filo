@@ -58,6 +58,7 @@
     let inDiretta = true;
     let fineLavoro = 0;
     let anonime = 0;
+    const trascritti = new Map();
 
     const followThread = () => {
       const near = container.scrollHeight - container.scrollTop - container.clientHeight < 48;
