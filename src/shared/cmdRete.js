@@ -251,8 +251,11 @@
     const file = opz[T.file] || (T === PS_BITS ? resto[0] || nomeDaIndirizzo(da) : '');
     return { url: certo ? indirizzoScritto(da) : '', file: typeof file === 'string' ? file : '', proxy: [opz.proxy, opz.proxylist].filter(Boolean) };
   }
-  // Chi risponde al posto del sito scritto nell'indirizzo: un proxy, chi scioglie il nome, il computer a cui ci si collega.
-  // Quello che arriva lo può scegliere lui, quindi serve il sì anche per lui. '' se non si legge.
+  // Da dove il programma prende altri indirizzi, che nel comando non si leggono.
+  const ALTRI_INDIRIZZI = new Set(['config', 'input-file', 'metalink', 'input-metalink']);
+  // Chi risponde al posto del sito scritto nell'indirizzo: un proxy, chi scioglie il nome, il computer a cui ci si collega,
+  // un file con altri indirizzi e opzioni. Quello che arriva lo può scegliere lui, quindi serve il sì anche per lui. ''
+  // se non si legge.
   const AL_POSTO = new Set(['proxy', 'preproxy', 'proxy1.0', 'socks4', 'socks4a', 'socks5', 'socks5-hostname', 'doh-url']);
   const numerico = (a) => (/^[0-9a-f]*:[0-9a-f:.]*:[0-9a-f:.]*$/i.test(a) ? `[${a}]` : a);
   const nellAmbiente = (c) => (c && c.note && c.note.risponde) || [];
