@@ -59,7 +59,7 @@ open class AttivitaPrincipale : ComponentActivity() {
         // Rifatta, o ripresa dalle app recenti, porta ancora l'avviso toccato la prima volta.
         val giaVisto = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (!giaVisto) apriDaUnAvviso(intent)
-        setContent { AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
+        setContent { AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi); DaDire(servizi.permessi) } }
     }
 
     /** Se si rompe di nuovo il programma si chiude, e il prossimo avvio è di nuovo la riserva. */
