@@ -195,7 +195,7 @@
       }
       const nome = t.split('=')[0];
       if (sue.rischiose.some((n) => P.opzioneLunga(nome, n, 3) != null) && !sue.senza.has(nome) && nome !== '--loglevel') out.rischiosa = true;
-      if (sue.registro.has(nome)) out.registro = true;
+      if (sue.registro.has(nome) || sue.proxy.has(nome)) out.contatta = true;
       if (!sue.valore.has(nome) && !sue.senza.has(nome) && !sue.nega.test(nome)) out[out.posizionali.length ? 'ignotaDopo' : 'ignota'] = true;
       if (sue.valore.has(nome) && !t.includes('=')) i += 1;
     }
