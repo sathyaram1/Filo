@@ -186,8 +186,8 @@
     return s;
   }
 
-  // Un testo che il sito ha messo nell'editor senza la mano dell'utente: vero quando è dello stesso posto, e sul disco
-  // segue l'editor. Se il sito ci ha aperto un'altra conversazione, quello di prima resta tenuto sotto la sua, e qui si
+  // Un testo che il sito ha messo nel campo senza la mano dell'utente: vero quando è dello stesso posto, e sul disco
+  // segue il campo. Se il sito ci ha aperto un'altra conversazione, quello di prima resta tenuto sotto la sua, e qui si
   // ricomincia.
   function dalSito(el, s, v) {
     const ora = Date.now();
