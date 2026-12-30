@@ -55,7 +55,7 @@ internal class Telefonino(modello: Modello, var ora: Long, vararg altre: Area) {
     val filtro = FiltroAcceso()
     val servizi = ServiziFinti(app, listOf(registro, filtro, Impegni) + altre, modello = modello).also {
         it.permessi.stati[Permesso.AVVISI] = StatoPermesso.DATO
-        app.getSharedPreferences("impegni", Context.MODE_PRIVATE).edit(commit = true) { clear().putLong("letti_fino_a", 0) }
+        app.getSharedPreferences("impegni", Context.MODE_PRIVATE).edit(commit = true) { putLong("letti_fino_a", 0) }
     }
     val pezzi = Impegni.di(servizi) { ora }
     val filo = servizi.filo as FiloFinto
