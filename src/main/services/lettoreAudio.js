@@ -119,7 +119,7 @@ function daPercorso(percorso, { incognito = false } = {}) {
 }
 
 /** Un collegamento diretto a un audio: i byte passano dalla sessione della scheda che l'ha aperto. */
-function daUrl(url, { nome = '', tipo = '', sessione = null, incognito = false } = {}) {
+function daUrl(url, { nome = '', tipo = '', sessione = null, scope = '', incognito = false } = {}) {
   let ultimo = '';
   try { ultimo = decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch (_) {}
   const n = String(nome || ultimo || new URL(url).hostname).slice(0, 300);
