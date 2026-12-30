@@ -1222,6 +1222,19 @@
     #mgFidatiBtn { flex: 0 0 auto; }
     #mgFidatiMsg { flex: 1 0 100%; }
     #mgFidatiMsg:empty { display: none; }
+    .mg-nati { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--sn-border); }
+    .mg-nati-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 2px 2px 8px; }
+    .mg-nati-testa[hidden], .mg-nati .mg-list[hidden] { display: none; }
+    .mg-nati h3, .mg-nati-ignoti { margin: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--sn-fg); }
+    .mg-nati-ignoti {
+      display: block; width: 100%; margin-top: 6px; padding: 7px 4px; text-align: left; cursor: pointer;
+      border: none; border-radius: 6px; background: transparent; color: var(--sn-muted);
+      transition: background calc(0.1s * var(--sn-motion, 1)), color calc(0.1s * var(--sn-motion, 1));
+    }
+    .mg-nati-ignoti[hidden] { display: none; }
+    .mg-nati-ignoti::before { content: '▸ '; }
+    .mg-nati-ignoti[aria-expanded="true"]::before { content: '▾ '; }
+    .mg-nati-ignoti:hover { background: var(--sn-hover); color: var(--sn-fg); }
     .mg-star-filter {
       display: inline-flex; align-items: center; gap: 6px;
       font-size: 12.5px; color: var(--sn-muted); cursor: pointer; user-select: none;
