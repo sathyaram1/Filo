@@ -28,6 +28,7 @@ OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **n
 | Attività nell'app > Cronologia delle ricerche in-app | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: le ricerche a vuoto |
 | Attività nell'app > App installate | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: i nomi delle app |
 | Attività nell'app > Altre azioni | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Le app aperte chiedendolo a Filo, che restano nel filo. Con «Impara di notte»: cosa si apre dopo una ricerca a vuoto |
+| Navigazione sul web > Cronologia web | Sì | Facoltativo | Funzionalità dell'app | Con una domanda su una pagina aperta nel browser: il suo indirizzo, il titolo e il testo, che restano nel filo e possono tornare con le domande dei tre giorni dopo. L'elenco delle pagine viste no |
 | Attività nell'app > Altri contenuti generati dagli utenti | Sì | Facoltativo | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | La risposta segnalata, con la sua domanda e il motivo |
 | Informazioni e prestazioni dell'app > Diagnostica | Sì | Obbligatorio | Prevenzione delle frodi e sicurezza | La versione di Filo e di Android; quale fornitore ha risposto, se non doveva |
 | ID dispositivo o altri ID | Sì | Obbligatorio | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | L'identità anonima e casuale che tiene il posto |
