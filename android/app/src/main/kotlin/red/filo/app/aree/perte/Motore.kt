@@ -255,10 +255,10 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
         lavori.values.removeIf { it.lavoro.isCompleted }
     }
 
-    /** La chat com'è in archivio, se è ancora quella. */
+    /** La chat com'è in archivio, se è ancora quella e nessuno le ha risposto da un'altra parte. */
     private suspend fun comEAdesso(chat: Conversazione): Conversazione? {
         val vive = servizi.aree.registroNotifiche?.comeSono(chat.righe.map { it.id }).orEmpty()
-        return chat.copy(righe = vive).takeIf { vive.isNotEmpty() && it.impronta == chat.impronta }
+        return chat.copy(righe = vive).takeIf { vive.isNotEmpty() && it.impronta == chat.impronta && vive.none { r -> r.rispostaIl != null } }
     }
 
     private fun fermala(impronta: String, causa: ErroreModello) {
