@@ -229,6 +229,7 @@
     if (session && session.chiusaPrima) { session.chiusaPrima = false; segnaSessione(); }
     root.classList.remove('sn-sidebar-nascosta');
     expand({ ai: false });
+    posto.rientra();
     try { root.querySelector('.sn-sidebar-input textarea')?.focus(); } catch (_) {}
     cambiato();
   }
