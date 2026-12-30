@@ -134,7 +134,8 @@ internal class Compito(
         if (pagina != null) ritrova()
     }
 
-    private fun vivo(giro: Int) { if (giro != interrotto) throw Interrotto() }
+    /** Dopo un'interruzione ciò che il modello aveva deciso non vale più. */
+    private fun vivo() { if (deciso != interrotto) throw Interrotto() }
 
     private fun prendi(quale: PaginaGuidata) {
         lascia?.invoke()
