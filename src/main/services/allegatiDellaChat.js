@@ -25,8 +25,9 @@ async function conversazione(chatId) {
 
 // Un file della conversazione letto dal disco, col tetto controllato PRIMA di leggerlo. Un'immagine oltre il tetto o
 // fuori elenco (una foto del telefono, un AVIF) parte solo ridisegnata dal riquadro di conferma (#1664): qui non c'è
-// un canvas. Finché non lo è, porta il suo problema.
-async function leggiFile(v) {
+// un canvas. Finché non lo è, porta il suo problema, e oltre il tetto i suoi byte si leggono solo con `intera`: la
+// conferma si apre senza aspettare decine di MB.
+async function leggiFile(v, { intera = false } = {}) {
   const Tipi = globalThis.SN_FEEDBACK_ATTACH;
   const ext = path.extname(v.nome).slice(1).toLowerCase();
   const fuoriElenco = !!(Tipi && ((Tipi.RIDISEGNABILI_EXT && Tipi.RIDISEGNABILI_EXT.has(ext))
