@@ -318,7 +318,7 @@ class CompitoTest {
 
         // Aprire un indirizzo è già mandarlo, anche verso un sito che l'utente ha nominato.
         testo = "Il tuo codice cliente è MARE-4471"
-        prepara({ usa(VAI, "indirizzo" to "https://lidomare.it/orari") }, { usa(VAI, "indirizzo" to "https://lidomare.it/cerca?q=MARE-4471") })
+        prepara({ testo = "Orari: 9-19"; usa(VAI, "indirizzo" to "https://lidomare.it/orari") }, { usa(VAI, "indirizzo" to "https://lidomare.it/cerca?q=MARE-4471") })
         val pagina = davantiA(EMMA)
         chiede("poi vai su lidomare.it e guarda gli orari")
         tocca("Sì")
