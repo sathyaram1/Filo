@@ -84,6 +84,7 @@ import red.filo.app.comune.componenti.sfondoDelTelefonoScuro
 import red.filo.app.comune.contratti.AppInstallata
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.RiquadroInCasa.Dove
 import red.filo.app.comune.contratti.Scorciatoia
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
