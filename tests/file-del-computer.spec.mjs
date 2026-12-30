@@ -712,7 +712,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
       { timeout: 8000, message: `${sel}, ${strada}: l'avviso dice il perché vero` }).toMatch(atteso);
     return arrivati;
   };
-  const righe = [['#lettera', 'tasto destro'], ['#lettera', `${CTRL}+clic`], ['#lettera', 'clic centrale'], ['#capitoli', 'clic centrale'], ['#lettera', 'clic'], ['#capitoli', 'clic']];
+  const righe = [['#diapo', 'tasto destro'], ['#diapo', `${CTRL}+clic`], ['#diapo', 'clic centrale'], ['#capitoli', 'clic centrale'], ['#diapo', 'clic'], ['#capitoli', 'clic']];
   for (const [sel, strada] of righe) {
     const arrivati = await prova(sel, strada, sel === '#lettera' ? WORD : CARTELLA);
     expect(arrivati.filter((a) => /bloccat/.test(a.text)), `${sel}, ${strada}: niente «bloccato per sicurezza»`).toEqual([]);
