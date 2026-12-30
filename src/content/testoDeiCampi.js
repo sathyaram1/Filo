@@ -207,7 +207,7 @@
   }
   // L'utente ci mette mano: se intanto il sito ci ha aperto un'altra conversazione, quello che scrive è di questa.
   function toccato(el, s) {
-    if (Date.now() - (s.mano || 0) >= MANO_VALE_MS && eEditor(el) && typeof s.ultimo === 'string') {
+    if (Date.now() - (s.mano || 0) >= MANO_VALE_MS && typeof s.ultimo === 'string') {
       const v = valoreDi(el);
       if (v !== s.ultimo && !alSuoPosto(el, s.firma)) ricomincia(el, s, v);
     }
