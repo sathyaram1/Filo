@@ -29,9 +29,9 @@
     return byte > 0 ? `${dura} · circa ${global.SN_NUMERI.byte(byte)}` : dura;
   }
 
-  // `lista`: [{ t, tela }] coi fotogrammi vicini; `scelto`: quale. `copia(f)` a ogni cambio, `apri(f)` al clic,
-  // `trascina(f)` quando la si porta via, `chiusa()`.
-  function miniatura({ lista, scelto, copia, apri, trascina, chiusa }) {
+  // `lista`: [{ t, tela }] coi fotogrammi vicini; `scelto`: quale, `copiato` se è già negli appunti. `copia(f)` a ogni
+  // cambio, `apri(f)` al clic, `trascina(f)` quando la si porta via, `chiusa()`.
+  function miniatura({ lista, scelto, copiato, copia,apri, trascina, chiusa }) {
     const L = global.SN_LETTORE_VIDEO;
     let i = scelto;
     const nodo = el('div', 'lv-mini');
