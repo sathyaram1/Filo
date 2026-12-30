@@ -59,10 +59,10 @@ internal class Proposte(private val servizi: Servizi, private val agenda: Agenda
     private val battito = MutableStateFlow(0)
     private fun adesso() = agenda.adesso()
 
-    /** Quando Filo torna davanti e quando un'ora arriva: ciò che c'è si riguarda, e il calendario si rilegge. */
+    /** Quando Filo torna davanti, quando un'ora arriva e quando si spegne o si rimette un tipo: ciò che c'è si riguarda, e il calendario si rilegge. */
     suspend fun ascolta() {
         val torna = (servizi.contesto.applicationContext as? Application)?.let { davanti(it) } ?: MutableStateFlow(true)
-        merge(agenda.tutti, torna.filter { it }).transformLatest {
+        merge(agenda.tutti, torna.filter { it }, rifiuti.spenti.drop(1)).transformLatest {
             emit(Unit)
             while (true) {
                 delay((prossima() - adesso()).coerceIn(1_000, UN_ORA))
