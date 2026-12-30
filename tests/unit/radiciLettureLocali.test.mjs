@@ -56,7 +56,7 @@ test('una lettura che non dice cosa ha letto lo dichiara: il server le dà la ra
   assert.equal(s.mandati.find((x) => x.op === 'sporca').senzaCosa, true);
 });
 
-test('il gancio sa dire la radice di una pagina, di una ricerca, di un server MCP e di un file fuori dal repo', () => {
+test('il gancio sa dire la radice di una pagina, di una ricerca e di un server MCP', () => {
   assert.equal(radiceLettura({ tool_name: 'WebFetch', tool_input: { url: 'https://esempio.it/a?b=1' } }), 'web:https://esempio.it/a?b=1');
   assert.equal(radiceLettura({ tool_name: 'WebFetch', tool_input: { url: 'file:///etc/passwd' } }), '');
   assert.equal(radiceLettura({ tool_name: 'WebSearch', tool_input: { query: 'prezzo pizza' } }), 'web:ricerca prezzo pizza');
