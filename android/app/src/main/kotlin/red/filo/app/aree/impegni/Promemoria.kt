@@ -188,7 +188,7 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
     override suspend fun siAnnullaAncora(ricevuta: String): Boolean {
         val prima = leggiRiga(ricevuta)
         val adesso = agenda.adesso()
-        if (prima.suona != null) return prima.suona > adesso
+        if (prima.suona != null) return prima.suona > adesso || prima.inSospeso(adesso)
         return prima.quando > adesso && agenda.leggi(prima.chiave)?.let { it.suonato == null } == true
     }
 
