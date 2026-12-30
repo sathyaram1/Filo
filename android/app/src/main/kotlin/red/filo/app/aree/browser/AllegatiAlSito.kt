@@ -58,9 +58,6 @@ internal class AllegatiAlSito(private val pagine: Pagine) {
         rispondi(buoni.ifEmpty { listOfNotNull(scattata) }.toTypedArray().takeIf { it.isNotEmpty() })
     }
 
-    /** L'app che ha risposto può essere una qualunque: un indirizzo che punta ai dati di Filo li manderebbe al sito. */
-    private fun siPuo(uri: Uri): Boolean = uri.scheme == "content" && uri.authority?.substringAfter('@')?.startsWith(pagine.contesto.packageName) == false
-
     private fun rispondi(cosa: Array<Uri>?) {
         risposta?.onReceiveValue(cosa)
         risposta = null
