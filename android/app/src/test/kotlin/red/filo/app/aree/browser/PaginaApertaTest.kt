@@ -102,6 +102,16 @@ private class Chiesta(private val da: String) : PermissionRequest() {
     override fun deny() { dati = emptyList() }
 }
 
+/** «Allega» su un sito che vuole un documento. */
+private object UnPdf : WebChromeClient.FileChooserParams() {
+    override fun getMode() = MODE_OPEN
+    override fun getAcceptTypes() = arrayOf("application/pdf")
+    override fun isCaptureEnabled() = false
+    override fun getTitle(): CharSequence? = null
+    override fun getFilenameHint(): String? = null
+    override fun createIntent() = Intent(Intent.ACTION_GET_CONTENT).setType("application/pdf")
+}
+
 /** Di chi è una pagina, cosa parte da lei verso il modello, e cosa un sito non può avere senza un sì. */
 @RunWith(AndroidJUnit4::class)
 @Config(shadows = [VistaCheVa::class])
