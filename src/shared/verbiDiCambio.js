@@ -29,8 +29,8 @@
     '(?:änder|aender|setz|aktualisier|wechsel)(?:e|n|t|st|en|te|ten)|wechsle', // tedesco
   ].join('|');
 
-  const DIVENTARE = `divent${ARE}|rest(?:a|i|ò|ano|ino|ava|avano|arono|asse|assero|at[oa]|er(?:[àa]|anno|ebbe|ebbero))|diven(?:ne|nero|isse|issero|iva|ivano|ut[oa])|riman(?:e|gono|ga|gano|eva|evano|esse|essero)|rimar(?:rà|ra|ranno|rebbe|rebbero)|rimas(?:e|ero|t[oa])`
-    + '|becom(?:e|es|ing)|became|remain(?:s|ed)?|stay(?:s|ed)';
+  const DIVENTARE = `divent${ARE}|diven(?:ne|isse|iva|ut[oa])|rest(?:a|i|ò|ava|asse|at[oa]|er(?:[àa]|ebbe))|riman(?:e|ga|eva|esse)|rimar(?:rà|ra|rebbe)|rimas(?:e|t[oa])`
+    + '|becom(?:e|es|ing)|became|remain(?:s|ed)|stay(?:s|ed)';
   // Le stesse, come parole intere, per chi vuole un elenco (VERBI_CAMBIO.diventa del guardiano).
   const DIVENTA = Object.freeze(['diventa', 'diventano', 'diventerà', 'diventerebbe', 'diventava', 'diventasse', 'diventi', 'diventò', 'divenne',
     'diventata', 'diventato', 'resta', 'resterà', 'resterebbe', 'restava', 'restasse', 'restò', 'restata', 'restato', 'rimane', 'rimarrà',
