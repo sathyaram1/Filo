@@ -101,7 +101,9 @@
 
   // `lunghezza` del file, `leggi(tratti)` e `intero()` per averne i byte. In Chromium decodeAudioData legge ogg/opus, mp3,
   // aac/mp4, webm e wav. `maxS`: il tetto lo passa il main, che decide (e nelle prove lo abbassa).
-  async function decodifica({ lunghezza, leggi, intero }, maxS = MAX_S) {
+  async function decodifica({ lunghezza, leggi, intero }, tetto = MAX_S) {
+    // Una registrazione «di tre ore» dura qualche secondo di più: rifiutarla direbbe che 3 è oltre 3.
+    const maxS = tetto * 1.01;
     let traccia = null;
     try { traccia = await global.SN_TRACCIA_AUDIO.apri(leggi, lunghezza); } catch (_) { traccia = null; }
     if (traccia) {
