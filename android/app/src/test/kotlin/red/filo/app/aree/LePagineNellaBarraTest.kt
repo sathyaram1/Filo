@@ -51,7 +51,7 @@ private val Mandate = DomandeFinte()
 
 class ConLePagine : FiloApp() {
     override val elenco = listOf(
-        Casa.senzaAvvio(), Ricerca, Browser,
+        Casa.senzaAvvio(), Ricerca, IlFilo, Browser,
         object : Area {
             override val nome = "domande_finte"
             override fun domande(servizi: Servizi) = Mandate
