@@ -416,6 +416,8 @@
       out.allegati = v.allegati;
       const persi = (Array.isArray(v.allegatiNonSaliti) ? v.allegatiNonSaliti : []).filter((n) => typeof n === 'string' && n.trim());
       if (persi.length) out.allegatiNonSaliti = persi.map((n) => breve(n, MAX_RIGA));
+      const fermi = (Array.isArray(v.allegatiFermi) ? v.allegatiFermi : []).filter((n) => typeof n === 'string' && n.trim());
+      if (fermi.length) out.allegatiFermi = fermi.map((n) => breve(n, MAX_RIGA));
     }
     return out;
   }
