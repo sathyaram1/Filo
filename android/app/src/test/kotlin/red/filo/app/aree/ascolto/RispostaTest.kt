@@ -73,6 +73,18 @@ class RispostaTest {
     }
 
     @Test
+    fun `chi ha avuto risposta dalla tendina non aspetta più, e chi scrive dopo sì`() {
+        val domanda = Messaggio(ora, "Lia Inventata", "Vieni stasera?")
+        val risposta = Messaggio(ora + 2, null, "Sì, alle otto")
+        arriva(domanda)
+        arriva(domanda, risposta)
+        fun aspettano() = runBlocking { servizi.archivio.notifiche().pagina(0, 100).filter { it.rispostaIl == null }.map { it.testo } }
+        assertEquals(emptyList<String?>(), aspettano())
+        arriva(domanda, risposta, Messaggio(ora + 3, "Lia Inventata", "Porti il pane?"))
+        assertEquals(listOf<String?>("Porti il pane?"), aspettano())
+    }
+
+    @Test
     fun `sparita, senza risposta o passata a un'altra chat non parte niente`() = runBlocking<Unit> {
         val senza = arriva(Messaggio(ora, "Lia Inventata", "Ci sei?"), risposta = null)
         assertEquals(EsitoRisposta.Sparita, registro.rispondi(senza, tocco("Sì")))
