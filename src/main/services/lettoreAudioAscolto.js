@@ -185,6 +185,6 @@ function riprendi(idAltro) {
 }
 
 module.exports = {
-  stato, ascolto, schedaVia, comandaScheda, comandaAscolto, comandaDaTasto, suonoCambiato,
+  stato, ascolto, schedaVia, comandaScheda, comandaAscolto, comandaDaTasto, suonoCambiato, cambiato,
   _perProve: { usaFinestre(fn) { finestre = fn; } },
 };
