@@ -68,9 +68,6 @@ class Registro(
     /** Lo dà il servizio: una prova di quanto ci vuole a togliere una notifica, in coda a una vera. */
     @Volatile var dopoUnArrivo: ((schermoAcceso: Boolean) -> Unit)? = null
 
-    private class Ultime<V> : LinkedHashMap<String, V>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > 1000
-    }
     private val aperture = Ultime<PendingIntent>()
     private val risposte = Risposte(contesto, adesso)
 
