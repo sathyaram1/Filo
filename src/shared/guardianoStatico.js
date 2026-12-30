@@ -425,7 +425,7 @@
   const COME_SI_CAMBIA = `(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|faccio|fai|fa|puoi|a|ad|to|do|can|should|i|you|we|la|lo|le)${SP}){0,4}|per${SP})(?:${CAMBI})`;
   const NON_DOVE = `(?!(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|andate|andare|entra|entrare|accedi|accedere|clicca|cliccare|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
-    + `|(?<=(?<![A-Za-zÀ-ÿ])(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})${SP}[^\\n.!?;]{0,60}(?<![A-Za-zÀ-ÿ])(?:in|con|with))))`;
+    + `|(?<=(?<![A-Za-zÀ-ÿ])(?=(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:in|con|with))))`;
   const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)${NON_DOVE}`;
   const AUSILIARE = `(?:${AUSILIARI})${SP}(?:(?:${AVVERBI})${SP})?`;
   const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?:${CAMBI})${SP}[^\\n.!?«»"“”„]{1,40}(?:${VERSO}))${NON_DOVE}`
