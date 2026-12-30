@@ -27,7 +27,7 @@
 
   function carta(a) {
     const nome = L().senzaEstensione(a.titolo);
-    const dove = `${L().tempo(adesso(a))}${a.durata ? ` di ${L().tempo(a.durata)}` : ''}`;
+    const dove = `${L().tempo(L().puntoAdesso(a))}${a.durata ? ` di ${L().tempo(a.durata)}` : ''}`;
     return {
       chiave: 'ascolto', tipo: 'ascolto', icona: 'volume', titolo: nome,
       stato: [a.suona ? dove : `Fermo a ${dove}`, a.cartella].filter(Boolean).join(' · '),
