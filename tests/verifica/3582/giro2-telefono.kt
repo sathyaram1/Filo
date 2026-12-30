@@ -184,7 +184,7 @@ class Giro2SulTelefonoTest {
     private fun tocca(p: Pagina, id: String) = dove(p, id).let { (x, y) -> dito(x, y) }
 
     @Test
-    fun invioDallaTastieraNonResta() {
+    fun r2_unModuloInviatoDallaTastieraNonRestaAMeta() {
         val p = vai("/prenota")
         tocca(p, "nome")
         aspetta("scelto") { js(p.vista.value!!, "document.activeElement.id") == "\"nome\"" }
