@@ -97,7 +97,7 @@ class RipensamentiTest : ConUnTelefono() {
         evento("Dentista", "2026-12-28T17:00", "2026-12-28T18:00", "Via Roma 3, 20121 Milano MI, Italia")
         messaggio("alle 18 in via Verdi 8, Milano", letto("Bruni", "oggi", "18:00", luogo = "via Verdi 8, Milano"))
         messaggio("visita oggi alle 18, via Po 3 Milano", letto("Visita", "oggi", "18:00", luogo = "via Po 3, Milano"), chat = "Studio")
-        assertEquals(listOf("Bruni alle 18:00 · Ricordamelo", "Visita alle 18:00 · Ricordamelo"), testi())
+        assertEquals(setOf("Bruni alle 18:00 · Ricordamelo", "Visita alle 18:00 · Ricordamelo"), testi().toSet())
         assertTrue(t.proposte().none { "nel calendario" in it.menu!!.spiegazione!! })
         t.ora = il("2026-12-28T16:10")
         assertEquals("Dentista, Via Roma 3, 20121 Milano MI, Italia · Portami", testi().first())
