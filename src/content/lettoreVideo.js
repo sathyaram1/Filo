@@ -968,7 +968,7 @@
       if (!msg || msg.type !== MSG.LETTORE_VIDEO_COMANDO) return;
       muovi();
       Promise.resolve().then(() => esegui(msg.comando || {})).catch(() => ({ ok: false, frase: 'Il lettore non ci è riuscito.' }))
-        .then((esito) => op('esito', { id: msg.id, esito: { ...esito, stato: stato(), fermo: v.paused } }));
+        .then((esito) => op('esito', { id: msg.id, esito: { ...esito, stato: stato(), fermo: v.paused, muto: v.muted } }));
     });
 
     global.SN_LETTORE_PAGINA = { menu, voci: vociDelVideo, condividiVideo: uscite.manda };
