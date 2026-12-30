@@ -495,7 +495,6 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         const val NON_PROPONGO_PIU = "Non propongo più di cercare fra le persone"
         fun nascosto(voce: VoceDiRicerca) = "Nascosto: ${voce.nome}"
 
-        private const val RIFIUTI = 2
         private const val ULTIME = 12
 
         /** Oltre, chi torna su Filo sta facendo un'altra cosa. */
