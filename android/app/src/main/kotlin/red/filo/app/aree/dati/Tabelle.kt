@@ -296,4 +296,5 @@ internal val FUORI_DAL_FILE = mapOf(
     "voci_di_ricerca" to "la riscrivono le sue fonti da ciò che c'è sul telefono: app, persone, impostazioni",
     "testi_dei_file" to "le prime righe dei documenti di questo telefono: si rileggono da lì",
     "tempi_ascolto" to "misura quanto ci mette questo telefono: sommata a quella di un altro non direbbe niente",
+    "risposte_pronte" to "rispondono alle notifiche che questo telefono ha adesso: quelle mandate stanno già nel filo",
 )
