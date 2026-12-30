@@ -31,6 +31,7 @@ private const val PROSSIMI = "promemoria_prossimi"
 /** Scritto solo da lui: due programmi non scrivono lo stesso file. */
 private const val SUONATI = "promemoria_suonati"
 private const val RIGHE = "righe"
+private fun RigaImpegno.perLoSblocco() = "$suona|$quando|$chiave"
 
 private fun Context.primaDelloSblocco(file: String) = createDeviceProtectedStorageContext().getSharedPreferences(file, Context.MODE_PRIVATE)
 private val Context.avvisi get() = getSystemService(NotificationManager::class.java)
