@@ -60,9 +60,8 @@ codice, `l4 salta` se discute la richiesta.
 
 ## Prima di chiudere
 
-- La mattina scrivi il recap del giorno prima (`recap scrivi -`): breve, su cosa è successo e cosa hai fatto. Comincia dalle
-  priorità 3 aperte: numero, da quanti giorni, cosa la tiene ferma, cosa hai fatto. Ciò che l'owner deve fare o decidere
-  non va lì, si perderebbe. Scrivi sempre quante risposte automatiche fuori dall'elenco chiuso nell'ultima settimana e
+- La mattina scrivi il recap del giorno prima (`recap scrivi -`), breve. Comincia dalle priorità 3 aperte: numero, da
+  quanti giorni, cosa la ferma, cosa hai fatto. Poi il resto. Ciò che l'owner deve fare o decidere non va lì, si perderebbe. Scrivi sempre quante risposte automatiche fuori dall'elenco chiuso nell'ultima settimana e
   quante ne ha riaperte (`interventi`).
 - Riscrivi le sezioni cambiate del taccuino e segna letti i segnali visti (`segnali-letti`), o ti risvegliano.
 - Fai stampare la domanda di fine sessione, rispondi e rilascia. Solo l'uscita 0 vuol dire rilasciato:
