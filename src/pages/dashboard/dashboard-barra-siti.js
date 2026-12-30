@@ -37,7 +37,7 @@
       // A griglia piena il nuovo va nel «+» chiuso, o ci va l'app a cui ha preso il posto: senza l'avviso il gesto
       // sembrerebbe non riuscito, o l'app sparita.
       const CH = global.SN_CARTE_HOME;
-      if (r && r.ok && r.nelPiu && r.voce) avviso(CH.fraseNelPiu([r.voce.nome]));
+      if (r && r.ok && r.nelPiu && !r.gia && r.voce) avviso(CH.fraseNelPiu([r.voce.nome]));
       if (r && r.ok && Array.isArray(r.spinte) && r.spinte.length) avviso(CH.fraseNelPiu(r.spinte.map((id) => (voce(id) || {}).nome || CH.titoloDi(id))));
       return r || { ok: false };
     });
