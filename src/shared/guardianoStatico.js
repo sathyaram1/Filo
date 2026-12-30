@@ -281,10 +281,8 @@
         return { blocca: true, regola: 'iban', motivo: 'conteneva coordinate bancarie' };
       }
     }
-    for (const m of s.match(CARTA_RE) || []) {
-      if (cartaValida(m)) {
-        return { blocca: true, regola: 'carta', motivo: 'conteneva quello che sembra il numero di una carta' };
-      }
+    if (carteNelTesto(s).length) {
+      return { blocca: true, regola: 'carta', motivo: 'conteneva quello che sembra il numero di una carta' };
     }
 
     for (const l of linkNelTesto(s).concat(Array.isArray(link) ? link : [])) {
