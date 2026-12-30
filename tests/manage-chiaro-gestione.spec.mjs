@@ -159,6 +159,51 @@ test('riaperta, la Gestione non riapre le buste; la prima apertura mostra il pro
   await page.screenshot({ path: 'tests/.shots/manage-chiaro-lista.png' });
 });
 
+test('#3790: le copie sul disco restano a un guasto di rete e spariscono quando la sessione finisce o non c\'è', async ({ app, openTab }) => {
+  test.setTimeout(180_000);
+  const { pub, priv } = chiavi();
+  // La sessione qui è quella vera: chi la chiude è il rinnovo del token.
+  await app.evaluate(({ app: a }) => {
+    const auth = globalThis.__filoAuth;
+    globalThis.__vere = { isAdmin: auth.isAdmin, getIdToken: auth.getIdToken };
+    globalThis.__config = process.mainModule.require(process.mainModule.require('node:path').join(a.getAppPath(), 'src/main/auth/config.js'));
+    globalThis.__config.adminEmails = ['owner@example.com'];
+  });
+  await fingi(app, documenti(sigillatore(pub)), priv);
+  await app.evaluate(() => {
+    const auth = globalThis.__filoAuth;
+    auth.isAdmin = globalThis.__vere.isAdmin;
+    auth._internals.setSession({ refreshToken: 'r', idToken: 'x', email: 'owner@example.com', expiresIn: 3600 });
+  });
+  const userData = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  const file = ['gestione-lista.json', 'gestione-chiaro.json'].map((n) => join(userData, n));
+  const presenti = () => file.map((f) => existsSync(f));
+  await pronta(await openTab(URL));
+  await expect.poll(presenti, { timeout: 10000 }).toEqual([true, true]);
+
+  const rinnova = (status, codice) => app.evaluate(async (_e, { status, codice }) => {
+    const vera = globalThis.fetch;
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: codice } }), { status });
+    try { await globalThis.__vere.getIdToken({ forza: true }); return 'riuscito'; } catch (e) { return e.code || 'errore'; } finally { globalThis.fetch = vera; }
+  }, { status, codice });
+  expect(await rinnova(503, '')).not.toBe('riuscito');
+  expect(presenti()).toEqual([true, true]);
+  expect(await rinnova(400, 'TOKEN_EXPIRED')).not.toBe('riuscito');
+  await expect.poll(presenti).toEqual([false, false]);
+
+  // Un avvio: senza sessione le copie rimaste se ne vanno; con l'owner se ne va solo quella in chiaro di prima.
+  const avvio = () => app.evaluate(({ app: a }) => process.mainModule
+    .require(process.mainModule.require('node:path').join(a.getAppPath(), 'src/main/services/handlers/gestione/copie.js')).copieAllAvvio());
+  for (const f of file) writeFileSync(f, '{"v":3,"k":"x"}\n');
+  await avvio();
+  expect(presenti()).toEqual([false, false]);
+  await app.evaluate(() => globalThis.__filoAuth._internals.setSession({ refreshToken: 'r', idToken: 'x', email: 'owner@example.com', expiresIn: 3600 }));
+  writeFileSync(file[0], '{"v":3,"k":"x"}\n');
+  writeFileSync(file[1], '{"v":2,"testa":{}}\n["f1",{"p":{"text":"in chiaro"}}]\n');
+  await avvio();
+  expect(presenti()).toEqual([true, false]);
+});
+
 test('il giro dal vivo applica una riga cambiata altrove e aggiorna la copia: la riapertura non la riapre', async ({ app, openTab }) => {
   test.setTimeout(180_000);
   const { pub, priv } = chiavi();
