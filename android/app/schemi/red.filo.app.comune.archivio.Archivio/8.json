@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 8,
-    "identityHash": "65af24d5df9f04c7a3b289d401c9f136",
+    "identityHash": "0acd6d42a8dc1ca0389e533826be5ec9",
     "entities": [
       {
         "tableName": "eventi",
@@ -118,7 +118,7 @@
       },
       {
         "tableName": "parole",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`fonte` TEXT NOT NULL, `chiave` TEXT NOT NULL, `testo` TEXT NOT NULL, `origine` TEXT NOT NULL, PRIMARY KEY(`fonte`, `chiave`, `testo`, `origine`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`fonte` TEXT NOT NULL, `chiave` TEXT NOT NULL, `testo` TEXT NOT NULL, `origine` TEXT NOT NULL, `peso` INTEGER NOT NULL DEFAULT 2, PRIMARY KEY(`fonte`, `chiave`, `testo`, `origine`))",
         "fields": [
           {
             "fieldPath": "fonte",
@@ -143,6 +143,13 @@
             "columnName": "origine",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "peso",
+            "columnName": "peso",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "2"
           }
         ],
         "primaryKey": {
@@ -883,42 +890,24 @@
         }
       },
       {
-        "tableName": "pagine",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `quando` INTEGER NOT NULL, `giorno` TEXT NOT NULL, `indirizzo` TEXT NOT NULL, `sito` TEXT NOT NULL, `titolo` TEXT NOT NULL, `testo` TEXT NOT NULL, `punto` TEXT, `storia` TEXT, `delicata` INTEGER NOT NULL)",
+        "tableName": "imparate",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`argomento` TEXT NOT NULL, `fonte` TEXT NOT NULL, `chiave` TEXT NOT NULL, `testo` TEXT NOT NULL, `nome` TEXT NOT NULL, `notte` TEXT NOT NULL, `quando` INTEGER NOT NULL, `peso` INTEGER NOT NULL, `pesoPrima` INTEGER, `cercata` TEXT, `perche` TEXT, `suona` INTEGER, `annullata` INTEGER NOT NULL, `annullataCon` TEXT NOT NULL, PRIMARY KEY(`argomento`, `fonte`, `chiave`, `testo`))",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "quando",
-            "columnName": "quando",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "giorno",
-            "columnName": "giorno",
+            "fieldPath": "argomento",
+            "columnName": "argomento",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "indirizzo",
-            "columnName": "indirizzo",
+            "fieldPath": "fonte",
+            "columnName": "fonte",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "sito",
-            "columnName": "sito",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "titolo",
-            "columnName": "titolo",
+            "fieldPath": "chiave",
+            "columnName": "chiave",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -929,149 +918,158 @@
             "notNull": true
           },
           {
-            "fieldPath": "punto",
-            "columnName": "punto",
-            "affinity": "TEXT"
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
           },
           {
-            "fieldPath": "storia",
-            "columnName": "storia",
-            "affinity": "TEXT"
+            "fieldPath": "notte",
+            "columnName": "notte",
+            "affinity": "TEXT",
+            "notNull": true
           },
           {
-            "fieldPath": "delicata",
-            "columnName": "delicata",
+            "fieldPath": "quando",
+            "columnName": "quando",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "peso",
+            "columnName": "peso",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pesoPrima",
+            "columnName": "pesoPrima",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cercata",
+            "columnName": "cercata",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "perche",
+            "columnName": "perche",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "suona",
+            "columnName": "suona",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "annullata",
+            "columnName": "annullata",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "annullataCon",
+            "columnName": "annullataCon",
+            "affinity": "TEXT",
             "notNull": true
           }
         ],
         "primaryKey": {
-          "autoGenerate": true,
+          "autoGenerate": false,
           "columnNames": [
-            "id"
+            "argomento",
+            "fonte",
+            "chiave",
+            "testo"
           ]
         },
         "indices": [
           {
-            "name": "index_pagine_giorno",
+            "name": "index_imparate_notte",
             "unique": false,
             "columnNames": [
-              "giorno"
+              "notte"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_pagine_giorno` ON `${TABLE_NAME}` (`giorno`)"
-          },
-          {
-            "name": "index_pagine_quando",
-            "unique": false,
-            "columnNames": [
-              "quando"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_pagine_quando` ON `${TABLE_NAME}` (`quando`)"
-          },
-          {
-            "name": "index_pagine_indirizzo",
-            "unique": false,
-            "columnNames": [
-              "indirizzo"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_pagine_indirizzo` ON `${TABLE_NAME}` (`indirizzo`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_imparate_notte` ON `${TABLE_NAME}` (`notte`)"
           }
         ]
       },
       {
-        "tableName": "pagine_cercate",
-        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`indirizzo` TEXT NOT NULL, `titolo` TEXT NOT NULL, `testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`pagine`)",
+        "tableName": "rilette",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`argomento` TEXT NOT NULL, `cosa` TEXT NOT NULL, `fino` INTEGER NOT NULL, PRIMARY KEY(`argomento`, `cosa`))",
         "fields": [
           {
-            "fieldPath": "indirizzo",
-            "columnName": "indirizzo",
+            "fieldPath": "argomento",
+            "columnName": "argomento",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "titolo",
-            "columnName": "titolo",
+            "fieldPath": "cosa",
+            "columnName": "cosa",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "testo",
-            "columnName": "testo",
-            "affinity": "TEXT",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": []
-        },
-        "ftsVersion": "FTS4",
-        "ftsOptions": {
-          "tokenizer": "unicode61",
-          "tokenizerArgs": [
-            "remove_diacritics=2"
-          ],
-          "contentTable": "pagine",
-          "languageIdColumnName": "",
-          "matchInfo": "FTS4",
-          "notIndexedColumns": [],
-          "prefixSizes": [],
-          "preferredOrder": "ASC"
-        },
-        "contentSyncTriggers": [
-          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_pagine_cercate_BEFORE_UPDATE BEFORE UPDATE ON `pagine` BEGIN DELETE FROM `pagine_cercate` WHERE `docid`=OLD.`rowid`; END",
-          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_pagine_cercate_BEFORE_DELETE BEFORE DELETE ON `pagine` BEGIN DELETE FROM `pagine_cercate` WHERE `docid`=OLD.`rowid`; END",
-          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_pagine_cercate_AFTER_UPDATE AFTER UPDATE ON `pagine` BEGIN INSERT INTO `pagine_cercate`(`docid`, `indirizzo`, `titolo`, `testo`) VALUES (NEW.`rowid`, NEW.`indirizzo`, NEW.`titolo`, NEW.`testo`); END",
-          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_pagine_cercate_AFTER_INSERT AFTER INSERT ON `pagine` BEGIN INSERT INTO `pagine_cercate`(`docid`, `indirizzo`, `titolo`, `testo`) VALUES (NEW.`rowid`, NEW.`indirizzo`, NEW.`titolo`, NEW.`testo`); END"
-        ]
-      },
-      {
-        "tableName": "campi_a_meta",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`pagina` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `campi` TEXT NOT NULL, PRIMARY KEY(`pagina`))",
-        "fields": [
-          {
-            "fieldPath": "pagina",
-            "columnName": "pagina",
+            "fieldPath": "fino",
+            "columnName": "fino",
             "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "quando",
-            "columnName": "quando",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "campi",
-            "columnName": "campi",
-            "affinity": "TEXT",
             "notNull": true
           }
         ],
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "pagina"
+            "argomento",
+            "cosa"
           ]
         }
       },
       {
-        "tableName": "giorni_pagine",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`giorno` TEXT NOT NULL, `evento` INTEGER, PRIMARY KEY(`giorno`))",
+        "tableName": "notti",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`giorno` TEXT NOT NULL, `da` INTEGER NOT NULL, `evento` INTEGER, `finita` INTEGER NOT NULL, `ricerche` INTEGER NOT NULL, `app` INTEGER NOT NULL, `correzioni` INTEGER NOT NULL, PRIMARY KEY(`giorno`))",
         "fields": [
           {
             "fieldPath": "giorno",
             "columnName": "giorno",
             "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "da",
+            "columnName": "da",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "evento",
             "columnName": "evento",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "finita",
+            "columnName": "finita",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ricerche",
+            "columnName": "ricerche",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "app",
+            "columnName": "app",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "correzioni",
+            "columnName": "correzioni",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -1084,7 +1082,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '65af24d5df9f04c7a3b289d401c9f136')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0acd6d42a8dc1ca0389e533826be5ec9')"
     ]
   }
 }
