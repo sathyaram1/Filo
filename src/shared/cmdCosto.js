@@ -505,7 +505,7 @@
       const canale = perche === M.registro && url && !URL_RE.test(url) && !P.autoreDi(url);
       const autore = canale ? `anaconda.org/${url.toLowerCase()}` : autoreDa(url);
       if (perche === M.registro && /^(?:defaults|conda-forge|bioconda|pytorch|nvidia)$/i.test(url)) continue;
-      const [k, m] = c && c.fiducia && fidato(autore, c) ? [3, M.fidato] : (segnaFiducia(autore, c || {}, 'file'), [4, perche]);
+      const [k, m] = c && c.fiducia && fidato(autore, c) ? [3, M.fidato] : (segnaFiducia(autore, c || {}, 'file'), [4, perche === M.fiducia && senzaNome(autore) ? M.senzaAutore : perche]);
       if (k > costo) { costo = k; motivo = m; }
     }
     return { costo, motivo };
