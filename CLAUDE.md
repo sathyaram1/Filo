@@ -158,7 +158,7 @@ I testi di una consegna sono TRE:
 - **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>`.
 - I moduli condivisi si registrano su `globalThis` (`global.SN_MODULE = …`); uno nuovo va nell'ordine di
   `src/main/services/loader.js`.
-- **Messaggi nuovi**: `src/shared/messages.js`, gestiti in `src/main/services/handlers/<dominio>.js`.
+- **Messaggi nuovi**: `src/shared/messages/<dominio>.js`, gestiti in `src/main/services/handlers/<dominio>.js`.
 
 Stati dei feedback: **`FEEDBACK-STATES.md`**; canale delle routine: **`docs/ROUTINE-AUTH-SPEC.md`**; pacchetti e
 sessioni: **`SPEC-RIDISEGNO-LAVORO.md`**; domande e fiducia: **`SPEC-DOMANDE.md`**.
