@@ -407,7 +407,7 @@ const FOTO = /^data:image\/png;base64,[a-z0-9+/=]+$/i;
 const FOTO_MAX = 200 * 1024 * 1024;
 const eUnaFoto = (dataUrl) => typeof dataUrl === 'string' && dataUrl.length <= FOTO_MAX && FOTO.test(dataUrl);
 async function salvaFoto(a, dataUrl, t) {
-  if (typeof dataUrl !== 'string' || dataUrl.length > FOTO_MAX || !FOTO.test(dataUrl)) return { ok: false };
+  if (!eUnaFoto(dataUrl)) return { ok: false };
   const D = downloads();
   const nome = `${senzaEstensione(nomeDi(a.url, a.percorso)).slice(0, 90)} ${T(t).replace(/:/g, '.')}.png`;
   const byte = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
