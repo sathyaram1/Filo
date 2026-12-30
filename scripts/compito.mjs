@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import './lib/uscita-intera.mjs';
 import { visibile } from './routine-domanda.mjs';
 
 const require = createRequire(import.meta.url);
