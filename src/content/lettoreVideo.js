@@ -104,7 +104,7 @@
       return fotogrammi;
     };
     const figurine = () => (info.figurine ? foto() : null);
-    const modifiche = () => ({ ruota: s.ruota, specchia: s.specchio });
+    const comeSiVede = (tela) => Foto.conModifiche(tela, { ruota: s.ruota, specchia: s.specchio });
 
     // ── La pagina ──────────────────────────────────────────────────────────
     const stile = new CSSStyleSheet();
