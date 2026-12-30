@@ -598,7 +598,7 @@
       const dataUrl = await blobToDataUrl(pronta.file);
       if (!images.includes(posto)) return null;
       delete posto.attesa;
-      Object.assign(posto, { dataUrl, avviso: pronta.avviso || '' });
+      Object.assign(posto, { dataUrl, avviso: pronta.avviso || '', dalle: Date.now() });
       nodi.get(posto)?.replaceWith(miniatura(posto));
       bumpSubmissionId();
       return null;
