@@ -135,7 +135,6 @@ class ChiusuraSchede {
     // distruggere la vista, o non c'è più niente da leggere.
     this._archiveClosedTab(tab, 'manual', { daSola, motivo, voce: this._ricordaChiusa(tab) });
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
-    FileDelComputer.revoca(tab._fileConcesso);
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     ChiusuraConCaselle.chiudi(tab.view.webContents);
   }
@@ -257,7 +256,6 @@ class ChiusuraSchede {
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     ChiusuraConCaselle.chiudi(tab.view.webContents);
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
-    FileDelComputer.revoca(tab._fileConcesso);
     this.tabs.splice(idx, 1);
     if (this.activeId === tab.id) {
       const next = this._mostRecentlyActiveTab() || this.tabs[idx] || this.tabs[idx - 1];
