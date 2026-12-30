@@ -729,6 +729,13 @@ test('in chat: una trascrizione lunga dice a che minuto è, lo Stop non manda al
   expect(allaFermata).toBeLessThan(20);
   await expect(chat.locator('.dash-activity-trascritto').first()).toContainText('PEZZO-1');
   await chat.screenshot({ path: join('tests', '.shots', 'trascrivi-chat-fermata.png') });
+  // Il testo pagato resta anche riaprendo la conversazione, chiuso sotto la sua riga.
+  await chat.reload();
+  const riaperta = chat.locator('.dash-esito-trascritto');
+  await expect(riaperta).toContainText(/fermata a \d:\d\d di 10:00/, { timeout: 20_000 });
+  await riaperta.locator('summary').click();
+  await expect(riaperta.locator('.dash-activity-trascritto')).toBeVisible();
+  await expect(riaperta).toContainText('PEZZO-1');
 
   const esito = await esitoDellaChat(app, chat, `trascrivi ${src}`);
   expect(esito).toMatch(/PEZZO-1\b[\s\S]*10:00|10:00[\s\S]*PEZZO-1\b/);
