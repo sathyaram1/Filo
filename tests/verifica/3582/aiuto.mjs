@@ -1,0 +1,30 @@
+// Gli script che Filo per Android lancia nelle pagine, presi dal sorgente e provati in un browser vero: il telefono usa lo
+// stesso motore. Così le regole su cosa si salva di un modulo si provano senza telefono finto.
+
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const SORGENTE = readFileSync(join(ROOT, 'android/app/src/main/kotlin/red/filo/app/aree/browser/Sonda.kt'), 'utf8');
+
+const chiave = SORGENTE.match(/const val CHIAVE = "([^"]+)"/)[1];
+const blocco = (nome) => SORGENTE.match(new RegExp(`val ${nome} = """([\\s\\S]*?)"""`))[1];
+const campi = blocco('CAMPI');
+const pieno = (s) => s.replaceAll('$CAMPI', campi).replaceAll('$CHIAVE', chiave);
+
+export const ASCOLTA = pieno(blocco('ASCOLTA'));
+export const STATO = pieno(blocco('STATO'));
+
+/** Apre una pagina come la apre Filo, la fa usare a `fai` e dice cosa Filo ne terrebbe. */
+export async function dopo(html, fai) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 411, height: 780 } });
+    await page.setContent(html);
+    await page.evaluate(ASCOLTA);
+    await fai(page);
+    return JSON.parse(await page.evaluate(STATO));
+  } finally { await browser.close(); }
+}
