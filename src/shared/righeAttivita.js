@@ -41,6 +41,8 @@
     if (s > 0) parti.push(s === 1 ? 'la scheda chiusa' : `le ${s} schede chiuse`);
     return parti.length ? parti.join(' e ') : 'le pagine visitate';
   }
+  // L'app mossa è lei stessa nel «+», perché la griglia era piena.
+  const mossaNelPiu = (o) => Array.isArray(o.finiteNelPiu) && o.finiteNelPiu.some((x) => x && x.nome && x.mossa === true);
   function aPezzi(pezzi, resto) {
     const parti = [];
     for (const p of pezzi) {
