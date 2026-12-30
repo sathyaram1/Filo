@@ -396,8 +396,14 @@
     let lancio = lanciaSubito;
     const sicura = (nome) => SICURE.has(nome) || (nome === '-s' && !S_CON_VALORE.has(prog));
     const sue = proprieDi(prog);
-    // Il valore dopo un'opzione; uno che comincia col trattino resta lì, e si legge come opzione.
-    const prossimo = () => (String(resto[i + 1] || '').startsWith('-') ? '' : String(resto[++i] || ''));
+    // Il valore dopo un'opzione; uno che comincia col trattino resta lì, e si legge come opzione. Certe opzioni di npm lo
+    // prendono lo stesso: da lì in poi un indirizzo può essere un pacchetto anche dove sembra un valore.
+    let sfasato = false;
+    const prossimo = () => {
+      if (!String(resto[i + 1] || '').startsWith('-')) return String(resto[++i] || '');
+      sfasato = true;
+      return '';
+    };
     if (!lanciaSubito) {
       // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano. Se non si è certi
       // che prendano (o non prendano) la parola dopo, il sotto-comando può essere un altro: niente sconto.
