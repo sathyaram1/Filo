@@ -710,6 +710,7 @@
       if (consigli) testa.appendChild(el('span', 'mg-dq-badge', 'Consigliata'));
       if (fatta === i) testa.appendChild(el('span', 'mg-dq-badge mg-dq-badge--scelta', 'Scelta'));
       li.appendChild(testa);
+      if (diPartenza[i]) li.appendChild(rigaChiLavora(diPartenza[i]));
       if (o.bozza && dip.apriBozza) {
         const img = el('img', 'mg-dq-bozza mg-img-loading');
         img.alt = `Bozza dell’opzione ${i + 1}`;
