@@ -497,7 +497,7 @@ service cloud.firestore {
            'files', 'createdAt', 'seq', 'subSeq', 'parentId',
            'statusPublic',   // S1.F2.1: aggiunto statusPublic (sempre in chiaro, nuovo nei submit)
            'capabilityGapId', // F4: id gap capacità per dedup auto-feedback (F5)
-           'walletPseudonym', // #652: pseudonimo del portafoglio — a chi accreditare il premio
+           'walletPseudonym', // #652: pseudonimo del portafoglio di chi segnala
            'updatedAt',      // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
            'diagnosi',       // #2117: versione ed errori recenti dell'app, cifrati come il testo
            'authUid'         // #1075: il mittente per il tetto di frequenza, al posto del clientId che sceglie chi scrive
