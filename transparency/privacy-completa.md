@@ -268,7 +268,7 @@ Filo per Android è un'altra app, e quello che c'è scritto sopra sul computer n
 
 **Solo nella versione scaricata dal sito.** Quella non passa dal Play Store e fa tre cose in più. Chiede a GitHub se c'è una versione nuova, e la scarica. Col tuo permesso legge i nomi, i testi e le date di foto e file del telefono, per trovarli quando li cerchi e leggere i codici QR nelle schermate: restano sul telefono. E può usare le altre app al posto tuo, dopo che l'hai acceso: legge cosa c'è sullo schermo dell'app che usa e lo manda ad Anthropic, che decide il passo dopo.
 
-**Chi risponde di questi dati.** Io, Sathya: hello@filo.red. Filo non è pensato per chi ha meno di 13 anni.
+**Chi risponde di questi dati.** Io, Sathya: hello@filo.red. Filo per Android è per chi ha almeno 18 anni.
 
 **In English.** Filo for Android keeps your conversations, collected notifications, app usage and scanned codes on your phone. When you ask something, your question, what you attach and the last three days of the conversation go to Anthropic to be answered, directly with your own key or through OpenRouter. Contacts stay on the phone: a name leaves only inside a question, or at night if you turn on night learning, which also sends the names of your apps, searches that found nothing and what you opened next. Notification contents never leave the phone. Voice recordings go to OpenRouter to be transcribed and are deleted from the phone once they are text. Reports of an answer include that answer and its question, encrypted. There is no account, no advertising and no analytics. Data is encrypted in transit and is never sold. «Cancella tutto» in the Filo page erases everything on the phone; to erase what the server holds, or for any question, write to hello@filo.red.
 
