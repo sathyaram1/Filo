@@ -44,8 +44,15 @@ data class Conversazione(
 data class Segni(val guardato: Long = 0, val guardatoPrima: Long = 0, val guardatoIl: Long = 0, val viaFino: Long = 0, val inizio: Long? = null, val copiaDetta: Long? = null)
 
 val RigaNotifica.nomeDellaChat: String get() = listOf(conversazione, mittente, titolo, app).firstNotNullOfOrNull { it?.pulito()?.ifEmpty { null } } ?: pacchetto
-val RigaNotifica.baseDellaChat: String get() = "$pacchetto ${normalizza(nomeDellaChat)}"
-val RigaNotifica.inPrivato: Boolean get() = conversazione != null && conversazione == mittente
+
+/** Un gruppo può chiamarsi come una persona, e ciò che lei scrive in privato non ci deve entrare. Le parentesi in un nome normalizzato non ci sono. */
+fun RigaNotifica.baseDellaChat(gruppo: Boolean = inGruppo): String = "$pacchetto ${normalizza(nomeDellaChat)}" + if (gruppo) " (gruppo)" else ""
+
+/** I messaggi di ogni chat, per base. In un gruppo col suo nome una persona sembra scrivere in privato: lo dicono gli altri della stessa notifica. */
+fun perChat(righe: List<RigaNotifica>): Map<String, List<RigaNotifica>> {
+    val gruppi = righe.filter { it.inGruppo }.mapTo(mutableSetOf()) { it.chiave to it.conversazione }
+    return righe.groupBy { it.baseDellaChat(it.chiave to it.conversazione in gruppi) }
+}
 
 /** Le app che hanno preso la risposta, o quasi: non aspetta più finché non scrive ancora. */
 private val RISPOSTE = setOf(Stato.IN_MANO, Stato.AFFIDATA, Stato.MANDATA, Stato.PREPARATA, Stato.COPIATA)
