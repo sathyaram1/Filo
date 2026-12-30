@@ -43,9 +43,10 @@
     try { return F.pulisci(Md.render(Md.senzaSpiegazioni(scritto))); } catch (_) { return ''; }
   }
 
-  // La copia di ogni messaggio: tutte le forme insieme (#2557). `scritto`: il markdown di cui `testo` è la lettura; `html`
-  // per chi la forma formattata ce l'ha già. Gli appunti li scrive il main, che li mette anche in cronologia; in un
-  // riquadro incorporato la pagina non ne ha il permesso. Se il main dice no (o il canale non c'è), ci prova la pagina.
+  // La copia di un messaggio, e di ogni voce del tasto destro (SN_ACTIONS): tutte le forme insieme (#2557). `scritto`: il
+  // markdown di cui `testo` è la lettura; `html` per chi la forma formattata ce l'ha già. Gli appunti li scrive il main,
+  // che li mette anche in cronologia: la pagina può non averne il permesso o il fuoco (#1343). Se il main dice no (o il
+  // canale non c'è) ci prova la pagina, e la voce in cronologia la chiede lei.
   async function copiaTesto(testo, { scritto = '', html = '' } = {}) {
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
     const formattato = html || htmlDi(scritto);
