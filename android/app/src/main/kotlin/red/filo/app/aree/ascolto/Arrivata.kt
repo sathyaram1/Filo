@@ -35,6 +35,8 @@ class Arrivata(
     val sms: Boolean = false,
     /** L'app dice che è sempre la stessa cosa che va avanti: una barra, la musica, o un cambio che non deve suonare di nuovo. */
     val siAggiorna: Boolean = false,
+    /** Quella con cui l'app si fa rispondere dalla notifica. */
+    val risposta: Notification.Action? = null,
 ) {
     /** [da] nullo: l'ha scritto l'utente. */
     class Messaggio(val quando: Long, val da: String?, val testo: String?)
