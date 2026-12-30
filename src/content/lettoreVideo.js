@@ -66,10 +66,31 @@
     let nonProporre = [...info.nonProporre];
     const annulli = [];
 
+    let misurata = 0;
     const durata = () => {
       if (copia && !copia.pronta && copia.durata) return copia.durata;
-      return Number.isFinite(v.duration) && v.duration > 0 ? v.duration : (copia && copia.durata) || 0;
+      return Number.isFinite(v.duration) && v.duration > 0 ? v.duration : (copia && copia.durata) || misurata;
     };
+    // Il registratore di un browser non scrive nel file quanto dura: un video nascosto va alla fine, e la durata si sa.
+    let sonda = null;
+    function misuraDurata() {
+      if (sonda || v.duration !== Infinity) return;
+      sonda = document.createElement('video');
+      sonda.muted = true;
+      sonda.preload = 'metadata';
+      sonda.addEventListener('loadedmetadata', () => { sonda.currentTime = Number.MAX_SAFE_INTEGER; }, { once: true });
+      sonda.addEventListener('durationchange', () => {
+        if (!Number.isFinite(sonda.duration) || misurata) return;
+        misurata = sonda.duration;
+        sonda.removeAttribute('src');
+        sonda.load();
+        if (fotogrammi) { fotogrammi.chiudi(); fotogrammi = null; }
+        aggiorna();
+        rifaiProposte();
+        preparaFigurine();
+      });
+      sonda.src = originale;
+    }
     const stato = () => ({ t: vuole ?? v.currentTime, durata: durata(), velocita: s.velocita, specchio: s.specchio, ruota: s.ruota, pezzo: completo() ? s.pezzo : null, pausa: s.pausa, pezzi: s.pezzi });
     const completo = () => !!(s.pezzo && s.pezzo.a != null);
 
