@@ -19,6 +19,8 @@ import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.inOre
+import red.filo.app.comune.versoLeMappe
 
 // Le azioni che aprono qualcosa già pronto e si fermano lì: mappe, evento, pannelli, link, impostazioni.
 
