@@ -479,11 +479,12 @@ export function segretoPerLeggere({ env, cwd } = {}) {
 
 /**
  * Per gli strumenti che stampano testo esterno: sporca la sessione col motivo e dice in una riga com'è andata. Va
- * chiamata PRIMA di stampare. `cosa` = cosa si sta leggendo («letto #813»), `motivi` = motiviDiLettura.
+ * chiamata PRIMA di stampare. `cosa` = cosa si sta leggendo («letto #813»), `motivi` = motiviDiLettura, `opts.lettura` =
+ * il segno che il server ha già scritto rispondendo.
  */
 export async function rigaSporco(cosa, motivi, opts = {}) {
   const testo = `${cosa}: ${motivi.join('; ')}`;
-  const r = await sporca(testo, Object.assign({}, opts, { deps: Object.assign({ tempoMs: TEMPO_SPORCO_MS }, opts.deps) }));
+  const r = giaSegnata(opts.lettura, opts) || await sporca(testo, Object.assign({}, opts, { deps: Object.assign({ tempoMs: TEMPO_SPORCO_MS }, opts.deps) }));
   if (r.puliti && !r.sporcati && !r.errori.length) return `Biglietto della sessione NON sporcato: ${cosa} viene da testo fidato.`;
   if (r.senzaBiglietto) return `Nessun biglietto trovato da qui, quindi niente sporcato: ciò che scrivi da questo repo nasce non fidato, ma se la sessione ne ha uno in un altro repo dichiaralo da lì con node scripts/biglietto.mjs sporca "${cosa}".`;
   if (r.sporcati) return `Biglietto della sessione sporcato (${motivi.join('; ')}): da qui ciò che scrivi nasce non fidato.`;
