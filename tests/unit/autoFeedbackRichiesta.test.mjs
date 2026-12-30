@@ -181,6 +181,7 @@ test('il segno del modello vince sulle parole, e senza segno restano le regole',
     for (const u of ['si potrebbero mettere le schede in basso?', 'c\'è un modo per mettere le schede in basso?']) assert.equal(tipo(u, 'chiesto', r), 'capability-gap', `${u} ${r}`);
   }
   assert.equal(tipo('finestra in incognito', 'chiesto', 'Non c\'è ancora un comando dalla chat, ma puoi farlo tu: barra laterale, Nuova finestra incognito'), 'capability-uncommandable');
+  assert.equal(tipo('vorrei la barra laterale a destra', 'chiesto', 'Si apre solo dal bordo sinistro, non c\'è un\'opzione per spostarla.'), 'capability-gap');
   assert.equal(tipo('il traduttore non funziona', 'chiesto', 'Mi spiace, riprova fra poco.'), 'complaint');
   // Chi voleva le istruzioni le ha avute, anche se il modello sbaglia segno.
   assert.equal(tipo('come faccio ad aprire una finestra in incognito?', 'chiesto', SPIEGA_INCOGNITO), null);
