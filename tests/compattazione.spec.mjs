@@ -17,7 +17,9 @@ const righeInMemoria = (app) => app.evaluate(async () => (await globalThis.SN_FI
 const scriviVecchi = async (app) => app.evaluate(async (_e, { ore, token }) => {
   const Chats = globalThis.SN_FILO_CHATS;
   const t0 = Date.now() - 3 * ore;
-  const capitolo = (i) => `Capitolo ${i} della tesi sulle api. ${'Le api bottinatrici tornano all\'alveare e danzano. '.repeat(900)}`;
+  const frase = 'Le api bottinatrici tornano all\'alveare e danzano. ';
+  const volte = Math.round((token * globalThis.SN_FILO_CONTESTO.CARATTERI_PER_TOKEN) / 3 / frase.length);
+  const capitolo = (i) => `Capitolo ${i} della tesi sulle api. ${frase.repeat(volte)}`;
   for (let i = 0; i < 3; i++) {
     await Chats.append('vecchia1', { role: 'user', text: capitolo(i), ts: new Date(t0 + i * 60000).toISOString() });
     await Chats.append('vecchia1', { role: 'filo', text: `Letto il capitolo ${i}.`, ts: new Date(t0 + i * 60000 + 5000).toISOString() });
