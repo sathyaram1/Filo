@@ -448,8 +448,11 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     /** Un indirizzo che non è una pagina: lo apre un'altra app, e solo se il dito ha appena toccato proprio quel link. */
     internal fun altraApp(indirizzo: String, gesto: Boolean) {
-        // Dopo: chiudere la finestra mentre la sua vista sta ancora chiedendo la romperebbe.
-        if (fattoDalSito(indirizzo)) return pagine.ambito.launch(Dispatchers.Main) { chiLoDice()?.soloAltrove("Questo documento si apre solo da un altro browser") }.let {}
+        if (fattoDalSito(indirizzo)) {
+            // Dopo: chiudere la finestra mentre la sua vista sta ancora chiedendo la romperebbe.
+            pagine.ambito.launch(Dispatchers.Main) { chiLoDice()?.soloAltrove("Questo documento si apre solo da un altro browser") }
+            return
+        }
         val intento = versoUnAltraApp(indirizzo, pagine.contesto.packageName) ?: return
         val tocco = _vista.value?.tocco
         if (gesto && tocco != null && !tocco.speso && stessoLink(tocco.link, indirizzo)) {
