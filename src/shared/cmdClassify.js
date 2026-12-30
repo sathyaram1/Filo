@@ -156,8 +156,12 @@
       // sposta da sé con `cd`. Nessuna eccezione, `--spider` compreso: si deciderebbe dal testo.
       if (prog === 'wget') return tre(MOTIVI.salva);
       // Le parole come le divide la shell: un valore vuoto (`-A "" -o f`) conta, o `-o` sembrerebbe il valore di `-A`.
-      if (prog === 'curl' && P.curlSalva(P.argomenti(raw, c || contesto()).slice(1).map((a) => a.testo))) return tre(MOTIVI.salva);
-      if (prog === 'curl' && curlCambiaIlServer(trimmed)) return tre(MOTIVI.manda);
+      if (prog === 'curl') {
+        const cc = c || contesto();
+        const testi = P.argomenti(raw, cc).slice(1).map((a) => a.testo);
+        if (P.curlSalva(testi)) return tre(MOTIVI.salva);
+        if (P.curlCambiaIlServer(testi, cc)) return tre(MOTIVI.manda);
+      }
       // robocopy /MIR /PURGE (cancellano la destinazione) / /MOVE /MOV
       // (cancellano la sorgente): distruzione permanente → 3.
       if (prog === 'robocopy' && ROBOCOPY_DESTRUCTIVE_RE.test(trimmed)) return tre(MOTIVI.forza);
