@@ -435,7 +435,7 @@
   const NON_DOVE = `(?!${UN_FILE}|(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|anda(?:te|re)|entra(?:re)?|acced(?:i|ere)|clicca(?:re)?|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
     + `|${PRIMA_DI(`(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})`, 'in|con|with')})`
-    + `|(?=${UN_NOME})(?:${PRIMA_DI(CHIEDE_DI_CAMBIARE, 'in|con|with')}|(?<=(?<![A-Za-zÀ-ÿ])una${SP}[A-Za-z]{2,12}${SP}a)`
+    + `)|(?=${UN_NOME})(?:${PRIMA_DI(CHIEDE_DI_CAMBIARE, 'in|con|with')}|(?<=(?<![A-Za-zÀ-ÿ])una${SP}[A-Za-z]{2,12}${SP}a)`
     + `|${PRIMA_DI('(?:sostitui|rimpiazz|aggiorn)(?!t|at)[a-zà-ÿ]+', 'con')}|${PRIMA_DI('(?:reimpost|resett|ripristin|rigener)(?!at)[a-zà-ÿ]+', 'a')})`
     + ')';
   const E_UN_VALORE = new RegExp(NON_DOVE, 'iy');
