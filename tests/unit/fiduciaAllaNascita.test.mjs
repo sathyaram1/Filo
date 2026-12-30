@@ -45,17 +45,17 @@ test('leggiNascita: oltre il tetto o davanti a un rifiuto torna null, senza rest
   assert.equal(nascitaDaCampi({ fiducia: { stringValue: 'boh' } }), null);
 });
 
-test('l’avviso con ignota dice che nessun timbro la toglie, e il perché è la lettura che l’ha portata', () => {
-  const b = sporco([{ motivo: 'letta D-181', radici: ['esterno:#1'] }, { motivo: MOTIVO_IGNOTA, radici: ['ignota'] }]);
-  const a = avvisoDiNascita({ nato: { fiducia: 'non_fidato', radici: ['feedback:x', 'ignota'] }, biglietto: b });
-  assert.match(a, /non sa nominare/);
-  assert.match(a, /nessun timbro la toglie/);
-  assert.match(a, /Resta non fidato/);
-  assert.ok(a.includes(MOTIVO_IGNOTA), a);
-  assert.ok(!a.includes('letta D-181'), `il perché di ignota è solo la lettura che l'ha portata: ${a}`);
+test('#4388: fidato dopo il web, o senza biglietto, dice che non vale come scritto dall’owner e perché', () => {
+  const nato = { fiducia: 'fidato', radici: ['web:#1'] };
+  const web = /^Nasce fidato: niente giudici\. Non vale come scritto dall’owner, perché la sessione ha letto il web/;
+  const fp = 'f'.repeat(64);
+  assert.match(avvisoDiNascita({ nato, biglietto: { fp, fiducia: 'fidato', stato: { lettureEsterne: true } } }), web);
+  assert.match(avvisoDiNascita({ nato, biglietto: { fp, fiducia: 'fidato', esterneInAttesa: 1 } }), web);
+  assert.match(avvisoDiNascita({ nato, biglietto: null }), /non trovo il biglietto/);
+  assert.equal(avvisoDiNascita({ nato, biglietto: { fp, fiducia: 'fidato', stato: {} } }), 'Nasce fidato: niente giudici.');
 });
 
-test('l’avviso senza ignota dice che «Segna fidato» lo fa fidato, e perché nasce non fidato', () => {
+test('l’avviso dice che «Segna fidato» lo fa fidato, e perché nasce non fidato', () => {
   const b = sporco([{ motivo: 'letta D-181', radici: ['esterno:#1'] }, { motivo: 'WebFetch pagina', radici: ['web:#2'] }]);
   const a = avvisoDiNascita({ nato: { fiducia: 'non_fidato', radici: ['feedback:x', 'web:#2'] }, biglietto: b });
   assert.match(a, /^Nasce non fidato perché la sessione ha letto «WebFetch pagina»; «letta D-181»/);
