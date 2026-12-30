@@ -143,12 +143,10 @@ async function byteDellaRisposta(res, sorveglianza, { url = '', avanza = null } 
       conta(tot, dichiarati);
     }
   } finally {
-    await fh.close().catch(() => {});
     // Senza aspettarlo: un corpo che tace può tacere anche alla chiusura.
-    if (!finita) {
-      Promise.resolve().then(() => reader.cancel()).catch(() => {});
-      fs.promises.unlink(tmp).catch(() => {});
-    }
+    if (!finita) Promise.resolve().then(() => reader.cancel()).catch(() => {});
+    await fh.close().catch(() => {});
+    if (!finita) fs.promises.unlink(tmp).catch(() => {});
   }
   return { file: tmp, lunghezza: tot };
 }
