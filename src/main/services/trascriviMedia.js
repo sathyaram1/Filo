@@ -9,6 +9,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 require('../../shared/dictationSegmenter.js');
 require('../../shared/trascriviMedia.js');
+const { MONDO: MONDO_CONTENT_SCRIPT } = require('../../preload/mondo-esente.js');
 const { safeFetch, leggiTesto, conSegnale } = require('./safe-fetch');
 const { sorveglia, INATTIVITA_MS } = require('./scaricoSorvegliato');
 
@@ -401,7 +402,7 @@ function schedaConIndirizzo(url, schede) {
 // Il media della scheda: quello che suona, o il più lungo; i byte di un blob: li legge la pagina, un indirizzo il main.
 const CODICE_SCHEDA = `(async () => {
   const els = Array.from(document.querySelectorAll('video, audio')).filter((e) => e.currentSrc || e.src || e.querySelector('source[src]'));
-  if (!els.length) return { nessuno: true };
+  if (!els.length) return null;
   const peso = (e) => (e.paused ? 0 : 1e12) + (isFinite(e.duration) ? e.duration * 1000 : 0) + e.clientWidth * e.clientHeight;
   const el = els.sort((a, b) => peso(b) - peso(a))[0];
   const src = el.currentSrc || el.src || el.querySelector('source[src]').src;
@@ -412,30 +413,67 @@ const CODICE_SCHEDA = `(async () => {
     if (b.length > ${T.MAX_BYTE}) return { troppo: b.length };
     let s = '';
     for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
-    return { base64: btoa(s) };
+    return { base64: btoa(s), sorgente: src };
   } catch (_) { return { streaming: true }; }
 })()`;
 
-// → { byte, da, media? } | { sottotitoli, da } | { esito } (il perché per il modello). `analizza`: il rilevatore della
-// finestra di chi chiede, che ferma i siti pericolosi come la lettura delle pagine.
-async function byteDellIndirizzo(url, schede, analizza, signal = null) {
+// Il vocale di un lettore disegnato dal sito (WhatsApp Web) non sta nel documento: lo conosce solo il mondo dei content
+// script, con la regola su quale e su quando cedere al documento (perLaChat di trascriviMediaPagina.js).
+async function vocaleDellaScheda(wc, quale, signal = null) {
+  // Senza un modello che trascriva il vocale non si fa partire: il sito lo segnerebbe come ascoltato per niente.
+  const premi = await require('./chiamateModello').controllaTrascrizione().then(() => true, () => false);
+  seFermata(signal);
+  const codice = `globalThis.SN_ACTIONS ? SN_ACTIONS.vocaleDellaScheda(${JSON.stringify({ quale, premi, max: T.MAX_BYTE })}) : null`;
+  try {
+    return await require('./pageRead').conMisuraVera(wc, () => entro(
+      wc.executeJavaScriptInIsolatedWorld(MONDO_CONTENT_SCRIPT, [{ code: codice }]), 120000, 'La pagina non ha dato il vocale in tempo.', signal));
+  } catch (_) { return null; }
+}
+
+const VOCALE_PERSO = (url) => ({
+  errore: 'vocale',
+  frase: `Nella scheda ${url} c'è un vocale, ma il sito non ne ha dato il file.`,
+  alternativa: 'L\'utente può farlo partire lui una volta e richiederlo.',
+});
+
+const VOCALE_MANCANTE = (quale, totale) => ({
+  errore: 'vocale',
+  frase: `Nella scheda si vedono ${totale} vocali: il numero ${quale} dal basso non c'è. Quelli più vecchi compaiono scorrendo la conversazione.`,
+});
+
+// → { byte, da, media?, sorgente?, vocale? } | { sottotitoli, da } | { esito } (il perché per il modello) | { gia: true }.
+// `analizza`: il rilevatore della finestra di chi chiede, che ferma i siti pericolosi come la lettura delle pagine.
+// `sorgenteNota`: il media già trascritto di questa scheda; se è ancora lui, non si riscarica.
+async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNota = '', signal = null } = {}) {
   const PageRead = require('./pageRead');
   const fermo = (u) => { const p = PageRead.pericoloso(u, analizza); return p ? { esito: PERICOLOSO(u, p) } : null; };
   const subito = fermo(url);
   if (subito) return subito;
   const controlla = () => require('./chiamateModello').controllaTrascrizione();
   const aperta = schedaConIndirizzo(url, schede);
+  // Una scheda che risponde senza media si tratta come l'indirizzo: forse è un file servito da una pagina che lo mostra.
+  let perso = false;
+  const niente = (e) => ({ esito: perso ? VOCALE_PERSO(url) : e });
   if (aperta) {
     const { wc } = aperta;
-    let r = null;
-    try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.', signal); } catch (_) { r = null; }
+    let r = await vocaleDellaScheda(wc, quale, signal);
     seFermata(signal);
+    if (r && r.mancano) return { esito: VOCALE_MANCANTE(quale, r.totale) };
+    if (r && r.perso) { await controlla(); perso = true; r = null; }
+    if (!r) {
+      try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.', signal); } catch (_) { r = null; }
+      seFermata(signal);
+    }
     if (r && r.streaming) return dalloStreamingPerLaChat(url, wc, signal);
     if (r && r.troppo) throw T.troppoGrande(r.troppo);
-    if (r && (r.base64 || r.src)) await controlla();
-    if (r && r.base64) return { byte: Buffer.from(r.base64, 'base64'), da: 'scheda' };
-    if (r && r.src) return { byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }, signal), da: 'scheda' };
-    // Una scheda senza media si tratta come l'indirizzo: forse è un file servito da una pagina che lo mostra.
+    if (r && (r.base64 || r.src)) {
+      const sorgente = r.sorgente || r.src;
+      const preso = { da: 'scheda', sorgente, ...(r.vocale ? { vocale: r.vocale } : {}) };
+      if (sorgente === sorgenteNota) return { ...preso, gia: true };
+      await controlla();
+      if (r.base64) return { ...preso, byte: Buffer.from(r.base64, 'base64') };
+      return { ...preso, byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }, signal) };
+    }
   }
   let host = '';
   try { host = new URL(url).hostname; } catch (_) { return { esito: { errore: 'indirizzo', frase: `«${url}» non è un indirizzo web.` } }; }
@@ -445,7 +483,7 @@ async function byteDellIndirizzo(url, schede, analizza, signal = null) {
   const { inattivitaMs, totaleMs } = _dip;
   const sorveglianza = sorveglia({ signal, inattivitaMs, totaleMs });
   try {
-    return await dallaRete(url, fermo, sorveglianza);
+    return await dallaRete(url, fermo, sorveglianza, niente);
   } catch (e) {
     seFermata(signal);
     const frase = {
@@ -453,7 +491,7 @@ async function byteDellIndirizzo(url, schede, analizza, signal = null) {
       troppo_lento: `${url} manda il file troppo piano: dopo ${quanto(totaleMs)} non era ancora arrivato tutto.`,
     }[sorveglianza.motivo()];
     if (!frase) throw e;
-    return { esito: { errore: 'scaricamento', frase } };
+    return niente({ errore: 'scaricamento', frase });
   } finally {
     sorveglianza.chiudi();
   }
@@ -461,18 +499,18 @@ async function byteDellIndirizzo(url, schede, analizza, signal = null) {
 
 const quanto = (ms) => (ms >= 60000 ? `${Math.round(ms / 60000)} minuti` : `${Math.round(ms / 1000)} secondi`);
 
-async function dallaRete(url, fermo, sorveglianza) {
+async function dallaRete(url, fermo, sorveglianza, niente) {
   const scarica = (u) => sorveglianza.entro(_dip.scarica(u, { headers: { accept: 'audio/*,video/*,*/*;q=0.8' }, signal: sorveglianza.signal }));
   let res;
   try { res = await scarica(url); } catch (e) {
     if (sorveglianza.motivo()) throw e;
-    return { esito: { errore: 'scaricamento', frase: `${url} non si scarica (${(e && e.message) || 'errore di rete'}).` } };
+    return niente({ errore: 'scaricamento', frase: `${url} non si scarica (${(e && e.message) || 'errore di rete'}).` });
   }
   sorveglianza.vivo();
   const chiudi = async (r) => { try { await sorveglianza.entro(Promise.resolve(r?.body?.cancel?.())); } catch (_) {} };
   if (!res.ok) {
     await chiudi(res);
-    return { esito: { errore: 'scaricamento', frase: `${url} risponde ${res.status}: il file non si scarica.` } };
+    return niente({ errore: 'scaricamento', frase: `${url} risponde ${res.status}: il file non si scarica.` });
   }
   // Un rimando può portare altrove: il sito d'arrivo passa dallo stesso controllo.
   const arrivo = res.url && res.url !== url ? fermo(res.url) : null;
@@ -493,33 +531,42 @@ async function dallaRete(url, fermo, sorveglianza) {
       if (r2 && r2.ok) return { byte: await byteDellaRisposta(r2, sorveglianza), da: 'pagina', media: dentro };
       await chiudi(r2);
     }
-    return { esito: NON_MEDIA(url) };
+    return niente(NON_MEDIA(url));
   }
   await chiudi(res);
-  return { esito: NON_MEDIA(url) };
+  return niente(NON_MEDIA(url));
 }
 
-async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, signal = null } = {}) {
+async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, quale = 0, nota = null, signal = null } = {}) {
   seFermata(signal);
-  const preso = await byteDellIndirizzo(url, schede, analizza, signal);
+  const preso = await byteDellIndirizzo(url, schede, analizza, { quale, sorgenteNota: nota ? nota.sorgente : '', signal });
   if (preso.esito) return preso.esito;
+  if (preso.gia) return { ...nota, ...(preso.vocale ? { vocale: preso.vocale } : {}) };
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
   return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo, inizi }) => {
     const r = await trascriviPezzi({ totale: pezzi, pezzo, origin, inizi, signal });
-    return { testo: r.testo, secondi, pezzi, da: preso.da, ...(preso.media ? { media: preso.media } : {}) };
+    return {
+      testo: r.testo, secondi, pezzi, da: preso.da,
+      ...(preso.media ? { media: preso.media } : {}),
+      ...(preso.sorgente ? { sorgente: preso.sorgente } : {}),
+      ...(preso.vocale ? { vocale: preso.vocale } : {}),
+    };
   }, signal);
 }
 
-// L'azione TRASCRIVI_MEDIA: { url, da } → l'esito per il modello. Il testo lungo torna a tratti, come una pagina.
+// L'azione TRASCRIVI_MEDIA: { url, vocale, da } → l'esito per il modello. Il testo lungo torna a tratti, come una pagina.
 // `schede`: quelle che la finestra di chi chiede può leggere; una trascrizione fatta in incognito non torna a una normale.
-async function perLaChat({ url, da = 0, origin = '', schede = [], incognito = false, analizza = null, signal = null }) {
+async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], incognito = false, analizza = null, signal = null }) {
   const indirizzo = String(url || '').trim();
   if (!indirizzo) return { executed: false, kept: true, output: { errore: 'indirizzo', frase: 'Manca l\'indirizzo dell\'audio o del video da trascrivere.' } };
-  const chiave = `${incognito ? 'incognito' : 'normale'}|${indirizzo}`;
+  const quale = Math.max(0, Math.trunc(Number(vocale)) || 0);
+  const chiave = `${incognito ? 'incognito' : 'normale'}|${quale}|${indirizzo}`;
   let r = RICORDATE.get(chiave);
-  if (!r) {
+  // L'indirizzo di WhatsApp Web è sempre lo stesso e il vocale no: a una domanda nuova la scheda si riguarda.
+  const daRivedere = !!(r && r.sorgente && !(Number(da) > 0) && schedaConIndirizzo(indirizzo, schede));
+  if (!r || daRivedere) {
     try {
-      r = await conSegnale(trascriviIndirizzo(indirizzo, { origin, schede, analizza, signal }), signal);
+      r = await conSegnale(trascriviIndirizzo(indirizzo, { origin, schede, analizza, quale, nota: r, signal }), signal);
     } catch (errata) {
       const e = signal && signal.aborted ? FERMATA() : errata;
       return { executed: false, kept: true, output: { errore: (e && e.code) || 'trascrizione', frase: (e && e.message) || 'La trascrizione non è riuscita.' } };
@@ -537,6 +584,8 @@ async function perLaChat({ url, da = 0, origin = '', schede = [], incognito = fa
     trascritto: url, durata: r.secondi ? durata(r.secondi) : '-', pezzi: r.pezzi, fonte: r.da,
     ...(r.fonte ? { sottotitoli: r.fonte } : {}),
     ...(r.media ? { media: r.media } : {}),
+    ...(r.vocale ? { vocale: r.vocale } : {}),
+    ...(quale ? { chiesto: quale } : {}),
     trascrizione: tratto || '',
     ...(r.testo ? {} : { nota: 'Nell\'audio non si sente parlato.' }),
     ...(seguito !== null ? { seguito, nota: `Il testo continua: richiama con da: ${seguito}.` } : {}),
