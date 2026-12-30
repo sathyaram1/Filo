@@ -575,6 +575,12 @@
   const volumeMute =
     speaker +
     `<path d="M15.5 10l4.5 4"/><path d="M20 10l-4.5 4"/>`;
+  // Un volume preciso (0-100): una colonna piena fin lì. Accanto al muto e fra loro i valori pronti si distinguono.
+  function volumeLivello(livello) {
+    const n = Math.max(0, Math.min(100, Number(livello) || 0));
+    return speaker + `<path opacity=".25" stroke-width="4" d="M18 6v12"/>`
+      + (n ? `<path stroke-width="4" d="M18 18V${(18 - 12 * n / 100).toFixed(2)}"/>` : '');
+  }
 
   // --- I dispositivi Bluetooth (#2395): una serie sola, gli oggetti come si tengono in mano. Il modello sceglie fra
   // queste (dispositiviVicini.js ICONE), mai un disegno suo.
@@ -1075,6 +1081,7 @@
     ...serie('disp', DISPOSITIVI, () => corso('respira', '*')),
     // `uscitaCasse`, `uscitaSchermo`: le uscite audio che non sono Bluetooth.
     ...serie('uscita', USCITE, () => FERMA),
+    volumeLivello: [volumeLivello, FERMA],
     // `reteCasa`, `reteUfficio`…: la serie delle reti Wi-Fi; «altro» sono gli archi, e si muovono come loro.
     ...serie('rete', RETI, (k) => (k === 'altro' ? corso('archi', 'p3 p2 p1 .') : FERMA)),
     // `reteSegnale(size, tacche)`: la forza, da 1 a 4.

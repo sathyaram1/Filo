@@ -180,7 +180,7 @@ html[data-filo-foto] .sn-toasts { right: calc(20px + var(--fc-larghezza, 52px)) 
 .fc-cursore-testa { display: flex; justify-content: space-between; min-height: 18px; }
 .fc-cursore output { color: var(--sn-muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity calc(120ms * var(--sn-motion, 1)); }
 .fc-cursore:hover output, .fc-cursore:focus-within output, .fc-mosso output { opacity: 1; }
-.fc-cursore input[type="range"] { width: 100%; margin: 0; accent-color: var(--sn-accent); cursor: pointer; }
+.fc-cursore input[type="range"] { width: 100%; margin: 0; }
 .fc-dati { display: flex; flex-direction: column; gap: 3px; user-select: text; }
 .fc-dato { line-height: 1.4; overflow-wrap: anywhere; }
 .fc-mappa {
