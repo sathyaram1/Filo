@@ -201,8 +201,8 @@ test('#1649: le porte nuove non prendono nomi di prodotto, utenti, ticket e codi
 
 // Un testo lungo senza punti, con la parola ripetuta, cercava la fine della frase da capo a ogni menzione: 200 mila
 // caratteri erano 17 secondi a ogni richiesta del correttore, e i refusi contati come menzioni li moltiplicavano.
-// Oggi costa circa 300 unità su Linux e sopra 400 sul Windows del cancello (i refusi letti come il nome, #2678.21), la
-// versione quadratica circa tremila: il tetto sta fra le due.
+// La versione quadratica costa circa tremila unità, oggi circa METÀ del tetto: se torna a sfiorarlo si cerca cosa la
+// rallenta, il tetto non si alza (#4397).
 test('un testo lunghissimo che ripete la parola password senza punti si legge in fretta', () => {
   const c = costoInUnita(() => R.oscura('pasword passowrd password '.repeat(12000)), { tetto: 1000 });
   assert.ok(c.entro, c.come);
