@@ -58,8 +58,8 @@
     }),
   });
   // Una domanda e basta: un'azione che cambia qualcosa non le risponde (#2593.1). Sul banco i comandi, anche detti come
-  // domanda, stanno sotto lo 0,4 e le domande quasi tutte sopra lo 0,8; in mezzo decide la regola sulle parole.
-  const SI_SOLA = 0.8;
+  // domanda, stanno quasi tutti sotto lo 0,4 e le domande sopra lo 0,55; in mezzo decide la regola sulle parole.
+  const SI_SOLA = 0.55;
   const NO_SOLA = 0.4;
   const SOLA = Object.freeze({
     domanda: 'Il messaggio chiede soltanto una risposta, senza nessun comando da eseguire?',
