@@ -113,7 +113,7 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
 @Composable
 private fun CercaFraLePersone(comandi: Comandi) = RigaDiTesto(
     Permesso.PERSONE.motivo, icona = segno(Segno.PERSONA),
-    menu = Menu(Permesso.PERSONE.motivo, "Per trovare le persone della tua rubrica serve il permesso di Android. I nomi restano in questo telefono."),
+    menu = Menu(Permesso.PERSONE.motivo, "Per trovare le persone della tua rubrica serve il permesso di Android. La rubrica resta in questo telefono, e prima di chiederlo Filo dice cosa può uscire."),
     alVia = comandi.nonCercareFraLePersone, alTocco = comandi.cercaFraLePersone,
 )
 
