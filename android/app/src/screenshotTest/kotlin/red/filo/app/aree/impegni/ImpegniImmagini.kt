@@ -31,7 +31,7 @@ private val Contratto = Ritiro.copy(chiave = "b", cosa = "Firma del contratto co
 private val Call = Ritiro.copy(chiave = "c", cosa = "Call", quando = il("2026-12-28T16:00"), zona = "Europe/Lisbon Lisbona")
 
 @Composable
-private fun NellaCasa(testo: String, evidenza: String? = null) = RigaDiTesto(testo, evidenza = evidenza, righe = 3, alVia = {}) {}
+private fun NellaCasa(testo: String, evidenza: String? = null) = RigaDiTesto(testo, evidenza = evidenza, righe = 8, alVia = {}) {}
 
 @PreviewTest
 @Aspetti
