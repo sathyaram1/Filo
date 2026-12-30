@@ -302,6 +302,7 @@ module.exports = function register(on, ctx) {
         sender,
         contesto,
         url,
+        file,
         politiche,
         kind,
         // Arrivati gli header sappiamo nome e peso: da qui in poi il
