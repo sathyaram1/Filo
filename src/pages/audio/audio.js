@@ -921,6 +921,7 @@
     else if (m.comando === 'pausa') el.pause();
     else if (m.comando === 'indietro3') vai(el.currentTime - SALTO_S, { ritorno: false });
     else if (m.comando === 'avanti') avanti();
+    else if (m.comando === 'divieto' && d && m.id === d.id) { S.nonMandare = m.acceso; mostraTitolo(); mostraProposte(); }
   }
   try {
     chrome.runtime.onMessage.addListener((m) => {
