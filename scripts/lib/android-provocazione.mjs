@@ -31,12 +31,11 @@ export async function provoca({ adb, apk, pausa, log = console.log, minuti = 38 
       if (fuoco.includes(P)) { riuscito = true; break; }
       const s = () => `${Math.round((Date.now() - t0) / 100) / 10}s`;
       righe.push(`  ${n} a ${s()} ${fuoco.slice(-60)}`);
-      await shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 3');
-      if (n > 3) righe.push(`    prima di scrivere: ${await schermo()}`);
-      const e = await shell(`dumpsys window | grep mCurrentFocus | grep -q NotificationShade && input text ${PIN} && input keyevent KEYCODE_ENTER; echo $?; sleep 4`);
-      if (n > 3) righe.push(`    dopo a ${s()} (${e}): ${await schermo()}`);
+      const spegni = n > vecchi ? 'dumpsys window | grep mCurrentFocus | grep -q NotificationShade && input keyevent KEYCODE_SLEEP && sleep 1; ' : '';
+      await shell(`${spegni}input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 3; dumpsys window | grep mCurrentFocus | grep -q NotificationShade && input text ${PIN} && input keyevent KEYCODE_ENTER; sleep 4`);
+      if (n === vecchi) righe.push(`    ora si spegne lo schermo: ${(await schermo()).slice(-300)}`);
     }
-    log(`GIRO ${giro} carico ${carico * 4}: ${riuscito ? 'aperto' : 'CHIUSO'} in ${Math.round((Date.now() - t0) / 1000)} s, ${righe.filter((r) => /^ {2}\d/.test(r)).length} tentativi`);
+    log(`GIRO ${giro} ${vecchi ? 'vecchia poi nuova' : 'nuova'} carico ${carico * 4}: ${riuscito ? 'aperto' : 'CHIUSO'} in ${Math.round((Date.now() - t0) / 1000)} s, ${righe.filter((r) => /^ {2}\d/.test(r)).length} tentativi`);
     if (righe.length > 2) {
       log(righe.join('\n'));
       log(await shell('logcat -d -b all | grep -iE "am_anr|am_kill.*systemui|am_proc_(died|start).*systemui|gatekeeper|LockSettings|SyntheticPassword|KeyguardUpdateMonitor|KeyguardSecur|KeyguardPin|KeyguardAbsKey|LockPatternChecker|weaver|LockoutTime|Bouncer|unlockUser|sysui_|WindowManager.*dismiss" | grep -v "isPrimaryUser\\|onTrust" | cut -c1-230 | tail -120'));
