@@ -98,9 +98,7 @@ test('riaperta, la Gestione non riapre le buste; la prima apertura mostra il pro
   expect(await aperte(app)).toBeGreaterThanOrEqual(N * 4);
   await expect.poll(() => existsSync(file), { timeout: 10000 }).toBe(true);
   const scritto = readFileSync(file, 'utf8');
-  expect(scritto).not.toContain('FENC1');
-  expect(scritto).not.toContain('[cifrato');
-  expect(scritto).not.toContain(priv);
+  for (const t of ['Testo del feedback 9', 'Feedback 9', 'owner@example.com', priv]) expect(scritto).not.toContain(t);
   if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600);
 
   // Seconda apertura: le buste restano chiuse, e la lista arriva in chiaro in meno di un secondo.
