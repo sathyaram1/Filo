@@ -91,9 +91,16 @@ test('col campo vuoto l\'Editor si apre come prima: nessun documento nuovo, ness
   await expect(h.locator('#input')).toHaveValue('   ');
 });
 
-test('il velo finisce dove l\'editor disegna il testo, e alla chiusura torna nel campo', async ({ app }) => {
+// #3927 — anche col testo ingrandito dalle Preferenze, che è uno zoom della pagina.
+for (const scala of [1, 1.5]) test(`testo ${scala * 100}%: il velo finisce dove l'editor disegna il testo, e alla chiusura torna nel campo`, async ({ app }) => {
   test.setTimeout(60_000);
-  const h = await home(app);
+  let h = await home(app);
+  if (scala !== 1) {
+    await h.evaluate((s) => window.filo.message({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { textScale: s } }), scala);
+    await h.reload();
+    h = await home(app);
+    await expect.poll(() => h.evaluate(() => document.documentElement.style.zoom)).toBe(String(scala));
+  }
   // Le misure del velo a ogni fotogramma dell'apertura.
   await h.evaluate(() => {
     window.__veli = [];
