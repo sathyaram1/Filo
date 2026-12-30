@@ -230,7 +230,8 @@ class BancoDegliImpegniTest {
         val prima = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
         try {
-            File(dove!!).writeText("$modello\n" + racconta(prova()))
+            val testi = System.getenv("FILO_BANCO_MODELLI").orEmpty().ifEmpty { modello }.split(",").map { modello = it; "$it\n${racconta(prova())}" }
+            File(dove!!).writeText(testi.joinToString("\n"))
         } finally {
             TimeZone.setDefault(prima)
         }
