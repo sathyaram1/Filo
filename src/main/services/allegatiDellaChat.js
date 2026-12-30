@@ -56,11 +56,13 @@ async function leggiFile(v, { intera = false } = {}) {
 }
 
 // Le voci che partirebbero con l'azione, già pronte (byte compresi), e gli id indicati che nella chat non ci sono.
-async function voci(action, chatId) {
+async function scelteDi(action, chatId) {
   const { messaggi, fotoDi } = await conversazione(chatId);
   const inv = AS().inventario(messaggi, fotoDi);
-  const CF = require('./contestoFilo');
-  const { voci: scelte, scartati } = AS().scegli(action, inv, CF.schermataDi(chatId));
+  return AS().scegli(action, inv, require('./contestoFilo').schermataDi(chatId));
+}
+async function voci(action, chatId) {
+  const { voci: scelte, scartati } = await scelteDi(action, chatId);
   const pronte = [];
   for (const v of scelte) pronte.push(v.tipo === 'file' ? await leggiFile(v) : v);
   return { voci: AS().senzaDoppioni(pronte, require('./misureFoto').puoEssereIlRidisegno), scartati };
