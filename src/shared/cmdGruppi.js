@@ -692,16 +692,48 @@
     return MOTIVI.unisce;
   }
 
+  const sposta = (pezzo) => SPOSTAMENTI.has(programOf(dequote(pezzo)));
+
+  // Pipeline di sole letture → 1: incanalare una lettura in un'altra non produce niente in
+  // più. Basta un segmento non riconosciuto, o uno scriptblock che invochi, e si torna a 3.
+  function classificaTubo(tubo, c) {
+    const progs = tubo.map((p) => programOf(dequote(p)));
+    const cp = progs.some((x) => SPOSTAMENTI.has(x)) ? { ...c, cwd: null } : c;
+    // `git -C <cartella>` si misura come da solo: il comando senza `-C`, nella sua cartella (#1994.5).
+    const pezzi = tubo.map((p) => gitAltrove(p, cp) || { det: UNO, raw: p, c: cp });
+    if (!pezzi.every((p) => segmentIsRead(p.raw, true, p.c))) return P.costoDeiPezzi(tubo, c, tre(MOTIVI.unisce));
+    let det = UNO;
+    let elenco = false;
+    let noto = true;
+    pezzi.forEach(({ det: prima, raw: p, c: cg }, i) => {
+      det = peggiore(det, prima);
+      if (elenco && LETTI_DAL_TUBO.has(progs[i])) det = peggiore(det, due(MOTIVI.ignoto));
+      // Testo letto da un file, dato come percorso, può portare in rete (#1072).
+      if (!noto && PERCORSO_DAL_TUBO.has(progs[i])) det = peggiore(det, due(MOTIVI.ignoto));
+      // Un nome dal tubo si risolve contro la cartella di lavoro: in rete lo riceve il remoto (#1072.4).
+      if (i > 0 && (PERCORSO_DAL_TUBO.has(progs[i]) || CERCANO_NOME.has(progs[i])) && cp.cwd && cp.cwd.rete) det = peggiore(det, due(MOTIVI.rete));
+      // Join-Path/Split-Path sul valore del tubo compongono ciò che nessun argomento scrive (`'\\' | Join-Path`):
+      // chi lo riceve come percorso chiede (noto), e Join-Path -Resolve lo apre da sé.
+      if (i > 0 && progs[i] === 'join-path' && argomenti(p, c).some((a) => parametro(a.testo, 'resolve', 1))) det = peggiore(det, due(MOTIVI.ignoto));
+      if (!FONTI_NOTE.has(progs[i]) || (i > 0 && CALCOLANO.has(progs[i])) || (c.valoriIgnoti && p.includes(SEGNAPOSTO))) noto = false;
+      if (ELENCA_OGGETTI.has(progs[i]) || p.includes(SEGNAPOSTO)) elenco = true;
+      const cs = { ...cg, dalTubo: i > 0, stampaLibera: cp.stampaLibera && i === tubo.length - 1 };
+      if (!PS_PIPE_ONLY.has(progs[i])) det = peggiore(det, perimetroDi(p, cs));
+    });
+    return det;
+  }
+
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
   function classificaPiatta(trimmed, c) {
     if (!trimmed) return TRE;
     // Ogni passo che spezza o cerca separatori guarda il testo mascherato; i pezzi tornano col testo vero (#2986).
     const mascherato = mascheraSeparatori(trimmed, famigliaDi(c));
-    const pezziVeri = (parti) => parti && parti.map(rimettiSeparatori);
 
-    // Sequenza pura → livello massimo dei pezzi. Vale anche con UN solo pezzo: `git checkout .;`
-    // va classificato sul comando vero, non sul token `.;` che non somiglia a niente di noto.
-    const seq = pezziVeri(splitSafeSequence(mascherato));
+    // Sequenza pura → livello massimo dei pezzi, tubi compresi, ognuno nella cartella in cui parte. Vale anche con UN
+    // solo pezzo: `git checkout .;` va classificato sul comando vero, non sul token `.;` che non somiglia a niente di noto.
+    // Per cmd `;` separa argomenti, non comandi: accanto a un tubo la riga resta da chiedere.
+    const letta = sequenzaDiTubi(mascherato);
+    const seq = letta && c.shell === 'cmd' && mascherato.includes(';') && letta.some((t) => t.length > 1) ? null : letta;
     if (seq && seq.length) {
       let cands = [c];
       let det = UNO;
