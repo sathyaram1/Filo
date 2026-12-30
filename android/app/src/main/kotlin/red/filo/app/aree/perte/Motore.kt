@@ -103,15 +103,22 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
     val quadro: StateFlow<Quadro?> by lazy {
         val filtro = servizi.aree.filtro
         combine(righe, segni, filtro?.lavora ?: flowOf(false), battito) { (righe, risposte), segni, acceso, ora ->
-            if (!acceso) return@combine Quadro(emptyList(), emptyList(), false, cancellate(righe, risposte), ora)
-            val giaNota: (RigaNotifica) -> Boolean = { filtro?.giaNota(it, Long.MAX_VALUE) == true }
+            val ci = righe.mapTo(mutableSetOf()) { it.id }
+            val nessuna = cancellate(ci, risposte)
+            if (!acceso) return@combine Quadro(emptyList(), emptyList(), false, nessuna, risposte, ci, ora)
             val parte = daParte(righe, segni.guardato)
-            Quadro(conversazioni(righe, risposte, segni, maxOf(ora, adesso()), giaZittita = giaNota), parte, parte.any { filtro?.giaNota(it, segni.guardatoIl) != true }, cancellate(righe, risposte), ora)
+            Quadro(conversazioni(righe, risposte, segni, maxOf(ora, adesso()), giaZittita = ::giaZittita), parte, parte.any { filtro?.giaNota(it, segni.guardatoIl) != true }, nessuna, risposte, ci, ora)
         }.flowOn(Dispatchers.Default).stateIn(servizi.ambito, SharingStarted.Eagerly, null)
     }
 
-    private suspend fun cancellate(righe: List<RigaNotifica>, risposte: List<RigaRisposta>): List<RigaRisposta> {
-        val ids = righe.mapTo(mutableSetOf()) { it.id }
+    private fun giaZittita(riga: RigaNotifica) = servizi.aree.filtro?.giaNota(riga, Long.MAX_VALUE) == true
+
+    /** Un giorno intero, anche a filtro spento: chi aspettava allora, e cosa era andato da parte. */
+    fun delGiorno(giorno: String): Flow<Quadro> = combine(servizi.archivio.notifiche().delGiorno(giorno), risposte.da(0), segni) { righe, risposte, segni ->
+        Quadro(conversazioni(righe, risposte, segni, adesso(), siPassa = true, giaZittita = ::giaZittita), daParte(righe, 0), false, emptyList(), risposte, righe.mapTo(mutableSetOf()) { it.id }, adesso())
+    }
+
+    private suspend fun cancellate(ids: Set<Long>, risposte: List<RigaRisposta>): List<RigaRisposta> {
         return risposte.filter { it.sua && it.aperta && it.testo.isNotBlank() && it.fino !in ids && servizi.archivio.notifiche().leggi(it.fino)?.nascosta != false }
     }
 
