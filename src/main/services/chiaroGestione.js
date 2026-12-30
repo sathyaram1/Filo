@@ -1,6 +1,6 @@
 // La copia in chiaro della lista della Gestione (#3129): per riga il chiaro delle sue buste e il `_updateTime` da cui
-// viene, in memoria e su disco (cifrato da copiaRighe, legata ad account, campi e chiave). Si aprono solo le buste nuove; quelle di un
-// lotto grosso in un thread. Non legge Firestore. Prove: tests/unit/chiaroGestione.test.mjs.
+// viene, in memoria e su disco (cifrata da copiaRighe, legata ad account, campi e chiave). Si aprono solo le buste
+// nuove; quelle di un lotto grosso in un thread. Non legge Firestore. Prove: tests/unit/chiaroGestione.test.mjs.
 'use strict';
 
 const crypto = require('node:crypto');
