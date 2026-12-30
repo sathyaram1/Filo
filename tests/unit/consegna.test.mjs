@@ -101,7 +101,8 @@ test('il minimo: un ramo che tocca il formato dei dati salvati esce irreparabile
   assert.deepEqual(server.zone, [{ chiave: 'fusione', nome: 'chi può fondere o è fidato', percorsi: ['server: functions/src/routine/mergeGate.js'] }]);
   // Chi decide se una correzione salta la seconda verifica non la salta (#4245).
   assert.equal(C.minimoDaiPercorsi({ app: ['src/shared/consegna.js'] }).classe, 'irreparabile');
-  for (const f of ['deliver', 'correzioneDiretta', 'consegna', 'consegnaCondivisa', 'classiVerifica']) assert.equal(C.minimoDaiPercorsi({ server: [`functions/src/routine/${f}.js`] }).classe, 'irreparabile', f);
+  // Né chi decide se il controllo di sicurezza serve (#2508).
+  for (const f of ['deliver', 'correzioneDiretta', 'consegna', 'consegnaCondivisa', 'classiVerifica', 'controlloSicurezza', 'regolaDelServer']) assert.equal(C.minimoDaiPercorsi({ server: [`functions/src/routine/${f}.js`] }).classe, 'irreparabile', f);
   assert.deepEqual(C.classeFinale('irreparabile', ''), { classe: 'irreparabile', decisaDa: 'chi lavora' });
   // Chi decide la fiducia di un feedback o di una risposta sta nella zona di chi è fidato (#2508): il lavoro fidato
   // che la tocca passa dal controllo di sicurezza. Il resto delle domande no.
