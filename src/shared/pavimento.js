@@ -779,7 +779,7 @@
   const NOMI_CJK = `(?=[${CJK}])(?:${NON_LATINI.ETICHETTE_NON_LATINE})`;
   // Il polacco «to» solo dopo «hasło»: in inglese «password to …» è una destinazione. Il controllo all'indietro parte
   // solo dopo «to», altrimenti si rifà a ogni passo fra etichetta e valore.
-  const VERBO_PASSWORD = `(?:${global.SN_GUARDIANO_STATICO.ANNUNCIO_LARGO}|to(?<=has[łl][a-ząęó]{0,3}[^\\n]{0,40}to))`;
+  const VERBO_PASSWORD = `(?:${global.SN_GUARDIANO_STATICO.ANNUNCIO_DOPO_PAROLE}|to(?<=has[łl][a-ząęó]{0,3}[^\\n]{0,40}to))`;
   // La virgola prima del verbo solo per il «c'est» francese: «le mot de passe du wifi, c'est …».
   const VIRGOLA_CEST = ',[ \\t]*(?=c[\'’]est)';
   // «Pass:», «pw:» sono anche altro («Green pass: valido»): contano solo davanti a un valore con la forma di una password.
