@@ -164,7 +164,7 @@ test('fermato durante la ricerca: commander e budget chiesti nello stesso turno 
   await ferma('r2', wc);
   const r = await turno;
   assert.equal(r.stopped, true);
-  assert.equal(puts, 0, 'nessuna scrittura del mazzo');
+  assert.equal(disco.scritture(), 0,'nessuna scrittura del mazzo');
   assert.ok(!db.get(deck.id).commander);
   assert.equal(db.get(deck.id).budget, null);
 });
