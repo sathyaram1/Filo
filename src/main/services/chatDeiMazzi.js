@@ -4,6 +4,9 @@
 'use strict';
 
 const S = require('./chatDeiMazziStrumenti');
+const { problemiNuovi } = require('./chatDeiMazziAzioni');
+const Annulla = require('./deckAnnulla');
+const Esporta = require('./deckEsporta');
 
 // Giri di strumenti in un turno: una richiesta normale ne usa uno o due, una query da correggere tre o quattro.
 // All'ultimo il modello non può più chiamarne e risponde con quello che ha.
