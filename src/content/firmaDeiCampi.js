@@ -156,7 +156,7 @@
 
   // La firma per l'abbinamento: contesto, gemelle e testo sopra costano un giro nella pagina, e si calcolano solo se li
   // chiede. `pagina` (fotoPagina) è comune a chi ne fa più d'una.
-  const fotoPagina = () => ({ tutti: tuttiICampi(), nomi: null });
+  const fotoPagina = () => ({ tutti: tuttiICampi(), nomi: null, fila: null });
   function firmaPigra(el, ordine, pagina) {
     const firma = R.firmaPulita({ tag: tagDi(el), tipo: tipoDi(el), id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine });
     if (!firma) return null;
