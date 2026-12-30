@@ -123,12 +123,9 @@
   // ── Il tasto destro ──
 
   const PRONTI = [0, 25, 50, 100];
-  const vociPronte = (fai) => PRONTI.map((n) => S().voceMenu(`Volume ${alPercento(n)}`, n ? 'volume' : 'volumeMute', () => fai(n)));
+  const vociPronte = (fai) => PRONTI.map((n) => ({ ...S().voceMenu(`Volume ${alPercento(n)}`, '', () => fai(n)), icon: icona('volumeLivello', 16, n) }));
   // `icona`: il verbo dell'audio ha un disegno solo, qui si vede quello che il clic fa.
-  const voceMuto = (muto, fai) => {
-    const icona = muto ? 'volume' : 'volumeMute';
-    return { ...S().voceMenu(muto ? 'Togli il muto' : 'Metti muto', icona, fai), icona };
-  };
+  const voceMuto = (muto, fai) => ({ ...S().voceMenu(muto ? 'Togli il muto' : 'Metti muto', '', fai), icona: muto ? 'volume' : 'volumeMute' });
   const voceSistema = () => (S().haPannello('audio') ? [S().voceMenu('Impostazioni audio del sistema', 'options', () => S().apriPannello('audio'))] : []);
 
   function vociRiquadro(q) {
