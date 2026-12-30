@@ -143,7 +143,27 @@
     if (qty) out.importQty = qty;
     const cmd = str(m.importCommanderId);
     if (cmd) out.importCommanderId = cmd;
+    // Il lavoro fatto sul mazzo (#977): si annulla e il file si riprende anche dopo un riavvio.
+    const modifica = global.SN_DECK_MODIFICHE.pulisci(m.modifica);
+    if (modifica) out.modifica = modifica;
+    const file = fileDi(m.file);
+    if (file) out.file = file;
+    const mazzi = (Array.isArray(m.mazzi) ? m.mazzi : []).map(mazzoDi).filter(Boolean);
+    if (mazzi.length) out.mazzi = mazzi;
+    const elimina = mazzoDi(m.eliminaMazzo);
+    if (elimina) out.eliminaMazzo = elimina;
     return out;
+  }
+
+  const mazzoDi = (v) => (v && str(v.id) ? { id: v.id, nome: str(v.nome) } : null);
+
+  // Il file esportato: l'id fra gli scaricamenti (lo apre il main, mai un percorso), e la lista com'era.
+  function fileDi(v) {
+    if (!v || typeof v !== 'object' || !str(v.id) || !str(v.nome)) return null;
+    return {
+      id: v.id, nome: v.nome, deckId: str(v.deckId), testo: str(v.testo), firma: str(v.firma),
+      carte: Math.max(0, Math.floor(Number(v.carte)) || 0), ...(str(v.commander) ? { commander: v.commander } : {}),
+    };
   }
 
   function cleanChat(list) {
