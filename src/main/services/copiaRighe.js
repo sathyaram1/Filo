@@ -120,9 +120,9 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, portachiavi = null, 
   function* soloCambiate({ testa, righe, ids }) {
     for (const id of ids) {
       const r = righe.get(id);
-      yield riga(r === undefined ? [id] : [id, r]);
+      yield chiudi(riga(r === undefined ? [id] : [id, r]));
     }
-    yield rigaTesta(testa);
+    yield chiudi(rigaTesta(testa));
   }
 
   async function scriviAttesa(mio) {
