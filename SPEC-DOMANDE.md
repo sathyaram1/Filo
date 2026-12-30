@@ -33,7 +33,7 @@ Una **sessione sul PC** resta fidata dopo web, posta e connettori (l'elenco: `sc
 
 **1.7 Chi scrive il timbro.** Solo il server. Le regole del database lo vietano ai client.
 
-**1.8 Radici.** Ogni testo non fidato ricorda da dove viene (server, `radici.js`). La fiducia la dà solo l'owner da Gestione; una sessione può solo toglierla. Un comando per darla manca apposta: lo userebbe un agente ingannato. La radice di un feedback usa l'id del documento, perché il numero lo sceglie il client.
+**1.8 Radici.** Ogni testo ricorda da dove viene; quali radici tolgono la fiducia lo dice `radici.js` del server. La fiducia la dà solo l'owner da Gestione; una sessione può solo toglierla. Un comando per darla manca apposta: lo userebbe un agente ingannato. La radice di un feedback usa l'id del documento, perché il numero lo sceglie il client.
 
 ## 2. Gestione
 
