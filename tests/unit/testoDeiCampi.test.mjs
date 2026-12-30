@@ -144,6 +144,30 @@ test('una scritta del sito che cambia vicino all\'editor non è un altro posto; 
   for (const [cosa, a, b] of altri) assert.equal(posto(a, b), false, cosa);
 });
 
+// #3874 — una casella semplice sta anche nei moduli, dove cambia un saluto o un avviso.
+test('una casella semplice resta la stessa se cambia una scritta fra altre rimaste, non se cambia la conversazione', () => {
+  const posto = (a, b) => R.stessoPosto(firma({ nome: 'm', livelli: a }), { livelli: b });
+  assert.equal(posto([scritte('Buongiorno Mario', 'Apri una segnalazione', 'Descrivi il problema')], [scritte('Buonasera Mario', 'Apri una segnalazione', 'Descrivi il problema')]), true);
+  assert.equal(posto([scritte('La sessione sta per scadere, salva il lavoro', 'Contattaci', 'Il tuo messaggio')], [scritte('Contattaci', 'Il tuo messaggio')]), true);
+  const lunghe = scritte('Posta', ...['Anna', 'Ufficio', 'Palestra', 'Mamma'].map((n) => `${n}: un'anteprima lunga del messaggio che è arrivato per ultimo`));
+  assert.equal(posto([scritte('Anna', 'Vieni a cena da noi stasera oppure rimandiamo?'), lunghe], [scritte('Ufficio', 'Buongiorno, il preventivo per la caldaia è pronto'), lunghe]), false);
+  // Un elenco più lungo di quello che si tiene non resta a metà.
+  const elenco = scritte('Posta', 'Anna Bianchi', ...Array.from('abcdefghilmnopqrstuvz', (l) => `Persona ${l.repeat(8)}`));
+  const pagina = [scritte('Anna Bianchi', 'Vieni a cena?'), elenco];
+  for (const tag of ['textarea', 'editor']) assert.equal(R.stessoPosto(firma({ tag, livelli: R.postoDaTenere(pagina, tag) }), { livelli: pagina }), true, tag);
+});
+
+test('una riga comparsa sotto il messaggio non lo cambia; il messaggio di un altro lì sotto sì', () => {
+  const T = R.TASTO;
+  const r = (pagina, sopra) => ({ righe: pagina.slice(0, sopra).filter((x) => x !== T), blocco: [], unico: 4, fra: 0, tratto: R.trattoDi(pagina.slice(0, sopra), pagina) });
+  const torna = (a, b) => R.stessaFirma(firma({ nome: 'r', sola: '', risposta: a }), firma({ nome: 'r', sola: '', risposta: b }));
+  const p = ['festa', 'anna', 'auguri', T, 'carla', 'auguri', T];
+  const dopo = ['festa', 'anna', 'auguri', T, 'luca', 'grazie', T, 'carla', 'auguri', 'piace a gianni', T];
+  assert.equal(torna(r(p, 7), r(dopo, 11)), true);
+  assert.equal(torna(r(p, 4), r(dopo, 7)), false, 'la risposta annidata sotto Anna');
+  assert.equal(torna(r(p, 4), r(dopo, 11)), false);
+});
+
 // #3377.1 — a quale messaggio risponde una casella: `pagina` tutte le scritte, `sopra` quante ne ha sopra la casella,
 // `nate` quante di quelle sono comparse con lei.
 const risposta = (pagina, sopra, nate = 0) => {
