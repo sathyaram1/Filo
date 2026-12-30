@@ -345,6 +345,7 @@ export function esitoRisposta(esito, riferimenti = {}, { conScelta = false } = {
   // «Riprendi» rimette in coda solo un lavoro fermo (#1482): sugli altri la decisione si accoda e lo stato non cambia.
   if (e.accodata) {
     const num = riferimenti?.[e.azione.feedbackId]?.num || 'il lavoro';
+    if (e.chiedeFiducia) return { riga: `accodata: ${azione} (${visibile(num)} è nei Ricevuti, e parte quando l'owner lo segna fidato)`, avviso: '' };
     const aspetta = Array.isArray(e.aspetta) ? e.aspetta.map(visibile).join(', ') : '';
     if (aspetta) return { riga: `accodata: ${azione} (${visibile(num)} resta fermo anche su ${aspetta}, e riparte con la risposta a quella)`, avviso: '' };
     const stato = typeof e.statoLavoro === 'string' && e.statoLavoro ? `: è ${visibile(e.statoLavoro)}` : '';
