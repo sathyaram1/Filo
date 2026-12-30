@@ -1735,6 +1735,7 @@
     scaricaCollegamento,
     frasePerLUtente,
     mostraRimedio,
+    tastoDelRimedio,
     scriviErrore,
     avvisoErrore,
     // C'è un riquadro aperto adesso? Lo chiede content.js per decidere di chi
