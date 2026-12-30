@@ -879,7 +879,7 @@ export async function esegui(argv, io = {}) {
     if (a.cmd === 'mostra') {
       const r = await lettura({ op: 'mostra', id: a.id });
       const dentro = (Array.isArray(r.assorbite) ? r.assorbite : []).filter((x) => x && x.senzaTesto !== true);
-      const riga = await sporcaPerLeDomande(sporca, `letta ${visibile(a.id)}`, [r.domanda, ...dentro]);
+      const riga = await sporcaPerLeDomande(sporca, `letta ${visibile(a.id)}`, [r.domanda, ...dentro], r.lettura);
       if (riga) errore(riga);
       scrivi(formattaDomanda(r.domanda, r.riferimenti, { assorbite: r.assorbite }));
       return 0;
