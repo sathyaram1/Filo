@@ -1,5 +1,5 @@
-// #3140: «Fidato e in coda» c'è solo sui non fidati di una sessione locale con la prova del mittente, che si possono
-// mettere in coda; mai sugli utenti, su un segnalato o su una correzione del controllo di sicurezza.
+// #3140, #3917: «Fidato e in coda» c'è su chi chiede la fiducia, chiunque l'abbia aperto, e sui non fidati di una sessione
+// locale; mai sugli utenti, su un segnalato, su una correzione o dove il server non lo metterebbe in coda.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
