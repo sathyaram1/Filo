@@ -185,6 +185,8 @@
       if (o.nessuna) return ['nessuna finestra ', { citazione: pulito(o.richiesta) }];
       if (o.errore) return [...(o.finestra ? [{ citazione: pulito(o.finestra) }, ': '] : []), pulito(o.errore)];
     }
+    if (aMeta(a)) return `${o.motivo ? 'interrotta' : 'fermata'} a ${o.fermata} di ${o.durata}${o.motivo ? `: ${pulito(o.motivo)}` : ''}`;
+    if (tipo === 'TRASCRIVI_MEDIA' && o.errore) return pulito(o.frase);
     // #781 — il perché di un gesto non fatto è una frase di Filo, senza i nomi scritti dall'altra applicazione.
     if (tipo === 'USA_COMPUTER' && o.perche) return pulito(o.perche);
     // Un indirizzo fermato dice quale, come lo dice al modello (#1318).
