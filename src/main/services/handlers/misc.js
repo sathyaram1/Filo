@@ -719,7 +719,8 @@ module.exports = function register(on, ctx) {
   on(MSG.SUBMIT_FEEDBACK, async (msg, sender, origin) => {
     const r = await mandaFeedback(msg, sender, origin);
     if (msg.senzaRiquadro && !r.ok && !r.detto) {
-      avvisoNellaFinestra(`Il tuo feedback non è partito. ${r.frase || r.cifratura ? r.error : 'Riapri il riquadro e riprova.'}`, { errore: 'segnalazione_non_partita' });
+      avvisoNellaFinestra(r.cifratura ? r.error : 'Il tuo feedback non è partito: hai lasciato la pagina mentre preparavo gli allegati. Riapri il riquadro e rimettili.',
+        { errore: 'segnalazione_non_partita' });
     }
     return r;
   });
