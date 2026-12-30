@@ -356,7 +356,6 @@ test('col divieto il testo già fatto non raggiunge un modello da nessuna strada
   await p.screenshot({ path: 'tests/.shots/divieto-finestra.png' });
   const togli = chat.locator('.dash-bubble-filo').getByText('Togli e continua');
   await expect(togli).toBeVisible({ timeout: 20_000 });
-  await chat.screenshot({ path: 'tests/.shots/divieto-home.png' });
   expect(await usciti(), 'una strada ha chiamato un modello').toEqual([]);
 
   await togli.click();
