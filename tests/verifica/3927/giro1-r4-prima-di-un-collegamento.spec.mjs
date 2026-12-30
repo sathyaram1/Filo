@@ -34,10 +34,10 @@ test('r4 «prima di Wikipedia» trova lo stesso collegamento per un sito e per u
 
   const sito = await chiesto(app, page, 'metti YouTube prima di Wikipedia', 'BARRA_SITI', { operazione: 'sposta', elemento: 'YouTube', prima_di: 'Wikipedia' });
   const dopoSito = await griglia(page);
-  console.log('SITO', sito.replace(/\n/g, ' | '), dopoSito.join(' '));
-  const appFilo = await chiesto(app, page, 'metti le memorie prima di Wikipedia', 'CARTA_HOME', { operazione: 'sposta', carta: 'Memorie', prima_di: 'Wikipedia' });
-  const dopoApp = await griglia(page);
-  console.log('APP', appFilo.replace(/\n/g, ' | '), dopoApp.join(' '));
-  expect(dopoSito.join(' '), 'il sito si è spostato').toMatch(/tubo/);
-  expect(dopoApp.join(' '), 'le Memorie si sono spostate').not.toBe(dopoSito.join(' '));
+  expect(dopoSito.join(' '), sito).toContain('sito:tubo sito:wiki');
+  // Col nome intero l'app di Filo ci va: la strada c'è, manca solo il pezzo di nome.
+  await chiesto(app, page, 'metti il profilo prima di Wikipedia italiana', 'CARTA_HOME', { operazione: 'sposta', carta: 'Profilo', prima_di: 'Wikipedia italiana' });
+  expect((await griglia(page)).join(' ')).toContain('profilo sito:wiki');
+  const appFilo = await chiesto(app, page, 'metti la cronologia prima di Wikipedia', 'CARTA_HOME', { operazione: 'sposta', carta: 'Cronologia', prima_di: 'Wikipedia' });
+  expect((await griglia(page)).join(' '), appFilo).toContain('cronologia sito:wiki');
 });
