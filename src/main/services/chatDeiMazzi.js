@@ -311,7 +311,12 @@ module.exports = function creaChatDeiMazzi(ctx) {
       }
       const hadList = st.lastResults.length > 0;
       const scartate = st.lista && st.lista.scartate;
-      let reply = [testo, ...st.note, scartate && scartate.nota].filter(Boolean).join('\n');
+      if (signal.aborted) return fermata();
+      // Le modifiche al mazzo chieste nel turno si scrivono insieme alla fine, sul mazzo riletto: un turno fermato o
+      // caduto a metà non ne lascia nessuna (#792). Da qui un «Ferma» non toglie più la risposta.
+      volo.committing = true;
+      const scritto = await scrivi(st, sender);
+      let reply = [testo, ...scritto.prima, ...st.note, ...scritto.dopo, scartate && scartate.nota].filter(Boolean).join('\n');
       // Un ordine senza carte nuove è per la lista appena mostrata, che riordina la pagina (#788).
       if (st.ordine && !st.lista && !reply) {
         reply = hadList ? `Ho riordinato la lista per ${S.SORT_WORDS[st.ordine]}.` : 'Non ho una lista di carte da riordinare.';
