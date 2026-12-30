@@ -117,6 +117,25 @@ for (const campo of ['casella', 'editor']) {
   }
 }
 
+// #3874 — un modulo qualunque: intorno cambia una scritta, e la casella è la stessa.
+const CONSIGLIATI = (l) => `<h3>Leggi anche</h3><ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+for (const [nome, prima, poi, fermo] of [
+  ['il saluto in cima', '<h1>Buongiorno Mario</h1>', '<h1>Buonasera Mario</h1>', '<p>Apri una segnalazione</p><label>Descrivi il problema</label>'],
+  ['gli articoli consigliati sopra i commenti',
+    CONSIGLIATI(['Il pane fatto in casa senza impasto e senza fatica', 'Dieci idee per la merenda dei bambini a scuola', 'Come scegliere le mele giuste al mercato']),
+    CONSIGLIATI(['Le crostate di marmellata più buone di Roma', 'Il segreto della pasta frolla che non si rompe', 'Biscotti di Natale da preparare con gli amici']), '<h3>Lascia un commento</h3>'],
+]) test(`cambiato ${nome}, il testo torna nella casella`, async ({ app, openTab, testServer }) => {
+  const articolo = nome.includes('articoli') ? '<p>Si sbucciano le mele, si tagliano a fette sottili e si mescolano con lo zucchero e la cannella.</p>'.repeat(6) : '';
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Modulo</title></head><body style="padding:24px;font-family:sans-serif">${articolo}<div id="s"></div>${fermo}${CAMPO.casella}
+    <script>document.getElementById('s').outerHTML = localStorage.poi || ${JSON.stringify(prima).replaceAll('</', '<\\/')};</script></body></html>`);
+  await page.locator('.scrivi').click();
+  await page.keyboard.type('un testo da non perdere');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.evaluate((p) => { localStorage.poi = p; }, poi);
+  await ricarica(page);
+  await expect.poll(() => testo(page, '.scrivi'), { timeout: 8000 }).toBe('un testo da non perdere');
+});
+
 // La conversazione aperta la sceglie il sito alla ricarica, e la casella è nata con la pagina.
 test('in una casella semplice il testo per Anna non compare nella conversazione dell\'ufficio, e da Anna torna', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Chat</title></head><body style="padding:24px;font-family:sans-serif"><h1>Messaggi</h1><div id="msg"></div>${CAMPO.casella}
