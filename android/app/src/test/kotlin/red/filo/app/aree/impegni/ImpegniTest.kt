@@ -127,7 +127,7 @@ class ImpegniTest {
         assertEquals(listOf("Alle 4:00", "Cambia ora", "Apri il messaggio"), menu.voci.map { it.testo })
         assertTrue(menu.spiegazione, "mercoledì alle 4" in menu.spiegazione!!)
         runBlocking { t.pezzi.mosse.cambiaOra(t.impegni().first { it.cosa == "Logopedista" }.chiave, LocalTime.of(4, 0)) }
-        assertTrue("Logopedista mercoledì 30 alle 4:00 · Ricordamelo" in testi().map { it.replace("Logopedista,", "Logopedista") })
+        assertTrue("Logopedista, mercoledì 30 alle 4:00 · Ricordamelo" in testi())
         assertFalse("un'ora corretta non è un sì", t.impegni().any { it.siRicorda })
     }
 
