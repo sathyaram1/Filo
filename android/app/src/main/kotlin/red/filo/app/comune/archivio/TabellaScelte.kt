@@ -31,6 +31,9 @@ data class RigaScelta(
     enum class Gesto { APERTA, SBAGLIATA, RIFIUTATA, TIENILA, ESCLUSA, CHIESTA, ABBANDONATA }
 
     companion object {
+        /** Quanti no servono perché Filo smetta di proporre una cosa, in ogni posto in cui propone. */
+        const val RIFIUTI = 2
+
         // La [cosa] di un'azione andata a una persona o a un'app, con la chiave che ha nella ricerca. Non si cambiano.
         fun persona(chiave: String) = "persona $chiave"
         fun app(chiave: String) = "app $chiave"
