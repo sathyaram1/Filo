@@ -52,7 +52,6 @@
     try { chrome.runtime.sendMessage({ type: MSG.FEEDBACK_ANNOTATE, on: !!on }); } catch (_) {}
   }
 
-
   function close() {
     if (!activeRoot) return;
     const stacca = pulizia;
