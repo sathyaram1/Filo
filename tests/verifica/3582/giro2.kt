@@ -100,7 +100,7 @@ class VerificaGiro2 {
     }
 
     @Test
-    fun `r un indirizzo di settecento lettere si apre e non parte come domanda`() {
+    fun `r5 un indirizzo di settecento lettere si apre e non parte come domanda`() {
         val indirizzo = "https://negozio.it/ordine?token=" + "a1b2c3d4".repeat(85)
         scrivi(indirizzo)
         val visti = testi()
