@@ -67,7 +67,7 @@
       }
     }
     if (r && r.needsConfirm) {
-      r = await Ui.mandaConfermata(manda, { action, ...(PAGINA_DI_FILO ? {} : { assistente: true }) });
+      r = await Ui.mandaConfermata(manda, { action, parole, ...(PAGINA_DI_FILO ? {} : { assistente: true }) });
       // Fermata dalla rilettura, e l'utente ha detto di non mandarla.
       if (r && !r.executed && r.output && r.output.rilettura) return false;
     }
