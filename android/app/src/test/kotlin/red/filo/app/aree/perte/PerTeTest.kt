@@ -158,7 +158,7 @@ class PerTeTest {
         siLegge("Il quadro viene …")
         schermo.onNodeWithText("Manda a Reparto B").assertDoesNotExist()
         schermo.onNodeWithText("Il quadro viene …").performClick()
-        schermo.onNode(hasSetTextAction()).performTextReplacement("Il quadro viene 300 euro")
+        campo("Reparto B").performTextReplacement("Il quadro viene 300 euro")
         siLegge("Manda a Reparto B")
         finche("salvato da sé") { tutte().single().let { it.testo == "Il quadro viene 300 euro" && it.sua } }
         schermo.onNodeWithText("Manda a Reparto B").performTouchInput { down(center); up(); down(center); up() }
