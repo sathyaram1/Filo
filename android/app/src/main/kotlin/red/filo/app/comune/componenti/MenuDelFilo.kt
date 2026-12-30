@@ -59,11 +59,7 @@ fun menuDelPezzo(contesto: Context, nome: String, pezzo: Allegato): Menu {
 }
 
 private fun copiaECondividi(contesto: Context, testo: String) = listOf(
-    VoceDiMenu("Copia") {
-        contesto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Filo", testo))
-        // Da Android 13 lo dice già il telefono.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(contesto, "Copiato", Toast.LENGTH_SHORT).show()
-    },
+    VoceDiMenu("Copia") { copia(contesto, testo) },
     VoceDiMenu("Condividi") {
         val manda = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, testo)
         contesto.startActivity(Intent.createChooser(manda, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
