@@ -11,7 +11,8 @@
       mostraSezioni, aggiornaFiltroFiducia, applySortMode, setListHead, updateTabCounts, opzSezioni, ordineInVigore,
       caricaAttesiFuori, loadHitCap, updateReevalBar, updateAlignedBar, updateFidatiBar, authorIconHtml, esc,
       segnoFermataHtml, statePublicHtml, localBadgeHtml, ritiratoBadgeHtml, attesaBadgeHtml, domandaBadgeHtml,
-      priorityDotsHtml, fiduciaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg, disegnaNatiFidati,
+      priorityDotsHtml, fiduciaSegnoHtml, sicurezzaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg,
+      disegnaNatiFidati,
     } = pagina;
 
     const TAB_EMPTY = {
