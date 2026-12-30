@@ -12,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import red.filo.app.aree.azioni.AzioniAllOra
+import red.filo.app.aree.azioni.Davanti
 import red.filo.app.aree.azioni.RubricaDiProva
 import red.filo.app.aree.azioni.filtro
 import red.filo.app.aree.azioni.installa
