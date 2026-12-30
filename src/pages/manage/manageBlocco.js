@@ -183,9 +183,12 @@
         fiduciaScritta(fb, true, e);
         fatti += 1;
         if (e.rimessoInCoda) ripartiti += 1;
+        if (e.rimessoInCoda || e.inCoda) entrati.add(fb._id);
       }
       if (mgFidatiMsg) {
-        const coda = ripartiti ? `, ${ripartiti === 1 ? '1 è ripartito' : `${ripartiti} sono ripartiti`} nella ${TAB_LABELS.queue} come lavoro server` : '';
+        const nuovi = entrati.size - ripartiti;
+        const coda = (nuovi ? `, ${nuovi} ${nuovi === 1 ? 'è' : 'sono'} nella ${TAB_LABELS.queue}` : '')
+          + (ripartiti ? `, ${ripartiti === 1 ? '1 è ripartito' : `${ripartiti} sono ripartiti`} nella ${TAB_LABELS.queue} come lavoro server` : '');
         const fuori = fuoriDalBlocco();
         mgFidatiMsg.textContent = (falliti.length
           ? `${fatti} segnati fidati${coda}, ${falliti.length} no: ${String(falliti[0].error || 'rifiutato dal server').replace(/[.\s]+$/, '')}.`
