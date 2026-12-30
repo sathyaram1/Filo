@@ -81,14 +81,11 @@ internal fun richiesta(voci: List<DaLeggere>, modello: String, codice: String): 
     return Richiesta(listOf(Messaggio.DellUtente(testo)), ISTRUZIONI, modello = modello, perche = RigaSpesa.DEGLI_IMPEGNI, sforzo = "low", subito = true, daSola = true)
 }
 
-/** → per posto nella domanda. Un posto che torna due volte non vale: una risposta così può averla dettata una notifica. */
-internal fun leggiImpegni(risposta: String, quante: Int): Map<Int, List<Letto>> = risposta.lines().mapNotNull { riga ->
+/** Nullo se non si legge. Due risposte invece di una non valgono: può averle dettate la notifica. */
+internal fun leggiImpegni(risposta: String): List<Letto>? = risposta.lines().mapNotNull { riga ->
     val dove = riga.indexOf('{')
-    val o = if (dove < 0) null else runCatching { JSONObject(riga.substring(dove)) }.getOrNull()
-    val n = o?.optInt("n") ?: 0
-    val impegni = o?.optJSONArray("impegni") ?: return@mapNotNull null
-    if (n !in 1..quante) null else n - 1 to List(impegni.length()) { impegni.optJSONObject(it) }.filterNotNull().take(AL_PIU).mapNotNull(::letto)
-}.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() }
+    if (dove < 0) null else runCatching { JSONObject(riga.substring(dove)) }.getOrNull()?.optJSONArray("impegni")
+}.singleOrNull()?.let { a -> List(a.length()) { a.optJSONObject(it) }.filterNotNull().take(AL_PIU).mapNotNull(::letto) }
 
 private fun letto(o: JSONObject): Letto? {
     fun testo(nome: String, al: Int = 60) = if (o.isNull(nome)) null else o.optString(nome).pulito().take(al).trim().ifEmpty { null }
