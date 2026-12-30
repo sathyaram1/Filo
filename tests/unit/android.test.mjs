@@ -240,13 +240,14 @@ test('il nome fra le voci di un testo selezionato è quello del menu di Filo', (
 });
 
 test('le aree: ogni cartella è nell\'elenco, e nessuna nomina un\'altra', () => {
-  const basi = { main: 'Elenco.kt', mani: 'Separabili.kt' };
   const dove = (parte) => `android/app/src/${parte}/kotlin/red/filo/app/aree`;
-  const aree = Object.entries(basi).flatMap(([parte, elenco]) => {
-    const cartelle = readdirSync(join(ROOT, dove(parte)), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
-    assert.deepEqual([...leggi(`${dove(parte)}/${elenco}`).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]).sort(), cartelle);
-    return cartelle.map((area) => ({ area, base: dove(parte) }));
-  });
+  const cartelle = (parte) => readdirSync(join(ROOT, dove(parte)), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => ({ area: d.name, base: dove(parte) }));
+  const elenchi = { [`${dove('main')}/Elenco.kt`]: cartelle('main'), [`${dove('soloFile')}/Separabili.kt`]: [...cartelle('mani'), ...cartelle('soloFile')], [`${dove('soloPlay')}/Separabili.kt`]: cartelle('soloPlay') };
+  for (const [elenco, sue] of Object.entries(elenchi)) {
+    const nominate = new Set([...leggi(elenco).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]));
+    assert.deepEqual([...nominate].sort(), sue.map((a) => a.area).sort(), elenco);
+  }
+  const aree = Object.values(elenchi).flat();
   for (const { area, base } of aree) {
     for (const f of readdirSync(join(ROOT, base, area), { recursive: true }).filter((n) => n.endsWith('.kt'))) {
       const altre = [...leggi(join(base, area, f)).matchAll(/red\.filo\.app\.aree\.(\w+)/g)].map((m) => m[1]).filter((n) => n !== area && aree.some((a) => a.area === n));
