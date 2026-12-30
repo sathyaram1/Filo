@@ -67,9 +67,9 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
     return s.cambiato || s.errore ? s : { ...s, gia: true };
   }
   // Le voci stanno nella griglia delle app (#2711): una nuova prende il posto in cui l'ha voluta l'utente (`cella` dal
-  // trascinamento, `posto` a parole: la stessa mossa), o il primo libero; una tolta lo lascia. `carte` è la disposizione da annunciare, se è cambiata; `nelPiu` dice che la
-  // nuova è finita nel «+» chiuso perché la griglia è piena, `spinte` le app a cui ha preso il posto e che ci sono
-  // finite loro: chi le mostra lo deve dire.
+  // trascinamento, `posto` a parole: la stessa mossa), o il primo libero; una tolta lo lascia. `carte` è la disposizione da
+  // annunciare, se è cambiata; `nelPiu` dice che la nuova è finita nel «+» chiuso perché la griglia è piena, `spinte` le
+  // app a cui ha preso il posto e che ci sono finite loro: chi le mostra lo deve dire.
   if (esito.cambiato && (m.tipo === 'aggiungi' || m.tipo === 'togli')) {
     const CH = require('./carteHome');
     const c = await CH.allineaCollegamenti(esito.voci).catch(() => null);
