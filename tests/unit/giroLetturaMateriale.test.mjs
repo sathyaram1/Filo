@@ -29,7 +29,7 @@ function clone(dir) {
   return root;
 }
 
-test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il numero e la copia di main, che poi se ne va', async () => {
+test('il materiale: testi, scheda di prima con la sua data, fusioni che citano il numero e la copia di main, che poi se ne va', async () => {
   const dir = cartellaTemporanea('giro-materiale-');
   try {
     const root = clone(dir);
