@@ -96,10 +96,21 @@ function indirizzoSpostato(host, rel) {
 // più di cento (#3183). Gli altri tipi restano a net.fetch, che il tipo lo sa da sé.
 const TIPI_LETTI = Object.freeze({ '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' });
 
+// I messaggi stanno in più file (#2497), ma una pagina ne chiede uno: le parti le mette qui davanti, così un dominio nuovo
+// non passa dalle pagine.
+const MESSAGGI = path.join(SRC, 'shared', 'messages.js');
+async function coiPezzi(file) {
+  if (file !== MESSAGGI) return [file];
+  const cartella = path.join(SRC, 'shared', 'messages');
+  const parti = (await fs.promises.readdir(cartella)).filter((f) => f.endsWith('.js')).sort();
+  return [...parti.map((f) => path.join(cartella, f)), file];
+}
+
 async function leggi(file) {
   const tipo = TIPI_LETTI[path.extname(file).toLowerCase()];
   if (!tipo) return net.fetch(pathToFileURL(file).href);
-  return new Response(await fs.promises.readFile(file), { headers: { 'Content-Type': `${tipo}; charset=utf-8` } });
+  const testi = await Promise.all((await coiPezzi(file)).map((f) => fs.promises.readFile(f)));
+  return new Response(Buffer.concat(testi), { headers: { 'Content-Type': `${tipo}; charset=utf-8` } });
 }
 
 // Risolutore della richiesta filo:// → Response. Estratto come funzione pura
