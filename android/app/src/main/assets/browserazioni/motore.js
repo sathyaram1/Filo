@@ -1094,6 +1094,7 @@
       campiPagina,
       riquadri: Array.from(document.querySelectorAll('iframe')).map((f) => String(f.src || '')).filter(Boolean).slice(0, 40),
       url: location.href,
+      destinatari: (() => { try { return globalThis.SN_DESTINATARI.nellaPagina(el); } catch (_) { return null; } })(),
       prezzi: prezzi(el),
       valutaPagina: metaValuta ? String(metaValuta.getAttribute('content') || '').toUpperCase().slice(0, 3) : '',
       articolo: corto((document.querySelector('meta[property="og:title"]') || {}).content
