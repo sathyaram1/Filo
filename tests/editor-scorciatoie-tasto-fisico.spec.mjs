@@ -12,15 +12,6 @@ async function impostazioni(page, id) {
   await expect(page.locator('#cfgShortcut')).toBeVisible();
 }
 
-// Un tasto come lo manda quella tastiera: key e code scelti, modificatori Alt=1, Ctrl=2, Meta=4, Shift=8.
-async function premi(page, { key, code, modifiers }) {
-  const s = await page.context().newCDPSession(page);
-  try {
-    await s.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, modifiers });
-    await s.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers });
-  } finally { await s.detach().catch(() => {}); }
-}
-
 const salvata = async (app, id) => {
   const c = ((await strumentiSalvati(app)) || { config: {} }).config[id] || {};
   return { shortcut: c.shortcut || '', tasto: c.tasto || '' };
