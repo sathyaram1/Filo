@@ -90,6 +90,8 @@ internal class Lavori(val servizi: Servizi, val attrezzi: Attrezzi, private val 
             delay(UN_ATTIMO)
             val quanto = servizi.impostazioni.leggi(BrowserAzioni.FUORI).minuti
             if (compito.inPausa) return@collectLatest
+            // Non lavora: aspetta lui, ed è questo che deve leggere.
+            compito.aspetta?.let { return@collectLatest attrezzi.avvisi.serve(compito.evento, it) }
             if (quanto == 0) return@collectLatest compito.ferma("Mi sono fermato quando sei uscito")
             if (!attrezzi.avvisi.ci()) return@collectLatest compito.ferma("Mi sono fermato quando sei uscito: senza il permesso di avvisarti non potrei dirti come va")
             daFuori.value = true
