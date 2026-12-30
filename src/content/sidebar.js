@@ -1988,17 +1988,15 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const Ui = global.SN_CONFIRM_UI;
       const opts = { title: 'Filo chiede conferma', text: res.describe || '', parti: res.parti, avviso: res.avviso || '' };
       // #1664 — le immagini date all'Aiuto che la segnalazione indica, in miniatura come nella chat della home: partono
-      // quelle tenute, e il main le accetta solo se erano davvero arrivate al modello.
+      // quelle tenute, e il main le accetta solo se erano già arrivate al modello con un messaggio dell'utente.
       const AS = global.SN_ALLEGATI_SEGNALAZIONE;
       const inviaFeedback = String(action.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(action);
       if (inviaFeedback) {
         const date = history.filter((m) => m && m.role === 'user' && Array.isArray(m.immagini)).flatMap((m) => m.immagini);
-        const r = AS.richiesti(action);
-        const voci = r.immagini.filter((n) => typeof date[n - 1] === 'string')
-          .map((n) => ({ id: `immagine:${n}`, tipo: 'immagine', nome: `immagine ${n}`, anteprima: date[n - 1] }));
-        const scartati = [...r.immagini.filter((n) => typeof date[n - 1] !== 'string').map((n) => `immagine ${n}`),
-          ...r.file.map(AS.nomeDi), ...(r.schermata ? ['schermata'] : [])];
-        Object.assign(opts, { allegati: voci, scartati, limiti: AS.limiti() });
+        Object.assign(opts, AS.confermaAiuto(action, date, (u) => {
+          const peso = Immagini ? Immagini.pesoFermata(u) : 0;
+          return peso ? Immagini.avvisoFerma(peso) : '';
+        }));
       }
       let ok = false;
       try {
