@@ -547,13 +547,13 @@ class Registro(
         }
     }
 
-    /** Un'app può riusare la stessa notifica per un'altra chat: da lì in poi la sua risposta va a qualcun altro. */
-    private suspend fun stessaChat(riga: RigaNotifica): Boolean {
-        fun chat(r: RigaNotifica) = r.conversazione ?: r.mittente ?: r.titolo
-        return notifiche.ultima(riga.chiave)?.let { chat(it) == chat(riga) } == true
-    }
+    /** Un'app può riusare la stessa notifica per un'altra chat: da lì in poi porta, e risponde, a qualcun altro. */
+    private suspend fun stessaChat(riga: RigaNotifica, chat: (RigaNotifica) -> String? = { it.conversazione ?: it.mittente }) =
+        notifiche.ultima(riga.chiave)?.let { chat(it) == chat(riga) } == true
 
-    override suspend fun rispondi(riga: RigaNotifica, tocco: TestoToccato): EsitoRisposta = inFila { if (stessaChat(riga)) risposte.manda(riga.chiave, tocco) else EsitoRisposta.Sparita }
+    private suspend fun siRisponde(riga: RigaNotifica) = risposte.ceLHa(riga.chiave) && stessaChat(riga) { it.conversazione ?: it.mittente ?: it.titolo }
+
+    override suspend fun rispondi(riga: RigaNotifica, tocco: TestoToccato): EsitoRisposta = inFila { if (siRisponde(riga)) risposte.manda(riga.chiave, tocco) else EsitoRisposta.Sparita }
 
     private companion object {
         const val PRIMO = "primo"
