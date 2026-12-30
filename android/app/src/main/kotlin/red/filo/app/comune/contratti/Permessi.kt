@@ -73,7 +73,7 @@ val Permesso.dichiarazione: Dichiarazione?
         Permesso.NOTIFICHE -> Dichiarazione(
             "Filo legge le tue notifiche",
             "Filo legge le notifiche di tutte le app, anche quando è chiuso: chi scrive, cosa c'è scritto e l'ora, per raccoglierle nel filo. Restano su questo " +
-                "telefono e non le manda a nessuno. Copre i codici che riconosce, e di banche, pagamenti e salute segna solo che è arrivata una notifica.",
+                "telefono. Vanno ad Anthropic solo se accendi «Togli il rumore dalle notifiche», che prima ti dice cosa manda, o se ne porti una in una domanda. Copre i codici che riconosce, e di banche, pagamenti e salute segna solo che è arrivata una notifica.",
         )
         Permesso.FOTOCAMERA -> Dichiarazione(
             "Filo usa la fotocamera",
