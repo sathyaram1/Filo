@@ -439,6 +439,10 @@ class StratoDeiRiquadri {
         // Un riquadro che copre la pagina, tornato a vedersi, riprende la tastiera: dietro di lui non si scrive. Così chi
         // scriveva nello strato prima di cambiare scheda: i tasti dopo il ritorno sono suoi, non del sito.
         if (s.modale || s.scriveQui) s.vuoleTastiera = true;
+      } else if (s.scriveQui && !WebContents.getFocusedWebContents()) {
+        // La finestra stretta di colpo ha lasciato fuori la cornice per un attimo, e Chromium ha tolto la tastiera allo
+        // strato senza darla a nessuno: chi ci scriveva continua a scrivere lì.
+        s.vuoleTastiera = true;
       }
       if (s.vuoleTastiera) {
         s.vuoleTastiera = false;
