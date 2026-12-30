@@ -192,7 +192,6 @@
       'lettoreVideo.proposte.ripeti': siNo('Nei video Filo propone di ripetere il pezzo su cui si torna.'),
       'lettoreVideo.proposte.salvaPezzo': siNo('Nei video Filo propone di salvare il pezzo segnato.'),
       'lettoreVideo.proposte.tieniCopia': siNo('Nei video lunghi aperti da un link Filo propone di tenerne una copia.'),
-      ...fuori(PERSONALE, { 'lettoreVideo.disposizione': 'Il posto degli strumenti spostati a mano nel lettore video.' }),
       'precarico.paginaPronta': scelta('Quando Filo apre già, di nascosto, la pagina del link sotto il mouse.', ['spina', 'sempre', 'mai']),
       'traduzionePagina.nascoste': scelta('Quando si traducono le parti chiuse di una pagina.', Object.values(C.NASCOSTE_TRADUZIONE)),
       'descriviImmagini.enabled': siNo('Filo descrive gli screenshot e le immagini copiate.'),
