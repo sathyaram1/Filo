@@ -222,7 +222,79 @@
     }
   }
 
+  function caricaImmagine(src) {
+    return new Promise((resolve) => {
+      if (!src) { resolve(null); return; }
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = src;
+    });
+  }
+
+  // La schermata sale solo sotto il tetto degli allegati (#1667): PNG se ci sta, poi WebP più leggero, poi più
+  // piccola. Un PNG di uno schermo grande ad alta densità passa facilmente i 4 MB, e il deposito lo rifiuterebbe.
+  function telaEntro(c, tetto) {
+    const sotto = (u) => byteDi(u) < tetto;
+    let u = c.toDataURL('image/png');
+    if (sotto(u)) return u;
+    for (const q of [0.92, 0.8, 0.65]) {
+      u = c.toDataURL('image/webp', q);
+      if (sotto(u)) return u;
+    }
+    let w = c.width;
+    let h = c.height;
+    for (let i = 0; i < 8 && w > 64 && h > 64; i++) {
+      w = Math.round(w * 0.75);
+      h = Math.round(h * 0.75);
+      const r = document.createElement('canvas');
+      r.width = w; r.height = h;
+      r.getContext('2d').drawImage(c, 0, 0, w, h);
+      u = r.toDataURL('image/webp', 0.8);
+      r.width = 0; r.height = 0;
+      if (sotto(u)) return u;
+    }
+    return null;
+  }
+
+  // Un'immagine sola di tutta l'app per il riquadro «Invia feedback»: la barra in alto (se ci si è disegnato) sopra la
+  // pagina coi suoi tratti. null se non si riesce.
+  async function schermataAnnotata(shotDataUrl, topbarDataUrl, tratti, tetto) {
+    const [pagina, barra] = await Promise.all([caricaImmagine(shotDataUrl), caricaImmagine(topbarDataUrl)]);
+    if (!pagina && !barra) return null;
+    const c = document.createElement('canvas');
+    try {
+      const w = pagina ? (pagina.naturalWidth || window.innerWidth) : barra.naturalWidth;
+      const barH = barra ? Math.round(barra.naturalHeight * (w / Math.max(1, barra.naturalWidth))) : 0;
+      const pagH = pagina ? (pagina.naturalHeight || window.innerHeight) : 0;
+      c.width = w; c.height = barH + pagH;
+      const cx = c.getContext('2d');
+      if (barra) cx.drawImage(barra, 0, 0, w, barH);
+      if (pagina) {
+        cx.drawImage(pagina, 0, barH, w, pagH);
+        const sx = w / Math.max(1, window.innerWidth);
+        const sy = pagH / Math.max(1, window.innerHeight);
+        cx.lineCap = 'round';
+        cx.lineJoin = 'round';
+        for (const s of tratti) {
+          if (s.points.length < 1) continue;
+          cx.strokeStyle = s.color;
+          cx.lineWidth = s.width * Math.max(sx, sy);
+          cx.beginPath();
+          s.points.forEach((p, i) => (i ? cx.lineTo(p.x * sx, barH + p.y * sy) : cx.moveTo(p.x * sx, barH + p.y * sy)));
+          if (s.points.length === 1) cx.lineTo(s.points[0].x * sx + 0.1, barH + s.points[0].y * sy + 0.1);
+          cx.stroke();
+        }
+      }
+      return telaEntro(c, tetto);
+    } catch (_) {
+      return null;
+    } finally {
+      c.width = 0; c.height = 0;
+    }
+  }
+
   global.SN_IMMAGINI_CHAT = {
-    perLaChat, perLaSegnalazione, daRidisegnare, fotogrammiGif, segnaFermata, pesoFermata, avvisoFerma, blobDa, comeDataUrl, byteDi, LETTA, INTERA,
+    schermataAnnotata, perLaChat, perLaSegnalazione, daRidisegnare, fotogrammiGif, segnaFermata, pesoFermata, avvisoFerma, blobDa, comeDataUrl, byteDi, LETTA, INTERA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
