@@ -624,9 +624,9 @@
     const nota = doc.createElement('div');
     nota.className = 'sn-confirm-allegati-nota';
     box.appendChild(nota);
-    const rotti = voci.filter((v) => v.problema);
-    const fisse = [
-      ...rotti.map((v) => `«${v.nome}» non parte: ${v.problema}.`),
+    const righe = () => [
+      ...voci.filter((v) => v.tieni && v.avviso).map((v) => `«${v.nome}» ${v.avviso}.`),
+      ...voci.filter((v) => v.problema && !v.attesa).map((v) => `«${v.nome}» non parte: ${v.problema}.`),
       ...(via.length ? [`${via.length === 1 ? `«${via[0]}» non è` : `${via.map((x) => `«${x}»`).join(', ')} non sono`} in questa chat: non ${via.length === 1 ? 'parte' : 'partono'}.`] : []),
     ];
     const aggiornaNota = () => {
