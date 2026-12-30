@@ -740,10 +740,11 @@ jobs:
       - name: Il codice qui e' davvero quello di questa versione
         id: versione
         shell: bash
+        env:
+          ATTESA: ${{ steps.bersaglio.outputs.versione }}
+          CODICE: ${{ steps.bersaglio.outputs.codice }}
         run: |
           set -e
-          ATTESA="${{ steps.bersaglio.outputs.versione }}"
-          CODICE="${{ steps.bersaglio.outputs.codice }}"
           # Il commit provato dalla suite porta ancora il numero vecchio: il
           # nuovo sta solo nel commit del server sulla punta di main (#641), e
           # si applica qui in locale. Lo script si ferma se non e' piu' alto.
@@ -1020,10 +1021,11 @@ jobs:
       - name: Il codice qui e' davvero quello di questa versione
         id: versione
         shell: bash
+        env:
+          ATTESA: ${{ steps.bersaglio.outputs.versione }}
+          CODICE: ${{ steps.bersaglio.outputs.codice }}
         run: |
           set -e
-          ATTESA="${{ steps.bersaglio.outputs.versione }}"
-          CODICE="${{ steps.bersaglio.outputs.codice }}"
           # Il commit provato dalla suite porta ancora il numero vecchio: il
           # nuovo sta solo nel commit del server sulla punta di main (#641), e
           # si applica qui in locale. Lo script si ferma se non e' piu' alto.
