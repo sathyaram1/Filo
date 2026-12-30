@@ -376,7 +376,7 @@ internal class Compito(
 
     private fun no(testo: String, lettura: String? = null) = Risultato(testo, lettura, riuscito = false)
 
-    private suspend fun fai(chiesta: Pezzo.VuoleAzione, giro: Int): Risultato {
+    private suspend fun fai(chiesta: Pezzo.VuoleAzione): Risultato {
         val a = chiesta.argomenti
         fun testo(nome: String) = a.optString(nome).trim().takeUnless { it == "null" }.orEmpty()
         fun numero(nome: String) = a.optString(nome).trim().trim('[', ']').toDoubleOrNull()?.toInt()
