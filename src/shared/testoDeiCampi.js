@@ -90,8 +90,8 @@
   // Il testo che precede la casella (il messaggio a cui risponde): la pagina ne raccoglie almeno CONTESTO_LETTERE
   // lettere. Senza cifre, perché «3 minuti fa» dopo una ricarica è «5 minuti fa»; resta la parte più vicina.
   const CONTESTO_LETTERE = 40;
-  function contestoPulito(s) {
-    return String(s == null ? '' : s).toLowerCase().replace(/\d+/g, ' ').replace(/\s+/g, ' ').trim().slice(-TESTO_FIRMA);
+  function contestoPulito(s, max = TESTO_FIRMA) {
+    return String(s == null ? '' : s).toLowerCase().replace(/\d+/g, ' ').replace(/\s+/g, ' ').trim().slice(-max);
   }
   const parole = (s) => new Set(String(s || '').split(/[^\p{L}]+/u).filter((w) => w.length > 1));
   // Due contesti sono della stessa casella se condividono almeno metà delle parole.
