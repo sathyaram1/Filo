@@ -208,8 +208,7 @@ module.exports = function register(on, ctx) {
         modelGate.text({ action: ACTIONS.FEEDBACK_TITLE, messages }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout titolo (8s)')), 8000)),
       ]);
-      const name = String(r || '').trim()
-        .split('\n')[0]
+      const name = redigiEmail(String(r || '').trim().split('\n')[0])
         .replace(/^["'«\s]+|["'»\s.]+$/g, '')
         .slice(0, 120);
       return name || fallback;
