@@ -59,7 +59,7 @@ test('«pass» senza articolo legge gli stessi verbi di «la pass»', () => {
 
 test('il sito o la pagina dove si cambia la password arrivano al modello', () => {
   for (const t of [
-    'voglio cambiare la password su YouTube', 'come cambio la password su YouTube?', 'come cambio la password in PayPal?',
+    'voglio cambiare la password su YouTube', 'ho cambiato la password su YouTube', 'come cambio la password su YouTube?', 'come cambio la password in PayPal?',
     'come cambio la password in «Impostazioni di sistema»?', 'Per cambiare la password vai su «Impostazioni» e premi «Salva»',
     'Per cambiare la password vai su YouTube', 'metti la password in OneDrive', 'imposta la password a 12 caratteri',
     'cambierò il pin nel 2027', 'ti passo la password a voce', 'le impostazioni della password in banca',
