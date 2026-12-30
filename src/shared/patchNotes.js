@@ -18,6 +18,7 @@
         { testo: 'Se affianchi la finestra di Filo a mezzo schermo mentre scrivi nell\'Aiuto, in una traduzione o in «Invia feedback», il riquadro resta in vista e continui a scriverci. Prima finiva fuori dalla finestra.', segnalazione: 1509 },
         { testo: 'Se in chat fai una domanda, come «cos\'è il tema scuro?», e Filo cambia un\'impostazione o apre una pagina, la risposta arriva lo stesso. Prima a volte vedevi solo l\'azione.', segnalazione: 2593 },
         { testo: 'Col testo ingrandito, i riquadri della home (volume, Bluetooth, indirizzo di un sito, spiegazioni) si aprono accanto a ciò che clicchi. Se le app in vista sono al completo, una voce nuova del computer la trovi nel «+», e in chat Filo ti dice quali app sono finite lì.', segnalazione: [2786, 3102], apri: 'filo://newtab/' },
+        { testo: 'Nell\'Editor, se incolli un testo lungo a metà di una riga e lo annulli, il cursore torna dov\'era e puoi continuare a scrivere: prima la prima lettera cancellava il resto della riga. Incollato in una tabella, un testo lungo non tocca più la cella accanto.', segnalazione: 3380, apri: 'filo://editor/editor.html' },
       ],
     },
     {
