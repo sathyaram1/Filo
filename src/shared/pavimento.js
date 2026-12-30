@@ -1248,6 +1248,10 @@
       const v = formaVicina(m[1]);
       if (v) out.push({ valore: v, regola: 'password' });
     }
+    for (const m of s.matchAll(DOPO_PREPOSIZIONE)) {
+      const v = formaVicina(m[1]);
+      if (v && FORMA_PIENA(v)) out.push({ valore: v, regola: 'password' });
+    }
   }
 
   // Un file di configurazione o di codice (JSON, .env, YAML, XML): il valore della chiave che si chiama password, anche
