@@ -125,7 +125,8 @@
     const contesto = C && C.contesto(a._perimetro);
     let resto = '';
     for (const testo of new Set(C ? C.pezzi(comando, contesto).map((l) => l.testo) : [comando])) resto = senzaSchemi(testo);
-    const LANCIATO = C && new RegExp(`(?<![\\w.$-])(${[...C.nomi].join('|')}|git(?:\\.exe)?\\s+(?:-[Cc]\\s+\\S+\\s+|-(?![Cc]\\s)\\S+\\s+)*(?:${[...C.git].join('|')}))(?=\\.exe\\b|[^\\w./=-]|$)`, 'i');
+    const DUE_PAROLE = C && `(?:${[...C.gitColValore].join('|')})\\s`;
+    const LANCIATO = C && new RegExp(`(?<![\\w.$-])(${[...C.nomi].join('|')}|git(?:\\.exe)?\\s+(?:${DUE_PAROLE}\\s*\\S+\\s+|(?!${DUE_PAROLE})-\\S+\\s+)*(?:${[...C.git].join('|')}))(?=\\.exe\\b|[^\\w./=-]|$)`, 'i');
     const tld = global.SN_STESSO_SITO && global.SN_STESSO_SITO.dominioDiPrimoLivello;
     // Senza il classificatore non si sa quali parole lancino un programma: ogni comando conta come uno di rete.
     if (!C) {
