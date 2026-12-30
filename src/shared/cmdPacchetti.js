@@ -108,6 +108,8 @@
   // Le opzioni che dicono in quale cartella sta il progetto che si installa (`npm --prefix p install`, `yarn --cwd p`).
   const CARTELLA = new Set(['--prefix', '--cwd', '-C', '--dir', '--project', '--directory']);
   const eCartella = (prog, nome) => CARTELLA.has(nome) && !(nome === '-C' && CATALOGO[prog] === 'pypi' && prog !== 'uv' && prog !== 'poetry');
+  // Quelle che il gestore riconosce anche prima del sotto-comando: con un'altra non si sa quale parola sia il sotto-comando.
+  const CARTELLA_PRIMA = { yarn: ['--cwd'], pnpm: ['-C', '--dir', '--prefix'], bun: ['--cwd'], uv: ['--directory', '--project'], poetry: ['-C', '--directory', '--project'] };
   // La cartella in cui un gestore lavora, se il comando la dice con un'opzione, ovunque sia scritta; '' altrimenti.
   function cartellaDelGestore(parole) {
     const prog = String(parole[0] || '').toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, '');
