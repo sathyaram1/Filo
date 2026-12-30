@@ -29,7 +29,8 @@ require('../../../shared/feedbackThread.js');
 // `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto). `contesto`:
 // quello della scheda già letto (contestoDi), che «Riprova» riusa. `signal` ferma subito, anche se il sito tace
 // (`shouldStop` si guarda a ogni pezzo); `totaleMs`: solo per chi fa aspettare qualcuno, un salvataggio dura quanto serve.
-async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null, signal = null, totaleMs = 0 }) {
+// `file`: il video del computer che la scheda mostra (lettoreVideo.fileDellaScheda), letto dal disco al posto della rete.
+async function fetchToFile({ sender, contesto = null, url, file = '', politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null, signal = null, totaleMs = 0 }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
