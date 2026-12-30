@@ -181,6 +181,7 @@ async function leggiRami({ argv, root, env, urlServer, giorni }, indice) {
 const ramiLocali = (ctx) => leggiRami(ctx, conNonFidati(leggiIndice(ctx.cartella).aperti || [], leggiNonFidati(ctx.cartella)));
 
 const num = (v, cosa) => (numeroDi(v) ? '' : `${cosa}: «${String(v ?? '').slice(0, 20)}» non è un numero di feedback`);
+const rif = (v, cosa) => (rifDi(v) ? '' : num(v, cosa));
 const ignote = (c, argv) => {
   const x = opzioniIgnote(c, argv);
   const senzaValore = x.some((o) => OPZIONI_SERVER.includes(o.split('=')[0])) ? '; --server non prende valori, si scrive da solo' : '';
