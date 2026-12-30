@@ -172,10 +172,10 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
      * resta scritto che non si è potuto.
      */
     suspend fun suona() = unoAllaVolta.withLock {
-        val gia = suono.giaSuonati()
         for (r in tutti.first().filter { it.siRicorda && it.suona!! <= adesso() }) {
+            val gia = suono.giaSuonato(r)
             val suonato = r.copy(suonato = adesso())
-            val perso = r.chiave !in gia && (!suono.puo() || adesso() - r.suona!! > TARDI && r.quando < adesso())
+            val perso = !gia && (!suono.puo() || adesso() - r.suona!! > TARDI && r.quando < adesso())
             if (perso) {
                 val perche = if (!suono.puo()) "Senza le notifiche non ho potuto avvisarti" else if (suono.accesoDal() > r.suona!!) "Il telefono era spento" else "Non ho potuto avvisarti"
                 salva(suonato, inFondo = true, perso = perche)
