@@ -27,6 +27,8 @@ const PUNTATORE_MS = 15000;
 const ID_MAX = 80;
 // Uno strato rimasto vuoto resta pronto per il riquadro dopo, poi se ne va: ogni strato è un processo.
 const VUOTO_MS = 60000;
+// Quanto si aspetta l'ultimo messaggio di uno strato buttato: di norma arriva in pochi ms, una foto a metà lo ritarda.
+const ADDIO_MS = 5000;
 const RITORNO_MS = 50;
 // Un riquadro che si chiude entro questo tempo da un gesto sullo strato l'ha chiuso quel gesto.
 const GESTO_CHIUSURA_MS = 2000;
