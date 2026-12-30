@@ -221,23 +221,36 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
 }
 
 // I file che il server ha confrontato da sé (#2344): la verifica si ferma lì, il resto del lavoro è identico a quello passato.
-// `p.server`: gli stessi elenchi per il ramo di filo-security, col suo commit verificato (#4341).
+// `p.server`: gli stessi elenchi per il ramo di filo-security, col suo commit verificato (#4341). `oltre`: quanti file ogni
+// elenco non riporta, perché erano troppi (#2706): con un elenco parziale la verifica non si ferma lì.
 function righeFileDelServer(p) {
   const nomi = (v) => (Array.isArray(v) ? v.map(unaRiga).filter(Boolean) : []);
   const elenchi = (z) => {
+    const mancano = (campo) => Math.max(0, Math.floor(Number(z.oltre && z.oltre[campo])) || 0);
     const conflitto = nomi(z.fileInConflitto);
     const codice = nomi(z.codice).filter((f) => !conflitto.includes(f));
-    return [
-      ...(conflitto.length ? [`- in conflitto con \`main\`: ${conflitto.map((f) => `\`${f}\``).join(', ')}`] : []),
-      ...(codice.length ? [`- con le modifiche del lavoro cambiate dal riallineamento: ${codice.map((f) => `\`${f}\``).join(', ')}`] : []),
-    ];
+    const riga = (cosa, file, altri) => (file.length || altri
+      ? [`- ${cosa}: ${[...file.map((f) => `\`${f}\``), ...(altri ? [`non elencati: ${altri}`] : [])].join(', ')}`] : []);
+    return {
+      parziale: mancano('fileInConflitto') + mancano('codice') > 0,
+      righe: [
+        ...riga('in conflitto con `main`', conflitto, mancano('fileInConflitto')),
+        ...riga('con le modifiche del lavoro cambiate dal riallineamento', codice, mancano('codice')),
+      ],
+    };
   };
+  const parziale = (sha) => `L'elenco è parziale: i file erano troppi, e quelli che mancano qui sotto li cerchi ${sha ? `con \`git diff --stat ${sha}..HEAD\`` : 'nel diff del ramo'}. Un file fuori dall'elenco può essere cambiato anche lui.`;
   const app = elenchi(p);
   const s = p.server && typeof p.server === 'object' ? p.server : {};
   const server = elenchi(s);
   const sha = soloSha(s.shaVerificato);
+  const conDiff = sha ? `, con \`git diff ${sha}..HEAD -- <file>\`` : '';
   return [
-    ...(app.length ? ['', 'Il server ha confrontato le modifiche del lavoro prima e dopo il riallineamento. Guarda solo questi file: negli altri il lavoro è identico a quello che aveva passato la verifica.', ...app] : []),
-    ...(server.length ? ['', `Anche il ramo del server è cambiato dopo la verifica. Nel checkout di filo-security guarda solo questi file${sha ? `, con \`git diff ${sha}..HEAD -- <file>\`` : ''}: negli altri il lavoro è identico.`, ...server] : []),
+    ...(app.righe.length ? ['', `Il server ha confrontato le modifiche del lavoro prima e dopo il riallineamento. ${app.parziale
+      ? parziale(soloSha(p.shaVerificato))
+      : 'Guarda solo questi file: negli altri il lavoro è identico a quello che aveva passato la verifica.'}`, ...app.righe] : []),
+    ...(server.righe.length ? ['', `Anche il ramo del server è cambiato dopo la verifica. ${server.parziale
+      ? `Nel checkout di filo-security guarda questi file${conDiff}. ${parziale(sha)}`
+      : `Nel checkout di filo-security guarda solo questi file${conDiff}: negli altri il lavoro è identico.`}`, ...server.righe] : []),
   ];
 }

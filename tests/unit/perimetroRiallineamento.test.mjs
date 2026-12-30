@@ -207,3 +207,14 @@ test('i file che il server ha trovato in conflitto o riscritti stanno nel perime
   assert.ok(s.includes(`git diff ${RIALLINEATO}..HEAD -- <file>`), s);
   assert.match(s, /cambiate dal riallineamento: `functions\/src\/a\.js`$/m);
 });
+
+test('#2706: un elenco tagliato si dichiara parziale, col numero di quelli che mancano, nell\'app e nel server', () => {
+  const zona = { codice: ['src/a.js'], oltre: { codice: 1 } };
+  for (const p of [{ shaVerificato: VERIFICATO, ...zona }, { shaVerificato: RIALLINEATO, server: { shaVerificato: VERIFICATO, ...zona } }]) {
+    const n = perimetroNote('riallineamento', p);
+    assert.match(n, /elenco è parziale/);
+    assert.match(n, /`src\/a\.js`, non elencati: 1$/m);
+    assert.ok(n.includes(`git diff --stat ${VERIFICATO}..HEAD`), n);
+    assert.doesNotMatch(n, /solo questi file/);
+  }
+});
