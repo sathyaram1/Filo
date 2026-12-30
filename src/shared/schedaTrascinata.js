@@ -62,6 +62,7 @@
       ospite.style.cssText = 'all:initial;position:fixed;top:0;left:0;width:0;height:0;';
       (doc.documentElement || doc.body).appendChild(ospite);
     }
+    global.SN_PUNTI_FINESTRA.annulla(luce);
     const r = el.getBoundingClientRect();
     Object.assign(luce.style, { display: 'block', left: `${r.left - 3}px`, top: `${r.top - 3}px`, width: `${r.width + 6}px`, height: `${r.height + 6}px` });
   }
