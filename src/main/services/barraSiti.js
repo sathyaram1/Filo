@@ -77,8 +77,9 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
     let carte = c && c.cambiato ? c.layout : null;
     let spinte = null;
     const id = m.tipo === 'aggiungi' && esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : '';
-    if (id && Number.isInteger(m.cella)) {
-      const s = await CH.modifica({ tipo: 'sposta', carta: id, cella: m.cella }).catch(() => null);
+    const dove = Number.isInteger(m.cella) ? { cella: m.cella } : posto.dove;
+    if (id && dove) {
+      const s = await CH.modifica({ tipo: 'sposta', carta: id, ...dove }).catch(() => null);
       if (s && s.layout) ora = s.layout;
       if (s && s.cambiato) carte = s.layout;
       if (s && s.spinte) ({ spinte } = s);
