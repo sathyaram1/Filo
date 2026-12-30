@@ -37,13 +37,6 @@ async function lasciaSullaHome(app, file) {
     await expect.poll(aperto, { timeout: 4000 }).toBe(true);
   }).toPass({ timeout: 20_000 });
 }
-async function pagina(app, fine) {
-  let p = null;
-  await expect.poll(() => Boolean(p = app.windows().find((w) => w.url().endsWith(fine))), { timeout: 15_000 }).toBe(true);
-  return p;
-}
-const video = (p) => p.evaluate(() => { const v = document.querySelector('video'); return { t: v.currentTime, durata: v.duration, fermo: v.paused, velocita: v.playbackRate, largo: v.videoWidth, alto: innerHeight }; });
-const chiudiScheda = (app) => app.evaluate(({ BrowserWindow }) => { const T = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; T.closeTab(T.activeId); });
 
 test('un pezzo si ripete rallentato, si salva da solo, e riaprendo il video si ritrova tutto', async ({ app }) => {
   test.setTimeout(120_000);
