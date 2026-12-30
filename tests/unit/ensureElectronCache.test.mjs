@@ -42,7 +42,7 @@ function radice(nome, { cache = [], zipInCache = zipBuono } = {}) {
     JSON.stringify({ [ZIP]: createHash('sha256').update(readFileSync(zipBuono)).digest('hex') }));
   writeFileSync(join(r, 'package-lock.json'), JSON.stringify({ packages: { 'node_modules/electron': { version: VERSIONE } } }));
   mkdirSync(join(r, 'cache'));
-  for (const f of cache) copyFileSync(zipBuono, join(r, 'cache', f));
+  for (const f of cache) copyFileSync(zipInCache, join(r, 'cache', f));
   mkdirSync(join(r, 'bin'));
   writeFileSync(join(r, 'bin', 'curl'), CURL_FINTO);
   chmodSync(join(r, 'bin', 'curl'), 0o755);
