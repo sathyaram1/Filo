@@ -2943,7 +2943,8 @@
     const sel = commenting && overlay.hidden && selezioneNelFoglio();
     if (sel) promptComment(sel);
   }
-  docEl.addEventListener('mouseup', commentaSeSelezionato);
+  // Ovunque: chi trascina la selezione lascia spesso il pulsante fuori dal foglio.
+  document.addEventListener('mouseup', commentaSeSelezionato);
   // Dalla tastiera la selezione è finita quando si lasciano i tasti e non si riprende: il tempo per correggerla.
   const SELEZIONE_FERMA_MS = 500;
   let finitaSelezione = null;
