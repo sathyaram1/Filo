@@ -259,8 +259,8 @@ export async function consegnaSporchi(b, { deps = {}, nowMs = Date.now(), aggiun
     return { consegnati: 0, restano: voci.length, errore: String((e && e.message) || e).slice(0, 200) };
   }
   for (const v of voci) { try { rmSync(v.file, { force: true }); } catch (_) { /* si riconsegna: un doppione non sporca di più */ } }
-  if (!pulito) ricordaSporcoSulServer(b, nowMs);
-  return Object.assign({ consegnati: tutte.length, restano: sporchiInAttesa(b).length }, pulito ? { pulito: true } : {});
+  if (!pulito || esterne) ricordaSporcoSulServer(b, nowMs);
+  return Object.assign({ consegnati: tutte.length, restano: sporchiInAttesa(b).length }, pulito ? { pulito: true } : {}, esterne ? { esterne: true } : {});
 }
 
 function ricordaSporcoSulServer(b, nowMs) {
