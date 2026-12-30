@@ -2,7 +2,7 @@
 id: privacy
 title: Privacy
 subtitle: Cosa esce dal tuo computer e chi lo vede.
-updated: 2026-12-27
+updated: 2026-12-30
 order: 2
 ---
 
