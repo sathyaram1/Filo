@@ -200,11 +200,12 @@
       if (!perse) sopra += p.n;
     }
     const persa = perse > 0;
+    // Un saluto o un avviso è una riga sola; di una conversazione cambiano il nome e i messaggi.
+    const pesoPerse = perse * (quantePerse > 1 ? 2 : 1);
     if (persa && a.tag && a.tag !== EDITOR) {
-      // Una scritta sparita senza che ne sia arrivata un'altra non è una conversazione diversa. Un saluto o un avviso è una
-      // riga sola; di una conversazione cambiano il nome e i messaggi.
+      // Una scritta sparita senza che ne sia arrivata un'altra non è una conversazione diversa.
       const nate = ora.slice(ora.findIndex((p) => prima.some((x) => x.t === p.t))).some((p) => quante.get(p.t) > 0);
-      return vicina && rimaste * (nate ? 1 : 3) >= perse * (quantePerse > 1 ? 2 : 1);
+      return vicina && rimaste * (nate ? 1 : 3) >= pesoPerse;
     }
     const tutte = prima.reduce((n, p) => n + p.n, 0);
     // Il nome del sito in cima, uguale per tutti, non basta se della conversazione non è rimasto quasi niente.
