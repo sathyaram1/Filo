@@ -152,9 +152,9 @@ test('una casella semplice resta la stessa se cambia una scritta fra altre rimas
   const lunghe = scritte('Posta', ...['Anna', 'Ufficio', 'Palestra', 'Mamma'].map((n) => `${n}: un'anteprima lunga del messaggio che è arrivato per ultimo`));
   assert.equal(posto([scritte('Anna', 'Vieni a cena da noi stasera oppure rimandiamo?'), lunghe], [scritte('Ufficio', 'Buongiorno, il preventivo per la caldaia è pronto'), lunghe]), false);
   // Un elenco più lungo di quello che si tiene non resta a metà.
-  const elenco = scritte('Posta', 'Anna Bianchi', ...Array.from('abcdefghilmnopqrstuvz', (l) => `Persona ${l.repeat(8)}`));
+  const elenco = scritte('Posta', 'Anna Bianchi', ...Array.from('abcdefghilmnopqrstuvz'.repeat(5), (l, i) => `Persona ${l.repeat(8 + (i % 5))}`));
   const pagina = [scritte('Anna Bianchi', 'Vieni a cena?'), elenco];
-  for (const tag of ['textarea', 'editor']) assert.equal(R.stessoPosto(firma({ tag, livelli: R.postoDaTenere(pagina, tag) }), { livelli: pagina }), true, tag);
+  for (const tag of ['textarea', 'editor']) assert.equal(R.stessoPosto(firma({ tag, livelli: R.postoDaTenere(pagina) }), { livelli: pagina }), true, tag);
 });
 
 test('una riga comparsa sotto il messaggio non lo cambia; il messaggio di un altro lì sotto sì', () => {
