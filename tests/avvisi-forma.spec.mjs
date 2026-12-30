@@ -227,7 +227,7 @@ async function provaVolo(app, shell, avvisi, scala, { sopra = null } = {}) {
   // Arriva sopra la carta vera: nessuno scatto alla fine.
   for (const k of ['left', 'top', 'width', 'height']) expect(Math.abs(v.arrivo[k] - v.carta[k]), k).toBeLessThan(2);
   await expect(home.locator('.dash-carta-in-volo')).toHaveCount(0, { timeout: 3_000 });
-  await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toBeVisible();
+  await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]', { hasText: 'Avviso corto' })).toBeVisible();
 }
 
 test('testo 150%: l\'avviso vola da dove si vedeva e atterra esatto sulla sua carta', async ({ app, shell, avvisi }) => {
