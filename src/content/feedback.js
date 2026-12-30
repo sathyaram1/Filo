@@ -788,7 +788,7 @@
       const text = textEl.value.trim();
       const wantShot = shotArmed || hasAnyDrawing();
       if (!text && images.length === 0 && files.length === 0 && !wantShot) {
-        statusEl.textContent = suiAllegati || 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.';
+        statusEl.textContent = suiAllegati || ultimoDetto || 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.';
         return;
       }
       // Un esito che arriva col riquadro già chiuso (Esc durante l'invio) si legge in un avviso.
