@@ -241,6 +241,7 @@
       segnaNascosta(row, !!entry.nascosta);
       list.appendChild(row);
     }
+    Clip.miniatureInFila(daMostrare);
     aggiornaAvvisoInAttesa();
     applyClipFilter();
     sincronizzaControlli();
