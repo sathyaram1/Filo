@@ -87,7 +87,7 @@ class BancoDelRiquadroTest {
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
         try {
             val adesso = LocalDateTime.parse("2026-12-30T10:20").atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            File(dove!!).writeText(System.getenv("FILO_BANCO_MODELLI").orEmpty().ifEmpty { "anthropic/claude-opus-5.5" }.split(",").joinToString("\n") { nome ->
+            File(dove!!).writeText(System.getenv("FILO_BANCO_MODELLI").orEmpty().ifEmpty { "anthropic/claude-opus-5.6" }.split(",").joinToString("\n") { nome ->
                 val vero = Vero(nome)
                 val servizi = ServiziFinti(ApplicationProvider.getApplicationContext<Application>(), listOf(Riquadro), modello = vero)
                 val righe = CASI.map { caso ->
