@@ -282,6 +282,9 @@ test('#2433.1 giro vero: il ramo dell\'app è vuoto, ma le istruzioni nominano i
     assert.equal(r.json && r.json.role, 'new-work', `${r.se}`);
     assert.equal(r.json.payload.ripartenza, undefined, 'dal lato dell\'app non riparte da niente');
     assert.ok(r.istruzioni.includes(`Tentativo di prima \`${prima}\`: ha una parte server`), r.istruzioni.slice(-1500));
+    // porta-ramo accetta solo i tentativi scritti qui: quello nominato dalle istruzioni ci deve stare (#1736).
+    const attesa = JSON.parse(readFileSync(join(dirname(r.clone), 'casa', '.claude', 'branch-expect.json'), 'utf8'));
+    assert.deepEqual(attesa.tentativi, [prima]);
   }, [prima]);
 });
 
