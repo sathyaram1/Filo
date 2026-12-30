@@ -65,16 +65,26 @@ async function esegui({ deckId, id = '', verso = 'annulla' }) {
     await g().SN_DECK_CHATS_SVC.edit(d, { op: 'annullata', id: m.id, annullata: !rifai }).catch(() => {});
   }
   const decks = Object.fromEntries(r.cambiati.map((c) => [c.deck.id, c.deck]));
-  const frasi = [];
-  const ids = r.cambiati.flatMap((c) => [c.deck.commander, ...c.deck.carte.map((x) => x.scryfall_id), ...(c.prima ? c.prima.carte.map((x) => x.scryfall_id) : [])]).filter(Boolean);
-  const carte = ids.length ? await g().SN_SCRYFALL.cards([...new Set(ids)], { cacheOnly: true }).catch(() => ({})) : {};
-  const nome = (x) => (carte[x] && carte[x].name ? `[[${carte[x].name}]]` : 'una carta');
-  for (const c of r.cambiati) {
-    const diff = c.prima && Mod().differenza(c.prima, c.deck);
-    if (diff) frasi.push(...Mod().descrivi(diff, nome).map((f) => (c.deck.id === deckId ? f : `In «${c.deck.nome}»: ${f}`)));
+  const parti = r.cambiati.filter((c) => c.prima).map((c) => ({ deckId: c.deck.id, diff: Mod().differenza(c.prima, c.deck), nome: c.deck.nome })).filter((p) => p.diff);
+  const [cosa] = await racconta([{ parti }], deckId);
+  const copie = m.parti.filter((p) => p.creato).map((p) => `${rifai ? 'Rifatta' : 'Tolta'} la copia «${p.creato.nome}».`);
+  return { ok: true, id: m.id, annullata: !rifai, decks, frase: [rifai ? 'Rifatto.' : 'Annullato.', cosa, ...copie].filter(Boolean).join(' ') };
+}
+
+/** Cosa ha fatto ogni modifica, a parole. Le carte coi nomi marcati [[…]] come in ogni risposta della chat. */
+async function racconta(modifiche, deckId) {
+  const ids = new Set();
+  for (const m of modifiche) for (const p of m.parti) {
+    if (!p.diff) continue;
+    for (const c of p.diff.carte) ids.add(c.id);
+    const cmd = p.diff.campi.commander;
+    if (cmd && cmd.dopo.commander) ids.add(cmd.dopo.commander);
   }
-  for (const p of m.parti) if (p.creato) frasi.push(rifai ? `Rifatta la copia «${p.creato.nome}».` : `Tolta la copia «${p.creato.nome}».`);
-  return { ok: true, id: m.id, annullata: !rifai, decks, frasi };
+  const carte = ids.size ? await g().SN_SCRYFALL.cards([...ids], { cacheOnly: true }).catch(() => ({})) : {};
+  const nome = (x) => (carte[x] && carte[x].name ? `[[${carte[x].name}]]` : 'una carta');
+  const nomi = new Map((await g().SN_DECK_STORE.list()).map((d) => [d.id, d.nome]));
+  return modifiche.map((m) => m.parti.flatMap((p) => (p.creato ? [`Fatta la copia «${p.creato.nome}».`]
+    : Mod().descrivi(p.diff, nome).map((f) => (p.deckId === deckId ? f : `In «${nomi.get(p.deckId) || 'un altro mazzo'}»: ${f}`)))).join(' '));
 }
 
 module.exports = { esegui, elenco, trova, NIENTE };
