@@ -106,12 +106,12 @@ interface TabellaNotifiche {
     @Query("SELECT * FROM notifiche WHERE chiave = :chiave AND (quando >= :da OR fine IS NULL) ORDER BY quando, id")
     suspend fun dellaChiave(chiave: String, da: Long): List<RigaNotifica>
 
+    @Query("SELECT * FROM notifiche WHERE fine IS NULL")
+    suspend fun nellaTendina(): List<RigaNotifica>
+
     /** L'app mostra una risposta dell'utente: chi aveva scritto prima non aspetta più. */
     @Query("UPDATE notifiche SET rispostaIl = :quando WHERE chiave = :chiave AND conversazione IS :conversazione AND quando <= :quando AND rispostaIl IS NULL")
     suspend fun risposto(chiave: String, conversazione: String?, quando: Long)
-
-    @Query("SELECT * FROM notifiche WHERE fine IS NULL")
-    suspend fun nellaTendina(): List<RigaNotifica>
 
     @Query("SELECT * FROM notifiche WHERE giorno = :giorno AND nascosta = 0 ORDER BY quando, id")
     fun delGiorno(giorno: String): Flow<List<RigaNotifica>>
