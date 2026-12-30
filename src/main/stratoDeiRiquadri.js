@@ -857,4 +857,4 @@ function aiutoAllaPagina(stratoWc, op, args) {
   return r.strato._allaPagina(r.s, String(op || ''), args);
 }
 
-module.exports = { StratoDeiRiquadri, paginaDelloStrato, stratoDellaPagina, stratoDaFotografare, aiutoAllaPagina, ancoraNellaVista, scrive, modifica, INDIRIZZO, TIPI, OP_PAGINA };
+module.exports = { StratoDeiRiquadri, paginaDelloStrato, finestraDelloStrato,stratoDellaPagina, stratoDaFotografare, aiutoAllaPagina, ancoraNellaVista, scrive, modifica, INDIRIZZO, TIPI, OP_PAGINA };
