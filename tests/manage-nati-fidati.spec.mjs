@@ -94,7 +94,7 @@ test('una riga si lascia non fidata col tasto destro, e gli ignoti si aprono sen
   await page.locator('#mgNatiIgnotiBtn').click();
   await expect(page.locator('#mgNatiIgnoti .mg-item')).toHaveCount(2);
   await page.locator('#mgNatiIgnoti .mg-item[data-id="fb-20"]').click();
-  await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
+  await expect(page.locator('#mgDetail')).toBeVisible();
   // Lo scudo di un non fidato dice da dove viene.
   const scudo = (id) => page.locator(`#mgList .mg-item[data-id="${id}"] .mg-fiducia-segno`).getAttribute('title');
   expect(await scudo('fb-31')).toContain('Viene dalla segnalazione #30 di un utente');
