@@ -472,7 +472,8 @@
       if (!verb || verb === 'debug') return 1;
       return 2;
     }
-    if (NPM_READ.has(sub)) return letto.registro ? 2 : 1;
+    // Un indirizzo al posto del nome del pacchetto si contatta (`npm view http://sito/x.tgz`).
+    if (NPM_READ.has(sub)) return letto.registro || letto.posizionali.slice(1).some((p) => P.INDIRIZZO_DI_PACCHETTO.test(p)) ? 2 : 1;
     if (NPM_WRITE.has(sub)) return 2;
     return 3; // run/exec/start/test/publish/sconosciuti → 3
   }
