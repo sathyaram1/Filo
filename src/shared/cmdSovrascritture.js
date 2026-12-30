@@ -400,6 +400,7 @@
   // `git -C <cartella> …` lavora come dopo un `cd <cartella>` che dura il solo comando: si misurano il `cd` e il comando
   // senza `-C` nella cartella nuova, dove guarda anche la sonda delle impostazioni (#1994.1). Solo su parole che la
   // shell passa com'è scritte: `~` lo espandono sh e bash per tutti e due, PowerShell solo per `cd`.
+  // Torna la misura dei `cd`, il comando senza `-C` e il contesto in cui misurarlo; null se non è un `git -C`.
   function gitAltrove(raw, c) {
     if (programOf(dequote(raw)) !== 'git') return null;
     const t = String(raw).trim().split(/\s+/);
@@ -421,20 +422,18 @@
     }
     if (!cartelle.length || i >= t.length) return null;
     const resto = String(raw).trim().slice(new RegExp(String.raw`^(?:\S+\s+){${i}}`).exec(String(raw).trim())[0].length);
-    return { cartelle, raw: `${tenute.join(' ')} ${resto}` };
+    let det = { level: 1, motivo: '' };
+    let cc = c;
+    for (const d of cartelle) {
+      det = peggiore(det, classifyOneDet(`cd ${d}`, cc));
+      cc = spostati(`cd ${d}`, cc);
+    }
+    return { det, raw: `${tenute.join(' ')} ${resto}`, c: cc };
   }
 
   function classifyOneDet(raw, c) {
     const altrove = gitAltrove(raw, c);
-    if (altrove) {
-      let det = { level: 1, motivo: '' };
-      let cc = c;
-      for (const d of altrove.cartelle) {
-        det = peggiore(det, classifyOneDet(`cd ${d}`, cc));
-        cc = spostati(`cd ${d}`, cc);
-      }
-      return peggiore(det, classifyOneDet(altrove.raw, cc));
-    }
+    if (altrove) return peggiore(altrove.det, classifyOneDet(altrove.raw, altrove.c));
     const det = classifyOneLetto(raw, c);
     const base = det.level;
     // git cambia le sue impostazioni con `git config`, che misura la chiave.
@@ -505,5 +504,5 @@
   }
   const cartellaVera = (c) => { try { return !!c.esiste && c.esiste(assolutoDi(c.cwd, c)) === 'cartella'; } catch (_) { return false; } };
 
-  Object.assign(P, { classifyOneLetto, classifyOneDet, spostati, dopoIlCd, chiaveCwd, puoEssere, SOVRASCRIVE, PUO_SOVRASCRIVERE });
+  Object.assign(P, { classifyOneLetto, classifyOneDet, gitAltrove, spostati, dopoIlCd, chiaveCwd, puoEssere, SOVRASCRIVE, PUO_SOVRASCRIVERE });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

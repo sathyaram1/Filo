@@ -60,6 +60,17 @@ test('la mappa: un costo per ogni famiglia di comandi', () => {
   for (const [k, cmds] of Object.entries(attesi)) for (const cmd of cmds) assert.equal(costo(cmd), Number(k), cmd);
 });
 
+test('#1994.5 — in un tubo un file delicato, sudo e un invio forzato costano come da soli; un filtro non costa', () => {
+  const attesi = {
+    0: ['cd ~/progetto && ls -a | grep .env', 'git -C ~/progetto log --oneline | head -20'],
+    3: ['cat chiavi.pem | head', 'cd ~/progetto && cat chiavi.pem | head', 'cd ~/.ssh && cat id_rsa | head', 'cd ~/.ssh && ls | head',
+      'git -C ~/.ssh show | head', 'ls | grep x .env'],
+    // Un `$_` che non si conosce non copre il costo degli altri pezzi.
+    4: ['git push --force; ls | head; echo $_', 'sudo x; ls | grep $_', 'echo $_; sudo x'],
+  };
+  for (const [k, cmds] of Object.entries(attesi)) for (const cmd of cmds) assert.equal(costo(cmd), Number(k), cmd);
+});
+
 test('le prove della segnalazione, al livello di serie e a conversazione pulita', () => {
   // npm install express: costo 2, parte dopo il guardiano (oggi chiede, come ogni 2).
   const express = risposta('npm install express');
