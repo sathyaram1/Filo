@@ -133,7 +133,8 @@
     '\\b(e|sarebbe|sara) possibile',
     `\\b${C_E_UN_MODO}(?!\\s+che\\s+non)`,
     `\\bqual(e\\s+|\\s*'\\s*|\\s+)e\\s+${ARTICOLI}(${NOMI_DI_MODO}|procedura)`,
-    `\\bsai (come|dove|se|quale?|quando|cosa|che cosa|${INFINITO})(?![a-z])`,
+    `\\b(come|dove) ${INFINITO}(?![a-z])`,
+    `\\bsa(?:i|presti) (come|dove|se|quale?|quando|cosa|che cosa|${INFINITO})(?![a-z])`,
     'cosa sai fare',
     'cosa puoi fare',
     'cosa riesci',
@@ -176,16 +177,22 @@
   // La cortesia attorno a una richiesta («…, se è possibile», «se puoi ingrandisci…», «…, sai farlo?») non è una domanda.
   // Lo è quella che dice cosa si può («se è possibile aprirne due», «se c'è un modo per vederlo»: un infinito, un «che»)
   // o che dipende da chi la chiede («controlla se è possibile»).
-  const POTENDO = '(?:(?:ti|ci|per te|per voi) )?(?:(?:(?:e|sarebbe|fosse) )?possibile|si puo|si potesse|puoi|potresti|riesci|(?:lo |la )?sai)';
+  const POTENDO = '(?:(?:ti|ci|per te|per voi) )?(?:(?:(?:e|sarebbe|fosse) )?possibile|si puo|si potesse|puoi|potresti|riesci|(?:lo |la )?sa(?:i|presti))';
   const DI_CONTORNO = '(?:tu|per te|per favore|perfavore|per piacere|grazie|subito|adesso|ora|vero|no)(?![a-z])';
   const FARLO = `(?: (?:di |a )?far(?:e(?! (?!${DI_CONTORNO})[a-z])|${PRONOMI})(?![a-z]))?(?: ${DI_CONTORNO})*`;
   const CHI_LO_CHIEDE = '(?:vedi|vedere|guarda|guardare|controlla|controllare|verifica|verificare|dimmi|dirmi|dire|dici|sapere|sai|so|capire|chiedo|chiedevo|chiedere'
-    + '|domando|domandavo|scopri|scoprire|spiega|spiegami|conferma|confermami)(?: (?:anche|prima|pure|bene))?';
+    + '|domando|domandavo|scopri|scoprire|spiega|spiegami|spiegarmi|conferma|confermami)(?: (?:anche|prima|pure|bene))?';
   const LO_CHIEDE_DAVVERO = '(?! (?:che(?![a-z])|dimm|mi dici|spiega|insegna))';
   const CORTESIA_RE = new RegExp(
     `(?<!\\b${CHI_LO_CHIEDE} )\\b(?:se|quando|appena) (?:${POTENDO}${FARLO}(?! (?:di |a |ad |anche )?${INFINITO_NUDO})`
     + `|${C_E_UN_MODO}(?!(?: [a-z']+){0,4}? (?:per|di|da|a|ad) ${INFINITO_NUDO}))${LO_CHIEDE_DAVVERO}`
     + `|(?<=(?:^|[,;:.!?\\n]) ?)(?:(?:e|ma) )?${POTENDO}${FARLO}(?= ?(?:$|\\?))`, 'g');
+  // Le domande in prima persona, dalla forma e non dal verbo: «come la ingrandisco?», «posso ingrandirla?», «si riesce a…?».
+  // Senza «?» vale «come …» da solo o retto da chi lo chiede: «vorrei la pagina grande, come dico io» è un paragone.
+  const IN_PRIMA_PERSONA = `(?:come|dove) (?:(?:${PRONOMI}) |l')?[a-z]+o(?![a-z])`;
+  const DOMANDA_IN_PRIMA_PERSONA_RE = new RegExp(`(?:^|[,;:.!?\\n] ?)${TESTA}(?:${IN_PRIMA_PERSONA}`
+    + `|(?:(?:${PRONOMI}) )?(?:possiamo|posso|si (?:riesce|riuscirebbe) a|si potrebbe) (?!aver|chieder|domandar)${INFINITO}(?![a-z]))(?=[^.!;\\n?]{0,300}\\?)`
+    + `|^${TESTA}${IN_PRIMA_PERSONA}[^.!;:,\\n?]*$|(?<=\\b${CHI_LO_CHIEDE} )${IN_PRIMA_PERSONA}`);
   // Accanto a un comando «c'è un pulsante ma non lo trovo» racconta, non chiede.
   const CONSTATAZIONE_RE = new RegExp(`(?<=[,;:.!?\\n] ?)(?:(?:e|ma|so che|lo so che) )*${C_E_UN_MODO}(?![^.!?;\\n]{0,300}\\?)[^,;:.!?\\n]*`, 'g');
   // Gli spazi si riducono prima: su un incollato di soli spazi la ricerca resterebbe lineare.
@@ -618,7 +625,8 @@
     const nudo = senzaCortesia(norm);
     const testo = nudo !== norm && chiedeAzione(nudo) ? nudo : norm;
     const comanda = frasiDi(testo).some((f) => COMANDO_RE.test(f));
-    return HOWTO_QUESTION_RE.test(comanda ? testo.replace(CONSTATAZIONE_RE, ' ') : testo);
+    return HOWTO_QUESTION_RE.test(comanda ? testo.replace(CONSTATAZIONE_RE, ' ') : testo)
+      || (!comanda && DOMANDA_IN_PRIMA_PERSONA_RE.test(testo));
   }
 
   // Match puro coi titoli e le descrizioni del manifesto: l'id stabile della voce, o null.

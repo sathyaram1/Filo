@@ -41,12 +41,12 @@ async function incolla(page, colori) {
   await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(colori.length, { timeout: 5000 });
 }
 
-// Quello che il modello legge nel giro dopo la conferma: l'ultima richiesta, senza le parti di sistema.
-async function esitoAlModello(app) {
-  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThan(1);
-  const chiamate = await chiamateAlModello(app);
-  return chiamate[chiamate.length - 1].filter((m) => m.role !== 'system')
-    .map((m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((c) => c.text || '').join('\n'))).join('\n');
+// Quello che il modello legge nel giro dopo la conferma: l'ultima richiesta, senza le parti di sistema. Si aspetta il
+// testo, non il numero di richieste: anche il giro con la conferma ancora aperta ne fa una.
+async function modelloLegge(app, atteso) {
+  await expect.poll(async () => ((await chiamateAlModello(app)).at(-1) || []).filter((m) => m.role !== 'system')
+    .map((m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((c) => c.text || '').join('\n'))).join('\n'),
+  { timeout: 15_000 }).toMatch(atteso);
 }
 
 async function conferma(page) {
@@ -107,7 +107,7 @@ test('un\'immagine che la chat non ha non si inventa, e una tolta nel riquadro n
   expect(p.images || []).toHaveLength(0);
   expect(p.text).toContain('Lo zoom non si ingrandisce.');
   // Il modello sa che l'immagine non è partita: senza, direbbe «inviata con la tua immagine».
-  expect(await esitoAlModello(app)).toMatch(/fatta: Segnalazione inviata[^\n]*\(partita senza allegati\)/);
+  await modelloLegge(app, /fatta: Segnalazione inviata[^\n]*\(partita senza allegati\)/);
   await rimetti(app);
   await ripristina(app);
 });
@@ -140,7 +140,7 @@ test('dopo l\'invio il modello sa quanti allegati sono partiti e quale non è sa
   await expect.poll(async () => (await depositati(app)).length, { timeout: 10_000 }).toBe(1);
   const [p] = await depositati(app);
   expect(p.files.map((f) => [f.name, f.type])).toEqual([['nota.txt', 'text/plain']]);
-  expect(await esitoAlModello(app)).toMatch(/fatta: Segnalazione inviata[^\n]*\(partita con 1 allegato; non caricati: nota\.txt\)/);
+  await modelloLegge(app, /fatta: Segnalazione inviata[^\n]*\(partita con 1 allegato; non caricati: nota\.txt\)/);
   await rimetti(app);
   await ripristina(app);
 });
