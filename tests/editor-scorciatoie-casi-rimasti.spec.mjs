@@ -165,7 +165,7 @@ test('una scorciatoia con Invio premuta in un campo fa partire solo lo strumento
   await expect(statistiche(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#overlay')).toBeHidden();
-  await expect(quale).toContainText('1 di 3');
+  await expect(quale).toContainText('1/3');
 
   // Nell'Aiuto la domanda a metà resta nel campo, e niente parte verso il modello.
   await apriAiuto(app, page);
