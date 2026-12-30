@@ -219,9 +219,9 @@
       }
       const nome = t.split('=')[0];
       if (sue.rischiose.some((n) => P.opzioneLunga(nome, n, 3) != null) && !sue.senza.has(nome) && nome !== '--loglevel') out.rischiosa = true;
-      if (sue.registro.has(nome) || sue.proxy.has(nome)) out.contatta = true;
       const attaccato = t.includes('=');
       const v = attaccato ? t.slice(nome.length + 1) : String(parole[i + 1] || '');
+      if ((sue.registro.has(nome) || sue.proxy.has(nome)) && altrove(v)) out.contatta = true;
       const recente = sue.recenti.has(nome);
       const conValore = recente || sue.valore.has(nome);
       // npm rilegge come opzione un valore che comincia col trattino, e come parola a sé quello dato a un sì/no (`--json=x`).
