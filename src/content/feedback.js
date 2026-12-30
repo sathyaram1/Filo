@@ -571,30 +571,41 @@
       if (classifyAttachment(blob) !== 'image') return null;
       return blob.size > MAX_ATTACH_BYTES ? { motivo: 'troppo grande (max 4 MB)' } : { file: blob };
     }
-    async function addImageFromBlob(blob) {
-      // Solo immagini raster note: esclude image/svg+xml, che è un documento attivo, e ogni altro
-      // tipo che si spacci per immagine.
+    // Solo immagini raster note o da ridisegnare: esclude image/svg+xml, che è un documento attivo, e ogni altro tipo
+    // che si spacci per immagine.
+    const eImmagine = (f) => classifyAttachment(f) === 'image' || !!global.SN_IMMAGINI_CHAT?.daRidisegnare?.(f);
+    // Il posto preso da un'immagine appena arriva: conta nel tetto, si vede subito e si può togliere (#1664.2).
+    function prendiPosto(f) {
+      if (!f || !eImmagine(f) || images.length >= MAX_IMAGES) return null;
+      const posto = { attesa: true, name: String(f.name || '') };
+      images.push(posto);
+      thumbsEl.insertBefore(miniatura(posto), thumbsEl.querySelector('.sn-fb-file-chip'));
+      return posto;
+    }
+    async function addImageFromBlob(blob, posto) {
       if (!blob) return null;
-      if (images.length >= MAX_IMAGES) return scarto(blob, `oltre le ${MAX_IMAGES} immagini ammesse`, 'immagine incollata');
+      if (!eImmagine(blob)) return scarto(blob, TIPO_NO, 'immagine');
+      if (!posto) return scarto(blob, `oltre le ${MAX_IMAGES} immagini ammesse`, 'immagine incollata');
+      if (!images.includes(posto)) return null;
       const pronta = await preparaImmagine(blob);
       if (!pronta) return scarto(blob, TIPO_NO, 'immagine');
       if (pronta.motivo) return scarto(blob, pronta.motivo, 'immagine incollata');
       const dataUrl = await blobToDataUrl(pronta.file);
-      // Due gesti di fila: mentre si rimpiccioliva la prima, la seconda può aver preso l'ultimo posto.
-      if (images.length >= MAX_IMAGES) return scarto(blob, `oltre le ${MAX_IMAGES} immagini ammesse`, 'immagine incollata');
+      const i = images.indexOf(posto);
+      if (i < 0) return null;
       // Il nome resta sul computer: lo leggono l'avviso degli allegati non partiti e l'elenco delle segnalazioni.
-      images.push({ dataUrl, name: String(blob.name || '') });
+      images[i] = { dataUrl, name: posto.name };
+      nodi.get(posto)?.replaceWith(miniatura(images[i]));
       bumpSubmissionId();
-      renderThumbs();
       return pronta.avviso ? { name: String(blob.name || 'immagine'), avviso: pronta.avviso } : null;
     }
 
-    async function addAttachment(file) {
+    async function addAttachment(file, posto) {
       if (!file) return null;
       // Stesso filtro per «Allega» e per il drop: `accept` non vincola né il drop né la scelta
       // «Tutti i file», quindi la whitelist va applicata qui, sul tipo reale.
       const kind = classifyAttachment(file);
-      if (kind === 'image' || global.SN_IMMAGINI_CHAT?.daRidisegnare?.(file)) return addImageFromBlob(file);
+      if (eImmagine(file)) return addImageFromBlob(file, posto);
       if (!kind) return scarto(file, TIPO_NO, 'allegato');
       if (files.length >= MAX_FILES) return scarto(file, `oltre i ${MAX_FILES} file ammessi`, 'allegato');
       if (file.size > MAX_ATTACH_BYTES) return scarto(file, 'troppo grande (max 4 MB)', 'allegato');
