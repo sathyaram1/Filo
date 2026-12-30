@@ -844,7 +844,7 @@
         if (activeRoot === root) aggiornaStato(testo);
         else Popup?.showToast?.(testo, { duration: 6000 });
       };
-      const riprova = (testo) => { premuto = null; dici(testo); sendBtn.disabled = false; cancelBtn.disabled = false; inviando = false; };
+      const riprova = (testo) => { premuto = null; dici(testo); sendBtn.disabled = false; modal.inert = false; inviando = false; };
       const testoInviato = textEl.value;
       inVolo.add(testoInviato);
       inviando = true;
