@@ -116,6 +116,18 @@ fun RiquadriInCasa(@PreviewParameter(Quali::class) quale: Int) = InCasa(Tutti[qu
 @Composable
 fun RiquadroSottoLaRiga() = InCasa(Tutti[1], Dove.SOTTO, NellaRiga("Dentista, via Roma 44 · Portami"))
 
+/** «Quanti passi ho fatto oggi», e «il meteo di Torino e le azioni Apple»: nel filo Filo dice cosa manca. */
+@PreviewTest
+@Aspetti
+@Composable
+fun CioCheIlRiquadroNonSaMostrare() = Foglio {
+    Column {
+        MessaggioDelFilo(CosaNelFilo.Azione("Nel riquadro non so ancora mostrare: passi fatti. Posso metterci una lista di cose da spuntare."), alSeguito = {})
+        MessaggioDelFilo(CosaNelFilo.Azione("Nel riquadro non so ancora mostrare: azioni in borsa. La cosa più vicina: Meteo di Torino", seguiti = listOf(guarda(Tutti[11], "Guardalo"))), alSeguito = {})
+        MessaggioDelFilo(CosaNelFilo.Azione("Tolto dalla casa il riquadro «Ora e meteo»", Disfa("togli_riquadro", "", RIMETTI)), alSeguito = {})
+    }
+}
+
 /** Quattro righe su uno schermo basso: rimpicciolisce, e poi lascia il posto. Le app e la barra restano dove sono. */
 @PreviewTest
 @Preview(name = "basso", widthDp = 411, heightDp = 420)
