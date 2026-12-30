@@ -10,6 +10,7 @@ const {
 } = require('./impostazioniPerOrigine');
 const { origineDi, daUnSito, vietatoAllaPassword } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
+const { uscitaLetta } = require('./pavimentoIsolato');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
 const ConversazioniApp = require('./conversazioniApp');
