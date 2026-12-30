@@ -46,7 +46,7 @@
       'copia url', 'copia l\'url', 'copia il collegamento']),
     redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
     playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
-    mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio'),
+    mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio', ['metti muto', 'togli il muto']),
     speed: v('Velocità', 'timer', 'e', 'cambiare la velocità'),
     loop: v('Ripeti', 'repeat', 'r', 'ripetere in continuo', ['ripeti']),
     pip: v('Finestra mobile', 'pip', 'i', 'staccare in una finestra mobile'),
