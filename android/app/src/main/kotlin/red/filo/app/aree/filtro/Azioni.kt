@@ -191,11 +191,14 @@ class FiltroPerche(private val servizi: Servizi, private val fonti: Fonti) : Azi
             return EsitoAzione.Fatta(sue.joinToString("\n") { r ->
                 val come = r.esito?.parola ?: when (r.suonata) { true -> "suonata"; false -> "senza suono, come vuole il telefono"; null -> "non so se ha suonato" }
                 "${trovata.fonte.nome}, ${QUANDO.format(java.time.Instant.ofEpochMilli(r.quando).atZone(ZoneId.systemDefault()))}: $come" + r.perche?.let { ", perché $it" }.orEmpty()
-            })
+            }, soloQui = !possonoUscire(sue))
         }
         val adesso = System.currentTimeMillis()
         val zittite = fonti.tutte().filter { it.muta(adesso) }
-        if (zittite.isEmpty()) return EsitoAzione.Fatta("Non ho tolto il suono a nessuno")
+        // Di ognuna decide l'ultima arrivata; di una che non ha più notifiche non si sa, e resta qui.
+        val ultime = zittite.mapNotNull { z -> righe.find { r -> fontiDi(r).any { it.chiave == z.chiave } } }
+        val soloQui = ultime.size < zittite.size || !possonoUscire(ultime)
+        if (zittite.isEmpty()) return EsitoAzione.Fatta("Non ho tolto il suono a nessuno", soloQui = soloQui)
         val vedi = Seguito("Vedi", NOME, JSONObject().put("apri", Fonti.ZITTITE).toString(), resta = true)
         val oggi = righe.filter { it.giorno == LocalDate.now().toString() }
         val conto = listOf(RigaNotifica.Esito.DA_PARTE, RigaNotifica.Esito.SENZA_SUONO).joinToString(" e ") { e -> "${oggi.count { it.esito == e }} ${e.parola}" }
