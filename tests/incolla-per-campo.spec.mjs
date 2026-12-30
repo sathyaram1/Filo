@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { apriCronologia, cliccaNellaCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, cliccaNellaCronologia, htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAfElEQVR4nAXBkQIAIAxF0T4sjuM4jsePx+PxOI7vZ3VOwzrqeCc62anO7bzesIEGPohBDmpwB280bKKJT2KSk5rcyZsNW2jhi1jkohZ38VbDNtr4Jja5qc3dvN2wgw5+iEMe6nAP7zTMkOFGGGmUcY1nDRMSLkKkKHHF0wef/nCBGwtw9wAAAABJRU5ErkJggg==', 'base64');
 const LINK = 'https://esempio.test/articolo?a=1&b=2';
