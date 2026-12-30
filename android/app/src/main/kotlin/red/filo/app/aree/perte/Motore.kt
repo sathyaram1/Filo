@@ -144,7 +144,7 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
     // --- Un'ora senza telefono ---
 
     private var inUso = false
-    private fun spento() {
+    fun siSpegne() {
         if (inUso) memoria.edit { putLong(ULTIMO_USO, adesso()) }
         inUso = false
     }
