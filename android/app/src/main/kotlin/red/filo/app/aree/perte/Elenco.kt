@@ -320,7 +320,7 @@ private fun apri(servizi: Servizi, vista: Vista, ambito: CoroutineScope, chiave:
     ambito.launch { if (servizi.aree.registroNotifiche?.apri(riga) != true) vista.nonAperte += chiave }
 }
 
-private fun comeChat(righe: List<RigaNotifica>): Conversazione = righe.last().let { Conversazione(it.baseDellaChat, it.baseDellaChat, it.nomeDellaChat, it.conversazione != null && !it.inPrivato, righe, emptyList(), conta = false) }
+private fun comeChat(righe: List<RigaNotifica>): Conversazione = righe.last().let { Conversazione(it.baseDellaChat(), it.baseDellaChat(), it.nomeDellaChat, it.inGruppo, righe, emptyList(), conta = false) }
 
 /** La pressione lunga su un messaggio, uguale per chi aspetta e per quelle da parte. */
 @Composable
