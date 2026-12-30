@@ -458,7 +458,7 @@ export function buildPayload(bucket, ctx = {}) {
         diffServerBase: ctx.diffServer.base || null,
         diffServerHead: String(ctx.diffServer.head || ''),
       } : {};
-      // NESSUN campo del feedback: branch, diff con base e punta, e ciò che il controllo prima ha già giudicato.
+      // Nessun TESTO del feedback: solo id e numero, che servono a registrare il verdetto, e l'origine in forma chiusa.
       return {
         branch: bucket.branch, diff: ctx.diff || '', id: bucket.id, num: bucket.num,
         ...(ctx.diffBase && ctx.diffBase.sha ? {
