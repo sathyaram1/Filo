@@ -15,10 +15,13 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
+import android.webkit.SafeBrowsingResponse
 import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
 import kotlinx.coroutines.delay
