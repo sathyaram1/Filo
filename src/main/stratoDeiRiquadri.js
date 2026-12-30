@@ -787,6 +787,7 @@ class StratoDeiRiquadri {
   }
 
   _butta(s) {
+    if (s.buttato) return;
     clearTimeout(s.timerVuoto);
     clearInterval(s.timerRitorno);
     this._rilascia(s, s.wc, false);
