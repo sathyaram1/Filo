@@ -1870,6 +1870,9 @@
     ACTIONS,
     // Le chiamate di un giro tipico di un compito ricorrente (#3452): le leggono la stima al mese e la scelta dei modelli.
     COMPITO_CHIAMATE: 8,
+    // Le velocità d'ascolto, uguali nel lettore audio e nel tasto destro sui media di un sito.
+    VELOCITA_MEDIA: Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]),
+    nomeVelocita: (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')}×`,
     ...MODELLI,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
