@@ -205,7 +205,15 @@ function concessioneDi(percorso) {
     cartelle: larga ? [] : cartelleDi(cartella),
     file: new Set([chiave(percorso), chiave(vero(percorso)), ...(larga ? nominati(percorso, cartella) : [])]),
     base: percorso,
+    memoria: chiave(vero(larga ? percorso : cartella)),
   };
+}
+
+// La partizione dove le pagine di una concessione salvano le loro cose. In incognito vive nella finestra `finestra`, in
+// memoria, e se ne va con lei.
+function partizioneDi(c, finestra = '') {
+  const nome = require('node:crypto').createHash('sha256').update(c.memoria).digest('hex').slice(0, 32);
+  return finestra ? `${finestra}-${PARTIZIONE}-${nome}` : `persist:${PARTIZIONE}-${nome}`;
 }
 
 // Ogni risposta, di qualunque tipo: un XML o un file senza estensione che Chromium riconosce come HTML eseguono script.
