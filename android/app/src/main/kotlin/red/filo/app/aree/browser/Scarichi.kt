@@ -182,11 +182,13 @@ internal class Scarichi(private val pagine: Pagine) {
         )
     }
 
-    private fun mostra(cosa: Cosa, avviso: Avviso, soloSeCe: Boolean = false) = righe.getValue(cosa.incognito).update { tutti ->
-        if (tutti.any { it.chi == avviso.chi }) tutti.map { if (it.chi == avviso.chi) avviso else it } else if (soloSeCe) tutti else tutti + avviso
+    /** Si legge solo la prima: ci va chi è appena partito o [finito], e chi sta scendendo non toglie il posto a un altro. */
+    private fun mostra(incognito: Boolean, avviso: Avviso, finito: Boolean = true, soloSeCe: Boolean = false) = righe.getValue(incognito).update { tutti ->
+        val ce = tutti.any { it.chi == avviso.chi }
+        if (ce && !finito) tutti.map { if (it.chi == avviso.chi) avviso else it } else if (!ce && soloSeCe) tutti else listOf(avviso) + tutti.filter { it.chi != avviso.chi }
     }
 
-    private fun togli(cosa: Cosa, chi: String) = righe.getValue(cosa.incognito).update { tutti -> tutti.filter { it.chi != chi } }
+    private fun togli(incognito: Boolean, chi: String) = righe.getValue(incognito).update { tutti -> tutti.filter { it.chi != chi } }
 
     private suspend fun scriviNelFilo(id: Long, cosa: Cosa) {
         val riapre = Seguito("Apri", ApriScaricato.NOME, JSONObject().put(ApriScaricato.QUALE, "$id").toString(), resta = true)
