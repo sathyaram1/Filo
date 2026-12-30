@@ -229,10 +229,6 @@
     for (const c of giro) resto = (resto * 10 + Number(c)) % 97;
     return resto === 1;
   }
-  function guardiano() {
-    if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') require('./guardianoStatico.js');
-    return global.SN_GUARDIANO_STATICO;
-  }
   // Un valore che è un numero di carta o un IBAN, anche in un campo dal nome muto.
   function valoreDiPagamento(valore) {
     const v = String(valore == null ? '' : valore).replace(/[\s-]/g, '').toUpperCase();
