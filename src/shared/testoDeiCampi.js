@@ -155,7 +155,7 @@
     const puliti = livelli.map((l) => ({ l, s: scritteDi(l) })).filter((x) => x.s.length);
     const buoni = new Set(senzaElenchi(puliti.map((x) => x.s)));
     const out = [];
-    let spazio = postoMax(tag);
+    let spazio = POSTO_MAX;
     for (const { l } of puliti.filter((x) => buoni.has(x.s))) {
       const pezzi = l.split(STACCO);
       let da = pezzi.length;
