@@ -71,6 +71,10 @@
         + `- {"op":"segno","a":"2:10","nome":"assolo"} (senza "a": dove si è adesso) · {"op":"togli_segno","nome":"assolo"}\n`
         + `- {"op":"trascrivi"}: manda l'audio al modello che trascrive; solo se l'utente lo chiede, o se serve il testo per ciò che chiede\n`
         + `- {"op":"correggi","cerca":"<parola o pezzo del testo, identico>","con":"<come diventa>"}\n`
+        + `- {"op":"traduci","cerca":"<pezzo della frase, identico>"}: la traduzione compare sotto la frase, l'originale resta (con "a":"2:10" quella di quel minuto, senza niente quella che suona; "acceso":false la toglie)\n`
+        + `- {"op":"salta_sempre","nome":"<brano, come nella coda>","acceso":true} (senza "nome": questo; con false torna) · {"op":"registrazioni","acceso":true} (la coda suona anche vocali e registrazioni)\n`
+        + `- {"op":"ordina_coda","brani":["<nome>","<nome>"]}: i nomi in quest'ordine, gli altri restano dopo; [] torna all'ordine per nome. La cartella vera non cambia\n`
+        + `- {"op":"dimentica"}: toglie testo, segni, ripetizione e punto d'arrivo; solo se l'utente lo chiede\n`
         + `- {"op":"tipo","valore":"musica"|"parlato"} · {"op":"prossimo"} · {"op":"fermati","acceso":true} (si ferma alla fine invece di passare al brano dopo)\n`
         + `- {"op":"rinomina","nome":"<nome nuovo del file>"} · {"op":"non_mandare","acceso":true} (il file non va più ai modelli; con false l'utente vede un avviso e decide lui: non dire che il divieto è tolto) · {"op":"annulla"}\n`
         + `- {"op":"copia","cosa":"tutto"|"audio"|"testo"|"minuti"|"pezzo"}: salva nei Download una copia, il solo testo, il testo coi minuti, il pezzo che si ripete\n`
