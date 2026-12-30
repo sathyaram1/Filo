@@ -24,7 +24,7 @@ L'elenco è quello del pacchetto «play», compreso ciò che aggiungono le libre
 | Disinstallare (`REQUEST_DELETE_PACKAGES`) | «Disinstalla» nella pressione lunga di un'app. La conferma la chiede Android | No | Niente |
 | Cuffie (`MODIFY_AUDIO_SETTINGS`) | Dettare dalle cuffie Bluetooth | No | Niente |
 | Rete (`INTERNET`, `ACCESS_NETWORK_STATE`) | Chiedere al modello, e aspettare la rete | No | Niente |
-| Lavori in sottofondo (`WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`) | Mandare una domanda rimasta in attesa. Li aggiunge la libreria dei lavori in sottofondo | No | Il modulo sui servizi in primo piano riguarda i loro tipi, e Filo non ne dichiara nessuno |
+| Lavori in sottofondo (`WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`) | Mandare una domanda rimasta in attesa, e rimettere i promemoria dopo un riavvio. Li aggiunge la libreria dei lavori in sottofondo | No | Il modulo sui servizi in primo piano riguarda i loro tipi, e Filo non ne dichiara nessuno |
 
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` è un permesso interno di Filo: non si chiede a nessuno.
 
