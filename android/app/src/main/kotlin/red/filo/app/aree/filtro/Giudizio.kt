@@ -117,7 +117,7 @@ class Giudice(private val servizi: Servizi) {
         val impostazioni = servizi.impostazioni
         val testo = StringBuilder()
         var errore: ErroreModello? = null
-        servizi.modello.chiedi(richiesta(voci, impostazioni.leggi(Filtro.NOME), impostazioni.leggi(Filtro.MODELLO), codiceDellaBusta(impostazioni, "filtro"))).collect { pezzo ->
+        servizi.modello.chiedi(richiesta(voci, impostazioni.leggi(Filtro.NOME), impostazioni.leggi(Filtro.MODELLO), codiceDellaBusta(impostazioni, "filtro")).copy(daSola = daSola)).collect { pezzo ->
             when (pezzo) {
                 is Pezzo.Testo -> testo.append(pezzo.testo)
                 is Pezzo.Errore -> errore = pezzo.causa
