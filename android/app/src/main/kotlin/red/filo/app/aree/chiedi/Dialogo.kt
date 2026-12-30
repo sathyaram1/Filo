@@ -365,7 +365,8 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         withTimeoutOrNull(60_000) { azione.fai(argomenti, domanda.quando) } ?: EsitoAzione.NonRiuscita("Non so se è riuscita: controlla tu")
 
     private suspend fun finisci(azione: Azione, cominciata: Fatto, esito: EsitoAzione, poiRisponde: Boolean): Fatto = withContext(NonCancellable) {
-        val fatto = cominciata.copy(esito = esito.frase, riuscita = esito is EsitoAzione.Fatta, aspetta = (esito as? EsitoAzione.NonRiuscita)?.aspetta == true)
+        val soloQui = (esito as? EsitoAzione.Fatta)?.soloQui == true
+        val fatto = cominciata.copy(esito = esito.frase, riuscita = esito is EsitoAzione.Fatta, aspetta = (esito as? EsitoAzione.NonRiuscita)?.aspetta == true, soloQui = soloQui)
         // Non è una risposta: riprendendo si cerca di nuovo.
         if (guastoCercando != null && azione.nome == CERCA_SUL_WEB) return@withContext fatto
         if (azione.portaDentro && fatto.riuscita) dati = dati.copy(haLetto = true)
