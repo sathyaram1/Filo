@@ -341,8 +341,7 @@
   }
   function scaricatoDa(prog, parole, c) {
     // Il file è anche di chi risponde al posto del sito (un proxy nelle opzioni o in una variabile).
-    const daTutti = (file, url) => [url, ...P.rispondono(prog, parole.slice(1)), ...((c.note && c.note.risponde) || [])]
-      .flatMap((u, i) => arrivo(file, i && u && !URL_RE.test(u) ? `http://${u}` : u, c));
+    const daTutti = (file, url) => [url, ...P.rispondono(prog, parole.slice(1), c)].flatMap((u) => arrivo(file, u, c));
     if (prog === 'curl' || prog === 'wget') return P.doveScarica(prog, parole.slice(1)).scaricati.flatMap((x) => daTutti(x.file, x.url));
     if (!SCARICANO_ALTRI.test(prog)) return [];
     if (prog === 'certutil' ? parole.some((t) => /^[-/]urlcache$/i.test(t)) : prog === 'bitsadmin' && parole.some((t) => /^\/(?:transfer|addfile)$/i.test(t))) {
