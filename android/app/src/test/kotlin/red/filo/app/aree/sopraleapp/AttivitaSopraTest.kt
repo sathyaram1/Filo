@@ -235,7 +235,8 @@ class AttivitaSopraTest {
             nonSiLegge("36 pezzi")
             schermo.onNodeWithText("Incolla e chiedi").performClick()
             schermo.waitUntil(5_000) { servizi.bozza.contenuto.value.allegati.isNotEmpty() }
-            nonSiLegge("Incolla e chiedi")
+            // Il testo entra nella barra da un altro filo di lavoro: lo schermo lo segue un attimo dopo.
+            schermo.waitUntil(5_000) { schermo.onAllNodesWithText("Incolla e chiedi").fetchSemanticsNodes().isEmpty() }
         }
     }
 
