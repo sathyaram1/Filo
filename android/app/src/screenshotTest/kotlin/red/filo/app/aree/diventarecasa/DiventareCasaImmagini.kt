@@ -61,7 +61,7 @@ fun LaPaginaDiFilo() = Foglio { Voci("Spento, ora è Nova") }
 @Composable
 fun LaPaginaSpiegaPrimaDiUscire() = AmbienteFilo(remember { Bozza() }) {
     val ambiente = LocalAmbiente.current
-    remember { ambiente.apri(Menu("Legge le notifiche", Permesso.NOTIFICHE.guida, listOf(VoceDiMenu("Apri") {})), Rect(0f, 500f, 1000f, 650f)) }
+    remember { ambiente.apri(Menu("Legge le notifiche", "Tocca Filo nell'elenco e spegni l'interruttore", listOf(VoceDiMenu("Apri") {})), Rect(0f, 500f, 1000f, 650f)) }
     Voci("Acceso")
 }
 
