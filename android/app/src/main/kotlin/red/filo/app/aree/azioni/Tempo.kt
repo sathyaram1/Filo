@@ -40,7 +40,7 @@ internal fun leggiRipetizione(testo: String?): Set<DayOfWeek>? {
         "ogni giorno", "tutti i giorni" -> DayOfWeek.entries.toSet()
         "feriali", "giorni feriali" -> DayOfWeek.entries.take(5).toSet()
         "weekend", "fine settimana" -> DayOfWeek.entries.drop(5).toSet()
-        else -> testo!!.split(",").map { leggiGiornoDellaSettimana(it) ?: return null }.toSet()
+        else -> testo!!.split(",").map { giornoDellaSettimana(it) ?: return null }.toSet()
     }
 }
 
