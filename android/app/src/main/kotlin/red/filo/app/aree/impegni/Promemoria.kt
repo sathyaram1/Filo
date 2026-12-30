@@ -18,7 +18,8 @@ import red.filo.app.comune.pulito
 
 // I promemoria chiesti a parole, e i gesti sulle righe del filo.
 
-private const val CONSENTI = "_consenti"
+/** Sta solo nella parola «Consenti» del filo: chi la tocca ha già letto a cosa serve. */
+internal const val CONSENTI = "_consenti"
 private const val COME = "AAAA-MM-GGTHH:MM, nell'ora del telefono"
 
 private fun JSONObject.testo(nome: String) = if (isNull(nome)) null else optString(nome).pulito().ifEmpty { null }
