@@ -13,7 +13,7 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 
-/** Un permesso che si dà in una pagina di Android: prima si dice cosa toccare, poi si apre, e al ritorno si guarda com'è andata. */
+/** Un permesso che si dà in una pagina di Android: cosa si legge e cosa toccare lo dice [red.filo.app.comune.contratti.Permessi.chiedi], e al ritorno si guarda com'è andata. */
 internal class PassoPermesso(private val servizi: Servizi, private val permesso: Permesso, private val restrizioni: Restrizioni = Restrizioni(servizi.contesto)) {
     enum class Fase { PROPOSTA, GUIDA, BLOCCATA, SBLOCCO }
 
