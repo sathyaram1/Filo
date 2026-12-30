@@ -170,6 +170,7 @@ test('campi di carta, CVV, IBAN e codici bancari sono pavimento, anche dal solo 
     assert.equal(lvl({ app: 'chrome.exe', role: 'edit', name }, 'type'), 'floor', name);
   }
   assert.equal(lvl({ app: 'chrome.exe', role: 'edit', name: 'Campo 3', value: '4111 1111 1111 1111' }, 'read'), 'floor');
+  assert.equal(lvl({ app: 'chrome.exe', role: 'edit', name: 'Campo 3', value: '4111 1111 1111 1111 12/27' }, 'read'), 'floor');
   assert.equal(lvl({ app: 'chrome.exe', role: 'edit', name: 'Campo 3', value: 'IT60 X054 2811 1010 0000 0123 456' }, 'read'), 'floor');
   assert.equal(lvl({ app: 'chrome.exe', role: 'edit', name: 'Telefono', value: '3331234567' }, 'type'), 2);
   assert.equal(lvl({ app: 'chrome.exe', role: 'edit', name: 'Campo 3', value: '4111 1111 1111 1112' }, 'type'), 2);
