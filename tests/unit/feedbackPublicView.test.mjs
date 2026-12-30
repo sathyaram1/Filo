@@ -197,20 +197,13 @@ test('una scheda già pubblicata non si riscrive per i campi del documento', () 
   assert.equal(plan.upsert.length, 0);
 });
 
-// ── La ricompensa di chi ha segnalato (#583, giro 2 di verifica) ─────────────
-//
-// L'annuncio della ricompensa gira sul computer di chi ha mandato il feedback,
-// che dei feedback veri non legge più niente. La priorità resta un giudizio
-// interno e fuori dalla scheda; la CIFRA che ne discende no, o ogni ricompensa
-// scenderebbe in silenzio alla fascia più bassa — e non si rimedia dopo,
-// perché un feedback premiato resta premiato.
-
-// #3148: una segnalazione si ringrazia e basta; la priorità resta un giudizio interno.
-test('la scheda non porta premi né la priorità', () => {
-  for (const p of [3, 0, undefined, 'FENC1:ancora-cifrata', 99]) {
-    const card = V.cardFor({ ...PULITO, priority: p });
-    assert.ok(!('priority' in card), 'la priorità resta fuori dalla scheda');
-    assert.equal(card.reward, 0, `priorità "${String(p)}": nessun premio`);
+// #988, #3148: la priorità è un giudizio interno, e da una cifra di premio si ricavava.
+test('la scheda è la stessa a qualunque priorità, senza premio', () => {
+  const senza = V.cardFor({ ...PULITO, priority: undefined });
+  assert.ok(!('priority' in senza) && !('reward' in senza));
+  assert.ok(!V.CARD_FIELDS.includes('reward') && !V.CARD_FIELDS.includes('priority'));
+  for (const p of [3, 0, 'FENC1:ancora-cifrata', 99]) {
+    assert.deepEqual(V.cardFor({ ...PULITO, priority: p }), senza, `priorità "${String(p)}"`);
   }
 });
 
