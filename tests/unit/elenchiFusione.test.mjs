@@ -13,6 +13,7 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 createRequire(import.meta.url)(join(REPO, 'src/shared/elenchiFusione.js'));
 const E = globalThis.SN_ELENCHI_FUSIONE;
 const MSG = 'src/shared/messages.js';
+const PARTE = 'src/shared/messages/comuni.js';
 const CAP = 'src/shared/capabilities.js';
 
 const messaggi = (righe) => `(function (global) {\n  const MSG = {\n${righe.map((r) => `    ${r},\n`).join('')}  };\n  global.SN_MSG = MSG;\n})(globalThis);\n`;
