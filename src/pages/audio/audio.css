@@ -74,6 +74,7 @@ body { --au-resto: color-mix(in srgb, var(--sn-fg) 26%, transparent); }
   background: var(--sn-fg); color: var(--sn-bg); font: 600 11.5px/20px var(--sn-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
 }
+.au-segno span.stretto { max-width: 14px; padding: 0; text-indent: 14px; }
 .au-segno:hover, .au-segno:focus-visible { opacity: 1; z-index: 2; outline: 0; }
 .au-nome-segno {
   position: absolute; top: -2px; z-index: 4; width: 170px; box-sizing: border-box; padding: 3px 7px;
