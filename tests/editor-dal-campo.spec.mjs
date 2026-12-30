@@ -123,7 +123,7 @@ for (const scala of [1, 1.5]) test(`testo ${scala * 100}%: il velo finisce dove 
   // Parte dal campo e arriva a tutta la finestra.
   expect(Math.abs(veli[0].box.left - campo.x)).toBeLessThan(40);
   const ultimo = veli[veli.length - 1];
-  expect(ultimo.box.width).toBeGreaterThan(campo.width + 100);
+  expect(Math.abs(ultimo.box.width - await h.evaluate(() => innerWidth))).toBeLessThan(2);
   const vero = await ed.evaluate(() => {
     const r = document.createRange();
     r.selectNodeContents(document.querySelector('#doc p'));
