@@ -140,7 +140,7 @@ class Giudice(private val servizi: Servizi) {
         val adesso = System.currentTimeMillis()
         val stati = vive.associate { it.id to regole.stato(it, adesso) }
         return DaChiedere(vive.mapNotNull { riga ->
-            val stato = stati[riga.id] as? Stato.Giudica ?: return@mapNotNull null
+            val stato = stati[riga.id]?.takeIf { it.siChiede } ?: return@mapNotNull null
             val fonte = fonteDaZittire(riga).chiave
             // Un esempio porta fuori il testo quanto la notifica da giudicare: nella stessa chat può averlo scritto chi non va mandato fuori.
             val prima = recenti[riga.pacchetto].orEmpty().filter { it.id != riga.id && it.quando <= riga.quando && (soloDel == null || it.giorno == soloDel) && fonteDaZittire(it).chiave == fonte && regole.stato(it, adesso) is Stato.Giudica }
