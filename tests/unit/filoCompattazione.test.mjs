@@ -964,13 +964,17 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
       assert.equal((await Comp.decidi(q.id, true)).scritta, false);
       assert.equal((await M.getMemory()).PREFERENZE, '');
     }
-    // Una memoria diversa entra comunque, col pezzo da cui viene; tolta per sempre un'altra, entra dopo il sì.
+    // Una memoria diversa entra comunque, col pezzo da cui viene; tolta per sempre un'altra, aspetta il sì e poi entra.
     await prova(false, { memorie: ['Lavora da casa.'], meteo: true });
     assert.equal((await M.getMemory()).PREFERENZE, 'Lavora da casa.');
     assert.equal((await M.quaderno()).moduli.flatMap((m) => m.righe)[0].fonti.length, 4);
-    await prova(true, { memorie: ['Lavora da casa.'], meteo: true, perSempre: true });
-    const [altra] = await Comp.inAttesa();
-    assert.equal((await Comp.decidi(altra.id, true)).scritta, true);
+    for (const sospetta of [false, true]) {
+      const { inAttesa } = await prova(sospetta, { memorie: ['Lavora da casa.'], meteo: true, perSempre: true });
+      assert.deepEqual(inAttesa.map((x) => x.testo), ['Lavora da casa.'], 'l\'avviso la conta');
+      const [altra] = await Comp.inAttesa();
+      assert.equal((await Comp.decidi(altra.id, true)).scritta, true);
+      assert.equal((await M.getMemory()).PREFERENZE, 'Lavora da casa.');
+    }
   } finally {
     globalThis.chrome = chromeVero;
   }
