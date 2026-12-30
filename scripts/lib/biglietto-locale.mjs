@@ -454,8 +454,9 @@ export async function haCredenzialeOwner() {
   }
 }
 
-/** Lo stato di ogni biglietto trovato, letto dal server dopo avergli consegnato sporco e segno riservato annotati. Un
- * biglietto illeggibile, o con sporco rimasto solo in locale (`inAttesa`), vale sporco; `riservatoInAttesa` dice il segno. */
+/** Lo stato di ogni biglietto trovato, letto dal server dopo avergli consegnato letture e segno riservato annotati. Un
+ * biglietto illeggibile, o con un testo forse non fidato rimasto solo in locale (`inAttesa`), vale sporco; web e
+ * connettori rimasti qui (`esterneInAttesa`) e il segno riservato (`riservatoInAttesa`) si dicono e basta. */
 async function statiDi(biglietti, deps) {
   const out = [];
   for (const b of biglietti) {
