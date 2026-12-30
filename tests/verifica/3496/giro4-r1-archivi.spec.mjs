@@ -13,7 +13,7 @@ import { home } from '../../helpers/chatFinta.mjs';
 
 const riga = (page, nome) => page.locator(`.ct-riga[data-nome="${nome}"]`);
 const avviso = (page) => page.locator('.ct-avviso').first();
-const estrai = (page) => page.locator('[data-strumento="estrai"]').click();
+const estrai = (page) => page.locator('[data-elemento="estrai"]').click();
 const apriCon = (app, file) => app.evaluate(({ app: a }, p) => { a.emit('second-instance', {}, ['electron', '.', p], process.cwd()); }, file);
 const paginaDelContenuto = (app) => aspettaFinestra(app, (w) => w.url().startsWith('filo://contenuto/'), 'la pagina non si è aperta');
 async function apri(app, file) { await apriCon(app, file); return paginaDelContenuto(app); }
