@@ -115,10 +115,19 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     private var precedenti = emptyList<String>()
     private var scordaIlSeguito = false
 
-    /** Da rimettere appena la pagina c'è: finché aspetta, il punto e i campi salvati non si riscrivono. */
-    private class Rimessa(val punto: Punto?, val campi: String?)
+    /**
+     * Da rimettere appena la pagina c'è: finché aspetta, il punto e i campi salvati non si riscrivono. Vale solo per il sito
+     * [di] da cui viene: ciò che si è scritto in uno non lo legge un altro.
+     */
+    private class Rimessa(val di: String, val punto: Punto?, val campi: String?) {
+        fun vaBeneA(indirizzo: String) = eWeb(indirizzo) && origineDi(indirizzo) == origineDi(di)
+    }
 
     private var rimessa: Rimessa? = null
+
+    /** Dove sono stati letti [stato] e [campiScritti]: non è l'indirizzo chiesto, finché quello non arriva. */
+    private val dovEra get() = arrivata ?: riga?.indirizzo ?: indirizzo
+    private fun daRimettere() = Rimessa(dovEra, stato.punto, campiScritti)
     private var rimettendo: Job? = null
     private var sguardo: Job? = null
     private var ultimaRottura = Long.MIN_VALUE / 2
