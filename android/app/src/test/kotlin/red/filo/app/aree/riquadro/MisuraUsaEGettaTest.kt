@@ -11,6 +11,8 @@ import org.robolectric.annotation.Config
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.aree.AREE
 import red.filo.app.aree.casa.Casa
+import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
+import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
 import red.filo.app.aree.casa.SenzaAree
 import red.filo.app.aree.riquadro.Riquadro
 import red.filo.app.comune.componenti.AmbienteFilo
