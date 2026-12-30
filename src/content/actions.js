@@ -33,7 +33,7 @@
   };
 
   // `html`: la stessa selezione con la sua formattazione, come la mette il Copia del sistema.
-  const scriviNegliAppunti = (text, html = '') => global.SN_AZIONI_MESSAGGIO.copiaTesto(text, { html: typeof html === 'string' ? html : '' });
+  const scriviNegliAppunti = (text, html) => global.SN_AZIONI_MESSAGGIO.copiaTesto(text, typeof html === 'string' ? { html } : {});
 
   // Una copia del menu non è mai muta: anche quando né il main né la pagina riescono a scrivere gli appunti (#589.9).
   async function copyToClipboard(text, html = '') {
