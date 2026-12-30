@@ -493,7 +493,7 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
   const { inattivitaMs, totaleMs } = _dip;
   const sorveglianza = sorveglia({ signal, inattivitaMs, totaleMs });
   try {
-    return await dallaRete(url, fermo, sorveglianza, niente);
+    return await dallaRete(url, fermo, sorveglianza, niente, avanza);
   } catch (e) {
     seFermata(signal);
     const frase = {
