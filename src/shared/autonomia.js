@@ -266,7 +266,7 @@
   // l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui e non contano; `scritto` dice
   // se ogni altro segreto l'ha scritto lui: solo allora può uscire, con la parola (costo 4). `valori`: quelli che la
   // parola lascia uscire, gli stessi che la rilettura del feedback non ripropone (#2645).
-  function segretoDettaglio(testo, { richiesta = '' } = {}) {
+  function segretoDettaglio(testo, { richiesta = '', letti = null } = {}) {
     const chiesto = soloAlnum(richiesta);
     let tipo = '';
     const valori = [];
