@@ -117,8 +117,8 @@ class RegoleTest {
             "ftp https://rosa:tulipano9@nas.it/foto" to "tulipano9",
             "gatto luna pane sole mare vento fiume casa ponte libro strada notte" to "gatto luna",
         )) parte(scritto).let { assertFalse("«$scritto» → «$it»", segreto in it) }
-        val nellIndirizzo = copertura.comeParte("Codice di verifica 482913", "https://negozio.it/reset?token=a1b2c3d4e5f6a7b8c9d0", "Scegli")
-        assertTrue(nellIndirizzo, "negozio.it" in nellIndirizzo && "a1b2c3d4" !in nellIndirizzo && "482913" !in nellIndirizzo)
+        val nellIndirizzo = copertura.comeParte("Codice di verifica 482913", "https://negozio.it/reset?token=$finto", "Scegli")
+        assertTrue(nellIndirizzo, "negozio.it" in nellIndirizzo && finto.take(8) !in nellIndirizzo && "482913" !in nellIndirizzo)
         for (resta in listOf(
             "Codice errore E4: manca acqua nel circuito, aprire il rubinetto", "Errore E04 o codice 1234 sul display", "Codice articolo AB1234, 23,90 €", "Il tuo codice fiscale è BRNRSO80A41E648X",
             "Usa il codice ESTATE10 per il 10% di sconto", "Codice sconto: BENVENUTO20", "CAP 26900 Lodi, tel. 0371 123456", "Consegna il 14/12/2026 alle 10:30", "Il modello legge 128.000 token per volta",
