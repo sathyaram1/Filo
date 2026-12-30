@@ -2186,78 +2186,7 @@
     host.appendChild(pad);
   }
 
-  function bloccoAlCursore() {
-    let b = window.getSelection().anchorNode;
-    while (b && b !== docEl && !/^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE)$/.test(b.tagName || '')) b = b.parentNode;
-    return b && b !== docEl ? b : null;
-  }
-  // Il salvataggio legge un blocco solo per volta: un elenco DENTRO un paragrafo, un titolo o una citazione, dove lo
-  // mette insertUnorderedList di Chromium, tornava testo. La riga già vuotata si sostituisce con l'elenco, in passi che
-  // l'Annulla conosce (#2279, #2604).
-  function apriElenco(cmd) {
-    const tag = cmd === 'insertOrderedList' ? 'ol' : 'ul';
-    const eTipo = (n) => !!n && n.nodeName === tag.toUpperCase();
-    let block = bloccoAlCursore();
-    const elenco = block && block.tagName === 'LI' ? block.parentNode : null;
-    // In una voce dello stesso elenco il comando la butterebbe fuori: è già quello che si è chiesto.
-    if (eTipo(elenco)) return;
-    // L'unica voce di un elenco dell'altro tipo, sotto un elenco del tipo chiesto: Chromium li unisce e lascia il cursore
-    // nella voce sbagliata (#2604.2). Tornata riga, prende la strada di ogni riga.
-    if (elenco && elenco.parentNode === docEl && elenco.children.length === 1 && eTipo(elenco.previousElementSibling)) {
-      document.execCommand(tag === 'ol' ? 'insertUnorderedList' : 'insertOrderedList');
-      document.execCommand('formatBlock', false, 'P');
-      block = bloccoAlCursore();
-    }
-    // Solo un <p> si lascia sostituire: negli altri blocchi l'elenco incollato resterebbe dentro.
-    if (block && block.parentNode === docEl && block.tagName !== 'P') { document.execCommand('formatBlock', false, 'P'); block = bloccoAlCursore(); }
-    // Con un elenco dello stesso tipo subito sotto, l'HTML incollato ci finirebbe annidato e il salvataggio lo perderebbe:
-    // lì il comando di Chromium unisce la riga all'elenco, senza paragrafo intorno.
-    if (!block || block.parentNode !== docEl || eTipo(block.nextSibling)) { exec(cmd); return; }
-    // Al solo cursore: selezionato il blocco, Chromium fonde quello dopo (un elenco si mangiava il nuovo al salvataggio).
-    exec('insertHTML', `<${tag}><li><br></li></${tag}>`);
-  }
-
-  // Una voce di elenco esce prima dall'elenco: formatBlock metterebbe l'elenco dentro il titolo (#2604).
-  function apriBlocco(tag) {
-    const block = bloccoAlCursore();
-    if (block && block.tagName === 'LI') document.execCommand('outdent');
-    exec('formatBlock', tag);
-  }
-
-  // Shortcut markdown a livello blocco
-  function handleMarkdownBlock() {
-    const sel = window.getSelection();
-    if (!sel || !sel.isCollapsed || !sel.anchorNode) return false;
-    const block = bloccoAlCursore();
-    if (!block) return false;
-    // Un'immagine è contenuto quanto il testo: accanto a lei il segno resta scritto, o la riga si svuoterebbe (#2604.1).
-    if (block.querySelector('img')) return false;
-    const text = block.textContent;
-    const map = [
-      [/^#\s$/, () => apriBlocco('H1')],
-      [/^##\s$/, () => apriBlocco('H2')],
-      [/^###\s$/, () => apriBlocco('H3')],
-      [/^>\s$/, () => apriBlocco('BLOCKQUOTE')],
-      [/^[-*]\s$/, () => apriElenco('insertUnorderedList')],
-      [/^1\.\s$/, () => apriElenco('insertOrderedList')],
-    ];
-    for (const [re, fn] of map) {
-      if (re.test(text)) {
-        // Svuotato a mano il blocco restava senza segnaposto: il cursore scivolava nel blocco dopo, che diventava lui
-        // il titolo, e un <p></p> alto zero si salvava (#2279). La cancellazione dell'editor tiene il <br> e l'Annulla.
-        const r = document.createRange();
-        r.selectNodeContents(block);
-        sel.removeAllRanges();
-        sel.addRange(r);
-        document.execCommand('delete');
-        // Con la freccia dentro, formatBlock spezza il titolo e il cursore finisce nel blocco dopo: la rimette onDocInput.
-        bloccoAlCursore()?.querySelectorAll('.ed-collapse-toggle').forEach((b) => b.remove());
-        fn();
-        return true;
-      }
-    }
-    return false;
-  }
+  const righe = window.SN_EDITOR_RIGHE.crea({ docEl, exec });
 
   // Titoli collassabili
   function headingLevel(el) {
