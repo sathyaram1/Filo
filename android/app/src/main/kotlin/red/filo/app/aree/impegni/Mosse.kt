@@ -74,7 +74,6 @@ internal fun rigaDelFilo(r: RigaImpegno, adesso: Long, vecchia: CosaNelFilo.Azio
         r.siRicorda -> riga(ricordo(r, adesso, esatte), seguitiDelPromemoria(r), annulla ?: Disfa(CambiaPromemoria.NOME, r.copy(suona = null).inTesto()))
         r.via -> riga("Tolto il promemoria: ${r.scritto(adesso)}", emptyList(), annulla)
         else -> riga(r.scritto(adesso), listOf(r.seguito("Ricordamelo", Fai.RICORDA)) + altre(r, adesso).map { r.seguito(it.testo, Fai.ALLE, it.codice) } + listOf(r.seguito("Cambia ora", Fai.OROLOGIO), portami, apri, r.seguito("Non dirmelo più", Fai.VIA)), aspetta = true)
-
     }
 }
 
