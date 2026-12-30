@@ -95,7 +95,7 @@
     const k = /^m:(.+):(\d+)$/.exec(b.dataset.key || '');
     const role = diUtente(b) ? 'user' : 'filo';
     const s = scritto(b) ?? testoDi(b);
-    const passo = passoSelezionato(b, s, sel);
+    const passo = passoSelezionato(b, s, role, sel);
     return aggiungi({
       bolla: b,
       chat: k ? k[1] : '',
