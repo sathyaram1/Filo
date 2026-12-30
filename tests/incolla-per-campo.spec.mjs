@@ -18,6 +18,8 @@ const PAGINA = (img) => `<!doctype html><html><head><title>Prova</title></head><
   <div id="ricco" contenteditable="true" style="border:1px solid;min-height:40px;margin:12px 0"></div>
   <p><input id="indirizzo" type="url" style="width:420px"></p>
   <p><input id="semplice" type="text" style="width:420px"></p>
+  <p><input id="posta" type="email" style="width:420px"></p>
+  <div id="solotesto" contenteditable="plaintext-only" style="border:1px solid;min-height:24px"></div>
 </body></html>`;
 
 async function apri(app, openTab, testServer) {
