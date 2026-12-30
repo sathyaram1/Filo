@@ -1,0 +1,51 @@
+// Ciò che il controllo di sicurezza riceve oltre al diff (#3802): l'esito del controllo prima e i soli file da rileggere.
+// Un campo fuori forma si ignora intero: il controllo legge tutto, mai meno di quanto il server ha detto.
+// Nessun altro campo passa: da qui non deve arrivargli testo del feedback.
+
+import { codiceNuovo, inBusta } from './busta.mjs';
+
+const SHA = /^[0-9a-f]{40}$/i;
+const DATA = /^[0-9TZ:.+-]{0,40}$/;
+const NOME = /^[\w$.-]{1,120}$/;
+// Un percorso con un a capo o un carattere invisibile potrebbe fingersi un'altra riga del fascicolo.
+const PERCORSO = /^[^\p{C}\p{Zl}\p{Zp}]{1,2000}$/u;
+
+const oggetto = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const elencoDi = (x, re) => Array.isArray(x) && x.every((v) => typeof v === 'string' && re.test(v));
+const data = (x) => x === undefined || (typeof x === 'string' && DATA.test(x));
+
+const motiviBuoni = (x) => Array.isArray(x) && x.every((m) => oggetto(m) && typeof m.tipo === 'string' && NOME.test(m.tipo) && elencoDi(m.voci, NOME));
+
+// Le voci le ha scritte un agente: arrivano come dato, nella stessa busta degli altri testi.
+function motiviInBusta(motivi) {
+  if (!motivi.length) return 'nessuno';
+  const testo = motivi.map((m) => (m.voci.length ? `${m.tipo}: ${m.voci.join(', ')}` : m.tipo)).join('\n');
+  return inBusta('Motivi', testo, codiceNuovo(testo));
+}
+
+function controlloPrecedente(x) {
+  if (!oggetto(x)) return null;
+  const salto = x.saltoDellOwner;
+  const conEsito = x.esito !== undefined;
+  if (!conEsito && salto === undefined) return null;
+  if (conEsito && !(['pass', 'fail'].includes(x.esito) && SHA.test(String(x.sha)) && data(x.at) && motiviBuoni(x.motivi))) return null;
+  if (salto !== undefined && !(oggetto(salto) && data(salto.at) && motiviBuoni(salto.motivi))) return null;
+  return {
+    ...(conEsito ? { esito: x.esito, sha: x.sha, at: x.at || '', motivi: motiviInBusta(x.motivi) } : {}),
+    ...(salto !== undefined ? { saltoDellOwner: { at: salto.at || '', motivi: motiviInBusta(salto.motivi) } } : {}),
+  };
+}
+
+function soloFile(x) {
+  if (!oggetto(x) || !elencoDi(x.app, PERCORSO) || !elencoDi(x.server, PERCORSO) || !SHA.test(String(x.gesto))) return null;
+  // Due elenchi vuoti direbbero «non guardare niente».
+  if (!x.app.length && !x.server.length) return null;
+  return { app: x.app, server: x.server, gesto: x.gesto };
+}
+
+/** I due campi del server pronti per il fascicolo; quello assente o fuori forma non c'è. PURA, salvo il codice della busta. */
+export function contestoSecaudit(ctx) {
+  const prec = controlloPrecedente(ctx && ctx.controlloPrecedente);
+  const solo = soloFile(ctx && ctx.soloFile);
+  return { ...(prec ? { controlloPrecedente: prec } : {}), ...(solo ? { soloFile: solo } : {}) };
+}
