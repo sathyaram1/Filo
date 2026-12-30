@@ -59,8 +59,8 @@
     if (m.role === 'filo' && Array.isArray(m.fonti) && m.fonti.length) v.fonti = m.fonti.slice();
     // Le immagini della risposta (#2272): riaperta, la bolla le rimette al loro posto.
     if (m.role === 'filo' && Array.isArray(m.immagini) && m.immagini.length) v.immagini = m.immagini.slice();
-    // Sotto un rifiuto del modello (#2923): riaperta, la bolla rimette la riga e il bottone.
-    if (m.role === 'filo' && m.uscitaRifiuto && typeof m.uscitaRifiuto.parole === 'string') v.uscitaRifiuto = { parole: m.uscitaRifiuto.parole };
+    // Sotto un rifiuto (#2923): riaperta, la bolla rimette la riga. I campi li ha già scelti perIlDisco all'archivio.
+    if (m.role === 'filo' && m.uscitaRifiuto && typeof m.uscitaRifiuto.parole === 'string') v.uscitaRifiuto = { ...m.uscitaRifiuto };
     // Una cosa che arriva con l'aggiornamento (#3487): riaperta, la bolla rimette il tasto finché quella versione manca.
     if (m.role === 'filo' && m.inArrivo && typeof m.inArrivo.versione === 'string') v.inArrivo = { versione: m.inArrivo.versione };
     if (c.onboarding) v.onboarding = true;

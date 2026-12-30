@@ -35,9 +35,11 @@ function fontiDelCompito(sender, contesto, fontiLette = null, assistente = false
 
 // #953 — la segnalazione che Filo scrive e l'owner conferma è sua (fidata, senza giudici) solo se il compito non ha
 // letto testo di altri: lo stato dei livelli di autonomia, mai più largo della classe 2; dall'Aiuto di un sito mai.
-function compitoSenzaTestoDiAltri(sender, { contesto = null, fontiLette = null, assistente = false, impostazioni = null } = {}) {
+// Nemmeno da «Segnala» sotto un rifiuto (`delRifiuto`): il motivo del no può averlo dettato una pagina, e la chat dei
+// Mazzi e una chat compattata non sanno più dire cosa hanno letto.
+function compitoSenzaTestoDiAltri(sender, { contesto = null, fontiLette = null, assistente = false, impostazioni = null, delRifiuto = false } = {}) {
   try {
-    if (daPaginaNonDiFilo(sender)) return false;
+    if (delRifiuto || daPaginaNonDiFilo(sender)) return false;
     const A = globalThis.SN_AUTONOMIA;
     const aut = (impostazioni && impostazioni.autonomia) || {};
     const attivo = A.livelloAttivo(aut.livello);
@@ -236,7 +238,7 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
   const st = statoPer(costo);
   const ingressi = {
     livello, stato: st.stato, costo: ing.costo, campo: ing.campo, manopole: aut.manopole,
-    difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, origine, dentroPerimetro, guardiano: false,
+    difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, molti: !!ing.molti, origine, dentroPerimetro, guardiano: false,
   };
   const d = A.decideDettaglio(ingressi);
   let nuovaUguale = false;
@@ -251,6 +253,7 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
     const daPulito = st.stato === 'contaminato' ? A.decide({ ...ingressi, stato: 'pulito', guardiano: true }) : d.risposta;
     if (ing.segreto) perche = A.fraseSegreto(ing.segreto);
     else if (daPulito !== d.risposta) perche = A.frasePerche(st.fonte);
+    else if (d.regola === 'molti') perche = globalThis.SN_DESTINATARI.PERCHE;
     // Una difesa abbassata vuole sempre la parola: il motivo lo dice già l'`avviso` del box, una volta sola.
     else if (d.regola === 'perimetro') perche = ing.perchePerimetro || 'Te lo chiedo perché non me l\'hai chiesto tu: è una mia proposta.';
   }

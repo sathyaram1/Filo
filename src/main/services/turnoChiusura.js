@@ -99,7 +99,7 @@ async function chiudiTurno(T) {
   // Qui i giri sono finiti e niente cambia più lo stato del turno: si estrae anche ciò che durante i giri si legge da T.
   const {
     userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, sender, sitoOsservato, turnoDellUtente, onbActive, volo, conto,
-    push, cleanHistory, settingsChat, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste, provenienza, fontiLette,
+    push, cleanHistory, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste, provenienza, fontiLette,
     compito, indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
     domandaDiAdesso, ultimaStima, r, risposta, fermato, reasoningDetails, costEur, keyFallback, exhausted, passi, rawActions,
     lasciati, notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
@@ -216,8 +216,7 @@ async function chiudiTurno(T) {
   const Fonti = { nascondi: (t) => Rifiuto.nascondi(Immagini.nascondi(globalThis.SN_FONTI_CITATE.nascondi(t))) };
   // #2923 — un rifiuto del modello non è un limite di Filo: sotto la risposta la riga che lo dice e l'uscita, che si
   // costruiscono solo dalle parole scritte dall'utente. Il segno si toglie prima delle fonti, che contano i caratteri.
-  const uscitaAccesa = !(settingsChat && settingsChat.rifiutoModello && settingsChat.rifiutoModello.enabled === false);
-  const rifiuto = Rifiuto.leggi(textReply, { parole: uscitaAccesa && turnoDellUtente && !daFuori ? userMessage : '' });
+  const rifiuto = Rifiuto.leggi(textReply, { parole: turnoDellUtente && !daFuori ? userMessage : '' });
   // Se l'utente aveva chiesto la cosa che manca o ne ragionava, lo dice il modello col suo segno (#2371.1).
   // Un segno da solo, senza una risposta, non ammette niente.
   const segnale = rifiuto.testo.trim() ? Rifiuto.richiesta(textReply) : '';

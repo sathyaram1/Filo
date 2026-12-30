@@ -1349,6 +1349,22 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (conv) conv.scrollTop = conv.scrollHeight;
   }
 
+  // #2187 — sotto un rifiuto, la stessa riga della chat della home (src/shared/rigaRifiuto.js).
+  async function mettiRigaRifiuto(el, uscita) {
+    if (!el || !uscita || !global.SN_RIGA_RIFIUTO) return;
+    const parole = paroleUtente();
+    await global.SN_RIGA_RIFIUTO.metti(el, uscita, {
+      classe: 'sn-sidebar-choice',
+      gesto: gestoVero,
+      apri: async (u) => {
+        const r = await chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: u.url, parole, via: 'rifiuto_modello' });
+        if (r && r.aperto === false && r.frase) logFermata(r.frase);
+      },
+    });
+    const conv = convEl();
+    if (conv) conv.scrollTop = conv.scrollHeight;
+  }
+
   // Un turno nuovo spegne i «Riprova» di prima: rifatto dopo, quel turno arriverebbe fuori posto.
   function togliRiprova() {
     const conv = convEl();
@@ -1933,7 +1949,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // Livello ≥ 2: il main non ha eseguito e manda la spiegazione per il popup; solo dopo l'OK
     // l'azione riparte, riclassificata di nuovo nel main.
     if (res.needsConfirm) {
-      const Ui = global.SN_CONFIRM_UI;
+      const Conferma = global.SN_CONFERMA_AZIONE;
       const opts = { title: 'Filo chiede conferma', text: res.describe || '', parti: res.parti, avviso: res.avviso || '' };
       // #1664 — le immagini date all'Aiuto che la segnalazione indica, in miniatura come nella chat della home: partono
       // quelle tenute, e il main le accetta solo se erano già arrivate al modello con un messaggio dell'utente.
@@ -1946,14 +1962,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           return peso ? Immagini.avvisoFerma(peso) : '';
         }));
       }
-      let ok = false;
-      try {
-        ok = Ui
-          ? await (res.needsConfirm >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts))
-          : global.confirm(opts.text);
-      } catch (_) { ok = false; }
-      if (!ok) {
-        try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.FILO_CONFIRM_RIFIUTATA, action })).catch(() => {}); } catch (_) {}
+      const manda = (m) => chrome.runtime.sendMessage(m);
+      let risposta = 'no';
+      try { risposta = await Conferma.chiedi({ livello: res.needsConfirm, opts, action, manda }); } catch (_) {}
+      if (risposta !== 'si') {
         appendActionLog(`${label}: annullata`);
         return false;
       }
@@ -1962,15 +1974,9 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         // Una miniatura tolta nel riquadro ha `tieni` falso; le altre partono.
         const qui = inviaFeedback ? opts.allegati.filter((v) => v.tieni !== false) : [];
         const tenute = inviaFeedback ? Object.fromEntries(qui.map((v) => [v.id, v.anteprima])) : null;
-        const conferma = {
-          type: MSG.FILO_CONFIRM_ACTION, action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
-        };
-        c = await chrome.runtime.sendMessage(conferma);
-        // La rilettura L0 (#1403.1) ha fermato la segnalazione: il riquadro lo dice, e un secondo sì la manda.
-        if (c && !c.executed && c.output && c.output.rilettura && Ui && typeof Ui.dopoRilettura === 'function'
-          && await Ui.dopoRilettura(c.output.rilettura)) {
-          c = await chrome.runtime.sendMessage({ ...conferma, senzaRilettura: true });
-        }
+        c = await Conferma.manda(manda, {
+          action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
+        });
       } catch (_) {}
       if (c && c.output && c.output.blocked === 'segreto') {
         fermata(c.output.frase || `${label}: fermata`);
@@ -2498,6 +2504,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
       if (collapsed && inCasella()) expand({ ai: false });
+      if (!seguito) catena.scritto = scritto;
     }
     if (testoCampo !== null) {
       const tetto = global.SN_CONST.VALUTA_MAX_CARATTERI;
@@ -2584,6 +2591,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         ripiegoDetto = false;
       }
       const parsed = parseAssistantOutput(res.text, res.finishReason);
+      // Il segno di un rifiuto non si mostra né torna al modello; scritto fuori dall'involucro si legge lo stesso.
+      const Rifiuto = global.SN_RIFIUTO_MODELLO;
+      const uscita = Rifiuto ? [parsed.display, res.text].map((t) => Rifiuto.leggi(t, { parole: catena.scritto }).uscita).find(Boolean) : null;
+      if (Rifiuto && parsed.display) parsed.display = Rifiuto.nascondi(parsed.display);
       // Una ricerca chiesta dal modello è un turno a metà: il seguito lo dice il turno dopo.
       if (session) {
         session.esito = parsed.status === 'done' && !['web_search', 'documenti', 'commenti'].includes(parsed.kind) ? 'fatto' : null;
@@ -2758,7 +2769,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'filo_action') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display, { catena });
+          mettiRigaRifiuto(appendChatMessage('assistant', parsed.display, { catena }), uscita);
           ricorda({ role: 'assistant', content: parsed.display });
         }
         await runFiloAction(parsed.filoAction);
@@ -2770,7 +2781,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'page_action') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display, { catena });
+          mettiRigaRifiuto(appendChatMessage('assistant', parsed.display, { catena }), uscita);
           ricorda({ role: 'assistant', content: parsed.display });
         }
         const ok = await runPageAction(parsed.page);
@@ -2822,6 +2833,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
       const displayText = parsed.display || (parsed.highlight ? '→ passo evidenziato sulla pagina' : (daMostrare.length ? 'Eccolo:' : (interrotta ? '…' : '(risposta vuota)')));
       assistantEl = appendChatMessage('assistant', displayText, { nelFilo: !!parsed.display, catena });
+      mettiRigaRifiuto(assistantEl, uscita);
       // Quanta parte di un documento troppo lungo ha letto, sotto la risposta (#1475).
       if (letto && letto.tagliato && letto.nota) appendActionLog(letto.nota, catena);
       if (interrotta) appendActionLog(interrotta, catena);

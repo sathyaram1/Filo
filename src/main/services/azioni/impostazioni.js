@@ -82,7 +82,7 @@ async function azioneOnboarding(action, { intervista }) {
 }
 
 async function azioneInviaFeedback(action, {
-  confirmed, sender, contesto, fontiLette, assistente, chatId, impostazioni, senzaRilettura = false, segretiConfermati = [],
+  confirmed, sender, contesto, fontiLette, assistente, chatId, impostazioni, senzaRilettura = false, segretiConfermati = [], delRifiuto = false,
 }) {
   // Filo invia un feedback a nome dell'utente (#146.5). Livello 2: a
   // questo punto la conferma è già passata (il gate sopra ha lasciato
@@ -99,7 +99,7 @@ async function azioneInviaFeedback(action, {
     const Mittente = require('../feedbackMittente');
     const pulita = confirmed
       ? segnalazioneConfermataPulita(sender, action)
-      : compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni });
+      : compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni, delRifiuto });
     const firmato = Mittente.firma('filo:chat', { perConto: !pulita });
     let payload = { text: testo, name: titolo, clientId: firmato.clientId, userAgent };
     // #1668 — gli allegati li prende il main dalla conversazione, di nuovo qui. Con degli allegati si passa sempre dal

@@ -40,6 +40,8 @@ const SU_RICHIESTA = {
   'src/shared/iconeMoto.js': 'il movimento delle icone, al primo riquadro di Filo che ne mostra una',
   'src/shared/pathsSafety.js': 'la forma del codice fiscale, quando si cercano i dati di una cattura',
   'src/shared/formeAppunti.js':'le forme di una copia: al tasto destro, a una copia o a un incolla',
+  'src/shared/rifiutoModello.js': 'la riga sotto un rifiuto, nell’Aiuto',
+  'src/shared/rigaRifiuto.js': 'la riga sotto un rifiuto, nell’Aiuto',
 };
 
 // Il peso dei moduli caricati subito, in byte di sorgente: misurato 2.05 MB a novembre 2026, 2.40 MB a dicembre (le

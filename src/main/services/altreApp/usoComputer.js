@@ -246,6 +246,20 @@ function conUscita(c, action, gesto, finestra) {
   return { livello: 3, motivo: 'exfil', da: S ? S.frase(fuori) : '' };
 }
 
+// A chi va un gesto che invia (#2187): i campi dei destinatari della finestra, con dentro le loro voci. Una scrittura non
+// invia, salvo quando va a capo.
+const INVIA = /(^|:)uscita$|^a-capo$/;
+function destinatariDi(nodi, motivo) {
+  if (!INVIA.test(String(motivo || ''))) return null;
+  const tutti = (Array.isArray(nodi) ? nodi : []).filter((x) => x && x.id);
+  const D = globalThis.SN_DESTINATARI;
+  const campi = tutti.filter((x) => x.ruolo !== 'pulsante' && D.genereCampo(x.nome));
+  const letti = campi.map((x) => ({ nomi: x.nome, testo: x.valore }));
+  const perId = new Map(campi.map((x) => [x.id, x]));
+  for (const x of tutti) if (perId.has(x.genitore)) letti.push({ nomi: perId.get(x.genitore).nome, testo: x.nome });
+  return D.daCampi(letti);
+}
+
 // Cosa il pavimento ha incontrato, a parole per l'utente.
 const PAVIMENTI = {
   password: 'un campo password o un gestore di password',
@@ -271,7 +285,8 @@ function stessoBersaglio(mostrato, attuale) {
     || (mostrato.chiFuoco || null) !== (attuale.chiFuoco || null)
     || chiave(mostrato.ruolo) !== chiave(attuale.ruolo) || chiave(mostrato.nome) !== chiave(attuale.nome)
     // Un incolla vale per gli appunti che il riquadro ha mostrato (#783).
-    || (mostrato.appunti ?? null) !== (attuale.appunti ?? null)) {
+    || (mostrato.appunti ?? null) !== (attuale.appunti ?? null)
+    || !globalThis.SN_DESTINATARI.uguali(mostrato.destinatari, attuale.destinatari)) {
     return { ok: false, perche: 'cambiato' };
   }
   if ((PESO[attuale.livello] || 4) > (PESO[mostrato.livello] || 4)) return { ok: false, perche: 'salito' };
@@ -310,6 +325,6 @@ function alberoInTesto(nodi, { tetto = TETTO_ALBERO } = {}) {
 
 module.exports = {
   GESTI, gestoDi, trovaFinestra, risolviControllo, testoDelDialogo, bersaglio, classifica, classificaTasto, fuocoDi, frasePavimento, conUscita,
-  scritturaDelTasto, testoDelGesto,
+  scritturaDelTasto, testoDelGesto, destinatariDi,
   stessoBersaglio, impronta, alberoInTesto, diFilo, chiave, TETTO_ALBERO,
 };

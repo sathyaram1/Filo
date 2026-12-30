@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.67', date: '2026-12-30',
+      features: [
+        { testo: 'Filo arriva fino al passo dopo: scrivi solo il titolo di un film e ti dice dove vederlo, chiedi di spendere meno e ti dice cosa cambiare. Se riceve un no, sotto la risposta leggi se il limite è di Filo o del modello, e con «Segnala» puoi dire che è sbagliato.', segnalazione: 2187 },
+      ],
       fixes: [
         { testo: 'Se in chat chiedi una cosa che Filo non sa fare, come «si potrebbero mettere le schede in basso?» o «mi apri una finestra anonima?», trovi sotto la risposta la segnalazione già scritta, da mandare con un OK. Prima mancava quando Filo ti diceva di no con parole insolite.', segnalazione: 2371 },
         { testo: 'Nell\'Editor, se incolli un testo lungo a metà di una riga e lo annulli, il cursore torna dov\'era e puoi continuare a scrivere: prima la prima lettera cancellava il resto della riga. Incollato in una tabella, un testo lungo non tocca più la cella accanto.', segnalazione: 3380, apri: 'filo://editor/editor.html' },

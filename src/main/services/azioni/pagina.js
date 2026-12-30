@@ -103,6 +103,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
   action._bersaglio = { genere: g.genere, costo: g.costo, etichetta, sito };
+  if (g.genere === 'invio' && r.tratti.destinatari) action._bersaglio.destinatari = r.tratti.destinatari;
   if (g.genere === 'acquisto') {
     const imp = await impostazioniAcquisti();
     const sc = A.scontrino(r.tratti, { venditori: imp.venditori });
@@ -112,7 +113,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
       return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc } };
     }
   }
-  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null });
+  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: action._bersaglio.destinatari || null });
   return null;
 }
 
@@ -169,6 +170,9 @@ async function azioneClicca(action, ctx) {
     costoMax = visto ? visto.costo : 0;
     if (visto && visto.genere === 'acquisto' && action._scontrino && action._scontrino.importo !== visto.importo) {
       return errore('l\'importo è cambiato dopo la tua conferma: non ho cliccato. Rileggi la pagina e richiedi', { cambiata: true });
+    }
+    if (visto && !globalThis.SN_DESTINATARI.uguali(visto.destinatari, b && b.destinatari)) {
+      return errore('i destinatari sono cambiati dopo la tua conferma: non ho inviato. Rileggi la pagina e richiedi', { cambiata: true });
     }
   }
   try { require('../segretiLetti').primaDiLeggere(s.wc); } catch (_) {}

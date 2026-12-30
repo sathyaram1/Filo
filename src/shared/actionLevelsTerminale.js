@@ -6,7 +6,7 @@
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
   if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
-  const { cit, costoIndirizzo, questoComputer, restaSulComputer } = global.SN_LIVELLI_COMUNI;
+  const { cit, costoIndirizzo, questoComputer, restaSulComputer, destinatari } = global.SN_LIVELLI_COMUNI;
   const { NOMI_SCARICATI, chiaveDiFile } = global.SN_LIVELLI_FONTI;
 
   // Un comando che si collega a un altro computer porta nel compito testo di autore ignoto, non un file del computer.
@@ -157,8 +157,10 @@
         ...(autori.length ? autori.flatMap((f, i) => [...(i ? [', '] : []), cit(f.autore, true)]) : ['un file scaricato']),
         ': ti fidi di chi l\'ha scritto? Con la tua conferma sì, e da lì in poi il suo codice ti chiede come il tuo.');
     }
+    out.push(...destinatari().parti(chiRiceve(a)));
     return out;
   }
+  const chiRiceve = (a) => destinatari().delComando(String((a && (a.comando ?? a.command ?? a.cmd)) || ''));
   function cancellaColComando(a) {
     const C = global.SN_CMD_CLASSIFY;
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
@@ -214,6 +216,7 @@
         return Math.max(costo, costoIndirizzo(a, costo));
       },
       campo: 'terminale',
+      destinatari: chiRiceve,
       parola: (a, ctx) => cancellaColComando(a) && !battutoAMano(ctx),
       dove: (a) => (cancellaColComando(a) || dettaglioComando(a).costo >= 4 ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave

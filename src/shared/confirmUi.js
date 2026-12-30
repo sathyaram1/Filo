@@ -4,7 +4,8 @@
 //   SN_CONFIRM_UI.confirm({ title, text, parti, okLabel, cancelLabel, altroLabel }) → Promise<bool | 'altro'>
 //     Livello 2: popup che SPIEGA in chiaro la modifica, con OK e Annulla.
 //     `parti` (facoltativo, vince su `text`): stringhe di Filo e riquadri
-//     { citazione } / { elenco } col testo che non è suo (#592.7).
+//     { citazione } / { elenco } col testo che non è suo (#592.7). Con `correggibile` la citazione è un campo: ciò che
+//     l'utente ci scrive resta nel suo `citazione`. Solo dove il popup lo disegna Filo, mai dal documento di un sito.
 //     `altroLabel`: un secondo sì, diverso da OK, che risolve 'altro'; solo nelle pagine di Filo.
 //     `allegati`/`scartati`/`limiti`: le miniature di quello che parte (#1668); il `tieni` di ogni voce dice cosa resta.
 //
@@ -182,6 +183,15 @@
   outline: none;
 }
 .sn-confirm-input:focus { border-color: var(--sn-accent, #c45a3b); }
+/* Un testo che si corregge qui: cresce con quello che c'è scritto, e scorre il riquadro intero. */
+.sn-confirm-campo {
+  margin: 6px 0 10px;
+  min-height: 96px;
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
 .sn-confirm-row {
   display: flex;
   flex-wrap: wrap;
@@ -429,6 +439,15 @@
         el.appendChild(t);
         return;
       }
+      if (x.correggibile === true) {
+        const campo = doc.createElement('textarea');
+        campo.className = 'sn-confirm-input sn-confirm-campo';
+        campo.value = String(x.citazione);
+        campo.setAttribute('aria-label', 'Il testo che parte: puoi correggerlo');
+        campo.addEventListener('input', () => { x.citazione = campo.value; });
+        el.appendChild(campo);
+        return;
+      }
       const q = doc.createElement('div');
       q.className = 'sn-confirm-quote';
       for (const v of Array.isArray(x.elenco) ? x.elenco : [x.citazione]) {
@@ -643,6 +662,8 @@
       const { box, done, troppoPresto } = buildOverlay(resolve, ospite, opts);
       header(box, { title, parti: partiDi(text, parti) });
       const allegati = allegatiIn(box, opts || {}, () => { allegati.aggiornaNota(); aggiorna(); });
+      const campo = box.querySelector('.sn-confirm-campo');
+      const spento = () => !!(allegati.oltre() || allegati.prepara()) || !!(campo && !campo.value.trim());
       const row = buttonRow(box);
       const cancel = makeBtn(row, cancelLabel, 'sn-confirm-btn-cancel');
       // Anche il secondo sì aspetta il testo letto e il mezzo secondo, come OK.
@@ -651,15 +672,16 @@
       const bottoni = si.map(([label, classe, esito]) => {
         const b = makeBtn(row, label, classe);
         b.addEventListener('click', (e) => {
-          if (allegati.oltre() || allegati.prepara()) return;
+          if (spento()) return;
           if (!visto()) avanti();
           else if (!troppoPresto(e)) done(esito);
         });
         return b;
       });
       // Oltre i tetti degli allegati il sì non c'è: la nota dice quanti togliere, e sceglie l'utente.
-      const aggiorna = () => { for (const b of bottoni) { inAttesa(b, !visto(), allegati.prepara()); b.disabled = !!(allegati.oltre() || allegati.prepara()); } };
+      const aggiorna = () => { for (const b of bottoni) { inAttesa(b, !visto(), allegati.prepara()); b.disabled = spento(); } };
       const { visto, avanti } = tuttoVisto(box, aggiorna);
+      if (campo) campo.addEventListener('input', aggiorna);
       cancel.addEventListener('click', () => done(false));
       aggiorna();
       // Mai il fuoco su OK, nemmeno se nessuno scriveva: il popup si apre anche
@@ -695,7 +717,9 @@
       const ok = makeBtn(row, okLabel, 'sn-confirm-btn-danger');
       ok.disabled = true;
 
-      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase() && !allegati.oltre() && !allegati.prepara();
+      const campo = box.querySelector('.sn-confirm-campo');
+      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase() && !allegati.oltre() && !allegati.prepara()
+        && !(campo && !campo.value.trim());
       const aggiorna = () => {
         ok.disabled = !parola();
         inAttesa(ok, parola() && !visto(), allegati.prepara());
@@ -707,6 +731,7 @@
         else if (!troppoPresto(e)) done(true);
       };
       input.addEventListener('input', aggiorna);
+      if (campo) campo.addEventListener('input', aggiorna);
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); premi(e); }
       });
@@ -757,7 +782,7 @@
       const box = q('.sn-confirm-box');
       return {
         title: (q('.sn-confirm-title') && q('.sn-confirm-title').textContent) || '',
-        text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.textContent)).join('\n'),
+        text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.value ?? n.textContent)).join('\n'),
         citazioni: quote.map(voci),
         // Per ogni voce dei riquadri: quante righe occupa a schermo, se è tagliata e dove puntare per il suo hover (#1317).
         vociAVista: quote.flatMap((n) => Array.from(n.children)).map((c) => {
@@ -850,8 +875,27 @@
     if (active) active.done(false);
   }
 
+  // La conferma di un'azione di Filo, una sola per la chat della home, l'Aiuto e la riga sotto un rifiuto: la domanda del
+  // suo livello, e un no lo si dice al main. `vale()`: falso se intanto si è risposto altrove. → 'si' | 'no' | 'superata'
+  // Il popup lo prende dal registro: le prove ci mettono il loro, per vedere cosa avrebbe letto l'utente.
+  async function chiedi({ livello, opts, action, manda, vale = () => true }) {
+    const Ui = global.SN_CONFIRM_UI;
+    const si = await (livello >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts));
+    if (!vale()) return 'superata';
+    if (si) return 'si';
+    try { Promise.resolve(manda({ type: global.SN_MSG.MSG.FILO_CONFIRM_RIFIUTATA, action })).catch(() => {}); } catch (_) {}
+    return 'no';
+  }
+  // Manda l'azione confermata. La rilettura può fermare una segnalazione: il riquadro lo dice, e un secondo sì la manda.
+  async function mandaDopoIlSi(manda, conferma) {
+    const messaggio = { type: global.SN_MSG.MSG.FILO_CONFIRM_ACTION, ...conferma };
+    const r = await manda(messaggio);
+    const riletta = r && !r.executed && r.output && r.output.rilettura;
+    return riletta && await dopoRilettura(riletta) ? manda({ ...messaggio, senzaRilettura: true }) : r;
+  }
+
   // La rilettura L0 (#1403.1) ha fermato una segnalazione già confermata: le sue frasi, e il sì che la manda com'è.
-  // → Promise<bool>. Lo usano la chat della home e l'Aiuto, con le stesse parole del riquadro del feedback.
+  // → Promise<bool>, con le stesse parole del riquadro del feedback.
   function dopoRilettura(rilettura, ospite = null) {
     const r = rilettura && typeof rilettura === 'object' ? rilettura : {};
     const frasi = (Array.isArray(r.frasi) ? r.frasi : []).map((f) => String(f ?? '')).filter(Boolean);
@@ -864,5 +908,6 @@
     }, ospite).then((x) => x === true);
   }
 
+  global.SN_CONFERMA_AZIONE = { chiedi, manda: mandaDopoIlSi };
   global.SN_CONFIRM_UI = { confirm, confirmTyped, dopoRilettura, notify, chiudi, _test };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

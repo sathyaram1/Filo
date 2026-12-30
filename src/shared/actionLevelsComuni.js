@@ -109,6 +109,10 @@
     return traduzione().alOriginale(action && action.originale);
   }
 
+  // A quante persone va un invio (#2187): la regola sta in destinatari.js, letta anche dal motore delle pagine.
+  if (!global.SN_DESTINATARI && typeof require === 'function') require('./destinatari.js');
+  const destinatari = () => global.SN_DESTINATARI;
+
   // Gli esiti in cui la pagina è cambiata davvero: chiudono il turno da soli e contano come uso.
   function traduzioneFatta(stato) {
     const S = traduzione();
@@ -118,6 +122,6 @@
   global.SN_LIVELLI_COMUNI = {
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, questoComputer, restaSulComputer, indirizzoCheEsce,
     proxyDomain, targetList, targetCount, esito, piatto, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi,
-    cartellaFotoFuori, modoSfondo, eIdImmagine, alOriginale, traduzioneFatta,
+    cartellaFotoFuori, modoSfondo, eIdImmagine, alOriginale, traduzioneFatta, destinatari,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
