@@ -572,9 +572,8 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   }
   const Disco = require('../shim/storage');
   const daIncognito = Disco.inIncognito();
-  for (const voce of globalThis.SN_CARTE_HOME.ID_SISTEMA) {
-    if (!(partial && partial.homeSistema && partial.homeSistema[voce] === true)) continue;
-    try {
+  for (const [voce, mostra] of Object.entries((partial && partial.homeSistema) || {})) {
+    if (mostra === true) try {
       const { cambiato, layout } = await require('./carteHome').mostraVoce(voce);
       if (cambiato) annunciaAlLato(daIncognito, { type: MSG.CARTE_HOME_CAMBIATE, layout });
     } catch (_) {}
