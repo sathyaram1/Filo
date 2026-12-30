@@ -133,8 +133,8 @@ class ImpegniTest {
 
     @Test
     fun `tre messaggi uguali sono una proposta sola, e uno spostamento la aggiorna`() {
-        repeat(3) { messaggio("gita, giovedì 7:45", letto("Gita".takeIf { _ -> it != 1 } ?: "Ritrovo gita", "giovedì", "07:45"), chat = "Classe") }
-        assertEquals(listOf("Gita giovedì 31 alle 7:45 · Ricordamelo"), testi())
+        for (nome in listOf("Gita", "Ritrovo gita", "Gita")) messaggio("gita, giovedì 7:45", letto(nome, "giovedì", "07:45"), chat = "Classe")
+        assertEquals(listOf("Gita, giovedì 31 alle 7:45 · Ricordamelo"), testi())
         assertEquals("tutte le fonti nella pressione lunga", 3, t.proposte().single().menu!!.spiegazione!!.lines().count { "7:45" in it })
 
         messaggio("facciamo alle 8", letto("", "", "08:00", tipo = "cambia", di = "a1"), chat = "Classe")
