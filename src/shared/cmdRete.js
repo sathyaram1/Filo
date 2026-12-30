@@ -283,6 +283,7 @@
           const prog = programOf(parole[i]);
           const testi = P.testiDi(prog, P.argomenti(testo, cc).slice(i + 1), cc);
           if (aperta || dubbio || parole.slice(0, i).some((p) => programOf(p) === 'xargs')) out.add('');
+          for (const u of rispondono(prog, testi)) out.add(u);
           if (prog !== 'curl' && prog !== 'wget') { out.add(scaricaPs(prog, testi).url); continue; }
           const { urls } = doveScarica(prog, testi);
           for (const u of urls) out.add(indirizzoScritto(u));
