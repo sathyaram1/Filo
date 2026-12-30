@@ -818,7 +818,7 @@ async function wifi(q, aiuti) {
   };
   if (radioSpenta) {
     const on = await accendi();
-    if (!on.ok) return fallito(on.errore, q);
+    if (!on.ok) return { ...fallito(on.errore, q), ...segno };
   }
   const collega = () => (rete.nuova
     ? computer().wifiNuova({ rete: rete.nome, password: rete.protetta ? q.password : '', sicurezza: rete.protetta ? rete.sicurezza : 'aperta' })
