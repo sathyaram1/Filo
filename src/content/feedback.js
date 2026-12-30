@@ -1001,7 +1001,7 @@
     if (ripresa) {
       renderThumbs();
       if (ripresa.rilettura) mostraRilettura(ripresa.rilettura);
-      if (ripresa.messaggio) statusEl.textContent = String(ripresa.messaggio);
+      aggiornaStato(String(ripresa.messaggio || ''));
     }
   }
 
