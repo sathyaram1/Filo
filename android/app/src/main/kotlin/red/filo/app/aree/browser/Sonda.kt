@@ -128,8 +128,8 @@ object Sonda {
     """.trimIndent()
 
     /** Rimette ciò che era scritto. → quanti campi hanno di nuovo il loro valore. Non invia mai niente. */
-    fun rimetti(campi: String): String = """
-        (function(){ try { $CAMPI
+    fun rimetti(campi: String, di: String): String = """
+        (function(){ ${soloSu(di, "0")} try { $CAMPI
           var dati = JSON.parse(${js(campi)}).campi, tutti = campi(), fatti = 0;
           dati.forEach(function(d){ var e = tutti.find(function(x){ return chi(x, tutti) === d.k; }); if (!e || vietato(e)) return;
             if (e.isContentEditable) e.innerText = d.v;
