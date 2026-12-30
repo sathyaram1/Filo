@@ -54,10 +54,13 @@ import red.filo.app.comune.tornaLaRete
 /** [quiete]: quanto si aspetta che chi scrive abbia finito, e al massimo [limite] dal primo messaggio. [conferma]: quanto si aspetta l'app dopo «Manda». */
 class Tempi(val quiete: Long = 20_000, val limite: Long = 120_000, val assenza: Long = 3_600_000, val battito: Long = 60_000, val conferma: Long = 10_000, val confermaTardi: Long = 600_000)
 
-/** Com'è adesso. [cancellate]: le risposte scritte dall'utente a un messaggio che non c'è più. */
-data class Quadro(val conversazioni: List<Conversazione>, val daParte: List<RigaNotifica>, val nuovo: Boolean, val cancellate: List<RigaRisposta>, val adesso: Long) {
-    val quante get() = conversazioni.count { it.conta }
-}
+/**
+ * Com'è adesso. [daParte]: quelle non ancora guardate. [nuovo]: vedi [testoDellaRiga]. [cancellate]: le risposte scritte
+ * dall'utente a un messaggio che non c'è più. [ci]: i messaggi che ci sono ancora, per id.
+ */
+data class Quadro(
+    val conversazioni: List<Conversazione>, val daParte: List<RigaNotifica>, val nuovo: Boolean, val cancellate: List<RigaRisposta>, val risposte: List<RigaRisposta>, val ci: Set<Long>, val adesso: Long,
+)
 
 /**
  * Tiene pronto il conto, e le risposte. Mandare sta in [Invio], e parte solo da un tocco: qui si scrive e basta.
