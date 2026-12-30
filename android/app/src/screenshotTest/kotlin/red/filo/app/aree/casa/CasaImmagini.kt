@@ -17,15 +17,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import kotlinx.coroutines.flow.MutableStateFlow
 import red.filo.app.AspettiInteri
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.Barra
+import red.filo.app.comune.componenti.DaDire
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.contratti.AppInstallata
+import red.filo.app.comune.contratti.DaAccettare
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.dichiarazione
 import red.filo.app.finti.AppFinte
+import red.filo.app.finti.PermessiFinti
 import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.appFinta
 
