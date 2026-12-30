@@ -66,7 +66,7 @@ internal class Riquadri(val servizi: Servizi, val adesso: () -> Long, fonti: () 
 
     /** L'ha visto e lo vuole: al posto di quello di prima, che «Annulla» rimette. */
     suspend fun metti(d: Descrizione) {
-        val prima = stato.value.descrizione
+        val prima = attuale
         scrivi(d)
         servizi.filo.aggiungi(CosaNelFilo.Azione("Messo in casa il riquadro «${d.nome}»", Disfa(MettiRiquadro.NOME, ricevuta(prima, d)), tocco = guarda(d, "Guardalo")))
     }
