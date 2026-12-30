@@ -3,6 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, ripristina, chiedi } from '../../helpers/chatFinta.mjs';
 import { homeIntera } from '../../helpers/tastiHome.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { segniDi, riquadroDelSegno } from '../../helpers/segniDelCorrettore.mjs';
 
 async function homeGrande(app) {
