@@ -3954,6 +3954,7 @@
     el.dataset.closing = '1';
     if (el._tempo) el._tempo.annulla();
     el._tempo = null;
+    if (el._suChiudi) el._suChiudi();
     // Via un avviso, quelli sopra scivolano giù al suo posto: la pila si è
     // ridisegnata sotto il cursore.
     staleClick.arm();
