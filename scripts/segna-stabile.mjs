@@ -39,10 +39,13 @@ export function leggiArgomenti(argv) {
   return out;
 }
 
-/** La corsa riuscita della suite su quel commit, fra quelle date, o null. PURA. */
+/**
+ * La corsa riuscita della suite su quel commit, fra quelle date, o null. Solo quelle nate da una fusione: una chiesta a
+ * mano può aver provato un altro commit, e `head_sha` dice solo da dove è partita; il suo segno lo mette lei. PURA.
+ */
 export function corsaVerdeDi(runs, commit) {
-  return (Array.isArray(runs) ? runs : []).find((r) => r && r.head_sha === commit && r.conclusion === 'success'
-    && (!r.status || r.status === 'completed')) || null;
+  return (Array.isArray(runs) ? runs : []).find((r) => r && r.event === 'push' && r.head_sha === commit
+    && r.conclusion === 'success' && (!r.status || r.status === 'completed')) || null;
 }
 
 const sh = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, windowsHide: true }).trim();
