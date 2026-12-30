@@ -856,7 +856,7 @@
     function chiudiAperto() {
       if (pannello) { chiudiPannello(); return true; }
       if (mini) { mini.chiudi(); return true; }
-      if (colonna.aperta()) { colonna.apri(false); return true; }
+      if (colonna.piuAperto()) { colonna.apriPiu(false); return true; }
       return false;
     }
     function annulla() {
