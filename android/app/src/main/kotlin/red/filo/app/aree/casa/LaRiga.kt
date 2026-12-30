@@ -49,8 +49,6 @@ fun daDire(proposte: List<Proposta>, rifiuti: List<RigaScelta>, finiti: Set<Stri
     })
 }.perLaRiga(adesso).firstOrNull()
 
-private const val RIFIUTI = 2
-
 /** La riga sopra le quattro app: una cosa per volta, nell'ordine del 6.7, e il ricordo di ciò che l'utente ha mandato via. */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class LaRiga(private val servizi: Servizi, private val ricordo: SharedPreferences, private val adesso: () -> Long) {
