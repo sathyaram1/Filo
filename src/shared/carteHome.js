@@ -243,6 +243,9 @@
     for (const t of TASTI) if (t.nomi.some((n) => s.includes(n))) return t.id;
     return null;
   }
+  // L'app accanto a cui metterne un'altra («prima di Download»): qui il titolo sull'icona è l'app, non lo scaricamento.
+  const risolviRiferimento = (nome) => risolvi(nome, { esatto: true })
+    || (TASTI.find((t) => senzaAccenti(t.titolo) === pulisciNome(nome)) || {}).id || risolvi(nome);
 
   // ===== La colonna di sinistra: una regola sola per la home e per la chat =====
   // Uno scaricamento finito resta fra le cose accadute per un giorno: dopo lo si ritrova nei Download.
