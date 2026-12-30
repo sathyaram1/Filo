@@ -50,6 +50,9 @@ internal fun seguitiDelPromemoria(r: RigaImpegno) = listOfNotNull(
     r.seguito("Annulla il promemoria", Fai.TOGLI),
 )
 
+/** Un messaggio ne ha parlato: nome, posto e parole possono essere di chi l'ha scritto. */
+internal val RigaImpegno.diAltri get() = chat != null
+
 /** Com'è adesso, in una riga. [vecchia]: quella che c'era, e di chi. [prima]: a cosa torna «Annulla». [perso]: perché non è suonato. */
 internal fun rigaDelFilo(r: RigaImpegno, adesso: Long, vecchia: CosaNelFilo.Azione?, prima: RigaImpegno?, perche: String?, esatte: Boolean, perso: String? = null): CosaNelFilo.Azione {
     val diAltri = r.chat != null
