@@ -97,18 +97,18 @@
     // Tasto destro su una scheda: quello che si fa su una pratica senza aprirla (#908).
     // `altre(fb)`: le voci in più di un'altra lista della colonna.
     mgList.addEventListener('contextmenu', (e) => menuRiga(e));
-    function menuRiga(e, altre = () => []) {
+    function menuRiga(e, altre) {
       const item = e.target.closest('.mg-item[data-id]');
       const fb = item && pagina.allFeedbacks.find((f) => f._id === item.dataset.id);
-      if (fb) apriMenuRiga(e, fb, item);
-    });
+      if (fb) apriMenuRiga(e, fb, item, altre);
+    }
     // Il lucchetto sulla segnalazione aperta ha lo stesso menu della sua riga (#3790).
     document.getElementById('mgDetailHead').addEventListener('contextmenu', (e) => {
       const segno = e.target.closest('.mg-sicurezza-segno');
       const fb = segno && pagina.allFeedbacks.find((f) => f._id === pagina.selectedId);
       if (fb) apriMenuRiga(e, fb, segno);
     });
-    function apriMenuRiga(e, fb, elemento) {
+    function apriMenuRiga(e, fb, elemento, altre = () => []) {
       e.preventDefault();
       const num = FB.formatNum(fb.seq, fb.subSeq);
       const voci = [{ testo: 'Apri', azione: () => openDetail(fb._id) }];
@@ -154,7 +154,7 @@
           azione: () => { navigator.clipboard.writeText(`#${num}`).then(() => setManageMsg(`#${num} copiato.`, 'ok'), () => {}); },
         });
       }
-      apriMenu(e.clientX, e.clientY, voci, { elemento: item });
+      apriMenu(e.clientX, e.clientY, voci, { elemento });
     }
 
     return {
