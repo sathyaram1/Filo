@@ -488,7 +488,7 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
   let host = '';
   try { host = new URL(url).hostname; } catch (_) { return { esito: { errore: 'indirizzo', frase: `«${url}» non è un indirizzo web.` } }; }
   // La pagina di un sito di video non dà il file: si va dritti ai sottotitoli o a yt-dlp.
-  if (STREAMING.test(host) && !ESTENSIONE_MEDIA.test(url)) return dalloStreamingPerLaChat(url, null, signal);
+  if (STREAMING.test(host) && !ESTENSIONE_MEDIA.test(url)) return dalloStreamingPerLaChat(url, null, signal, avanza);
   await controlla();
   const { inattivitaMs, totaleMs } = _dip;
   const sorveglianza = sorveglia({ signal, inattivitaMs, totaleMs });
