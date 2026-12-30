@@ -245,12 +245,23 @@
     }
     let inizio = D.idx[da];
     let fine = D.idx[a - 1] + 1;
-    // La punteggiatura ai capi del passo (un punto finale, le virgolette) resta sua, se c'è anche nell'altro testo.
-    const pulito = testoDi(cosa).trim();
+    // La punteggiatura ai capi del passo (un punto finale, le virgolette) resta sua, se c'è anche nell'altro testo, oltre
+    // quello che il velo copre.
+    const pulito = senzaVelo(testoDi(cosa)).trim();
     const testa = (/^[^\p{L}\p{N}]*/u.exec(pulito) || [''])[0];
     const coda = (/[^\p{L}\p{N}]*$/u.exec(pulito) || [''])[0];
-    if (testa && dove.slice(inizio - testa.length, inizio) === testa) inizio -= testa.length;
-    if (coda && dove.startsWith(coda, fine)) fine += coda.length;
+    const velo = global.SN_MARKDOWN ? global.SN_MARKDOWN.VELO : '';
+    const oltre = (k, segno, passo) => {
+      let p = k;
+      for (const c of passo > 0 ? segno.split('') : segno.split('').reverse()) {
+        while (velo && dove[p] === velo) p += passo;
+        if (dove[p] !== c) return k;
+        p += passo;
+      }
+      return p;
+    };
+    inizio = oltre(inizio - 1, testa, -1) + 1;
+    fine = oltre(fine, coda, 1);
     return { da: inizio, a: fine, tutto: da === 0 && a === D.s.length };
   }
 
