@@ -380,7 +380,7 @@
 
     return {
       titoloLavoroLocale, ACTION_TITLE, TITOLO_CORREZIONE, renderActions, applyAction, TITOLO_FIDATO_IN_CODA,
-      fidatoEInCodaGesto,
+      fidatoEInCodaGesto, commentoAlSicuro,
       get azioniInVolo() { return azioniInVolo; },
     };
   }
