@@ -149,7 +149,10 @@ test('passando dalla casella di Anna a quella dell\'ufficio, che ha già una boz
   await expect.poll(() => testo(page, '.scrivi'), { timeout: 8000 }).toBe('arrivo alle otto amore');
 });
 
-test('riscritta la risposta a Carla mentre un\'altra è aperta, o quando l\'ora sopra è cambiata, resta solo l\'ultima', async ({ app, openTab, testServer }) => {
+for (const [nome, prima] of [
+  ['mentre un\'altra è aperta', () => document.querySelector('#anna .rispondi').click()],
+  ['quando l\'ora sopra è cambiata', () => { localStorage.ora = 'un minuto fa'; for (const o of document.querySelectorAll('.ora')) o.textContent = localStorage.ora; }],
+]) test(`riscritta la risposta a Carla ${nome}, resta solo l'ultima`, async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, DISCUSSIONE([['Anna', 'Ci vediamo alle otto?', 'anna'], ['Carla', 'Porto io il dolce', 'carla']]));
   await rispondi(page, 'carla', 'prima bozza', page.keyboard);
   await expect.poll(() => elenco(app), { timeout: 8000 }).toEqual(['prima bozza']);
