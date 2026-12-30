@@ -162,9 +162,15 @@ async function mazzoDiAdesso(st) {
   if (st.bozza) return st.bozza;
   return (await g().SN_DECK_STORE.get(st.deck.id)) || st.deck;
 }
-function modifica(st, deck, fnModifica) {
-  st.bozza = deck;
-  st.modifiche.push(fnModifica);
+// Un altro mazzo com'è a questo punto del turno: lo toccano solo le azioni che lo nominano (#977).
+const bozzaDi = (st, d) => (d.id === st.deck.id ? st.bozza : st.altri.get(d.id)) || d;
+function tieniBozza(st, deck) {
+  if (deck.id === st.deck.id) st.bozza = deck; else st.altri.set(deck.id, deck);
+}
+// `f(mazzo) → mazzo` si rifà a turno finito sul mazzo riletto; `mondo`: id → mazzo.
+function modifica(st, deck, f) {
+  tieniBozza(st, deck);
+  st.modifiche.push((mondo) => { const d = mondo.get(deck.id); if (d) mondo.set(deck.id, f(d)); });
 }
 function nota(st, testo) {
   if (testo) st.note.push(testo);
