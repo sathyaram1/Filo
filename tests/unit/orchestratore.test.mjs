@@ -164,7 +164,29 @@ test('solo server: --solo-server, niente finish', async () => {
   assert.equal(fine.pratiche[7].fase, 'fuso');
   assert.ok(indice(b.righe(), /server-fondi-pratica\.mjs claude\/sette --feedback 7 --solo-server/) >= 0);
   assert.equal(indice(b.righe(), /finish-local/), -1);
+  // #1648: senza finish la voce della punta spinta la scrive registra, dopo la spinta e prima di server:fondi.
+  const spinta = indice(b.righe(), /^git push origin refs\/heads\/claude\/sette:refs\/heads\/claude\/sette$/);
+  const voce = indice(b.righe(), /^node scripts\/verify-local\.mjs registra$/);
+  assert.ok(spinta >= 0 && voce > spinta && voce < indice(b.righe(), /server-fondi-pratica/), b.righe().join('\n'));
 });
+
+// #1648: la spinta del server precede finish, che può fermarsi prima della sua voce: la voce si scrive subito dopo la spinta.
+for (const [nome, risposte] of [
+  ['finish fuso', []],
+  ['finish rosso', [[/finish-local/, { code: 1, out: 'unit rossi' }]]],
+  ['ramo del server senza main del server', [[/merge-base --is-ancestor refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]]],
+]) {
+  test(`app e server, ${nome}: la punta del server spinta entra nel registro prima di finish`, async () => {
+    const b = banco({ risposte, opz: { ritenta: 0 } });
+    await b.motore.avvia();
+    const righe = b.righe();
+    const spinta = indice(righe, /^git push origin refs\/heads\/claude\/sette:refs\/heads\/claude\/sette$/);
+    const voce = indice(righe, /^node scripts\/verify-local\.mjs registra$/);
+    assert.ok(spinta >= 0 && voce > spinta, righe.join('\n'));
+    const finish = indice(righe, /finish-local/);
+    assert.ok(finish === -1 || voce < finish, righe.join('\n'));
+  });
+}
 
 test('deploy.yml su main di filo-security: la spinta del server la pubblica GitHub, il PC non lancia un secondo deploy insieme', async () => {
   const soloScript = [/diff --name-only/, { code: 0, out: 'scripts/a.mjs' }];

@@ -9,6 +9,7 @@ import {
   URL_SERVER, ambienteGitServer, ambienteViaProxy, chiHaRespinto, originDelServer, pianoGitServer, senzaToken, stradaGitServer,
   urlSenzaSegreti,
 } from './git-server.mjs';
+import { commitDelRamo } from './biglietto-locale.mjs';
 import { accoda, chiSpinge, inviaSpinte, perAutore, rigaSpinte, spintaDi } from './spinte.mjs';
 import { installaTraccia } from './copie-di-dati.mjs';
 import { ROOT, callOltreIlLimite } from './canale-chiamate.mjs';
@@ -44,11 +45,13 @@ export async function ramoServer(t, ramo, sha, opts, commits) {
  * `git-server <azione> <cartella> [<ramo>]`: un git verso filo-security solo dopo il sì del server al biglietto. In
  * locale il token di quel sì va a quella sola chiamata; in cloud no, autentica il proxy della sessione (#1761).
  * Una spinta parte solo dopo il ramo dell'app su origin (spedisciAppPrimaDelServer, #1914).
- * → exit: 0 fatto, 1 uso o git fallito, 3 guasto, 4 token rifiutato. `lancia`, `token`, `app` ed `eco` per le prove.
+ * Una spinta riuscita scrive anche la voce del registro.
+ * → exit: 0 fatto, 1 uso o git fallito, 3 guasto, 4 token rifiutato. `lancia`, `token`, `app`, `registra` ed `eco` per
+ * le prove.
  */
 export async function eseguiGitServer({
   azione, cartella, ramo, biglietto, root = ROOT, env = process.env, strada = stradaGitServer(env),
-  lancia = (argv, o) => spawnSync('git', argv, o), token = gitToken, scrivi = (r) => console.error(r),
+  lancia = (argv, o) => spawnSync('git', argv, o), token = gitToken, registra = ramoServer, scrivi = (r) => console.error(r),
   app = (dove, b) => spedisciAppPrimaDelServer(dove, b, { env }),
   eco = (dove, testo) => (dove === 'out' ? process.stdout : process.stderr).write(testo), spinte = dichiaraSpintaServer,
 } = {}) {
@@ -133,7 +136,29 @@ export async function eseguiGitServer({
   }
   // Il clone appena fatto scrive da subito la traccia dei commit che ci nasceranno: senza, non li dichiarerebbe nessuno.
   if (azione === 'clone' && spinte.traccia) spinte.traccia(piano.dir);
+  if (azione === 'push') await registraSpinta({ dir: piano.dir, ramo: String(ramo).trim(), biglietto, env, lancia, registra, scrivi });
   return 0;
+}
+
+/**
+ * La voce della punta appena spinta, nello stesso passo della spinta (#1648): un worker fermo fra i due lascerebbe su
+ * GitHub una punta che il server, a biglietto chiuso, segnala come ramo riscritto fuori registro. La spinta resta
+ * riuscita anche se la voce no: il rimedio è ramo-server, che il ruolo chiede comunque. Porta i commit come lui (#1362).
+ */
+async function registraSpinta({ dir, ramo, biglietto, env, lancia, registra, scrivi }) {
+  const rimedio = `La spinta è fatta: registra la punta con ramo-server ${ramo}.`;
+  const { env: ambienteNudo } = ambienteGitServer(env, '');
+  const letta = lancia(['-C', dir, 'rev-parse', '--verify', '--quiet', `refs/heads/${ramo}^{commit}`], { env: ambienteNudo, encoding: 'utf8' });
+  const sha = letta && letta.status === 0 ? String(letta.stdout || '').trim() : '';
+  if (!/^[0-9a-f]{40}$/i.test(sha)) { scrivi(`git-server: non leggo la punta di ${ramo} nel clone, la voce del registro non è scritta. ${rimedio}`); return; }
+  let v;
+  try { v = await registra(biglietto, ramo, sha, undefined, commitDelRamo(dir, sha)); } catch (e) { v = { outcome: 'fault', reason: String((e && e.message) || e) }; }
+  if (v.outcome === 'ok') {
+    scrivi(`git-server: ramo del server registrato: ${ramo} a ${String(v.sha || sha).slice(0, 12)}${v.ramoFidato ? '' : ` (il registro dice: non fidato${v.motivo ? `, ${v.motivo}` : ''})`}.`);
+    return;
+  }
+  const motivo = `${v.reason}${v.detail ? `: ${v.detail}` : ''}`;
+  scrivi(`git-server: voce del registro non scritta (${v.outcome === 'refused' ? 'rifiutata' : 'guasto'}: ${motivo}). ${rimedio}`);
 }
 
 /** La spinta di un worker su filo-security, dichiarata col suo biglietto (#1362): i commit prima, l'invio dopo. */

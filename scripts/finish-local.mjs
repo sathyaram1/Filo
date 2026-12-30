@@ -65,7 +65,7 @@ import { execFileSync, spawnSync } from './lib/lanci-nascosti.cjs';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { serverDelRamo, verdictForCurrentBranch, readState, registraNelRegistro, writeState } from './verify-local.mjs';
+import { serverDelRamo, verdictForCurrentBranch, readState, registraPunteScritte, writeState } from './verify-local.mjs';
 import { dopoIlFinish } from './lib/domande-locali.mjs';
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
@@ -498,11 +498,11 @@ export async function dopoLaFusioneDellApp({ reply, id, ramo }, { of, inSospeso 
 }
 
 /**
- * Il passo 5 del finish: riapre la pratica per il server se serve, registra la punta, chiede la fusione e, fusa,
- * ricontrolla i rami del server (#1336.2). `deps` è per le prove.
+ * Il passo 5 del finish: riapre la pratica per il server se serve, registra le punte, chiede la fusione e, fusa,
+ * ricontrolla i rami del server (#1336.2). `serverAtteso`: la punta del server del verdetto. `deps` è per le prove.
  * @returns {Promise<{ reply, riga: string }>}
  */
-export async function chiediLaFusione({ root = ROOT, branch, cur, pratica = null }, deps = {}) {
+export async function chiediLaFusione({ root = ROOT, branch, cur, pratica = null, serverAtteso = '' }, deps = {}) {
   const log = deps.log || ((s) => console.log(s));
   const of = deps.of || await import('./owner-feedback.mjs');
   const chiedi = deps.askServerMerge || askServerMerge;
@@ -514,8 +514,8 @@ export async function chiediLaFusione({ root = ROOT, branch, cur, pratica = null
     const riga = await riapriPerIlServer({ id, ramo: branch, pendingParts: fuori }, { of });
     if (riga) log(riga);
   }
-  // Il registro dei rami (#1148): la punta che si fonde l'ha scritta questa sessione, con la fiducia del suo biglietto.
-  for (const riga of await (deps.registraNelRegistro || registraNelRegistro)({ ramo: branch, sha: cur, feedbackId: id, root })) log(`  ${riga}`);
+  // Il registro dei rami (#1148): le punte che si fondono, app e server (#1648), le ha scritte questa sessione.
+  for (const riga of await (deps.registraPunteScritte || registraPunteScritte)({ ramo: branch, sha: cur, feedbackId: id, serverAtteso, root })) log(`  ${riga}`);
   log('\n▸ Chiedo al server di fondere');
   log(id ? `  pratica ${pratica.seq ? `#${pratica.seq}` : id}` : '  nessuna pratica collegata: se i controlli fermano, la fusione aspetta il tuo sì');
   for (const p of fuori) log(`  parte del server non ancora su main: ${p.branch} (la pratica resta aperta per lei)`);
@@ -859,18 +859,16 @@ async function main() {
 
   // I controlli durano minuti: intanto il ramo omonimo del server può essersi mosso, e il verdetto vale
   // per tutti e due (#1062).
-  {
-    const ancora = verdictForCurrentBranch(ROOT);
-    if (!ancora.ok) {
-      console.error(`\n✗ La verifica non regge più: ${ancora.reason}`);
-      console.error('  Non chiedo la fusione.');
-      process.exit(1);
-    }
+  const ancora = verdictForCurrentBranch(ROOT);
+  if (!ancora.ok) {
+    console.error(`\n✗ La verifica non regge più: ${ancora.reason}`);
+    console.error('  Non chiedo la fusione.');
+    process.exit(1);
   }
 
   // 5. La fusione la CHIEDE, non la fa: su main scrive solo il server, con
   //    un'identità che qui non esiste.
-  const giro = await chiediLaFusione({ branch, cur, pratica });
+  const giro = await chiediLaFusione({ branch, cur, pratica, serverAtteso: (ancora.server && ancora.server.sha) || '' });
   const { reply } = giro;
   // C'è (o può esserci) una richiesta in attesa: suona il campanello, così una finestra
   // di Filo GIÀ APERTA se ne accorge da sola. Non è un permesso in più — non

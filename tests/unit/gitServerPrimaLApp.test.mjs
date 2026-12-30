@@ -52,7 +52,7 @@ test('la spinta del server parte con il ramo dell’app già su origin, file nat
     let allaSpinta = null;
     const lancia = (argv) => {
       if (argv.includes('get-url')) return { status: 0, stdout: `${URL_SERVER}\n` };
-      allaSpinta = { argv, app: suOrigin(s.origin, RAMO) };
+      if (argv.includes('push')) allaSpinta = { argv, app: suOrigin(s.origin, RAMO) };
       return { status: 0, stdout: '', stderr: '' };
     };
     const exit = await eseguiGitServer({

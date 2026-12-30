@@ -455,7 +455,7 @@ async function conServerVero(fn) {
 }
 
 function finish(work, { ask }) {
-  const deps = { of: { ...ofConBearer, annotaPratica: async () => ({ ok: true }) }, askServerMerge: ask, registraNelRegistro: async () => [], log: () => {} };
+  const deps = { of: { ...ofConBearer, annotaPratica: async () => ({ ok: true }) }, askServerMerge: ask, registraPunteScritte: async () => [], log: () => {} };
   return chiediLaFusione({ root: work, branch: 'claude/x', cur: 'f'.repeat(40), pratica: { id: 'p', seq: 938 } }, deps);
 }
 

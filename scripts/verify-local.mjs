@@ -53,6 +53,10 @@
 //     Lo lancia chi ha corretto: chiude il giro e chiede un'altra verifica
 //     sul commit nuovo.
 //
+//   node scripts/verify-local.mjs registra
+//     Dopo una spinta a mano sul ramo del server: scrive nel registro dei rami
+//     le punte di adesso (il server solo se è quella su filo-security).
+//
 //   node scripts/verify-local.mjs status
 //     Esito per il ramo corrente. Exit 0 = si può pubblicare.
 //
@@ -994,8 +998,8 @@ export function rigaRegistro(repo, r) {
 
 /**
  * Questa sessione ha scritto la punta di adesso (#1148): una voce nel registro dei rami, con la fiducia del suo
- * biglietto in questo momento e i commit del ramo letti nel suo deposito. La chiamano start e finish. Mai un'eccezione:
- * senza voce il lavoro non è fidato.
+ * biglietto in questo momento e i commit del ramo letti nel suo deposito. La chiama start; corretto, finish e registra
+ * passano da registraPunteScritte. Mai un'eccezione: senza voce il lavoro non è fidato.
  */
 export async function registraNelRegistro({ ramo, sha, feedbackId = '', server = null, root = ROOT }, registra = registraRamo) {
   const righe = [rigaRegistro('app', await registra({ repo: 'app', ramo, sha, feedbackId, cartella: root }))];
@@ -1004,6 +1008,32 @@ export async function registraNelRegistro({ ramo, sha, feedbackId = '', server =
   }
   return righe;
 }
+
+/**
+ * Le punte che la sessione ha appena scritto, nel registro (#1648): una spinta sul ramo del server senza la sua voce,
+ * a biglietto chiuso, il server la segnala come ramo riscritto fuori registro. Il server entra se su filo-security è a
+ * `serverAtteso` o non c'è (come a start): una voce davanti a una punta diversa sarebbe la stessa differenza, rovesciata.
+ */
+export async function registraPunteScritte({ ramo, sha, feedbackId = '', serverAtteso = '', root = ROOT }, {
+  registra = registraRamo, server = () => serverDelRamo(ramo, { root, fetch: true }),
+} = {}) {
+  const srv = serverAtteso ? server() : null;
+  const scrivibile = !!(srv && srv.sha === serverAtteso && (!srv.origine || srv.origine === serverAtteso));
+  const righe = await registraNelRegistro({ ramo, sha, feedbackId, server: scrivibile ? srv : null, root }, registra);
+  return serverAtteso && !scrivibile ? [...righe, rigaServerNonSpinto(ramo, serverAtteso, srv)] : righe;
+}
+
+/** Perché la voce del server non si è scritta. PURA. */
+export function rigaServerNonSpinto(ramo, atteso, srv) {
+  if (!srv) return 'Registro del ramo del server non aggiornato: accanto al repo non trovo più il checkout del server.';
+  if (!srv.origine || srv.origine === atteso) {
+    return `Registro del ramo del server non aggiornato: ${ramo} si è mosso mentre lo registravo (${String(atteso).slice(0, 8)} → ${String(srv.sha || '').slice(0, 8) || 'sparito'}). Rilancia node scripts/verify-local.mjs registra.`;
+  }
+  return `Registro del ramo del server non aggiornato: su filo-security ${ramo} è a ${srv.origine.slice(0, 8)}, qui a ${String(atteso).slice(0, 8)}. `
+    + 'Spingilo (git push nel checkout del server), poi node scripts/verify-local.mjs registra: a sessione chiusa una punta '
+    + 'diversa dalla voce il server la segnala come ramo riscritto fuori registro, e il lavoro non va su main.';
+}
+
 /** Ci sono modifiche non salvate (anche solo nell'area di stage)? */
 export function isDirty(root = ROOT) { return git(['status', '--porcelain'], root).length > 0; }
 
@@ -1197,7 +1227,7 @@ const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.m
 if (isMain) {
   const [cmd, ...rest] = process.argv.slice(2);
 
-  const USO = 'Comandi: start ["<richiesta>"] [--feedback <N>] | critica "<rilievi coi livelli>" [--domanda <file.json>] | pulizia | corretto "<report>" [--contesta <prova> "<perché>"]… | domande [<N> <codice>] | status';
+  const USO = 'Comandi: start ["<richiesta>"] [--feedback <N>] | critica "<rilievi coi livelli>" [--domanda <file.json>] | pulizia | corretto "<report>" [--contesta <prova> "<perché>"]… | registra | domande [<N> <codice>] | status';
   // L’aiuto si stampa e basta, DOVUNQUE stia nella riga. Chiedere aiuto a uno
   // strumento è il primo gesto di chi verifica, e qui era l’unico posto dove
   // al posto dell’aiuto partiva l’azione: `start --help` apriva il giro per
@@ -1581,8 +1611,25 @@ if (isMain) {
     const r = withFixed(readState(), branch, { report, sha: shaConsegna, dirtyFiles: statoC.lines, server: srvC });
     if (!r.ok) { console.error(r.reason); process.exit(1); }
     writeState(r.state);
+    if (srvC && srvC.sha) {
+      const voci = await registraPunteScritte({ ramo: branch, sha: shaConsegna, feedbackId: r.state[branch].feedbackId || '', serverAtteso: srvC.sha });
+      for (const riga of voci) console.error(riga);
+    }
     console.log(`Correzione consegnata su '${branch}' (${shaConsegna.slice(0, 8)}${testoServer(srvC)}). Serve un'altra verifica, di un'altra istanza:`);
     console.log('  node scripts/verify-local.mjs start');
+    process.exit(0);
+  }
+
+  if (cmd === 'registra') {
+    if (!branch || branch === 'HEAD' || ['main', 'master'].includes(branch.toLowerCase())) {
+      console.error(`registra vale per un ramo di lavoro, e qui sei su ${branch || 'nessun ramo'}: non ho scritto niente.`);
+      process.exit(1);
+    }
+    const srvR = serverDelRamo(branch);
+    const voci = await registraPunteScritte({
+      ramo: branch, sha, feedbackId: (readState()[branch] || {}).feedbackId || '', serverAtteso: (srvR && srvR.locale) || '',
+    });
+    for (const riga of voci) console.log(riga);
     process.exit(0);
   }
 
