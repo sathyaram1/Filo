@@ -626,6 +626,8 @@ async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], in
     ...(r.vocale ? { vocale: r.vocale } : {}),
     ...(quale ? { chiesto: quale } : {}),
     trascrizione: tratto || '',
+    // Chi legge la chat la vuole tutta, una volta: SN_ESITO.testoTrascritto.
+    ...(inizio ? { da: inizio } : seguito !== null ? { intero: r.testo } : {}),
     ...(r.testo ? {} : { nota: 'Nell\'audio non si sente parlato.' }),
     ...(seguito !== null ? { seguito, nota: `Il testo continua: richiama con da: ${seguito}.` } : {}),
   };
