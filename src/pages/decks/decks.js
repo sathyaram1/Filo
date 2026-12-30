@@ -63,6 +63,9 @@
     // Il grid ha larghezza reale solo da visibile: ri-clampa ora, o un mazzo riaperto con
     // larghezze salvate più grandi dello spazio corrente perde la colonna centrale.
     if (screen === 'builder') applyLayout();
+    // Nel banco Ctrl/Cmd+Z disfa la modifica del mazzo, non torna alla pagina prima (src/content/content.js).
+    if (screen === 'builder') document.documentElement.dataset.filoCtrlZ = 'pagina';
+    else delete document.documentElement.dataset.filoCtrlZ;
     microfono(screen === 'builder');
   }
 
