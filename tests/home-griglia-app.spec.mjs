@@ -245,6 +245,44 @@ test('un adattatore Bluetooth staccato non lascia il suo posto vuoto, e riattacc
   await expect.poll(async () => (await posti(page)).slice(7, 13)).toEqual(['volume', 'ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
 });
 
+// #3927 — la voce che il computer comincia a dire quando la griglia è piena si trova nel «+», e da lì si rimette.
+test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna app si sposta, e liberato un posto si rimette in vista', async ({ app }) => {
+  test.setTimeout(60_000);
+  await app.evaluate(async () => {
+    await chrome.storage.local.set({ filo_barra_siti: Array.from({ length: 12 }, (_, i) => ({ id: `v${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}` })) });
+  });
+  const leggi = (l) => app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, l);
+  await app.evaluate(async (_, l) => {
+    globalThis.__sistemaFinto = l;
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
+  }, { ...PIENO, bluetooth: null });
+  await homeIntera(app);
+  const page = await home(app);
+  await page.reload();
+  await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
+  await expect.poll(async () => (await posti(page)).filter(Boolean).length).toBe(20);
+  const prima = await posti(page);
+  await leggi(PIENO);
+  const piu = page.locator('#altroPiu');
+  await piu.click();
+  const nelPiu = page.locator('#altroFuori [data-id="bluetooth"]');
+  await expect(nelPiu).toBeVisible();
+  expect(await posti(page)).toEqual(prima);
+  // Finché la griglia è piena lo dice; con un posto libero torna fra le app.
+  await nelPiu.click({ button: 'right' });
+  await menuDi(page).scegli('Rimetti in vista');
+  await expect(page.locator('#dashFlash')).toContainText('griglia');
+  await expect(nelPiu).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, '3927-bluetooth-nel-piu.png') });
+  const ultimo = page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-collegamento]').last();
+  await ultimo.click({ button: 'right' });
+  await menuDi(page).scegli('Metti nel «+»');
+  await nelPiu.click({ button: 'right' });
+  await menuDi(page).scegli('Rimetti in vista');
+  await expect(cella(page, 'bluetooth')).toHaveCount(1);
+  await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(0);
+});
+
 // #2781.3 — ieri l'utente ha messo le Impostazioni nell'ultimo posto prima del «+». Su un computer fisso le voci che il
 // computer non dice fanno scalare solo le app che le seguono fino al primo vuoto: le Impostazioni restano in fondo, anche
 // staccando e riattaccando l'adattatore Bluetooth.
