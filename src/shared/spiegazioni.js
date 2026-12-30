@@ -237,10 +237,7 @@
       }
       try { global.SN_FILO_UI && global.SN_FILO_UI.mark && global.SN_FILO_UI.mark(menu); } catch (_) {}
       strato().appendChild(menu);
-      const w = menu.offsetWidth;
-      const h = menu.offsetHeight;
-      menu.style.left = Math.max(MARGINE, Math.min(x, win.innerWidth - w - MARGINE)) + 'px';
-      menu.style.top = Math.max(MARGINE, Math.min(y, win.innerHeight - h - MARGINE)) + 'px';
+      global.SN_PUNTI_FINESTRA.posa(menu, x, y, MARGINE);
       const primo = menu.querySelector('button');
       try { primo && primo.focus({ preventScroll: true }); } catch (_) {}
     }
