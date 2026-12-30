@@ -157,12 +157,9 @@ for (const [nome, prima] of [
   await rispondi(page, 'carla', 'prima bozza', page.keyboard);
   await expect.poll(() => elenco(app), { timeout: 8000 }).toEqual(['prima bozza']);
   await page.locator('#carla .annulla').click();
-  await page.evaluate(() => { localStorage.ora = 'un minuto fa'; for (const o of document.querySelectorAll('.ora')) o.textContent = localStorage.ora; });
-  // Di fila: la prima bozza non fa in tempo a tornare nella casella, e la seconda si scrive da zero.
-  await page.locator('#anna .rispondi').click();
-  await page.locator('#carla .rispondi').click();
-  await page.keyboard.press('ControlOrMeta+A');
-  await page.keyboard.type('seconda bozza');
+  await page.evaluate(prima);
+  // In un colpo solo: la prima bozza non fa in tempo a tornare nella casella.
+  await page.evaluate(() => { document.querySelector('#carla .rispondi').click(); document.execCommand('insertText', false, 'seconda bozza'); });
   await expect.poll(() => elenco(app), { timeout: 8000 }).toEqual(['seconda bozza']);
   await ricarica(page);
   for (let i = 0; i < 2; i++) {
