@@ -585,7 +585,7 @@ function esito(wc, msg) {
   const x = inAttesa.get(Number(msg.id));
   if (!x || x.wc !== wc) return { ok: false };
   const r = msg.esito && typeof msg.esito === 'object' ? msg.esito : {};
-  x.fine({ ok: r.ok === true, frase: String(r.frase || '').slice(0, 300), stato: L().daRicordare(r.stato), fermo: r.fermo === true });
+  x.fine({ ok: r.ok === true, frase: String(r.frase || '').slice(0, 300), stato: L().daRicordare(r.stato), fermo: r.fermo === true, muto: r.muto === true, uscita: L().USCITE.includes(r.uscita) ? r.uscita : '' });
   return { ok: true };
 }
 
