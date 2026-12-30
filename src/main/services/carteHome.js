@@ -30,6 +30,13 @@ async function allineaCollegamenti(voci) {
   const elenco = Array.isArray(voci) ? voci : await require('./barraSiti').leggi();
   return modifica({ tipo: 'collegamenti', ids: elenco.map((v) => Carte().PREFISSO_COLLEGAMENTO + v.id) });
 }
+// Una voce del computer da mostrare che è finita nel «+» perché la griglia era piena prende il primo posto libero: la sua
+// impostazione è già accesa, e da sola non la sposterebbe. Vale per ogni strada che la accende (applySettingsUpdate).
+async function mostraVoce(id) {
+  const layout = await leggi();
+  if (layout.griglia.includes(id) || layout.assenti.includes(id)) return { layout, cambiato: false };
+  return modifica({ tipo: 'aggiungi', carta: id });
+}
 // Il nome di ogni collegamento per id della griglia, per chi descrive la home al modello.
 async function nomiCollegamenti() {
   const nomi = {};
