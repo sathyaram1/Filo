@@ -166,7 +166,7 @@ class RiquadroTest {
         nonSiVede(DENTISTA)
         schermo.waitUntil(5_000) { (filo.last().cosa as CosaNelFilo.Azione).testo.startsWith("Tolto dalla casa") }
         val tolto = filo.last()
-        assertEquals("Rimetti", (tolto.cosa as CosaNelFilo.Azione).disfa?.testo)
+        assertEquals("Rimetti", (tolto.cosa as CosaNelFilo.Azione).disfa?.parola)
         annulla(tolto.id)
         aspetta(DENTISTA)
         assertEquals(2, modello.richieste.size)
