@@ -147,10 +147,10 @@
         });
       }
       apriMenu(e.clientX, e.clientY, voci, { elemento: item });
-    });
+    }
 
     return {
-      apriMenu, closeSortMenu,
+      apriMenu, closeSortMenu, menuRiga,
       get scrollDelGiroAt() { return scrollDelGiroAt; },
       set scrollDelGiroAt(v) { scrollDelGiroAt = v; },
     };
