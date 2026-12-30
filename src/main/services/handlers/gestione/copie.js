@@ -127,3 +127,4 @@ module.exports = function creaCopie() {
 
   return { PUBLIC_VIEW, FEEDBACK, schedeInMano, publicCards, liveToken, listaInMano, chiaroInMano, inChiaro, listaInChiaro, aspettaChiaroInVolo };
 };
+module.exports.copieAllAvvio = copieAllAvvio;
