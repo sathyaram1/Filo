@@ -165,7 +165,7 @@ function conFirestore(docs, fn, { contatoreGiu = false } = {}) {
 test('il main legge tetto, lunghezza e spesa di oggi; documento vuoto = di fabbrica e niente speso', async () => {
   await conFirestore({ 'config/automation': { enabled: 'x' } }, async () => {
     const r = await Defaults.getJudgeBudget('token');
-    assert.deepEqual(r, { ...FABBRICA, spesa: { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null }, oraMs: ORA });
+    assert.deepEqual(r, { ...FABBRICA, spesa: { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 }, oraMs: ORA });
   });
   await conFirestore({
     'config/automation': { judgeBudgetUsd: 3, judgeMaxChars: 50000 },
