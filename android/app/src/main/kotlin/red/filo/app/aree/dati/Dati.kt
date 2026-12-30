@@ -37,6 +37,7 @@ import red.filo.app.comune.VoceDiPagina
 import red.filo.app.comune.VoceDiPagina.Posto
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.CopiaDeiDati
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.EsitoAzione
