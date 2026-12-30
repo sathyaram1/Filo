@@ -90,6 +90,30 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
   return esito;
 }
 
+// L'app della griglia nominata come riferimento («prima di Memorie») → id, o null: un nome intero vince su un pezzo di
+// nome, e un collegamento dell'utente su un'app di Filo.
+function riferimento(voci, nome) {
+  const B = Barra();
+  const CH = globalThis.SN_CARTE_HOME;
+  const id = (v) => v && CH.PREFISSO_COLLEGAMENTO + v.id;
+  return id(B.trova(voci, nome, { esatto: true })) || CH.risolvi(nome, { esatto: true })
+    || id(B.trova(voci, nome)) || CH.risolviRiferimento(nome);
+}
+
+// Il posto che la chat chiede per una voce nuova: `prima` o la cima e il fondo. → { dove? } o { errore }
+async function postoDetto(m) {
+  const CH = globalThis.SN_CARTE_HOME;
+  if (m.prima) {
+    const rif = riferimento(await leggi(), m.prima);
+    if (rif && CH.vista(await require('./carteHome').leggi()).includes(rif)) return { dove: { prima: rif } };
+    const nome = String(m.prima).replace(/\s+/g, ' ').trim().slice(0, 80);
+    return { errore: `fra le app in vista non c'è «${nome}», quindi non è stato aggiunto niente: riprova con un'app in vista, o senza dire il posto` };
+  }
+  const { verso, carta } = CH.leggiVerso(m.verso);
+  if (carta) return { errore: CH.rifiutoVerso(m.verso, true) };
+  return verso === 'cima' || verso === 'fondo' ? { dove: { verso } } : {};
+}
+
 // Lo spostamento di una voce è uno spostamento nella griglia delle app (#2711): `voce` e `prima` si cercano fra le
 // voci, poi fra le app della griglia per nome.
 async function spostaNellaGriglia(m) {
