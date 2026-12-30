@@ -87,7 +87,23 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
-  const segreto = (c) => { try { return !!(S.segreti && S.segreti.segretoDiSuo(c)); } catch (_) { return false; } };
+  const segretoDiSuo = (c) => { try { return !!(S.segreti && S.segreti.segretoDiSuo(c)); } catch (_) { return false; } };
+  // Due campi che da soli non dicono di essere riservati: la scadenza, se accanto c'è la carta, e la risposta di sicurezza.
+  const RISPOSTA_SEGRETA = /\b(risposta|domanda|answer|question|respuesta|pregunta|reponse)\b.{0,12}\b(sicurezza|segret[ao]|security|secret|seguridad|secreta|securite)\b|\b(security|secret)\b.{0,6}\b(answer|question)\b/;
+  const SCADENZA = /\b(scadenza|scade|exp|expir[a-z]*|mm ?[/-]? ?(aa|yy)([ay]{2})?|valid[ao]? (fino|thru|until)|ablauf[a-z]*|gultig bis|caducidad|vencimiento)\b/;
+  const MESE_O_ANNO = /^(mese|anno|month|year|mm|aa|yy|aaaa|yyyy|monat|jahr|mes|ano|mois|annee)\W*$/;
+  const segreto = (c) => {
+    if (segretoDiSuo(c)) return true;
+    if (!campo(c)) return false;
+    let vicina = '';
+    try { vicina = S.segreti ? S.segreti.etichettaVicina(c) : ''; } catch (_) {}
+    const detta = etichettaDi(c) || vicina;
+    const nomi = R.norma([detta, vicina, ...['name', 'id', 'placeholder'].map((a) => c.getAttribute(a) || '')].join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' '));
+    if (tag(c) !== 'select' && RISPOSTA_SEGRETA.test(nomi)) return true;
+    if (!SCADENZA.test(nomi) && !MESE_O_ANNO.test(R.norma(detta))) return false;
+    return Array.from((moduloDi(c) || document).querySelectorAll('input')).slice(0, 300)
+      .some((x) => x !== c && !/^(password|hidden)$/.test(tipoDi(x)) && segretoDiSuo(x));
+  };
   const riempitoDaFilo = (c) => { try { return !!(S.segreti && S.segreti.riempitoDaFilo(c)); } catch (_) { return false; } };
   const datiCampo = (c) => {
     const acc = ACC.trattiDi(c);
