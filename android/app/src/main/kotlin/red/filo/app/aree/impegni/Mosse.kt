@@ -76,15 +76,8 @@ internal fun rigaDelFilo(r: RigaImpegno, adesso: Long, vecchia: CosaNelFilo.Azio
     }
 }
 
-internal fun altreOre(r: RigaImpegno): List<LocalTime> = r.altre.split(" ").mapNotNull(::leggiOra)
-internal fun orario(ora: LocalTime) = if (ora.hour == 1) "all'${ora.inOre()}" else "alle ${ora.inOre()}"
-
 /** L'intento che apre le mappe su [luogo], o nel browser. Nullo se il telefono non ha né le une né l'altro. */
-internal fun versoLeMappe(contesto: Context, luogo: String): Intent? {
-    val meta = android.net.Uri.encode(luogo)
-    return listOf("geo:0,0?q=$meta", "https://www.google.com/maps/search/?api=1&query=$meta").map { Intent(Intent.ACTION_VIEW, it.toUri()) }
-        .firstOrNull { it.resolveActivity(contesto.packageManager) != null }
-}
+internal fun versoLeMappe(contesto: Context, luogo: String): Intent? = versoLeMappe(luogo).firstOrNull { it.resolveActivity(contesto.packageManager) != null }
 
 internal class Mosse(private val servizi: Servizi, val agenda: Agenda, private val rifiuti: Rifiuti) {
     /** L'impegno per cui è mancato il permesso di avvisare: la riga della casa lo dice finché non c'è. */
