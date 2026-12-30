@@ -75,15 +75,24 @@
         const conBarra = inTesta || BARRA_DI_CELLA.test(riga);
         if (qui) {
           if (qui.barre ? separaBarre(riga) || (inTesta && separa(riga)) : separa(riga)) return;
-          const sua = qui.barre ? inTesta || (qui.separata && conBarra) : !inTesta && riga.includes('\t');
-          if (!sua) { qui = null; return; }
-          const celle = senzaBarraInTesta(celleDi(riga, qui.barre), riga, qui);
-          qui.a = inizio + riga.length;
-          for (const { i, tipo, scheda } of qui.colonne) {
-            const x = celle[i] && !(scheda && campoNoto(celle[i].v)) && valoreDiColonna(tipo, celle[i].v, inizio + celle[i].a, false);
-            if (x) qui.valori.push(x);
+          if (!conBarra && !riga.includes('\t') && qui.altre < MAX_ALTRE) {
+            if (riga.trim()) qui.altre++;
+            qui.interrotta = true;
+            return;
           }
-          return;
+          const celle = senzaBarraInTesta(celleDi(riga, qui.barre), riga, qui);
+          if ((qui.barre ? inTesta || (qui.separata && conBarra) : !inTesta && riga.includes('\t'))
+            && !(qui.interrotta && (celle.length > qui.n || separaBarre(righe[r + 1] || '') || celle.every((c) => nomeDiColonna(c.v))))) {
+            qui.tratti.push({ da: inizio, a: inizio + riga.length });
+            for (const { i, tipo, scheda } of qui.colonne) {
+              const x = celle[i] && !(scheda && campoNoto(celle[i].v)) && valoreDiColonna(tipo, celle[i].v, inizio + celle[i].a, false);
+              if (x) qui.valori.push(x);
+            }
+            qui.altre = 0;
+            qui.interrotta = false;
+            return;
+          }
+          qui = null;
         }
         const separata = conBarra && r + 1 < righe.length && separaBarre(righe[r + 1]);
         const barre = inTesta || separata;
