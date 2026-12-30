@@ -864,7 +864,7 @@
       if (m.level > 1) return m;
     }
     if (LETTORI.has(prog)) return primoFuori(operandiLettore(prog, testi), c);
-    if (cerca && cerca.nomi) return elencoDi(cerca.nomi, true, c);
+    if (cerca && cerca.nomi) return peggiore(primoFuori(cerca.file, c), elencoDi(cerca.nomi, true, c));
     if (cerca) {
       if (cerca.ricorsivo) return due(MOTIVI.ricorsivo);
       if (cerca.ignoto) return due(MOTIVI.ignoto);
