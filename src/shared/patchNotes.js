@@ -12,6 +12,7 @@
       version: '0.3.68', date: '2026-12-30',
       fixes: [
         { testo: 'Una riga che togli dal quaderno delle memorie non torna più quando Filo riassume la conversazione da cui era nata. Prima a volte la riscriveva da solo.', segnalazione: 1563, apri: 'filo://quaderno/quaderno.html' },
+        { testo: 'Se cancelli una pagina visitata, dal diario escono solo le righe nate da lei. Prima poteva sparire anche una riga su un\'altra pagina.', segnalazione: 1563, apri: 'filo://quaderno/quaderno.html' },
       ],
     },
     {
