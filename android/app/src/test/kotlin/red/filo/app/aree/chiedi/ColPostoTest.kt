@@ -80,6 +80,14 @@ class ColPostoTest {
     }
 
     @Test
+    fun `quando sta per restare poco si ferma chi cede, e il filtro va avanti`() = conBanco {
+        colPosto(StatoDelPosto.Dentro(leggera = false, riparte = FRA_POCO, quasi = true))
+        val filtro = Richiesta(listOf(Messaggio.DellUtente("Pubblicità o no?")), "", emptyList(), daSola = true)
+        assertEquals(listOf(Pezzo.Errore(ErroreModello.LIMITE)), servizi.modello.chiedi(filtro.copy(cede = true)).toList())
+        assertEquals(Pezzo.Testo("Va bene."), servizi.modello.chiedi(filtro).toList().first())
+    }
+
+    @Test
     fun `in lista la domanda resta, dice cosa succede, e quando tocca a lui parte solo se lo vuole`() = conBanco {
         val posto = colPosto(StatoDelPosto.InLista(12))
         chiediEAspetta("a che ora passa l'autobus per l'ospedale")
