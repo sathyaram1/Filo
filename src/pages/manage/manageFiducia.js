@@ -30,8 +30,10 @@
     // Al posto di «Fondi senza chiedermelo» e di «È mio»: vale PRIMA del lavoro. Lo scrive il server, mai la pagina;
     // non pulisce un ramo né le note già scritte da una sessione sporca (SPEC-DOMANDE.md §1.5).
     const TITOLO_FIDUCIA = 'L’hai letto e ti fidi: i giudici non servono più, il lavoro passa davanti a pari priorità, e un lavoro scritto solo da sessioni pulite si fonde senza chiederti il via libera.';
+    const siPuoSegnare = (fb) => MR.fiduciaCheck(fb, pagina.allFeedbacks);
+    const siPuoTogliere = (fb) => MR.fiduciaTogliCheck(fb, pagina.allFeedbacks);
     function titoloFiducia(fb) {
-      const c = MR.fiduciaCheck(fb);
+      const c = siPuoSegnare(fb);
       const dopo = MR.dopoIlSi(fb, opzSezioni());
       const attento = c.segnalato ? ` Attenzione: ${c.segnalato}, guardalo prima.` : '';
       return `${TITOLO_FIDUCIA}${attento}${dopo ? ` ${doveVa(dopo, c.segnalato)}` : ''}`;
@@ -50,7 +52,7 @@
     function reflectFiducia(fb) {
       if (!mgFiduciaBtn) return;
       const on = MR.isFidato(fb);
-      const c = on ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb);
+      const c = on ? siPuoTogliere(fb) : siPuoSegnare(fb);
       // Dove c'è «Fidato e in coda» quel tasto è il suo «Segna fidato» (#3225): un tasto solo per lo stesso gesto.
       mgFiduciaBtn.hidden = !pagina.isAdmin || !c.ok || (!on && !!MR.fidatoEInCoda(fb, opzSezioni()));
       mgFiduciaBtn.disabled = false;
@@ -70,7 +72,7 @@
       RAD.disegna(mgRadici, lista, (x) => timbraRadice(fb, x));
     }
     // Anche dove il tasto è «Fidato e in coda»: se il server dice di no, la radice che lo tiene non fidato si vede qui.
-    async function reflectRadici(fb, siPuo = !!fb && (MR.isFidato(fb) ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb)).ok) {
+    async function reflectRadici(fb, siPuo = !!fb && (MR.isFidato(fb) ? siPuoTogliere(fb) : siPuoSegnare(fb)).ok) {
       if (!mgRadici) return;
       if (!pagina.isAdmin || !fb || !mgFiduciaBtn || !siPuo) { mgRadici.hidden = true; return; }
       const id = fb._id;
@@ -115,7 +117,7 @@
     }
     async function impostaFiducia(id, valore) {
       const fb = pagina.allFeedbacks.find((f) => f._id === id);
-      if (!fb || !(valore ? MR.fiduciaCheck(fb) : MR.fiduciaTogliCheck(fb)).ok) return;
+      if (!fb || !(valore ? siPuoSegnare(fb) : siPuoTogliere(fb)).ok) return;
       const num = FB.formatNum(fb.seq, fb.subSeq);
       const chi = num ? ` (#${num})` : '';
       if (pagina.selectedId === id && mgFiduciaBtn) mgFiduciaBtn.disabled = true;
@@ -125,7 +127,7 @@
         const r = await sendToMain(valore ? { type: FIDUCIA_SEGNA, feedbackId: id } : { type: FIDUCIA_SEGNA, feedbackId: id, fidato: false });
         if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
         const ora = pagina.allFeedbacks.find((f) => f._id === id) || fb;
-        const { segnalato } = MR.fiduciaCheck(ora);
+        const { segnalato } = siPuoSegnare(ora);
         const dopo = valore ? MR.dopoIlSi(ora, opzSezioni()) : null;
         fiduciaScritta(ora, valore, r);
         if (pagina.selectedId === id) { if (r.rimessoInCoda || r.inCoda) openDetail(id, { ridisegno: true }); else reflectManage(ora); }

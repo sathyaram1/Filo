@@ -436,8 +436,8 @@ export async function work(t, opts) {
 }
 
 // Gli id delle immagini del contratto #900: `sN` della segnalazione, `rK.j` della risposta K; con `uM.` davanti sono
-// dell'unita M di un pacchetto (#2267). Specchio di ID_RE in routine/immagini.js del server.
-export const ID_IMMAGINE_RE = /^(u\d{1,2}\.)?(s\d{1,4}|r\d{1,4}\.\d{1,4})$/;
+// dell'unita M di un pacchetto (#2267). Uguale a ID_RE in routine/immagini.js del server, le cui prove le confrontano.
+export const ID_IMMAGINE_RE = /^(?:u(\d{1,2})\.)?(?:s\d{1,4}|r\d{1,4}\.\d{1,4})$/;
 
 /**
  * Chi chiede un'immagine: l'id, e il biglietto se passato (davanti all'id o con `--ticket`, uguali se

@@ -129,10 +129,10 @@
         voci.push({ testo: '🤝 Fidato e in coda', verbo: 'trust', titolo: TITOLO_FIDATO_IN_CODA, azione: () => fidatoEInCodaGesto(fb._id) });
       }
       // «Fidato e in coda» è già il «Segna fidato» di questa pratica (#3225): due voci per lo stesso gesto no.
-      if (pagina.isAdmin && !fidatoInCoda && MR.fiduciaCheck(fb).ok) {
+      if (pagina.isAdmin && !fidatoInCoda && MR.fiduciaCheck(fb, pagina.allFeedbacks).ok) {
         voci.push({ testo: '🤝 Segna fidato', titolo: titoloFiducia(fb), azione: () => { if (pagina.selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, true); } });
       }
-      if (pagina.isAdmin && MR.fiduciaTogliCheck(fb).ok) {
+      if (pagina.isAdmin && MR.fiduciaTogliCheck(fb, pagina.allFeedbacks).ok) {
         voci.push({ testo: '🤝 Togli fiducia', titolo: titoloTogliFiducia(fb), azione: () => { if (pagina.selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, false); } });
       }
       if (num) {
