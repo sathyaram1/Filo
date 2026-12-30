@@ -220,14 +220,11 @@
       const tag = /^(H[1-6]|BLOCKQUOTE|DIV)$/.test(blocco.tagName) ? blocco.tagName.toLowerCase() : 'p';
       // Testo prima della selezione: la si porta in fondo al blocco, così l'HTML entra dopo di lui e la prima riga si unisce
       // al testo; quello che seguiva chiude l'ultima riga.
-      if (pieno(prima)) {
-        const fino = finoInFondo();
-        fino.setStart(inizio.startContainer, inizio.startOffset);
-        scegli(fino);
-        const conAncora = !righe[0] || !!davanti;
-        if (conAncora) ancorePiantate = true;
-        inserisci(frammento(tag, { davanti, dopo: htmlDopo, testa: tag }));
-        if (conAncora) togliAncore();
+      if (pieno(prima) && !daCapo) {
+        scegli(finoInFondo());
+        if (!righe[0]) ancorePiantate = true;
+        inserisci(frammento(tag, { dopo: htmlDopo, testa: tag }));
+        if (!righe[0]) togliAncore();
         cursoreIndietro(restoDopo);
         return true;
       }
