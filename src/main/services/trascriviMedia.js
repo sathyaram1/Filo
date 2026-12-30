@@ -74,42 +74,62 @@ function prepara(msg, sender) {
   return { ok: true, id };
 }
 
+const fileTemporaneo = () => path.join(require('electron').app.getPath('temp'), `filo-media-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
+
+// L'avanzamento di uno scarico, al più quattro volte al secondo: un file grande arriva in decine di migliaia di pezzi.
+function scarico(avanza) {
+  let ultimo = 0;
+  return (ricevuti, totale) => {
+    if (!avanza || Date.now() - ultimo < AVANZA_MS) return;
+    ultimo = Date.now();
+    avanza({ fase: 'scarico', ricevuti, totale: totale || 0 });
+  };
+}
+
 // Scaricato come «Salva audio come» (sessione della scheda, Referer ridotto), su un file temporaneo e col tetto.
-async function byteDallaScheda({ sender, url, politiche }, signal) {
-  const { app } = require('electron');
+// → { file, lunghezza }: il file lo cancella conDecodificatore.
+async function byteDallaScheda({ sender, url, politiche }, signal, avanza = null) {
   const { fetchToFile } = require('./handlers/misc');
-  const tmp = path.join(app.getPath('temp'), `filo-media-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
+  const tmp = fileTemporaneo();
   let troppo = 0;
+  let tetto = T.tettoByte('', url);
+  const conta = scarico(avanza);
   try {
-    await fetchToFile({
+    const r = await fetchToFile({
       sender, url, politiche, kind: 'audio',
-      onHeaders: ({ totalBytes }) => { if (totalBytes > T.MAX_BYTE) troppo = totalBytes; return tmp; },
-      onProgress: (ricevuti) => { if (ricevuti > T.MAX_BYTE) troppo = ricevuti; },
+      onHeaders: ({ totalBytes, contentType, servito }) => {
+        tetto = T.tettoByte(contentType, servito || url);
+        if (totalBytes > tetto) { troppo = totalBytes; throw new Error('annullato'); }
+        return tmp;
+      },
+      onProgress: (ricevuti, totale) => { if (ricevuti > tetto) troppo = ricevuti; conta(ricevuti, totale); },
       shouldStop: () => troppo > 0,
       signal,
       totaleMs: SCARICO_MS,
     });
-    return await fs.promises.readFile(tmp);
+    return { file: tmp, lunghezza: r.receivedBytes };
   } catch (e) {
+    fs.promises.unlink(tmp).catch(() => {});
     seFermata(signal);
-    if (troppo) throw T.troppoGrande(troppo);
+    if (troppo) throw T.troppoGrande(troppo, tetto);
     if (e && e.message === 'timeout') throw errore('MEDIA_ILLEGGIBILE', 'L\'audio non si scarica: il sito ha smesso di mandarlo, o lo manda troppo piano.');
     throw errore('MEDIA_ILLEGGIBILE', `L'audio non si scarica (${(e && e.message) || 'errore'}): forse è protetto o la pagina non è più aperta.`);
-  } finally {
-    fs.promises.unlink(tmp).catch(() => {});
   }
 }
 
-// Il corpo di una risposta, fermandosi al tetto: chi lo supera riceve il numero, non un file a metà.
-async function byteDellaRisposta(res, sorveglianza) {
-  const dichiarati = parseInt(res.headers.get('content-length'), 10);
-  if (dichiarati > T.MAX_BYTE) {
+// Il corpo di una risposta, fermandosi al tetto: chi lo supera riceve il numero, non un file a metà. → { file, lunghezza }
+async function byteDellaRisposta(res, sorveglianza, { url = '', avanza = null } = {}) {
+  const dichiarati = parseInt(res.headers.get('content-length'), 10) || 0;
+  const tetto = T.tettoByte(res.headers.get('content-type'), res.url || url);
+  if (dichiarati > tetto) {
     Promise.resolve().then(() => res.body?.cancel?.()).catch(() => {});
-    throw T.troppoGrande(dichiarati);
+    throw T.troppoGrande(dichiarati, tetto);
   }
   const reader = res.body && res.body.getReader ? res.body.getReader() : null;
   if (!reader) return Buffer.alloc(0);
-  const parti = [];
+  const conta = scarico(avanza);
+  const tmp = fileTemporaneo();
+  const fh = await fs.promises.open(tmp, 'w');
   let tot = 0;
   let finita = false;
   try {
@@ -118,68 +138,19 @@ async function byteDellaRisposta(res, sorveglianza) {
       if (done) { finita = true; break; }
       sorveglianza.vivo();
       tot += value.length;
-      if (tot > T.MAX_BYTE) throw T.troppoGrande(tot);
-      parti.push(Buffer.from(value));
+      if (tot > tetto) throw T.troppoGrande(tot, tetto);
+      await fh.writeFile(value);
+      conta(tot, dichiarati);
     }
   } finally {
+    await fh.close().catch(() => {});
     // Senza aspettarlo: un corpo che tace può tacere anche alla chiusura.
-    if (!finita) Promise.resolve().then(() => reader.cancel()).catch(() => {});
-  }
-  return Buffer.concat(parti);
-}
-
-function entro(promessa, ms, motivo, signal = null) {
-  let timer;
-  const scadenza = new Promise((_, rej) => { timer = setTimeout(() => rej(errore('MEDIA_ILLEGGIBILE', motivo)), ms); });
-  return conSegnale(Promise.race([promessa, scadenza]), signal).finally(() => clearTimeout(timer));
-}
-
-let fonteDellaPagina = '';
-function fonte() {
-  if (!fonteDellaPagina) {
-    const shared = path.join(__dirname, '..', '..', 'shared');
-    fonteDellaPagina = ['dictationSegmenter.js', 'trascriviMedia.js'].map((f) => fs.readFileSync(path.join(shared, f), 'utf8')).join('\n;\n');
-  }
-  return fonteDellaPagina;
-}
-
-// La finestra nascosta riceve i byte a pezzi, decodifica, e tiene i campioni: i WAV dei pezzi li dà uno alla volta.
-async function conDecodificatore(byte, lavoro, signal = null) {
-  seFermata(signal);
-  const { BrowserWindow } = require('electron');
-  const win = new BrowserWindow({
-    show: false, width: 64, height: 64, skipTaskbar: true, focusable: false,
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'filo-decodifica', backgroundThrottling: false },
-  });
-  try {
-    const wc = win.webContents;
-    await entro(win.loadURL('data:text/html;charset=utf-8,'), 15000, 'Il decodificatore audio non è partito.', signal);
-    await wc.executeJavaScript(`${fonte()}\n;window.__parti = []; 0`);
-    for (let i = 0; i < byte.length; i += PARTE_BYTE) {
-      seFermata(signal);
-      const b64 = byte.subarray(i, i + PARTE_BYTE).toString('base64');
-      await wc.executeJavaScript(`(() => { const s = atob(${JSON.stringify(b64)}); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); __parti.push(u); return 0; })()`);
+    if (!finita) {
+      Promise.resolve().then(() => reader.cancel()).catch(() => {});
+      fs.promises.unlink(tmp).catch(() => {});
     }
-    const info = await entro(wc.executeJavaScript(`(async () => {
-      const T = SN_TRASCRIVI_MEDIA;
-      const tot = __parti.reduce((s, p) => s + p.length, 0);
-      const b = new Uint8Array(tot);
-      let o = 0;
-      for (const p of __parti) { b.set(p, o); o += p.length; }
-      window.__parti = null;
-      try { window.__c = await T.decodifica(b, ${Number(T.MAX_S)}); } catch (e) { return { errore: { code: e.code || 'MEDIA_ILLEGGIBILE', message: e.message || '' } }; }
-      window.__p = T.pezzi(window.__c, T.RATE);
-      return { secondi: window.__c.length / T.RATE, pezzi: window.__p.length, inizi: window.__p.map((p) => p.da / T.RATE) };
-    })()`), DECODIFICA_MS, 'La decodifica dell\'audio non è finita in tempo.', signal);
-    if (!info || info.errore) throw errore((info && info.errore.code) || 'MEDIA_ILLEGGIBILE', (info && info.errore.message) || 'Il file non contiene un audio che si possa leggere.');
-    const pezzo = (i) => entro(wc.executeJavaScript(`SN_TRASCRIVI_MEDIA.wavDelPezzo(window.__c, SN_TRASCRIVI_MEDIA.RATE, window.__p[${Number(i)}])`), 60000, 'Un pezzo dell\'audio non si è preparato in tempo.', signal);
-    return await lavoro({ ...info, pezzo });
-  } catch (e) {
-    seFermata(signal);
-    throw e;
-  } finally {
-    try { win.destroy(); } catch (_) {}
   }
+  return { file: tmp, lunghezza: tot };
 }
 
 const troppeRichieste = (e) => Number(e && e.status) === 429 || /\b429\b|rate.?limit|too many requests/i.test(String((e && e.message) || ''));
