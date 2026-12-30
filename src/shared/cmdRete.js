@@ -183,7 +183,9 @@
       try { return (curl ? n : decodeURIComponent(n)) || 'index.html'; } catch (_) { return n; }
     };
     const scelti = di(curl ? 'output' : 'output-document').map((o) => o.valore).filter((f) => f && f !== '-');
-    const posti = [...scelti.map((f) => inCartella(f, true)), ...accessori, ...stampati.filter((m) => m[1] && m[2]).map((m) => m[2])];
+    // Dove si scrive in coda: niente si perde, ma è un posto anche quello.
+    const inCoda = [...stampati.filter((m) => m[1] && m[2]).map((m) => m[2]), ...di('append-output').map((o) => o.valore)];
+    const posti = [...scelti.map((f) => inCartella(f, true)), ...accessori, ...inCoda];
     if (curl ? di('remote-name', 'remote-name-all').length : !di('output-document').length) {
       const nomi = urls.map(nomeDi);
       // Il nome lo sceglie il server, un elenco, il sito percorso, o curl aprendo `{a,b}` e `[1-3]`: vale qualunque nome.
