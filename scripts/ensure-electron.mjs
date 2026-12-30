@@ -25,8 +25,10 @@
 //      uno zip di un'altra versione non si usa mai (#2127).
 //   5. `FILO_ELECTRON_URL=https://…` — un mirror esplicito dell'owner.
 //   6. URL ufficiale su github.com (curl): nell'ambiente «filo» passa, e lo usa anche la cache.
-//   7. Mirror npmmirror (override con ELECTRON_MIRROR), per un ambiente che nega github: qui il proxy lo
-//      respinge con 403, e provato prima costava un tentativo a ogni sessione (#3406).
+//   7. Il mirror di `ELECTRON_MIRROR`, solo se la variabile c'è: per un ambiente che nega github.
+//
+//   Ogni zip, da qualunque sorgente, si estrae solo se ha l'impronta scritta nel pacchetto npm (checksums.json), che il
+//   lockfile inchioda: mai una presa dal sito dello zip (#3779). Uno alterato si scarta e si prova la sorgente dopo.
 //
 //   Il criterio di "già installato" (dist/version == versione del package,
 //   path.txt ESATTO, binario presente) sta in scripts/lib/motore-electron.mjs.
