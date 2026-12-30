@@ -709,9 +709,9 @@
     // Invio feedback → Firestore/Storage. Passa dal main perché le CSP delle pagine ospiti
     // bloccano i fetch diretti dal preload.
     SUBMIT_FEEDBACK: 'submit_feedback',           // { payload, rileggi?, senzaRiquadro? } — con rileggi passa da L0 (#1403); senzaRiquadro: { mancano, totale } (#1664.2)
-    // Broadcast senza dati: una bozza di «Invia feedback» è partita, il riquadro aperto altrove rilegge la sua (#1681.1).
+    // Broadcast { testo } al solo sito dove è stato scritto: il riquadro aperto altrove che lo mostra si svuota (#1681.1).
     FEEDBACK_BOZZA_PARTITA: 'feedback_bozza_partita',
-    FEEDBACK_DIAGNOSI: 'feedback_diagnosi',     // → { versioni, errori, testo }: cosa parte col feedback (#2117)
+    FEEDBACK_DIAGNOSI: 'feedback_diagnosi',       // → { versioni, errori, testo }: cosa parte col feedback (#2117)
     // L0 (#1403): la rilettura del testo parte mentre si scrive, così all'invio è già pronta. { testo }
     FEEDBACK_L0_ANTICIPA: 'feedback_l0_anticipa',
     // Broadcast main→content per un toast di sistema (es. esito differito di un invio).
