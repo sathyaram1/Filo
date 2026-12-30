@@ -17,7 +17,7 @@
   const METTERE = `(?:ri)?(?:mett${CODA}{1,10}|mis(?:[ie]|ero)|mess[oaie](?:l[aoie])?)`;
   // «Passare» e «tornare» solo di chi cambia da sé («la password è passata a …», «è tornata a …»): «ti passo la password
   // a …» la manda a qualcuno.
-  const PASSARE = 'pass(?:a|ano|ò|at[oa]|ava|er(?:[àa]|ebbe))|torn(?:a|ò|at[oa]|ava|er(?:[àa]|ebbe))';
+  const PASSARE = 'pass(?:a|ano|ò|at[oa]|ava|er(?:[àa]|ebbe))|tornat[oa]';
   // Il polacco col suo «na»: «Zmieniłem PIN na 4829».
   const POLACCO = 'zmie(?:ń|ni[a-ząćęłńóśż]{0,6})|ustaw(?!ieni)[a-ząćęłńóśż]{0,8}';
   // La preposizione del valore nuovo è diversa fra italiano («in», «a») e inglese («to»): due elenchi.
