@@ -224,6 +224,8 @@ module.exports = function creaChatDeiMazzi(ctx) {
         out.dopo.push(`Non ho salvato il file: ${Esporta.perche(e)}`);
       }
     }
+    // Tre mazzi esportati insieme: la stessa frase una volta sola, i file tutti.
+    out.dopo = [...new Set(out.dopo)];
     return out;
   }
 
