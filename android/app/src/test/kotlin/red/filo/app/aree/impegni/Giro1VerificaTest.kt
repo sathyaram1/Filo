@@ -195,7 +195,7 @@ class Giro1VerificaTest {
         val prima = t.impegni().single().quando
         println("G ${t.proposte().single().testo} voci=${voci.map { it.testo }} filo=${t.righe.single().parole}")
         val quattro = voci.firstOrNull { it.testo == "Alle 4:00" } ?: return
-        quattro.scelta()
+        quattro.alTocco()
         Thread.sleep(500)
         assertTrue("la voce non fa niente e non lo dice", t.impegni().single().quando != prima)
     }
