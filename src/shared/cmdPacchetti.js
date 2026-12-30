@@ -391,7 +391,8 @@
   function eAncheUnPacchetto(prog, nome, valore, conValore, attaccato, sicura) {
     const sue = proprieDi(prog);
     const spazio = !!sue && /^(?:-w|--workspace)$/.test(nome);
-    const dubbio = attaccato ? !conValore && (sicura || nome.startsWith('--no-') || !!sue && sue.senza.has(nome)) : sue ? sue.recenti.has(nome) : JS_ALTRI.has(prog) && conValore;
+    const dubbio = attaccato ? !conValore && (sicura || nome.startsWith('--no-') || !!sue && sue.senza.has(nome))
+      : sue ? sue.recenti.has(nome) || (conValore && puoEssereUnaParola(sue, nome) && eIndirizzo('npm', valore)) : JS_ALTRI.has(prog) && conValore;
     if (!dubbio || VALORE_DI_SEMPRE.test(valore)) return false;
     // Un nome conta solo dove l'opzione avrebbe lasciato lo sconto; un indirizzo sempre, perché dice di chi è il codice.
     return eIndirizzo('npm', valore) ? !spazio || INDIRIZZO.test(valore) : sicura && !spazio;
