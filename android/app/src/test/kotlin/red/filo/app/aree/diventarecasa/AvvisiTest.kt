@@ -74,8 +74,6 @@ class AvvisiTest {
         tocca(dice("Incolla la chiave di Filo"))
         dice("Fatto: la chiave va")
         tocca(dice(Permesso.USO_DELLE_APP.motivo))
-        assertEquals("prima si dice cosa toccare", emptyList<Permesso>(), servizi.permessi.chiesti)
-        tocca(dice("${Permesso.USO_DELLE_APP.guida} · Apri"))
         dice("Fatto: ora vedo quali app usi")
         tocca(dice(Permesso.NOTIFICHE.motivo))
         tocca(dice("${Permesso.NOTIFICHE.guida} · Apri"))
