@@ -2970,6 +2970,7 @@
       ? commentDocText().slice(offsets.from, offsets.to)
       : selectedText.replace(/\r?\n/g, '');
     const id = newId('comment');
+    $('cmText').focus();
     $('cmCancel').addEventListener('click', closeOverlay);
     $('cmSave').addEventListener('click', () => {
       const text = $('cmText').value.trim();
