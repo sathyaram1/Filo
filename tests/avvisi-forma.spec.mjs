@@ -204,7 +204,17 @@ async function provaVolo(app, shell, avvisi, scala, { sopra = null } = {}) {
       }
     }).observe(document.body, { childList: true });
   });
-  await shell.evaluate(() => window.filoNotify('Avviso col testo grande', { durationSec: 0 }));
+  await shell.evaluate(() => window.filoNotify('Avviso corto', { durationSec: 0 }));
+  if (sopra) await shell.evaluate((t) => window.filoNotify(t, { durationSec: 0 }), sopra);
+  const vista = await avvisi();
+  await expect(vista.locator('.shell-notif.show', { hasText: 'Avviso corto' })).toBeVisible();
+  // L'entrata dell'avviso e la misura della sua vista sono finite.
+  let stava = null;
+  await expect.poll(async () => {
+    const prima = JSON.stringify(stava);
+    stava = await postoNellAngolo(app, vista, 'Avviso corto');
+    return JSON.stringify(stava) === prima;
+  }, { intervals: [250] }).toBe(true);
   await expect.poll(() => home.evaluate(() => window.__volo), { timeout: 15_000 }).not.toBeNull();
   await home.screenshot({ path: `tests/.shots/avviso-volo-testo-${scala * 100}.png` });
   await home.evaluate(() => window.__riprendi());
