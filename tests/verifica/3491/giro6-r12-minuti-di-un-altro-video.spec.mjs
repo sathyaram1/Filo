@@ -29,7 +29,7 @@ async function risposta(app) {
   return { p, chat, m };
 }
 
-test('r2: con un altro video davanti, il minuto non sposta quell’altro', async ({ app }) => {
+test('r12:con un altro video davanti, il minuto non sposta quell’altro', async ({ app }) => {
   test.setTimeout(90_000);
   const { m } = await risposta(app);
   const altro = await apriCon(app, cantiere);
@@ -40,7 +40,7 @@ test('r2: con un altro video davanti, il minuto non sposta quell’altro', async
   expect((await video(altro)).t).toBeLessThan(20);
 });
 
-test('r2: chiuso il video, il minuto lo riapre o lo dice', async ({ app }) => {
+test('r12:chiuso il video, il minuto lo riapre o lo dice', async ({ app }) => {
   test.setTimeout(90_000);
   const { chat, m } = await risposta(app);
   await app.evaluate(({ BrowserWindow }) => { const T = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; T.closeTab(T.activeId); });
