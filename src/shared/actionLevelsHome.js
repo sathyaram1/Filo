@@ -128,7 +128,7 @@
     }
     const messo = a && a._mossaNelPiu ? 'Aggiunto ai collegamenti' : 'Messo fra le app della home';
     if (op === 'aggiungi' && percorso) return frase([fatto ? `${messo} il programma ` : 'Mettere fra le app della home il programma ', cit(percorso, true)]);
-    if (op === 'aggiungi') return frase([fatto ? `${messo} ` :'Mettere fra le app della home ', ...(sito ? [cit(sito)] : ['un sito'])]);
+    if (op === 'aggiungi') return frase([fatto ? `${messo} ` : 'Mettere fra le app della home ', ...(sito ? [cit(sito)] : ['un sito'])]);
     const chi = voce ? [cit(voce)] : ['un collegamento'];
     if (op === 'togli') return frase([fatto ? 'Tolto dalle app della home ' : 'Togliere dalle app della home ', ...chi]);
     if (op === 'rinomina') return frase([fatto ? 'Rinominato fra le app della home ' : 'Rinominare fra le app della home ', ...chi, ...(a && a.nome ? [' in ', cit(corto(a.nome))] : [])]);
