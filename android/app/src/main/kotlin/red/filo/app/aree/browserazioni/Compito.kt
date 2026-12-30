@@ -107,13 +107,21 @@ internal class Compito(
         era.complete(Unit)
     }
 
-    /** Ciò che l'utente ha scritto nella barra per questo lavoro: risponde a una domanda, o lo corregge. */
-    fun rispondi(parole: String) {
+    /**
+     * Ciò che l'utente ha scritto nella barra per questo lavoro: risponde a una domanda, o lo corregge. Davanti a un sì vale come
+     * un no, e il modello decide di nuovo sapendolo. → cosa serve ancora, per il modello della chat.
+     */
+    fun rispondi(parole: String): String? {
         confini.haDetto(parole)
         negati.clear()
-        libera?.let { if (it.complete(parole)) return }
-        detti += Detto(Messaggio.DellUtente("L'utente aggiunge: $parole"))
+        if (libera?.complete(parole) == true) return null
+        val aperta = domanda != null
+        aggiunte += if (aperta && !soloTocco) "Davanti all'ultima domanda di Filo l'utente non ha toccato «Sì»: ha scritto «$parole». Se è un sì rifai lo stesso passo: Filo glielo richiede, e vale solo il tocco." else "L'utente aggiunge: $parole"
+        if (aperta && soloTocco) return "Prima serve il suo tocco su «Sì» o «No», sotto i passi: ciò che ha scritto lo leggo dopo. Se invece vuole un'altra cosa, comincia da capo con ciò che ha detto adesso"
+        interrotto++
+        tocco?.complete(false)
         riprendi()
+        return null
     }
 
     private val basta = VoceDiMenu("Basta così") { alBasta() }
