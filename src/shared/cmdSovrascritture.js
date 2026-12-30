@@ -400,6 +400,7 @@
   // `git -C <cartella> …` lavora come dopo un `cd <cartella>` che dura il solo comando: si misurano il `cd` e il comando
   // senza `-C` nella cartella nuova, dove guarda anche la sonda delle impostazioni (#1994.1). Solo su parole che la
   // shell passa com'è scritte: `~` lo espandono sh e bash per tutti e due, PowerShell solo per `cd`.
+  // Torna la misura dei `cd`, il comando senza `-C` e il contesto in cui misurarlo; null se non è un `git -C`.
   function gitAltrove(raw, c) {
     if (programOf(dequote(raw)) !== 'git') return null;
     const t = String(raw).trim().split(/\s+/);
