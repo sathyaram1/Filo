@@ -20,6 +20,7 @@ import red.filo.app.comune.contratti.Ascolto
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.Costo
+import red.filo.app.comune.contratti.Dichiarazione
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.EsitoAzione
