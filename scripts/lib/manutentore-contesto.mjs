@@ -372,9 +372,6 @@ function testoFermo(f) {
   return `RESTA LOCALE (${motivi}${ora})`;
 }
 
-// Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
-export const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
-
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
 export function rigaSchedaServer(s, locale = null) {
   const numeri = (l) => (Array.isArray(l) ? l : []).map((n) => `#${unaRiga(n).replace(/^#/, '')}`).join(', ');
@@ -389,7 +386,6 @@ export function rigaSchedaServer(s, locale = null) {
     Array.isArray(s.domandeBloccanti) && s.domandeBloccanti.length ? `fermo sulle domande ${s.domandeBloccanti.map(unaRiga).join(', ')}` : '',
     s.inLavorazione ? 'in lavorazione' : '',
     s.lavoroServer ? 'lavoro server' : '',
-    s.testoChiuso ? TESTO_CHIUSO : '',
     s.fiducia && s.fiducia !== 'fidato' ? unaRiga(s.fiducia).replace(/_/g, ' ') : '',
     Array.isArray(s.unisce) && s.unisce.length ? `pacchetto di ${numeri(s.unisce)}` : '',
     ...pezziAttese(s.aspetta, s.aspettava, s.nonFermano),

@@ -622,10 +622,9 @@ test('la riga della scheda del server dice chi ha mandato il feedback e quando �
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, mittente: { classe: 'routine', ruolo: 'a\nb' } }), /\n/);
 });
 
-test('la scheda dice prima di leggere che il testo resta chiuso al manutentore (#2857)', () => {
+test('la scheda non dice più «testo chiuso»: il segno riservato non chiude la lettura (D-386)', () => {
   const s = { num: '2827', stato: 'revision_security', priorita: 1, fiducia: 'fidato', titolo: 'T', riservato: true, testoChiuso: true };
-  assert.match(M.rigaSchedaServer(s), / · testo chiuso al manutentore \(segno riservato d’altra origine\) — T$/);
-  assert.doesNotMatch(M.rigaSchedaServer({ ...s, testoChiuso: undefined }), /testo chiuso/, 'il segno suo non lo chiude');
+  assert.doesNotMatch(M.rigaSchedaServer(s), /testo chiuso/);
 });
 
 test('#3314, #3978: fusioni e controlli bocciati non sono del manutentore: niente `l4` né `l5`, nel comando e nel ruolo', async (t) => {
