@@ -241,7 +241,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     private fun eProtetto(indirizzo: String) = !indirizzo.startsWith("http:") && ospiteDi(indirizzo) !in accettati
 
     internal fun aggiornaIlBlocco() {
-        passaLaPubblicita = pagine.lasciaPassare(sito)
+        passaLaPubblicita = pagine.lasciaPassare(sito, incognito)
     }
 
     // --- Cosa dice la pagina ---
