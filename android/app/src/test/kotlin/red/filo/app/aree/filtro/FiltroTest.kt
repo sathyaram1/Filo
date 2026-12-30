@@ -376,6 +376,7 @@ class FiltroTest {
         finche("la riga") { azioni().any { it.testo == "Ieri avrei messo da parte 2 notifiche" } }
         assertTrue(motore.fonti.tutte().isEmpty())
         assertFalse("banca" in modello.uscito.last().lowercase())
+        assertTrue("${modello.uscito}", modello.uscito.none { "segreto" in it } && "\"arrivate\":3" in modello.uscito.last())
         assertEquals("riaperta, è già fatta", guarda.vista.value!!.esiti, Guarda(servizi).also { it.riprendi() }.vista.value!!.esiti)
     }
 }
