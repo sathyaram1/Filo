@@ -509,7 +509,7 @@
     // #3491 — il lettore dei file video aperto nella finestra (lettoreVideo.js).
     COMANDA_VIDEO: {
       via: ['web', 'video'], risultato: true,
-      description: 'comanda il lettore di Filo col video aperto. da, a: «12:03». valore: velocità; per ripeti la pausa in secondi; per salva_pezzo «verticale». Schermo intero (F) e finestra mobile («+») li fa solo l\'utente.',
+      description: 'comanda il lettore di Filo col video aperto. da, a: «12:03». valore: velocità; per specchia e audio sì o no; per ruota i gradi in tutto; per ripeti la pausa in secondi; per salva_pezzo «verticale». Schermo intero (F) e finestra mobile («+») li fa solo l\'utente.',
       properties: { cosa: S({ enum: [...((modulo('SN_LETTORE_VIDEO', './lettoreVideo.js') || {}).COMANDI || [])] }), da: S(), a: S(), valore: S() }, required: ['cosa'],
     },
 
