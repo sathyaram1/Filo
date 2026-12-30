@@ -58,6 +58,7 @@ class CompitoTest {
 
     private val cose = mutableMapOf<Int, Cosa>()
     private var testo = "Pagina"
+    private var titolo = "T"
     private val premuti = mutableListOf<String>()
     private val scritti = mutableMapOf<String, String>()
     private val pagine = PagineGuidateFinte { pagina, script ->
