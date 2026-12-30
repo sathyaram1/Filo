@@ -635,7 +635,7 @@ function mostraONascondiSenzaModello() {
     bolleOsservate = new MutationObserver(mostraONascondiSenzaModello);
     bolleOsservate.observe(bubblesEl, { childList: true });
   }
-  const ultima = [...bubblesEl.querySelectorAll('.dash-bubble')].pop();
+  const ultima = [...bubblesEl.querySelectorAll('.dash-bubble:not(.dash-term)')].pop();
   // Con un giro in corso non si sa ancora: la riga resta com'è, senza comparire e sparire a ogni «Riprova».
   if (!ultima || !ultima.matches('.dash-bubble-user, .dash-bubble-pending, .dash-bubble-streaming')) {
     erroreInFondo = (ultima && ultima._errore) || '';
