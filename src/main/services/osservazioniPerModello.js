@@ -2018,7 +2018,5 @@ module.exports = {
   LEGACY_CONTINUE_NUDGE,
   contoRestano,
   toolResultText,
-  maybeProposeFeedbackAction,
-  maybeAutoFeedback,
   editorFileSummariesList,
 };
