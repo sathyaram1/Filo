@@ -328,7 +328,7 @@ export function componiAllarme({ piattaforma, versione, passo, esecuzione, repo,
     return {
       titolo: `Il lavoro che attacca Filo per ${nome} alla release ${v} si è fermato, ma i file ci sono${coda}`,
       testo: [
-        `Nella release ${v} ci sono tutti i file per ${nome} (${conf.attesi.join(', ')}): chi scarica e chi aggiorna li trova. La versione per Windows è uscita ed è valida.`,
+        `Nella release ${v} ci sono tutti i file per ${nome} (${conf.attesi.join(', ')}): chi scarica li trova. La versione per Windows è uscita ed è valida.`,
         '',
         rigaPasso(p, 'Passo fallito: non identificato — gli esiti dei passi non sono arrivati leggibili. Il registro dell\'esecuzione dice quale si è fermato.'),
         ...registro,
