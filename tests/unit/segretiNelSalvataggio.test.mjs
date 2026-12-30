@@ -134,7 +134,7 @@ describe('il salvataggio automatico', () => {
   });
 
   test('con un file del controllo rotto a metà modifica il ramo aspetta e dice perché, e il biglietto si trova lo stesso', () => {
-    for (const rotto of ['src/shared/guardianoStatico.js', 'scripts/lib/routine-ticket.mjs']) {
+    for (const rotto of ['src/shared/formeChiave.js', 'scripts/lib/routine-ticket.mjs']) {
       const s = ramo(mettiControlliVeri);
       salva(s, 'a.js', 'a\n');
       const buono = readFileSync(join(s.work, rotto), 'utf8');
