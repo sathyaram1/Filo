@@ -66,8 +66,13 @@ class Invio(private val servizi: Servizi, private val tempi: Tempi, private val 
         segna(risposta, if (aperta) Stato.PREPARATA else Stato.COPIATA)
     }
 
-    /** Mandato il sì, il no non serve più. */
-    private suspend fun togliLeAltre(questa: RigaRisposta) = risposte.di(questa.conversazione).filter { it.id != questa.id && it.fino == questa.fino && it.aperta && (!it.sua || it.tipo != RigaRisposta.Tipo.TUA) }.forEach { risposte.togli(it.id) }
+    /** Mandato il sì, il no non serve più, nemmeno se il sì riscritto risponde anche a messaggi arrivati dopo. */
+    private suspend fun togliLeAltre(questa: RigaRisposta) {
+        val notifiche = servizi.archivio.notifiche()
+        val chiave = notifiche.leggi(questa.fino)?.chiave
+        risposte.di(questa.conversazione).filter { it.id != questa.id && it.aperta && (!it.sua || it.tipo != RigaRisposta.Tipo.TUA) }
+            .filter { it.fino == questa.fino || it.fino < questa.fino && chiave != null && notifiche.leggi(it.fino)?.chiave == chiave }.forEach { risposte.togli(it.id) }
+    }
 
     /** Lo stato, e la stessa cosa nel filo: una riga sola, che si corregge se l'app conferma dopo. */
     private suspend fun segna(risposta: RigaRisposta, stato: Stato): RigaRisposta {
