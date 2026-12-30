@@ -2448,13 +2448,8 @@
 
   // GRIGLIA & MODULI
 
-  // Ctrl+Z dato a un elemento del pannello: fuori dai campi il tasto va a lui, e il preload lo deve sapere.
-  function dichiaraCtrlZ() {
-    const annulla = TASTI_EDITOR.find((t) => t.suo === 'undo');
-    const preso = elementiConScorciatoia().some(({ c }) => prendeIlTasto(annulla, pressioneDi(c) || {}));
-    if (preso) document.documentElement.dataset.filoCtrlZ = 'pagina';
-    else delete document.documentElement.dataset.filoCtrlZ;
-  }
+  // Nell'Editor Ctrl+Z annulla sempre, anche fuori dal foglio: non riporta alla pagina di prima (src/content/content.js).
+  document.documentElement.dataset.filoCtrlZ = 'pagina';
 
   // Gli strumenti del pannello che stanno disegnati: si riempiono di nuovo quando cambia il testo o il documento.
   function aggiornaElementi() {
