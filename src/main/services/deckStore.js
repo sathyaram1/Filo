@@ -1,11 +1,13 @@
-// Persistenza dei mazzi Commander, storage solo locale.
-// Qui SOLO lettura/scrittura: creazione, invarianti e versione in src/shared/decks.js.
+// Persistenza dei mazzi Commander, storage solo locale, e il registro di ciò che si può ancora annullare (#977).
+// Qui SOLO lettura/scrittura: creazione, invarianti e versione in src/shared/decks.js, le differenze in deckModifiche.js.
 
 (function (global) {
   'use strict';
 
   const { STORAGE_KEYS } = global.SN_CONST;
   const Decks = global.SN_DECKS;
+  if (!global.SN_DECK_MODIFICHE && typeof require === 'function') require('../../shared/deckModifiche.js');
+  const Mod = global.SN_DECK_MODIFICHE;
 
   async function list() {
     const res = await chrome.storage.local.get(STORAGE_KEYS.DECKS);
@@ -27,6 +29,31 @@
     return run;
   }
 
+  // Le ultime modifiche di ogni mazzo, da qualunque strada (mouse o chat). In memoria: dopo un riavvio restano quelle
+  // che la chat tiene nelle sue risposte.
+  const MAX_REGISTRO = 100;
+  const registro = new Map(); // mazzo → [modifica], dalla più vecchia
+  let passo = 0;
+  function annota(parti) {
+    const m = { id: `m${Date.now().toString(36)}${(++passo).toString(36)}`, parti, annullata: false, nata: ++passo, tolta: 0 };
+    for (const p of parti) {
+      const l = registro.get(p.deckId) || [];
+      l.push(m);
+      if (l.length > MAX_REGISTRO) l.shift();
+      registro.set(p.deckId, l);
+    }
+    return m;
+  }
+  const modifiche = (deckId) => [...(registro.get(deckId) || [])];
+  function segna(m, annullata) {
+    m.annullata = annullata;
+    m.tolta = annullata ? ++passo : 0;
+  }
+
+  let ascolta = () => {};
+  /** Chi vuole sapere quale mazzo è cambiato: `fn(mazzo)` dopo ogni scrittura. */
+  function suCambio(fn) { ascolta = fn; }
+
   async function get(id) {
     const decks = await list();
     return decks.find((d) => d.id === id) || null;
@@ -42,24 +69,52 @@
     });
   }
 
+  // Ogni modifica passa da qui, anche su più mazzi: una lettura e una scrittura sole. `fn(mondo)` cambia la mappa
+  // id → mazzo; torna i mazzi com'erano e come sono, e la modifica annotata.
+  async function cambia(fn, { registra = true } = {}) {
+    const esito = await inFila(async () => {
+      const decks = await list();
+      const prima = new Map(decks.map((d) => [d.id, d]));
+      const mondo = new Map(prima);
+      fn(mondo);
+      const cambiati = [];
+      const parti = [];
+      for (const [id, d] of mondo) {
+        const era = prima.get(id);
+        if (d === era) continue;
+        const clean = Decks.sanitizeDeck(d);
+        if (!clean || clean.id !== id) throw new Error('mazzo non valido');
+        mondo.set(id, clean);
+        cambiati.push({ deck: clean, prima: era || null });
+        const diff = era ? Mod.differenza(era, clean) : null;
+        if (!era) parti.push({ deckId: id, creato: clean });
+        else if (diff) parti.push({ deckId: id, diff });
+      }
+      const spariti = [...prima.keys()].filter((id) => !mondo.has(id));
+      if (cambiati.length || spariti.length) await saveAll([...mondo.values()]);
+      return { prima, mondo, cambiati, spariti, modifica: registra && parti.length ? annota(parti) : null };
+    });
+    for (const c of esito.cambiati) {
+      if (c.prima) await rinominaNelFilo(c.deck, c.prima.nome);
+      try { ascolta(c.deck); } catch (e) { console.warn('[Filo] avviso del mazzo cambiato:', e?.message || e); }
+    }
+    return esito;
+  }
+
   // Il chiamante ha già applicato le funzioni di modello, versione compresa. Con `base` (la versione da cui è partita
   // la modifica) un mazzo salvato andato avanti nel frattempo non si sovrascrive: torna `{ conflict: <il salvato> }`.
   async function put(deck, { base } = {}) {
     const clean = Decks.sanitizeDeck(deck);
     if (!clean) return null;
-    const esito = await inFila(async () => {
-      const decks = await list();
-      const i = decks.findIndex((d) => d.id === clean.id);
-      if (i < 0) return null;
-      if (base !== undefined && decks[i].versione !== base) return { conflict: decks[i] };
-      const prima = decks[i].nome;
-      decks[i] = clean;
-      await saveAll(decks);
-      return { prima };
+    let esito = null;
+    await cambia((mondo) => {
+      const era = mondo.get(clean.id);
+      if (!era) return;
+      if (base !== undefined && era.versione !== base) { esito = { conflict: era }; return; }
+      esito = clean;
+      mondo.set(clean.id, clean);
     });
-    if (!esito || esito.conflict) return esito;
-    await rinominaNelFilo(clean, esito.prima);
-    return clean;
+    return esito;
   }
 
   // Rinominato (a mano o dal commander): la riga della sua chat nel filo dice il nome nuovo (#974).
@@ -72,22 +127,12 @@
   // Lettura e scrittura di un mazzo in un passo solo, per chi nel main lo modifica: `fn(mazzo salvato) → mazzo nuovo`,
   // lo stesso riferimento se non cambia niente. Torna il mazzo salvato (o quello invariato), null se non c'è.
   async function edit(id, fn) {
-    const esito = await inFila(async () => {
-      const decks = await list();
-      const i = decks.findIndex((d) => d.id === id);
-      if (i < 0) return null;
-      const next = fn(decks[i]);
-      if (!next || next === decks[i]) return { deck: decks[i], prima: decks[i].nome };
-      const clean = Decks.sanitizeDeck(next);
-      if (!clean || clean.id !== id) return null;
-      const prima = decks[i].nome;
-      decks[i] = clean;
-      await saveAll(decks);
-      return { deck: clean, prima };
+    const { mondo } = await cambia((m) => {
+      const era = m.get(id);
+      const next = era && fn(era);
+      if (next) m.set(id, next);
     });
-    if (!esito) return null;
-    await rinominaNelFilo(esito.deck, esito.prima);
-    return esito.deck;
+    return mondo.get(id) || null;
   }
 
   function remove(id) {
@@ -96,21 +141,21 @@
       const next = decks.filter((d) => d.id !== id);
       if (next.length === decks.length) return false;
       await saveAll(next);
+      registro.delete(id);
       return true;
     });
   }
 
-  function duplicate(id) {
-    return inFila(async () => {
-      const decks = await list();
-      const src = decks.find((d) => d.id === id);
-      if (!src) return null;
-      const copy = Decks.duplicateDeck(src);
-      decks.push(copy);
-      await saveAll(decks);
-      return copy;
-    });
+  async function duplicate(id) {
+    let copy = null;
+    const { mondo } = await cambia((m) => {
+      const src = m.get(id);
+      if (!src) return;
+      copy = Decks.duplicateDeck(src);
+      m.set(copy.id, copy);
+    }, { registra: false });
+    return copy && mondo.get(copy.id);
   }
 
-  global.SN_DECK_STORE = { list, get, create, put, edit, remove, duplicate };
+  global.SN_DECK_STORE = { list, get, create, put, edit, cambia, remove, duplicate, modifiche, segna, suCambio };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
