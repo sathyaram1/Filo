@@ -320,6 +320,9 @@ export const REWARM_MAX_BYTE = 10_000;
 // La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
 export const SCADENZA_CACHE_S = 300;
 export { ATTESA_BLOCCANTE_MAX_S };
+// Da quanti token riscritti un turno è un rewarm. Con la cache intera al turno prima mancano 2-4 token; quando scade
+// resta solo il prefisso comune a ogni sessione, e manca tutto il resto.
+export const REWARM_MIN_TOK = 20_000;
 // Le cause di un rewarm che non sono uno strumento.
 export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: 'notifica', messaggio: 'messaggio', ignota: '_' });
 // Un'immagine di cui non si leggono le misure vale quanto la più grande che il modello riceve (1568 px di lato, ~1,15 MP).
