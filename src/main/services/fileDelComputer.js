@@ -6,7 +6,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 require('../../shared/foglioLettura.js');
+require('../../shared/lettoreAudio.js');
 
+const AUDIO = globalThis.SN_LETTORE_AUDIO.ESTENSIONI;
 const PARTIZIONE = 'file-del-computer';
 
 // Quello che Chromium mostra da sé; il resto (Word, archivi, programmi) in una scheda diventerebbe uno scaricamento.
