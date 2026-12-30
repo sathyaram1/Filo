@@ -132,11 +132,12 @@
     s.dataset.segnala = '1';
     const fatta = () => { s.textContent = 'Segnalato'; s.title = 'La ritrovi fra le tue segnalazioni'; s.disabled = true; };
     if (segnalati().includes(impronta(d))) fatta();
+    const bozza = {};
     s.addEventListener('click', async (e) => {
       if (!gesto(e) || s.disabled) return;
       s.disabled = true;
       let partita = false;
-      try { partita = await segnala(d); } catch (_) {}
+      try { partita = await segnala(d, bozza); } catch (_) {}
       if (partita) { ricorda(d); fatta(); } else s.disabled = false;
     });
     fila.appendChild(s);
