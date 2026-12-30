@@ -459,6 +459,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     }
 
     private fun esci(intento: Intent) {
+        // Una pagina del web resta qui: uscendo e rientrando, dall'incognito finirebbe fra quelle di sempre.
+        paginaDi(intento)?.let { if (aMeta) pagine.apri(it, incognito) else prepara().loadUrl(it); return }
         if (pagine.contesto.esce(intento)) return
         val altrove = ripiegoDi(intento)
         // Lo sceglie il sito: come un link, sulla barra ci va quando arriva.
