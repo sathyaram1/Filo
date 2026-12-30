@@ -1,4 +1,4 @@
-// #3927 giro 1, rilievo 2 — due strade per cui a parole Filo dice che un'app è fra quelle in vista, e sta nel «+».
+// #3927 giro 1, rilievo 2 — chiesto di nuovo un sito che sta nel «+», Filo dice che è già fra le app della home e non dice dove.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina } from '../../helpers/chatFinta.mjs';
