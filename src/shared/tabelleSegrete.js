@@ -114,7 +114,8 @@
         if (!colonne.length) return;
         const nomi = separata ? intere
           .filter((c, i) => colonne.some((k) => k.i === i - 1 && k.tipo === 'password') && nomeDiColonna(c.v)).map(({ v, a }) => ({ v, a: inizio + a })) : [];
-        qui = { da: inizio, a: inizio + riga.length, barre, separata, apre, n: celle.length, colonne, nomi, muta: separata ? { da: o, a: o + righe[r + 1].length } : null, valori: [] };
+        const muta = separata ? { da: o, a: o + righe[r + 1].length } : null;
+        qui = { da: inizio, tratti: [{ da: inizio, a: muta ? muta.a : inizio + riga.length }], barre, separata, apre, n: celle.length, colonne, nomi, muta, valori: [], altre: 0, interrotta: false };
         tabelle.push(qui);
       });
       return tabelle;
