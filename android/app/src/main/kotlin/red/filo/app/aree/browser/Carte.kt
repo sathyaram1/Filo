@@ -108,5 +108,8 @@ fun senzaCarte(testo: String): String {
     return pulito.append(testo, scritto, testo.length).toString()
 }
 
-/** Ciò che una pagina manda al modello: di chi è, e il suo testo senza chiavi né carte. */
-internal fun comeParte(titolo: String, indirizzo: String, testo: String): String = senzaCarte(senzaChiavi("Pagina web: $titolo\nIndirizzo: $indirizzo\n\n$testo"))
+/** Ciò che di una pagina può partire: senza chiavi, carte, password e codici d'accesso. */
+internal fun Copertura.senzaSegreti(testo: String): String = copriPagina(senzaCarte(senzaChiavi(testo)))
+
+/** Ciò che una pagina manda al modello: di chi è, e il suo testo. */
+internal fun Copertura.comeParte(titolo: String, indirizzo: String, testo: String): String = senzaSegreti("Pagina web: $titolo\nIndirizzo: $indirizzo\n\n$testo")
