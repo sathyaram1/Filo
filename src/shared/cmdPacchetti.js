@@ -197,6 +197,8 @@
   // Il valore staccato di quest'opzione, per un'altra versione del gestore, può essere una parola a sé: pip invece rifiuta il
   // comando intero se non conosce un'opzione.
   const puoEssereUnaParola = (sue, nome) => !!sue.sempre && !sue.sempre.has(nome);
+  // Un indirizzo di questo computer non contatta nessuno. urlNav.js si carica dopo: senza, ogni indirizzo è di un altro.
+  const altrove = (indirizzo) => !(global.SN_URL_NAV && global.SN_URL_NAV.restaSulComputer(indirizzo));
   // npm accetta i nomi dei comandi accorciati, e `runScript` per `run-script`.
   function fa(sue, parola) {
     const n = String(parola).replace(/-/g, '').toLowerCase();
