@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import red.filo.app.comune.PROPOSTE_SPENTE
-import red.filo.app.comune.RIFIUTI
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
