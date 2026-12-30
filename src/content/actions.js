@@ -1505,11 +1505,7 @@
 
   // Velocità successiva "in su" fra quelle >= 1 (il caso comune è accelerare);
   // dopo 2× si torna a 1×. Le velocità rallentate restano nel sotto-menu.
-  function nextMediaSpeed(rate) {
-    const up = MEDIA_SPEEDS.filter((s) => s >= 1);
-    for (const s of up) if (s > rate + 0.001) return s;
-    return 1;
-  }
+  const nextMediaSpeed = (rate) => (rate < 0.999 ? 1 : velocitaAccanto(rate, 1) || 1);
 
   function mediaPipAvailable(el) {
     if (!el || el.tagName !== 'VIDEO') return false;
