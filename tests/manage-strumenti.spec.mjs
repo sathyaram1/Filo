@@ -253,6 +253,29 @@ test('«Segna fidati tutti» lascia fuori un segnalato come attacco dicendolo, e
   await expect(tasto).toBeHidden();
 });
 
+// #3917: in blocco come da soli, chi chiede la fiducia va anche nella Fila, e l'owner lo sa prima di confermare.
+test('«Segna fidati tutti» dice quanti vanno nella Fila, prima di confermare e dopo', async ({ app, openTab }) => {
+  const chiede = { status: 'design', statusReason: 'chiede_fiducia', clientId: 'routine:verifier' };
+  await mainFidati(app, [
+    fb({ seq: 961, name: 'Chiede uno', ...chiede }),
+    fb({ seq: 962, name: 'Chiede due', ...chiede }),
+    fb({ seq: 963, status: 'design', statusReason: 'fidato', name: 'Aspetta la fiducia per il server' }),
+  ], ['fb-963'], ['fb-961', 'fb-962']);
+  const page = await openTab(MANAGE);
+  await aspettaAvvio(page);
+  await apriScheda(page, 'inbox');
+  await page.locator('#mgFiduciaFiltro').click();
+  const tasto = page.locator('#mgFidatiBtn');
+  await expect(tasto).toHaveText('Segna fidati tutti (3)');
+  await expect(tasto).toHaveAttribute('title', /mette nella Fila/);
+  await tasto.click();
+  await expect(page.locator('#mgFidatiMsg')).toHaveText('3 vanno anche nella Fila.');
+  await page.screenshot({ path: 'tests/.shots/segna-fidati-tutti-fila.png' });
+  await tasto.click();
+  await expect(page.locator('#mgFidatiMsg')).toHaveText('3 segnati fidati, 2 sono nella Fila, 1 è ripartito nella Fila come lavoro server.');
+  await expect(page.locator('#mgList .mg-item')).toHaveCount(0);
+});
+
 // Verifica #1926 giro 2, r1: l'avviso dei rimasti fuori compare col primo clic e non deve stringere il tasto.
 test('«Segna fidati tutti» con un attacco in lista: il secondo clic sullo stesso punto conferma', async ({ app, openTab }) => {
   await mainFidati(app, [
