@@ -8,7 +8,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import java.time.LocalTime
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import red.filo.app.comune.servizi
 
 /** L'orologio di Android sopra ciò che c'era, per correggere l'ora di un impegno: il giorno resta quello. */
