@@ -44,7 +44,7 @@ internal class Lavori(val servizi: Servizi, val attrezzi: Attrezzi, private val 
     /** → cosa non va, o niente se è partito. */
     suspend fun comincia(richiesta: Compito.Richiesto): String? = withContext(attrezzi.dove) {
         val guidate = servizi.aree.pagineGuidate ?: return@withContext "Qui le pagine non si aprono"
-        if (corrente.value?.inPausa == false) return@withContext "Sto già lavorando su ${corrente.value?.sito}. Fermami lì, o aspetta che finisca"
+        if (corrente.value?.siLascia == false) return@withContext "Sto già lavorando su ${corrente.value?.sito}. Fermami lì, o aspetta che finisca"
         if (richiesta.indirizzo == null && guidate.davanti() == null) return@withContext "Non ho una pagina davanti: dimmi su quale sito"
         if (ferma()) giro?.join()
         val evento = servizi.filo.aggiungi(CosaNelFilo.Gruppo("Filo lavora su un sito", 0, emptyList())).id
