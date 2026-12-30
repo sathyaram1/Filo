@@ -165,7 +165,8 @@ test('una scorciatoia salvata come testo si lega al tasto all\'apertura e parte 
 
   await impostazioni(page, 'comment');
   await expect(page.locator('#cfgShortcut')).toHaveValue('Ctrl+!');
-  await expect(page.locator('#cfgShortcutNota')).toContainText('premi la combinazione per fissarla');
+  await expect(page.locator('#cfgShortcutTaken')).toContainText('Questo tasto è di «Conteggio», quindi qui non parte');
+  await expect(page.locator('#cfgShortcutNota')).toBeHidden();
   await page.screenshot({ path: 'tests/.shots/editor-tasto-fisico-testo.png' });
 });
 
