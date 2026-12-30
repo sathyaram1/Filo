@@ -233,12 +233,27 @@
     cambiato();
   }
 
+  // Chiesto dal menu di un'icona (#2556): la domanda che arriva è su quell'azione. Il suo nome può contenere quello che
+  // il sito si dà, quindi sta nella busta e mai nella nota.
+  function ricordaAzione(context) {
+    const testo = context && context.riferimento && context.riferimento.testo;
+    if (!testo) return;
+    history.push({
+      role: 'user', kind: 'action',
+      content: PROMPTS.turnoAutomaticoAiuto({
+        nota: 'l\'utente chiede dell\'azione del menu del tasto destro descritta qui sotto. Aspetta la sua domanda',
+        dati: { azioneDelMenu: String(testo) },
+        perCronologia: true,
+      }),
+    });
+  }
+
   function apri(context) {
     apriPannello(context);
     if (context && context.source === 'copia') copiaDaRimandare();
   }
   function apriPannello(context) {
-    if (apertoQui()) { mostra(); return; }
+    if (apertoQui()) { ricordaAzione(context); mostra(); return; }
     if (root) close({ davvero: true });
     facciata.attiva = false;
     history = [];
