@@ -295,8 +295,9 @@
       if (top + h > vh) top = vh - h;
       if (left < 0) left = 0;
       if (top < 0) top = 0;
-      root.style.left = left + 'px';
-      root.style.top = top + 'px';
+      const z = global.SN_PUNTI_FINESTRA.zoom(root);
+      root.style.left = left / z + 'px';
+      root.style.top = top / z + 'px';
     }
     function onUp() {
       dragging = false;
