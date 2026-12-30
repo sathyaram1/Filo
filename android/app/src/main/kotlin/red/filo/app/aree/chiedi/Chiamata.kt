@@ -42,7 +42,7 @@ internal class Chiamata(
         val segreta = chiave.leggi() ?: return emit(Arrivo.Guasto(Causa.CHIAVE))
         // Uno scelto col posto può non essere fra quelli di chi paga da sé: la domanda è la stessa, e risponde il suo di sempre.
         val modello = ModelloClaude.di(scelto) ?: impostazioni.leggi(MODELLO).takeIf { scelto?.contains('/') == true } ?: return emit(Arrivo.Guasto(Causa.MODELLO))
-        val (riserva, posto) = riserve.firstNotNullOfOrNull { r -> cassa.prenota(modello, perche, r.micro(modello, ingresso))?.let { r to it } }
+        val (riserva, posto) = riserve.firstNotNullOfOrNull { r -> cassa.prenota(modello, perche, r.micro(modello, ingresso), cede)?.let { r to it } }
             ?: return emit(Arrivo.Guasto(Causa.TETTO))
         var uso = Uso(scritti = ingresso)
         var letti = 0L
