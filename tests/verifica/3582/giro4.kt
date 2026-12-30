@@ -106,6 +106,15 @@ class VerificaGiro4Sopra {
         assertEquals("https://museo.it/orari", Browser.di(servizi).pagine.inCima()?.indirizzo)
     }
 
+    /** Il tocco su «Cerca sul web» sotto una domanda a cui Filo non può rispondere finisce qui. */
+    @Test
+    fun `r1 «Cerca sul web» sotto una domanda ferma apre la ricerca nel browser di Filo`() {
+        schermo.runOnUiThread { TelefonoVero(servizi.contesto).cercaSulWeb("orari del museo") }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        assertNull("esce da Filo", shadowOf(app).nextStartedActivity?.action)
+        aspetta("la ricerca") { "museo" in Browser.di(servizi).pagine.inCima()?.indirizzo.orEmpty() }
+    }
+
     @Test
     fun `esplora un indirizzo scritto sopra un'altra app si apre nel browser di Filo`() = chiama { sua ->
         campo.performTextInput("museo.it")
