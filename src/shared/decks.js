@@ -547,6 +547,8 @@
     budgetTesto,
     setBudget,
     deckCount,
+    totale,
+    portaCarta,
     duplicateDeck,
     sortForLibrary,
     tipoOf,
