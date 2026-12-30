@@ -35,7 +35,6 @@ import red.filo.app.aree.casa.Casa
 import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.Area
 import red.filo.app.comune.Servizi
-import red.filo.app.comune.archivio.RigaPagina
 import red.filo.app.comune.ferma
 import red.filo.app.comune.senzaAvvio
 import red.filo.app.finti.DomandeFinte
