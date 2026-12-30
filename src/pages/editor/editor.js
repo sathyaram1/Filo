@@ -3569,7 +3569,7 @@
       }
       mostraAvviso(testoRifiuto(r, m));
       // Accorciato nella frase, il nome intero si legge passandoci sopra.
-      if (r.nome && accorcia(r.nome) !== r.nome) cfgShortcutTaken.title = cfgShortcut.value;
+      if (r.nome && accorcia(cfgShortcut.value) !== cfgShortcut.value) cfgShortcutTaken.title = cfgShortcut.value;
     }
     const AVVISO_SENZA_AZIONE = `«${meta.label}» non ha un'azione unica da far partire con un tasto: svuota il campo e salva.`;
     // Col fuoco nel campo una combinazione con Ctrl, Cmd o Alt si registra invece di fare la sua cosa (#893);
