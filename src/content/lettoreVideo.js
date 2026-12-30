@@ -630,7 +630,7 @@
         const due = [await f.istante(p.da), await f.istante(Math.max(p.da, p.a - 0.04))];
         if (guardata !== p) return;
         const fila = el('div', 'lv-bordi');
-        for (const c of due) if (c) { c.className = 'lv-bordo-quadro'; fila.append(c); }
+        for (const c of due.filter(Boolean).map(comeSiVede)) { c.className = 'lv-bordo-quadro'; fila.append(c); }
         mostraProposta.prepend(fila);
       } catch (_) {}
     }
