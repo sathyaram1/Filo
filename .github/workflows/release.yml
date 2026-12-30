@@ -600,12 +600,12 @@ jobs:
         shell: bash
         run: echo "Pubblicata ${{ steps.bump.outputs.version }}"
 
-  # La versione appena uscita ha la sua corsa della suite (#2501): la suite gira su circa metà delle fusioni (le altre si
-  # raccolgono nella corsa dopo), e senza questa il segno «stabile» arriverebbe per caso. In un lavoro a sé: il permesso
+  # La versione uscita senza segno ha la sua corsa della suite (#2501): la suite gira su circa metà delle fusioni (le altre
+  # si raccolgono nella corsa dopo), e senza questa il segno «stabile» arriverebbe per caso. In un lavoro a sé: il permesso
   # di avviare un workflow non sta dove si costruisce.
   suite-della-versione:
     needs: release
-    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.should_release == 'true' && needs.release.outputs.sha != '' }}
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.should_release == 'true' && needs.release.outputs.sha != '' && needs.release.outputs.stabile != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
