@@ -148,6 +148,7 @@ class AvvisiSopraPagina {
 
   aggiorna(stato) {
     this.stato = pulisci(stato);
+    this._partenze();
     this._nelFilo(this.stato.viste);
     this._allaHome();
     if (!this.stato.carte.length) {
