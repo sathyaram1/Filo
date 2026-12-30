@@ -212,7 +212,7 @@ internal class ElencaPromemoria(private val mosse: Mosse) : Azione {
             else -> ""
         } + r.suona?.let { ", avviso ${quandoDetto(it, adesso)}" }.orEmpty()
         return Fatta(listOfNotNull(
-            messi.takeIf { it.isNotEmpty() }?.joinToString("\n", "Promemoria (l'id fra parentesi non si dice all'utente):\n", transform = ::riga),
+            messi.takeIf { it.isNotEmpty() }?.joinToString("\n", "I tuoi promemoria:\n", transform = ::riga),
             proposti.takeIf { it.isNotEmpty() }?.joinToString("\n", "Trovati nei messaggi, senza promemoria:\n", transform = ::riga),
         ).joinToString("\n\n"))
     }
