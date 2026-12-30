@@ -373,7 +373,8 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         salva(dati.copy(fatti = dati.fatti - cominciata + fatto))
         dici(null)
         val siVede = when (esito) {
-            is EsitoAzione.Fatta -> !poiRisponde || azione.costo != Costo.IN_CHAT
+            // Ciò che il modello non vede non lo può raccontare: si legge qui.
+            is EsitoAzione.Fatta -> !poiRisponde || azione.costo != Costo.IN_CHAT || soloQui
             is EsitoAzione.NonRiuscita -> !poiRisponde || esito.seguiti.isNotEmpty()
         }
         if (siVede) filo.aggiungi(esito.nelFilo(azione.nome, domanda.id, segnata), domanda.quando)
