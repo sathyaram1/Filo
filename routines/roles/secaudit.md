@@ -83,7 +83,8 @@ Filo, `server` in filo-security); il resto è contesto. Senza questi campi giudi
    all'owner se riguarda i poteri, le letture o le guardie del manutentore. Con `altro` di solito aspetta l'owner. Un
    problema da correggere va quindi sempre dichiarato fra i motivi: scritto solo nella nota, può fondersi com'è.
 2. La nota la leggono l'owner e chi corregge, e il server la cifra. Su pass poche righe: cosa hai controllato, cosa hai
-   trovato, senza nomi di file. Su fail tutto: cosa e dove, lo scenario concreto del danno, cosa lo smentirebbe.
+   trovato, senza nomi di file. Su fail tutto: cosa e dove, come si corregge, lo scenario concreto del danno, cosa lo
+   smentirebbe.
 3. Il verdetto vale per il commit che hai letto: se il comando si ferma per file non committati, guardali, e se cambiano il
    codice rileggi il diff.
 
