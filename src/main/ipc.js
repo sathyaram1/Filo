@@ -553,7 +553,11 @@ function registerIpcHandlers() {
     // RAM invece che su disco. Copre TUTTE le azioni di memoria senza dover
     // gattare ogni singolo case.
     // Ogni stato che la richiesta salva diventa un evento del filo che dice da dove è venuto (#867).
-    const run = () => require('./services/registroCambi').con(provenienzaDi(info), () => handleMessage(msg, info));
+    const gestisci = () => handleMessage(msg, info);
+    // Le due richieste che portano a un modello ciò che si legge nella pagina: il lettore audio può averla vietata (#3492).
+    const { AI_REQUEST, TTS_SYNTH } = globalThis.SN_MSG.MSG;
+    const conPagina = [AI_REQUEST, TTS_SYNTH].includes(msg?.type) ? () => require('./services/lettoreAudioDivieto').perConto(info.url, gestisci) : gestisci;
+    const run = () => require('./services/registroCambi').con(provenienzaDi(info), conPagina);
     try {
       return info.isIncognito ? await DiskStorage.runIncognito(run) : await run();
     } catch (err) {
