@@ -284,19 +284,24 @@ function motivoDelFileNonCaricato(url) {
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
 // `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
 // `base`: il file da cui la scheda chiusa aveva la concessione (baseDi), che riaperta riprende se copre il file (#1905.11).
-function concedi(input, { come = null, base = null } = {}) {
+// `finestra`: la partizione della finestra incognito che lo apre, '' in una normale.
+function concedi(input, { come = null, base = null, finestra = '' } = {}) {
   const percorso = percorsoDi(input);
   if (!percorso || require('./documentRead').percorsoDiRete(percorso)) return null;
-  progressivo += 1;
-  const partizione = `${PARTIZIONE}:${progressivo}`;
-  concessioni.set(partizione, concessionePer(percorso, { madre: come ? concessioni.get(come) : null, base }));
+  const c = concessionePer(percorso, { madre: come ? concessioni.get(come) : null, base });
+  const partizione = partizioneDi(c, finestra);
+  // Un'altra scheda può già usarla, arrivata per un altro nome della stessa cartella: tiene quello che leggeva.
+  const prima = concessioni.get(partizione);
+  concessioni.set(partizione, prima
+    ? { ...c, cartelle: [...new Set([...c.cartelle, ...prima.cartelle])], file: new Set([...c.file, ...prima.file]) } : c);
+  if (finestra) require('./cookies').nasceNellIncognito(partizione, finestra);
   preparaSessione(partizione);
   return partizione;
 }
 
 // Quella della madre se legge il file, quella della base se lo copre, altrimenti la sua: mai più larga di una delle tre.
 function concessionePer(percorso, { madre = null, base = null } = {}) {
-  if (madre && permesso(madre, percorso)) return { cartelle: [...madre.cartelle], file: new Set(madre.file), base: madre.base };
+  if (madre && permesso(madre, percorso)) return madre;
   const pb = base ? percorsoDi(base) : null;
   if (pb && pb !== percorso && !require('./documentRead').percorsoDiRete(pb)) {
     const daBase = concessioneDi(pb);
