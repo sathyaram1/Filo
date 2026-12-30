@@ -62,6 +62,13 @@ test('#2987 PowerShell, cmd e sh: il contenuto di un file è 4 con la chiave del
   assert.equal(s.motivo, 'ho letto un file scaricato', 'il nome del file scaricato non entra nel riquadro');
 }));
 
+test('#3782 le righe di un file d\'elenco sono testo di quel file: 5 se è scaricato', () => {
+  for (const [cmd, classe] of [['date -f Downloads/date.txt', 5], ['md5sum -c Downloads/somme.txt', 5], ['tree --infofile=Downloads/note.txt', 5], ['date -f nota.txt', 4], ['date', null]]) {
+    const f = fonte(cmd, SHELL.sh);
+    assert.equal(f && f.classe, classe, cmd);
+  }
+});
+
 test('#2987 PowerShell, cmd e sh: git grep, git log e un comando ignoto restano 4', () => ogniShell((nome, ctx) => {
   const progetto = nome === 'sh' ? '/home/mario/progetto' : `${CASA_WIN}\\progetto`;
   const g = fonte('git grep x', { ...ctx, cwd: progetto });
