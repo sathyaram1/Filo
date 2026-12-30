@@ -798,9 +798,8 @@ export async function installaPrePush(cwd = process.cwd()) {
 }
 
 /**
- * Il gancio di fine sessione (in sottofondo): il biglietto sporco della sessione `input.session_id` si chiude sul server
- * e il suo file sparisce. Uno pulito resta, perché la sessione si può riprendere: lo chiude la scadenza. Uno che vive
- * anche in un altro file resta aperto, e si toglie solo il file della sessione. Server giù: resta tutto. Mai un'eccezione.
+ * Il gancio di fine sessione (in sottofondo): consegna le letture rimaste in locale. Il biglietto resta, anche sporco: la
+ * sessione si può riprendere, e senza il suo ne prenderebbe uno fidato (#4388). Lo chiude la scadenza. Mai un'eccezione.
  * @returns {Promise<{ esito: string, errore?: string }>}
  */
 export async function fineSessione({ input = {}, env = process.env, cwd = process.cwd(), deps = {}, haCredenziale = haCredenzialeOwner } = {}) {
