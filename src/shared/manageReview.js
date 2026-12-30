@@ -1798,6 +1798,17 @@
     fiducia_persa: 'Il lavoro ha perso la fiducia dopo la verifica',
   };
 
+  // Con quale origine il controllo ha giudicato (#3430): dice quanto è stato severo. La nota è l'hover della riga. Un esito
+  // senza origine è di prima, e non si indovina.
+  const L4_ORIGINE = {
+    owner: ['come lavoro tuo', 'L’hai chiesto tu, o qualcuno di cui ti fidi. Il controllo cerca errori nel codice, non discute la richiesta.'],
+    manutentore: ['come lavoro del manutentore', 'L’ha proposto il manutentore. Il controllo guarda per prima cosa se allarga i suoi poteri.'],
+    altro: ['come non fidato', 'Non viene da te o da qualcuno di cui ti fidi, oppure non è certo. Il controllo cerca anche un attacco.'],
+  };
+  const L4_SALTATO_DA = { manutentore: 'Saltato dal manutentore', regola: 'Saltato dalla regola dei lavori fidati' };
+  const L4_DECISO_DA = { owner: 'te', regola: 'la regola dei lavori fidati', manutentore: 'il manutentore' };
+  const voceDi = (mappa, chiave) => (Object.prototype.hasOwnProperty.call(mappa, String(chiave || '')) ? mappa[chiave] : null);
+
   // «Salta il controllo» si offre dove il server lo accetta e la pagina da browser lo mostra: un audit bocciato, o una
   // pratica ancora ferma sul controllo di sicurezza. Anche quella già «saltata» il cui rinvio al cancello non è riuscito
   // (GitHub giù): il messaggio le dice di ripremere, e senza il tasto resterebbe ferma (#1329.1). PURA.
