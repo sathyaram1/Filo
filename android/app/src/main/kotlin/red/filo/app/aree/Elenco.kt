@@ -9,7 +9,6 @@ import red.filo.app.aree.chiedi.Chiedi
 import red.filo.app.aree.condividere.Condividere
 import red.filo.app.aree.dati.Dati
 import red.filo.app.aree.diventarecasa.DiventareCasa
-import red.filo.app.aree.file.File
 import red.filo.app.aree.filo.IlFilo
 import red.filo.app.aree.filtro.Filtro
 import red.filo.app.aree.impegni.Impegni
