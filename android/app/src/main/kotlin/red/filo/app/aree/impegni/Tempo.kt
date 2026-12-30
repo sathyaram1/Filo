@@ -9,9 +9,14 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters.previousOrSame
 import java.util.Locale
+import red.filo.app.comune.alle
 import red.filo.app.comune.archivio.RigaImpegno
+import red.filo.app.comune.giornoDellaSettimana
+import red.filo.app.comune.inOre
 import red.filo.app.comune.normalizza
+import red.filo.app.comune.prossimo
 
 // L'ora di un impegno: dal detto all'istante, contando da quando il messaggio è arrivato, e dall'istante a come si scrive.
 
@@ -32,35 +37,45 @@ internal data class Detto(
     /** Il fuso, se il messaggio ne nomina un altro, e come lo chiama. */
     val zona: ZoneId? = null,
     val citta: String? = null,
+    /** Quante settimane dopo quella in cui è arrivato: 1 per «giovedì della settimana prossima». */
+    val settimane: Int = 0,
 )
 
-internal data class Momento(val quando: Long, val dedotta: Boolean)
-
-private val GIORNI = listOf("lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato", "domenica").zip(DayOfWeek.entries).toMap()
+/** [altroGiorno]: quello che poteva voler dire, se il messaggio nomina il giorno stesso in cui arriva. */
+internal data class Momento(val quando: Long, val dedotta: Boolean, val altroGiorno: LocalDate? = null)
 
 /** [arrivo]: quando e dove era il telefono all'arrivo del messaggio. Nullo se non si capisce, o se a quel punto era già passato. */
 internal fun momento(detto: Detto, arrivo: ZonedDateTime): Momento? {
     if (detto.fraMinuti != null) return Momento(arrivo.millis + detto.fraMinuti * 60_000L, dedotta = true).takeIf { detto.fraMinuti > 0 }
     val ora = detto.ora ?: return null
     val zona = detto.zona ?: arrivo.zone
-    val oggi = arrivo.withZoneSameInstant(zona).toLocalDate()
+    val la = arrivo.withZoneSameInstant(zona)
+    val oggi = la.toLocalDate()
     // Nell'ora che non esiste, la notte del cambio, atZone va avanti a quella dopo.
     fun il(giorno: LocalDate) = giorno.atTime(ora).atZone(zona).millis
-    val scritto = normalizza(detto.giorno)
+    fun fra(giorni: Long) = il(oggi.plusDays(giorni).plusWeeks(detto.settimane.toLong()))
     // «Domani» scritto dopo mezzanotte può voler dire la mattina che arriva: si conta il giorno dopo, e lo si scrive per intero.
     val notte = arrivo.hour < 4
-    val (quando, sicuro) = when (scritto) {
-        "" -> (il(oggi).takeIf { it > arrivo.millis } ?: il(oggi.plusDays(1))) to false
-        "oggi" -> il(oggi) to true
-        "domani" -> il(oggi.plusDays(1)) to !notte
-        "dopodomani" -> il(oggi.plusDays(2)) to !notte
+    var altro: LocalDate? = null
+    val (quando, sicuro) = when (normalizza(detto.giorno)) {
+        // «La settimana prossima alle 18» non dice quale giorno.
+        "" -> if (detto.settimane > 0) return null else (il(oggi).takeIf { it > arrivo.millis } ?: il(oggi.plusDays(1))) to false
+        "oggi" -> fra(0) to true
+        "domani" -> fra(1) to !notte
+        "dopodomani" -> fra(2) to !notte
         else -> {
-            val giorno = GIORNI[scritto]
-            if (giorno != null) il(oggi.plusDays(((giorno.value - oggi.dayOfWeek.value + 6) % 7 + 1).toLong())) to true
-            else il(data(detto.giorno.trim(), oggi) ?: return null) to true
+            val giorno = giornoDellaSettimana(detto.giorno)
+            when {
+                giorno == null -> il(data(detto.giorno.trim(), oggi) ?: return null) to true
+                detto.settimane > 0 -> il(oggi.with(previousOrSame(DayOfWeek.MONDAY)).plusWeeks(detto.settimane.toLong()).plusDays(giorno.value - 1L)) to true
+                else -> prossimo(giorno, ora, la).let { p ->
+                    if (p.toLocalDate() == oggi) altro = oggi.plusWeeks(1)
+                    p.millis to (altro == null)
+                }
+            }
         }
     }
-    return Momento(quando, dedotta = !detto.certa || !sicuro).takeIf { quando > arrivo.millis && quando < arrivo.millis + PIU_LONTANO }
+    return Momento(quando, dedotta = !detto.certa || !sicuro, altro).takeIf { quando > arrivo.millis && quando < arrivo.millis + PIU_LONTANO }
 }
 
 /** «5/1» è il primo 5 gennaio da [oggi] in poi: l'anno chi scrive non lo dice, e il modello lo sbaglia. O AAAA-MM-GG. */
@@ -82,11 +97,6 @@ internal fun leggiOra(testo: String): LocalTime? = Regex("""(\d{1,2}):(\d{2})"""
     try { LocalTime.of(h.toInt() % 24, m.toInt()) } catch (_: DateTimeException) { null }
 }
 
-private val ORE = DateTimeFormatter.ofPattern("H:mm")
-internal fun ZonedDateTime.inOre(): String = format(ORE)
-internal fun LocalTime.inOre(): String = format(ORE)
-private fun alle(ora: ZonedDateTime) = if (ora.hour == 1) "all'${ora.inOre()}" else "alle ${ora.inOre()}"
-
 /** «giovedì 31», col mese e l'anno quando non sono questi. */
 internal fun LocalDate.inBreve(oggi: LocalDate): String =
     format(DateTimeFormatter.ofPattern(if (year != oggi.year) "EEEE d MMMM yyyy" else if (month != oggi.month) "EEEE d MMMM" else "EEEE d", Locale.ITALIAN))
@@ -95,7 +105,7 @@ internal fun LocalDate.inBreve(oggi: LocalDate): String =
 internal fun quandoDetto(quando: Long, adesso: Long): String {
     val ora = quando.locale()
     val oggi = adesso.locale().toLocalDate()
-    return if (ora.toLocalDate() == oggi) alle(ora) else "${ora.toLocalDate().inBreve(oggi)} ${alle(ora)}"
+    return if (ora.toLocalDate() == oggi) alle(ora.toLocalTime()) else "${ora.toLocalDate().inBreve(oggi)} ${alle(ora.toLocalTime())}"
 }
 
 /** Come [quandoDetto], con ciò che Filo ha dovuto interpretare: «oggi dopo pranzo, verso le 14:00», «alle 15:00 a Lisbona, 16:00 qui». */
@@ -105,15 +115,34 @@ internal fun RigaImpegno.quandoDetto(adesso: Long): String {
     val giorno = if (ora.toLocalDate() == oggi) "oggi" else ora.toLocalDate().inBreve(oggi)
     val altrove = zona?.split(" ", limit = 2)?.let { z -> runCatching { quando.locale(ZoneId.of(z[0])) to z.getOrElse(1) { z[0] } }.getOrNull() }?.takeIf { it.first.offset != ora.offset }
     return when {
-        altrove != null -> (if (giorno == "oggi") "" else "$giorno ") + "${alle(altrove.first)} a ${altrove.second}, ${ora.inOre()} qui"
+        altrove != null -> (if (giorno == "oggi") "" else "$giorno ") + "${alle(altrove.first.toLocalTime())} a ${altrove.second}, ${ora.inOre()} qui"
         parole != null -> "$giorno $parole, verso le ${ora.inOre()}"
-        dedotta -> "$giorno ${alle(ora)}"
+        dedotta -> "$giorno ${alle(ora.toLocalTime())}"
         else -> quandoDetto(quando, adesso)
     }
 }
 
 /** «Ritiro alle 16:30», «Gita, giovedì 31 alle 7:45». */
 internal fun RigaImpegno.scritto(adesso: Long): String = quandoDetto(adesso).let { if (it.startsWith("all")) "$cosa $it" else "$cosa, $it" }
+
+/** Come [scritto], con ciò che l'ultimo messaggio ne ha detto e l'utente non ha ancora accettato. */
+internal fun RigaImpegno.annuncio(adesso: Long): String = if (saltato) "Non si fa più: ${scritto(adesso)}" else if (nuovo != null) "$cosa passa ${quandoDetto(nuovo, adesso)}" else scritto(adesso)
+
+/** Un'altra lettura del messaggio. [codice]: come sta in [RigaImpegno.altre], un'ora o un giorno. */
+internal class Altra(val testo: String, val codice: String, val quando: Long)
+
+/** Quelle che possono ancora venire. */
+internal fun altre(r: RigaImpegno, adesso: Long): List<Altra> = r.altre.split(" ").mapNotNull { codice ->
+    val quando = r.letto(codice) ?: return@mapNotNull null
+    val testo = if (leggiOra(codice) != null) alle(quando.locale().toLocalTime()) else quando.locale().toLocalDate().inBreve(adesso.locale().toLocalDate())
+    Altra(testo.replaceFirstChar(Char::uppercase), codice, quando).takeIf { quando > adesso }
+}
+
+/** Quando sarebbe, se il messaggio voleva dire [codice]. */
+internal fun RigaImpegno.letto(codice: String): Long? {
+    val ora = (nuovo ?: quando).locale()
+    return (leggiOra(codice)?.let { ora.with(it) } ?: runCatching { ora.with(LocalDate.parse(codice)) }.getOrNull())?.millis
+}
 
 /** Mezz'ora prima, un'ora se c'è un posto da raggiungere; se è tardi dieci minuti, e se è tardi anche per quelli all'ora stessa. */
 internal fun quandoAvvisare(quando: Long, conLuogo: Boolean, adesso: Long): Long =
