@@ -103,17 +103,15 @@
     });
 
     async function leggi() {
-      if (inLettura) return;
-      inLettura = true;
+      const mia = ++lettura;
       lettoIl = Date.now();
       const r = await chiedi({ op: 'elenco' });
       // Senza risposta l'elenco non c'è, e si richiede tornando sulla scheda: qui l'owner non ha chiesto niente.
-      if (r.ok) {
-        await puntatoreFuori();
-        if (!inCorso) dati = { fidati: r.fidati || [], ignoti: r.ignoti || [] };
-      }
-      inLettura = false;
-      if (r.ok) disegnaNatiFidati();
+      if (!r.ok) return;
+      await puntatoreFuori();
+      if (mia !== lettura || inCorso) return;
+      dati = { fidati: r.fidati || [], ignoti: r.ignoti || [] };
+      disegnaNatiFidati();
     }
 
     // Lo stato di chi è andato in coda lo porta il giro dal vivo, chiesto subito.
