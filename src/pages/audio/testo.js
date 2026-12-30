@@ -150,9 +150,10 @@
         n.removeAttribute('contenteditable');
         n.classList.remove('modifica');
         s.removeAllRanges();
-        const nuovo = n.textContent.replace(/\s+/g, ' ').trim();
+        const nuovo = scritto();
         n.textContent = f.testo;
         if (tieni && nuovo && nuovo !== f.testo) su.corretta(f, nuovo);
+        else if (salvata) su.bozza(f, null);
         if (arrivate) { arrivate = false; disegna(); }
       };
       const alBlur = () => fine(true);
