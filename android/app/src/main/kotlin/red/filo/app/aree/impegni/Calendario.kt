@@ -88,10 +88,16 @@ internal class LeggiCalendario(private val servizi: Servizi, private val calenda
     override val senzaRete = true
     override val portaDentro = true
 
+    private fun JSONObject.giorno(nome: String) = runCatching { LocalDate.parse(optString(nome)) }.getOrNull()
+
+    override fun cosaSuccede(argomenti: JSONObject): String {
+        fun detto(nome: String) = if (argomenti.isNull(nome)) null else argomenti.giorno(nome)?.inBreve(agenda.adesso().locale().toLocalDate()) ?: argomenti.optString(nome)
+        return "Leggere il calendario: " + listOfNotNull(detto("dal"), detto("al")).distinct().joinToString(" - ")
+    }
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
-        fun giorno(nome: String) = runCatching { LocalDate.parse(argomenti.optString(nome)) }.getOrNull()
-        val da = giorno("dal") ?: return EsitoAzione.NonRiuscita("Di quale giorno?")
-        val a = (giorno("al") ?: da).coerceAtLeast(da)
+        val da = argomenti.giorno("dal") ?: return EsitoAzione.NonRiuscita("Di quale giorno?")
+        val a = (argomenti.giorno("al") ?: da).coerceAtLeast(da)
         if (a >= da.plusDays(AL_PIU)) return EsitoAzione.NonRiuscita("Posso leggere al più $AL_PIU giorni per volta")
         val chiesto = argomenti.optBoolean(CONSENTI)
         if (!calendario.siLegge()) {
