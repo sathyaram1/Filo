@@ -451,9 +451,11 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       const via = document.createElement('button');
       via.type = 'button';
       via.className = 'dash-action-btn dash-action-btn-primary';
-      via.textContent = pagina.label;
-      via.title = pagina.title;
-      via.addEventListener('click', () => chrome.tabs.create({ url: pagina.url }));
+      // L'audio vietato (#3492) si libera da qui e la domanda riparte; ogni altro rimedio è una pagina.
+      const tasto = pagina.audio ? window.SN_POPUP.tastoDelRimedio(pagina, riprova) : { ...pagina, fa: () => chrome.tabs.create({ url: pagina.url }) };
+      via.textContent = tasto.label;
+      via.title = tasto.title;
+      via.addEventListener('click', () => tasto.fa());
       row.appendChild(via);
     } else {
       retry.classList.add('dash-action-btn-primary');
