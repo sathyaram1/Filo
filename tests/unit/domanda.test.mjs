@@ -218,6 +218,8 @@ test('mostra: i testi degli agenti escono coi caratteri di controllo resi visibi
   assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(testo), 'nessun carattere di controllo arriva al terminale');
   assert.match(testo, /\\x1b\]52/);
   assert.match(testo, /pulsante: Archivia #902/);
+  // #3798: riscritta da un non fidato, chi risponde dal terminale vede il testo che riceverà chi lavora.
+  assert.match(testo, /^ +Chi lavora leggerà: Chiudi\\x1b\[2J senza guardare$/m);
   assert.match(testo, /Note per gli agenti/);
   assert.match(testo, /non fidata/);
 });
