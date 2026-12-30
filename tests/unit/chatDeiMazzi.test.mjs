@@ -47,13 +47,27 @@ globalThis.SN_DECK_OPINIONS_SVC = {
   },
 };
 
+// Il deckStore vero su un disco finto: `scritture` conta i salvataggi dei mazzi.
 const db = new Map();
+const altro = {};
 let scritture = 0;
-globalThis.SN_DECK_STORE = {
-  get: async (id) => db.get(id) || null,
-  list: async () => [...db.values()],
-  edit: async (id, fn) => { const next = fn(db.get(id)); scritture += 1; db.set(id, next); return next; },
+const { DECKS } = globalThis.SN_CONST.STORAGE_KEYS;
+globalThis.chrome = {
+  storage: {
+    local: {
+      get: async (k) => ({ [k]: k === DECKS ? structuredClone([...db.values()]) : altro[k] }),
+      set: async (obj) => {
+        for (const [k, v] of Object.entries(obj)) {
+          if (k !== DECKS) { altro[k] = structuredClone(v); continue; }
+          scritture += 1;
+          db.clear();
+          for (const d of v) db.set(d.id, structuredClone(d));
+        }
+      },
+    },
+  },
 };
+require(join(ROOT, 'src', 'main', 'services', 'deckStore.js'));
 
 // Il modello finto risponde giro per giro; `chiamate` tiene i messaggi e gli argomenti di ogni giro.
 let giri = [];
