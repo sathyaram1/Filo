@@ -344,7 +344,7 @@ test('col divieto il testo già fatto non raggiunge un modello da nessuna strada
     const wc = win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId).view.webContents;
     return globalThis.SN_EXECUTE_FILO_ACTION({ type: 'VEDI_SCHERMO', finestra: 'Filo', domanda: 'cosa dice?' }, { sender: { wc }, win });
   });
-  expect(visto.executed).not.toBe(true);
+  expect(JSON.stringify(visto), 'la chat non sa perché non ha visto').toContain('Non mandare ai modelli');
   await expect(p.locator('.sn-toast').getByText('Togli e continua')).toBeVisible({ timeout: 10_000 });
 
   await openTab('filo://newtab/dashboard.html');
