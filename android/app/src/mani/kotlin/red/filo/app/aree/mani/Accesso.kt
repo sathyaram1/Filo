@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.security.advancedprotection.AdvancedProtectionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import red.filo.app.comune.Partenze
 import red.filo.app.comune.Restrizioni
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Impostazione
@@ -29,7 +30,7 @@ internal object Accesso {
     private const val RIGHE = "1"
 
     /** Non esce col file dei dati: un sì così si dà su questo telefono. */
-    val CONSENSO = Impostazione.testo("mani.consenso", segreta = true)
+    val CONSENSO = Impostazione.testo("mani.consenso", if (Partenze.USO_DELLE_ALTRE_APP) RIGHE else "", segreta = true)
 
     enum class Come { SPENTO, ACCESO, VIETATO }
 

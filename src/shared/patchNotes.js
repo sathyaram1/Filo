@@ -12,6 +12,7 @@
       version: '0.3.65', date: '2026-12-30',
       fixes: [
         { testo: 'Nel quaderno delle memorie, se togli una riga proprio mentre Filo la sposta in un altro argomento, la riga se ne va davvero. Prima leggevi «Non c\'era più» e la ritrovavi nell\'altro argomento.', segnalazione: 3202 },
+        { testo: 'Se in chat chiedi di togliere una pagina da «Aperti per dopo», come in «togli dalle pagine salvate quella del campeggio», Filo la toglie subito. Prima a volte ti chiedeva un OK in più. Lo stesso quando chiedi di aprirla o di rimetterla.', segnalazione: 3204 },
         { testo: 'La risposta lasciata a metà su un sito torna solo sotto il suo messaggio o nella sua chat, anche quando i messaggi sono di una parola sola. Se l\'hai riscritta, torna l\'ultima versione.', segnalazione: [3377, 3727] },
       ],
     },

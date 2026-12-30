@@ -62,7 +62,7 @@ class ContrattiTest {
 
     @Test
     fun `ogni errore arriva come pezzo con la sua causa, e il testo di prima resta`() = runTest {
-        assertEquals(setOf("RETE", "CHIAVE", "CREDITI", "TETTO", "ALTRO"), ErroreModello.entries.map { it.name }.toSet())
+        assertEquals(setOf("RETE", "CHIAVE", "CREDITI", "TETTO", "POSTO", "LIMITE", "ALTRO"), ErroreModello.entries.map { it.name }.toSet())
         for (causa in ErroreModello.entries) {
             assertEquals(listOf(Pezzo.Testo("Sono "), Pezzo.Errore(causa)), ModelloFinto.cheNonPuo(causa, prima = "Sono ").chiedi(Richiesta(emptyList())).toList())
             assertTrue(causa.frase.isNotBlank())

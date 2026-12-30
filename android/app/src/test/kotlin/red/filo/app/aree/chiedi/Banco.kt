@@ -37,7 +37,9 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.SottoIlMessaggio
+import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.chi
+import red.filo.app.finti.AccessoFinto
 
 /** Tiene il conto di quante volte è stata fatta davvero. [muore]: Android chiude l'app mentre la fa, e nessuno sa com'è finita. */
 internal class AzioneContata(
@@ -81,6 +83,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     val avvisi = CopyOnWriteArrayList<Pair<Long, String>>()
     val detti = CopyOnWriteArrayList<String>()
     val pagine = CopyOnWriteArrayList<String>()
+    val cercate = CopyOnWriteArrayList<String>()
     val dormite = CopyOnWriteArrayList<Long>()
     @Volatile var copiato: String? = null
     @Volatile var sveglie = 0
@@ -96,6 +99,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     private val attrezzi: (Servizi) -> Attrezzi = {
         Attrezzi(
             anthropic = server.anthropic,
+            openRouter = server.openRouter,
             cifra = object : Cifra {
                 override fun chiudi(testo: String) = "chiusa:" + testo.reversed()
                 override fun apri(chiuso: String) = chiuso.takeIf { it.startsWith("chiusa:") }?.removePrefix("chiusa:")?.reversed()
@@ -110,6 +114,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
             telefono = object : Telefono {
                 override suspend fun copiato() = this@Banco.copiato
                 override fun apriPagina(indirizzo: String) { pagine += indirizzo }
+                override fun cercaSulWeb(parole: String) { cercate += parole }
                 override suspend fun dici(testo: String) { detti += testo }
             },
             adesso = { ora },
@@ -132,6 +137,19 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
             override suspend fun capisci(servizi: Servizi, frase: String) = capite[frase]
         }
         servizi = ServiziVeri(contesto, listOf(AreaChiedi(attrezzi), altra, ArgomentiDelBanco) + inPiu).also { it.aree.avvia() }
+    }
+
+    /** Un amico: nessuna chiave sua, e il posto com'è in [stato]. */
+    fun colPosto(stato: StatoDelPosto): AccessoFinto {
+        val posto = AccessoFinto(stato, ServerFinto.DEL_POSTO)
+        servizi.impostazioni.azzera(CHIAVE)
+        inPiu = inPiu + object : Area {
+            override val nome = "ingresso"
+            override fun accesso(servizi: Servizi) = posto
+        }
+        spegni()
+        accendi()
+        return posto
     }
 
     /** Come quando Android chiude l'app: ciò che era a metà si ferma dov'è. */

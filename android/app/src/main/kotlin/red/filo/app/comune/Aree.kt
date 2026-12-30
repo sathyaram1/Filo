@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import red.filo.app.comune.contratti.Accesso
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CorrezioniDelleNotifiche
@@ -50,6 +51,8 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
             }
         }
     }
+
+    val accesso: Accesso? by lazy { unoSolo("l'accesso") { it.accesso(servizi) } }
 
     suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
 

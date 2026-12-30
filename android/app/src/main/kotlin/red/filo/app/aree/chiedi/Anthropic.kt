@@ -30,13 +30,19 @@ import okio.utf8Size
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Perché Anthropic non ha risposto. Il testo del servizio e il numero dell'errore non escono da questo file. */
-internal enum class Causa { RETE, CHIAVE, CREDITI, TETTO, OCCUPATO, MODELLO, LUNGA, ALTRO }
+/**
+ * Perché il servizio non ha risposto. Il suo testo e il numero dell'errore non escono da questo file. Le ultime quattro
+ * riguardano il posto, di chi non ha una chiave sua: non ci si arriva, si è in lista, la settimana è finita, è sospeso.
+ */
+internal enum class Causa { RETE, CHIAVE, CREDITI, TETTO, OCCUPATO, MODELLO, LUNGA, ALTRO, COLLEGAMENTO, LISTA, LIMITE, SOSPESO }
 
 /** Ciò che arriva da una chiamata, nell'ordine in cui arriva. Finisce sempre con [Fine] o [Guasto]. */
 internal sealed interface Arrivo {
-    /** Cosa è costato leggere la domanda: arriva prima delle parole. */
-    data class Letta(val uso: Uso) : Arrivo
+    /** Cosa è costato leggere la domanda: arriva prima delle parole. [chi]: chi sta rispondendo, se il servizio lo dice. */
+    data class Letta(val uso: Uso, val chi: String? = null) : Arrivo
+
+    /** Ha risposto [chi], che non doveva. La risposta va avanti: chi ha chiesto lo deve sapere. */
+    data class Fuori(val chi: String) : Arrivo
     data class Testo(val testo: String) : Arrivo
 
     /** Ha fatto una ricerca sul web, che si paga. */
@@ -46,14 +52,20 @@ internal sealed interface Arrivo {
     /** [contenuto]: i blocchi interi e com'erano, da ridare se la conversazione continua con l'esito di un'azione. */
     data class Fine(val perche: String, val contenuto: JSONArray, val uso: Uso) : Arrivo
 
-    /** [fra]: quanto chiede di aspettare il servizio, in millisecondi. [spesa]: falso se di sicuro non è costata niente. */
-    data class Guasto(val causa: Causa, val fra: Long? = null, val spesa: Boolean = false) : Arrivo
+    /**
+     * [fra]: quanto chiede di aspettare il servizio, in millisecondi. [spesa]: falso se di sicuro non è costata niente.
+     * [bastano]: con [Causa.LIMITE], i token di risposta che ci starebbero ancora. [nota]: con [Causa.LUNGA], per cosa è troppo lunga.
+     */
+    data class Guasto(val causa: Causa, val fra: Long? = null, val spesa: Boolean = false, val bastano: Int? = null, val nota: String? = null) : Arrivo
 }
 
 internal enum class EsitoProva { BUONA, NON_BUONA, NON_SO }
 
-/** L'API dei messaggi di Anthropic. La chiave viaggia solo nella sua intestazione, e nessun errore la porta con sé. */
-internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClient = OkHttpClient()) {
+/**
+ * L'API dei messaggi di Anthropic. La chiave viaggia solo nella sua intestazione, e nessun errore la porta con sé.
+ * [delPosto]: la stessa, servita da OpenRouter, che vuole la chiave in un altro modo e dice i rifiuti con altre parole.
+ */
+internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClient = OkHttpClient(), private val delPosto: Boolean = false) {
     // Senza seguire i rimandi: la chiave non deve arrivare a un indirizzo che non è questo.
     private val http = http.newBuilder().followRedirects(false).followSslRedirects(false)
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS)
@@ -64,14 +76,15 @@ internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClie
 
     private fun richiesta(chiave: String, vararg strada: String) = Request.Builder()
         .url(indirizzo.newBuilder().apply { strada.forEach(::addPathSegment) }.build())
-        .header("x-api-key", chiave).header("anthropic-version", "2026-10-21")
+        .header("anthropic-version", "2026-10-21")
+        .apply { if (delPosto) header("Authorization", "Bearer $chiave").header("HTTP-Referer", "https://filo.local").header("X-Title", "Filo") else header("x-api-key", chiave) }
 
     fun chiedi(chiave: String, corpo: JSONObject): Flow<Arrivo> = callbackFlow {
         val partita = Partita()
         // Compressa, una risposta a pezzi può restare ferma in un cuscinetto lungo la strada.
         val richiesta = richiesta(chiave, "v1", "messages").header("Accept-Encoding", "identity").tag(Partita::class.java, partita)
             .post(Corpo(corpo)).build()
-        val lettura = Lettura { trySend(it) }
+        val lettura = Lettura(delPosto) { trySend(it) }
         val arrivo = aPezzi.newEventSource(richiesta, object : EventSourceListener() {
             override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
                 // Un pezzo che non si capisce non deve far cadere l'app: vale come un guasto del servizio.
@@ -85,7 +98,7 @@ internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClie
             }
 
             override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) {
-                lettura.guasto(if (response == null || response.isSuccessful) Arrivo.Guasto(Causa.RETE, spesa = partita.tutta) else guastoDi(response))
+                lettura.guasto(if (response == null || response.isSuccessful) Arrivo.Guasto(Causa.RETE, spesa = partita.tutta) else guastoDi(response, delPosto))
                 close()
             }
         })
@@ -111,6 +124,7 @@ internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClie
 
     internal companion object {
         val VERO = "https://api.anthropic.com/".toHttpUrl()
+        val OPENROUTER = "https://openrouter.ai/api/".toHttpUrl()
     }
 }
 
@@ -152,7 +166,7 @@ private class Partita {
 }
 
 /** Gli eventi di una risposta a pezzi, rimessi insieme in blocchi. Un tipo che non si conosce si salta. */
-private class Lettura(private val manda: (Arrivo) -> Unit) {
+private class Lettura(private val delPosto: Boolean, private val manda: (Arrivo) -> Unit) {
     private val blocchi = sortedMapOf<Int, JSONObject>()
     private val pezzi = mutableMapOf<Int, StringBuilder>()
     private var uso = Uso()
@@ -173,8 +187,9 @@ private class Lettura(private val manda: (Arrivo) -> Unit) {
         when (e.optString("type")) {
             "message_start" -> {
                 cominciata = true
-                uso = usoDi(e.getJSONObject("message").optJSONObject("usage"))
-                manda(Arrivo.Letta(uso))
+                val messaggio = e.getJSONObject("message")
+                uso = usoDi(messaggio.optJSONObject("usage"))
+                manda(Arrivo.Letta(uso, messaggio.optString("provider").takeIf { it.isNotBlank() }))
             }
             "content_block_start" -> inizia(e.getInt("index"), e.getJSONObject("content_block"))
             "content_block_delta" -> cresce(e.getInt("index"), e.getJSONObject("delta"))
@@ -187,7 +202,7 @@ private class Lettura(private val manda: (Arrivo) -> Unit) {
                 finita = true
                 manda(Arrivo.Fine(perche.orEmpty(), JSONArray(blocchi.values), uso))
             }
-            "error" -> guasto(guastoDi(0, e.optJSONObject("error")).copy(spesa = cominciata))
+            "error" -> guasto(guastoDi(0, e.optJSONObject("error"), delPosto).copy(spesa = cominciata))
         }
     }
 
@@ -241,16 +256,39 @@ private class Lettura(private val manda: (Arrivo) -> Unit) {
 
 internal const val RICERCA_SUL_WEB = "web_search"
 
-private fun guastoDi(risposta: Response): Arrivo.Guasto {
+private fun guastoDi(risposta: Response, delPosto: Boolean): Arrivo.Guasto {
     val corpo = runCatching { JSONObject(risposta.peekBody(64_000).string()).optJSONObject("error") }.getOrNull()
     val fra = risposta.header("retry-after")?.trim()?.toDoubleOrNull()?.let { (it * 1000).toLong() }
-    val guasto = guastoDi(risposta.code, corpo)
+    val guasto = guastoDi(risposta.code, corpo, delPosto)
     // Il servizio sa meglio di un elenco di codici se riprovare serve.
     val occupato = guasto.causa == Causa.ALTRO && risposta.header("x-should-retry") == "true"
     return guasto.copy(causa = if (occupato) Causa.OCCUPATO else guasto.causa, fra = fra)
 }
 
-private fun guastoDi(codice: Int, errore: JSONObject?): Arrivo.Guasto {
+private fun guastoDi(codice: Int, errore: JSONObject?, delPosto: Boolean): Arrivo.Guasto = if (delPosto) guastoDelPosto(codice, errore) else guastoDiAnthropic(codice, errore)
+
+/** Le parole sono quelle che riconosce il PC (`src/main/services/providers/openrouter.js`): lì il limite di una chiave non ha un codice suo. */
+private fun guastoDelPosto(codice: Int, errore: JSONObject?): Arrivo.Guasto {
+    val testo = errore?.optString("message").orEmpty()
+    // In mezzo a una risposta il numero non sta nell'intestazione, ma nell'errore.
+    val numero = if (codice != 0) codice else errore?.optInt("code") ?: 0
+    val tipo = errore?.optString("type").orEmpty()
+    return when {
+        numero == 402 || LIMITE_FINITO.containsMatchIn(testo) ->
+            Arrivo.Guasto(Causa.LIMITE, bastano = CI_STANNO.find(testo)?.groupValues?.get(1)?.filter(Char::isDigit)?.toIntOrNull())
+        numero == 401 || tipo == "authentication_error" -> Arrivo.Guasto(Causa.CHIAVE)
+        numero == 403 -> Arrivo.Guasto(if (NON_VUOLE.containsMatchIn(testo)) Causa.ALTRO else Causa.CHIAVE)
+        // Nessuno fra quelli ammessi può rispondere adesso. Il modello lo sceglie l'owner: chi chiede non ha niente da cambiare.
+        numero == 404 -> Arrivo.Guasto(Causa.OCCUPATO)
+        else -> guastoDiAnthropic(numero, errore)
+    }
+}
+
+private val CI_STANNO = Regex("can only afford\\s+([\\d.,]+)", RegexOption.IGNORE_CASE)
+private val LIMITE_FINITO = Regex("insufficient credits|key limit exceeded", RegexOption.IGNORE_CASE)
+private val NON_VUOLE = Regex("moderat|flagged|guardrail|content policy", RegexOption.IGNORE_CASE)
+
+private fun guastoDiAnthropic(codice: Int, errore: JSONObject?): Arrivo.Guasto {
     val tipo = errore?.optString("type").orEmpty()
     val dettaglio = errore?.optJSONObject("details")?.optString("error_code").orEmpty()
     val causa = when {

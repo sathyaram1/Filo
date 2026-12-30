@@ -37,6 +37,7 @@ import red.filo.app.comune.Bozza
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
+import red.filo.app.comune.SenzaInternet
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componente
 import red.filo.app.comune.componenti.AmbienteFilo
@@ -49,7 +50,7 @@ import red.filo.app.finti.ServiziFinti
 
 /** L'app com'è, con le aree vere: qui si prova solo ciò che resta vero qualunque area si riempia. */
 @RunWith(AndroidJUnit4::class)
-@Config(application = FiloApp::class)
+@Config(application = SenzaInternet::class)
 class AttivitaPrincipaleTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()

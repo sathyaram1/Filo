@@ -58,6 +58,12 @@ internal fun Application.leAppDiTutti() {
     installa("Satispay", "com.satispay.customer", apre(Intent.ACTION_VIEW, "satispay"))
 }
 
+/** Come dopo averli accesi nella pagina di Filo: nascono spenti. */
+internal fun ServiziFinti.conIQrAccesi() = also {
+    impostazioni.scrivi(Qr.INQUADRATI, true)
+    impostazioni.scrivi(Qr.SCHERMATE, true)
+}
+
 /** Finito davvero, non solo fermato: chi legge ancora quali app ci sono si scontra con la prova dopo, che installa le sue. */
 internal fun ServiziFinti.spegni() {
     ambito.cancel()

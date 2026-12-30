@@ -75,6 +75,7 @@ internal class Notte(private val servizi: Servizi, private val adesso: () -> Lon
             perche = RigaSpesa.DI_NOTTE,
             // Per le parole di un'app non c'è da ragionare: è tutto nel nome.
             sforzo = if (lavoro.fonte == Fonte.APP) "low" else "medium",
+            daSola = true,
         )
     }
 

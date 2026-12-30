@@ -8,6 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import red.filo.app.aree.AREE
 import red.filo.app.aree.dati.Cancellazione
 import red.filo.app.aree.diventarecasa.Riserva
+import red.filo.app.aree.qr.Qr
 import red.filo.app.comune.AppAndroid
 import red.filo.app.comune.Area
 import red.filo.app.comune.Aree
@@ -15,6 +16,7 @@ import red.filo.app.comune.ComponentiAndroid
 import red.filo.app.comune.ConServizi
 import red.filo.app.comune.ImpostazioniAndroid
 import red.filo.app.comune.Navigazione
+import red.filo.app.comune.Partenze
 import red.filo.app.comune.PermessiAndroid
 import red.filo.app.comune.PrimaLeFrasi
 import red.filo.app.comune.Servizi
@@ -49,7 +51,10 @@ open class FiloApp : Application(), ConServizi {
     }
 
     /** Con la casa di riserva accesa non parte niente: ciò che si è rotto è qui dentro. */
-    fun parti() = servizi.aree.avvia()
+    fun parti() {
+        Partenze.tieniQuelleDiPrima(this, servizi.impostazioni, accesePrima = listOf(Qr.INQUADRATI, Qr.SCHERMATE))
+        servizi.aree.avvia()
+    }
 }
 
 /** I servizi dell'app che gira. Nessuno si prepara finché non serve: la casa deve comparire subito. */

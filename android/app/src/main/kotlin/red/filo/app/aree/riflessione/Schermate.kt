@@ -167,6 +167,7 @@ internal fun Perche(notte: RigaNotte, costo: Spesa?) = Column(Modifier.fillMaxSi
         "Delle ricerche ho guardato cosa hai aperto subito dopo.".takeIf { notte.ricerche > 0 },
         "Il nome vero e ciò che scegli tu vengono sempre prima di una parola imparata così.".takeIf { notte.ricerche + notte.app > 0 },
         "Dove una tua correzione dice altro, vale la tua.".takeIf { notte.correzioni > 0 },
-        "Quella notte è costata ${costo?.scritta ?: "–"}.",
+        // Una notte che ha letto qualcosa costa sempre: zero vuol dire che non l'ha pagata lui.
+        "Quella notte è costata ${costo?.scritta ?: "–"}.".takeIf { costo?.microdollari != 0L },
     ).forEach { MessaggioDelFilo(CosaNelFilo.Nota(it)) }
 }

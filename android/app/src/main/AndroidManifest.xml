@@ -243,6 +243,27 @@
             </intent-filter>
         </activity>
 
+        <!-- Acceso da subito, a differenza degli altri: chi tocca il link di un invito non ha ancora usato Filo. Gli
+             indirizzi di filo.red si aprono qui da soli solo se il sito dice che quest'app è sua (assetlinks.json). -->
+        <activity
+            android:name=".aree.ingresso.AttivitaInvito"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/TemaSenzaFinestra">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="filo.red" android:pathPrefix="/i/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="filo" android:host="invito" />
+            </intent-filter>
+        </activity>
+
         <!-- Lo chiama solo la sveglia che Filo si è messo: spegne «Non disturbare» all'ora chiesta. -->
         <receiver
             android:name=".aree.azioni.FineNonDisturbare"

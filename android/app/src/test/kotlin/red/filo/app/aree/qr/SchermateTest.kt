@@ -58,7 +58,7 @@ class SchermateTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val galleria = Robolectric.buildContentProvider(Galleria::class.java).create(Media.EXTERNAL_CONTENT_URI.authority!!).get()
-    private val servizi = ServiziFinti(app, listOf(Qr)).also { it.permessi.stati[Permesso.FOTO] = StatoPermesso.DATO }
+    private val servizi = ServiziFinti(app, listOf(Qr)).conIQrAccesi().also { it.permessi.stati[Permesso.FOTO] = StatoPermesso.DATO }
     private val pezzi = Qr.di(servizi)
 
     @After

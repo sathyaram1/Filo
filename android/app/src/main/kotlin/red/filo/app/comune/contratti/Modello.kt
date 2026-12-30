@@ -46,8 +46,10 @@ data class Richiesta(
     val modello: String? = null,
     /** La parte di Filo che chiede: la spesa si conta anche per parte (`RigaSpesa.perche`). */
     val perche: String = "modello",
-    /** Quanto ragiona prima di rispondere: low, medium, high. */
-    val sforzo: String = "medium",
+    /** Quanto ragiona prima di rispondere: low, medium, high. Nullo: quanto di solito il modello che risponde. */
+    val sforzo: String? = null,
+    /** L'utente non l'ha chiesta: quando resta poco della settimana si ferma lei, per lasciare il posto alle sue domande. */
+    val daSola: Boolean = false,
 )
 
 sealed interface Messaggio {
@@ -79,6 +81,12 @@ enum class ErroreModello(val frase: String) {
 
     /** Il tetto di spesa messo dall'utente: speso, o con meno posto di quanto può costare questa richiesta. */
     TETTO("Il tetto di spesa del mese non basta"),
+
+    /** Non c'è ancora un posto, o l'owner l'ha sospeso. */
+    POSTO("Per ora non posso risponderti"),
+
+    /** Finito il limite della settimana. */
+    LIMITE("Per questa settimana ho finito"),
 
     /** Il fornitore non ce la fa, o ha risposto una cosa che non si capisce: riprovare può servire. */
     ALTRO("Non sono riuscito a rispondere"),

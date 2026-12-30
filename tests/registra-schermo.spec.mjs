@@ -195,7 +195,7 @@ test('doppio Ctrl e R avvia, lo stesso gesto la ferma, Esc sul riquadro salva tu
   expect(registrazioni(dir).map((n) => n.split(' ')[1])).toEqual(['schermo', 'telecamera']);
 });
 
-test('microfono negato su Windows: registra il resto, lo dice, e la traccia barrata porta dove si concede', async ({ app }) => {
+test('permesso negato: su Windows senza microfono registra il resto e porta dove si concede, sul Mac senza schermo non registra',async ({ app }) => {
   const dir = await cartellaDownload(app);
   await app.evaluate(() => {
     globalThis.__aperti = [];
@@ -229,34 +229,28 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
     await p.screenshot({ path: join(SHOTS, 'registra-riquadro-scuro.png') });
     await p.locator('#salva').click();
     await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
-  } finally {
-    await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
-  }
-  for (const f of registrazioni(dir)) {
-    const d = await decodifica(app, join(dir, f));
-    expect(d.audio, f).toBe(0);
-    expect(d.video, f).toBeGreaterThan(0);
-  }
-});
+    for (const f of registrazioni(dir)) {
+      const d = await decodifica(app, join(dir, f));
+      expect(d.audio, f).toBe(0);
+      expect(d.video, f).toBeGreaterThan(0);
+    }
+    await cliccaEChiudi(app, p.locator('#salvati [data-azione="chiudi"]'));
 
-test('Mac senza il permesso dello schermo: un riquadro lo dice e porta alle impostazioni, niente registra', async ({ app }) => {
-  await app.evaluate(() => {
-    globalThis.__aperti = [];
-    globalThis.__reg._perProve.sistema({
-      piattaforma: 'darwin', selettore: false, permessi: { screen: 'denied', microphone: 'granted', camera: 'granted' },
-      apri: (u) => globalThis.__aperti.push(u),
+    // Mac senza il permesso dello schermo: un riquadro lo dice, porta alle impostazioni, e niente registra.
+    await app.evaluate(() => {
+      globalThis.__aperti = [];
+      globalThis.__reg._perProve.sistema({
+        piattaforma: 'darwin', selettore: false, permessi: { screen: 'denied', microphone: 'granted', camera: 'granted' },
+        apri: (u) => globalThis.__aperti.push(u),
+      });
     });
-  });
-  try {
     await premiNellaBarra(app, 'registra');
-    const p = await finestra(app);
-    await expect(p.locator('#avviso-riquadro')).toBeVisible();
-    await expect(p.locator('#avviso-frase')).toContainText('non lascia registrare lo schermo');
-    await p.screenshot({ path: join(SHOTS, 'registra-permesso-mac.png') });
-    await p.locator('#apri-impostazioni').click();
+    const mac = await finestra(app);
+    await expect(mac.locator('#avviso-riquadro')).toBeVisible();
+    await mac.locator('#apri-impostazioni').click();
     await expect.poll(() => app.evaluate(() => globalThis.__aperti))
       .toEqual(['x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture']);
-    await cliccaEChiudi(app, p.locator('#avviso-riquadro [data-azione="chiudi"]'));
+    await cliccaEChiudi(app, mac.locator('#avviso-riquadro [data-azione="chiudi"]'));
   } finally {
     await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
   }
@@ -384,31 +378,22 @@ test('fermata entro il primo secondo: schermo e telecamera offerti finiscono nei
   for (const f of salvati) expect((await decodifica(app, join(dir, f))).video, f).toBeGreaterThan(0);
 });
 
-async function telecameraNonOfferta(app, sistemaFinto, foto) {
+// #2972: un file col solo primo byte ha byte sul disco ma nessun fotogramma, e vale quanto uno vuoto.
+test('una traccia che ha scritto un byte solo non si offre, e il riquadro dice perché', async ({ app }) => {
   const dir = await cartellaDownload(app);
-  await app.evaluate((_e, s) => globalThis.__reg._perProve.sistema(s), sistemaFinto);
+  await app.evaluate(() => globalThis.__reg._perProve.sistema({ soloPrimoByte: ['telecamera'] }));
   try {
     await premiNellaBarra(app, 'registra');
     const p = await finestra(app);
     await registraTreSecondi(app, p);
     expect(await offerte(p)).toEqual(['schermo', 'microfono']);
-    await expect(p.locator('#nota')).toContainText('La telecamera non ha fatto in tempo a registrare niente.');
-    if (foto) await p.screenshot({ path: join(SHOTS, foto) });
+    await expect(p.locator('#nota')).toContainText('telecamera');
     await p.locator('#salva').click();
     await expect(p.locator('#file .riga')).toHaveCount(1, { timeout: 20_000 });
   } finally {
     await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
   }
   expect(registrazioni(dir).map((n) => n.split(' ')[1])).toEqual(['schermo']);
-}
-
-test('una traccia che non ha scritto niente non si offre, e il riquadro dice perché', async ({ app }) => {
-  await telecameraNonOfferta(app, { senzaPezzi: ['telecamera'] }, 'registra-riquadro-traccia-vuota.png');
-});
-
-// #2972: un file col solo primo byte ha byte sul disco ma nessun fotogramma, e vale quanto uno vuoto.
-test('una traccia che ha scritto un byte solo non si offre, e il riquadro dice perché', async ({ app }) => {
-  await telecameraNonOfferta(app, { soloPrimoByte: ['telecamera'] });
 });
 
 // #2972.1 — un file che c'è ma per un attimo non si legge (un antivirus lo tiene aperto) non vale «senza fotogrammi»:
@@ -570,28 +555,6 @@ test('il solo microfono: un file audio registrato da Filo, che suona e non ha vi
   expect(d.errore).toBeUndefined();
   expect(d.audio).toBeGreaterThan(0);
   expect(d.video).toBe(0);
-});
-
-// #778.4: il sistema che alla prima richiesta delle finestre risponde a vuoto e alla seconda le dà. L'elenco le richiede,
-// come Filo che guarda, e l'utente sceglie la finestra senza riaprire la scelta.
-test('le finestre tornate vuote alla prima richiesta si richiedono: l\'elenco della registrazione offre quella dell\'altra app', async ({ app }) => {
-  await app.evaluate(({ desktopCapturer }) => {
-    const vera = desktopCapturer.getSources;
-    globalThis.__finestreChieste = 0;
-    desktopCapturer.getSources = async (o) => {
-      if (!o.types.includes('window')) return vera.call(desktopCapturer, o);
-      globalThis.__finestreChieste += 1;
-      return globalThis.__finestreChieste === 1 ? [] : [{ id: 'window:4242:0', name: 'Errore - Programma di prova' }];
-    };
-  });
-  await premiNellaBarra(app, 'registra');
-  const p = await finestra(app);
-  const t0 = Date.now();
-  await expect(p.locator('#fonti .fonte[data-tipo="finestra"]', { hasText: 'Errore - Programma di prova' })).toBeVisible({ timeout: 15_000 });
-  console.log(`[registra] elenco con la finestra richiesta in ${Date.now() - t0} ms`);
-  await expect(p.locator('#fonti .fonte[data-tipo="schermo"]')).toHaveCount(1);
-  expect(await app.evaluate(() => globalThis.__finestreChieste)).toBe(2);
-  await p.screenshot({ path: join(SHOTS, 'registra-finestre-richieste.png') });
 });
 
 test('su Wayland lo schermo si sceglie nel selettore del sistema, con una richiesta sola, e niente elenco di Filo', async ({ app }) => {

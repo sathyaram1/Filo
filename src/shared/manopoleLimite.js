@@ -93,7 +93,8 @@
   // 'prima': aveva il portafoglio prima del limite settimanale (era entrato con un invito di allora).
   const ENTRATE = Object.freeze({ libero: 'da sola', attesa: 'dalla lista', owner: 'col tuo link', prima: 'da prima' });
   function entrataDi(u) {
-    return ENTRATE[u && u.entrata] || '—';
+    const come = ENTRATE[u && u.entrata] || '—';
+    return u && u.tipo === 'telefono' ? `${come}, dal telefono` : come;
   }
 
   global.SN_MANOPOLE_LIMITE = Object.freeze({

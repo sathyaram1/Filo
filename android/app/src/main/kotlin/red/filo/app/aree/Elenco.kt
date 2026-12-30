@@ -14,6 +14,7 @@ import red.filo.app.aree.file.File
 import red.filo.app.aree.filo.IlFilo
 import red.filo.app.aree.filtro.Filtro
 import red.filo.app.aree.impegni.Impegni
+import red.filo.app.aree.ingresso.Ingresso
 import red.filo.app.aree.perte.PerTe
 import red.filo.app.aree.qr.Qr
 import red.filo.app.aree.ricerca.Ricerca
@@ -27,6 +28,7 @@ import red.filo.app.comune.Area
 val AREE: List<Area> = listOf(
     Casa,
     DiventareCasa,
+    Ingresso,
     Ricerca,
     IlFilo,
     Chiedi,

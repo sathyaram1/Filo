@@ -81,7 +81,7 @@ class InTestoTest {
         fun nomi(valori: List<Enum<*>>) = valori.joinToString(" ") { it.name }
         assertEquals("APP PERSONA CHAT IMPOSTAZIONE FILE PAGINA FILO", nomi(TipoDiVoce.entries))
         assertEquals("NOME UTENTE MODELLO", nomi(Origine.entries))
-        assertEquals("RETE CHIAVE CREDITI TETTO ALTRO", nomi(ErroreModello.entries))
+        assertEquals("RETE CHIAVE CREDITI TETTO POSTO LIMITE ALTRO", nomi(ErroreModello.entries))
         assertEquals("RICERCA QUATTRO_APP RIGA AZIONI",nomi(RigaScelta.Dove.entries))
         assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA CHIESTA ABBANDONATA", nomi(RigaScelta.Gesto.entries))
         assertEquals("VERO STIMATO PRENOTATO", nomi(RigaSpesa.Conto.entries))

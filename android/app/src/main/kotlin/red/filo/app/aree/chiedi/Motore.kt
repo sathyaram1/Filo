@@ -65,6 +65,15 @@ internal class Motore(private val qui: DomandeAFilo) {
         servizi.ambito.launch { attrezzi.tornaLaRete.collect { lavora() } }
         servizi.ambito.launch { attrezzi.davanti.collect { if (it) attrezzi.avvisi.togliTutti() } }
         servizi.ambito.launch { quandoLaChiaveCe() }
+        // Un posto arrivato, o una chiave propria al suo posto: ciò che aspettava solo questo parte.
+        servizi.ambito.launch {
+            // Se si poteva già all'avvio ci pensa la sveglia qui sopra.
+            var prima = true
+            qui.puoRispondere.distinctUntilChanged().collect { puo ->
+                if (puo && !prima) lavora()
+                prima = puo
+            }
+        }
         servizi.ambito.launch { quandoTornanoNelFilo() }
     }
 
@@ -99,8 +108,8 @@ internal class Motore(private val qui: DomandeAFilo) {
 
     // ---- Mandare
 
-    /** L'id della domanda nel filo, appena c'è. */
-    fun manda(presa: Bozza.Contenuto, modello: ModelloClaude, quando: Long? = null): Deferred<Long?> {
+    /** L'id della domanda nel filo, appena c'è. [modello]: vedi [DomandeAFilo.scelto]. */
+    fun manda(presa: Bozza.Contenuto, modello: String, quando: Long? = null): Deferred<Long?> {
         // Ciò che si incolla nella barra entra come allegato: una chiave si cerca anche lì.
         val scritti = listOf(presa.testo) + presa.allegati.map { it.scritto }
         if (scritti.any(::haChiavi)) {
@@ -120,7 +129,7 @@ internal class Motore(private val qui: DomandeAFilo) {
             val id = inFila.withLock {
                 val domanda = servizi.filo.aggiungi(CosaNelFilo.Domanda(testo, allegati), scritta)
                 if (presa.aVoce) servizi.aree.microfono?.nataAVoce(domanda.id)
-                val dati = Dati(modello = modello.name, sopraUnApp = presa.sopraUnApp, aVoce = presa.aVoce)
+                val dati = Dati(modello = modello, sopraUnApp = presa.sopraUnApp, aVoce = presa.aVoce)
                 val riga = RigaFrase(testo = testo, allegati = allegatiInTesto(allegati), scritta = scritta, evento = domanda.id, perche = ErroreModello.RETE, dati = dati.inTesto())
                 frasi.aggiungi(riga).also { segna(it); note = note?.plus(it); nata.complete(domanda.id) }
             }
@@ -210,7 +219,8 @@ internal class Motore(private val qui: DomandeAFilo) {
         val dati = aperta.dati
         when (dati.fermo) {
             Fermo.RETE, Fermo.CONFERMA -> return@tocco
-            Fermo.CHIAVE -> if (!qui.chiaveBuona() && qui.incollaChiave() != Chiave.Esito.BUONA) return@tocco
+            // Messa da parte la chiave, risponde il posto.
+            Fermo.CHIAVE -> if (qui.rispondeLaChiave && !qui.chiaveBuona() && qui.incollaChiave() != Chiave.Esito.BUONA) return@tocco
             Fermo.MODELLO -> {
                 val scelto = servizi.impostazioni.leggi(MODELLO)
                 if (scelto.name == dati.modello) return@tocco servizi.navigazione.apri(MODELLO_DI_FILO)
@@ -223,6 +233,11 @@ internal class Motore(private val qui: DomandeAFilo) {
             else -> Unit
         }
         riparti(id)
+    }
+
+    fun senzaChiave(id: Long) {
+        qui.senzaChiave()
+        riprova(id)
     }
 
     fun decidi(id: Long, chiesta: Conferma, si: Boolean) = tocco {

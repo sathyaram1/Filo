@@ -25,6 +25,8 @@ internal object CifraDelTelefono : Cifra {
     private const val NOME = "chiedi.chiave"
     private const val COME = "AES/GCM/NoPadding"
 
+    /** Due aree possono chiederla insieme alla prima apertura: due chiavi con lo stesso nome renderebbero illeggibile il primo segreto. */
+    @Synchronized
     private fun segreto(): SecretKey {
         val deposito = KeyStore.getInstance(DEPOSITO).apply { load(null) }
         (deposito.getKey(NOME, null) as? SecretKey)?.let { return it }

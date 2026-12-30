@@ -21,15 +21,24 @@ internal class ServerFinto : AutoCloseable {
     private val server = MockWebServer()
     private val fila = LinkedBlockingQueue<MockResponse>()
     val richieste = CopyOnWriteArrayList<JSONObject>()
-    val buone = mutableSetOf(BUONA)
+    val buone = mutableSetOf(BUONA, DEL_POSTO)
 
     /** Come in galleria: la richiesta non esce nemmeno. */
     @Volatile var rete = true
     val anthropic: Anthropic
 
+    /** La strada del posto: lo stesso formato, con la chiave messa in un altro modo e il nome di chi ha risposto. */
+    val openRouter: Anthropic
+    val dalPosto = CopyOnWriteArrayList<JSONObject>()
+
     init {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.url.encodedPath == "/posto/v1/messages") {
+                    if (request.headers["Authorization"] !in buone.map { "Bearer $it" } || request.headers["x-api-key"] != null) return rifiuto(401, "authentication_error")
+                    dalPosto += JSONObject(request.body!!.utf8())
+                    return fila.poll() ?: pezzi(parole("Va bene."), chi = "Anthropic")
+                }
                 val buona = request.headers["x-api-key"] in buone
                 if (request.url.encodedPath == "/v1/models") return MockResponse.Builder().code(if (buona) 200 else 401).body("{}").build()
                 richieste += JSONObject(request.body!!.utf8())
@@ -39,6 +48,7 @@ internal class ServerFinto : AutoCloseable {
         server.start()
         val http = OkHttpClient.Builder().addInterceptor { if (rete) it.proceed(it.request()) else throw IOException("senza rete") }.build()
         anthropic = Anthropic(server.url("/"), http)
+        openRouter = Anthropic(server.url("/posto/"), http, delPosto = true)
     }
 
     fun poi(vararg risposte: MockResponse) { fila += risposte }
@@ -52,16 +62,18 @@ internal class ServerFinto : AutoCloseable {
         // Finte e scritte a pezzi: intere, il controllo che cerca i segreti nelle modifiche fermerebbe la fusione.
         const val BUONA = "sk-ant-api03-" + "ChiaveInventataPerLeProve_0001"
         const val CATTIVA = "sk-ant-api03-" + "ChiaveInventataPerLeProve_0002"
+        const val DEL_POSTO = "sk-or-v1-" + "chiaveinventataperleprove0001"
 
         /**
          * Gli eventi di una risposta, uno alla volta. [aspetta]: dopo l'evento [dopo] (2: le prime parole, -1: prima ancora di
          * cominciare) sta fermo finché non si apre. [cade]: la linea se ne va prima della fine. [uso]: il conto di ciò che ha letto.
+         * [chi]: chi ha risposto, come lo dice la strada del posto.
          */
         fun pezzi(
             vararg blocchi: List<JSONObject>, perche: String = "end_turn", uscita: Int = 20, aspetta: CountDownLatch? = null, dopo: Int = 2, cade: Boolean = false,
-            uso: Map<String, Int> = mapOf("input_tokens" to 1_000), ricerche: Int = 0,
+            uso: Map<String, Int> = mapOf("input_tokens" to 1_000), ricerche: Int = 0, chi: String? = null,
         ): MockResponse {
-            val inizio = evento("message_start").put("message", JSONObject().put("usage", JSONObject(uso).put("output_tokens", 1)))
+            val inizio = evento("message_start").put("message", JSONObject().put("provider", chi).put("usage", JSONObject(uso).put("output_tokens", 1)))
             val fine = listOf(
                 evento("message_delta").put("delta", JSONObject().put("stop_reason", perche))
                     .put("usage", JSONObject().put("output_tokens", uscita).put("server_tool_use", JSONObject().put("web_search_requests", ricerche))),

@@ -144,21 +144,27 @@ fun MessaggioDelFilo(
         if (azione?.daScegliere == true) seguiti.forEach { Parola(it.testo, Modifier.offset(x = (-16).dp)) { alSeguito?.invoke(it) } }
         if (azione?.annullata == true && azione.disfa?.dopo != null) BasicText(azione.disfa.dopo, Modifier.padding(bottom = RESPIRO), style = Tema.testoTenue)
         (sotto?.testo ?: stato)?.let {
-            val domandaDiFilo = sotto?.risposte.orEmpty().isNotEmpty()
+            val domandaDiFilo = sotto?.chiede == true && sotto.risposte.isNotEmpty()
             BasicText(it, Modifier.padding(bottom = RESPIRO - respiro), style = if (domandaDiFilo) Tema.testo.copy(fontWeight = FontWeight.SemiBold) else Tema.testoTenue.copy(textAlign = if (domanda) TextAlign.End else TextAlign.Start))
         }
         if (!sotto?.risposte.isNullOrEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                sotto.risposte.forEach { risposta ->
-                    Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = risposta.alTocco).heightIn(min = Tema.riga),
-                        contentAlignment = Alignment.CenterStart,
-                    ) { BasicText(risposta.testo, style = Tema.testoComando) }
-                }
+            // Due affiancate hanno mezza riga l'una: una più lunga, o coi caratteri grandi, si spezzerebbe.
+            if (sotto.risposte.any { it.testo.length * LocalDensity.current.fontScale > LETTERE_A_META }) {
+                sotto.risposte.forEach { UnaRisposta(it, Modifier.fillMaxWidth()) }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) { sotto.risposte.forEach { UnaRisposta(it, Modifier.weight(1f)) } }
             }
         }
     }
 }
+
+@Composable
+private fun UnaRisposta(risposta: VoceDiMenu, modifier: Modifier) = Box(
+    modifier.clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = risposta.alTocco).heightIn(min = Tema.riga),
+    contentAlignment = Alignment.CenterStart,
+) { BasicText(risposta.testo, style = Tema.testoComando) }
+
+private const val LETTERE_A_META = 18
 
 /** Una parola che si tocca. Il respiro attorno esce nel margine: a destra finisce dove finisce «Annullata». */
 @Composable

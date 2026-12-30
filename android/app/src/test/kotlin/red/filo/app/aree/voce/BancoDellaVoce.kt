@@ -177,6 +177,7 @@ internal class BancoDellaVoce(chiave: Boolean = true, permesso: Boolean = true, 
             telefono = object : Telefono {
                 override suspend fun copiato() = this@BancoDellaVoce.copiato
                 override fun apriPagina(indirizzo: String) {}
+                override fun cercaSulWeb(parole: String) {}
                 override suspend fun dici(testo: String) { detti += testo }
             },
             adesso = { ora },

@@ -221,6 +221,8 @@ export async function provaAggiornamento({ adb, base, nuova, altraFirma, pacchet
 
   adb(['uninstall', pacchetto]);
   fai(['install', base], 'la versione di prima non si installa');
+  // Con la rete l'app chiederebbe un posto vero, e a ogni corsa ne occuperebbe uno. La riaccende `aggiornaDallaRiga`.
+  shell('svc wifi disable; svc data disable');
   await apri('la versione di prima');
   shell(`echo 'dati di prima' > ${segno}`);
   const prima = installata();
