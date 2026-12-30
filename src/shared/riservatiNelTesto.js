@@ -703,12 +703,12 @@ const nomePw = (s) => nomeDiPassword(s.replace(/\s+/g, ' '));
 const AVVERBI = guardiano().AVVERBIO;
 const CAMBIATA = `${guardiano().PARTICIPI}|${guardiano().PASSATI}`;
 const CAMBIA = `(?:${guardiano().VERBI_CAMBIO.diventa.map((w) => esc(w).replace(/ /g, '\\s+')).join('|')})(?!\\p{L})`;
-const PRESENTA_LARGO = `(?:${AVVERBI}\\s+)?(?:[:=]|(?<!\\p{L})(?:${guardiano().ANNUNCIO_LARGO}|${CAMBIATA})(?!\\p{L})|(?<!\\p{L})${CAMBIA})`
-  + `(?:\\s+${AVVERBI}(?!\\p{L})){0,3}`;
-const PRESENTATA = new RegExp(`^\\s*(?:${guardiano().COMPLEMENTO}\\s*)?${PRESENTA_LARGO}\\s*$`, 'u');
+const PRESENTATA = new RegExp(`^\\s*(?:${guardiano().COMPLEMENTO}\\s*)?(?:${AVVERBI}\\s+)?(?:[:=]|(?<!\\p{L})(?:${guardiano().ANNUNCIO_LARGO}|${CAMBIATA})(?!\\p{L})|(?<!\\p{L})${CAMBIA})`
+  + `(?:\\s+${AVVERBI}(?!\\p{L})){0,3}\\s*$`, 'u');
 // «Pass: Girasole2024», «user mario pass dovrebbe essere Girasole2024»: senza articolo «pass» è anche il pass del
-// concerto, e il valore deve avere la forma di una password. Fra i due gli stessi verbi della «la pass» (#2678.19).
-const PASS_NUDO = new RegExp(`(?<![\\p{L}\\p{N}])pass(?![\\p{L}\\p{N}])\\s*(?:${PRESENTA_LARGO})?\\s*(\\S+)`, 'gu');
+// concerto, e il valore deve avere la forma di una password. Fra i due ciò che lo presenta dopo «la pass» (#2678.19).
+const PASS_NUDO = /(?<![\p{L}\p{N}])pass(?![\p{L}\p{N}])/gu;
+const PASS_DI_ALTRO = new RegExp(`^\\s*${guardiano().COMPLEMENTO}`, 'u');
 const PONTE = new RegExp(`^(?:${AVVERBI}|${guardiano().AVVERBI}|${guardiano().MODALI}|${ANNUNCIO}|${CAMBIATA}|${guardiano().CAMBI}|${CAMBIA})$`, 'u');
 const ACCANTO = /^\s*$/u;
 
