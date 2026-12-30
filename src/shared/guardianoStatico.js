@@ -418,9 +418,17 @@
   // Dopo chi l'ha cambiata la preposizione porta al valore nuovo, anche «da … a …» e «con …»; in tedesco il verbo
   // viene dopo il valore («das Passwort in «…» geändert»).
   const VERSO = 'in|a|to|into|con|with|da|from|en|à|por';
-  const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)`;
+  // Parole di sole lettere dopo la preposizione dicono dove si cambia, non il valore: dopo «su» («cambia la password su
+  // YouTube»), dopo «vai in», dopo «metti … in», e se si chiede o si spiega come si fa («come cambio la password in
+  // PayPal?», «per cambiarla vai su «Impostazioni»»). Con cifre o simboli il valore conta sempre.
+  const DI_LETTERE = '[ \\t]+(?:["«“‘„][ \\t]*[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ \\t\'’-]{0,60}["»”’]|[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\'’-]*[.,;:?)]*(?=[\\s|]|$))';
+  const COME_SI_CAMBIA = `(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|faccio|fai|fa|puoi|a|ad|to|do|can|should|i|you|we|la|lo|le)${SP}){0,4}|per${SP})(?:${CAMBI})`;
+  const NON_DOVE = `(?!(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
+    + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|andate|andare|entra|entrare|accedi|accedere|clicca|cliccare|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
+    + `|(?<=(?<![A-Za-zÀ-ÿ])(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})${SP}[^\\n.!?;]{0,60}(?<![A-Za-zÀ-ÿ])(?:in|con|with))))`;
+  const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)${NON_DOVE}`;
   const AUSILIARE = `(?:${AUSILIARI})${SP}(?:(?:${AVVERBI})${SP})?`;
-  const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?:${CAMBI})${SP}[^\\n.!?«»"“”„]{1,40}(?:${VERSO}))`
+  const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?:${CAMBI})${SP}[^\\n.!?«»"“”„]{1,40}(?:${VERSO}))${NON_DOVE}`
     + `|(?:in|auf|zu)(?=[^\\n]{1,82}?${SP}(?:geändert|gesetzt|aktualisiert)(?![A-Za-zÀ-ÿ])))`;
   const VERBO_LARGO = `(?:(?:${AUSILIARE})?(?:(?:${PARTICIPI})${SP})?${CAMBIO}|${AUSILIARE}(?:${PARTICIPI})|${PASSATI}|${ANNUNCI.join('|')})`;
   const ANNUNCIO_LARGO = `(?:${CAMBIO_PRIMA}|(?:(?:${AVVERBI})${SP})?(?:dev['’]|(?:${MODALI})${SP})?${VERBO_LARGO}(?:${SP}(?:${AVVERBI})){0,2})`;
