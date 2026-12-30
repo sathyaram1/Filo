@@ -92,5 +92,5 @@
   const invalida = () => { epoca += 1; };
   const firma = (id, fiducia) => `${epoca}|${id}|${fiducia || ''}`;
 
-  window.SN_MANAGE_RADICI = { etichetta, titolo, disegna, invalida, firma };
+  window.SN_MANAGE_RADICI = { etichetta, titolo, disegna, perche,invalida, firma };
 })();
