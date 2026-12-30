@@ -537,7 +537,7 @@
     return animazioniTolte(doc) ? 0 : Math.round(Number(ms) * motionFactor(doc)) || 0;
   }
   // Un token di tempo letto dal CSS per un'animazione fatta in JS: formato e tetto di durataMs, moltiplicatore di
-  // motionFactor. Quello che le Preferenze non accetterebbero vale `base`.
+  // motionMs. Quello che le Preferenze non accetterebbero vale `base`.
   function durataAnimazione(valore, base, doc) {
     const ms = durataMs(String(valore == null ? '' : valore));
     return motionMs(Number.isFinite(ms) ? ms : base, doc);
