@@ -129,7 +129,7 @@
     try { c = await campioni(await intero()); } catch (_) {
       throw errore('MEDIA_ILLEGGIBILE', 'Il file non contiene un audio che si possa leggere: forse non è un audio o un video, o il formato non è supportato.');
     }
-    if (c.length / RATE > maxS) throw troppoLungo(c.length / RATE, maxS);
+    if (c.length / RATE > maxS) throw troppoLungo(c.length / RATE, tetto);
     return c;
   }
 
