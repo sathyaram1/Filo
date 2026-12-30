@@ -207,7 +207,11 @@ module.exports = function creaChatDeiMazzi(ctx) {
       const others = all.filter((d) => d.id !== deck.id);
       const allIds = [];
       for (const d of [deck, ...others]) for (const c of d.carte) allIds.push(c.scryfall_id);
+      const vista = msg?.vista && typeof msg.vista === 'object' ? msg.vista : {};
+      if (typeof vista.carta === 'string' && vista.carta) allIds.push(vista.carta);
       const known = await Scry().cards(allIds, { signal }).catch(() => ({}));
+      const fatte = (await Annulla.elenco(deck.id)).slice(0, MODIFICHE_NEL_CONTESTO);
+      const racconti = await Annulla.racconta(fatte, deck.id);
       const identity = (deck.commanderMeta && Array.isArray(deck.commanderMeta.colors)) ? deck.commanderMeta.colors : null;
       const sys = PROMPTS.decksChat({
         deckName: deck.nome,
