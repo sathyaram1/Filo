@@ -102,6 +102,7 @@
     const o = origine === undefined ? f : (Q() ? Q().unisci(origine) : []);
     const meta = await getFonti();
     if ((o.length || origine !== undefined) && Q() && Q().tornaDaTolta(text, o, meta.nascoste)) return { scritta: false, riga: null };
+    if (daSola && !o.length && meta.nascoste.some((n) => !n.testo && n.fonti.some((id) => fonti.includes(id)))) return { scritta: false, riga: null };
     const mem = await getMemory();
     const { modulo } = M() ? M().moduloDi(argomento, mem) : { modulo: 'PREFERENZE' };
     const righe = Q() ? Q().righeDi(mem[modulo]) : String(mem[modulo] || '').split('\n').filter(Boolean);
