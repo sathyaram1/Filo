@@ -91,6 +91,7 @@ const DEFINIZIONI = [
       type: 'array',
       items: { type: 'object', properties: { id: { type: 'string', description: 'scryfall_id di una carta già mostrata.' }, nome: { type: 'string', description: 'Nome inglese ufficiale, se non hai l\'id.' }, quantita: { type: 'integer' } } },
     },
+    finito: FINITO,
   }, ['carte']),
   fn('imposta_budget', 'Imposta il tetto di spesa del mazzo in euro, o lo toglie con null ("budget 40 euro", "togli il budget").', {
     euro: { type: ['number', 'null'], description: 'Il tetto in euro, o null per toglierlo.' },
