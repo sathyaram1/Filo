@@ -203,8 +203,8 @@ class EsploraGiro2 {
         apri()
         println("ESITO b riaperto subito:\n" + schermo.onRoot().printToString())
         chiude()
-        arriva("Bocciofila", "Ugo Finto", "Ahah", gruppo = true, storia = false)
-        finche("da parte due") { notifiche().count { it.esito == Esito.DA_PARTE } == 2 }
+        parte("Ahah")
+        finche("riga ${riga()}") { motore.quadro.value!!.daParte.size == 1 }
         apri()
         siLegge("Bocciofila,")
         schermo.onNodeWithText("Bocciofila,", substring = true).performClick()
