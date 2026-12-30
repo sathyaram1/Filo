@@ -17,7 +17,7 @@ function wav(secondi) {
   return h;
 }
 
-test('r1 «Riprendi»: il riquadro dice che sta lavorando e non salta in cima', async ({ app, openTab }) => {
+test('r1 «Riprendi»: mentre l\'audio scende di nuovo il riquadro fa vedere che sta lavorando', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const audio = wav(300);
   const st = { lento: false };
