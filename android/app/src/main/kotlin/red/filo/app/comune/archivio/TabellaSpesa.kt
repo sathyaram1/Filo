@@ -45,6 +45,9 @@ data class RigaSpesa(
 
         /** Gli impegni cercati nei messaggi. */
         const val DEGLI_IMPEGNI = "impegni"
+
+        /** I lavori dentro un sito. */
+        const val DEI_SITI = "siti"
     }
 }
 
