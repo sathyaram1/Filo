@@ -280,8 +280,6 @@
   // Quante righe fra virgolette si aprono, una dentro l'altra.
   const RIGHE_DENTRO_MAX = 3;
   const SCARICATORI = /^(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)$/;
-  // Da dove il programma prende altri indirizzi, che nel comando non si leggono.
-  const ALTRI_INDIRIZZI = new Set(['config', 'input-file', 'metalink', 'input-metalink']);
   // Tutti gli indirizzi da cui un pezzo di comando scarica, letti dai programmi e non cercati nel testo: un indirizzo può
   // essere il valore di un'opzione. '' per ognuno che non si sa leggere, che nessun sì già dato copre.
   function indirizziScaricati(comando, c) {
