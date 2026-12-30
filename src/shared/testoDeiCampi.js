@@ -151,7 +151,7 @@
   }
   // I `livelli` da tenere, presi da quelli di tutta la pagina: gli elenchi si tolgono prima di tagliare, perché di un elenco
   // lungo resterebbe un pezzo che alla ricarica non si riconosce più (#3874).
-  function postoDaTenere(livelli, tag) {
+  function postoDaTenere(livelli) {
     const puliti = livelli.map((l) => ({ l, s: scritteDi(l) })).filter((x) => x.s.length);
     const buoni = new Set(senzaElenchi(puliti.map((x) => x.s)));
     const out = [];
