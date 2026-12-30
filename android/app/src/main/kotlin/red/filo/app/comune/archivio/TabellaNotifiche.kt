@@ -114,6 +114,9 @@ interface TabellaNotifiche {
     @Query("SELECT * FROM notifiche WHERE nascosta = 0 AND riservata IS NULL ORDER BY quando DESC, id DESC LIMIT :quante")
     fun ultime(quante: Int): Flow<List<RigaNotifica>>
 
+    @Query("SELECT COALESCE(MAX(id), 0) FROM notifiche")
+    suspend fun ultimoId(): Long
+
     @Query("SELECT COUNT(*) FROM notifiche WHERE pacchetto = :pacchetto AND nascosta = 0")
     suspend fun quanteDi(pacchetto: String): Int
 
