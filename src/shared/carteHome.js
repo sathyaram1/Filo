@@ -600,14 +600,18 @@
     const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) || collegamento(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
-    toccata = id;
-    const rif = m.prima == null ? null : perId(m.prima);
+    daDire = true;
+    if (tipo === 'togli' && (m.nelPiu || !prima.destra.includes(id))) chiestaNelPiu = id;
+    const rif = m.prima == null ? null : [...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(m.prima) ? m.prima : risolviRiferimento(m.prima);
     // Una carta tolta diventa un'app della griglia, nel posto `cella` o nel primo libero; `nelPiu`: va nel «+».
     if (tipo === 'togli' && prima.destra.includes(id)) {
       const tolta = { ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] };
       if (m.nelPiu) return fine({ ...tolta, riposti: [...tolta.riposti, id] });
-      const cella = cellaValida(m.cella);
-      return fine(cella == null ? tolta : inVista(tolta, (v) => [posa(v, id, cella)])[0]);
+      const [l] = inVista(tolta, (v) => {
+        const cella = cellaValida(m.cella) ?? v.griglia.indexOf(null);
+        return [cella >= 0 ? posa(v, id, cella) : v];
+      });
+      return fine(l);
     }
     if (prima.assenti.includes(id)) return fine(prima, 'il computer adesso non la dice: torna al suo posto quando la dirà');
     if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
