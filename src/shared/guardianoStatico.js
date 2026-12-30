@@ -435,7 +435,7 @@
   const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?=(?:${CAMBI})${SP})[^\\n.!?«»"“”„]{4,55}(?:${VERSO}))(?<!(?<![A-Za-zÀ-ÿ])[A-Za-zÀ-ÿ]+at[aoei]${SP}(?:da|from))${NON_DOVE}`
     + `|(?:in|auf|zu)(?=[^\\n]{1,82}?${SP}(?:geändert|gesetzt|aktualisiert)(?![A-Za-zÀ-ÿ])))`;
   const largo = (cambio) => `(?:${CAMBIO_PRIMA}|(?:(?:${AVVERBI})${SP})?(?:dev['’]|(?:${MODALI})${SP})?`
-    + `(?:${cambio}${AUSILIARE}(?:${PARTICIPI})|${PASSATI}|${ANNUNCI.join('|')})(?:${SP}(?:${AVVERBI})){0,2})`;
+    + `(?:${cambio}${AUSILIARE}(?:${PARTICIPI})|${PASSATI}|${ANNUNCI.join('|')})(?:${SP}(?:${AVVERBI}))*)`;
   const ANNUNCIO_LARGO = largo(`(?:${AUSILIARE})?(?:(?:${PARTICIPI})${SP})?${CAMBIO}|`);
   // Per chi fra il nome e l'annuncio salta parole qualunque: il verbo di cambio lo trova già CAMBIO_PRIMA, qui basta che
   // «è» non prenda «cambiata» per il valore. La regex resta della misura che il motore compila (pavimento.test.mjs).
