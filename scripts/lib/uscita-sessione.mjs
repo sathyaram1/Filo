@@ -10,7 +10,7 @@ import { dirImpostazioniUtente } from './orchestratore-cieco.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { pidAlive } from './routine-beat.mjs';
 import { cartellaSottoAgenti, chiusuraDi } from './veglia-worker.mjs';
-import { leggiMeta } from '../session-report.mjs';
+import { idLanciatore, leggiMeta } from './meta-sotto-agente.mjs';
 
 // Gli stessi nomi che il server accetta (sessioneMorta.js di filo-security, CHI_USCITA).
 export const CHI = Object.freeze(['battito', 'claude', 'orchestratore', 'worker', 'finish-check']);
