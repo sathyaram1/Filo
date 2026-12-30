@@ -194,7 +194,8 @@
     while (i < parole.length && parole[i].startsWith('-')) {
       const altro = /^--(?:git-dir|work-tree)(?:=(.*))?$/.exec(parole[i]);
       if (altro) progetti.push(String((altro[1] != null ? altro[1] : parole[i + 1]) || '').replace(/(^|[\\/])\.git[\\/]*$/i, (m, s) => s || '.'));
-      if (parole[i] === '-C') { cartelle.push(parole[i + 1]); i += 2; } else i += /^(?:-c|--git-dir|--work-tree|--namespace)$/.test(parole[i]) ? 2 : 1;
+      if (parole[i] === '-C') cartelle.push(parole[i + 1]);
+      i += P.GIT_GLOBALI_COL_VALORE.has(parole[i]) ? 2 : 1;
     }
     return { sub: String(parole[i] || '').toLowerCase(), resto: parole.slice(i + 1), cartelle, progetti };
   }
