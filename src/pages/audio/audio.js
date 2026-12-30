@@ -404,7 +404,7 @@
   }
 
   function ripeti(p, { prima = S.ripeti || null, parti = false } = {}) {
-    const metti = (x) => { salva({ ripeti: x }); onda.pezzo(x); onda.accendi(null); preparaPezzo(); programmaGiro(); mostraProposte(); };
+    const metti = (x) => { salva({ ripeti: x }); onda.pezzo(x); onda.accendi(null); esce.preparaPezzo(); programmaGiro(); mostraProposte(); };
     pila.fai({ fa: () => metti(p), disfa: () => metti(prima) });
     proposta = null;
     ritorni = [];
