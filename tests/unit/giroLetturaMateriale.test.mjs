@@ -44,7 +44,7 @@ test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il
         return { ok: true, voci: [{ num: '#12', scheda: { numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.', _fonte: { id: 'x' } } }] };
       },
     });
-    const g = { candidati: [{ numero: '12', conScheda: true }, { numero: '13', conScheda: false }] };
+    const g = { candidati: [{ numero: '12', conScheda: true }, { numero: '13', conScheda: false }], fileServer: ['functions/index.js', 'firebase.json'] };
     const togli = await materiale(cartella, g);
 
     assert.equal(readFileSync(join(cartella, 'testi', '12.md'), 'utf8'), 'Testo del 12, letto con tk-giro\n');
