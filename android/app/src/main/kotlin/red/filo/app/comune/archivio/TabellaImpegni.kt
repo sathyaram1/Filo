@@ -39,7 +39,7 @@ data class RigaImpegno(
     val suonato: Long? = null,
     /** Un messaggio ne ha spostato l'ora, e l'utente non ha ancora detto sì. */
     val nuovo: Long? = null,
-    /** Un messaggio l'ha disdetto, e l'utente non ha ancora tolto il promemoria. */
+    /** Un messaggio l'ha disdetto: il promemoria, se c'è, aspetta che l'utente lo tolga; se no non si propone più niente. */
     val saltato: Boolean = false,
     /** L'utente non ne vuole il promemoria. */
     val via: Boolean = false,
