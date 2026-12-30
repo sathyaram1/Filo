@@ -911,20 +911,10 @@
           riprova(senzaSchermata || 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.');
           return;
         }
-        // Instradato dal main perché la CSP della pagina ospite blocca i fetch verso firestore e
-        // firebasestorage dal preload; il main usa undici (Node) e non è soggetto a quella CSP.
-        // Nello strato la pagina è quella sotto, non il documento dello strato.
-        const sotto = global.SN_FILO_UI?.nelloStrato ? global.SN_PAGINA_SOTTO : null;
-        const payload = {
-          text,
-          url: sotto ? String(sotto.url || '') : location.href,
-          title: sotto ? String(sotto.titolo || '') : document.title,
-          userAgent: navigator.userAgent,
-          // Il segno dell'installazione (clientId, clientIdHash) lo mette il main, per ogni pagina (#1822).
-          images: outImages,
-          files: files.slice(),
-          submissionId,
-        };
+        // La pagina se n'è andata durante lo scatto: è già partito da sé.
+        if (!premuto) return;
+        premuto = null;
+        const payload = componi(outImages);
         partito = { images: outImages.slice(), files: files.slice(), submissionId };
         // Il riquadro si chiude subito (#1403): il feedback è al sicuro nella coda del main, e se torna indietro
         // si riapre intatto. Chiuso con Esc durante lo scatto, il riquadro aperto adesso è un altro: resta (#1681).
