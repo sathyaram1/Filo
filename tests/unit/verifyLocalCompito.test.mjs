@@ -1,5 +1,4 @@
-// Il compito di verify-local start sta anche in un file del repo, da dare a chi verifica (#3293): letto con Read non
-// sporca il biglietto della sessione, come invece gli appunti della sessione fuori dal repo.
+// Il compito di verify-local start sta anche in un file del repo, da dare a chi verifica (#3293).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
