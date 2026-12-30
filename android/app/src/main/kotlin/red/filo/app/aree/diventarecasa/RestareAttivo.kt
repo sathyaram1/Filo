@@ -27,6 +27,9 @@ internal fun ultimaChiusura(buchi: List<RigaBuco>): Buco? =
 /** Come si chiede ad Android di non chiudere più Filo, e come si controlla. */
 internal class RestareAttivo(private val contesto: Context, private val marca: String = Build.MANUFACTURER) {
     val senzaLimiti get() = contesto.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(contesto.packageName)
+
+    /** Il Play Store lascia fare la domanda diretta a poche app: nella sua edizione si passa dalla scheda di Filo. */
+    private val domanda get() = contesto.dichiara(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
     private val motorola get() = marca.equals("motorola", ignoreCase = true)
 
     /** Nullo quando Android fa una domanda con un sì, che si spiega da sé. Dopo quel sì resta solo ciò che ogni marca ci aggiunge. */
