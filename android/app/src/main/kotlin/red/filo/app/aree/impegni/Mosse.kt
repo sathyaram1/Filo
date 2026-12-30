@@ -150,6 +150,12 @@ internal class Mosse(private val servizi: Servizi, val agenda: Agenda, private v
         rifiuti.no(tipo, "$tipo:$chiave", volte)
     }
 
+    /** No allo spostamento, o alla disdetta: il promemoria resta com'era. */
+    suspend fun lasciaCosi(chiave: String, volte: Int) {
+        agenda.cambia(chiave) { it.copy(nuovo = null, saltato = false) }
+        rifiuti.no(Rifiuti.MODIFICA, "${Rifiuti.MODIFICA}:$chiave", volte)
+    }
+
     /** → falso se il messaggio non c'è più. */
     suspend fun apri(chiave: String): Boolean {
         val messaggio = agenda.leggi(chiave)?.let { agenda.messaggi(it) }?.lastOrNull() ?: return false
