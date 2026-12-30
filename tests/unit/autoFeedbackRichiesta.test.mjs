@@ -4,8 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
+import { casiCose, CASI_COSE } from '../../scripts/banco-corsia.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/capabilities.js');
