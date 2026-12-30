@@ -467,7 +467,7 @@ export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSch
       for (const v of (r && r.ok && r.voci) || []) {
         const n = SS.numeroPulito(String(v.num || ''));
         if (!n) continue;
-        if (v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'fila', 'schede', `${n}.json`), `${JSON.stringify(SS.campiDellAgente(v.scheda), null, 1)}\n`);
+        if (v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'fila', 'schede', `${n}.json`), schedaConData(v.scheda));
         const t = v.testi && typeof v.testi === 'object' ? v.testi : null;
         writeFileSync(join(cartella, 'fila', 'testi', `${n}.md`), t ? `# ${String(t.name || '')}\n\n${String(t.text || '')}\n` : 'Testo non arrivato: decidi sulla scheda.\n');
       }
