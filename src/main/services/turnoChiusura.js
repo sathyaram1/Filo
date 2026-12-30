@@ -20,9 +20,9 @@ const { classeLettaDelCompito, executeFiloAction } = require('./autonomiaFonti')
 const PerimetroCompiti = require('./perimetroCompiti');
 const LavoroFuori = require('./altreApp/lavoroFuori');
 const {
-  RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta, observationsForPrompt, maybeProposeFeedbackAction,
-  maybeAutoFeedback,
+  RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta, observationsForPrompt,
 } = require('./osservazioniPerModello');
+const { maybeProposeFeedbackAction, maybeAutoFeedback } = require('./segnalazioniDellaChat');
 const NovitaInArrivo = require('./novitaInArrivo');
 const { fileNominatiDallaRisposta, segnaSalvateNominate } = require('./nominatiDallaRisposta');
 const { compattaDaFermo } = require('./chiamateModello');
