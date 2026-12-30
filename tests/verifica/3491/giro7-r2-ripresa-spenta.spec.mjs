@@ -22,5 +22,9 @@ test('r2: con «Un video riaperto riparte da dove eri» spento non resta il punt
   await new Promise((ok) => { setTimeout(ok, 2500); });
   const f = join(cartella, 'video-visti.json');
   const punti = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')).video.map((v) => v.stato.t).filter((t) => t > 0) : [];
-  expect(punti).toEqual([]);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ lettoreVideo: { riprendi: true } }));
+  const q = await apriCon(app, file);
+  await q.waitForTimeout(2000);
+  const t = (await video(q)).t;
+  expect({ punti, daCapo: t < 60 }).toEqual({ punti: [], daCapo: true });
 });
