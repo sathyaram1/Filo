@@ -445,7 +445,7 @@
     }
 
     return {
-      count: deckCount(deck) + (deck.commander ? 1 : 0),
+      count: totale(deck),
       singleton: { ok: !singletonViolations.length, violations: singletonViolations },
       identity: { ok: !identityViolations.length, violations: identityViolations },
       banned: { ok: !bannedViolations.length, violations: bannedViolations },
