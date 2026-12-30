@@ -327,7 +327,7 @@ private fun comeChat(righe: List<RigaNotifica>): Conversazione = righe.last().le
 private fun menuDi(servizi: Servizi, motore: Motore, vista: Vista, chiave: String, chat: Conversazione, rispondi: Boolean): Menu {
     val ambito = rememberCoroutineScope()
     val suoni = servizi.aree.azioni.find { it.nome == "filtro_fonte" }
-    val persona = chat.ultima.conversazione != null || chat.ultima.mittente != null
+    val persona = chat.ultima.daUnaPersona
     fun suono(testo: String, come: String) = suoni?.let { azione ->
         VoceDiMenu(testo) {
             val argomenti = JSONObject().put("fonte", if (persona) chat.nome else chat.app).put("come", come).put("app", chat.app).put("tipo", if (!persona) "app" else if (chat.ultima.conversazione != null) "chat" else "persona")
