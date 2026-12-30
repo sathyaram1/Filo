@@ -195,7 +195,7 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
     }
 }
 
-internal class ElencaPromemoria(private val mosse: Mosse) : Azione {
+internal class ElencaPromemoria(private val agenda: Agenda) : Azione {
     override val nome = "elenca_promemoria"
     override val descrizione = "Dice i promemoria messi con Filo e gli impegni che Filo ha trovato nei messaggi. Solo quando l'utente li chiede o ne vuole cambiare uno. Il calendario è leggi_calendario, le sveglie apri_orologio."
     override val costo = Costo.IN_CHAT
