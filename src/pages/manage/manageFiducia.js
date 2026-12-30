@@ -69,9 +69,10 @@
     function disegnaRadici(fb, lista) {
       RAD.disegna(mgRadici, lista, (x) => timbraRadice(fb, x));
     }
-    async function reflectRadici(fb) {
+    // Anche dove il tasto è «Fidato e in coda»: se il server dice di no, la radice che lo tiene non fidato si vede qui.
+    async function reflectRadici(fb, siPuo = !!fb && (MR.isFidato(fb) ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb)).ok) {
       if (!mgRadici) return;
-      if (!pagina.isAdmin || !fb || !mgFiduciaBtn || mgFiduciaBtn.hidden) { mgRadici.hidden = true; return; }
+      if (!pagina.isAdmin || !fb || !mgFiduciaBtn || !siPuo) { mgRadici.hidden = true; return; }
       const id = fb._id;
       // Valgono finché non cambia la fiducia della pratica né arriva un timbro, da qui o dalle Domande.
       const gia = radiciLette.get(id);
