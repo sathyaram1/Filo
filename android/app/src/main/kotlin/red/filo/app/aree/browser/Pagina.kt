@@ -602,7 +602,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         if (!davanti) {
             // Ciò che si è scritto qui non sta nell'archivio: chiudendola andrebbe perso.
             if (campiScritti == null || ricordo != null && eDelicata == null) return pagine.scorda(this)
-            rimessa = Rimessa(stato.punto, campiScritti)
+            rimessa = daRimettere()
             return
         }
         val adesso = SystemClock.elapsedRealtime()
