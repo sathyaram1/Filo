@@ -762,9 +762,11 @@ module.exports = function register(on, ctx) {
       let allApertura = '';
       try { allApertura = (sender?.strato || sender?.wc)?.getURL?.() || ''; } catch (_) {}
       // Il mittente lo decide il main, non il payload: il content script non sa di essere dell'owner (#595).
+      // Dal documento di un sito, senza lo strato di Filo, il gesto può essere della pagina (#3790): non fidato.
       let dallOwner = false;
       try {
-        const firmato = Mittente.firma(payload.clientId);
+        const nelSito = require('./origine').daUnSito(origin, sender) && !sender?.strato;
+        const firmato = Mittente.firma(payload.clientId, { perConto: nelSito });
         payload.clientId = firmato.clientId;
         dallOwner = firmato.dallOwner;
       } catch (_) {}
