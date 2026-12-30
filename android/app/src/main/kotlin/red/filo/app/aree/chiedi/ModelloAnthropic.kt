@@ -56,6 +56,8 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
             return@flow emit(Pezzo.Errore(ErroreModello.ALTRO))
         }
         val strumenti = strumenti(richiesta.azioni)
+        // Con degli strumenti si torna qui a ogni passo, con la stessa conversazione più un pezzo: quella di prima costa un decimo.
+        if (strumenti.isNotEmpty()) messaggi.last().getJSONArray("content").oggetti().last().daRicordare()
         val conAllegati = richiesta.messaggi.any { it is Messaggio.DellUtente && it.allegati.isNotEmpty() }
         val istruzioni = if (conAllegati && REGOLA_DEGLI_ARGOMENTI !in richiesta.istruzioni) "${richiesta.istruzioni}\n\n$REGOLA_DEGLI_ARGOMENTI".trim() else richiesta.istruzioni
         val scritti = tokenDi(istruzioni + strumenti.joinToString("")) + richiesta.messaggi.map { it.peso() }.somma()
