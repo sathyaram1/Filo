@@ -119,7 +119,7 @@
     // Il minuto vale adesso: riaperta la scheda, si riparte da dove eri.
     if (info.minuto !== null) { try { history.replaceState(history.state, '', location.href.replace(/#.*$/, '')); } catch (_) {} }
 
-    const { host, radice } = UI.stratoChiuso('position:fixed;inset:0;pointer-events:none;z-index:2147483640;', UI.fogliChiusi(['theme.css', 'lettore.css']));
+    const { host, radice } = UI.stratoChiuso('position:fixed;inset:0;pointer-events:none;z-index:2147483640;', UI.fogliChiusi(['theme.css', 'colonnaStrumenti.css', 'lettore.css']));
     const quadro = el('div', 'lv-quadro');
     const basso = el('div', 'lv-basso');
     const sopra = el('div', 'lv-sopra');
