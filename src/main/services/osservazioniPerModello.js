@@ -1884,7 +1884,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   // Una mossa che ha lasciato i collegamenti com'erano: la frase viene dall'esito (solo i suoi segni), non dalla richiesta.
   if (type === 'BARRA_SITI' && res.executed && res.output && res.output.invariata) {
     let gia = '';
-    try { gia = descriviPerModello({ ...action, _output: { gia: !!res.output.gia, invariata: true } }, { fatto: true }); } catch (_) {}
+    try { gia = descriviPerModello({ ...action, _output: { gia: !!res.output.gia, nelPiu: !!res.output.nelPiu, invariata: true } }, { fatto: true }); } catch (_) {}
     return `Non cambiato niente: ${String(gia || 'le app della home erano già così').replace(/\.+\s*$/, '')}. Dillo all'utente in una riga, senza dire di averlo fatto.`;
   }
   if (res.executed) {
