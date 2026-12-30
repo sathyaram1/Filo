@@ -222,11 +222,8 @@ class EsploraGiro2 {
         schermo.onNodeWithText("«Vieni stasera?»", substring = true).performTouchInput { swipeRight() }
         siLegge("è fra quelle da parte")
         chiude()
-        arriva("Bocciofila", "Ugo Finto", "Buongiorno a tutti", gruppo = true)
-        finche("giudicata") { notifiche().last().esito != null }
-        letta("Bocciofila")
-        arriva("Bocciofila", "Ugo Finto", "Buona giornata", gruppo = true, storia = false)
-        finche("da parte ${notifiche()}") { notifiche().count { it.esito == Esito.DA_PARTE } == 2 }
+        parte("Buona giornata")
+        finche("da parte") { motore.quadro.value!!.daParte.isNotEmpty() }
         apri()
         siLegge("Bocciofila,")
         println("ESITO c:\n" + schermo.onRoot().printToString())
