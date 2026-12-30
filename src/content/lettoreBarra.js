@@ -14,7 +14,7 @@
     const barra = div('lv-barra');
     const avvia = document.createElement('button');
     avvia.type = 'button';
-    avvia.className = 'lv-icona lv-play';
+    avvia.className = 'lv-play';
     avvia.addEventListener('click', (e) => { if (e.isTrusted) play(); });
     const ora = div('lv-tempo');
     const lunga = div('lv-tempo');
