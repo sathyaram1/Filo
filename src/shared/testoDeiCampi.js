@@ -323,7 +323,7 @@
       tag, tipo, id: corto(f.id), nome: corto(f.nome), etichetta: corto(f.etichetta), ordine: intero(f.ordine),
       contesto: contestoPulito(f.contesto),
       ...(typeof f.sola === 'string' ? { sola: SOLA.filter((l) => f.sola.includes(l)).join('') } : {}),
-      ...(Array.isArray(f.livelli) ? { livelli: f.livelli.slice(0, 16).map(contestoPulito).filter(Boolean) } : {}),
+      ...(Array.isArray(f.livelli) ? { livelli: f.livelli.slice(0, 16).map((l) => contestoPulito(l, postoMax(tag))).filter(Boolean) } : {}),
       ...(risposta ? { risposta } : {}),
     };
   }
