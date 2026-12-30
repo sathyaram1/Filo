@@ -194,7 +194,10 @@
           ? `${fatti} segnati fidati${coda}, ${falliti.length} no: ${String(falliti[0].error || 'rifiutato dal server').replace(/[.\s]+$/, '')}.`
           : `${fatti} segnati fidati${coda}.`) + (fuori ? ` ${fuori}` : '');
       }
-      if (ripartiti && pagina.selectedId && perId.has(pagina.selectedId)) openDetail(pagina.selectedId, { ridisegno: true });
+      // Il ridisegno intero svuota la casella del commento: solo dove il commento è già partito.
+      const scelta = perId.get(pagina.selectedId);
+      if (scelta && entrati.has(scelta._id)) openDetail(scelta._id, { ridisegno: true });
+      else if (scelta) reflectManage(scelta);
       renderList();
       updateTabCounts();
     }
