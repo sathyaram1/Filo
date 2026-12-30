@@ -67,7 +67,7 @@ export function promptGiro(ruolo, { giro }) {
   return [
     ruolo.trim(), '',
     '## Il giro', '',
-    'Nella tua cartella: `testi/<N>.md` il testo di ogni feedback, `schede/<N>.json` la scheda di una lettura di prima (se c\'è), '
+    'Nella tua cartella: `testi/<N>.md` il testo di ogni feedback, `schede/<N>.json` la scheda di una lettura di prima (se c\'è, con la data in `_scritta_il`), '
       + '`git/<N>.txt` le fusioni di main che lo citano, `main/` il codice di main'
       + `${haFileServer(giro) ? ', `server-file.txt` i nomi dei file del server' : ''}.`,
     'Un numero che non si conosce vale null.', '',
