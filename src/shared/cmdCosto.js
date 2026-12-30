@@ -672,11 +672,13 @@
     const quiNo = !!qui && qui.programmi && (lancia || !suoi.qui);
     const eDelLancio = (t, p) => lancia && (!!lancio || det.motivo !== MOTIVI.programma) && p.programmi
       && ((lanciato && p.assoluto === lanciato.assoluto) || (quiNo && !/^(?:[~/\\$%]|[A-Za-z]:)/.test(t) && dentro(p.assoluto, qui.assoluto, c)));
-    const posti = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => [t, posto(t, c)])
-      .filter(([t, p]) => p && !eDelLancio(t, p)).map(([, p]) => p);
+    const nominati = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => [t, posto(t, c)])
+      .filter(([t, p]) => p && !eDelLancio(t, p));
+    const posti = nominati.map(([, p]) => p);
     // Chi copia o archivia scrive solo nella meta: le chiavi da cui legge restano una lettura delicata, non un ingresso.
     const meta = scrittoSolo(prog, parole);
-    const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean) : posti;
+    const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean)
+      : nominati.filter(([t, p]) => !(suoi && p.programmi) || suoi.nomi(t)).map(([, p]) => p);
     if (meta && c.note) for (const p of posti) if (!scritti.some((s) => s.assoluto === p.assoluto)) c.note.soloLetti.add(p.assoluto);
     if (scrivente && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso && !quiNo))) d = almeno(d, 4, M.ingresso);
     // Spostarsi in una cartella delicata non legge niente: conta quello che si fa dopo, lì dentro.
