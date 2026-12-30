@@ -65,9 +65,12 @@
   // Partita e finita male (un comando uscito con errore): non si racconta come «non eseguita».
   function partita(a) {
     const o = a && a._output;
+    if (aMeta(a)) return true;
     return !!o && String(a.type || '').toUpperCase() === 'ESEGUI_COMANDO' && !o.blocked && !o.no
       && (o.timedOut === true || (typeof o.code === 'number' && o.code !== 0));
   }
+  // Una trascrizione fermata con del testo già scritto (#1815.1).
+  const aMeta = (a) => String((a && a.type) || '').toUpperCase() === 'TRASCRIVI_MEDIA' && !!(a._output && a._output.fermata);
 
   // Un esito che il riassunto può nominare. «Conferma chiesta» e i fallimenti
   // hanno la loro riga nel diario, ma in cima non si contano: «Ha cambiato
