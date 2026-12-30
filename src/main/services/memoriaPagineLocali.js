@@ -122,4 +122,4 @@ function scriviAllaChiusura(app) {
 // La sessione si svuota (una finestra incognito chiusa): va via anche questa.
 function dimentica(ses) { locali.delete(ses); }
 
-module.exports = { installa, dimentica };
+module.exports = { tutto, cambia, scriviAllaChiusura, dimentica };
