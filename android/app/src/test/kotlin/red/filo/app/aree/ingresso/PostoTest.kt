@@ -277,8 +277,9 @@ class PostoTest {
     }
 
     @Test
-    fun `con una chiave sua non si chiede niente a nessuno, e tolta quella il posto arriva da solo`() = conPosto(conChiaveTua = true) {
+    fun `con una chiave sua non si chiede niente a nessuno, e tolta quella il posto arriva da solo`() = conPostoAllaRovescia(conChiaveTua = true) { apri ->
         apri()
+        aspetta("che sappia della chiave") { posto.stato.value == StatoDelPosto.NonServe }
         ricontrolla()
         assertEquals(StatoDelPosto.NonServe, posto.pronto())
         server.buoni += INVITO

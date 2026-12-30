@@ -7,6 +7,14 @@ import java.io.IOException
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingDeque
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -133,7 +141,7 @@ internal class ServerDeiPosti : AutoCloseable {
 }
 
 /** L'area «ingresso» intera, con l'orologio, la rete e il server in mano alla prova. */
-internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_000) : AutoCloseable {
+internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_000, ambito: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)) : AutoCloseable {
     val server = ServerDeiPosti()
 
     /** Mercoledì 16 dicembre 2026, le dieci. */
@@ -168,6 +176,7 @@ internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_
             override val nome = "chiedi"
             override fun domande(servizi: Servizi) = this@BancoDelPosto.domande
         }),
+        ambito,
     )
     val posto get() = servizi.posto
     private val proposte = area.proposte(servizi).single()
@@ -193,3 +202,15 @@ internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_
 }
 
 internal fun conPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_000, prova: suspend BancoDelPosto.() -> Unit) = BancoDelPosto(conChiaveTua, pazienza).use { runBlocking { it.prova() } }
+
+/** Come [conPosto], ma dei lavori che aspettano parte per primo l'ultimo lanciato: l'ordine che su un telefono capita ogni tanto. */
+internal fun conPostoAllaRovescia(conChiaveTua: Boolean, prova: suspend BancoDelPosto.(apri: () -> Unit) -> Unit) {
+    val coda = object : LinkedBlockingDeque<Runnable>() { override fun offer(lavoro: Runnable) = offerFirst(lavoro) }
+    ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, coda).asCoroutineDispatcher().use { filo ->
+        BancoDelPosto(conChiaveTua, ambito = CoroutineScope(SupervisorJob() + filo)).use { banco ->
+            val lanciati = CountDownLatch(1)
+            filo.executor.execute { lanciati.await() }
+            runBlocking { banco.prova { banco.apri(); lanciati.countDown() } }
+        }
+    }
+}

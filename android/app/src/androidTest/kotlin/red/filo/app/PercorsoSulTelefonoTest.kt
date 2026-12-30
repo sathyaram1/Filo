@@ -17,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -86,9 +87,18 @@ class PercorsoSulTelefonoTest {
         barra()
     }
 
-    private fun apriIlFilo() {
+    /** Un gesto perso da un telefono finto lento si rifà, come farebbe una persona, e la misura lo dice. Il gesto lo prova IlFiloSulTelefonoTest. */
+    private fun apriIlFiloELeggi(testo: String) {
         val (largo, alto) = app.resources.displayMetrics.run { widthPixels to heightPixels }
-        shell("input swipe ${largo / 2} ${alto * 3 / 10} ${largo / 2} ${alto * 8 / 10} 300")
+        var gesti = 0
+        finche("aperto il filo si legge «$testo»") {
+            gesti++
+            shell("input swipe ${largo / 2} ${alto * 3 / 10} ${largo / 2} ${alto * 8 / 10} 300")
+            val fine = SystemClock.uptimeMillis() + 5_000
+            while (nodo(testo) == null && SystemClock.uptimeMillis() < fine) Thread.sleep(50)
+            nodo(testo)
+        }
+        if (gesti > 1) misura("gesti per aprire il filo: $gesti")
     }
 
     private fun leQuattro() = finche("le quattro app") { Casa.stato(servizi).quattro.appAdesso().filterNotNull().map { it.nome }.takeIf { it.isNotEmpty() } }
@@ -115,9 +125,9 @@ class PercorsoSulTelefonoTest {
         tocca("Chiedi a Filo")
         siLegge(RISPOSTA_FINTA)
         tastoCasa()
-        finche("la casa senza il filo") { true.takeIf { nodo(RISPOSTA_FINTA) == null } }
-        apriIlFilo()
-        siLegge(RISPOSTA_FINTA)
+        // Fra una finestra e l'altra Android per un istante non ne dà nessuna, e lì il filo sembrerebbe già chiuso.
+        finche("la casa senza il filo") { tutti().filter { it.isVisibleToUser }.takeIf { si -> si.isNotEmpty() && si.none { RISPOSTA_FINTA in it.text?.toString().orEmpty() } } }
+        apriIlFiloELeggi(RISPOSTA_FINTA)
 
         servizi.componenti.accendi(Componente.ASCOLTO)
         shell("cmd notification allow_listener ${ComponentName(app, ServizioAscolto::class.java).flattenToString()}")
@@ -152,8 +162,7 @@ class PercorsoSulTelefonoTest {
         assertTrue("la copia non si rilegge: ${(letta as? Rimessa.Rifiutata)?.frase}", letta is Rimessa.DaConfermare)
         val manca = (letta as Rimessa.DaConfermare).anteprima.novita
         assertEquals("tutto ciò che era nella copia c'è ancora: ${manca.ilResto()}", 0L, manca.nuove)
-        apriIlFilo()
-        siLegge(RISPOSTA_FINTA)
+        apriIlFiloELeggi(RISPOSTA_FINTA)
         tastoCasa()
         scrivi("e quanto dista il sole")
         tocca("Chiedi a Filo")
@@ -188,24 +197,31 @@ class PercorsoSulTelefonoTest {
     /** Quando ciò che c'è da vedere è arrivato allo schermo, non quando il codice ha finito. */
     private inner class Finestra : Application.ActivityLifecycleCallbacks {
         @Volatile private var attivita: Activity? = null
-        @Volatile private var comparsa: CountDownLatch? = null
+        private val comparsa = AtomicReference<CountDownLatch?>()
         @Volatile private var quando = 0L
 
         private fun Activity.alProssimoDisegno(fatto: () -> Unit) = window.decorView.run { viewTreeObserver.registerFrameCommitCallback(fatto); invalidate() }
 
         fun aspetta(fai: () -> Unit): Long {
-            val attesa = CountDownLatch(1).also { comparsa = it }
+            val attesa = CountDownLatch(1).also(comparsa::set)
             fai()
             assertTrue("la casa si disegna", attesa.await(20, TimeUnit.SECONDS))
             return quando
         }
 
-        fun disegnata() = aspetta { strumenti.runOnMainSync { attivita!!.alProssimoDisegno(::segna) } }
+        fun disegnata(): Long {
+            val attesa = CountDownLatch(1).also(comparsa::set)
+            // Un disegno che Android salta non avvisa nessuno: si chiede il prossimo.
+            repeat(20) {
+                strumenti.runOnMainSync { attivita!!.alProssimoDisegno(::segna) }
+                if (attesa.await(1, TimeUnit.SECONDS)) return quando
+            }
+            throw AssertionError("la casa si disegna dopo una lettera")
+        }
 
+        /** Prende l'attesa e la toglie insieme: tolta dopo, sarebbe a volte quella del giro seguente. */
         private fun segna() {
-            if (comparsa != null) quando = SystemClock.uptimeMillis()
-            comparsa?.countDown()
-            comparsa = null
+            comparsa.getAndSet(null)?.run { quando = SystemClock.uptimeMillis(); countDown() }
         }
 
         override fun onActivityResumed(activity: Activity) {

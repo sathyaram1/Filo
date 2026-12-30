@@ -78,7 +78,6 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         ambito.launch { attrezzi.tornaLaRete.collect { if (_ricordo.value.falliti > 0) { cambia { it.copy(ritenta = 0) }; sveglia.trySend(Unit) } } }
         ambito.launch { stato.map { it.siAspetta }.distinctUntilChanged().collect { attrezzi.sottofondo(it) } }
         ambito.launch {
-            chiaveTua.first()
             while (true) {
                 passo(forza = riaperto.also { riaperto = false })
                 withTimeoutOrNull(finoAlProssimo()) { sveglia.receive() }
@@ -90,10 +89,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
     private val StatoDelPosto.siAspetta get() = this is StatoDelPosto.InLista || this is StatoDelPosto.InArrivo || this is StatoDelPosto.Irraggiungibile
 
     /** Dal lavoro in sottofondo, con Filo chiuso. */
-    suspend fun ricontrolla() {
-        conChiaveTua = chiaveTua.first()
-        passo(forza = true)
-    }
+    suspend fun ricontrolla() = passo(forza = true)
 
     // ---- Per chi manda le domande
 
@@ -235,6 +231,8 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         unoAllaVolta.withLock {
             if (passi != prima) return
             try {
+                // Chiesto qui e non ricordato: chi tiene il ricordo può non essere ancora partito, e il posto andrebbe a chi ha una chiave.
+                conChiaveTua = chiaveTua.first()
                 if (conChiaveTua != true && faiUnPasso(forza)) passi++
             } catch (e: CancellationException) {
                 throw e

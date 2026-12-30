@@ -125,7 +125,7 @@ class VoceInCasaTest {
         aspetta("l'attesa") { stato is Ascolto.InAttesa }
         schermo.onNodeWithContentDescription("Non mandare").performClick()
         aspetta("il testo nella barra") { servizi.bozza.contenuto.value.testo.isNotEmpty() }
-        assertFalse("finito di parlare si spegne come sempre", restaAcceso())
+        aspetta("che, finito di parlare, lo schermo si spenga come sempre") { !restaAcceso() }
         correggeInviaELegge()
     }
 
