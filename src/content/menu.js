@@ -1322,7 +1322,6 @@
     activeMenu.subMode = 'edge';
     placeSub(sub, anchorEl, 'edge');
     attachSubmenuHover(sub);
-    miniature();
   }
 
   // L'indirizzo di un collegamento sul testo selezionato: un campo ancorato all'icona, Invio lo mette. Il menu resta
