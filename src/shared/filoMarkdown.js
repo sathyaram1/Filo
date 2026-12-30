@@ -270,7 +270,7 @@
         continue;
       }
       let m;
-      if ((m = trimmed.match(/^(#{1,6})\s+(.+)$/))) {
+      if ((m = trimmed.match(TITOLO))) {
         flushPara(); flushList();
         out.push({ k: 'h', livello: Math.min(m[1].length + 2, 6), riga: m[2] });
       } else if ((m = trimmed.match(/^[-*]\s+(.+)$/))) {
