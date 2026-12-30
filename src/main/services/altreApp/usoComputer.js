@@ -3,6 +3,7 @@
 // modello. Prove: tests/unit/usoComputer.test.mjs.
 'use strict';
 
+require('../../../shared/guardianoStatico.js');
 require('../../../shared/targetClassify.js');
 require('../../../shared/scritturaAltraApp.js');
 const { ruoloNormale, gestoValido } = require('./computerDriver');

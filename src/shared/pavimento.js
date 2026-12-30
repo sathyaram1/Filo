@@ -1942,7 +1942,9 @@
       // Il confine davanti si guarda dopo il valore, all'indietro: messo in testa si provava a ogni posto del testo, e
       // un file di codice con centinaia di valori costava secondi (#2678.43).
       const confine = /^[\p{L}\p{N}]/u.test(v) ? `(?<=(?:(?<=%(?:25){0,2}[0-9A-Fa-f]{2})|(?<!(?![${NON_LATINI.FINE_VALORE}])[\\p{L}\\p{N}]))${forma})` : '';
-      const fine = /[\p{L}\p{N}]$/u.test(v) ? `(?![\\p{L}\\p{N}](?<![${NON_LATINI.FINE_VALORE}]))` : '';
+      // A una carta può stare attaccata la scadenza («…111112/27»): il numero finisce lì (carteNelTesto).
+      const scade = /^\d{13,19}$/.test(v) ? '(?!(?:0[1-9]|1[0-2]) ?\\/)' : '';
+      const fine = /[\p{L}\p{N}]$/u.test(v) ? `(?!${scade}[\\p{L}\\p{N}](?<![${NON_LATINI.FINE_VALORE}]))` : '';
       // Un valore lunghissimo non entra in un'espressione regolare: si toglie com'è, senza confini.
       try { t = t.replace(new RegExp(`${forma}${confine}${fine}`, 'giu'), (tolto) => segno(tolto)); } catch (_) { t = t.split(v).join(segno(v)); }
     }

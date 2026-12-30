@@ -185,6 +185,28 @@
   }
   const circuitoDi = (raw) => cartaValida(raw, { nome: true });
 
+  // Accanto al numero stanno spesso la scadenza o il codice dietro, e il conto delle cifre li prenderebbe dentro (#1840.11).
+  // Si legge quindi anche il numero che finisce dove comincia «12/27», e quello scritto coi gruppi di una carta. I gruppi
+  // si guardano da ogni punto; in una fila più lunga di gruppi da quattro no: è la riga di una tabella.
+  const FORME_CARTA = [
+    CARTA_RE,
+    /\b(?=(\d(?:[ -]?\d){12,18})(?:[ -](?:0?[1-9]|1[0-2])|0[1-9]|1[0-2]) ?\/ ?(?:20)?\d{2}\b)/g,
+    /\b(?=(\d{13,19}|\d{4}[ -]\d{6}[ -]\d{4,5})\b)/g,
+    /(?<!\d{4}[ -]\d{4}[ -])\b(?=(\d{4}(?:[ -]\d{4}){3})\b(?![ -]\d{4}[ -]\d{4}\b))/g,
+  ];
+  // I numeri di carta di un testo, di sole cifre. Un pezzo di un IBAN non è una carta.
+  function carteNelTesto(testoLetto) {
+    const s = testo(testoLetto).replace(IBAN_RE, (m) => (ibanValido(m) ? 'IBAN' : m));
+    const out = new Set();
+    for (const re of FORME_CARTA) {
+      for (const m of s.matchAll(re)) {
+        const v = (m[1] || m[0]).replace(/[ -]/g, '');
+        if (cartaValida(v)) out.add(v);
+      }
+    }
+    return [...out];
+  }
+
   // L'host che una scritta NOMINA, se ne nomina uno: un indirizzo intero o un
   // nome di dominio scritto in chiaro.
   function hostNominato(etichetta) {
@@ -259,10 +281,8 @@
         return { blocca: true, regola: 'iban', motivo: 'conteneva coordinate bancarie' };
       }
     }
-    for (const m of s.match(CARTA_RE) || []) {
-      if (cartaValida(m)) {
-        return { blocca: true, regola: 'carta', motivo: 'conteneva quello che sembra il numero di una carta' };
-      }
+    if (carteNelTesto(s).length) {
+      return { blocca: true, regola: 'carta', motivo: 'conteneva quello che sembra il numero di una carta' };
     }
 
     for (const l of linkNelTesto(s).concat(Array.isArray(link) ? link : [])) {
@@ -1079,9 +1099,7 @@
     for (const m of s.match(IBAN_RE) || []) {
       if (ibanValido(m)) out.push({ valore: m.replace(/\s/g, ''), regola: 'iban' });
     }
-    for (const m of s.match(CARTA_RE) || []) {
-      if (cartaValida(m)) out.push({ valore: m.replace(/[\s-]/g, ''), regola: 'carta' });
-    }
+    for (const v of carteNelTesto(s)) out.push({ valore: v, regola: 'carta' });
     if (oltre) out.saturo = true;
     return fine();
   }
@@ -1299,7 +1317,7 @@
   }
 
   global.SN_GUARDIANO_STATICO = {
-    controlla, ibanValido, luhn, cartaValida, circuitoDi, hostNominato, hostDi, stessoSito, linkNelTesto,
+    controlla, ibanValido, luhn, cartaValida, carteNelTesto,circuitoDi, hostNominato, hostDi, stessoSito, linkNelTesto,
     segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, LO_STESSO_CODICE, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
     sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, composto, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
