@@ -30,11 +30,21 @@
       'deutsche-bank.de', 'commerzbank.de', 'sparkasse.de', 'ing.de', 'comdirect.de', 'dkb.de', 'ing.es', 'ing.nl',
       'abnamro.nl', 'rabobank.nl', 'ubs.com', 'postfinance.ch',
     ],
+    // Chi ha la sanità nel nome (fascicoli regionali, ASL, ospedali) lo riconosce già dalNome: qui gli altri.
     sanita: [
       'fascicolosanitario.gov.it', 'fascicolo-sanitario.it', 'sanita.finanze.it',
       'fascicolosanitario.regione.lombardia.it', 'salutelazio.it', 'synlab.it', 'cdi.it', 'lifebrain.it',
       'miodottore.it', 'idoctors.it', 'doctolib.it', 'doctolib.fr', 'doctolib.de', 'mychart.com',
-      'nhsapp.service.nhs.uk', 'patientaccess.com', 'unisalute.it',
+      'nhs.uk', 'patientaccess.com', 'unisalute.it',
+      'sinfonia.regione.campania.it', 'apss.tn.it', 'trentinosalute.net', 'sabes.it', 'asrem.org', 'asppalermo.org',
+      'aspct.it', 'aspag.it', 'aspcl.it', 'asptrapani.it', 'aspbasilicata.it', 'aressardegna.it', 'atssardegna.it',
+      'asur.marche.it', 'asst-settelaghi.it', 'ats-milano.it', 'ats-brescia.it', 'ats-bergamo.it', 'ats-brianza.it',
+      'ats-insubria.it', 'ats-montagna.it', 'ats-pavia.it', 'ats-valpadana.it', 'aopd.veneto.it', 'aovr.veneto.it',
+      'humanitas.it', 'hsr.it', 'grupposandonato.it', 'gavazzeni.it', 'auxologico.it', 'ieo.it', 'multimedica.it',
+      'istitutotumori.mi.it', 'istituto-besta.it', 'gaslini.org', 'meyer.it', 'operapadrepio.it', 'ismett.edu',
+      'icsmaugeri.it', 'gvmnet.it', 'ifo.it', 'santagostino.it', 'affidea.it', 'bianalisi.it', 'cerbahealthcare.it',
+      'cup2000.it', 'cup24.it', 'cupweb.it', 'cupsolidale.it', 'dottori.it', 'topdoctors.it', 'monespacesante.fr',
+      'aphp.fr', 'jameda.de', 'quironsalud.com', 'kaiserpermanente.org', 'followmyhealth.com', 'healow.com',
     ],
     // Ci si entra con SPID, CIE o l'accesso di un altro sito: la password si scrive altrove, e il campo qui non si vede.
     pa: [
