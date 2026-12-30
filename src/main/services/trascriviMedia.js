@@ -159,20 +159,23 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 // I pezzi al modello, al più PARALLELI insieme; il testo esce in ordine. Un errore ferma: quello già uscito resta.
 // `inizi` (secondi di ogni pezzo): ogni pezzo porta il suo «[m:ss]», come i sottotitoli di YouTube, così chi legge
 // sa dove cade una frase nel video (#3076: per tagliarne i momenti).
-async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, onTesto, inizi = null }) {
+// `testi`: i pezzi già fatti da una fermata di prima, che non tornano al modello; qui si aggiungono i nuovi.
+// `onAvanzamento(usciti)`: quanti pezzi di seguito dall'inizio sono pronti, e quindi fin dove si legge.
+async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, onTesto, inizi = null, testi = new Array(totale) }) {
   const Modello = require('./chiamateModello');
-  const testi = new Array(totale);
+  const colTempo = (t, i) => (t && Array.isArray(inizi) ? `[${require('./trascrizioneYoutube').tempo((Number(inizi[i]) || 0) * 1000)}] ${t}` : t);
   let prossimo = 0;
   let usciti = 0;
-  let fatti = 0;
   let paralleli = PARALLELI;
   let costEur = 0;
   let fermo = null;
   const consegna = () => {
+    const prima = usciti;
     while (usciti < totale && testi[usciti] !== undefined) {
-      try { if (onTesto) onTesto(testi[usciti], usciti); } catch (_) {}
+      try { if (onTesto) onTesto(colTempo(testi[usciti], usciti), usciti); } catch (_) {}
       usciti++;
     }
+    if (usciti > prima || !usciti) { try { if (onAvanzamento) onAvanzamento(usciti); } catch (_) {} }
   };
   // Le chiamate in volo non superano `paralleli`, anche i tentativi dopo un 429: chi era già partito si mette in fila.
   let inVolo = 0;
