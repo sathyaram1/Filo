@@ -309,9 +309,13 @@ class Giro3SulTelefonoTest {
         aspetta("il campo è scelto") { js(p, "document.activeElement.id") == "\"nome\"" }
         telefono.sendStringSync("emma")
         aspetta("a metà") { sulPrimo { p.aMeta } }
-        sulPrimo { p.bozza.scrivi("$sito/annuncio") }
-        SystemClock.sleep(1_500)
-        assertTrue("VISTO ${comeStanno()}", sulPrimo { p.aMeta })
+        // Ciò che fa Invio nella barra dell'incognito.
+        sulPrimo { Browser.di(servizi).mosse.scrivendo("$sito/annuncio", p) { p.vai(it) }.first { it.riga.testo.startsWith("Vai a") }.riga.alTocco() }
+        aspetta("la pagina nuova") { aperte().any { it.indirizzo == "$sito/annuncio" && it.pronta() } }
+        val dopo = comeStanno()
+        sulPrimo { aperte0().last().indietro() }
+        SystemClock.sleep(4_000)
+        assertEquals("VISTO dopo: $dopo; tornando: ${comeStanno()}", "\"emma\"", js(p, "(document.getElementById('nome')||{}).value"))
     }
 
     @Test
