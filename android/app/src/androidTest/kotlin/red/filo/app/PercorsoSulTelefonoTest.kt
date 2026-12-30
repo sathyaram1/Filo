@@ -160,6 +160,7 @@ class PercorsoSulTelefonoTest {
         val (prima, dopo) = ricordo.getString("quattro", null)!!.lines() to leQuattro()
         assertTrue("le quattro app di prima: $prima, adesso $dopo", dopo.size == prima.size && dopo.zip(prima).count { (a, b) -> a == b } >= prima.size - 1)
         assertTrue("la notifica di prima", registrate() > 0)
+        finche("il promemoria suonato non si aspetta più") { true.takeIf { runBlocking { promemoria("elenca_promemoria").esegui(JSONObject()) }.frase == "Non ci sono promemoria" } }
         servizi.lavoriSuiDati.leggi(Uri.fromFile(copia))
         runBlocking { servizi.lavoriSuiDati.aspetta() }
         val letta = servizi.lavoriSuiDati.rimessa.value
