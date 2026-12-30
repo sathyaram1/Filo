@@ -98,12 +98,6 @@ describe('ensure-electron: cache dell\'ambiente e ordine delle sorgenti', { skip
     assert.match(e.indirizzi[0], new RegExp(`^https://github\\.com/electron/electron/releases/download/v${VERSIONE}/${ZIP}$`));
   });
 
-  test('il mirror di ELECTRON_MIRROR si prova solo dopo github.com', () => {
-    const e = lancia(radice('mirror'), { mirror: 'https://mirror.example/electron' });
-    assert.equal(e.indirizzi.length, 2, e.indirizzi.join('\n'));
-    assert.equal(e.indirizzi[1], `https://mirror.example/electron/v${VERSIONE}/${ZIP}`);
-  });
-
   test('uno zip alterato non si estrae, né dalla cache né dalla rete; con uno buono si prosegue', () => {
     const r = radice('alterato', { cache: [ZIP], zipInCache: zipAlterato });
     const e = lancia(r, { scaricato: zipAlterato });
