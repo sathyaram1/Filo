@@ -122,14 +122,16 @@ function curlTo(url, dest, label) {
 // uniche affidabili quando la policy blocca github), poi quelle di rete.
 function resolveZip() {
   const envZip = process.env.FILO_ELECTRON_ZIP;
-  if (envZip) {
-    if (existsSync(envZip)) { log(`uso lo zip da FILO_ELECTRON_ZIP: ${envZip}`); return envZip; }
-    log(`FILO_ELECTRON_ZIP="${envZip}" non esiste — provo le altre sorgenti.`);
+  if (envZip && !existsSync(envZip)) log(`FILO_ELECTRON_ZIP="${envZip}" non esiste — provo le altre sorgenti.`);
+  for (const [file, label] of [
+    [envZip, 'FILO_ELECTRON_ZIP'],
+    [join(ROOT, 'vendor', 'electron', ZIP_NAME), 'vendor/electron'],
+    [join(process.env.FILO_CACHE_DIR || '/opt/filo-cache', ZIP_NAME), 'cache dell\'ambiente'],
+  ]) {
+    if (!file || !existsSync(file) || !seIntegro(file, label)) continue;
+    log(`uso lo zip da ${label}: ${file}`);
+    return file;
   }
-  const vendored = join(ROOT, 'vendor', 'electron', ZIP_NAME);
-  if (existsSync(vendored)) { log(`uso lo zip vendored nel repo: ${vendored}`); return vendored; }
-  const cache = join(process.env.FILO_CACHE_DIR || '/opt/filo-cache', ZIP_NAME);
-  if (existsSync(cache)) { log(`uso lo zip della cache dell'ambiente: ${cache}`); return cache; }
   if (process.env.FILO_ELECTRON_URL) {
     const got = curlTo(process.env.FILO_ELECTRON_URL, tmpZip, 'FILO_ELECTRON_URL');
     if (got) return got;
