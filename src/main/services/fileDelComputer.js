@@ -216,9 +216,12 @@ function partizioneDi(c, finestra = '') {
   return finestra ? `${finestra}-${PARTIZIONE}-${nome}` : `persist:${PARTIZIONE}-${nome}`;
 }
 
+// La cartella si legge solo finché una sua pagina è aperta: chiusa l'ultima, la sessione non dà più niente.
+const inUso = (s) => require('electron').webContents.getAllWebContents().some((wc) => !wc.isDestroyed() && wc.session === s);
+
 // Ogni risposta, di qualunque tipo: un XML o un file senza estensione che Chromium riconosce come HTML eseguono script.
 async function servi(partizione, req) {
-  if (!permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
+  if (!inUso(sessioni.get(partizione)) || !permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
   let r;
   // Un file che non c'è fa fallire il caricamento, non una pagina bianca: la scheda mostra «File non trovato» (#1905.3).
   try { r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true }); } catch (_) {
