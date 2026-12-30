@@ -643,6 +643,7 @@
       lavori.add(lavoro);
       try {
         const detto = await lavoro;
+        ultimoDetto = detto;
         if (durante) { if (detto) durante.push(detto); } else if (lista.length) statusEl.textContent = detto;
       } finally { lavori.delete(lavoro); }
     }
