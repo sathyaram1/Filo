@@ -85,9 +85,9 @@ beforeEach(() => {
   M._ricordate.clear();
 });
 
-test('le attese vere: mezzo minuto di silenzio, mezz\'ora in tutto', () => {
+test('le attese vere: mezzo minuto di silenzio, tre ore in tutto', () => {
   assert.equal(inattivitaMs, 30000);
-  assert.equal(totaleMs, 30 * 60 * 1000);
+  assert.equal(totaleMs, 3 * 3600 * 1000);
 });
 
 test('il sito non risponde: lo Stop chiude l\'azione e la richiesta', { timeout: 8000 }, async () => {
