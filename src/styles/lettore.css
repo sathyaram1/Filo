@@ -171,8 +171,6 @@
 .lv-icona:hover { background: var(--lv-velo); color: var(--lv-testo); }
 .lv-icona.lv-accesa { background: var(--lv-velo-forte); color: var(--lv-testo); }
 .lv-play { width: 36px; height: 36px; color: var(--lv-testo); }
-.lv-presa { z-index: 3; pointer-events: none; background: var(--lv-rialzo); }
-.lv-bersaglio { box-shadow: inset 0 0 0 2px var(--sn-accent); }
 .lv-icona:focus-visible, .lv-proposta:focus-visible, .lv-tasto:focus-visible, .lv-freccia:focus-visible, .lv-nota-tasto:focus-visible { box-shadow: 0 0 0 2px var(--sn-accent); }
 
 .lv-mini, .lv-pannello {
