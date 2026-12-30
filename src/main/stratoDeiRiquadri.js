@@ -497,7 +497,10 @@ class StratoDeiRiquadri {
   // La vista è grande quanto la scheda, così i riquadri si posano come nella pagina; la cornice la ritaglia alla zona
   // dove c'è qualcosa, e fuori la pagina riceve i suoi gesti veri: trascinamenti, file dal computer, dita.
   _bordi(s, area) {
-    const z = s.zona;
+    // Stretta la finestra, la zona può restarne tutta fuori: ritagliato lì, lo strato non si ridisegna e non può più dire
+    // dove il riquadro si sposta. Finché non lo ridice, la cornice è la scheda intera.
+    const vede = (r) => r.x < area.width && r.y < area.height && r.x + r.width > 0 && r.y + r.height > 0;
+    const z = s.zona && vede(s.zona) ? s.zona : null;
     const x = z ? Math.max(0, z.x) : 0;
     const y = z ? Math.max(0, z.y) : 0;
     const w = z ? Math.min(area.width, z.x + z.width) - x : area.width;
