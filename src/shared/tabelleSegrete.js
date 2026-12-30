@@ -56,7 +56,9 @@
     // («| Gatto!77» sotto «Utente | Password»), se senza quella cella la riga ha meno colonne dell'intestazione.
     const senzaBarraInTesta = (celle, riga, { apre, n }) => (IN_TESTA.test(riga) && (apre || celle.length > n) ? celle.slice(1) : celle);
 
-    // Le tabelle a barre o a tabulazioni: `[{ da, a, nomi, muta, valori }]`. Una riga di due celle con «Password» in testa è
+    // Le righe d'altro di seguito dopo cui una tabella è finita comunque: due titoli e una nota ci stanno.
+    const MAX_ALTRE = 3;
+    // Le tabelle a barre o a tabulazioni: `[{ da, tratti, nomi, muta, valori }]`, con `tratti` le righe sue. Una riga di due celle con «Password» in testa è
     // una coppia nome-valore («Password | x», poi «Server | imap…»): il valore lo toglie la regola della cella, e le righe
     // sotto sono altri campi. Con la riga di separazione sotto è un'intestazione, anche di una colonna sola, e lì la barra
     // in testa alle righe non serve (#2765). `nomi`: le celle accanto a una colonna di password che sono il nome di
