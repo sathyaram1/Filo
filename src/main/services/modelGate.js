@@ -523,6 +523,7 @@
       if (!usable.length) throw codeError('Nessun fornitore della catena sa classificare', 'PROVIDER_METHOD_MISSING');
       const Coda = global.SN_CODA_ADATTIVA;
       if (!Coda) throw codeError('Coda dei lavori non caricata', 'GATE_METHOD');
+      divieto().controlla(requests, action);
       const lista = await custoditi();
       const prima = (Array.isArray(requests) ? requests : []).map((r) => ({ state: r && r.state, questions: r && r.questions }));
       const toglie = (valori) => prima.some((r) => segretiFuori(r.state, valori) !== r.state || segretiFuori(r.questions, valori) !== r.questions);
