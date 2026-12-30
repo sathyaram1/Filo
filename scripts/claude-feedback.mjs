@@ -232,6 +232,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
       ...(Number.isInteger(priorita) ? { priority: priorita } : {}),
       ...(locale ? { localOnly: { by: CLIENT_ID, at: Date.now() } } : {}),
       ...(Array.isArray(attese) && attese.length ? { waitsFor: attese } : {}),
+      ...(sicurezza ? { sicurezza: true } : {}),
       ...campiDelBiglietto(b),
     });
   } catch (e) {
