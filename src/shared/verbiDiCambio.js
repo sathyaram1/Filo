@@ -45,6 +45,6 @@
   const CAMBI_INFINITI = 'cambiare|modificare|reimpostare|resettare|recuperare|aggiornare|ripristinare|sostituire|impostare'
     + '|rinnovare|change|reset|recover|update|replace';
 
-  global.SN_VERBI_DI_CAMBIO = { CAMBI_IT, CAMBI_EN, CAMBI: `${CAMBI_IT}|${CAMBI_EN}|${ALTRE}`, CAMBI_INFINITI, DIVENTARE, DIVENTA };
+  global.SN_VERBI_DI_CAMBIO = { CAMBI_IT, CAMBI_EN, CAMBI: `${CAMBI_IT}|${CAMBI_EN}|${ALTRE}`, CAMBI_IN_BREVE, CAMBI_INFINITI, ALL_INFINITO, PER_I_REFUSI, DIVENTARE };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_VERBI_DI_CAMBIO;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
