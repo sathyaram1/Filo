@@ -200,14 +200,24 @@
       const nome = t.split('=')[0];
       if (sue.rischiose.some((n) => P.opzioneLunga(nome, n, 3) != null) && !sue.senza.has(nome) && nome !== '--loglevel') out.rischiosa = true;
       if (sue.registro.has(nome) || sue.proxy.has(nome)) out.contatta = true;
-      if (!sue.valore.has(nome) && !sue.senza.has(nome) && !sue.nega.test(nome)) out[out.posizionali.length ? 'ignotaDopo' : 'ignota'] = true;
-      if (sue.valore.has(nome) && !t.includes('=')) i += 1;
+      const attaccato = t.includes('=');
+      const v = attaccato ? t.slice(nome.length + 1) : String(parole[i + 1] || '');
+      const recente = sue.recenti.has(nome);
+      const conValore = recente || sue.valore.has(nome);
+      // npm rilegge come opzione un valore che comincia col trattino, e come parola a sé quello dato a un sì/no (`--json=x`).
+      const capita = conValore ? !v.startsWith('-') : (sue.senza.has(nome) || sue.nega(nome)) && (!attaccato || /^(?:true|false)$/.test(v));
+      const sub = String(out.posizionali[0] || '').toLowerCase();
+      if (!capita || (recente && !attaccato && (!sub || sub === 'config'))) out[sub ? 'ignotaDopo' : 'ignota'] = true;
+      // Dopo il sotto-comando, per un npm che non la conosce il valore è un altro argomento. `list -w cartella/pacchetto`
+      // è la forma di sempre: `utente/progetto` conta solo dove npm lo andrebbe a cercare.
+      if (recente && !attaccato && sub && eIndirizzo(CATALOGO[prog], v) && (INDIRIZZO.test(v) || /^(?:view|show)$/.test(sub))) out.contatta = true;
+      if (conValore && !attaccato && capita) i += 1;
     }
     return out;
   }
   function prendeValore(prog, nome) {
     const sue = proprieDi(prog);
-    if (sue) return sue.valore.has(nome) || (prog === 'npx' && nome === '-p');
+    if (sue) return sue.valore.has(nome) || sue.recenti.has(nome) || (prog === 'npx' && nome === '-p');
     if (nome === '-s') return S_CON_VALORE.has(prog);
     if (JS_ALTRI.has(prog) && /^-[a-zA-Z]$/.test(nome)) return nome === '-C' || (nome === '-p' && prog !== 'pnpm') || nome === '-F';
     return CON_VALORE.has(nome) || PACCHETTO_DEL_LANCIO.has(nome);
