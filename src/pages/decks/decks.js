@@ -2508,6 +2508,8 @@
     log.addEventListener('click', (e) => {
       // Il filo dell'attesa ha i suoi clic (nodi, gomitolo): non sono della bolla.
       if (e.target.closest('.dk-attesa')) return;
+      const bolla = e.target.closest('[data-msg-i]');
+      if (bolla && esiti.clic(e.target, chatMsgs()[Number(bolla.dataset.msgI)])) return;
       if (e.target.closest('[data-retry]')) { retryLastTurn(); return; }
       const via = e.target.closest('[data-rimedio]');
       if (via) {
