@@ -46,7 +46,7 @@ private class Guidata(private val pagina: Pagina) : PaginaGuidata {
     override fun dici(cosa: SottoIlMessaggio?) {
         val testo = cosa?.testo ?: return pagina.togli(GUIDA)
         pagina.mostra(
-            if (cosa.chiede) Avviso(GUIDA, Avviso.Ordine.DOMANDA, testo, di = "Filo", risposte = cosa.risposte)
+            if (cosa.chiede) Avviso(GUIDA, Avviso.Ordine.DOMANDA, testo, di = "Filo", risposte = cosa.risposte, alVia = { cosa.risposte.lastOrNull()?.alTocco?.invoke() })
             // Una riga sola: il gesto che ferma è la riga stessa.
             else Avviso(GUIDA, Avviso.Ordine.DOMANDA, listOfNotNull(testo, cosa.risposte.firstOrNull()?.testo).joinToString(" · "), alTocco = cosa.risposte.firstOrNull()?.alTocco),
         )
