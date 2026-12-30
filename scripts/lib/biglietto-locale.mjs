@@ -632,7 +632,7 @@ export async function registraRamo({ repo, ramo, sha, feedbackId = '', cartella,
   try {
     const b = await trovaBiglietto({ env, cwd, deps });
     if (!b) return { ok: false, senzaBiglietto: true };
-    if (b.inAttesa) return { ok: false, errore: 'una lettura esterna è annotata solo in locale (il server non l’ha ricevuta): il ramo resta senza la voce, cioè non fidato' };
+    if (b.inAttesa) return { ok: false, errore: 'la lettura di un testo forse non fidato è annotata solo in locale (il server non l’ha ricevuta): il ramo resta senza la voce, cioè non fidato' };
     const dove = cartella || cwd || process.cwd();
     const S = await import('./spinte.mjs');
     const spinte = S.rigaSpinte(await (deps.inviaSpinte || S.inviaSpinte)({ root: dove, deps }));
