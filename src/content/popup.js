@@ -586,7 +586,7 @@
         root.style.bottom = inPx(vh - (ayCima() - POSE_GAP));
       } else {
         root.style.bottom = 'auto';
-        root.style.top = `${Math.round(ayFondo() + POSE_GAP)}px`;
+        root.style.top = inPx(ayFondo() + POSE_GAP);
       }
     }
 
