@@ -162,6 +162,7 @@
   // del doppio. La barra va sotto, sopra se sotto non c'è posto, o dentro l'immagine in fondo.
   function posa(a) {
     if (!a.nat) return;
+    global.SN_PUNTI_FINESTRA.annulla(a.radice);
     const vw = innerWidth;
     const vh = innerHeight;
     const r = a.rect;
