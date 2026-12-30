@@ -258,7 +258,8 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
     compito: { ok: true, compito: 'C-77', fiducia: 'fidato' },
     giro: prepara({ consegne: [{ id: 'g1', consegnato: '2026-12-11T10:00:00.000Z', voci: 3, schede: 3, fidati: ['3031'],
       decisione: { fila: ['3030'], rimandati: [], catalogo: ['3031'], fermi: [], archivia: [], declassati: [], nonGiudicati: [] } }] }),
-    'giro.applica': { ok: true, posti: 80, fila: ['3030'], rimandati: [], catalogo: ['3031'], fermi: [], archiviati: [], nonApplicati: [], declassati: [], scartati: [], schede: 2 },
+    'giro.applica': { ok: true, posti: 80, fila: ['3030'], rimandati: [], catalogo: ['3031'], fermi: [], archiviati: [],
+      nonApplicati: [{ numero: '3031', esito: 'archivia', motivo: 'proposta_fidato' }], declassati: [], scartati: [{ numero: '3032', motivo: 'cambiato_dopo_lettura' }], schede: 2 },
   };
   globalThis.fetch = async (url, init) => {
     const b = JSON.parse(init.body);
