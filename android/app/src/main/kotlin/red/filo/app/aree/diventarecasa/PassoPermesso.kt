@@ -42,7 +42,7 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
         get() = when {
             dato -> if (permesso == Permesso.PERSONE) "Tocca Autorizzazioni, poi Contatti, e scegli «Non consentire»" else "Tocca Filo nell'elenco e spegni l'interruttore"
             bloccata -> "${restrizioni.avviso(permesso.bloccatoDa)}. $SBLOCCA. Poi torna qui e riprova."
-            else -> permesso.guida
+            else -> null
         }
 
     private val bloccata get() = fase.value == Fase.BLOCCATA || fase.value == Fase.SBLOCCO
