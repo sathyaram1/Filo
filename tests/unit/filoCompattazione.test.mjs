@@ -953,6 +953,24 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
     const [p] = await Comp.inAttesa();
     assert.deepEqual(await Comp.decidi(p.id, true), { ok: true, scritta: false }, '«Non l\'ho scritta: somiglia a una riga che avevi tolto»');
     assert.equal((await M.getMemory()).PREFERENZE, '');
+    // Il modello non cita le righe, o cita a vuoto: la memoria non passa per nata dal resto del pezzo (#1563.6).
+    for (const muta of [GATTI, { testo: GATTI, righe: [] }, { testo: GATTI, righe: [99] }]) {
+      for (const perSempre of [false, true]) {
+        await prova(false, { memorie: [muta], meteo: true, perSempre });
+        assert.equal((await M.getMemory()).PREFERENZE, '', JSON.stringify({ muta, perSempre }));
+      }
+      await prova(true, { memorie: [muta], meteo: true });
+      const [q] = await Comp.inAttesa();
+      assert.equal((await Comp.decidi(q.id, true)).scritta, false);
+      assert.equal((await M.getMemory()).PREFERENZE, '');
+    }
+    // Una memoria diversa entra comunque, col pezzo da cui viene; tolta per sempre un'altra, entra dopo il sì.
+    await prova(false, { memorie: ['Lavora da casa.'], meteo: true });
+    assert.equal((await M.getMemory()).PREFERENZE, 'Lavora da casa.');
+    assert.equal((await M.quaderno()).moduli.flatMap((m) => m.righe)[0].fonti.length, 4);
+    await prova(true, { memorie: ['Lavora da casa.'], meteo: true, perSempre: true });
+    const [altra] = await Comp.inAttesa();
+    assert.equal((await Comp.decidi(altra.id, true)).scritta, true);
   } finally {
     globalThis.chrome = chromeVero;
   }
