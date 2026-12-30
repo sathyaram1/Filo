@@ -67,16 +67,28 @@ internal class Compito(
     // ---- Fermarsi, e ripartire
 
     private var interrotto = 0
+
+    /** Quante volte era stato interrotto quando il modello ha deciso i passi di adesso. */
+    private var deciso = 0
     private var pausa: CompletableDeferred<Unit>? = null
-    private var chiede = false
+    private var domanda: String? = null
+    private var tocco: CompletableDeferred<Boolean>? = null
+    private var soloTocco = false
     private var libera: CompletableDeferred<String>? = null
+    private var delSito: String? = null
     private var adesso = "Comincio"
 
     val inPausa get() = pausa != null
 
+    /** Cosa aspetta dall'utente, e da chi: Filo o il sito. */
+    val aspetta get() = domanda ?: delSito
+
+    /** Può lasciare il posto a un altro compito: è fermo, o aspetta ancora il sì per entrare in un sito. */
+    val siLascia get() = inPausa || domanda != null && soloTocco
+
     /** Il tocco su «Ferma», quello sulla pagina, o il tempo finito. Mentre aspetta un sì è già fermo. */
     fun ferma(perche: String = "Fermo. Continua tu, o fammi riprendere") {
-        if (pausa != null || chiede) return
+        if (pausa != null || domanda != null) return
         interrotto++
         fermati(perche)
     }
