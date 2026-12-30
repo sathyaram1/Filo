@@ -542,15 +542,9 @@
     const ms = durataMs(String(valore == null ? '' : valore));
     return motionMs(Number.isFinite(ms) ? ms : base, doc);
   }
-  // Lo scorrimento morbido è un'animazione anche lui: si salta con le animazioni tolte nelle Preferenze o nel sistema
-  // operativo, le due cose che fermano anche le animazioni CSS (#2786.2).
+  // Lo scorrimento morbido è un'animazione anche lui.
   function scrollBehavior(doc) {
-    if (!motionFactor(doc)) return 'auto';
-    try {
-      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
-      if (w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'auto';
-    } catch (_) {}
-    return 'smooth';
+    return animazioniTolte(doc) ? 'auto' : 'smooth';
   }
 
   // Tiene solo gli override validi: { clean, rejected: [nomi] }.
