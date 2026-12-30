@@ -80,6 +80,12 @@ interface RegistroDelleNotifiche {
     /** Il messaggio nella sua app, o l'app se il collegamento non c'è più. → falso se non c'è nemmeno quella. */
     suspend fun apri(riga: RigaNotifica): Boolean
 
+    /** Dove porta [apri] adesso, e se da qui si può rispondere; nello stesso ordine. */
+    suspend fun strade(righe: List<RigaNotifica>): List<Strada>
+
+    /** Manda [tocco] nella chat di [riga], con la risposta che la sua app ha messo nella notifica. Una volta per tocco, e mai da sé. */
+    suspend fun rispondi(riga: RigaNotifica, tocco: TestoToccato): EsitoRisposta
+
     /** Come si legge in un elenco, e per intero nella pressione lunga. */
     fun inUnaRiga(riga: RigaNotifica): String
     fun perIntero(riga: RigaNotifica): String
