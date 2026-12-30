@@ -87,6 +87,12 @@ export function filtroDaArgomenti(argv) {
 
 const NUMERO_RE = /^#?[1-9]\d{0,6}(?:\.[1-9]\d{0,3})?$/;
 export const numeroDi = (v) => (NUMERO_RE.test(String(v || '').trim()) ? String(v).trim().replace(/^#/, '') : '');
+// L'id del documento, più lungo di ogni numero: quando due feedback portano lo stesso numero il server li distingue così.
+const ID_RE = /^[A-Za-z0-9_-]{20,128}$/;
+/** Un feedback come lo prende il server: il numero senza «#», o l'id del documento; '' se non è né l'uno né l'altro. PURA. */
+export const rifDi = (v) => numeroDi(v) || (ID_RE.test(String(v || '').trim()) ? String(v).trim() : '');
+/** Lo stesso, da stampare: «#812», o l'id com'è. PURA. */
+export const nomeRif = (v) => (numeroDi(v) ? `#${numeroDi(v)}` : String(v));
 // Un compito senza feedback nell'ordine e nelle attese (#2269): il suo id, come lo dà il comando `compito`.
 export const eCompito = (v) => globalThis.SN_FB_ATTESE.eCompito(v);
 /** Un numero di feedback senza «#», o l'id di un compito (`C-12`, anche scritto `c-12`); '' se non è né l'uno né l'altro. PURA. */
