@@ -11,7 +11,7 @@ test.use({ envInPiu: { FILO_FFMPEG: ffmpeg } });
 
 const dallInizio = async (p) => { for (const n of await nodi(p)) if (n.tag === 'button' && /Dall.inizio/.test(n.testo)) { const b = await box(p, n); if (b) return b; } return null; };
 
-test('r1: dopo la ripresa, un clic su «Dall’inizio» dove si vede riporta all’inizio', async ({ app }) => {
+test('r11:dopo la ripresa, un clic su «Dall’inizio» dove si vede riporta all’inizio', async ({ app }) => {
   test.setTimeout(90_000);
   let p = await apriCon(app, file);
   await dormi(800);
