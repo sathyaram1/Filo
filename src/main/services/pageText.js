@@ -70,7 +70,7 @@ function decodificaEntita(s) {
       if (!Number.isFinite(n) || n <= 0 || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) return '�';
       return String.fromCodePoint(n);
     }
-    return Object.prototype.hasOwnProperty.call(ENTITA, corpo) ? ENTITA[corpo] : m;
+    return carattere(corpo) ?? m;
   });
 }
 
