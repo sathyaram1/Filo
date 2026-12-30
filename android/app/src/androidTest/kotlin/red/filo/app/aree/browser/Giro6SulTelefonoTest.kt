@@ -212,7 +212,9 @@ class Giro6SulTelefonoTest {
         assertTrue("${testi()}", "Chiedi a Filo" in testi())
         indietro()
         SystemClock.sleep(1_500)
-        assertFalse("ancora aperto: ${testi()}", "Chiedi a Filo" in testi())
+        val dopoUno = "Chiedi a Filo" in testi()
+        if (dopoUno) { indietro(); SystemClock.sleep(1_500) }
+        assertFalse("ancora aperto. davanti=${sulPrimo { p.davanti }} dopo due=${"Chiedi a Filo" in testi()} ${testi()}", dopoUno)
         assertTrue(sulPrimo { p.davanti })
         premi(p, "foto")
         assertTrue("foto dopo: ${testi()}", testi().any { "Salva" in it })
