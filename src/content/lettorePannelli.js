@@ -73,7 +73,7 @@
     nodo.addEventListener('pointerenter', () => clearTimeout(tempo));
     nodo.addEventListener('pointerleave', rinvia);
     function chiudi() { clearTimeout(tempo); if (!nodo.isConnected) return; nodo.remove(); chiusa(); }
-    mostra('Copiato');
+    mostra(copiato ? 'Copiato' : '');
     rinvia();
     return { nodo, chiudi, foto: () => lista[i] };
   }
