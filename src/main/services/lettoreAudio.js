@@ -502,7 +502,11 @@ function salvaCartella(id, { ordine, salta, registrazioni } = {}) {
   const s = leggiIndice().cartelle[dir] || (leggiIndice().cartelle[dir] = {});
   const nomi = (x) => x.filter((n) => typeof n === 'string' && n === path.basename(n)).slice(0, 20000);
   if (Array.isArray(ordine)) s.ordine = nomi(ordine);
-  if (Array.isArray(salta)) s.salta = nomi(salta);
+  // Un nome per volta: l'elenco intero cancellerebbe quelli messi da un'altra scheda sulla stessa cartella.
+  if (salta && typeof salta === 'object') {
+    const [n] = nomi([salta.nome]);
+    if (n) s.salta = [...(s.salta || []).filter((x) => x !== n), ...(salta.si === true ? [n] : [])];
+  }
   if (typeof registrazioni === 'boolean') s.registrazioni = registrazioni;
   salvaIndice();
   return { ok: true };
