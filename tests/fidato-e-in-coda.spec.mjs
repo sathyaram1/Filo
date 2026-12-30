@@ -122,6 +122,7 @@ test('chi chiede la fiducia: un tasto solo, anche col tasto destro, e in Fila no
   await expect(page.locator('#mgDetail')).toContainText('aspetta il tuo «Segna fidato»');
   await expect(page.locator('#mgFidatoInCodaBtn')).toBeVisible();
   await expect(page.locator('#mgFiduciaBtn')).toBeHidden();
+  await page.screenshot({ path: 'tests/.shots/fidato-e-in-coda-routine.png' });
   await page.locator(`.mg-item[data-id="${fb._id}"]`).click({ button: 'right' });
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
