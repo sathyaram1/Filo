@@ -157,7 +157,7 @@ internal class Scarichi(private val pagine: Pagine) {
     private fun Cursor.numero(colonna: String) = getLong(getColumnIndexOrThrow(colonna))
 
     private fun mostra(id: Long, cosa: Cosa, stato: Stato) {
-        val via = { togli(cosa, chi(id)) }
+        val via = { togli(cosa.incognito, chi(id)) }
         val resta = if (cosa.incognito) " · $RESTA" else ""
         val link = VoceDiMenu("Copia link") { pagine.copia(cosa.indirizzo) }
         val annulla = VoceDiMenu("Annulla") { seguiti.remove(id)?.cancel(); gestore.remove(id); memoria.edit { remove("$id") }; via() }
