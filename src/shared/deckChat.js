@@ -229,6 +229,14 @@
       cur[i] = cleanMessage({ ...rest, sort: c.sort });
       return { list: cur };
     }
+    // Annullata o rifatta da qualunque strada: la risposta che l'aveva fatta gira il suo tasto (#977).
+    if (c.op === 'annullata') {
+      const i = cur.findIndex((m) => m.modifica && m.modifica.id === str(c.id));
+      if (i < 0) return { error: 'gone' };
+      const { annullata, ...rest } = cur[i].modifica;
+      cur[i] = { ...cur[i], modifica: c.annullata === true ? { ...rest, annullata: true } : rest };
+      return { list: cur };
+    }
     if (c.op === 'names') {
       const i = turnIndex(cur, str(c.turn));
       if (i < 0) return { error: 'gone' };
