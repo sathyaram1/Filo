@@ -434,7 +434,7 @@ test('i file attesi seguono i nomi che il pacchettizzatore produce davvero', () 
 });
 
 // #785: fermo alle impronte i file ci sono; il feedback non deve mandare a cercare un download rotto.
-test('fermo alle impronte: dice che i file ci sono e manca la sezione «Verifica», e come rimetterla', () => {
+test('fermo alle impronte: dice che i file ci sono e manca la sezione «Verifica», e di non ricostruirli', () => {
   for (const piattaforma of ['Mac', 'Linux']) {
     const esiti = { build: { outcome: 'success' }, istruzioni: { outcome: 'success' }, controllo: { outcome: 'success' }, impronte: { outcome: 'failure' } };
     const { titolo, testo } = componiAllarme({
