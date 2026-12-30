@@ -607,6 +607,7 @@
     if (r && r.ok && r.text) { traduzioni.set(f.da, r.text); testo.sotto(f, r.text.trim()); return; }
     traduzioni.delete(f.da);
     testo.sotto(f, '');
+    if (r && r.code === 'VIETATO') { chiediIlVia('tradurre', () => traduci(f)); return; }
     window.SN_POPUP?.avvisoErrore?.(r || {});
   }
 
