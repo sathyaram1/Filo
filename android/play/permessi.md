@@ -68,9 +68,15 @@ Italiano: due usi. Legge un QR inquadrato con la casa davanti, due secondi al ma
 
 ### RECORD_AUDIO
 
-> The microphone is used only while the user dictates into the bar, started by a tap or a press. The recording is sent to OpenRouter to be transcribed and is deleted from the phone as soon as it becomes text. The feature appears only after the user adds their own OpenRouter key.
+> The microphone has two uses. 1) Dictation into the bar, started by a tap or a press. The recording is sent to OpenRouter to be transcribed and is deleted from the phone as soon as it becomes text. This feature appears only after the user adds their own OpenRouter key. 2) Filo includes a web browser. A website can use the microphone, for example for a call, only after the user says yes to that website, and only while its page is open. That audio goes to the website, not to Filo. Filo shows an in-app disclosure before the request, and works without the permission.
 
-Italiano: solo mentre si detta. La registrazione va a OpenRouter per essere trascritta, e dal telefono si cancella appena è testo.
+Italiano: due usi. La dettatura: la registrazione va a OpenRouter per essere trascritta, e dal telefono si cancella appena è testo. Nel browser lo usa un sito, dopo un sì a quel sito e finché la sua pagina è aperta: l'audio va al sito, non a Filo.
+
+### ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION
+
+> Filo includes a web browser. When a website asks for the user's location, for example to show a map or find the nearest shop, Filo asks the user first, naming that website. Only after a yes, and only while the page is open, the website receives the location. The user can choose the approximate location instead. Filo does not use the location for itself, does not store it and does not send it to anyone else. It is never read in the background. Filo shows an in-app disclosure before the request, and works without the permission.
+
+Italiano: solo nel browser. Quando un sito chiede dove sei, Filo lo chiede prima a te, col nome del sito: il punto va a quel sito, finché la sua pagina è aperta. Filo non lo usa per sé e non lo conserva.
 
 ## Da dove vengono le regole
 
