@@ -643,7 +643,7 @@
       // il punto ancorato che restare fuori dallo schermo, dove non si clicca.
       const top = Math.max(0, Math.min(vh - r.height, r.top));
       root.style.bottom = 'auto';
-      root.style.top = `${Math.round(top)}px`;
+      root.style.top = inPx(top);
     }
 
     function refresh() { place(); guard(); }
