@@ -306,6 +306,13 @@ private fun InCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Slitta, 
     }
 }
 
+/** Da che parte della riga andrebbe il riquadro lasciato adesso. */
+private fun Modifier.segna(meta: Dove?, colore: Color) = drawWithContent {
+    drawContent()
+    val y = when (meta) { Dove.SOPRA -> 0f; Dove.SOTTO -> size.height; null -> return@drawWithContent }
+    drawLine(colore, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+}
+
 @Composable
 private fun Posto(casa: StatoDellaCasa, vista: VistaDellaCasa, posto: Int, app: AppInstallata?, vie: List<CustomAccessibilityAction>, volte: Int, modifier: Modifier) {
     val (ricevente, sopra) = riceve { cosa ->
