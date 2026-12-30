@@ -442,7 +442,8 @@
     let cima = null;
     if (ancora && a.clientHeight > 0) {
       const box = a.getBoundingClientRect();
-      const y = (v) => v - box.top - a.clientTop + a.scrollTop;
+      const z = global.SN_PUNTI_FINESTRA.zoom(a);
+      const y = (v) => (v - box.top) / z - a.clientTop + a.scrollTop;
       // Il segno del giorno subito sopra va su con lei: dice di quando è. Quello che c'è prima esce intero dalla vista.
       const prima = ancora.previousElementSibling;
       const testa = prima && prima.classList.contains('dash-giorno') ? prima : ancora;
