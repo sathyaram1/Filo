@@ -29,6 +29,7 @@ import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.dichiarazione
 
 /** Chiedere un permesso ad Android, con ogni risposta che l'utente può dare. */
 @RunWith(AndroidJUnit4::class)
