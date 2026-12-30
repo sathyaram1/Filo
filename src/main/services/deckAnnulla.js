@@ -77,4 +77,4 @@ async function esegui({ deckId, id = '', verso = 'annulla' }) {
   return { ok: true, id: m.id, annullata: !rifai, decks, frasi };
 }
 
-module.exports = { esegui, elenco };
+module.exports = { esegui, elenco, trova, NIENTE };
