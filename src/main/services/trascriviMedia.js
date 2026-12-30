@@ -584,7 +584,8 @@ function interrotta(url, e, stato) {
 
 // L'azione TRASCRIVI_MEDIA: { url, vocale, da } → l'esito per il modello. Il testo lungo torna a tratti, come una pagina.
 // `schede`: quelle che la finestra di chi chiede può leggere; una trascrizione fatta in incognito non torna a una normale.
-async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], incognito = false, analizza = null, signal = null }) {
+// `avanzamento(dettaglio, testo)`: a che punto è, a parole, e il testo appena arrivato.
+async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], incognito = false, analizza = null, signal = null, avanzamento = null }) {
   const indirizzo = String(url || '').trim();
   if (!indirizzo) return { executed: false, kept: true, output: { errore: 'indirizzo', frase: 'Manca l\'indirizzo dell\'audio o del video da trascrivere.' } };
   const quale = Math.max(0, Math.trunc(Number(vocale)) || 0);
