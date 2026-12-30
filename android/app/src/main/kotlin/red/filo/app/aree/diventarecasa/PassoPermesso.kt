@@ -61,7 +61,7 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
 
     private suspend fun sblocca() {
         Ritorni.dopo { apriLaPrima(servizi.contesto, listOf(schedaDiFilo(servizi.contesto))) }
-        fase.value = Fase.GUIDA
+        fase.value = Fase.PROPOSTA
     }
 
     private fun paginaPerSpegnere() = when (permesso) {
