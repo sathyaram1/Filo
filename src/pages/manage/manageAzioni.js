@@ -370,7 +370,7 @@
       }
       if (pagina.selectedId !== id) openDetail(id);
       reflectManage(ora);
-      renderActions(ora);
+      ridisegnaTenendoIlCommento(ora);
       const coda = MR.ownerActionFor(ora, 'accept', opzSezioni());
       const verso = `→ ${TAB_LABELS.queue}`;
       const esito = coda ? await applyAction(coda, null, null) : { ok: false, motivo: `questa scheda non offre più «${verso}»` };
