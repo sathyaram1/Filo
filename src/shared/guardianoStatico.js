@@ -409,18 +409,10 @@
   const AUSILIARI = "è|e'|e’|é|era|sarà|sarebbe|fosse|sia|ha|aveva|avrà|has|had|have|was|is|will";
   const PARTICIPI = 'stat[ao]|diventat[ao]|divenut[ao]|rimast[ao]|restat[ao]|been|become';
   const PASSATI_EN = 'became|become|remained|stayed';
-  const PASSATI = `diventò|divenne|rimase|restò|${PASSATI_EN}`;
-  // Un elenco solo dei verbi di cambio, anche per il correttore (#1403.67): «sostituita con», «changé en», «cambiada a».
-  // Italiano e inglese a parte perché la preposizione del valore nuovo è diversa («in»/«a», «to»): VERBI_CAMBIO.
-  const CAMBI_IT = 'cambiat[ao]|impostat[ao]|modificat[ao]|aggiornat[ao]|reimpostat[ao]|sostituit[ao]|rimpiazzat[ao]|settat[ao]'
-    + '|passat[ao]|messa|messo|cambia|cambiano|passa|passano|resettat[ao]'
-    // Il polacco col suo «na»: «Zmieniłem PIN na 4829».
-    + '|zmieni(?:łem|łam|ł|ła|łeś|łaś|ony|ona)|ustawi(?:łem|łam|ł|ła|łeś|łaś|ony|ona)';
-  const CAMBI_EN = 'changed|set|updated|reset|replaced';
-  const CAMBI = `${CAMBI_IT}|${CAMBI_EN}|chang[ée]e?|modifi[ée]e?|cambiad[ao]|modificad[ao]|actualizad[ao]|mudad[ao]`;
-  // Gli stessi all'infinito, per il titolo dei passi («Cambiare la password:») nel pavimento e nel correttore.
-  const CAMBI_INFINITI = 'cambiare|modificare|reimpostare|resettare|recuperare|aggiornare|ripristinare|sostituire|impostare'
-    + '|rinnovare|change|reset|recover|update|replace';
+  // I verbi di cambio in ogni tempo e persona stanno in verbiDiCambio.js, un elenco solo anche per pavimento e correttore.
+  if (!global.SN_VERBI_DI_CAMBIO && typeof require === 'function') require('./verbiDiCambio.js');
+  const { CAMBI_IT, CAMBI_EN, CAMBI, CAMBI_INFINITI, DIVENTARE, DIVENTA } = global.SN_VERBI_DI_CAMBIO;
+  const PASSATI = DIVENTARE;
   // Chi l'ha dimenticata o persa: un elenco solo per la domanda, il titolo dei passi e la risposta (pavimento e riservatiNelTesto.js).
   const DIMENTICATA = 'dimentica[a-zà-ÿ]*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli[a-zà-ÿ]*|olvid[a-zà-ÿ]*|vergessen';
   // Dopo chi l'ha cambiata la preposizione porta al valore nuovo, anche «da … a …» e «con …»; in tedesco il verbo
