@@ -292,6 +292,11 @@ ha ancora usato Filo. Un permesso si chiede con `servizi.permessi.chiedi(...)` d
 che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
 apre tutti i file del telefono.
 
+**Un permesso che legge qualcosa dell'utente ha una `dichiarazione`** (`comune/contratti/Permessi.kt`):
+cosa legge, perché, dove va. `chiedi` la mostra prima della domanda di Android, e con «Non ora» la
+domanda non parte: lo vuole Google. Ciò che manda dati fuori senza un permesso, come la notte, usa
+`permessi.accetta(...)`.
+
 Foto e documenti sono due permessi: `FOTO` può valere `IN_PARTE` (Android ne mostra solo
 alcune), `FOTO_E_FILE` è l'accesso a tutti i file, e apre anche le foto. Chi li usa tiene
 fuori le foto che l'utente non ha dato, anche quando l'altro permesso le farebbe vedere.
