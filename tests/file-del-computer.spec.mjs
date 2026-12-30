@@ -691,7 +691,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
   // Col mouse e coi punti presi prima, e il clic semplice per ultimo: dopo, un locator della pagina aspetterebbe per
   // sempre la navigazione che il main ha fermato.
   const punti = {};
-  for (const sel of ['#lettera', '#capitoli', '#privata']) {
+  for (const sel of ['#diapo', '#word', '#capitoli', '#privata']) {
     const b = await indice.locator(sel).boundingBox();
     punti[sel] = [b.x + b.width / 2, b.y + b.height / 2];
   }
