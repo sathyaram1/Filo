@@ -927,6 +927,8 @@
       const delSegno = opts && typeof opts.bigliettoDelSegno === 'string' && /^[0-9a-f]{64}$/.test(opts.bigliettoDelSegno) ? opts.bigliettoDelSegno : '';
       if (delSegno && !biglietto) doc.fields.bigliettoDelSegno = toFsValue(delSegno);
       if (opts && opts.riservatoDichiarato === true) doc.fields.riservatoDichiarato = toFsValue(true);
+      // Un problema di sicurezza (#3790): in bacheca non va il testo, lo ferma il server. Solo admin.
+      if (opts && opts.sicurezza === true) doc.fields.sicurezza = toFsValue(true);
       if (localOnly) {
         doc.fields.localOnly = toFsValue({
           by: String(localOnly.by || '').slice(0, 120),
