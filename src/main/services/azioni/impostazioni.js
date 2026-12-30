@@ -105,6 +105,7 @@ async function azioneInviaFeedback(action, {
     // #1668 — gli allegati li prende il main dalla conversazione, di nuovo qui. Con degli allegati si passa sempre dal
     // riquadro, e FILO_CONFIRM_ACTION lascia solo quelli che l'utente ha visto in miniatura e tenuto.
     const conAllegati = globalThis.SN_ALLEGATI_SEGNALAZIONE.haAllegati(action);
+    let fermi = [];
     if (conAllegati) {
       const chatDellAzione = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
       const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
