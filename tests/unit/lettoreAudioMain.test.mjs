@@ -31,7 +31,7 @@ const file = (nome = 'Vocale.wav', byte = parlato(4)) => scriviAudio(join(cartel
 test('rinominato o spostato da fuori, il file ritrova i suoi segni; riaperto Filo anche', async () => {
   const uno = file();
   const v = Lettore.daPercorso(uno);
-  Lettore.salva(v.id, { segni: [{ t: 2, nome: 'muro' }], punto: 3 });
+  Lettore.salva(v.id, { segni: { metti: [{ t: 2, nome: 'muro' }] }, punto: 3 });
   const altrove = join(cartellaTemporanea('filo-lettore-altrove-'), 'Cantiere.wav');
   renameSync(uno, altrove);
   await Lettore._perProve.finito();
