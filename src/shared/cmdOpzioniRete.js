@@ -124,7 +124,6 @@
     iwr: /^-(?:outfile|infile)$/i, 'start-bitstransfer': /^-(?:destination|displayname|description)$/i,
   };
   for (const n of ['irm', 'invoke-webrequest', 'invoke-restmethod']) FILE_NEGLI_ALTRI[n] = FILE_NEGLI_ALTRI.iwr;
-  const TABELLE = { curl: CURL, wget: WGET, git: GIT, 'git clone': GIT_CLONE };
 
   // Curl non guarda le maiuscole, e `--expand-X` fa quello che fa `--X`, con le variabili `{{nome}}` dentro il valore.
   CURL.espande = true;
