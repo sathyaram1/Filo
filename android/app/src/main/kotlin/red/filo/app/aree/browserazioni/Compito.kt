@@ -397,8 +397,8 @@ internal class Compito(
             VAI -> {
                 val dove = testo("indirizzo")
                 if (sitoDi(dove).isEmpty()) return no("Non è un indirizzo del web.")
-                if (!confini.dentro(dove) && !altrove(dove)) return no("L'utente non vuole andare lì.")
-                vivo(giro)
+                if (!altrove(dove)) return no("L'utente non vuole andare lì.")
+                vivo()
                 passo("Vado su ${sitoDi(dove)}")
                 p.vai(dove)
                 Risultato("Ecco.", leggi())
