@@ -142,5 +142,5 @@ test('HTML enorme o malato: tempo lineare', () => {
 test('il testo dell\'HTML tiene righe e spazi come si leggono', () => {
   assert.equal(F.testo('<h1>Titolo</h1>\n<p>uno  <b>due</b>\n tre</p><ul><li>a</li><li>b</li></ul>x<br>y'), 'Titolo\nuno due tre\na\nb\nx\ny');
   assert.equal(F.testo('<pre>a\n  b</pre>'), 'a\n  b');
-  assert.equal(F.testo('perch&eacute;&nbsp;s&#236;'), 'perché sì');
+  assert.equal(F.testo('perch&eacute;&nbsp;s&#236; M&uuml;ller&trade; &frac12; &boh;'), 'perché sì Müller™ ½ &boh;');
 });
