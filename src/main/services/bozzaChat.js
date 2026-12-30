@@ -15,14 +15,13 @@ const VALE_MS = 10 * 60 * 1000;
 // stanno nel pavimento, con quelli che oscurano i dati riservati: qui niente elenchi.
 const NUMERO_LUNGO = /\d(?:[\s.\-]?\d){5,}/;
 const PAROLA_MISTA = /(?=[^\s/.]*\p{L})(?=[^\s/.]*\d)[^\s/.]{8,}/u;
-function sembraSegreto(testo) {
+async function sembraSegreto(testo) {
   const t = String(testo || '');
-  if (NUMERO_LUNGO.test(t) || PAROLA_MISTA.test(t) || globalThis.SN_PAVIMENTO.nominaUnSegreto(t)) return true;
+  if (NUMERO_LUNGO.test(t) || PAROLA_MISTA.test(t)) return true;
   // Un codice d'invito si riscatta dalla casella e al modello non arriva mai.
   const W = globalThis.SN_WALLET;
   if (W && W.portaUnCodice(t)) return true;
-  const trovati = globalThis.SN_GUARDIANO_STATICO.segretiInUscita(t);
-  return trovati.length > 0 || trovati.saturo === true;
+  return require('./pavimentoIsolato').leggi('bozza', t);
 }
 
 // «Chiedi sempre» non anticipa niente; in incognito vale il suo livello.
