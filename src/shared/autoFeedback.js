@@ -765,15 +765,17 @@
     return (chiedeAzione(userMessage) || chiedeInformazione(userMessage)) && NOT_CAPABLE_PHRASES.some((p) => r.includes(p));
   }
 
-  // Il modello ha detto col suo segno che la cosa chiesta non è stata fatta: qui si decide solo come chiamarla, e una
-  // mancanza tace in due casi: una voce che la chat sa comandare, nominata dall'utente, o le istruzioni che voleva.
-  function mancanzaDettaDalModello(user, reply, replyNorm, azione, capabilities) {
+  // Il modello ha detto col suo segno che la cosa chiesta non è stata fatta: qui si decide solo come chiamarla. Tace in due
+  // casi: spiega a mano una voce nominata dall'utente che la chat sa comandare, o dà le istruzioni che voleva.
+  // Una voce che somiglia non basta a darle il nome, serve un'altra prova: la nomina l'utente, la risposta la spiega a
+  // mano, o il modello l'ha letta nel manifesto prima di rispondere (`lette`).
+  function mancanzaDettaDalModello(user, reply, replyNorm, azione, capabilities, lette) {
     const aMano = MANUAL_HOWTO_PHRASES.some((p) => replyNorm.includes(p));
     const istruzioni = isHowtoQuestion(user);
     const cap = voceDi(matchCapabilityByWords(user, reply, capabilities) || guessCapabilityId(replyNorm, capabilities), capabilities);
     const nominata = !!cap && nominataDallUtente(user, cap);
-    if (nominata && haStrumento(cap)) return { kind: null };
-    if (cap && !haStrumento(cap) && (nominata || aMano)) return azione && !istruzioni ? nonAzionabile(cap) : { kind: null };
+    if (nominata && aMano && haStrumento(cap)) return { kind: null };
+    if (cap && !haStrumento(cap) && (nominata || aMano || lette.includes(cap.id))) return azione && !istruzioni ? nonAzionabile(cap) : { kind: null };
     if (istruzioni && aMano && !NOT_CAPABLE_PHRASES.some((p) => replyNorm.includes(p))) return { kind: null };
     return { kind: 'capability-gap', capabilityId: null, genericDesc: 'Richiesta di funzione non disponibile in Filo' };
   }
