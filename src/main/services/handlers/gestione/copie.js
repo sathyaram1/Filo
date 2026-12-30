@@ -91,7 +91,7 @@ module.exports = function creaCopie() {
       return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
     },
     leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
-    disco: discoDi('gestione-lista.json'),
+    disco: discoDi(LISTA, { portachiavi }),
   });
 
   // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
