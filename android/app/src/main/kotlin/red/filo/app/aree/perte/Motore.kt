@@ -103,7 +103,7 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
     val quadro: StateFlow<Quadro?> by lazy {
         val filtro = servizi.aree.filtro
         combine(righe, segni, filtro?.lavora ?: flowOf(false), battito) { (righe, risposte), segni, acceso, ora ->
-            val ci = righe.mapTo(mutableSetOf()) { it.id }
+            val ci = righe.associateBy { it.id }
             val nessuna = cancellate(ci, risposte)
             if (!acceso) return@combine Quadro(emptyList(), emptyList(), false, nessuna, risposte, ci, ora)
             val parte = daParte(righe, segni.guardato)
