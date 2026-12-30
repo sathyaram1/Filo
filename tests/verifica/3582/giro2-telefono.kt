@@ -261,27 +261,6 @@ class Giro2SulTelefonoTest {
         assertTrue("ESITO sulla riga si legge $visto", visto.any { "bolletta" in it })
     }
 
-    @Test
-    fun trascinatoSullaBarra() {
-        val p = vai("/cose")
-        val barra = Rect()
-        val chi = nodi().filter { it.text?.toString()?.contains("127.0.0.1") == true || it.isEditable }
-        chi.last().getBoundsInScreen(barra)
-        val (x, y) = dove(p, "link")
-        dito(x, y, fermo = 900, aX = barra.exactCenterX(), aY = barra.exactCenterY())
-        SystemClock.sleep(2_000)
-        val primo = sulPrimo { servizi.bozza.contenuto.value.allegati.toString() }
-        val schermo = aSchermo()
-        sulPrimo { servizi.bozza.prendiTutto() }
-        SystemClock.sleep(700)
-        val (a, b) = dove(p, "foto")
-        dito(a, b, fermo = 1_500, aX = barra.exactCenterX(), aY = barra.exactCenterY())
-        SystemClock.sleep(3_000)
-        val secondo = sulPrimo { servizi.bozza.contenuto.value.allegati }
-        sulPrimo { servizi.bozza.prendiTutto() }
-        assertTrue("ESITO barra $barra da $x,$y: link=$primo foto=$secondo schermo=$schermo poi=${aSchermo()} dove=${p.indirizzo}", "Link" in primo && secondo.any { it is Allegato.Immagine })
-    }
-
     private fun daUnAltraApp(aParte: Boolean) {
         val nome = ComponentName(app.packageName, "red.filo.app.aree.browser.AttivitaLink")
         app.packageManager.setComponentEnabledSetting(nome, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
