@@ -98,6 +98,7 @@
       if (n.nodeType === 3) return NodeFilter.FILTER_ACCEPT;
       const campo = /^(INPUT|TEXTAREA)$/.test(n.tagName) || n.isContentEditable;
       if (campo && (!eEditor(n) || E.eRadice(n))) out.push({ el: n, gruppo: gruppoDi(n) });
+      if (n.tagName === 'BUTTON') out.push({ tasto: true, lato: n.closest(LATO) });
       if (n.shadowRoot && prof < 8 && !campo) filaDi(n.shadowRoot, out, prof + 1);
       return campo || n.matches(NON_CONTESTO) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
     });
