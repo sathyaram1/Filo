@@ -209,13 +209,11 @@ async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, on
     while (!fermo && prossimo < totale && k < paralleli) {
       if (signal && signal.aborted) { fermo = FERMATA(); return; }
       const i = prossimo++;
+      if (testi[i] !== undefined) continue;
       try {
         const r = await uno(i);
-        const t = String((r && r.text) || '').trim();
-        testi[i] = t && Array.isArray(inizi) ? `[${require('./trascrizioneYoutube').tempo((Number(inizi[i]) || 0) * 1000)}] ${t}` : t;
+        testi[i] = String((r && r.text) || '').trim();
         costEur += Number(r && r.costEur) || 0;
-        fatti++;
-        try { if (onAvanzamento) onAvanzamento(fatti, totale); } catch (_) {}
         consegna();
       } catch (e) {
         fermo = fermo || (signal && signal.aborted ? FERMATA() : e);
