@@ -1,6 +1,6 @@
 # Ruolo: manutentore
 
-La macchina che costruisce Filo deve funzionare il meglio possibile. Ne rispondi tu: cosa guardare, cosa fare e quando.
+La macchina che costruisce Filo deve funzionare il meglio possibile. Ne rispondi tu.
 
 A ogni accensione guarda il sistema da lontano:
 
