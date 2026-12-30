@@ -318,6 +318,7 @@
   // fuori da `echo` finisce comunque stampata nei messaggi d'errore.
   // Su Windows `\` prima di uno spazio è la fine di un percorso (`src\ \\host\x` sono due operandi), non un escape.
   // `citato`: le virgolette cominciano prima di un `:`, e PowerShell non legge quella parola come un parametro (`testiDi`).
+  // `scritta`: la parola com'è nella riga, virgolette comprese.
   function argomenti(raw, c) {
     const win = c.win;
     const posix = shellPosix(c);
