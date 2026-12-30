@@ -530,6 +530,7 @@
   global.SN_DECKS = {
     RAGGRUPPAMENTI,
     TIPO_ORDINE,
+    GRUPPI,
     newDeck,
     sanitizeDeck,
     touch,
