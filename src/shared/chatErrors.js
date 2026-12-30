@@ -792,7 +792,7 @@
   function perIlRimedio(e) {
     const W = global.SN_WALLET;
     const rifiutata = Boolean(e && (e.keyRefused || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(e))));
-    return { code: (e && e.code) || '', keyRefused: rifiutata, ...(e && e.reason === 'crediti' ? { reason: 'crediti' } : {}) };
+    return { code: (e && e.code) || '', keyRefused: rifiutata, ...(e && e.reason === 'crediti' ? { reason: 'crediti' } : {}), ...(e && e.audio ? { audio: String(e.audio) } : {}) };
   }
   // Tutto quello che di un errore del main viaggia in una risposta `{ ok: false }` verso una pagina: il rimedio e i
   // dettagli del tetto, senza i campi vuoti. Chi ne tiene una copia resta indietro alla prossima aggiunta (#1302.2).
