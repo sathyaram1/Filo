@@ -1,6 +1,8 @@
 package red.filo.app.aree.diventarecasa
 
+import android.app.AppOpsManager
 import android.app.Application
+import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
