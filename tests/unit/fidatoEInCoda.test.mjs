@@ -29,6 +29,34 @@ test('mai su utenti, mittenti senza prova, fidati, chiusi, segnalati, correzioni
     attacco: locale({ status: 'attack' }),
     correzione: locale({ status: 'design', statusReason: 'secaudit' }),
     'in coda': locale({ status: 'todo' }),
+    'un voto d’attacco': locale({ status: 'design', statusReason: 'chiede_fiducia', pipeline: UN_ATTACCO }),
+    'aspetta l’origine': locale({ status: 'unlabeled', statusReason: 'attesa_origine' }),
   };
   for (const [nome, fb] of Object.entries(casi)) assert.equal(MR.fidatoEInCoda(fb), null, nome);
+});
+
+test('chi chiede la fiducia lo ha chiunque l’abbia aperto', () => {
+  for (const clientId of ['routine:verifier', 'routine:manutentore', 'local:sessione']) {
+    const a = MR.fidatoEInCoda(locale({ clientId, senderProof: 'server', status: 'design', statusReason: 'chiede_fiducia' }));
+    assert.equal(a && a.to, 'todo', clientId);
+  }
+});
+
+// D-451: la promessa del suggerimento è quella che il server mantiene.
+test('il gesto promette la Fila solo dove il server ce lo mette, e altrove dice cosa lo tiene', () => {
+  const utente = (over) => MR.dopoIlSi(locale(Object.assign({ clientId: 'tester@esempio', senderProof: '' }, over)));
+  for (const over of [{}, { status: 'unlabeled' }, { status: 'design' }, { status: 'design', statusReason: 'chiede_fiducia', domandaId: 'D-4' }]) {
+    assert.equal(utente(over).inCoda, true, JSON.stringify(over));
+  }
+  for (const over of [
+    { status: 'attack' }, { status: 'design', pipeline: UN_ATTACCO }, { status: 'unlabeled', pipeline: UN_ATTACCO },
+    { status: 'unlabeled', statusReason: 'attesa_origine' }, { status: 'design', statusReason: 'origine_bloccata' },
+    { status: 'design', statusReason: 'secaudit' }, { status: 'design', statusReason: 'l5' }, { status: 'design', statusReason: 'attesa_chiusa' },
+    { status: 'design', statusReason: 'decisione', domandaId: 'D-4' },
+  ]) {
+    const d = utente(over);
+    assert.equal(d.inCoda, false, JSON.stringify(over));
+    assert.ok(d.resta, `${JSON.stringify(over)}: dice cosa aspetta`);
+  }
+  assert.equal(utente({ status: 'todo' }), null);
 });
