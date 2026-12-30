@@ -172,7 +172,7 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
             Fai.MINUTI -> mosse.minutiPrima(chiave, quanto!!.toInt())
             Fai.SERA -> mosse.laSeraPrima(chiave)
             Fai.FRA_POCO -> mosse.fraPoco(chiave)
-            Fai.VIA -> mosse.via(chiave, volte = Rifiuti.SPENTO)
+            Fai.VIA -> mosse.via(chiave, volte = RIFIUTI)
             Fai.APRI -> if (!mosse.apri(chiave)) return NonRiuscita("Quel messaggio non c'è più")
             Fai.PORTAMI -> r.luogo?.let { mosse.portami(it) }
         }
