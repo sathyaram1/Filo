@@ -272,6 +272,58 @@ class BrowserSulTelefonoTest {
     }
 
     @Test
+    fun inIncognitoUnLinkPerLeAppRestaLiELaPubblicitaLasciataSiScorda() {
+        runBlocking { servizi.impostazioni.scrivi(Browser.BLOCCA, true) }
+        val p = vai("/regalo", incognito = true)
+        try {
+            sulPrimo { p.comandi().first { it.testo == "Lascia passare la pubblicità qui" }.alTocco() }
+            aspetta("ricaricata") { p.come.value.run { disegnata && quanto == null } }
+            assertEquals("scritta nelle impostazioni", emptySet<String>(), pagine.siti.conPubblicita())
+        } finally {
+            pagine.siti.lasciaPassare("127.0.0.1", false)
+        }
+        tocca(p, "via")
+        aspetta("si apre nella stessa pagina") { p.indirizzo == "$sito/annuncio" && p.come.value.quanto == null }
+        SystemClock.sleep(2_500)
+        assertEquals("fra le pagine viste", emptyList<String>(), salvate().map { it.indirizzo })
+        assertTrue(aperte().all { it.incognito })
+    }
+
+    /** Ricevute, fatture, referti: il sito li fa sul momento, e Filo non li può leggere. */
+    @Test
+    fun unDocumentoFattoDalSitoLoSiLeggeInveceDiNonSuccedereNiente() {
+        val p = vai("/ricevuta")
+        for (come in listOf("finestra", "qui", "link")) {
+            tocca(p, come)
+            aspetta("si legge da «$come»") { avviso(p, Pagina.ALTRO_BROWSER)?.testo?.contains("solo da un altro browser") == true }
+            sulPrimo { p.togli(Pagina.ALTRO_BROWSER) }
+            assertEquals("si resta dov'era", listOf(p), aperte())
+            assertTrue(sulPrimo { p.davanti })
+        }
+    }
+
+    /** Le notifiche e certe app aprono i link in una finestra a sé. */
+    @Test
+    fun indietroTornaNellAppCheHaApertoIlLinkAncheSeFiloEraGiaAperto() {
+        val componente = ComponentName(app.packageName, AttivitaLink::class.java.name)
+        app.packageManager.setComponentEnabledSetting(componente, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+        try {
+            shell("am start -W -n red.filo.prova/.ApreUnLink --es link $sito/annuncio")
+            aspetta("la pagina") { aperte().any { it.indirizzo == "$sito/annuncio" && it.come.value.disegnata && it.davanti } }
+            SystemClock.sleep(1_000)
+            shell("input keyevent ${KeyEvent.KEYCODE_BACK}")
+            aspetta("l'app di prima") { telefono.uiAutomation.rootInActiveWindow?.packageName == "red.filo.prova" }
+            SystemClock.sleep(1_000)
+            assertEquals("red.filo.prova", telefono.uiAutomation.rootInActiveWindow?.packageName)
+        } finally {
+            shell("am force-stop red.filo.prova")
+            app.packageManager.setComponentEnabledSetting(componente, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+        }
+    }
+
+    private fun shell(comando: String) = ParcelFileDescriptor.AutoCloseInputStream(telefono.uiAutomation.executeShellCommand(comando)).use { it.readBytes() }
+
+    @Test
     fun unSitoCheApreFinestreARafficaNonNeApreNessunaEUnToccoNeApreUna() {
         val p = vai("/raffica")
         aspetta("lo si legge") { avviso(p, Pagina.FINESTRE)?.testo?.startsWith("Fermate 5 finestre") == true }
