@@ -1012,18 +1012,15 @@
     if (C.carta(id) && !inPausa(id)) return { ...C.carta(id), tolta: true, carta: true };
     return null;
   }
-  // Fuori vista, «rimetti» la riporta fra le app, nel primo posto libero (una voce del computer nel suo, se lo ha ancora);
-  // una carta di sinistra torna nella sua colonna.
+  // Fuori vista, «rimetti» la riporta fra le app, nel primo posto libero; una carta di sinistra torna nella sua colonna.
+  // Una voce del computer si mostra con la sua impostazione: il posto glielo dà il main, come per ogni altra strada.
   function rimettiInVista(v) {
     if (v.sinistra) return muovi({ tipo: 'mostra', chiave: v.id });
-    const mostrala = () => { if (v.sistema && Sistema().visibili()[v.id] === false) Sistema().imposta(v.id, true); };
-    if (v.sistema && layout && layout.griglia.includes(v.id)) { mostrala(); return Promise.resolve(true); }
-    const mossa = { tipo: 'sposta', carta: v.id };
+    const mossa = { tipo: v.sistema ? 'aggiungi' : 'sposta', carta: v.id };
     const { errore } = C.applica(layout || C.predefinita(), mossa);
     if (errore) { avviso(errore.charAt(0).toUpperCase() + errore.slice(1)); return Promise.resolve(false); }
-    const fatta = muovi(mossa);
-    mostrala();
-    return fatta;
+    if (v.sistema) { Sistema().imposta(v.id, true); return Promise.resolve(true); }
+    return muovi(mossa);
   }
   const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
   // Una carta tolta (o una di sinistra nascosta) torna carta; un tasto o una voce del computer torna fra le app.
