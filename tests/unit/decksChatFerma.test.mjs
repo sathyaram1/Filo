@@ -112,7 +112,7 @@ function seedDeck() {
 }
 
 beforeEach(() => {
-  db.clear(); puts = 0; aiCalls.length = 0;
+  disco.azzera(); aiCalls.length = 0;
   aiReply = '{}'; modelHangs = false; searchHangs = false; searchError = null; cancello = null; aiTurno = null;
 });
 
