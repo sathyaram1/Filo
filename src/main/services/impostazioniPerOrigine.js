@@ -193,6 +193,8 @@ const SPINTE_WEB = Object.freeze(new Set([
   'icon_layout_changed',
   // «Rileggi la voce Invia attacco» (#991): nessun dato, la risposta la chiede il content script.
   'redteam_verificato_changed',
+  // «Questa segnalazione è partita» (#1681.1): porta il testo, e chi la manda la tiene al sito dove è stato scritto.
+  'feedback_bozza_partita',
 ]));
 
 // Quelli che si mostrano una volta sola, nella pagina in vista: a un sito vanno
@@ -427,11 +429,11 @@ function spingiAllaScheda(wc, message, { inVista = false, soloFrame = null } = {
 
 // Una finestra riceve solo nel frame principale: la shell, oppure una finestra
 // aperta da un sito (i popup di accesso), che vale come sito.
-function spingiAllaFinestra(win, message) {
+function spingiAllaFinestra(win, message, { soloFrame = null } = {}) {
   avvisoNelFilo(message);
   try {
     const wc = win && win.webContents;
-    if (!wc || wc.isDestroyed?.()) return;
+    if (!wc || wc.isDestroyed?.() || (soloFrame && !soloFrame(wc.getURL()))) return;
     const m = messaggioPerDestinazione(message, wc.getURL(), undefined, { inVista: Boolean(win.isFocused?.()) });
     if (m) wc.send('filo:broadcast', m);
   } catch (_) {}

@@ -12,7 +12,10 @@ function chiaveRimessa(url, nome = CHIAVE) {
   let u;
   try { u = new URL(String(url || '')); } catch (_) { return null; }
   if (u.protocol === 'filo:') return nome;
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  // Per l'URL di Node un file del computer non ha origine, per la pagina sì.
+  if (u.protocol === 'file:') return `${nome}@file://`;
+  // Una pagina «blob:» ha l'origine del sito che l'ha creata.
+  if (!['http:', 'https:', 'blob:'].includes(u.protocol) || u.origin === 'null') return null;
   return `${nome}@${u.origin}`;
 }
 
@@ -28,12 +31,18 @@ function fraseSenzaRiquadro(d) {
     + (uno ? 'Se serve, mandalo con un altro feedback.' : 'Se servono, mandali con un altro feedback.');
 }
 
-/** Toglie la bozza partita senza il suo riquadro, se è ancora quella. */
+/** Toglie la bozza partita, se è ancora quella: intanto un altro riquadro può averne scritta una nuova. */
 async function togliBozza(payload, storage = require('../shim/storage')) {
   const chiave = chiaveRimessa(payload && payload.url, BOZZA);
   if (!chiave) return;
   const letto = await storage.get([chiave]);
   if (String((letto && letto[chiave]) || '').trim() === String(payload.text || '').trim()) await storage.remove([chiave]);
+}
+
+/** I riquadri che leggono la stessa bozza di `url`: il testo scritto in un sito non si manda a un altro. PURA. */
+function stessaBozza(url) {
+  const chiave = chiaveRimessa(url);
+  return (altro) => !!chiave && chiaveRimessa(altro) === chiave;
 }
 
 // La stessa regola del riquadro che lo rimette nel campo: una sola, in SN_FEEDBACK.
@@ -47,7 +56,7 @@ function fraseRimessa(payload) {
   const p = payload && typeof payload === 'object' ? payload : {};
   if (!String(p.text || '').trim() || !chiaveRimessa(p.url)) return '';
   const u = new URL(String(p.url));
-  const dove = u.protocol === 'filo:' ? '' : ` su ${u.hostname}`;
+  const dove = u.protocol === 'filo:' ? '' : u.protocol === 'file:' ? ' sulla pagina del tuo computer' : ` su ${new URL(u.origin).hostname}`;
   const allegati = (Array.isArray(p.images) ? p.images.length : 0) + (Array.isArray(p.files) ? p.files.length : 0);
   return `Quello che avevi scritto è di nuovo nel riquadro dei feedback${dove}, pronto da rimandare.`
     + `${allegati ? ' Gli allegati vanno rimessi.' : ''}`;
@@ -72,4 +81,4 @@ async function rimetti(payload, storage = require('../shim/storage')) {
   return true;
 }
 
-module.exports = { CHIAVE, BOZZA, chiaveRimessa, fraseSenzaRiquadro, togliBozza, accoda, fraseRimessa, fraseScaduta, rimetti };
+module.exports = { CHIAVE, BOZZA, chiaveRimessa, fraseSenzaRiquadro, togliBozza, stessaBozza, accoda, fraseRimessa, fraseScaduta, rimetti };

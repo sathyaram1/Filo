@@ -29,14 +29,15 @@ function broadcastLiveUpdate() {
   broadcastToTabs({ type: MSG.FILO_LIVE_UPDATED });
 }
 
-function broadcastToTabs(message, { soloNormali = false } = {}) {
+// `incognito` (true o false) tiene l'annuncio dal lato dove è nato; `soloFrame(url)` lo tiene ai siti che lo meritano.
+function broadcastToTabs(message, { soloNormali = false, incognito = soloNormali ? false : null, soloFrame = null } = {}) {
   try {
     for (const win of BrowserWindow.getAllWindows()) {
-      if (soloNormali && win._filoIncognito) continue;
+      if (incognito !== null && !!win._filoIncognito !== incognito) continue;
       for (const { wc, inVista } of vistePerAnnunci(win._filoTabs)) {
-        try { spingiAllaScheda(wc, message, { inVista }); } catch (_) {}
+        try { spingiAllaScheda(wc, message, { inVista, soloFrame }); } catch (_) {}
       }
-      spingiAllaFinestra(win, message);
+      spingiAllaFinestra(win, message, { soloFrame });
     }
   } catch (_) {}
 }
