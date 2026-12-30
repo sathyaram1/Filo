@@ -270,7 +270,21 @@ private fun InCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Slitta, 
         if (colFilo) add(CustomAccessibilityAction("Apri il filo") { navigazione.apri(Navigazione.FILO); true })
         if (pagina) add(CustomAccessibilityAction("Apri le impostazioni di Filo") { navigazione.apri(Navigazione.PAGINA_DI_FILO); true })
     }
-    Box(modifier.fillMaxSize().then(if (slitta.lato != 0) Modifier.clearAndSetSemantics {} else Modifier)) {
+    val riquadro = casa.servizi.aree.riquadro
+    val dove by remember { riquadro?.dove ?: MutableStateFlow(null) }.collectAsState()
+    val altra = if (dove == Dove.SOPRA) Dove.SOTTO else Dove.SOPRA
+    val (nelVuoto, sulVuoto) = riceve { riquadro?.lasciata(it, Dove.SOPRA) }
+    val (sullaRiga, passaLaRiga) = riceve { riquadro?.lasciata(it, altra) }
+    val (sulleApp, vicinoAlleApp) = riceve { riquadro?.lasciata(it, Dove.SOTTO) }
+    val (suDiSe, fermo) = riceve {}
+    val meta = when {
+        fermo || LocalAmbiente.current.cosa?.let { riquadro?.eLui(it) } != true -> null
+        passaLaRiga -> altra
+        vicinoAlleApp -> Dove.SOTTO
+        sulVuoto -> Dove.SOPRA
+        else -> null
+    }.takeIf { it != dove }
+    Box(modifier.fillMaxSize().then(nelVuoto).then(if (slitta.lato != 0) Modifier.clearAndSetSemantics {} else Modifier)) {
         if (pagina) {
             Box(Modifier.fillMaxSize().pointerInput(Unit) {
                 detectTapGestures(onLongPress = { vibra.performHapticFeedback(HapticFeedbackType.LongPress); navigazione.apri(Navigazione.PAGINA_DI_FILO) })
