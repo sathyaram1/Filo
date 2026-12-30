@@ -97,7 +97,10 @@ private fun voceNotifiche(servizi: Servizi): VoceDiPagina {
             "Un messaggio cancellato da chi l'ha mandato sparisce anche da qui, se la sua notifica era ancora nella tendina.",
         PassoDiAvvio.Quale.NOTIFICHE, "Fatto: ora vedo le notifiche",
     ) {
-        listOf(VoceDiMenu(if (attivo.senzaLimiti) "Posso restare attivo in sottofondo · Controlla" else "Il telefono può chiudermi in sottofondo · Evita") { attivo.apri() })
+        listOf(VoceDiMenu(if (attivo.senzaLimiti) "Posso restare attivo in sottofondo · Controlla" else "Il telefono può chiudermi in sottofondo · Evita") {
+            attivo.guida?.let { Toast.makeText(servizi.contesto, it, Toast.LENGTH_LONG).show() }
+            attivo.apri()
+        })
     }
 }
 
