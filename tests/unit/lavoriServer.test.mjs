@@ -102,7 +102,7 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
     assert.ok(passo && passo.includes('<tentativo>'), `il passo di git nella ricetta: ${passo}`);
     git(clone, 'checkout', '-q', '-b', 'worker/X-2', 'origin/main');
     git(clone, 'fetch', '-q', 'origin', 'worker/X-1');
-    git(clone, ...passo.slice(prefisso.length).replace('<ripartenza.ramo>', 'worker/X-1').split(/\s+/));
+    git(clone, ...passo.slice(prefisso.length).replace('<tentativo>', 'worker/X-1').split(/\s+/));
     git(clone, 'commit', '-qm', 'il lavoro di prima');
 
     const propri = git(clone, 'rev-list', 'origin/main..HEAD').split('\n').filter(Boolean);
