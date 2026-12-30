@@ -37,6 +37,12 @@ test('r1 un argomento che un npm vecchio installa costa come da solo', () => {
   expect.soft(det('npm view lodash --otp http://altro.example/x.tgz').costo).toBeGreaterThanOrEqual(2);
 });
 
+test('r8 il registro di wget in coda a un file d’avvio vuole la parola anche col nome attaccato', () => {
+  for (const cmd of ['wget -a ~/.bashrc https://sito.example/a', `wget -a${casa}/.bashrc https://sito.example/a`, 'cd ~ && wget -a.bashrc https://sito.example/a']) {
+    expect.soft(det(cmd).costo, cmd).toBe(4);
+  }
+});
+
 test('r2 stando in ~/bin, chi non ci mette niente non scrive all’avvio', () => {
   for (const cmd of ['cd ~/bin && kill 3', 'cd ~/bin && brew install jq', 'cd ~/bin && tar cf ../a.tar .', 'cd ~/bin && git clone https://github.com/a/b ../b',
     'cd ~/bin && mkdir -p ~/altro/x', 'cd ~/bin && wget -P .. https://sito.example/x']) {
