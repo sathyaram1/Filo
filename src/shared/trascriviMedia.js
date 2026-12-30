@@ -107,7 +107,7 @@
     let traccia = null;
     try { traccia = await global.SN_TRACCIA_AUDIO.apri(leggi, lunghezza); } catch (_) { traccia = null; }
     if (traccia) {
-      if (traccia.secondi > maxS) throw troppoLungo(traccia.secondi, maxS);
+      if (traccia.secondi > maxS) throw troppoLungo(traccia.secondi, tetto);
       const fatti = [];
       let n = 0;
       let rotta = false;
