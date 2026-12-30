@@ -58,11 +58,10 @@ module.exports = function register(on, ctx) {
     }
     // Senza il tasto giù il trascinamento del sistema non ha una fine, e su Linux chiude Filo.
     if (op === 'trascina') return P.tastoGiu(sender.wc) ? Lettore.trascina(a, { dataUrl: msg.dataUrl, t: msg.t, ruota: Number(msg.ruota) || 0 }) : { ok: false };
-    if (op === 'disponi' || op === 'rimetti') {
-      const ora = (await Lettore.impostazioni()).disposizione;
-      const nuova = op === 'rimetti' ? s.disposizione(null) : s.sposta(ora, String(msg.id || ''), String(msg.su || ''));
-      await Lettore.imposta({ disposizione: op === 'rimetti' ? null : nuova });
-      return { ok: true, disposizione: nuova };
+    if (op === 'disponi') {
+      const mossa = String(msg.mossa || '');
+      const r = ['posa', 'togli', 'scambia', 'rimetti'].includes(mossa) && await require('../pannelliApp').modifica('video', { op: mossa, id: String(msg.id || ''), con: String(msg.con || '') });
+      return r ? { ok: true, stato: r.stato } : { ok: false };
     }
     if (op === 'non-proporre') {
       const id = String(msg.id || '');
