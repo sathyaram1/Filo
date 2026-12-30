@@ -192,7 +192,7 @@ test('il telefono chiede il posto allo stesso server del computer, ed esclude gl
 });
 
 test('file e foto si leggono su ogni Android: prima il permesso vecchio, dal 13 quello delle immagini', () => {
-  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  const manifesto = leggi('android/app/src/soloFile/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
   assert.match(manifesto, /android\.permission\.READ_MEDIA_IMAGES"/);
 });
