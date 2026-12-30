@@ -109,7 +109,7 @@ object PerTe : Area {
     /** Quante chat al giorno aspettano una risposta, in media. Nullo se non se n'è ancora vista una. */
     private suspend fun alGiorno(servizi: Servizi): Double? {
         val righe = servizi.archivio.notifiche().fra(System.currentTimeMillis() - SETTE_GIORNI, Long.MAX_VALUE).first()
-        val aspettano = righe.filter { it.aspetta == true }.groupBy { it.giorno }.values.map { r -> r.distinctBy { it.baseDellaChat }.size }
+        val aspettano = righe.filter { it.aspetta == true }.groupBy { it.giorno }.values.map { perChat(it).size }
         return if (aspettano.isEmpty()) null else aspettano.average()
     }
 
