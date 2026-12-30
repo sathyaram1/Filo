@@ -18,6 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import red.filo.app.aree.ascolto.Arrivata.Messaggio
+import red.filo.app.aree.azioni.installa
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.componenti.TestoToccato
 import red.filo.app.comune.contratti.EsitoRisposta
