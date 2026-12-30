@@ -477,7 +477,8 @@
         const cambiaRegistro = eRegistro(prog, nome);
         const conValore = prendeValore(prog, nome) || cambiaRegistro || delProgetto;
         const valore = v.length ? v.join('=') : conValore ? prossimo() : null;
-        if (valore && catalogo === 'npm' && !cambiaRegistro && eAncheUnPacchetto(prog, nome, valore, conValore, v.length > 0, sicura(nome))) aggiungi(valore);
+        if (valore && catalogo === 'npm' && !cambiaRegistro
+          && (eAncheUnPacchetto(prog, nome, valore, conValore, v.length > 0, sicura(nome)) || (sfasato && conValore && INDIRIZZO.test(valore)))) aggiungi(valore);
         if (!sicura(nome) && !cambiaRegistro && !delProgetto && !(prog === 'winget' && /^(?:--id|--name|-q|--query)$/.test(nome))) out.opzioniIgnote = true;
         if (cambiaRegistro && valore != null && !(prog === 'winget' && /^(?:winget|msstore)$/i.test(valore))) {
           out.registro = autoreDi(valore) || String(valore);
