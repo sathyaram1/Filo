@@ -76,6 +76,7 @@ const PERCHE = {
   segreti: 'un campo segreto (password o carta) non si è potuto coprire',
   misura: 'non si è potuto misurare cosa coprire',
   password: 'è la pagina delle password salvate, che non si fotografa',
+  vietato: 'mostra un audio con «Non mandare ai modelli» acceso',
 };
 function perche(codice) {
   return Object.prototype.hasOwnProperty.call(PERCHE, codice) ? PERCHE[codice] : '';
