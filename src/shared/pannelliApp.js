@@ -123,6 +123,17 @@
         { id: 'copia', nome: 'Salva una copia', parole: ['salva', 'esporta', 'scarica'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // Un archivio aperto come cartella (#3496, src/pages/contenuto/).
+    contenuto: Object.freeze({
+      nome: 'Archivi',
+      etichetta: 'Strumenti dell\'archivio',
+      partenza: Object.freeze(['estrai', 'cerca']),
+      elementi: Object.freeze([
+        { id: 'estrai', nome: 'Estrai', parole: ['estrazione', 'scompatta', 'decomprimi', 'tira fuori'] },
+        { id: 'cerca', nome: 'Cerca', parole: ['trova', 'ricerca', 'cerca nell\'archivio'] },
+        { id: 'ordina', nome: 'Ordina', parole: ['ordine', 'ordinamento'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
   });
 
   // I gruppi di prima (#2347) erano altri e più grossi: chi li aveva disposti a modo suo ritrova in vista quelli che aveva
