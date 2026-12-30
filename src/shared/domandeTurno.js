@@ -116,7 +116,7 @@
     const lette = Object.keys(FAMIGLIE).map((f) => ({ f, p: probabilita(a[`f_${f}`]) }));
     // Nessuna risposta sulle famiglie non è un no: `null`, e la domanda va a chi la sa leggere.
     const famiglie = lette.every((x) => x.p == null) ? null : lette.filter((x) => x.p != null && x.p >= si).map((x) => x.f);
-    const cose = { parole: probabilita(a.r_parole), almeno: {} };
+    const cose = { parole: probabilita(a.r_parole), sola: probabilita(a.r_sola), almeno: {} };
     for (const n of Object.keys(QUANTE)) cose.almeno[n] = probabilita(a[`r_almeno_${n}`]);
     return { ricordi: pr != null && pr >= sogliaRicordi(ricordi), famiglie, cose };
   }
