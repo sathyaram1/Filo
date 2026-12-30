@@ -555,7 +555,7 @@
         // In PowerShell quello che arriva dal tubo a Invoke-WebRequest e Invoke-RestMethod è il corpo che parte.
         const tuttoStdin = /^(?:nc|ncat|netcat|socat|telnet|ssh|http|https|xh|mail|mailx|sendmail|mutt|invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)
           || (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create' && (resto.slice(2).every((x) => x.startsWith('-')) || resto.includes('-')))
-          || DA_STDIN.test(t);
+          || (prog === 'gh' && GH_DA_STDIN.test(t)) || mandaLoStdin(prog, t, c);
         if (tuttoStdin && i > 0) {
           for (const prec of tappe.slice(0, i)) out.push(...operandiLetti(prima(prec)));
         }
