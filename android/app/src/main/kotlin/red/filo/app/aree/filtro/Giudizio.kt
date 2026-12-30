@@ -113,7 +113,7 @@ fun leggiVerdetti(risposta: String, quante: Int): Map<Int, Verdetto> {
 }
 
 class Giudice(private val servizi: Servizi) {
-    suspend fun giudica(voci: List<DaGiudicare>): Giudicate {
+    suspend fun giudica(voci: List<DaGiudicare>, daSola: Boolean = true): Giudicate {
         val impostazioni = servizi.impostazioni
         val testo = StringBuilder()
         var errore: ErroreModello? = null
