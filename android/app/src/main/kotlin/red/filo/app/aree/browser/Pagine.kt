@@ -38,6 +38,7 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
     private val _aperte = MutableStateFlow<Map<String, Pagina>>(emptyMap())
     val aperte: StateFlow<Map<String, Pagina>> = _aperte
     val siti = Siti(contesto)
+    internal val copertura by lazy { Copertura.da(contesto) }
     internal val scarichi = Scarichi(this)
     internal val allegati = AllegatiAlSito(this)
     internal val immagini = Immagini(this)
