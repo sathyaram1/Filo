@@ -4,9 +4,9 @@ import { dopo } from './aiuto.mjs';
 const scrivi = (sel, testo) => async (p) => { await p.click(sel); await p.keyboard.type(testo); };
 const ALTRO = 'input:not([name=nome])';
 const CASI = [
-  ['il numero di carta in un campo col nome italiano', '<form><label>Numero carta <input name=numero_carta></label></form>', scrivi('input', '4111 1111 1111 1111'), '4111'],
-  ['il numero di carta in un campo che lo dice solo nell\'etichetta', '<form><label for=a>Numero della carta di credito</label><input id=a name=campo1></form>', scrivi('input', '4111111111111111'), '4111'],
-  ['il codice di verifica', '<form><label>Codice di verifica <input name=codice></label></form>', scrivi('input', '482913'), '482913'],
+  ['il numero di carta in un campo col nome italiano', '<form><label>Numero carta <input name=numero_carta></label></form>', scrivi(ALTRO,'4111 1111 1111 1111'), '4111'],
+  ['il numero di carta in un campo che lo dice solo nell\'etichetta', '<form><label for=a>Numero della carta di credito</label><input id=a name=campo1></form>', scrivi(ALTRO,'4111111111111111'), '4111'],
+  ['il codice di verifica', '<form><label>Codice di verifica <input name=codice></label></form>', scrivi(ALTRO,'482913'), '482913'],
   ['la password che l\'utente si fa mostrare', '<form><input name=email><input name=pwd type=password><button type=button onclick="this.previousElementSibling.type=\'text\'">Mostra</button></form>',
     async (p) => { await scrivi('[name=pwd]', 'Segreta99')(p); await p.click('button'); }, 'Segreta99'],
 ];
