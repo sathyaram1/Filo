@@ -84,4 +84,25 @@ class CoseImparateTest {
         parole.alTocco()
         assertEquals(listOf("Acceso", "Spento"), stato())
     }
+
+    /** Lo promettono l'informativa e le risposte per Google: senza un sì, di notte non esce niente. */
+    @Test
+    fun `nel Play Store parte spento, e si accende solo dopo Accetto`() = runBlocking {
+        servizi.impostazioni.azzera(ACCESA)
+        fun accesa() = servizi.impostazioni.leggi(ACCESA)
+        assertEquals(!PER_IL_PLAY_STORE, accesa())
+        servizi.impostazioni.scrivi(ACCESA, false)
+        val generale = Riflessione.vociDiPagina(servizi).first()
+        val aParole = servizi.aree.azioni.single { it.nome == IMPARA_DI_NOTTE }
+        val strade = listOf<suspend () -> Unit>({ generale.alTocco() }, { aParole.esegui(JSONObject().put("acceso", true)) })
+        for (strada in strade) {
+            servizi.permessi.dicePoiSi = false
+            strada()
+            assertFalse("«Non ora» la lascia spenta", accesa())
+            servizi.permessi.dicePoiSi = true
+            strada()
+            assertTrue(accesa())
+            servizi.impostazioni.scrivi(ACCESA, false)
+        }
+    }
 }
