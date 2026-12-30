@@ -1,6 +1,8 @@
 package red.filo.app.aree.browser
 
+import red.filo.app.comune.Copertura
 import red.filo.app.comune.contratti.senzaChiavi
+import red.filo.app.comune.copriPagina
 
 // Un numero di carta non esce mai, nemmeno col sì. La carta si cerca dentro la fila di cifre: accanto può esserci la scadenza,
 // il codice o il numero d'ordine, e tutti insieme non darebbero la cifra di controllo.
