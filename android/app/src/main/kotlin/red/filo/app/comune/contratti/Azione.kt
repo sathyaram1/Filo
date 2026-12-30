@@ -86,6 +86,7 @@ sealed interface EsitoAzione {
         val tocco: Seguito? = null,
         val seguiti: List<Seguito> = emptyList(),
         val soloQui: Boolean = false,
+        val diAltri: Boolean = false,
     ) : EsitoAzione
 
     /**
