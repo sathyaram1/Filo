@@ -137,7 +137,7 @@ private val CASI = listOf(
  */
 @RunWith(AndroidJUnit4::class)
 class BancoDegliImpegniTest {
-    private val modello = System.getenv("FILO_BANCO_MODELLO") ?: "anthropic/claude-haiku-5.5"
+    @Volatile private var modello = "anthropic/claude-haiku-5.5"
 
     private class Chiamata(val millis: Long, val costo: Double, val ingresso: Long, val uscita: Long, val testo: String)
 
