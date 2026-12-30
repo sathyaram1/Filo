@@ -14,8 +14,9 @@ test('r2: con «Un video riaperto riparte da dove eri» spento non resta il punt
   test.setTimeout(60_000);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ lettoreVideo: { riprendi: false } }));
   const p = await apriCon(app, file);
-  for (let i = 0; i < 9; i += 1) await p.keyboard.press('l');
-  await expect.poll(async () => (await video(p)).t).toBeGreaterThan(80);
+  // Oltre il primo minuto e a più di un minuto dalla fine: è il tratto da cui la ripresa riparte.
+  for (let i = 0; i < 7; i += 1) await p.keyboard.press('l');
+  await expect.poll(async () => (await video(p)).t).toBeGreaterThan(65);
   await p.waitForTimeout(6000);
   await chiudiScheda(app);
   const cartella = await app.evaluate(({ app: a }) => process.env.FILO_USER_DATA || a.getPath('userData'));
