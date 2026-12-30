@@ -3663,6 +3663,14 @@
     } catch (_) { return Promise.resolve(layoutTastiera); }
   }
 
+  // Cosa esce da un tasto con Shift o AltGr: per dire che «Ctrl+!» è Ctrl+Shift+1, e quale carattere si perde (#1264).
+  const SIMBOLI = window.SN_EDITOR_SIMBOLI.crea({ tasti: TASTI, layout: () => layoutTastiera, piattaforma: () => TASTI.piattaforma() });
+  // Su Windows AltGr è Ctrl+Alt, ma il browser toglie i due modificatori dall'evento quando il tasto scrive un carattere.
+  function conAltGr(e) {
+    if (TASTI.piattaforma() !== 'win32' || !e.getModifierState || !e.getModifierState('AltGraph')) return e;
+    return { key: e.key, code: e.code, ctrlKey: true, altKey: true, shiftKey: e.shiftKey, metaKey: e.metaKey };
+  }
+
   // Una scorciatoia di modulo: { nome } in forma Windows, `tasto` se è legata al tasto fisico, `car` il carattere
   // uscito premendola (solo appena premuta: serve ai confronti coi tasti scritti a nome, come «Ctrl+?»).
   function candidatoDi(data) {
