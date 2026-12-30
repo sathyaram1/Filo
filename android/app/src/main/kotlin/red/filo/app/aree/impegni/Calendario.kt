@@ -12,10 +12,20 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Costo
+import red.filo.app.comune.contratti.EsitoAzione
+import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.piano
 import red.filo.app.comune.pulito
 
 /** [inizio] e [fine]: di chi dura tutto il giorno, la mezzanotte di qui. [occupato]: segnato come privato. */
