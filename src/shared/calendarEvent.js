@@ -138,10 +138,12 @@
     // L'ora di fine vince sulla durata; la durata (o l'ora di default) vale se cade nell'ultimo giorno, altrimenti
     // l'ultimo giorno si occupa tutto («torno il 15» non dice a che ora). Un ultimo giorno uguale al primo non
     // conta niente: né allunga la cena (#567, decimo giro) né tiene di qua dalla mezzanotte la festa dalle 22 alle 2.
-    const oltre = ultimo && ultimo > giorno ? ultimo : null;
+    // Il primo giorno è quello dell'inizio vero: con le 24:00 è il giorno dopo quello scritto.
+    const primo = pezziData(isoGiorno(inizio), '00:00');
+    const oltre = ultimo && ultimo > primo ? ultimo : null;
     let fine = null;
     if (!vuoto(oraFine)) {
-      fine = pezziData(isoGiorno(oltre || giorno), oraFine);
+      fine = pezziData(isoGiorno(oltre || primo), oraFine);
       if (!oltre && fine <= inizio) fine = new Date(fine.getTime() + GIORNO_MS);
     } else {
       fine = new Date(inizio.getTime() + (durataValida ? Math.round(durataScritta) : 60) * 60_000);
