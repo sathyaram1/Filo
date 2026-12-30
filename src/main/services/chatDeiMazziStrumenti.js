@@ -688,7 +688,10 @@ async function esegui(st, call) {
       return { esito: 'fallita', riga: 'Argomenti illeggibili', perModello: 'Gli argomenti non sono un JSON valido: richiama lo strumento.' };
     }
   }
-  return f(st, a && typeof a === 'object' ? a : {}, String(call.id || ''));
+  a = a && typeof a === 'object' ? a : {};
+  const r = await f(st, a, String(call.id || ''));
+  // Con qualcosa di non riuscito il modello ha ancora da lavorare, anche se credeva di aver finito.
+  return { ...r, finito: a.finito === true && r.esito === 'ok' && !r.resta };
 }
 
 module.exports = {
