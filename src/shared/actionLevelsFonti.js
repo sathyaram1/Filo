@@ -42,6 +42,8 @@
           case 'scaricati': return { ...NOMI_SCARICATI };
           case 'bluetooth': return { ...NOMI_BLUETOOTH };
           case 'wifi': return { ...NOMI_WIFI };
+          case 'wifi-nuove': return { ...NOMI_NUOVI.wifi };
+          case 'bluetooth-nuovi': return { ...NOMI_NUOVI.bluetooth };
           case 'volume': return { ...NOMI_VOLUME };
           case 'pagine': return fonteDiPagine([{}], 'visitate', MOTIVI_VISITATE);
           case 'etichette': return { ...PAGINA_AGITA };
