@@ -179,7 +179,8 @@
       if (celle.slice(1).every((c) => /^\s/.test(c.v)) && (storta || (interrotta && tab.stretta))) {
         return sotto.some((v) => !/\s/.test(v) && conLaForma(v.replace(/[.!?…]+$/, ''))) ? 'riga' : 'altro';
       }
-      return storta && interrotta && !sotto.some(conLaForma) ? 'fine' : 'riga';
+      if (!storta || !interrotta || sotto.some(conLaForma)) return 'riga';
+      return celle.length > tab.n ? 'fine' : 'altro';
     }
     // Le righe d'altro di seguito dopo cui la tabella è finita comunque: due titoli e una nota ci stanno.
     const MAX_ALTRE = 3;
