@@ -403,13 +403,14 @@
   }
 
   // Cosa installa un comando: null se non installa niente; altrimenti
-  // { catalogo, nomi, indirizzi: [autore], registro: autore|'', progetto, locali }.
-  function installazione(parole) {
+  // { catalogo, nomi, indirizzi: [autore], registro: autore|'', progetto, locali }. `incerte` come in `leggiGestore`.
+  function installazione(parole, incerte = []) {
     const t = parole.map((x) => String(x));
     let prog = String(t[0] || '').toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, '');
     let resto = t.slice(1);
+    let divise = incerte.slice(1);
     // `python -m pip install …`, `py -m pip …`
-    if (/^(?:python[\d.]*|py)$/.test(prog) && resto[0] === '-m' && /^pip3?$/.test(resto[1] || '')) { prog = 'pip'; resto = resto.slice(2); }
+    if (/^(?:python[\d.]*|py)$/.test(prog) && resto[0] === '-m' && /^pip3?$/.test(resto[1] || '')) { prog = 'pip'; resto = resto.slice(2); divise = divise.slice(2); }
     const catalogo = CATALOGO[prog];
     if (!catalogo) return null;
     const lanciaSubito = prog === 'npx' || prog === 'pnpx' || prog === 'bunx' || prog === 'uvx';
