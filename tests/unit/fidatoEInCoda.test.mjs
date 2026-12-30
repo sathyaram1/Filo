@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../src/shared/feedbackStatus.js';
 import '../../src/shared/mittenti.js';
+import '../../src/shared/domande.js';
 import '../../src/shared/manageReview.js';
 
 const MR = globalThis.SN_MANAGE_REVIEW;
