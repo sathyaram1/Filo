@@ -104,7 +104,7 @@ internal class NellaPagina(motore: () -> String) {
         fun da(contesto: Context): NellaPagina {
             fun file(nome: String) = contesto.assets.open("browserazioni/$nome").bufferedReader().use { it.readText() }
             // Un `globalThis` suo: ciò che il motore si tiene non finisce fra le cose della pagina.
-            return NellaPagina(
+            return NellaPagina {
                 "(function(){const globalThis={};\n${file("motore.js")}\n${file("nella_pagina.js")}\nconst J=JSON.stringify;" +
                     "Object.defineProperty(window,'$NOME',{value:(c)=>{try{return J(esegui(c))}catch(e){return J({ok:false,errore:'pagina'})}}})})()",
             )
