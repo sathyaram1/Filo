@@ -197,7 +197,7 @@ async function apri(sender) {
     pulito: percorso ? `filo://video-aperto/${a.gettone}` : '',
     parte: davanti && !tab.suppressAutoplay, minuto: minuto ? L().secondi(minuto[1]) : null,
     stato: incognito || !imp.riprendi ? null : ricordato(id, url),
-    taglia: taglia(), daProvare: !!percorso && L().daProvare(percorso),
+    taglia: taglia(),
     figurine: imp.figurine, nonProporre: imp.nonProporre, disposizione: imp.disposizione,
   };
 }
