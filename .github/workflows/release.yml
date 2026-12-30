@@ -569,10 +569,12 @@ jobs:
         shell: bash
         run: |
           set -e
-          mkdir -p "${RUNNER_TEMP}/allarme"
-          cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs "${RUNNER_TEMP}/allarme/"
+          git show "${GITHUB_SHA}:scripts/release-platform-alarm.mjs" > "${RUNNER_TEMP}/release-platform-alarm.mjs"
+          git show "${GITHUB_SHA}:scripts/build-alarm.mjs" > "${RUNNER_TEMP}/build-alarm.mjs"
+          git show "${GITHUB_SHA}:scripts/release-pagina.mjs" > "${RUNNER_TEMP}/release-pagina.mjs"
+          git show "${GITHUB_SHA}:scripts/release-impronte.mjs" > "${RUNNER_TEMP}/release-impronte.mjs"
           for ATTESA in 15 30 0; do
-            if node "${RUNNER_TEMP}/allarme/release-platform-alarm.mjs"; then exit 0; fi
+            if node "${RUNNER_TEMP}/release-platform-alarm.mjs"; then exit 0; fi
             if [ "$ATTESA" -gt 0 ]; then sleep "$ATTESA"; fi
           done
           echo "::error::le impronte di ${VERSIONE} per Windows non sono registrate e l'avviso non e' partito: chi ha gia' Filo non riceve questa versione."
