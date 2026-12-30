@@ -463,7 +463,9 @@
       if (op === 'elenca') return { text: 'Letti i collegamenti della home' };
       // Una mossa che ha lasciato le app com'erano non si racconta come fatta: come «Sei già nella home», non conta.
       const gia = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.giaCosi(op, o) : '';
-      // A griglia piena il nuovo va nel «+»: la riga dice dove, come l'avviso della home.
+      // A griglia piena il nuovo va nel «+»: la riga lo dice con la frase dell'avviso, che segue. Le chat di prima
+      // portano solo `nelPiu`.
+      if (op === 'aggiungi' && mossaNelPiu(o) && !gia) return { text: 'Collegamento aggiunto' };
       if (op === 'aggiungi' && o.nelPiu && !gia) return aPezzi(['Messo nel «+» delle app della home', ...(nome ? [' · ', suo(nome)] : [])]);
       const cosa = gia || { aggiungi: 'Messo fra le app della home', togli: 'Tolto dalle app della home', rinomina: 'Rinominato fra le app della home', sposta: 'Spostato fra le app della home' }[op];
       return aPezzi([cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
