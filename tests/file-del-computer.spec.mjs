@@ -50,7 +50,8 @@ function preparaIndice() {
   mkdirSync(join(dir, '.privata'), { recursive: true });
   mkdirSync(fuori, { recursive: true });
   copyFileSync(FOTO, join(dir, 'foto.png'));
-  writeFileSync(join(dir, 'lettera.docx'), 'PK finto');
+  writeFileSync(join(dir, 'spese.pptx'), 'PK finto');
+  writeFileSync(join(dir, 'lettera.docx'), docx(['Gentile signora']));
   writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK finto');
   for (let n = 1; n <= 6; n++) {
     writeFileSync(join(dir, 'capitoli', `cap${n}.html`), `<!doctype html><meta charset="utf-8"><title>Capitolo ${n}</title>
