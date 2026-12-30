@@ -183,6 +183,13 @@
     return fraseDeiTetti((Array.isArray(voci) ? voci : []).filter((v) => !problemaDi(v)));
   }
 
+  // Il conto di chi aspetta, nel riquadro «Invia feedback» e nella conferma: `foto` sono solo quelle da preparare, con
+  // `attesa` finché non sono pronte. '' se nessuna manca. PURA.
+  function contoFoto(foto) {
+    const pronte = foto.filter((v) => !v.attesa).length;
+    return pronte < foto.length ? `Preparo le foto: ${pronte + 1} di ${foto.length}` : '';
+  }
+
   // Il payload di SN_FEEDBACK.submit con gli allegati. Mai un taglio: una voce che non può partire o un tetto superato
   // tornano come `errore`, e la segnalazione non parte.
   function payload(base, voci) {
