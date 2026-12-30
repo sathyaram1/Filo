@@ -132,7 +132,7 @@
       if (pagina.isAdmin && !fidatoInCoda && MR.fiduciaCheck(fb, pagina.allFeedbacks).ok) {
         voci.push({ testo: '🤝 Segna fidato', titolo: titoloFiducia(fb), azione: () => { if (pagina.selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, true); } });
       }
-      if (pagina.isAdmin && MR.fiduciaTogliCheck(fb).ok) {
+      if (pagina.isAdmin && MR.fiduciaTogliCheck(fb, pagina.allFeedbacks).ok) {
         voci.push({ testo: '🤝 Togli fiducia', titolo: titoloTogliFiducia(fb), azione: () => { if (pagina.selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, false); } });
       }
       if (num) {
