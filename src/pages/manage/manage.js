@@ -487,6 +487,7 @@
   monta(window.SN_MANAGE_BLOCCO.init(pagina));
   monta(window.SN_MANAGE_RICERCA.init(pagina));
   monta(window.SN_MANAGE_FIDUCIA.init(pagina));
+  monta(window.SN_MANAGE_SICUREZZA.init(pagina));
   monta(window.SN_MANAGE_ATTESE.init(pagina));
   monta(window.SN_MANAGE_MENU_LISTA.init(pagina));
   monta(window.SN_MANAGE_NATI_FIDATI.init(pagina));
