@@ -98,7 +98,7 @@ test('un audio vietato non si trascrive dal tasto destro di un sito né dalla ch
 test('un sito non sceglie il tipo servito sotto l\'indirizzo di Filo: una pagina spacciata per audio resta un audio', async () => {
   const servito = async (tipo) => {
     const v = Lettore.daUrl(`https://vocali.example/${encodeURIComponent(tipo)}.mp3`, { sessione: { fetch: async () => new Response('<script>1</script>', { headers: { 'content-type': tipo } }) } });
-    const r = await Lettore.risposta(new Request('https://filo.example/'), v.id);
+    const r = await Lettore.risposta(perLaPagina(v), v.id);
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
     return r.headers.get('content-type');
   };
