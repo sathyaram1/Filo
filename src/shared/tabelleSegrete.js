@@ -153,7 +153,6 @@
       for (const sep of [',', ';']) {
         const { celle, fine } = rigaCsv(s, i, sep);
         senzaCoda(celle, 2);
-        celle[0] = senzaPremessa(celle[0]);
         if (celle.length < 2|| celle.some((c) => !c.v.trim() || c.v.length > 40)) continue;
         // Nomi di campo senza spazi («password,url») possono aprire un CSV di due colonne con la prima segreta; lo decidono
         // le righe sotto (righeCsv). Con una frase («Ciao, password») resta la cautela.
