@@ -49,7 +49,7 @@
       const blob = await blobDi(src);
       if (blob) {
         const T = global.SN_TRASCRIVI_MEDIA;
-        if (T && blob.size > T.MAX_BYTE) { Popup.showToast(T.troppoGrande(blob.size).message, { duration: 9000 }); return; }
+        if (T && blob.size > T.MAX_BYTE_PAGINA) { Popup.showToast(T.troppoGrande(blob.size, T.MAX_BYTE_PAGINA).message, { duration: 9000 }); return; }
         try { richiesta = { base64: await base64DelBlob(blob) }; } catch (_) { richiesta = null; }
       } else if (/^blob:/i.test(src)) {
         // Un blob: di MediaSource arriva a segmenti e non è un file: lo prende il main dalla pagina (sottotitoli o yt-dlp).
