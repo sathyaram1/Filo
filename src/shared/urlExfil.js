@@ -484,7 +484,8 @@
   let cambioDavanti = null;
   if (!global.SN_VERBI_DI_CAMBIO && typeof require === 'function') require('./verbiDiCambio.js');
   // Il pronome davanti al verbo: «è scaduta, la cambio in …», «è debole, la vorrei cambiare in …».
-  const LA_CAMBIO = `(?:la|lo)\\s+(?:(?:voglio|vorrei|vuoi|posso|puoi|devo|dovrei|sto|ho)\\s+)?(?:${global.SN_VERBI_DI_CAMBIO.CAMBI})\\s+(?:a|in|con)`;
+  const LA_CAMBIO = `(?:la|lo)\\s+(?:(?:voglio|vorrei|vuoi|posso|puoi|devo|dovrei|sto|ho)\\s+)?(?:${global.SN_VERBI_DI_CAMBIO.CAMBI})\\s+(?:a|in|con)`
+    + `|(?:i(?:['’](?:ll|m|ve))?\\s+(?:will\\s+|have\\s+)?)?(?:${global.SN_VERBI_DI_CAMBIO.CAMBI_EN})\\s+it\\s+to`;
   const RINVIO = new RegExp('^(?:[.,;!?]+|\\n)[^\\S\\n]*' + RACCORDO + '(?:'
     + "(?:(?:la|il|quella|quello|una|un)\\s+)?(?:nuov[ao]|giust[ao]|corrett[ao]|ver[ao]|vecchi[ao]|attuale|prossim[ao]|definitiv[ao])"
     + '|(?:ri)?prova(?:\\s+con)?|usa|metti|inserisci|scrivi|digita|adesso|ora|invece|da\\s+(?:oggi|adesso|ora)'
