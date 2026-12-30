@@ -1366,8 +1366,8 @@ async function inizioFinestraPrima(principale, since) {
     try { ms = Date.parse(JSON.parse(l).timestamp); } catch (_) { /* riga illeggibile: la scarta finestraOrchestratore */ }
     return !Number.isFinite(ms) || ms < sinceMs;
   });
-  const { inizioMs, continua } = finestraOrchestratore(prima);
-  return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', continua };
+  const { inizioMs, contestoPrima } = finestraOrchestratore(prima);
+  return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', contestoPrima };
 }
 
 /**
