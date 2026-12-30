@@ -470,8 +470,9 @@
 
   // Le parole si leggono come le riceve il programma: quale prende un valore lo dicono le tabelle di cmdPacchetti.js (#3782).
   function classifyNpm(raw, c) {
-    const parole = P.argomenti(raw, c || P.contesto(null)).map((a) => a.testo);
-    const letto = P.leggiGestore(programOf(parole[0] || ''), parole.slice(1));
+    const cc = c || P.contesto(null);
+    const parole = P.argomenti(raw, cc).map((a) => a.testo);
+    const letto = P.leggiGestore(programOf(parole[0] || ''), parole.slice(1), P.incerteDi(raw, cc).slice(1));
     const livello = livelloNpm(letto);
     // Una lettura che costa non installa e non toglie niente: `motivo` dice perché costa.
     const legge = livello === 2 && NPM_READ.has(letto.posizionali[0].toLowerCase());
