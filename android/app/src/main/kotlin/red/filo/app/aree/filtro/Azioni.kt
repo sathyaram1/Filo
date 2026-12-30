@@ -123,11 +123,14 @@ class FiltroFonte(private val servizi: Servizi, private val fonti: Fonti) : Azio
         val trovata = scelta ?: trova(
             servizi.archivio.notifiche().ultime(ULTIME).first(), chi!!, argomenti.testo("app"), argomenti.testo("tipo")?.let { t -> Genere.entries.find { it.name.lowercase() == t } },
         )
-        if (trovata == null) {
-            // Chi deve suonare sempre si può dire anche prima che scriva; zittire un nome sbagliato no.
-            if (come != Come.SUONA_SEMPRE && come != Come.NON_FUORI) return EsitoAzione.NonRiuscita("Fra le notifiche arrivate non trovo «$chi»: scrivi il nome come lo mostra la sua app")
-            return fonti.cambia(Fonte(Genere.PERSONA, "", null, chi!!), come, scade = scade, coda = ". Non mi ha ancora scritto nessuno con quel nome: vale appena arriva")
+        // Chi deve suonare sempre si può dire anche prima che scriva; zittire un nome sbagliato no.
+        if (trovata == null && come != Come.SUONA_SEMPRE && come != Come.NON_FUORI) return EsitoAzione.NonRiuscita(nonTrovo(chi!!))
+        val fonte = trovata?.fonte ?: Fonte(Genere.PERSONA, "", null, chi!!)
+        if (scelta == null) freno(fonte, come, scade)?.let { frenata ->
+            val si = Seguito("Fallo", NOME, JSONObject().put("id", frenata.id).put("come", come.parola).put("condizione", condizione).put("fino_a", argomenti.testo("fino_a")).toString())
+            return EsitoAzione.NonRiuscita("${cosaSuccede(argomenti)}. Avevi detto di non mandare fuori il suo testo: così può uscire di nuovo", listOf(si), aspetta = true)
         }
+        if (trovata == null) return fonti.cambia(fonte, come, scade = scade, coda = ". Non mi ha ancora scritto nessuno con quel nome: vale appena arriva")
         val quale = if (!trovata.altre) "" else ". Di quel nome ce n'è più d'uno: ho preso ${trovata.fonte.nome} su ${trovata.fonte.app ?: trovata.fonte.pacchetto}, che ha scritto per ultimo"
         val parlaDiLui = come == Come.SOLO_SE && servizi.impostazioni.leggi(Filtro.NOME).isBlank() && Regex("\\b(te|ti|tuo|tua|tuoi|tue)\\b").containsMatchIn(condizione!!.lowercase())
         return fonti.cambia(trovata.fonte, come, condizione, scade, quale + if (parlaDiLui) ". Scrivimi come ti chiami, così ti riconosco nei messaggi" else "")
