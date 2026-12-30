@@ -212,19 +212,23 @@
     let saveTimer = null;
     // Chiudendo entro i 250 ms la bozza si scrive subito, non da un timer che sopravvive al riquadro.
     stacchi.push(() => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; saveDraft(); } });
+    // La bozza com'era l'ultima volta che questo riquadro l'ha letta o scritta.
+    let bozzaVista = '';
     function saveDraft() {
       if (!DRAFT_KEY) return;
+      bozzaVista = textEl.value;
       try { chrome.storage.local.set({ [DRAFT_KEY]: textEl.value }); } catch (_) {}
     }
-    // Solo se la bozza è ancora quella partita: un riquadro riaperto intanto può averne scritta un'altra (#1681).
-    function clearDraft(inviata) {
-      if (!DRAFT_KEY) return;
-      try {
-        if (inviata === undefined) { chrome.storage.local.remove([DRAFT_KEY]); return; }
-        chrome.storage.local.get([DRAFT_KEY]).then((r) => {
-          if (r?.[DRAFT_KEY] === inviata) chrome.storage.local.remove([DRAFT_KEY]);
-        }).catch(() => {});
-      } catch (_) {}
+    // La bozza la toglie il main quando il testo è al sicuro nella coda. Se è partita da un'altra scheda, qui resterebbe
+    // pronta per una seconda copia: si svuota, tranne quando l'utente l'ha cambiata (#1681.1).
+    async function bozzaPartita() {
+      if (!DRAFT_KEY || !bozzaVista) return;
+      const r = await chrome.storage.local.get([DRAFT_KEY]).catch(() => null);
+      if (!r || r[DRAFT_KEY] !== undefined || activeRoot !== root || inviando || textEl.value !== bozzaVista) return;
+      textEl.value = '';
+      bozzaVista = '';
+      bumpSubmissionId();
+      aggiornaEvidenze();
     }
     // L0: una rilettura per pausa, pagata da un gesto vero nella casella (patterns/una-chiamata-che-spende-parte-da-un-gesto-vero.md).
     let anticipoTimer = null;
