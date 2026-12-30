@@ -513,6 +513,8 @@ export async function manutentoreGiro(argv, chiama) {
   for (const c of consegne) {
     console.log(`Esito ${c.id} consegnato il ${trattino(c.consegnato)}: ${trattino(c.voci)} voci, ${trattino(c.schede)} schede${c.turno ? `, turno ${c.turno} della migrazione` : ''}.`);
     if (c.decisione) console.log(righeDecisione(c.decisione).map((r) => `  ${r}`).join('\n'));
+    if (Array.isArray(c.scartati) && c.scartati.length) console.log(`  Non toccati: ${c.scartati.map((x) => `#${x.numero} (${detto(x.motivo)})`).join(', ')}.`);
+    if (Array.isArray(c.fidati) && c.fidati.length) console.log(`  Fidati, che l'esito può solo proporre di archiviare: ${elenco(c.fidati)}.`);
     if (c.unioni || c.doppioni) console.log(righeDoppioni(c).map((r) => `  ${r}`).join('\n'));
   }
   return 0;
