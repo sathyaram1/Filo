@@ -65,7 +65,7 @@ internal class SullaPagina(private val pagine: Pagine) {
         pagina.chiudiLaRisposta()
         if (pagina.incognito) return senzaTracce(pagina, bozza, testo)
         val domande = servizi.aree.domande ?: return pagina.mostra(Avviso(MANDA, Avviso.Ordine.AVVISO, ErroreModello.ALTRO.frase))
-        val file = testo?.let { tieni(it, nomeIntero(pagina.come.value.titolo, pagina.come.value.diChiE), unaVolta) }
+        val file = testo?.let { tieni(it, pagine.copertura.nomeIntero(pagina.come.value.titolo, pagina.come.value.diChiE), unaVolta) }
         val prima = servizi.filo.flusso(1).first().lastOrNull()?.id ?: -1
         val contenuto = bozza.prendi()
         if (contenuto.vuoto) return
