@@ -212,7 +212,8 @@ module.exports = function registraFeedback(on, ctx, { copie, vista }) {
         const [ora] = await FB.getMany([id], { idToken, fields: ['statusPublic', 'localMerges'] });
         if (ora && ora.localMerges && FB.riapre(ora.statusPublic, status)) localMerges = null;
       }
-      const campi = { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, archiveOverride, localOnly, localApproval, localMerges };
+      const sicurezza = typeof msg.sicurezza === 'boolean' ? msg.sicurezza : undefined;
+      const campi = { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, sicurezza, archiveOverride, localOnly, localApproval, localMerges };
       let waitsFor;
       if (attese) {
         const r = await scriviAttese(id, attese, campi, idToken);
