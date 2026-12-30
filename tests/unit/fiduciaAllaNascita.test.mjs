@@ -73,7 +73,8 @@ test('il perché: senza biglietto, con la lettura rimasta sul PC, con più lettu
 
 test('il server non ha ancora scritto: lo dice, con quello che il biglietto fa aspettare', () => {
   assert.match(avvisoDiNascita({ nato: null, biglietto: { fp: 'f'.repeat(64), fiducia: 'fidato' } }), /non ha ancora scritto.*nasce fidato/);
-  assert.match(avvisoDiNascita({ nato: null, biglietto: null }), /nasce non fidato/);
+  assert.match(avvisoDiNascita({ nato: null, biglietto: null }), /nasce fidato/);
+  assert.match(avvisoDiNascita({ nato: null, biglietto: { fp: 'f'.repeat(64), fiducia: 'non_fidato' } }), /nasce non fidato/);
 });
 
 test('claude-feedback dice alla nascita la fiducia che il server ha scritto, col perché', async () => {
