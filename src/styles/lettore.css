@@ -152,26 +152,21 @@
 .lv-destra > * { pointer-events: auto; }
 .lv-destra .cs-colonna { align-self: stretch; }
 .lv-senza-video .lv-destra { display: none; }
-.lv-icona {
+.lv-play {
   all: unset;
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  color: var(--lv-piano);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--lv-testo);
   cursor: pointer;
-  font-variant-numeric: tabular-nums;
-  touch-action: none;
-  transition: background calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease;
 }
-.lv-icona:hover { background: var(--lv-velo); color: var(--lv-testo); }
-.lv-icona.lv-accesa { background: var(--lv-velo-forte); color: var(--lv-testo); }
-.lv-play { width: 36px; height: 36px; color: var(--lv-testo); }
-.lv-icona:focus-visible, .lv-proposta:focus-visible, .lv-tasto:focus-visible, .lv-freccia:focus-visible, .lv-nota-tasto:focus-visible { box-shadow: 0 0 0 2px var(--sn-accent); }
+.lv-play:hover { background: var(--lv-velo); }
+.lv-play:focus-visible, .lv-proposta:focus-visible, .lv-tasto:focus-visible, .lv-freccia:focus-visible, .lv-nota-tasto:focus-visible { box-shadow: 0 0 0 2px var(--sn-accent); }
 
 .lv-mini, .lv-pannello {
   margin: 10px 4px 0 0;
