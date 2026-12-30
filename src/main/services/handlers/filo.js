@@ -147,7 +147,9 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILO_FEEDBACK_ALLEGATI, soloFilo(async (msg) => {
     const chatId = msg && typeof msg.chatId === 'string' ? msg.chatId : '';
-    return { ok: true, ...(await require('../allegatiDellaChat').anteprima(msg && msg.action, chatId)) };
+    const Allegati = require('../allegatiDellaChat');
+    if (msg && typeof msg.ridisegna === 'string') return { ok: true, dataUrl: await Allegati.daRidisegnare(msg.action, chatId, msg.ridisegna) };
+    return { ok: true, ...(await Allegati.anteprima(msg && msg.action, chatId)) };
   }));
 
   // L'utente ha detto no a una conferma: l'azione non parte e non lo sa nessuno, se non i contatori (#1461).
