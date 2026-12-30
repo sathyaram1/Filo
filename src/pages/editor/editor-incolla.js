@@ -74,7 +74,8 @@
     // Un posto contato fra i figli di un titolo Chrome lo sbaglia quando la freccia che lo chiude si rifà: si tiene il
     // testo, o l'a capo, che gli sta accanto.
     function posto(n, i) {
-      const dopo = n.nodeType === 1 && n.childNodes[i];
+      let dopo = n.nodeType === 1 && n.childNodes[i];
+      while (dopo && dopo.firstChild && dopo.isContentEditable) dopo = dopo.firstChild;
       if (dopo && /^(#text|BR|IMG)$/.test(dopo.nodeName)) return [dopo, 0];
       const prima = n.nodeType === 1 && n.childNodes[i - 1];
       return prima && prima.nodeType === 3 ? [prima, prima.length] : [n, i];
