@@ -1,9 +1,6 @@
-/* I cursori (input range) delle pagine di Filo, coi colori del tema.
-   Non sta in theme.css: quello entra anche nei siti, e ne ridisegnerebbe i cursori. */
+/* I cursori delle pagine di Filo, coi colori del tema: `color-scheme` non basta, con certi accenti il motore dà alla
+   parte vuota il colore del tema opposto. Fuori da theme.css, che entra anche nei siti e ridisegnerebbe i loro. */
 
-/* Il disegno del browser non basta, nemmeno con `color-scheme`: se l'accento contrasta poco col tema, il motore dà alla
-   parte vuota il colore del tema opposto. La parte piena e quella vuota sono i bordi del pomello, larghi quanto serve
-   e tagliati dalla riga: così il riempimento segue il valore senza codice. */
 input[type="range"] {
   --sn-cursore-pieno: var(--sn-accent);
   --sn-cursore-vuoto: color-mix(in srgb, var(--sn-fg) 20%, transparent);
@@ -14,6 +11,7 @@ input[type="range"] {
   border-radius: 8px;
   cursor: pointer;
 }
+/* La riga, piena a sinistra e vuota a destra, sono i bordi del pomello tagliati dal campo: segue il valore da sola. */
 input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
