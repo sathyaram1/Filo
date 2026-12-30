@@ -394,9 +394,9 @@ export const COMANDI = Object.freeze({
   },
   priorita: {
     vuoleArg: true,
-    valida: ([, a, b]) => num(a, 'priorita') || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : ''),
+    valida: ([, a, b]) => rif(a, 'priorita') || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : ''),
     async esegui({ argv, arg, cred }) {
-      const num = numeroDi(arg);
+      const num = rifDi(arg);
       const [ora] = await prioritaAttuali(cred, num);
       const c = controlloPriorita(ora.priorita, argv[2], ora);
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
