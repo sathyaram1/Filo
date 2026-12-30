@@ -219,10 +219,11 @@
       // npm rilegge come opzione un valore che comincia col trattino, e come parola a sé quello dato a un sì/no (`--json=x`).
       const capita = conValore ? !v.startsWith('-') : (sue.senza.has(nome) || sue.nega(nome)) && /^(?:true|false)$/.test(v) === attaccato;
       const sub = String(out.posizionali[0] || '').toLowerCase();
-      if (!capita || (recente && !attaccato && (!sub || sub === 'config'))) out[sub ? 'ignotaDopo' : 'ignota'] = true;
+      const altraParola = conValore && !attaccato && puoEssereUnaParola(sue, nome);
+      if (!capita || (altraParola && (sub ? sub === 'config' : recente || fa(sue, v)))) out[sub ? 'ignotaDopo' : 'ignota'] = true;
       // Dopo il sotto-comando, per un npm che non la conosce il valore è un altro argomento. `list -w cartella/pacchetto`
       // è la forma di sempre: `utente/progetto` conta solo dove npm lo andrebbe a cercare.
-      if (recente && !attaccato && sub && eIndirizzo(CATALOGO[prog], v) && (INDIRIZZO.test(v) || /^(?:view|show)$/.test(sub))) out.contatta = true;
+      if (altraParola && sub && eIndirizzo(CATALOGO[prog], v) && (INDIRIZZO.test(v) || /^(?:view|show)$/.test(sub))) out.contatta = true;
       if (conValore && !attaccato && capita) i += 1;
     }
     return out;
