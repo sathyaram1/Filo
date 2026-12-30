@@ -61,6 +61,13 @@ for (const scala of [1.5, 2]) {
       await expect(box).toHaveCount(0);
     }
 
+    // Al clic: il riquadro sta sopra la voce, o sotto.
+    const ora = page.locator('#altro .dash-sis-voce[data-voce="ora"]');
+    await ora.scrollIntoViewIfNeeded();
+    await ora.click();
+    await accanto(page, box, ora, 'ora al clic');
+    await page.keyboard.press('Escape');
+
     // Il campo dell'indirizzo, accanto al «+».
     const piu = page.locator('#altroPiu');
     await piu.scrollIntoViewIfNeeded();
