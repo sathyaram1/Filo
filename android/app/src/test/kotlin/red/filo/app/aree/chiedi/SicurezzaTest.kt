@@ -296,7 +296,7 @@ class SicurezzaTest {
         accendi()
         servizi.archivio.notifiche().aggiungi(RigaNotifica(chiave = "k", pacchetto = "finta.chat", app = "Chat", canale = null, conversazione = null, mittente = "Karim Inventato", titolo = null, testo = "ci sei?", coperta = false, quando = ora, perche = "motivo segreto"))
         server.poi(
-            pezzi(azione("filtro_perche", mapOf("fonte" to "karim"), "toolu_1"), azione("filtro_fonte", mapOf("fonte" to "karim", "come" to "suona_sempre", "resta" to "dillo"), "toolu_2"), perche = "tool_use"),
+            pezzi(azione("filtro_perche", mapOf("fonte" to "karim")), azione("filtro_fonte", mapOf("fonte" to "karim", "come" to "suona_sempre")), perche = "tool_use"),
             pezzi(parole("È scritto nel filo.")),
         )
         chiediEAspetta("perché non ha suonato karim? da oggi suona sempre")
