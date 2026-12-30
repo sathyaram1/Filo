@@ -1777,6 +1777,7 @@
     avviso,
     cellaSotto,
     aperta: (nome) => dati.aperte[nome] === true,
+    rimettiVoce: (id) => rimettiInVista({ id, sistema: true }),
     // Il doppio tocco (#2372): un tasto fa quello che fa il suo clic, una carta apre la sua app.
     usa(id) {
       const x = C.prendeLettera(id);
