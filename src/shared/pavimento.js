@@ -1437,7 +1437,6 @@
     }
     // Le celle sotto una colonna segreta (password, CVV, PIN): tabelleSegrete.js.
     for (const t of tabelle) for (const x of t.valori) out.push(x);
-    for (const t of TABELLE.csv(s)) for (const x of t.valori) out.push(x);
   }
 
   // Fra virgolette con lo spazio dentro il valore si legge come senza spazi: gli spazi passano fuori, e la lunghezza
