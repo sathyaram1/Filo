@@ -52,9 +52,10 @@
 
   const oss = new MutationObserver((cambi) => {
     const adesso = gesto + (performance.now() - quando > TARDI_MS ? 0.5 : 0);
-    // Prima i tolti: lo stesso nodo spostato è fra i tolti e fra i messi.
-    for (const c of cambi) for (const n of c.removedNodes) togli(n, c.target);
-    for (const c of cambi) for (const n of c.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) natoA.set(n, adesso);
+    for (const c of cambi) {
+      for (const n of c.removedNodes) togli(n, c.target);
+      for (const n of c.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) natoA.set(n, adesso);
+    }
   });
   function guarda(radice) {
     if (guardate.has(radice)) return;
