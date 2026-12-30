@@ -1805,7 +1805,7 @@
         const fine = da + n.nodeValue.length;
         if (fine <= a || da >= b) continue;
         for (const riga of righeDelPezzo(range, n, Math.max(a, da) - da, Math.min(b, fine) - da)) {
-          frag.appendChild(riquadroDelSegno(n, riga, coprono, ox, oy, ora));
+          frag.appendChild(riquadroDelSegno(n, riga, coprono, origine, ora));
         }
       }
     }
