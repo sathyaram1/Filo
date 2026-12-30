@@ -484,7 +484,7 @@ body { container: dash-pagina / inline-size; }
   left: 50%;
   bottom: 22px;
   z-index: 1100;
-  max-width: 70vw;
+  max-width: calc(70vw / var(--sn-zoom, 1));
   padding: 8px 14px;
   border-radius: 10px;
   background: var(--dash-ink);
