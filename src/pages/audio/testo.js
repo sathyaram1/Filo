@@ -131,9 +131,19 @@
       const s = getSelection();
       s.removeAllRanges();
       if (qui && n.contains(qui.startContainer)) s.addRange(qui);
+      const scritto = () => n.textContent.replace(/\s+/g, ' ').trim();
+      // Ciò che si scrive si salva da solo, anche chiudendo la scheda prima di Invio.
+      let salvata = false;
+      let attesa = null;
+      const alTasto = () => {
+        clearTimeout(attesa);
+        attesa = setTimeout(() => { const t = scritto(); if (t) { salvata = true; su.bozza(f, t); } }, BOZZA_MS);
+      };
       const fine = (tieni) => {
         if (inModifica !== n) return;
         inModifica = null;
+        clearTimeout(attesa);
+        n.removeEventListener('input', alTasto);
         n.removeEventListener('blur', alBlur);
         n.removeEventListener('keydown', tasti);
         n.contentEditable = 'false';
