@@ -174,6 +174,7 @@
       nega: /^-(?:v+|q+)$/,
       rischiose: ['log-file', 'local-log', 'python'],
       registro: lista('-i --index-url --pypi-url --extra-index-url -f --find-links'),
+      proxy: lista('--proxy'),
     },
   };
   const proprieDi = (prog) => (prog === 'npm' || prog === 'npx' ? PROPRIE.npm : /^pip3?$/.test(prog) ? PROPRIE.pip : null);
