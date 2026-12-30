@@ -1590,7 +1590,7 @@
       // Da solo sulla riga sotto l'etichetta lo legge fraseSotto, con la riga della parola sola (#2673.25).
       const prima = s.slice(Math.max(0, m.index - 120), m.index).split(RIGHE).pop();
       const alPostoDelValore = !spiegazione(parole)
-        && (PRIMA_DELLE_VIRGOLETTE.test(prima) || (PRIMA_DELLE_VIRGOLETTE_NUDA.test(prima) && FORMA_FORTE(v))
+        && (PRIMA_DELLE_VIRGOLETTE.test(`${prima}«${v.replace(/[«»]/g, ' ')}»`) || (PRIMA_DELLE_VIRGOLETTE_NUDA.test(prima) && FORMA_FORTE(v))
           || (PRIMA_DELLE_VIRGOLETTE_CORTA.test(prima) && /[^\p{L}\s'’]/u.test(v)));
       if (alPostoDelValore || bordo(parole[0]) || bordo(parole[parole.length - 1])) out.push({ valore: v, regola: 'password' });
     }
