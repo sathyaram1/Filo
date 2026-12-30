@@ -137,12 +137,13 @@ class CompitoTest {
     @Test
     fun `prenota col sì, e la riga dice cosa è partito anche se il modello racconta altro`() {
         cose[1] = Cosa("Nome")
-        cose[2] = Cosa("Prenota", "invio", valori = listOf("Persone" to "2", "Nome" to "Rossi"))
+        cose[2] = Cosa("Prenota", "invio", valori = listOf("Persone" to "2", "Nome" to "Rossi"), verso = "www.trattoriadaemma.it")
         prepara({ usa(COMPILA, "campi" to """{"1":"Rossi"}""", "poi_premi" to 2) }, { usa(FINITO, "risposta" to "Prenotato per dieci persone", "conferma" to "Prenotazione inventata") })
-        assertTrue(chiede("prenota da Trattoria da Emma per due, a nome Rossi", EMMA) is EsitoAzione.Fatta)
+        assertTrue(chiede("prenota su Trattoriadaemma.it per due, a nome Rossi", EMMA) is EsitoAzione.Fatta)
 
         assertEquals("Rossi", scritti["Nome"])
         assertEquals("prima del sì non parte niente", emptyList<String>(), premuti)
+        assertFalse("è lo stesso sito: $domanda", "altro sito" in domanda)
         for (cosa in listOf("«Prenota»", "trattoriadaemma.it", "Persone: 2", "Nome: Rossi")) assertTrue("$cosa in: $domanda", cosa in domanda)
         tocca("Sì")
         assertEquals(listOf("Prenota"), premuti)
