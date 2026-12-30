@@ -21,6 +21,9 @@ const { firmato } = require('./sembraNativa.js');
 // Prima di qualunque HTML scritto da Filo: la CSP della pagina non è la sua (#1122).
 try { require('./mondo-esente.js')(webFrame); } catch (e) { console.error('[Filo CS] mondo esente', e); }
 
+// Una pagina del computer ritrova quello che aveva salvato (#1905.5).
+try { require('./memoria-locale.js').installa({ ipcRenderer, contextBridge }); } catch (e) { console.error('[Filo CS] memoria della pagina locale', e); }
+
 // Prima di ogni ascoltatore: una pagina che si riscrive non spegne Filo (#686.1).
 let riscrittura = null;
 try { riscrittura = require('./riscrittura.js')(); } catch (e) { console.error('[Filo CS] riscrittura', e); }
