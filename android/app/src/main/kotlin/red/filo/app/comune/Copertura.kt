@@ -280,7 +280,7 @@ class Copertura(regole: JSONObject) {
         }
 
         /** Letti a mano: su una parola di migliaia di lettere un'espressione sola ricomincia da ogni lettera. */
-        private fun link(testo: String): List<IntRange> = NON_SPAZI.findAll(testo).mapNotNull { m ->
+        internal fun link(testo: String): List<IntRange> = NON_SPAZI.findAll(testo).mapNotNull { m ->
             val p = m.value
             val schema = p.indexOf("://")
             val dove = if (schema > 0 && p[schema - 1].isLetterOrDigit()) p.indiceDel(schema) { it.isLetterOrDigit() || it in "+.-" }
