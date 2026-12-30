@@ -258,7 +258,7 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
   if (!r.uscito) {
     if (r.annullato || !vive().length) return no('Hai annullato le clip prima che il video arrivasse.', { annullato: true });
     if (r.dettaglio) console.warn('[Filo video] clip: video non scaricato:', r.motivo, String(r.dettaglio).slice(0, 400));
-    const frase = SV.frase(r.motivo);
+    const frase = r.frase || SV.frase(r.motivo);
     tutte((v) => v.fail(frase, { riprovabile: false }));
     const causa = Y.causaBreve(r.dettaglio);
     return no(`${locale ? 'Non ho potuto preparare le clip.' : 'Non ho potuto scaricare il video.'} ${frase}.`, causa ? { causa } : {});
