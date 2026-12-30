@@ -248,9 +248,10 @@ test('avvio: ripresa col suo biglietto lo riusa; ripresa senza biglietto ne pren
     assert.match(r.riga, /sporco/);
     assert.equal(s.chiamate.some((c) => c.op === 'prendi'), false, 'nessun biglietto nuovo: da sporco non si torna');
     const r2 = await B.avvio({ input: { session_id: 'compattata', source: 'compact' }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
-    assert.match(r2.riga, /sporco/);
+    assert.match(r2.riga, /: pulito/);
     const presa = s.chiamate.find((c) => c.op === 'prendi');
     assert.equal(presa.sporco, true);
+    assert.equal(s.biglietti[B.leggiFile(r2.path).ticket].lettureEsterne, true);
     // Il motivo dice la ricerca fallita: dove ha cercato, con quale id, e perché la madre non si riconosce (#3140).
     assert.ok(presa.motivo.startsWith(`compattazione senza biglietto: nessun compattata.json in ${B.cartellaBiglietti(dir)}; `), presa.motivo);
     assert.match(presa.motivo, /context_tokens/);
