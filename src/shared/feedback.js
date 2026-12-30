@@ -2171,6 +2171,7 @@
     }
     // Preferito (DB2): le rules accettano `starred` nel ramo update admin.
     if (starred !== undefined) { fields.starred = { booleanValue: !!starred }; mask.push('starred'); }
+    if (sicurezza !== undefined) { fields.sicurezza = { booleanValue: sicurezza === true }; mask.push('sicurezza'); }
     // Override owner per l'auto-archiviazione a punteggio (DC3, boardArchive.js).
     if (archiveOverride !== undefined) { fields.archiveOverride = toFsValue(archiveOverride); mask.push('archiveOverride'); }
     // La fiducia (#1148) non si scrive da qui: la scrive solo il server, e le regole la vietano a ogni client.
