@@ -616,8 +616,8 @@
         if (left + r.width > vw) left = vw - r.width;
         if (top < 0) top = 0;
         if (left < 0) left = 0;
-        root.style.left = `${Math.round(left)}px`;
-        root.style.top = `${Math.round(top)}px`;
+        root.style.left = inPx(left);
+        root.style.top = inPx(top);
         return;
       }
       const vh = window.innerHeight;
