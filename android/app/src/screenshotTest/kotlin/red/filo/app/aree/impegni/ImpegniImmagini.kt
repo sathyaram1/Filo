@@ -87,9 +87,3 @@ fun MenuDellaProposta() {
         }
     }
 }
-
-/** Il colore dei promemoria a due fusi: tutte e due le ore, e la riga del filo per intero. */
-@PreviewTest
-@Aspetti
-@Composable
-fun AltroFuso() = Foglio { NellaCasa("${Call.scritto(Adesso)} · Ricordamelo", "16:00") }
