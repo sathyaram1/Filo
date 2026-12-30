@@ -369,7 +369,7 @@
     }
     faiPosto();
   });
-  guarda.observe(html, { childList: true });
+  bordo.observe(html, { childList: true });
   window.addEventListener('resize', faiPosto);
   faiPosto();
 
