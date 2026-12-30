@@ -799,11 +799,13 @@
   border-radius: 2px;
 }
 
+/* Alta quanto la miniatura che prende il posto dell'icona: le righe sotto non si spostano quando arriva. */
 .sn-menu-history-item .sn-menu-history-icon {
   font-size: 14px;
-  width: 18px;
-  display: inline-block;
-  text-align: center;
+  width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
 }
 
 /* Il collegamento sul testo selezionato: un campo e la spunta, accanto all'icona. */
