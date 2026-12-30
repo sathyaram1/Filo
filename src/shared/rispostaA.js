@@ -268,5 +268,6 @@
   global.SN_RISPOSTA_A = {
     ANTEPRIMA, PER_IL_MODELLO, PER_CERCARE, MAX_CITAZIONI,
     riferimento, daSalvare, lista, posto, risolvi, risolviTutte, daPagina, daPaginaTutte, taglia, trovaPasso, lettere,
+    passo: passoDi, misuraPasso, portaPasso, componi, disponi,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
