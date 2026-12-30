@@ -19,7 +19,7 @@
   if (typeof require === 'function') for (const [nome, file] of Object.entries(PEZZI)) if (!global[nome]) require(file);
 
   const { summarizeActivity } = global.SN_DASH_ATT_VERBI;
-  const { segnaSistema, segnoRiga, makeActivityRow, conRiquadri, activityRowFor, tellActionInActivity, notaPrimaVolta, stepTrace } = global.SN_DASH_ATT_RIGHE;
+  const { segnaSistema, segnoRiga, makeActivityRow, rigaColTrascritto, conRiquadri, activityRowFor, tellActionInActivity, notaPrimaVolta, stepTrace } = global.SN_DASH_ATT_RIGHE;
   const { createActivity } = global.SN_DASH_ATT_BLOCCO;
   const { Conferme } = global.SN_DASH_ATT_ESITI;
   const { lezioniImparate } = global.SN_DASH_ATT_LEZIONI;
