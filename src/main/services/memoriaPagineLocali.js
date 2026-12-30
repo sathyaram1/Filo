@@ -112,19 +112,11 @@ function cambia(event, quale, k, v) {
   }
 }
 
-function installa(ipcMain) {
-  ipcMain.on('filo:memoria-locale', (event) => {
-    let r = null;
-    try {
-      if (mio(event.sender)) r = { locale: [...areaDi(event.sender, 'locale').voci], scheda: [...areaDi(event.sender, 'scheda').voci] };
-    } catch (e) { console.warn('[Filo] memoria delle pagine del computer:', e?.message || e); }
-    event.returnValue = r;
-  });
-  ipcMain.on('filo:memoria-locale-cambia', (event, quale, k, v) => {
-    try { cambia(event, quale, k, v); } catch (e) { console.warn('[Filo] memoria delle pagine del computer:', e?.message || e); }
-  });
-  // Dopo la chiusura delle finestre: l'ultima cosa scritta da una pagina è già arrivata.
-  for (const ev of ['before-quit', 'will-quit']) require('electron').app.on(ev, scriviSubito);
+const tutto = (wc) => (mio(wc) ? { locale: [...areaDi(wc, 'locale').voci], scheda: [...areaDi(wc, 'scheda').voci] } : null);
+
+// Dopo la chiusura delle finestre: l'ultima cosa scritta da una pagina è già arrivata.
+function scriviAllaChiusura(app) {
+  for (const ev of ['before-quit', 'will-quit']) app.on(ev, scriviSubito);
 }
 
 // La sessione si svuota (una finestra incognito chiusa): va via anche questa.
