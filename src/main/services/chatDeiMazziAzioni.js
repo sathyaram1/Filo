@@ -395,7 +395,7 @@ module.exports = function azioni({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozz
     const colori = (await mazzoDiAdesso(st)).commanderMeta;
     st.identity = colori && Array.isArray(colori.colors) ? colori.colors : null;
     return {
-      esito: 'ok', haEsito: true,
+      esito: 'ok',
       riga: verso === 'rifai' ? 'Rifatta una modifica' : (buone.length === 1 ? 'Annullata una modifica' : `Annullate ${buone.length} modifiche`),
       perModello: `${verso === 'rifai' ? 'Rifatta' : 'Annullata'}: Filo dice già all'utente com'è tornato il mazzo. Non ripeterlo.`,
     };
