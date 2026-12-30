@@ -946,10 +946,11 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
     dollariCache.scrittaUsd += cache.scritta;
     dollariCache.sovrapprezzoOraUsd += cache.sovrapprezzoOra;
     dollariCache.risparmioSeTuttoUsd += cache.risparmioOra;
-    if ((rep.turns > 1 || continua) && cw >= 20000 && cw > cr) {
-      rep.rewarmTurns += 1; rep.rewarmTokens += cw;
-      dollariCache.rewarmUsd += cache.scritta;
-      dollariCache.risparmioOraUsd += cache.risparmioOra;
+    if (riscritti >= REWARM_MIN_TOK) {
+      const usd = cache.scritta * (riscritti / cw);
+      rep.rewarmTurns += 1; rep.rewarmTokens += riscritti;
+      dollariCache.rewarmUsd += usd;
+      dollariCache.risparmioOraUsd += cache.risparmioOra * (riscritti / cw);
       const causa = causaDelTratto(t);
       const s = t && Number.isFinite(t.aMs) && Number.isFinite(t.daMs) ? Math.max(0, Math.round((t.aMs - t.daMs) / 1000)) : 0;
       const voce = { strumento: causa.strumento, ...(causa.cosa ? { cosa: causa.cosa } : {}), s, tok: cw, usd: Math.round(cache.scritta * 10000) / 10000 };
