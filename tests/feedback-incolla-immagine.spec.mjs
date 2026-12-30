@@ -61,7 +61,7 @@ for (const [nome, apri] of Object.entries(CASELLE)) {
     await casella.pressSequentially('guarda qui: ');
     await incolla(app, page, { testo: 'mele\t3', html: '<table><tr><td>mele</td><td>3</td></tr></table>' });
     await expect(casella).toHaveValue('guarda qui: mele\t3');
-    await expect(allegati).toHaveCount(0);
+    expect(await quanti()).toBe(0);
 
     const foto = 'https://esempio.test/gatto.png';
     await casella.click();
