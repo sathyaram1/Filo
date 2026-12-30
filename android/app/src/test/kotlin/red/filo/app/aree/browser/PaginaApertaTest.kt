@@ -115,6 +115,16 @@ private class Chiesta(private val da: String) : PermissionRequest() {
     override fun deny() { dati = emptyList() }
 }
 
+/** La richiesta di una pagina intera. */
+private class AllaPagina(private val indirizzo: String) : WebResourceRequest {
+    override fun getUrl(): Uri = Uri.parse(indirizzo)
+    override fun isForMainFrame() = true
+    override fun isRedirect() = false
+    override fun hasGesture() = false
+    override fun getMethod() = "GET"
+    override fun getRequestHeaders() = emptyMap<String, String>()
+}
+
 /** «Allega» su un sito che vuole un documento. */
 private object UnPdf : WebChromeClient.FileChooserParams() {
     override fun getMode() = MODE_OPEN
