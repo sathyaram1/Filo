@@ -384,7 +384,7 @@
       if (message?.type === MSG.FEEDBACK_DRAW_STATE) {
         topbarHasDrawing = !!message.topbar;
         refreshClear();
-      } else if (message?.type === MSG.FEEDBACK_BOZZA_PARTITA) bozzaPartita();
+      } else if (message?.type === MSG.FEEDBACK_BOZZA_PARTITA) testoPartito(message.testo);
     }
     try {
       chrome.runtime.onMessage.addListener(onBroadcast);
