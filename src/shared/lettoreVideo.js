@@ -91,53 +91,12 @@
     return out.filter((p) => !no.has(p.id)).slice(0, 3);
   }
 
-  // Gli strumenti della colonna: `piu` sta dietro il «+» finché l'utente non lo porta fuori. `taglia`: vuole ffmpeg.
-  const st = (id, nome, icona, tasto, extra = {}) => Object.freeze({ id, nome, icona, tasto, ...extra });
+  // L'icona e il tasto degli strumenti; nome, posto di partenza e parole stanno nel catalogo `video` di pannelliApp.js.
+  const st = (id, icona, tasto = '') => Object.freeze({ id, icona, tasto });
   const STRUMENTI = Object.freeze([
-    st('ripeti', 'Ripeti un pezzo', 'repeat', 'R'),
-    st('velocita', 'Velocità', 'timer', '<  >'),
-    st('fotogramma', 'Copia il fotogramma', 'camera', 'C'),
-    st('pezzo', 'Salva un pezzo', 'cut', 'P', { taglia: true }),
-    st('specchia', 'Specchia', 'specchia', '', { piu: true }),
-    st('ruota', 'Ruota', 'ruota', '', { piu: true }),
-    st('intero', 'Schermo intero', 'zoom', 'F', { piu: true }),
-    st('mobile', 'Finestra mobile', 'pip', '', { piu: true }),
-    st('copia', 'Salva una copia', 'download', '', { piu: true }),
-    st('condividi', 'Condividi', 'share', '', { piu: true }),
+    st('ripeti', 'repeat', 'R'), st('velocita', 'timer', '<  >'), st('fotogramma', 'camera', 'C'), st('pezzo', 'cut', 'P'),
+    st('specchia', 'specchia'), st('ruota', 'ruota'), st('intero', 'zoom', 'F'), st('mobile', 'pip'), st('copia', 'download'), st('condividi', 'share'),
   ]);
-  const NOTI = STRUMENTI.map((s) => s.id);
-  const DI_SERIE = Object.freeze({ vista: Object.freeze(STRUMENTI.filter((s) => !s.piu).map((s) => s.id)), piu: Object.freeze(STRUMENTI.filter((s) => s.piu).map((s) => s.id)) });
-
-  // La disposizione salvata, ripulita: ogni strumento una volta sola, quelli nuovi al loro posto di serie.
-  function disposizione(salvata) {
-    const visti = new Set();
-    const pulisci = (l) => (Array.isArray(l) ? l : []).filter((id) => NOTI.includes(id) && !visti.has(id) && visti.add(id));
-    const vista = pulisci(salvata && salvata.vista);
-    const piu = pulisci(salvata && salvata.piu);
-    for (const id of DI_SERIE.vista) if (!visti.has(id)) vista.push(id);
-    for (const id of DI_SERIE.piu) if (!visti.has(id)) piu.push(id);
-    return { vista, piu };
-  }
-
-  // Uno strumento lasciato su un altro ci si scambia; lasciato in uno spazio vuoto (`su`: 'vista' o 'piu') ci va in fondo.
-  function sposta(attuale, id, su) {
-    const d = disposizione(attuale);
-    if (!NOTI.includes(id) || id === su) return d;
-    const lista = (x) => (d.vista.includes(x) ? d.vista : d.piu);
-    if (su === 'vista' || su === 'piu') {
-      const da = lista(id);
-      da.splice(da.indexOf(id), 1);
-      d[su].push(id);
-    } else if (NOTI.includes(su)) {
-      const a = lista(id);
-      const b = lista(su);
-      const i = a.indexOf(id);
-      const j = b.indexOf(su);
-      a[i] = su;
-      b[j] = id;
-    }
-    return d;
-  }
 
   // Il confronto lascia un millesimo: 5,2 meno 5 fa meno di 0,2, e il pezzo più corto che la barra segna deve valere.
   const PEZZO_MIN_S = 0.2;
