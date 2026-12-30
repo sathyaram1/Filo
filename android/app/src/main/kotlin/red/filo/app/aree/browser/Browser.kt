@@ -109,6 +109,7 @@ object Browser : Area {
         }
     }
 
+    override fun pagineGuidate(servizi: Servizi): PagineGuidate = di(servizi).guidate
     override fun fonti(servizi: Servizi): List<FonteDiRicerca> = listOf(di(servizi).mosse)
     override fun azioni(servizi: Servizi): List<Azione> = listOf(ApriScaricato { di(servizi).pagine })
 
