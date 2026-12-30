@@ -330,9 +330,9 @@
     return [...resto, ...metti.filter((s) => !resto.some((x) => stessoSegno(x, s)))].sort((x, y) => x.t - y.t);
   }
 
-  // Una diretta non dice quanto è lunga e non finisce: chi la scaricasse per intero non smetterebbe più. Un file che non
-  // lo dice, invece, finisce.
-  const DIRETTA_MS = 4000;
+  // Una diretta non dice quanto è lunga e non finisce mai: scaricarla per intero terrebbe aperta la connessione per sempre.
+  const DIRETTA_MS = 5000;
+  /** I byte interi di una risposta. Lancia un errore con `diretta` se in `attesa` ms non finisce e non dice quanto manca. */
   async function byteDi(risposta, attesa = DIRETTA_MS) {
     if (risposta.headers.get('content-length')) return new Uint8Array(await risposta.arrayBuffer());
     const fonte = risposta.body.getReader();
