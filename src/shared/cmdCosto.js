@@ -519,7 +519,14 @@
   // `<` o da una sostituzione (`curl -d "$(cat k)" …`). Il riquadro deve dire anche questi.
   const SPEDISCE = new Set(['curl', 'wget', 'nc', 'ncat', 'netcat', 'socat', 'telnet', 'ssh', 'http', 'https', 'xh',
     'invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm', 'gh', 'mail', 'mailx', 'sendmail', 'mutt']);
-  const DA_STDIN = /(?:-d|--(?:expand-)?(?:data(?:-binary|-raw|-ascii|-urlencode)?|json|post-file|body-file))(?:\s+|=)["']?(?:[^\s"'=@]*=)?@?(?:-|\/dev\/stdin)(?=[\s"']|$)|(?:-T|--(?:expand-)?upload-file)\s*["']?[-.](?=[\s"']|$)|(?:-F|--(?:expand-)?form)\s*["']?[^=\s]+=[@<]-/i;
+  const GH_DA_STDIN = /--body-file(?:\s+|=)["']?(?:-|\/dev\/stdin)(?=[\s"']|$)|-F\s*["']?[^=\s]+=@-/;
+  // Il file mandato da curl e wget può essere lo standard input: `-`, `/dev/stdin`, e `.` per `curl -T`.
+  function mandaLoStdin(prog, testo, c) {
+    if (prog !== 'curl' && prog !== 'wget') return false;
+    const parole = argomenti(testo, c).map((a) => a.testo);
+    const testi = parole.slice(parole.findIndex((p) => programOf(p) === prog) + 1);
+    return P.fileMandati(prog, testi).some((f) => /^(?:-|\.|\/dev\/stdin)(?=[<>]|$)/.test(f));
+  }
   const LETTURE_IN_SOSTITUZIONE = /(?:\$\(|`|\()\s*(?:cat|type|get-content|gc|base64|xxd|head|tail)\s+((?:-\S+\s+)*)["']?([^\s"'`)|;&]+)|\$\(\s*<\s*["']?([^\s"'`)|;&]+)/gi;
   // I file che un pezzo legge per passarli al tubo: senza le opzioni coi loro valori, le lettere di tar (`czf`) e
   // l'archivio scritto sullo standard output (`-`).
