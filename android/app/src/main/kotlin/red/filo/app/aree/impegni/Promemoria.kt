@@ -11,9 +11,7 @@ import red.filo.app.comune.contratti.EsitoAzione.Fatta
 import red.filo.app.comune.contratti.EsitoAzione.NonRiuscita
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Parametro.Tipo
-import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Seguito
-import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.normalizza
 import red.filo.app.comune.pulito
 
