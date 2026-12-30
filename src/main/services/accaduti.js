@@ -123,6 +123,7 @@ function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito,
   const da = delFile || provenienzaDelFile(parametri);
   const nomiDi = da.nomiDi || A().nomiNellAzione({
     nome: action.type, parametri, esito, titolo: action._titolo, etichetta: action._bersaglio && action._bersaglio.etichetta,
+    esitoSistema: res && res.output,
   });
   let campi = {
     nome: action.type,
