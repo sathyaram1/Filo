@@ -226,10 +226,9 @@ internal class Scarichi(private val pagine: Pagine) {
                 contesto.contentResolver.openOutputStream(dove)!!.use { it.write(byte) }
             }.isSuccess
         }
-        pagina.mostra(
-            if (salvato) Avviso("salvato", Avviso.Ordine.SCARICO, "$nome è fra i file scaricati" + if (pagina.incognito) " · $RESTA" else "")
-            else Avviso(Pagina.ALTRO_BROWSER, Avviso.Ordine.AVVISO, "Questo file scende solo da un altro browser · Apri") { pagina.inUnAltro() },
-        )
+        val resta = if (pagina.incognito) " · $RESTA" else ""
+        if (salvato) mostra(pagina.incognito, Avviso("salvato", Avviso.Ordine.SCARICO, "$nome è fra i file scaricati$resta", alVia = { togli(pagina.incognito, "salvato") }))
+        else pagina.soloAltrove(NON_SCENDE)
     }
 
     private fun chi(id: Long) = "scarico $id"
