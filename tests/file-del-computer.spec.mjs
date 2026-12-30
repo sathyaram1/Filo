@@ -716,7 +716,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
   for (const [sel, strada] of righe) {
     const arrivati = await prova(sel, strada, sel === '#diapo' ? DIAPO : CARTELLA);
     expect(arrivati.filter((a) => /bloccat/.test(a.text)), `${sel}, ${strada}: niente «bloccato per sicurezza»`).toEqual([]);
-    expect((arrivati.at(-1).opts?.actions || []).map((a) => a.label), 'solo il Word ha un programma da offrire').toEqual(sel === '#lettera' ? ['Apri col suo programma'] : []);
+    expect((arrivati.at(-1).opts?.actions || []).map((a) => a.label), 'solo la presentazione ha un programma da offrire').toEqual(sel === '#diapo' ? ['Apri col suo programma'] : []);
   }
   expect(await schedeFile(app), 'nessuna scheda nuova').toBe(1);
   await (await avvisi()).locator('.shell-notif.show', { hasText: /lettera\.docx/ }).last().locator('.shell-notif-action', { hasText: 'Apri col suo programma' }).click();
