@@ -773,6 +773,8 @@ module.exports = function register(on, ctx) {
       // Un feedback che partirebbe vuoto non si accoda (#1667): il riquadro resta aperto e dice cosa non sale e perché.
       const saltati = globalThis.SN_FEEDBACK.vuotoInPartenza?.(payload);
       if (saltati) return { ok: false, frase: true, error: globalThis.SN_FEEDBACK.messaggioVuoto(saltati) };
+      const manca = msg.senzaRiquadro ? Rimessa.fraseSenzaRiquadro(msg.senzaRiquadro) : '';
+      if (msg.senzaRiquadro && (inUscita || (manca && !avvisoNellaFinestra(manca, { tipo: 'segnalazione_senza_allegati' })))) return { ok: false, detto: true };
       if (!payload.submissionId) payload.submissionId = globalThis.crypto?.randomUUID?.() || `fb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       // #986 — la copia per chi l'ha mandata nasce «in partenza» prima del primo tentativo, che la trova già scritta;
       // dall'incognito non nasce.
