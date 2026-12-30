@@ -11,6 +11,7 @@
   const L = global.SN_LETTORE_VIDEO;
   const UI = global.SN_FILO_UI;
   const { MSG } = global.SN_MSG;
+  const { velocitaAccanto, scriviVelocita } = global.SN_CONST;
   const Menu = () => global.SN_MENU;
   const Popup = () => global.SN_POPUP;
   const Azioni = () => global.SN_ACTIONS;
