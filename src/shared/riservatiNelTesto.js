@@ -717,9 +717,21 @@ const PRESENTATA = new RegExp(`^\\s*(?:${guardiano().COMPLEMENTO}\\s*)?(?:${AVVE
 // concerto, e il valore deve avere la forma di una password. Fra i due ciò che lo presenta dopo «la pass» (#2678.19).
 const PASS_NUDO = /(?<![\p{L}\p{N}])pass(?![\p{L}\p{N}])/gu;
 const PASS_DI_ALTRO = new RegExp(`^\\s*${guardiano().COMPLEMENTO}`, 'u');
-// «Cambia pass in …»: il verbo sta prima del nome.
-const PASS_CAMBIATA = new RegExp(`(?<!\\p{L})(?:${guardiano().CAMBI})\\s[^\\n.!?;]{0,40}pass\\s+(?:${guardiano().VERSO}|su)\\s+$`, 'u');
-const PONTE = new RegExp(`^(?:${AVVERBI}|${guardiano().AVVERBI}|${guardiano().MODALI}|${ANNUNCIO}|${CAMBIATA}|${guardiano().CAMBI}|${CAMBIA})$`, 'u');
+const AVVERBIO_SOLO = new RegExp(`^(?:${AVVERBI}|${guardiano().AVVERBI})$`, 'u');
+const PRESENTA_DA_SOLO = new RegExp(`^(?:${ANNUNCIO}|${CAMBIATA}|${guardiano().CAMBI})$`, 'u');
+const DI_CAMBIO = new RegExp(`(?<!\\p{L})(?:${guardiano().CAMBI})(?!\\p{L})`, 'u');
+const VERSO_IL_VALORE = new RegExp(`^(?:${guardiano().VERSO}|su)$`, 'u');
+// I legami fra «pass», il cambio e il valore: «pass l'ho cambiata in …», «pass è cambiata e ora è …».
+const LEGA_IL_CAMBIO = /^(?:e|ed|and|la|lo|te|me|ve|l['’](?:ho|hai|ha|abbiamo|avete|hanno))$/u;
+const PONTE = new RegExp(`^(?:${AVVERBI}|${guardiano().AVVERBI}|${guardiano().MODALI}|${ANNUNCIO}|${CAMBIATA}|${guardiano().CAMBI})$`, 'u');
+// Fra «pass» e il valore solo parole che lo presentano, e l'ultima è un annuncio o, dopo un verbo di cambio (anche prima
+// del nome, «cambia pass in …»), una preposizione.
+function passPresentata(prima, fra) {
+  const parole = fra.split(/[\s,]+/).filter((w) => w && !AVVERBIO_SOLO.test(w));
+  const ultima = parole[parole.length - 1] || '';
+  if (!parole.every((w) => PONTE.test(w) || LEGA_IL_CAMBIO.test(w) || VERSO_IL_VALORE.test(w))) return false;
+  return PRESENTA_DA_SOLO.test(ultima) || (VERSO_IL_VALORE.test(ultima) && (DI_CAMBIO.test(fra) || DI_CAMBIO.test(prima.split(/[\n.!?;]/).pop())));
+}
 const ACCANTO = /^\s*$/u;
 
 // La password detta prima del suo nome (#2695.8): «gattonero è la password», «usa Gatto2024 come password del wifi». Con
