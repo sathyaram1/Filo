@@ -205,9 +205,9 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     fun ricarica() {
         val com = come.value
         // Il testo scritto torna: è la stessa strada di una pagina che si era richiusa.
-        if (aMeta || campiScritti != null) rimessa = Rimessa(stato.punto, campiScritti)
+        val nuova = if (aMeta || campiScritti != null) daRimettere() else rimessa
         val vista = _vista.value
-        if (vista == null || com.errore != null || vista.url == null) vai(com.indirizzo) else { riparti(com.indirizzo); vista.reload() }
+        if (vista == null || com.errore != null || vista.url == null) vai(com.indirizzo, nuova) else { riparti(com.indirizzo, nuova); vista.reload() }
     }
 
     /** → falso se prima di questa non c'è niente. */
