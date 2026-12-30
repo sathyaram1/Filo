@@ -77,6 +77,8 @@ class ProxySchede {
     tab.proxy = null;
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
     this._recreateView(tab, tab.url || 'filo://newtab/');
+    // In incognito l'audio resta nella sessione della finestra, non in quella di tutti.
+    require('../services/lettoreAudio').cambiaUscita(tab.url, this.incognito ? tab.view.webContents.session : null, this.incognito ? this.partition : '');
     return { ok: true };
   }
 
