@@ -42,6 +42,9 @@ data class RigaSpesa(
 
         /** Le risposte preparate ai messaggi. */
         const val DELLE_RISPOSTE = "risposte"
+
+        /** Gli impegni cercati nei messaggi. */
+        const val DEGLI_IMPEGNI = "impegni"
     }
 }
 
