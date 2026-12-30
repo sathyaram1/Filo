@@ -450,6 +450,7 @@ export function righeStato(st) {
   return [
     // Le fusioni prima di tutto (#3843): da ferme niente altro esce.
     ...righeFusioni(s.fusioni),
+    ...righeTre(s.priorita3),
     rigaFermiStato(s.fermiOwner),
     ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
