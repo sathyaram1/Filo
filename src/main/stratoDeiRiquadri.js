@@ -820,8 +820,14 @@ class StratoDeiRiquadri {
 // Chi sta sotto uno strato: la pagina per cui parla. null se il webContents non è uno strato dei riquadri.
 function paginaDelloStrato(wc) {
   const r = wc ? perVista.get(wc) : null;
-  if (!r || !vivo(r.s.wc)) return null;
+  if (!r || r.s.buttato || !vivo(r.s.wc)) return null;
   return { wc: r.s.wc, win: r.strato.win };
+}
+
+// La finestra di uno strato, anche mentre se ne va e la sua pagina non c'è già più: da lì l'ultimo messaggio resta
+// incognito, se la finestra lo è.
+function finestraDelloStrato(wc) {
+  return perVista.get(wc)?.strato.win || null;
 }
 
 // Lo strato pronto sopra una pagina: le spinte che vanno alla pagina vanno anche a lui, ritagliate per lei.
