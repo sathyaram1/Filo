@@ -351,7 +351,8 @@
     return prima;
   }
 
-  // Le citazioni come le manda il filo (src/shared/rispostaA.js, risolviTutte): il testo è quello scritto.
+  // Le citazioni come le manda il filo (src/shared/rispostaA.js, risolviTutte): un passo è già come si legge, un messaggio
+  // intero com'è scritto.
   function dalFilo(r) {
     const Md = global.SN_MARKDOWN;
     return (Array.isArray(r) ? r : r && typeof r === 'object' ? [r] : []).filter((x) => x && typeof x === 'object').map((x) => {
