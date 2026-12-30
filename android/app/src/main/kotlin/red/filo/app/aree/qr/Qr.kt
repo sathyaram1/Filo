@@ -140,8 +140,9 @@ object Qr : Area {
                 "Mai in tasca, a faccia in giù, mentre scrivi o tocchi, con poca batteria o se un'altra app la sta usando. ${Codici.PALLINO}",
         )
         val nelleSchermate = interruttore(
-            servizi, SCHERMATE, "QR nelle schermate",
-            "Quando fai una schermata, o condividi una foto con Filo, cerco se dentro c'è un QR. ${Codici.FOTO} Le foto che condividi le leggo anche senza permesso.",
+            servizi, SCHERMATE, nomeDelleSchermate(servizi),
+            if (leggeLeSchermate(servizi)) "Quando fai una schermata, o condividi una foto con Filo, cerco se dentro c'è un QR. ${Codici.FOTO} Le foto che condividi le leggo anche senza permesso."
+            else "Quando condividi una foto o una schermata con Filo, cerco se dentro c'è un QR.",
         )
         return if (haLaFotocamera(servizi)) listOf(inquadrati, nelleSchermate, misura) else listOf(nelleSchermate)
     }
