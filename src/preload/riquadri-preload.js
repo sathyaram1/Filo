@@ -227,6 +227,7 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'campoValutato.js')); } catch (e) { console.error('[Filo riquadri] campoValutato.js', e); }
   try { require(path.join(CONTENT_DIR, 'correzioniValuta.js')); } catch (e) { console.error('[Filo riquadri] correzioniValuta.js', e); }
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo riquadri] aiutoPagina.js', e); }
+  try { require(path.join(CONTENT_DIR, 'postoDelPannello.js')); } catch (e) { console.error('[Filo riquadri] postoDelPannello.js', e); }
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo riquadri] sidebar.js', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo riquadri] coerenza.js', e); }
   try { require(path.join(CONTENT_DIR, 'correttoreRegole.js')); } catch (e) { console.error('[Filo riquadri] correttoreRegole.js', e); }
