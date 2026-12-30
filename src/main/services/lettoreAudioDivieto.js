@@ -35,11 +35,14 @@ function senzaLaPagina(action) {
 }
 
 function errore(id) {
-  return Object.assign(new Error('Hai chiesto di non mandare questo file ai modelli: per continuare serve toglierlo.'), { code: 'VIETATO', audio: id });
+  const nome = (Lettore.voce(id) || {}).nome;
+  return Object.assign(new Error(`Hai chiesto di non mandare ${nome ? `«${nome}»` : 'questo file'} ai modelli: per continuare serve toglierlo.`), { code: 'VIETATO', audio: id });
 }
 
 // I minuti fra una frase e l'altra e gli a capo scritti dentro un JSON non spezzano una citazione.
-const parole = (t) => String(t).replace(/\[\d+(?::\d\d)+\]|\\[nrt]/g, ' ').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+const conPosto = (t) => [...String(t).replace(/\[\d+(?::\d\d)+\]|\\[nrt]/g, (m) => ' '.repeat(m.length)).matchAll(/[\p{L}\p{N}]+/gu)]
+  .map((m) => ({ p: m[0].toLowerCase(), da: m.index, a: m.index + m[0].length }));
+const parole = (t) => conPosto(t).map((x) => x.p);
 
 const indici = new Map();
 function indiceDi(id) {
