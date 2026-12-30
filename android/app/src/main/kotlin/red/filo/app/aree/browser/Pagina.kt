@@ -481,6 +481,15 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         ricarica()
     }
 
+    internal fun soloAltrove(cosa: String) = mostra(Avviso(ALTRO_BROWSER, Avviso.Ordine.AVVISO, "$cosa · Apri") { inUnAltro() })
+
+    /** Una finestra aperta solo per un file resterebbe bianca: si chiude, e lo dice chi l'aveva aperta. */
+    internal fun chiLoDice(): Pagina? {
+        if (indirizzo.isNotEmpty()) return this
+        pagine.esci(this)
+        return pagine.inCima()
+    }
+
     internal fun inUnAltro() {
         togli(ALTRO_BROWSER)
         if (!pagine.contesto.inUnAltroBrowser(indirizzo)) mostra(Avviso(ALTRO_BROWSER, Avviso.Ordine.AVVISO, "Nel telefono non c'è un altro browser"))
