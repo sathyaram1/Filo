@@ -655,7 +655,7 @@
       const bottoni = si.map(([label, classe, esito]) => {
         const b = makeBtn(row, label, classe);
         b.addEventListener('click', (e) => {
-          if (allegati.oltre()) return;
+          if (allegati.oltre() || allegati.prepara()) return;
           if (!visto()) avanti();
           else if (!troppoPresto(e)) done(esito);
         });
