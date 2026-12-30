@@ -11,6 +11,8 @@ import java.time.format.DateTimeParseException
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import red.filo.app.comune.giornoDellaSettimana
+import red.filo.app.comune.prossimo
 
 // Le ore e i giorni come si dicono e come si leggono. Il giorno della settimana c'è sempre: è lì che si vede un errore.
 
