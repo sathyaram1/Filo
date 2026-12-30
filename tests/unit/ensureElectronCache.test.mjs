@@ -73,6 +73,10 @@ describe('ensure-electron: cache dell\'ambiente e ordine delle sorgenti', { skip
     zipBuono = join(base, 'buono.zip');
     const z = spawnSync('zip', ['-q', zipBuono, 'electron', 'version'], { cwd: contenuto });
     assert.equal(z.status, 0, 'lo zip finto si costruisce');
+    // Uno zip valido, con dentro un altro programma: solo l'impronta lo distingue.
+    writeFileSync(join(contenuto, 'electron'), '#!/bin/sh\necho altro\n');
+    zipAlterato = join(base, 'alterato.zip');
+    assert.equal(spawnSync('zip', ['-q', zipAlterato, 'electron', 'version'], { cwd: contenuto }).status, 0);
   });
   after(() => togliCartella(base));
 
