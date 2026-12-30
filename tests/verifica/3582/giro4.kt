@@ -73,7 +73,9 @@ class VerificaGiro4Sopra {
     private val campo get() = schermo.onNode(hasSetTextAction())
 
     @Before
-    fun prepara() = runBlocking { servizi.impostazioni.scrivi(Browser.BLOCCA, false) }
+    fun prepara() {
+        runBlocking { servizi.impostazioni.scrivi(Browser.BLOCCA, false) }
+    }
 
     @After
     fun ferma() = (app as FiloApp).ferma()
