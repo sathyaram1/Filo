@@ -32,7 +32,8 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
     override val limiti get() = if (!qui.rispondeLaChiave) LimitiDelModello() else
         servizi.impostazioni.leggi(MODELLO).let { m -> LimitiDelModello(prezzo = ((m.prezziLunghi ?: m.prezzi).scrittura * UN_DOLLARO).toLong()) }
 
-    override val offerti get() = ModelloClaude.entries.map { m -> Offerto(m.name, m.nome, (m.prezzi.ingresso * UN_DOLLARO).toLong(), (m.prezzi.uscita * UN_DOLLARO).toLong()) }
+    /** Col posto i modelli li decide l'owner: chi ne chiede uno di questi riceve quello, se c'è, o il suo di partenza. */
+    override val offerti get() = if (!qui.rispondeLaChiave) emptyList() else ModelloClaude.entries.map { m -> Offerto(m.name, m.nome, (m.prezzi.ingresso * UN_DOLLARO).toLong(), (m.prezzi.uscita * UN_DOLLARO).toLong()) }
 
     /** I blocchi com'erano, per la prima azione di ognuno: Anthropic li rivuole intatti insieme all'esito. */
     private val interi = Collections.synchronizedMap(object : LinkedHashMap<String, JSONArray>() {
