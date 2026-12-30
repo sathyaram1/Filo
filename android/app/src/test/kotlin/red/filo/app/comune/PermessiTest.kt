@@ -36,7 +36,8 @@ class PermessiTest {
     private val permessi = app.servizi.permessi
     private val componenti = app.servizi.componenti
 
-    private fun chiedi(permesso: Permesso, risponde: (AttivitaPrincipale) -> Unit): StatoPermesso {
+    /** [accetta]: cosa si risponde a ciò che Filo dichiara prima. Nullo: niente. */
+    private fun chiedi(permesso: Permesso, accetta: Boolean? = true, risponde: (AttivitaPrincipale) -> Unit): StatoPermesso {
         lateinit var esito: Deferred<StatoPermesso>
         ActivityScenario.launch(AttivitaPrincipale::class.java).use { scena ->
             scena.onActivity { attivita ->
