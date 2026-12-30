@@ -623,7 +623,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     private fun Vista.butta() {
         (parent as? ViewGroup)?.removeView(this)
-        if (accettati.isNotEmpty()) clearSslPreferences()
+        if (certificatiAccettati.isNotEmpty()) clearSslPreferences()
         stopLoading()
         destroy()
     }
