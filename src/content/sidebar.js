@@ -1949,7 +1949,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // Livello ≥ 2: il main non ha eseguito e manda la spiegazione per il popup; solo dopo l'OK
     // l'azione riparte, riclassificata di nuovo nel main.
     if (res.needsConfirm) {
-      const Ui = global.SN_CONFIRM_UI;
+      const Conferma = global.SN_CONFERMA_AZIONE;
       const opts = { title: 'Filo chiede conferma', text: res.describe || '', parti: res.parti, avviso: res.avviso || '' };
       // #1664 — le immagini date all'Aiuto che la segnalazione indica, in miniatura come nella chat della home: partono
       // quelle tenute, e il main le accetta solo se erano già arrivate al modello con un messaggio dell'utente.
