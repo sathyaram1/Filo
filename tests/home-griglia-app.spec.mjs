@@ -269,6 +269,16 @@ async function bluetoothNelPiu(app) {
   const nelPiu = page.locator('#altroFuori [data-id="bluetooth"]');
   await expect(nelPiu).toBeVisible();
   expect(await posti(page)).toEqual(prima);
+  return { page, nelPiu };
+}
+const liberaUnPosto = async (page) => {
+  await page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-collegamento]').last().click({ button: 'right' });
+  await menuDi(page).scegli('Metti nel «+»');
+};
+
+test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna app si sposta, e liberato un posto si rimette in vista', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { page, nelPiu } = await bluetoothNelPiu(app);
   // Finché la griglia è piena lo dice; con un posto libero torna fra le app.
   await nelPiu.click({ button: 'right' });
   await menuDi(page).scegli('Rimetti in vista');
