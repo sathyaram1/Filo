@@ -57,6 +57,7 @@ object Browser : Area {
         val pagine = Pagine(servizi)
         val mosse = Mosse(pagine)
         val sullaPagina = SullaPagina(pagine)
+        val guidate = Guidate(pagine)
 
         /** Cresce a ogni ritorno in Filo: chi apre i link si cambia anche dalle impostazioni del telefono. */
         val ritorni = MutableStateFlow(0)
