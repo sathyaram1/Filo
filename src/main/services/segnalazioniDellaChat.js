@@ -16,6 +16,10 @@ function azioniFatte(rawActions, segnale) {
   return tutte.filter((a) => !globalThis.SN_ACTION_LEVELS.diSolaLettura(a) && String(a.type || '').toUpperCase() !== globalThis.SN_PERIMETRO.DICHIARA);
 }
 
+const vociLette = (rawActions) => (Array.isArray(rawActions) ? rawActions : [])
+  .filter((a) => a && String(a.type || '').toUpperCase() === 'CAPACITA_DETTAGLIO')
+  .flatMap((a) => (Array.isArray(a.ids) ? a.ids.map(String) : []));
+
 // #360 — la risposta ammette una mancanza e Filo non l'ha già segnalata: la segnalazione arriva in chat già scritta, col
 // tasto di conferma (livello 2: niente parte senza l'OK). Il prompt chiede al modello di farlo da sé, ma un invariante
 // come questo non può dipendere dall'umore di un LLM.
