@@ -63,6 +63,8 @@ internal class TogliRiquadro(private val riquadri: Riquadri) : Azione {
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
 
+    override fun cosaSuccede(argomenti: JSONObject) = riquadri.attuale?.let { "Togliere dalla casa il riquadro «${it.nome}»" } ?: "Togliere il riquadro dalla casa"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val prima = riquadri.attuale ?: return EsitoAzione.NonRiuscita("In casa non c'è nessun riquadro")
         riquadri.toglieSolo()
