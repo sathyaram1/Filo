@@ -4178,19 +4178,14 @@
       if (t.nelFoglio && !docEl.contains(e.target)) continue;
       if (t.fa) { e.preventDefault(); t.fa(e); return; }
       // Il browser annulla e ripete solo in un campo di testo: fuori, il tasto va
-      // al modulo che l'ha salvato, come il suo clic.
-      if (t.suo && !isEditableTarget(e.target)) break;
+      // al modulo che l'ha salvato, come il suo clic, e se non ce n'è uno annulla nel foglio.
+      if (versoAnnulla(e)) break;
       return;
     }
-    for (const { id, c } of elementiConScorciatoia()) {
-      if (colpisce(c, e)) {
-        // Difesa per le scorciatoie senza modificatore già salvate (prima della
-        // validazione): mentre si scrive nel documento o in un campo di testo NON
-        // devono rubare il tasto — lascia digitare normalmente la lettera.
-        if (!c.tasto && !shortcutHasRealModifier(c.nome) && isEditableTarget(e.target)) continue;
-        e.preventDefault(); triggerModuleShortcut(id); return;
-      }
-    }
+    const strumenti = strumentiDelTasto(e, e.target);
+    if (strumenti.length) { parteStrumento(strumenti, e); return; }
+    const verso = versoAnnulla(e);
+    if (verso) { e.preventDefault(); annullaFoglio(verso); }
   });
 
   window.addEventListener('beforeunload', () => {
