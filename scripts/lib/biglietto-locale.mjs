@@ -725,10 +725,10 @@ export async function chiudi({ env, cwd, deps = {} } = {}) {
   return out;
 }
 
-// ── La fine dei biglietti (#1208): a fine sessione se sporchi, per età tutti ──
+// ── La fine dei biglietti (#1208): per età ──
 
 // Come la pulizia delle trascrizioni di Claude Code (cleanupPeriodDays, 30 di serie): una sessione ferma da più di
-// così non si riprende, e chiudere prima farebbe nascere sporca la ripresa di una sessione pulita.
+// così non si riprende, e chiudere prima le toglierebbe ciò che il suo biglietto sa.
 export const SCADENZA_MS = 30 * 24 * 60 * 60 * 1000;
 // Nessuno aspetta i processi in sottofondo della fine e della scadenza: il tetto serve solo a non lasciarli appesi.
 export const TETTO_SOTTOFONDO_MS = 60000;
