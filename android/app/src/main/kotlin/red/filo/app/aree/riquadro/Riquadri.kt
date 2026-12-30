@@ -23,9 +23,10 @@ import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Proposta
-import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.RiquadroInCasa
 import red.filo.app.comune.contratti.RiquadroInCasa.Dove
+import red.filo.app.comune.esegui
+import red.filo.app.comune.TelefonoVero
 
 /** Il riquadro che c'è, e ogni cosa che lo cambia. */
 internal class Riquadri(val servizi: Servizi, val adesso: () -> Long, fonti: () -> Fonti) : RiquadroInCasa, FonteDiProposte {
