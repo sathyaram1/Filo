@@ -127,7 +127,8 @@ module.exports = function register(on, ctx) {
       // non nel sito. L'azione resta com'era, perché la conferma da un sito combacia con la richiesta solo così.
       // Una conferma che le immagini non le ha elencate non fa partire il solo testo: l'Aiuto ha detto che le allegava.
       if (!msg.immaginiAiuto || typeof msg.immaginiAiuto !== 'object') {
-        return { ok: true, executed: false, output: { error: 'la segnalazione non è partita: non sono riuscito ad allegare le immagini. Riprova, o mandala da «Invia feedback»' } };
+        const error = 'non sono riuscito ad allegare le immagini. Riprova, o mandala da «Invia feedback»';
+        return { ok: true, executed: false, output: { error, avviso: error } };
       }
       azione = { ...a, _allegatiIndicati: true, _immaginiAiuto: msg.immaginiAiuto };
     } else if (a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(a)) {
