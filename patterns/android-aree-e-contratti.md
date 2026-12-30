@@ -348,7 +348,7 @@ Due chiusure improvvise in un minuto e al terzo avvio c'è un elenco di app
 parte. Un'area che lancia un errore da `avvia` o da una lista (`schermate`, `fonti`…)
 porta a quell'elenco: un errore che si può prevedere si gestisce dentro l'area.
 
-Sotto l'elenco ci sono le uscite (`aree/aggiornamenti/UsciteDiRiserva.kt`): una versione
+Sotto l'elenco, nell'edizione «file», ci sono le uscite (`UsciteDiRiserva.kt`): una versione
 corretta, o quella di prima. Usano solo viste e file, perché il resto può non aprirsi. La
 copia di quella di prima si fa quando la nuova è pronta, mai se la casa di riserva è accesa.
 
