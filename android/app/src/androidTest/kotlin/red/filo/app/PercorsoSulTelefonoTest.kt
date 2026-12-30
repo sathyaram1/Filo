@@ -174,6 +174,8 @@ class PercorsoSulTelefonoTest {
         finche("il posto c'è ancora, e risponde") { true.takeIf { tutti().count { RISPOSTA_FINTA in it.text?.toString().orEmpty() } > 1 } }
     }
 
+    private fun promemoria(azione: String) = servizi.aree.azioni.first { it.nome == azione }
+
     private fun registrate() = runBlocking { servizi.archivio.notifiche().pagina(0, 1000) }.count { it.pacchetto == "com.android.shell" }
 
     private fun misuraITempi(finestra: Finestra, altra: String) {
