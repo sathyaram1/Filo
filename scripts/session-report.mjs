@@ -367,31 +367,6 @@ const tokRiscritti = (contestoPrima, { cacheWrite, cacheRead }) => Math.min(cach
 export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: false, tok: 0, perStrumento: {}, bash: [], risultati: [] });
 export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
 
-/** I token di un blocco immagine: dalle misure scritte in testa a un PNG, o il massimo. PURA. */
-export function tokImmagine(blocco) {
-  const data = blocco && blocco.source && typeof blocco.source.data === 'string' ? blocco.source.data : '';
-  let w = 0;
-  let h = 0;
-  const testa = Buffer.from(data.slice(0, 32), 'base64');
-  if (testa.length >= 24 && testa.readUInt32BE(0) === 0x89504e47) { w = testa.readUInt32BE(16); h = testa.readUInt32BE(20); }
-  if (!(w > 0 && h > 0)) return IMMAGINE_TOK_MAX;
-  const scala = Math.min(1, IMMAGINE_LATO_MAX / Math.max(w, h));
-  return Math.min(IMMAGINE_TOK_MAX, Math.ceil((w * scala * h * scala) / 750));
-}
-
-/** I caratteri di testo e i token delle immagini di un tool_result. PURA. */
-export function misuraRisultato(content) {
-  if (typeof content === 'string') return { car: content.length, img: 0 };
-  let car = 0;
-  let img = 0;
-  for (const c of Array.isArray(content) ? content : []) {
-    if (typeof c === 'string') car += c.length;
-    else if (c && c.type === 'image') img += tokImmagine(c);
-    else if (c && typeof c.text === 'string') car += c.text.length;
-  }
-  return { car, img };
-}
-
 /**
  * Di cosa parla una chiamata, per gli elenchi del contesto: il comando senza il `cd` d'apertura (ogni worker comincia
  * così e la riga finiva lì), il file dalle ultime tre parti, lo schema cercato, la descrizione. PURA.
