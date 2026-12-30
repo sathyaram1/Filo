@@ -136,6 +136,16 @@ class FiltroFonte(private val servizi: Servizi, private val fonti: Fonti) : Azio
         return fonti.cambia(trovata.fonte, come, condizione, scade, quale + if (parlaDiLui) ". Scrivimi come ti chiami, così ti riconosco nei messaggi" else "")
     }
 
+    /**
+     * «Non mandarla fuori» è un freno messo dall'utente: da una frase, che un testo di altri può aver suggerito, lo toglie o lo
+     * accorcia solo il suo tocco. → la fonte frenata, se succede.
+     */
+    private suspend fun freno(fonte: Fonte, come: Come, scade: Long?) = fonti.tutte().find { f ->
+        val fine = f.scade
+        f.chiave == fonte.chiave && f.regola == Come.NON_FUORI.regola && (fine == null || fine > System.currentTimeMillis()) &&
+            (come != Come.NON_FUORI || scade != null && (fine == null || scade < fine))
+    }
+
     private fun finoA(testo: String): Long? {
         val giorno = runCatching { LocalDate.parse(testo) }.getOrNull()?.plusDays(1)?.atStartOfDay()
         return (giorno ?: runCatching { LocalDateTime.parse(testo.replace(' ', 'T')) }.getOrNull())?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
