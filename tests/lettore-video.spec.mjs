@@ -251,9 +251,11 @@ test('dalla casella: la chat manda il video al punto, e un minuto nella risposta
   copyFileSync(saggio, altro);
   const q = await apriCon(app, altro);
   await q.keyboard.press(' ');
+  await expect.poll(async () => (await video(q)).fermo).toBe(true);
+  const suo = (await video(q)).t;
   await minuto.click();
   await expect.poll(async () => Math.round((await video(p)).t)).toBe(130);
-  expect((await video(q)).t, 'l’altro video non si muove').toBeLessThan(20);
+  expect((await video(q)).t, 'l’altro video non si muove').toBe(suo);
   await app.evaluate(({ BrowserWindow }) => { const T = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; const t = T.tabs.find((x) => String(x.url).endsWith('/saggio.mp4')); T.closeTab(t.id); });
   await expect.poll(() => app.windows().some((w) => w.url().endsWith('/saggio.mp4'))).toBe(false);
   await minuto.click();
