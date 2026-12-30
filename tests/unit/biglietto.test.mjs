@@ -491,8 +491,9 @@ test('un figlio nasce con la fiducia di chi lo lancia anche da PowerShell: orche
     assert.equal(await B.fiduciaLocale({ env: { CLAUDE_CODE_SESSION_ID: 'figlio' }, cwd: dir, deps: s.deps }), 'non_fidato');
     // Un'istanza lanciata a mano da PowerShell: il suo hook vede il nome della sessione che la lancia.
     assert.match((await nasce('a-mano', powershell('padre'))).riga, /: sporco/);
-    // Chi lancia è in una sessione senza biglietto: nel dubbio il figlio nasce sporco.
-    assert.match((await nasce('figlio-senza', envFiglio(powershell('mai-preso'), { cwd: dir }))).riga, /: sporco/);
+    // Chi lancia è in una sessione senza biglietto: il figlio nasce fidato, ma non vale come owner.
+    const senza = await nasce('figlio-senza', envFiglio(powershell('mai-preso'), { cwd: dir }));
+    assert.equal(s.biglietti[B.leggiFile(senza.path).ticket].lettureEsterne, true);
     // Fuori da ogni sessione, dal terminale dell'owner, o con l'hook che vede il proprio nome: nasce pulito.
     assert.match((await nasce('dal-terminale', envFiglio({ PATH: '/bin' }, { cwd: dir }))).riga, /: pulito/);
     assert.match((await nasce('sola', { CLAUDE_CODE_SESSION_ID: 'sola' })).riga, /: pulito/);
