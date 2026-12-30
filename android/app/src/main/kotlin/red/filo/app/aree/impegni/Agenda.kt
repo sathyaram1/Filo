@@ -228,15 +228,18 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
 
     // --- La riga nel filo ---
 
-    /** [crea]: falso se la riga si aggiorna soltanto; tolta dall'utente, non torna. [inFondo]: è successo adesso, e si legge dopo ciò che c'è. */
-    private suspend fun salva(r: RigaImpegno, prima: RigaImpegno? = null, crea: Boolean = true, inFondo: Boolean = false, perso: String? = null): RigaImpegno {
-        val id = evento(r)
-        val vecchia = id?.let { filo.leggi(it) }?.cosa as? CosaNelFilo.Azione
-        val nuova = rigaDelFilo(r, adesso(), vecchia, prima, perche(r), suono.esatte(), perso)
+    /**
+     * [crea]: falso se la riga si aggiorna soltanto; tolta dall'utente, non torna. [inFondo]: è successo adesso, e si legge dopo ciò
+     * che c'è. [nuova]: quella che c'è racconta un'altra cosa, e resta.
+     */
+    private suspend fun salva(r: RigaImpegno, prima: RigaImpegno? = null, crea: Boolean = true, inFondo: Boolean = false, nuova: Boolean = false, perso: String? = null): RigaImpegno {
+        val id = if (nuova) null else evento(r)
+        val vecchia = (id?.let { filo.leggi(it) }?.cosa as? CosaNelFilo.Azione)?.takeUnless { it.annullata }
+        val riga = rigaDelFilo(r, adesso(), vecchia, prima, perche(r), suono.esatte(), perso)
         val evento = when {
-            vecchia == null || vecchia.annullata -> if (crea) filo.aggiungi(nuova).id else r.evento
-            inFondo -> { filo.togli(id); filo.aggiungi(nuova).id }
-            else -> { if (nuova != vecchia) filo.aggiorna(id, nuova); id }
+            vecchia == null || id == null -> if (crea) filo.aggiungi(riga).id else r.evento
+            inFondo -> { filo.togli(id); filo.aggiungi(riga).id }
+            else -> { if (riga != vecchia) filo.aggiorna(id, riga); id }
         }
         val salvata = r.copy(evento = evento)
         tabella.scrivi(salvata)
