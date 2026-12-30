@@ -74,6 +74,22 @@ test('l’owner spedisce col token fresco e la coda su disco non lo contiene mai
   expect(b.tokenChiesti).toBeGreaterThanOrEqual(2);
 });
 
+// #3790: una pagina che controlla il proprio processo può fingere il riquadro disegnato nel suo documento.
+test('un invio partito dal documento di un sito non è mai firmato dall’owner; dallo strato e da una pagina di Filo sì', async ({ app, shell }) => {
+  void shell;
+  await banco(app, { admin: true });
+  await app.evaluate(() => { globalThis.__banco.rete = true; });
+  const attesi = { sito: 'abc123', strato: 'owner:abc123', filo: 'owner:abc123' };
+  let n = 0;
+  for (const [da, clientId] of Object.entries(attesi)) {
+    const r = await invia(app, `spec-da-${da}`, da);
+    expect(r.ok, `${da}: ${JSON.stringify(r)}`).toBe(true);
+    n += 1;
+    await expect.poll(async () => (await banco$(app)).inviati.length, { timeout: 20_000 }).toBe(n);
+    expect((await banco$(app)).inviati[n - 1].clientId, da).toBe(clientId);
+  }
+});
+
 test('chi non è l’owner spedisce anonimo come prima, senza che si chieda un token', async ({ app, shell }) => {
   void shell;
   await banco(app, { admin: false });
