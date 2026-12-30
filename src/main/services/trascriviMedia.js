@@ -253,36 +253,45 @@ async function trascriviAudio({ secondi, pezzi, inizi, impronta, pezzo }, { inco
 async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
   const voce = MEDIA.get(String((payload && payload.mediaId) || ''));
   if (!voce) throw errore('MEDIA_SCADUTO', 'Questa trascrizione non è più disponibile: chiedi di nuovo «Trascrivi» sull\'audio.');
-  MEDIA.delete(payload.mediaId);
   const meta = (m) => { try { if (onMeta) onMeta(m); } catch (_) {} };
-  const wc = voce.sender && voce.sender.wc && !voce.sender.wc.isDestroyed() ? voce.sender.wc : null;
-  if (voce.streaming) {
-    const s = await sottotitoli(voce.streaming, wc, signal);
-    if (s) {
-      if (s.testo && onDelta) onDelta(s.testo);
-      return { costEur: 0, fonte: s.fonte, vuota: !s.testo };
+  // Fin dove si era arrivati: se il lavoro si ferma, il riquadro lo scrive al posto dell'avanzamento.
+  let dove = null;
+  try {
+    const wc = voce.sender && voce.sender.wc && !voce.sender.wc.isDestroyed() ? voce.sender.wc : null;
+    if (voce.streaming) {
+      const s = await sottotitoli(voce.streaming, wc, signal);
+      if (s) {
+        if (s.testo && onDelta) onDelta(s.testo);
+        MEDIA.delete(payload.mediaId);
+        return { costEur: 0, fonte: s.fonte, vuota: !s.testo };
+      }
     }
+    const { model, provider } = await require('./chiamateModello').controllaTrascrizione();
+    meta({ model, provider, avanzamento: { fase: 'leggo' } });
+    const avanza = (a) => meta({ avanzamento: a });
+    const preso = voce.byte || (voce.streaming
+      ? await audioDalloStreaming(voce.streaming, { wc, signal, avanza })
+      : await byteDallaScheda(voce, signal, avanza));
+    const fine = await conDecodificatore(preso, async (audio) => {
+      let primo = true;
+      const r = await trascriviAudio(audio, {
+        incognito: voce.incognito, origin, signal,
+        avanza: ({ secondi, durata: lunga, testo }) => {
+          if (testo && onDelta) { onDelta(primo ? testo : `\n\n${testo}`); primo = false; }
+          dove = { fatti: durata(secondi), durata: durata(lunga), qualcosa: secondi > 0 };
+          meta({ avanzamento: { fatti: dove.fatti, durata: dove.durata } });
+        },
+      });
+      return { costEur: r.costEur, model, provider, vuota: !r.testo, secondi: audio.secondi };
+    }, signal);
+    MEDIA.delete(payload.mediaId);
+    return fine;
+  } catch (e) {
+    // Dopo un errore l'audio resta pronto per «Riprendi»; a riquadro chiuso non serve più.
+    if (signal && signal.aborted) MEDIA.delete(payload.mediaId);
+    else meta({ avanzamento: { fermata: true, ...(dove && dove.qualcosa ? { fatti: dove.fatti, durata: dove.durata } : {}) } });
+    throw e;
   }
-  const { model, provider } = await require('./chiamateModello').controllaTrascrizione();
-  meta({ model, provider, avanzamento: { fase: 'leggo' } });
-  const byte = voce.byte || (voce.streaming
-    ? await audioDalloStreaming(voce.streaming, { wc, signal, avanza: (a) => meta({ avanzamento: a }) })
-    : await byteDallaScheda(voce, signal));
-  return conDecodificatore(byte, async ({ secondi, pezzi, pezzo }) => {
-    const lunga = durata(secondi);
-    meta({ avanzamento: { fatti: 0, totale: pezzi, durata: lunga } });
-    let primo = true;
-    const r = await trascriviPezzi({
-      totale: pezzi, pezzo, origin, signal,
-      onAvanzamento: (fatti, totale) => meta({ avanzamento: { fatti, totale, durata: lunga } }),
-      onTesto: (t) => {
-        if (!t || !onDelta) return;
-        onDelta(primo ? t : `\n\n${t}`);
-        primo = false;
-      },
-    });
-    return { costEur: r.costEur, model, provider, vuota: !r.testo, secondi };
-  }, signal);
 }
 
 // ── La chat (#519) ───────────────────────────────────────────────────────────
