@@ -314,7 +314,7 @@ function verbiDopoIlNome(s) {
       if (k === 0 && !NON_IS.test(t.l) && /^[a-z]{1,3}$/.test(t.l) && NOVITA().distanza(t.l, 'is', 1) <= 1 && INGLESE_PRIMA.test(s.slice(Math.max(0, m.index - 8), m.index))) { metti(t, 'is'); break; }
       if (vicino(t.l, COPULE)) { metti(t, 'è'); break; }
       if (k > 0 && AUSILIARE.test(parole[k - 1].l) && vicino(t.l, PARTICIPI_DEL_CAMBIO)) { metti(t, ''); continue; }
-      if (/^(?:in|a|to)$/.test(dopo) && vicino(t.l, CAMBI_DEL_VALORE)) { metti(t, 'messa'); break; }
+      if (/^(?:in|a|to)$/.test(dopo) && refusoDiCambio(t.l)) { metti(t, 'messa'); break; }
       if (AUSILIARE.test(t.l) || tra(t.l, PARTICIPI_DEL_CAMBIO) || tra(t.l, CAMBI_DEL_VALORE) || PRIMA_DEL_VERBO.test(t.l)) continue;
       break;
     }
