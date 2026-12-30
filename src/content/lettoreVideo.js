@@ -135,7 +135,7 @@
     const { uscita, avvisa, fuoriDallaCopia, pesoDi } = uscite;
 
     const barra = global.SN_LETTORE_BARRA.crea({
-      v, durata, foto: figurine, vai, play: alterna,
+      v, durata, foto: figurine, comeSiVede, vai, play: alterna,
       presa: (si) => { basso.classList.toggle('lv-presa-barra', si); muovi(); },
       pezzo: (p, { fine, prima }) => {
         s.pezzo = p;
