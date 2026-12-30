@@ -153,6 +153,33 @@ function daTagliareQui(file, base) {
   return { uscito: { p: file }, lavoro, pulisci: () => { try { fs.rmSync(lavoro, { recursive: true, force: true }); } catch (_) {} } };
 }
 
+// Il video che una scheda mostra nel lettore si chiede come lo chiede lei, coi suoi accessi (#3491): yt-dlp esce senza, e
+// da un sito dove si entra riceve un no.
+async function scaricaPerLaScheda(url, contesto, base, { fermato, avanza }) {
+  const q = daTagliareQui('', base);
+  if (q.motivo) return q;
+  let nome = '';
+  try { nome = path.basename(new URL(url).pathname); } catch (_) {}
+  const file = path.join(q.lavoro, `video.${L.tagliabile(nome) ? L.estensione(nome) : 'mp4'}`);
+  try {
+    await require('./handlers/misc').fetchToFile({
+      contesto, url, kind: 'video', shouldStop: fermato, onProgress: avanza,
+      onHeaders: ({ contentType }) => {
+        if (/^text\/html/i.test(contentType)) throw new Error('HTTP 401'); // la pagina d'accesso al posto del video
+        return file;
+      },
+    });
+    return { ...q, uscito: { p: file } };
+  } catch (e) {
+    q.pulisci();
+    const detto = String((e && e.message) || '');
+    if (detto === 'annullato') return { annullato: true };
+    if (/^HTTP 40[13]$/.test(detto)) return { motivo: 'accesso', frase: t('clip_accesso'), dettaglio: detto };
+    const motivo = /^HTTP (404|410)$/.test(detto) ? 'non_disponibile' : e.cause && e.cause.code === 'ENOSPC' ? 'spazio' : 'rete';
+    return { motivo, dettaglio: detto };
+  }
+}
+
 // L'azione della chat: { url, pezzi, formato } → l'esito per il modello. `url` è l'indirizzo web del video o un suo file
 // del computer. `riusa`: la riga dei Download su cui l'utente ha premuto «Riprova» (una clip sola); `sessione` e `paese`:
 // quelli della prima volta, perché il sito veda la stessa connessione. Le dipendenze si cambiano nelle prove.
