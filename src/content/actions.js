@@ -1637,7 +1637,6 @@
   // uno scatto e il menu si ridisegna col valore nuovo.
   function velocitaDelMedia(el) {
     const rate = Number(el.playbackRate) || 1;
-    const vicina = (verso) => (verso > 0 ? MEDIA_SPEEDS.find((s) => s > rate + 0.001) : [...MEDIA_SPEEDS].reverse().find((s) => s < rate - 0.001));
     return {
       label: `${I18n.t('menu_media_speed')} ${formatSpeed(rate)}`,
       onClick: () => setMediaSpeed(el, nextMediaSpeed(rate)),
