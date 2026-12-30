@@ -90,7 +90,7 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
         attese.remove(pagina.chiave)?.cancel()
         _aperte.update { it - pagina.chiave }
         pagina.distruggi()
-        if (pagina.incognito && _aperte.value.values.none { it.incognito }) { fuoriDallIncognito.value = false; scarichi.chiusoLIncognito(); buttaIlProfilo() }
+        if (pagina.incognito && _aperte.value.values.none { it.incognito }) { fuoriDallIncognito.value = false; inIncognito.clear(); scarichi.chiusoLIncognito(); buttaIlProfilo() }
     }
 
     /** La pagina che la schermata mostra, o sta per mostrare. */
