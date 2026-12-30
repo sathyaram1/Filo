@@ -197,7 +197,7 @@ class Giro5SulTelefonoTest {
     }
 
     @Test
-    fun r5_unToccoVALEPerUnFileSolo() {
+    fun r5_unToccoValePerUnFileSolo() {
         val p = vai("/scarica")
         tocca(p, "uno")
         aspetta("chiede per gli altri") { p.avvisi.value.any { "Vuole scaricare" in it.testo } }
