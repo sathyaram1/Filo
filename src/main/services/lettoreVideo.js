@@ -594,6 +594,7 @@ function esito(wc, msg) {
 function perLaChat(c, r) {
   const s = r.stato || {};
   return { cosa: c.cosa, punto: T(s.t), durata: s.durata ? T(s.durata) : '-', fermo: r.fermo === true, velocita: s.velocita || 1,
+    ...(s.specchio ? { specchio: true } : {}), ...(s.ruota ? { ruota: s.ruota } : {}), ...(r.muto ? { muto: true } : {}), ...(r.uscita ? { uscita: r.uscita } : {}),
     ...(c.da != null ? { da: T(c.da) } : {}), ...(c.a != null ? { a: T(c.a) } : {}), ...(s.pezzo ? { pezzo: `da ${T(s.pezzo.da)} a ${T(s.pezzo.a)}` } : {}),
     ...(r.frase ? { frase: r.frase } : {}) };
 }
