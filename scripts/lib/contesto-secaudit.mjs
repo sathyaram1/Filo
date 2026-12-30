@@ -6,7 +6,10 @@ import { codiceNuovo, inBusta } from './busta.mjs';
 
 const SHA = /^[0-9a-f]{40}$/i;
 const DATA = /^[0-9TZ:.+-]{0,40}$/;
-const NOME = /^[\w$.-]{1,120}$/;
+// Quali nomi valgono lo decide il server quando il controllo li consegna: qui basta che non siano una frase.
+const NOME = /^[^\s\p{C}]{1,2000}$/u;
+// «saltato» lo scrive il server quando l'owner va avanti dopo un fail.
+const ESITI = ['pass', 'fail', 'saltato'];
 // Un percorso con un a capo o un carattere invisibile potrebbe fingersi un'altra riga del fascicolo.
 const PERCORSO = /^[^\p{C}\p{Zl}\p{Zp}]{1,2000}$/u;
 
