@@ -2,7 +2,6 @@
 // una parte mancante o un messaggio scritto due volte si ferma col suo nome.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import Module, { createRequire } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
