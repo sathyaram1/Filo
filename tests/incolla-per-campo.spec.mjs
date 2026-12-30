@@ -195,7 +195,10 @@ test('se il main non riesce a scrivere gli appunti la copia la fa la pagina, con
   await copiaSelezione(page, '#testo');
   await expect.poll(() => negliAppunti(app)).toBe('Parte da questo articolo in grassetto.');
   expect(await htmlNegliAppunti(app)).toContain('questo articolo</a>');
-  await expect.poll(() => app.evaluate(async () => (await globalThis.__filoAppunti.lista())[0]?.html || '')).toContain('questo articolo</a>');
+  await expect.poll(() => app.evaluate(async () => {
+    const v = (await globalThis.__filoAppunti.leggi())[0];
+    return v ? `${v.da} ${v.html || ''}` : '';
+  })).toMatch(/^sito:.*questo articolo<\/a>/s);
 });
 
 test('le forme che gli appunti non hanno non compaiono: due collegamenti non danno un indirizzo solo, un testo nudo niente', async ({ app, openTab, testServer }) => {
