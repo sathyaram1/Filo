@@ -188,11 +188,7 @@ class EsploraGiro2 {
 
     @Test
     fun `b bozza sotto una da parte si ritrova`() {
-        arriva("Bocciofila", "Ugo Finto", "Buongiorno a tutti", gruppo = true)
-        finche("giudicata ${notifiche()}") { notifiche().single().esito != null }
-        letta("Bocciofila")
-        arriva("Bocciofila", "Ugo Finto", "Buona giornata", gruppo = true, storia = false)
-        finche("da parte ${notifiche()}") { notifiche().any { it.esito == Esito.DA_PARTE } }
+        parte("Buona giornata")
         println("ESITO b: riga=${riga()}")
         apri()
         siLegge("Bocciofila,")
