@@ -63,7 +63,7 @@
       if (ctx.el.dispatchEvent(ev) === false) { Popup.showToast(I18n.t('toast_pasted_image')); return 'immagine'; }
     }
     if (blob && (campo(ctx) === forme().CAMPO.RICCO || (ctx?.kind === 'ce' && !testo))) {
-      if (!insertImageInEditable(blob, immagine, { nomeFile, html })) { Popup.toastErrore('toast_paste_failed'); return ''; }
+      if (!insertImageInEditable(blob, immagine, { nomeFile, html })) { Popup.toastErrore(soloTesto(ctx.el) ? 'toast_cannot_paste_image' : 'toast_paste_failed'); return ''; }
       Popup.showToast(I18n.t('toast_pasted_image'));
       return 'immagine';
     }
