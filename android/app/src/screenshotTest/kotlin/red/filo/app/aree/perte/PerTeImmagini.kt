@@ -49,7 +49,7 @@ private val Parte = (1L..40).map { riga(100 + it, "Socio $it", "Chi c'è domenic
 private fun Vista(chat: List<Conversazione>, parte: List<RigaNotifica> = Parte, strada: Strada = Strada(Porta.CHAT, siRisponde = true), aperti: List<String> = emptyList()) {
     val contesto = LocalContext.current
     val registro = remember { AreaDelRegistro() }
-    val servizi = remember { ServiziFinti(contesto, listOf(registro)).also { registro.registro.strada = strada } }
+    val servizi = remember { ServiziFinti(contesto, listOf(registro)).also { it.aree.registroNotifiche; registro.registro.strada = strada } }
     val motore = remember { Motore(servizi) }
     val quadro = Quadro(chat, parte, true, emptyList(), chat.flatMap { it.risposte }, (chat.flatMap { it.righe } + parte).mapTo(mutableSetOf()) { it.id }, ORA)
     AmbienteFilo(servizi.bozza) { Elenco(servizi, motore, quadro, diAdesso = false, aperti = aperti) }
