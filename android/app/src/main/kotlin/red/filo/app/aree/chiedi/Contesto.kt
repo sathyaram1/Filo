@@ -21,7 +21,7 @@ import red.filo.app.comune.contratti.somma
 import red.filo.app.comune.contratti.tokenDi
 import red.filo.app.comune.inBusta
 
-/** Cosa parte con una domanda. Le notifiche registrate non ci entrano mai, nemmeno i conteggi (10.2). */
+/** Cosa parte con una domanda. Le notifiche registrate non ci entrano mai, nemmeno i conteggi (10.2): solo l'esito di un'azione può nominarle, se non è `soloQui`. */
 internal class Contesto(private val servizi: Servizi, private val adesso: () -> Long) {
     /**
      * [ingresso]: i token, stimati. [diAltri]: nel filo che parte c'è un testo di altri, o ciò che una domanda di prima ne ha scritto.
