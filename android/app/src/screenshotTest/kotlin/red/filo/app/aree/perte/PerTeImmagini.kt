@@ -63,7 +63,7 @@ fun TrePerTe() = Vista(Tre)
 @PreviewTest
 @AspettiInteri
 @Composable
-fun NessunoPerTe() = Vista(emptyList(), aperti = listOf(Parte.last().baseDellaChat))
+fun NessunoPerTe() = Vista(emptyList(), aperti = listOf(Parte.last().baseDellaChat()))
 
 @PreviewTest
 @AspettiInteri
