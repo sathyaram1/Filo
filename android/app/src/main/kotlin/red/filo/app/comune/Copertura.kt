@@ -30,7 +30,7 @@ class Copertura(regole: JSONObject) {
         }.toList()
     }
     private val conMittenti = regole.testi("appConMittenti").toSet()
-    private val chiaviDeiLink = uno(regole.testi("link"))
+    internal val chiaviDeiLink = uno(regole.testi("link"))
     private val linkSe = uno(regole.testi("linkSe"), inizio = true)
     private val cancellati = regole.getJSONObject("cancellato").let { it.testi("intere").toSet() to it.testi("inFondo") }
 
