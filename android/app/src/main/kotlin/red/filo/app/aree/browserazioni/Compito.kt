@@ -9,6 +9,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import red.filo.app.comune.PRIMA_DEL_TOCCO
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.RigaSpesa
 import red.filo.app.comune.codiceDellaBusta
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
