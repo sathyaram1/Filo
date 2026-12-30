@@ -1,5 +1,5 @@
 // Le sorgenti del binario di Electron in cloud (#2127, #3406): lo zip della cache dell'ambiente vale solo con la
-// versione giusta nel nome e risparmia la rete; in rete github.com prima di npmmirror, che il proxy respinge.
+// versione giusta nel nome e risparmia la rete; un mirror si usa solo se chiesto. Ogni zip passa dall'impronta (#3779).
 // Lo script vero gira in una radice finta, con un curl finto che annota gli indirizzi chiesti.
 
 import { test, describe, before, after } from 'node:test';
