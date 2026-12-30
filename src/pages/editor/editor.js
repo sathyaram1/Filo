@@ -3110,9 +3110,12 @@
         <button class="ed-btn primary" id="ovClose">Chiudi</button>
       </div>`);
     $('ovClose').addEventListener('click', closeOverlay);
+    // Il fuoco dentro, ma su nessun pulsante: Tab li scorre, e un Invio di troppo non risolve un commento.
+    overlayBox.tabIndex = -1;
+    overlayBox.focus();
     // Invariante UX: se dal modulo si crea il PRIMO commento con un click, dalla lista si deve
     // poter avviare anche il secondo.
-    $('ovNew').addEventListener('click', startCommenting);
+    $('ovNew').addEventListener('click', () => { closeOverlay(); nuovoCommento(); });
     overlayBox.querySelectorAll('[data-resolve]').forEach((b) => b.addEventListener('click', () => {
       const c = doc.comments.find((x) => x.id === b.dataset.resolve); if (c) c.resolved = !c.resolved;
       markDirty(); aggiornaElementi(); showCommentsList();
