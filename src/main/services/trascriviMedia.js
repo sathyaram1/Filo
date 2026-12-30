@@ -79,16 +79,33 @@ function prepara(msg, sender) {
   return { ok: true, id };
 }
 
-// Un video del computer: si legge dov'è, con lo stesso tetto.
-async function byteDelFile(file) {
+// Un video del computer: si legge dov'è. Di uno pesante, o in un formato che Chromium non legge, si prende solo l'audio.
+const LETTI_DA_CHROMIUM = /\.(mp4|m4v|mov|webm|ogv)$/i;
+async function byteDelFile(file, { signal = null, avanza = () => {} } = {}) {
   try {
     const { size } = await fs.promises.stat(file);
+    const voce = size > T.MAX_BYTE || !LETTI_DA_CHROMIUM.test(file) ? await require('./lettoreVideo').soloLaVoce(file, { signal, avanza }) : null;
+    seFermata(signal);
+    if (voce) return voce;
     if (size > T.MAX_BYTE) throw T.troppoGrande(size);
     return await fs.promises.readFile(file);
   } catch (e) {
+    seFermata(signal);
     if (e && e.code === 'MEDIA_TROPPO') throw e;
     throw errore('MEDIA_ILLEGGIBILE', 'Il file del video non si apre più: forse è stato spostato o cancellato.');
   }
+}
+
+// Dalla chat si legge solo il video aperto in una scheda (come una pagina del computer, #1905.3): aprirne uno che l'utente
+// non ha nominato chiede già il suo OK. → { byte, da } o { esito }.
+async function delVideoAperto(url, schede, signal) {
+  const FD = require('./fileDelComputer');
+  const percorso = FD.percorsoDi(url) || '';
+  if (!globalThis.SN_LETTORE_VIDEO.eVideo(percorso) || !require('./pageRead').trovaScheda(url, (schede || []).filter((x) => x && x.file))) {
+    return { esito: { errore: 'file', frase: 'Un file del computer si trascrive solo se è un video aperto in una scheda.', alternativa: 'Se è un video, aprilo con scheda(apri) e richiedi la trascrizione.' } };
+  }
+  await require('./chiamateModello').controllaTrascrizione();
+  return { byte: await byteDelFile(percorso, { signal }), da: 'scheda' };
 }
 
 // Scaricato come «Salva audio come» (sessione della scheda, Referer ridotto), su un file temporaneo e col tetto.
