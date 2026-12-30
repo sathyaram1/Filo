@@ -524,8 +524,17 @@
       return Number.isFinite(n) ? Math.min(FACTOR_MAX, Math.max(0, n)) : 1;
     } catch (_) { return 1; }
   }
+  // Le animazioni sono tolte? La risposta sta solo qui: lo dicono le Preferenze o il sistema operativo, le due cose che
+  // fermano anche quelle CSS (#2786.2, #3927). Chi dice «sto lavorando» non si ferma e guarda motionFactor (#1270).
+  function animazioniTolte(doc) {
+    if (!motionFactor(doc)) return true;
+    try {
+      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
+      return !!w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (_) { return false; }
+  }
   function motionMs(ms, doc) {
-    return Math.round(Number(ms) * motionFactor(doc)) || 0;
+    return animazioniTolte(doc) ? 0 : Math.round(Number(ms) * motionFactor(doc)) || 0;
   }
   // Un token di tempo letto dal CSS per un'animazione fatta in JS: formato e tetto di durataMs, moltiplicatore di
   // motionFactor. Quello che le Preferenze non accetterebbero vale `base`.
