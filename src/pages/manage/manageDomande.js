@@ -685,9 +685,16 @@
     return d.consiglio && Number.isInteger(d.consiglio.opzione) ? (d.opzioni || [])[d.consiglio.opzione] || null : null;
   }
 
+  function rigaChiLavora(testo) {
+    const r = el('div', 'mg-dq-chi-lavora', `${D.CHI_LAVORA} `);
+    r.appendChild(el('span', 'mg-dq-chi-lavora-testo', testo));
+    return r;
+  }
+
   function opzioni(d) {
     const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
     if (!ops.length) return null;
+    const diPartenza = (perChiLavora(d) || { testi: [] }).testi;
     const rispondibile = daRispondere(d);
     const occupata = inCorso.has(d.id);
     const fatta = rispondibile ? null : sceltaFatta(d);
