@@ -1191,8 +1191,8 @@
     const ev = pressioneFisica(tasto, layout, esplicita, car);
     if (!ev) return null;
     const nome = dato || etichettaScritta(nomeTastoFisico(tasto, layout), esplicita);
-    const sistema = PRESI_DAL_SISTEMA[piattaforma(esplicita)] || PRESI_DAL_SISTEMA.linux;
-    if (ev.code === 'PrintScreen' || sistema.some((a) => premutoCome(ev, a))) return { tipo: 'sistema', nome };
+    const delSo = ev.code === 'PrintScreen' ? ISTANTANEA : cosaFaIlSistema((a) => premutoCome(ev, a), esplicita);
+    if (delSo) return { tipo: 'sistema', nome, cosa: delSo };
     const preso = [...presi(esplicita), ...USATI_IN_OGNI_PAGINA].find(([a]) => premutoCome(ev, a));
     if (preso) return { tipo: 'presa', nome, cosa: preso[1] };
     const delBrowser = usatiDaiBrowser(esplicita).find(([a]) => premutoCome(ev, a));
