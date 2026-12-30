@@ -67,6 +67,7 @@
         }
         const nome = tab.corte.get(t[k]);
         if (!nome) { out.ignota = true; continue; }
+        if (tab.attaccate && tab.attaccate.has(t[k])) { out.opzioni.push({ nome, no: false, valore: t.slice(k + 1) || null }); break; }
         if (!tab.valore.has(nome)) { out.opzioni.push({ nome, no: false, valore: null }); continue; }
         out.opzioni.push({ nome, no: false, valore: t.slice(k + 1) || String(testi[++i] ?? '') });
         break;
