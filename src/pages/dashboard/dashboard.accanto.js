@@ -79,7 +79,7 @@ function minutiCliccabili() {
         if (suo.durata && L.secondi(m[0]) > suo.durata) continue;
         const s = document.createElement('span');
         s.className = 'dash-minuto';
-        s.dataset.video = suo;
+        s.dataset.video = suo.dove;
         s.setAttribute('role', 'button');
         s.tabIndex = 0;
         s.textContent = m[0];
