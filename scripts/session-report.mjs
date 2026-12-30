@@ -1391,7 +1391,7 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
     // rilasciato, nato nel transcript: il marcatore può essere del worker di prima, già contato (giro 5).
     const perMorto = !sottoAgente && role === 'orchestrator';
     const sinceBiglietto = perMorto ? ((await nascitaBiglietto(trovato.file, ticket)) || since) : since;
-    const finestra = perMorto ? await inizioFinestraPrima(trovato.file, sinceBiglietto) : { since, continua: false };
+    const finestra = perMorto ? await inizioFinestraPrima(trovato.file, sinceBiglietto) : { since, contestoPrima: 0 };
     const sinceFigli = perMorto ? (sinceBiglietto || finestra.since) : since;
     const rep = await analizzaRighe(righeDelFile(trovato.file), { role, ticket, since: finestra.since, continua: finestra.continua, finestreAgent: finestre });
     if (!rep.turns) rep.notes.push(`nessun turno nel transcript ${trovato.file}`);
