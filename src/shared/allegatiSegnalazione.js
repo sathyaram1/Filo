@@ -110,7 +110,12 @@
     });
     return voci.filter((v) => !(v.fotoDi && v.dataUrl && v.byte <= limiti().byte
       && (immagini.some((im) => corpo(im.dataUrl) === corpo(v.dataUrl))
-        || (immagini.length && !PREPARATA.test(v.dataUrl) && ridisegnoIndicato(v)))));
+        || (immagini.length && !lettaDallaChat(v.dataUrl) && ridisegnoIndicato(v)))));
+  }
+  // I formati che la chat tiene come sono: gli altri li ridisegna, e i byte non sono più quelli del file.
+  function lettaDallaChat(dataUrl) {
+    if (!global.SN_IMMAGINI_CHAT && typeof require === 'function') { try { require('./immaginiChat.js'); } catch (_) {} }
+    return global.SN_IMMAGINI_CHAT.LETTA.test(dataUrl);
   }
 
   // Gli id che il riquadro di conferma rimanda indietro tornano nei campi dell'azione: il main li ricerca da capo.
