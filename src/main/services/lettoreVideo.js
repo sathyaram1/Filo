@@ -499,7 +499,7 @@ function nonArrivato(sender) {
 // `codice`: la risposta del sito, che la pagina conosce prima che qui arrivi l'evento della navigazione.
 async function assente(sender, codice) {
   const giu = nonArrivato(sender);
-  if (giu) return { ok: !!copiaTenuta(sender, giu) && (await impostazioni()).attivo };
+  if (giu) return { ok: !!copiaTenuta(sender, giu) && (await impostazioni()).attivo && !(await spentoSulSito(giu)) };
   const url = indirizzoDellaScheda(sender);
   if (!/^https?:/i.test(url) || !(codice >= 400) || aperti.has(sender.wc)) return { ok: false };
   const visto = carica().has(`w:${doveDi(url)}`);
