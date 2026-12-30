@@ -156,6 +156,7 @@
       nega: /^--no-[a-z][a-z-]*$/,
       rischiose: ['script-shell', 'node-options', 'shell', 'editor', 'viewer', 'browser', 'git', 'logs-dir', 'userconfig', 'globalconfig'],
       registro: lista('--registry -reg'),
+      proxy: lista('--proxy --https-proxy'),
     },
     pip: {
       valore: lista(`--log --log-file --local-log --python --proxy --retries --timeout --default-timeout --exists-action --trusted-host
