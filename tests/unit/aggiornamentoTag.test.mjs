@@ -364,13 +364,23 @@ for (const s of SISTEMI) {
 
         const r = await U.installaAggiornamento();
         await calma();
-        assert.equal(r.stato, 'rifiutata', `${caso.cosa}: ${JSON.stringify(r)}`);
+        const atteso = caso.rimandata ? 'errore' : 'rifiutata';
+        assert.equal(r.stato, atteso, `${caso.cosa}: ${JSON.stringify(r)}`);
         const c = await U.aggiornaDaChat({ riavvio: true });
         await calma();
-        assert.equal(c.esito, 'rifiutata', c.frase);
+        assert.equal(c.esito, atteso, c.frase);
+        if (caso.rimandata) {
+          for (const frase of [r.errore, c.frase]) assert.match(frase, /non è ancora pronta da scaricare/, caso.cosa);
+        }
         assert.equal(u.chiamateDownload, 0, `${caso.cosa}: «Installa» o la chat hanno chiesto lo scaricamento`);
         u.chiudi();
         assert.equal(u.installazioni, 0);
+        if (caso.rimandata && caso.sha === SHA_VERO) {
+          U.ancoraPerProva(ANCORATA);
+          await u.checkForUpdates();
+          await calma();
+          assert.equal(u.scaricamenti, 1, `${caso.cosa}: arrivata l'àncora, il controllo dopo non scarica`);
+        }
       }
     } finally {
       U.perProva({ piattaforma: 'win32' });
