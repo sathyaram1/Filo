@@ -205,7 +205,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
     return { ok: false, codice: EXIT.RIFIUTATO, motivo: 'manca il token admin: senza la prova del mittente il feedback sarebbe di un utente. Rigenera le credenziali: node scripts/admin-login.mjs' };
   }
 
-  // Il biglietto della sessione; senza, o col server giù, il feedback nasce non fidato.
+  // Il biglietto della sessione: col server giù le letture rimaste qui decidono cosa porta il feedback.
   const b = biglietto || await trovaBiglietto().catch(() => null);
   let res;
   try {
