@@ -490,7 +490,14 @@ test('#2711 a griglia piena il nuovo collegamento va nel «+», e chi lo mostra 
   const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', nome: 'YouTube' };
   const c = await S.daChat(a);
   assert.equal(c.output.nelPiu, true, 'il modello legge dove è finito');
-  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: c.output }).text, 'Messo nel «+» delle app della home · YouTube');
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: c.output }).text, 'Collegamento aggiunto · YouTube è nel «+»: le app della home sono piene');
+  // #3927 — Filo legge che non è fra le app in vista; una chat di prima, senza i nomi, tiene la sua riga.
+  for (const m of ['contenutoEsterno.js', 'actionLevels.js', 'azioniPerModello.js']) require(join(ROOT, 'src', 'shared', m));
+  const perFilo = globalThis.SN_AZIONI_PER_MODELLO.descrivi({ ...a, _output: c.output }, { fatto: true });
+  assert.match(perFilo, /è nel «\+»: le app della home sono piene/);
+  assert.match(perFilo, /voce 1: YouTube/);
+  assert.doesNotMatch(perFilo, /Messo fra le app|farle posto/);
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: { voce: 'YouTube', nelPiu: true } }).text, 'Messo nel «+» delle app della home · YouTube');
   const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-barra-siti.js'), 'utf8');
   assert.match(home, /r\.nelPiu[^\n]*avviso\(/, 'la home lo dice con un avviso');
 });
