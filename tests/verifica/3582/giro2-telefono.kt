@@ -34,7 +34,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.AttivitaPrincipale
-import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.servizi
 
 private const val CIMA = "<meta name=viewport content='width=device-width'><style>button,a,input{display:block;font-size:24px;margin:24px;padding:12px}</style>"
