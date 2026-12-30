@@ -31,7 +31,7 @@ let zipBuono;
 let zipAlterato;
 
 /** Una radice col pacchetto electron senza binario, la cache dell'ambiente e un curl finto. */
-function radice(nome, { cache = [] } = {}) {
+function radice(nome, { cache = [], zipInCache = zipBuono } = {}) {
   const r = join(base, nome);
   mkdirSync(join(r, 'scripts', 'lib'), { recursive: true });
   copyFileSync(join(ROOT, 'scripts', 'ensure-electron.mjs'), join(r, 'scripts', 'ensure-electron.mjs'));
