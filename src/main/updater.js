@@ -1075,6 +1075,7 @@ async function aggiornaDaChat({ riavvio = true } = {}) {
   if (c.esito === 'nuova' && c.versione) return esitoScarica(c.versione);
   if (c.esito === 'nessuna') return aggiornato();
   if (c.esito === 'rifiutata') return rifiutata;
+  if (c.esito === 'non-pronta') return nonPronta;
   if (c.esito === 'inattivo') {
     return { eseguito: false, esito: 'a-mano', frase: `Qui Filo non riesce ad aggiornarsi da solo: l'ultima versione si scarica da ${PAGINA_DOWNLOAD.replace('https://', '')}.` };
   }
