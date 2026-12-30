@@ -125,7 +125,8 @@ class Scrittore(private val servizi: Servizi, private val adesso: () -> Long) {
         val risposta = StringBuilder()
         var errore: ErroreModello? = null
         servizi.modello.chiedi(
-            Richiesta(listOf(Messaggio.DellUtente(testo)), istruzioni, modello = servizi.impostazioni.leggi(PerTe.MODELLO), perche = RigaSpesa.DELLE_RISPOSTE, sforzo = "low", daSola = daSola),
+            // Costano più del filtro, che senza soldi farebbe suonare tutto: si fermano prima.
+            Richiesta(listOf(Messaggio.DellUtente(testo)), istruzioni, modello = servizi.impostazioni.leggi(PerTe.MODELLO), perche = RigaSpesa.DELLE_RISPOSTE, sforzo = "low", daSola = daSola, cede = daSola),
         ).collect { pezzo ->
             when (pezzo) {
                 is Pezzo.Testo -> risposta.append(pezzo.testo)
