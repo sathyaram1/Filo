@@ -371,7 +371,12 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     let r = null;
     try { r = await callable('walletReissue', {}); } catch (e) { return ritenta('rete'); }
     if (r && r.status === 'disabled') { await segnaFermo(); return 'fermo'; }
-    if (!r || r.status !== 'ok' || !r.key) return ritenta((r && r.status) || 'internal', I.RITIRA_OGNI_MS);
+    if (!r || r.status !== 'ok' || !r.key) {
+      const status = (r && r.status) || 'internal';
+      const nonAdesso = I.RITIRO_NON_ADESSO.includes(status);
+      if (nonAdesso) await setRaw(RITIRO_KEY, ultimo);
+      return ritenta(status, nonAdesso ? I.RICONTROLLO_MS : I.RITIRA_OGNI_MS);
+    }
     await entra(r);
     if (eraInAttesa) await setNotice('posto', I.FRASE_POSTO);
     return 'ok';
