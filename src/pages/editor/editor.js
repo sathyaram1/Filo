@@ -3730,11 +3730,14 @@
   // loro tasti, poi quelle col simbolo: se il tasto è già di un altro strumento restano testo, e il pannello lo dice.
   function convertiPannello() {
     if (!pannello || !PANNELLI) return;
+    // Il salvataggio passa dal main: chi si è appena legato si ricorda qui.
+    const tutti = elementiConScorciatoia();
     const lega = (leggi, soloLiberi) => {
-      for (const { id, c } of elementiConScorciatoia()) {
-        if (c.tasto) continue;
-        const r = leggi(c.nome);
-        if (r && r.tasto && !(soloLiberi && tastoDiUnAltro(r.tasto, id))) legaScorciatoia(id, r);
+      for (const x of tutti) {
+        const r = x.c.tasto ? null : leggi(x.c.nome);
+        if (!r || !r.tasto || (soloLiberi && tutti.some((y) => y.c.tasto === r.tasto))) continue;
+        x.c = { nome: r.nome, tasto: r.tasto };
+        legaScorciatoia(x.id, r);
       }
     };
     lega((nome) => TASTI.tastoFisicoDaScritta(nome, layoutTastiera, TASTI.piattaforma()), false);
