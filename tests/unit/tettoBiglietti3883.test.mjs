@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ticket, probe, motivoDetto } from '../../scripts/routine-channel.mjs';
 import { ATTESA_TETTO_MS, pausaDelBiglietto } from '../../scripts/lib/tetto-biglietti.mjs';
-import { rigaRichiesteGithub } from '../../scripts/lib/richieste-github.mjs';
 
 const TETTO = { ok: false, reason: 'rate_limited', detail: 'oltre 6 biglietti al minuto per questa routine: riprova fra 40 s', riprovaFraMs: 40000 };
 
