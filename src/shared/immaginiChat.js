@@ -222,5 +222,7 @@
     }
   }
 
-  global.SN_IMMAGINI_CHAT = { perLaChat, perLaSegnalazione, daRidisegnare, fotogrammiGif, blobDa, byteDi, LETTA, INTERA };
+  global.SN_IMMAGINI_CHAT = {
+    perLaChat, perLaSegnalazione, daRidisegnare, fotogrammiGif, segnaFermata, pesoFermata, avvisoFerma, blobDa, comeDataUrl, byteDi, LETTA, INTERA,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
