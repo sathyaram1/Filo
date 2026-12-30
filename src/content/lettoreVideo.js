@@ -546,13 +546,9 @@
           RIGA, ...qualitaPer(secondi), ...conVista()];
       }
       if (id === 'copia') return info.taglia && !soloAudio ? [...qualitaPer(durata(), (q) => salvaCopia({ qualita: q })), ...conVista()] : [voce('Salva una copia', () => salvaCopia())];
-      const nome = strumenti.find((x) => x.id === id)?.nome || '';
-      return [voce(aspetto(id).nome || nome, () => usa(id))];
+      return [voce(nomeDi(id), () => usa(id))];
     }
-    const dove = (id) => {
-      const inVista = info.disposizione.vista.includes(id);
-      return [RIGA, scelta(inVista ? 'Metti dietro il «+»' : 'Tieni in vista', false, () => disponiStrumenti('disponi', { id, su: inVista ? 'piu' : 'vista' }))];
-    };
+    const delPosto = (id) => { const [label, fai] = colonna.delPosto(id); return scelta(label, false, fai); };
 
     function volume() {
       const ora = v.muted ? 0 : v.volume;
