@@ -29,7 +29,11 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.LocalSfondoScuro
+import red.filo.app.comune.componenti.MessaggioDelFilo
+import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
+import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.RiquadroInCasa
 import red.filo.app.comune.contratti.RiquadroInCasa.Dove
 import red.filo.app.finti.AppFinte
