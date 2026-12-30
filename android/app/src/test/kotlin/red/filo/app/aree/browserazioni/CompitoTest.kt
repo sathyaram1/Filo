@@ -357,6 +357,15 @@ class CompitoTest {
         assertTrue(domanda, "Ho fatto 20 passi su 20. Vado avanti?" in domanda)
         tocca("Continua")
         assertTrue(modello.richieste.size > 20)
+
+        // Con passi cari si ferma per i soldi, molto prima.
+        prepara(*Array(60) { { _: String -> usa(GUARDA) } }, consumo = Consumo("caro", 1, 1, 90_000))
+        servizi.impostazioni.scrivi(BrowserAzioni.MISURA, Misura.PICCOLA)
+        davantiA(EMMA)
+        chiede("cerca")
+        avanti(3_600)
+        assertEquals(5, modello.richieste.size)
+        assertTrue(domanda, "Ho speso 0,45 \$ su 0,40 \$. Vado avanti?" in domanda)
     }
 
     @Test
