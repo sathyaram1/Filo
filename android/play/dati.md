@@ -31,8 +31,9 @@ OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **n
 
 A «I dati sono elaborati in modo temporaneo?» rispondi **no** per ogni riga: Anthropic tiene le richieste fino a un mese.
 
-Tutto il resto è **no**: posizione, nome, email, numero di telefono, pagamenti, salute, SMS, email, video, musica, calendario, cronologia web.
-Le notifiche raccolte e i codici QR letti non escono dal telefono: per Google non sono raccolti.
+Tutto il resto è **no**: posizione, nome, email e numero di telefono di chi usa Filo (quelli degli altri sono i Contatti, qui sopra),
+pagamenti, salute, SMS, email, video, musica, calendario, cronologia web. Le notifiche raccolte non escono dal telefono: per Google non
+sono raccolte. Un codice QR letto esce solo se chi usa Filo lo porta in una domanda, e allora sta in «Altri messaggi in-app».
 
 ## Pubblico di destinazione
 
