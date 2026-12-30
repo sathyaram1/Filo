@@ -13,8 +13,7 @@ const PARTIZIONE = 'file-del-computer';
 
 // I video si aprono nel lettore di Filo, che di un formato sconosciuto a Chromium prepara una copia (#3491).
 require('../../shared/lettoreVideo.js');
-const VIDEO = globalThis.SN_LETTORE_VIDEO.ESTENSIONI;
-const eVideo = (p) => VIDEO.includes(path.extname(String(p || '')).slice(1).toLowerCase());
+const { ESTENSIONI: VIDEO, eVideo } = globalThis.SN_LETTORE_VIDEO;
 
 // Quello che Chromium mostra da sé; il resto (Word, archivi, programmi) in una scheda diventerebbe uno scaricamento.
 const VISIBILI = new Set([
