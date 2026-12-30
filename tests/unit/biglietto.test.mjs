@@ -418,7 +418,7 @@ test('avvio: il figlio il cui biglietto del padre non si legge (file sparito, o 
     const r2 = await B.avvio({ input: { session_id: 'figlio2', source: 'startup' }, env: { FILO_BIGLIETTO_FILE: padre }, cwd: dir, deps: lento, haCredenziale: conCredenziale });
     assert.match(r2.riga, /sporco/);
     assert.notEqual(r2.path, padre);
-    // File sparito e server giù: nessun biglietto (non fidato), mai uno pulito preso dopo.
+    // File sparito e server giù: nessun biglietto, mai uno col segno dell'owner preso dopo.
     const giu = server({}, { rompi: true });
     const r3 = await B.avvio({ input: { session_id: 'figlio3' }, env: { FILO_BIGLIETTO_FILE: join(dir, 'sparito.json') }, cwd: dir, deps: giu.deps, haCredenziale: conCredenziale });
     assert.match(r3.riga, /non preso/);
