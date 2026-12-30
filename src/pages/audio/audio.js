@@ -311,6 +311,11 @@
     const come = { nome: v.nome, etichette: v.etichette };
     let assaggiato = 'incerto';
     try {
+      if (v.url && !await A.finisce(v.id)) {
+        if (mia !== apertura) return;
+        diretta = true;
+        throw new Error('diretta');
+      }
       if (!S.durata && !Number.isFinite(el.duration)) await new Promise((ok) => { el.addEventListener('loadedmetadata', ok, { once: true }); el.addEventListener('error', ok, { once: true }); });
       if (mia !== apertura) return;
       if (!guasto && A.lungo({ durata: durata(), peso: v.peso || 0 })) {
