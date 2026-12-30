@@ -45,6 +45,10 @@ fun ospiteDi(indirizzo: String): String = indirizzo.toHttpUrlOrNull()?.host?.rem
 /** Lo schema, il nome e la porta: ciò che per un sito è «sé stesso». */
 fun origineDi(indirizzo: String): String = indirizzo.toHttpUrlOrNull()?.let { "${it.scheme}://${it.host}:${it.port}" }.orEmpty()
 
+/** La stessa origine com'è scritta in `location.origin`: la porta solo se non è quella di sempre. */
+internal fun origineNelSito(indirizzo: String): String =
+    indirizzo.toHttpUrlOrNull()?.let { HttpUrl.Builder().scheme(it.scheme).host(it.host).port(it.port).build().toString().removeSuffix("/") }.orEmpty()
+
 fun eWeb(indirizzo: String?): Boolean = indirizzo != null && SCHEMA_WEB.containsMatchIn(indirizzo) && indirizzo.toHttpUrlOrNull() != null
 
 /** Da un sito che non c'è, le parole per cercarlo: «caldaie-rosi.it» diventa «caldaie rosi». */
