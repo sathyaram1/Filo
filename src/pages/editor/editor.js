@@ -2895,7 +2895,7 @@
   function renderCommentModule(host) {
     const pad = document.createElement('div');
     pad.className = 'ed-mod-pad ed-comment-mod';
-    pad.innerHTML = `<button type="button" class="ed-cm-nuovo" title="Seleziona il testo da commentare">${ICONS.share ? ICONS.share(14) : ''}<span>Commenta</span></button>
+    pad.innerHTML = `<button type="button" class="ed-cm-nuovo">${ICONS.share ? ICONS.share(14) : ''}<span>Commenta</span></button>
       <button type="button" class="ed-cm-elenco" title="Tutti i commenti"><span class="cm-count"></span><span class="wc-cap"></span></button>`;
     host.appendChild(pad);
     const fill = () => {
