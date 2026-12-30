@@ -121,7 +121,7 @@ fun daParte(righe: List<RigaNotifica>, dopo: Long): List<RigaNotifica> = righe.f
 
 /** Da parte, una riga per persona, gruppo o app, la più recente in fondo come sopra. */
 class Mucchio(val chiave: String, val nome: String, val righe: List<RigaNotifica>) {
-    private val persona = righe.last().let { it.conversazione != null || it.mittente != null }
+    private val persona = righe.last().daUnaPersona
     val titolo = "$nome, " + when { righe.size == 1 -> if (persona) "1 messaggio" else "1 notifica"; persona -> "${righe.size} messaggi"; else -> "${righe.size} notifiche" }
 }
 
