@@ -87,7 +87,8 @@
     return b;
   }
 
-  // `classe` dei bottoni, `apri(uscita, dato, bottone)` e `gesto(evento)` (il clic è dell'utente) li dà la chat.
+  // `classe` dei bottoni, `apri(uscita, dato, bottone)`, `gesto(evento)` (il clic è dell'utente) e `chat()` (la
+  // conversazione, se tiene le sue letture) li dà la chat.
   async function metti(bolla, dato, opzioni = {}) {
     const d = R() ? R().perIlDisco(dato) : null;
     if (!bolla || !d || bolla.querySelector('.filo-rifiuto')) return;
