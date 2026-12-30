@@ -35,6 +35,7 @@ import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.Area
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.TelefonoVero
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.ferma
