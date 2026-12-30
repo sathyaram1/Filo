@@ -1,28 +1,19 @@
 package red.filo.prova
 
-import android.app.Application
-import android.os.CancellationSignal
-import android.service.autofill.AutofillService
-import android.service.autofill.FillCallback
-import android.service.autofill.FillRequest
-import android.service.autofill.SaveCallback
-import android.service.autofill.SaveRequest
-import android.util.Log
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.widget.TextView
 
-/** Verifica di #3582, giro 2: chi tiene le password del telefono, finto. Dice solo quando gliele chiedono. */
-class ServizioPassword : AutofillService() {
-    override fun onFillRequest(richiesta: FillRequest, annulla: CancellationSignal, risposta: FillCallback) {
-        Log.i("FiloProvaPassword", "chiesto da ${richiesta.fillContexts.last().structure.activityComponent}")
-        risposta.onSuccess(null)
-    }
-
-    override fun onSaveRequest(richiesta: SaveRequest, risposta: SaveCallback) = risposta.onSuccess()
-}
-
-/** Cosa dice Android della memoria a un'app che va dietro. */
-class AppDiProva : Application() {
-    override fun onTrimMemory(quanto: Int) {
-        super.onTrimMemory(quanto)
-        Log.i("FiloProvaMemoria", "memoria $quanto")
+/** Verifica di #3582, giro 2: un'app con un link toccato. «aparte»: lo apre in una finestra a sé, come fanno le notifiche. */
+class ApreUnLink : Activity() {
+    override fun onCreate(stato: Bundle?) {
+        super.onCreate(stato)
+        setContentView(TextView(this).apply { text = "Un messaggio con un link" })
+        val link = intent.getStringExtra("link") ?: return
+        val apri = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE).setClassName("red.filo.app", "red.filo.app.aree.browser.AttivitaLink")
+        if (intent.getBooleanExtra("aparte", false)) apri.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        window.decorView.postDelayed({ startActivity(apri) }, 1_000)
     }
 }
