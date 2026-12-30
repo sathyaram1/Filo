@@ -38,7 +38,7 @@ private fun Pagina.primeVoci(): List<VoceDiMenu> {
 
 private fun Pagina.altreVoci(): List<VoceDiMenu> {
     val ospite = ospiteDi(indirizzo)
-    val passa = pagine.lasciaPassare(ospite)
+    val passa = pagine.lasciaPassare(ospite, incognito)
     return listOfNotNull(
         VoceDiMenu("Ricarica") { ricarica() },
         VoceDiMenu("Apri in incognito") { pagine.apri(indirizzo, incognito = true) }.takeIf { !incognito && pagine.incognitoSiPuo },
