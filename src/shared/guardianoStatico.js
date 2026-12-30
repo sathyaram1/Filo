@@ -422,7 +422,9 @@
   // YouTube»), dopo «vai in», dopo «metti … in», e se si chiede o si spiega come si fa («come cambio la password in
   // PayPal?», «per cambiarla vai su «Impostazioni»»). Con cifre o simboli il valore conta sempre.
   const DI_LETTERE = '(?:[ \\t]*["«“‘„][ \\t]*[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ \\t\'’-]{0,60}["»”’]|[ \\t]+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\'’-]*[.,;:?)]*(?=[\\s|]|$))';
-  const COME_SI_CAMBIA = `(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|fa(?:ccio|i)?|puoi|ad?|to|do|can|should|i|you|we|l[aoe])${SP}){0,4}|per${SP})${CAMBIO_IN_BREVE}`;
+  // Le radici di CAMBI in breve, dove una parola prima («è …», «come …») dice già che è un verbo.
+  const CAMBIO_IN_BREVE = '(?:camb|modif|aggiorn|(?:re)?(?:impost|set)|sostitu|rimpiazz|rinnov|rigener|ripristin|mess|passat|chang|updat|replac)[a-zà-ÿ]*';
+  const COME_SI_CAMBIA =`(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|fa(?:ccio|i)?|puoi|ad?|to|do|can|should|i|you|we|l[aoe])${SP}){0,4}|per${SP})${CAMBIO_IN_BREVE}`;
   const NON_DOVE = `(?!(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|anda(?:te|re)|entra(?:re)?|acced(?:i|ere)|clicca(?:re)?|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?=(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:in|con|with))))`;
