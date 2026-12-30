@@ -36,7 +36,7 @@ const start = (work, ...args) => spawnSync(process.execPath, [VERIFY, 'start', .
   encoding: 'utf8',
 });
 
-test('start scrive il compito che stampa in un file del repo, ne dice il percorso, e leggerlo non sporca', () => {
+test('start scrive il compito che stampa in un file del repo, e ne dice il percorso', () => {
   const { base, work } = repoDiProva();
   try {
     const r = start(work, 'la richiesta vera dell’owner');
