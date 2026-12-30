@@ -511,6 +511,8 @@ module.exports = {
   segnaLetturaAiuto,
   segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto,
+  segnaImmaginiNellAiuto,
+  immagineDataAllAiuto,
   classeLettaDelCompito,
   fileScaricato,
   decisioneAutonomia,
