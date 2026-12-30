@@ -155,7 +155,16 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
         if (servizi.impostazioni.leggi(Browser.BLOCCA)) ambito.launch { blocco.prepara() }
     }
 
-    fun lasciaPassare(ospite: String): Boolean = !servizi.impostazioni.leggi(Browser.BLOCCA) || suffissi(ospite).any { it in siti.conPubblicita() }
+    /** Le scelte fatte in incognito: la pubblicità passa, o si ferma, finché resta aperto. */
+    private val inIncognito = mutableMapOf<String, Boolean>()
+
+    fun lasciaPassare(ospite: String, incognito: Boolean = false): Boolean {
+        if (!servizi.impostazioni.leggi(Browser.BLOCCA)) return true
+        val suoi = suffissi(ospite)
+        return suoi.takeIf { incognito }?.firstNotNullOfOrNull(inIncognito::get) ?: suoi.any { it in siti.conPubblicita() }
+    }
+
+    internal fun lasciaPassare(ospite: String, incognito: Boolean, si: Boolean) { if (incognito) inIncognito[ospite] = si else siti.lasciaPassare(ospite, si) }
 
     private val senzaRete = mutableSetOf<Pagina>()
     private var guardaLaRete: ConnectivityManager.NetworkCallback? = null
