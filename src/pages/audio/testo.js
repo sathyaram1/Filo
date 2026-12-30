@@ -92,11 +92,19 @@
 
     foglio.addEventListener('click', (e) => {
       const x = fraseDi(e);
+      if (e.detail <= 1) prima = null;
       if (!x || inModifica || e.detail > 1 || !getSelection().isCollapsed) return;
+      prima = su.comEra();
       su.suona(x.f.da);
       scorsoAlle = 0;
     });
-    foglio.addEventListener('dblclick', (e) => { const x = fraseDi(e); if (x && !inModifica) modifica(x.i, e); });
+    // Il primo dei due clic ha già fatto partire la frase: chi corregge ritrova l'audio com'era.
+    foglio.addEventListener('dblclick', (e) => {
+      const x = fraseDi(e);
+      if (!x || inModifica) return;
+      if (prima) su.rimetti(prima);
+      modifica(x.i, e);
+    });
     foglio.addEventListener('contextmenu', (e) => {
       const x = fraseDi(e);
       // Su una selezione il menu è quello di Filo: copia, traduci, cerca, chiedi.
