@@ -399,7 +399,7 @@ export const COMANDI = Object.freeze({
       const num = rifDi(arg);
       const [ora] = await prioritaAttuali(cred, num);
       const c = controlloPriorita(ora.priorita, argv[2], ora);
-      if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
+      if (!c.ok) { console.error(`RIFIUTATO: ${nomeRif(num)}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const fermo = opzione(argv, '--fermo');
       const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore, ...(fermo !== undefined ? { fermo } : {}) });
       return esito(r, (x) => `#${x.numero}: priorità da ${x.da ?? '?'} a ${x.a}${x.fermo ? `, fermo: ${unaRiga(x.fermo)}` : ''}.`);
