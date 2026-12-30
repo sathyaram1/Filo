@@ -108,10 +108,18 @@
       c.beginPath(); c.rect(0, 0, px, h); c.clip();
       giro(0, px, colori.suonato);
       c.restore();
-      if (zona) {
+      if (acceso) {
+        // Col colore del testo su una fascia: si distingue anche da ciò che è già suonato.
+        const da = aX(acceso.da);
+        const a = aX(acceso.a);
         c.save();
-        c.beginPath(); c.rect(aX(zona.da), 0, aX(zona.a) - aX(zona.da), h); c.clip();
-        giro(aX(zona.da), aX(zona.a), colori.suonato);
+        c.beginPath(); c.rect(da, 0, a - da, h); c.clip();
+        c.clearRect(da, 0, a - da, h);
+        c.globalAlpha = 0.22;
+        c.fillStyle = colori.suonato;
+        c.fillRect(da, 0, a - da, h);
+        c.globalAlpha = 1;
+        giro(da, a, colori.fg);
         c.restore();
       }
       if (durata) {
