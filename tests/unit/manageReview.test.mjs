@@ -14,8 +14,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 require(join(__dirname, '..', '..', 'src', 'shared', 'feedbackStatus.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'domande.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'manageReview.js'));
+require(join(__dirname, '..', '..', 'src', 'shared', 'rivalutaGiudici.js'));
 
 const MR = globalThis.SN_MANAGE_REVIEW;
+const RG = globalThis.SN_RIVALUTA_GIUDICI;
 
 // ── classifyBlock ─────────────────────────────────────────────────────────
 
@@ -944,34 +946,58 @@ test('listBoardTab: un fix con riapertura in sospeso ESCE da Risolti (criterio D
 
 test('classifyReevalResult: recupero reale (recovered>0) → outcome recovered', () => {
   const r = { ok: true, remaining: 0, results: [{ ok: true, changed: true, recovered: 1, attempted: 1 }] };
-  const out = MR.classifyReevalResult(r);
+  const out = RG.classifyReevalResult(r);
   assert.equal(out.outcome, 'recovered');
   assert.equal(out.recovered, 1);
 });
 
 test('classifyReevalResult: giudici ri-eseguiti ma nessun recupero → outcome wasted (crediti a vuoto)', () => {
   const r = { ok: true, remaining: 0, results: [{ ok: true, changed: false, recovered: 0, attempted: 1, stillUnfiltered: true }] };
-  const out = MR.classifyReevalResult(r);
+  const out = RG.classifyReevalResult(r);
   assert.equal(out.outcome, 'wasted');
   assert.equal(out.recovered, 0);
 });
 
 test('classifyReevalResult: propaga errorKind (es. credito esaurito) per il messaggio all\'owner', () => {
   const r = { ok: true, remaining: 0, results: [{ ok: true, changed: false, attempted: 1, stillUnfiltered: true, errorKind: 'credit' }] };
-  const out = MR.classifyReevalResult(r);
+  const out = RG.classifyReevalResult(r);
   assert.equal(out.outcome, 'wasted');
   assert.equal(out.errorKind, 'credit');
 });
 
 test('reevalErrorHint: ogni causa azionabile ha una frase; sconosciuto/other → null', () => {
-  assert.match(MR.reevalErrorHint('credit'), /credito/i);
-  assert.match(MR.reevalErrorHint('key_limit'), /tetto di spesa/i);
-  assert.match(MR.reevalErrorHint('auth'), /chiave/i);
-  assert.match(MR.reevalErrorHint('rate_limit'), /sovraccarico|riprova/i);
-  assert.match(MR.reevalErrorHint('bad_request'), /modell/i);
-  assert.match(MR.reevalErrorHint('timeout'), /[Tt]imeout/);
-  assert.equal(MR.reevalErrorHint('other'), null);
-  assert.equal(MR.reevalErrorHint(null), null);
+  assert.match(RG.reevalErrorHint('credit'), /credito/i);
+  assert.match(RG.reevalErrorHint('key_limit'), /tetto di spesa/i);
+  assert.match(RG.reevalErrorHint('auth'), /chiave/i);
+  assert.match(RG.reevalErrorHint('rate_limit'), /sovraccarico|riprova/i);
+  assert.match(RG.reevalErrorHint('bad_request'), /modell/i);
+  assert.match(RG.reevalErrorHint('timeout'), /[Tt]imeout/);
+  assert.match(RG.reevalErrorHint('zdr'), /non conservare i dati/);
+  assert.match(RG.reevalErrorHint('no_host'), /politica sui modelli/);
+  assert.equal(RG.reevalErrorHint('other'), null);
+  assert.equal(RG.reevalErrorHint(null), null);
+});
+
+// #851: il server scrive perché un giudice non ha votato; il pallino tratteggiato lo dice invece della frase generica.
+test('judgeFailureText: la causa scritta dal server, col modello solo per l\'owner', () => {
+  const fb = { pipeline: { judgeFailures: [
+    { judge: 'fixed_2', kind: 'zdr', model: 'z-ai/glm-5.2', message: 'nessun host a ritenzione zero per z-ai/glm-5.2' },
+    { judge: 'fixed_3', kind: 'other', model: 'moonshotai/kimi-k2.6', message: 'verdetto non interpretabile da fixed_3' },
+    { judge: 'dynamic', kind: 'credit' },
+  ] } };
+  const owner = RG.judgeFailureText(fb, 'fixed_2', { owner: true });
+  assert.match(owner, /«z-ai\/glm-5\.2» promette di non conservare i dati.*Modelli di supporto/);
+  const altri = RG.judgeFailureText(fb, 'fixed_2');
+  assert.match(altri, /non conservare i dati/);
+  assert.doesNotMatch(altri, /glm/, 'il modello di un giudice non si mostra a chi non è owner');
+  assert.match(RG.judgeFailureText(fb, 'fixed_3', { owner: true }), /verdetto non interpretabile/);
+  assert.equal(RG.judgeFailureText(fb, 'fixed_3'), '');
+  assert.match(RG.judgeFailureText(fb, 'dynamic', { owner: true }), /credito/);
+  // Senza causa registrata (pipeline di prima, giudice che ha votato, campo rotto) resta la frase generica.
+  assert.equal(RG.judgeFailureText(fb, 'fixed_1', { owner: true }), '');
+  for (const x of [{}, { pipeline: null }, { pipeline: { judgeFailures: 'x' } }, { pipeline: { judgeFailures: [null, 3] } }]) {
+    assert.equal(RG.judgeFailureText(x, 'fixed_2', { owner: true }), '');
+  }
 });
 
 test('allegato non visto dai giudici (#3794): Gestione dice quale e perché, e Ri-valuta dice che non ha speso', () => {
@@ -982,9 +1008,9 @@ test('allegato non visto dai giudici (#3794): Gestione dice quale e perché, e R
   const nota = MR.judgesNote(fb);
   assert.match(nota.text, /^Allegato non visto dai giudici: Immagine 5 \(scarico fallito\)\./);
   assert.equal(nota.color, null, 'né buono né cattivo');
-  const r = MR.classifyReevalResult({ ok: true, results: [{ ok: true, changed: false, attempted: 0, errorKind: 'allegato_non_visto' }] });
+  const r = RG.classifyReevalResult({ ok: true, results: [{ ok: true, changed: false, attempted: 0, errorKind: 'allegato_non_visto' }] });
   assert.equal(r.outcome, 'noop');
-  assert.match(MR.reevalErrorHint(r.errorKind), /non si è speso niente/);
+  assert.match(RG.reevalErrorHint(r.errorKind), /non si è speso niente/);
 });
 
 test('testiDiDesign (#3431): la forma e i tre testi del giudice di design, nelle due forme; niente per gli altri verdetti', () => {
@@ -1013,28 +1039,28 @@ test('dettoDelGiudice (#3431): l’emergenza col suo motivo in testa, solo quand
 
 test('classifyReevalResult: niente da fare (already_complete / not_unfiltered) → outcome noop', () => {
   const r = { ok: true, remaining: 0, results: [{ ok: true, changed: false, reason: 'already_complete' }] };
-  assert.equal(MR.classifyReevalResult(r).outcome, 'noop');
+  assert.equal(RG.classifyReevalResult(r).outcome, 'noop');
 });
 
 test('classifyReevalResult: run completa (fullRun, mai giudicato) → outcome recovered', () => {
   const r = { ok: true, remaining: 0, results: [{ ok: true, changed: true, fullRun: true }] };
-  assert.equal(MR.classifyReevalResult(r).outcome, 'recovered');
+  assert.equal(RG.classifyReevalResult(r).outcome, 'recovered');
 });
 
 test('classifyReevalResult: budget/tempo lato server (remaining>0) → outcome budget', () => {
   const r = { ok: true, remaining: 1, results: [] };
-  assert.equal(MR.classifyReevalResult(r).outcome, 'budget');
+  assert.equal(RG.classifyReevalResult(r).outcome, 'budget');
 });
 
 test('classifyReevalResult: errore di canale o di singolo id → outcome error', () => {
-  assert.equal(MR.classifyReevalResult({ ok: false }).outcome, 'error');
-  assert.equal(MR.classifyReevalResult(null).outcome, 'error');
-  assert.equal(MR.classifyReevalResult({ ok: true, results: [{ ok: false, error: 'x' }] }).outcome, 'error');
+  assert.equal(RG.classifyReevalResult({ ok: false }).outcome, 'error');
+  assert.equal(RG.classifyReevalResult(null).outcome, 'error');
+  assert.equal(RG.classifyReevalResult({ ok: true, results: [{ ok: false, error: 'x' }] }).outcome, 'error');
 });
 
 test('REEVAL_WASTE_LIMIT: soglia bassa e positiva (basta poco per capire che i giudici non rispondono)', () => {
-  assert.equal(typeof MR.REEVAL_WASTE_LIMIT, 'number');
-  assert.ok(MR.REEVAL_WASTE_LIMIT >= 1 && MR.REEVAL_WASTE_LIMIT <= 5);
+  assert.equal(typeof RG.REEVAL_WASTE_LIMIT, 'number');
+  assert.ok(RG.REEVAL_WASTE_LIMIT >= 1 && RG.REEVAL_WASTE_LIMIT <= 5);
 });
 
 // ── workProgress: avanzamento dell'iter di lavorazione (card pinnata) ───────
@@ -1495,10 +1521,10 @@ test('fermata prima dei giudici: la frase breve del server va in lista e nel pan
 
 test('ri-valutazione: il server che non riesce ancora a leggere non conta come fatto, e si dice perché', () => {
   const r = { ok: true, remaining: 0, results: [{ ok: true, changed: false, reason: 'non_decifrabile', errorKind: 'non_decifrabile' }] };
-  const esito = MR.classifyReevalResult(r);
+  const esito = RG.classifyReevalResult(r);
   assert.equal(esito.outcome, 'noop');
   assert.equal(esito.errorKind, 'non_decifrabile');
-  assert.match(MR.reevalErrorHint('non_decifrabile'), /non riesce ancora a decifrare/);
+  assert.match(RG.reevalErrorHint('non_decifrabile'), /non riesce ancora a decifrare/);
 });
 
 test('livelli L1: spam giallo, pulito blu, e "pulito" dedotto se i giudici hanno votato', () => {

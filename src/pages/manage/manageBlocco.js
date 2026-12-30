@@ -10,6 +10,7 @@
       fiduciaScritta, openDetail, updateTabCounts, cssSel, loadData, opzSezioni, commentoAlSicuro, reflectManage,
     } = pagina;
 
+    const RG = window.SN_RIVALUTA_GIUDICI;
     const mgReevalBtn     = document.getElementById('mgReevalBtn');
     const mgReevalMsg     = document.getElementById('mgReevalMsg');
     const mgAlignedBtn    = document.getElementById('mgAlignedBtn');
@@ -251,7 +252,7 @@
           break;
         }
         stopCardEvaluating(card);
-        const { outcome, recovered, errorKind } = MR.classifyReevalResult(r);
+        const { outcome, recovered, errorKind } = RG.classifyReevalResult(r);
         if (outcome === 'error') { stopped = 'error'; break; }
         // "remaining" lato server = budget/tempo esaurito: fermati e riprova dopo.
         if (outcome === 'budget') { stopped = 'budget'; break; }
@@ -263,7 +264,7 @@
           // problema strutturale: fermarsi per non bruciare crediti sul resto della lista.
           if (errorKind) lastErrorKind = errorKind;
           wasteStreak += 1;
-          if (wasteStreak >= MR.REEVAL_WASTE_LIMIT) { stopped = 'nofix'; break; }
+          if (wasteStreak >= RG.REEVAL_WASTE_LIMIT) { stopped = 'nofix'; break; }
         } else if (errorKind && !lastErrorKind) {
           // 'noop': non spende crediti e si prosegue, ma se il server dice perché va detto.
           lastErrorKind = errorKind;
@@ -272,7 +273,7 @@
 
       // Causa specifica (credito/chiave/modelli/timeout): vince sul generico, così l'owner sa cosa
       // sistemare.
-      const hint = MR.reevalErrorHint(lastErrorKind);
+      const hint = RG.reevalErrorHint(lastErrorKind);
       if (stopped === 'budget') {
         setReevalMsg(`Recuperati ${valued} feedback. Limite raggiunto: riprova più tardi.`, 'ok');
       } else if (stopped === 'error') {

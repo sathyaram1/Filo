@@ -1298,56 +1298,6 @@
     return listBoardTab([fb], opts).length > 0;
   }
 
-  // Ri-valutazione dei «non filtrati», un id per chiamata: `recovered` (un giudice mancante ha
-  // votato), `wasted` (crediti spesi a vuoto), `budget` (riprovare), `noop`, `error`.
-  function classifyReevalResult(r) {
-    if (!r || r.ok === false) return { outcome: 'error', recovered: 0 };
-    if (r.remaining) return { outcome: 'budget', recovered: 0 };
-    const det = (Array.isArray(r.results) && r.results[0]) || r;
-    if (det && det.ok === false) return { outcome: 'error', recovered: 0 };
-    const recovered = Math.max(0, Number(det && det.recovered) || 0);
-    const errorKind = (det && det.errorKind) || null;
-    // Run completa (mai giudicato / L1 sbloccato): produce un pipeline nuovo, non ha il
-    // concetto di «recuperati» → è sempre progresso reale.
-    if (det && det.fullRun) return { outcome: 'recovered', recovered: recovered || 1, errorKind };
-    if (recovered > 0) return { outcome: 'recovered', recovered, errorKind };
-    // Ha ritentato dei giudici senza recuperarne nessuno: crediti spesi, feedback ancora
-    // bianco. `errorKind` dice PERCHÉ.
-    if (Number(det && det.attempted) > 0) return { outcome: 'wasted', recovered: 0, errorKind };
-    return { outcome: 'noop', recovered: 0, errorKind };
-  }
-
-  // Traduce la causa tecnica del fallimento dei giudici in una frase per l'owner.
-  // null/'other' → null (nessun messaggio specifico, resta quello generico).
-  function reevalErrorHint(errorKind) {
-    switch (errorKind) {
-      case 'credit':
-        return 'Il credito OpenRouter della chiave dei giudici è esaurito: ricaricalo per far girare i giudici.';
-      case 'key_limit':
-        return 'La chiave dei giudici ha raggiunto il suo tetto di spesa: alzalo su OpenRouter per far girare i giudici.';
-      case 'auth':
-        return 'La chiave OpenRouter dei giudici è assente o non valida: reimpostala in Automazioni, fra i Modelli di supporto.';
-      case 'rate_limit':
-        return 'Il provider dei giudici è sovraccarico (limite di richieste): riprova tra poco.';
-      case 'bad_request':
-        return 'Un modello dei giudici non è valido o non esiste più: controlla i modelli in Automazioni, fra i Modelli di supporto.';
-      case 'timeout':
-        return 'I giudici non hanno risposto in tempo: alza il "Timeout dei giudici" in Automazioni se usi modelli lenti.';
-      case 'non_decifrabile':
-        return 'Il server non riesce ancora a decifrare il feedback: l’allarme dice cosa riparare.';
-      case 'allegato_non_visto':
-        return 'Un allegato non si apre ancora: nessun giudice è ripartito e non si è speso niente.';
-      case 'testo_rovinato':
-        return 'Il testo è arrivato rovinato: non c’è niente da rileggere.';
-      default:
-        return null;
-    }
-  }
-
-  // Quanti 'wasted' di fila tollerare prima di fermare tutto: se i giudici falliscono a vuoto
-  // è quasi certo un problema di configurazione o di credito, e bruciare crediti non serve.
-  const REEVAL_WASTE_LIMIT = 3;
-
   // I cinque livelli come una fila di forme sempre uguale e sempre nello stesso posto: un
   // livello senza parere è GRIGIO ma resta, così un buco si vede. Qui dati, niente disegno.
 
@@ -2619,7 +2569,6 @@
     panelComplete, judgesNote, testiDiDesign, dettoDelGiudice, reasonText, isRitirato,
     statusUnreadable, valueUnreadable, sectionsReliable, QUOTA_ILLEGGIBILI, saltoAuditOfferto, publicStateLabel, PUBLIC_STATE_HINT,
     ownerActions, ownerActionFor, dopoIlSi, fidatoEInCoda, ownerActionAllowsStatus, stateBadge,
-    classifyReevalResult, reevalErrorHint, REEVAL_WASTE_LIMIT,
     livelli, livelloPer, livelloL1, livelloL2, livelloL3, livelloL4, livelloL5, righeStato,
     fusioneInAttesa, fusioniFermeInCima, statoFusione, fusioneDi, STATI_FUSIONE, MOTIVI_RIFIUTO, testoRifiuto, segnoFermata, FORME_SVG, fusioniSenzaFeedback, richiestaDiQuesto, numeroOf, descriviRiferimento,
     l1MotivoText, LIVELLO_COLORI, L1_MOTIVI, schedaIngresso, rigiudicabile,

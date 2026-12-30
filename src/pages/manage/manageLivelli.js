@@ -15,6 +15,7 @@
       segnaForma, toast, esc, chiaveServerMittente, mittenteDaChiave,
     } = pagina;
 
+    const RG = window.SN_RIVALUTA_GIUDICI;
     const mgLivelliRow  = document.getElementById('mgLivelliRow');
     const mgSideClose  = document.getElementById('mgSideClose');
     const MERGE_APPROVAL_RIAPRI = (window.SN_MSG?.MSG?.MERGE_APPROVAL_RIAPRI) || 'merge_approval_riapri';
@@ -517,8 +518,8 @@
           r = { ok: false, error: (e && e.message) || String(e) };
         }
         stopCardEvaluating(card);
-        const { outcome, errorKind } = MR.classifyReevalResult(r);
-        const hint = MR.reevalErrorHint(errorKind);
+        const { outcome, errorKind } = RG.classifyReevalResult(r);
+        const hint = RG.reevalErrorHint(errorKind);
         const fatto = outcome === 'recovered';
         const testo = fatto ? 'Giudicata: il verdetto è nei cerchi.'
           : outcome === 'budget' ? 'Il server ha finito il tempo: riprova tra poco.'
@@ -572,9 +573,10 @@
       if (!v) {
         const nota = MR.judgesNote ? MR.judgesNote(fb) : null;
         const saltati = MR.judgesSkippedText(fb);
+        const causa = expected ? RG.judgeFailureText(fb, expected[i], { owner: pagina.isAdmin }) : '';
         openSidebar(anonLabel, `
         <div class="mg-judge-detail">
-          <div class="mg-liv-testo">${saltati ? esc(saltati) : 'Nessun verdetto in questa valutazione: il giudice non ha risposto — scaduto il tempo, credito esaurito o modello non configurato.'}</div>
+          <div class="mg-liv-testo">${esc(saltati || causa || 'Nessun verdetto in questa valutazione: il giudice non ha risposto — scaduto il tempo, credito esaurito o modello non configurato.')}</div>
           ${nota && nota.text && !saltati ? `<div class="mg-judge-model">${esc(nota.text)}</div>` : ''}
           ${nonVisteRow}
         </div>
