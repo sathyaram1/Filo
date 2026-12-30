@@ -341,18 +341,23 @@
     if (res && res.ok) await loadLibrary();
   }
 
+  // Dalla libreria, dal menu del mazzo e dalla chat, che può nominarne uno non aperto.
   async function deleteDeck(id) {
-    const deck = decks.find((d) => d.id === id);
+    const r = await send({ type: MSG.DECKS_GET, id }).catch(() => null);
+    if (!r || !r.ok) { toastErrore('Questo mazzo non c\'è più.'); return; }
+    const { nome } = r.deck;
     const ok = await window.SN_CONFIRM_UI.confirm({
       title: 'Eliminare il mazzo?',
-      text: `"${deck ? deck.nome : ''}" verrà eliminato definitivamente.`,
-      parti: deck && deck.nome ? ['Il mazzo', { citazione: deck.nome }, 'verrà eliminato definitivamente.'] : null,
+      text: `"${nome}" verrà eliminato definitivamente.`,
+      parti: nome ? ['Il mazzo', { citazione: nome }, 'verrà eliminato definitivamente.'] : null,
       okLabel: 'Elimina',
     });
     if (!ok) return;
     stopTurnOf(chatByDeck.get(id));
     await send({ type: MSG.DECKS_DELETE, id });
-    await loadLibrary();
+    if (!current) await loadLibrary();
+    else if (current.id === id) location.hash = '#/';
+    else showToast(`Eliminato il mazzo «${nome}».`);
   }
 
   // Il campo parte dal tetto come lo mostra l'intestazione: Decks.parseBudgetInput lo rilegge uguale.
