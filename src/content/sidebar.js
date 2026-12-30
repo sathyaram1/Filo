@@ -1972,9 +1972,9 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       let c = null;
       try {
         // Una miniatura tolta nel riquadro ha `tieni` falso; le altre partono.
-        const qui =inviaFeedback ? opts.allegati.filter((v) => v.tieni !== false) : [];
+        const qui = inviaFeedback ? opts.allegati.filter((v) => v.tieni !== false) : [];
         const tenute = inviaFeedback ? Object.fromEntries(qui.map((v) => [v.id, v.anteprima])) : null;
-        c = await Ui.mandaConfermata(manda, {
+        c = await Conferma.manda(manda, {
           action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
         });
       } catch (_) {}
