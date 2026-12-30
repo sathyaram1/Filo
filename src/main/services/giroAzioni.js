@@ -46,11 +46,15 @@ const inAttesaDellOk = (esiti) => esiti.some((e) => e && e.res && e.res.needsCon
 function restaAltro(esiti, { messaggio = '', cose = null, testo = '' } = {}) {
   // Il passo dopo di un'azione che aspetta l'OK lo fa il giro che riparte con la conferma (#1373).
   const azioni = inAttesaDellOk(esiti) ? Infinity : esiti.filter((e) => !(e && e.res && e.res.ripetuta)).length || 1;
+  // A una domanda risponde l'azione che mostra la cosa cercata o che aspetta l'OK, o la risposta scritta con l'azione.
+  const L = globalThis.SN_ACTION_LEVELS;
+  const risponde = inAttesaDellOk(esiti) || esiti.some((e) => L.mostraLaCosa(e && e.action && e.action.type))
+    || (!notaDiLavoro(testo, esiti) && !!rispostaFraLeNote([testo], ''));
   const D = globalThis.SN_DOMANDE_TURNO;
-  const detto = D && Number.isFinite(azioni) ? D.restaAltro(cose, azioni) : null;
+  const detto = D && Number.isFinite(azioni) ? D.restaAltro(cose, azioni, { risponde }) : null;
   if (detto != null) return detto;
   const AF = globalThis.SN_AUTO_FEEDBACK;
-  return !!AF && AF.domandaOltreAlComando(messaggio, { azioni });
+  return !!AF && AF.domandaOltreAlComando(messaggio, { azioni, risponde });
 }
 
 function parlanoDaSe(esiti, { daLeggere = () => false, testo = '' } = {}) {
