@@ -121,9 +121,12 @@
         ? '1 segnalato come attacco, spam o file sospetto resta fuori: guardalo e segnalo dalla sua scheda.'
         : `${s} segnalati come attacco, spam o file sospetto restano fuori: guardali e segnali dalla loro scheda.`;
     }
+    // Come il gesto singolo: chi col «Segna fidato» finisce anche nella Fila lo si sa prima di confermare (#3917).
+    const vaInCoda = (fb) => !!(MR.dopoIlSi(fb, opzSezioni()) || {}).inCoda;
     function updateFidatiBar() {
       if (!mgFidatiBar || !mgFidatiBtn) return;
-      const n = nonFidatiInLista().length;
+      const lista = nonFidatiInLista();
+      const n = lista.length;
       const show = pagina.isAdmin && pagina.soloNonFidate && !pagina.searchMode && (n > 0 || fidatiInCorso || !!(mgFidatiMsg && mgFidatiMsg.textContent));
       mgFidatiBar.hidden = !show;
       if (fidatiInCorso) return;
