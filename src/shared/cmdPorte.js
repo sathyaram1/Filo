@@ -183,13 +183,14 @@
     if (prog === 'git') {
       const { sub, cartelle } = P.gitParti(parole);
       if (GIT_SOLO_REGISTRO.has(sub)) return { qui: false, nomi: mai };
-      return { qui: !cartelle.length && !GIT_NON_QUI.has(sub), nomi: sub === 'config' ? mai : cartelle.length ? percorsi : () => true };
+      return { qui: !cartelle.length && !GIT_NON_QUI.has(sub), nomi: sub === 'config' ? mai : cartelle.length ? percorsi : parola };
     }
+    const gestore = !!P.CATALOGO_DEI_GESTORI[prog];
     // Una lettura di npm o pip che costa per un'opzione che non si sa leggere non mette niente.
-    if (motivo === MOTIVI.forma && P.CATALOGO_DEI_GESTORI[prog]) return { qui: false, nomi: mai };
-    if (inst || motivo === MOTIVI.pacchetti) return { qui: pacchettiQui(prog, parole), nomi: percorsi };
-    if (POSANO.has(prog) || scaricano(prog) || P.SCARICANO_ALTRI.test(prog)) return { qui: false, nomi: TOLGONO.test(prog) ? () => true : mai };
-    return { qui: !SCRIVONO_CHI_NOMINANO.has(motivo), nomi: () => true };
+    if (motivo === MOTIVI.forma && gestore) return { qui: false, nomi: mai };
+    if (inst || motivo === MOTIVI.pacchetti || (gestore && motivo === MOTIVI.programma)) return { qui: pacchettiQui(prog, parole), nomi: percorsi };
+    if (POSANO.has(prog) || scaricano(prog) || P.SCARICANO_ALTRI.test(prog)) return { qui: false, nomi: NOMINANO_IL_LORO.test(prog) ? parola : mai };
+    return { qui: !SCRIVONO_CHI_NOMINANO.has(motivo), nomi: parola };
   }
 
   const CARTELLE_MAX = 8;
