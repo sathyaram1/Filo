@@ -31,7 +31,9 @@ function controlloPrecedente(x) {
   const salto = x.saltoDellOwner;
   const conEsito = x.esito !== undefined;
   if (!conEsito && salto === undefined) return null;
-  if (conEsito && !(['pass', 'fail'].includes(x.esito) && SHA.test(String(x.sha)) && data(x.at) && motiviBuoni(x.motivi))) return null;
+  // Un pass si consegna senza motivi: l'elenco assente non è un campo rotto.
+  const conMotivi = x.motivi !== undefined && x.motivi !== null;
+  if (conEsito && !(ESITI.includes(x.esito) && SHA.test(String(x.sha)) && data(x.at) && (!conMotivi || motiviBuoni(x.motivi)))) return null;
   if (salto !== undefined && !(oggetto(salto) && data(salto.at) && motiviBuoni(salto.motivi))) return null;
   return {
     ...(conEsito ? { esito: x.esito, sha: x.sha, at: x.at || '', motivi: motiviInBusta(x.motivi) } : {}),
