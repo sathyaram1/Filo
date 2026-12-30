@@ -83,7 +83,7 @@ class ManifestoTest {
         val soloDaFile = listOf(
             Manifest.permission.READ_CALENDAR, Manifest.permission.REQUEST_INSTALL_PACKAGES, Manifest.permission.MANAGE_EXTERNAL_STORAGE, Manifest.permission.READ_MEDIA_IMAGES,
             Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED, Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-            "android.permission.QUERY_ADVANCED_PROTECTION_MODE",
+            Manifest.permission.USE_EXACT_ALARM, "android.permission.QUERY_ADVANCED_PROTECTION_MODE",
         )
         val chiesti = gestore.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!
             .filterNot { it.startsWith(app.packageName) }.toSortedSet()

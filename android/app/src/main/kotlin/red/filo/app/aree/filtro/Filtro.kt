@@ -120,7 +120,7 @@ object Filtro : Area {
     private val TEMPI = mapOf("HAIKU" to "1 s", "SONNET" to "2 s", "OPUS" to "2 s", "FABLE" to "2 s, a volte 9")
 
     /** Microdollari. */
-    fun alMese(alGiorno: Int, modello: Offerto): Long = alGiorno * 30L * (INGRESSO * modello.ingresso + USCITA * modello.uscita) / 1_000_000
+    fun alMese(alGiorno: Int, modello: Offerto): Long = modello.costo(alGiorno * 30L, INGRESSO, USCITA)
 
     fun costoDetto(alGiorno: Int?, modello: Offerto?): String = if (alGiorno == null || modello == null) "– $ al mese" else "circa ${dollari(alMese(alGiorno, modello))} al mese"
 

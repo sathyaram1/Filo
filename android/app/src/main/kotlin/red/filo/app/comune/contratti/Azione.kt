@@ -20,7 +20,7 @@ interface Azione {
      */
     val portaFuori: Boolean get() = false
 
-    /** Il suo esito riporta al modello parole scritte da altri: da lì in poi vale come un testo di altri. */
+    /** Il suo esito riporta al modello parole scritte da altri: da lì in poi vale come un testo di altri. Se capita solo a volte lo dice [EsitoAzione.Fatta.diAltri]. */
     val portaDentro: Boolean get() = false
 
     /** L'istante per cui vale, se ce l'ha: a momento passato non si esegue. */
@@ -77,7 +77,7 @@ sealed interface EsitoAzione {
     /** Ciò che si legge nel filo, e che il modello riceve come esito. */
     val frase: String
 
-    /** Con [ricevuta] l'azione si può annullare. [annulla] e [dopo]: vedi [Disfa]. [tocco], [seguiti] e [soloQui]: vedi [CosaNelFilo.Azione]. */
+    /** Con [ricevuta] l'azione si può annullare. [annulla] e [dopo]: vedi [Disfa]. [tocco], [seguiti] e [soloQui]: vedi [CosaNelFilo.Azione]. [diAltri]: questa volta [frase] riporta parole scritte da altri, come con [Azione.portaDentro]. */
     data class Fatta(
         override val frase: String,
         val ricevuta: String? = null,
@@ -86,6 +86,7 @@ sealed interface EsitoAzione {
         val tocco: Seguito? = null,
         val seguiti: List<Seguito> = emptyList(),
         val soloQui: Boolean = false,
+        val diAltri: Boolean = false,
     ) : EsitoAzione
 
     /**

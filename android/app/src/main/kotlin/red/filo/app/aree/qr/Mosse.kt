@@ -34,6 +34,7 @@ import red.filo.app.comune.archivio.RigaCodice.Fatto
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.pulito
+import red.filo.app.comune.versoLeMappe
 
 /**
  * Cosa si può fare di un codice: la frase della riga e ciò che parte col tocco. [breve]: come si chiama in mezzo ad altri.
@@ -99,10 +100,7 @@ internal class Mosse(
             val cercato = if (c.punto == null) c.nome.orEmpty() else if (nome == null) c.punto else "${c.punto}($nome)"
             con(
                 "Apri nelle mappe" + nome?.let { ": $it" }.orEmpty(), nome, nome ?: "un punto sulla mappa", listOfNotNull(c.nome, c.punto).joinToString("\n"), Fatto.APERTO, "questo punto",
-                listOf(
-                    Intent(Intent.ACTION_VIEW, "geo:${c.punto ?: "0,0"}?q=${Uri.encode(cercato)}".toUri()),
-                    Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/search/?api=1&query=${Uri.encode(c.punto ?: cercato, ",")}".toUri()),
-                ),
+                versoLeMappe(cercato, c.punto),
             )
         }
         is Contenuto.Pagamento -> pagamento(c, testo)

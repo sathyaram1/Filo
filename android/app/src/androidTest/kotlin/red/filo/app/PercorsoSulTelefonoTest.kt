@@ -15,10 +15,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -31,6 +33,7 @@ import red.filo.app.aree.dati.Salvataggio
 import red.filo.app.aree.dati.lavoriSuiDati
 import red.filo.app.aree.ricerca.Cercatore
 import red.filo.app.comune.Componente
+import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.servizi
 
 /**
@@ -146,6 +149,10 @@ class PercorsoSulTelefonoTest {
         val salvata = servizi.lavoriSuiDati.salvataggio.value
         assertTrue((salvata as? Salvataggio.NonRiuscito)?.frase.orEmpty(), salvata is Salvataggio.Fatto)
         ricordo.edit(commit = true) { putString("quattro", quattro.joinToString("\n")) }
+        // Suona mentre il telefono si riaccende: deve sentirsi prima del codice.
+        shell("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
+        val messo = runBlocking { promemoria("metti_promemoria").esegui(JSONObject().put("cosa", "Prova del riavvio").put("avviso", LocalDateTime.now().plusMinutes(2).toString().take(16)).put("impegno", LocalDateTime.now().plusMinutes(40).toString().take(16))) }
+        assertTrue(messo.frase, messo is EsitoAzione.Fatta)
         misura("prima metà del percorso: ${(SystemClock.uptimeMillis() - inizio) / 1000} s")
     }
 
@@ -156,6 +163,7 @@ class PercorsoSulTelefonoTest {
         val (prima, dopo) = ricordo.getString("quattro", null)!!.lines() to leQuattro()
         assertTrue("le quattro app di prima: $prima, adesso $dopo", dopo.size == prima.size && dopo.zip(prima).count { (a, b) -> a == b } >= prima.size - 1)
         assertTrue("la notifica di prima", registrate() > 0)
+        finche("il promemoria suonato non si aspetta più") { true.takeIf { runBlocking { promemoria("elenca_promemoria").esegui(JSONObject()) }.frase == "Non ci sono promemoria" } }
         servizi.lavoriSuiDati.leggi(Uri.fromFile(copia))
         runBlocking { servizi.lavoriSuiDati.aspetta() }
         val letta = servizi.lavoriSuiDati.rimessa.value
@@ -168,6 +176,8 @@ class PercorsoSulTelefonoTest {
         tocca("Chiedi a Filo")
         finche("il posto c'è ancora, e risponde") { true.takeIf { tutti().count { RISPOSTA_FINTA in it.text?.toString().orEmpty() } > 1 } }
     }
+
+    private fun promemoria(azione: String) = servizi.aree.azioni.first { it.nome == azione }
 
     private fun registrate() = runBlocking { servizi.archivio.notifiche().pagina(0, 1000) }.count { it.pacchetto == "com.android.shell" }
 

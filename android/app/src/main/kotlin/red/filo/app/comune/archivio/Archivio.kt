@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
         RigaImparata::class, RigaRiletta::class, RigaNotte::class, RigaFonte::class,
         RigaRisposta::class,
         RigaPagina::class, RigaPaginaCercata::class, RigaCampi::class, RigaGiornoPagine::class,
+        RigaImpegno::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
@@ -41,9 +42,10 @@ abstract class Archivio : RoomDatabase() {
     abstract fun fonti(): TabellaFonti
     abstract fun risposte(): TabellaRisposte
     abstract fun pagine(): TabellaPagine
+    abstract fun impegni(): TabellaImpegni
 
     companion object {
-        const val VERSIONE = 11
+        const val VERSIONE = 12
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -124,6 +126,13 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `pagine_cercate` USING FTS4(`indirizzo` TEXT NOT NULL, `titolo` TEXT NOT NULL, `testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`pagine`)")
                 execSQL("CREATE TABLE IF NOT EXISTS campi_a_meta (pagina INTEGER NOT NULL, quando INTEGER NOT NULL, campi TEXT NOT NULL, PRIMARY KEY(pagina))")
                 execSQL("CREATE TABLE IF NOT EXISTS giorni_pagine (giorno TEXT NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
+            },
+            passo(11) {
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS impegni (chiave TEXT NOT NULL, cosa TEXT NOT NULL, quando INTEGER NOT NULL, luogo TEXT, parole TEXT, dedotta INTEGER NOT NULL, altre TEXT NOT NULL, " +
+                        "zona TEXT, fonti TEXT NOT NULL, chat TEXT, prima INTEGER, suona INTEGER, suonato INTEGER, nuovo INTEGER, saltato INTEGER NOT NULL, via INTEGER NOT NULL, evento INTEGER, PRIMARY KEY(chiave))",
+                )
+                execSQL("CREATE INDEX IF NOT EXISTS index_impegni_quando ON impegni (quando)")
             },
         )
 

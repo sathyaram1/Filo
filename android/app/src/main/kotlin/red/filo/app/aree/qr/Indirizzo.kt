@@ -1,13 +1,11 @@
 package red.filo.app.aree.qr
 
 import android.icu.text.IDNA
-import android.text.SpannableString
-import android.text.style.URLSpan
-import android.text.util.Linkify
 import java.text.Normalizer
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import red.filo.app.comune.diCasa
+import red.filo.app.comune.finisceComeUnSito
 import red.filo.app.comune.pulito
 
 /**
@@ -94,18 +92,11 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
             if (pulito.any { it.isWhitespace() } && (!CON_SPAZI.matches(pulito) || "://" in pulito.substringAfter(' '))) return null
             if (CON_NOME.containsMatchIn(pulito)) return pulito.toHttpUrlOrNull()?.let(::di)
             val fine = (NUDO.matchEntire(pulito) ?: return null).groupValues[1]
-            return if (fine.isEmpty() || esiste(fine)) "https://$pulito".toHttpUrlOrNull()?.let(::di) else null
+            return if (fine.isEmpty() || finisceComeUnSito(fine)) "https://$pulito".toHttpUrlOrNull()?.let(::di) else null
         }
 
         /** Un punto in fondo al nome è ammesso e porta allo stesso sito: si toglie qui, o ogni giudizio dovrebbe ricordarsene. */
         private fun di(url: HttpUrl): Indirizzo = Indirizzo(url.host.removeSuffix(".").let { if (it == url.host || it.isEmpty()) url else url.newBuilder().host(it).build() })
-
-        /** Se un sito può finire così lo sa Android, col suo elenco: «menu.ristorante.fr» è un sito, la matricola «SN.1234.AB» no. */
-        private fun esiste(fine: String): Boolean {
-            val prova = SpannableString("sito.${fine.lowercase()}")
-            Linkify.addLinks(prova, Linkify.WEB_URLS)
-            return prova.getSpans(0, prova.length, URLSpan::class.java).any { prova.getSpanEnd(it) == prova.length }
-        }
 
         /** Con le regole dei browser: quelle vecchie di `java.net.IDN` non conoscono la «ß», e «faceßook» resterebbe una sigla senza avviso. */
         private fun nelleSueLettere(host: String): String {

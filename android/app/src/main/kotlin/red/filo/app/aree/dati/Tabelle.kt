@@ -315,6 +315,29 @@ internal val TABELLE: List<Tabella> = listOf(
         ),
         momento = "da",
     ),
+    Tabella(
+        "impegni", "impegno", "impegni", "Gli impegni trovati nei messaggi e i promemoria messi da te.",
+        listOf("chiave"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("chiave", "il nome della riga, che resta lo stesso su ogni telefono"),
+            Colonna("cosa", "di cosa si tratta"),
+            Colonna("quando", "l'ora dell'impegno", Forma.DATA),
+            Colonna("luogo", "l'indirizzo o il posto, se c'era"),
+            Colonna("parole", "come il messaggio diceva l'ora, se non era un numero"),
+            Colonna("dedotta", "vero se l'ora o il giorno li ha ricavati Filo", Forma.SI_NO),
+            Colonna("altre", "le altre ore, o l'altro giorno, che poteva voler dire"),
+            Colonna("zona", "l'altro fuso nominato dal messaggio"),
+            Colonna("fonti", "i messaggi da cui viene: chiave e ora della loro notifica", Forma.JSON),
+            Colonna("chat", "le conversazioni da cui viene, una per riga"),
+            Colonna("prima", "l'ora che aveva prima di essere spostato", Forma.DATA),
+            Colonna("suona", "quando avvisare; vuota se è solo una proposta", Forma.DATA),
+            Colonna("suonato", "quando l'avviso è suonato", Forma.DATA),
+            Colonna("nuovo", "l'ora nuova detta da un messaggio, ancora da accettare", Forma.DATA),
+            Colonna("saltato", "vero se un messaggio l'ha disdetto", Forma.SI_NO),
+            Colonna("via", "vero se non ne vuoi il promemoria", Forma.SI_NO),
+            Colonna("evento", "l'id della sua riga in eventi", puntaA = EVENTI),
+        ),
+    ),
 )
 
 /** Le tabelle che non entrano nel file, ognuna col motivo. «Cancella tutto» le toglie comunque, col resto dell'archivio. */

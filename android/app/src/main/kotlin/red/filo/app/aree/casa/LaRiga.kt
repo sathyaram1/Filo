@@ -21,29 +21,28 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import red.filo.app.comune.PROPOSTE_SPENTE
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.archivio.RigaScelta.Dove.RIGA
 import red.filo.app.comune.archivio.RigaScelta.Gesto.RIFIUTATA
 import red.filo.app.comune.contratti.Azione
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
-import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Proposta.Ordine
-import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.perLaRiga
+import red.filo.app.comune.rifiuta
+import red.filo.app.comune.spento
 
 /** Ciò che la riga dice adesso: una [proposta], o la risposta a un gesto appena fatto, che passa da sola e non si conta. */
 data class NellaRiga(val testo: String, val proposta: Proposta? = null, val alTocco: (suspend () -> Unit)? = null)
 
 /** Quale proposta si dice adesso. [finiti]: i problemi mandati via che poi sono passati, e che se tornano sono un'altra volta. */
 fun daDire(proposte: List<Proposta>, rifiuti: List<RigaScelta>, finiti: Set<String>, adesso: Long): Proposta? = proposte.filter { p ->
-    val no = rifiuti.filter { it.scelta == RIFIUTATA && it.tipo == p.tipo }
-    val questa = no.filter { it.cosa == p.chiave }
-    no.size < RIFIUTI && (questa.isEmpty() || when (p.ordine) {
+    val questa = rifiuti.filter { it.scelta == RIFIUTATA && it.tipo == p.tipo && it.cosa == p.chiave }
+    !rifiuti.spento(p.tipo) && (questa.isEmpty() || when (p.ordine) {
         Ordine.FILO_NON_RISPONDE -> p.chiave in finiti
         Ordine.PRIMO_AVVIO -> questa.maxOf { it.quando } < adesso - 7 * GIORNO
         Ordine.ADESSO, Ordine.SCADE, Ordine.PER_TE, Ordine.AGGIORNAMENTO, Ordine.COPIA -> false
@@ -112,13 +111,8 @@ class LaRiga(private val servizi: Servizi, private val ricordo: SharedPreference
     suspend fun maiPiu(proposta: Proposta) = rifiuta(proposta, RIFIUTI)
 
     private suspend fun rifiuta(proposta: Proposta, volte: Int) {
-        val prima = scelte.di(RIGA).first().count { it.scelta == RIFIUTATA && it.tipo == proposta.tipo }
-        if (prima < RIFIUTI) {
-            scriviFiniti { it - proposta.chiave }
-            repeat(volte) { scelte.aggiungi(RigaScelta(quando = adesso(), dove = RIGA, scelta = RIFIUTATA, cosa = proposta.chiave, tipo = proposta.tipo)) }
-        }
-        if (prima >= RIFIUTI) return
-        if (prima + volte >= RIFIUTI) servizi.filo.aggiungi(CosaNelFilo.Azione("Non ti dico più cose come «${proposta.testo}»", Disfa(ProposteSpente.NOME, proposta.tipo, RIMETTI)))
+        if (!scelte.di(RIGA).first().spento(proposta.tipo)) scriviFiniti { it - proposta.chiave }
+        servizi.rifiuta(proposta.tipo, proposta.chiave, volte, adesso(), "Non ti dico più cose come «${proposta.testo}»")
     }
 
     private fun scriviFiniti(come: (Set<String>) -> Set<String>) {
@@ -152,6 +146,6 @@ class ProposteSpente(private val servizi: Servizi) : Azione {
     }
 
     companion object {
-        const val NOME = "proposte_spente"
+        const val NOME = PROPOSTE_SPENTE
     }
 }

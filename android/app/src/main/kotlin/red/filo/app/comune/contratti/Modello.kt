@@ -19,7 +19,10 @@ interface Modello {
 }
 
 /** [id]: per [Richiesta.modello]. [ingresso] e [uscita]: microdollari per milione di token. */
-data class Offerto(val id: String, val nome: String, val ingresso: Long, val uscita: Long)
+data class Offerto(val id: String, val nome: String, val ingresso: Long, val uscita: Long) {
+    /** Microdollari per [volte] domande, coi token letti e scritti da ognuna. */
+    fun costo(volte: Long, letti: Long, scritti: Long): Long = volte * (letti * ingresso + scritti * uscita) / 1_000_000
+}
 
 /** I valori di partenza sono quelli dei modelli Claude da un milione di token (platform.claude.com, dicembre 2026). */
 data class LimitiDelModello(

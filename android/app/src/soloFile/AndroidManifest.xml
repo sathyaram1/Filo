@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ciò che l'edizione per il Play Store non può avere (patterns/android-aree-e-contratti.md, «Le due edizioni»): tutti i file
-     e le foto, gli aggiornamenti da sé, la domanda sulla batteria, il calendario che per ora nessuno legge. -->
+     e le foto, gli aggiornamenti da sé, la domanda sulla batteria, le sveglie al minuto, il calendario. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- I promemoria al minuto da Android 13, senza domanda: Google lo lascia solo a sveglie e calendari. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Con questo «non chiudermi in sottofondo» è una domanda con un sì, invece di una pagina da cercare. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:ignore="BatteryLife" />
 

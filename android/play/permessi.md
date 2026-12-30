@@ -20,10 +20,11 @@ L'elenco è quello del pacchetto «play», compreso ciò che aggiungono le libre
 | Avvisi (`POST_NOTIFICATIONS`) | Dire che una risposta è pronta. Col filtro acceso, rimettere nella tendina le notifiche a cui ha tolto il suono, e far suonare quelle che contano | No | Niente |
 | Non disturbare (`ACCESS_NOTIFICATION_POLICY`) | «non disturbare fino alle 14» | No | Niente |
 | Sveglie (`SET_ALARM`) | Timer e sveglie nell'orologio | No | Niente |
+| Promemoria al minuto (`SCHEDULE_EXACT_ALARM`, solo fino ad Android 12) | Far suonare un promemoria all'ora giusta | Già ristretto: dal 13 non c'è | Niente |
 | Disinstallare (`REQUEST_DELETE_PACKAGES`) | «Disinstalla» nella pressione lunga di un'app. La conferma la chiede Android | No | Niente |
 | Cuffie (`MODIFY_AUDIO_SETTINGS`) | Dettare dalle cuffie Bluetooth | No | Niente |
 | Rete (`INTERNET`, `ACCESS_NETWORK_STATE`) | Chiedere al modello, e aspettare la rete | No | Niente |
-| Lavori in sottofondo (`WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`) | Mandare una domanda rimasta in attesa. Li aggiunge la libreria dei lavori in sottofondo | No | Il modulo sui servizi in primo piano riguarda i loro tipi, e Filo non ne dichiara nessuno |
+| Lavori in sottofondo (`WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`) | Mandare una domanda rimasta in attesa, e rimettere i promemoria dopo un riavvio. Li aggiunge la libreria dei lavori in sottofondo | No | Il modulo sui servizi in primo piano riguarda i loro tipi, e Filo non ne dichiara nessuno |
 
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` è un permesso interno di Filo: non si chiede a nessuno.
 
@@ -36,7 +37,8 @@ L'elenco è quello del pacchetto «play», compreso ciò che aggiungono le libre
 | Tutti i file | Concesso solo a chi gestisce file, fa copie o cerca virus | Bollette e documenti non si trovano dalla barra. Allegarne uno a una domanda resta |
 | Foto e video | Concesso solo a chi li mostra o li modifica di mestiere; per gli altri c'è la scelta di Android | Le foto non si trovano dalla barra, e i QR nelle schermate non si leggono da soli. Allegare una foto resta |
 | Restare acceso senza risparmio di batteria | Concesso a pochi casi, e Filo non è fra quelli | Un passo in più nelle impostazioni per chi ha un telefono che chiude Filo |
-| Calendario | Nessuna funzione lo usa ancora | Niente. Un impegno si prepara e lo salva il calendario |
+| Calendario | Nessun testo per Google ne dà ancora la ragione | «Sono libero giovedì?» non legge il calendario. Un impegno si prepara e lo salva il calendario |
+| Sveglie al minuto da Android 13 (`USE_EXACT_ALARM`) | Concesso solo a sveglie e calendari | Un promemoria può tardare di qualche minuto, e Filo lo dice |
 
 ## Testi da incollare
 

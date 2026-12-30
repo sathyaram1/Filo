@@ -159,10 +159,10 @@ class AzioniVereTest {
     fun `la conferma di ogni azione dice tutto ciò che farebbe, con parole di chi usa il telefono`() {
         val capiti = mapOf(
             "persona" to "+39 333 123 4567", "indirizzo" to "https://esempio.it/prova", "inizio" to "2026-12-17T18:00", "fine" to "2026-12-17T19:00",
-            "ora" to "07:00", "fino_alle" to "05:20", "giorno" to null, "ripeti" to null, "gruppo" to null,
+            "ora" to "07:00", "fino_alle" to "05:20", "giorno" to null, "ripeti" to null, "gruppo" to null, "impegno" to "2036-12-17T18:00", "avviso" to "2036-12-17T17:00",
         )
-        val siVedonoAltrimenti = setOf("inizio", "fine", "ora", "fino_alle")
-        val suUnFile = setOf("nascondi_file", "rinomina_file")
+        val siVedonoAltrimenti = setOf("inizio", "fine", "ora", "fino_alle", "impegno", "avviso")
+        val suCioCheCeGia = setOf("nascondi_file", "rinomina_file", "cambia_promemoria")
         val tutte = ServiziFinti(app, AREE)
         try {
             for (azione in tutte.aree.azioni) {
@@ -178,8 +178,8 @@ class AzioniVereTest {
                     },
                 )
                 val anteprima = runBlocking { azione.anteprima(argomenti) }
-                // Su un file che non c'è non si chiede niente: il sì non arriva mai.
-                if (azione.nome in suUnFile) { assertNull(azione.nome, anteprima); continue }
+                // Su un file o un promemoria che non c'è non si chiede niente: il sì non arriva mai.
+                if (azione.nome in suCioCheCeGia) { assertNull(azione.nome, anteprima); continue }
                 val frase = anteprima!!.frase
                 assertFalse("${azione.nome}: parla al modello. $frase", azione.descrizione in frase || azione.parametri.any { it.descrizione in frase })
                 for (p in azione.parametri) {

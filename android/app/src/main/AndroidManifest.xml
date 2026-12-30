@@ -25,6 +25,11 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- I promemoria suonano al minuto, e tornano dopo un riavvio. Su Android 12 il primo è già dato; dal 13 ne serve un altro,
+         che sta in src/soloFile: senza, possono tardare di qualche minuto. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Un telefono senza uno di questi installa Filo lo stesso. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -34,8 +39,8 @@
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
 
     <!-- Da Android 11 un'app vede solo le altre che dichiara: qui tutte quelle con un'icona, le altre case del telefono,
-         la voce che legge le risposte, chi sa aprire una cartella («Mostra nella cartella») e gli altri assistenti, di cui si
-         dice il nome prima di prenderne il posto. -->
+         la voce che legge le risposte, chi sa aprire una cartella («Mostra nella cartella»), gli altri assistenti, di cui si
+         dice il nome prima di prenderne il posto, e chi apre un indirizzo sulle mappe o nel browser: senza, «Portami» non compare. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -63,6 +68,14 @@
         </intent>
         <intent>
             <action android:name="android.service.voice.VoiceInteractionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
         </intent>
     </queries>
 
@@ -263,6 +276,34 @@
         <receiver
             android:name=".aree.azioni.FineNonDisturbare"
             android:exported="false" />
+
+        <!-- I promemoria. Accesi da subito: senza nessun impegno non fanno niente. Il secondo suona fra un riavvio e il primo
+             sblocco, quando il resto di Filo non può ancora leggere i suoi dati: per questo ha un programma suo. -->
+        <receiver
+            android:name=".aree.impegni.Sveglia"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".aree.impegni.PrimaDelloSblocco"
+            android:directBootAware="true"
+            android:exported="false"
+            android:process=":sblocco"
+            tools:ignore="DirectBootAware">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".aree.impegni.CambiaOra"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/TemaSenzaFinestra" />
     </application>
 
 </manifest>

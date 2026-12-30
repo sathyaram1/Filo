@@ -1,7 +1,6 @@
 package red.filo.app.aree.azioni
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
@@ -15,11 +14,14 @@ import java.time.ZoneOffset
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
+import red.filo.app.comune.alle
 import red.filo.app.comune.contratti.Anteprima
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.inOre
+import red.filo.app.comune.versoLeMappe
 
 // Le azioni che aprono qualcosa già pronto e si fermano lì: mappe, evento, pannelli, link, impostazioni.
 
@@ -34,11 +36,11 @@ internal class ApriMappe(telefono: Telefono) : AzioneDelTelefono(telefono) {
 
     override suspend fun fai(argomenti: JSONObject): EsitoAzione {
         val meta = argomenti.testo("meta") ?: return EsitoAzione.NonRiuscita("Dove? Scrivi l'indirizzo o il nome del posto")
-        val mappe = Intent(Intent.ACTION_VIEW, "geo:0,0?q=${Uri.encode(meta)}".toUri())
-        val aperto = telefono.apri(mappe, Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/search/?api=1&query=${Uri.encode(meta)}".toUri()))
+        val strade = versoLeMappe(meta)
+        val aperto = telefono.apri(*strade.toTypedArray())
             ?: return EsitoAzione.NonRiuscita("Su questo telefono non c'è un'app di mappe né un browser")
         val riapri = argomenti.seguito("Apri", resta = true)
-        return EsitoAzione.Fatta(if (aperto === mappe) "Aperte le mappe su: $meta" else "Aperta la mappa nel browser su: $meta", tocco = riapri, seguiti = listOf(riapri))
+        return EsitoAzione.Fatta(if (aperto === strade.first()) "Aperte le mappe su: $meta" else "Aperta la mappa nel browser su: $meta", tocco = riapri, seguiti = listOf(riapri))
     }
 }
 
@@ -69,7 +71,7 @@ internal class PreparaEvento(telefono: Telefono) : AzioneDelTelefono(telefono) {
         val finisce = when {
             fine == null -> null
             fine.giorno != inizio.giorno -> "fino a ${fine.giorno.detto(oggi)}" + fine.ora?.let { ", ${it.toLocalTime().inOre()}" }.orEmpty()
-            else -> fine.ora?.let { "fino alle ${it.toLocalTime().inOre()}" }
+            else -> fine.ora?.let { "fino ${alle(it.toLocalTime())}" }
         }
         return listOfNotNull(inizio.giorno.detto(oggi), inizio.ora?.toLocalTime()?.inOre() ?: "tutto il giorno", finisce, a.testo("titolo"), a.testo("luogo")).joinToString(", ")
     }

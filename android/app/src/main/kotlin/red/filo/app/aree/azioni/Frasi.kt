@@ -3,6 +3,7 @@ package red.filo.app.aree.azioni
 import java.time.DayOfWeek
 import java.time.LocalTime
 import org.json.JSONObject
+import red.filo.app.comune.giornoDellaSettimana
 
 // Le frasi comuni, capite senza rete e senza modello. È l'eccezione di filo_design.txt § CHI DECIDE: qui conta che funzionino
 // senza campo e subito. Perciò la frase deve corrispondere tutta: se avanza anche una parola decide il modello.
@@ -143,7 +144,7 @@ internal class Frasi(private val installate: AppInstallate) {
 
     private fun ripetizione(detta: String): String? {
         Regex("""dal (\w+) al (\w+)""").matchEntire(detta)?.let {
-            val (da, a) = it.groupValues.drop(1).map { g -> leggiGiornoDellaSettimana(g) ?: return null }
+            val (da, a) = it.groupValues.drop(1).map { g -> giornoDellaSettimana(g) ?: return null }
             return generateSequence(da) { g -> if (g == a) null else g.plus(1) }.joinToString(",") { g -> g.nome }
         }
         val giorni = DayOfWeek.entries.filter { chiave(it.nome) in detta.split(" ") }

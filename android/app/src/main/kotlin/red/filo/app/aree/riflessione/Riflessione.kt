@@ -82,7 +82,7 @@ object Riflessione : Area {
     }
 
     /** Una stima: venti notti con qualche ricerca da rileggere, e l'elenco di un centinaio di app ogni volta. */
-    internal fun alMese(modello: Offerto) = NOTTI * (INGRESSO * modello.ingresso + USCITA * modello.uscita) / 1_000_000
+    internal fun alMese(modello: Offerto) = modello.costo(NOTTI, INGRESSO, USCITA)
 
     private const val NOTTI = 20L
     private const val INGRESSO = 4_000L

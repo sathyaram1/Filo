@@ -11,6 +11,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.json.JSONObject
+import red.filo.app.comune.alle
 import red.filo.app.comune.contratti.Anteprima
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
@@ -57,14 +58,14 @@ internal class MettiTimer(telefono: Telefono) : AzioneDelTelefono(telefono) {
         val adesso = telefono.adesso()
         val scritta = argomenti.scritta(telefono).takeIf { adesso - it > APPENA_SCRITTA } ?: adesso
         val fine = scritta + secondi * 1000L
-        if (fine <= adesso) return EsitoAzione.NonRiuscita("Il momento è passato: il ${detto(argomenti)} finiva alle ${fine.ora().inOre()}")
+        if (fine <= adesso) return EsitoAzione.NonRiuscita("Il momento è passato: il ${detto(argomenti)} finiva ${alle(fine.ora().toLocalTime())}")
         val intento = Intent(AlarmClock.ACTION_SET_TIMER)
             .putExtra(AlarmClock.EXTRA_LENGTH, ((fine - adesso) / 1000).toInt().coerceAtLeast(1))
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
         argomenti.testo("nome")?.let { intento.putExtra(AlarmClock.EXTRA_MESSAGE, it) }
         telefono.apri(intento) ?: return senzaOrologio("i timer")
         // Android non dice se un timer è partito, e la riga non lo inventa.
-        return EsitoAzione.Fatta("Chiesto all'orologio: ${detto(argomenti)}, finisce alle ${fine.ora().inOre()}", tocco = versoOrologio("timer"), seguiti = listOf(versoOrologio("timer")))
+        return EsitoAzione.Fatta("Chiesto all'orologio: ${detto(argomenti)}, finisce ${alle(fine.ora().toLocalTime())}", tocco = versoOrologio("timer"), seguiti = listOf(versoOrologio("timer")))
     }
 }
 
