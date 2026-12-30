@@ -17,6 +17,7 @@
         { testo: 'Mentre Filo trascrive un audio in chat vedi a che minuto è, leggi il testo già scritto aprendo la riga del lavoro e lo fermi con Stop: da lì non spendi più. Se la richiedi riparte da dove era. Ora si trascrivono anche i video pesanti, fino a 3 ore.', segnalazione: 1815 },
         { testo: 'Le celle copiate da un foglio di calcolo si incollano come testo anche con Ctrl+V nella chat, nell\'Aiuto e nelle segnalazioni. Un indirizzo email copiato da un collegamento entra pulito nel campo email, e «Incolla» del tasto destro scrive anche nei campi di solo testo.', segnalazione: 2557 },
         { testo: 'Se in chat chiedi di segnare un evento che finisce a mezzanotte, come «la festa sabato dalle 20 a mezzanotte», il bottone «Aggiungi al calendario» compare sempre. Prima a volte mancava.', segnalazione: 567 },
+        { testo: 'Nell\'editor, un solo Annulla dopo «# », «- », «1. » o «> » ti ridà i caratteri scritti, col cursore subito dopo. E queste scorciatoie funzionano anche dopo aver cancellato l\'ultima riga del foglio, e sotto una tabella.', segnalazione: 2279 },
       ],
     },
     {
