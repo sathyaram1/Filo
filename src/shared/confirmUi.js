@@ -182,6 +182,15 @@
   outline: none;
 }
 .sn-confirm-input:focus { border-color: var(--sn-accent, #c45a3b); }
+/* Un testo che si corregge qui: cresce con quello che c'è scritto, e scorre il riquadro intero. */
+.sn-confirm-campo {
+  margin: 6px 0 0;
+  min-height: 96px;
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
 .sn-confirm-row {
   display: flex;
   flex-wrap: wrap;
