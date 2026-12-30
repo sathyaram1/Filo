@@ -496,8 +496,8 @@ export async function manutentoreGiro(argv, chiama) {
   if (sotto) { console.error(USO); return 1; }
   const g = await chiama('giro', {});
   if (!g || g.ok === false) { console.error(`RIFIUTATO dal server: ${(g && g.reason) || 'nessuna risposta'}${g && g.detail ? `: ${g.detail}` : ''}`); return 4; }
-  console.log(righeGiro(g).join('\n'));
-  const consegne = Array.isArray(g.consegne) ? g.consegne : [];
+  console.log([...righeGiro(g), ...righeLanciati(g.compiti)].join('\n'));
+  const consegne =Array.isArray(g.consegne) ? g.consegne : [];
   if (!consegne.length) console.log('Nessun esito consegnato da applicare.');
   for (const c of consegne) {
     console.log(`Esito ${c.id} consegnato il ${trattino(c.consegnato)}: ${trattino(c.voci)} voci, ${trattino(c.schede)} schede${c.turno ? `, turno ${c.turno} della migrazione` : ''}.`);
