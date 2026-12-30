@@ -31,7 +31,7 @@
   const TABELLE = {
     date: tabella({
       corte: 'd=date f=file r=reference s=set R=rfc-email u=utc I j n v: z: V', valore: 'date file reference set rfc-3339',
-      senza: 'rfc-email rfc-822 rfc-2822 utc universal uct iso-8601 debug resolution help version', apre: 'file',
+      senza: 'rfc-email rfc-822 rfc-2822 utc universal uct iso-8601 debug resolution help version', apre: 'file', attaccate: 'I',
     }),
     file: tabella({
       corte: `f=files-from m=magic-file e=exclude F=separator P=parameter b=brief c=checking-printout C=compile d=debug E h=no-dereference
