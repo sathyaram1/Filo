@@ -48,8 +48,9 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
 
     /** Cosa sta sotto ogni messaggio del filo, per id. Dove chi risponde ha già qualcosa da dire, il microfono sta nella pressione lunga. */
     val sotto: Flow<Map<Long, SottoIlMessaggio>> by lazy {
-        combine(listOf(domande?.stati, microfono?.sotto).map { (it ?: flowOf(emptyMap())).catch { emit(emptyMap()) } }) { (primi, suoi) ->
-            primi + suoi.mapValues { (id, suo) ->
+        combine((listOf(domande?.stati, microfono?.sotto) + aree.map { it.sotto(servizi) }).map { (it ?: flowOf(emptyMap())).catch { emit(emptyMap()) } }) { tutti ->
+            val (primi, suoi) = tutti
+            tutti.drop(2).fold(primi) { insieme, altri -> insieme + altri } + suoi.mapValues { (id, suo) ->
                 val primo = primi[id] ?: return@mapValues suo
                 if (primo.testo == null && primo.risposte.isEmpty()) primo.copy(risposte = suo.risposte, voci = primo.voci + suo.voci)
                 else primo.copy(voci = primo.voci + suo.risposte + suo.voci)
