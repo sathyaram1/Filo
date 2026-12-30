@@ -1209,7 +1209,7 @@
   const LEGAME = `(?:[^\\n.!?:;${DOPPIE}'‘’]|(?<=[A-Za-zÀ-ÿ])['’](?=[A-Za-zÀ-ÿ]))`;
   const SEGUITO = new RegExp(`[ \\t]*,?(?<gap>${LEGAME}{0,50}?[ \\t])?(?:${global.SN_GUARDIANO_STATICO.ANNUNCIO_DOPO_PAROLE}|(?<prep>in|a|to|into|con|with))${FRA_VIRGOLETTE}`, 'yid');
   const SEGUITO_NUDO = /[ \t]+(?:a|to|in|into|con|with)[ \t]+([^\s|[]{6,64})/y;
-  const ALTRO_CAMPO = /(?<![A-Za-zÀ-ÿ])(?:utente|username|user|nome|name|e-?mail|mail|login|account|indirizzo|address|server|ssid|rete|network|telefono|phone|numero|number)(?![A-Za-zÀ-ÿ])/i;
+  const ALTRO_CAMPO = new RegExp(`(?<![A-Za-zÀ-ÿ])(?:${global.SN_TABELLE_SEGRETE.ALTRI_CAMPI})(?![A-Za-zÀ-ÿ])`, 'i');
   function fraVirgolette(s, out) {
     const prendi = (m, separato) => {
       const k = m.groups.d !== undefined ? 'd' : 's';
