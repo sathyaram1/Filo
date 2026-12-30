@@ -37,8 +37,8 @@ export function regexCitazione(num) {
  * → [{ sha, data, oggetto, citazione? }]
  */
 export function fusioniCheCitano(root, num, { ref = 'origin/main', dopo = 0, max = 20 } = {}) {
-  const citanti = git(root, ['log', ref, '-E', `--grep=${regexCitazione(num)}`, `-n${max * 10}`, '--format=%H%x09%s'])
-    .split('\n').filter(Boolean).map((r) => { const [sha, ...o] = r.split('\t'); return { sha, oggetto: o.join('\t') }; });
+  const citanti = git(root, ['log', ref, '-E', `--grep=${regexCitazione(num)}`, `-n${max * 10}`, '--format=%H'])
+    .split('\n').filter(Boolean).map((sha) => ({ sha }));
   if (!citanti.length) return [];
   // La linea principale dalla più nuova: la posizione dice quale fusione è venuta prima.
   const linea = new Map(git(root, ['rev-list', '--first-parent', ref]).split('\n').filter(Boolean).map((sha, i) => [sha, i]));
