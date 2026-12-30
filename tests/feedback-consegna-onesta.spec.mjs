@@ -205,6 +205,78 @@ test('la consegna di un feedback partito non chiude il riquadro riaperto per scr
   await expect(page.locator('.sn-fb-text')).toHaveValue('Secondo problema: la barra sparisce');
 });
 
+// #1681.1 — il testo in viaggio lo conosceva solo la pagina che l'aveva mandato: il riquadro già aperto in un'altra
+// scheda lo riproponeva, e un secondo «Invia» faceva un doppione.
+test('mandato da una scheda che poi si chiude, il testo non resta pronto nel riquadro delle altre; quello cambiato resta', async ({ app, shell, openTab }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await reteFinta(app);
+  await esito(app, 'lento');
+  await page.evaluate(() => window.SN_FEEDBACK_UI.open());
+  await page.locator('.sn-fb-text').fill('Il tasto Salva non risponde');
+  const bozza = () => app.evaluate(async () => (await globalThis.chrome.storage.local.get(['sn_feedback_draft_text'])).sn_feedback_draft_text);
+  await expect.poll(bozza).toBe('Il tasto Salva non risponde');
+
+  const altre = [];
+  for (const url of ['filo://options/options.html', 'filo://history/history.html']) {
+    const p = await openTab(url);
+    await p.waitForFunction(() => !!window.SN_FEEDBACK_UI, null, { timeout: 8_000 });
+    await p.evaluate(() => window.SN_FEEDBACK_UI.open());
+    await expect(p.locator('.sn-fb-text')).toHaveValue('Il tasto Salva non risponde');
+    altre.push(p);
+  }
+  const [ferma, cambiata] = altre;
+  // Cambiato e non ancora salvato: è il testo dell'utente, e la partenza dell'altro non lo tocca.
+  await cambiata.evaluate(() => {
+    const t = document.querySelector('.sn-fb-text');
+    t.value = 'Il tasto Salva non risponde, e nemmeno Stampa';
+  });
+
+  await page.evaluate(() => { document.querySelector('.sn-fb-send').scrollIntoView(); });
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs.find((t) => t.view.webContents.getURL().startsWith('filo://newtab')).id);
+  });
+  await page.locator('.sn-fb-send').click();
+  await expect(page.locator('.sn-fb-modal')).toHaveCount(0);
+  await page.close();
+
+  await expect(ferma.locator('.sn-fb-text')).toHaveValue('', { timeout: 8_000 });
+  await expect(cambiata.locator('.sn-fb-text')).toHaveValue('Il tasto Salva non risponde, e nemmeno Stampa');
+  // Aperto da capo mentre il primo è ancora in viaggio: vuoto, e la consegna avviene una volta sola.
+  await ferma.evaluate(() => { window.SN_FEEDBACK_UI.close(); window.SN_FEEDBACK_UI.open(); });
+  await ferma.waitForTimeout(400);
+  await expect(ferma.locator('.sn-fb-text')).toHaveValue('');
+  await expect.poll(() => app.evaluate(() => typeof globalThis.__rete.sblocca), { timeout: 12_000 }).toBe('function');
+  await app.evaluate(() => globalThis.__rete.sblocca());
+  await expect.poll(() => app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size())).toBe(0);
+  expect(await app.evaluate(() => globalThis.__rete.payload.map((p) => p.text))).toEqual(['Il tasto Salva non risponde']);
+});
+
+// #1681.1 — mentre si prepara la schermata il riquadro accettava testo che non partiva, ed Esc lo chiudeva con «Chiudi» spento.
+test('mentre si prepara la schermata il riquadro è fermo tutto: né testo che si perde, né Esc che lo chiude', async ({ app, shell }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await reteFinta(app);
+  await page.evaluate(() => {
+    window.SN_IMMAGINI_CHAT = { ...window.SN_IMMAGINI_CHAT, schermataAnnotata: () => new Promise((r) => { window.__pronta = () => r('data:image/png;base64,iVBORw0KGgo='); }) };
+    window.SN_FEEDBACK_UI.open();
+  });
+  await page.locator('.sn-fb-text').fill('Guarda qui');
+  await page.locator('.sn-fb-clear').click();
+  await page.locator('.sn-fb-send').click();
+  await page.waitForFunction(() => !!window.__pronta, null, { timeout: 15_000 });
+  await expect(page.locator('.sn-fb-status')).toHaveText('Invio in corso…');
+  await page.locator('.sn-fb-text').click({ force: true });
+  await page.keyboard.type(' e anche là');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.sn-fb-modal')).toBeVisible();
+  await expect(page.locator('.sn-fb-text')).toHaveValue('Guarda qui');
+  await page.evaluate(() => window.__pronta());
+  await expect(page.locator('.sn-fb-modal')).toHaveCount(0);
+  await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.map((p) => p.text)), { timeout: 12_000 }).toEqual(['Guarda qui']);
+});
+
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 test('un allegato lasciato fuori dal riquadro si dice col suo nome e il motivo, anche in mezzo a uno entrato', async ({ app, shell }) => {
