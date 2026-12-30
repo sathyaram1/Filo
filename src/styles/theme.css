@@ -330,8 +330,8 @@
   animation: filo-spiega-entra calc(120ms * var(--sn-motion, 1)) ease-out;
 }
 .filo-spiega-riquadro {
-  max-width: min(22rem, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
+  max-width: min(22rem, calc(100vw / var(--sn-zoom, 1) - 16px));
+  max-height: calc(100vh / var(--sn-zoom, 1) - 16px);
   overflow: auto;
   padding: 9px 12px;
   font-size: 13px;
