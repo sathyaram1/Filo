@@ -445,8 +445,9 @@ test('esitoAncora: ogni file del feed con la sua impronta ancorata, o niente', (
   const esito = (file, ancora = letta) => R.esitoAncora({ file, ancora });
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }, { nome: 'Filo-Mac.dmg', sha512: 'D' }]).esito, 'coincide');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }]).esito, 'coincide');
-  assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }, { nome: 'altro.zip', sha512: 'Z' }]).esito, 'diversa', 'un file in più non ancorato');
+  assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }, { nome: 'altro.zip', sha512: 'Z' }]).esito, 'manca', 'un file in più non ancorato');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'X' }]).esito, 'diversa');
+  assert.equal(esito([{ nome: 'altro.zip', sha512: 'Z' }, { nome: 'Filo-Mac.zip', sha512: 'X' }]).esito, 'diversa', 'un file che non torna vince su uno che manca');
   assert.equal(esito([{ nome: 'Filo-Mac.zip' }]).esito, 'diversa', 'senza sha512 (solo sha2) non si confronta');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: '' }]).esito, 'diversa');
   assert.equal(esito([]).esito, 'diversa');
