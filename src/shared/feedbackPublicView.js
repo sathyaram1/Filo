@@ -118,6 +118,25 @@
     return false;
   }
 
+  // Un testo nato da dati privati e scritto da un processo non ha scheda (#3790). Da un utente la scheda resta: il segno
+  // può venire dopo, da una nota, e senza scheda lui perde l'avviso «risolta». Gemella nel server (#3794): un mittente
+  // illeggibile è di un processo solo se porta la prova, che un utente non scrive.
+  function riservatoDiProcesso(fb) {
+    if (fb.riservato !== true) return false;
+    const M = global.SN_MITTENTI;
+    return M.mittenteDi(fb) ? M.diProcesso(fb) : M.PROVE.includes(fb.senderProof);
+  }
+
+  // Il titolo di una falla, anche ripulito, può bastare a rifarla: esce quello fisso, lo stesso che scrive il server.
+  const TITOLI_SICUREZZA = Object.freeze({
+    done: 'Corretto un problema di sicurezza', archived: 'Segnalazione su un problema di sicurezza',
+  });
+  function titoloPubblico(fb, status) {
+    if (fb.sicurezza === true) return TITOLI_SICUREZZA[status];
+    // Il titolo ripulito dal server (#3794); quello originale solo finché lui non è arrivato.
+    return str(global.SN_PATHS_SAFETY.redigiEmail(String(fb.titoloPubblico || fb.name || '')), 200);
+  }
+
   // Null se non deve averne una. Chi chiama passa il feedback già decifrato, e in `tutti` (elenco o indice per id) i
   // documenti fra cui cercare il pacchetto di un originale assorbito.
   function cardFor(fb, tutti) {
