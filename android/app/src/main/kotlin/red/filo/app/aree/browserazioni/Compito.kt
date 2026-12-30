@@ -568,8 +568,10 @@ internal class Compito(
         const val COMPARE = 15_000L
         const val ANCORA = 3_000L
 
-        /** Come li capisce il motore: togliere una spunta non accetta niente. */
-        val TOGLIE = Regex("no|false|0|togli|spegni", RegexOption.IGNORE_CASE)
+        val SPAZI = Regex("[\\s\\p{Z}\\uFEFF\\u200B]+")
+
+        /** Nella riga di un passo, e nel giro dopo: intero è già nella pagina. */
+        fun corto(testo: String) = if (testo.length <= 200) testo else "${testo.take(200)}…"
 
         /** Un indirizzo lunghissimo coprirebbe le risposte: si dice quanto manca. */
         fun intero(indirizzo: String) = if (indirizzo.length <= 400) indirizzo else "${indirizzo.take(400)}… e altre ${indirizzo.length - 400} lettere"
