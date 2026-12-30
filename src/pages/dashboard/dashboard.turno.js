@@ -283,6 +283,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
         pending.ritira(String(data.callId || ''));
       } else if (data.kind === 'progress') {
         pending.working(progressLabelFor(data.type, data.fatti, data.totali, data.dettaglio));
+        if (data.testo) pending.trascritto(data.callId, data.testo);
       } else if (data.kind === 'done') {
         const a = data.action;
         if (a && a._output && data.kept !== false) azioniDelTurno.push(a);
