@@ -277,10 +277,13 @@ test('eliminare a parole chiede conferma: finché non arriva il mazzo resta', as
   await giriMazzi(app, [{ toolCalls: [{ name: 'elimina_mazzo', arguments: {} }] }, { text: '' }]);
   await page.fill('#chatInput', 'elimina questo mazzo');
   await page.press('#chatInput', 'Enter');
-  const conferma = page.locator('.sn-confirm-overlay, .sn-confirm, [role="alertdialog"]').first();
-  await expect(conferma).toBeVisible({ timeout: 15_000 });
-  await page.keyboard.press('Escape');
-  await expect(conferma).toBeHidden();
-  expect(await leggi(page, id)).toBeTruthy();
+  await clickConfirm(page, 'cancel', { timeout: 15_000 });
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  expect((await leggi(page, id)).nome).toBe('Da buttare');
   await fotografa(page, 'elimina');
+  // Dopo un no la risposta tiene il suo tasto.
+  await page.locator('[data-elimina-mazzo]').click();
+  await clickConfirm(page, 'ok');
+  await expect(page.locator('#screenLibrary')).toBeVisible();
+  await expect(page.locator('#deckGrid')).not.toContainText('Da buttare');
 });
