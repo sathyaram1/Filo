@@ -460,12 +460,13 @@ export async function haCredenzialeOwner() {
 async function statiDi(biglietti, deps) {
   const out = [];
   for (const b of biglietti) {
-    const { restano } = await consegnaSporchi(b, { deps });
+    await consegnaSporchi(b, { deps });
+    const { inAttesa, esterneInAttesa } = attesaDi(b);
     const riservati = (await consegnaRiservati(b, { deps })).restano;
-    const attesa = Object.assign(restano ? { inAttesa: restano } : {}, riservati ? { riservatoInAttesa: riservati } : {});
+    const attesa = Object.assign(inAttesa ? { inAttesa } : {}, esterneInAttesa ? { esterneInAttesa } : {}, riservati ? { riservatoInAttesa: riservati } : {});
     try {
       const s = await chiama('stato', { ticket: b.ticket }, deps);
-      out.push(Object.assign({}, b, { fiducia: s.fiducia === 'fidato' && s.chiuso !== true && !restano ? 'fidato' : 'non_fidato', stato: s }, attesa));
+      out.push(Object.assign({}, b, { fiducia: s.fiducia === 'fidato' && s.chiuso !== true && !inAttesa ? 'fidato' : 'non_fidato', stato: s }, attesa));
     } catch (e) {
       out.push(Object.assign({}, b, { fiducia: 'non_fidato', errore: String((e && e.message) || e) }, attesa));
     }
