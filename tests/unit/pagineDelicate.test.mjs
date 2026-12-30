@@ -49,7 +49,7 @@ test('la sanità si riconosce anche dal nome del sito, senza scambiarla per altr
   assert.equal(PD.classifica('https://www.aslroma1.it/', { elenco: PD.elenco({ sanita: ['altro.example'] }) }), 'sanita');
   assert.equal(PD.classifica('https://www.aslroma1.it/', { sitiUtente: ['aslroma1.it'] }), 'utente');
   const altri = ['www.sanitairwinkel.nl', 'sanitaer-shop.de', 'arredosanitari.it', 'nissanitalia.it', 'hospitalityclub.org',
-    'salutemilitary.com', 'aslpro.com', 'comune.ospedaletti.im.it', 'cupraofficial.it', 'worldcup.it', 'asp.net', 'www.ciao.it'];
+    'salutemilitary.com', 'aslpro.com', 'comune.ospedaletti.im.it', 'comune.courmayeur.ao.it','cupraofficial.it', 'worldcup.it', 'asp.net', 'www.ciao.it'];
   for (const s of altri) assert.equal(PD.classifica(`https://${s}/`), null, s);
   assert.equal(PD.classifica('https://www.google.com/search?q=/mychart/ospedale'), null);
 });
