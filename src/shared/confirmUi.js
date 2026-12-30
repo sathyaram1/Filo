@@ -796,7 +796,7 @@
         allegati: Array.from(active.root.querySelectorAll('.sn-confirm-allegato')).map((t) => {
           const img = t.querySelector('img');
           return {
-            id: t.dataset.id || '', tolto: t.classList.contains('sn-tolto'), immagine: !!img,
+            id: t.dataset.id || '', tolto: t.classList.contains('sn-tolto'), attesa: t.classList.contains('sn-attesa'), immagine: !!img,
             caricata: !!(img && img.complete && img.naturalWidth > 0), larghezza: t.getBoundingClientRect().width,
           };
         }),
