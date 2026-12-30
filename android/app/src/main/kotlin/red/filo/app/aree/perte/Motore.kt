@@ -56,10 +56,10 @@ class Tempi(val quiete: Long = 20_000, val limite: Long = 120_000, val assenza: 
 
 /**
  * Com'è adesso. [daParte]: quelle non ancora guardate. [nuovo]: vedi [testoDellaRiga]. [cancellate]: le risposte scritte
- * dall'utente a un messaggio che non c'è più. [ci]: i messaggi che ci sono ancora, per id.
+ * dall'utente a un messaggio che non c'è più. [ci]: i messaggi che ci sono ancora, come sono adesso, per id.
  */
 data class Quadro(
-    val conversazioni: List<Conversazione>, val daParte: List<RigaNotifica>, val nuovo: Boolean, val cancellate: List<RigaRisposta>, val risposte: List<RigaRisposta>, val ci: Set<Long>, val adesso: Long,
+    val conversazioni: List<Conversazione>, val daParte: List<RigaNotifica>, val nuovo: Boolean, val cancellate: List<RigaRisposta>, val risposte: List<RigaRisposta>, val ci: Map<Long, RigaNotifica>, val adesso: Long,
 )
 
 /**
