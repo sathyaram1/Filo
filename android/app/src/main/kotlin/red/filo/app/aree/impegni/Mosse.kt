@@ -14,6 +14,8 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.esegui
+import red.filo.app.comune.inOre
+import red.filo.app.comune.versoLeMappe
 
 // Cosa si può fare di un impegno, da dovunque lo si tocchi: la riga della casa, il filo, la chat, la notifica.
 
