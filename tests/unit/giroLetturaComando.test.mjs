@@ -256,7 +256,7 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
   const prima = globalThis.fetch;
   const risposte = {
     compito: { ok: true, compito: 'C-77', fiducia: 'fidato' },
-    giro: prepara({ consegne: [{ id: 'g1', consegnato: '2026-12-11T10:00:00.000Z', voci: 3, schede: 3,
+    giro: prepara({ consegne: [{ id: 'g1', consegnato: '2026-12-11T10:00:00.000Z', voci: 3, schede: 3, fidati: ['3031'],
       decisione: { fila: ['3030'], rimandati: [], catalogo: ['3031'], fermi: [], archivia: [], declassati: [], nonGiudicati: [] } }] }),
     'giro.applica': { ok: true, posti: 80, fila: ['3030'], rimandati: [], catalogo: ['3031'], fermi: [], archiviati: [], nonApplicati: [], declassati: [], scartati: [], schede: 2 },
   };
