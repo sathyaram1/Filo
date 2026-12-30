@@ -637,7 +637,7 @@ test('fine della sessione: lo sporco si chiude sul server e il file sparisce; il
     assert.equal((await fine('pulita', { haCredenziale: async () => false })).esito, 'senza credenziale');
     assert.equal((await fine('../pulita')).esito, 'senza sessione');
     assert.equal(s.chiamate.length, prima);
-    // Server giù, o sporco annotato che non parte: resta tutto, e alla prossima occasione prima lo sporco poi la chiusura.
+    // Server giù: la lettura resta annotata, e parte alla prossima occasione.
     const giu = await nasce('giu');
     const ticketGiu = B.leggiFile(giu.path).ticket;
     await B.sporca('letto #8', { letti: LETTI, env: { CLAUDE_CODE_SESSION_ID: 'giu' }, cwd: dir, deps: senzaSporca(s) });
