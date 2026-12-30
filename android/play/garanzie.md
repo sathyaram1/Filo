@@ -1,8 +1,7 @@
 # Ogni affermazione, e dove è garantita
 
 Ciò che dicono la scheda (`it/`, `en/`), i permessi, le risposte della Console e l'informativa, col punto del codice che lo
-rende vero. Chi cambia quel punto controlla la frase. Una prova (`tests/unit/androidPlay.test.mjs`) si fa rossa se un file o
-un nome di questa tabella non c'è più.
+rende vero. Chi cambia quel punto controlla la frase.
 
 I file sono sotto `android/app/src/main/kotlin/red/filo/app/`, tranne quelli che cominciano con `android/` o `scripts/`.
 
