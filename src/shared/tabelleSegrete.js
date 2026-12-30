@@ -147,8 +147,9 @@
     }
     const conLaForma = (v) => v.split(/\s+/).some((w) => /[\p{L}\p{N}]/u.test(w) && !senzaForma(w));
     // Se la riga sotto è ancora della tabella. Una cella in più o in meno non la chiude: una password può contenere il
-    // separatore, e chiudendola uscirebbe con quelle delle righe dopo. La chiudono un'altra intestazione, una frase, e dopo
-    // una riga vuota (`vuota`) tutto ciò che non ha la sua misura.
+    // separatore, e chiudendola uscirebbe con quelle delle righe dopo. La chiudono una frase, un'altra intestazione (dopo
+    // una riga vuota, o con la password in un'altra colonna: «user,user» può essere una riga di valori), e dopo una riga
+    // vuota (`vuota`) tutto ciò che non ha la sua misura.
     function dellaTabella(celle, tab, vuota) {
       if (celle.length === 1) return !vuota && !/\s/.test(celle[0].v.trim()) && conLaForma(celle[0].v);
       if (celle.every((c) => nomeDiColonna(c.v)) && (vuota || celle.some((c, k) => colonnaSegreta(c.v, { csv: true }) && !tab.colonne.some(({ i }) => i === k)))) return false;
