@@ -199,20 +199,6 @@
     return !!cerca && !cerca.ignoto && !cerca.nomi && !cerca.ricorsivo && !cerca.file.length;
   }
 
-  // Una riga in sequenze (`&&`, `||`, `;`) di tubi: [[pezzo, …], …], o null davanti a redirezioni e sostituzioni.
-  function sequenzaDiTubi(riga) {
-    if (/[`<>]|\$\(|\$\{|\r|\n/.test(riga)) return null;
-    const parti = riga.split(/\s*(?:&&|\|\||;)\s*/).filter(Boolean);
-    const out = [];
-    for (const p of parti) {
-      if (p.includes('&')) return null;
-      const segs = p.split('|').map((s) => rimettiSeparatori(s.trim()));
-      if (segs.some((s) => !s)) return null;
-      out.push(segs);
-    }
-    return out;
-  }
-
   // Le letture di una riga come la legge la shell: una sequenza di letture e `cd`, ogni pezzo in ogni cartella possibile.
   function lettureDellaRiga(riga, c) {
     const seq = sequenzaDiTubi(mascheraSeparatori(riga.trim(), famigliaDi(c)));
