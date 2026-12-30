@@ -66,7 +66,7 @@ for (const [nome, apri] of Object.entries(CASELLE)) {
     const foto = 'https://esempio.test/gatto.png';
     await casella.click();
     await incolla(app, page, { testo: foto, html: `<img src="${foto}" alt="un gatto">` });
-    await expect(allegati).toHaveCount(1);
+    await expect.poll(quanti).toBe(1);
     await expect(casella).toHaveValue('guarda qui: mele\t3');
   });
 }
