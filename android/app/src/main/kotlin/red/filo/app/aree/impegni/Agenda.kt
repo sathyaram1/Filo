@@ -243,7 +243,6 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
         }
         val salvata = r.copy(evento = evento)
         tabella.scrivi(salvata)
-        if (!salvata.siRicorda && prima?.suona != null) suono.togli(r.chiave)
         rimettiLaSveglia()
         return salvata
     }
