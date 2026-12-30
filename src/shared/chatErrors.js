@@ -287,6 +287,7 @@
       // Un modello che la chiave di Filo non paga (#830): la frase propone prima la chiave propria.
       if (x.code === 'NO_ALLOWED_HOST' && x.reason === 'crediti') return 'crediti';
       if (x.code === 'RISPOSTA_TAGLIATA' && x.finishReason === 'error') return '';
+      if (x.code === 'VIETATO') return AUDIO.test(String(x.audio || '')) ? 'divieto' : '';
       return RIMEDIO[String(x.code || '')] || '';
     }
     return RIMEDIO[String(x || '')] || '';
