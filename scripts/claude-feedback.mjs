@@ -524,6 +524,7 @@ export async function main(argvIn) {
 
   if (r.attese && r.attese.length) console.log(`Aspetta ${globalThis.SN_FB_ATTESE.testoAttese(r.attese)}: nessuna routine lo prende finché non sono tutti fusi, poi entra in coda da solo.`);
   if (r.allegati) console.log(`Allegati caricati: ${r.allegati}.`);
+  if (r.sicurezza) console.log('Segnato come problema di sicurezza: in bacheca andrà solo un titolo senza dettagli.');
 
   // `!= null`, non un controllo di verità: lo 0 è una priorità da scrivere.
   if (r.priorita != null) console.log(`Priorità ${r.priorita} impostata.`);
