@@ -169,7 +169,12 @@ class Vista(private val attorno: MutableContextWrapper, private val incognito: B
         val sua = super.onCreateInputConnection(info) ?: return null
         if (incognito) info.imeOptions = info.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         return object : InputConnectionWrapper(sua, true) {
-            override fun commitText(testo: CharSequence?, dove: Int) = super.commitText(testo, dove).also { dita.qualcosaECambiato() }
+            override fun commitText(testo: CharSequence?, dove: Int): Boolean {
+                if (testo.toString() == "\n") invio()
+                return super.commitText(testo, dove).also { dita.qualcosaECambiato() }
+            }
+            override fun performEditorAction(azione: Int): Boolean { invio(); return super.performEditorAction(azione) }
+            override fun sendKeyEvent(evento: KeyEvent): Boolean { tasto(evento); return super.sendKeyEvent(evento) }
             override fun finishComposingText() = super.finishComposingText().also { dita.qualcosaECambiato() }
             override fun deleteSurroundingText(prima: Int, dopo: Int) = super.deleteSurroundingText(prima, dopo).also { dita.qualcosaECambiato() }
         }
