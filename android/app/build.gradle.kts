@@ -1,4 +1,5 @@
 import com.android.compose.screenshot.tasks.PreviewScreenshotUpdateTask
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.android.application)
