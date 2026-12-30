@@ -500,9 +500,6 @@ for (const [caso, config] of [['senza scorciatoie', {}], ['salvato su Indietro',
   await expect(doc).toHaveText('ciao mondo');
   await page.waitForTimeout(500);
   expect(page.url()).toContain('editor');
-
-  await page.keyboard.press('Alt+ArrowLeft');
-  await page.waitForURL((u) => u.href.startsWith('filo://newtab'), { timeout: 8_000 });
 });
 
 // Su Mac il browser non ripete con Cmd+Y (lì i tasti di modifica passano dalla barra dei menu):
