@@ -2572,7 +2572,18 @@
     // #2388 — le spiegazioni al passaggio; «Spiegami di più» è una domanda nuova nella chat del mazzo.
     window.SN_SPIEGAZIONI?.attacca(log, { chiedi: (testo) => sendChat(testo) });
     // Tasto destro su un risultato o su un nome citato: le stesse azioni della carta, compreso il commander.
+    log.addEventListener('dragstart', (e) => {
+      const bolla = e.target.closest && e.target.closest('[data-msg-i]');
+      if (bolla) esiti.trascina(e, chatMsgs()[Number(bolla.dataset.msgI)]);
+    });
     log.addEventListener('contextmenu', async (e) => {
+      const bolla = e.target.closest('[data-msg-i]');
+      const voci = bolla && esiti.menu(e.target, chatMsgs()[Number(bolla.dataset.msgI)]);
+      if (voci) {
+        e.preventDefault();
+        openCtx(e.clientX, e.clientY, voci, { elemento: bolla });
+        return;
+      }
       const sum = e.target.closest('[data-toggle-list], [data-toggle-discarded]');
       if (sum) {
         const bubble = sum.closest('[data-msg-i]');
