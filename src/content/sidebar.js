@@ -1149,7 +1149,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (voci.length) alloStrato({ lotto, attese: voci.length });
       for (const v of voci) {
         const dataUrl = await leggiVoce(v, conti);
-        if (dataUrl) alloStrato({ lotto, immagini: [{ dataUrl, nome: v.nome }] });
+        if (dataUrl) alloStrato({ lotto, immagini: [{ dataUrl, nome: v.nome, ferma: Immagini.pesoFermata(dataUrl) }] });
       }
       alloStrato({ lotto, fine: true, ...conti });
       return true;
