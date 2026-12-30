@@ -122,7 +122,7 @@ test('vietato un audio aperto da un collegamento, la copia salvata sul computer 
 
 test('«Dimentica» toglie testo, segni e punto dal disco, e «Annulla» li rimette', async () => {
   const v = Lettore.daPercorso(file());
-  Lettore.salva(v.id, { segni: [{ t: 1, nome: 'segreto' }], punto: 2 });
+  Lettore.salva(v.id, { segni: { metti: [{ t: 1, nome: 'segreto' }] }, punto: 2 });
   assert.equal(Lettore.dimenticaConAnnulla(v.id).ok, true);
   await Lettore._perProve.finito();
   assert.ok(!readFileSync(join(dati, `${v.id}.json`), 'utf8').includes('segreto'));
