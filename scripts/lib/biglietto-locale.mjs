@@ -167,7 +167,7 @@ async function consegnaCoda(coda, b, { deps = {}, nowMs = Date.now(), aggiunta =
   return { consegnati: tutte.length, restano: vociInCoda(coda, b).length };
 }
 
-/** Annota la lettura su ogni biglietto della sessione e la consegna. → { fatti, puliti?, inAttesa?, senzaBiglietto?, errori } */
+/** Annota la lettura su ogni biglietto della sessione e la consegna. → { fatti, puliti?, esterne?, inAttesa?, senzaBiglietto?, errori } */
 async function segnaInCoda(coda, consegna, motivo, { env, cwd, deps = {}, nowMs = Date.now(), radici = [], letti = [] } = {}) {
   const m = String(motivo || '').trim().slice(0, 300);
   const out = { fatti: 0, errori: [] };
