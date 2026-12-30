@@ -492,8 +492,9 @@ export async function trovaBiglietto({ env, cwd, deps = {} } = {}) {
 export async function perScrivere(opts = {}) {
   const b = await trovaBiglietto(opts).catch(() => null);
   if (!b || typeof b.ticket !== 'string') return { segreto: '', motivo: '' };
-  if (b.inAttesa) return { segreto: '', motivo: 'una lettura esterna di questa sessione è annotata solo in locale (il server non l’ha ancora ricevuta): scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
-  if (b.riservatoInAttesa) return { segreto: '', motivo: 'il segno riservato di questa sessione è annotato solo in locale: scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
+  if (b.inAttesa) throw new Error(MOTIVO_IN_ATTESA);
+  if (b.esterneInAttesa) return { segreto: '', motivo: 'il server non ha ancora ricevuto che questa sessione ha letto il web o un connettore: scrivo senza il biglietto, e lo scritto nasce riservato e non vale come scritto dall’owner' };
+  if (b.riservatoInAttesa) return { segreto: '', motivo: 'il segno riservato di questa sessione è annotato solo in locale: scrivo senza il biglietto, e lo scritto nasce riservato e non vale come scritto dall’owner' };
   return { segreto: b.ticket, motivo: '' };
 }
 
