@@ -42,7 +42,7 @@ private fun Pagina.altreVoci(): List<VoceDiMenu> {
     return listOfNotNull(
         VoceDiMenu("Ricarica") { ricarica() },
         VoceDiMenu("Apri in incognito") { pagine.apri(indirizzo, incognito = true) }.takeIf { !incognito && pagine.incognitoSiPuo },
-        VoceDiMenu(if (passa) "Ferma la pubblicità qui" else "Lascia passare la pubblicità qui") { pagine.siti.lasciaPassare(ospite, !passa); ricarica() }
+        VoceDiMenu(if (passa) "Ferma la pubblicità qui" else "Lascia passare la pubblicità qui") { pagine.lasciaPassare(ospite, incognito, !passa); ricarica() }
             .takeIf { pagine.servizi.impostazioni.leggi(Browser.BLOCCA) },
         VoceDiMenu("Permessi di questo sito") { schermo?.apriMenu(permessi()) }.takeIf { !incognito },
         VoceDiMenu("Apri in un altro browser") { inUnAltro() },
