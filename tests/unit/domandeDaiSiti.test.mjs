@@ -61,6 +61,7 @@ function tipiNominati(src, registrati) {
 // Nominati da un modulo caricato nelle pagine, ma mai chiesti da lì.
 const NOMINATI_MA_NON_CHIESTI = new Map([
   ['feedback_fetch', 'shared/feedback.js lo chiede solo dal ponte window.filo delle pagine di Filo'],
+  ['lettore_audio_salva', 'content/popup.js toglie «Non mandare ai modelli» solo dalle pagine di Filo (#3492)'],
 ]);
 
 test('da un sito passano le domande dei content script, le altre no', () => {
