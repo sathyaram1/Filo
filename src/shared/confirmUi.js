@@ -549,7 +549,9 @@
   }
 
   // Le miniature di quello che partirebbe (#1668). Ogni voce porta `tieni`, che un clic cambia: chi ha aperto la
-  // conferma lo legge dopo l'OK. Una voce con `problema` non parte e non si rimette. `oltre()`: la frase dei tetti superati.
+  // conferma lo legge dopo l'OK. Una voce con `problema` non parte e non si rimette; `avviso` dice come parte. `oltre()`: la
+  // frase dei tetti superati. `attesa`: la promessa { anteprima?, problema?, avviso? } di una foto che si prepara, e finché
+  // una tenuta non si vede il sì aspetta (`prepara()`: la frase col conto): le ha scelte Filo, non chi conferma.
   function allegatiIn(box, { allegati, scartati, limiti }, onCambio) {
     const doc = global.document;
     const voci = (Array.isArray(allegati) ? allegati : []).filter((v) => v && typeof v === 'object');
