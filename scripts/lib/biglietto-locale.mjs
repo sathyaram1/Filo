@@ -972,8 +972,9 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
         const motivo = !ereditato ? `file del biglietto ${di} illeggibile` : s ? `biglietto ${di} chiuso` : `biglietto ${di} illeggibile`;
         // La conversazione del padre ha forse letto dati privati: il segno riservato segue, e senza il padre si presume (#2027).
         const riservato = !s || s.riservato === true;
-        const p = await prendi({ sporco: true, riservato, motivo, sessionId, trascrizione, cwd, nowMs, deps }).catch(() => null);
-        if (!p && !ereditato) throw new Error(`${motivo}, e il server non dà un biglietto nato sporco`);
+        // Con una lettura del padre ancora solo qui il biglietto nuovo non la saprebbe: resta il suo.
+        const p = attesa ? null : await prendi({ sporco: true, padre: ereditato ? ereditato.ticket : '', riservato, motivo, sessionId, trascrizione, cwd, nowMs, deps }).catch(() => null);
+        if (!p && !ereditato) throw new Error(`${motivo}, e il server non ne dà uno nuovo`);
         path = p ? p.path : ereditato.path;
         fiducia = p ? p.fiducia : 'non_fidato';
       }
