@@ -89,8 +89,9 @@
     retry: v('Riprova', 'retry', 'r', 'riprovare', ['riprova']),
     redownload: v('Riscarica', 'redownload', 's', 'scaricare di nuovo', ['ri-scarica', 'riscarica']),
     topUp: v('Ricarica conto', 'credits', 'c', 'ricaricare il conto', ['ricarica il conto']),
-    setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come']),
-    put: v('Metti', 'attach', 'm', 'mettere', ['metti']),
+    setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come', 'metti come']),
+    // «Metti» da solo non basta: la graffetta è solo di ciò che si allega («Metti muto» non lo fa).
+    put: v('Metti', 'attach', 'm', 'mettere', ['metti nel messaggio']),
     apply: v('Applica', 'check', 'a', 'applicare', ['applica']),
     archive: v('Archivia', 'archive', 'v', 'archiviare', ['archivia']),
     trust: v('Fiducia', 'user', 'f', 'segnare fidato', ['segna fidata', 'segna fidato']),
