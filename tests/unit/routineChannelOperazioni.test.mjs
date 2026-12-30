@@ -63,6 +63,18 @@ test('operazione: dati dalla riga o da stdin, risposta del server stampata com�
   });
 });
 
+test('operazione letta in una pipe: una risposta oltre 64 KB arriva intera (#2234)', { skip: process.platform === 'win32' && 'sh' }, async () => {
+  const domande = Array.from({ length: 13 }, (_, i) => ({ id: `d${i}`, contesto: 'è'.repeat(20000) }));
+  await conServer(() => [200, { ok: true, domande }], async ({ port }, casa) => {
+    const so = await new Promise((fatto, no) => {
+      const figlio = execFile('sh', ['-c', '"$@" | cat', 'sh', process.execPath, resolve(REPO, 'scripts', 'routine-channel.mjs'), 'operazione', 'domande.leggi', '{"ids":["d0"]}'],
+        { env: { ...process.env, ...ambiente(port, casa) }, maxBuffer: 16 * 1024 * 1024 }, (err, out) => (err ? no(err) : fatto(String(out))));
+      figlio.stdin.end();
+    });
+    assert.deepEqual(JSON.parse(so).domande, domande);
+  });
+});
+
 test('un no del server esce 4 col motivo e il perché; dati storti escono 1 senza chiamarlo', async () => {
   await conServer(() => [403, { ok: false, reason: 'fuori_ambito', detail: '«feedback.leggi» non è nell’ambito del biglietto (coda)' }], async ({ ricevuti, port }, casa) => {
     const r = await esegui(['operazione', 'feedback.leggi', '{"id":"f3"}'], ambiente(port, casa));
