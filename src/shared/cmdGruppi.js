@@ -782,7 +782,7 @@
           else ignoto = true;
         }
         if (!sposta(part)) continue;
-        cands = P.dopoIlCd(part, cands, soloE);
+        cands = dopoIlCd(part, cands, soloE);
         if (cands.length > 8) cands = [c, { ...c, cwd: null }];
       }
       return det;
