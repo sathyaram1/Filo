@@ -202,7 +202,15 @@ class FiltroPerche(private val servizi: Servizi, private val fonti: Fonti) : Azi
         val vedi = Seguito("Vedi", NOME, JSONObject().put("apri", Fonti.ZITTITE).toString(), resta = true)
         val oggi = righe.filter { it.giorno == LocalDate.now().toString() }
         val conto = listOf(RigaNotifica.Esito.DA_PARTE, RigaNotifica.Esito.SENZA_SUONO).joinToString(" e ") { e -> "${oggi.count { it.esito == e }} ${e.parola}" }
-        return EsitoAzione.Fatta("Ho tolto il suono a ${zittite.joinToString { it.detta }}. Oggi $conto", tocco = vedi, seguiti = listOf(vedi))
+        return EsitoAzione.Fatta("Ho tolto il suono a ${zittite.joinToString { it.detta }}. Oggi $conto", tocco = vedi, seguiti = listOf(vedi), soloQui = soloQui)
+    }
+
+    /** Se di queste si può parlare fuori dal telefono: il filtro è acceso, e l'utente non le ha escluse. */
+    private suspend fun possonoUscire(righe: List<RigaNotifica>): Boolean {
+        if (!servizi.impostazioni.leggi(Filtro.ACCESO)) return false
+        val regole = Regole(fonti.tutte())
+        val adesso = System.currentTimeMillis()
+        return righe.none { regole.restaQui(it, adesso) } && servizi.aree.registroNotifiche?.comeSono(righe.map { it.id })?.size == righe.size
     }
 
     companion object {
