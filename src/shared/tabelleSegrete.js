@@ -209,7 +209,7 @@
           if (suoi.some((x) => x.regola !== 'password' || !(/\s/.test(x.valore) || senzaForma(x.valore)))) conForma++;
           valori.push(...suoi);
         }
-        const piena = intera && tab.stretta;
+        const piena = intera && tab.stretta && valori.length > 0;
         if (righe.length) tabelle.push({ da: i, a: Math.min(fine, s.length), nomi: [], muta: piena ? { da: i, a: fineRiga } : null, valori, certa: piena || conForma === righe.length });
         i = fine;
       }
