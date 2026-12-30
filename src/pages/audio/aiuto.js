@@ -7,6 +7,7 @@
   const L = window.SN_LETTORE_AUDIO;
   const P = window.SN_LETTORE_PAGINA;
   const SELEZIONE_MAX = 20000;
+  const CODA_MAX = 500;
 
   function scheda() {
     const S = P.stato();
