@@ -129,6 +129,7 @@ test.beforeEach(() => {
   dentro = false;
   limite402 = false;
   restoSettimana = 8;
+  noAllaNuova = null;
 });
 
 // OpenRouter ha l'indirizzo scritto nel codice: nel main il `fetch` lo ridirige qui. Nessuna chiave di fabbrica: risponde
