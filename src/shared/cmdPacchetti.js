@@ -452,7 +452,7 @@
       if (prima && sue) {
         const parti = resto.flatMap((p) => (/^-[^=]*=/.test(p) ? [p, p.slice(p.indexOf('=') + 1)] : [p]));
         const k = parti.findIndex((p) => INSTALLANO[prog].includes(p.toLowerCase()));
-        if (k >= 0) { resto = parti; i = k; }
+        if (k >= 0) { resto = parti; i = k; divise = []; }
       }
       // `yarn` da solo installa il progetto; `yarn global add x` aggiunge in globale, come `yarn add x`.
       if (prog === 'yarn' && String(resto[i] || '').toLowerCase() === 'global') i += 1;
