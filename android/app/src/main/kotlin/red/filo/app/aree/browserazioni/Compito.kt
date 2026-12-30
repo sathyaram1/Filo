@@ -84,7 +84,7 @@ internal class Compito(
         pausa = CompletableDeferred()
         lascia?.invoke()
         lascia = null
-        mostra(SottoIlMessaggio(perche, listOf(VoceDiMenu(invito, ::riprendi), BASTA), chiede = false))
+        mostra(SottoIlMessaggio(perche, listOf(VoceDiMenu(invito, ::riprendi), basta), chiede = false))
         if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, perche)
     }
 
