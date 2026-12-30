@@ -145,7 +145,7 @@ test('e7 da una pagina locale: il collegamento a un Word e a uno zip; dalla chat
   const p = await aspettaFinestra(app, (w) => w.url() === pathToFileURL(join(d, 'i.html')).href, 'niente pagina');
   for (const [id, dove] of [['#b', 'filo://contenuto/'], ['#a', 'filo://documento/']]) {
     await app.evaluate(({ BrowserWindow }) => { const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; t.activate(t.tabs.find((x) => x.url.endsWith('i.html')).id); });
-    const b = await p.locator(id).boundingBox();
+    const b = posti[id];
     await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
     await aspettaFinestra(app, (w) => w.url().startsWith(dove), `${id} non aperto`);
   }
