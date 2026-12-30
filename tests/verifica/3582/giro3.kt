@@ -75,12 +75,12 @@ class VerificaGiro3 {
     private val scritto = listOf(Campo("INPUT|text|nome||0", "Emma Rossi, allergica alle arachidi"))
 
     @Test
-    fun `r3 ciò che non si è potuto rimettere si può copiare, in cima alla pagina`() = prova(0, scritto, 0) { _, avvisi ->
+    fun `r4 ciò che non si è potuto rimettere si può copiare, in cima alla pagina`() = prova(0, scritto, 0) { _, avvisi ->
         assertTrue("$avvisi", avvisi.any { "Copialo" in it })
     }
 
     @Test
-    fun `r3 ciò che non si è potuto rimettere si può copiare, anche se si era più in basso`() = prova(900, scritto, 0) { pagina, avvisi ->
+    fun `r4 ciò che non si è potuto rimettere si può copiare, anche se si era più in basso`() = prova(900, scritto, 0) { pagina, avvisi ->
         pagina.togli(Pagina.RIMESSO)
         pagina.siVede()
         passa()
