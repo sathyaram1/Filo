@@ -7,7 +7,7 @@
   function init(pagina) {
     const {
       MR, TAB_LABELS, FIDUCIA_SEGNA, FB, opzSezioni, sendToMain, renderList, updateTabCounts, setManageMsg, openDetail,
-      reflectManage,
+      reflectManage, commentoAlSicuro,
     } = pagina;
 
     const mgFiduciaBtn = document.getElementById('mgFiduciaBtn');
