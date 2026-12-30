@@ -242,7 +242,7 @@
         const qui = !chat || chat === chatAttuale();
         const chiesta = primaRigaConferma(a);
         const scelti = opts.allegati ? opts.allegati.filter((v) => v.tieni).map((v) => v.id) : [];
-        const r = await Ui.mandaConfermata(send, {
+        const r = await Conferma.manda(send, {
           action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
           ...(type === 'INVIA_FEEDBACK' ? {
             allegatiScelti: scelti,
