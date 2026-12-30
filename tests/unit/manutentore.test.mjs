@@ -627,13 +627,32 @@ test('la scheda non dice più «testo chiuso»: il segno riservato non chiude la
   assert.doesNotMatch(M.rigaSchedaServer(s), /testo chiuso/);
 });
 
-test('#3314, #3978: fusioni e controlli bocciati non sono del manutentore: niente `l4` né `l5`, nel comando e nel ruolo', async (t) => {
+test('#3314: le fusioni non sono del manutentore: niente `l5`, nel comando e nel ruolo', async (t) => {
   const s = serverFinto(t, {});
-  assert.equal(M.SOTTOCOMANDI.some((x) => x === 'l4' || x === 'l5'), false);
-  assert.equal(await M.main(['l4', 'salta', '901', 'b'.repeat(40)], CHIAVE), 1);
+  assert.equal(M.SOTTOCOMANDI.includes('l5'), false);
   assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 1);
   assert.deepEqual(s.corpi, [], 'nessuna chiamata al server');
-  assert.doesNotMatch(RUOLO, /\bl5 approva\b|`l[45]`|\bl4 (salta|rimanda)\b/);
+  assert.doesNotMatch(RUOLO, /\bl5 approva\b|`l5`/);
+});
+
+test('#3430: la terza bocciatura si salta o si rimanda sul commit intero, e il rimando porta il testo', async (t) => {
+  const SHA = 'b'.repeat(40);
+  const s = serverFinto(t, { 'l4.salta': [200, { ok: true, numero: '901' }], 'l4.rimanda': [200, { ok: true, numero: '901' }] });
+  const { Readable } = await import('node:stream');
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
+  t.after(() => Object.defineProperty(process, 'stdin', stdin));
+  const scrive = (testo) => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from(testo)]), { isTTY: false }) });
+  assert.equal(await M.main(['l4', 'salta', '901', SHA], CHIAVE), 0, s.err.join('\n'));
+  scrive('Il titolo va scritto come testo.\n');
+  assert.equal(await M.main(['l4', 'rimanda', '901', SHA, '-'], CHIAVE), 0, s.err.join('\n'));
+  assert.deepEqual(s.corpi.map((c) => [c.op, String(c.dati.numero), c.dati.sha, c.dati.testo]), [
+    ['l4.salta', '901', SHA, undefined], ['l4.rimanda', '901', SHA, 'Il titolo va scritto come testo.'],
+  ]);
+  scrive('  \n');
+  for (const storto of [['l4'], ['l4', 'salta', '901', 'bbbb'], ['l4', 'approva', '901', SHA], ['l4', 'rimanda', '901', SHA, '-']]) {
+    assert.equal(await M.main(storto, CHIAVE), 1, storto.join(' '));
+  }
+  assert.equal(s.corpi.length, 2, 'uno storto non arriva al server');
 });
 
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {

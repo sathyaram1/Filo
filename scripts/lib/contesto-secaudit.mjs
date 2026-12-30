@@ -1,5 +1,5 @@
-// Ciò che il controllo di sicurezza riceve oltre al diff (#3802): l'esito del controllo prima e i soli file da rileggere.
-// Un campo fuori forma si ignora intero: il controllo legge tutto, mai meno di quanto il server ha detto.
+// Ciò che il controllo di sicurezza riceve oltre al diff (#3802): l'origine del lavoro (#3430), l'esito del controllo prima
+// e i soli file da rileggere. Un campo fuori forma si ignora intero: il controllo legge tutto, col sospetto pieno.
 // Nessun altro campo passa: da qui non deve arrivargli testo del feedback.
 
 import { codiceNuovo, inBusta } from './busta.mjs';
@@ -48,9 +48,13 @@ function soloFile(x) {
   return { app: x.app, server: x.server, gesto: x.gesto };
 }
 
-/** I due campi del server pronti per il fascicolo; quello assente o fuori forma non c'è. PURA, salvo il codice della busta. */
+// Le calcola il server (origineDelLavoro.js): un valore che non è fra questi vale `altro`, mai di più.
+export const ORIGINI = Object.freeze(['owner', 'manutentore', 'altro']);
+
+/** I campi del server pronti per il fascicolo; quello assente o fuori forma non c'è, salvo l'origine. PURA, salvo il codice della busta. */
 export function contestoSecaudit(ctx) {
   const prec = controlloPrecedente(ctx && ctx.controlloPrecedente);
   const solo = soloFile(ctx && ctx.soloFile);
-  return { ...(prec ? { controlloPrecedente: prec } : {}), ...(solo ? { soloFile: solo } : {}) };
+  const origine = ORIGINI.includes(ctx && ctx.origine) ? ctx.origine : 'altro';
+  return { origine, ...(prec ? { controlloPrecedente: prec } : {}), ...(solo ? { soloFile: solo } : {}) };
 }

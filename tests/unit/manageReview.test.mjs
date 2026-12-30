@@ -1611,6 +1611,23 @@ test('livelli L4: verde passa, rosso boccia (col tasto), ambra saltato, grigio n
   assert.match(niente.pannello.testo, /non ancora fatto/);
 });
 
+test('livelli L4: dice con quale origine il lavoro è stato giudicato, e chi ha saltato il controllo (#3430)', () => {
+  const righe = (l4) => MR.livelloL4({ livelli: { l4 } }).pannello.righe;
+  const giudicato = (l4) => righe(l4).find((r) => r.etichetta === 'Giudicato');
+  const TESTI = { owner: 'come lavoro tuo', manutentore: 'come lavoro del manutentore', altro: 'come non fidato' };
+  for (const [origine, testo] of Object.entries(TESTI)) {
+    const r = giudicato({ esito: 'fail', origine });
+    assert.equal(r.valore, testo);
+    assert.ok(r.nota.length > 20, 'l\'hover spiega cosa cambia');
+  }
+  for (const origine of [undefined, '', 'constructor', 'boh']) assert.equal(giudicato({ esito: 'pass', origine }), undefined);
+
+  const di = (by) => righe({ esito: 'saltato', by }).map((r) => `${r.etichetta}: ${r.valore}`).join('\n');
+  assert.match(di('manutentore'), /Esito: Saltato dal manutentore\nDeciso da: il manutentore/);
+  assert.match(di('owner'), /Esito: Saltato dall.owner\nDeciso da: te/);
+  assert.match(di('regola'), /Esito: Saltato dalla regola dei lavori fidati/);
+});
+
 // #2508: il controllo che la regola non chiede al lavoro fidato si vede come tale, e ogni esito dice perché.
 test('livelli L4: «Non richiesto» per il fidato fuori dalle zone, e il perché accanto a ogni esito', () => {
   const nr = MR.livelloL4({ livelli: { l4: { esito: 'non_richiesto', by: 'regola', perche: 'fidato_fuori_zone', sha: 'cd34'.repeat(10), testo: 'x' } } });

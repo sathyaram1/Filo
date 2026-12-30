@@ -27,7 +27,7 @@ Una **sessione sul PC** resta fidata dopo web, posta e connettori (l'elenco: `sc
 - Un **lavoro non fidato** che tocca una parte delicata (L5) si ferma e aspetta il sì dell'owner.
 - Un **lavoro fidato** a catena pulita non si ferma per L5, che resta registrato: la regola è nel server, in `routine/regolaDelServer.js` (#3314).
 - Le **automazioni di GitHub** (`.github/`) del server vogliono il sì dell'owner anche su un lavoro fidato. Quelle dell'app lo vogliono se il lavoro non è fidato.
-- Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, chiunque l'abbia aperto: per sole regole prosegue, per un rilievo torna in correzione due volte, alla terza chiede all'owner. Un sospetto di attacco su un lavoro che non ha chiesto l'owner aspetta lui alla prima bocciatura (quali: `FEEDBACK-STATES.md`, #3978). Un dato a forma chiusa in più per il manutentore non è un sospetto.
+- Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, secondo chi l'ha chiesto. Uno dell'owner non si ferma su di lui, salvo se alla terza bocciatura tocca le guardie del manutentore o `.github/`, o il manutentore è spento (#3430). Un dato a forma chiusa in più per il manutentore non ferma nessuno di questi lavori (#4388). I casi: `FEEDBACK-STATES.md` § 5.
 
 **1.6 Nascita.** Un feedback fidato salta i giudici, uno non fidato no. Se arriva da un processo dell'owner ma non è fidato, aspetta il sì in Ricevuti. Un lavoro server parte solo se è fidato. Il feedback che lo smistamento apre da un guasto è fidato se lo sono la domanda e il biglietto che la smista.
 
@@ -74,7 +74,7 @@ Un «da fare» arriva all'owner solo se chiede le sue mani: un segreto, un'impos
 
 La revisione può assorbire in una domanda quelle che sono casi dello stesso problema, mai una che ferma un lavoro: solo la sua risposta lo riprende. Il ripensamento che le chiude tutte sta in `proposta`, e la fiducia della domanda scende a quella di chi l'ha scritto. Un'opzione, o il consiglio, decide solo il primo caso: per questo una domanda con `proposta` resta fuori dal consiglio in blocco, e le parole dell'owner passano sempre da «Gestisci la risposta».
 
-**3.8 Lavori fermi.** Diventano domanda solo se c'è una scelta. Un guasto non arriva all'owner. Un fermo di sicurezza va in Ricevuti. Casi in `src/shared/domande.js` e `FEEDBACK-STATES.md` § 5.
+**3.8 Lavori fermi.** Diventano domanda solo se c'è una scelta. Un guasto non arriva all'owner. Un fermo di sicurezza va in Aspettano. Casi in `src/shared/domande.js` e `FEEDBACK-STATES.md` § 5.
 
 ## 4. Compiti ricorrenti e gestione del lavoro
 

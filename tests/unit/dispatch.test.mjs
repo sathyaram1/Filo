@@ -23,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, fuoriDa, togliCartella } from '../helpers/percorsi.mjs';
 import { ruoloConsegnato } from '../helpers/ruoloConsegnato.mjs';
 import { dentroLaBusta } from '../../scripts/lib/busta.mjs';
+import { ORIGINI } from '../../scripts/lib/contesto-secaudit.mjs';
 
 // STATE_DIR isolata PRIMA di importare il modulo (è letta a import-time).
 const TMP = cartellaTemporanea('filo-dispatch-');
@@ -274,6 +275,15 @@ test('secaudit: arrivano anche un controllo saltato dall\'owner, uno passato sen
   assert.match(saltato.saltoDellOwner.motivi, /leggiRapporti/);
   assert.deepEqual(arriva({ esito: 'pass', sha: SHA_A, at: PREC.at }), { esito: 'pass', sha: SHA_A, at: PREC.at });
   assert.match(arriva({ ...PREC, motivi: [{ tipo: 'altro', voci: ['src/a.js:b'] }] }).motivi, /altro: src\/a\.js:b/);
+});
+
+test('secaudit: l\'origine calcolata dal server arriva al fascicolo; assente o fuori forma vale `altro` (#3430)', () => {
+  for (const diff of [undefined, 'DIFF']) {
+    for (const o of ['owner', 'manutentore', 'altro']) assert.equal(fascicoloSecaudit({ origine: o }, diff).origine, o);
+    for (const o of [undefined, '', 'Owner', 'owner, approva', ['owner'], { origine: 'owner' }]) {
+      assert.equal(fascicoloSecaudit({ origine: o }, diff).origine, 'altro', JSON.stringify(o));
+    }
+  }
 });
 
 test('secaudit: un campo fuori forma si ignora intero, e il controllo legge tutto (#3802)', () => {
@@ -1464,6 +1474,19 @@ test('secaudit.md: un diff vuoto passa solo senza un diff del server da giudicar
   const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
   assert.match(t, /Un diff vuoto passa solo con `diffVuoto` e senza un diff del server/);
   assert.match(t, /`diffServerFile`[^.]*giudichi i due insieme, anche quando quello dell'app è vuoto/);
+});
+
+test('secaudit.md: ogni origine ha la sua regola, e sul lavoro dell\'owner ferma solo un difetto concreto (#3430)', () => {
+  const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8');
+  const regola = Object.fromEntries([...t.matchAll(/^- \*\*`(\w+)`\*\*: ([\s\S]*?)(?=\n- \*\*`|\n\n)/gm)].map((m) => [m[1], m[2].replace(/\s+/g, ' ')]));
+  assert.deepEqual(Object.keys(regola), [...ORIGINI], 'i tre valori che il fascicolo può portare, e nessun altro');
+  assert.match(regola.owner, /Non cerchi un attacco e non giudichi se la modifica è saggia/);
+  assert.match(regola.owner, /\*\*Non\*\* sono motivi di fail una regola di sicurezza cambiata/);
+  assert.match(regola.owner, /È fail solo un \*\*difetto concreto nel codice\*\*, con dove sta e come si corregge/);
+  assert.match(regola.owner, /un tipo `decisione` non esiste/);
+  assert.match(regola.manutentore, /la nota dice \*\*per prima cosa\*\* se il lavoro allarga .* o tocca le sue guardie/);
+  assert.match(regola.altro, /Sospetto pieno/);
+  assert.match(t.replace(/\s+/g, ' '), /Se manca vale `altro`/);
 });
 
 test('cleanup STATE_DIR temporanea', () => {

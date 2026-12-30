@@ -108,6 +108,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
+  l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (terza bocciatura del controllo di sicurezza su un lavoro dell'owner; cosa correggere da stdin)
   transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
 ${USO_MODELLI}`;
 
@@ -691,6 +692,22 @@ export const COMANDI = Object.freeze({
       const testo = senzaOpzioni(argv.slice(2)).join(' ').trim();
       const r = await chiama(cred, 'passa', { numero: rifDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
+    },
+  },
+  // #3430: numero e sha stanno nel segnale `approvazione` e nel fermo del lavoro.
+  l4: {
+    valida: ([, cosa, n, sha]) => (['salta', 'rimanda'].includes(cosa) && numeroDi(n) && /^[0-9a-f]{40}$/i.test(String(sha || ''))
+      ? '' : 'l4 salta <N> <sha del commit bocciato, intero> | l4 rimanda <N> <sha> - (cosa correggere da stdin)'),
+    async esegui({ argv, arg, cred }) {
+      const dati = { numero: numeroDi(argv[2]), sha: String(argv[3]) };
+      if (arg === 'salta') {
+        const r = await chiama(cred, 'l4.salta', dati);
+        return esito(r, (x) => `#${x.numero}: controllo saltato, va alla fusione.`);
+      }
+      const testo = (await leggiStdin()).trim();
+      if (!testo) { console.error('RIFIUTATO: l4 rimanda vuole da stdin cosa correggere (l4 rimanda 812 <sha> - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
+      const r = await chiama(cred, 'l4.rimanda', { ...dati, testo });
+      return esito(r, (x) => `#${x.numero}: torna in correzione col tuo testo.`);
     },
   },
   quanto: {
