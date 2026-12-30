@@ -204,7 +204,9 @@ Le cose che non si vedono dal codice:
   ricerca (`VoceDiRicerca.soloQui`). Con `schermata` il tocco apre
   quella pagina, e l'elenco lungo resta alla sua area invece che nel filo.
 - **`Azione.soloQui`** è la stessa promessa per una riga sola: ciò che nomina una fonte delle
-  notifiche. Vale anche per l'esito di un'azione (`EsitoAzione.Fatta.soloQui`).
+  notifiche. Con `EsitoAzione.Fatta.soloQui` l'esito non arriva nemmeno al modello che ha
+  scelto l'azione: lo si legge nel filo. Vale per ciò che viene dalle notifiche a filtro
+  spento, da una fonte da non mandare fuori o da un'app tolta dall'ascolto.
 - **Un'area che fa scegliere un modello lo prende da `servizi.modello.offerti`**, col prezzo: i
   nomi e i prezzi stanno in un posto solo, in `chiedi`. `Richiesta.subito` spegne il
   ragionamento dove si può (oggi Haiku): sul filtro la risposta passa da circa 3 secondi a 1.
