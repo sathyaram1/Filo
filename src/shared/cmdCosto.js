@@ -678,7 +678,7 @@
     // Chi copia o archivia scrive solo nella meta: le chiavi da cui legge restano una lettura delicata, non un ingresso.
     const meta = scrittoSolo(prog, parole);
     const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean)
-      : nominati.filter(([t, p]) => !(suoi && p.programmi) || suoi.nomi(t)).map(([, p]) => p);
+      : nominati.filter(([t, p]) => !p.programmi || suoi.nomi(t)).map(([, p]) => p);
     if (meta && c.note) for (const p of posti) if (!scritti.some((s) => s.assoluto === p.assoluto)) c.note.soloLetti.add(p.assoluto);
     if (scrivente && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso && !quiNo))) d = almeno(d, 4, M.ingresso);
     // Spostarsi in una cartella delicata non legge niente: conta quello che si fa dopo, lì dentro.
