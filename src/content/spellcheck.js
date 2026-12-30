@@ -1169,7 +1169,9 @@
     state.overlay = o;
   }
 
+  // In px dello specchio: `sporgenza` la dà in punti della finestra, come i rettangoli misurati.
   const SPORGENZA_SEGNI = 8;
+  const sporgenza = (state) => SPORGENZA_SEGNI * global.SN_PUNTI_FINESTRA.zoom(state.overlay);
 
   function syncOverlay(state) {
     const o = state.overlay;
