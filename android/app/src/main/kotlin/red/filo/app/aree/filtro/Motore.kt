@@ -351,6 +351,9 @@ class Motore(
 
     override fun siPuoChiedere(riga: RigaNotifica) = regole.value?.restaQui(riga, System.currentTimeMillis()) == false
 
+    override val lavora: Flow<Boolean> = servizi.impostazioni.flusso(Filtro.ACCESO)
+    override fun giaNota(riga: RigaNotifica, prima: Long) = regole.value?.giaNota(riga, prima, System.currentTimeMillis()) == true
+
     companion object {
         /** Android ne tiene cinquanta per app, e quelle in più le scarta in silenzio. */
         private const val POSTI = 40
