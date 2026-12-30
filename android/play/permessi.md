@@ -20,6 +20,7 @@ L'elenco è quello del pacchetto «play», compreso ciò che aggiungono le libre
 | Avvisi (`POST_NOTIFICATIONS`) | Dire che una risposta è pronta. Col filtro acceso, rimettere nella tendina le notifiche a cui ha tolto il suono, e far suonare quelle che contano | No | Niente |
 | Non disturbare (`ACCESS_NOTIFICATION_POLICY`) | «non disturbare fino alle 14» | No | Niente |
 | Sveglie (`SET_ALARM`) | Timer e sveglie nell'orologio | No | Niente |
+| Promemoria al minuto (`SCHEDULE_EXACT_ALARM`, solo fino ad Android 12) | Far suonare un promemoria all'ora giusta | Già ristretto: dal 13 non c'è | Niente |
 | Disinstallare (`REQUEST_DELETE_PACKAGES`) | «Disinstalla» nella pressione lunga di un'app. La conferma la chiede Android | No | Niente |
 | Cuffie (`MODIFY_AUDIO_SETTINGS`) | Dettare dalle cuffie Bluetooth | No | Niente |
 | Rete (`INTERNET`, `ACCESS_NETWORK_STATE`) | Chiedere al modello, e aspettare la rete | No | Niente |
