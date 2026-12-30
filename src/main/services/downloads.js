@@ -1822,25 +1822,28 @@ function apriScaricato(rec, opts) {
   }
   // Un video si apre nel lettore di Filo (#3491), nella sua finestra; se lì non si può, col programma del computer.
   if (!rec.exe && globalThis.SN_LETTORE_VIDEO?.eVideo(rec.savePath)) {
-    return require('./lettoreVideo').apriScaricato(rec.savePath, scopeOf(rec)).catch(() => false).then((si) => (si ? { ok: true } : colProgramma(rec)));
+    return require('./lettoreVideo').apriScaricato(rec.savePath, scopeOf(rec)).catch(() => false).then((si) => (si ? { ok: true } : fuoriDaiFogli(rec, { win: opts && opts.win })));
   }
-  return colProgramma(rec, opts);
+  return fuoriDaiFogli(rec, opts);
 }
 
-function colProgramma(rec, opts) {
-  // Un audio si apre nel lettore di Filo (#3492), anche la registrazione col solo microfono.
-  try { if (!rec.exe && require('./lettoreAudio').apriFile(rec.savePath, { incognito: !!scopeOf(rec) })) return { ok: true }; } catch (_) {}
-  try {
-    // Una foto si apre nel lettore di Filo, come da ogni altra strada (#3489); se non la sa aprire, dal suo programma.
-    if (!rec.exe && opts && opts.inScheda && opts.inScheda(rec.savePath)) return { ok: true };
-    const r = electron().shell.openPath(rec.savePath);
-    // openPath ritorna una stringa d'errore (non vuota) se non riesce.
-    if (r && typeof r.then === 'function') {
-      // Se nessun programma lo apre e dentro è testo, si legge nel lettore.
-      return r.then(async (msg) => (!msg ? { ok: true } : await nelLettore(rec) ? { ok: true, lettore: true } : { ok: false, error: msg }));
-    }
-    return { ok: true };
-  } catch (e) { return { ok: false, error: e?.message || 'apertura fallita' }; }
+function fuoriDaiFogli(rec, opts) {
+  // Un audio si apre nel lettore di Filo (#3492), anche la registrazione col solo microfono; una foto nel suo (#3489).
+  const inScheda = (p) => {
+    try { if (require('./lettoreAudio').apriFile(p, { incognito: !!scopeOf(rec) })) return true; } catch (_) {}
+    return !!(opts && opts.inScheda && opts.inScheda(p));
+  };
+  const r = require('./archivi/daScaricamento').apriVoce(rec, { ...opts, inScheda }, provenienza(rec), (p) => electron().shell.openPath(p));
+  // Se nessun programma lo apre e dentro è testo, si legge nel lettore.
+  return r && typeof r.then === 'function' ? r.then(async (x) => (x.ok || !(await nelLettore(rec)) ? x : { ok: true, lettore: true })) : r;
+}
+
+// Da dove è arrivato un file, per la domanda sui programmi che contiene: come per un programma scaricato da solo.
+const provenienza = (rec) => ({ id: String(rec.id), sito: cliccatoDi(rec), incerto: !!rec.siteUncertain, servito: servitoDi(rec) });
+
+function provenienzaDi(percorso, scope = '') {
+  for (const rec of records.values()) if (scopeOf(rec) === scope && rec.savePath && stessoPercorso(rec.savePath, percorso)) return provenienza(rec);
+  return null;
 }
 
 function openFolder(id, scope = '', opts = {}) {
