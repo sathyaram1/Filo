@@ -1890,7 +1890,7 @@
   };
   global.SN_PAVIMENTO = {
     SEGNAPOSTO, trova, oscura, tratti, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, NOMI_DEL_PIN,
-    senzaTabelle: TABELLE.senzaTabelle, paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella, nominaUnSegreto,
+    senzaTabelle: TABELLE.senzaTabelle, senzaNomiDiColonna: (v) => senzaNomiDiColonna(testo(v)), paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella, nominaUnSegreto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
