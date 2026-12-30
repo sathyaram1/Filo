@@ -134,7 +134,7 @@
 
   const SCHEMA = /^[a-z][a-z0-9+.-]*:\/\//i;
   // curl accetta anche una barra sola (`https:/sito`, `file:/percorso`): senza rimetterla l'autore sarebbe «https» per tutti.
-  const conSchema = (u) => (SCHEMA.test(u) ? u : /^[a-z][a-z0-9+.-]*:\/(?!\/)/i.test(u) ? u.replace(':/', /^file:/i.test(u) ? ':///' : '://') : `http://${u}`);
+  const conSchema = (u) => (SCHEMA.test(u) ? u : /^(?:https?|s?ftps?|scp|file):\//i.test(u) ? u.replace(':/', /^file:/i.test(u) ? ':///' : '://') : `http://${u}`);
   const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
   const NOMI_ALTRUI = new Set(['content-disposition', 'trust-server-names', 'input-file', 'input-metalink', 'no-host-directories', 'no-directories']);
   const ASSOLUTO =/^[\\/~]|^[A-Za-z]:/;
