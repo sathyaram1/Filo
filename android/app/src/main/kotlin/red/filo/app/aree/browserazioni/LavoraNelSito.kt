@@ -43,11 +43,11 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
         val parole = argomenti.optString(PAROLE).ifEmpty { domanda?.testo.orEmpty() }
         val compito = argomenti.optString("compito").trim()
         when (argomenti.optString(FARE)) {
-            FERMA -> return if (lavori.ferma()) EsitoAzione.Fatta("Fermato") else EsitoAzione.NonRiuscita(NIENTE)
-            CONTINUA -> return if (lavori.rispondi(parole.ifEmpty { compito })) EsitoAzione.Fatta("Vado avanti") else EsitoAzione.NonRiuscita(NIENTE)
+            FERMA -> return if (lavori.ferma()) EsitoAzione.Fatta("Fermato") else EsitoAzione.NonRiuscita(Lavori.NIENTE)
+            CONTINUA -> return lavori.rispondi(parole.ifEmpty { compito })?.let { EsitoAzione.NonRiuscita(it) } ?: EsitoAzione.Fatta("Vado avanti")
         }
         if (compito.isEmpty()) return EsitoAzione.NonRiuscita("Manca cosa fare nel sito")
-        val puliti = domanda != null && domanda.allegati.isEmpty() && eventi.none { e -> e.cosa.let { it is CosaNelFilo.Risposta && it.haLetto || it is CosaNelFilo.Azione && it.haLetto || it is CosaNelFilo.Domanda && it.allegati.isNotEmpty() } }
+        val puliti = domanda != null && argomenti.optBoolean(PULITA)
         val indirizzo = indirizzoDi(argomenti)
         if (indirizzo != null && sitoDi(indirizzo).isEmpty()) return EsitoAzione.NonRiuscita("Non è l'indirizzo di un sito")
         val no = lavori.comincia(Compito.Richiesto(parole, compito, indirizzo, puliti))
