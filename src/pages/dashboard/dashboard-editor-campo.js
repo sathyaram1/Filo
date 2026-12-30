@@ -73,12 +73,13 @@
     if (g && (g.vw !== vw || g.vh !== vh)) g = null;
     const fondo = rgba('var(--sn-bg, #f8f6f0)');
     if (!g) {
-      const pannello = vw - 384;
-      const largo = Math.max(200, Math.min(720, pannello - 127));
+      const z = zoom();
+      const pannello = vw - 384 * z;
+      const largo = Math.max(200 * z, Math.min(720 * z, pannello - 127 * z));
       g = {
-        testo: { left: Math.max(56, (pannello - largo) / 2), top: 32, width: largo },
-        font: { size: 16, lineHeight: 27.2, spazio: 11.2 },
-        colonna: { left: vw - 376, top: 16, width: 360, height: vh - 32 },
+        testo: { left: Math.max(56 * z, (pannello - largo) / 2), top: 32 * z, width: largo },
+        font: { size: 16 * z, lineHeight: 27.2 * z, spazio: 11.2 * z },
+        colonna: { left: vw - 376 * z, top: 16 * z, width: 360 * z, height: vh - 32 * z },
       };
     }
     const f = g.font || {};
