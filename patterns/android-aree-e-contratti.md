@@ -40,12 +40,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 - Due nomi uguali fra fonti, azioni, schermate o impostazioni fermano l'app alla
   prima prova, invece di coprirsi.
 - Un'area nuova è una cartella e una riga nell'elenco.
-- **L'area `mani` (usare le altre app) sta fuori da `src/main`**, in `android/app/src/mani/`,
-  col suo pezzo di manifesto, i suoi testi e le sue regole: Google vieta alle app di agire da
-  sole con quel permesso, e la versione per il Play Store si costruisce con `-PfiloSenzaMani`.
-  Niente in `src/main` la nomina, e tutto ciò che guida le altre app nasce lì dentro.
-  `android:test` costruisce anche senza, e cerca le tracce nell'APK. Le sue prove usano
-  l'app finta in `android/prova/`.
+- **Ciò che il Play Store non ammette sta fuori da `src/main`**, col suo pezzo di manifesto: vedi
+  «Le due edizioni». Le prove di `mani` usano l'app finta in `android/prova/`.
 - **La pagina di Filo** si apre con `Navigazione.PAGINA_DI_FILO`: la casa lo fa con la
   pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
   dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
