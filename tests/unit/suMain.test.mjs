@@ -86,9 +86,9 @@ test('le fusioni che citano il feedback: la sua, e quella di un altro lavoro che
   git(dir, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
   const trovate = fusioniCheCitano(dir, '#12');
   assert.deepEqual(trovate.map((f) => [f.oggetto, f.citazione || '']), [
-    ['merge-gate: #77 via server', 'il menu: chiude anche #12'],
+    ['merge-gate: #77 via server', cheCita],
     ['merge-gate: #12 via server (unit verdi)', ''],
-  ]);
+  ], 'le parole di un commit di ramo non escono: al loro posto lo sha');
   assert.equal(trovate[0].sha, fusione77, 'la fusione della linea principale, non il commit del ramo');
   assert.deepEqual(fusioniCheCitano(dir, '12', { dopo: Date.now() + 60000 }), [], 'una fusione datata prima del rilievo non conta');
   assert.deepEqual(fusioniCheCitano(dir, '12.1').map((f) => f.oggetto), ['merge-gate: #12.1 via server']);
