@@ -2,8 +2,13 @@
 // rimpicciolita invece di essere rifiutata: nel riquadro «Invia feedback» e nelle caselle di Gestione. Un formato
 // che non si apre (HEIC) si rifiuta dicendo cosa fare.
 
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { gifAnimataGrande } from './helpers/gifGrande.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { nelMondoDiFilo, paginaDelloStrato } from './helpers/riquadri.mjs';
 
 const TETTO = 4 * 1024 * 1024;
 
