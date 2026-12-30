@@ -75,6 +75,7 @@ const DEFINIZIONI = [
   fn('imposta_commander', 'Imposta il commander del mazzo corrente quando l\'utente vuole costruirci attorno o dichiara qual è il suo commander. Se il mazzo ne ha già uno lo cambia solo con sostituisci=true, e solo se l\'utente chiede ESPLICITAMENTE di sostituirlo: il vecchio torna nel mazzo come carta normale. Le ricerche dopo restano nei colori del commander nuovo. Non usarlo per un nome detto in una domanda o in un paragone.', {
     nome: { type: 'string', description: 'Nome inglese ufficiale della carta.' },
     sostituisci: { type: 'boolean', description: 'true solo se l\'utente chiede esplicitamente di sostituire il commander già impostato.' },
+    finito: FINITO,
   }, ['nome']),
   fn('importa_lista', 'Per una lista di carte INCOLLATA dall\'utente, anche sporca (typo, "1x Nome", nomi in italiano). Filo risolve ogni nome su Scryfall e mostra all\'utente l\'elenco da confermare: nessuna carta entra nel mazzo finché non la conferma lui.', {
     carte: {
