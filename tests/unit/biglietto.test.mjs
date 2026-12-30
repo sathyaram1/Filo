@@ -536,7 +536,7 @@ test('sporca: se non riesce nemmeno ad annotare, il motivo va al server lo stess
     writeFileSync(join(B.cartellaBiglietti(dir), 'sporchi'), 'non una cartella');
     const r = await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'a' }, cwd: dir, deps: s.deps });
     assert.equal(r.sporcati, 1);
-    assert.deepEqual(s.chiamate.filter((c) => c.op === 'sporca').map((c) => c.motivo), ['pagina web']);
+    assert.deepEqual(s.chiamate.filter((c) => c.op === 'sporca').map((c) => c.motivo), ['letto #8']);
     const giu = await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'a' }, cwd: dir, deps: server({}, { rompi: true }).deps });
     assert.deepEqual([giu.sporcati, giu.inAttesa], [0, undefined], 'né annotato né consegnato: lo dice, non lo dà per fatto');
     assert.match(await B.rigaSporco('letto #9', ['x'], { env: { CLAUDE_CODE_SESSION_ID: 'a' }, cwd: dir, deps: server({}, { rompi: true }).deps }), /NON sporcato/);
