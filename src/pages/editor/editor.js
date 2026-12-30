@@ -3933,9 +3933,10 @@
   }
   // Gli esempi escono coi nomi dei tasti di chi legge; '' se sono tutti presi.
   const ESEMPI_LIBERI = ['Ctrl+Shift', 'Ctrl+Alt+Shift'].flatMap((mods) => [...'123456789'].map((d) => tasto(`${mods}+${d}`)));
-  const ESEMPI_CON_NOME = ['Ctrl+Shift+Spazio', 'Ctrl+Alt+Spazio', 'Ctrl+Shift+Invio', 'Ctrl+Alt+Invio'].map((a) => tasto(a));
+  // Mai Invio: in un campo si confonde con «manda».
+  const ESEMPI_CON_NOME = ['Ctrl+Alt+Spazio', 'Ctrl+Shift+F8', 'Ctrl+Alt+Shift+F8'].map((a) => tasto(a));
   function primaLibera(candidati, m) {
-    return candidati.find((sc) => { const v = daScritta(sc, m); return !!v.c && !rifiuto(v.c, m); }) || '';
+    return candidati.find((sc) => { const v = daScritta(sc, m); return !!v.c && !rifiuto(v.c, m) && !SIMBOLI.siPerde(v.c.tasto); }) || '';
   }
   function scorciatoiaLibera(m) { return primaLibera(ESEMPI_LIBERI, m); }
 
