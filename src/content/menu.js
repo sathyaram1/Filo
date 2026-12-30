@@ -1131,10 +1131,7 @@
         try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (__) {} }
       };
 
-      // Le miniature arrivano dopo l'elenco, dall'alto e una alla volta: venti schermate intere lo tenevano fermo per
-      // secondi (#2557.1).
       const daMostrare = [];
-
       entries.forEach((entry) => {
         // Riga = zona "incolla" (a sinistra) + "×" rimuovi (a destra). Sono due
         // bottoni fratelli, non annidati: il "×" non fa scattare l'incolla.
