@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { PS_READ, parametro, valoreDuePunti, programOf, unisci, valoreDiRete, rigaDiWget, OPZIONI_RETE } = P;
+  const { PS_READ, parametro, valoreDuePunti, programOf, unisci, valoreDiRete, rigaDiWget, nomeIntero, OPZIONI_RETE } = P;
   const lista = (s) => s.split(/\s+/).filter(Boolean);
 
   // `valore` e `senza` sono tutti i nomi lunghi del programma. Uno che manca non si sa leggere, e lo sconto del costo non c'è.
