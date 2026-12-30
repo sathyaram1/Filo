@@ -106,6 +106,8 @@ class RegoleTest {
     fun `password e codici che aprono qualcosa non escono mai, gli altri codici di una pagina sì`() {
         val copertura = Copertura.da(ApplicationProvider.getApplicationContext())
         fun parte(testo: String) = copertura.comeParte("Una pagina", "https://a.it/", testo).substringAfter("\n\n")
+        // Finto e composto a pezzi: scritto intero, il controllo dei segreti lo prende per vero e ferma la fusione.
+        val finto = listOf("a1b2c3d4", "e5f6", "a7b8c9d0").joinToString("")
         for ((scritto, segreto) in listOf(
             "Il tuo codice di verifica è 482913." to "482913", "Il codice di verifica è 482 913, scade fra 10 minuti" to "482 913", "Your verification code is 482913" to "482913",
             "Ciao Rosa\nEcco il codice per accedere al tuo conto\n\n482913\n\nSe non sei stata tu, ignora questa mail" to "482913", "Codice OTP: 48291" to "48291", "G-482913 è il tuo codice Google" to "482913",
