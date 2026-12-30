@@ -383,8 +383,8 @@ internal class Compito(
         val p = pagina!!
         return when (chiesta.nome) {
             GUARDA -> { passo("Leggo la pagina"); Risultato("Ecco.", leggi(numero("da") ?: 0)) }
-            TOCCA -> premi(numero("rif") ?: return no("Manca il numero."), emptyList(), giro)
-            COMPILA -> compila(testo("campi"), numero("poi_premi"), giro)
+            TOCCA -> premi(numero("rif") ?: return no("Manca il numero."), emptyList())
+            COMPILA -> compila(testo("campi"), numero("poi_premi"))
             SCORRI -> { passo("Scorro la pagina"); dentro(); nella.scorri(p, testo("verso").ifEmpty { "giu" }); Risultato("Ecco.", leggi()) }
             ASPETTA -> {
                 val cosa = testo("testo").ifEmpty { return no("Manca la scritta.") }
