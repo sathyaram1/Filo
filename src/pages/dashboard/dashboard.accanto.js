@@ -43,7 +43,7 @@ function minutiCliccabili() {
     e.preventDefault();
     send({ type: MSG.LETTORE_VIDEO_VAI, t: m.textContent, video: m.dataset.video }).catch(() => {});
   };
-  const conRiferimento = (bolla) => self.SN_RIFERIMENTI_CHAT.separa(window.SN_DASH_RISPONDI.scritto(bolla) || '').riferimenti.map((r) => L.delContesto(r.testo)).find(Boolean) || '';
+  const conRiferimento = (bolla) => self.SN_RIFERIMENTI_CHAT.separa(window.SN_DASH_RISPONDI.scritto(bolla) || '').riferimenti.map((r) => L.delContesto(r.testo)).find(Boolean) || null;
   // Il video di una risposta: quello portato dalla domanda. Se la domanda non ne porta, quello davanti mentre la risposta
   // arriva; in una conversazione riaperta, l'ultimo di cui si parlava.
   function videoDi(bolla, davanti) {
