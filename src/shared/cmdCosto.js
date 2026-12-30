@@ -208,7 +208,7 @@
     const d = costoGitDaSolo(det, parole, c);
     if (typeof c.gitLanciaScrivendo !== 'function' || !scrive(det) || costoDi(d) >= 4) return d;
     const { sub, resto, cartelle, progetti } = gitParti(parole);
-    if (sub === 'clone' || P.gitSoloGuarda(sub, resto)) return d;
+    if (sub === 'clone' || P.gitSenzaHook(sub, resto)) return d;
     const spostato = (x, da) => { const r = dove(x, da); return { ...c, cwd: r && typeof r === 'object' ? r : null }; };
     const qui = cartelle.reduce((da, x) => spostato(x, da), c);
     let costo = d;
