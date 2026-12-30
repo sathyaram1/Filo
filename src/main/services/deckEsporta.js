@@ -36,8 +36,7 @@ function avvisi(foto) {
 /** Il file di testo nei Download, mai sopra a uno che c'è già. Torna il riquadro che la risposta mostra. */
 async function salva(foto, win = null) {
   const D = require('./downloads');
-  const pulito = g().SN_NOMI_FILE.pulisci(foto.mazzo, { ext: '.txt' }) || 'Mazzo.txt';
-  const dest = D.uniquePath(D.downloadsDir(), pulito);
+  const dest = D.uniquePath(D.downloadsDir(), `${g().SN_NOMI_FILE.pulisci(foto.mazzo) || 'Mazzo'}.txt`);
   const voce = D.beginManual({ url: '', filename: path.basename(dest), scope: D.scopeOfWindow(win) });
   try {
     await fs.promises.writeFile(dest, foto.testo, { encoding: 'utf8', flag: 'wx' });
