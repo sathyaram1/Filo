@@ -1065,7 +1065,7 @@ async function aggiornaDaChat({ riavvio = true } = {}) {
   // Da spento «aggiornati» vale «Installa» (#786): la versione nuova si scarica e poi si installa.
   if (!siInstalla()) {
     const r = await installaAggiornamento();
-    if (r.stato === 'errore') return senzaRete;
+    if (r.stato === 'errore') return r.errore === FRASE_NON_PRONTA ? nonPronta : senzaRete;
     if (r.stato === 'rifiutata') return rifiutata;
     if (r.stato === 'aggiornato') return aggiornato();
     return { ...esitoScarica(r.versione), aggiornamento: r.stato };
