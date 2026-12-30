@@ -906,7 +906,7 @@
         console.error('[SN feedback] submit', e);
         root.style.visibility = '';
         const frase = e?.fraseGiaPronta ? String(e.message) : ('Errore invio: ' + (e?.message || e));
-        if (partito) riapri({ messaggio: frase });
+        if (partito) riapri({ messaggio: [frase, suiAllegati].filter(Boolean).join(' ') });
         else riprova(frase);
       } finally {
         inVolo.delete(testoInviato);
