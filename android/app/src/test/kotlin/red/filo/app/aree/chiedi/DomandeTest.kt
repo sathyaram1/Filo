@@ -34,6 +34,7 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
+import red.filo.app.comune.contratti.PULITA
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.Seguito
