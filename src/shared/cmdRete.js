@@ -142,8 +142,7 @@
   const curlSalva = (testi) => testi.some((t) => /%output\{/i.test(t)) || opzioniRete('curl', testi).opzioni.some(({ nome }) => SALVANO.has(nome));
 
   // curl che MANDA qualcosa al server (dati, un file, una mail, comandi FTP) o gli chiede di cambiare (un metodo diverso da
-  // GET/HEAD) non si disfa: un file uscito dal computer non torna indietro (#530). Un nome accorciato che può essere uno
-  // di questi vale come lui.
+  // GET/HEAD) non si disfa: un file uscito dal computer non torna indietro (#530).
   const MANDANO = new Set(['data', 'data-ascii', 'data-binary', 'data-raw', 'data-urlencode', 'json', 'form', 'form-string', 'upload-file', 'quote', 'mail-from', 'mail-rcpt']);
   const LEGGE = /^(?:get|head)$/i;
   function curlCambiaIlServer(testi, c) {
