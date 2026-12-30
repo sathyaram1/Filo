@@ -174,7 +174,8 @@
         --check-build-dependencies --break-system-packages --compile --no-compile --no-warn-script-location --no-warn-conflicts
         --prefer-binary --require-hashes --no-clean --no-index -y --yes -o --outdated -u --uptodate -l --local
         --not-required --include-editable --exclude-editable --files --all`),
-      nega: /^-(?:v+|q+)$/,
+      recenti: new Set(),
+      nega: (n) => /^-(?:v+|q+)$/.test(n),
       rischiose: ['log-file', 'local-log', 'python'],
       registro: lista('-i --index-url --pypi-url --extra-index-url -f --find-links'),
       proxy: lista('--proxy'),
