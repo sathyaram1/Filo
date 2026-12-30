@@ -702,38 +702,18 @@ jobs:
       # Windows, e il codice e' il COMMIT che ha costruito lei, non il tag (il
       # tag nasce alla pubblicazione e punta a dove sta main in quel momento).
       # A mano: il numero lo scrive chi avvia, e il codice e' quel tag, che e'
-      # esattamente quello che gli utenti hanno gia'.
+      # esattamente quello che gli utenti hanno gia'. Lo script ferma qui, prima
+      # di installare qualunque cosa, un codice che non e' una versione uscita.
       - name: A quale versione ci si attacca
         id: bersaglio
-        shell: bash
         env:
+          PIATTAFORMA: Mac
           A_MANO: ${{ inputs.ripubblica_mac }}
           VERSIONE_A_MANO: ${{ inputs.ripubblica_versione }}
           VERSIONE_APPENA_USCITA: ${{ needs.release.outputs.version }}
           COMMIT_APPENA_USCITO: ${{ needs.release.outputs.sha }}
-        run: |
-          set -e
-          if [ "$A_MANO" = "true" ]; then
-            # Il numero lo scrive una persona in una casella: spazi incollati
-            # per sbaglio e la "v" dimenticata non devono costare un giro a
-            # vuoto (il tag e' sempre vX.Y.Z).
-            CHIESTA=$(printf '%s' "$VERSIONE_A_MANO" | tr -d '[:space:]')
-            case "$CHIESTA" in v*) ;; ?*) CHIESTA="v${CHIESTA}" ;; esac
-            # Senza numero non si sa dove attaccare: fermarsi e' meglio che
-            # allegare i file alla versione sbagliata.
-            if [ -z "$CHIESTA" ]; then
-              echo "::error::avvio a mano senza il numero della versione: scrivilo nella casella (per esempio v0.2.229)."
-              exit 1
-            fi
-            VERSIONE="$CHIESTA"
-            CODICE="$CHIESTA"
-          else
-            VERSIONE="$VERSIONE_APPENA_USCITA"
-            CODICE="$COMMIT_APPENA_USCITO"
-          fi
-          echo "versione=${VERSIONE}" >> "$GITHUB_OUTPUT"
-          echo "codice=${CODICE}" >> "$GITHUB_OUTPUT"
-          echo "Ci si attacca a ${VERSIONE}, costruendo ${CODICE}."
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release-bersaglio.mjs
 
       - name: Checkout del codice di questa versione
         id: checkout
