@@ -27,7 +27,7 @@ interface PaginaGuidata {
     /** Se il testo di questa pagina può andare al modello solo dopo un sì: banche, sanità, password, il livello scelto. */
     suspend fun chiedePrima(): Boolean
 
-    /** Come può uscire dal telefono: senza password, codici e numeri di carta. */
+    /** Come può uscire dal telefono: senza password, codici e numeri di carta. Vale anche per titolo e indirizzo, insieme al testo. */
     fun daMandare(testo: String): String
 
     /** Il valore dello script, che è una scritta. Nullo se la pagina non risponde. Una promessa non si aspetta. */
