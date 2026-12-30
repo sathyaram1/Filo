@@ -304,7 +304,9 @@
     const cartella = P.cartellaDelGestore(parole);
     const r = cartella ? dove(cartella, c) : null;
     const basi = r && typeof r === 'object' ? [c, { ...c, cwd: r }] : [c];
-    const nomi = conValori(parole.slice(1)).flatMap((t) => (/\s/.test(t) ? t.split(/\s+/) : [t])).map(senzaFile);
+    // Il valore di un'opzione corta può essere attaccato (`make -Cprogetto`).
+    const attaccati = parole.slice(1).flatMap((t) => (/^-[A-Za-z]([^=].*)$/.exec(t) || []).slice(1));
+    const nomi = conValori(parole.slice(1)).concat(attaccati).flatMap((t) => (/\s/.test(t) ? t.split(/\s+/) : [t])).map(senzaFile);
     const posti = basi.flatMap((b) => [...nomi.map((t) => posto(t, b)), { assoluto: cartellaDiLavoro(b) }]);
     for (const a of new Set(posti.filter((p) => p && p.assoluto).map((p) => p.assoluto))) {
       const da = arrivato(a, c);
