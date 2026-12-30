@@ -456,7 +456,10 @@ async function nelLettore(percorso, { prova = true } = {}) {
   const L = globalThis.SN_LINGUAGGI_CODICE;
   if (L.riconosci(percorso).codice || L.LINGUE.testo.ext.includes(e)) return true;
   if (require('./documentiTesto').apribileColProgramma(percorso)) return false;
-  return prova || !e ? sembraTesto(percorso) : false;
+  if ((!prova && e) || !(await sembraTesto(percorso))) return false;
+  // Un PDF o un archivio senza estensione può cominciare con dei caratteri leggibili: lì vince ciò che è (#3496).
+  const r = await require('./archivi/riconosci').riconosci(percorso).catch(() => null);
+  return !r || ['testo', 'ignoto'].includes(r.tipo);
 }
 const perIlLettore = async (g) => !!(g && g.percorso && (g.ok || g.motivo === 'tipo')) && nelLettore(g.percorso);
 
