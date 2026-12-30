@@ -249,6 +249,60 @@ test('una risposta citata mentre Filo lavora aspetta la fine del lavoro e parte 
   expect(detta.trim().endsWith('anche la domenica?')).toBe(true);
 });
 
+test('#2346: più citazioni scritte mentre Filo lavora: fermato tornano nel campo coi loro commenti, e poi partono in ordine', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await preparaModello(app, [
+    { text: RISPOSTA },
+    { text: 'Fermata.', attendi: true },
+    { text: 'Per quattro.', attendi: true },
+    { text: 'Capito.' },
+  ]);
+  const home = await apriHome(openTab);
+  await scrivi(home, 'cosa cucino stasera?');
+  const risposta = home.locator('#bubbles > .dash-bubble-filo', { hasText: 'Risotto ai funghi' });
+  await expect(risposta).toHaveAttribute('data-key', /^m:/, { timeout: 20_000 });
+  const input = home.locator('#input');
+  const pezzi = home.locator('#citazione .dash-citazione-pezzo');
+  const alLavoro = async (domanda) => {
+    await app.evaluate(() => { globalThis.__sblocca = null; });
+    await scrivi(home, domanda);
+    await expect.poll(() => app.evaluate(() => typeof globalThis.__sblocca === 'function'), { timeout: 15_000 }).toBe(true);
+  };
+  const attesi = ['> Pasta al pomodoro', 'troppo semplice', '> Zuppa di lenticchie', 'questa mi piace'];
+
+  await alLavoro('per quanti?');
+  for (const [passo, commento] of [['Pasta al pomodoro', 'troppo semplice'], ['Zuppa di lenticchie', 'questa mi piace']]) {
+    await seleziona(risposta, passo);
+    await risposta.hover();
+    await risposta.getByRole('button', { name: 'Rispondi' }).click();
+    await input.fill(commento);
+  }
+  await input.press('Enter');
+  const inAttesa = home.locator('#bubbles > .dash-bubble-user.dash-bubble-attesa');
+  expect(await pezziDellaBolla(inAttesa)).toEqual(attesi);
+  // Il quadrato ignora i clic appena comparso: si riprova finché ferma.
+  await expect(async () => {
+    await home.locator('#send').click();
+    await expect(inAttesa).toHaveCount(0, { timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(pezzi).toHaveCount(2);
+  await expect(pezzi.nth(0).locator('.dash-citazione-testo')).toHaveText('Pasta al pomodoro');
+  await expect(pezzi.nth(0).locator('.dash-citazione-commento')).toHaveValue('troppo semplice');
+  await expect(pezzi.nth(1).locator('.dash-citazione-testo')).toHaveText('Zuppa di lenticchie');
+  await expect(input).toHaveValue('questa mi piace');
+  await app.evaluate(() => globalThis.__sblocca());
+
+  // Rimandate mentre lavora di nuovo, partono da sole alla fine e il modello le legge in ordine.
+  await input.press('Enter');
+  await expect(pezzi).toHaveCount(0);
+  await expect.poll(async () => { await app.evaluate(() => globalThis.__sblocca()); return ultimaDomanda(app); }, { timeout: 20_000 }).toContain('questa mi piace');
+  const detta = await ultimaDomanda(app);
+  const ordine = ['«Pasta al pomodoro»', 'troppo semplice', '«Zuppa di lenticchie»', 'questa mi piace'].map((s) => detta.indexOf(s));
+  expect(ordine[0]).toBeGreaterThanOrEqual(0);
+  expect(ordine).toEqual(ordine.slice().sort((x, y) => x - y));
+  expect(await pezziDellaBolla(home.locator('#bubbles > .dash-bubble-user', { hasText: 'questa mi piace' }))).toEqual(attesi);
+});
+
 test('tolta la conversazione della risposta citata, la citazione dice che non c\'è più e non ne tiene il testo', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await preparaModello(app, []);
