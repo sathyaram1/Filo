@@ -68,6 +68,22 @@ test('statistiche di un documento vuoto sono tutte a zero', async ({ openTab }) 
   await expect(page.locator('.ed-stat-row', { hasText: 'Frasi' }).locator('.v')).toHaveText('0');
   await expect(page.locator('.ed-stat-row', { hasText: 'Paragrafi' }).locator('.v')).toHaveText('0');
   await expect(page.locator('.ed-stat-row', { hasText: 'Tempo di lettura' }).locator('.v')).toHaveText('~0 min');
+
+  // Ogni blocco che dà parole è anche un paragrafo, una volta sola: codice, righe di un incolla corto, celle.
+  for (const [html, quanti] of [
+    ['<pre>codice uno</pre>', '1'],
+    ['<h1>Titolo</h1><div>una</div><div>due</div><p><br></p><blockquote><p>tre</p></blockquote>', '4'],
+    ['<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table>', '2'],
+  ]) {
+    await page.locator('#ovClose').click();
+    await page.evaluate((h) => {
+      const doc = document.getElementById('doc');
+      doc.innerHTML = h;
+      doc.dispatchEvent(new Event('input', { bubbles: true }));
+    }, html);
+    await strumento(page, 'word-count').locator('.ed-wc').click();
+    await expect(page.locator('.ed-stat-row', { hasText: 'Paragrafi' }).locator('.v'), html).toHaveText(quanti);
+  }
 });
 
 test('token di sola punteggiatura non contano come parole', async ({ openTab }) => {
