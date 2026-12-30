@@ -490,8 +490,8 @@ class FinestreDellaPagina {
     this.apriDaCollegamento(url, { sfondo, daScheda: this.tabs.includes(tab) ? tab : null, gesto: true, fromUrl: da });
   }
 
-  // Un file della cronologia della scheda che la sua concessione non copre più (la scheda è passata al web dalla barra,
-  // o la concessione è andata): l'aveva aperto l'utente qui, e torna in una sessione sua (#1905.11). Solo dalla
+  // Un file della cronologia della scheda che la sua concessione non copre (la scheda è passata al web dalla barra, ed è
+  // stata riaperta lì): l'aveva aperto l'utente qui, e torna nella sessione della sua cartella (#1905.11). Solo dalla
   // cronologia: un salto chiesto da una pagina trova la sessione senza concessione.
   _fileDallaStoria(tab, url) {
     if (!/^file:/i.test(String(url || '')) || FileDelComputer.concessoDaLink(tab._fileConcesso, url)) return;
