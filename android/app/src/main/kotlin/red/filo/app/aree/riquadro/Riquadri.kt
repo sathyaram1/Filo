@@ -67,14 +67,13 @@ internal class Riquadri(val servizi: Servizi, val adesso: () -> Long, fonti: () 
         servizi.filo.aggiungi(CosaNelFilo.Azione("Messo in casa il riquadro «${d.nome}»", Disfa(MettiRiquadro.NOME, ricevuta(prima, d)), tocco = guarda(d, "Guardalo")))
     }
 
-    suspend fun togli(): Boolean {
-        val prima = stato.value.descrizione ?: return false
-        scrivi(null)
-        servizi.filo.aggiungi(tolto(prima))
-        return true
+    /** Dal menu: la riga con «Rimetti» la scrive qui, mentre chiesto a Filo la scrive chi esegue l'azione. */
+    suspend fun togli() {
+        val azione = servizi.aree.azioni.first { it is TogliRiquadro }
+        servizi.esegui(azione, JSONObject(), daFuori = false)
     }
 
-    private fun tolto(d: Descrizione) = CosaNelFilo.Azione("Tolto dalla casa il riquadro «${d.nome}»", Disfa(MettiRiquadro.NOME, ricevuta(d, null), RIMETTI))
+    fun toglieSolo() = scrivi(null)
 
     /** Quello di [prima] torna, se in casa c'è ancora [dopo]: un cambio fatto intanto non si perde. */
     fun ricevuta(prima: Descrizione?, dopo: Descrizione?): String = JSONObject().putOpt("prima", prima?.inJson()).putOpt("dopo", dopo?.inJson()).toString()
