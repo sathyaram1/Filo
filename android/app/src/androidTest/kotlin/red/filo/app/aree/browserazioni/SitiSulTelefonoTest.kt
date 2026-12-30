@@ -240,7 +240,8 @@ class SitiSulTelefonoTest {
         aspetta("e va avanti davvero, con la pagina dietro", 60) { modello.richieste.size >= prima + 2 }
         aspetta("e quando serve l'utente lo chiama", 120) { "Elimina la visita" in detto() }
         assertEquals(emptyList<String>(), siti.arrivati.toList())
-        app.startActivity(Intent(app, AttivitaPrincipale::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        // Da dietro un'app non si riapre da sé: lo fa chi tocca lo schermo.
+        AutoCloseInputStream(telefono.uiAutomation.executeShellCommand("am start -W -n ${app.packageName}/${AttivitaPrincipale::class.java.name}")).use { it.readBytes() }
         aspetta("tornati, l'avviso se ne va") { detto().isEmpty() }
     }
 }
