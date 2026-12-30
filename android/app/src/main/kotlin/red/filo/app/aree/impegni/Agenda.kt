@@ -115,7 +115,6 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
     suspend fun cambia(chiave: String, vista: Long? = null, inChat: Boolean = false, come: (RigaImpegno) -> RigaImpegno): RigaImpegno? = unoAllaVolta.withLock {
         val prima = tabella.leggi(chiave)?.takeIf { vista == null || (it.nuovo ?: it.quando) == vista } ?: return@withLock null
         suono.togli(chiave)
-        chieste -= chiave
         if (!inChat) return@withLock salva(come(prima), prima = prima)
         evento(prima)?.let { filo.togli(it) }
         val dopo = come(prima).copy(evento = null)
