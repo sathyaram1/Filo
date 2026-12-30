@@ -54,7 +54,8 @@ function lancia(r, { scaricato = null, mirror = '' } = {}) {
   const env = { ...process.env, PATH: `${join(r, 'bin')}${delimiter}${process.env.PATH}`, FILO_CACHE_DIR: join(r, 'cache'),
     FINTO_CURL_LOG: join(r, 'curl.log'), TMPDIR: join(r, 'tmp') };
   for (const k of ['FILO_ELECTRON_ZIP', 'FILO_ELECTRON_URL', 'ELECTRON_MIRROR', 'FINTO_CURL_ZIP']) delete env[k];
-  if (curlRiesce) env.FINTO_CURL_ZIP = zipBuono;
+  if (scaricato) env.FINTO_CURL_ZIP = scaricato;
+  if (mirror) env.ELECTRON_MIRROR = mirror;
   const p = spawnSync(process.execPath, [join(r, 'scripts', 'ensure-electron.mjs')], { cwd: r, env, encoding: 'utf8' });
   const indirizzi = existsSync(join(r, 'curl.log')) ? readFileSync(join(r, 'curl.log'), 'utf8').split('\n').filter(Boolean) : [];
   const pronto = existsSync(join(r, 'node_modules', 'electron', 'dist', 'electron'))
