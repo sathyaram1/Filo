@@ -329,9 +329,9 @@ test('una domanda riscritta da un non fidato mostra da sola, sotto ogni opzione,
   const righe = (id) => dq(page, id).locator('.mg-dq-opzione .mg-dq-chi-lavora');
   const scatta = async (nome) => {
     await page.locator('#panel-domande').screenshot({ path: `tests/.shots/manage-domande-chi-lavora-${nome}.png` });
-    await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
+    const tema = await page.evaluate(() => { const h = document.documentElement; const t = h.getAttribute('data-sn-theme'); h.setAttribute('data-sn-theme', 'dark'); return t; });
     await page.locator('#panel-domande').screenshot({ path: `tests/.shots/manage-domande-chi-lavora-${nome}-scuro.png` });
-    await page.evaluate(() => document.documentElement.removeAttribute('data-sn-theme'));
+    await page.evaluate((t) => document.documentElement.setAttribute('data-sn-theme', t || 'light'), tema);
   };
 
   await riga(page, 'D-80').click();
