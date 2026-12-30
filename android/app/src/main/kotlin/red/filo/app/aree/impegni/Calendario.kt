@@ -1,20 +1,12 @@
 package red.filo.app.aree.impegni
 
-import android.content.ContentUris
-import android.content.Intent
-import android.provider.CalendarContract
-import android.provider.CalendarContract.Attendees
-import android.provider.CalendarContract.Calendars
-import android.provider.CalendarContract.Events
-import android.provider.CalendarContract.Instances
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import red.filo.app.comune.Bozza
+import red.filo.app.comune.Calendario
+import red.filo.app.comune.InCalendario
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
