@@ -31,7 +31,7 @@ class NotteColPostoVerificaTest {
     @Test
     fun `col posto la notte passa da lui e non parla di dollari`() = conBanco {
         inPiu = listOf(Riflessione)
-        colPosto(StatoDelPosto.Dentro(20, false, null))
+        colPosto(StatoDelPosto.Dentro(false, ora + 86_400_000))
         server.poi(pezzi(parole(fine), chi = "Anthropic"))
         notte()
         val r = server.dalPosto.single()
