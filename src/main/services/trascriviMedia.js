@@ -552,6 +552,8 @@ async function trascriviIndirizzo(url, { origin, schede = [], incognito = false,
   if (preso.esito) return preso.esito;
   if (preso.gia) return { ...nota, ...(preso.vocale ? { vocale: preso.vocale } : {}) };
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
+  // Di un audio di tre ore la decodifica dura mezzo minuto: senza, resterebbe scritto lo scarico.
+  avanza({ fase: 'leggo' });
   return conDecodificatore(preso.byte, async (audio) => {
     const r = await trascriviAudio(audio, { incognito, coiTempi: true, origin, signal, avanza });
     return {
