@@ -502,6 +502,26 @@ test('#2711 a griglia piena il nuovo collegamento va nel «+», e chi lo mostra 
   assert.match(home, /r\.nelPiu[^\n]*avviso\(/, 'la home lo dice con un avviso');
 });
 
+test('#3927 chiesto di nuovo un sito che sta nel «+»: si dice che è lì, e con un posto libero torna in vista', async () => {
+  storageFinto();
+  const S = Servizio();
+  const CH = globalThis.SN_CARTE_HOME;
+  for (const m of ['contenutoEsterno.js', 'actionLevels.js', 'azioniPerModello.js']) require(join(ROOT, 'src', 'shared', m));
+  let r;
+  for (let i = 0; ; i++) { r = await S.modifica({ tipo: 'aggiungi', url: `sito${i}.example.org` }); if (r.nelPiu) break; }
+  const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: r.voce.url };
+  const id = CH.PREFISSO_COLLEGAMENTO + r.voce.id;
+  const ancora = await S.daChat(a);
+  assert.match(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: ancora.output }).text, /^È già nel «\+»: le app della home sono piene · /);
+  assert.match(globalThis.SN_AZIONI_PER_MODELLO.descrivi({ ...a, _output: ancora.output }, { fatto: true }), /È già nel «\+»/);
+
+  await require(join(ROOT, 'src', 'main', 'services', 'carteHome.js')).modifica({ tipo: 'togli', carta: 'cronologia' });
+  const rimesso = await S.daChat(a);
+  assert.ok(griglia().includes(id), 'torna in vista');
+  assert.match(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: rimesso.output }).text, /^Messo fra le app della home · /);
+  assert.ok(rimesso.carte, 'la home riceve la disposizione nuova');
+});
+
 test('#3927 «aggiungi wikipedia.org prima di Memorie» a griglia piena prende il posto di Memorie, come trascinandolo lì', async () => {
   storageFinto();
   const S = Servizio();
