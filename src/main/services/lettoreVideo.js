@@ -534,17 +534,20 @@ async function siApreDaSolo(sender, url) {
 // ── La chat ──────────────────────────────────────────────────────────────────
 
 // Quello che la chat sa del video aperto: dov'è, a che punto, il pezzo segnato. Il resto lo chiede coi suoi strumenti.
-function contesto(a, s) {
-  const c = L().daRicordare(s);
-  return [
-    `Video aperto adesso nel lettore di Filo: ${nomeDi(a.url, a.percorso)}`,
-    a.percorso ? `Percorso sul computer: ${a.percorso}` : `Indirizzo: ${a.url}`,
-    `Punto: ${T(c.t)} di ${c.durata ? T(c.durata) : '-'}`,
-    ...(c.pezzo ? [`Pezzo segnato: da ${T(c.pezzo.da)} a ${T(c.pezzo.a)}`] : []),
-    ...(c.velocita ? [`Velocità: ${c.velocita}×`] : []),
-    ...(L().vista(c) ? [`Si vede ${L().vista(c)}`] : []),
-    'Il lettore si comanda con web(video); i minuti scritti nella risposta (12:03) si cliccano e il video ci va.',
-  ].join('\n');
+const contesto = (a, s) => L().contesto({ nome: nomeDi(a.url, a.percorso), percorso: a.percorso, url: a.url }, s);
+
+// Il video di un minuto cliccato in chat: il suo lettore, se è aperto in questa finestra, o una scheda nuova a quel punto.
+async function vaiAlMinuto(win, dove, da) {
+  const file = path.isAbsolute(dove);
+  const a = [...aperti.values()].find((x) => x.win === win && !x.wc.isDestroyed() && (file ? x.percorso === dove : x.url === dove));
+  if (a) {
+    try { if (win._filoTabs.activeId !== a.tab.id) win._filoTabs.activate(a.tab.id); } catch (_) {}
+    return comanda(a, { cosa: 'vai', da });
+  }
+  const ancora = `#t=${Math.floor(da)}`;
+  if (file) return L().eVideo(dove) ? FD().apriDaUnClic(win, FD().indirizzoDi(dove), { ancora }) : { ok: false };
+  if (!/^https?:\/\//i.test(dove)) return { ok: false };
+  return { ok: !!win._filoTabs.openTab(senzaPunto(dove) + ancora, { daGesto: true }) };
 }
 
 // Un testo parte solo dal video del computer: il documento di un video del web lo legge e lo riscrive la pagina che l'ha
