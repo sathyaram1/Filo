@@ -198,7 +198,7 @@ export function righeBiglietti(b) {
 
 function numeriDelConto(c) {
   const n = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? String(Number(x)) : '-');
-  // Nella storia chi tiene un posto è già una riga senza battito (pacemaker.contoDellaStoria).
+  // Nella storia chi tiene un posto è già una riga senza battito (percheDelleVoci.contoDellaStoria).
   const chi = (Array.isArray(c.chi) ? c.chi : []).map((l) => (typeof l === 'string' ? unaRiga(l)
     : `${unaRiga(l && (l.numero || l.risorsa)) || '?'}${l && l.ruolo ? ` ${unaRiga(l.ruolo)}` : ''}, battito ${istanteIso(l && l.battitoMs)}`));
   const attese = (Array.isArray(c.attese) ? c.attese : []).map((a) => `${unaRiga(a && a.account) || '?'}${a && a.voce ? ` ${unaRiga(a.voce)}` : ''}${a && a.numero ? ` #${unaRiga(a.numero).replace(/^#/, '')}` : ''} accesa ${istanteIso(a && a.ms)}`);
