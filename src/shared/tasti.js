@@ -1212,7 +1212,7 @@
     canonica: (accel) => daForma(forma(accel)), tastoDaPressione,
     AZIONI_FILO, usaScorciatoieFilo, usaScorciatoiePannelli, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
     scorciatoiaDaEvento, scorciatoiaDaScritta, rifiutoScorciatoiaFilo, applicaScorciatoieFilo, testoRifiutoFilo, combaciaFilo, azioneFiloDaTasto,
-    tastoFunzione,
+    tastoFunzione, tastoCheScrive: (code) => CODICI_SCRITTI.test(code),
     tastoValido, tastoFisicoDaEvento, tastoFisicoDaScritta, nomeTastoFisico, combaciaFisico, pressioneFisica, rifiutoFisico,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
